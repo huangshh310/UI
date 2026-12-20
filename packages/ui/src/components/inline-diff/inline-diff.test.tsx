@@ -1,8 +1,14 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { InlineDiff, diffWords, type DiffSegment, type InlineDiffHandle } from "../../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  InlineDiff,
+  diffWords,
+  type DiffSegment,
+  type InlineDiffChoice,
+  type InlineDiffHandle,
+} from "../../index.js";
 
 afterEach(cleanup);
 
@@ -119,5 +125,69 @@ describe("InlineDiff", () => {
     expect(screen.getByText("正文")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(results).toEqual([]);
+  });
+
+  it("受控 choices：决定只经 onChoicesChange 回传，渲染以 choices 为准", async () => {
+    const user = userEvent.setup();
+    const onChoicesChange = vi.fn<(choices: InlineDiffChoice[]) => void>();
+    const { rerender } = render(
+      <InlineDiff changes={changes} choices={[]} onChoicesChange={onChoicesChange} />,
+    );
+    await user.click(screen.getByRole("button", { name: "全部采纳" }));
+    expect(onChoicesChange).toHaveBeenLastCalledWith(["accepted", "accepted", "accepted"]);
+    // 父组件未更新 choices 时仍保持三条待审
+    expect(screen.getAllByRole("button", { name: /第 .* 条建议/ })).toHaveLength(3);
+
+    rerender(
+      <InlineDiff
+        changes={changes}
+        choices={["accepted", "rejected", null]}
+        onChoicesChange={onChoicesChange}
+      />,
+    );
+    expect(screen.getAllByRole("button", { name: /第 .* 条建议/ })).toHaveLength(1);
+    expect(screen.getByText("本周")).toBeTruthy();
+  });
+
+  it("defaultChoices 作为非受控初始决定", () => {
+    render(<InlineDiff changes={changes} defaultChoices={["rejected", "accepted", "accepted"]} />);
+    expect(screen.queryAllByRole("button", { name: /第 .* 条建议/ })).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "撤销" })).toBeTruthy();
+  });
+
+  it("labels 覆盖操作与建议的可访问名称", async () => {
+    const user = userEvent.setup();
+    render(
+      <InlineDiff
+        changes={changes}
+        labels={{
+          acceptAll: "Accept all",
+          describeDelete: (removed) => `Delete "${removed}"`,
+          suggestion: (index, total, description) => `${index + 1}/${total} ${description}`,
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: '2/3 Delete "新版"' })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Accept all" }));
+    expect(screen.getByText("已审阅全部修改")).toBeTruthy();
+  });
+
+  it("disabled / readOnly 不提供审阅入口，句柄命令也不生效；error 以 alert 播报", () => {
+    const ref = createRef<InlineDiffHandle>();
+    const onChange = vi.fn<(text: string) => void>();
+    const { container, rerender } = render(
+      <InlineDiff ref={ref} changes={changes} disabled onChange={onChange} error="请先处理建议" />,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    act(() => ref.current?.acceptAll());
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("请先处理建议");
+    expect(
+      container.querySelector('[data-slot="inline-diff"]')?.getAttribute("aria-disabled"),
+    ).toBe("true");
+
+    rerender(<InlineDiff ref={ref} changes={changes} readOnly onChange={onChange} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("新版").tagName).toBe("DEL");
   });
 });

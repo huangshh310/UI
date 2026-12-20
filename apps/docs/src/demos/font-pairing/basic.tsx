@@ -3,4 +3,6 @@
  */
 import { FontPairing } from "@matt-ui/ui/catalog";
 
-export const FontPairingBasic = () => <FontPairing fit />;
+const FontPairingBasic = () => <FontPairing fit />;
+
+export default FontPairingBasic;

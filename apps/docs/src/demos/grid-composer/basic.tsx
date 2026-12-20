@@ -3,4 +3,6 @@
  */
 import { GridComposer } from "@matt-ui/ui/catalog";
 
-export const GridComposerBasic = () => <GridComposer fit />;
+const GridComposerBasic = () => <GridComposer fit />;
+
+export default GridComposerBasic;

@@ -3,4 +3,6 @@
  */
 import { InlineAlertDismiss } from "@matt-ui/ui/catalog";
 
-export const InlineAlertDismissBasic = () => <InlineAlertDismiss fit />;
+const InlineAlertDismissBasic = () => <InlineAlertDismiss fit />;
+
+export default InlineAlertDismissBasic;

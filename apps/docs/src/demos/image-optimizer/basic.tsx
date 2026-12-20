@@ -3,4 +3,6 @@
  */
 import { ImageOptimizer } from "@matt-ui/ui/catalog";
 
-export const ImageOptimizerBasic = () => <ImageOptimizer fit />;
+const ImageOptimizerBasic = () => <ImageOptimizer fit />;
+
+export default ImageOptimizerBasic;

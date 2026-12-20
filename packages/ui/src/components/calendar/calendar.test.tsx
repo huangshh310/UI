@@ -168,4 +168,64 @@ describe("Calendar", () => {
     await user.click(screen.getByRole("button", { name: /2026.*11.*15/ }));
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });
+
+  it("支持 labels 覆盖内部文案", () => {
+    render(
+      <Calendar
+        captionLayout="dropdown"
+        showWeekNumbers
+        showTodayButton
+        defaultMonth={new Date(2026, 10, 1)}
+        labels={{
+          previousMonth: "Previous month",
+          nextMonth: "Next month",
+          selectYear: "Year",
+          selectMonth: "Month",
+          yearOption: (year) => `FY${year}`,
+          weekNumber: "Wk",
+          today: "Today",
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Previous month" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next month" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Year" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Month" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "FY2026" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Wk" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Today" })).toBeTruthy();
+  });
+
+  it("受控 value 只随外部更新；readOnly 与 disabled 不改变选中值", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(date: Date | null) => void>();
+    const month = new Date(2026, 10, 1);
+    const { rerender } = render(
+      <Calendar value={new Date(2026, 10, 2)} defaultMonth={month} onValueChange={onValueChange} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /2026.*11.*15/ }));
+    expect(onValueChange.mock.calls[0]?.[0]?.getDate()).toBe(15);
+    expect(screen.getByRole("button", { name: /2026.*11.*15/ }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "2026年11月2日" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+
+    onValueChange.mockClear();
+    rerender(<Calendar readOnly defaultMonth={month} onValueChange={onValueChange} />);
+    await user.click(screen.getByRole("button", { name: /2026.*11.*16/ }));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("grid").getAttribute("aria-readonly")).toBe("true");
+
+    rerender(<Calendar disabled defaultMonth={month} onValueChange={onValueChange} />);
+    expect(
+      (screen.getByRole("button", { name: /2026.*11.*16/ }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect((screen.getByRole("button", { name: "下个月" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
 });

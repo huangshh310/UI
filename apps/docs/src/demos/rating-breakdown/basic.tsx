@@ -3,4 +3,6 @@
  */
 import { RatingBreakdown } from "@matt-ui/ui/catalog";
 
-export const RatingBreakdownBasic = () => <RatingBreakdown fit />;
+const RatingBreakdownBasic = () => <RatingBreakdown fit />;
+
+export default RatingBreakdownBasic;

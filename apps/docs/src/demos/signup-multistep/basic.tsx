@@ -3,4 +3,6 @@
  */
 import { SignupMultistep } from "@matt-ui/ui/catalog";
 
-export const SignupMultistepBasic = () => <SignupMultistep fit />;
+const SignupMultistepBasic = () => <SignupMultistep fit />;
+
+export default SignupMultistepBasic;

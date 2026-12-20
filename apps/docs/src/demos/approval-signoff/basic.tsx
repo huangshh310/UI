@@ -3,4 +3,6 @@
  */
 import { ApprovalSignoff } from "@matt-ui/ui/catalog";
 
-export const ApprovalSignoffBasic = () => <ApprovalSignoff fit />;
+const ApprovalSignoffBasic = () => <ApprovalSignoff fit />;
+
+export default ApprovalSignoffBasic;

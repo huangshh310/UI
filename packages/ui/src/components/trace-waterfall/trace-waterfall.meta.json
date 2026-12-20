@@ -1,6 +1,7 @@
 {
   "name": "trace-waterfall",
   "title": "Trace Waterfall",
-  "description": "把一次智能体运行拆成时间轴条带：LLM、工具与子代理的耗时、成本与状态一目了然，可展开查看模型、错误与输入输出，并标出最慢调用。",
-  "categories": ["ai"]
+  "description": "把一次智能体运行拆成时间轴条带：数据由使用者提供并可经 adapter 转换，LLM、工具与子代理的耗时、成本与状态一目了然，可展开查看模型、错误与输入输出，标出最慢调用，支持加载/空/错误状态与文案覆盖。",
+  "categories": ["ai"],
+  "kind": "data"
 }

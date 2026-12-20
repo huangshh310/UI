@@ -3,4 +3,6 @@
  */
 import { FeedbackPins } from "@matt-ui/ui/catalog";
 
-export const FeedbackPinsBasic = () => <FeedbackPins fit />;
+const FeedbackPinsBasic = () => <FeedbackPins fit />;
+
+export default FeedbackPinsBasic;

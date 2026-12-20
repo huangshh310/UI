@@ -246,8 +246,10 @@ export function buildRunModel(branches: readonly RewindBranch[]): RunModel {
 }
 
 export {
+  DEFAULT_REWIND_BRANCHES_LABELS,
   buildTicks,
   computeLiveContext,
+  defaultFormatRewindValue,
   formatClock,
   formatTokens,
   getAnnouncement,

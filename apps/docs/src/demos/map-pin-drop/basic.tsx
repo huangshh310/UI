@@ -3,4 +3,6 @@
  */
 import { MapPinDrop } from "@matt-ui/ui/catalog";
 
-export const MapPinDropBasic = () => <MapPinDrop fit />;
+const MapPinDropBasic = () => <MapPinDrop fit />;
+
+export default MapPinDropBasic;

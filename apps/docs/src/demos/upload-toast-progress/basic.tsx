@@ -3,4 +3,6 @@
  */
 import { UploadToastProgress } from "@matt-ui/ui/catalog";
 
-export const UploadToastProgressBasic = () => <UploadToastProgress fit />;
+const UploadToastProgressBasic = () => <UploadToastProgress fit />;
+
+export default UploadToastProgressBasic;

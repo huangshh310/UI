@@ -7,46 +7,118 @@
  * 支持条件分支、write-in 自由填写、跨题校验回退与受控/非受控答案。
  */
 import { cn } from "@matt-ui/utils";
+import { useMemo, type ReactNode } from "react";
 import { useQuestionnaireFlow, type QuestionnaireFlow } from "./questionnaire-flow.js";
 import { createSelectOption, handleQuestionnaireKeyDown } from "./questionnaire-keyboard.js";
 import {
+  DEFAULT_QUESTIONNAIRE_LABELS,
   QuestionnaireDone,
+  QuestionnaireEmpty,
   QuestionnaireError,
   QuestionnaireNav,
   QuestionnaireProgress,
 } from "./questionnaire-parts.js";
 import { QuestionnaireStepBody } from "./questionnaire-step.js";
-import type { QuestionnaireProps } from "./questionnaire.types.js";
+import type { QuestionnaireLabels, QuestionnaireProps } from "./questionnaire.types.js";
 import {
   QUESTIONNAIRE_FIELDSET_CLASS,
   QUESTIONNAIRE_ROOT_CLASS,
 } from "./questionnaire.variants.js";
 
-interface Labels {
-  nextLabel: string;
-  prevLabel: string;
-  skipLabel: string;
-  submitLabel: string;
+function extractRootProps(props: QuestionnaireProps) {
+  const {
+    questions: _questions,
+    answers: _answers,
+    defaultAnswers: _defaultAnswers,
+    onAnswersChange: _onAnswersChange,
+    step: _step,
+    defaultStep: _defaultStep,
+    onStepChange: _onStepChange,
+    onSubmit: _onSubmit,
+    disabled: _disabled,
+    readOnly: _readOnly,
+    required: _required,
+    error: _error,
+    initialStep: _initialStep,
+    labels: _labels,
+    nextLabel: _nextLabel,
+    prevLabel: _prevLabel,
+    skipLabel: _skipLabel,
+    submitLabel: _submitLabel,
+    requiredMessage: _requiredMessage,
+    children: _children,
+    className: _className,
+    onKeyDown: _onKeyDown,
+    ...rest
+  } = props;
+  return rest;
 }
 
-const QuestionnaireActiveStep = ({ flow, labels }: { flow: QuestionnaireFlow; labels: Labels }) => {
+function resolveLabels(
+  labels: QuestionnaireProps["labels"],
+  legacy: Pick<
+    QuestionnaireProps,
+    "nextLabel" | "prevLabel" | "skipLabel" | "submitLabel" | "requiredMessage"
+  >,
+): QuestionnaireLabels {
+  return {
+    ...DEFAULT_QUESTIONNAIRE_LABELS,
+    ...(legacy.nextLabel !== undefined ? { next: legacy.nextLabel } : {}),
+    ...(legacy.prevLabel !== undefined ? { prev: legacy.prevLabel } : {}),
+    ...(legacy.skipLabel !== undefined ? { skip: legacy.skipLabel } : {}),
+    ...(legacy.submitLabel !== undefined ? { submit: legacy.submitLabel } : {}),
+    ...(legacy.requiredMessage !== undefined ? { required: legacy.requiredMessage } : {}),
+    ...labels,
+  };
+}
+
+interface ActiveStepProps {
+  flow: QuestionnaireFlow;
+  labels: QuestionnaireLabels;
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  activeError: ReactNode;
+}
+
+const QuestionnaireActiveStep = ({
+  flow,
+  labels,
+  disabled,
+  readOnly,
+  required,
+  activeError,
+}: ActiveStepProps) => {
   const { question, total, index } = flow;
-  if (!question) return null;
+  if (!question) return <QuestionnaireEmpty message={labels.empty} />;
+  const hasError = activeError !== null && activeError !== undefined && activeError !== false;
   return (
     <>
-      <QuestionnaireProgress index={index} total={total} />
-      <fieldset key={question.name} className={QUESTIONNAIRE_FIELDSET_CLASS}>
-        <QuestionnaireStepBody question={question} flow={flow} />
-        {flow.error && <QuestionnaireError message={flow.error} />}
+      <QuestionnaireProgress index={index} total={total} stepCounter={labels.stepCounter} />
+      <fieldset
+        key={question.name}
+        data-slot="questionnaire-fieldset"
+        aria-invalid={hasError || undefined}
+        className={QUESTIONNAIRE_FIELDSET_CLASS}
+      >
+        <QuestionnaireStepBody
+          question={question}
+          flow={flow}
+          disabled={disabled}
+          readOnly={readOnly}
+          required={required}
+          invalid={hasError}
+          labels={labels}
+        />
+        {hasError && <QuestionnaireError message={activeError} />}
       </fieldset>
       <QuestionnaireNav
         isFirst={index === 0}
         optional={Boolean(question.optional)}
         isLast={index === total - 1}
-        prevLabel={labels.prevLabel}
-        nextLabel={labels.nextLabel}
-        skipLabel={labels.skipLabel}
-        submitLabel={labels.submitLabel}
+        disabled={disabled}
+        readOnly={readOnly}
+        labels={labels}
         onPrev={() => flow.goTo(index - 1)}
         onNext={flow.advance}
         onSkip={() => (index === total - 1 ? flow.advance() : flow.goTo(index + 1))}
@@ -55,55 +127,91 @@ const QuestionnaireActiveStep = ({ flow, labels }: { flow: QuestionnaireFlow; la
   );
 };
 
-const renderCompletion = (flow: QuestionnaireFlow, children: QuestionnaireProps["children"]) => {
+const renderCompletion = (
+  flow: QuestionnaireFlow,
+  children: QuestionnaireProps["children"],
+  doneTitle: string,
+) => {
   if (typeof children === "function") return children(flow.answers);
-  return children ?? <QuestionnaireDone />;
+  return children ?? <QuestionnaireDone title={doneTitle} />;
 };
 
-export const Questionnaire = (props: QuestionnaireProps) => {
+const hasVisibleError = (error: ReactNode): boolean =>
+  error !== null && error !== undefined && error !== false;
+
+function useQuestionnaireResolved(props: QuestionnaireProps) {
   const {
-    questions,
-    onSubmit,
-    initialStep = 0,
-    nextLabel = "下一步",
-    prevLabel = "上一步",
-    skipLabel = "跳过",
-    submitLabel = "提交",
-    requiredMessage = "此题为必填项",
-    children,
-    className,
-    onKeyDown,
-    ...rest
+    labels: customLabels,
+    nextLabel,
+    prevLabel,
+    skipLabel,
+    submitLabel,
+    requiredMessage,
   } = props;
+  const labels = useMemo(
+    () =>
+      resolveLabels(customLabels, {
+        nextLabel,
+        prevLabel,
+        skipLabel,
+        submitLabel,
+        requiredMessage,
+      }),
+    [customLabels, nextLabel, prevLabel, skipLabel, submitLabel, requiredMessage],
+  );
+  const disabled = Boolean(props.disabled);
+  const readOnly = Boolean(props.readOnly);
+  const required = props.required ?? true;
   const flow = useQuestionnaireFlow({
-    questions,
+    questions: props.questions,
     answers: props.answers,
     defaultAnswers: props.defaultAnswers,
     onAnswersChange: props.onAnswersChange,
-    initialStep,
-    requiredMessage,
-    onSubmit,
+    step: props.step,
+    defaultStep: props.defaultStep ?? props.initialStep ?? 0,
+    onStepChange: props.onStepChange,
+    required,
+    disabled,
+    readOnly,
+    requiredMessage: labels.required,
+    onSubmit: props.onSubmit,
   });
+  return { disabled, readOnly, required, labels, flow };
+}
+
+export const Questionnaire = (props: QuestionnaireProps) => {
+  const { disabled, readOnly, required, labels, flow } = useQuestionnaireResolved(props);
+  const activeError = props.error ?? flow.error;
+  const invalid = hasVisibleError(activeError);
 
   return (
     <div
       data-slot="questionnaire"
-      className={cn(QUESTIONNAIRE_ROOT_CLASS, className)}
+      data-disabled={disabled ? "true" : undefined}
+      data-readonly={readOnly ? "true" : undefined}
+      data-invalid={invalid ? "true" : undefined}
+      className={cn(QUESTIONNAIRE_ROOT_CLASS, props.className)}
       onKeyDown={(event) => {
-        handleQuestionnaireKeyDown(event, {
-          selectOption: createSelectOption(flow.question, flow),
-          advance: flow.advance,
-        });
-        onKeyDown?.(event);
+        if (!disabled) {
+          handleQuestionnaireKeyDown(event, {
+            selectOption: readOnly ? () => false : createSelectOption(flow.question, flow),
+            advance: flow.advance,
+          });
+        }
+        props.onKeyDown?.(event);
       }}
-      {...rest}
+      {...extractRootProps(props)}
     >
       {flow.submitted ? (
-        renderCompletion(flow, children)
+        renderCompletion(flow, props.children, labels.doneTitle)
       ) : (
         <QuestionnaireActiveStep
           flow={flow}
-          labels={{ nextLabel, prevLabel, skipLabel, submitLabel }}
+          labels={labels}
+          disabled={disabled}
+          readOnly={readOnly}
+          required={required}
+          activeError={activeError}
         />
       )}
     </div>

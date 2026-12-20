@@ -3,4 +3,6 @@
  */
 import { ScheduledOutbox } from "@matt-ui/ui/catalog";
 
-export const ScheduledOutboxBasic = () => <ScheduledOutbox fit />;
+const ScheduledOutboxBasic = () => <ScheduledOutbox fit />;
+
+export default ScheduledOutboxBasic;

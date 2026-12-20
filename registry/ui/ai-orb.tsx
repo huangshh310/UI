@@ -8,7 +8,7 @@
 
 import { cn } from "@/lib/utils";
 import { motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId, useMemo } from "react";
 
 export interface AuroraPalette {
   base: string;
@@ -38,7 +38,8 @@ export interface RingPalette {
 export const ORB_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-export const ORB_STATE_LABEL: Record<AiOrbState, string> = {
+/** 四种状态的默认无障碍名称与胶囊文案，可经 labels 覆盖 */
+export const DEFAULT_AI_ORB_LABELS: AiOrbLabels = {
   idle: "AI 待命",
   thinking: "深度思考中…",
   listening: "正在聆听…",
@@ -320,6 +321,9 @@ export type AiOrbVariant = "aurora" | "lattice" | "ring";
 export type AiOrbSize = "xs" | "sm" | "md" | "lg" | "xl";
 export type AiOrbTone = "auto" | "signal" | "emerald" | "amber" | "mono";
 
+/** 各状态的默认文案：用作无障碍名称与胶囊文字 */
+export type AiOrbLabels = Record<AiOrbState, string>;
+
 export interface AiOrbProps {
   /** 智能体当前状态 */
   state?: AiOrbState;
@@ -331,14 +335,18 @@ export interface AiOrbProps {
   tone?: AiOrbTone;
   /** 是否包裹在触感状态胶囊中 */
   pill?: boolean;
-  /** 状态文案（默认按 state 自动匹配） */
+  /** 当前状态的显式文案；提供时优先于 labels，且非胶囊模式下以可见文字展示 */
   label?: string;
+  /** 覆盖按状态匹配的默认文案 */
+  labels?: Partial<AiOrbLabels>;
   /** 胶囊模式下的右侧元信息徽标（如模型名或耗时） */
   badge?: string;
   /** 点击回调 */
   onClick?: () => void;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 interface OrbCoreProps {
   state: AiOrbState;
@@ -647,6 +655,7 @@ const OrbCore = ({
 const PILL_SHELL_CLASS =
   "inline-flex items-center gap-2.5 rounded-full border border-solid border-border/90 bg-card/95 py-1.5 pr-3.5 pl-1.5 font-sans text-xs font-medium text-foreground shadow-[0_2px_8px_-4px_rgba(15,23,42,0.16)] backdrop-blur-sm dark:border-white/12 dark:bg-neutral-900/90";
 
+/** 胶囊内容：状态文字始终可见，徽标缺省时以装饰圆点呈现状态色（语义由状态文字承担） */
 const OrbPillContent = ({
   state,
   displayLabel,
@@ -660,45 +669,50 @@ const OrbPillContent = ({
 }) => (
   <>
     {core}
-    <span className="tracking-tight">{displayLabel}</span>
+    <span data-slot="ai-orb-label" className="tracking-tight">
+      {displayLabel}
+    </span>
     {badge ? (
-      <span className="rounded-full border border-solid border-border/70 bg-muted/75 px-2 py-0.5 font-mono text-[10px] font-medium tracking-tight text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]">
+      <span
+        data-slot="ai-orb-badge"
+        className="rounded-full border border-solid border-border/70 bg-muted/75 px-2 py-0.5 font-mono text-[10px] font-medium tracking-tight text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]"
+      >
         {badge}
       </span>
     ) : (
       <span
         aria-hidden="true"
+        data-slot="ai-orb-dot"
         className={cn("size-1.5 rounded-full", ORB_STATUS_DOT_CLASS[state])}
       />
     )}
   </>
 );
 
-const OrbPillShell = ({
-  state,
-  variant,
-  displayLabel,
-  badge,
-  onClick,
-  className,
-  core,
-}: {
+interface OrbShellProps {
   state: AiOrbState;
   variant: AiOrbVariant;
   displayLabel: string;
   badge?: string;
   onClick?: () => void;
   className?: string;
+  style?: CSSProperties;
   core: ReactNode;
-}) => {
+}
+
+const OrbPillShell = ({ onClick, className, style, ...p }: OrbShellProps) => {
+  const content = (
+    <OrbPillContent state={p.state} displayLabel={p.displayLabel} badge={p.badge} core={p.core} />
+  );
   if (onClick) {
     return (
       <button
         type="button"
         data-slot="ai-orb"
-        data-state={state}
-        data-variant={variant}
+        data-state={p.state}
+        data-variant={p.variant}
         onClick={onClick}
+        style={style}
         className={cn(
           PILL_SHELL_CLASS,
           "cursor-pointer transition-all hover:border-foreground/20 hover:bg-card active:scale-[0.985] dark:hover:border-white/22",
@@ -706,19 +720,20 @@ const OrbPillShell = ({
           className,
         )}
       >
-        <OrbPillContent state={state} displayLabel={displayLabel} badge={badge} core={core} />
+        {content}
       </button>
     );
   }
   return (
     <output
-      aria-label={displayLabel}
+      aria-label={p.displayLabel}
       data-slot="ai-orb"
-      data-state={state}
-      data-variant={variant}
+      data-state={p.state}
+      data-variant={p.variant}
+      style={style}
       className={cn(PILL_SHELL_CLASS, className)}
     >
-      <OrbPillContent state={state} displayLabel={displayLabel} badge={badge} core={core} />
+      {content}
     </output>
   );
 };
@@ -734,18 +749,20 @@ const resolveOrbDefaults = (props: AiOrbProps) => ({
 export const AiOrb = (props: AiOrbProps) => {
   const cfg = resolveOrbDefaults(props);
   const reduced = useReducedMotion();
-  const displayLabel = props.label ?? ORB_STATE_LABEL[cfg.state];
+  const labels = useMemo(() => ({ ...DEFAULT_AI_ORB_LABELS, ...props.labels }), [props.labels]);
+  const displayLabel = props.label ?? labels[cfg.state];
+  const asPill = cfg.pill || Boolean(props.onClick);
   const core = (
     <OrbCore
       variant={cfg.variant}
       state={cfg.state}
-      size={cfg.pill || props.onClick ? "sm" : cfg.size}
+      size={asPill ? "sm" : cfg.size}
       tone={cfg.tone}
       reduced={reduced}
     />
   );
 
-  if (cfg.pill || props.onClick) {
+  if (asPill) {
     return (
       <OrbPillShell
         state={cfg.state}
@@ -754,6 +771,7 @@ export const AiOrb = (props: AiOrbProps) => {
         badge={props.badge}
         onClick={props.onClick}
         className={props.className}
+        style={props.style}
         core={core}
       />
     );
@@ -765,11 +783,17 @@ export const AiOrb = (props: AiOrbProps) => {
       data-slot="ai-orb"
       data-state={cfg.state}
       data-variant={cfg.variant}
+      style={props.style}
       className={cn("inline-flex items-center gap-3", props.className)}
     >
       {core}
       {props.label && (
-        <span className="text-xs font-medium tracking-tight text-foreground">{props.label}</span>
+        <span
+          data-slot="ai-orb-label"
+          className="text-xs font-medium tracking-tight text-foreground"
+        >
+          {props.label}
+        </span>
       )}
     </output>
   );

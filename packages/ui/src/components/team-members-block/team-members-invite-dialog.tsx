@@ -1,14 +1,17 @@
 "use client";
 
 /**
- * TeamMembersBlock 的成员邀请弹窗子组件。
+ * TeamMembersBlock 的成员邀请弹窗子组件：只负责表单采集与重复邮箱校验，提交结果交给 onInvite。
  */
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "../button/index.js";
 import { SettleModal } from "../settle-modal/index.js";
 import { SpringSelect } from "../spring-select/index.js";
-import type { TeamRole } from "./team-members-block.types.js";
-import { TEAM_ROLE_OPTIONS } from "./team-members-block.variants.js";
+import type {
+  TeamMemberInvitePayload,
+  TeamMembersBlockLabels,
+  TeamRoleOption,
+} from "./team-members-block.types.js";
 
 const TextField = ({
   label,
@@ -42,32 +45,33 @@ const TextField = ({
   );
 };
 
-const InviteActions = ({ onCancel }: { onCancel: () => void }) => (
-  <div className="flex justify-end gap-2 pt-2">
-    <Button type="button" variant="outline" size="sm" onClick={onCancel}>
-      取消
-    </Button>
-    <Button type="submit" variant="signal" size="sm">
-      发送邀请
-    </Button>
-  </div>
-);
+interface InviteDialogProps {
+  open: boolean;
+  roles: TeamRoleOption[];
+  existingEmails: Set<string>;
+  labels: TeamMembersBlockLabels;
+  onOpenChange: (next: boolean) => void;
+  onSubmit: (payload: TeamMemberInvitePayload) => void;
+}
 
-const useInviteFormState = (
-  existingEmails: Set<string>,
-  onOpenChange: (next: boolean) => void,
-  onSubmit: (payload: { name: string; email: string; role: TeamRole }) => void,
-) => {
+const useInviteFormState = ({
+  roles,
+  existingEmails,
+  labels,
+  onOpenChange,
+  onSubmit,
+}: InviteDialogProps) => {
+  const initialRole = roles[0]?.value ?? "";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<TeamRole>("开发");
+  const [role, setRole] = useState(initialRole);
   const [formError, setFormError] = useState<string | null>(null);
 
   const resetAndClose = (next: boolean) => {
     if (!next) {
       setName("");
       setEmail("");
-      setRole("开发");
+      setRole(initialRole);
       setFormError(null);
     }
     onOpenChange(next);
@@ -79,70 +83,76 @@ const useInviteFormState = (
     const trimmedEmail = email.trim();
     if (!trimmedName || !trimmedEmail) return;
     if (existingEmails.has(trimmedEmail.toLowerCase())) {
-      setFormError("该邮箱已在团队成员列表中");
+      setFormError(labels.duplicateEmail);
       return;
     }
-    onSubmit({ name: trimmedName, email: trimmedEmail, role });
+    onSubmit({ name: trimmedName, email: trimmedEmail, role: role || initialRole });
     resetAndClose(false);
+  };
+
+  const changeEmail = (next: string) => {
+    setEmail(next);
+    setFormError(null);
   };
 
   return {
     name,
     setName,
     email,
-    setEmail,
+    changeEmail,
     role,
     setRole,
     formError,
-    setFormError,
     resetAndClose,
     handleSubmit,
   };
 };
 
-export const InviteDialog = ({
-  open,
-  existingEmails,
-  onOpenChange,
-  onSubmit,
-}: {
-  open: boolean;
-  existingEmails: Set<string>;
-  onOpenChange: (next: boolean) => void;
-  onSubmit: (payload: { name: string; email: string; role: TeamRole }) => void;
-}) => {
-  const f = useInviteFormState(existingEmails, onOpenChange, onSubmit);
+export const InviteDialog = (props: InviteDialogProps) => {
+  const { labels } = props;
+  const f = useInviteFormState(props);
   return (
     <SettleModal
-      open={open}
+      open={props.open}
       onOpenChange={f.resetAndClose}
-      title="邀请新成员"
-      description="邀请后将通过邮件发送工作区加入链接。"
+      title={labels.inviteTitle}
+      description={labels.inviteDescription}
     >
       <form onSubmit={f.handleSubmit} className="flex flex-col gap-3.5">
-        <TextField label="成员姓名" value={f.name} placeholder="例如：沈清" onChange={f.setName} />
         <TextField
-          label="成员邮箱"
+          label={labels.inviteName}
+          value={f.name}
+          placeholder={labels.inviteNamePlaceholder}
+          onChange={f.setName}
+        />
+        <TextField
+          label={labels.inviteEmail}
           type="email"
           value={f.email}
-          placeholder="member@company.com"
-          onChange={(next) => {
-            f.setEmail(next);
-            f.setFormError(null);
-          }}
+          placeholder={labels.inviteEmailPlaceholder}
+          onChange={f.changeEmail}
         />
         {f.formError && (
           <p role="alert" className="m-0 text-xs text-destructive">
             {f.formError}
           </p>
         )}
-        <SpringSelect
-          label="默认角色"
-          options={TEAM_ROLE_OPTIONS}
-          value={f.role}
-          onValueChange={(n) => n && f.setRole(n as TeamRole)}
-        />
-        <InviteActions onCancel={() => f.resetAndClose(false)} />
+        {props.roles.length > 0 && (
+          <SpringSelect
+            label={labels.inviteRole}
+            options={props.roles}
+            value={f.role}
+            onValueChange={(next) => next && f.setRole(next)}
+          />
+        )}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => f.resetAndClose(false)}>
+            {labels.inviteCancel}
+          </Button>
+          <Button type="submit" variant="signal" size="sm">
+            {labels.inviteSubmit}
+          </Button>
+        </div>
       </form>
     </SettleModal>
   );

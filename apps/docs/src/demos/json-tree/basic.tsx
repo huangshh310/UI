@@ -3,4 +3,6 @@
  */
 import { JsonTree } from "@matt-ui/ui/catalog";
 
-export const JsonTreeBasic = () => <JsonTree fit />;
+const JsonTreeBasic = () => <JsonTree fit />;
+
+export default JsonTreeBasic;

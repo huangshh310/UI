@@ -3,4 +3,6 @@
  */
 import { UsageMeter } from "@matt-ui/ui/catalog";
 
-export const UsageMeterBasic = () => <UsageMeter fit />;
+const UsageMeterBasic = () => <UsageMeter fit />;
+
+export default UsageMeterBasic;

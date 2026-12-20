@@ -3,4 +3,6 @@
  */
 import { OrbitSpinner } from "@matt-ui/ui/catalog";
 
-export const OrbitSpinnerBasic = () => <OrbitSpinner fit />;
+const OrbitSpinnerBasic = () => <OrbitSpinner fit />;
+
+export default OrbitSpinnerBasic;

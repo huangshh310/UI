@@ -3,4 +3,6 @@
  */
 import { LinkShortener } from "@matt-ui/ui/catalog";
 
-export const LinkShortenerBasic = () => <LinkShortener fit />;
+const LinkShortenerBasic = () => <LinkShortener fit />;
+
+export default LinkShortenerBasic;

@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   type ComponentProps,
@@ -81,19 +90,42 @@ export interface OverlapHarness {
   logo?: ReactNode;
 }
 
-export interface AgentOverlapMapProps extends Omit<ComponentProps<"section">, "title"> {
+export interface AgentOverlapMapData {
   people: readonly OverlapPerson[];
   conflicts: readonly OverlapConflict[];
   harnesses?: Readonly<Record<string, OverlapHarness>>;
+}
+
+export interface AgentOverlapMapLabels extends DataStateLabels {
+  defaultTitle: string;
+  severityHigh: string;
+  severityMedium: string;
+  severityLow: string;
+  noConflicts: string;
+  inSyncSummary: (names: string) => string;
+  agentConflictsSr: (personName: string, count: number) => string;
+  conflictSr: (severity: string, title: string) => string;
+}
+
+export interface AgentOverlapMapBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
   selectedConflictId?: string | null;
+  defaultSelectedConflictId?: string | null;
   selectedPersonId?: string | null;
+  defaultSelectedPersonId?: string | null;
   highlightedConflictId?: string | null;
+  defaultHighlightedConflictId?: string | null;
   onSelectConflict?: (id: string | null) => void;
   onSelectPerson?: (id: string | null) => void;
   onHighlightConflict?: (id: string | null) => void;
   height?: number;
-  title?: string;
+  title?: ReactNode;
+  formatValue?: (value: number) => string;
+  labels?: Partial<AgentOverlapMapLabels>;
 }
+
+export type AgentOverlapMapProps<TSource = AgentOverlapMapData> = AgentOverlapMapBaseProps &
+  DataSourceProps<AgentOverlapMapData, TSource>;
 const PIXEL_CELLS = [
   [0, 0],
   [5, 0],
@@ -346,11 +378,13 @@ function ConflictDetailBody({
   conflict,
   model,
   harnesses,
+  labels,
   titleId,
 }: {
   conflict: NormalizedConflict;
   model: OverlapModel;
   harnesses?: Readonly<Record<string, OverlapHarness>>;
+  labels: AgentOverlapMapLabels;
   titleId: string;
 }) {
   return (
@@ -365,7 +399,7 @@ function ConflictDetailBody({
           <span className="truncate">{conflict.label}</span>
         </span>
         <span className="shrink-0 text-[11px] text-muted-foreground">
-          {SEVERITY_TEXT[conflict.severity]}
+          {severityLabel(conflict.severity, labels)}
         </span>
       </div>
       <p id={titleId} className="m-0 text-[13px] leading-relaxed font-medium text-foreground">
@@ -452,23 +486,27 @@ function AgentDetailBody({
   );
 }
 
+interface DetailProps {
+  conflict: NormalizedConflict | null;
+  agent: OverlapAgentNode | null;
+  model: OverlapModel;
+  harnesses?: Readonly<Record<string, OverlapHarness>>;
+  labels: AgentOverlapMapLabels;
+  anchor: OverlapAnchor;
+  triggerRef: RefObject<HTMLElement | null>;
+  onClose: () => void;
+}
+
 function OverlapDetail({
   conflict,
   agent,
   model,
   harnesses,
+  labels,
   anchor,
   triggerRef,
   onClose,
-}: {
-  conflict: NormalizedConflict | null;
-  agent: OverlapAgentNode | null;
-  model: OverlapModel;
-  harnesses?: Readonly<Record<string, OverlapHarness>>;
-  anchor: OverlapAnchor;
-  triggerRef: RefObject<HTMLElement | null>;
-  onClose: () => void;
-}) {
+}: DetailProps) {
   const panelRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useDetailDismiss(panelRef, triggerRef, onClose);
@@ -478,6 +516,7 @@ function OverlapDetail({
     <dialog
       ref={panelRef}
       open
+      data-slot="agent-overlap-map-detail"
       aria-labelledby={titleId}
       style={{
         left: anchor.x,
@@ -491,6 +530,7 @@ function OverlapDetail({
           conflict={conflict}
           model={model}
           harnesses={harnesses}
+          labels={labels}
           titleId={titleId}
         />
       ) : agent ? (
@@ -529,11 +569,34 @@ interface OverlapModel {
 const AGENT_HUES = [278, 224, 342, 260, 162, 54, 206, 194, 238, 320];
 const SEVERITY_RANK: Record<OverlapSeverity, number> = { high: 0, medium: 1, low: 2 };
 
-const SEVERITY_TEXT: Record<OverlapSeverity, string> = {
-  high: "需决策",
-  medium: "需关注",
-  low: "轻微",
+const numberFormat = new Intl.NumberFormat();
+
+export const DEFAULT_AGENT_OVERLAP_MAP_LABELS: AgentOverlapMapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "智能体冲突图谱",
+  severityHigh: "需决策",
+  severityMedium: "需关注",
+  severityLow: "轻微",
+  noConflicts: "当前无重叠冲突 — 所有智能体均保持同步",
+  inSyncSummary: (names) => `${names} 已同步`,
+  agentConflictsSr: (personName, count) => `（${personName}，${count} 项冲突）`,
+  conflictSr: (severity, title) => `（${severity}：${title}）`,
 };
+
+function severityLabel(
+  severity: OverlapSeverity,
+  labels: AgentOverlapMapLabels = DEFAULT_AGENT_OVERLAP_MAP_LABELS,
+): string {
+  return {
+    high: labels.severityHigh,
+    medium: labels.severityMedium,
+    low: labels.severityLow,
+  }[severity];
+}
+
+function formatOverlapCount(value: number, formatValue?: (value: number) => string): string {
+  return formatValue ? formatValue(value) : numberFormat.format(value);
+}
 
 function sortedBy<T>(items: readonly T[], compare: (a: T, b: T) => number): T[] {
   const out = [...items];
@@ -734,19 +797,37 @@ function buildOverlapModel(
     inSync,
   };
 }
-function OverlapHeader({ title, count }: { title: string; count: number }) {
+function OverlapHeader({
+  titleId,
+  title,
+  count,
+  showMeta,
+  labels,
+  formatValue,
+}: {
+  titleId: string;
+  title: ReactNode;
+  count: number;
+  showMeta: boolean;
+  labels: AgentOverlapMapLabels;
+  formatValue?: (value: number) => string;
+}) {
   return (
-    <header className={overlapStyles.header}>
+    <header data-slot="agent-overlap-map-header" className={overlapStyles.header}>
       <div className="flex items-center gap-2">
-        <h2 className="m-0 text-sm font-semibold text-foreground">{title}</h2>
-        {count > 0 ? <span className={overlapStyles.count}>{count}</span> : null}
+        <h2 id={titleId} className="m-0 text-sm font-semibold text-foreground">
+          {title}
+        </h2>
+        {showMeta && count > 0 ? (
+          <span className={overlapStyles.count}>{formatOverlapCount(count, formatValue)}</span>
+        ) : null}
       </div>
-      {count > 0 ? (
+      {showMeta && count > 0 ? (
         <div className={overlapStyles.legend} aria-hidden="true">
           {(["high", "medium", "low"] as const).map((sev) => (
             <span key={sev} className="inline-flex items-center gap-1.5">
               <span className={cn("size-1.5 rounded-full", SEVERITY_DOT[sev])} />
-              <span>{SEVERITY_TEXT[sev]}</span>
+              <span>{severityLabel(sev, labels)}</span>
             </span>
           ))}
         </div>
@@ -761,16 +842,18 @@ interface AgentChipProps {
   narrow: boolean;
   selected: boolean;
   dimmed: boolean;
+  labels: AgentOverlapMapLabels;
   onClick: (el: HTMLButtonElement) => void;
   onHover: (key: string | null) => void;
 }
 
 function AgentChip(p: AgentChipProps) {
-  const { agent, harnesses, narrow, selected, dimmed, onClick, onHover } = p;
+  const { agent, harnesses, narrow, selected, dimmed, labels, onClick, onHover } = p;
   const logo = agent.harness ? harnesses?.[agent.harness]?.logo : undefined;
   return (
     <button
       type="button"
+      data-slot="agent-overlap-map-agent"
       data-overlap-agent={agent.key}
       aria-expanded={selected}
       onClick={(e) => onClick(e.currentTarget)}
@@ -804,8 +887,8 @@ function AgentChip(p: AgentChipProps) {
         </span>
       ) : null}
       <span className="sr-only">
-        {narrow ? ` ${agent.agentName}` : ""}（{agent.person.name}，{agent.conflictIds.length}{" "}
-        项冲突）
+        {narrow ? ` ${agent.agentName}` : ""}
+        {labels.agentConflictsSr(agent.person.name, agent.conflictIds.length)}
       </span>
     </button>
   );
@@ -816,6 +899,7 @@ function ConflictBadge({
   selected,
   highlighted,
   dimmed,
+  labels,
   onClick,
   onHighlight,
 }: {
@@ -823,12 +907,14 @@ function ConflictBadge({
   selected: boolean;
   highlighted: boolean;
   dimmed: boolean;
+  labels: AgentOverlapMapLabels;
   onClick: (el: HTMLButtonElement) => void;
   onHighlight: (id: string | null) => void;
 }) {
   return (
     <button
       type="button"
+      data-slot="agent-overlap-map-conflict"
       data-overlap-conflict={conflict.id}
       aria-expanded={selected}
       onClick={(e) => onClick(e.currentTarget)}
@@ -845,19 +931,19 @@ function ConflictBadge({
     >
       <span className="truncate">{conflict.label}</span>
       <span className="sr-only">
-        （{SEVERITY_TEXT[conflict.severity]}：{conflict.title}）
+        {labels.conflictSr(severityLabel(conflict.severity, labels), conflict.title)}
       </span>
     </button>
   );
 }
 
-function OverlapFooter({ model }: { model: OverlapModel }) {
+function OverlapFooter({ model, labels }: { model: OverlapModel; labels: AgentOverlapMapLabels }) {
   if (model.inSync.length === 0) return null;
   const names = model.inSync.map((p) => extractFirstName(p.name)).join("、");
   return (
-    <footer className={overlapStyles.footer}>
+    <footer data-slot="agent-overlap-map-footer" className={overlapStyles.footer}>
       <OverlapPixelMark seed={model.inSync[0]!.id} muted />
-      <span dir="auto">{names} 已同步</span>
+      <span dir="auto">{labels.inSyncSummary(names)}</span>
     </footer>
   );
 }
@@ -924,10 +1010,21 @@ function resolveAgentKey(
   return model.allAgents.find((a) => a.person.id === controlledPerson)?.key ?? null;
 }
 
-function useOverlapSelection(props: AgentOverlapMapProps, model: OverlapModel) {
-  const [innerConflict, setInnerConflict] = useState<string | null>(null);
-  const [innerAgent, setInnerAgent] = useState<string | null>(null);
-  const [innerHover, setInnerHover] = useState<string | null>(null);
+function initialAgentKey(defaultPersonId: string | null | undefined, model: OverlapModel) {
+  if (!defaultPersonId) return null;
+  return model.allAgents.find((a) => a.person.id === defaultPersonId)?.key ?? null;
+}
+
+function useOverlapSelection(props: AgentOverlapMapBaseProps, model: OverlapModel) {
+  const [innerConflict, setInnerConflict] = useState<string | null>(
+    props.defaultSelectedConflictId ?? null,
+  );
+  const [innerAgent, setInnerAgent] = useState<string | null>(() =>
+    initialAgentKey(props.defaultSelectedPersonId, model),
+  );
+  const [innerHover, setInnerHover] = useState<string | null>(
+    props.defaultHighlightedConflictId ?? null,
+  );
   const selectedConflictId =
     props.selectedConflictId !== undefined ? props.selectedConflictId : innerConflict;
   const selectedAgentKey = useMemo(
@@ -947,7 +1044,7 @@ function useOverlapSelection(props: AgentOverlapMapProps, model: OverlapModel) {
 }
 
 function useOverlapActions(
-  props: AgentOverlapMapProps,
+  props: AgentOverlapMapBaseProps,
   sel: ReturnType<typeof useOverlapSelection>,
   openTrigger: (el: HTMLButtonElement, root: HTMLElement | null) => void,
 ) {
@@ -988,7 +1085,7 @@ function useOverlapActions(
   return { setHighlight, closeAll, toggleConflict, toggleAgent };
 }
 
-function useOverlapState(props: AgentOverlapMapProps, model: OverlapModel, narrow: boolean) {
+function useOverlapState(props: AgentOverlapMapBaseProps, model: OverlapModel, narrow: boolean) {
   const sel = useOverlapSelection(props, model);
   const [hoverAgent, setHoverAgent] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<OverlapAnchor & { narrow: boolean }>({
@@ -1014,11 +1111,44 @@ function useOverlapState(props: AgentOverlapMapProps, model: OverlapModel, narro
     ...actions,
   };
 }
+const EMPTY_PEOPLE: readonly OverlapPerson[] = [];
+const EMPTY_CONFLICTS: readonly OverlapConflict[] = [];
+
+function nativeSectionProps<TSource>(props: AgentOverlapMapProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    selectedConflictId: _sc,
+    defaultSelectedConflictId: _dsc,
+    selectedPersonId: _sp,
+    defaultSelectedPersonId: _dsp,
+    highlightedConflictId: _hc,
+    defaultHighlightedConflictId: _dhc,
+    onSelectConflict: _osc,
+    onSelectPerson: _osp,
+    onHighlightConflict: _ohc,
+    height: _height,
+    title: _title,
+    formatValue: _fv,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 interface BoardProps {
   model: OverlapModel;
   harnesses?: Readonly<Record<string, OverlapHarness>>;
   narrow: boolean;
   height?: number;
+  labels: AgentOverlapMapLabels;
   state: ReturnType<typeof useOverlapState>;
   rootRef: RefObject<HTMLElement | null>;
 }
@@ -1044,6 +1174,7 @@ function AgentColumn({
           narrow={narrow}
           selected={board.state.selectedAgentKey === agent.key}
           dimmed={activeAgents !== null && !activeAgents.has(agent.key)}
+          labels={board.labels}
           onClick={(el) => board.state.toggleAgent(agent, el, board.rootRef.current)}
           onHover={board.state.setHoverAgent}
         />
@@ -1059,7 +1190,7 @@ function ConflictColumn({
   activeConflicts: Set<string> | null;
   board: BoardProps;
 }) {
-  const { model, narrow, state, rootRef } = board;
+  const { model, narrow, state, rootRef, labels } = board;
   return (
     <div
       className={cn("flex flex-col justify-center gap-2.5", narrow ? "items-end" : "items-center")}
@@ -1071,6 +1202,7 @@ function ConflictColumn({
           selected={state.selectedConflictId === conflict.id}
           highlighted={state.highlightedConflictId === conflict.id}
           dimmed={activeConflicts !== null && !activeConflicts.has(conflict.id)}
+          labels={labels}
           onClick={(el) => state.toggleConflict(conflict.id, el, rootRef.current)}
           onHighlight={state.setHighlight}
         />
@@ -1088,6 +1220,7 @@ function OverlapBoard(board: BoardProps) {
   return (
     <div
       ref={setStageEl}
+      data-slot="agent-overlap-map-board"
       style={height ? { minHeight: height } : undefined}
       className={cn(
         "relative grid items-center py-2",
@@ -1116,69 +1249,138 @@ function OverlapBoard(board: BoardProps) {
   );
 }
 
-function OverlapBody(board: BoardProps) {
-  if (board.model.conflicts.length === 0) {
-    return (
-      <div className="flex items-center gap-2 py-8 text-xs text-muted-foreground">
-        <OverlapPixelMark seed="sync" muted />
-        <span>当前无重叠冲突 — 所有智能体均保持同步</span>
-      </div>
-    );
-  }
-  return (
-    <>
-      <OverlapBoard {...board} />
-      <OverlapFooter model={board.model} />
-    </>
-  );
+interface OverlapBodyProps {
+  model: OverlapModel;
+  harnesses?: Readonly<Record<string, OverlapHarness>>;
+  baseProps: AgentOverlapMapBaseProps;
+  labels: AgentOverlapMapLabels;
+  rootRef: RefObject<HTMLElement | null>;
 }
 
-export function AgentOverlapMap(props: AgentOverlapMapProps) {
-  const {
-    people,
-    conflicts,
-    harnesses,
-    height,
-    title = "智能体冲突图谱",
-    className,
-    selectedConflictId: _sc,
-    selectedPersonId: _sp,
-    highlightedConflictId: _hc,
-    onSelectConflict: _osc,
-    onSelectPerson: _osp,
-    onHighlightConflict: _ohc,
-    ...rest
-  } = props;
-  const rootRef = useRef<HTMLElement>(null);
-  const instanceId = useId();
+function OverlapBody({ model, harnesses, baseProps, labels, rootRef }: OverlapBodyProps) {
   const narrow = useNarrowContainer(rootRef);
-  const model = useMemo(() => buildOverlapModel(people, conflicts), [people, conflicts]);
-  const state = useOverlapState(props, model, narrow);
-  const board = { model, harnesses, narrow, height, state, rootRef };
+  const state = useOverlapState(baseProps, model, narrow);
   const openConflict = model.conflicts.find((c) => c.id === state.selectedConflictId) ?? null;
   const openAgent = state.selectedAgentKey
     ? (model.agents.get(state.selectedAgentKey) ?? null)
     : null;
 
+  if (model.conflicts.length === 0) {
+    return (
+      <div className="flex items-center gap-2 py-8 text-xs text-muted-foreground">
+        <OverlapPixelMark seed="sync" muted />
+        <span>{labels.noConflicts}</span>
+      </div>
+    );
+  }
+  const board: BoardProps = {
+    model,
+    harnesses,
+    narrow,
+    height: baseProps.height,
+    labels,
+    state,
+    rootRef,
+  };
   return (
-    <section
-      ref={rootRef}
-      data-slot="agent-overlap-map"
-      aria-label={`${title} ${instanceId}`}
-      className={cn(overlapStyles.shell, className)}
-      {...rest}
-    >
-      <OverlapHeader title={title} count={model.conflicts.length} />
-      <OverlapBody {...board} />
+    <>
+      <OverlapBoard {...board} />
+      <OverlapFooter model={model} labels={labels} />
       <OverlapDetail
         conflict={openConflict}
         agent={openAgent}
         model={model}
         harnesses={harnesses}
+        labels={labels}
         anchor={state.anchor}
         triggerRef={state.triggerRef}
         onClose={state.closeAll}
       />
-    </section>
+    </>
+  );
+}
+
+function OverlapDataRegion({
+  status,
+  data,
+  model,
+  props,
+  labels,
+  rootRef,
+}: {
+  status: ReturnType<typeof resolveDataStatus>;
+  data: AgentOverlapMapData | undefined;
+  model: OverlapModel;
+  props: AgentOverlapMapBaseProps;
+  labels: AgentOverlapMapLabels;
+  rootRef: RefObject<HTMLElement | null>;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={4}
+    >
+      {data ? (
+        <OverlapBody
+          model={model}
+          harnesses={data.harnesses}
+          baseProps={props}
+          labels={labels}
+          rootRef={rootRef}
+        />
+      ) : null}
+    </DataState>
+  );
+}
+
+export function AgentOverlapMap<TSource = AgentOverlapMapData>(
+  props: AgentOverlapMapProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const isEmpty = !data || (data.people.length === 0 && data.conflicts.length === 0);
+  const status = resolveDataStatus(props.status, isEmpty);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_OVERLAP_MAP_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const people = data?.people ?? EMPTY_PEOPLE;
+  const conflicts = data?.conflicts ?? EMPTY_CONFLICTS;
+  const model = useMemo(() => buildOverlapModel(people, conflicts), [people, conflicts]);
+  const rootRef = useRef<HTMLElement>(null);
+  const titleId = useId();
+
+  return (
+    <article
+      ref={rootRef}
+      data-slot="agent-overlap-map"
+      data-status={status}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      className={cn(overlapStyles.shell, props.className)}
+      {...nativeSectionProps(props)}
+    >
+      <OverlapHeader
+        titleId={titleId}
+        title={props.title ?? labels.defaultTitle}
+        count={model.conflicts.length}
+        showMeta={status === "success"}
+        labels={labels}
+        formatValue={props.formatValue}
+      />
+      <OverlapDataRegion
+        status={status}
+        data={data}
+        model={model}
+        props={props}
+        labels={labels}
+        rootRef={rootRef}
+      />
+    </article>
   );
 }

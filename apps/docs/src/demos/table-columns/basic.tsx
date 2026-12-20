@@ -3,4 +3,6 @@
  */
 import { TableColumns } from "@matt-ui/ui/catalog";
 
-export const TableColumnsBasic = () => <TableColumns fit />;
+const TableColumnsBasic = () => <TableColumns fit />;
+
+export default TableColumnsBasic;

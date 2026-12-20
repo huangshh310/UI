@@ -48,16 +48,16 @@ const expandCard = async (user: UserEvent, title: string) => {
 
 describe("AgentInbox", () => {
   it("按三个阶段分栏并显示任务卡与计数", () => {
-    render(<AgentInbox tasks={TASKS} />);
+    render(<AgentInbox data={TASKS} />);
 
-    const needs = screen.getByRole("region", { name: /^需要你/ });
+    const needs = screen.getByRole("article", { name: /^需要你/ });
     expect(within(needs).getByText("发布 Changelog v2")).toBeTruthy();
     expect(within(needs).getByText("1")).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: /^运行中/ })).getByText("部署搜索服务"),
+      within(screen.getByRole("article", { name: /^运行中/ })).getByText("部署搜索服务"),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: /^已完成/ })).getByText("退款流程已归档"),
+      within(screen.getByRole("article", { name: /^已完成/ })).getByText("退款流程已归档"),
     ).toBeTruthy();
     // 面包屑式标题
     expect(screen.getByText("Agents")).toBeTruthy();
@@ -66,7 +66,7 @@ describe("AgentInbox", () => {
 
   it("展开卡片显示模型、步骤时间与操作按钮", async () => {
     const user = userEvent.setup();
-    render(<AgentInbox tasks={TASKS} />);
+    render(<AgentInbox data={TASKS} onApprove={() => {}} onReject={() => {}} />);
 
     await expandCard(user, "发布 Changelog v2");
     expect(screen.getByText("Opus 5.5")).toBeTruthy();
@@ -76,28 +76,56 @@ describe("AgentInbox", () => {
     expect(screen.getByRole("button", { name: "拒绝" })).toBeTruthy();
   });
 
-  it("批准后任务经确认态移入已完成并回调", async () => {
+  it("批准只回调使用者，使用者更新 data 后任务移入已完成", async () => {
     const user = userEvent.setup();
     const onApprove = vi.fn<(id: string) => void>();
 
-    render(<AgentInbox tasks={TASKS} onApprove={onApprove} />);
+    const { rerender } = render(<AgentInbox data={TASKS} onApprove={onApprove} />);
     await expandCard(user, "发布 Changelog v2");
     await user.click(screen.getByRole("button", { name: /批准/ }));
 
     expect(onApprove).toHaveBeenCalledWith("publish");
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole("region", { name: /^已完成/ })).getByText("发布 Changelog v2"),
-      ).toBeTruthy(),
-    );
+    // 组件不擅自迁移任务状态
     expect(
-      within(screen.getByRole("region", { name: /^需要你/ })).queryByText("发布 Changelog v2"),
+      within(screen.getByRole("article", { name: /^需要你/ })).getByText("发布 Changelog v2"),
+    ).toBeTruthy();
+
+    rerender(
+      <AgentInbox
+        data={TASKS.map((task) => (task.id === "publish" ? { ...task, status: "done" } : task))}
+        onApprove={onApprove}
+      />,
+    );
+    const done = within(screen.getByRole("article", { name: /^已完成/ }));
+    expect(done.getByText("发布 Changelog v2")).toBeTruthy();
+    expect(
+      within(screen.getByRole("article", { name: /^需要你/ })).queryByText("发布 Changelog v2"),
     ).toBeNull();
   });
 
-  it("重试把任务移回运行中并回调", async () => {
+  it("业务回调返回的 Promise 失败时不显示确认徽标", async () => {
     const user = userEvent.setup();
-    const onRetry = vi.fn<(id: string) => void>();
+    const onReject = vi.fn<(id: string) => Promise<void>>(() => Promise.reject(new Error("x")));
+    render(<AgentInbox data={TASKS} onReject={onReject} />);
+    await expandCard(user, "发布 Changelog v2");
+    await user.click(screen.getByRole("button", { name: "拒绝" }));
+    expect(onReject).toHaveBeenCalledWith("publish");
+    await waitFor(() => expect(document.querySelector(".agent-inbox-confirm")).toBeNull());
+  });
+
+  it("未提供回调时不渲染批准、拒绝、重试与打开入口", async () => {
+    const user = userEvent.setup();
+    render(<AgentInbox data={TASKS} />);
+    await expandCard(user, "发布 Changelog v2");
+    await expandCard(user, "部署搜索服务");
+    for (const name of ["批准", "拒绝", "重试", "打开"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+
+  it("重试失败任务回调 onRetryTask，不改动任务分栏", async () => {
+    const user = userEvent.setup();
+    const onRetryTask = vi.fn<(id: string) => void>();
     const failed: AgentInboxTask = {
       id: "crm",
       title: "清洗 CRM 联系人",
@@ -107,19 +135,16 @@ describe("AgentInbox", () => {
       steps: ["匹配重复联系人"],
     };
 
-    render(<AgentInbox tasks={[failed]} onRetry={onRetry} />);
+    render(<AgentInbox data={[failed]} onRetryTask={onRetryTask} />);
     expect(screen.getByText("失败")).toBeTruthy();
 
     await expandCard(user, "清洗 CRM 联系人");
     await user.click(screen.getByRole("button", { name: "重试" }));
 
-    expect(onRetry).toHaveBeenCalledWith("crm");
+    expect(onRetryTask).toHaveBeenCalledWith("crm");
     expect(
-      within(screen.getByRole("region", { name: /^运行中/ })).getByText("清洗 CRM 联系人"),
+      within(screen.getByRole("article", { name: /^需要你/ })).getByText("清洗 CRM 联系人"),
     ).toBeTruthy();
-    expect(
-      within(screen.getByRole("region", { name: /^需要你/ })).queryByText("清洗 CRM 联系人"),
-    ).toBeNull();
   });
 
   it("运行中任务按 startedAt 每秒递增实时时长", async () => {
@@ -130,7 +155,7 @@ describe("AgentInbox", () => {
       status: "running",
       startedAt: Date.now(),
     };
-    render(<AgentInbox tasks={[live]} />);
+    render(<AgentInbox data={[live]} />);
 
     expect(screen.getByText("0m 00s")).toBeTruthy();
     act(() => {
@@ -144,7 +169,7 @@ describe("AgentInbox", () => {
     const user = userEvent.setup();
     const onViewChange = vi.fn<(view: "board" | "list") => void>();
 
-    render(<AgentInbox tasks={TASKS} onViewChange={onViewChange} />);
+    render(<AgentInbox data={TASKS} onViewChange={onViewChange} />);
     await user.click(screen.getByRole("button", { name: "列表" }));
     expect(onViewChange).toHaveBeenCalledWith("list");
     expect(screen.getByRole("button", { name: "列表" }).getAttribute("aria-pressed")).toBe("true");
@@ -158,7 +183,67 @@ describe("AgentInbox", () => {
   });
 
   it("已完成卡片没有展开操作", () => {
-    render(<AgentInbox tasks={TASKS} />);
+    render(<AgentInbox data={TASKS} />);
     expect(screen.queryByRole("button", { name: /^退款流程已归档/ })).toBeNull();
+  });
+
+  it("通过 adapter 把自有接口数据转换为任务列表", () => {
+    interface JobRow {
+      uid: string;
+      name: string;
+      phase: "waiting" | "active" | "closed";
+    }
+    const PHASE = { waiting: "needs-you", active: "running", closed: "done" } as const;
+    render(
+      <AgentInbox
+        data={[{ uid: "j1", name: "整理周报", phase: "active" }] satisfies JobRow[]}
+        adapter={(rows: JobRow[]) =>
+          rows.map((row) => ({ id: row.uid, title: row.name, status: PHASE[row.phase] }))
+        }
+      />,
+    );
+    expect(
+      within(screen.getByRole("article", { name: /^运行中/ })).getByText("整理周报"),
+    ).toBeTruthy();
+  });
+
+  it("空、加载与错误态保持标题与视图切换可见，错误态可重试", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<AgentInbox data={[]} labels={{ empty: "收件箱已清空" }} />);
+    expect(screen.getByText("收件箱已清空")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "列表" })).toBeTruthy();
+
+    rerender(<AgentInbox status="loading" />);
+    expect(screen.getByRole("article", { name: /智能体收件箱/ }).getAttribute("aria-busy")).toBe(
+      "true",
+    );
+
+    rerender(<AgentInbox status="error" error="任务服务不可用" onRetry={onRetry} />);
+    expect(screen.getByRole("alert").textContent).toContain("任务服务不可用");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("展开状态支持受控模式，labels 覆盖操作文案", async () => {
+    const user = userEvent.setup();
+    const onExpandedChange = vi.fn<(ids: string[]) => void>();
+    render(
+      <AgentInbox
+        data={TASKS}
+        expanded={["publish"]}
+        onExpandedChange={onExpandedChange}
+        onApprove={() => {}}
+        labels={{ approve: "Approve", view: { board: "Board", list: "List" } }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Approve/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "List" })).toBeTruthy();
+
+    await expandCard(user, "部署搜索服务");
+    expect(onExpandedChange).toHaveBeenCalledWith(["publish", "deploy"]);
+    expect(
+      screen.getByRole("button", { name: /^部署搜索服务/ }).getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 });

@@ -1,8 +1,14 @@
-import type { ReactElement, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 export type SheetSide = "right" | "left" | "top" | "bottom";
 export type SheetSize = "sm" | "md" | "lg" | "xl";
 export type SheetBackdrop = "blur" | "dim" | "transparent";
+
+/** Sheet 内部生成的文案 */
+export interface SheetLabels {
+  /** 页头关闭按钮的无障碍名称 */
+  close: string;
+}
 
 export interface SheetProps {
   /** 受控打开状态 */
@@ -35,6 +41,10 @@ export interface SheetProps {
   footer?: ReactNode;
   /** 是否展示关闭按钮 */
   showCloseButton?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SheetLabels>;
   /** 自定义面板类名 */
   className?: string;
+  /** 自定义面板内联样式 */
+  style?: CSSProperties;
 }

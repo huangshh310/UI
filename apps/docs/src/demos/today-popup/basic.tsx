@@ -3,4 +3,6 @@
  */
 import { TodayPopup } from "@matt-ui/ui/catalog";
 
-export const TodayPopupBasic = () => <TodayPopup fit />;
+const TodayPopupBasic = () => <TodayPopup fit />;
+
+export default TodayPopupBasic;

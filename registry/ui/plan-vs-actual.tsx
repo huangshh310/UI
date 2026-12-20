@@ -1,6 +1,22 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * PlanVsActual：在同一条时间轴上对照步骤的计划工期与实际耗时。
+ * 步骤数据由使用者提供（data，可经 adapter 从自有结构转换），组件负责排期推导、
+ * 时间轴渲染与加载 / 空 / 错误状态；标题栏在各状态下保持可见。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Check, CircleDashed, LoaderCircle } from "lucide-react";
@@ -50,7 +66,8 @@ export const planBarStyle = {
 
 export const planRowStyle =
   "relative grid h-12 grid-cols-[var(--plan-name)_minmax(0,1fr)] items-center pr-(--plan-edge) outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[active=true]:bg-muted/30 @[24rem]:h-8";
-export interface PlanStep {
+/** 单个步骤：计划耗时与实际起止时间，时间均以毫秒计 */
+export interface PlanVsActualItem {
   id: string;
   title: string;
   /** 计划耗时（毫秒）。 */
@@ -61,24 +78,72 @@ export interface PlanStep {
   start?: number;
   end?: number;
   icon?: ReactNode;
-  /** 截至当前的实际费用（美元）。 */
+  /** 截至当前的实际费用。 */
   cost?: number;
-  /** 计划费用（美元）。 */
+  /** 计划费用。 */
   planCost?: number;
 }
 
-export interface PlanVsActualProps extends Omit<ComponentProps<"section">, "children" | "title"> {
-  /** 每个步骤排在其依赖的所有步骤之后。 */
-  steps: readonly PlanStep[];
+/** 组件数据模型：按依赖顺序排列的步骤列表 */
+export type PlanVsActualData = readonly PlanVsActualItem[];
+
+/** 组件内部生成的全部文案；含变量的文案为函数，入参均为已格式化的字符串 */
+export interface PlanVsActualLabels extends DataStateLabels {
+  /** 未提供 title 时的默认标题 */
+  title: string;
+  /** 时间轴左上角的列名 */
+  steps: string;
+  /** 步骤列表的可访问名称 */
+  stepList: string;
+  /** 汇总区的时间前缀 */
+  time: string;
+  /** 汇总区的费用前缀 */
+  cost: string;
+  /** 预算金额 */
+  budget: (cost: string) => string;
+  onSchedule: string;
+  behind: (difference: string) => string;
+  ahead: (difference: string) => string;
+  planned: (time: string) => string;
+  expected: (time: string) => string;
+  actual: (time: string) => string;
+  legendPlan: string;
+  legendActual: string;
+  legendOver: string;
+  /** 以下为步骤行的读屏描述片段 */
+  stepPlan: (time: string) => string;
+  stepWaiting: (time: string) => string;
+  stepRunning: (elapsed: string) => string;
+  stepDone: (elapsed: string) => string;
+  stepOver: (difference: string) => string;
+  stepAhead: (difference: string) => string;
+  stepCost: (cost: string) => string;
+  dependsOn: (titles: readonly string[]) => string;
+  followedBy: (titles: readonly string[]) => string;
+  /** 读屏描述片段之间的分隔符 */
+  separator: string;
+}
+
+export interface PlanVsActualBaseProps
+  extends Omit<ComponentProps<"section">, "children" | "title">, DataStatusProps {
   /** 从任务起点算起的当前时间（毫秒）。 */
   now: number;
+  /** 图表标题；省略时取 labels.title */
   title?: ReactNode;
+  /** 标题旁的任务名称，窄屏时隐藏 */
   task?: string;
   surface?: "clean" | "classic";
+  /** 覆盖时间格式（刻度、耗时、完成时刻） */
   formatTime?: (ms: number) => string;
-  formatCost?: (usd: number) => string;
+  /** 覆盖费用格式（汇总与步骤） */
+  formatCost?: (cost: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<PlanVsActualLabels>;
 }
-function PlanAxis({ schedule, formatTime }: PlanDisplay) {
+
+export type PlanVsActualProps<TSource = PlanVsActualData> = PlanVsActualBaseProps &
+  DataSourceProps<PlanVsActualData, TSource>;
+function PlanAxis({ schedule, formatTime, labels }: PlanDisplay) {
   const { ticks, percent } = schedule;
   const tickWidth = `${100 / (ticks.length + 1)}%`;
   return (
@@ -87,7 +152,7 @@ function PlanAxis({ schedule, formatTime }: PlanDisplay) {
       className="pointer-events-none absolute inset-0 text-xs text-muted-foreground"
     >
       <div className="flex h-[1.875rem] items-center border-x-0 border-t-0 border-b border-solid border-border pl-(--plan-edge)">
-        步骤
+        {labels.steps}
       </div>
       <div className="absolute inset-y-0 right-(--plan-edge) left-(--plan-name)">
         {ticks.map((tick, index) => (
@@ -167,30 +232,33 @@ function PlanLinks({ row, schedule }: { row: PlanRow; schedule: PlanDisplay["sch
   );
 }
 
-function PlanLegend() {
+function PlanLegend({ labels }: Pick<PlanDisplay, "labels">) {
   return (
     <div
       aria-hidden="true"
       className="hidden items-center gap-1.5 pl-(--plan-edge) text-muted-foreground @[35rem]:flex"
     >
       <span className={cn("h-2 w-3.5", planBarStyle.plan)} />
-      计划
+      {labels.legendPlan}
       <span className={cn("ml-1 h-2 w-3.5", planBarStyle.actual)} />
-      实际
+      {labels.legendActual}
       <span className={cn("ml-1 h-2 w-3.5 rounded-sm", planBarStyle.over)} />
-      超时
+      {labels.legendOver}
     </div>
   );
 }
 
-function PlanFooter({ schedule, formatTime }: PlanDisplay) {
+function PlanFooter({ schedule, formatTime, labels }: PlanDisplay) {
   const { percent, plan, finish, delta, done } = schedule;
-  const planned = `计划 ${formatTime(plan)}`;
-  const expected = `${done ? "实际" : "预计"} ${formatTime(finish)}`;
+  const planned = labels.planned(formatTime(plan));
+  const expected = (done ? labels.actual : labels.expected)(formatTime(finish));
   const tone = differenceTone(delta);
   return (
-    <footer className="grid min-h-10 items-center border-x-0 border-t border-b-0 border-solid border-border pr-(--plan-edge) text-xs @[35rem]:grid-cols-[var(--plan-name)_minmax(0,1fr)]">
-      <PlanLegend />
+    <footer
+      data-slot="plan-vs-actual-footer"
+      className="grid min-h-10 items-center border-x-0 border-t border-b-0 border-solid border-border pr-(--plan-edge) text-xs @[35rem]:grid-cols-[var(--plan-name)_minmax(0,1fr)]"
+    >
+      <PlanLegend labels={labels} />
       <div className="flex items-center justify-end gap-2 pl-(--plan-edge) @[35rem]:justify-start @[35rem]:gap-0 @[35rem]:pl-0 [&>span]:min-w-16 [&>span]:rounded-sm [&>span]:px-1 [&>span]:py-0.5 [&>span]:text-center [&>span]:wrap-anywhere">
         <div
           className="hidden @[35rem]:block"
@@ -215,7 +283,7 @@ function PlanTimeline(display: PlanDisplay) {
     setFocused(id);
   }, []);
   return (
-    <div className={planChartLayout}>
+    <div data-slot="plan-vs-actual-timeline" className={planChartLayout}>
       <div className="relative pt-[1.875rem] pb-1">
         <PlanAxis {...display} />
         <div
@@ -229,7 +297,7 @@ function PlanTimeline(display: PlanDisplay) {
             </div>
           )}
         </div>
-        <ol aria-label="执行步骤" className="relative m-0 list-none p-0">
+        <ol aria-label={display.labels.stepList} className="relative m-0 list-none p-0">
           {schedule.rows.map((row) => (
             <PlanItem
               key={row.step.id}
@@ -246,8 +314,38 @@ function PlanTimeline(display: PlanDisplay) {
     </div>
   );
 }
+export const DEFAULT_PLAN_VS_ACTUAL_LABELS: PlanVsActualLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无步骤",
+  title: "计划与实际",
+  steps: "步骤",
+  stepList: "执行步骤",
+  time: "时间",
+  cost: "费用",
+  budget: (cost) => `预算 ${cost}`,
+  onSchedule: "按计划",
+  behind: (difference) => `+${difference} 落后`,
+  ahead: (difference) => `−${difference} 提前`,
+  planned: (time) => `计划 ${time}`,
+  expected: (time) => `预计 ${time}`,
+  actual: (time) => `实际 ${time}`,
+  legendPlan: "计划",
+  legendActual: "实际",
+  legendOver: "超时",
+  stepPlan: (time) => `计划耗时 ${time}`,
+  stepWaiting: (time) => `等待中，预计 ${time} 开始`,
+  stepRunning: (elapsed) => `运行中，已用 ${elapsed}`,
+  stepDone: (elapsed) => `已完成，已用 ${elapsed}`,
+  stepOver: (difference) => `超时 ${difference}`,
+  stepAhead: (difference) => `提前 ${difference}`,
+  stepCost: (cost) => `费用 ${cost}`,
+  dependsOn: (titles) => `依赖 ${titles.join("、")}`,
+  followedBy: (titles) => `后续 ${titles.join("、")}`,
+  separator: "，",
+};
+
 interface PlanRow {
-  step: PlanStep;
+  step: PlanVsActualItem;
   index: number;
   before: PlanRow[];
   after: PlanRow[];
@@ -276,7 +374,7 @@ function planDifference(delta: number, formatTime: (ms: number) => string) {
 }
 
 // 计划沿依赖的计划终点排布，预测则沿真实或预计终点排布，二者互不覆盖。
-function scheduleRow(step: PlanStep, now: number, byId: Map<string, PlanRow>): PlanRow {
+function scheduleRow(step: PlanVsActualItem, now: number, byId: Map<string, PlanRow>): PlanRow {
   let planStart = 0;
   let ready = now;
   const before: PlanRow[] = [];
@@ -324,7 +422,7 @@ function planAxis(span: number) {
   };
 }
 
-function buildSchedule(steps: readonly PlanStep[], now: number) {
+function buildSchedule(steps: readonly PlanVsActualItem[], now: number) {
   const byId = new Map<string, PlanRow>();
   let plan = 0;
   let finish = 0;
@@ -360,30 +458,33 @@ interface PlanDisplay {
   schedule: ReturnType<typeof buildSchedule>;
   formatTime: (ms: number) => string;
   formatCost: (usd: number) => string;
+  labels: PlanVsActualLabels;
 }
 interface StepDisplay extends PlanDisplay {
   row: PlanRow;
   active: boolean;
 }
 
-function stepDescription({ row, formatTime, formatCost }: StepDisplay) {
+function stepDescription({ row, formatTime, formatCost, labels }: StepDisplay) {
   const { step, state, elapsed, delta } = row;
-  const details = [step.title, `计划耗时 ${formatTime(step.plan)}`];
-  if (state === "waiting") details.push(`等待中，预计 ${formatTime(row.start)} 开始`);
-  else details.push(`${state === "done" ? "已完成" : "运行中"}，已用 ${formatTime(elapsed)}`);
+  const details = [step.title, labels.stepPlan(formatTime(step.plan))];
+  if (state === "waiting") details.push(labels.stepWaiting(formatTime(row.start)));
+  else details.push((state === "done" ? labels.stepDone : labels.stepRunning)(formatTime(elapsed)));
   if (delta !== 0) {
-    details.push(`${delta > 0 ? "超时" : "提前"} ${planDifference(delta, formatTime)}`);
+    details.push(
+      (delta > 0 ? labels.stepOver : labels.stepAhead)(planDifference(delta, formatTime)),
+    );
   }
-  if (step.cost !== undefined) details.push(`费用 ${formatCost(step.cost)}`);
-  if (step.planCost !== undefined) details.push(`预算 ${formatCost(step.planCost)}`);
-  return details.join("，");
+  if (step.cost !== undefined) details.push(labels.stepCost(formatCost(step.cost)));
+  if (step.planCost !== undefined) details.push(labels.budget(formatCost(step.planCost)));
+  return details.join(labels.separator);
 }
 
-function stepDependencies({ before, after }: PlanRow) {
+function stepDependencies({ before, after }: PlanRow, labels: StepDisplay["labels"]) {
   const details = [];
-  if (before.length) details.push(`依赖 ${before.map((item) => item.step.title).join("、")}`);
-  if (after.length) details.push(`后续 ${after.map((item) => item.step.title).join("、")}`);
-  return details.join("，");
+  if (before.length) details.push(labels.dependsOn(before.map((item) => item.step.title)));
+  if (after.length) details.push(labels.followedBy(after.map((item) => item.step.title)));
+  return details.join(labels.separator);
 }
 
 function StepName({ row: { step, state } }: { row: PlanRow }) {
@@ -451,7 +552,7 @@ function StepBars({ row, schedule: { percent }, active }: StepDisplay) {
   );
 }
 
-function StepValues({ row, formatCost, formatTime, active, schedule }: StepDisplay) {
+function StepValues({ row, formatCost, formatTime, active, schedule, labels }: StepDisplay) {
   const { step, finish, elapsed, delta, state } = row;
   const cost = step.cost ?? step.planCost;
   const showCost = active && cost !== undefined;
@@ -476,8 +577,7 @@ function StepValues({ row, formatCost, formatTime, active, schedule }: StepDispl
         )}
         {showCost && (
           <span className="ml-1 text-muted-foreground">
-            {step.cost === undefined && "预算 "}
-            {formatCost(cost)}
+            {step.cost === undefined ? labels.budget(formatCost(cost)) : formatCost(cost)}
           </span>
         )}
       </span>
@@ -493,7 +593,7 @@ interface PlanItemProps extends StepDisplay {
 const PlanItem = memo(function PlanItem({ onHover, onFocus, ...display }: PlanItemProps) {
   const { row, active } = display;
   const descriptionId = useId();
-  const dependencies = stepDependencies(row);
+  const dependencies = stepDependencies(row, display.labels);
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 聚焦与悬停均展示依赖关系，保留列表项语义
     <li
@@ -521,41 +621,51 @@ const PlanItem = memo(function PlanItem({ onHover, onFocus, ...display }: PlanIt
     </li>
   );
 });
-function PlanCost({ schedule: { cost, planCost }, formatCost }: PlanDisplay) {
+const NO_STEPS: PlanVsActualData = [];
+
+function PlanCost({ schedule: { cost, planCost }, formatCost, labels }: PlanDisplay) {
   if (cost === undefined) {
-    return planCost === undefined ? null : <span>预算 {formatCost(planCost)}</span>;
+    return planCost === undefined ? null : <span>{labels.budget(formatCost(planCost))}</span>;
   }
   const actual = formatCost(cost);
   const budget = planCost === undefined ? undefined : formatCost(planCost);
   const over = planCost !== undefined && cost > planCost && actual !== budget;
   return (
     <span>
-      费用 <span className={over ? "text-warning" : "text-card-foreground"}>{actual}</span>
+      {labels.cost} <span className={over ? "text-warning" : "text-card-foreground"}>{actual}</span>
       {budget !== undefined && ` / ${budget}`}
     </span>
   );
 }
 
-function PlanSummary(display: PlanDisplay) {
-  const { schedule, formatTime } = display;
-  const { delta } = schedule;
+function differenceText({ schedule: { delta }, formatTime, labels }: PlanDisplay) {
+  if (delta === 0) return labels.onSchedule;
   const difference = planDifference(delta, formatTime);
+  return delta > 0 ? labels.behind(difference) : labels.ahead(difference);
+}
+
+function PlanSummary(display: PlanDisplay) {
+  const { schedule, formatTime, labels } = display;
   return (
     <>
-      <div className="col-span-2 row-start-2 flex flex-wrap gap-x-4 text-xs wrap-anywhere text-muted-foreground @[35rem]:col-span-1 @[35rem]:col-start-2 @[35rem]:row-start-1">
+      <div
+        data-slot="plan-vs-actual-summary"
+        className="col-span-2 row-start-2 flex flex-wrap gap-x-4 text-xs wrap-anywhere text-muted-foreground @[35rem]:col-span-1 @[35rem]:col-start-2 @[35rem]:row-start-1"
+      >
         <span>
-          时间 <span className="text-card-foreground">{formatTime(schedule.time)}</span>
+          {labels.time} <span className="text-card-foreground">{formatTime(schedule.time)}</span>
           {` / ${formatTime(schedule.plan)}`}
         </span>
         <PlanCost {...display} />
       </div>
       <span
+        data-slot="plan-vs-actual-difference"
         className={cn(
           "col-start-2 row-start-1 justify-self-end rounded-md px-2 py-0.5 text-xs font-medium wrap-anywhere group-data-[surface=classic]/plan:rounded-full @[35rem]:col-start-3",
-          differenceTone(delta),
+          differenceTone(schedule.delta),
         )}
       >
-        {delta === 0 ? "按计划" : delta > 0 ? `+${difference} 落后` : `−${difference} 提前`}
+        {differenceText(display)}
       </span>
     </>
   );
@@ -565,7 +675,7 @@ function PlanHeading({
   title,
   task,
   headingId,
-}: Pick<PlanVsActualProps, "title" | "task"> & { headingId: string }) {
+}: Pick<PlanVsActualBaseProps, "title" | "task"> & { headingId: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 fill-trail-strong">
@@ -588,37 +698,93 @@ function PlanHeading({
   );
 }
 
-export function PlanVsActual({
-  steps,
-  now,
-  task,
-  title = "计划与实际",
-  surface = "clean",
-  formatTime = planClock,
-  formatCost = planDollars,
-  className,
-  ...props
-}: PlanVsActualProps) {
-  const headingId = useId();
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: PlanVsActualProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    now: _now,
+    title: _title,
+    task: _task,
+    surface: _surface,
+    formatTime: _formatTime,
+    formatCost: _formatCost,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function usePlanDisplay(
+  steps: PlanVsActualData,
+  { now, formatTime, formatCost, labels }: PlanVsActualBaseProps,
+): PlanDisplay {
   const schedule = useMemo(() => buildSchedule(steps, now), [steps, now]);
-  const display = { schedule, formatTime, formatCost };
+  const merged = useMemo(() => ({ ...DEFAULT_PLAN_VS_ACTUAL_LABELS, ...labels }), [labels]);
+  return {
+    schedule,
+    formatTime: formatTime ?? planClock,
+    formatCost: formatCost ?? planDollars,
+    labels: merged,
+  };
+}
+
+interface PlanRegionProps {
+  props: PlanVsActualBaseProps;
+  status: DataStatus;
+  display: PlanDisplay;
+}
+
+const PlanDataRegion = ({ props, status, display }: PlanRegionProps) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={display.labels}
+    skeletonRows={4}
+  >
+    <PlanTimeline {...display} />
+  </DataState>
+);
+
+export function PlanVsActual<TSource = PlanVsActualData>(props: PlanVsActualProps<TSource>) {
+  const headingId = useId();
+  const steps = useAdaptedData(props) ?? NO_STEPS;
+  const status = resolveDataStatus(props.status, steps.length === 0);
+  const display = usePlanDisplay(steps, props);
+  const surface = props.surface ?? "clean";
   return (
     <section
       aria-labelledby={props["aria-label"] ? undefined : headingId}
-      {...props}
+      aria-busy={status === "loading" || undefined}
+      {...nativeSectionProps(props)}
       data-slot="plan-vs-actual"
       data-surface={surface}
-      className={cn(planVsActualVariants({ surface }), className)}
+      data-status={status}
+      className={cn(planVsActualVariants({ surface }), props.className)}
     >
-      <header className="grid min-h-[2.875rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-x-0 border-t-0 border-b border-solid border-border px-3 py-2.5 @[35rem]:grid-cols-[minmax(0,1fr)_auto_auto] @[35rem]:px-4">
-        <PlanHeading headingId={headingId} title={title} task={task} />
-        {steps.length > 0 && <PlanSummary {...display} />}
+      <header
+        data-slot="plan-vs-actual-header"
+        className="grid min-h-[2.875rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-x-0 border-t-0 border-b border-solid border-border px-3 py-2.5 @[35rem]:grid-cols-[minmax(0,1fr)_auto_auto] @[35rem]:px-4"
+      >
+        <PlanHeading
+          headingId={headingId}
+          title={props.title ?? display.labels.title}
+          task={props.task}
+        />
+        {status === "success" && <PlanSummary {...display} />}
       </header>
-      {steps.length > 0 ? (
-        <PlanTimeline {...display} />
-      ) : (
-        <p className="m-0 p-4 text-center text-muted-foreground">暂无步骤</p>
-      )}
+      <PlanDataRegion props={props} status={status} display={display} />
     </section>
   );
 }

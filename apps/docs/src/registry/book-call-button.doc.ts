@@ -1,8 +1,6 @@
 /**
  * BookCallButton 的文档数据。
  */
-import { BookCallButtonBasic } from "@/demos/book-call-button/basic";
-import BookCallButtonCustomDemo from "@/demos/book-call-button/custom";
 import type { ComponentDoc } from "./registry.types";
 
 export const BOOK_CALL_BUTTON_DOC: ComponentDoc = {
@@ -11,7 +9,6 @@ export const BOOK_CALL_BUTTON_DOC: ComponentDoc = {
   description: "预约通话的胶囊按钮：悬停时信号色胶囊铺满按钮，浮现电话图标。",
   category: "buttons",
   registryName: "book-call-button",
-  dependencies: ["class-variance-authority", "lucide-react", "clsx", "tailwind-merge"],
   usage: `import { BookCallButton } from "@/components/ui/book-call-button";
 
 export function Demo() {
@@ -32,14 +29,12 @@ export function Demo() {
       name: "展开的胶囊",
       description: "悬停或用键盘聚焦时展开。",
       file: "book-call-button/basic.tsx",
-      Demo: BookCallButtonBasic,
     },
     {
       slug: "custom",
       name: "自定义中文预约动作文案",
       description: "通过 variant、tone、size 与自定义图标定制团队评审与架构咨询预约按钮。",
       file: "book-call-button/custom.tsx",
-      Demo: BookCallButtonCustomDemo,
       directory: false,
     },
   ],

@@ -2,24 +2,16 @@
 
 /**
  * 示例：AiLoadingState 阶段轮播与完成态——思考阶段自动推进并计时，
- * 完成后像素矩阵让位给对勾与「已思考 N 秒」，随后展开阶段记录；参考 affectUI Thinking Loader。
+ * 完成后像素矩阵让位给对勾与「已思考 N 秒」，随后展开阶段记录。
  */
 import { AiLoadingState } from "@matt-ui/ui";
 import { Check, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
-
-const PHASES = ["正在理解问题", "正在检索相关文档", "正在核对类型契约", "正在组织回答"];
-const PHASE_LOG = [
-  "读取问题：结算链路压测超时",
-  "检索：库存分片与事件驱动改造记录",
-  "核对：下单服务与库存服务的类型契约",
-  "组织：按收益与回滚成本排序建议",
-];
+import { THINKING_PHASE_LOG, THINKING_PHASES } from "./data";
 
 const DONE_PILL =
   "inline-flex items-center gap-2 rounded-full border border-solid border-border/90 bg-card/95 px-3.5 py-1.5 font-sans text-[13px] tracking-tight text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-10px_rgba(15,23,42,0.14)] backdrop-blur-sm dark:border-white/10 dark:bg-card/85 dark:shadow-[0_6px_20px_-10px_rgba(0,0,0,0.65)]";
 
-/** 完成态复用加载胶囊的尺寸与阴影，把活动指示换成一枚对勾 */
 const DonePill = ({ seconds }: { seconds: number }) => (
   <output aria-live="polite" className={DONE_PILL}>
     <span className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white dark:bg-emerald-500">
@@ -29,7 +21,6 @@ const DonePill = ({ seconds }: { seconds: number }) => (
   </output>
 );
 
-/** 阶段记录：完成后以 0fr → 1fr 行高过渡展开 */
 const PhaseLog = ({ open }: { open: boolean }) => (
   <div
     className="grid transition-[grid-template-rows] duration-(--ui-duration-normal) ease-out motion-reduce:transition-none"
@@ -37,7 +28,7 @@ const PhaseLog = ({ open }: { open: boolean }) => (
   >
     <div className="overflow-hidden" aria-hidden={!open}>
       <ol className="m-0 mt-1 flex list-none flex-col gap-1.5 border-l border-solid border-border pl-3 dark:border-white/10">
-        {PHASE_LOG.map((entry, index) => (
+        {THINKING_PHASE_LOG.map((entry, index) => (
           <li key={entry} className="font-sans text-[11px] leading-relaxed text-muted-foreground">
             <span className="mr-1.5 font-mono text-[10px] tabular-nums text-muted-foreground">
               0{index + 1}
@@ -87,7 +78,7 @@ const ThinkingChat = ({ done, seconds }: { done: boolean; seconds: number }) => 
         {done ? (
           <DonePill seconds={seconds} />
         ) : (
-          <AiLoadingState variant="pill" size="sm" label="思考中" steps={PHASES} />
+          <AiLoadingState variant="pill" size="sm" label="思考中" steps={THINKING_PHASES} />
         )}
         <PhaseLog open={done} />
       </div>
@@ -117,7 +108,6 @@ const RunControls = ({
   </div>
 );
 
-/** 一轮思考：7.2 秒后自动完成，重播由父级换 key 整段重建 */
 const ThinkingSequence = ({ onReplay }: { onReplay: () => void }) => {
   const [done, setDone] = useState(false);
   const [seconds, setSeconds] = useState(0);

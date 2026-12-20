@@ -6,6 +6,12 @@
 import { Menu } from "@base-ui/react/menu";
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown } from "lucide-react";
+import { useMemo } from "react";
+import {
+  DEFAULT_ORIGIN_DROPDOWN_LABELS,
+  hasSelectableEntry,
+  pruneEntries,
+} from "./origin-dropdown.model.js";
 import type {
   OriginDropdownActionEntry,
   OriginDropdownCheckboxEntry,
@@ -136,47 +142,109 @@ const renderEntry = (entry: OriginDropdownEntry, index: number, size: OriginDrop
   );
 };
 
+const OriginDropdownTrigger = ({
+  trigger,
+  label,
+  variant,
+  size,
+}: {
+  trigger: OriginDropdownProps["trigger"];
+  label: string;
+  variant: NonNullable<OriginDropdownProps["triggerVariant"]>;
+  size: OriginDropdownSize;
+}) =>
+  trigger ? (
+    <Menu.Trigger render={trigger} />
+  ) : (
+    <Menu.Trigger
+      data-slot="origin-dropdown-trigger"
+      className={originDropdownTriggerVariants({ variant, size })}
+    >
+      <span>{label}</span>
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3.5 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
+      />
+    </Menu.Trigger>
+  );
+
+const OriginDropdownPopup = ({
+  entries,
+  size,
+  side,
+  align,
+  sideOffset,
+  emptyLabel,
+  className,
+  style,
+}: Pick<OriginDropdownProps, "side" | "align" | "sideOffset" | "className" | "style"> & {
+  entries: OriginDropdownProps["items"];
+  size: NonNullable<OriginDropdownProps["size"]>;
+  emptyLabel: string;
+}) => (
+  <Menu.Portal>
+    <Menu.Positioner
+      side={side}
+      align={align}
+      sideOffset={sideOffset}
+      className="z-(--ui-z-popover)"
+    >
+      <Menu.Popup
+        data-slot="origin-dropdown"
+        data-size={size}
+        className={cn(originDropdownPopupVariants({ size }), className)}
+        style={style}
+      >
+        {hasSelectableEntry(entries) ? (
+          entries.map((entry, index) => renderEntry(entry, index, size))
+        ) : (
+          <p
+            data-slot="origin-dropdown-empty"
+            className="m-0 px-2.5 py-2 text-center text-xs text-muted-foreground"
+          >
+            {emptyLabel}
+          </p>
+        )}
+      </Menu.Popup>
+    </Menu.Positioner>
+  </Menu.Portal>
+);
+
 export const OriginDropdown = ({
   open,
   defaultOpen,
   onOpenChange,
   trigger,
-  label = "操作菜单",
   triggerVariant = "default",
   size = "md",
   items,
   side = "bottom",
   align = "start",
   sideOffset = 6,
+  labels,
   className,
-}: OriginDropdownProps) => (
-  <Menu.Root open={open} defaultOpen={defaultOpen} onOpenChange={(next) => onOpenChange?.(next)}>
-    {trigger ? (
-      <Menu.Trigger render={trigger} />
-    ) : (
-      <Menu.Trigger className={originDropdownTriggerVariants({ variant: triggerVariant, size })}>
-        <span>{label}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className="size-3.5 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
-        />
-      </Menu.Trigger>
-    )}
-    <Menu.Portal>
-      <Menu.Positioner
+  style,
+}: OriginDropdownProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_ORIGIN_DROPDOWN_LABELS, ...labels }), [labels]);
+  const entries = useMemo(() => pruneEntries(items), [items]);
+  return (
+    <Menu.Root open={open} defaultOpen={defaultOpen} onOpenChange={(next) => onOpenChange?.(next)}>
+      <OriginDropdownTrigger
+        trigger={trigger}
+        label={text.trigger}
+        variant={triggerVariant}
+        size={size}
+      />
+      <OriginDropdownPopup
+        entries={entries}
+        size={size}
         side={side}
         align={align}
         sideOffset={sideOffset}
-        className="z-(--ui-z-popover)"
-      >
-        <Menu.Popup
-          data-slot="origin-dropdown"
-          data-size={size}
-          className={cn(originDropdownPopupVariants({ size }), className)}
-        >
-          {items.map((entry, index) => renderEntry(entry, index, size))}
-        </Menu.Popup>
-      </Menu.Positioner>
-    </Menu.Portal>
-  </Menu.Root>
-);
+        emptyLabel={text.empty}
+        className={className}
+        style={style}
+      />
+    </Menu.Root>
+  );
+};

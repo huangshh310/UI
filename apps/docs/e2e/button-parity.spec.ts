@@ -98,7 +98,7 @@ test("Button 内核与 canonical React 的浅色静置计算样式一致", async
   await page.goto("/components/button");
   const canonical = await readRestStyles(page);
 
-  await page.goto("/components/button?framework=web");
+  await page.goto("/components/button/web");
   await expect(page.getByRole("button", { name: "Primary" })).toBeVisible();
   expect(await readRestStyles(page)).toEqual(canonical);
 });
@@ -108,7 +108,7 @@ test("Button 内核与 canonical React 的深色静置计算样式一致", async
   await page.goto("/components/button");
   const canonical = await readRestStyles(page);
 
-  await page.goto("/components/button?framework=web");
+  await page.goto("/components/button/web");
   await expect(page.getByRole("button", { name: "Primary" })).toBeVisible();
   expect(await readRestStyles(page)).toEqual(canonical);
 });
@@ -117,7 +117,7 @@ test("Button 内核与 canonical React 的 hover 计算样式一致", async ({ p
   await page.goto("/components/button");
   const canonical = await readHoverStyles(page);
 
-  await page.goto("/components/button?framework=web");
+  await page.goto("/components/button/web");
   await expect(page.getByRole("button", { name: "Primary" })).toBeVisible();
   expect(await readHoverStyles(page)).toEqual(canonical);
 });

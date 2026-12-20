@@ -4,13 +4,14 @@
 /**
  * Autocomplete：以输入文本为值的搜索建议框。
  * 与 Combobox 不同，它不把候选项当作表单选中值；点击建议只是补全当前输入。
+ * 建议项由使用者通过 options 提供，组件不内置任何建议数据。
  */
 
 import { cn } from "@/lib/utils";
 import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
 import { cva } from "class-variance-authority";
 import { Search, X } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId, useMemo } from "react";
 
 export const autocompleteGroupVariants = cva(
   "flex h-10 w-full items-center gap-2 rounded-lg border border-solid border-input bg-background px-3 text-sm shadow-xs transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 data-disabled:opacity-50",
@@ -23,6 +24,7 @@ export const autocompletePopupVariants = cva(
 export const autocompleteItemVariants = cva(
   "flex cursor-default select-none flex-col gap-0.5 rounded-lg px-2.5 py-2 text-sm text-foreground outline-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent",
 );
+/** 一条建议项：value 为稳定标识，label 为回填到输入框的文本 */
 export interface AutocompleteOption {
   value: string;
   label: string;
@@ -30,23 +32,41 @@ export interface AutocompleteOption {
   disabled?: boolean;
 }
 
+/** 组件内部生成的文案 */
+export interface AutocompleteLabels {
+  /** 没有匹配建议时的提示 */
+  empty: string;
+  /** 清除按钮的可访问名称 */
+  clear: string;
+}
+
 export interface AutocompleteProps {
+  /** 建议项列表，由使用者提供 */
   options: AutocompleteOption[];
-  label?: string;
+  label?: ReactNode;
   placeholder?: string;
-  emptyText?: string;
+  /** 受控的输入文本 */
   value?: string;
+  /** 非受控的初始输入文本 */
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** 受控的建议面板展开状态 */
+  open?: boolean;
+  /** 非受控的初始展开状态 */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
   mode?: "list" | "both" | "inline" | "none";
   name?: string;
   disabled?: boolean;
   readOnly?: boolean;
   required?: boolean;
-  hint?: string;
-  error?: string;
+  hint?: ReactNode;
+  error?: ReactNode;
   prefix?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AutocompleteLabels>;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }
 const inputClass =
@@ -60,16 +80,23 @@ const AutocompleteControl = ({
   describedBy,
   placeholder,
   invalid,
+  required,
   prefix,
+  clearLabel,
 }: {
   id: string;
   ariaLabel?: string;
   describedBy?: string;
-  placeholder: string;
+  placeholder?: string;
   invalid: boolean;
+  required?: boolean;
   prefix?: ReactNode;
+  clearLabel: string;
 }) => (
-  <BaseAutocomplete.InputGroup className={autocompleteGroupVariants()}>
+  <BaseAutocomplete.InputGroup
+    data-slot="autocomplete-control"
+    className={autocompleteGroupVariants()}
+  >
     <span aria-hidden="true" className="inline-flex shrink-0 text-muted-foreground/80">
       {prefix ?? <Search className="size-3.5" />}
     </span>
@@ -77,11 +104,16 @@ const AutocompleteControl = ({
       id={id}
       aria-label={ariaLabel}
       aria-invalid={invalid ? true : undefined}
+      aria-required={required || undefined}
       aria-describedby={describedBy}
       placeholder={placeholder}
       className={inputClass}
     />
-    <BaseAutocomplete.Clear aria-label="清除输入" className={actionClass}>
+    <BaseAutocomplete.Clear
+      aria-label={clearLabel}
+      data-slot="autocomplete-clear"
+      className={actionClass}
+    >
       <X aria-hidden="true" className="size-3.5" />
     </BaseAutocomplete.Clear>
   </BaseAutocomplete.InputGroup>
@@ -92,19 +124,24 @@ const AutocompleteFeedback = ({
   error,
 }: {
   id?: string;
-  hint?: string;
-  error?: string;
+  hint?: ReactNode;
+  error?: ReactNode;
 }) => {
   if (error) {
     return (
-      <p id={id} role="alert" className="m-0 text-xs text-destructive">
+      <p
+        id={id}
+        role="alert"
+        data-slot="autocomplete-error"
+        className="m-0 text-xs text-destructive"
+      >
         {error}
       </p>
     );
   }
   if (hint) {
     return (
-      <p id={id} className="m-0 text-xs text-muted-foreground">
+      <p id={id} data-slot="autocomplete-hint" className="m-0 text-xs text-muted-foreground">
         {hint}
       </p>
     );
@@ -114,6 +151,7 @@ const AutocompleteFeedback = ({
 const AutocompleteSuggestion = ({ item }: { item: AutocompleteOption }) => (
   <BaseAutocomplete.Item
     value={item}
+    data-slot="autocomplete-item"
     disabled={item.disabled}
     className={autocompleteItemVariants()}
   >
@@ -132,7 +170,10 @@ const AutocompletePopup = ({ emptyText }: { emptyText: string }) => (
       sideOffset={6}
       className="z-(--ui-z-popover) outline-none"
     >
-      <BaseAutocomplete.Popup className={autocompletePopupVariants()}>
+      <BaseAutocomplete.Popup
+        data-slot="autocomplete-popup"
+        className={autocompletePopupVariants()}
+      >
         <BaseAutocomplete.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">
           {emptyText}
         </BaseAutocomplete.Empty>
@@ -143,38 +184,61 @@ const AutocompletePopup = ({ emptyText }: { emptyText: string }) => (
     </BaseAutocomplete.Positioner>
   </BaseAutocomplete.Portal>
 );
+export const DEFAULT_AUTOCOMPLETE_LABELS: AutocompleteLabels = {
+  empty: "没有匹配建议",
+  clear: "清除输入",
+};
+const optionToString = (item: AutocompleteOption) => item.label;
+
+const AutocompleteLabel = ({ id, label }: { id: string; label?: AutocompleteProps["label"] }) =>
+  label ? (
+    <label
+      htmlFor={id}
+      data-slot="autocomplete-label"
+      className="text-[13px] font-medium tracking-tight text-foreground"
+    >
+      {label}
+    </label>
+  ) : null;
+
 export const Autocomplete = (props: AutocompleteProps) => {
   const id = useId();
   const messageId = `${id}-message`;
-  const { options, label, value, defaultValue, onValueChange, mode = "list", className } = props;
+  const { options, label, onValueChange, onOpenChange, mode = "list" } = props;
+  const text = useMemo(() => ({ ...DEFAULT_AUTOCOMPLETE_LABELS, ...props.labels }), [props.labels]);
   return (
-    <div data-slot="autocomplete" className={cn("flex w-full flex-col gap-1.5", className)}>
-      {label && (
-        <label htmlFor={id} className="text-[13px] font-medium tracking-tight text-foreground">
-          {label}
-        </label>
-      )}
+    <div
+      data-slot="autocomplete"
+      className={cn("flex w-full flex-col gap-1.5", props.className)}
+      style={props.style}
+    >
+      <AutocompleteLabel id={id} label={label} />
       <BaseAutocomplete.Root
         items={options}
-        value={value}
-        defaultValue={defaultValue}
+        value={props.value}
+        defaultValue={props.defaultValue}
         onValueChange={(next) => onValueChange?.(next)}
+        open={props.open}
+        defaultOpen={props.defaultOpen}
+        onOpenChange={(next) => onOpenChange?.(next)}
         mode={mode}
         name={props.name}
         disabled={props.disabled}
         readOnly={props.readOnly}
         required={props.required}
-        itemToStringValue={(item: AutocompleteOption) => item.label}
+        itemToStringValue={optionToString}
       >
         <AutocompleteControl
           id={id}
           ariaLabel={props["aria-label"]}
           describedBy={props.error || props.hint ? messageId : undefined}
-          placeholder={props.placeholder ?? "输入关键词…"}
+          placeholder={props.placeholder}
           invalid={Boolean(props.error)}
+          required={props.required}
           prefix={props.prefix}
+          clearLabel={text.clear}
         />
-        <AutocompletePopup emptyText={props.emptyText ?? "没有匹配建议"} />
+        <AutocompletePopup emptyText={text.empty} />
       </BaseAutocomplete.Root>
       <AutocompleteFeedback id={messageId} hint={props.hint} error={props.error} />
     </div>

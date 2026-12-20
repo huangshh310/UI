@@ -3,4 +3,6 @@
  */
 import { VerticalRailExpand } from "@matt-ui/ui/catalog";
 
-export const VerticalRailExpandBasic = () => <VerticalRailExpand fit />;
+const VerticalRailExpandBasic = () => <VerticalRailExpand fit />;
+
+export default VerticalRailExpandBasic;

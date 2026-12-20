@@ -3,4 +3,6 @@
  */
 import { PushNavigationStack } from "@matt-ui/ui/catalog";
 
-export const PushNavigationStackBasic = () => <PushNavigationStack fit />;
+const PushNavigationStackBasic = () => <PushNavigationStack fit />;
+
+export default PushNavigationStackBasic;

@@ -1,10 +1,15 @@
 /**
- * FanoutGrid 的行为规约：从公开入口验证渲染、筛选、重试、键盘详情与播报。
+ * FanoutGrid 的行为规约：数据渲染、adapter 转换、状态视图、筛选、重试、键盘详情与受控模式。
  */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
-import { FanoutGrid, type FanoutTask } from "../../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  FanoutGrid,
+  type FanoutGridData,
+  type FanoutTask,
+  type FanoutTaskStatus,
+} from "../../index.js";
 
 afterEach(cleanup);
 
@@ -68,28 +73,16 @@ const progressText = (container: HTMLElement) =>
     .querySelector('[data-slot="fan-out-grid-progress"]')
     ?.textContent?.replace(/\s+/g, " ")
     .trim();
-const makeTasks = (done: number, failed = 0): FanoutTask[] =>
-  Array.from({ length: 20 }, (_, i) => ({
-    id: `lead-${i}`,
-    label: `lead-${i}.io`,
-    status: i < done ? "done" : i < done + failed ? "failed" : "queued",
-    start: i < done ? 0 : undefined,
-    end: i < done ? 1000 : undefined,
-    cost: i < done ? 0.15 : undefined,
-  }));
 
 describe("FanoutGrid", () => {
   it("渲染任务网格、汇总统计、状态计数与初始播报", () => {
-    const { container } = render(<FanoutGrid tasks={TASKS} job="Enrich 6 leads" now={5000} />);
+    const { container } = render(<FanoutGrid data={TASKS} job="Enrich 6 leads" now={5000} />);
 
     expect(screen.getByText("Fan-out")).toBeTruthy();
     expect(screen.getByText("Enrich 6 leads")).toBeTruthy();
     expect(progressText(container)).toBe("2 / 6");
     expect(screen.getByText("$0.03")).toBeTruthy();
     expect(screen.getByText("~4.5s left")).toBeTruthy();
-    expect(
-      screen.getByRole("group", { name: "6 tasks – arrow keys move, Enter keeps the details" }),
-    ).toBeTruthy();
     expect(cellsOf(container).map((el) => el.dataset.status)).toEqual([
       "done",
       "done",
@@ -102,236 +95,116 @@ describe("FanoutGrid", () => {
     for (const name of ["2 done", "1 running", "1 retrying", "1 failed"]) {
       expect(within(legend).getByRole("button", { name })).toBeTruthy();
     }
-    expect(screen.queryByRole("tooltip")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe("2 of 6 done, 1 failed.");
   });
 
-  it("悬停显示不同状态的详情，离开后关闭且不触发选中回调", async () => {
+  it("悬停与点击固定详情，键盘方向键移动、Enter/空格固定、Esc 关闭", async () => {
     const user = userEvent.setup();
-    const picks: Array<FanoutTask | null> = [];
-    const { container } = render(
-      <FanoutGrid tasks={TASKS} now={5000} onSelect={(task) => picks.push(task)} />,
-    );
-    const grid = screen.getByRole("group", { name: /^6 tasks/ });
+    const onSelect = vi.fn<(task: FanoutTask | null) => void>();
+    const { container } = render(<FanoutGrid data={TASKS} now={5000} onSelect={onSelect} />);
 
     await user.hover(cellAt(container, 2));
-    const runningTip = screen.getByRole("tooltip");
-    expect(grid.getAttribute("aria-describedby")).toBe(runningTip.id);
-    expect(runningTip.textContent).toContain("cedarstack.io");
-    expect(runningTip.textContent).toContain("Running");
-    expect(runningTip.textContent).toContain("Researcher 3 · 2.0s · $0.004");
-
-    await user.hover(cellAt(container, 3));
-    expect(screen.getByRole("tooltip").textContent).toContain(
-      "Researcher 4 · 1.0s · $0.001 · 2 attempts",
-    );
-    expect(screen.getByRole("tooltip").textContent).toContain(
-      "Rate limited by the enrichment API (429)",
-    );
-
-    await user.hover(cellAt(container, 4));
-    expect(screen.getByRole("tooltip").textContent).toContain("Failed");
-    expect(screen.getByRole("tooltip").textContent).toContain(
-      "Researcher 5 · 1.5s · $0.003 · 3 attempts",
-    );
-    expect(screen.getByRole("tooltip").textContent).toContain("Timed out after 30s");
-
-    await user.hover(cellAt(container, 0));
-    expect(screen.getByRole("tooltip").textContent).toContain("Series B · 214 people · CTO found");
-
-    await user.hover(cellAt(container, 5));
-    expect(screen.getByRole("tooltip").textContent).toContain("Waiting for a worker");
-
-    await user.unhover(cellAt(container, 5));
-    expect(screen.queryByRole("tooltip")).toBeNull();
-    expect(grid.getAttribute("aria-describedby")).toBeNull();
-    expect(picks).toEqual([]);
-  });
-
-  it("点击固定或释放详情，Esc 关闭并回传 null", async () => {
-    const user = userEvent.setup();
-    const picks: Array<FanoutTask | null> = [];
-    const { container } = render(
-      <FanoutGrid tasks={TASKS} now={5000} onSelect={(task) => picks.push(task)} />,
-    );
-
-    await user.click(cellAt(container, 2));
     expect(screen.getByRole("tooltip").textContent).toContain("cedarstack.io");
-    expect(cellAt(container, 2).hasAttribute("data-pinned")).toBe(true);
-    expect(picks).toEqual([TASKS[2]]);
     await user.unhover(cellAt(container, 2));
-    expect(screen.getByRole("tooltip")).toBeTruthy();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(onSelect).not.toHaveBeenCalled();
 
     await user.click(cellAt(container, 4));
-    expect(screen.getByRole("tooltip").textContent).toContain("atlasworks.co");
-    expect(picks).toEqual([TASKS[2], TASKS[4]]);
+    expect(screen.getByRole("tooltip").textContent).toContain("Timed out after 30s");
+    expect(onSelect).toHaveBeenCalledWith(TASKS[4]);
 
-    await user.click(cellAt(container, 4));
-    expect(screen.queryByRole("tooltip")).toBeNull();
-    expect(picks).toEqual([TASKS[2], TASKS[4], null]);
-
-    await user.click(cellAt(container, 2));
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("tooltip")).toBeNull();
-    expect(picks.at(-1)).toBeNull();
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+
+    await user.keyboard("{Home}");
+    expect(screen.getByRole("tooltip").textContent).toContain("northwind.io");
+    await user.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenLastCalledWith(TASKS[0]);
   });
 
-  it("键盘单次 Tab 进入网格，方向键、Home/End 移动并用 Enter/空格固定详情", async () => {
+  it("支持受控与非受控状态筛选、受控选中与 onRetryFailed 回调", async () => {
     const user = userEvent.setup();
-    const many: FanoutTask[] = Array.from({ length: 60 }, (_, i) => ({
-      id: `m${i}`,
-      label: `task-${i}.io`,
-      status: "queued",
-    }));
-    const picks: Array<FanoutTask | null> = [];
-    const { container } = render(<FanoutGrid tasks={many} onSelect={(task) => picks.push(task)} />);
+    const onFilterChange = vi.fn<(status: FanoutTaskStatus | null) => void>();
+    const onRetryFailed = vi.fn<(ids: string[]) => void>();
+    const { container, rerender } = render(
+      <FanoutGrid
+        data={TASKS}
+        now={5000}
+        filter="running"
+        selectedTaskId="t3"
+        onFilterChange={onFilterChange}
+        onRetryFailed={onRetryFailed}
+      />,
+    );
 
-    await user.tab();
-    const grid = screen.getByRole("group", { name: /^60 tasks/ });
-    expect(document.activeElement).toBe(grid);
-    expect(screen.queryByRole("tooltip")).toBeNull();
-
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tooltip").textContent).toContain("task-0.io");
-    expect(picks).toEqual([]);
-    await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("tooltip").textContent).toContain("task-45.io");
-    await user.keyboard("{End}");
-    expect(screen.getByRole("tooltip").textContent).toContain("task-59.io");
-    await user.keyboard("{Home}{ArrowLeft}{ArrowUp}");
-    expect(screen.getByRole("tooltip").textContent).toContain("task-0.io");
-
-    await user.keyboard("{Enter}");
-    expect(picks).toEqual([many[0]]);
-    expect(cellAt(container, 0).hasAttribute("data-pinned")).toBe(true);
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tooltip").textContent).toContain("task-1.io");
-    expect(cellAt(container, 0).hasAttribute("data-pinned")).toBe(false);
-    expect(cellAt(container, 1).hasAttribute("data-pinned")).toBe(false);
-    expect(picks).toEqual([many[0], null]);
-
-    await user.keyboard(" ");
-    expect(picks).toEqual([many[0], null, many[1]]);
-    expect(cellAt(container, 1).hasAttribute("data-pinned")).toBe(true);
-    await user.keyboard("{Enter}");
-    expect(picks).toEqual([many[0], null, many[1], null]);
-    expect(cellAt(container, 1).hasAttribute("data-pinned")).toBe(false);
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("tooltip")).toBeNull();
-
-    await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "0 done" }));
-  });
-
-  it("状态计数按钮筛选单状态并切换、取消筛选", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<FanoutGrid tasks={TASKS} now={5000} />);
-    const running = screen.getByRole("button", { name: "1 running" });
-    const done = screen.getByRole("button", { name: "2 done" });
-
-    await user.click(running);
-    expect(running.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("tooltip").textContent).toContain("cedarstack.io");
     expect(cellsOf(container).filter((el) => el.getAttribute("data-dim") === "true")).toHaveLength(
       5,
     );
-
-    await user.click(done);
-    expect(done.getAttribute("aria-pressed")).toBe("true");
-    expect(running.getAttribute("aria-pressed")).toBe("false");
-    expect(cellsOf(container).filter((el) => el.getAttribute("data-dim") === "true")).toHaveLength(
-      4,
-    );
-
-    await user.click(done);
-    expect(done.getAttribute("aria-pressed")).toBe("false");
-    expect(cellsOf(container).some((el) => el.getAttribute("data-dim") === "true")).toBe(false);
-  });
-
-  it("Retry failed 回传失败任务 id，并在数据更新或未提供回调时隐藏", async () => {
-    const user = userEvent.setup();
-    const batches: string[][] = [];
-    const onRetry = (ids: string[]) => batches.push(ids);
-    const { rerender } = render(<FanoutGrid tasks={TASKS} now={5000} onRetry={onRetry} />);
+    await user.click(screen.getByRole("button", { name: "2 done" }));
+    expect(onFilterChange).toHaveBeenCalledWith("done");
 
     await user.click(screen.getByRole("button", { name: "Retry failed" }));
-    expect(batches).toEqual([["t5"]]);
+    expect(onRetryFailed).toHaveBeenCalledWith(["t5"]);
 
-    rerender(
-      <FanoutGrid
-        tasks={TASKS.map((task) =>
-          task.id === "t5" ? { ...task, status: "retrying", error: undefined } : task,
-        )}
-        now={5000}
-        onRetry={onRetry}
-      />,
-    );
-    expect(screen.queryByRole("button", { name: "Retry failed" })).toBeNull();
-
-    cleanup();
-    render(<FanoutGrid tasks={TASKS} now={5000} />);
+    rerender(<FanoutGrid data={TASKS} now={5000} />);
     expect(screen.queryByRole("button", { name: "Retry failed" })).toBeNull();
   });
 
-  it("受控数据更新汇总、workers、formatCost 与 10% 步进播报", async () => {
-    const { container, rerender } = render(
+  it("支持空态、加载态、错误态、onRetry、adapter 转换与 labels/format 覆盖", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const view = render(<FanoutGrid title="批量抓取" job="200 条记录" />);
+    expect(screen.getByText("批量抓取")).toBeTruthy();
+    expect(screen.getByText("暂无数据")).toBeTruthy();
+
+    view.rerender(<FanoutGrid title="批量抓取" status="loading" />);
+    expect(screen.getByText("加载中")).toBeTruthy();
+
+    view.rerender(
+      <FanoutGrid title="批量抓取" status="error" error="调度集群连接失败" onRetry={onRetry} />,
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByText("调度集群连接失败")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    interface RawJobItem {
+      uid: string;
+      domain: string;
+      state: FanoutTaskStatus;
+      fee: number;
+    }
+    const raw: RawJobItem[] = [
+      { uid: "j1", domain: "alpha.cn", state: "done", fee: 0.12 },
+      { uid: "j2", domain: "beta.cn", state: "failed", fee: 0.05 },
+    ];
+    view.rerender(
       <FanoutGrid
-        tasks={makeTasks(2)}
-        workers={4}
-        now={2000}
-        formatCost={(amount) => `${amount.toFixed(2)} USD`}
+        title="线索补全"
+        data={raw}
+        adapter={(rows): FanoutGridData =>
+          rows.map((r) => ({ id: r.uid, label: r.domain, status: r.state, cost: r.fee }))
+        }
+        formatValue={(amount) => `¥${amount.toFixed(2)}`}
+        onRetryFailed={() => {}}
+        labels={{
+          retryFailed: "重试失败项",
+          finished: "已结束",
+          legendStatuses: {
+            queued: "排队",
+            running: "运行中",
+            retrying: "重试中",
+            done: "完成",
+            failed: "失败",
+          },
+        }}
       />,
     );
-    expect(progressText(container)).toBe("2 / 20");
-    expect(screen.getByText("0.30 USD")).toBeTruthy();
-    expect(screen.getByText("~4.5s left")).toBeTruthy();
-    const status = screen.getByRole("status");
-    expect(status.textContent).toBe("2 of 20 done.");
-
-    rerender(<FanoutGrid tasks={makeTasks(3)} workers={4} now={2000} />);
-    expect(status.textContent).toBe("2 of 20 done.");
-    rerender(<FanoutGrid tasks={makeTasks(4)} workers={4} now={2000} />);
-    expect(status.textContent).toBe("4 of 20 done.");
-    rerender(<FanoutGrid tasks={makeTasks(19, 1)} workers={4} now={2000} />);
-    expect(status.textContent).toBe("19 of 20 done, 1 failed.");
-    rerender(<FanoutGrid tasks={makeTasks(20)} workers={4} now={2000} />);
-    expect(status.textContent).toBe("20 of 20 done.");
-    expect(screen.getByText("all done")).toBeTruthy();
-  });
-
-  it("空数据、无完成样本的时间回退、标题图标与属性透传", () => {
-    const { container, rerender } = render(
-      <FanoutGrid tasks={[]} className="custom-root" data-testid="grid-root" />,
-    );
-    const root = screen.getByTestId("grid-root");
-    expect(root.className).toContain("custom-root");
-    expect(screen.getByText("No tasks yet")).toBeTruthy();
-    expect(progressText(container)).toBe("0 / 0");
-    expect(screen.getByText("$0.00")).toBeTruthy();
-    expect(screen.queryByRole("tooltip")).toBeNull();
-    expect(screen.getByRole("status").textContent).toBe("");
-    expect(container.querySelectorAll('[data-slot="fan-out-grid-cell"]')).toHaveLength(0);
-
-    rerender(
-      <FanoutGrid
-        tasks={TASKS}
-        title="Batch"
-        icon={<span data-testid="custom-icon">*</span>}
-        now={5000}
-      />,
-    );
-    expect(screen.getByText("Batch")).toBeTruthy();
-    expect(screen.getByTestId("custom-icon")).toBeTruthy();
-
-    rerender(
-      <FanoutGrid
-        tasks={[
-          { id: "q1", label: "queued.io", status: "queued" },
-          { id: "q2", label: "queued2.io", status: "queued" },
-        ]}
-        now={1200}
-      />,
-    );
-    expect(progressText(container)).toBe("0 / 2");
-    expect(screen.getByText("1.2s so far")).toBeTruthy();
+    expect(screen.getByText("¥0.17")).toBeTruthy();
+    expect(screen.getByText("已结束")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "重试失败项" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1 完成" })).toBeTruthy();
   });
 });

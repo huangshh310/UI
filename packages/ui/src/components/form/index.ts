@@ -12,6 +12,7 @@ export {
 } from "./form.js";
 export { FormInput, FormTextarea } from "./form-controls.js";
 export { FormRadioGroup, FormRadioItem } from "./form-radio.js";
+export { DEFAULT_FORM_LABELS } from "./form.variants.js";
 export type {
   FormActionsProps,
   FormControlRadius,
@@ -23,6 +24,7 @@ export type {
   FormFieldLayout,
   FormFieldProps,
   FormInputProps,
+  FormLabels,
   FormLabelProps,
   FormProps,
   FormRadioGroupProps,

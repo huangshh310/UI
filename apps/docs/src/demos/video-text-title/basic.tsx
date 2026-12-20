@@ -3,4 +3,6 @@
  */
 import { VideoTextTitle } from "@matt-ui/ui/catalog";
 
-export const VideoTextTitleBasic = () => <VideoTextTitle fit />;
+const VideoTextTitleBasic = () => <VideoTextTitle fit />;
+
+export default VideoTextTitleBasic;

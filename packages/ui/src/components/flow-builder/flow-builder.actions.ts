@@ -10,7 +10,7 @@ import {
   flowMove,
   flowRemove,
 } from "./flow-builder.model.js";
-import type { FlowTemplate } from "./flow-builder.types.js";
+import type { FlowBuilderLabels, FlowTemplate } from "./flow-builder.types.js";
 
 export interface FlowActionsOptions {
   control: FlowStepsControl;
@@ -18,6 +18,7 @@ export interface FlowActionsOptions {
   select: (id: string | null) => void;
   announce: (text: string) => void;
   requestFocus: (id: string | null) => void;
+  labels: FlowBuilderLabels;
 }
 
 export interface FlowActions {
@@ -28,16 +29,16 @@ export interface FlowActions {
 }
 
 export function useFlowActions(options: FlowActionsOptions): FlowActions {
-  const { control, selectedId, select, announce, requestFocus } = options;
+  const { control, selectedId, select, announce, requestFocus, labels } = options;
   const { steps, commit } = control;
   const insert = useCallback(
     (pathId: string | null, index: number, template: FlowTemplate) => {
-      const step = flowFromTemplate(template);
+      const step = flowFromTemplate(template, labels);
       commit(flowInsert(steps, { pathId, index }, step));
-      announce(`Added ${step.title}`);
+      announce(labels.announceAdded(step.title));
       requestFocus(step.id);
     },
-    [steps, commit, announce, requestFocus],
+    [steps, commit, announce, requestFocus, labels],
   );
   const move = useCallback(
     (id: string, delta: -1 | 1) => {
@@ -54,14 +55,14 @@ export function useFlowActions(options: FlowActionsOptions): FlowActions {
       const result = flowRemove(steps, id);
       commit(result.steps);
       if (selectedId === id) select(null);
-      announce(`Removed ${target?.step.title ?? "step"}`);
+      announce(labels.announceRemoved(target?.step.title ?? id));
       requestFocus(result.focusId);
     },
-    [steps, commit, selectedId, select, announce, requestFocus],
+    [steps, commit, selectedId, select, announce, requestFocus, labels],
   );
   const undo = useCallback(() => {
     control.undo();
-    announce("Undone");
-  }, [control, announce]);
+    announce(labels.announceUndone);
+  }, [control, announce, labels]);
   return { insert, move, remove, undo };
 }

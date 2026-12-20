@@ -3,4 +3,6 @@
  */
 import { SpoilerReveal } from "@matt-ui/ui/catalog";
 
-export const SpoilerRevealBasic = () => <SpoilerReveal fit />;
+const SpoilerRevealBasic = () => <SpoilerReveal fit />;
+
+export default SpoilerRevealBasic;

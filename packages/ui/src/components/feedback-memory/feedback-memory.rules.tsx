@@ -1,6 +1,7 @@
 import { Repeat } from "lucide-react";
 import { cn } from "@matt-ui/utils";
-import type { MemoryChoice, RuleRow } from "./feedback-memory.model.js";
+import type { RuleRow } from "./feedback-memory.model.js";
+import type { FeedbackMemoryBaseProps, FeedbackMemoryLabels } from "./feedback-memory.types.js";
 import { memoryBadge, memoryButton, memoryCard, memoryPort } from "./feedback-memory.variants.js";
 
 function Strength({ count }: { count: number }) {
@@ -28,12 +29,16 @@ function Topic({ label }: { label: string }) {
   );
 }
 
+/** 规则卡片的审核出口：未提供的回调不渲染对应按钮 */
+export type RuleReview = Pick<FeedbackMemoryBaseProps, "onKeep" | "onForget">;
+
 interface RuleCardProps {
   row: RuleRow;
-  review: (id: string, choice: MemoryChoice) => void;
+  review: RuleReview;
+  labels: FeedbackMemoryLabels;
 }
-function RuleUsage({ used }: { used?: number }) {
-  const usage = used ? `Used ${used}×` : "Not used yet";
+function RuleUsage({ used, labels }: { used?: number; labels: FeedbackMemoryLabels }) {
+  const usage = used ? labels.used(used) : labels.notUsed;
   return (
     <span className="ml-auto flex min-w-0 items-center gap-1 text-muted-foreground" title={usage}>
       {!!used && (
@@ -49,49 +54,66 @@ function RuleUsage({ used }: { used?: number }) {
   );
 }
 
-function RuleDetails({ row, review }: RuleCardProps) {
+function ReviewActions({ id, review, labels }: { id: string } & Omit<RuleCardProps, "row">) {
+  const { onKeep, onForget } = review;
+  return (
+    <>
+      {onKeep && (
+        <button
+          type="button"
+          data-slot="feedback-memory-keep"
+          className={cn(
+            memoryButton,
+            "ml-auto bg-foreground text-background hover:bg-foreground/85 active:bg-foreground/80",
+          )}
+          onClick={() => onKeep(id)}
+        >
+          {labels.keep}
+        </button>
+      )}
+      {onForget && (
+        <button
+          type="button"
+          data-slot="feedback-memory-forget"
+          className={cn(memoryButton, !onKeep && "ml-auto")}
+          onClick={() => onForget(id)}
+        >
+          {labels.forget}
+        </button>
+      )}
+    </>
+  );
+}
+
+function RuleDetails({ row, review, labels }: RuleCardProps) {
   const { rule, count, pending } = row;
-  const corrections = `${count} ${count === 1 ? "correction" : "corrections"}`;
+  const corrections = labels.corrections(count);
   return (
     <div className="flex min-w-0 items-center gap-1.5 text-xs leading-[18px]">
       {rule.topic && <Topic label={rule.topic} />}
       {pending ? (
         <>
           <span className="sr-only">{corrections}</span>
-          <span className="truncate text-muted-foreground">New</span>
-          <button
-            type="button"
-            className={cn(
-              memoryButton,
-              "ml-auto bg-foreground text-background hover:bg-foreground/85 active:bg-foreground/80",
-            )}
-            onClick={() => review(rule.id, "kept")}
-          >
-            Keep
-          </button>
-          <button
-            type="button"
-            className={memoryButton}
-            onClick={() => review(rule.id, "forgotten")}
-          >
-            Forget
-          </button>
+          <span className="truncate text-muted-foreground">{labels.newRule}</span>
+          <ReviewActions id={rule.id} review={review} labels={labels} />
         </>
       ) : (
         <>
           <span className="min-w-0 truncate text-muted-foreground" title={corrections}>
             {corrections}
           </span>
-          <RuleUsage used={rule.used} />
+          <RuleUsage used={rule.used} labels={labels} />
         </>
       )}
     </div>
   );
 }
-export function RuleCard({ row, review }: RuleCardProps) {
+export function RuleCard({ row, review, labels }: RuleCardProps) {
   const { rule, tone, count, pending } = row;
   return (
     <li
+      data-slot="feedback-memory-rule"
+      data-state={pending ? "new" : "kept"}
       style={{ color: rule.color }}
       className={cn(
         memoryCard,
@@ -108,7 +130,7 @@ export function RuleCard({ row, review }: RuleCardProps) {
         </span>
         <Strength count={count} />
       </div>
-      <RuleDetails row={row} review={review} />
+      <RuleDetails row={row} review={review} labels={labels} />
     </li>
   );
 }

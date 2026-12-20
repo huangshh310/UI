@@ -11,10 +11,16 @@ export {
   rangeFromOffsets,
 } from "./quote-search.js";
 export { QuoteChip, QuoteSelectionBar, quotePreviewText } from "./quote-selection.js";
+export {
+  DEFAULT_QUOTE_CHIP_LABELS,
+  DEFAULT_QUOTE_SELECTION_BAR_LABELS,
+} from "./quote-selection.model.js";
 export type {
   LocateQuoteOptions,
+  QuoteChipLabels,
   QuoteChipProps,
   QuoteSelection,
+  QuoteSelectionBarLabels,
   QuoteSelectionBarPosition,
   QuoteSelectionBarProps,
   UseQuoteSelectionOptions,

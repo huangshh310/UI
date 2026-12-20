@@ -1,41 +1,33 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { BarChart3, Code2, FlaskConical, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import type { KeyboardEvent } from "react";
-import { formatUsageMetric, METRIC_LABELS, type EvaluatedCompanyBar } from "./model-usage.model.js";
+import type { KeyboardEvent, ReactNode } from "react";
+import { metricLabel, type EvaluatedCompanyBar, type ModelUsageView } from "./model-usage.model.js";
 import { UsagePopoverCard } from "./model-usage.tasks.js";
-import type { UsageMetric, UsageTaskKindConfig } from "./model-usage.types.js";
+import type { UsageCompany, UsageMetric } from "./model-usage.types.js";
 import { muDeltaBadge, muSwitchBtn, muSwitchWrap } from "./model-usage.variants.js";
-
-export const DEFAULT_TASK_KINDS: Record<string, UsageTaskKindConfig> = {
-  search: { label: "检索", color: "var(--ui-destructive)", icon: <Search className="size-3" /> },
-  analyze: {
-    label: "分析",
-    color: "var(--ui-context-tools)",
-    icon: <BarChart3 className="size-3" />,
-  },
-  code: { label: "编码", color: "var(--ui-context-summary)", icon: <Code2 className="size-3" /> },
-  test: { label: "测试", color: "var(--ui-trail)", icon: <FlaskConical className="size-3" /> },
-};
 
 const UsageMetricSwitch = ({
   metrics,
   metric,
   onMetricChange,
   layoutId,
-  reducedMotion,
+  view,
 }: {
   metrics: readonly UsageMetric[];
   metric: UsageMetric;
   onMetricChange: (m: UsageMetric) => void;
   layoutId: string;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }) => {
   if (metrics.length <= 1) return null;
   return (
-    <fieldset aria-label="统计维度" className={`m-0 border-0 ${muSwitchWrap}`}>
+    <fieldset
+      data-slot="model-usage-metrics"
+      aria-label={view.labels.metricGroup}
+      className={`m-0 border-0 ${muSwitchWrap}`}
+    >
       {metrics.map((m) => {
         const active = m === metric;
         return (
@@ -49,14 +41,16 @@ const UsageMetricSwitch = ({
           >
             {active && (
               <motion.span
-                layoutId={reducedMotion ? undefined : layoutId}
+                layoutId={view.reducedMotion ? undefined : layoutId}
                 transition={
-                  reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 36 }
+                  view.reducedMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 520, damping: 36 }
                 }
                 className="absolute inset-0 rounded-md bg-card shadow-2xs group-data-[surface=classic]/mu:rounded-full"
               />
             )}
-            <span className="relative z-10">{METRIC_LABELS[m]}</span>
+            <span className="relative z-10">{metricLabel(m, view.labels)}</span>
           </button>
         );
       })}
@@ -89,41 +83,65 @@ const RollingValue = ({
   </span>
 );
 
+const UsageDeltaBadge = ({
+  deltaPct,
+  since,
+  reducedMotion,
+}: {
+  deltaPct: number;
+  since?: string;
+  reducedMotion: boolean;
+}) => (
+  <span
+    className={cn(
+      muDeltaBadge,
+      "gap-1",
+      deltaPct >= 0
+        ? "bg-success/14 text-success dark:bg-success/18"
+        : "bg-destructive/12 text-destructive",
+    )}
+  >
+    <RollingValue
+      text={deltaPct >= 0 ? `+${deltaPct}%` : `${deltaPct}%`}
+      reducedMotion={reducedMotion}
+    />
+    {since && <span>{since}</span>}
+  </span>
+);
+
 export const UsageHeader = (props: {
-  title: string;
-  grandTotal: number;
+  titleId: string;
+  title: ReactNode;
+  grandTotal: number | null;
   metric: UsageMetric;
   deltaPct: number | null;
   since?: string;
   metrics: readonly UsageMetric[];
   onMetricChange: (m: UsageMetric) => void;
   layoutId: string;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2.5">
+  <div
+    data-slot="model-usage-header"
+    className="flex flex-wrap items-center justify-between gap-2.5"
+  >
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-muted-foreground">{props.title}</span>
-      <RollingValue
-        text={formatUsageMetric(props.grandTotal, props.metric)}
-        reducedMotion={props.reducedMotion}
-        className="text-base font-semibold text-foreground"
-      />
+      <span id={props.titleId} className="text-muted-foreground">
+        {props.title}
+      </span>
+      {props.grandTotal !== null && (
+        <RollingValue
+          text={props.view.format(props.grandTotal, props.metric)}
+          reducedMotion={props.view.reducedMotion}
+          className="text-base font-semibold text-foreground"
+        />
+      )}
       {props.deltaPct !== null && (
-        <span
-          className={cn(
-            muDeltaBadge,
-            "gap-1",
-            props.deltaPct >= 0
-              ? "bg-success/14 text-success dark:bg-success/18"
-              : "bg-destructive/12 text-destructive",
-          )}
-        >
-          <RollingValue
-            text={props.deltaPct >= 0 ? `+${props.deltaPct}%` : `${props.deltaPct}%`}
-            reducedMotion={props.reducedMotion}
-          />
-          {props.since && <span>{props.since}</span>}
-        </span>
+        <UsageDeltaBadge
+          deltaPct={props.deltaPct}
+          since={props.since}
+          reducedMotion={props.view.reducedMotion}
+        />
       )}
     </div>
     <UsageMetricSwitch
@@ -131,7 +149,7 @@ export const UsageHeader = (props: {
       metric={props.metric}
       onMetricChange={props.onMetricChange}
       layoutId={props.layoutId}
-      reducedMotion={props.reducedMotion}
+      view={props.view}
     />
   </div>
 );
@@ -143,8 +161,9 @@ interface UsageColumnProps {
   colIndex: number;
   isDimmed: boolean;
   onActivate: () => void;
+  onSelect?: (company: UsageCompany) => void;
   onKeyDown: (e: KeyboardEvent) => void;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }
 
 const UsageCompanyColumn = (p: UsageColumnProps) => {
@@ -152,8 +171,10 @@ const UsageCompanyColumn = (p: UsageColumnProps) => {
   return (
     <button
       type="button"
+      data-slot="model-usage-column"
       onMouseEnter={p.onActivate}
       onFocus={p.onActivate}
+      onClick={p.onSelect ? () => p.onSelect?.(p.bar.company) : undefined}
       onKeyDown={p.onKeyDown}
       className={cn(
         "group relative flex h-full cursor-pointer flex-col items-center justify-end gap-1 border-0 bg-transparent p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -161,15 +182,15 @@ const UsageCompanyColumn = (p: UsageColumnProps) => {
       )}
     >
       <RollingValue
-        text={formatUsageMetric(p.bar.total, p.metric)}
-        reducedMotion={p.reducedMotion}
+        text={p.view.format(p.bar.total, p.metric)}
+        reducedMotion={p.view.reducedMotion}
         className="text-[11px] font-medium text-foreground"
       />{" "}
       <motion.span
-        initial={p.reducedMotion ? false : { height: 0 }}
+        initial={p.view.reducedMotion ? false : { height: 0 }}
         animate={{ height: `${Math.max(4, totalPct)}%` }}
         transition={
-          p.reducedMotion
+          p.view.reducedMotion
             ? { duration: 0 }
             : { duration: 0.45, delay: p.colIndex * 0.05, ease: [0.22, 1, 0.36, 1] }
         }
@@ -208,7 +229,8 @@ interface UsageChartProps {
   metric: UsageMetric;
   activeId: string | null;
   onActiveChange: (id: string | null) => void;
-  reducedMotion: boolean;
+  onCompanySelect?: (company: UsageCompany) => void;
+  view: ModelUsageView;
 }
 
 const UsageChartColumns = ({
@@ -226,7 +248,10 @@ const UsageChartColumns = ({
         <span key={val} className="h-px w-full bg-border/60" />
       ))}
     </div>
-    <div className="relative z-10 grid flex-1 grid-cols-4 items-end gap-3 px-2 pt-4 pb-6">
+    <div
+      style={{ gridTemplateColumns: `repeat(${Math.max(1, p.bars.length)}, minmax(0, 1fr))` }}
+      className="relative z-10 grid flex-1 items-end gap-3 px-2 pt-4 pb-6"
+    >
       {p.bars.map((bar, idx) => (
         <UsageCompanyColumn
           key={bar.company.id}
@@ -236,8 +261,9 @@ const UsageChartColumns = ({
           colIndex={idx}
           isDimmed={p.activeId !== null && p.activeId !== bar.company.id}
           onActivate={() => p.onActiveChange(bar.company.id)}
+          onSelect={p.onCompanySelect}
           onKeyDown={(e) => onKey(e, idx)}
-          reducedMotion={p.reducedMotion}
+          view={p.view}
         />
       ))}
     </div>
@@ -259,12 +285,13 @@ export const UsageStackedChart = (p: UsageChartProps) => {
 
   return (
     <div
+      data-slot="model-usage-chart"
       className="relative grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 pt-2"
       onMouseLeave={() => p.onActiveChange(null)}
     >
       <div className="flex h-44 flex-col justify-between pb-6 text-right text-[11px] text-muted-foreground">
         {ticks.map((val) => (
-          <span key={val}>{formatUsageMetric(val, p.metric)}</span>
+          <span key={val}>{p.view.format(val, p.metric)}</span>
         ))}
       </div>
       <UsageChartColumns p={p} ticks={ticks} onKey={handleKey} />
@@ -275,7 +302,7 @@ export const UsageStackedChart = (p: UsageChartProps) => {
             bar={activeBar}
             metric={p.metric}
             alignRight={activeIdx >= p.bars.length / 2}
-            reducedMotion={p.reducedMotion}
+            view={p.view}
           />
         )}
       </AnimatePresence>

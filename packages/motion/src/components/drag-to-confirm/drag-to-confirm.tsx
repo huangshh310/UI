@@ -5,13 +5,20 @@
  *
  * 拖到九成以上松手即确认，否则滑块弹回起点；拖动过程中提示文字逐渐淡出。
  * 键盘用户可以聚焦滑块后按 Enter 或空格直接确认，这是拖动的替代方式。
- * 确认结果通过播报区告知屏幕阅读器。
+ * 确认与加载结果通过播报区告知屏幕阅读器。
  */
 import { cn } from "@matt-ui/utils";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle } from "lucide-react";
 import { motion, useTransform, type MotionValue } from "motion/react";
-import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import {
+  useImperativeHandle,
+  useMemo,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import {
+  DEFAULT_DRAG_TO_CONFIRM_LABELS,
   DRAG_SIZE_CONFIG,
   DRAG_TONE_CONFIG,
   HANDLE_BASE_CLASSES,
@@ -20,67 +27,73 @@ import {
   type DragSizeTokens,
   type DragToneTokens,
 } from "./drag-to-confirm.variants.js";
-import type { DragToConfirmProps, DragToConfirmVariant } from "./drag-to-confirm.types.js";
+import type {
+  DragToConfirmLabels,
+  DragToConfirmProps,
+  DragToConfirmVariant,
+} from "./drag-to-confirm.types.js";
 import { useDragConfirm } from "./use-drag-confirm.js";
 
 const DEFAULTS = {
-  label: "Slide to confirm",
-  confirmedLabel: "Confirmed",
   tone: "signal",
   variant: "subtle",
   size: "md",
   disabled: false,
+  loading: false,
 } as const;
 
 interface TrackLayersProps {
   x: MotionValue<number>;
   maxTravel: () => number;
-  label: string;
-  confirmedLabel: string;
+  labels: DragToConfirmLabels;
   confirmed: boolean;
+  loading: boolean;
   sizeTokens: DragSizeTokens;
   toneTokens: DragToneTokens;
 }
 
-/** 轨道上的装饰层：随拖动增长的填充、逐渐淡出的提示，以及确认后的文字 */
 const TrackLayers = ({
   x,
   maxTravel,
-  label,
-  confirmedLabel,
+  labels,
   confirmed,
+  loading,
   sizeTokens,
   toneTokens,
 }: TrackLayersProps) => {
   const hintOpacity = useTransform(x, (value) => 1 - value / Math.max(maxTravel(), 1));
   const fillWidth = useTransform(x, (value) => value + sizeTokens.handlePx);
+  const idleText = loading ? labels.loading : confirmed ? "" : labels.slide;
 
   return (
     <>
       <motion.span
+        data-slot="drag-to-confirm-fill"
         aria-hidden="true"
         style={{ width: fillWidth }}
         className={cn("absolute inset-y-1 left-1 rounded-full", toneTokens.fill)}
       />
       <motion.span
+        data-slot="drag-to-confirm-hint"
         aria-hidden="true"
-        style={{ opacity: hintOpacity }}
+        style={{ opacity: loading ? 1 : hintOpacity }}
         className={cn(
           "pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground",
           sizeTokens.hintPad,
         )}
       >
-        {confirmed ? "" : label}
+        {idleText}
       </motion.span>
-      {confirmed && (
+      {confirmed && !loading && (
         <span
+          data-slot="drag-to-confirm-confirmed"
           aria-hidden="true"
           className={cn(
             "absolute inset-0 flex items-center justify-center font-medium text-foreground",
             sizeTokens.confirmedPad,
           )}
         >
-          {confirmedLabel}
+          {labels.confirmed}
         </span>
       )}
     </>
@@ -91,25 +104,26 @@ interface HandleProps {
   x: MotionValue<number>;
   handle: RefObject<HTMLButtonElement | null>;
   track: RefObject<HTMLDivElement | null>;
-  label: string;
+  ariaLabel: string;
   icon?: ReactNode;
   locked: boolean;
   confirmed: boolean;
+  loading: boolean;
   sizeTokens: DragSizeTokens;
   toneTokens: DragToneTokens;
   onRelease: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
-/** 可拖动的滑块。locked 为真时不能拖动（禁用或已确认） */
 const Handle = ({
   x,
   handle,
   track,
-  label,
+  ariaLabel,
   icon,
   locked,
   confirmed,
+  loading,
   sizeTokens,
   toneTokens,
   onRelease,
@@ -118,7 +132,7 @@ const Handle = ({
   <motion.button
     ref={handle}
     type="button"
-    aria-label={`${label}（按 Enter 确认）`}
+    aria-label={ariaLabel}
     aria-disabled={locked || undefined}
     drag={locked ? false : "x"}
     dragConstraints={track}
@@ -132,9 +146,15 @@ const Handle = ({
       HANDLE_BASE_CLASSES,
       sizeTokens.handle,
       confirmed ? toneTokens.handleConfirmed : toneTokens.handleIdle,
+      locked && "cursor-not-allowed active:cursor-not-allowed",
     )}
   >
-    {confirmed ? (
+    {loading ? (
+      <LoaderCircle
+        aria-hidden="true"
+        className={cn(sizeTokens.icon, "motion-safe:animate-spin")}
+      />
+    ) : confirmed ? (
       <Check aria-hidden="true" className={sizeTokens.icon} />
     ) : (
       (icon ?? <ArrowRight aria-hidden="true" className={sizeTokens.icon} />)
@@ -143,8 +163,8 @@ const Handle = ({
 );
 
 const createConfirmKeyHandler =
-  (disabled: boolean, confirm: () => void) => (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (disabled || (event.key !== "Enter" && event.key !== " ")) return;
+  (blocked: boolean, confirm: () => void) => (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (blocked || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     confirm();
   };
@@ -164,22 +184,72 @@ const buildTrackClasses = (
     p.className,
   );
 
+function nativeDivProps(props: DragToConfirmProps) {
+  const {
+    labels: _labels,
+    label: _label,
+    confirmedLabel: _confirmedLabel,
+    confirmed: _confirmed,
+    defaultConfirmed: _defaultConfirmed,
+    onConfirmedChange: _onConfirmedChange,
+    tone: _tone,
+    variant: _variant,
+    size: _size,
+    icon: _icon,
+    onConfirm: _onConfirm,
+    onReset: _onReset,
+    autoResetDelay: _autoResetDelay,
+    haptics: _haptics,
+    loading: _loading,
+    disabled: _disabled,
+    className: _className,
+    ref: _ref,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const useMergedLabels = (
+  labels: Partial<DragToConfirmLabels> | undefined,
+  label: string | undefined,
+  confirmedLabel: string | undefined,
+): DragToConfirmLabels =>
+  useMemo(
+    () => ({
+      ...DEFAULT_DRAG_TO_CONFIRM_LABELS,
+      ...(label !== undefined ? { slide: label } : {}),
+      ...(confirmedLabel !== undefined ? { confirmed: confirmedLabel } : {}),
+      ...labels,
+    }),
+    [labels, label, confirmedLabel],
+  );
+
 const resolveDragProps = (p: DragToConfirmProps) => ({
-  label: p.label ?? DEFAULTS.label,
-  confirmedLabel: p.confirmedLabel ?? DEFAULTS.confirmedLabel,
   tone: p.tone ?? DEFAULTS.tone,
   variant: p.variant ?? DEFAULTS.variant,
   size: p.size ?? DEFAULTS.size,
   disabled: p.disabled ?? DEFAULTS.disabled,
-  icon: p.icon,
-  className: p.className,
+  loading: p.loading ?? DEFAULTS.loading,
 });
 
-export const DragToConfirm = (inputProps: DragToConfirmProps) => {
+const liveText = (loading: boolean, confirmed: boolean, labels: DragToConfirmLabels) =>
+  loading ? labels.loading : confirmed ? labels.confirmed : "";
+
+export const DragToConfirm = ({ ref, ...inputProps }: DragToConfirmProps) => {
   const p = resolveDragProps(inputProps);
+  const labels = useMergedLabels(inputProps.labels, inputProps.label, inputProps.confirmedLabel);
   const { x, confirmed, track, handle, confirm, release, maxTravel } = useDragConfirm(inputProps);
+  useImperativeHandle(ref, () => track.current as HTMLDivElement, [track]);
   const sizeTokens = DRAG_SIZE_CONFIG[p.size];
   const toneTokens = DRAG_TONE_CONFIG[p.tone];
+  const blocked = p.disabled || p.loading;
+  const trackClass = buildTrackClasses(
+    { variant: p.variant, disabled: p.disabled, className: inputProps.className },
+    sizeTokens,
+    toneTokens,
+    confirmed,
+  );
+  const shared = { x, confirmed, loading: p.loading, sizeTokens, toneTokens };
 
   return (
     <div
@@ -189,32 +259,25 @@ export const DragToConfirm = (inputProps: DragToConfirmProps) => {
       data-variant={p.variant}
       data-size={p.size}
       data-confirmed={confirmed ? "" : undefined}
-      className={buildTrackClasses(p, sizeTokens, toneTokens, confirmed)}
+      data-loading={p.loading ? "" : undefined}
+      data-disabled={p.disabled ? "" : undefined}
+      aria-busy={p.loading || undefined}
+      className={trackClass}
+      {...nativeDivProps(inputProps)}
     >
-      <TrackLayers
-        x={x}
-        maxTravel={maxTravel}
-        label={p.label}
-        confirmedLabel={p.confirmedLabel}
-        confirmed={confirmed}
-        sizeTokens={sizeTokens}
-        toneTokens={toneTokens}
-      />
+      <TrackLayers {...shared} maxTravel={maxTravel} labels={labels} />
       <Handle
-        x={x}
+        {...shared}
         handle={handle}
         track={track}
-        label={p.label}
-        icon={p.icon}
-        locked={p.disabled || confirmed}
-        confirmed={confirmed}
-        sizeTokens={sizeTokens}
-        toneTokens={toneTokens}
+        ariaLabel={p.loading ? labels.loading : labels.handleAriaLabel(labels.slide)}
+        icon={inputProps.icon}
+        locked={blocked || confirmed}
         onRelease={release}
-        onKeyDown={createConfirmKeyHandler(p.disabled, confirm)}
+        onKeyDown={createConfirmKeyHandler(blocked, confirm)}
       />
       <span aria-live="polite" className="sr-only">
-        {confirmed ? p.confirmedLabel : ""}
+        {liveText(p.loading, confirmed, labels)}
       </span>
     </div>
   );

@@ -3,4 +3,6 @@
  */
 import { ChannelMixer } from "@matt-ui/ui/catalog";
 
-export const ChannelMixerBasic = () => <ChannelMixer fit />;
+const ChannelMixerBasic = () => <ChannelMixer fit />;
+
+export default ChannelMixerBasic;

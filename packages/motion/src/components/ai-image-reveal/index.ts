@@ -1,6 +1,7 @@
 export { AiImageReveal } from "./ai-image-reveal.js";
 export type {
   AiImageRevealHandle,
+  AiImageRevealLabels,
   AiImageRevealPhase,
   AiImageRevealProps,
   AiImageRevealRadius,

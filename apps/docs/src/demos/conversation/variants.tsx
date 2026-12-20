@@ -12,26 +12,7 @@ import {
 } from "@matt-ui/ui";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-
-const SEED_MESSAGES = [
-  { id: "v1", role: "user" as const, text: "可以把回到底部按钮做成更轻量的圆形悬浮箭头吗？" },
-  {
-    id: "v2",
-    role: "assistant" as const,
-    text: '将 ConversationScrollButton 设置为 variant="icon" 即可切换为极简圆形悬浮按钮，并自动在右上角挂载主色未读角标。',
-  },
-  { id: "v3", role: "user" as const, text: "上滚浏览旧消息时收到新回复，如何一眼察觉？" },
-  {
-    id: "v4",
-    role: "assistant" as const,
-    text: "离开底部期间的新消息会实时累计到 unreadCount，右上角角标自动更新；点击圆形按钮即可平滑归位并清零未读。",
-  },
-];
-
-const EXTRA_UPDATES = [
-  "新增提示：点击圆形按钮会平滑滚动至最新一条回复，并自动清空未读计数。",
-  "也可以结合 unreadCount 受控属性，在后台流式到达新消息时实时刷新右上角数字角标。",
-];
+import { EXTRA_UPDATES, SEED_MESSAGES } from "./data";
 
 const VariantsFooter = ({ unread, onAdd }: { unread: number; onAdd: () => void }) => (
   <div className="flex items-center justify-between gap-2">
@@ -69,6 +50,7 @@ export default function ConversationVariantsDemo() {
       fadeEdges
       autoScrollOnMount={false}
       unreadCount={unread}
+      labels={{ scrollToBottomUnread: (label, count) => `${label} · ${count} 条未读` }}
       onAtBottomChange={(next) => {
         setAtBottom(next);
         if (next) setUnread(0);

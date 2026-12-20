@@ -1,13 +1,13 @@
 import { cn } from "@matt-ui/utils";
 import { ChevronRight, Play, Search, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import {
-  flameMetrics,
+  FLAME_METRICS,
   type FlameFormats,
   type FlameFrame,
   type flameSearch,
 } from "./agent-flame-graph.model.js";
-import type { FlameMetric } from "./agent-flame-graph.types.js";
+import type { AgentFlameGraphLabels, FlameMetric } from "./agent-flame-graph.types.js";
 import { flameButton } from "./agent-flame-graph.variants.js";
 import { FlameIcon } from "./agent-flame-graph.icon.js";
 
@@ -15,16 +15,17 @@ interface MetricsProps {
   onBack: React.KeyboardEventHandler<HTMLElement>;
   metric: FlameMetric;
   setMetric: (key: FlameMetric) => void;
+  labels: AgentFlameGraphLabels;
 }
-function MetricPicker({ metric, setMetric, onBack }: MetricsProps) {
+function MetricPicker({ metric, setMetric, onBack, labels }: MetricsProps) {
   const group = useId();
   return (
     <div
       role="radiogroup"
-      aria-label="调用块宽度"
+      aria-label={labels.metricGroup}
       className="flex h-7 shrink-0 rounded-lg bg-foreground/5 p-0.5 text-muted-foreground"
     >
-      {(Object.keys(flameMetrics) as FlameMetric[]).map((key) => (
+      {FLAME_METRICS.map((key) => (
         <label
           key={key}
           className="relative flex min-w-0 cursor-pointer items-center justify-center rounded-md px-4 has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-ring"
@@ -37,7 +38,7 @@ function MetricPicker({ metric, setMetric, onBack }: MetricsProps) {
             onKeyDown={onBack}
             onChange={() => setMetric(key)}
           />
-          {flameMetrics[key]}
+          {labels.metrics[key]}
         </label>
       ))}
     </div>
@@ -46,14 +47,14 @@ function MetricPicker({ metric, setMetric, onBack }: MetricsProps) {
 interface PathProps {
   onBack: React.KeyboardEventHandler<HTMLElement>;
   path: FlameFrame[];
-  rootLabel: string;
+  labels: AgentFlameGraphLabels;
   zoom: (id: string | null) => void;
 }
-function FlamePath({ path, rootLabel, zoom, onBack }: PathProps) {
-  const id = useId();
+function FlamePath({ path, labels, zoom, onBack }: PathProps) {
+  const navId = useId();
   return (
     <nav
-      aria-label={`调用路径 ${id}`}
+      aria-label={`${labels.path} ${navId}`}
       className="flex min-w-0 items-center gap-1 text-muted-foreground"
     >
       {path.map(({ node }, index) => {
@@ -81,7 +82,7 @@ function FlamePath({ path, rootLabel, zoom, onBack }: PathProps) {
                 onClick={() => zoom(index ? node.id : null)}
               >
                 {index ? <FlameIcon node={node} /> : <Play size={10} aria-hidden="true" />}
-                <span className="truncate">{index ? node.name : rootLabel}</span>
+                <span className="truncate">{index ? node.name : labels.root}</span>
               </button>
             </span>
           </span>
@@ -91,7 +92,7 @@ function FlamePath({ path, rootLabel, zoom, onBack }: PathProps) {
   );
 }
 interface ToolbarProps extends PathProps, MetricsProps {
-  title: string;
+  title: ReactNode;
   formats: FlameFormats;
   query: string;
   setQuery: (next: string) => void;
@@ -99,7 +100,7 @@ interface ToolbarProps extends PathProps, MetricsProps {
 }
 type SearchState = ReturnType<typeof useFlameSearch>;
 function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState }) {
-  const { title, path, formats } = props;
+  const { title, path, formats, labels } = props;
   const root = path[0]!;
   const { toggle, open, setOpen, close, input } = state;
   return (
@@ -113,12 +114,12 @@ function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState
           {root.status === "running" && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-(--fg-blue)/10 px-1.5 text-xs font-normal text-(--fg-blue)">
               <span className="size-1.5 rounded-full bg-current" />
-              实时
+              {labels.live}
             </span>
           )}
         </div>
         <div className="truncate text-muted-foreground">
-          {formats.time(root.time)} · {formats.tokens(root.tokens)} tokens ·{" "}
+          {formats.time(root.time)} · {labels.tokens(formats.tokens(root.tokens))} ·{" "}
           {formats.cost(root.cost)}
         </div>
       </div>
@@ -126,7 +127,7 @@ function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState
         ref={toggle}
         data-open-search=""
         type="button"
-        aria-label="搜索调用"
+        aria-label={labels.search}
         onKeyDown={props.onBack}
         aria-expanded={open}
         className={cn(flameButton, "hidden size-7 bg-muted")}
@@ -143,7 +144,7 @@ function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState
   );
 }
 function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState }) {
-  const { query, setQuery } = props;
+  const { query, setQuery, labels } = props;
   const { open, close, input } = state;
   return (
     <div
@@ -155,8 +156,8 @@ function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState
       <input
         ref={input}
         role="searchbox"
-        aria-label="搜索调用"
-        placeholder="搜索"
+        aria-label={labels.search}
+        placeholder={labels.searchPlaceholder}
         className="m-0 w-full min-w-0 appearance-none border-0 bg-transparent p-0 font-[inherit] text-xs text-foreground outline-none placeholder:text-muted-foreground"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -168,7 +169,7 @@ function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState
         <button
           type="button"
           className={cn(flameButton, "size-5")}
-          aria-label="清除搜索"
+          aria-label={labels.clearSearch}
           onClick={close}
         >
           <X size={13} />
@@ -189,7 +190,7 @@ function useFlameSearch(setQuery: ToolbarProps["setQuery"]) {
   return { input, toggle, open, setOpen, close };
 }
 export function FlameToolbar(props: ToolbarProps) {
-  const { path, result, metric } = props;
+  const { path, result, metric, labels } = props;
   const state = useFlameSearch(props.setQuery);
   return (
     <>
@@ -198,11 +199,11 @@ export function FlameToolbar(props: ToolbarProps) {
         <FlamePath {...props} />
         {path.length === 1 && !result && (
           <span data-hint="" className="truncate text-muted-foreground">
-            点击调用块放大
+            {labels.zoomHint}
           </span>
         )}
         <output className="ml-auto shrink-0 text-muted-foreground">
-          {result && `${result.matches.size} 项 · ${flameMetrics[metric]} ${result.share}%`}
+          {result && labels.matches(result.matches.size, labels.metrics[metric], result.share)}
         </output>
         <GraphSearch props={props} state={state} />
       </div>

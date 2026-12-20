@@ -3,4 +3,6 @@
  */
 import { AccordionImagePanels } from "@matt-ui/ui/catalog";
 
-export const AccordionImagePanelsBasic = () => <AccordionImagePanels fit />;
+const AccordionImagePanelsBasic = () => <AccordionImagePanels fit />;
+
+export default AccordionImagePanelsBasic;

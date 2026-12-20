@@ -11,7 +11,11 @@
 import { cn } from "@/lib/utils";
 import { Field as BaseField } from "@base-ui/react/field";
 import { cva } from "class-variance-authority";
-import { type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
+
+export const DEFAULT_FIELD_LABELS: FieldLabels = {
+  optional: "选填",
+};
 
 export const fieldVariants = cva("w-full", {
   variants: {
@@ -25,6 +29,12 @@ export const fieldVariants = cva("w-full", {
 });
 export type FieldValidationMode = "onSubmit" | "onBlur" | "onChange";
 export type FieldLayout = "vertical" | "horizontal";
+
+/** Field 内部生成的文案 */
+export interface FieldLabels {
+  /** optional 为 true 时标签旁的提示 */
+  optional: string;
+}
 
 export interface FieldProps {
   /** 字段名称，用于表单提交与校验错误映射 */
@@ -45,18 +55,22 @@ export interface FieldProps {
   disabled?: boolean;
   /** 视觉必填星号；真实约束仍应放在 control 上 */
   required?: boolean;
-  /** 显示“选填”说明 */
+  /** 显示「选填」说明，文案经 labels.optional 覆盖 */
   optional?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<FieldLabels>;
   className?: string;
+  style?: CSSProperties;
 }
 const FieldLabel = ({
   label,
   required,
-  optional,
+  optionalLabel,
 }: {
   label: string;
   required: boolean;
-  optional: boolean;
+  /** 非必填时显示的选填提示；为空时不渲染 */
+  optionalLabel?: string;
 }) => (
   <BaseField.Label
     data-slot="field-label"
@@ -70,8 +84,10 @@ const FieldLabel = ({
         </span>
       )}
     </span>
-    {optional && !required && (
-      <span className="text-[11px] font-normal text-muted-foreground">选填</span>
+    {optionalLabel && !required && (
+      <span data-slot="field-optional" className="text-[11px] font-normal text-muted-foreground">
+        {optionalLabel}
+      </span>
     )}
   </BaseField.Label>
 );
@@ -96,6 +112,12 @@ const FieldError = ({ message }: { message?: string }) =>
   ) : (
     <BaseField.Error data-slot="field-error" className={FIELD_ERROR_CLASS} />
   );
+const resolveOptionalLabel = (optional: boolean, labels?: FieldProps["labels"]) =>
+  optional ? (labels?.optional ?? DEFAULT_FIELD_LABELS.optional) : undefined;
+
+const resolveInvalid = (invalid: boolean | undefined, error: FieldProps["error"]) =>
+  invalid ?? (error ? true : undefined);
+
 export const Field = ({
   name,
   label,
@@ -109,18 +131,25 @@ export const Field = ({
   disabled,
   required = false,
   optional = false,
+  labels,
   className,
+  style,
 }: FieldProps) => (
   <BaseField.Root
     name={name}
     validate={validate ? (value) => validate(value) : undefined}
     validationMode={validationMode}
-    invalid={invalid ?? (error ? true : undefined)}
+    invalid={resolveInvalid(invalid, error)}
     disabled={disabled}
     data-slot="field"
     className={cn(fieldVariants({ layout }), className)}
+    style={style}
   >
-    <FieldLabel label={label} required={required} optional={optional} />
+    <FieldLabel
+      label={label}
+      required={required}
+      optionalLabel={resolveOptionalLabel(optional, labels)}
+    />
     {control}
     {description && <FieldDescription description={description} />}
     <FieldError message={error} />

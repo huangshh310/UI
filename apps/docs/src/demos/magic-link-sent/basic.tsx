@@ -3,4 +3,6 @@
  */
 import { MagicLinkSent } from "@matt-ui/ui/catalog";
 
-export const MagicLinkSentBasic = () => <MagicLinkSent fit />;
+const MagicLinkSentBasic = () => <MagicLinkSent fit />;
+
+export default MagicLinkSentBasic;

@@ -46,6 +46,7 @@ const runs: PipeRun[] = [
     },
   },
 ];
-export function DecisionPipelineBasic() {
-  return <DecisionPipeline steps={steps} runs={runs} />;
+const data = { steps, runs };
+export default function DecisionPipelineBasic() {
+  return <DecisionPipeline data={data} />;
 }

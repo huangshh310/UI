@@ -3,4 +3,6 @@
  */
 import { PrizeWheel } from "@matt-ui/ui/catalog";
 
-export const PrizeWheelBasic = () => <PrizeWheel fit />;
+const PrizeWheelBasic = () => <PrizeWheel fit />;
+
+export default PrizeWheelBasic;

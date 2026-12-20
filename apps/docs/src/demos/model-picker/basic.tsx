@@ -1,50 +1,9 @@
 "use client";
 
-import { Claude, Gemini, OpenAI } from "@lobehub/icons";
-import { ModelPicker, type ModelPickerEffort, type PickerModel } from "@matt-ui/ui";
+import { ModelPicker, type ModelPickerEffort } from "@matt-ui/ui";
 import { ArrowUp, RotateCcw } from "lucide-react";
 import { useState } from "react";
-
-const CHAT_MODELS: readonly PickerModel[] = [
-  {
-    id: "claude-opus",
-    name: "Claude Opus",
-    description: "复杂推理",
-    icon: <Claude.Color size={13} />,
-    speed: 2,
-    quality: 5,
-    cost: 5,
-    latencyMs: 2100,
-    pricePerM: 25,
-  },
-  {
-    id: "gpt-5",
-    name: "GPT-5",
-    description: "日常主力",
-    icon: <OpenAI size={13} />,
-    speed: 4,
-    quality: 4,
-    cost: 3,
-    latencyMs: 900,
-    pricePerM: 15,
-  },
-  {
-    id: "gemini-flash",
-    name: "Gemini Flash",
-    description: "轻量极速",
-    icon: <Gemini.Color size={13} />,
-    speed: 5,
-    quality: 3,
-    cost: 1,
-    latencyMs: 400,
-    pricePerM: 4,
-  },
-  {
-    id: "auto",
-    name: "Auto",
-    description: "按消息自动分配",
-  },
-];
+import { CHAT_MODELS } from "./data";
 
 const EFFORT_TEXT: Record<ModelPickerEffort, string> = {
   low: "低",
@@ -85,7 +44,7 @@ function useBasicPickerDemo() {
   };
 }
 
-export function ModelPickerBasic() {
+export default function ModelPickerBasic() {
   const demo = useBasicPickerDemo();
 
   return (

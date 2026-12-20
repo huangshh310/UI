@@ -3,4 +3,6 @@
  */
 import { SuccessBurst } from "@matt-ui/ui/catalog";
 
-export const SuccessBurstBasic = () => <SuccessBurst fit />;
+const SuccessBurstBasic = () => <SuccessBurst fit />;
+
+export default SuccessBurstBasic;

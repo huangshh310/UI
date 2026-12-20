@@ -7,7 +7,7 @@
 import { Switch } from "@base-ui/react/switch";
 import { cn } from "@matt-ui/utils";
 import { motion, useReducedMotion } from "motion/react";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import type {
   StretchSwitchProps,
   StretchSwitchSize,
@@ -66,17 +66,16 @@ const useStretchState = (
   };
 };
 
-const SwitchText = ({
-  label,
-  description,
-  icon,
-  badge,
-}: {
+interface SwitchTextProps {
   label: string;
   description?: string;
   icon?: ReactNode;
   badge?: string;
-}) => (
+  error?: ReactNode;
+  errorId: string;
+}
+
+const SwitchText = ({ label, description, icon, badge, error, errorId }: SwitchTextProps) => (
   <span className="flex min-w-0 items-center gap-2.5">
     {icon && (
       <span aria-hidden="true" className="inline-flex shrink-0 text-muted-foreground">
@@ -95,36 +94,45 @@ const SwitchText = ({
       {description && (
         <span className="text-xs leading-relaxed text-muted-foreground">{description}</span>
       )}
+      {error && (
+        <span
+          id={errorId}
+          role="alert"
+          data-slot="stretch-switch-error"
+          className="text-xs leading-relaxed text-destructive"
+        >
+          {error}
+        </span>
+      )}
     </span>
   </span>
 );
+
+interface SwitchLabelWrapperProps extends SwitchTextProps {
+  htmlFor: string;
+  variant: StretchSwitchVariant;
+  controlPosition: "left" | "right";
+  disabled?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}
 
 const SwitchLabelWrapper = ({
   htmlFor,
   variant,
   controlPosition,
-  label,
-  description,
-  icon,
-  badge,
   disabled,
   className,
+  style,
   children,
-}: {
-  htmlFor: string;
-  variant: StretchSwitchVariant;
-  controlPosition: "left" | "right";
-  label: string;
-  description?: string;
-  icon?: ReactNode;
-  badge?: string;
-  disabled?: boolean;
-  className?: string;
-  children: ReactNode;
-}) => (
+  ...text
+}: SwitchLabelWrapperProps) => (
   <label
     htmlFor={htmlFor}
+    data-slot="stretch-switch-label"
     data-disabled={disabled ? "" : undefined}
+    style={style}
     className={cn(
       "cursor-pointer font-sans select-none data-disabled:cursor-not-allowed data-disabled:opacity-60",
       SWITCH_WRAPPER_VARIANTS[variant],
@@ -132,7 +140,7 @@ const SwitchLabelWrapper = ({
     )}
   >
     {controlPosition === "left" && children}
-    <SwitchText label={label} description={description} icon={icon} badge={badge} />
+    <SwitchText {...text} />
     {controlPosition === "right" && children}
   </label>
 );
@@ -181,21 +189,25 @@ const normalizeSwitchConfig = (props: StretchSwitchProps) => {
   };
 };
 
-const SwitchTrackControl = ({
-  controlId,
-  props,
-  tone,
-  defaultChecked,
-  state,
-  reduceMotion,
-}: {
+interface TrackControlProps {
   controlId: string;
+  errorId: string;
   props: StretchSwitchProps;
   tone: StretchSwitchTone;
   defaultChecked: boolean;
   state: ReturnType<typeof useStretchState>;
   reduceMotion: boolean;
-}) => (
+}
+
+const SwitchTrackControl = ({
+  controlId,
+  errorId,
+  props,
+  tone,
+  defaultChecked,
+  state,
+  reduceMotion,
+}: TrackControlProps) => (
   <Switch.Root
     id={controlId}
     name={props.name}
@@ -206,6 +218,8 @@ const SwitchTrackControl = ({
     readOnly={props.readOnly}
     required={props.required}
     aria-label={props.label ? undefined : props["aria-label"]}
+    aria-invalid={props.error ? true : undefined}
+    aria-describedby={props.error && props.label ? errorId : undefined}
     onCheckedChange={state.handleChange}
     data-slot="stretch-switch"
     className={cn(
@@ -214,6 +228,7 @@ const SwitchTrackControl = ({
       SWITCH_TONE_CLASSES[tone],
       !props.label && props.className,
     )}
+    style={props.label ? undefined : props.style}
     {...state.pressHandlers}
   >
     <StretchThumb
@@ -231,6 +246,7 @@ const SwitchTrackControl = ({
 export const StretchSwitch = (props: StretchSwitchProps) => {
   const autoId = useId();
   const controlId = props.id ?? autoId;
+  const errorId = `${controlId}-error`;
   const config = normalizeSwitchConfig(props);
   const reduceMotion = Boolean(useReducedMotion());
   const block = Boolean(props.disabled || props.readOnly || reduceMotion);
@@ -244,6 +260,7 @@ export const StretchSwitch = (props: StretchSwitchProps) => {
   const control = (
     <SwitchTrackControl
       controlId={controlId}
+      errorId={errorId}
       props={props}
       tone={config.tone}
       defaultChecked={config.defaultChecked}
@@ -262,8 +279,11 @@ export const StretchSwitch = (props: StretchSwitchProps) => {
       description={props.description}
       icon={props.icon}
       badge={props.badge}
+      error={props.error}
+      errorId={errorId}
       disabled={props.disabled}
       className={props.className}
+      style={props.style}
     >
       {control}
     </SwitchLabelWrapper>

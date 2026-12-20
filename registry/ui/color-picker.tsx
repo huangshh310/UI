@@ -23,7 +23,7 @@ import {
   type ColorChannel,
 } from "@ui-sdk/react/color-picker";
 import { Pipette } from "lucide-react";
-import { useId } from "react";
+import { type CSSProperties, useId, useMemo } from "react";
 
 export const COLOR_PICKER_SHELL_CLASS =
   "flex w-full max-w-xs flex-col gap-3.5 rounded-2xl border border-solid border-border bg-card p-4 font-sans text-card-foreground shadow-xs data-[disabled]:opacity-55";
@@ -62,6 +62,30 @@ export type ColorOutputFormat = "hex" | "hsl" | "srgb" | "oklch";
 
 export type ColorGamutBoundary = "srgb" | "p3" | false;
 
+/** 组件内部生成的全部无障碍文案；含变量的文案为函数 */
+export interface ColorPickerLabels {
+  /** 未提供 label 与 aria-label 时整个拾色器分组的名称 */
+  picker: string;
+  /** 二维色盘滑块 */
+  area: string;
+  /** 色相滑轨 */
+  hue: string;
+  /** sRGB 模式下的蓝色通道滑轨 */
+  blue: string;
+  /** 不透明度滑轨 */
+  alpha: string;
+  /** 当前颜色预览色块 */
+  swatch: string;
+  /** CSS 色值输入框 */
+  input: string;
+  /** 屏幕吸管按钮 */
+  eyeDropper: string;
+  /** 数值通道输入框，参数为通道缩写（H / S / V / R …） */
+  channel: (shortName: string) => string;
+  /** 预设色板分组 */
+  presets: string;
+}
+
 export interface ColorPickerProps {
   /** 受控 CSS 色值字符串 */
   value?: string;
@@ -87,17 +111,25 @@ export interface ColorPickerProps {
   showEyeDropper?: boolean;
   /** 预设色值数组 */
   presets?: string[];
-  /** 预设色板无障碍名称，默认「预设色板」 */
-  presetsLabel?: string;
   /** 可见标题文案 */
   label?: string;
-  /** 无障碍分组名称 */
-  ariaLabel?: string;
+  /** 无障碍分组名称；未提供 label 时生效 */
+  "aria-label"?: string;
+  /** 覆盖组件内部无障碍文案 */
+  labels?: Partial<ColorPickerLabels>;
   /** 表单字段名 */
   name?: string;
+  /** 关联的表单 id */
+  form?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  /** 表单必填 */
+  required?: boolean;
+  /** 错误提示；存在时渲染 role=alert 文案并经 aria-describedby 关联 */
+  error?: string;
+  id?: string;
   className?: string;
+  style?: CSSProperties;
 }
 const SPACE_CHANNELS: Record<
   ColorSpaceMode,
@@ -133,9 +165,11 @@ const PickerHeader = ({ label, labelId }: { label?: string; labelId: string }) =
 const PickerSurfaceAndSliders = ({
   space,
   showAlpha,
+  labels,
 }: {
   space: ColorSpaceMode;
   showAlpha?: boolean;
+  labels: ColorPickerLabels;
 }) => {
   const needsCanvas = space === "oklch" || space === "srgb";
   const primaryChannel = SPACE_CHANNELS[space].primarySlider;
@@ -144,19 +178,19 @@ const PickerSurfaceAndSliders = ({
     <>
       <ColorPickerArea className={COLOR_AREA_CLASS}>
         {needsCanvas && <ColorPickerAreaCanvas />}
-        <ColorPickerAreaThumb aria-label="二维色盘调节" className={COLOR_AREA_THUMB_CLASS} />
+        <ColorPickerAreaThumb aria-label={labels.area} className={COLOR_AREA_THUMB_CLASS} />
       </ColorPickerArea>
       <div className="flex flex-col gap-2.5">
         <ColorPickerSlider channel={primaryChannel} className={COLOR_SLIDER_TRACK_CLASS}>
           <ColorPickerSliderThumb
-            aria-label={primaryChannel === "blue" ? "蓝色通道" : "色相调节"}
+            aria-label={primaryChannel === "blue" ? labels.blue : labels.hue}
             className={COLOR_SLIDER_THUMB_CLASS}
           />
         </ColorPickerSlider>
         {showAlpha && (
           <ColorPickerSlider channel="alpha" className={COLOR_SLIDER_TRACK_CLASS}>
             <ColorPickerSliderThumb
-              aria-label="不透明度调节"
+              aria-label={labels.alpha}
               className={COLOR_SLIDER_THUMB_CLASS}
             />
           </ColorPickerSlider>
@@ -169,17 +203,24 @@ const PickerSurfaceAndSliders = ({
 const PickerValueRow = ({
   showInput,
   showEyeDropper,
+  labels,
 }: {
   showInput: boolean;
   showEyeDropper?: boolean;
+  labels: ColorPickerLabels;
 }) => {
   if (!showInput && !showEyeDropper) return null;
   return (
     <div className="flex items-center gap-2">
-      <ColorPickerSwatch aria-label="当前颜色预览" className={COLOR_SWATCH_PREVIEW_CLASS} />
-      {showInput && <ColorPickerInput aria-label="颜色值输入" className={COLOR_HEX_INPUT_CLASS} />}
+      <ColorPickerSwatch aria-label={labels.swatch} className={COLOR_SWATCH_PREVIEW_CLASS} />
+      {showInput && (
+        <ColorPickerInput aria-label={labels.input} className={COLOR_HEX_INPUT_CLASS} />
+      )}
       {showEyeDropper && (
-        <ColorPickerEyeDropper aria-label="屏幕取色" className={COLOR_EYEDROPPER_BTN_CLASS}>
+        <ColorPickerEyeDropper
+          aria-label={labels.eyeDropper}
+          className={COLOR_EYEDROPPER_BTN_CLASS}
+        >
           <Pipette aria-hidden="true" className="size-3.5" />
         </ColorPickerEyeDropper>
       )}
@@ -190,9 +231,11 @@ const PickerValueRow = ({
 const PickerChannelGrid = ({
   space,
   showAlpha,
+  labels,
 }: {
   space: ColorSpaceMode;
   showAlpha?: boolean;
+  labels: ColorPickerLabels;
 }) => {
   const channels: ColorChannel[] = showAlpha
     ? [...SPACE_CHANNELS[space].list, "alpha"]
@@ -204,7 +247,7 @@ const PickerChannelGrid = ({
         <div key={ch} className="flex flex-col items-center gap-1">
           <ColorPickerChannelInput
             channel={ch}
-            aria-label={`${CHANNEL_SHORT_LABEL[ch] ?? ch} 通道数值`}
+            aria-label={labels.channel(CHANNEL_SHORT_LABEL[ch] ?? ch)}
             className={COLOR_CHANNEL_INPUT_CLASS}
           />
           <span className="font-mono text-[10px] text-muted-foreground">
@@ -216,22 +259,29 @@ const PickerChannelGrid = ({
   );
 };
 
-const PickerPresetRow = ({
-  presets,
-  presetsLabel,
-}: {
-  presets: string[];
-  presetsLabel?: string;
-}) => (
-  <ColorPickerSwatches aria-label={presetsLabel ?? "预设色板"} className={COLOR_PRESET_LIST_CLASS}>
+const PickerPresetRow = ({ presets, label }: { presets: string[]; label: string }) => (
+  <ColorPickerSwatches aria-label={label} className={COLOR_PRESET_LIST_CLASS}>
     {presets.map((color) => (
       <ColorPickerSwatchItem key={color} value={color} className={COLOR_PRESET_ITEM_CLASS} />
     ))}
   </ColorPickerSwatches>
 );
-const resolveAriaLabel = (label?: string, ariaLabel?: string) => {
+export const DEFAULT_COLOR_PICKER_LABELS: ColorPickerLabels = {
+  picker: "颜色选择器",
+  area: "二维色盘调节",
+  hue: "色相调节",
+  blue: "蓝色通道",
+  alpha: "不透明度调节",
+  swatch: "当前颜色预览",
+  input: "颜色值输入",
+  eyeDropper: "屏幕取色",
+  channel: (shortName) => `${shortName} 通道数值`,
+  presets: "预设色板",
+};
+/** 可见标题优先作为名称；否则取 aria-label，再退回默认文案 */
+const resolveAriaLabel = (fallback: string, label?: string, ariaLabel?: string) => {
   if (ariaLabel) return ariaLabel;
-  return label ? undefined : "颜色选择器";
+  return label ? undefined : fallback;
 };
 
 const resolveDefaultValue = (value?: string, defaultValue?: string) => {
@@ -239,33 +289,85 @@ const resolveDefaultValue = (value?: string, defaultValue?: string) => {
   return defaultValue ?? "#7a5ee4";
 };
 
+const ColorPickerContent = ({
+  props,
+  labelId,
+  errorId,
+  space,
+  labels,
+}: {
+  props: ColorPickerProps;
+  labelId: string;
+  errorId: string;
+  space: NonNullable<ColorPickerProps["space"]>;
+  labels: typeof DEFAULT_COLOR_PICKER_LABELS;
+}) => (
+  <>
+    <PickerHeader label={props.label} labelId={labelId} />
+    <PickerSurfaceAndSliders space={space} showAlpha={props.showAlpha} labels={labels} />
+    <PickerValueRow
+      showInput={props.showInput ?? true}
+      showEyeDropper={props.showEyeDropper}
+      labels={labels}
+    />
+    {props.showChannelInputs && (
+      <PickerChannelGrid space={space} showAlpha={props.showAlpha} labels={labels} />
+    )}
+    {props.presets && props.presets.length > 0 && (
+      <PickerPresetRow presets={props.presets} label={labels.presets} />
+    )}
+    {props.error && (
+      <p
+        id={errorId}
+        role="alert"
+        data-slot="color-picker-error"
+        className="m-0 text-xs text-destructive"
+      >
+        {props.error}
+      </p>
+    )}
+  </>
+);
+
 export const ColorPicker = (props: ColorPickerProps) => {
   const labelId = useId();
+  const errorId = useId();
   const space = props.space ?? "hsv";
-  const showInput = props.showInput ?? true;
-  const hasPresets = Boolean(props.presets && props.presets.length > 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_COLOR_PICKER_LABELS, ...props.labels }),
+    [props.labels],
+  );
 
   return (
     <SdkColorPicker
-      aria-label={resolveAriaLabel(props.label, props.ariaLabel)}
+      id={props.id}
+      aria-label={resolveAriaLabel(labels.picker, props.label, props["aria-label"])}
       aria-labelledby={props.label ? labelId : undefined}
+      aria-describedby={props.error ? errorId : undefined}
+      data-slot="color-picker"
+      data-invalid={props.error ? "" : undefined}
       value={props.value}
       defaultValue={resolveDefaultValue(props.value, props.defaultValue)}
       space={space}
       format={props.format}
       gamut={props.gamut}
       name={props.name}
+      form={props.form}
       disabled={props.disabled}
       readOnly={props.readOnly}
+      required={props.required}
       onValueChange={(next) => props.onValueChange?.(next)}
       onValueCommit={(next) => props.onValueCommit?.(next)}
       className={cn(COLOR_PICKER_SHELL_CLASS, props.className)}
+      style={props.style}
     >
-      <PickerHeader label={props.label} labelId={labelId} />
-      <PickerSurfaceAndSliders space={space} showAlpha={props.showAlpha} />
-      <PickerValueRow showInput={showInput} showEyeDropper={props.showEyeDropper} />
-      {props.showChannelInputs && <PickerChannelGrid space={space} showAlpha={props.showAlpha} />}
-      {hasPresets && <PickerPresetRow presets={props.presets!} presetsLabel={props.presetsLabel} />}
+      <ColorPickerContent
+        props={props}
+        labelId={labelId}
+        errorId={errorId}
+        space={space}
+        labels={labels}
+      />
     </SdkColorPicker>
   );
 };

@@ -1,7 +1,18 @@
 /**
  * OtpInput 的样式定义：四种槽位形态（独立描边 / 紧凑连体分组 / 柔灰填充 / 极简下划线）与三档尺寸。
  */
-import type { OtpInputSize, OtpInputStatus, OtpInputVariant } from "./otp-input.types.js";
+import type {
+  OtpInputLabels,
+  OtpInputSize,
+  OtpInputStatus,
+  OtpInputVariant,
+} from "./otp-input.types.js";
+
+/** 默认文案 */
+export const DEFAULT_OTP_INPUT_LABELS: OtpInputLabels = {
+  group: "一次性验证码",
+  slot: (position) => `第 ${position} 位`,
+};
 
 export const OTP_SLOT_BASE =
   "box-border appearance-none border border-solid text-center font-mono font-semibold text-foreground tabular-nums transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:z-10 data-disabled:pointer-events-none data-disabled:opacity-50";

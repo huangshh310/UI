@@ -1,22 +1,43 @@
 "use client";
 
+/**
+ * InlineDiff：在段落内逐项审阅改写建议。
+ * 审阅决定支持受控（choices / onChoicesChange）与非受控（defaultChoices），
+ * 文案经 labels 覆盖，支持禁用、只读与错误提示；草稿经 onChange / onDone 交给使用者。
+ */
 import { Button as DiffButton } from "@base-ui/react/button";
 import { cn } from "@matt-ui/utils";
-import { useEffect, useMemo, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, type KeyboardEvent, type RefObject } from "react";
 import { diffWords } from "./diff-words.js";
-import { ReviewActions, ReviewBar } from "./inline-diff.controls.js";
+import { ReviewActions, ReviewBar, ReviewLabel } from "./inline-diff.controls.js";
+import { DEFAULT_INLINE_DIFF_LABELS } from "./inline-diff.model.js";
 import { useReview, type Review } from "./inline-diff.review.js";
-import type { DiffSegment, InlineDiffProps } from "./inline-diff.types.js";
+import type { DiffSegment, InlineDiffLabels, InlineDiffProps } from "./inline-diff.types.js";
 import { diffMotion, inlineDiffVariants } from "./inline-diff.variants.js";
 
 type Edit = Extract<DiffSegment, { type: "change" }>;
 
-function describeEdit({ remove, insert }: Edit) {
-  const old = remove.trim() || "空白";
-  const replacement = insert.trim() || "空白";
-  if (!insert) return `删除“${old}”`;
-  if (!remove) return `插入“${replacement}”`;
-  return `替换：“${old}” → “${replacement}”`;
+function describeEdit({ remove, insert }: Edit, labels: InlineDiffLabels) {
+  const old = remove.trim() || labels.blank;
+  const replacement = insert.trim() || labels.blank;
+  if (!insert) return labels.describeDelete(old);
+  if (!remove) return labels.describeInsert(replacement);
+  return labels.describeReplace(old, replacement);
+}
+
+function EditMarks({ edit, classic }: { edit: Edit; classic: boolean }) {
+  const { insert, remove } = edit;
+  return (
+    <>
+      {remove && (
+        <del className={cn(inlineDiffVariants.remove, classic && "text-destructive")}>{remove}</del>
+      )}
+      {remove && insert && " "}
+      {insert && (
+        <ins className={cn(inlineDiffVariants.insert, classic && "text-success")}>{insert}</ins>
+      )}
+    </>
+  );
 }
 
 function ResolvedEdit({ edit, accepted }: { edit: Edit; accepted: boolean }) {
@@ -56,17 +77,24 @@ interface SuggestionProps {
 
 function Suggestion({ edit, index, review, classic }: SuggestionProps) {
   const choice = review.choices[index];
-  if (choice !== undefined) return <ResolvedEdit edit={edit} accepted={choice} />;
-  const { insert, remove } = edit;
+  if (choice !== null && choice !== undefined)
+    return <ResolvedEdit edit={edit} accepted={choice === "accepted"} />;
+  if (review.locked)
+    return (
+      <span data-suggestion={index}>
+        <EditMarks edit={edit} classic={classic} />
+      </span>
+    );
   const show = () => review.setActive(index);
-  const name = `第 ${index + 1} 条建议，共 ${review.choices.length} 条。${describeEdit(edit)}`;
+  const { labels } = review;
+  const name = labels.suggestion(index, review.choices.length, describeEdit(edit, labels));
   return (
     <DiffButton
       nativeButton={false}
       render={<span />}
       data-suggestion={index}
       aria-label={name}
-      aria-description="按 Y 采纳，按 N 拒绝"
+      aria-description={labels.keyboardHint}
       data-active={review.active === index}
       className={inlineDiffVariants.suggestion}
       onFocus={show}
@@ -76,13 +104,7 @@ function Suggestion({ edit, index, review, classic }: SuggestionProps) {
       }}
       onKeyDown={(event) => handleKey(event, review, index)}
     >
-      {remove && (
-        <del className={cn(inlineDiffVariants.remove, classic && "text-destructive")}>{remove}</del>
-      )}
-      {remove && insert && " "}
-      {insert && (
-        <ins className={cn(inlineDiffVariants.insert, classic && "text-success")}>{insert}</ins>
-      )}
+      <EditMarks edit={edit} classic={classic} />
     </DiffButton>
   );
 }
@@ -100,7 +122,7 @@ function ReviewText({
   segments: readonly DiffSegment[];
   review: Review;
   classic: boolean;
-  label?: string;
+  label: boolean;
 }) {
   const contents = [];
   let index = 0;
@@ -118,8 +140,12 @@ function ReviewText({
   );
 }
 
-function useDismiss(review: Review, { onBlur, onKeyDown, onPointerLeave }: InlineDiffProps) {
-  const { active, setActive, root } = review;
+function useDismiss(
+  review: Review,
+  root: RefObject<HTMLElement | null>,
+  { onBlur, onKeyDown, onPointerLeave }: InlineDiffProps,
+) {
+  const { active, setActive } = review;
   useEffect(() => {
     if (active === null) return;
     const dismiss = (event: globalThis.KeyboardEvent | PointerEvent) => {
@@ -154,52 +180,118 @@ function useDismiss(review: Review, { onBlur, onKeyDown, onPointerLeave }: Inlin
   } satisfies InlineDiffProps;
 }
 
-function ReviewCard({
+function ReviewCardBody({
   segments,
-  label,
-  surface = "clean",
-  onChange,
-  onDone,
-  ref,
-  className,
-  ...props
-}: ReviewProps) {
-  const review = useReview(segments, { ref, onChange, onDone });
-  const { root, message } = review;
-  const events = useDismiss(review, props);
-  const classic = surface === "classic";
+  review,
+  classic,
+  hasLabel,
+}: {
+  segments: readonly DiffSegment[];
+  review: Review;
+  classic: boolean;
+  hasLabel: boolean;
+}) {
   const bar = <ReviewBar review={review} classic={classic} />;
-  const shell = classic ? "rounded-4xl bg-muted p-1" : "rounded-xl";
   return (
-    <div
-      {...props}
+    <div className={classic ? "rounded-3xl bg-card shadow-xs" : undefined}>
+      {classic && bar}
+      <ReviewText segments={segments} review={review} classic={classic} label={hasLabel} />
+      {!classic && bar}
+    </div>
+  );
+}
+
+function ReviewCardError({ id, error }: { id: string; error: InlineDiffProps["error"] }) {
+  if (!error) return null;
+  return (
+    <p id={id} role="alert" data-slot="inline-diff-error" className={inlineDiffVariants.error}>
+      {error}
+    </p>
+  );
+}
+
+function resolveCardOptions(props: ReviewProps) {
+  const {
+    segments,
+    label,
+    surface = "clean",
+    choices,
+    defaultChoices,
+    onChoicesChange,
+    disabled = false,
+    readOnly = false,
+    error,
+    labels,
+    onChange,
+    onDone,
+    ref,
+    className,
+    ...rest
+  } = props;
+  const classic = surface === "classic";
+  const hasLabel = label !== undefined && label !== null && label !== "";
+  return {
+    segments,
+    label,
+    surface,
+    classic,
+    hasLabel,
+    disabled,
+    readOnly,
+    error,
+    labels,
+    rootClassName: cn(
+      inlineDiffVariants.root,
+      classic ? "rounded-4xl bg-muted p-1" : "rounded-xl p-0",
+      disabled && "opacity-60",
+      error && "ring-destructive",
+      className,
+    ),
+    reviewInput: { ref, onChange, onDone, choices, defaultChoices, onChoicesChange },
+    rest,
+  };
+}
+
+function ReviewCard(props: ReviewProps) {
+  const opts = resolveCardOptions(props);
+  const text = useMemo(() => ({ ...DEFAULT_INLINE_DIFF_LABELS, ...opts.labels }), [opts.labels]);
+  const root = useRef<HTMLFieldSetElement>(null);
+  const review = useReview(opts.segments, root, {
+    ...opts.reviewInput,
+    labels: text,
+    locked: opts.disabled || opts.readOnly,
+  });
+  const events = useDismiss(review, root, opts.rest);
+  const ids = useId();
+  return (
+    <fieldset
+      aria-labelledby={opts.hasLabel ? `${ids}-label` : undefined}
+      aria-describedby={opts.error ? `${ids}-error` : undefined}
+      aria-disabled={opts.disabled || undefined}
+      {...opts.rest}
       {...events}
       ref={root}
       data-slot="inline-diff"
-      data-surface={surface}
-      className={cn(inlineDiffVariants.root, shell, className)}
+      data-surface={opts.surface}
+      data-disabled={opts.disabled || undefined}
+      data-readonly={opts.readOnly || undefined}
+      data-invalid={opts.error ? true : undefined}
+      className={opts.rootClassName}
     >
       <style>{diffMotion}</style>
-      {label && (
-        <div className={cn(inlineDiffVariants.label, classic && "px-3 pt-1 pb-1.5 text-xs")}>
-          <svg
-            aria-hidden
-            viewBox="0 0 16 16"
-            className={cn("size-4 shrink-0 fill-current", !classic && "text-trail")}
-          >
-            <path d="M7 1Q7.5 6 12 6.5Q7.5 7 7 12Q6.5 7 2 6.5Q6.5 6 7 1M13 10Q13.2 12.2 15.5 12.5Q13.2 12.8 13 15Q12.8 12.8 10.5 12.5Q12.8 12.2 13 10" />
-          </svg>
-          {label}
-        </div>
+      {opts.hasLabel && (
+        <ReviewLabel id={`${ids}-label`} label={opts.label} classic={opts.classic} />
       )}
-      <div className={classic ? "rounded-3xl bg-card shadow-xs" : undefined}>
-        {classic && bar}
-        <ReviewText segments={segments} review={review} classic={classic} label={label} />
-        {!classic && bar}
-      </div>
-      <ReviewActions review={review} classic={classic} />
-      <output className="sr-only">{message}</output>
-    </div>
+      <ReviewCardBody
+        segments={opts.segments}
+        review={review}
+        classic={opts.classic}
+        hasLabel={opts.hasLabel}
+      />
+      <ReviewCardError id={`${ids}-error`} error={opts.error} />
+      <ReviewActions review={review} root={root} classic={opts.classic} />
+      <output className="sr-only">{review.message}</output>
+    </fieldset>
   );
 }
 

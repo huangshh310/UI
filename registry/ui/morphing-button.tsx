@@ -12,7 +12,15 @@
 import { cn } from "@/lib/utils";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { type ComponentProps, type MouseEvent, type ReactNode } from "react";
+import { type ComponentProps, type MouseEvent, type ReactNode, useMemo } from "react";
+
+/** 各阶段的默认文字：中性措辞，具体业务动作由使用者经 labels 提供 */
+export const DEFAULT_MORPHING_BUTTON_LABELS: MorphingButtonLabels = {
+  idle: "提交",
+  loading: "处理中…",
+  success: "已完成",
+  error: "操作失败",
+};
 
 export const MORPHING_BASE_CLASSES =
   "m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center overflow-hidden border border-solid font-sans font-medium tracking-[-0.01em] whitespace-nowrap select-none transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-normal) ease-out active:scale-[0.98] motion-reduce:active:scale-100 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 data-[status=loading]:cursor-progress [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
@@ -72,14 +80,17 @@ export type MorphingButtonSize = "sm" | "md" | "lg";
 /** 圆角风格 */
 export type MorphingButtonRadius = "pill" | "default";
 
+/** 各阶段显示的文字 */
+export type MorphingButtonLabels = Record<MorphingButtonStatus, string>;
+
 /** 动画库会接管这些事件属性，不能透传给 motion.button */
 type MotionOwnedProps = "onDrag" | "onDragStart" | "onDragEnd" | "onAnimationStart" | "children";
 
 export interface MorphingButtonProps extends Omit<ComponentProps<"button">, MotionOwnedProps> {
   /** 当前阶段，由调用方控制 */
   status: MorphingButtonStatus;
-  /** 各阶段显示的文字，未提供的沿用默认值 */
-  labels?: Partial<Record<MorphingButtonStatus, string>>;
+  /** 各阶段显示的文字，未提供的沿用 DEFAULT_MORPHING_BUTTON_LABELS */
+  labels?: Partial<MorphingButtonLabels>;
   /** 待操作与处理中阶段的视觉变体，默认 primary */
   variant?: MorphingButtonVariant;
   /** 成功阶段色调，默认 signal */
@@ -91,13 +102,6 @@ export interface MorphingButtonProps extends Omit<ComponentProps<"button">, Moti
   /** 待操作阶段可选的前置图标 */
   idleIcon?: ReactNode;
 }
-const DEFAULT_LABELS: Record<MorphingButtonStatus, string> = {
-  idle: "Save changes",
-  loading: "Saving…",
-  success: "Saved",
-  error: "Failed",
-};
-
 const ICONS: Partial<Record<MorphingButtonStatus, typeof Check>> = {
   loading: LoaderCircle,
   success: Check,
@@ -188,7 +192,8 @@ export const MorphingButton = (inputProps: MorphingButtonProps) => {
   const { status, labels, idleIcon, className, onClick } = inputProps;
   const cfg = resolveMorphingProps(inputProps);
   const reduceMotion = Boolean(useReducedMotion());
-  const label = labels?.[status] ?? DEFAULT_LABELS[status];
+  const merged = useMemo(() => ({ ...DEFAULT_MORPHING_BUTTON_LABELS, ...labels }), [labels]);
+  const label = merged[status];
   const loading = status === "loading";
 
   return (

@@ -110,4 +110,21 @@ describe("TurnDots", () => {
     expect(el.style.width).toBe("20px");
     expect(el.style.height).toBe("20px");
   });
+
+  it("支持通过 labels 覆盖各相位文案，并透传原生属性而不泄露 labels", () => {
+    render(
+      <TurnDots
+        phase="search"
+        labels={{ search: "Searching codebase" }}
+        className="custom-dots"
+        style={{ opacity: 0.8 }}
+        data-testid="dots"
+      />,
+    );
+    const el = screen.getByTestId("dots");
+    expect(el.getAttribute("aria-label")).toBe("Searching codebase");
+    expect(el.className).toContain("custom-dots");
+    expect(el.style.opacity).toBe("0.8");
+    expect(el.hasAttribute("labels")).toBe(false);
+  });
 });

@@ -1,6 +1,7 @@
 {
   "name": "agent-time-split",
   "title": "Agent Time Split",
-  "description": "用分段刻度展示智能体的总耗时、各项时长与占比，支持实时更新和键盘聚焦。",
-  "categories": ["ai"]
+  "description": "用分段刻度展示智能体的总耗时、各项时长与占比，支持 adapter 适配、加载/空/错误状态、实时更新与键盘聚焦。",
+  "categories": ["ai"],
+  "kind": "data"
 }

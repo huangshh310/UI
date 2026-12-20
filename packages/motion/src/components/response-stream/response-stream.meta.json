@@ -1,6 +1,7 @@
 {
   "name": "response-stream",
   "title": "Response Stream",
-  "description": "展示单条 AI 流式回答的完整生命周期（生成中、已停止、失败、完成），支持断点续写、重试、纠偏与排队指令芯片、转向分隔线、代码块复制与速率统计。",
-  "categories": ["ai"]
+  "description": "展示单条 AI 流式回答的完整生命周期（生成中、已停止、失败、完成），支持数据适配、状态视图、断点续写、重试、纠偏与排队指令芯片、转向分隔线、代码块复制与速率统计。",
+  "categories": ["ai"],
+  "kind": "data"
 }

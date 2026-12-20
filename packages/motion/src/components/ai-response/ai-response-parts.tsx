@@ -6,20 +6,22 @@
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, Check, ChevronDown, ExternalLink, Link2, Wrench } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
 import { hostOf, isExternalHref, safeHref } from "./ai-response-safe.js";
-import type { AiResponseSource, AiResponseStatus, AiResponseTool } from "./ai-response.types.js";
+import type { AiResponseSource, AiResponseTool } from "./ai-response.types.js";
 import {
   AI_RESPONSE_COLLAPSE_TRANSITION,
   AI_RESPONSE_FOCUS_RING,
   AI_RESPONSE_TRIGGER_BTN,
 } from "./ai-response.variants.js";
 
-export const ResponseStatusDot = ({ status }: { status: AiResponseStatus }) => {
-  if (status === "error") {
+/** 顶栏状态微标：错误、进行中（加载或流式）与静止三种 */
+export type ResponseDotState = "error" | "busy" | "idle";
+
+export const ResponseStatusDot = ({ state }: { state: ResponseDotState }) => {
+  if (state === "error") {
     return <AlertCircle aria-hidden="true" className="size-3.5 shrink-0 text-destructive" />;
   }
-  if (status === "generating" || status === "streaming") {
+  if (state === "busy") {
     return (
       <span
         aria-hidden="true"
@@ -38,7 +40,7 @@ export const ResponseStatusDot = ({ status }: { status: AiResponseStatus }) => {
 };
 
 export const ResponseGeneratingSkeleton = ({ label }: { label: string }) => (
-  <div className="space-y-3 py-1" aria-busy="true">
+  <div data-slot="ai-response-skeleton" className="space-y-3 py-1" aria-busy="true">
     <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-foreground/[0.08] dark:bg-white/10" />
     <div className="h-2.5 w-3/5 animate-pulse rounded-full bg-foreground/[0.06] dark:bg-white/[0.08]" />
     <div className="h-2.5 w-2/5 animate-pulse rounded-full bg-foreground/[0.05] dark:bg-white/[0.06]" />
@@ -90,29 +92,58 @@ const ToolListRow = ({ tool }: { tool: AiResponseTool }) => (
   </li>
 );
 
+const ToolsAnimatedList = ({
+  open,
+  reduced,
+  tools,
+}: {
+  open: boolean;
+  reduced: boolean | null;
+  tools: AiResponseTool[];
+}) => (
+  <AnimatePresence initial={false}>
+    {open && (
+      <motion.ul
+        initial={reduced ? false : { opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: "auto" }}
+        exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+        transition={reduced ? { duration: 0 } : AI_RESPONSE_COLLAPSE_TRANSITION}
+        className="m-0 mt-2 list-none space-y-1.5 overflow-hidden p-0"
+      >
+        {tools.map((tool) => (
+          <ToolListRow key={tool.id} tool={tool} />
+        ))}
+      </motion.ul>
+    )}
+  </AnimatePresence>
+);
+
 export const ResponseToolsPanel = ({
   tools,
-  defaultOpen = false,
+  open,
+  summary,
+  onOpenChange,
   className,
 }: {
   tools: AiResponseTool[];
-  defaultOpen?: boolean;
+  open: boolean;
+  summary: (count: number) => string;
+  onOpenChange: (open: boolean) => void;
   className?: string;
 }) => {
-  const [open, setOpen] = useState(defaultOpen);
   const reduced = useReducedMotion();
   if (tools.length === 0) return null;
 
   return (
-    <div className={cn("mt-3.5", className)}>
+    <div data-slot="ai-response-tools" className={cn("mt-3.5", className)}>
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => onOpenChange(!open)}
         className={AI_RESPONSE_TRIGGER_BTN}
       >
         <Wrench aria-hidden="true" className="size-3 text-muted-foreground/85" />
-        <span className="tabular-nums">已调用 {tools.length} 项工具</span>
+        <span className="tabular-nums">{summary(tools.length)}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
@@ -121,21 +152,7 @@ export const ResponseToolsPanel = ({
           )}
         />
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.ul
-            initial={reduced ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={reduced ? { duration: 0 } : AI_RESPONSE_COLLAPSE_TRANSITION}
-            className="m-0 mt-2 list-none space-y-1.5 overflow-hidden p-0"
-          >
-            {tools.map((tool) => (
-              <ToolListRow key={tool.id} tool={tool} />
-            ))}
-          </motion.ul>
-        )}
-      </AnimatePresence>
+      <ToolsAnimatedList open={open} reduced={reduced} tools={tools} />
     </div>
   );
 };
@@ -219,14 +236,17 @@ const SourcesAnimatedList = ({
 
 export const ResponseSourcesPanel = ({
   sources,
-  defaultOpen = false,
+  open,
+  summary,
+  onOpenChange,
   className,
 }: {
   sources: AiResponseSource[];
-  defaultOpen?: boolean;
+  open: boolean;
+  summary: (count: number) => string;
+  onOpenChange: (open: boolean) => void;
   className?: string;
 }) => {
-  const [open, setOpen] = useState(defaultOpen);
   const reduced = useReducedMotion();
   const validSources = sources
     .map((src) => ({ source: src, cleaned: safeHref(src.url) }))
@@ -236,6 +256,7 @@ export const ResponseSourcesPanel = ({
 
   return (
     <div
+      data-slot="ai-response-sources"
       className={cn(
         "mt-4 border-t border-solid border-border/75 pt-3.5 dark:border-white/10",
         className,
@@ -244,11 +265,11 @@ export const ResponseSourcesPanel = ({
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => onOpenChange(!open)}
         className={AI_RESPONSE_TRIGGER_BTN}
       >
         <Link2 aria-hidden="true" className="size-3 text-muted-foreground/85" />
-        <span className="tabular-nums">参考来源（{validSources.length}）</span>
+        <span className="tabular-nums">{summary(validSources.length)}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(

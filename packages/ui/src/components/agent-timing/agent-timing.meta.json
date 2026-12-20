@@ -1,6 +1,7 @@
 {
   "name": "agent-timing",
   "title": "Agent Timing",
-  "description": "在同一时间轴上查看多个智能体的思考、工具调用、等待和任务交接。",
-  "categories": ["ai"]
+  "description": "在同一时间轴上查看多个智能体的思考、工具调用、等待和任务交接，支持 adapter 适配、加载/空/错误状态与键盘导航。",
+  "categories": ["ai"],
+  "kind": "data"
 }

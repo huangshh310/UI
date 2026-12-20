@@ -5,11 +5,14 @@ import { InstallBlock, PackageInstallBlock } from "@/detail/install-block";
 import { KernelExamples } from "@/detail/kernel-examples";
 import { MissingFrameworkCard } from "@/detail/missing-framework-card";
 import { ReactSpecimens } from "@/detail/react-specimens";
+import { TypesBlock } from "@/detail/types-block";
 import { KERNEL_PACKAGE } from "@/registry/framework-docs";
 import type { FrameworkDoc } from "@/registry/framework-docs/types";
 import type { FrameworkId } from "@/registry/framework-support";
 import { cliCommand } from "@/registry/helpers";
+import { registryItemDeps } from "@/registry/registry-items";
 import type { ComponentDoc } from "@/registry/registry.types";
+import { readComponentTypes } from "@/registry/source";
 
 interface DetailBranchProps {
   component: ComponentDoc;
@@ -22,7 +25,7 @@ export const DetailInstall = ({ component, framework, kernel }: DetailBranchProp
     return (
       <InstallBlock
         command={cliCommand(component)}
-        dependencies={component.dependencies}
+        deps={registryItemDeps(component.registryName)}
         targetPath={`components/ui/${component.registryName}.tsx`}
       />
     );
@@ -38,7 +41,7 @@ export const DetailInstall = ({ component, framework, kernel }: DetailBranchProp
 };
 
 export const DetailApi = ({ component, framework, kernel }: DetailBranchProps) => {
-  if (framework === "react") return <ApiTable props={component.api} />;
+  if (framework === "react") return <ApiTable props={component.api} splitEvents />;
   if (!kernel) return <MissingFrameworkCard title="Attributes" />;
   return (
     <ApiTable
@@ -47,6 +50,12 @@ export const DetailApi = ({ component, framework, kernel }: DetailBranchProps) =
       description="共享 Web Components 内核的 attribute API；命名带元素前缀，避免与 canonical React props 混淆。"
     />
   );
+};
+
+export const DetailTypes = async ({ component, framework }: DetailBranchProps) => {
+  if (framework !== "react") return null;
+  const types = await readComponentTypes(component.registryName);
+  return types ? <TypesBlock code={types.code} html={types.html} /> : null;
 };
 
 export const DetailExamples = ({

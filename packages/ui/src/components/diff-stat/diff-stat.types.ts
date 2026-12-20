@@ -22,7 +22,25 @@ export interface DiffHunk {
   lines: DiffLine[];
 }
 
-export interface DiffStatProps extends Omit<ComponentProps<"span">, "children"> {
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface DiffStatLabels {
+  /** 屏幕阅读器播报的增删旁白 */
+  summary: (added: number, removed: number) => string;
+  /** 预览卡超出行数预算时的省略摘要 */
+  more: (hidden: number) => string;
+  /** 预览卡没有变更行时的提示 */
+  empty: string;
+}
+
+/** 三个组件共享的格式化与文案属性 */
+export interface DiffStatTextProps {
+  /** 覆盖增删数字格式化，默认千分位分组 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<DiffStatLabels>;
+}
+
+export interface DiffStatProps extends Omit<ComponentProps<"span">, "children">, DiffStatTextProps {
   /** 新增行数；为零时隐藏新增数字 */
   added: number;
   /** 删除行数；为零时隐藏删除数字 */
@@ -31,7 +49,8 @@ export interface DiffStatProps extends Omit<ComponentProps<"span">, "children"> 
   size?: "sm" | "md";
 }
 
-export interface DiffPreviewCardProps extends Omit<ComponentProps<"div">, "children"> {
+export interface DiffPreviewCardProps
+  extends Omit<ComponentProps<"div">, "children">, DiffStatTextProps {
   /** 变更块列表；为空时渲染无内容提示 */
   hunks: DiffHunk[];
   /** 文件名，不传时头部只显示统计 */
@@ -40,10 +59,8 @@ export interface DiffPreviewCardProps extends Omit<ComponentProps<"div">, "child
   maxLines?: number;
 }
 
-export interface DiffStatPreviewProps extends Omit<
-  ComponentProps<"span">,
-  "children" | "onOpenChange"
-> {
+export interface DiffStatPreviewProps
+  extends Omit<ComponentProps<"span">, "children" | "onOpenChange">, DiffStatTextProps {
   /** 新增行数 */
   added: number;
   /** 删除行数 */

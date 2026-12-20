@@ -1,12 +1,24 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
-/** PromptLibrary：支持模板检索、句内行内变量填写、实时组装预览与 Token 估算的提示词模板库。 */
+/**
+ * PromptLibrary：支持模板检索、句内行内变量填写、实时组装预览与 Token 估算的提示词模板库。
+ * 数据由使用者通过 data / adapter 提供，支持加载 / 空 / 错误状态与使用、复制回调。
+ */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Copy, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { type ComponentProps, useId, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useMemo, useState } from "react";
 
 export const plRoot = [
   "group/pl @container/pl box-border grid grid-cols-1 min-w-0 w-full max-w-[38.75rem] overflow-hidden font-sans text-[13px] text-card-foreground antialiased tabular-nums",
@@ -55,33 +67,68 @@ export interface PromptTemplate {
   variables?: Record<string, PromptVariableMeta>;
 }
 
-export interface PromptLibraryProps extends Omit<
-  ComponentProps<"article">,
-  "onSelect" | "onCopy" | "title"
-> {
-  templates: PromptTemplate[];
+/** 列表条目别名 */
+export type PromptLibraryItem = PromptTemplate;
+
+/** 组件数据模型：提示词模板列表，可由使用者直接提供或经 adapter 转换 */
+export type PromptLibraryData = readonly PromptTemplate[];
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface PromptLibraryLabels extends DataStateLabels {
+  defaultTitle: string;
+  searchPlaceholder: string;
+  searchAria: string;
+  noMatches: string;
+  preview: string;
+  filledProgress: (filled: number, total: number) => string;
+  tokenEstimate: (tokens: string) => string;
+  copy: string;
+  copied: string;
+  useAction: string;
+}
+
+export interface PromptLibraryBaseProps
+  extends
+    Omit<ComponentProps<"article">, "onSelect" | "onCopy" | "title" | "children">,
+    DataStatusProps {
+  /** 受控的当前选中模板 ID */
   value?: string;
+  /** 非受控的初始选中模板 ID */
   defaultValue?: string;
-  onSelect?: (id: string) => void;
+  onValueChange?: (id: string) => void;
+  /** 受控的搜索关键词 */
+  query?: string;
+  /** 非受控的初始搜索关键词 */
+  defaultQuery?: string;
+  onQueryChange?: (query: string) => void;
+  /** 使用当前组装完成的提示词；未提供时不渲染该入口 */
   onUse?: (prompt: string, template: PromptTemplate, values: Record<string, string>) => void;
+  /** 复制当前组装完成的提示词；未提供时不渲染该入口 */
   onCopy?: (prompt: string) => void;
-  title?: string;
-  useLabel?: string;
+  /** 面板标题 */
+  title?: ReactNode;
+  /** 覆盖 Token 估算值格式化 */
+  formatValue?: (tokens: number) => string;
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<PromptLibraryLabels>;
   surface?: PromptLibrarySurface;
 }
+
+export type PromptLibraryProps<TSource = PromptLibraryData> = PromptLibraryBaseProps &
+  DataSourceProps<PromptLibraryData, TSource>;
 interface FooterBarProps {
   focusedVar: string | null;
   focusedDescription?: string;
   tokenEstimate: number;
   allFilled: boolean;
   copied: boolean;
-  useLabel: string;
-  onCopy: () => void;
-  onUse: () => void;
+  view: PromptLibraryView;
+  onCopy?: () => void;
+  onUse?: () => void;
 }
 
 const PromptFooterBar = (p: FooterBarProps) => (
-  <div className={plFooter}>
+  <div data-slot="prompt-library-footer" className={plFooter}>
     <span className="min-w-0 truncate text-muted-foreground">
       {p.focusedVar && p.focusedDescription ? (
         <>
@@ -89,31 +136,58 @@ const PromptFooterBar = (p: FooterBarProps) => (
           {p.focusedDescription}
         </>
       ) : (
-        `约 ${p.tokenEstimate} tokens`
+        p.view.labels.tokenEstimate(p.view.formatValue(p.tokenEstimate))
       )}
     </span>
-    <div className="flex shrink-0 items-center gap-2">
-      <button
-        type="button"
-        onClick={p.onCopy}
-        className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent group-data-[surface=classic]/pl:border-transparent group-data-[surface=classic]/pl:bg-transparent"
-      >
-        {p.copied ? (
-          <Check className="size-3.5 text-success" aria-hidden="true" />
-        ) : (
-          <Copy className="size-3.5 text-muted-foreground" aria-hidden="true" />
+    {(p.onCopy || p.onUse) && (
+      <div className="flex shrink-0 items-center gap-2">
+        {p.onCopy && (
+          <button
+            type="button"
+            onClick={p.onCopy}
+            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent group-data-[surface=classic]/pl:border-transparent group-data-[surface=classic]/pl:bg-transparent"
+          >
+            {p.copied ? (
+              <Check className="size-3.5 text-success" aria-hidden="true" />
+            ) : (
+              <Copy className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            )}
+            <span>{p.copied ? p.view.labels.copied : p.view.labels.copy}</span>
+          </button>
         )}
-        <span>{p.copied ? "已复制" : "复制"}</span>
-      </button>
-      <button type="button" disabled={!p.allFilled} onClick={p.onUse} className={plUseBtn}>
-        <span>{p.useLabel}</span>
-        <ArrowRight className="size-3.5" aria-hidden="true" />
-      </button>
-    </div>
+        {p.onUse && (
+          <button type="button" disabled={!p.allFilled} onClick={p.onUse} className={plUseBtn}>
+            <span>{p.view.labels.useAction}</span>
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    )}
   </div>
 );
 type PromptTokenPart =
   { kind: "text"; text: string } | { kind: "var"; name: string; index: number };
+
+export const DEFAULT_PROMPT_LIBRARY_LABELS: PromptLibraryLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可用提示词模板",
+  defaultTitle: "提示词",
+  searchPlaceholder: "搜索模板…",
+  searchAria: "搜索提示词模板",
+  noMatches: "未找到匹配模板",
+  preview: "预览",
+  filledProgress: (filled, total) => `${filled} / ${total} 已填写`,
+  tokenEstimate: (tokens) => `约 ${tokens} tokens`,
+  copy: "复制",
+  copied: "已复制",
+  useAction: "使用提示词",
+};
+
+interface PromptLibraryView {
+  labels: PromptLibraryLabels;
+  formatValue: (tokens: number) => string;
+  reducedMotion: boolean;
+}
 
 const CATEGORY_TONE_VAR: Record<PromptCategoryTone, string> = {
   blue: "var(--ui-trail)",
@@ -167,7 +241,7 @@ export function extractUniqueVariables(parts: readonly PromptTokenPart[]): strin
   return list;
 }
 
-function collectTemplateDefaults(tpl: PromptTemplate): Record<string, string> {
+export function collectTemplateDefaults(tpl: PromptTemplate): Record<string, string> {
   const map: Record<string, string> = Object.create(null);
   if (!tpl.variables) return map;
   for (const [k, meta] of Object.entries(tpl.variables)) {
@@ -204,6 +278,31 @@ export function estimateTokens(text: string): number {
   if (!trimmed) return 0;
   return Math.max(1, Math.round(trimmed.length / 4));
 }
+
+export function formatTokenCount(tokens: number): string {
+  return String(Math.max(0, Math.round(tokens)));
+}
+
+function filterTemplates(
+  templates: readonly PromptTemplate[],
+  query: string,
+): readonly PromptTemplate[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return templates;
+  return templates.filter(
+    (t) => t.title.toLowerCase().includes(q) || (t.category?.toLowerCase().includes(q) ?? false),
+  );
+}
+
+function resolveTemplateValues(
+  varStore: Record<string, Record<string, string>>,
+  tpl?: PromptTemplate,
+): Record<string, string> {
+  if (!tpl) return Object.create(null) as Record<string, string>;
+  const defaults = collectTemplateDefaults(tpl);
+  const edited = Object.hasOwn(varStore, tpl.id) ? varStore[tpl.id] : undefined;
+  return edited ? { ...defaults, ...edited } : defaults;
+}
 const CategoryPill = ({ label, tone }: { label: string; tone?: PromptCategoryTone }) => {
   const color = CATEGORY_TONE_VAR[tone ?? "blue"];
   return (
@@ -222,13 +321,14 @@ const CategoryPill = ({ label, tone }: { label: string; tone?: PromptCategoryTon
 };
 
 interface SidebarProps {
-  title: string;
+  titleId: string;
+  title: ReactNode;
   templates: readonly PromptTemplate[];
   filtered: readonly PromptTemplate[];
   activeId: string;
   query: string;
   layoutId: string;
-  reducedMotion: boolean;
+  view: PromptLibraryView;
   onQueryChange: (q: string) => void;
   onSelect: (id: string) => void;
 }
@@ -246,7 +346,7 @@ const SidebarTemplateRow = ({
   reducedMotion: boolean;
   onSelect: (id: string) => void;
 }) => (
-  <li className="relative">
+  <li data-slot="prompt-library-item" className="relative">
     <button
       type="button"
       aria-pressed={active}
@@ -278,9 +378,14 @@ const SidebarTemplateRow = ({
 );
 
 const PromptSidebar = (p: SidebarProps) => (
-  <div className="grid grid-cols-1 min-w-0 content-start gap-2.5 border-b border-border/70 p-3.5 @min-[33rem]/pl:border-r @min-[33rem]/pl:border-b-0">
+  <div
+    data-slot="prompt-library-sidebar"
+    className="grid min-w-0 grid-cols-1 content-start gap-2.5 border-b border-border/70 p-3.5 @min-[33rem]/pl:border-r @min-[33rem]/pl:border-b-0"
+  >
     <div className="flex items-center gap-1.5">
-      <p className="font-semibold text-foreground">{p.title}</p>
+      <p id={p.titleId} className="font-semibold text-foreground">
+        {p.title}
+      </p>
       <span className="text-xs text-muted-foreground">{p.templates.length}</span>
     </div>
     <div className="relative flex items-center">
@@ -295,8 +400,8 @@ const PromptSidebar = (p: SidebarProps) => (
         onKeyDown={(e) => {
           if (e.key === "Escape" && p.query) p.onQueryChange("");
         }}
-        placeholder="搜索模板…"
-        aria-label="搜索提示词模板"
+        placeholder={p.view.labels.searchPlaceholder}
+        aria-label={p.view.labels.searchAria}
         className="h-7 w-full min-w-0 rounded-lg border border-border/80 bg-muted/40 pr-2.5 pl-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-(--ui-trail) focus:bg-card"
       />
     </div>
@@ -307,12 +412,14 @@ const PromptSidebar = (p: SidebarProps) => (
           tpl={tpl}
           active={tpl.id === p.activeId}
           layoutId={p.layoutId}
-          reducedMotion={p.reducedMotion}
+          reducedMotion={p.view.reducedMotion}
           onSelect={p.onSelect}
         />
       ))}
       {p.filtered.length === 0 && (
-        <li className="px-2 py-4 text-center text-xs text-muted-foreground">未找到匹配模板</li>
+        <li className="px-2 py-4 text-center text-xs text-muted-foreground">
+          {p.view.labels.noMatches}
+        </li>
       )}
     </ul>
   </div>
@@ -322,14 +429,16 @@ const PromptPreviewBox = ({
   parts,
   values,
   focusedVar,
+  previewLabel,
 }: {
   parts: readonly PromptTokenPart[];
   values: Record<string, string>;
   focusedVar: string | null;
+  previewLabel: string;
 }) => (
   <div className="rounded-xl border border-border/75 bg-muted/40 p-3">
-    <p className="mb-1.5 text-[11px] font-medium tracking-[0.04em] uppercase text-muted-foreground group-data-[surface=classic]/pl:normal-case group-data-[surface=classic]/pl:tracking-normal">
-      预览
+    <p className="mb-1.5 text-[11px] font-medium tracking-[0.04em] text-muted-foreground uppercase group-data-[surface=classic]/pl:tracking-normal group-data-[surface=classic]/pl:normal-case">
+      {previewLabel}
     </p>
     <p data-slot="prompt-library-preview" className="m-0 leading-relaxed text-muted-foreground">
       {parts.map((part, idx) => {
@@ -378,7 +487,7 @@ const InlineVarSlot = ({
   <span className="mx-0.5 inline-grid max-w-full align-baseline">
     <span
       aria-hidden="true"
-      className="invisible col-start-1 row-start-1 whitespace-pre px-2 py-0.5 text-[13px] font-medium"
+      className="invisible col-start-1 row-start-1 px-2 py-0.5 text-[13px] font-medium whitespace-pre"
     >
       {val || name}
     </span>
@@ -404,7 +513,7 @@ interface EditorPaneProps {
   values: Record<string, string>;
   filledCount: number;
   focusedVar: string | null;
-  reducedMotion: boolean;
+  view: PromptLibraryView;
   onChangeVar: (name: string, next: string) => void;
   onFocusVar: (name: string) => void;
   onBlurVar: () => void;
@@ -415,11 +524,13 @@ const PromptEditorHeader = ({
   variables,
   values,
   filledCount,
+  view,
 }: {
   template: PromptTemplate;
   variables: readonly string[];
   values: Record<string, string>;
   filledCount: number;
+  view: PromptLibraryView;
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
     <p className="truncate font-semibold text-foreground">{template.title}</p>
@@ -437,7 +548,7 @@ const PromptEditorHeader = ({
         })}
       </span>
       <span className="text-xs text-muted-foreground">
-        {filledCount} / {variables.length} 已填写
+        {view.labels.filledProgress(filledCount, variables.length)}
       </span>
     </div>
   </div>
@@ -447,17 +558,19 @@ const PromptEditorPane = (p: EditorPaneProps) => (
   <AnimatePresence mode="wait" initial={false}>
     <motion.div
       key={p.template.id}
-      initial={p.reducedMotion ? false : { opacity: 0, y: 4 }}
+      data-slot="prompt-library-editor"
+      initial={p.view.reducedMotion ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={p.reducedMotion ? undefined : { opacity: 0, y: -4 }}
-      transition={p.reducedMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
-      className="grid grid-cols-1 min-w-0 content-start gap-3.5 p-4"
+      exit={p.view.reducedMotion ? undefined : { opacity: 0, y: -4 }}
+      transition={p.view.reducedMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
+      className="grid min-w-0 grid-cols-1 content-start gap-3.5 p-4"
     >
       <PromptEditorHeader
         template={p.template}
         variables={p.variables}
         values={p.values}
         filledCount={p.filledCount}
+        view={p.view}
       />
       <div className="leading-[2.15] text-foreground">
         {p.parts.map((part, idx) => {
@@ -476,22 +589,38 @@ const PromptEditorPane = (p: EditorPaneProps) => (
           );
         })}
       </div>
-      <PromptPreviewBox parts={p.parts} values={p.values} focusedVar={p.focusedVar} />
+      <PromptPreviewBox
+        parts={p.parts}
+        values={p.values}
+        focusedVar={p.focusedVar}
+        previewLabel={p.view.labels.preview}
+      />
     </motion.div>
   </AnimatePresence>
 );
-const EMPTY_VALUES: Record<string, string> = {};
+const EMPTY_TEMPLATES: readonly PromptTemplate[] = [];
 
-function stripPromptProps(props: PromptLibraryProps) {
+function stripPromptProps<TSource>(props: PromptLibraryProps<TSource>) {
   const {
-    templates: _t,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     value: _v,
     defaultValue: _dv,
-    onSelect: _os,
+    onValueChange: _ov,
+    query: _q,
+    defaultQuery: _dq,
+    onQueryChange: _oq,
     onUse: _ou,
     onCopy: _oc,
     title: _ti,
-    useLabel: _ul,
+    formatValue: _fv,
+    labels: _l,
     surface: _sf,
     className: _c,
     ...rest
@@ -499,41 +628,37 @@ function stripPromptProps(props: PromptLibraryProps) {
   return rest;
 }
 
-function filterTemplates(
-  templates: readonly PromptTemplate[],
-  query: string,
-): readonly PromptTemplate[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return templates;
-  return templates.filter(
-    (t) => t.title.toLowerCase().includes(q) || (t.category?.toLowerCase().includes(q) ?? false),
+function usePromptView(props: PromptLibraryBaseProps): PromptLibraryView {
+  const reducedMotion = Boolean(useReducedMotion());
+  const labels = useMemo(
+    () => ({ ...DEFAULT_PROMPT_LIBRARY_LABELS, ...props.labels }),
+    [props.labels],
   );
-}
-
-function resolveTemplateValues(
-  varStore: Record<string, Record<string, string>>,
-  tpl?: PromptTemplate,
-): Record<string, string> {
-  if (!tpl || !Object.hasOwn(varStore, tpl.id)) return EMPTY_VALUES;
-  return varStore[tpl.id] ?? EMPTY_VALUES;
+  return {
+    labels,
+    formatValue: props.formatValue ?? formatTokenCount,
+    reducedMotion,
+  };
 }
 
 function usePromptDerived(
-  props: PromptLibraryProps,
-  innerId: string,
+  templates: readonly PromptTemplate[],
+  selectedId: string,
   query: string,
   varStore: Record<string, Record<string, string>>,
   focusedVar: string | null,
 ) {
-  const activeTemplate =
-    props.templates.find((t) => t.id === (props.value ?? innerId)) ?? props.templates[0];
-  const filtered = useMemo(() => filterTemplates(props.templates, query), [props.templates, query]);
+  const activeTemplate = templates.find((t) => t.id === selectedId) ?? templates[0];
+  const filtered = useMemo(() => filterTemplates(templates, query), [templates, query]);
   const parts = useMemo(
     () => (activeTemplate ? parsePromptBody(activeTemplate.body) : []),
     [activeTemplate],
   );
   const variables = useMemo(() => extractUniqueVariables(parts), [parts]);
-  const currentValues = resolveTemplateValues(varStore, activeTemplate);
+  const currentValues = useMemo(
+    () => resolveTemplateValues(varStore, activeTemplate),
+    [varStore, activeTemplate],
+  );
   const filledCount = variables.filter((name) =>
     Boolean(Object.hasOwn(currentValues, name) && currentValues[name]?.trim()),
   ).length;
@@ -553,14 +678,36 @@ function usePromptDerived(
   };
 }
 
-function usePromptLibraryState(props: PromptLibraryProps) {
-  const [innerId, setInnerId] = useState(props.defaultValue ?? props.templates[0]?.id ?? "");
-  const [query, setQuery] = useState("");
-  const [varStore, setVarStore] = useState(() => buildDefaultVariableMap(props.templates));
-  const [focusedVar, setFocusedVar] = useState<string | null>(null);
+function usePromptCopy(assembled: string, onCopy?: (prompt: string) => void) {
   const [copied, setCopied] = useState(false);
-  const d = usePromptDerived(props, innerId, query, varStore, focusedVar);
+  const handleCopy = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(assembled);
+    }
+    setCopied(true);
+    onCopy?.(assembled);
+    setTimeout(() => setCopied(false), 1400);
+  };
+  return { copied, handleCopy };
+}
 
+function usePromptLibraryState(
+  props: PromptLibraryBaseProps,
+  templates: readonly PromptTemplate[],
+) {
+  const [innerId, setInnerId] = useState(props.defaultValue ?? templates[0]?.id ?? "");
+  const [innerQuery, setInnerQuery] = useState(props.defaultQuery ?? "");
+  const [varStore, setVarStore] = useState<Record<string, Record<string, string>>>({});
+  const [focusedVar, setFocusedVar] = useState<string | null>(null);
+
+  const query = props.query ?? innerQuery;
+  const d = usePromptDerived(templates, props.value ?? innerId, query, varStore, focusedVar);
+  const { copied, handleCopy } = usePromptCopy(d.assembled, props.onCopy);
+
+  const setQuery = (next: string) => {
+    if (props.query === undefined) setInnerQuery(next);
+    props.onQueryChange?.(next);
+  };
   const handleVarChange = (name: string, next: string) => {
     if (!d.activeTemplate) return;
     setVarStore((prev) => ({
@@ -571,14 +718,7 @@ function usePromptLibraryState(props: PromptLibraryProps) {
   const handleSelect = (id: string) => {
     if (props.value === undefined) setInnerId(id);
     setFocusedVar(null);
-    props.onSelect?.(id);
-  };
-  const handleCopy = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard)
-      void navigator.clipboard.writeText(d.assembled);
-    setCopied(true);
-    props.onCopy?.(d.assembled);
-    setTimeout(() => setCopied(false), 1400);
+    props.onValueChange?.(id);
   };
   const handleUse = () => {
     if (d.activeTemplate) props.onUse?.(d.assembled, d.activeTemplate, d.currentValues);
@@ -598,27 +738,32 @@ function usePromptLibraryState(props: PromptLibraryProps) {
   };
 }
 
-function PromptLibraryBody({
+function PromptLibraryWorkspace({
   props,
+  templates,
   s,
+  titleId,
   layoutId,
-  reducedMotion,
+  view,
 }: {
-  props: PromptLibraryProps;
+  props: PromptLibraryBaseProps;
+  templates: readonly PromptTemplate[];
   s: ReturnType<typeof usePromptLibraryState>;
+  titleId: string;
   layoutId: string;
-  reducedMotion: boolean;
+  view: PromptLibraryView;
 }) {
   return (
     <div className={plInner}>
       <PromptSidebar
-        title={props.title ?? "提示词"}
-        templates={props.templates}
+        titleId={titleId}
+        title={props.title ?? view.labels.defaultTitle}
+        templates={templates}
         filtered={s.filtered}
         activeId={s.activeTemplate?.id ?? ""}
         query={s.query}
         layoutId={layoutId}
-        reducedMotion={reducedMotion}
+        view={view}
         onQueryChange={s.setQuery}
         onSelect={s.handleSelect}
       />
@@ -630,7 +775,7 @@ function PromptLibraryBody({
           values={s.currentValues}
           filledCount={s.filledCount}
           focusedVar={s.focusedVar}
-          reducedMotion={reducedMotion}
+          view={view}
           onChangeVar={s.handleVarChange}
           onFocusVar={s.setFocusedVar}
           onBlurVar={() => s.setFocusedVar(null)}
@@ -640,30 +785,87 @@ function PromptLibraryBody({
   );
 }
 
-export function PromptLibrary(props: PromptLibraryProps) {
-  const s = usePromptLibraryState(props);
-  const layoutId = `pl-nav-${useId()}`;
-  const reducedMotion = Boolean(useReducedMotion());
-
+function PromptLibrarySettled({
+  props,
+  templates,
+  titleId,
+  layoutId,
+  view,
+}: {
+  props: PromptLibraryBaseProps;
+  templates: readonly PromptTemplate[];
+  titleId: string;
+  layoutId: string;
+  view: PromptLibraryView;
+}) {
+  const s = usePromptLibraryState(props, templates);
   return (
-    <article
-      aria-label={props.title ?? "提示词模板库"}
-      data-slot="prompt-library"
-      data-surface={props.surface ?? "clean"}
-      className={cn(plRoot, props.className)}
-      {...stripPromptProps(props)}
-    >
-      <PromptLibraryBody props={props} s={s} layoutId={layoutId} reducedMotion={reducedMotion} />
+    <>
+      <PromptLibraryWorkspace
+        props={props}
+        templates={templates}
+        s={s}
+        titleId={titleId}
+        layoutId={layoutId}
+        view={view}
+      />
       <PromptFooterBar
         focusedVar={s.focusedVar}
         focusedDescription={s.focusedDesc}
         tokenEstimate={estimateTokens(s.assembled)}
         allFilled={s.allFilled}
         copied={s.copied}
-        useLabel={props.useLabel ?? "使用提示词"}
-        onCopy={s.handleCopy}
-        onUse={s.handleUse}
+        view={view}
+        onCopy={props.onCopy ? s.handleCopy : undefined}
+        onUse={props.onUse ? s.handleUse : undefined}
       />
+    </>
+  );
+}
+
+export function PromptLibrary<TSource = PromptLibraryData>(props: PromptLibraryProps<TSource>) {
+  const data = useAdaptedData(props);
+  const templates = data ?? EMPTY_TEMPLATES;
+  const status = resolveDataStatus(props.status, templates.length === 0);
+  const view = usePromptView(props);
+  const titleId = useId();
+  const layoutId = `pl-nav-${titleId}`;
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      data-slot="prompt-library"
+      data-surface={props.surface ?? "clean"}
+      data-status={status}
+      className={cn(plRoot, props.className)}
+      {...stripPromptProps(props)}
+    >
+      {status === "success" ? (
+        <PromptLibrarySettled
+          props={props}
+          templates={templates}
+          titleId={titleId}
+          layoutId={layoutId}
+          view={view}
+        />
+      ) : (
+        <div className="rounded-xl border border-border/80 bg-card p-4">
+          <p id={titleId} className="m-0 mb-3 font-semibold text-foreground">
+            {props.title ?? view.labels.defaultTitle}
+          </p>
+          <DataState
+            status={status}
+            error={props.error}
+            onRetry={props.onRetry}
+            loadingState={props.loadingState}
+            emptyState={props.emptyState}
+            errorState={props.errorState}
+            labels={view.labels}
+            skeletonRows={4}
+          />
+        </div>
+      )}
     </article>
   );
 }

@@ -3,4 +3,6 @@
  */
 import { CalendarDatePicker } from "@matt-ui/ui/catalog";
 
-export const CalendarDatePickerBasic = () => <CalendarDatePicker fit />;
+const CalendarDatePickerBasic = () => <CalendarDatePicker fit />;
+
+export default CalendarDatePickerBasic;

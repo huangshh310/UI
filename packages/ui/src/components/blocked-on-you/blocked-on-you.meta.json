@@ -3,5 +3,6 @@
   "title": "Blocked on You",
   "description": "在智能体时间轴上查看工作与等待时长，直接处理待审批请求。",
   "categories": ["ai"],
-  "dependencies": ["@base-ui/react", "@matt-ui/utils", "lucide-react"]
+  "dependencies": ["@base-ui/react", "@matt-ui/utils", "lucide-react"],
+  "kind": "data"
 }

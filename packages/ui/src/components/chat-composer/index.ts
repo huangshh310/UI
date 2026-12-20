@@ -1,10 +1,10 @@
-export { ChatComposer, defaultFolders } from "./chat-composer.js";
-export { defaultApps, defaultModels } from "./chat-composer.marks.js";
+export { ChatComposer } from "./chat-composer.js";
 export type {
   ChatApprovalMode,
-  ChatAttachment,
   ChatComposerApp,
+  ChatComposerLabels,
   ChatComposerModel,
   ChatComposerProps,
   ChatComposerSendDetails,
+  ChatComposerTool,
 } from "./chat-composer.types.js";

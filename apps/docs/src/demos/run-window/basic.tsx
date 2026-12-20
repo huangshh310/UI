@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 const RANGE = [540, 960] as const;
 
-export function RunWindowBasic() {
+export default function RunWindowBasic() {
   const [span, setSpan] = useState<[number, number]>([630, 840]);
   const [now, setNow] = useState(720);
   const [opened, setOpened] = useState(false);
@@ -25,12 +25,10 @@ export function RunWindowBasic() {
         label="增量快照同步"
         agent={{ id: "sync", name: "调度代理" }}
         range={RANGE}
-        start={span[0]}
-        end={span[1]}
+        value={span}
         now={now}
         step={15}
-        actionLabel="查看"
-        onChange={(nextStart: number, nextEnd: number) => setSpan([nextStart, nextEnd])}
+        onValueChange={setSpan}
         onAction={() => setOpened((v) => !v)}
       />
       {opened && (

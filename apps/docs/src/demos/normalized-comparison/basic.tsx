@@ -3,4 +3,6 @@
  */
 import { NormalizedComparison } from "@matt-ui/ui/catalog";
 
-export const NormalizedComparisonBasic = () => <NormalizedComparison fit />;
+const NormalizedComparisonBasic = () => <NormalizedComparison fit />;
+
+export default NormalizedComparisonBasic;

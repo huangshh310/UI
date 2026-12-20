@@ -1,5 +1,9 @@
 export { AgentQueue } from "./agent-queue.js";
+export { DEFAULT_AGENT_QUEUE_LABELS } from "./agent-queue.model.js";
 export type {
+  AgentQueueBaseProps,
+  AgentQueueData,
+  AgentQueueLabels,
   AgentQueueProps,
   QueueJob,
   QueueJobKind,

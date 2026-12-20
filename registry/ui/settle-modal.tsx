@@ -12,6 +12,7 @@ import {
   Dialog,
   type DialogAlign,
   type DialogBackdrop,
+  type DialogLabels,
   type DialogProps,
   type DialogSize,
   type DialogTone,
@@ -22,6 +23,8 @@ export type SettleModalSize = DialogSize;
 export type SettleModalTone = DialogTone;
 export type SettleModalBackdrop = DialogBackdrop;
 export type SettleModalAlign = DialogAlign;
+/** SettleModal 内部文案（关闭按钮无障碍名称），经 labels 覆盖 */
+export type SettleModalLabels = DialogLabels;
 export type SettleModalProps = Omit<DialogProps, "motion">;
 export const SettleModal = (props: SettleModalProps) => (
   <Dialog {...props} motion={SETTLE_MODAL_MOTION} popupSlot="settle-modal" />

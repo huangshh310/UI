@@ -1,226 +1,233 @@
 "use client";
 
 /**
- * StatsOverviewBlock：组合 NumberFlow 滚动数字、全宽平滑面积微图与周期分段切换的业务 KPI 概览区块。
+ * StatsOverviewBlock：多维度业务 KPI 指标概览区块。数据由使用者提供（data，可经 adapter 转换），
+ * 组件负责渲染 NumberFlow 滚动数字、面积微图、周期切换与加载 / 空 / 错误状态。
  */
+import { DataState, resolveDataStatus, useAdaptedData } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
-import { Activity, ArrowDownRight, ArrowUpRight, Layers, TrendingUp, Users } from "lucide-react";
-import { useId, useState, type ComponentType } from "react";
-import { NumberFlow } from "../number-flow/index.js";
+import { useId, useMemo, useState } from "react";
+import { DEFAULT_STATS_OVERVIEW_LABELS } from "./stats-overview-block.model.js";
+import { MetricCard, PeriodSwitcher } from "./stats-overview-block.parts.js";
 import type {
+  StatsOverviewBlockBaseProps,
+  StatsOverviewBlockLabels,
   StatsOverviewBlockProps,
+  StatsOverviewColumns,
+  StatsOverviewData,
   StatsOverviewVariant,
-  StatsPeriod,
 } from "./stats-overview-block.types.js";
-import {
-  STATS_BAR_TONE_CLASS,
-  STATS_CARD_CLASS,
-  STATS_GRID_CLASS,
-  STATS_METRICS_BY_PERIOD,
-  STATS_PERIOD_COMPARE_LABEL,
-  STATS_PERIOD_OPTIONS,
-  STATS_SPARK_PATHS,
-  STATS_SPARK_TONE_CLASS,
-  STATS_TREND_BADGE_CLASS,
-  STATS_WRAPPER_CLASS,
-  type MetricIconKey,
-  type MetricTrendTone,
-  type StatsMetricItem,
-} from "./stats-overview-block.variants.js";
+import { STATS_GRID_CLASS, STATS_WRAPPER_CLASS } from "./stats-overview-block.variants.js";
 
-const METRIC_ICONS: Record<MetricIconKey, ComponentType<{ className?: string }>> = {
-  mrr: TrendingUp,
-  users: Users,
-  installs: Layers,
-  latency: Activity,
-};
-
-/** 独立全宽平滑面积微图，配合 non-scaling-stroke 保证任意列宽下零溢出且线条匀称 */
-const AreaSparkline = ({ path, tone }: { path: string; tone: MetricTrendTone }) => {
-  const gradId = useId();
-  const areaPath = `${path} L120 32 L0 32 Z`;
-  return (
-    <div className="w-full overflow-hidden">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 120 32"
-        preserveAspectRatio="none"
-        className={cn("block h-8 w-full overflow-hidden", STATS_SPARK_TONE_CLASS[tone])}
-      >
-        <defs>
-          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={areaPath} fill={`url(#${gradId})`} />
-        <path
-          d={path}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-    </div>
-  );
-};
-
-const PeriodSwitcher = ({
-  period,
-  onSelect,
-}: {
-  period: StatsPeriod;
-  onSelect: (next: StatsPeriod) => void;
-}) => (
-  <fieldset
-    aria-label="统计周期"
-    className="m-0 inline-flex h-8 items-center gap-0.5 rounded-lg border border-solid border-border bg-muted/70 p-0.5 dark:border-white/10 dark:bg-muted/60"
-  >
-    {STATS_PERIOD_OPTIONS.map(({ id, label }) => (
-      <button
-        key={id}
-        type="button"
-        aria-pressed={period === id}
-        onClick={() => onSelect(id)}
-        className={cn(
-          "inline-flex h-full cursor-pointer items-center justify-center rounded-md border-0 px-2.5 font-sans text-xs font-medium whitespace-nowrap transition-[color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          period === id
-            ? "bg-card text-foreground shadow-xs"
-            : "bg-transparent text-muted-foreground hover:text-foreground",
-        )}
-      >
-        {label}
-      </button>
-    ))}
-  </fieldset>
-);
-
-const MetricValueRow = ({ item }: { item: StatsMetricItem }) => {
-  const TrendIcon = item.direction === "down" ? ArrowDownRight : ArrowUpRight;
-  return (
-    <div className="flex min-w-0 flex-col items-start gap-1.5">
-      <NumberFlow
-        value={item.value}
-        prefix={item.prefix}
-        suffix={item.suffix}
-        format={{ maximumFractionDigits: 0 }}
-        className="text-2xl font-semibold tracking-tight text-foreground tabular-nums"
-      />
-      <span
-        className={cn(
-          "inline-flex shrink-0 items-center gap-0.5 rounded-md border border-solid px-1.5 py-0.5 font-mono text-[11px] leading-tight font-medium tabular-nums",
-          STATS_TREND_BADGE_CLASS[item.tone],
-        )}
-      >
-        <TrendIcon aria-hidden="true" className="size-3" />
-        <span>{item.delta}</span>
-      </span>
-    </div>
-  );
-};
-
-const MetricGoalFooter = ({
-  item,
-  compareLabel,
-}: {
-  item: StatsMetricItem;
-  compareLabel: string;
-}) => (
-  <div className="flex flex-col gap-1.5 border-t border-solid border-border/70 pt-3 dark:border-white/10">
-    <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width] duration-(--ui-duration-normal) motion-reduce:transition-none",
-          STATS_BAR_TONE_CLASS[item.tone],
-        )}
-        style={{ width: `${item.goalPct}%` }}
-      />
-    </div>
-    <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground tabular-nums">
-      <span className="truncate font-mono">{item.goalLabel}</span>
-      <span className="shrink-0">{compareLabel}</span>
-    </div>
-  </div>
-);
-
-interface MetricCardProps {
-  item: StatsMetricItem;
-  sparkPath: string;
-  compareLabel: string;
-  variant: StatsOverviewVariant;
-  compact: boolean;
+function nativeSectionProps<TSource>(props: StatsOverviewBlockProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    description: _description,
+    periods: _periods,
+    period: _period,
+    defaultPeriod: _defaultPeriod,
+    onPeriodChange: _onPeriodChange,
+    variant: _variant,
+    columns: _columns,
+    compact: _compact,
+    formatValue: _formatValue,
+    labels: _labels,
+    onMetricSelect: _onMetricSelect,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-const MetricCard = ({ item, sparkPath, compareLabel, variant, compact }: MetricCardProps) => {
-  const Icon = METRIC_ICONS[item.id];
-  return (
-    <div
-      data-slot="stats-metric-card"
-      className={cn(
-        "flex min-w-0 flex-col justify-between overflow-hidden",
-        compact ? "gap-3 p-4" : "gap-3.5 p-4 @4xl:p-5",
-        STATS_CARD_CLASS[variant],
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-medium text-muted-foreground">{item.label}</span>
-        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-      </div>
-      <MetricValueRow item={item} />
-      <AreaSparkline path={sparkPath} tone={item.tone} />
-      {!compact && <MetricGoalFooter item={item} compareLabel={compareLabel} />}
-    </div>
-  );
-};
-
-export const StatsOverviewBlock = ({
-  defaultPeriod = "30d",
-  variant = "cards",
-  columns = 4,
-  compact = false,
-  title = "数据概览",
-  description = "按周期查看增长与订阅健康度",
+function usePeriodState({
+  periods,
+  period,
+  defaultPeriod,
   onPeriodChange,
-  className,
-}: StatsOverviewBlockProps) => {
-  const [period, setPeriod] = useState<StatsPeriod>(defaultPeriod);
-  const metrics = STATS_METRICS_BY_PERIOD[period];
-  const sparkMap = STATS_SPARK_PATHS[period];
-  const compareLabel = STATS_PERIOD_COMPARE_LABEL[period];
-
-  const handleSelectPeriod = (next: StatsPeriod) => {
-    setPeriod(next);
+}: Pick<StatsOverviewBlockBaseProps, "periods" | "period" | "defaultPeriod" | "onPeriodChange">) {
+  const [innerPeriod, setInnerPeriod] = useState(defaultPeriod ?? periods?.[0]?.id ?? "");
+  const activePeriod = period ?? innerPeriod;
+  const selectPeriod = (next: string) => {
+    if (period === undefined) setInnerPeriod(next);
     onPeriodChange?.(next);
   };
+  return { activePeriod, selectPeriod };
+}
 
+function StatsHeader({
+  props,
+  titleId,
+  labels,
+  activePeriod,
+  onSelectPeriod,
+}: {
+  props: StatsOverviewBlockBaseProps;
+  titleId: string;
+  labels: StatsOverviewBlockLabels;
+  activePeriod: string;
+  onSelectPeriod: (next: string) => void;
+}) {
   return (
     <div
-      data-slot="stats-overview-block"
-      data-variant={variant}
-      className={cn("@container flex w-full flex-col gap-4", className)}
+      data-slot="stats-overview-header"
+      className="flex flex-wrap items-center justify-between gap-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="m-0 text-base font-semibold tracking-tight text-foreground">{title}</p>
-          <p className="m-0 mt-0.5 text-xs text-muted-foreground">{description}</p>
-        </div>
-        <PeriodSwitcher period={period} onSelect={handleSelectPeriod} />
+      <div className="min-w-0">
+        <p id={titleId} className="m-0 text-base font-semibold tracking-tight text-foreground">
+          {props.title ?? labels.defaultTitle}
+        </p>
+        {props.description && (
+          <p className="m-0 mt-0.5 text-xs text-muted-foreground">{props.description}</p>
+        )}
       </div>
-      <div className={cn("grid", STATS_GRID_CLASS[columns], STATS_WRAPPER_CLASS[variant])}>
-        {metrics.map((item) => (
-          <MetricCard
-            key={item.id}
-            item={item}
-            sparkPath={sparkMap[item.id]}
-            compareLabel={compareLabel}
-            variant={variant}
-            compact={compact}
-          />
-        ))}
-      </div>
+      {props.periods && props.periods.length > 0 && (
+        <PeriodSwitcher
+          periods={props.periods}
+          period={activePeriod}
+          groupLabel={labels.periodGroup}
+          onSelect={onSelectPeriod}
+        />
+      )}
     </div>
   );
-};
+}
+
+function StatsMetricsGrid({
+  data,
+  compareLabel,
+  variant,
+  columns,
+  compact,
+  formatValue,
+  onMetricSelect,
+}: {
+  data: StatsOverviewData;
+  compareLabel: string;
+  variant: StatsOverviewVariant;
+  columns: StatsOverviewColumns;
+  compact: boolean;
+  formatValue: StatsOverviewBlockBaseProps["formatValue"];
+  onMetricSelect: StatsOverviewBlockBaseProps["onMetricSelect"];
+}) {
+  return (
+    <div
+      data-slot="stats-overview-grid"
+      className={cn("grid", STATS_GRID_CLASS[columns], STATS_WRAPPER_CLASS[variant])}
+    >
+      {data.metrics.map((item) => (
+        <MetricCard
+          key={item.id}
+          item={item}
+          compareLabel={compareLabel}
+          variant={variant}
+          compact={compact}
+          formatValue={formatValue}
+          onSelect={onMetricSelect}
+        />
+      ))}
+    </div>
+  );
+}
+
+function resolveCompareLabel(
+  adapted: StatsOverviewData | undefined,
+  props: StatsOverviewBlockBaseProps,
+  activePeriod: string,
+  fallback: string,
+) {
+  if (adapted?.compareLabel) return adapted.compareLabel;
+  const periodMatch = props.periods?.find((p) => p.id === activePeriod);
+  return periodMatch?.compareLabel ?? fallback;
+}
+
+function StatsDataRegion({
+  props,
+  adapted,
+  status,
+  labels,
+  compareLabel,
+  variant,
+}: {
+  props: StatsOverviewBlockBaseProps;
+  adapted: StatsOverviewData | undefined;
+  status: ReturnType<typeof resolveDataStatus>;
+  labels: StatsOverviewBlockLabels;
+  compareLabel: string;
+  variant: StatsOverviewVariant;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={4}
+    >
+      {adapted && (
+        <StatsMetricsGrid
+          data={adapted}
+          compareLabel={compareLabel}
+          variant={variant}
+          columns={props.columns ?? 4}
+          compact={props.compact ?? false}
+          formatValue={props.formatValue}
+          onMetricSelect={props.onMetricSelect}
+        />
+      )}
+    </DataState>
+  );
+}
+
+export function StatsOverviewBlock<TSource = StatsOverviewData>(
+  props: StatsOverviewBlockProps<TSource>,
+) {
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !adapted || adapted.metrics.length === 0);
+  const titleId = useId();
+  const labels = useMemo(
+    () => ({ ...DEFAULT_STATS_OVERVIEW_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { activePeriod, selectPeriod } = usePeriodState(props);
+  const variant = props.variant ?? "cards";
+  const compareLabel = resolveCompareLabel(adapted, props, activePeriod, labels.defaultCompare);
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      data-slot="stats-overview-block"
+      data-variant={variant}
+      data-status={status}
+      className={cn("@container flex w-full flex-col gap-4", props.className)}
+      {...nativeSectionProps(props)}
+    >
+      <StatsHeader
+        props={props}
+        titleId={titleId}
+        labels={labels}
+        activePeriod={activePeriod}
+        onSelectPeriod={selectPeriod}
+      />
+      <StatsDataRegion
+        props={props}
+        adapted={adapted}
+        status={status}
+        labels={labels}
+        compareLabel={compareLabel}
+        variant={variant}
+      />
+    </article>
+  );
+}

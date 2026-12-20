@@ -9,6 +9,7 @@
  * 用户要求减少动态效果时光标不闪烁。
  */
 import { cn } from "@matt-ui/utils";
+import { LoaderCircle } from "lucide-react";
 import type { MouseEvent } from "react";
 import type {
   TypewriterButtonProps,
@@ -17,6 +18,7 @@ import type {
 } from "./typewriter-button.types.js";
 import {
   CARET_STYLE_CLASSES,
+  DEFAULT_TYPEWRITER_BUTTON_LABELS,
   PREFIX_TONE_CLASSES,
   typewriterButtonVariants,
 } from "./typewriter-button.variants.js";
@@ -28,6 +30,7 @@ interface TypewriterContentProps {
   prefix?: string | undefined;
   variant: TypewriterButtonVariant;
   cursorStyle: TypewriterCursorStyle;
+  loading: boolean;
 }
 
 const TypewriterContent = ({
@@ -36,8 +39,16 @@ const TypewriterContent = ({
   prefix,
   variant,
   cursorStyle,
+  loading,
 }: TypewriterContentProps) => (
   <>
+    {loading && (
+      <LoaderCircle
+        aria-hidden="true"
+        data-slot="typewriter-spinner"
+        className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+      />
+    )}
     {prefix && (
       <span
         aria-hidden="true"
@@ -47,7 +58,11 @@ const TypewriterContent = ({
         {prefix}
       </span>
     )}
-    <span aria-hidden="true" className="relative inline-flex items-center">
+    <span
+      aria-hidden="true"
+      data-slot="typewriter-content"
+      className="relative inline-flex items-center"
+    >
       {/* 不可见的完整文字，只用来占住宽度 */}
       <span className="invisible">{label}</span>
       <span className="absolute inset-0 flex items-center">
@@ -66,54 +81,92 @@ const TypewriterContent = ({
   </>
 );
 
-export const TypewriterButton = ({
-  label,
-  variant = "outline",
-  size = "md",
-  radius = "pill",
-  prefix,
-  cursorStyle = "line",
-  charDuration = 75,
-  autoStart = false,
-  sound = true,
-  onComplete,
-  className,
-  type = "button",
-  onClick,
-  ...props
-}: TypewriterButtonProps) => {
+const resolveAriaLabel = (props: TypewriterButtonProps, loading: boolean): string => {
+  if (props["aria-label"]) return props["aria-label"];
+  if (!loading) return props.label;
+  return `${props.label} (${props.labels?.loading ?? DEFAULT_TYPEWRITER_BUTTON_LABELS.loading})`;
+};
+
+const extractButtonProps = (props: TypewriterButtonProps) => {
+  const {
+    label: _label,
+    variant: _variant,
+    size: _size,
+    radius: _radius,
+    prefix: _prefix,
+    cursorStyle: _cursorStyle,
+    charDuration: _charDuration,
+    autoStart: _autoStart,
+    sound: _sound,
+    loading: _loading,
+    labels: _labels,
+    onComplete: _onComplete,
+    className: _className,
+    type: _type,
+    onClick: _onClick,
+    "aria-label": _ariaLabel,
+    ...rest
+  } = props;
+  return rest;
+};
+
+const resolveConfig = (props: TypewriterButtonProps) => ({
+  variant: props.variant ?? "outline",
+  size: props.size ?? "md",
+  radius: props.radius ?? "pill",
+  cursorStyle: props.cursorStyle ?? "line",
+  charDuration: props.charDuration ?? 75,
+  autoStart: Boolean(props.autoStart),
+  sound: props.sound ?? true,
+  loading: Boolean(props.loading),
+  type: props.type ?? "button",
+});
+
+export const TypewriterButton = (props: TypewriterButtonProps) => {
+  const cfg = resolveConfig(props);
   const { text, typing, start } = useTypewriter({
-    label,
-    charDuration,
-    autoStart,
-    sound,
-    onComplete,
+    label: props.label,
+    charDuration: cfg.charDuration,
+    autoStart: cfg.autoStart,
+    sound: cfg.sound,
+    onComplete: props.onComplete,
   });
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (cfg.loading) {
+      event.preventDefault();
+      return;
+    }
     start();
-    onClick?.(event);
+    props.onClick?.(event);
   };
 
   return (
     <button
-      type={type}
-      aria-label={label}
+      type={cfg.type}
+      aria-label={resolveAriaLabel(props, cfg.loading)}
+      aria-busy={cfg.loading || undefined}
+      aria-disabled={cfg.loading || undefined}
       data-slot="typewriter-button"
-      data-variant={variant}
-      data-size={size}
-      data-radius={radius}
+      data-variant={cfg.variant}
+      data-size={cfg.size}
+      data-radius={cfg.radius}
       data-typing={typing ? "" : undefined}
-      className={cn(typewriterButtonVariants({ variant, size, radius }), className)}
+      data-loading={cfg.loading ? "" : undefined}
+      className={cn(
+        typewriterButtonVariants({ variant: cfg.variant, size: cfg.size, radius: cfg.radius }),
+        props.className,
+      )}
       onClick={handleClick}
-      {...props}
+      {...extractButtonProps(props)}
     >
       <TypewriterContent
-        label={label}
+        label={props.label}
         text={text}
-        prefix={prefix}
-        variant={variant}
-        cursorStyle={cursorStyle}
+        prefix={props.prefix}
+        variant={cfg.variant}
+        cursorStyle={cfg.cursorStyle}
+        loading={cfg.loading}
       />
     </button>
   );

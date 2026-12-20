@@ -7,6 +7,7 @@
 import { ModelSelector, type ModelSelectorValue } from "@matt-ui/ui";
 import { ArrowUp, Code2, Plus } from "lucide-react";
 import { useState } from "react";
+import { DEMO_MODELS } from "./data";
 
 const EFFORT_ZH: Record<ModelSelectorValue["effort"], string> = {
   fast: "快速",
@@ -53,6 +54,7 @@ export default function ModelSelectorBasicDemo() {
           </div>
           <div className="flex items-center gap-1.5">
             <ModelSelector
+              data={DEMO_MODELS}
               variant="ghost"
               size="sm"
               side="top"

@@ -6,9 +6,10 @@ export { TypingGuardOutlet, useTypingGuard } from "./typing-guard.js";
 export type {
   TypingGuardBind,
   TypingGuardEvent,
+  TypingGuardOutletLabels,
   TypingGuardOutletProps,
   TypingGuardState,
   UseTypingGuardOptions,
   UseTypingGuardResult,
 } from "./typing-guard.types.js";
-export { TYPING_GUARD_IDLE_MS } from "./typing-guard.variants.js";
+export { DEFAULT_TYPING_GUARD_LABELS, TYPING_GUARD_IDLE_MS } from "./typing-guard.variants.js";

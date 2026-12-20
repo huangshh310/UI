@@ -3,4 +3,6 @@
  */
 import { TeamInvite } from "@matt-ui/ui/catalog";
 
-export const TeamInviteBasic = () => <TeamInvite fit />;
+const TeamInviteBasic = () => <TeamInvite fit />;
+
+export default TeamInviteBasic;

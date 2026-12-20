@@ -3,4 +3,6 @@
  */
 import { BlockPageBuilder } from "@matt-ui/ui/catalog";
 
-export const BlockPageBuilderBasic = () => <BlockPageBuilder fit />;
+const BlockPageBuilderBasic = () => <BlockPageBuilder fit />;
+
+export default BlockPageBuilderBasic;

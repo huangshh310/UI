@@ -3,4 +3,6 @@
  */
 import { WaterfallBreakdown } from "@matt-ui/ui/catalog";
 
-export const WaterfallBreakdownBasic = () => <WaterfallBreakdown fit />;
+const WaterfallBreakdownBasic = () => <WaterfallBreakdown fit />;
+
+export default WaterfallBreakdownBasic;

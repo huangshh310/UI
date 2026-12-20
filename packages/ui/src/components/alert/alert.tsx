@@ -5,7 +5,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react"
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { AlertProps, AlertVariant } from "./alert.types.js";
-import { alertVariants } from "./alert.variants.js";
+import { DEFAULT_ALERT_LABELS, alertVariants } from "./alert.variants.js";
 
 const DEFAULT_ICON: Record<AlertVariant, typeof Info> = {
   neutral: Info,
@@ -20,12 +20,13 @@ const AlertBody = ({
   description,
   isSolid,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   isSolid: boolean;
 }) => (
-  <div className="min-w-0 flex-1">
+  <div data-slot="alert-body" className="min-w-0 flex-1">
     <p
+      data-slot="alert-title"
       className={cn(
         "m-0 font-sans text-sm leading-snug font-medium",
         isSolid ? "text-current" : "text-foreground",
@@ -47,10 +48,19 @@ const AlertBody = ({
   </div>
 );
 
-const AlertDismissButton = ({ isSolid, onClick }: { isSolid: boolean; onClick: () => void }) => (
+const AlertDismissButton = ({
+  isSolid,
+  label,
+  onClick,
+}: {
+  isSolid: boolean;
+  label: string;
+  onClick: () => void;
+}) => (
   <button
     type="button"
-    aria-label="关闭提示"
+    data-slot="alert-dismiss"
+    aria-label={label}
     onClick={onClick}
     className={cn(
       "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -75,12 +85,35 @@ const resolveAlertMeta = (props: AlertProps) => {
   };
 };
 
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+const nativeDivProps = ({
+  variant: _variant,
+  appearance: _appearance,
+  title: _title,
+  description: _description,
+  icon: _icon,
+  action: _action,
+  open: _open,
+  defaultOpen: _defaultOpen,
+  onOpenChange: _onOpenChange,
+  dismissible: _dismissible,
+  onDismiss: _onDismiss,
+  labels: _labels,
+  className: _className,
+  ...rest
+}: AlertProps) => rest;
+
 export const Alert = (props: AlertProps) => {
   const meta = resolveAlertMeta(props);
-  const [dismissed, setDismissed] = useState(false);
-  if (props.open !== undefined ? !props.open : dismissed) return null;
+  const [innerOpen, setInnerOpen] = useState(props.defaultOpen ?? true);
+  if (!(props.open ?? innerOpen)) return null;
 
   const Icon = DEFAULT_ICON[meta.variant];
+  const dismiss = () => {
+    if (props.open === undefined) setInnerOpen(false);
+    props.onOpenChange?.(false);
+    props.onDismiss?.();
+  };
 
   return (
     <div
@@ -92,6 +125,7 @@ export const Alert = (props: AlertProps) => {
         alertVariants({ appearance: meta.appearance, variant: meta.variant }),
         props.className,
       )}
+      {...nativeDivProps(props)}
     >
       <span
         data-slot="alert-icon"
@@ -101,15 +135,16 @@ export const Alert = (props: AlertProps) => {
         {props.icon ?? <Icon className="size-4" />}
       </span>
       <AlertBody title={props.title} description={props.description} isSolid={meta.isSolid} />
-      {props.action && <div className="shrink-0 self-center">{props.action}</div>}
+      {props.action && (
+        <div data-slot="alert-action" className="shrink-0 self-center">
+          {props.action}
+        </div>
+      )}
       {meta.showDismiss && (
         <AlertDismissButton
           isSolid={meta.isSolid}
-          onClick={() => {
-            if (props.open === undefined) setDismissed(true);
-            props.onOpenChange?.(false);
-            props.onDismiss?.();
-          }}
+          label={props.labels?.dismiss ?? DEFAULT_ALERT_LABELS.dismiss}
+          onClick={dismiss}
         />
       )}
     </div>

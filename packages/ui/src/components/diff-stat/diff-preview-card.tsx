@@ -7,9 +7,16 @@
  * 预览卡的职责是「快速辨认改了哪里」，关键字高亮对扫读没有决定性帮助，还会引入正则复杂度。
  */
 import { cn } from "@matt-ui/utils";
-import type { DiffHunk, DiffLineType, DiffPreviewCardProps } from "./diff-stat.types.js";
+import { useMemo } from "react";
+import type {
+  DiffHunk,
+  DiffLineType,
+  DiffPreviewCardProps,
+  DiffStatLabels,
+} from "./diff-stat.types.js";
 import { DiffStat } from "./diff-stat.js";
 import {
+  DEFAULT_DIFF_STAT_LABELS,
   DIFF_PREVIEW_CARD_CLASS,
   DIFF_PREVIEW_HEADER_CLASS,
   DIFF_PREVIEW_HUNK_GAP_CLASS,
@@ -119,9 +126,11 @@ const countStats = (hunks: DiffHunk[]) => {
 const PreviewBody = ({
   rows,
   hiddenCount,
+  more,
 }: {
   rows: ReturnType<typeof buildRows>["rows"];
   hiddenCount: number;
+  more: DiffStatLabels["more"];
 }) => (
   // 滚动容器必须可键盘聚焦，键盘用户才能滚动查看完整 diff
   // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动容器可聚焦是本项目无障碍硬性约定
@@ -143,8 +152,12 @@ const PreviewBody = ({
       ))}
     </div>
     {hiddenCount > 0 && (
-      <div data-testid="diff-preview-more" className={DIFF_PREVIEW_MORE_CLASS}>
-        其余 {hiddenCount} 行省略，打开完整 diff 查看
+      <div
+        data-testid="diff-preview-more"
+        data-slot="diff-preview-more"
+        className={DIFF_PREVIEW_MORE_CLASS}
+      >
+        {more(hiddenCount)}
       </div>
     )}
   </div>
@@ -154,11 +167,17 @@ export const DiffPreviewCard = ({
   hunks,
   fileName,
   maxLines = DIFF_PREVIEW_DEFAULT_MAX_LINES,
+  formatValue,
+  labels,
   className,
   ...props
 }: DiffPreviewCardProps) => {
-  const stats = countStats(hunks);
-  const { rows, hiddenCount } = buildRows(hunks, Math.max(1, maxLines));
+  const text = useMemo(() => ({ ...DEFAULT_DIFF_STAT_LABELS, ...labels }), [labels]);
+  const stats = useMemo(() => countStats(hunks), [hunks]);
+  const { rows, hiddenCount } = useMemo(
+    () => buildRows(hunks, Math.max(1, maxLines)),
+    [hunks, maxLines],
+  );
 
   return (
     <div
@@ -167,23 +186,30 @@ export const DiffPreviewCard = ({
       className={cn(DIFF_PREVIEW_CARD_CLASS, className)}
       {...props}
     >
-      <div className={DIFF_PREVIEW_HEADER_CLASS}>
+      <div data-slot="diff-preview-header" className={DIFF_PREVIEW_HEADER_CLASS}>
         {fileName !== undefined && fileName !== "" && (
           <span className="min-w-0 flex-1 truncate font-mono text-xs font-medium text-foreground">
             {fileName}
           </span>
         )}
-        <DiffStat added={stats.added} removed={stats.removed} className="ml-auto shrink-0" />
+        <DiffStat
+          added={stats.added}
+          removed={stats.removed}
+          formatValue={formatValue}
+          labels={text}
+          className="ml-auto shrink-0"
+        />
       </div>
       {rows.length === 0 ? (
         <p
           data-testid="diff-preview-empty"
+          data-slot="diff-preview-empty"
           className="m-0 px-3 py-4 text-center text-xs text-muted-foreground"
         >
-          暂无变更内容
+          {text.empty}
         </p>
       ) : (
-        <PreviewBody rows={rows} hiddenCount={hiddenCount} />
+        <PreviewBody rows={rows} hiddenCount={hiddenCount} more={text.more} />
       )}
     </div>
   );

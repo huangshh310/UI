@@ -1,5 +1,3 @@
-import { SourceMapBasic } from "@/demos/source-map/basic";
-import { SourceMapClassic } from "@/demos/source-map/classic";
 import type { ComponentDoc } from "./registry.types";
 
 export const SOURCE_MAP_DOC: ComponentDoc = {
@@ -8,7 +6,6 @@ export const SOURCE_MAP_DOC: ComponentDoc = {
   category: "ai",
   registryName: "source-map",
   createdAt: "2026-12-20",
-  dependencies: ["lucide-react", "motion", "clsx", "tailwind-merge"],
   description:
     "文档原文与结构化抽取字段的双向溯源映射视图，点击任意字段或原文高亮片段可联动聚焦并展示来源证据。",
   usage: `import { SourceMap } from "@/components/ui/source-map";
@@ -33,14 +30,12 @@ export function Demo() {
       name: "Clean · 字段与原文高亮联动",
       description: "点击右侧字段卡片即可在左侧文档原文中高亮对应引文并追踪来源标记。",
       file: "source-map/basic.tsx",
-      Demo: SourceMapBasic,
     },
     {
       slug: "classic",
       name: "Classic · 复盘纪要溯源面板",
       description: "采用 Classic 外托盘样式展示故障纪要关键要素与原文映射。",
       file: "source-map/classic.tsx",
-      Demo: SourceMapClassic,
       directory: false,
     },
   ],

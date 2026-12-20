@@ -79,6 +79,20 @@ export const rewriteDemoImports = (code: string, fallbackSlug: string): string =
   });
 };
 
+/**
+ * min-light / min-dark 中对比度不足 4.5:1 的词法颜色（关键字、字符串、标签、注释）
+ * 按原色相加深或提亮，保证代码面板在 --site-stage 浅色 #f2f3f7 与深色 #111216 底色上满足 WCAG AA。
+ */
+const CONTRAST_SAFE_COLORS = {
+  "min-light": {
+    "#d32f2f": "#c62828",
+    "#1976d2": "#1565c0",
+    "#22863a": "#1b7232",
+    "#c2c3c5": "#5f6670",
+  },
+  "min-dark": { "#6b737c": "#8b949e" },
+};
+
 /** 把一段 TSX 源码高亮为 HTML，带浅色与深色两套配色变量与构建期去重缓存 */
 export const highlightCode = (code: string): Promise<string> => {
   const normalized = code.trim();
@@ -88,31 +102,90 @@ export const highlightCode = (code: string): Promise<string> => {
     lang: "tsx",
     themes: { light: "min-light", dark: "min-dark" },
     defaultColor: false,
+    colorReplacements: CONTRAST_SAFE_COLORS,
   });
   highlightCache.set(normalized, pending);
   return pending;
 };
 
-/** 某个示例高亮后的源码：按真实 Registry 组件名精确拆分导入语句 */
-export const highlightSpecimen = async (file: string, registryName: string): Promise<string> => {
-  const raw = await readFile(join(DEMOS_DIR, file), "utf8");
-  const code = rewriteDemoImports(raw.replace(HEADER_COMMENT, ""), registryName);
-  return highlightCode(code);
+/** 示例代码中的一个文件：示例主文件，或它引用的同目录 Demo 数据/辅助文件 */
+export interface SpecimenFile {
+  name: string;
+  code: string;
+  html: string;
+}
+
+const LOCAL_IMPORT = /from\s+"\.\/([^"]+)"/g;
+
+const readDemoFile = async (dir: string, name: string, registryName: string) => {
+  const raw = await readFile(join(DEMOS_DIR, dir, name), "utf8");
+  const code = rewriteDemoImports(raw.replace(HEADER_COMMENT, ""), registryName).trim();
+  return { name, code, html: await highlightCode(code) };
 };
+
+/**
+ * 某个示例的完整代码：示例主文件 + 它导入的同目录文件（Demo 数据、辅助部件），
+ * 导入语句按真实 Registry 组件名拆分，复制后即可在使用者项目中编译。
+ */
+export const readSpecimenFiles = async (
+  file: string,
+  registryName: string,
+): Promise<SpecimenFile[]> => {
+  const [dir = "", main = file] = file.split("/");
+  const entry = await readDemoFile(dir, main, registryName);
+  const localNames = [...new Set([...entry.code.matchAll(LOCAL_IMPORT)].map((match) => match[1]))]
+    .map((name) =>
+      [`${name}.tsx`, `${name}.ts`].find((candidate) =>
+        existsSync(join(DEMOS_DIR, dir, candidate)),
+      ),
+    )
+    .filter((name): name is string => name !== undefined);
+  const locals = await Promise.all(localNames.map((name) => readDemoFile(dir, name, registryName)));
+  return [entry, ...locals];
+};
+
+/** 「源码」页签的一份源码：安装后的位置、原文（供复制）与高亮 HTML */
+export interface SourceDocument {
+  path: string;
+  code: string;
+  html: string;
+}
 
 /** 组件本身的完整源码，即使用者通过 CLI 安装到的那个文件 */
-export const highlightComponentSource = async (registryName: string): Promise<string> => {
+export const readComponentSource = async (registryName: string): Promise<SourceDocument> => {
   const raw = await readFile(join(REGISTRY_UI_DIR, `${registryName}.tsx`), "utf8");
-  return highlightCode(raw.replace(GENERATED_BANNER, ""));
+  const code = raw.replace(GENERATED_BANNER, "").trim();
+  return { path: `components/ui/${registryName}.tsx`, code, html: await highlightCode(code) };
 };
 
-/** 高亮共享 Web Components 内核的一个或多个真实源码文件 */
-export const highlightWebComponentSource = async (files: string[]): Promise<string> => {
+/** 共享 Web Components 内核的一个或多个真实源码文件 */
+export const readWebComponentSource = async (files: string[]): Promise<SourceDocument> => {
   const sections = await Promise.all(
     files.map(async (file) => {
       const raw = await readFile(join(WEB_COMPONENTS_DIR, file), "utf8");
       return `// ${file}\n${raw.trim()}`;
     }),
   );
-  return highlightCode(sections.join("\n\n"));
+  const code = sections.join("\n\n");
+  return {
+    path: files.map((file) => `@matt-ui/web-components/src/components/${file}`).join("、"),
+    code,
+    html: await highlightCode(code),
+  };
+};
+
+/** 组件目录内的相对导入在安装后的单文件中已合并，类型展示时去掉，只保留第三方与 react 导入 */
+const RELATIVE_IMPORT = /^import\s[\s\S]*?\sfrom\s+"\.{1,2}\/[^"]*";\n/gm;
+
+/** 组件公开类型（<name>.types.ts），安装后位于同一个组件文件内 */
+export const readComponentTypes = async (
+  registryName: string,
+): Promise<{ code: string; html: string } | null> => {
+  const file = COMPONENT_ROOTS.map((root) =>
+    join(root, registryName, `${registryName}.types.ts`),
+  ).find((path) => existsSync(path));
+  if (!file) return null;
+  const raw = await readFile(file, "utf8");
+  const code = raw.replace(HEADER_COMMENT, "").replace(RELATIVE_IMPORT, "").trim();
+  return { code, html: await highlightCode(code) };
 };

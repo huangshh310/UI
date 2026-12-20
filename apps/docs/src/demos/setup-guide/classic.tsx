@@ -27,7 +27,7 @@ export default function SetupGuideClassicDemo() {
     <div className="mx-auto grid w-full max-w-[320px] gap-2">
       <SetupGuide
         title={editing ? "新手上线清单（编辑中）" : "新手上线清单"}
-        groups={SETUP_GROUPS}
+        data={SETUP_GROUPS}
         onEdit={() => setEditing((v) => !v)}
         onClose={() => setClosed(true)}
         surface="classic"

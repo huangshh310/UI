@@ -1,15 +1,12 @@
 /**
- * FanoutGrid 的顶部汇总条与空状态。
+ * FanoutGrid 的顶部汇总条。
  */
-import { Inbox, Share2 } from "lucide-react";
+import { Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { fanoutTimeLabel, type FanoutGridSummary } from "./fan-out-grid.model.js";
+import type { FanoutGridLabels } from "./fan-out-grid.types.js";
 import {
   fanoutGridBar,
-  fanoutGridEmpty,
-  fanoutGridEmptyIcon,
-  fanoutGridEmptyText,
-  fanoutGridEmptyTitle,
   fanoutGridJob,
   fanoutGridMark,
   fanoutGridSum,
@@ -17,22 +14,35 @@ import {
   fanoutGridTitle,
 } from "./fan-out-grid.variants.js";
 
-interface FanoutGridBarProps {
-  title: string;
+export interface FanoutGridBarProps {
+  title: ReactNode;
   job?: string;
   icon?: ReactNode;
   summary: FanoutGridSummary;
+  showSummary: boolean;
+  labels: FanoutGridLabels;
   formatCost: (amount: number) => string;
+  formatDuration?: (ms: number) => string;
 }
 
-export function FanoutGridBar({ title, job, icon, summary, formatCost }: FanoutGridBarProps) {
-  const timeLabel = fanoutTimeLabel(summary);
+export function FanoutGridBar({
+  title,
+  job,
+  icon,
+  summary,
+  showSummary,
+  labels,
+  formatCost,
+  formatDuration,
+}: FanoutGridBarProps) {
+  const timeLabel = showSummary ? fanoutTimeLabel(summary, labels, formatDuration) : "";
+  const titleAttr = typeof title === "string" ? title : undefined;
   return (
     <header data-slot="fan-out-grid-bar" className={fanoutGridBar}>
       <span className={fanoutGridMark} aria-hidden="true">
         {icon ?? <Share2 aria-hidden="true" />}
       </span>
-      <span data-slot="fan-out-grid-title" className={fanoutGridTitle} title={title}>
+      <span data-slot="fan-out-grid-title" className={fanoutGridTitle} title={titleAttr}>
         {title}
       </span>
       {job && (
@@ -40,27 +50,17 @@ export function FanoutGridBar({ title, job, icon, summary, formatCost }: FanoutG
           {job}
         </span>
       )}
-      <span data-slot="fan-out-grid-sum" className={fanoutGridSum}>
-        <span data-slot="fan-out-grid-progress">
-          <b className={fanoutGridSumStrong}>{summary.done}</b> / {summary.total}
+      {showSummary && (
+        <span data-slot="fan-out-grid-sum" className={fanoutGridSum}>
+          <span data-slot="fan-out-grid-progress">
+            <b className={fanoutGridSumStrong}>{summary.done}</b> / {summary.total}
+          </span>
+          <span>
+            <b className={fanoutGridSumStrong}>{formatCost(summary.cost)}</b>
+          </span>
+          {timeLabel && <span data-slot="fan-out-grid-time">{timeLabel}</span>}
         </span>
-        <span>
-          <b className={fanoutGridSumStrong}>{formatCost(summary.cost)}</b>
-        </span>
-        {timeLabel && <span data-slot="fan-out-grid-time">{timeLabel}</span>}
-      </span>
+      )}
     </header>
-  );
-}
-
-export function FanoutGridEmpty() {
-  return (
-    <div data-slot="fan-out-grid-empty" className={fanoutGridEmpty}>
-      <div>
-        <Inbox aria-hidden="true" className={fanoutGridEmptyIcon} />
-        <p className={fanoutGridEmptyTitle}>No tasks yet</p>
-        <p className={fanoutGridEmptyText}>Queued tasks will fill in as the fan-out runs.</p>
-      </div>
-    </div>
   );
 }

@@ -2,5 +2,6 @@
   "name": "agent-sequence",
   "title": "Agent Sequence",
   "description": "按消息顺序展示用户、智能体和工具之间的调用、回复、并行任务与失败重试。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

@@ -2,5 +2,6 @@
   "name": "switch",
   "title": "Switch",
   "description": "二元设置开关。支持标签、说明、受控状态和表单隐藏输入。",
-  "categories": ["forms"]
+  "categories": ["forms"],
+  "kind": "control"
 }

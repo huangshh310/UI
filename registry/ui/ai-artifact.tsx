@@ -2,13 +2,23 @@
 "use client";
 
 /**
- * AiArtifact：智能生成产物独立画布，支持多版本切换、语法高亮源码与实时交互预览。
+ * AiArtifact：智能生成产物独立画布。源码由使用者提供（data，可经 adapter 转换），
+ * 支持受控 / 非受控的版本与页签切换、语法高亮源码、实时交互预览与加载 / 空 / 错误状态。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Check, Code2, Copy, Download, Eye, FileCode2 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export const artifactShellVariants = cva(
   "w-full overflow-hidden rounded-[22px] border border-solid",
@@ -31,42 +41,83 @@ export const ARTIFACT_PREVIEW_SURFACE: Record<AiArtifactPreviewSurface, string> 
   grid: "bg-muted/20 bg-[radial-gradient(color-mix(in_srgb,var(--ui-foreground,var(--foreground))_12%,transparent)_1px,transparent_1px)] [background-size:16px_16px] dark:bg-card/50 dark:bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)]",
   obsidian: "bg-zinc-950 text-zinc-100",
 };
+
+export const DEFAULT_AI_ARTIFACT_LABELS: AiArtifactLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无产物源码",
+  preview: "预览",
+  code: "源码",
+  copy: "复制",
+  copied: "已复制",
+  copyCode: "复制源码",
+  copiedCode: "已复制源码",
+  download: "下载",
+  downloadCode: "下载源码",
+  versionGroup: "版本",
+  lineCount: (count) => `${count} 行`,
+};
 export type AiArtifactTab = "preview" | "code";
 export type AiArtifactVariant = "card" | "split" | "compact";
 export type AiArtifactPreviewSurface = "plain" | "grid" | "obsidian";
 
-export interface AiArtifactProps {
+/** 组件数据模型：生成产物的源码，可经 adapter 从自有接口数据转换 */
+export interface AiArtifactData {
+  /** 完整源码文本 */
+  code: string;
+  /** 代码语言标识，默认 "tsx" */
+  language?: string;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AiArtifactLabels extends DataStateLabels {
+  preview: string;
+  code: string;
+  copy: string;
+  copied: string;
+  copyCode: string;
+  copiedCode: string;
+  download: string;
+  downloadCode: string;
+  versionGroup: string;
+  lineCount: (count: number) => string;
+}
+
+export interface AiArtifactBaseProps
+  extends Omit<ComponentProps<"div">, "title" | "children" | "onCopy">, DataStatusProps {
   /** 产物标题 */
   title: string;
   /** 容器布局形态：页签切换（card）、分栏对照（split）或紧凑卡片（compact） */
   variant?: AiArtifactVariant;
   /** 预览画布底纹：纯净底面（plain）、微点阵网格（grid）或暗色曜石（obsidian） */
   previewSurface?: AiArtifactPreviewSurface;
-  /** 版本与栈标签 */
-  version?: string;
-  /** 可选多版本切换列表 */
+  /** 可选版本列表；多于 1 项时渲染版本切换胶囊，否则以徽章展示当前版本 */
   versions?: string[];
-  /** 代码语言标识 */
-  language?: string;
-  /** 是否在源码视图显示行号 */
-  showLineNumbers?: boolean;
-  /** 完整源码文本 */
-  code: string;
-  /** 实时渲染的预览内容 */
-  preview?: ReactNode;
-  /** 初始展示的页签 */
-  defaultTab?: AiArtifactTab;
+  /** 受控的当前版本 */
+  version?: string;
+  /** 非受控的初始版本，默认 versions 最后一项 */
+  defaultVersion?: string;
   /** 切换版本回调 */
   onVersionChange?: (version: string) => void;
+  /** 是否在源码视图显示行号 */
+  showLineNumbers?: boolean;
+  /** 实时渲染的预览内容 */
+  preview?: ReactNode;
+  /** 受控的当前页签 */
+  tab?: AiArtifactTab;
+  /** 非受控的初始页签 */
+  defaultTab?: AiArtifactTab;
   /** 切换页签回调 */
   onTabChange?: (tab: AiArtifactTab) => void;
-  /** 复制源码回调 */
+  /** 复制源码回调（组件内部同时写入剪贴板） */
   onCopy?: (code: string) => void;
-  /** 可选下载源码回调（传入时在工具栏显示下载按钮） */
+  /** 下载源码回调；提供时工具栏显示下载按钮 */
   onDownload?: (code: string) => void;
-  /** 自定义类名 */
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiArtifactLabels>;
 }
+
+export type AiArtifactProps<TSource = AiArtifactData> = AiArtifactBaseProps &
+  DataSourceProps<AiArtifactData, TSource>;
 type HighlightKind = "comment" | "string" | "tag" | "keyword" | "attr" | "number" | "punct";
 
 const HIGHLIGHT_LIGHT_CLASS: Record<HighlightKind, string> = {
@@ -161,17 +212,19 @@ const segmentItemClass = (active: boolean, obsidian: boolean) => {
 const TabToggleButtons = ({
   tab,
   obsidian,
+  labels,
   onTabChange,
 }: {
   tab: AiArtifactTab;
   obsidian: boolean;
+  labels: AiArtifactLabels;
   onTabChange: (next: AiArtifactTab) => void;
 }) => (
   <div className={segmentTrackClass(obsidian)}>
     {(
       [
-        { id: "preview", label: "预览", Icon: Eye },
-        { id: "code", label: "源码", Icon: Code2 },
+        { id: "preview", label: labels.preview, Icon: Eye },
+        { id: "code", label: labels.code, Icon: Code2 },
       ] as const
     ).map(({ id, label, Icon }) => (
       <button
@@ -196,14 +249,17 @@ const VersionSwitcher = ({
   activeVersion,
   versions,
   obsidian,
+  groupLabel,
   onVersionChange,
 }: {
-  activeVersion: string;
+  activeVersion?: string;
   versions?: string[];
   obsidian: boolean;
+  groupLabel: string;
   onVersionChange: (ver: string) => void;
 }) => {
   if (!versions || versions.length <= 1) {
+    if (!activeVersion) return null;
     return (
       <span
         className={cn(
@@ -218,7 +274,7 @@ const VersionSwitcher = ({
     );
   }
   return (
-    <div className={segmentTrackClass(obsidian)}>
+    <fieldset aria-label={groupLabel} className={cn("m-0 min-w-0", segmentTrackClass(obsidian))}>
       {versions.map((ver) => (
         <button
           key={ver}
@@ -234,7 +290,7 @@ const VersionSwitcher = ({
           {ver}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 };
 
@@ -243,7 +299,9 @@ interface ToolbarActionsProps {
   tab: AiArtifactTab;
   obsidian: boolean;
   copied: boolean;
+  hasCode: boolean;
   hasDownload: boolean;
+  labels: AiArtifactLabels;
   onTabChange: (next: AiArtifactTab) => void;
   onCopyClick: () => void;
   onDownloadClick: () => void;
@@ -258,33 +316,33 @@ const ToolbarActions = (p: ToolbarActionsProps) => {
       : "border-border/75 bg-card text-foreground hover:bg-accent dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]",
   );
   const iconTone = p.obsidian ? "text-zinc-300" : "text-muted-foreground";
+  const { labels } = p;
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       {p.variant !== "split" && (
-        <TabToggleButtons tab={p.tab} obsidian={p.obsidian} onTabChange={p.onTabChange} />
+        <TabToggleButtons
+          tab={p.tab}
+          obsidian={p.obsidian}
+          labels={labels}
+          onTabChange={p.onTabChange}
+        />
       )}
-      <button
-        type="button"
-        aria-label={p.copied ? "已复制源码" : "复制源码"}
-        onClick={p.onCopyClick}
-        className={actionBtn}
-      >
-        {p.copied ? (
-          <Check aria-hidden="true" className="size-3 text-emerald-600 dark:text-emerald-400" />
-        ) : (
-          <Copy aria-hidden="true" className={cn("size-3", iconTone)} />
-        )}
-        <span>{p.copied ? "已复制" : "复制"}</span>
-      </button>
-      {p.hasDownload && (
-        <button
-          type="button"
-          aria-label="下载源码"
-          onClick={p.onDownloadClick}
-          className={actionBtn}
-        >
+      {p.hasCode && (
+        <button type="button" onClick={p.onCopyClick} className={actionBtn}>
+          <span className="sr-only">{p.copied ? labels.copiedCode : labels.copyCode}</span>
+          {p.copied ? (
+            <Check aria-hidden="true" className="size-3 text-success" />
+          ) : (
+            <Copy aria-hidden="true" className={cn("size-3", iconTone)} />
+          )}
+          <span aria-hidden="true">{p.copied ? labels.copied : labels.copy}</span>
+        </button>
+      )}
+      {p.hasCode && p.hasDownload && (
+        <button type="button" onClick={p.onDownloadClick} className={actionBtn}>
+          <span className="sr-only">{labels.downloadCode}</span>
           <Download aria-hidden="true" className={cn("size-3", iconTone)} />
-          <span>下载</span>
+          <span aria-hidden="true">{labels.download}</span>
         </button>
       )}
     </div>
@@ -295,74 +353,84 @@ interface ArtifactToolbarProps {
   title: string;
   variant: AiArtifactVariant;
   obsidian: boolean;
-  activeVersion: string;
+  activeVersion?: string;
   versions?: string[];
   language: string;
-  lineCount: number;
+  lineCount?: number;
   tab: AiArtifactTab;
   copied: boolean;
   hasDownload: boolean;
+  labels: AiArtifactLabels;
   onVersionChange: (ver: string) => void;
   onTabChange: (next: AiArtifactTab) => void;
   onCopyClick: () => void;
   onDownloadClick: () => void;
 }
 
-const ArtifactToolbar = (p: ArtifactToolbarProps) => {
+const ToolbarTitleMeta = (p: ArtifactToolbarProps) => {
   const muted = p.obsidian ? "text-zinc-400" : "text-muted-foreground";
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-2 border-b border-solid",
-        p.variant === "compact" ? "px-3.5 py-2" : "px-3.5 py-2.5",
-        p.obsidian
-          ? "border-zinc-800 bg-zinc-900/80"
-          : "border-border/75 bg-muted/30 dark:border-white/10 dark:bg-white/[0.025]",
-      )}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "inline-flex size-6.5 shrink-0 items-center justify-center rounded-lg border border-solid",
-            p.obsidian
-              ? "border-zinc-700 bg-zinc-900 text-zinc-200"
-              : "border-border/80 bg-card text-foreground shadow-2xs dark:border-white/10 dark:bg-white/[0.05]",
-          )}
-        >
-          <FileCode2 className="size-3.5" />
-        </span>
-        <span className="truncate font-mono text-xs font-semibold tracking-tight">{p.title}</span>
-        <VersionSwitcher
-          activeVersion={p.activeVersion}
-          versions={p.versions}
-          obsidian={p.obsidian}
-          onVersionChange={p.onVersionChange}
-        />
-        <span className={cn("hidden shrink-0 font-mono text-[11px] tabular-nums xl:inline", muted)}>
-          {p.language.toUpperCase()} · {p.lineCount} 行
-        </span>
-      </div>
-      <ToolbarActions
-        variant={p.variant}
-        tab={p.tab}
+    <div className="flex min-w-0 flex-1 items-center gap-2">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "inline-flex size-6.5 shrink-0 items-center justify-center rounded-lg border border-solid",
+          p.obsidian
+            ? "border-zinc-700 bg-zinc-900 text-zinc-200"
+            : "border-border/80 bg-card text-foreground shadow-2xs dark:border-white/10 dark:bg-white/[0.05]",
+        )}
+      >
+        <FileCode2 className="size-3.5" />
+      </span>
+      <span className="truncate font-mono text-xs font-semibold tracking-tight">{p.title}</span>
+      <VersionSwitcher
+        activeVersion={p.activeVersion}
+        versions={p.versions}
         obsidian={p.obsidian}
-        copied={p.copied}
-        hasDownload={p.hasDownload}
-        onTabChange={p.onTabChange}
-        onCopyClick={p.onCopyClick}
-        onDownloadClick={p.onDownloadClick}
+        groupLabel={p.labels.versionGroup}
+        onVersionChange={p.onVersionChange}
       />
+      {p.lineCount !== undefined && (
+        <span className={cn("hidden shrink-0 font-mono text-[11px] tabular-nums xl:inline", muted)}>
+          {p.language.toUpperCase()} · {p.labels.lineCount(p.lineCount)}
+        </span>
+      )}
     </div>
   );
 };
+
+const ArtifactToolbar = (p: ArtifactToolbarProps) => (
+  <div
+    className={cn(
+      "flex items-center justify-between gap-2 border-b border-solid",
+      p.variant === "compact" ? "px-3.5 py-2" : "px-3.5 py-2.5",
+      p.obsidian
+        ? "border-zinc-800 bg-zinc-900/80"
+        : "border-border/75 bg-muted/30 dark:border-white/10 dark:bg-white/[0.025]",
+    )}
+  >
+    <ToolbarTitleMeta {...p} />
+    <ToolbarActions
+      variant={p.variant}
+      tab={p.tab}
+      obsidian={p.obsidian}
+      copied={p.copied}
+      hasCode={p.lineCount !== undefined}
+      hasDownload={p.hasDownload}
+      labels={p.labels}
+      onTabChange={p.onTabChange}
+      onCopyClick={p.onCopyClick}
+      onDownloadClick={p.onDownloadClick}
+    />
+  </div>
+);
 const CodeLineRow = ({
   tokens,
   lineNumber,
   showLineNumbers,
   obsidian,
 }: {
-  tokens: React.ReactNode;
+  tokens: ReactNode;
   lineNumber: number;
   showLineNumbers: boolean;
   obsidian: boolean;
@@ -437,7 +505,7 @@ const PreviewPane = ({
   preview,
   previewSurface,
 }: {
-  preview: AiArtifactProps["preview"];
+  preview: ReactNode;
   previewSurface: AiArtifactPreviewSurface;
 }) => (
   <div
@@ -466,7 +534,7 @@ const ArtifactStage = ({
 }: {
   variant: AiArtifactVariant;
   tab: AiArtifactTab;
-  preview: AiArtifactProps["preview"];
+  preview: ReactNode;
   previewSurface: AiArtifactPreviewSurface;
   lines: string[];
   showLineNumbers: boolean;
@@ -491,7 +559,6 @@ const ArtifactStage = ({
     <CodePane lines={lines} showLineNumbers={showLineNumbers} obsidian={obsidian} />
   );
 };
-
 const useCopyFeedback = (code: string, onCopy?: (code: string) => void) => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -514,53 +581,157 @@ const useCopyFeedback = (code: string, onCopy?: (code: string) => void) => {
   return { copied, triggerCopy };
 };
 
-export const AiArtifact = (props: AiArtifactProps) => {
+/** 受控 / 非受控值：传入 value 时以外部为准，变更始终回调 onChange */
+function useControllable<T>(value: T | undefined, initial: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(initial);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value === undefined ? inner : value, set] as const;
+}
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: AiArtifactProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    labels: _labels,
+    title: _title,
+    variant: _variant,
+    previewSurface: _previewSurface,
+    versions: _versions,
+    version: _version,
+    defaultVersion: _defaultVersion,
+    onVersionChange: _onVersionChange,
+    showLineNumbers: _showLineNumbers,
+    preview: _preview,
+    tab: _tab,
+    defaultTab: _defaultTab,
+    onTabChange: _onTabChange,
+    onCopy: _onCopy,
+    onDownload: _onDownload,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function resolveArtifactConfig<TSource>(props: AiArtifactProps<TSource>) {
   const variant = props.variant ?? "card";
   const previewSurface = props.previewSurface ?? "grid";
-  const obsidian = previewSurface === "obsidian";
-  const lines = props.code.split("\n");
-  const initialVersion =
-    props.versions?.[props.versions.length - 1] ?? props.version ?? "v2 · React 19";
-  const [tab, setTab] = useState<AiArtifactTab>(props.defaultTab ?? "preview");
-  const [activeVersion, setActiveVersion] = useState(initialVersion);
-  const { copied, triggerCopy } = useCopyFeedback(props.code, props.onCopy);
+  return {
+    variant,
+    previewSurface,
+    obsidian: previewSurface === "obsidian",
+    showLineNumbers: props.showLineNumbers ?? true,
+    initialTab: props.defaultTab ?? "preview",
+    initialVersion: props.defaultVersion ?? props.versions?.at(-1) ?? "",
+  };
+}
+
+function useArtifactState<TSource>(props: AiArtifactProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data?.code);
+  const settled = status === "success" ? data : undefined;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_ARTIFACT_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const config = resolveArtifactConfig(props);
+  const code = settled?.code ?? "";
+  const lines = useMemo(() => code.split("\n"), [code]);
+  const [tab, setTab] = useControllable(props.tab, config.initialTab, props.onTabChange);
+  const [activeVersion, setActiveVersion] = useControllable(
+    props.version,
+    config.initialVersion,
+    props.onVersionChange,
+  );
+  const { copied, triggerCopy } = useCopyFeedback(code, props.onCopy);
+  return {
+    status,
+    settled,
+    labels,
+    config,
+    code,
+    lines,
+    tab,
+    setTab,
+    activeVersion,
+    setActiveVersion,
+    copied,
+    triggerCopy,
+  };
+}
+
+function ArtifactBody<TSource>({
+  props,
+  state,
+}: {
+  props: AiArtifactProps<TSource>;
+  state: ReturnType<typeof useArtifactState<TSource>>;
+}) {
+  const { variant, previewSurface, showLineNumbers } = state.config;
+  return (
+    <DataState
+      status={state.status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={state.labels}
+      className="min-h-52"
+    >
+      <ArtifactStage
+        variant={variant}
+        tab={state.tab}
+        preview={props.preview}
+        previewSurface={previewSurface}
+        lines={state.lines}
+        showLineNumbers={showLineNumbers}
+      />
+    </DataState>
+  );
+}
+
+export function AiArtifact<TSource = AiArtifactData>(props: AiArtifactProps<TSource>) {
+  const s = useArtifactState(props);
+  const { variant, obsidian } = s.config;
 
   return (
     <div
       data-slot="ai-artifact"
       data-variant={variant}
+      data-status={s.status}
+      aria-busy={s.status === "loading" || undefined}
       className={cn(artifactShellVariants({ obsidian }), props.className)}
+      {...nativeDivProps(props)}
     >
       <ArtifactToolbar
         title={props.title}
         variant={variant}
         obsidian={obsidian}
-        activeVersion={activeVersion}
+        activeVersion={s.activeVersion}
         versions={props.versions}
-        language={props.language ?? "tsx"}
-        lineCount={lines.length}
-        tab={tab}
-        copied={copied}
+        language={s.settled?.language ?? "tsx"}
+        lineCount={s.settled ? s.lines.length : undefined}
+        tab={s.tab}
+        copied={s.copied}
         hasDownload={Boolean(props.onDownload)}
-        onVersionChange={(ver) => {
-          setActiveVersion(ver);
-          props.onVersionChange?.(ver);
-        }}
-        onTabChange={(next) => {
-          setTab(next);
-          props.onTabChange?.(next);
-        }}
-        onCopyClick={triggerCopy}
-        onDownloadClick={() => props.onDownload?.(props.code)}
+        labels={s.labels}
+        onVersionChange={s.setActiveVersion}
+        onTabChange={s.setTab}
+        onCopyClick={s.triggerCopy}
+        onDownloadClick={() => props.onDownload?.(s.code)}
       />
-      <ArtifactStage
-        variant={variant}
-        tab={tab}
-        preview={props.preview}
-        previewSurface={previewSurface}
-        lines={lines}
-        showLineNumbers={props.showLineNumbers ?? true}
-      />
+      <ArtifactBody props={props} state={s} />
     </div>
   );
-};
+}

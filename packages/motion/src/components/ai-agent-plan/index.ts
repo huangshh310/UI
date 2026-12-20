@@ -1,5 +1,8 @@
 export { AiAgentPlan } from "./ai-agent-plan.js";
 export type {
+  AiAgentPlanBaseProps,
+  AiAgentPlanData,
+  AiAgentPlanLabels,
   AiAgentPlanProps,
   AiAgentPlanVariant,
   AiPlanStep,

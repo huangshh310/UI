@@ -1,137 +1,42 @@
 "use client";
 
+/**
+ * ScheduleCalendar：日 / 周 / 月 / 年四视图交互日程日历。
+ * 数据由使用者提供（data，可经 adapter 从自有接口转换），支持加载 / 空 / 错误状态视图。
+ */
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { motion, useReducedMotion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { MonthCalendarView, YearCalendarView } from "./schedule-calendar.calendar-views.js";
-import {
-  addDaysIso,
-  addMonthsIso,
-  addYearsIso,
-  parseEvent,
-  type ParsedEvent,
-} from "./schedule-calendar.date.js";
+import type { ParsedEvent } from "./schedule-calendar.date.js";
+import { DEFAULT_SCHEDULE_CALENDAR_LABELS, resolveToneColors } from "./schedule-calendar.labels.js";
 import { DayDetailsSidebar } from "./schedule-calendar.sidebar.js";
+import {
+  groupEventsByDate,
+  resolveViewportConfig,
+  stripCalendarProps,
+  useScheduleCalendarState,
+  type ViewportConfig,
+} from "./schedule-calendar.state.js";
 import { DayTimeGrid, WeekTimeGrid } from "./schedule-calendar.timegrid.js";
 import { ScheduleCalendarToolbar } from "./schedule-calendar.toolbar.js";
 import type {
+  ScheduleCalendarBaseProps,
+  ScheduleCalendarData,
+  ScheduleCalendarEvent,
   ScheduleCalendarProps,
-  ScheduleCalendarSurface,
-  ScheduleCalendarView,
 } from "./schedule-calendar.types.js";
 import { scFrame, scInner, scRoot } from "./schedule-calendar.variants.js";
 
-function stripCalendarProps(raw: ScheduleCalendarProps) {
-  const {
-    events: _e,
-    date: _d,
-    defaultDate: _dd,
-    onDateChange: _od,
-    view: _v,
-    defaultView: _dv,
-    onViewChange: _ov,
-    days: _dy,
-    startHour: _sh,
-    endHour: _eh,
-    today: _t,
-    currentTime: _ct,
-    bar: _b,
-    surface: _sf,
-    onEventClick: _oe,
-    className: _cn,
-    ...rest
-  } = raw;
-  return rest;
-}
+const EMPTY_EVENTS: readonly ScheduleCalendarEvent[] = [];
 
-function resolveDefaultToday(raw: ScheduleCalendarProps): string {
-  if (raw.today) return raw.today;
-  if (raw.defaultDate) return raw.defaultDate;
-  if (raw.events[0]?.start) return raw.events[0].start.slice(0, 10);
-  return "2026-02-04";
-}
-
-function stepDateByView(view: ScheduleCalendarView, date: string, dir: -1 | 1): string {
-  if (view === "day") return addDaysIso(date, dir);
-  if (view === "week") return addDaysIso(date, dir * 7);
-  if (view === "month") return addMonthsIso(date, dir);
-  return addYearsIso(date, dir);
-}
-
-function useScheduleCalendarState(raw: ScheduleCalendarProps) {
-  const today = resolveDefaultToday(raw);
-  const [innerDate, setInnerDate] = useState(raw.defaultDate ?? today);
-  const [innerView, setInnerView] = useState<ScheduleCalendarView>(raw.defaultView ?? "week");
-  const [slideDir, setSlideDir] = useState<-1 | 0 | 1>(0);
-  const [pickedId, setPickedId] = useState<string | null>(null);
-
-  const date = raw.date ?? innerDate;
-  const view = raw.view ?? innerView;
-
-  const commitDate = (next: string, dir: -1 | 0 | 1) => {
-    setSlideDir(dir);
-    setPickedId(null);
-    if (raw.date === undefined) setInnerDate(next);
-    raw.onDateChange?.(next);
-  };
-
-  const commitView = (next: ScheduleCalendarView) => {
-    setSlideDir(0);
-    if (raw.view === undefined) setInnerView(next);
-    raw.onViewChange?.(next);
-  };
-
-  const openDay = (iso: string) => {
-    commitDate(iso, 0);
-    commitView("day");
-  };
-
-  const openMonth = (iso: string) => {
-    commitDate(iso, 0);
-    commitView("month");
-  };
-
-  return {
-    today,
-    date,
-    view,
-    slideDir,
-    pickedId,
-    setPickedId,
-    commitView,
-    onPrev: () => commitDate(stepDateByView(view, date, -1), -1),
-    onNext: () => commitDate(stepDateByView(view, date, 1), 1),
-    onToday: () => commitDate(today, 0),
-    onSelectDate: (iso: string) => commitDate(iso, 0),
-    openDay,
-    openMonth,
-  };
-}
-
-function groupEventsByDate(events: readonly ScheduleCalendarProps["events"][number][]) {
-  const map = new Map<string, ParsedEvent[]>();
-  for (const raw of events) {
-    const parsed = parseEvent(raw);
-    const list = map.get(parsed.dateKey);
-    if (list) list.push(parsed);
-    else map.set(parsed.dateKey, [parsed]);
-  }
-  for (const list of map.values()) {
-    // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 目标不含 toSorted
-    list.sort((a, b) => a.startMin - b.startMin);
-  }
-  return map;
-}
-
-interface ViewportConfig {
-  days: 5 | 7;
-  startHour: number;
-  endHour: number;
-  currentTime: string;
-  bar: boolean;
-  surface: ScheduleCalendarSurface;
-  reduced: boolean;
-}
+type CalendarState = ReturnType<typeof useScheduleCalendarState>;
 
 function DayViewPane({
   cfg,
@@ -140,7 +45,7 @@ function DayViewPane({
   onSelectEvent,
 }: {
   cfg: ViewportConfig;
-  state: ReturnType<typeof useScheduleCalendarState>;
+  state: CalendarState;
   dayEvents: readonly ParsedEvent[];
   onSelectEvent: (ev: ParsedEvent) => void;
 }) {
@@ -152,19 +57,25 @@ function DayViewPane({
         date={state.date}
         endHour={cfg.endHour}
         events={dayEvents}
+        formatTime={cfg.formatTime}
+        labels={cfg.labels}
         onSelectEvent={onSelectEvent}
         reduced={cfg.reduced}
         selectedId={selectedEvent?.id ?? null}
         startHour={cfg.startHour}
         surface={cfg.surface}
         today={state.today}
+        toneColors={cfg.toneColors}
       />
       <DayDetailsSidebar
         date={state.date}
+        formatTime={cfg.formatTime}
+        labels={cfg.labels}
         onSelectDate={state.onSelectDate}
         selectedEvent={selectedEvent}
         surface={cfg.surface}
         today={state.today}
+        toneColors={cfg.toneColors}
       />
     </div>
   );
@@ -172,9 +83,9 @@ function DayViewPane({
 
 interface CalendarViewportProps {
   cfg: ViewportConfig;
-  state: ReturnType<typeof useScheduleCalendarState>;
+  state: CalendarState;
   eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
-  onEventClick?: ScheduleCalendarProps["onEventClick"];
+  onEventClick?: ScheduleCalendarBaseProps["onEventClick"];
 }
 
 function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarViewportProps) {
@@ -183,13 +94,9 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
     onEventClick?.(ev);
   };
   if (state.view === "day") {
+    const dayEvents = eventsByDate.get(state.date) ?? [];
     return (
-      <DayViewPane
-        cfg={cfg}
-        dayEvents={eventsByDate.get(state.date) ?? []}
-        onSelectEvent={handleSelect}
-        state={state}
-      />
+      <DayViewPane cfg={cfg} dayEvents={dayEvents} onSelectEvent={handleSelect} state={state} />
     );
   }
   if (state.view === "month") {
@@ -197,8 +104,11 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
       <MonthCalendarView
         date={state.date}
         eventsByDate={eventsByDate}
+        formatTime={cfg.formatTime}
+        labels={cfg.labels}
         onOpenDay={state.openDay}
         today={state.today}
+        toneColors={cfg.toneColors}
       />
     );
   }
@@ -207,6 +117,7 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
       <YearCalendarView
         date={state.date}
         eventsByDate={eventsByDate}
+        labels={cfg.labels}
         onOpenDay={state.openDay}
         onOpenMonth={state.openMonth}
         today={state.today}
@@ -227,28 +138,61 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
   );
 }
 
-function resolveViewportConfig(raw: ScheduleCalendarProps, reduced: boolean): ViewportConfig {
-  return {
-    days: raw.days ?? 7,
-    startHour: raw.startHour ?? 8,
-    endHour: raw.endHour ?? 18,
-    currentTime: raw.currentTime ?? "11:20",
-    bar: raw.bar ?? true,
-    surface: raw.surface ?? "clean",
-    reduced,
-  };
+function CalendarBody({
+  raw,
+  status,
+  cfg,
+  state,
+  eventsByDate,
+}: {
+  raw: ScheduleCalendarBaseProps;
+  status: DataStatus;
+  cfg: ViewportConfig;
+  state: CalendarState;
+  eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
+}) {
+  const enterX = cfg.reduced || state.slideDir === 0 ? 0 : state.slideDir * 16;
+  return (
+    <DataState
+      emptyState={raw.emptyState}
+      error={raw.error}
+      errorState={raw.errorState}
+      labels={cfg.labels}
+      loadingState={raw.loadingState}
+      onRetry={raw.onRetry}
+      skeletonRows={5}
+      status={status}
+    >
+      <motion.div
+        animate={{ opacity: 1, x: 0 }}
+        data-slot="schedule-calendar-viewport"
+        initial={cfg.reduced ? false : { opacity: 0, x: enterX }}
+        key={`${state.view}-${state.date}`}
+        transition={cfg.reduced ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
+      >
+        <CalendarViewport
+          cfg={cfg}
+          eventsByDate={eventsByDate}
+          onEventClick={raw.onEventClick}
+          state={state}
+        />
+      </motion.div>
+    </DataState>
+  );
 }
 
-export function ScheduleCalendar(raw: ScheduleCalendarProps) {
-  const cfg = resolveViewportConfig(raw, Boolean(useReducedMotion()));
-  const state = useScheduleCalendarState(raw);
-  const eventsByDate = useMemo(() => groupEventsByDate(raw.events), [raw.events]);
-  const classic = cfg.surface === "classic";
-  const enterX = cfg.reduced || state.slideDir === 0 ? 0 : state.slideDir * 16;
-  const toolbar = cfg.bar ? (
+function renderCalendarToolbar(
+  cfg: ViewportConfig,
+  state: CalendarState,
+  formatDate?: ScheduleCalendarBaseProps["formatDate"],
+) {
+  if (!cfg.bar) return null;
+  return (
     <ScheduleCalendarToolbar
       date={state.date}
       days={cfg.days}
+      formatDate={formatDate}
+      labels={cfg.labels}
       onNext={state.onNext}
       onPrev={state.onPrev}
       onToday={state.onToday}
@@ -256,32 +200,46 @@ export function ScheduleCalendar(raw: ScheduleCalendarProps) {
       today={state.today}
       view={state.view}
     />
-  ) : null;
+  );
+}
+
+export function ScheduleCalendar<TSource = ScheduleCalendarData>(
+  raw: ScheduleCalendarProps<TSource>,
+) {
+  const adapted = useAdaptedData(raw);
+  const events = adapted ?? EMPTY_EVENTS;
+  const status = resolveDataStatus(raw.status, adapted === undefined || adapted.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_SCHEDULE_CALENDAR_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  const toneColors = useMemo(() => resolveToneColors(raw.palette), [raw.palette]);
+  const cfg = resolveViewportConfig(raw, Boolean(useReducedMotion()), toneColors, labels);
+  const state = useScheduleCalendarState(raw, events);
+  const eventsByDate = useMemo(() => groupEventsByDate(events), [events]);
+  const classic = cfg.surface === "classic";
+  const toolbar = renderCalendarToolbar(cfg, state, raw.formatDate);
 
   return (
     <div
       {...stripCalendarProps(raw)}
+      aria-busy={status === "loading" || undefined}
       className={cn(scRoot, raw.className)}
       data-slot="schedule-calendar"
+      data-status={status}
       data-surface={cfg.surface}
     >
       <div className={scFrame}>
         {classic ? toolbar : null}
         <div className={scInner}>
           {!classic ? toolbar : null}
-          <motion.div
-            animate={{ opacity: 1, x: 0 }}
-            initial={cfg.reduced ? false : { opacity: 0, x: enterX }}
-            key={`${state.view}-${state.date}`}
-            transition={cfg.reduced ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
-          >
-            <CalendarViewport
-              cfg={cfg}
-              eventsByDate={eventsByDate}
-              onEventClick={raw.onEventClick}
-              state={state}
-            />
-          </motion.div>
+          <CalendarBody
+            cfg={cfg}
+            eventsByDate={eventsByDate}
+            raw={raw}
+            state={state}
+            status={status}
+          />
         </div>
       </div>
     </div>

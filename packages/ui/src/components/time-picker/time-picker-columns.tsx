@@ -44,7 +44,7 @@ export const buildColumns = (parts: TimeParts, opts: TimeOptions): BuiltColumns 
   }));
   const meridiems = (["am", "pm"] as const).map((m) => ({
     value: m as string,
-    label: m === "am" ? "上午" : "下午",
+    label: opts.labels[m],
     disabled: invalid({ ...parts, hour: toHour24(toDisplayHour(parts.hour, 12), m) }),
   }));
   return { hours, minutes, seconds, meridiems, meridiem };
@@ -66,12 +66,19 @@ export const TimeColumns = ({ parts, opts, onCommit }: TimeColumnsProps) => {
 
   const selectedHour = toDisplayHour(parts.hour, opts.hourCycle);
   const shared = { onSelect: handleSelect };
+  const { labels } = opts;
   return (
     <div className="flex divide-x divide-solid divide-border/60 px-1 dark:divide-white/10">
-      <TimeColumn kind="hour" ariaLabel="小时" items={hours} selected={selectedHour} {...shared} />
+      <TimeColumn
+        kind="hour"
+        ariaLabel={labels.hour}
+        items={hours}
+        selected={selectedHour}
+        {...shared}
+      />
       <TimeColumn
         kind="minute"
-        ariaLabel="分钟"
+        ariaLabel={labels.minute}
         items={minutes}
         selected={parts.minute}
         {...shared}
@@ -79,7 +86,7 @@ export const TimeColumns = ({ parts, opts, onCommit }: TimeColumnsProps) => {
       {opts.granularity === "second" && (
         <TimeColumn
           kind="second"
-          ariaLabel="秒"
+          ariaLabel={labels.second}
           items={seconds}
           selected={parts.second}
           {...shared}
@@ -88,7 +95,7 @@ export const TimeColumns = ({ parts, opts, onCommit }: TimeColumnsProps) => {
       {opts.hourCycle === 12 && (
         <TimeColumn
           kind="meridiem"
-          ariaLabel="上午或下午"
+          ariaLabel={labels.meridiem}
           items={meridiems}
           selected={meridiem}
           {...shared}

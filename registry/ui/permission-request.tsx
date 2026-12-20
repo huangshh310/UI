@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, CheckCircle2, Clock, FileText, XCircle } from "lucide-react";
 import {
@@ -9,6 +18,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -149,7 +159,8 @@ export interface PermissionDecision {
   until?: number;
 }
 
-export interface PermissionRequestProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：单条权限审批请求，由使用者提供或经 adapter 从自有事件结构转换 */
+export interface PermissionRequestData {
   agent: PermissionAgent;
   action: string;
   target?: string;
@@ -158,18 +169,92 @@ export interface PermissionRequestProps extends Omit<ComponentProps<"div">, "chi
   reason?: string;
   preview?: readonly PermissionPreviewItem[];
   previewTitle?: string;
-  previewLimit?: number;
-  scopes?: readonly PermissionScope[];
-  scope?: PermissionScope;
-  defaultScope?: PermissionScope;
-  onScopeChange?: (scope: PermissionScope) => void;
-  duration?: number;
-  decision?: PermissionDecision | null;
-  defaultDecision?: PermissionDecision | null;
-  onDecisionChange?: (decision: PermissionDecision | null) => void;
-  now?: number;
-  surface?: PermissionRequestSurface;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface PermissionRequestLabels extends DataStateLabels {
+  /** 请求标题连接词（默认："{agent} 请求 {action}" 中的 "请求"） */
+  requestConnector: string;
+  /** 风险徽章文案 */
+  riskRisky: string;
+  riskDestructive: string;
+  /** 默认影响预览标题 */
+  previewTitle: string;
+  /** 展开其余预览项 */
+  expandPreview: (hiddenCount: number) => string;
+  /** 收起预览列表 */
+  collapsePreview: string;
+  /** 授权时长单选组无障碍名称 */
+  scopeGroup: string;
+  /** 授权时长选项标签 */
+  scopeOnce: string;
+  scopeAlways: string;
+  durationMinutes: (minutes: number) => string;
+  durationHours: (hours: number) => string;
+  /** 破坏性操作提示 */
+  destructiveHint: string;
+  /** 操作按钮文案 */
+  deny: string;
+  allowOnce: string;
+  allowTimed: (durationLabel: string) => string;
+  allowAlways: string;
+  /** 决策结果文案 */
+  deniedHead: string;
+  deniedNote: (agentName: string) => string;
+  allowedAlwaysHead: string;
+  allowedAlwaysNote: (agentName: string) => string;
+  allowedOnceHead: string;
+  allowedOnceNote: (time: string) => string;
+  allowedTimedHead: (durationLabel: string) => string;
+  allowedTimedNote: (minutes: number, untilTime: string) => string;
+  expiredHead: string;
+  expiredNote: (agentName: string) => string;
+  /** 结果条动作按钮文案 */
+  revoke: string;
+  change: string;
+  reRequest: string;
+}
+
+export interface PermissionRequestBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 预览默认展示条数阈值，默认 3 */
+  previewLimit?: number;
+  /** 可选授权时长范围 */
+  scopes?: readonly PermissionScope[];
+  /** 受控授权时长 */
+  scope?: PermissionScope;
+  /** 非受控初始授权时长，默认 "once" */
+  defaultScope?: PermissionScope;
+  /** 切换授权时长回调 */
+  onScopeChange?: (scope: PermissionScope) => void;
+  /** 限时授权分钟数，默认 60 */
+  duration?: number;
+  /** 受控审批决策 */
+  decision?: PermissionDecision | null;
+  /** 非受控初始审批决策 */
+  defaultDecision?: PermissionDecision | null;
+  /** 决策变化回调（允许、拒绝、撤销/更改均会触发） */
+  onDecisionChange?: (decision: PermissionDecision | null) => void;
+  /** 允许回调；与 onDecisionChange 均未提供时不渲染允许按钮 */
+  onAllow?: (decision: PermissionDecision) => void;
+  /** 拒绝回调；与 onDecisionChange 均未提供时不渲染拒绝按钮 */
+  onDeny?: (decision: PermissionDecision) => void;
+  /** 撤销/更改/重新请求回调；与 onDecisionChange 均未提供时不渲染重置按钮 */
+  onReset?: () => void;
+  /** 禁用审批操作 */
+  disabled?: boolean;
+  /** 当前时间戳（用于测试或外部时钟同步） */
+  now?: number;
+  /** 覆盖时间格式化（截止时间与允许时间） */
+  formatDate?: (timestamp: number) => string;
+  /** 视觉表面 */
+  surface?: PermissionRequestSurface;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<PermissionRequestLabels>;
+}
+
+export type PermissionRequestProps<TSource = PermissionRequestData> = PermissionRequestBaseProps &
+  DataSourceProps<PermissionRequestData, TSource>;
 function PermissionHeader(props: {
   titleId: string;
   agent: PermissionAgent;
@@ -177,8 +262,9 @@ function PermissionHeader(props: {
   target?: string;
   toolIcon?: React.ReactNode;
   risk: PermissionRisk;
+  labels: PermissionRequestLabels;
 }) {
-  const { titleId, agent, action, target, toolIcon, risk } = props;
+  const { titleId, agent, action, target, toolIcon, risk, labels } = props;
   return (
     <header data-slot="permission-request-head">
       <span data-slot="permission-request-avatar" aria-hidden="true">
@@ -190,7 +276,7 @@ function PermissionHeader(props: {
           data-slot="permission-request-title"
           className="[overflow-wrap:anywhere]"
         >
-          <b dir="auto">{agent.name}</b> 请求 <b dir="auto">{action}</b>
+          <b dir="auto">{agent.name}</b> {labels.requestConnector} <b dir="auto">{action}</b>
         </span>
         {target && (
           <span
@@ -212,7 +298,7 @@ function PermissionHeader(props: {
       {risk !== "safe" && (
         <span data-slot="permission-request-risk" data-risk={risk}>
           <AlertTriangle aria-hidden="true" className="size-3 shrink-0" />
-          <span>{risk === "destructive" ? "破坏性" : "有风险"}</span>
+          <span>{risk === "destructive" ? labels.riskDestructive : labels.riskRisky}</span>
         </span>
       )}
     </header>
@@ -252,13 +338,16 @@ function PreviewRowItem({ item, index }: { item: PermissionPreviewItem; index: n
   );
 }
 
-function PermissionPreviewSection(props: {
+interface PermissionPreviewSectionProps {
   previewId: string;
   title: string;
   items: readonly PermissionPreviewItem[];
   limit: number;
-}) {
-  const { previewId, title, items, limit } = props;
+  labels: PermissionRequestLabels;
+}
+
+function PermissionPreviewSection(props: PermissionPreviewSectionProps) {
+  const { previewId, title, items, limit, labels } = props;
   const [expanded, setExpanded] = useState(false);
   const safeLimit = Math.max(1, limit);
   const visible = expanded ? items : items.slice(0, safeLimit);
@@ -298,7 +387,7 @@ function PermissionPreviewSection(props: {
           className="mb-1 ml-8 cursor-pointer border-0 bg-transparent py-0.5 text-[12px] leading-4 transition-colors"
           style={{ color: "var(--pr-muted)" }}
         >
-          {expanded ? "收起" : `展开其余 ${hiddenCount} 项`}
+          {expanded ? labels.collapsePreview : labels.expandPreview(hiddenCount)}
         </button>
       )}
     </section>
@@ -307,13 +396,15 @@ function PermissionPreviewSection(props: {
 
 function handleAskKeyDown(
   event: KeyboardEvent<HTMLDivElement>,
-  onDeny: () => void,
-  onAllow: () => void,
+  disabled: boolean | undefined,
+  onDeny?: () => void,
+  onAllow?: () => void,
 ) {
-  if (event.key === "Escape") {
+  if (disabled) return;
+  if (event.key === "Escape" && onDeny) {
     event.preventDefault();
     onDeny();
-  } else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+  } else if (event.key === "Enter" && onAllow && !(event.target instanceof HTMLButtonElement)) {
     event.preventDefault();
     onAllow();
   }
@@ -333,15 +424,47 @@ interface PermissionAskViewProps {
   scopes: readonly PermissionScope[];
   activeScope: PermissionScope;
   duration: number;
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
   onScopeChange: (scope: PermissionScope) => void;
-  onDeny: () => void;
-  onAllow: () => void;
+  onDeny?: () => void;
+  onAllow?: () => void;
+}
+
+function PermissionAskBody(props: PermissionAskViewProps & { titleId: string; whyId: string }) {
+  const hasPreview = props.preview.length > 0;
+  return (
+    <div data-slot="permission-request-body" data-has-preview={hasPreview ? "true" : "false"}>
+      <PermissionHeader
+        titleId={props.titleId}
+        agent={props.agent}
+        action={props.action}
+        target={props.target}
+        toolIcon={props.toolIcon}
+        risk={props.risk}
+        labels={props.labels}
+      />
+      {props.reason && (
+        <p id={props.whyId} data-slot="permission-request-why" dir="auto">
+          {props.reason}
+        </p>
+      )}
+      {hasPreview && (
+        <PermissionPreviewSection
+          previewId={`${props.baseId}-preview`}
+          title={props.previewTitle}
+          items={props.preview}
+          limit={props.previewLimit}
+          labels={props.labels}
+        />
+      )}
+    </div>
+  );
 }
 
 function PermissionAskView(props: PermissionAskViewProps) {
   const titleId = `${props.baseId}-title`;
   const whyId = `${props.baseId}-why`;
-  const hasPreview = props.preview.length > 0;
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 审批卡片监听 Esc 快捷拒绝与 Enter 快捷确认
@@ -351,37 +474,17 @@ function PermissionAskView(props: PermissionAskViewProps) {
       role="dialog"
       aria-labelledby={titleId}
       aria-describedby={props.reason ? whyId : undefined}
-      onKeyDown={(e) => handleAskKeyDown(e, props.onDeny, props.onAllow)}
+      onKeyDown={(e) => handleAskKeyDown(e, props.disabled, props.onDeny, props.onAllow)}
     >
       <div data-slot="permission-request-ask">
-        <div data-slot="permission-request-body" data-has-preview={hasPreview ? "true" : "false"}>
-          <PermissionHeader
-            titleId={titleId}
-            agent={props.agent}
-            action={props.action}
-            target={props.target}
-            toolIcon={props.toolIcon}
-            risk={props.risk}
-          />
-          {props.reason && (
-            <p id={whyId} data-slot="permission-request-why" dir="auto">
-              {props.reason}
-            </p>
-          )}
-          {hasPreview && (
-            <PermissionPreviewSection
-              previewId={`${props.baseId}-preview`}
-              title={props.previewTitle}
-              items={props.preview}
-              limit={props.previewLimit}
-            />
-          )}
-        </div>
+        <PermissionAskBody {...props} titleId={titleId} whyId={whyId} />
         <PermissionAnswerControls
           scopes={props.scopes}
           activeScope={props.activeScope}
           duration={props.duration}
           risk={props.risk}
+          disabled={props.disabled}
+          labels={props.labels}
           onScopeChange={props.onScopeChange}
           onDeny={props.onDeny}
           onAllow={props.onAllow}
@@ -416,14 +519,16 @@ function ScopeRadioStrip(props: {
   scopes: readonly PermissionScope[];
   activeScope: PermissionScope;
   duration: number;
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
   onScopeChange: (scope: PermissionScope) => void;
 }) {
-  const { scopes, activeScope, duration, onScopeChange } = props;
+  const { scopes, activeScope, duration, disabled, labels, onScopeChange } = props;
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   if (scopes.length <= 1) return null;
 
   return (
-    <div data-slot="permission-request-scopes" role="radiogroup" aria-label="授权时长">
+    <div data-slot="permission-request-scopes" role="radiogroup" aria-label={labels.scopeGroup}>
       {scopes.map((item, idx) => {
         const checked = item === activeScope;
         return (
@@ -433,6 +538,7 @@ function ScopeRadioStrip(props: {
               btnRefs.current[idx] = node;
             }}
             type="button"
+            disabled={disabled}
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 授权时长分段控件采用自定义按钮单选组
             role="radio"
             aria-checked={checked}
@@ -442,7 +548,7 @@ function ScopeRadioStrip(props: {
             onClick={() => onScopeChange(item)}
             onKeyDown={(e) => stepScopeRadio(e, idx, scopes, onScopeChange, btnRefs)}
           >
-            {formatScopeLabel(item, duration)}
+            {formatScopeLabel(item, duration, labels)}
           </button>
         );
       })}
@@ -450,38 +556,38 @@ function ScopeRadioStrip(props: {
   );
 }
 
-function PermissionAnswerControls(props: {
-  scopes: readonly PermissionScope[];
+function AnswerActionButtons({
+  activeScope,
+  allowText,
+  denyText,
+  disabled,
+  onDeny,
+  onAllow,
+}: {
   activeScope: PermissionScope;
-  duration: number;
-  risk: PermissionRisk;
-  onScopeChange: (scope: PermissionScope) => void;
-  onDeny: () => void;
-  onAllow: () => void;
+  allowText: string;
+  denyText: string;
+  disabled?: boolean;
+  onDeny?: () => void;
+  onAllow?: () => void;
 }) {
-  const { scopes, activeScope, duration, risk, onScopeChange, onDeny, onAllow } = props;
-  const allowText = formatAllowButtonLabel(activeScope, duration);
-
   return (
-    <div data-slot="permission-request-answer">
-      <ScopeRadioStrip
-        scopes={scopes}
-        activeScope={activeScope}
-        duration={duration}
-        onScopeChange={onScopeChange}
-      />
-      {risk === "destructive" && (
-        <p className="-mt-1.5 m-0 text-[11px] leading-4" style={{ color: "var(--pr-muted)" }}>
-          破坏性操作不支持永久允许
-        </p>
-      )}
-      <div data-slot="permission-request-buttons">
-        <button type="button" data-slot="permission-request-btn" onClick={onDeny}>
-          <span>拒绝</span>
-          <kbd data-slot="permission-request-kbd">Esc</kbd>
-        </button>
+    <div data-slot="permission-request-buttons">
+      {onDeny && (
         <button
           type="button"
+          disabled={disabled}
+          data-slot="permission-request-btn"
+          onClick={onDeny}
+        >
+          <span>{denyText}</span>
+          <kbd data-slot="permission-request-kbd">Esc</kbd>
+        </button>
+      )}
+      {onAllow && (
+        <button
+          type="button"
+          disabled={disabled}
           data-slot="permission-request-btn"
           data-primary="true"
           onClick={onAllow}
@@ -491,11 +597,89 @@ function PermissionAnswerControls(props: {
           </span>
           <kbd data-slot="permission-request-kbd">↵</kbd>
         </button>
-      </div>
+      )}
+    </div>
+  );
+}
+
+interface PermissionAnswerControlsProps {
+  scopes: readonly PermissionScope[];
+  activeScope: PermissionScope;
+  duration: number;
+  risk: PermissionRisk;
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
+  onScopeChange: (scope: PermissionScope) => void;
+  onDeny?: () => void;
+  onAllow?: () => void;
+}
+
+function PermissionAnswerControls(props: PermissionAnswerControlsProps) {
+  const { scopes, activeScope, duration, risk, disabled, labels, onScopeChange, onDeny, onAllow } =
+    props;
+  if (!onDeny && !onAllow) return null;
+
+  return (
+    <div data-slot="permission-request-answer">
+      <ScopeRadioStrip
+        scopes={scopes}
+        activeScope={activeScope}
+        duration={duration}
+        disabled={disabled}
+        labels={labels}
+        onScopeChange={onScopeChange}
+      />
+      {risk === "destructive" && (
+        <p className="-mt-1.5 m-0 text-[11px] leading-4" style={{ color: "var(--pr-muted)" }}>
+          {labels.destructiveHint}
+        </p>
+      )}
+      <AnswerActionButtons
+        activeScope={activeScope}
+        allowText={formatAllowButtonLabel(activeScope, duration, labels)}
+        denyText={labels.deny}
+        disabled={disabled}
+        onDeny={onDeny}
+        onAllow={onAllow}
+      />
     </div>
   );
 }
 const DEFAULT_SCOPES: readonly PermissionScope[] = ["once", "timed", "always"];
+
+const DEFAULT_PERMISSION_REQUEST_LABELS: PermissionRequestLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无待审批请求",
+  requestConnector: "请求",
+  riskRisky: "有风险",
+  riskDestructive: "破坏性",
+  previewTitle: "将执行的操作",
+  expandPreview: (count) => `展开其余 ${count} 项`,
+  collapsePreview: "收起",
+  scopeGroup: "授权时长",
+  scopeOnce: "仅本次",
+  scopeAlways: "始终允许",
+  durationMinutes: (mins) => `${mins} 分钟`,
+  durationHours: (hours) => `${hours} 小时`,
+  destructiveHint: "破坏性操作不支持永久允许",
+  deny: "拒绝",
+  allowOnce: "仅允许本次",
+  allowTimed: (durationLabel) => `允许 ${durationLabel}`,
+  allowAlways: "始终允许",
+  deniedHead: "已拒绝",
+  deniedNote: (agent) => `已通知 ${agent} 取消此操作`,
+  allowedAlwaysHead: "已始终允许",
+  allowedAlwaysNote: (agent) => `${agent} 后续不再询问此操作`,
+  allowedOnceHead: "已允许本次",
+  allowedOnceNote: (time) => `于 ${time} · 不延续至下次`,
+  allowedTimedHead: (durationLabel) => `已允许 ${durationLabel}`,
+  allowedTimedNote: (mins, until) => `剩余 ${mins} 分钟 · 截止 ${until}`,
+  expiredHead: "授权已过期",
+  expiredNote: (agent) => `${agent} 将重新发起请求`,
+  revoke: "撤销",
+  change: "更改",
+  reRequest: "重新请求",
+};
 
 function resolveAvailableScopes(
   scopes: readonly PermissionScope[] | undefined,
@@ -510,29 +694,41 @@ function resolveAvailableScopes(
   return deduped.length > 0 ? deduped : ["once"];
 }
 
-function formatDurationLabel(minutes: number): string {
+function formatDurationLabel(minutes: number, labels: PermissionRequestLabels): string {
   const safe = Math.max(1, Math.round(minutes));
-  if (safe % 60 === 0) return `${safe / 60} 小时`;
-  return `${safe} 分钟`;
+  if (safe % 60 === 0) return labels.durationHours(safe / 60);
+  return labels.durationMinutes(safe);
 }
 
-function formatScopeLabel(scope: PermissionScope, duration: number): string {
-  if (scope === "once") return "仅本次";
-  if (scope === "timed") return formatDurationLabel(duration);
-  return "始终允许";
+function formatScopeLabel(
+  scope: PermissionScope,
+  duration: number,
+  labels: PermissionRequestLabels,
+): string {
+  if (scope === "once") return labels.scopeOnce;
+  if (scope === "timed") return formatDurationLabel(duration, labels);
+  return labels.scopeAlways;
 }
 
-function formatAllowButtonLabel(scope: PermissionScope, duration: number): string {
-  if (scope === "once") return "仅允许本次";
-  if (scope === "timed") return `允许 ${formatDurationLabel(duration)}`;
-  return "始终允许";
+function formatAllowButtonLabel(
+  scope: PermissionScope,
+  duration: number,
+  labels: PermissionRequestLabels,
+): string {
+  if (scope === "once") return labels.allowOnce;
+  if (scope === "timed") return labels.allowTimed(formatDurationLabel(duration, labels));
+  return labels.allowAlways;
 }
 
-function formatClockTime(timestamp: number): string {
-  const date = new Date(timestamp);
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
+const DEFAULT_CLOCK_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function formatClockTime(timestamp: number, formatDate?: (timestamp: number) => string): string {
+  if (formatDate) return formatDate(timestamp);
+  return DEFAULT_CLOCK_FORMATTER.format(new Date(timestamp));
 }
 
 function getAgentInitials(name: string): string {
@@ -555,6 +751,8 @@ function resolveTimedDecisionCopy(
   agentName: string,
   duration: number,
   now: number,
+  labels: PermissionRequestLabels,
+  formatDate?: (timestamp: number) => string,
 ): ResolvedResultCopy {
   const totalMs = Math.max(1000, (decision.until ?? decision.at + duration * 60_000) - decision.at);
   const until = decision.until ?? decision.at + totalMs;
@@ -562,9 +760,9 @@ function resolveTimedDecisionCopy(
   if (remainingMs <= 0) {
     return {
       kind: "expired",
-      head: "授权已过期",
-      note: `${agentName} 将重新发起请求`,
-      button: "重新请求",
+      head: labels.expiredHead,
+      note: labels.expiredNote(agentName),
+      button: labels.reRequest,
       drainFraction: null,
     };
   }
@@ -572,9 +770,9 @@ function resolveTimedDecisionCopy(
   const mins = Math.max(1, Math.ceil(clampedRemaining / 60_000));
   return {
     kind: "allowed",
-    head: `已允许 ${formatDurationLabel(duration)}`,
-    note: `剩余 ${mins} 分钟 · 截止 ${formatClockTime(until)}`,
-    button: "撤销",
+    head: labels.allowedTimedHead(formatDurationLabel(duration, labels)),
+    note: labels.allowedTimedNote(mins, formatClockTime(until, formatDate)),
+    button: labels.revoke,
     drainFraction: Math.min(1, Math.max(0, clampedRemaining / totalMs)),
   };
 }
@@ -584,35 +782,37 @@ function resolveDecisionCopy(
   agentName: string,
   duration: number,
   now: number,
+  labels: PermissionRequestLabels,
+  formatDate?: (timestamp: number) => string,
 ): ResolvedResultCopy {
   if (!decision.allow) {
     return {
       kind: "denied",
-      head: "已拒绝",
-      note: `已通知 ${agentName} 取消此操作`,
-      button: "更改",
+      head: labels.deniedHead,
+      note: labels.deniedNote(agentName),
+      button: labels.change,
       drainFraction: null,
     };
   }
   if (decision.scope === "always") {
     return {
       kind: "allowed",
-      head: "已始终允许",
-      note: `${agentName} 后续不再询问此操作`,
-      button: "撤销",
+      head: labels.allowedAlwaysHead,
+      note: labels.allowedAlwaysNote(agentName),
+      button: labels.revoke,
       drainFraction: null,
     };
   }
   if (decision.scope === "once") {
     return {
       kind: "allowed",
-      head: "已允许本次",
-      note: `于 ${formatClockTime(decision.at)} · 不延续至下次`,
-      button: "更改",
+      head: labels.allowedOnceHead,
+      note: labels.allowedOnceNote(formatClockTime(decision.at, formatDate)),
+      button: labels.change,
       drainFraction: null,
     };
   }
-  return resolveTimedDecisionCopy(decision, agentName, duration, now);
+  return resolveTimedDecisionCopy(decision, agentName, duration, now, labels, formatDate);
 }
 function ResultStatusIcon({ kind }: { kind: "allowed" | "denied" | "expired" }) {
   if (kind === "allowed") return <CheckCircle2 aria-hidden="true" className="size-4" />;
@@ -620,16 +820,22 @@ function ResultStatusIcon({ kind }: { kind: "allowed" | "denied" | "expired" }) 
   return <Clock aria-hidden="true" className="size-4" />;
 }
 
-function PermissionResultView(props: {
+interface PermissionResultViewProps {
   decision: PermissionDecision;
   agentName: string;
   action: string;
   duration: number;
   now: number;
-  onReset: () => void;
-}) {
-  const { decision, agentName, action, duration, now, onReset } = props;
-  const copy = resolveDecisionCopy(decision, agentName, duration, now);
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
+  formatDate?: (timestamp: number) => string;
+  onReset?: () => void;
+}
+
+function PermissionResultView(props: PermissionResultViewProps) {
+  const { decision, agentName, action, duration, now, disabled, labels, formatDate, onReset } =
+    props;
+  const copy = resolveDecisionCopy(decision, agentName, duration, now, labels, formatDate);
 
   return (
     <div data-slot="permission-request-card">
@@ -656,9 +862,16 @@ function PermissionResultView(props: {
             {copy.note}
           </span>
         </span>
-        <button type="button" data-slot="permission-request-ghost" onClick={onReset}>
-          {copy.button}
-        </button>
+        {onReset && (
+          <button
+            type="button"
+            disabled={disabled}
+            data-slot="permission-request-ghost"
+            onClick={onReset}
+          >
+            {copy.button}
+          </button>
+        )}
         {copy.drainFraction !== null && (
           <span data-slot="permission-request-drain" aria-hidden="true">
             <span style={{ transform: `scaleX(${copy.drainFraction.toFixed(4)})` }} />
@@ -690,16 +903,16 @@ function usePermissionClock(
   return externalNow ?? tickNow;
 }
 
-function extractRootProps(props: PermissionRequestProps) {
+function extractRootProps<TSource>(props: PermissionRequestProps<TSource>) {
   const {
-    agent: _a,
-    action: _ac,
-    target: _t,
-    toolIcon: _ti,
-    risk: _r,
-    reason: _re,
-    preview: _p,
-    previewTitle: _pt,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     previewLimit: _pl,
     scopes: _sc,
     scope: _s,
@@ -709,18 +922,71 @@ function extractRootProps(props: PermissionRequestProps) {
     decision: _de,
     defaultDecision: _dd,
     onDecisionChange: _odc,
+    onAllow: _oa,
+    onDeny: _od,
+    onReset: _or,
+    disabled: _dis,
     now: _n,
+    formatDate: _fd,
     surface: _sf,
+    labels: _lb,
     className: _cn,
     ...rest
   } = props;
   return rest;
 }
 
-function usePermissionController(props: PermissionRequestProps) {
-  const risk = props.risk ?? "risky";
+function buildDecisionActions(
+  props: PermissionRequestBaseProps,
+  activeScope: PermissionScope,
+  duration: number,
+  commitDecision: (next: PermissionDecision | null) => void,
+) {
+  const onAllow =
+    props.onAllow || props.onDecisionChange
+      ? () => {
+          const at = props.now ?? Date.now();
+          const until = activeScope === "timed" ? at + Math.max(1, duration) * 60_000 : undefined;
+          const next: PermissionDecision = { allow: true, scope: activeScope, at, until };
+          props.onAllow?.(next);
+          commitDecision(next);
+        }
+      : undefined;
+
+  const onDeny =
+    props.onDeny || props.onDecisionChange
+      ? () => {
+          const next: PermissionDecision = {
+            allow: false,
+            scope: activeScope,
+            at: props.now ?? Date.now(),
+          };
+          props.onDeny?.(next);
+          commitDecision(next);
+        }
+      : undefined;
+
+  const onReset =
+    props.onReset || props.onDecisionChange
+      ? () => {
+          props.onReset?.();
+          commitDecision(null);
+        }
+      : undefined;
+
+  return { onAllow, onDeny, onReset };
+}
+
+function usePermissionController(
+  props: PermissionRequestBaseProps,
+  data: PermissionRequestData | undefined,
+) {
+  const risk = data?.risk ?? "risky";
   const duration = props.duration ?? 60;
-  const availableScopes = resolveAvailableScopes(props.scopes, risk);
+  const availableScopes = useMemo(
+    () => resolveAvailableScopes(props.scopes, risk),
+    [props.scopes, risk],
+  );
   const [internalScope, setInternalScope] = useState<PermissionScope>(props.defaultScope ?? "once");
   const [internalDecision, setInternalDecision] = useState<PermissionDecision | null>(
     props.defaultDecision ?? null,
@@ -741,15 +1007,7 @@ function usePermissionController(props: PermissionRequestProps) {
     props.onDecisionChange?.(next);
   };
 
-  const allow = () => {
-    const at = props.now ?? Date.now();
-    const until = activeScope === "timed" ? at + Math.max(1, duration) * 60_000 : undefined;
-    commitDecision({ allow: true, scope: activeScope, at, until });
-  };
-
-  const deny = () => {
-    commitDecision({ allow: false, scope: activeScope, at: props.now ?? Date.now() });
-  };
+  const actions = buildDecisionActions(props, activeScope, duration, commitDecision);
 
   return {
     risk,
@@ -759,55 +1017,103 @@ function usePermissionController(props: PermissionRequestProps) {
     activeDecision,
     currentNow,
     updateScope,
-    allow,
-    deny,
-    reset: () => commitDecision(null),
+    ...actions,
   };
 }
 
-export function PermissionRequest(props: PermissionRequestProps) {
+interface PermissionCardContentProps {
+  props: PermissionRequestBaseProps;
+  data: PermissionRequestData;
+  ctrl: ReturnType<typeof usePermissionController>;
+  baseId: string;
+  labels: PermissionRequestLabels;
+}
+
+function PermissionCardContent({ props, data, ctrl, baseId, labels }: PermissionCardContentProps) {
+  if (ctrl.activeDecision) {
+    return (
+      <PermissionResultView
+        decision={ctrl.activeDecision}
+        agentName={data.agent.name}
+        action={data.action}
+        duration={ctrl.duration}
+        now={ctrl.currentNow}
+        disabled={props.disabled}
+        labels={labels}
+        formatDate={props.formatDate}
+        onReset={ctrl.onReset}
+      />
+    );
+  }
+  return (
+    <PermissionAskView
+      baseId={baseId}
+      agent={data.agent}
+      action={data.action}
+      target={data.target}
+      toolIcon={data.toolIcon}
+      risk={ctrl.risk}
+      reason={data.reason}
+      preview={data.preview ?? []}
+      previewTitle={data.previewTitle ?? labels.previewTitle}
+      previewLimit={props.previewLimit ?? 3}
+      scopes={ctrl.availableScopes}
+      activeScope={ctrl.activeScope}
+      duration={ctrl.duration}
+      disabled={props.disabled}
+      labels={labels}
+      onScopeChange={ctrl.updateScope}
+      onDeny={ctrl.onDeny}
+      onAllow={ctrl.onAllow}
+    />
+  );
+}
+
+export function PermissionRequest<TSource = PermissionRequestData>(
+  props: PermissionRequestProps<TSource>,
+) {
   const baseId = useId();
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, adapted === undefined);
   const surface = props.surface ?? "clean";
-  const ctrl = usePermissionController(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_PERMISSION_REQUEST_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const ctrl = usePermissionController(props, adapted);
 
   return (
     <div
+      aria-busy={status === "loading" || undefined}
       data-slot="permission-request"
       data-surface={surface}
+      data-status={status}
       data-risk={ctrl.risk}
       className={cn("font-sans [&_*]:box-border", props.className)}
       {...extractRootProps(props)}
     >
       <style>{permissionRequestStyles}</style>
-      {ctrl.activeDecision ? (
-        <PermissionResultView
-          decision={ctrl.activeDecision}
-          agentName={props.agent.name}
-          action={props.action}
-          duration={ctrl.duration}
-          now={ctrl.currentNow}
-          onReset={ctrl.reset}
-        />
-      ) : (
-        <PermissionAskView
-          baseId={baseId}
-          agent={props.agent}
-          action={props.action}
-          target={props.target}
-          toolIcon={props.toolIcon}
-          risk={ctrl.risk}
-          reason={props.reason}
-          preview={props.preview ?? []}
-          previewTitle={props.previewTitle ?? "将执行的操作"}
-          previewLimit={props.previewLimit ?? 3}
-          scopes={ctrl.availableScopes}
-          activeScope={ctrl.activeScope}
-          duration={ctrl.duration}
-          onScopeChange={ctrl.updateScope}
-          onDeny={ctrl.deny}
-          onAllow={ctrl.allow}
-        />
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={3}
+        className="rounded-2xl border border-solid border-border/80 bg-card p-4"
+      >
+        {adapted && (
+          <PermissionCardContent
+            props={props}
+            data={adapted}
+            ctrl={ctrl}
+            baseId={baseId}
+            labels={labels}
+          />
+        )}
+      </DataState>
     </div>
   );
 }

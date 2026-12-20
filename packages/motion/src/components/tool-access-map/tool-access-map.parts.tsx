@@ -17,20 +17,22 @@ import {
   Wrench,
 } from "lucide-react";
 import { useId } from "react";
+import { resolveAgentStatusLabel } from "./tool-access-map.model.js";
 import type {
   AccessTool,
   AccessToolCall,
   AgentToolAccess,
   MapAgent,
+  ToolAccessMapLabels,
 } from "./tool-access-map.types.js";
 import { tamToolBtn } from "./tool-access-map.variants.js";
 
-const STATUS_META: Record<MapAgent["status"], { label: string; tone: string }> = {
-  queued: { label: "排队中", tone: "bg-card text-muted-foreground ring-1 ring-border" },
-  running: { label: "运行中", tone: "bg-card text-trail-strong ring-1 ring-trail-strong/40" },
-  waiting: { label: "待人工确认", tone: "bg-card text-warning ring-1 ring-warning/45" },
-  done: { label: "已完成", tone: "bg-card text-success ring-1 ring-success/45" },
-  failed: { label: "失败", tone: "bg-card text-destructive ring-1 ring-destructive/45" },
+const STATUS_TONE: Record<MapAgent["status"], string> = {
+  queued: "bg-card text-muted-foreground ring-1 ring-border",
+  running: "bg-card text-trail-strong ring-1 ring-trail-strong/40",
+  waiting: "bg-card text-warning ring-1 ring-warning/45",
+  done: "bg-card text-success ring-1 ring-success/45",
+  failed: "bg-card text-destructive ring-1 ring-destructive/45",
 };
 
 function AgentPixelGlyph({ active = true }: { active?: boolean }) {
@@ -78,12 +80,16 @@ function ToolBrandGlyph({ tool, allowed }: { tool: AccessTool; allowed: boolean 
 export function AgentTabs(props: {
   agents: readonly MapAgent[];
   activeId: string;
+  legendLabel: string;
   onChange: (id: string) => void;
 }) {
   const name = useId();
   return (
-    <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
-      <legend className="sr-only">选择智能体</legend>
+    <fieldset
+      data-slot="tool-access-map-tabs"
+      className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0"
+    >
+      <legend className="sr-only">{props.legendLabel}</legend>
       {props.agents.map((a) => {
         const active = a.id === props.activeId;
         return (
@@ -113,20 +119,27 @@ export function AgentTabs(props: {
   );
 }
 
-function resolveToolSubtitle(allowed: boolean, last?: AccessToolCall): string {
-  if (!allowed) return "无权限";
-  if (!last) return "尚未调用";
-  if (last.status === "failed") return "最近调用失败";
-  if (last.status === "running") return "正在调用…";
-  return `最近耗时 ${last.durationMs ?? 0}ms`;
+function resolveToolSubtitle(
+  allowed: boolean,
+  labels: ToolAccessMapLabels,
+  formatValue: (ms: number) => string,
+  last?: AccessToolCall,
+): string {
+  if (!allowed) return labels.toolUnauthorized;
+  if (!last) return labels.toolUncalled;
+  if (last.status === "failed") return labels.toolFailed;
+  if (last.status === "running") return labels.toolRunning;
+  return labels.toolDuration(formatValue(last.durationMs ?? 0));
 }
 
 export function ToolNodeButton(props: {
   tool: AccessTool;
   access?: AgentToolAccess;
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
   onOpen: () => void;
 }) {
-  const { tool, access, onOpen } = props;
+  const { tool, access, labels, formatValue, onOpen } = props;
   const allowed = Boolean(access);
   const calls = access?.calls ?? [];
   const last = calls.at(-1);
@@ -134,6 +147,7 @@ export function ToolNodeButton(props: {
   return (
     <button
       type="button"
+      data-slot="tool-access-map-tool"
       data-tam-tool={tool.id}
       data-tam-called={calls.length > 0 ? "true" : "false"}
       disabled={!allowed}
@@ -152,7 +166,7 @@ export function ToolNodeButton(props: {
         </span>
         {calls.length > 0 && (
           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-            {calls.length}×
+            {labels.callCountBadge(calls.length)}
           </span>
         )}
       </span>
@@ -162,7 +176,7 @@ export function ToolNodeButton(props: {
           last?.status === "failed" ? "font-medium text-destructive" : "text-muted-foreground",
         )}
       >
-        {resolveToolSubtitle(allowed, last)}
+        {resolveToolSubtitle(allowed, labels, formatValue, last)}
       </span>
     </button>
   );
@@ -197,10 +211,16 @@ function RunningSpinner() {
   );
 }
 
-export function CenterAgentCard({ agent }: { agent: MapAgent }) {
-  const meta = STATUS_META[agent.status];
+export function CenterAgentCard({
+  agent,
+  labels,
+}: {
+  agent: MapAgent;
+  labels: ToolAccessMapLabels;
+}) {
   return (
     <div
+      data-slot="tool-access-map-agent"
       data-tam-center="true"
       className="relative z-[2] flex flex-col gap-2 rounded-2xl bg-card p-3.5 ring-1 ring-border shadow-sm"
     >
@@ -215,11 +235,11 @@ export function CenterAgentCard({ agent }: { agent: MapAgent }) {
         <span
           className={cn(
             "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium",
-            meta.tone,
+            STATUS_TONE[agent.status],
           )}
         >
           {agent.status === "running" && <RunningSpinner />}
-          <span>{meta.label}</span>
+          <span>{resolveAgentStatusLabel(agent.status, labels)}</span>
         </span>
       </div>
       {agent.task && <p className="m-0 text-xs leading-5 text-muted-foreground">{agent.task}</p>}

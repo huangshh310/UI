@@ -4,8 +4,14 @@
  * ConflictRadar 的单元格：编辑条、悬停/聚焦提示，以及冲突行上跨列的连接线段。
  */
 import { cn } from "@matt-ui/utils";
-import type { RadarAgent, RadarEdit, RadarFile, RadarFileState } from "./conflict-radar.types.js";
-import { conflictAgents, linesLabel, overlapNames } from "./conflict-radar.utils.js";
+import type {
+  ConflictRadarLabels,
+  RadarAgent,
+  RadarEdit,
+  RadarFile,
+  RadarFileState,
+} from "./conflict-radar.types.js";
+import { conflictAgents, overlapNames } from "./conflict-radar.utils.js";
 import { radarBarVariants, radarTipStateVariants } from "./conflict-radar.variants.js";
 
 export type CellRole = "edit" | "conflict" | "kept" | "out" | "none";
@@ -23,12 +29,19 @@ export const cellRole = (
   return picked === agentId ? "kept" : "out";
 };
 
-const STATE_WORD: Record<CellRole, string> = {
-  edit: "Changed",
-  conflict: "Conflict",
-  kept: "Kept",
-  out: "Left out",
-  none: "",
+const stateWord = (role: CellRole, labels: ConflictRadarLabels): string => {
+  switch (role) {
+    case "edit":
+      return labels.cellChanged;
+    case "conflict":
+      return labels.cellConflict;
+    case "kept":
+      return labels.cellKept;
+    case "out":
+      return labels.cellLeftOut;
+    default:
+      return "";
+  }
 };
 
 const CellTip = ({
@@ -37,15 +50,18 @@ const CellTip = ({
   role,
   file,
   agents,
+  labels,
 }: {
   agent: RadarAgent;
   edit: RadarEdit;
   role: CellRole;
   file: RadarFile;
   agents: RadarAgent[];
+  labels: ConflictRadarLabels;
 }) => {
   const others = overlapNames(file, agent.id, agents);
-  const state = edit.active && role !== "kept" && role !== "out" ? "Writing…" : STATE_WORD[role];
+  const state =
+    edit.active && role !== "kept" && role !== "out" ? labels.cellWriting : stateWord(role, labels);
   return (
     <span
       aria-hidden="true"
@@ -58,8 +74,8 @@ const CellTip = ({
         </span>
       </span>
       <span className="block text-[11px] leading-4 text-muted-foreground">
-        {linesLabel(edit.lines)}
-        {others.length > 0 && ` · overlaps ${others.join(", ")}`}
+        {labels.lines(edit.lines[0], edit.lines[1])}
+        {others.length > 0 && ` · ${labels.cellOverlaps(others.join(", "))}`}
       </span>
     </span>
   );
@@ -89,6 +105,29 @@ const LinkSegment = ({
   );
 };
 
+interface RadarCellProps {
+  agent: RadarAgent;
+  file: RadarFile;
+  agents: RadarAgent[];
+  picked: string | undefined;
+  state: RadarFileState;
+  index: number;
+  labels: ConflictRadarLabels;
+}
+
+const cellSrText = (
+  agent: RadarAgent,
+  edit: RadarEdit | undefined,
+  role: CellRole,
+  others: string[],
+  labels: ConflictRadarLabels,
+) => {
+  if (!edit) return labels.cellNoChange(agent.name);
+  const word = stateWord(role, labels).toLowerCase();
+  const base = `${agent.name} ${word} ${labels.lines(edit.lines[0], edit.lines[1])}`;
+  return others.length ? `${base}, ${labels.cellOverlaps(others.join(", "))}` : base;
+};
+
 export const RadarCell = ({
   agent,
   file,
@@ -96,14 +135,8 @@ export const RadarCell = ({
   picked,
   state,
   index,
-}: {
-  agent: RadarAgent;
-  file: RadarFile;
-  agents: RadarAgent[];
-  picked: string | undefined;
-  state: RadarFileState;
-  index: number;
-}) => {
+  labels,
+}: RadarCellProps) => {
   const edit = file.edits.find((e) => e.agentId === agent.id);
   const role = cellRole(file, agent.id, picked);
   const others = edit ? overlapNames(file, agent.id, agents) : [];
@@ -119,13 +152,18 @@ export const RadarCell = ({
               "after:absolute after:inset-y-0 after:w-1/2 after:animate-[cr-sheen_1.6s_var(--ui-ease-in-out)_infinite] after:bg-linear-to-r after:from-transparent after:via-card/80 after:to-transparent motion-reduce:after:animate-none",
           )}
         />
-        {edit && <CellTip agent={agent} edit={edit} role={role} file={file} agents={agents} />}
+        {edit && (
+          <CellTip
+            agent={agent}
+            edit={edit}
+            role={role}
+            file={file}
+            agents={agents}
+            labels={labels}
+          />
+        )}
       </span>
-      <span className="sr-only">
-        {edit
-          ? `${agent.name} ${STATE_WORD[role].toLowerCase()} ${linesLabel(edit.lines)}${others.length ? `, overlaps ${others.join(", ")}` : ""}`
-          : `${agent.name} no change`}
-      </span>
+      <span className="sr-only">{cellSrText(agent, edit, role, others, labels)}</span>
     </td>
   );
 };

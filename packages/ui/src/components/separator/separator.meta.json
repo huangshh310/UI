@@ -2,5 +2,6 @@
   "name": "separator",
   "title": "Separator",
   "description": "1px 发丝语义分隔线，支持水平/垂直方向、实线/虚线/渐变样式与标签文字。",
-  "categories": ["display"]
+  "categories": ["display"],
+  "kind": "effect"
 }

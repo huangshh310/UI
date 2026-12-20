@@ -7,7 +7,21 @@ import { cn } from "@/lib/utils";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { cva } from "class-variance-authority";
 import { Check, ChevronRight } from "lucide-react";
-import { createContext, type ReactElement, type ReactNode, useContext, useState } from "react";
+import {
+  createContext,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+/** Menu 的默认文案 */
+export const DEFAULT_MENU_LABELS: MenuLabels = {
+  trigger: "打开菜单",
+};
 
 export const menuPopupVariants = cva(
   "border border-solid bg-popover text-popover-foreground outline-none transition-[opacity,transform] duration-(--ui-duration-fast) data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none",
@@ -215,9 +229,17 @@ export type MenuItemNode =
   | MenuSeparatorItem
   | MenuSubmenuItem;
 
+/** Menu 内部生成的文案 */
+export interface MenuLabels {
+  /** 未提供 trigger 时默认触发按钮的文字 */
+  trigger: string;
+}
+
 export interface MenuProps {
+  /** 自定义触发元素；省略时渲染默认按钮，文字取 labels.trigger */
   trigger?: ReactElement;
-  triggerLabel?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<MenuLabels>;
   items: MenuItemNode[];
   /** 视觉表面：default 保持原有默认样式，clean 为轻量化紧凑风格，classic 为高层次双阴影风格 */
   surface?: MenuSurface;
@@ -227,15 +249,21 @@ export interface MenuProps {
   header?: ReactNode;
   /** 菜单项为空时的占位内容 */
   empty?: ReactNode;
+  /** 受控开合状态 */
   open?: boolean;
+  /** 非受控初始开合状态 */
   defaultOpen?: boolean;
+  /** 开合变化时触发 */
   onOpenChange?: (open: boolean) => void;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
   sideOffset?: number;
   alignOffset?: number;
   disabled?: boolean;
+  /** 弹层追加类名 */
   className?: string;
+  /** 弹层内联样式 */
+  style?: CSSProperties;
 }
 interface MenuPersistentStore {
   values: Map<string, boolean | string>;
@@ -439,7 +467,6 @@ const RadioGroupNode = ({ node, surface }: { node: MenuRadioGroupItem; surface: 
     </BaseMenu.RadioGroup>
   );
 };
-
 const GroupNode = ({
   node,
   depth,
@@ -459,6 +486,37 @@ const GroupNode = ({
   </BaseMenu.Group>
 );
 
+const SubmenuPopup = ({
+  items,
+  depth,
+  surface,
+}: {
+  items: MenuItemNode[];
+  depth: number;
+  surface: MenuSurface;
+}) => {
+  const trailing = isTrailingIndicatorSurface(surface);
+  return (
+    <BaseMenu.Portal>
+      <BaseMenu.Positioner
+        side="right"
+        align="start"
+        sideOffset={trailing ? 4 : 2}
+        alignOffset={trailing ? -4 : 0}
+        className="z-(--ui-z-popover)"
+      >
+        <BaseMenu.Popup
+          data-slot="menu"
+          data-surface={surface}
+          className={menuPopupVariants({ surface })}
+        >
+          <MenuNodes items={items} depth={depth} surface={surface} />
+        </BaseMenu.Popup>
+      </BaseMenu.Positioner>
+    </BaseMenu.Portal>
+  );
+};
+
 const SubmenuNode = ({
   item,
   depth,
@@ -468,10 +526,15 @@ const SubmenuNode = ({
   depth: number;
   surface: MenuSurface;
 }) => {
-  if (depth >= MENU_MAX_DEPTH) {
+  const overflow = depth >= MENU_MAX_DEPTH;
+  // 告警放在副作用中，避免每次渲染重复输出
+  useEffect(() => {
+    if (!overflow) return;
     console.warn(
-      `[Menu] 子菜单最多支持 ${MENU_MAX_DEPTH} 层嵌套，「${String(item.label)}」的深层子项已忽略展开。`,
+      `[Menu] Submenus support at most ${MENU_MAX_DEPTH} levels; children of item "${item.id}" are not expanded.`,
     );
+  }, [overflow, item.id]);
+  if (overflow) {
     return (
       <BaseMenu.Item
         disabled={item.disabled}
@@ -481,7 +544,6 @@ const SubmenuNode = ({
       </BaseMenu.Item>
     );
   }
-  const trailing = isTrailingIndicatorSurface(surface);
   return (
     <BaseMenu.SubmenuRoot disabled={item.disabled}>
       <BaseMenu.SubmenuTrigger
@@ -494,23 +556,7 @@ const SubmenuNode = ({
         <MenuItemBody item={item} surface={surface} />
         <ChevronRight aria-hidden="true" className="ms-auto size-3.5 text-muted-foreground" />
       </BaseMenu.SubmenuTrigger>
-      <BaseMenu.Portal>
-        <BaseMenu.Positioner
-          side="right"
-          align="start"
-          sideOffset={trailing ? 4 : 2}
-          alignOffset={trailing ? -4 : 0}
-          className="z-(--ui-z-popover)"
-        >
-          <BaseMenu.Popup
-            data-slot="menu"
-            data-surface={surface}
-            className={menuPopupVariants({ surface })}
-          >
-            <MenuNodes items={item.children} depth={depth + 1} surface={surface} />
-          </BaseMenu.Popup>
-        </BaseMenu.Positioner>
-      </BaseMenu.Portal>
+      <SubmenuPopup items={item.children} depth={depth + 1} surface={surface} />
     </BaseMenu.SubmenuRoot>
   );
 };
@@ -569,21 +615,34 @@ const MenuPopupContent = ({
   surface: MenuSurface;
 }) => (
   <>
-    {header && <div className={menuHeaderVariants()}>{header}</div>}
-    {title && <div className={menuTitleVariants({ surface })}>{title}</div>}
+    {header && (
+      <div data-slot="menu-header" className={menuHeaderVariants()}>
+        {header}
+      </div>
+    )}
+    {title && (
+      <div data-slot="menu-title" className={menuTitleVariants({ surface })}>
+        {title}
+      </div>
+    )}
     {items.length > 0 ? (
       <MenuNodes items={items} depth={1} surface={surface} />
     ) : (
-      empty && <div className={menuEmptyVariants()}>{empty}</div>
+      empty && (
+        <div data-slot="menu-empty" className={menuEmptyVariants()}>
+          {empty}
+        </div>
+      )
     )}
   </>
 );
 
 export const Menu = (props: MenuProps) => {
   const surface = props.surface ?? "default";
+  const labels = useMemo(() => ({ ...DEFAULT_MENU_LABELS, ...props.labels }), [props.labels]);
   const triggerElement = props.trigger ?? (
-    <button type="button" className={menuTriggerVariants()}>
-      {props.triggerLabel ?? "打开菜单"}
+    <button type="button" data-slot="menu-trigger" className={menuTriggerVariants()}>
+      {labels.trigger}
     </button>
   );
 
@@ -608,6 +667,7 @@ export const Menu = (props: MenuProps) => {
               data-slot="menu"
               data-surface={surface}
               className={cn(menuPopupVariants({ surface }), props.className)}
+              style={props.style}
             >
               <MenuPopupContent
                 header={props.header}

@@ -2,6 +2,14 @@
  * Carousel 的样式定义：工作室触感轮播视口、磨砂导航浮钮与弹性指示胶囊。
  */
 import { cva } from "class-variance-authority";
+import type { CarouselLabels } from "./carousel.types.js";
+
+export const DEFAULT_CAROUSEL_LABELS: CarouselLabels = {
+  region: "画廊轮播",
+  previous: "上一张",
+  next: "下一张",
+  goTo: (index) => `切换到第 ${index} 张`,
+};
 
 export const carouselTrackVariants = cva(
   "flex scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",

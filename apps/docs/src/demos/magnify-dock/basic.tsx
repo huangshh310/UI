@@ -3,4 +3,6 @@
  */
 import { MagnifyDock } from "@matt-ui/ui/catalog";
 
-export const MagnifyDockBasic = () => <MagnifyDock fit />;
+const MagnifyDockBasic = () => <MagnifyDock fit />;
+
+export default MagnifyDockBasic;

@@ -1,17 +1,26 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AutonomyDial, type AgentAction, type AutonomyLevel } from "../../index.js";
+import { AutonomyDial, type AutonomyDialItem, type AutonomyLevel } from "../../index.js";
 
 afterEach(cleanup);
 
-const sampleActions: AgentAction[] = [
+const sampleActions: AutonomyDialItem[] = [
   { id: "read", label: "读取文件与文档", detail: "云盘 · 知识库", risk: "safe" },
   { id: "draft", label: "起草邮件", risk: "safe" },
   { id: "send", label: "发送客户邮件", detail: "面向外部客户", risk: "risky" },
   { id: "delete", label: "删除文件", risk: "destructive" },
   { id: "spend", label: "发起付款", detail: "单笔上限 ¥3,500", risk: "destructive" },
 ];
+
+interface PolicyResponse {
+  capabilities: {
+    key: string;
+    name: string;
+    scope?: string;
+    severity: "low" | "medium" | "high";
+  }[];
+}
 
 describe("AutonomyDial", () => {
   it("按默认档位分组操作并支持键盘切换三个自主度档位", async () => {
@@ -21,7 +30,7 @@ describe("AutonomyDial", () => {
     render(
       <AutonomyDial
         title="销售助手"
-        actions={sampleActions}
+        data={sampleActions}
         defaultLevel={1}
         defaultPinned={["spend"]}
         onLevelChange={onLevelChange}
@@ -62,7 +71,7 @@ describe("AutonomyDial", () => {
 
     render(
       <AutonomyDial
-        actions={sampleActions}
+        data={sampleActions}
         defaultLevel={2}
         defaultPinned={["spend"]}
         onPinnedChange={onPinnedChange}
@@ -96,7 +105,7 @@ describe("AutonomyDial", () => {
 
     const { rerender } = render(
       <AutonomyDial
-        actions={sampleActions}
+        data={sampleActions}
         level={1 as AutonomyLevel}
         pinned={["spend"]}
         onLevelChange={onLevelChange}
@@ -110,7 +119,7 @@ describe("AutonomyDial", () => {
 
     rerender(
       <AutonomyDial
-        actions={sampleActions}
+        data={sampleActions}
         level={2}
         pinned={["spend"]}
         onLevelChange={onLevelChange}
@@ -122,5 +131,72 @@ describe("AutonomyDial", () => {
     expect(live.textContent).toContain("全自动");
     expect(live.textContent).toContain("4");
     expect(live.textContent).toContain("1");
+  });
+
+  it("支持通过 adapter 转换自有策略接口数据并覆盖 labels", () => {
+    const response: PolicyResponse = {
+      capabilities: [
+        { key: "query", name: "Query docs", scope: "Read-only", severity: "low" },
+        { key: "refund", name: "Issue refund", scope: "Billing", severity: "high" },
+      ],
+    };
+
+    render(
+      <AutonomyDial
+        title="Support Agent"
+        data={response}
+        adapter={(src: PolicyResponse) =>
+          src.capabilities.map((cap) => ({
+            id: cap.key,
+            label: cap.name,
+            detail: cap.scope,
+            risk:
+              cap.severity === "high"
+                ? "destructive"
+                : cap.severity === "medium"
+                  ? "risky"
+                  : "safe",
+          }))
+        }
+        labels={{
+          levelAskRisky: "Ask on risk",
+          autoHeading: "Runs automatically",
+          askHeading: "Asks first",
+          riskDestructive: "Destructive",
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("radio", { name: "Ask on risk" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: /Runs automatically/ })).toBeTruthy();
+    expect(screen.getByRole("group", { name: /Asks first/ })).toBeTruthy();
+    expect(screen.getByText("Destructive")).toBeTruthy();
+    expect(screen.getByText("Issue refund")).toBeTruthy();
+  });
+
+  it("缺失数据时进入空态，并支持 loading 与 error 状态及 onRetry", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+
+    const { rerender } = render(
+      <AutonomyDial title="销售助手" labels={{ empty: "尚未配置任何权限" }} />,
+    );
+    expect(screen.getByText("销售助手")).toBeTruthy();
+    expect(screen.getByText("尚未配置任何权限")).toBeTruthy();
+
+    rerender(<AutonomyDial title="销售助手" status="loading" />);
+    expect(
+      screen
+        .getByText("销售助手")
+        .closest("[data-slot='autonomy-dial']")
+        ?.getAttribute("aria-busy"),
+    ).toBe("true");
+
+    rerender(
+      <AutonomyDial title="销售助手" status="error" error="策略服务暂时不可用" onRetry={onRetry} />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("策略服务暂时不可用");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

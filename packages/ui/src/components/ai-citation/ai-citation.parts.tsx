@@ -5,15 +5,32 @@
  */
 import { cn } from "@matt-ui/utils";
 import { ArrowUpRight, BookOpen, FileText, Globe } from "lucide-react";
-import type { AiCitationSource } from "./ai-citation.types.js";
+import type { AiCitationLabels, AiCitationSource } from "./ai-citation.types.js";
 
 const CITATION_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-const formatRelevanceLabel = (score?: string) => {
-  if (!score) return null;
-  const match = score.match(/(\d+)/);
-  return match ? `相关度 ${Math.min(100, Number(match[1]))}%` : score;
+export const defaultFormatScore = (score: number): string => {
+  const clamped = Math.max(0, Math.min(100, score));
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(clamped)}%`;
+};
+
+export const defaultFormatDate = (value: Date | string | number): string => {
+  if (typeof value === "string") return value;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+};
+
+const formatRelevanceLabel = (
+  score: number | string | undefined,
+  formatValue: (score: number) => string,
+  labels: AiCitationLabels,
+): string | null => {
+  if (score === undefined) return null;
+  if (typeof score === "number") return labels.relevance(formatValue(score));
+  const match = score.match(/(\d+(?:\.\d+)?)/);
+  return match ? labels.relevance(formatValue(Number(match[1]))) : score;
 };
 
 const gridColumnsClass = (count: number) => {
@@ -26,14 +43,16 @@ export const CitationAnswerBlock = ({
   answer,
   sources,
   activeId,
+  labels,
   onPick,
 }: {
   answer: string;
-  sources: AiCitationSource[];
+  sources: readonly AiCitationSource[];
   activeId?: string;
+  labels: AiCitationLabels;
   onPick: (src: AiCitationSource) => void;
 }) => (
-  <p className="m-0 text-sm leading-relaxed text-foreground/95">
+  <p data-slot="citation-answer" className="m-0 text-sm leading-relaxed text-foreground/95">
     <span>{answer}</span>
     {sources.length > 0 && (
       <span className="ml-1.5 inline-flex flex-wrap items-center gap-1 align-middle">
@@ -43,7 +62,7 @@ export const CitationAnswerBlock = ({
             <button
               key={src.id}
               type="button"
-              aria-label={`引用 ${src.index}`}
+              aria-label={labels.citationBadge(src.index)}
               aria-pressed={isSelected}
               onClick={() => onPick(src)}
               className={cn(
@@ -74,6 +93,7 @@ const CitationSourceCard = ({
 }) => (
   <button
     type="button"
+    data-slot="citation-source-card"
     aria-pressed={selected}
     onClick={() => onPick(source)}
     className={cn(
@@ -106,16 +126,18 @@ const CitationSourceCard = ({
 export const CitationSourceStrip = ({
   sources,
   activeId,
+  labels,
   onPick,
 }: {
-  sources: AiCitationSource[];
+  sources: readonly AiCitationSource[];
   activeId?: string;
+  labels: AiCitationLabels;
   onPick: (src: AiCitationSource) => void;
 }) => (
-  <div className="flex flex-col gap-2">
+  <div data-slot="citation-sources" className="flex flex-col gap-2">
     <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
       <BookOpen aria-hidden="true" className="size-3 shrink-0" />
-      <span>参考来源</span>
+      <span>{labels.sourcesHeading}</span>
       <span className="font-mono tabular-nums">({sources.length})</span>
     </div>
     <div className={cn("grid gap-2", gridColumnsClass(sources.length))}>
@@ -141,8 +163,16 @@ const toSafeExternalUrl = (raw?: string): string | undefined => {
   }
 };
 
-const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
-  const relevance = formatRelevanceLabel(source.score);
+const CitationPreviewHeader = ({
+  source,
+  formatValue,
+  labels,
+}: {
+  source: AiCitationSource;
+  formatValue: (score: number) => string;
+  labels: AiCitationLabels;
+}) => {
+  const relevance = formatRelevanceLabel(source.score, formatValue, labels);
   const safeUrl = toSafeExternalUrl(source.url);
   const SourceIcon = safeUrl ? Globe : FileText;
   return (
@@ -164,12 +194,12 @@ const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
             {relevance}
           </span>
         )}
-        {safeUrl ? (
+        {safeUrl && (
           <a
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`打开原文 ${source.domain}`}
+            aria-label={labels.openSource(source.domain)}
             className={cn(
               "inline-flex size-6 items-center justify-center rounded-md border border-solid border-border/75 bg-card text-foreground transition-colors duration-(--ui-duration-fast) hover:border-foreground/30 hover:bg-accent dark:border-white/10 dark:bg-white/[0.05]",
               CITATION_FOCUS_RING,
@@ -177,13 +207,6 @@ const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
           >
             <ArrowUpRight aria-hidden="true" className="size-3.5" />
           </a>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground/70"
-          >
-            <ArrowUpRight className="size-3.5" />
-          </span>
         )}
       </div>
     </div>
@@ -193,32 +216,43 @@ const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
 export const CitationSourcePreview = ({
   source,
   inline,
+  formatValue,
+  formatDate,
+  labels,
 }: {
   source: AiCitationSource;
   inline: boolean;
-}) => (
-  <div
-    className={cn(
-      "flex flex-col gap-2.5 rounded-lg border border-solid p-3.5",
-      inline
-        ? "border-border bg-card shadow-xs dark:border-white/10"
-        : "border-border/80 bg-muted/35 dark:border-white/10 dark:bg-white/[0.03]",
-    )}
-  >
-    <CitationPreviewHeader source={source} />
-    <blockquote className="m-0 border-l-2 border-solid border-foreground/20 pl-3 text-[13px] leading-relaxed text-foreground/90 dark:border-white/25">
-      “{source.snippet}”
-    </blockquote>
-    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
-      <div className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{source.domain}</span>
-        {source.publishedAt && <span className="shrink-0">· 更新于 {source.publishedAt}</span>}
-      </div>
-      {source.badge && (
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground dark:bg-white/[0.06]">
-          {source.badge}
-        </span>
+  formatValue: (score: number) => string;
+  formatDate: (date: Date | string | number) => string;
+  labels: AiCitationLabels;
+}) => {
+  const formattedDate =
+    source.publishedAt !== undefined ? formatDate(source.publishedAt) : undefined;
+  return (
+    <div
+      data-slot="citation-preview"
+      className={cn(
+        "flex flex-col gap-2.5 rounded-lg border border-solid p-3.5",
+        inline
+          ? "border-border bg-card shadow-xs dark:border-white/10"
+          : "border-border/80 bg-muted/35 dark:border-white/10 dark:bg-white/[0.03]",
       )}
+    >
+      <CitationPreviewHeader source={source} formatValue={formatValue} labels={labels} />
+      <blockquote className="m-0 border-l-2 border-solid border-foreground/20 pl-3 text-[13px] leading-relaxed text-foreground/90 dark:border-white/25">
+        “{source.snippet}”
+      </blockquote>
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{source.domain}</span>
+          {formattedDate && <span className="shrink-0">· {labels.updatedAt(formattedDate)}</span>}
+        </div>
+        {source.badge && (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground dark:bg-white/[0.06]">
+            {source.badge}
+          </span>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};

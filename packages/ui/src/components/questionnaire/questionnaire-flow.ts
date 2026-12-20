@@ -12,9 +12,12 @@ export const validateQuestionAnswer = (
   target: QuestionItem,
   answers: QuestionnaireAnswers,
   requiredMessage: string,
+  globalRequired: boolean,
 ): string | null => {
   const answer = answers[target.name];
-  if (!isAnswered(answer)) return target.optional ? null : requiredMessage;
+  if (!isAnswered(answer)) {
+    return target.optional || !globalRequired ? null : requiredMessage;
+  }
   return target.validate?.(answer, answers) ?? null;
 };
 
@@ -35,9 +38,30 @@ const useControllableAnswers = ({ answers, defaultAnswers, onAnswersChange }: An
   return { current, setAnswer };
 };
 
+interface StepControl {
+  step?: number;
+  defaultStep: number;
+  onStepChange?: (step: number) => void;
+}
+
+const useControllableStep = ({ step, defaultStep, onStepChange }: StepControl) => {
+  const [internalStep, setInternalStep] = useState(defaultStep);
+  const rawIndex = step ?? internalStep;
+  const setStep = (next: number) => {
+    if (step === undefined) setInternalStep(next);
+    onStepChange?.(next);
+  };
+  return { rawIndex, setStep };
+};
+
 export interface QuestionnaireFlowOptions extends AnswersControl {
   questions: QuestionItem[];
-  initialStep: number;
+  step?: number;
+  defaultStep: number;
+  onStepChange?: (step: number) => void;
+  required: boolean;
+  disabled: boolean;
+  readOnly: boolean;
   requiredMessage: string;
   onSubmit?: (answers: QuestionnaireAnswers) => void;
 }
@@ -49,25 +73,81 @@ const resolveFailure = (
   visibleQuestions: QuestionItem[],
   answers: QuestionnaireAnswers,
   requiredMessage: string,
+  globalRequired: boolean,
 ): { position: number; message: string } | null => {
   if (index < total - 1) {
     const target = visibleQuestions[index];
-    const message = target ? validateQuestionAnswer(target, answers, requiredMessage) : null;
+    const message = target
+      ? validateQuestionAnswer(target, answers, requiredMessage, globalRequired)
+      : null;
     return message ? { position: index, message } : null;
   }
   for (let position = 0; position < total; position += 1) {
     const target = visibleQuestions[position];
     if (!target) continue;
-    const message = validateQuestionAnswer(target, answers, requiredMessage);
+    const message = validateQuestionAnswer(target, answers, requiredMessage, globalRequired);
     if (message) return { position, message };
   }
   return null;
 };
 
+function createFlowActions(args: {
+  question: QuestionItem | undefined;
+  index: number;
+  total: number;
+  visibleQuestions: QuestionItem[];
+  current: QuestionnaireAnswers;
+  requiredMessage: string;
+  required: boolean;
+  disabled: boolean;
+  readOnly: boolean;
+  setError: (message: string | null) => void;
+  setStep: (step: number) => void;
+  setSubmitted: (submitted: boolean) => void;
+  onSubmit?: (answers: QuestionnaireAnswers) => void;
+}) {
+  const goTo = (next: number) => {
+    if (args.disabled) return;
+    args.setError(null);
+    args.setStep(Math.max(0, Math.min(next, Math.max(0, args.total - 1))));
+  };
+
+  const advance = () => {
+    if (!args.question || args.disabled) return;
+    const isLast = args.index >= args.total - 1;
+    if (args.readOnly) {
+      if (!isLast) goTo(args.index + 1);
+      return;
+    }
+    const failure = resolveFailure(
+      args.index,
+      args.total,
+      args.visibleQuestions,
+      args.current,
+      args.requiredMessage,
+      args.required,
+    );
+    if (failure) {
+      args.setStep(failure.position);
+      args.setError(failure.message);
+      return;
+    }
+    if (!isLast) {
+      goTo(args.index + 1);
+      return;
+    }
+    args.setError(null);
+    args.setSubmitted(true);
+    args.onSubmit?.(args.current);
+  };
+
+  return { goTo, advance };
+}
+
 export const useQuestionnaireFlow = (options: QuestionnaireFlowOptions): QuestionnaireFlow => {
-  const { questions, initialStep, requiredMessage, onSubmit } = options;
-  const { current, setAnswer } = useControllableAnswers(options);
-  const [rawIndex, setRawIndex] = useState(initialStep);
+  const { questions, required, disabled, readOnly, requiredMessage, onSubmit } = options;
+  const { current, setAnswer: commitAnswer } = useControllableAnswers(options);
+  const { rawIndex, setStep } = useControllableStep(options);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -76,30 +156,27 @@ export const useQuestionnaireFlow = (options: QuestionnaireFlowOptions): Questio
     [questions, current],
   );
   const total = visibleQuestions.length;
-  const index = Math.min(rawIndex, Math.max(0, total - 1));
+  const index = Math.max(0, Math.min(rawIndex, Math.max(0, total - 1)));
   const question = visibleQuestions[index];
 
-  const goTo = (next: number) => {
-    setError(null);
-    setRawIndex(Math.max(0, Math.min(next, total - 1)));
+  const setAnswer = (name: string, value: string | string[]) => {
+    if (!disabled && !readOnly) commitAnswer(name, value);
   };
-
-  const advance = () => {
-    if (!question) return;
-    const failure = resolveFailure(index, total, visibleQuestions, current, requiredMessage);
-    if (failure) {
-      setRawIndex(failure.position);
-      setError(failure.message);
-      return;
-    }
-    if (index < total - 1) {
-      goTo(index + 1);
-      return;
-    }
-    setError(null);
-    setSubmitted(true);
-    onSubmit?.(current);
-  };
+  const { goTo, advance } = createFlowActions({
+    question,
+    index,
+    total,
+    visibleQuestions,
+    current,
+    requiredMessage,
+    required,
+    disabled,
+    readOnly,
+    setError,
+    setStep,
+    setSubmitted,
+    onSubmit,
+  });
 
   return {
     answers: current,

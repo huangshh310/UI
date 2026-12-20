@@ -1,32 +1,18 @@
 "use client";
 
+/**
+ * 示例：紧凑只读成员列表，未提供动作回调时不渲染邀请、改角色与移除入口。
+ */
 import { TeamMembersBlock } from "@matt-ui/ui";
-
-const DESIGN_TEAM = [
-  {
-    id: "d1",
-    name: "顾川",
-    email: "gu@studio.dev",
-    role: "管理员" as const,
-    initials: "顾",
-    status: "online" as const,
-  },
-  {
-    id: "d2",
-    name: "苏叶",
-    email: "su@studio.dev",
-    role: "设计" as const,
-    initials: "苏",
-    status: "busy" as const,
-  },
-];
+import { DESIGN_TEAM, TEAM_ROLES } from "./data";
 
 export default function TeamMembersBlockCompactDemo() {
   return (
     <TeamMembersBlock
-      initialMembers={DESIGN_TEAM}
+      data={DESIGN_TEAM}
+      roles={TEAM_ROLES}
       title="设计系统核心小组"
-      description="紧凑行高模式，适合内嵌在项目侧栏或子空间权限页。"
+      description="紧凑行高的只读模式，适合内嵌在项目侧栏或子空间权限页。"
       variant="subtle"
       compact
       maxSeats={6}

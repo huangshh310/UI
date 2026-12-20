@@ -1,8 +1,6 @@
 /**
  * LiquidRippleButton 的文档数据。
  */
-import { LiquidRippleButtonBasic } from "@/demos/liquid-ripple-button/basic";
-import LiquidRippleButtonVariantsDemo from "@/demos/liquid-ripple-button/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const LIQUID_RIPPLE_BUTTON_DOC: ComponentDoc = {
@@ -11,7 +9,6 @@ export const LIQUID_RIPPLE_BUTTON_DOC: ComponentDoc = {
   description: "按下时从指针位置扩散出一道波纹的按钮。",
   category: "buttons",
   registryName: "liquid-ripple-button",
-  dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { LiquidRippleButton } from "@/components/ui/liquid-ripple-button";
 
 export function Demo() {
@@ -28,14 +25,12 @@ export function Demo() {
       name: "指针起点的波纹",
       description: "波纹从点击的位置出发，盖满整个按钮后淡出。",
       file: "liquid-ripple-button/basic.tsx",
-      Demo: LiquidRippleButtonBasic,
     },
     {
       slug: "variants",
       name: "信号色与描边水波纹按钮",
       description: "展示不同视觉变体、尺寸与圆角下从点击坐标扩散的流体波纹效果。",
       file: "liquid-ripple-button/variants.tsx",
-      Demo: LiquidRippleButtonVariantsDemo,
       directory: false,
     },
   ],

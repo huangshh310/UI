@@ -3,4 +3,6 @@
  */
 import { EmptyOnboarding } from "@matt-ui/ui/catalog";
 
-export const EmptyOnboardingBasic = () => <EmptyOnboarding fit />;
+const EmptyOnboardingBasic = () => <EmptyOnboarding fit />;
+
+export default EmptyOnboardingBasic;

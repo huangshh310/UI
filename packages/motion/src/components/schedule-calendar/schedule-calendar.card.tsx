@@ -4,14 +4,14 @@ import { cn } from "@matt-ui/utils";
 import { Video } from "lucide-react";
 import { motion } from "motion/react";
 import type { CSSProperties } from "react";
-import {
-  formatTimeRange,
-  getInitials,
-  getSafeHref,
-  TONE_VARS,
-  type ParsedEvent,
-} from "./schedule-calendar.date.js";
-import type { ScheduleCalendarPerson, ScheduleCalendarSurface } from "./schedule-calendar.types.js";
+import { getInitials, getSafeHref, type ParsedEvent } from "./schedule-calendar.date.js";
+import { formatCalendarTimeRange } from "./schedule-calendar.labels.js";
+import type {
+  ScheduleCalendarLabels,
+  ScheduleCalendarPerson,
+  ScheduleCalendarSurface,
+  ScheduleCalendarTone,
+} from "./schedule-calendar.types.js";
 
 export function AvatarStack({
   people,
@@ -103,14 +103,16 @@ function EventJoinLink({
   event,
   toneColor,
   wide,
+  labels,
 }: {
   event: ParsedEvent;
   toneColor: string;
   wide: boolean;
+  labels: ScheduleCalendarLabels;
 }) {
   const safeHref = getSafeHref(event.link?.href);
   if (!safeHref) return null;
-  const label = wide ? (event.link?.label ?? "加入会议") : "加入";
+  const label = wide ? (event.link?.label ?? labels.joinMeeting) : labels.joinShort;
 
   return (
     <a
@@ -140,6 +142,9 @@ export interface ScheduleEventCardProps {
   interactive: boolean;
   selected: boolean;
   reduced: boolean;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
   onSelect?: () => void;
 }
 
@@ -183,7 +188,7 @@ function ShortCardContent({ p, accentText }: { p: ScheduleEventCardProps; accent
       />
       {p.wide ? (
         <span className="shrink-0 text-[11px] tabular-nums" style={{ color: accentText }}>
-          {formatTimeRange(p.event.startMin, p.event.endMin)}
+          {formatCalendarTimeRange(p.event.startMin, p.event.endMin, p.formatTime)}
         </span>
       ) : null}
     </div>
@@ -201,20 +206,20 @@ function RoomyCardContent({ p, toneColor }: { p: ScheduleEventCardProps; toneCol
         selected={p.selected}
       />
       <span className="mt-0.5 truncate text-[10.5px] leading-tight whitespace-nowrap tabular-nums text-muted-foreground">
-        {formatTimeRange(p.event.startMin, p.event.endMin)}
+        {formatCalendarTimeRange(p.event.startMin, p.event.endMin, p.formatTime)}
       </span>
       {p.event.people && p.heightPx >= 76 ? (
         <AvatarStack people={p.event.people} toneColor={toneColor} />
       ) : null}
       {p.event.link && p.heightPx >= 64 ? (
-        <EventJoinLink event={p.event} toneColor={toneColor} wide={p.wide} />
+        <EventJoinLink event={p.event} labels={p.labels} toneColor={toneColor} wide={p.wide} />
       ) : null}
     </div>
   );
 }
 
 export function ScheduleEventCard(p: ScheduleEventCardProps) {
-  const toneColor = TONE_VARS[p.event.toneKey];
+  const toneColor = p.toneColors[p.event.toneKey];
   const isShort = p.event.durationMin <= 30;
   const accentText = `color-mix(in oklab, ${toneColor} 58%, var(--ui-card-foreground))`;
   const trans = p.reduced
@@ -232,6 +237,7 @@ export function ScheduleEventCard(p: ScheduleEventCardProps) {
         p.surface === "classic" && !isShort && "shadow-[var(--ui-shadow-xs)]",
       )}
       data-short={isShort ? "true" : undefined}
+      data-slot="schedule-calendar-event"
       initial={p.reduced ? false : { opacity: 0, y: 3 }}
       style={buildCardStyle(p, toneColor, isShort)}
       transition={trans}

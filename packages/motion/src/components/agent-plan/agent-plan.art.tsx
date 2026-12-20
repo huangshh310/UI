@@ -2,7 +2,7 @@ import { cn } from "@matt-ui/utils";
 import { Check, RotateCw, X } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import type { PlanStep, PlanStepStatus } from "./agent-plan.types.js";
+import type { AgentPlanLabels, PlanStep, PlanStepStatus } from "./agent-plan.types.js";
 import { planStyles } from "./agent-plan.variants.js";
 
 const SPOKES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
@@ -77,10 +77,12 @@ export function PlanStepBadge({
 
 export function StepTitleEditor({
   title,
+  labels,
   onSave,
   onCancel,
 }: {
   title: string;
+  labels: AgentPlanLabels;
   onSave: (value: string) => void;
   onCancel: () => void;
 }) {
@@ -94,7 +96,7 @@ export function StepTitleEditor({
     <input
       ref={inputRef}
       type="text"
-      aria-label={`重命名步骤：${title}`}
+      aria-label={labels.renameStep(title)}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => onSave(value)}
@@ -115,18 +117,20 @@ export function StepTitleEditor({
 
 export function StepErrorBox({
   step,
-  onRetry,
+  labels,
+  onStepRetry,
 }: {
   step: PlanStep;
-  onRetry?: (id: string) => void;
+  labels: AgentPlanLabels;
+  onStepRetry?: (id: string) => void;
 }) {
   return (
     <div className="mt-1.5">
       {step.error ? <p className="m-0 text-xs text-destructive">{step.error}</p> : null}
-      {onRetry ? (
-        <button type="button" onClick={() => onRetry(step.id)} className={planStyles.retryBtn}>
+      {onStepRetry ? (
+        <button type="button" onClick={() => onStepRetry(step.id)} className={planStyles.retryBtn}>
           <RotateCw className="size-3" aria-hidden="true" />
-          <span>从此处重试</span>
+          <span>{labels.retryFromHere}</span>
         </button>
       ) : null}
     </div>

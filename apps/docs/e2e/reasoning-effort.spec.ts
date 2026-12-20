@@ -38,7 +38,7 @@ test.describe("ReasoningEffort 特色变体与跨框架支持", () => {
   });
 
   test("Vue 与 Web 框架页渲染真实 <matt-reasoning-effort> 内核预览与交互", async ({ page }) => {
-    await page.goto("/components/reasoning-effort?framework=vue");
+    await page.goto("/components/reasoning-effort/vue");
     await expect(page.getByText("@matt-ui/web-components/vue")).toBeVisible();
 
     const dialPreview = page.locator("#dial matt-reasoning-effort");
@@ -46,7 +46,7 @@ test.describe("ReasoningEffort 特色变体与跨框架支持", () => {
     await dialPreview.locator('[data-option="max"]').click();
     await expect(dialPreview).toHaveAttribute("value", "max");
 
-    await page.goto("/components/reasoning-effort?framework=web");
+    await page.goto("/components/reasoning-effort/web");
     const orbitPreview = page.locator("#orbit matt-reasoning-effort");
     await orbitPreview.locator('[data-option="low"]').click();
     await expect(orbitPreview).toHaveAttribute("value", "low");

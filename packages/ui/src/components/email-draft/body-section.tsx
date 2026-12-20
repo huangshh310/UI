@@ -29,10 +29,12 @@ const renderBodyText = (text: string): ReactNode => {
 
 const BodyEditor = ({
   body,
+  label,
   onChange,
   onBlur,
 }: {
   body: string;
+  label: string;
   onChange: (value: string) => void;
   onBlur: () => void;
 }) => {
@@ -41,7 +43,7 @@ const BodyEditor = ({
     <div className="px-4 py-3">
       <textarea
         id={bodyId}
-        aria-label="邮件正文"
+        aria-label={label}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- 用户点击正文或编辑按钮进入编辑，焦点应直接进入
         autoFocus
         value={body}
@@ -63,7 +65,7 @@ const BodyPreview = ({
   onStartEditing,
 }: {
   body: string;
-  toneId: string;
+  toneId: string | undefined;
   onStartEditing: () => void;
 }) => (
   <div className="px-4 py-3">
@@ -75,7 +77,7 @@ const BodyPreview = ({
         "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
       )}
     >
-      <span key={`${toneId}:${body.length}`} className="ed-fade-in block">
+      <span key={`${toneId ?? ""}:${body.length}`} className="ed-fade-in block">
         {body
           .split("\n")
           .filter((line) => line.trim().length > 0)
@@ -94,19 +96,21 @@ export const BodySection = ({
   body,
   editing,
   toneId,
+  label,
   onStartEditing,
   onChange,
   onBlur,
 }: {
   body: string;
   editing: boolean;
-  toneId: string;
+  toneId: string | undefined;
+  label: string;
   onStartEditing: () => void;
   onChange: (value: string) => void;
   onBlur: () => void;
 }) => {
   if (editing) {
-    return <BodyEditor body={body} onChange={onChange} onBlur={onBlur} />;
+    return <BodyEditor body={body} label={label} onChange={onChange} onBlur={onBlur} />;
   }
   return <BodyPreview body={body} toneId={toneId} onStartEditing={onStartEditing} />;
 };

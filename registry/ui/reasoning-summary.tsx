@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   BarChart3,
@@ -13,12 +22,16 @@ import {
   Search,
 } from "lucide-react";
 import {
+  createContext,
   type CSSProperties,
-  type ComponentPropsWithoutRef,
+  type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
+  useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -183,23 +196,89 @@ export interface ReasonAgent {
   color?: string;
 }
 
-export interface ReasoningSummaryProps extends Omit<ComponentPropsWithoutRef<"section">, "title"> {
+/** 组件数据模型：一次回答的推理步骤、参与模型与引用来源 */
+export interface ReasoningSummaryData {
+  /** 推理步骤；为空时进入空态 */
   steps: readonly ReasonStep[];
+  /** 参与推理的模型，提供时渲染模型手风琴 */
   models?: readonly ReasonModel[];
+  /** 引用来源明细 */
   sources?: readonly ReasonSource[];
+  /** 引用来源总数（可大于 sources 明细数） */
   sourceCount?: number;
+}
+
+/** formatValue 的数值类别 */
+export type ReasoningValueKind = "duration" | "tokens" | "cost" | "count";
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ReasoningSummaryLabels extends DataStateLabels {
+  running: string;
+  elapsed: string;
+  metricGroup: string;
+  metricTime: string;
+  metricTokens: string;
+  metricCost: string;
+  /** Token 数值后缀（长格式） */
+  tokensUnit: string;
+  /** Token 数值后缀（短格式） */
+  tokensShortUnit: string;
+  copy: string;
+  copied: string;
+  /** 分段条无阶段数据时的无障碍名称 */
+  barFallback: string;
+  kindsGroup: string;
+  stepsList: string;
+  sourcesList: string;
+  sourcesSummary: (count: string) => string;
+  stepsSummary: (count: number) => string;
+  expandSteps: string;
+  moreSources: (count: number) => string;
+  modelSteps: (count: number) => string;
+  modelCached: (pct: number) => string;
+  /** 模型未提供 role 时的角色名 */
+  defaultRole: string;
+  effort: (effort: ReasonModelEffort | undefined) => string;
+  /** 推理完成时的读屏播报 */
+  done: (duration: string, steps: number) => string;
+  markdownTitle: (duration: string, steps: number) => string;
+  markdownModels: string;
+  markdownSteps: string;
+  markdownSources: string;
+}
+
+export interface ReasoningSummaryBaseProps
+  extends Omit<ComponentProps<"section">, "title">, DataStatusProps {
+  /** 是否仍在推理（流式中）；任一步骤 running 时同样视为推理中 */
   running?: boolean;
+  /** 推理中预估总耗时（毫秒），用于分段条剩余占位 */
   estimate?: number;
+  /** 覆盖或扩展阶段类型的名称、颜色与图标 */
   kinds?: Record<string, ReasonKindConfig>;
   agent?: ReasonAgent;
+  /** 初始展开推理步骤面板 */
   defaultOpen?: boolean;
   surface?: ReasoningSummarySurface;
   showMetrics?: boolean;
+  /** 可切换的度量维度；多于一项时渲染切换组 */
   metricModes?: readonly ReasoningMetricMode[];
+  /** 受控的当前度量维度 */
+  metricMode?: ReasoningMetricMode;
+  /** 非受控的初始度量维度 */
   defaultMetricMode?: ReasoningMetricMode;
+  onMetricModeChange?: (mode: ReasoningMetricMode) => void;
+  /** 渲染复制按钮：把 Markdown 摘要写入剪贴板 */
   copyable?: boolean;
+  /** 复制摘要时回传 Markdown */
   onCopySummary?: (markdown: string) => void;
+  /** 覆盖时长、Token、费用与计数的展示格式 */
+  formatValue?: (value: number, kind: ReasoningValueKind) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ReasoningSummaryLabels>;
 }
+
+export type ReasoningSummaryProps<TSource = ReasoningSummaryData> = ReasoningSummaryBaseProps &
+  DataSourceProps<ReasoningSummaryData, TSource>;
 const TWINKLE_DELAYS = [0, 120, 240, 120, 240, 360, 240, 360, 480];
 
 function ReasoningPixelMark({
@@ -276,6 +355,67 @@ function BadgeGlyph({ name, icon }: { name: string; icon?: ReactNode }) {
     </span>
   );
 }
+export const DEFAULT_REASONING_SUMMARY_LABELS: ReasoningSummaryLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无推理步骤",
+  running: "正在推理",
+  elapsed: "推理耗时",
+  metricGroup: "度量视图",
+  metricTime: "耗时",
+  metricTokens: "Tokens",
+  metricCost: "费用",
+  tokensUnit: "tokens",
+  tokensShortUnit: "tok",
+  copy: "复制推理摘要",
+  copied: "已复制推理摘要",
+  barFallback: "推理耗时分布",
+  kindsGroup: "推理阶段分布",
+  stepsList: "推理步骤",
+  sourcesList: "引用来源",
+  sourcesSummary: (count) => `已检索 ${count} 处来源`,
+  stepsSummary: (count) => `共 ${count} 个步骤`,
+  expandSteps: "展开推理步骤",
+  moreSources: (count) => `+${count} 项来源`,
+  modelSteps: (count) => `${count} 步`,
+  modelCached: (pct) => `缓存 ${pct}%`,
+  defaultRole: "推理",
+  effort: (effort) => {
+    if (effort === "max") return "极限推理";
+    if (effort === "high") return "高推理强度";
+    if (effort === "medium") return "中等推理强度";
+    return "低推理强度";
+  },
+  done: (duration, steps) => `推理完成，总耗时 ${duration}，共 ${steps} 步`,
+  markdownTitle: (duration, steps) => `推理摘要（${duration} · ${steps} 步）`,
+  markdownModels: "参与模型",
+  markdownSteps: "推理步骤",
+  markdownSources: "引用来源",
+};
+
+/** 默认数值格式：时长自适应 s / m / h，Token 紧凑计数，费用美元两位小数 */
+export const formatReasoningValue = (
+  value: number,
+  kind: ReasoningValueKind,
+  compact = false,
+): string => {
+  if (kind === "tokens") return formatCompactTokens(value);
+  if (kind === "cost") return formatUsd(value);
+  if (kind === "count") return value.toLocaleString();
+  return formatDurationMs(value, compact);
+};
+
+/** 各分区共享的展示配置 */
+interface ReasoningSummaryView {
+  labels: ReasoningSummaryLabels;
+  format: (value: number, kind: ReasoningValueKind, compact?: boolean) => string;
+}
+
+const ReasoningSummaryViewContext = createContext<ReasoningSummaryView>({
+  labels: DEFAULT_REASONING_SUMMARY_LABELS,
+  format: formatReasoningValue,
+});
+
+const useSummaryView = () => useContext(ReasoningSummaryViewContext);
 const BUILTIN_KINDS: Record<string, { label: string; color: string }> = {
   search: { label: "检索", color: "#f04438" },
   analyze: { label: "分析", color: "#e8b000" },
@@ -350,13 +490,6 @@ function effortLevelBars(effort?: ReasonModelEffort): number {
   if (effort === "high") return 3;
   if (effort === "medium") return 2;
   return 1;
-}
-
-function effortLabel(effort?: ReasonModelEffort): string {
-  if (effort === "max") return "极限推理";
-  if (effort === "high") return "高推理强度";
-  if (effort === "medium") return "中等推理强度";
-  return "低推理强度";
 }
 
 function resolveKindMeta(
@@ -466,51 +599,64 @@ function aggregateModels(
   );
 }
 
-function buildSummaryMarkdown(args: {
-  totalMs: number;
-  steps: readonly ReasonStep[];
-  models: readonly AggregatedModel[];
-  sources: readonly ReasonSource[];
-  customKinds?: Record<string, ReasonKindConfig>;
-  liveElapsedMs: number;
-}): string {
+interface SummaryMarkdownText {
+  labels: Pick<
+    ReasoningSummaryLabels,
+    "markdownTitle" | "markdownModels" | "markdownSteps" | "markdownSources" | "defaultRole"
+  >;
+  format: (value: number, kind: ReasoningValueKind, compact?: boolean) => string;
+}
+
+function buildSummaryMarkdown(
+  args: {
+    totalMs: number;
+    steps: readonly ReasonStep[];
+    models: readonly AggregatedModel[];
+    sources: readonly ReasonSource[];
+    customKinds?: Record<string, ReasonKindConfig>;
+    liveElapsedMs: number;
+  },
+  { labels, format }: SummaryMarkdownText,
+): string {
   const { totalMs, steps, models, sources, customKinds, liveElapsedMs } = args;
-  const lines = [`## 推理摘要（${formatDurationMs(totalMs, true)} · ${steps.length} 步）`];
+  const lines = [`## ${labels.markdownTitle(format(totalMs, "duration", true), steps.length)}`];
   if (models.length > 0) {
-    lines.push("", "### 参与模型");
+    lines.push("", `### ${labels.markdownModels}`);
     for (const m of models) {
-      const cost = m.model.cost !== undefined ? ` · ${formatUsd(m.model.cost)}` : "";
-      lines.push(
-        `- ${m.model.name}（${m.model.role ?? "推理"}）：${formatDurationMs(m.ms)}${cost}`,
-      );
+      const cost = m.model.cost !== undefined ? ` · ${format(m.model.cost, "cost")}` : "";
+      const role = m.model.role ?? labels.defaultRole;
+      lines.push(`- ${m.model.name}（${role}）：${format(m.ms, "duration")}${cost}`);
     }
   }
-  lines.push("", "### 推理步骤");
+  lines.push("", `### ${labels.markdownSteps}`);
   for (const s of steps) {
     const meta = resolveKindMeta(s.kind, customKinds);
-    lines.push(
-      `- [${meta.label}] ${s.label ?? meta.label} (${formatDurationMs(computeStepMs(s, liveElapsedMs))})`,
-    );
+    const ms = format(computeStepMs(s, liveElapsedMs), "duration");
+    lines.push(`- [${meta.label}] ${s.label ?? meta.label} (${ms})`);
   }
   if (sources.length > 0) {
-    lines.push("", "### 引用来源");
+    lines.push("", `### ${labels.markdownSources}`);
     for (const src of sources) lines.push(`- ${src.name}${src.detail ? `（${src.detail}）` : ""}`);
   }
   return lines.join("\n");
 }
-function formatModelMetric(item: AggregatedModel, mode: ReasoningMetricMode): string {
-  if (mode === "tokens") return `${formatCompactTokens(item.totalTokens)} tok`;
-  if (mode === "cost") return item.model.cost !== undefined ? formatUsd(item.model.cost) : "$0.00";
-  return formatDurationMs(item.ms);
+function formatModelMetric(
+  item: AggregatedModel,
+  mode: ReasoningMetricMode,
+  { labels, format }: ReasoningSummaryView,
+): string {
+  if (mode === "tokens") return `${format(item.totalTokens, "tokens")} ${labels.tokensShortUnit}`;
+  if (mode === "cost") return format(item.model.cost ?? 0, "cost");
+  return format(item.ms, "duration");
 }
 
-function buildModelFacts(item: AggregatedModel): string {
+function buildModelFacts(item: AggregatedModel, { labels, format }: ReasoningSummaryView): string {
   return [
     item.model.provider,
-    `${item.stepCount} 步`,
-    item.totalTokens > 0 ? `${formatCompactTokens(item.totalTokens)} tokens` : null,
-    item.cachedPct !== null ? `缓存 ${item.cachedPct}%` : null,
-    item.model.cost !== undefined ? formatUsd(item.model.cost) : null,
+    labels.modelSteps(item.stepCount),
+    item.totalTokens > 0 ? `${format(item.totalTokens, "tokens")} ${labels.tokensUnit}` : null,
+    item.cachedPct !== null ? labels.modelCached(item.cachedPct) : null,
+    item.model.cost !== undefined ? format(item.model.cost, "cost") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -525,7 +671,7 @@ function ModelDetailDrawer({
   panelId: string;
   open: boolean;
 }) {
-  const facts = buildModelFacts(item);
+  const facts = buildModelFacts(item, useSummaryView());
   return (
     <div id={panelId} data-slot="reasoning-summary-more" data-open={open ? "true" : undefined}>
       <div>
@@ -567,7 +713,8 @@ function ReasoningModelRow({
   onToggle,
   onHover,
 }: ModelRowProps) {
-  const roleLabel = item.model.role ?? "推理";
+  const view = useSummaryView();
+  const roleLabel = item.model.role ?? view.labels.defaultRole;
   const timeCls = item.model.role ? "shrink-0 font-medium" : "ml-auto shrink-0 font-medium";
   return (
     <div>
@@ -577,7 +724,7 @@ function ReasoningModelRow({
         data-dim={dimmed ? "true" : undefined}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`${item.model.name}，${roleLabel}，${formatDurationMs(item.ms)}，${effortLabel(item.model.effort)}`}
+        aria-label={`${item.model.name}，${roleLabel}，${view.format(item.ms, "duration")}，${view.labels.effort(item.model.effort)}`}
         onClick={onToggle}
         onPointerEnter={() => onHover(true)}
         onPointerLeave={() => onHover(false)}
@@ -599,7 +746,7 @@ function ReasoningModelRow({
           </span>
         )}
         <span className={timeCls} style={{ color: "var(--rs-strong)" }}>
-          {formatModelMetric(item, metricMode)}
+          {formatModelMetric(item, metricMode, view)}
         </span>
       </button>
       <ModelDetailDrawer item={item} panelId={panelId} open={open} />
@@ -642,11 +789,16 @@ function ReasoningModelsList(props: {
     </div>
   );
 }
-function formatStepMetric(step: ReasonStep, ms: number, mode: ReasoningMetricMode): string {
+function formatStepMetric(
+  step: ReasonStep,
+  ms: number,
+  mode: ReasoningMetricMode,
+  { labels, format }: ReasoningSummaryView,
+): string {
   if (mode === "tokens" && step.tokens !== undefined)
-    return `${formatCompactTokens(step.tokens)} tok`;
-  if (mode === "cost" && step.cost !== undefined) return formatUsd(step.cost);
-  return formatDurationMs(ms);
+    return `${format(step.tokens, "tokens")} ${labels.tokensShortUnit}`;
+  if (mode === "cost" && step.cost !== undefined) return format(step.cost, "cost");
+  return format(ms, "duration");
 }
 
 interface StepRowProps {
@@ -691,6 +843,7 @@ function StepTitleCell({
 }
 
 function StepRow({ step, meta, ms, model, metricMode, isOpen, onToggle }: StepRowProps) {
+  const view = useSummaryView();
   return (
     <li className="grid gap-1">
       <div className="flex min-h-[30px] items-center gap-2">
@@ -713,7 +866,7 @@ function StepRow({ step, meta, ms, model, metricMode, isOpen, onToggle }: StepRo
         )}
         {model && <BadgeGlyph name={model.name} icon={model.icon} />}
         <span className="shrink-0 font-medium" style={{ color: "var(--rs-strong)" }}>
-          {formatStepMetric(step, ms, metricMode)}
+          {formatStepMetric(step, ms, metricMode, view)}
         </span>
       </div>
       {step.detail && isOpen && (
@@ -755,10 +908,14 @@ function StepsPanel({
 }: StepsPanelProps) {
   const modelMap = new Map(models.map((m) => [m.id, m]));
   const visible = lockedKind ? steps.filter((s) => s.kind === lockedKind) : steps;
+  const { labels } = useSummaryView();
   return (
     <div id={id} data-slot="reasoning-summary-more" data-open={open ? "true" : undefined}>
       <div>
-        <ol aria-label="推理步骤" className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]">
+        <ol
+          aria-label={labels.stepsList}
+          className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]"
+        >
           {visible.map((step) => (
             <StepRow
               key={step.id}
@@ -797,6 +954,7 @@ function FooterTriggerRow({
   onTogglePanel,
 }: FooterTriggerRowProps) {
   const stackSources = sources.slice(0, 4);
+  const { labels, format } = useSummaryView();
   return (
     <div className="flex items-center justify-between gap-2">
       {totalSourceCount > 0 ? (
@@ -814,17 +972,17 @@ function FooterTriggerRow({
               ))}
             </span>
           )}
-          <span>已检索 {totalSourceCount.toLocaleString("en-US")} 处来源</span>
+          <span>{labels.sourcesSummary(format(totalSourceCount, "count"))}</span>
         </button>
       ) : (
         <span className="text-[12px]" style={{ color: "var(--rs-muted)" }}>
-          共 {stepCount} 个步骤
+          {labels.stepsSummary(stepCount)}
         </span>
       )}
       <button
         type="button"
         data-slot="reasoning-summary-foot-btn"
-        aria-label="展开推理步骤"
+        aria-label={labels.expandSteps}
         aria-expanded={openPanel === "steps"}
         aria-controls={stepsId}
         onClick={() => onTogglePanel("steps")}
@@ -889,10 +1047,10 @@ function ReasoningFooterPanels(props: ReasoningFooterPanelsProps) {
     </div>
   );
 }
-const MODE_LABELS: Record<ReasoningMetricMode, string> = {
-  time: "耗时",
-  tokens: "Tokens",
-  cost: "费用",
+const modeLabel = ({ labels }: ReasoningSummaryView, mode: ReasoningMetricMode) => {
+  if (mode === "tokens") return labels.metricTokens;
+  if (mode === "cost") return labels.metricCost;
+  return labels.metricTime;
 };
 
 function HeaderMetricsStrip({
@@ -910,6 +1068,7 @@ function HeaderMetricsStrip({
   metricMode: ReasoningMetricMode;
   onMetricModeChange: (mode: ReasoningMetricMode) => void;
 }) {
+  const view = useSummaryView();
   const hasModes = Boolean(metricModes && metricModes.length > 1);
   if (!showMetrics && !hasModes) return null;
   return (
@@ -919,12 +1078,12 @@ function HeaderMetricsStrip({
     >
       {showMetrics && (
         <span>
-          {formatCompactTokens(totalTokens)} tokens
-          {totalCost > 0 ? ` · ${formatUsd(totalCost)}` : ""}
+          {view.format(totalTokens, "tokens")} {view.labels.tokensUnit}
+          {totalCost > 0 ? ` · ${view.format(totalCost, "cost")}` : ""}
         </span>
       )}
       {hasModes && metricModes && (
-        <fieldset data-slot="reasoning-summary-seg-ctrl" aria-label="度量视图">
+        <fieldset data-slot="reasoning-summary-seg-ctrl" aria-label={view.labels.metricGroup}>
           {metricModes.map((mode) => (
             <button
               key={mode}
@@ -932,7 +1091,7 @@ function HeaderMetricsStrip({
               aria-pressed={metricMode === mode}
               onClick={() => onMetricModeChange(mode)}
             >
-              {MODE_LABELS[mode]}
+              {modeLabel(view, mode)}
             </button>
           ))}
         </fieldset>
@@ -957,10 +1116,12 @@ interface HeaderBarProps {
 }
 
 function CopySummaryButton({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
+  const { labels } = useSummaryView();
   return (
     <button
       type="button"
-      aria-label={copied ? "已复制推理摘要" : "复制推理摘要"}
+      data-slot="reasoning-summary-copy"
+      aria-label={copied ? labels.copied : labels.copy}
       onClick={onCopy}
       className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors hover:bg-[var(--rs-subtle)]"
       style={{ color: "var(--rs-muted)" }}
@@ -976,6 +1137,7 @@ function CopySummaryButton({ copied, onCopy }: { copied: boolean; onCopy: () => 
 
 function ReasoningSummaryHeader(props: HeaderBarProps) {
   const { agent, running, totalMs, copyable, copied } = props;
+  const view = useSummaryView();
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -990,13 +1152,13 @@ function ReasoningSummaryHeader(props: HeaderBarProps) {
             className="truncate font-medium"
             style={running ? undefined : { color: "var(--rs-text)" }}
           >
-            {running ? "正在推理" : "推理耗时"}
+            {running ? view.labels.running : view.labels.elapsed}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {copyable && <CopySummaryButton copied={copied} onCopy={props.onCopy} />}
           <span className="font-semibold" style={{ color: "var(--rs-strong)" }}>
-            {formatDurationMs(totalMs, !running)}
+            {view.format(totalMs, "duration", !running)}
           </span>
         </div>
       </div>
@@ -1037,13 +1199,14 @@ function ReasoningStepBar({
 }: StepBarProps) {
   const denom = Math.max(1, running && estimate ? Math.max(totalMs, estimate) : totalMs);
   const restMs = running && estimate ? Math.max(0, estimate - totalMs) : 0;
-  const barLabel = kinds.map((k) => `${k.label} ${formatDurationMs(k.ms)}`).join("，");
+  const view = useSummaryView();
+  const barLabel = kinds.map((k) => `${k.label} ${view.format(k.ms, "duration")}`).join("，");
 
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 分段耗时条由多色 Flex 块组成，使用 role="img" 汇总无障碍语义
       role="img"
-      aria-label={barLabel || "推理耗时分布"}
+      aria-label={barLabel || view.labels.barFallback}
       data-slot="reasoning-summary-bar"
     >
       {steps.map((step) => {
@@ -1058,7 +1221,7 @@ function ReasoningStepBar({
             data-slot="reasoning-summary-seg"
             data-running={step.running ? "true" : undefined}
             data-dim={dimmed ? "true" : undefined}
-            title={`${step.label ?? meta.label} · ${formatDurationMs(ms)}`}
+            title={`${step.label ?? meta.label} · ${view.format(ms, "duration")}`}
             style={{ flexGrow: Math.max(0.05, ms / denom), "--rs-k": meta.color } as CSSProperties}
           />
         );
@@ -1091,8 +1254,9 @@ function ReasoningKindGrid({
   onHoverKind,
   onKeyDown,
 }: KindGridProps) {
+  const view = useSummaryView();
   return (
-    <fieldset data-slot="reasoning-summary-kinds" aria-label="推理阶段分布">
+    <fieldset data-slot="reasoning-summary-kinds" aria-label={view.labels.kindsGroup}>
       {kinds.map((kind, idx) => {
         const meta = resolveKindMeta(kind.key, customKinds);
         const dimmed =
@@ -1105,7 +1269,7 @@ function ReasoningKindGrid({
             data-slot="reasoning-summary-kind"
             data-dim={dimmed ? "true" : undefined}
             aria-pressed={lockedKind === kind.key}
-            title={`${kind.label} · ${formatDurationMs(kind.ms)}`}
+            title={`${kind.label} · ${view.format(kind.ms, "duration")}`}
             style={{ "--rs-k": kind.color } as CSSProperties}
             onClick={() => onToggleKind(kind.key)}
             onPointerEnter={() => onHoverKind(kind.key)}
@@ -1121,7 +1285,7 @@ function ReasoningKindGrid({
               {kind.label}
             </span>
             <span className="shrink-0 font-medium" style={{ color: "var(--rs-strong)" }}>
-              {formatDurationMs(kind.ms)}
+              {view.format(kind.ms, "duration")}
             </span>
           </button>
         );
@@ -1172,16 +1336,20 @@ function SourcesPanel({
   sources: readonly ReasonSource[];
   extraCount: number;
 }) {
+  const { labels } = useSummaryView();
   return (
     <div id={id} data-slot="reasoning-summary-more" data-open={open ? "true" : undefined}>
       <div>
-        <ul aria-label="引用来源" className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]">
+        <ul
+          aria-label={labels.sourcesList}
+          className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]"
+        >
           {sources.map((src, idx) => (
             <SourceRow key={src.id ?? `${src.name}-${idx}`} src={src} />
           ))}
           {extraCount > 0 && (
             <li className="pt-1 pl-7 text-[11.5px]" style={{ color: "var(--rs-muted)" }}>
-              +{extraCount} 项来源
+              {labels.moreSources(extraCount)}
             </li>
           )}
         </ul>
@@ -1189,38 +1357,9 @@ function SourcesPanel({
     </div>
   );
 }
-function extractSectionProps(props: ReasoningSummaryProps) {
-  const {
-    steps: _st,
-    models: _m,
-    sources: _sr,
-    sourceCount: _sc,
-    running: _r,
-    estimate: _e,
-    kinds: _k,
-    agent: _a,
-    defaultOpen: _do,
-    surface: _sf,
-    showMetrics: _sm,
-    metricModes: _mm,
-    defaultMetricMode: _dmm,
-    copyable: _cp,
-    onCopySummary: _ocs,
-    className: _cn,
-    ...rest
-  } = props;
-  return rest;
-}
-
-function useLiveStepElapsed(active: boolean): number {
-  const [elapsed, setElapsed] = useState(1200);
-  useEffect(() => {
-    if (!active) return;
-    const id = window.setInterval(() => setElapsed((prev) => prev + 100), 100);
-    return () => window.clearInterval(id);
-  }, [active]);
-  return elapsed;
-}
+const NO_STEPS: readonly ReasonStep[] = [];
+const NO_MODELS: readonly ReasonModel[] = [];
+const NO_SOURCES: readonly ReasonSource[] = [];
 
 const KEY_OFFSETS: Record<string, number> = {
   ArrowRight: 1,
@@ -1242,26 +1381,83 @@ function handleKindKeyNav(event: KeyboardEvent<HTMLButtonElement>, idx: number, 
   parent.querySelectorAll<HTMLButtonElement>("button")[nextIdx]?.focus();
 }
 
-function computeSummaryTotals(props: ReasoningSummaryProps, liveElapsedMs: number) {
-  const kinds = aggregateKinds(props.steps, liveElapsedMs, props.kinds);
-  const models = aggregateModels(props.models, props.steps, liveElapsedMs, props.kinds);
-  const totalMs = props.steps.reduce((acc, s) => acc + computeStepMs(s, liveElapsedMs), 0);
+function useLiveStepElapsed(active: boolean): number {
+  const [elapsed, setElapsed] = useState(1200);
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => setElapsed((prev) => prev + 100), 100);
+    return () => window.clearInterval(id);
+  }, [active]);
+  return elapsed;
+}
+
+function computeSummaryTotals(
+  data: ReasoningSummaryData | undefined,
+  customKinds: ReasoningSummaryBaseProps["kinds"],
+  liveElapsedMs: number,
+) {
+  const steps = data?.steps ?? NO_STEPS;
+  const rawModels = data?.models ?? NO_MODELS;
+  const sources = data?.sources ?? NO_SOURCES;
+  const kinds = aggregateKinds(steps, liveElapsedMs, customKinds);
+  const models = aggregateModels(rawModels, steps, liveElapsedMs, customKinds);
+  const totalMs = steps.reduce((acc, s) => acc + computeStepMs(s, liveElapsedMs), 0);
   const totalTokens = models.reduce((acc, m) => acc + m.totalTokens, 0);
   const totalCost = models.reduce((acc, m) => acc + (m.model.cost ?? 0), 0);
-  const sources = props.sources ?? [];
   return {
+    steps,
+    rawModels,
     kinds,
     models,
     totalMs,
     totalTokens,
     totalCost,
     sources,
-    totalSourceCount: Math.max(sources.length, props.sourceCount ?? 0),
+    totalSourceCount: Math.max(sources.length, data?.sourceCount ?? 0),
   };
 }
 
-function useReasoningSummaryState(props: ReasoningSummaryProps) {
-  const hasRunning = Boolean(props.running || props.steps.some((s) => s.running));
+function useMetricMode(props: ReasoningSummaryBaseProps) {
+  const fallback = props.defaultMetricMode ?? props.metricModes?.[0] ?? "time";
+  const [inner, setInner] = useState<ReasoningMetricMode>(fallback);
+  const mode = props.metricMode ?? inner;
+  const setMode = (next: ReasoningMetricMode) => {
+    if (props.metricMode === undefined) setInner(next);
+    props.onMetricModeChange?.(next);
+  };
+  return [mode, setMode] as const;
+}
+
+function useSummaryViewValue(props: ReasoningSummaryBaseProps): ReasoningSummaryView {
+  const { labels, formatValue } = props;
+  return useMemo(
+    () => ({
+      labels: { ...DEFAULT_REASONING_SUMMARY_LABELS, ...labels },
+      format: (value, kind, compact) =>
+        formatValue ? formatValue(value, kind) : formatReasoningValue(value, kind, compact),
+    }),
+    [labels, formatValue],
+  );
+}
+
+function useEscapeDismiss(rootRef: React.RefObject<HTMLElement | null>, onDismiss: () => void) {
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onDismiss();
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  }, [rootRef, onDismiss]);
+}
+
+function useReasoningSummaryState(
+  data: ReasoningSummaryData | undefined,
+  props: ReasoningSummaryBaseProps,
+) {
+  const steps = data?.steps ?? NO_STEPS;
+  const hasRunning = Boolean(props.running || steps.some((s) => s.running));
   const liveElapsedMs = useLiveStepElapsed(hasRunning);
   const [lockedKind, setLockedKind] = useState<string | null>(null);
   const [hoverKind, setHoverKind] = useState<string | null>(null);
@@ -1271,12 +1467,12 @@ function useReasoningSummaryState(props: ReasoningSummaryProps) {
     props.defaultOpen ? "steps" : "none",
   );
   const [expandedStepId, setExpandedStepId] = useState<string | null>(null);
-  const [metricMode, setMetricMode] = useState<ReasoningMetricMode>(
-    props.defaultMetricMode ?? props.metricModes?.[0] ?? "time",
-  );
+  const [metricMode, setMetricMode] = useMetricMode(props);
   const [copied, setCopied] = useState(false);
-  const totals = computeSummaryTotals(props, liveElapsedMs);
-
+  const totals = useMemo(
+    () => computeSummaryTotals(data, props.kinds, liveElapsedMs),
+    [data, props.kinds, liveElapsedMs],
+  );
   return {
     ...totals,
     hasRunning,
@@ -1302,47 +1498,77 @@ function useReasoningSummaryState(props: ReasoningSummaryProps) {
   };
 }
 
-function useEscapeDismiss(rootRef: React.RefObject<HTMLElement | null>, onDismiss: () => void) {
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") onDismiss();
-    };
-    el.addEventListener("keydown", onKey);
-    return () => el.removeEventListener("keydown", onKey);
-  }, [rootRef, onDismiss]);
-}
-
 type SummaryState = ReturnType<typeof useReasoningSummaryState>;
 
-function ReasoningSummaryTopBlock({
-  props,
-  st,
-  onCopy,
-}: {
-  props: ReasoningSummaryProps;
+function copyReasoningSummary(
+  props: ReasoningSummaryBaseProps,
+  st: SummaryState,
+  view: ReasoningSummaryView,
+) {
+  const md = buildSummaryMarkdown(
+    {
+      totalMs: st.totalMs,
+      steps: st.steps,
+      models: st.models,
+      sources: st.sources,
+      customKinds: props.kinds,
+      liveElapsedMs: st.liveElapsedMs,
+    },
+    view,
+  );
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText)
+    void navigator.clipboard.writeText(md);
+  props.onCopySummary?.(md);
+  st.setCopied(true);
+  window.setTimeout(() => st.setCopied(false), 1800);
+}
+function extractSectionProps<TSource>(props: ReasoningSummaryProps<TSource>) {
+  const {
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _or,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
+    running: _r,
+    estimate: _e,
+    kinds: _k,
+    agent: _a,
+    defaultOpen: _do,
+    surface: _sf,
+    showMetrics: _sm,
+    metricModes: _mm,
+    metricMode: _m,
+    defaultMetricMode: _dmm,
+    onMetricModeChange: _omm,
+    copyable: _cp,
+    onCopySummary: _ocs,
+    formatValue: _fv,
+    labels: _lb,
+    className: _cn,
+    ref: _ref,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function assignRef(ref: Ref<HTMLElement> | undefined, node: HTMLElement | null) {
+  if (typeof ref === "function") ref(node);
+  else if (ref) ref.current = node;
+}
+
+interface SectionBlockProps {
+  props: ReasoningSummaryBaseProps;
   st: SummaryState;
-  onCopy: () => void;
-}) {
+}
+
+function ReasoningStepBlock({ props, st }: SectionBlockProps) {
   return (
-    <div data-slot="reasoning-summary-block">
-      <ReasoningSummaryHeader
-        agent={props.agent}
-        running={st.hasRunning}
-        totalMs={st.totalMs}
-        totalTokens={st.totalTokens}
-        totalCost={st.totalCost}
-        showMetrics={Boolean(props.showMetrics)}
-        metricModes={props.metricModes}
-        metricMode={st.metricMode}
-        onMetricModeChange={st.setMetricMode}
-        copyable={Boolean(props.copyable)}
-        copied={st.copied}
-        onCopy={onCopy}
-      />
+    <div data-slot="reasoning-summary-block" className="pt-0">
       <ReasoningStepBar
-        steps={props.steps}
+        steps={st.steps}
         kinds={st.kinds}
         totalMs={st.totalMs}
         estimate={props.estimate}
@@ -1366,20 +1592,10 @@ function ReasoningSummaryTopBlock({
   );
 }
 
-function ReasoningSummaryContent({
-  props,
-  st,
-  baseId,
-  onCopy,
-}: {
-  props: ReasoningSummaryProps;
-  st: SummaryState;
-  baseId: string;
-  onCopy: () => void;
-}) {
+function ReasoningSummaryContent({ props, st, baseId }: SectionBlockProps & { baseId: string }) {
   return (
     <>
-      <ReasoningSummaryTopBlock props={props} st={st} onCopy={onCopy} />
+      <ReasoningStepBlock props={props} st={st} />
       <ReasoningModelsList
         models={st.models}
         metricMode={st.metricMode}
@@ -1394,8 +1610,8 @@ function ReasoningSummaryContent({
         baseId={baseId}
         sources={st.sources}
         totalSourceCount={st.totalSourceCount}
-        steps={props.steps}
-        models={props.models ?? []}
+        steps={st.steps}
+        models={st.rawModels}
         customKinds={props.kinds}
         liveElapsedMs={st.liveElapsedMs}
         lockedKind={st.lockedKind}
@@ -1409,47 +1625,86 @@ function ReasoningSummaryContent({
   );
 }
 
-export function ReasoningSummary(props: ReasoningSummaryProps) {
+function ReasoningHeaderFrame({
+  props,
+  st,
+  view,
+  ready,
+}: SectionBlockProps & { view: ReasoningSummaryView; ready: boolean }) {
+  return (
+    <div data-slot="reasoning-summary-head-wrap" className="px-4 pt-3.5 pb-1">
+      <ReasoningSummaryHeader
+        agent={props.agent}
+        running={ready && st.hasRunning}
+        totalMs={ready ? st.totalMs : 0}
+        totalTokens={st.totalTokens}
+        totalCost={st.totalCost}
+        showMetrics={ready && Boolean(props.showMetrics)}
+        metricModes={props.metricModes}
+        metricMode={st.metricMode}
+        onMetricModeChange={st.setMetricMode}
+        copyable={ready && Boolean(props.copyable)}
+        copied={st.copied}
+        onCopy={() => copyReasoningSummary(props, st, view)}
+      />
+    </div>
+  );
+}
+
+function ReasoningLiveStatus({ st, view }: { st: SummaryState; view: ReasoningSummaryView }) {
+  return (
+    <p className="sr-only" aria-live="polite">
+      {st.hasRunning
+        ? view.labels.running
+        : view.labels.done(view.format(st.totalMs, "duration", true), st.steps.length)}
+    </p>
+  );
+}
+
+export function ReasoningSummary<TSource = ReasoningSummaryData>(
+  props: ReasoningSummaryProps<TSource>,
+) {
   const baseId = useId();
   const rootRef = useRef<HTMLElement | null>(null);
-  const st = useReasoningSummaryState(props);
+  const view = useSummaryViewValue(props);
+  const st = useReasoningSummaryState(useAdaptedData(props), props);
+  const status = resolveDataStatus(props.status, st.steps.length === 0);
+  const ready = status === "success";
   useEscapeDismiss(rootRef, () => {
     st.setExpandedModelId(null);
     st.setOpenPanel("none");
     st.setLockedKind(null);
   });
-
-  const handleCopy = () => {
-    const md = buildSummaryMarkdown({
-      totalMs: st.totalMs,
-      steps: props.steps,
-      models: st.models,
-      sources: st.sources,
-      customKinds: props.kinds,
-      liveElapsedMs: st.liveElapsedMs,
-    });
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText)
-      void navigator.clipboard.writeText(md);
-    props.onCopySummary?.(md);
-    st.setCopied(true);
-    window.setTimeout(() => st.setCopied(false), 1800);
-  };
-
   return (
-    <section
-      ref={rootRef}
-      data-slot="reasoning-summary"
-      data-surface={props.surface ?? "clean"}
-      className={cn("font-sans [&_*]:box-border", props.className)}
-      {...extractSectionProps(props)}
-    >
-      <style>{reasoningSummaryStyles}</style>
-      <ReasoningSummaryContent props={props} st={st} baseId={baseId} onCopy={handleCopy} />
-      <p className="sr-only" aria-live="polite">
-        {st.hasRunning
-          ? "正在推理"
-          : `推理完成，总耗时 ${formatDurationMs(st.totalMs, true)}，共 ${props.steps.length} 步`}
-      </p>
-    </section>
+    <ReasoningSummaryViewContext value={view}>
+      <section
+        ref={(node) => {
+          rootRef.current = node;
+          assignRef(props.ref, node);
+        }}
+        data-slot="reasoning-summary"
+        data-surface={props.surface ?? "clean"}
+        data-status={status}
+        aria-busy={status === "loading" || undefined}
+        className={cn("font-sans [&_*]:box-border", props.className)}
+        {...extractSectionProps(props)}
+      >
+        <style>{reasoningSummaryStyles}</style>
+        <ReasoningHeaderFrame props={props} st={st} view={view} ready={ready} />
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={view.labels}
+          className="px-4 py-6"
+        >
+          <ReasoningSummaryContent props={props} st={st} baseId={baseId} />
+        </DataState>
+        {ready && <ReasoningLiveStatus st={st} view={view} />}
+      </section>
+    </ReasoningSummaryViewContext>
   );
 }

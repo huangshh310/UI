@@ -42,7 +42,7 @@ test.describe("组件目录", () => {
   });
 
   test("按分类章节列出全部核心组件，每张卡片里是实时渲染的代表示例", async ({ page }) => {
-    await expect(specimens(page)).toHaveCount(228);
+    await expect(specimens(page)).toHaveCount(304);
     await expect(page.getByRole("heading", { name: "按钮" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "表单" })).toBeVisible();
     await expect(specimens(page).first().locator('[data-slot="button"]').first()).toBeVisible();
@@ -91,7 +91,7 @@ test.describe("组件目录", () => {
 
 for (const slug of WEB_COMPONENT_KERNEL_SLUGS) {
   test(`共享内核详情完整切换：${slug}`, async ({ page }) => {
-    await page.goto(`/components/${slug}?framework=web`);
+    await page.goto(`/components/${slug}/web`);
     const main = page.getByTestId("component-main");
 
     await expect(main.getByTestId("kernel-preview")).toBeVisible();
@@ -102,8 +102,8 @@ for (const slug of WEB_COMPONENT_KERNEL_SLUGS) {
     await main.getByRole("tab", { name: "用法" }).click();
     await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(`matt-${slug}`);
 
-    await main.getByRole("tab", { name: "代码" }).click();
-    await expect(main.getByRole("tabpanel", { name: "代码" })).toContainText("export class Matt");
+    await main.getByRole("tab", { name: "源码" }).click();
+    await expect(main.getByRole("tabpanel", { name: "源码" })).toContainText("export class Matt");
     await expect(page.getByTestId("api-table")).toContainText(`matt-${slug}`);
   });
 }
@@ -121,14 +121,14 @@ test.describe("组件详情页", () => {
     );
 
     await selector.getByRole("link", { name: "Web" }).click();
-    await expect(page).toHaveURL(/\/components\/button\?framework=web$/);
+    await expect(page).toHaveURL(/\/components\/button\/web$/);
     await expect(selector.getByRole("link", { name: "Web" })).toHaveAttribute(
       "aria-current",
       "page",
     );
     await expect(page.getByTestId("framework-support-note")).toHaveCount(0);
 
-    await page.goto("/components/accordion?framework=web");
+    await page.goto("/components/accordion/web");
     await expect(page.getByTestId("framework-support-note")).toContainText("完整 SSR");
     await expect(page.getByTestId("framework-support-note")).toContainText("视觉 parity");
     await expect(page.getByTestId("framework-support-note")).toContainText("迁移中");
@@ -142,7 +142,7 @@ test.describe("组件详情页", () => {
   });
 
   test("Accordion 的 Web 框架详情切换真实用法、安装、源码与 attribute API", async ({ page }) => {
-    await page.goto("/components/accordion?framework=web");
+    await page.goto("/components/accordion/web");
     const main = page.getByTestId("component-main");
 
     await expect(main.locator("matt-accordion-item")).toHaveCount(2);
@@ -159,9 +159,9 @@ test.describe("组件详情页", () => {
       "@matt-ui/web-components",
     );
 
-    await main.getByRole("tab", { name: "代码" }).click();
-    await expect(main.getByRole("tabpanel", { name: "代码" })).toContainText("MattAccordionItem");
-    await expect(main.getByRole("tabpanel", { name: "代码" })).not.toContainText(
+    await main.getByRole("tab", { name: "源码" }).click();
+    await expect(main.getByRole("tabpanel", { name: "源码" })).toContainText("MattAccordionItem");
+    await expect(main.getByRole("tabpanel", { name: "源码" })).not.toContainText(
       "export const Accordion",
     );
 
@@ -196,7 +196,7 @@ test.describe("组件详情页", () => {
     ] as const;
 
     for (const [framework, expected] of cases) {
-      await page.goto(`/components/accordion?framework=${framework}`);
+      await page.goto(`/components/accordion/${framework}`);
       const main = page.getByTestId("component-main");
       await main.getByRole("tab", { name: "用法" }).click();
       await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(expected);
@@ -212,7 +212,7 @@ test.describe("组件详情页", () => {
     ] as const;
 
     for (const [framework, expected] of cases) {
-      await page.goto(`/components/switch?framework=${framework}`);
+      await page.goto(`/components/switch/${framework}`);
       const main = page.getByTestId("component-main");
       await main.getByRole("tab", { name: "用法" }).click();
       const usage = main.getByRole("tabpanel", { name: "用法" });
@@ -221,14 +221,14 @@ test.describe("组件详情页", () => {
       await expect(usage).toContainText("detail.checked");
     }
 
-    await page.goto("/components/switch?framework=web");
+    await page.goto("/components/switch/web");
     const main = page.getByTestId("component-main");
     await main.getByRole("tab", { name: "用法" }).click();
     await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(
       'addEventListener("change", onChange)',
     );
 
-    await page.goto("/components/input?framework=solid");
+    await page.goto("/components/input/solid");
     await main.getByRole("tab", { name: "用法" }).click();
     await expect(main.getByRole("tabpanel", { name: "用法" })).toContainText(
       '<input type="email" placeholder="you@example.com" aria-label="邮箱" />',
@@ -244,8 +244,8 @@ test.describe("组件详情页", () => {
       'from "@/components/ui/button"',
     );
 
-    await main.getByRole("tab", { name: "代码" }).click();
-    await expect(main.getByRole("tabpanel", { name: "代码" })).toContainText("export const Button");
+    await main.getByRole("tab", { name: "源码" }).click();
+    await expect(main.getByRole("tabpanel", { name: "源码" })).toContainText("export const Button");
   });
 
   test("每个示例可以在预览与它自己的源码之间切换", async ({ page }) => {
@@ -257,7 +257,7 @@ test.describe("组件详情页", () => {
     await expect(block.getByRole("tabpanel", { name: "代码" })).toContainText(
       'from "@/components/ui/button"',
     );
-    await expect(block.locator('[data-slot="button"]')).toHaveCount(0);
+    await expect(block.getByRole("tabpanel", { name: "预览" })).toHaveCount(0);
   });
 
   test("API 表格列出 Button 的属性", async ({ page }) => {
@@ -348,6 +348,7 @@ test.describe("命令面板", () => {
     await trigger.click();
     const input = page.getByRole("combobox", { name: "搜索" });
     await expect(input).toBeFocused();
+    await expect(page.getByRole("option").first()).toBeVisible();
 
     const first = await input.getAttribute("aria-activedescendant");
     await page.keyboard.press("ArrowDown");

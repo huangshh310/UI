@@ -14,7 +14,7 @@ const SUGGESTIONS = [
   { value: "sveltekit", label: "SvelteKit", description: "Svelte 应用框架" },
 ];
 
-export const AutocompleteBasic = () => {
+const AutocompleteBasic = () => {
   const [query, setQuery] = useState("");
 
   return (
@@ -22,7 +22,7 @@ export const AutocompleteBasic = () => {
       <Autocomplete
         label="搜索技术"
         placeholder="输入技术名称…"
-        emptyText="没有匹配建议"
+        labels={{ empty: "没有匹配建议" }}
         options={SUGGESTIONS}
         value={query}
         onValueChange={setQuery}
@@ -33,3 +33,5 @@ export const AutocompleteBasic = () => {
     </div>
   );
 };
+
+export default AutocompleteBasic;

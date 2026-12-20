@@ -2,11 +2,22 @@
 "use client";
 
 /**
- * CommentsPanel：400px 评论浮窗，包含筛选页签、排序菜单、可运行 /edit 指令、
- * 逐条解决切换与固定底部输入区。
+ * CommentsPanel：400px 评论浮窗。评论由使用者经 data 提供（可经 adapter 转换），
+ * 组件负责筛选页签、排序菜单、/edit 运行与撤销、逐条解决与固定底部输入区；
+ * 新增、运行、撤销与解决只回调使用者，未提供回调时不渲染对应入口。
  */
 
 import { Avatar } from "@/components/ui/avatar";
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { Menu, type MenuItemNode } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
@@ -23,13 +34,13 @@ import {
 } from "lucide-react";
 import {
   type ComponentProps,
-  type Dispatch,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useId,
-  useReducer,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -82,107 +93,150 @@ export interface CommentsPanelComment {
   time?: string;
   /** 评论文本；以 /edit 开头时识别为编辑指令 */
   text: string;
-  /** 初始是否已解决 */
+  /** 是否已解决；由使用者在 onResolveChange 后更新 */
   resolved?: boolean;
+  /** /edit 是否已应用；由使用者在 onRunEdit / onUndoEdit 完成后更新 */
+  applied?: boolean;
 }
 
-export interface CommentsPanelProps extends Omit<ComponentProps<"article">, "title"> {
-  /** 初始评论列表；组件内部维护新增、解决与已运行状态 */
-  comments?: CommentsPanelComment[];
-  /** 当前回复者，默认「你」 */
+/** 组件数据模型：面板中的全部评论，由使用者提供并维护 */
+export type CommentsPanelData = CommentsPanelComment[];
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface CommentsPanelLabels extends DataStateLabels {
+  /** 未传 title 时的默认标题 */
+  title: string;
+  /** 输入框默认占位 */
+  placeholder: string;
+  close: string;
+  filterGroup: string;
+  filterAll: string;
+  filterQuestions: string;
+  filterEdits: string;
+  /** 编辑页签带计数时的无障碍名称 */
+  editCount: (label: string, count: number) => string;
+  /** 当前筛选下没有评论时的文案 */
+  noMatches: string;
+  sort: string;
+  sortNewest: string;
+  sortOldest: string;
+  addComment: string;
+  send: string;
+  runEdit: string;
+  running: string;
+  retryEdit: string;
+  editApplied: string;
+  undo: string;
+  resolve: string;
+  reopen: string;
+  resolveHint: string;
+  reopenHint: string;
+  resolvedAnnouncement: string;
+  reopenedAnnouncement: string;
+  editAppliedAnnouncement: string;
+  editFailedAnnouncement: string;
+  editUndoneAnnouncement: string;
+  justNow: string;
+  minutesAgo: (minutes: number) => string;
+  hoursAgo: (hours: number) => string;
+  daysAgo: (days: number) => string;
+}
+
+export interface CommentsPanelBaseProps
+  extends Omit<ComponentProps<"article">, "title">, DataStatusProps {
+  /** 输入框的当前用户头像；缺省时不显示头像 */
   currentUser?: CommentsPanelAuthor;
-  /** 标题，默认「评论」 */
-  title?: string;
-  /** 输入框占位文案，默认「添加评论，或输入 /edit…」 */
+  /** 标题，默认 labels.title */
+  title?: ReactNode;
+  /** 输入框占位文案，默认 labels.placeholder */
   placeholder?: string;
-  /** 初始筛选页签，默认 all */
+  /** 受控筛选页签 */
+  filter?: CommentsPanelFilter;
+  /** 非受控初始筛选页签，默认 all */
   defaultFilter?: CommentsPanelFilter;
-  /** 初始排序，默认 newest */
+  onFilterChange?: (filter: CommentsPanelFilter) => void;
+  /** 受控排序 */
+  sort?: CommentsPanelSort;
+  /** 非受控初始排序，默认 newest */
   defaultSort?: CommentsPanelSort;
-  /** 新增评论后回调，携带新评论 */
-  onAdd?: (comment: CommentsPanelComment) => void;
-  /** 运行 /edit 评论；Promise 完成前按钮显示运行中 */
+  onSortChange?: (sort: CommentsPanelSort) => void;
+  /** 提交新评论时回调正文；新评论由使用者追加到 data。未提供时不渲染输入区 */
+  onAdd?: (text: string) => void;
+  /** 运行 /edit 评论；Promise 完成前按钮显示运行中，拒绝时显示重试。未提供时不渲染运行按钮 */
   onRunEdit?: (comment: CommentsPanelComment) => Promise<void> | void;
-  /** 撤销已应用的 /edit；不提供时仅恢复组件内部状态 */
+  /** 撤销已应用的 /edit；未提供时不渲染撤销按钮 */
   onUndoEdit?: (comment: CommentsPanelComment) => Promise<void> | void;
-  /** 解决状态切换时回调 */
+  /** 切换解决状态时回调；未提供时不渲染解决按钮 */
   onResolveChange?: (comment: CommentsPanelComment, resolved: boolean) => void;
   /** 提供后显示关闭按钮 */
   onClose?: () => void;
+  /** 覆盖超过 30 天的评论日期格式 */
+  formatDate?: (date: Date) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CommentsPanelLabels>;
 }
-const beginRunEdit = (
-  comment: CommentsPanelComment,
-  {
-    dispatch,
-    runningRef,
-    onRunEdit,
-  }: {
-    dispatch: Dispatch<CommentsPanelAction>;
-    runningRef: { current: boolean };
-    onRunEdit?: CommentsPanelProps["onRunEdit"];
-  },
-) => {
-  if (!onRunEdit || runningRef.current) return;
-  runningRef.current = true;
-  dispatch({ type: "run-start", id: comment.id });
-  void Promise.resolve()
-    .then(() => onRunEdit(comment))
-    .then(() => dispatch({ type: "run-success", id: comment.id }))
-    .catch(() => dispatch({ type: "run-failure", id: comment.id }))
-    .finally(() => {
-      runningRef.current = false;
-    });
+
+export type CommentsPanelProps<TSource = CommentsPanelData> = CommentsPanelBaseProps &
+  DataSourceProps<CommentsPanelData, TSource>;
+const withFlag = (set: ReadonlySet<string>, id: string, on: boolean) => {
+  const next = new Set(set);
+  if (on) next.add(id);
+  else next.delete(id);
+  return next;
 };
 
-const useCommentsPanelActions = ({
-  dispatch,
-  currentUser,
-  onAdd,
-  onRunEdit,
-  onUndoEdit,
-  onResolveChange,
-}: {
-  dispatch: Dispatch<CommentsPanelAction>;
-  currentUser: CommentsPanelAuthor;
-  onAdd?: CommentsPanelProps["onAdd"];
-  onRunEdit?: CommentsPanelProps["onRunEdit"];
-  onUndoEdit?: CommentsPanelProps["onUndoEdit"];
-  onResolveChange?: CommentsPanelProps["onResolveChange"];
-}) => {
-  const sequenceRef = useRef(0);
+type ActionProps = Pick<CommentsPanelBaseProps, "onRunEdit" | "onUndoEdit" | "onResolveChange">;
+
+const useCommentsPanelActions = (props: ActionProps, view: CommentsPanelView) => {
+  const [runningId, setRunningId] = useState<string | null>(null);
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+  const [announcement, setAnnouncement] = useState("");
   const runningRef = useRef(false);
-  const addComment = (text: string) => {
-    const value = text.trim();
-    if (!value) return false;
-    const comment: CommentsPanelComment = {
-      id: `local-${Date.now()}-${sequenceRef.current++}`,
-      author: currentUser,
-      createdAt: Date.now(),
-      text: value,
-    };
-    dispatch({ type: "add", comment });
-    onAdd?.(comment);
-    return true;
+  const { onRunEdit, onUndoEdit, onResolveChange } = props;
+  const { labels } = view;
+
+  const settleRun = (id: string, ok: boolean) => {
+    runningRef.current = false;
+    setRunningId(null);
+    setFailed((previous) => withFlag(previous, id, !ok));
+    setAnnouncement(ok ? labels.editAppliedAnnouncement : labels.editFailedAnnouncement);
   };
 
-  const runEdit = (comment: CommentsPanelComment) => {
-    beginRunEdit(comment, { dispatch, runningRef, onRunEdit });
-  };
+  const runEdit =
+    onRunEdit &&
+    ((comment: CommentsPanelComment) => {
+      if (runningRef.current) return;
+      runningRef.current = true;
+      setRunningId(comment.id);
+      void Promise.resolve()
+        .then(() => onRunEdit(comment))
+        .then(
+          () => settleRun(comment.id, true),
+          () => settleRun(comment.id, false),
+        );
+    });
 
-  const undoEdit = (comment: CommentsPanelComment) => {
-    dispatch({ type: "undo", id: comment.id });
-    void onUndoEdit?.(comment);
-  };
+  const undoEdit =
+    onUndoEdit &&
+    ((comment: CommentsPanelComment) => {
+      setFailed((previous) => withFlag(previous, comment.id, false));
+      setAnnouncement(labels.editUndoneAnnouncement);
+      void onUndoEdit(comment);
+    });
 
-  const toggleResolve = (comment: CommentsPanelComment, resolved: boolean) => {
-    dispatch({ type: "resolve", id: comment.id, resolved });
-    onResolveChange?.(comment, resolved);
-  };
+  const toggleResolve =
+    onResolveChange &&
+    ((comment: CommentsPanelComment) => {
+      const next = !comment.resolved;
+      setAnnouncement(next ? labels.resolvedAnnouncement : labels.reopenedAnnouncement);
+      onResolveChange(comment, next);
+    });
 
-  return { addComment, runEdit, undoEdit, toggleResolve };
+  return { runningId, failed, announcement, runEdit, undoEdit, toggleResolve };
 };
 const ComposerInput = ({
   inputId,
+  label,
   placeholder,
   value,
   onValueChange,
@@ -191,6 +245,7 @@ const ComposerInput = ({
   onKeyDown,
 }: {
   inputId: string;
+  label: string;
   placeholder: string;
   value: string;
   onValueChange: (value: string) => void;
@@ -200,7 +255,7 @@ const ComposerInput = ({
 }) => (
   <>
     <label htmlFor={inputId} className="sr-only">
-      添加评论
+      {label}
     </label>
     <input
       id={inputId}
@@ -221,10 +276,10 @@ const ComposerInput = ({
   </>
 );
 
-const SendButton = ({ disabled }: { disabled: boolean }) => (
+const SendButton = ({ label, disabled }: { label: string; disabled: boolean }) => (
   <button
     type="submit"
-    aria-label="发送评论"
+    aria-label={label}
     disabled={disabled}
     className={cn(
       "grid size-7 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-foreground text-background transition-opacity duration-(--ui-duration-fast) disabled:cursor-not-allowed disabled:opacity-30 pointer-coarse:size-11",
@@ -235,10 +290,22 @@ const SendButton = ({ disabled }: { disabled: boolean }) => (
   </button>
 );
 
+const CurrentUserAvatar = ({ user }: { user?: CommentsPanelAuthor }) =>
+  user ? (
+    <Avatar
+      name={user.name}
+      src={user.avatarUrl}
+      alt=""
+      size="sm"
+      className="size-5 border-0 text-[10px]"
+    />
+  ) : null;
+
 const ComposerForm = ({
   inputId,
   currentUser,
   placeholder,
+  labels,
   value,
   composing,
   onValueChange,
@@ -248,8 +315,9 @@ const ComposerForm = ({
   onSubmit,
 }: {
   inputId: string;
-  currentUser: CommentsPanelAuthor;
+  currentUser?: CommentsPanelAuthor;
   placeholder: string;
+  labels: CommentsPanelLabels;
   value: string;
   composing: boolean;
   onValueChange: (value: string) => void;
@@ -259,18 +327,14 @@ const ComposerForm = ({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) => (
   <form
+    data-slot="comments-panel-composer"
     onSubmit={onSubmit}
     className="flex shrink-0 items-center gap-2 border-t border-solid border-border py-2 pr-2 pl-4"
   >
-    <Avatar
-      name={currentUser.name}
-      src={currentUser.avatarUrl}
-      alt=""
-      size="sm"
-      className="size-5 border-0 text-[10px]"
-    />
+    <CurrentUserAvatar user={currentUser} />
     <ComposerInput
       inputId={inputId}
+      label={labels.addComment}
       placeholder={placeholder}
       value={value}
       onValueChange={onValueChange}
@@ -278,18 +342,20 @@ const ComposerForm = ({
       onCompositionEnd={onCompositionEnd}
       onKeyDown={onKeyDown}
     />
-    <SendButton disabled={!value.trim() || composing} />
+    <SendButton label={labels.send} disabled={!value.trim() || composing} />
   </form>
 );
 
 const CommentsPanelComposer = ({
   currentUser,
   placeholder,
+  labels,
   onSubmit,
 }: {
-  currentUser: CommentsPanelAuthor;
+  currentUser?: CommentsPanelAuthor;
   placeholder: string;
-  onSubmit: (text: string) => boolean;
+  labels: CommentsPanelLabels;
+  onSubmit: (text: string) => void;
 }) => {
   const inputId = useId();
   const [draft, setDraft] = useState("");
@@ -297,8 +363,10 @@ const CommentsPanelComposer = ({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!draft.trim()) return;
-    if (onSubmit(draft)) setDraft("");
+    const text = draft.trim();
+    if (!text) return;
+    onSubmit(text);
+    setDraft("");
   };
 
   const guardComposition = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -312,7 +380,9 @@ const CommentsPanelComposer = ({
       inputId={inputId}
       currentUser={currentUser}
       placeholder={placeholder}
+      labels={labels}
       value={draft}
+
       composing={composing}
       onValueChange={setDraft}
       onCompositionStart={() => setComposing(true)}
@@ -325,16 +395,21 @@ const CommentsPanelComposer = ({
 const CommentsPanelHeader = ({
   titleId,
   title,
+  closeLabel,
   onClose,
 }: {
   titleId: string;
-  title: string;
+  title: ReactNode;
+  closeLabel: string;
   onClose?: () => void;
 }) => (
-  <header className="flex h-10 shrink-0 items-center gap-2 pr-3 pl-4">
+  <header
+    data-slot="comments-panel-header"
+    className="flex h-10 shrink-0 items-center gap-2 pr-3 pl-4"
+  >
     <h2
       id={titleId}
-      title={title}
+      title={typeof title === "string" ? title : undefined}
       className="m-0 min-w-0 truncate text-[15px] leading-6 font-medium text-foreground"
     >
       {title}
@@ -342,7 +417,8 @@ const CommentsPanelHeader = ({
     {onClose && (
       <button
         type="button"
-        aria-label="关闭评论"
+        aria-label={closeLabel}
+
         onClick={onClose}
         className={cn(
           "ml-auto grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-secondary hover:text-foreground",
@@ -359,10 +435,12 @@ type CommentTime = { label: string; dateTime?: string };
 const RunEditButton = ({
   running,
   failed,
+  labels,
   onClick,
 }: {
   running: boolean;
   failed: boolean;
+  labels: CommentsPanelLabels;
   onClick: () => void;
 }) => (
   <button
@@ -387,16 +465,24 @@ const RunEditButton = ({
     ) : (
       <Play aria-hidden="true" className="size-3 fill-current" />
     )}
-    {running ? "运行中…" : failed ? "重试" : "运行编辑"}
+    {running ? labels.running : failed ? labels.retryEdit : labels.runEdit}
   </button>
 );
 
-const ResolveButton = ({ resolved, onResolve }: { resolved: boolean; onResolve: () => void }) => (
+const ResolveButton = ({
+  resolved,
+  labels,
+  onResolve,
+}: {
+  resolved: boolean;
+  labels: CommentsPanelLabels;
+  onResolve: () => void;
+}) => (
   <button
     type="button"
     aria-pressed={resolved}
-    aria-label={resolved ? "重新打开评论" : "解决评论"}
-    title={resolved ? "重新打开" : "解决"}
+    aria-label={resolved ? labels.reopen : labels.resolve}
+    title={resolved ? labels.reopenHint : labels.resolveHint}
     onClick={onResolve}
     className={cn(
       "grid size-6 shrink-0 cursor-pointer place-items-center rounded-md transition-[opacity,background-color,color] duration-(--ui-duration-fast) hover:bg-secondary",
@@ -414,12 +500,14 @@ const CommentMeta = ({
   author,
   time,
   resolved,
+  labels,
   onResolve,
 }: {
   author: CommentsPanelAuthor;
   time: CommentTime | null;
   resolved: boolean;
-  onResolve: () => void;
+  labels: CommentsPanelLabels;
+  onResolve?: () => void;
 }) => (
   <div className="flex min-h-5 items-center gap-2">
     <Avatar
@@ -442,7 +530,7 @@ const CommentMeta = ({
           {time.label}
         </time>
       )}
-      <ResolveButton resolved={resolved} onResolve={onResolve} />
+      {onResolve && <ResolveButton resolved={resolved} labels={labels} onResolve={onResolve} />}
     </span>
   </div>
 );
@@ -451,21 +539,21 @@ const CommentAction = ({
   applied,
   running,
   failed,
-  canRun,
+  labels,
   onRun,
   onUndo,
 }: {
   applied: boolean;
   running: boolean;
   failed: boolean;
-  canRun: boolean;
+  labels: CommentsPanelLabels;
   onRun?: () => void;
   onUndo?: () => void;
 }) => {
-  if (canRun) {
+  if (onRun) {
     return (
       <div className="mt-2 pl-7">
-        <RunEditButton running={running} failed={failed} onClick={() => onRun?.()} />
+        <RunEditButton running={running} failed={failed} labels={labels} onClick={onRun} />
       </div>
     );
   }
@@ -474,7 +562,7 @@ const CommentAction = ({
     <div className="mt-2 flex h-7 items-center gap-1 pl-7">
       <span className="inline-flex h-6 items-center gap-1 rounded-md border border-solid border-success/20 bg-success/10 px-2 text-[12px] font-medium text-success">
         <Check aria-hidden="true" className="size-3.5" />
-        编辑已应用
+        {labels.editApplied}
       </span>
       {onUndo && (
         <button
@@ -485,7 +573,7 @@ const CommentAction = ({
             COMMENTS_PANEL_FOCUS,
           )}
         >
-          撤销
+          {labels.undo}
         </button>
       )}
     </div>
@@ -513,179 +601,137 @@ const CommentContent = ({ text, resolved }: { text: string; resolved: boolean })
 const CommentsPanelItem = ({
   comment,
   now,
-  resolved,
-  applied,
+  view,
   running,
   failed,
-  isNew,
   onResolve,
   onRun,
   onUndo,
 }: {
   comment: CommentsPanelComment;
   now: number;
-  resolved: boolean;
-  applied: boolean;
+  view: CommentsPanelView;
   running: boolean;
   failed: boolean;
-  isNew: boolean;
-  onResolve: () => void;
-  onRun?: () => void;
-  onUndo?: () => void;
+  onResolve?: (comment: CommentsPanelComment) => void;
+  onRun?: (comment: CommentsPanelComment) => void;
+  onUndo?: (comment: CommentsPanelComment) => void;
 }) => {
-  const time = formatCommentTime(comment, now);
-  const canRun = Boolean(onRun) && isEditComment(comment.text) && !resolved && !applied;
+  const time = formatCommentTime(comment, now, view);
+  const resolved = Boolean(comment.resolved);
+  const applied = Boolean(comment.applied);
+  const canRun = isEditComment(comment.text) && !resolved && !applied;
 
   return (
     <li
       data-slot="comments-panel-comment"
       data-comment-id={comment.id}
       data-resolved={resolved || undefined}
-      data-new={isNew || undefined}
       className="group/comment px-4 pt-3 pb-3.5"
     >
-      <CommentMeta author={comment.author} time={time} resolved={resolved} onResolve={onResolve} />
+      <CommentMeta
+        author={comment.author}
+        time={time}
+        resolved={resolved}
+        labels={view.labels}
+        onResolve={onResolve && (() => onResolve(comment))}
+      />
       <CommentContent text={comment.text} resolved={resolved} />
       <CommentAction
         applied={applied}
         running={running}
         failed={failed}
-        canRun={canRun}
-        onRun={onRun}
-        onUndo={onUndo}
+        labels={view.labels}
+        onRun={canRun && onRun ? () => onRun(comment) : undefined}
+        onUndo={onUndo && (() => onUndo(comment))}
       />
     </li>
   );
 };
-interface CommentsPanelStore {
-  items: CommentsPanelComment[];
-  resolved: ReadonlySet<string>;
-  applied: ReadonlySet<string>;
-  runningId: string | null;
-  failed: ReadonlySet<string>;
-  lastAddedId: string | null;
-  announcement: string;
-  filter: CommentsPanelFilter;
-  sort: CommentsPanelSort;
+export const DEFAULT_COMMENTS_PANEL_LABELS: CommentsPanelLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "还没有评论",
+  title: "评论",
+  placeholder: "添加评论，或输入 /edit…",
+  close: "关闭评论",
+  filterGroup: "筛选评论",
+  filterAll: "全部",
+  filterQuestions: "提问",
+  filterEdits: "编辑",
+  editCount: (label, count) => `${label}，${count} 个`,
+  noMatches: "没有符合条件的评论",
+  sort: "排序评论",
+  sortNewest: "最新优先",
+  sortOldest: "最早优先",
+  addComment: "添加评论",
+  send: "发送评论",
+  runEdit: "运行编辑",
+  running: "运行中…",
+  retryEdit: "重试",
+  editApplied: "编辑已应用",
+  undo: "撤销",
+  resolve: "解决评论",
+  reopen: "重新打开评论",
+  resolveHint: "解决",
+  reopenHint: "重新打开",
+  resolvedAnnouncement: "已解决评论",
+  reopenedAnnouncement: "已重新打开评论",
+  editAppliedAnnouncement: "编辑已应用，可撤销",
+  editFailedAnnouncement: "编辑运行失败，请重试",
+  editUndoneAnnouncement: "已撤销编辑，可重新运行",
+  justNow: "刚刚",
+  minutesAgo: (minutes) => `${minutes} 分钟前`,
+  hoursAgo: (hours) => `${hours} 小时前`,
+  daysAgo: (days) => `${days} 天前`,
+};
+
+/** 各部件共享的展示配置：文案与日期格式 */
+interface CommentsPanelView {
+  labels: CommentsPanelLabels;
+  formatDate: (date: Date) => string;
 }
 
-type CommentsPanelAction =
-  | { type: "filter"; filter: CommentsPanelFilter }
-  | { type: "sort"; sort: CommentsPanelSort }
-  | { type: "add"; comment: CommentsPanelComment }
-  | { type: "resolve"; id: string; resolved: boolean }
-  | { type: "run-start"; id: string }
-  | { type: "run-success"; id: string }
-  | { type: "run-failure"; id: string }
-  | { type: "undo"; id: string };
+const DAY_FORMAT = new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric" });
 
-const withFlag = (set: ReadonlySet<string>, id: string, on: boolean) => {
-  const next = new Set(set);
-  if (on) next.add(id);
-  else next.delete(id);
-  return next;
+const defaultFormatCommentsDate = (date: Date) => DAY_FORMAT.format(date);
+
+const relativeLabel = (seconds: number, labels: CommentsPanelLabels) => {
+  if (seconds < 45) return labels.justNow;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return labels.minutesAgo(minutes);
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return labels.hoursAgo(hours);
+  const days = Math.floor(hours / 24);
+  return days < 30 ? labels.daysAgo(days) : null;
 };
 
-const createCommentsPanelStore = ({
-  comments,
-  defaultFilter,
-  defaultSort,
-}: {
-  comments?: CommentsPanelComment[];
-  defaultFilter: CommentsPanelFilter;
-  defaultSort: CommentsPanelSort;
-}): CommentsPanelStore => ({
-  items: comments ?? [],
-  resolved: new Set(
-    (comments ?? []).filter((comment) => comment.resolved).map((comment) => comment.id),
-  ),
-  applied: new Set<string>(),
-  runningId: null,
-  failed: new Set<string>(),
-  lastAddedId: null,
-  announcement: "",
-  filter: defaultFilter,
-  sort: defaultSort,
-});
-
-const addCommentToStore = (state: CommentsPanelStore, comment: CommentsPanelComment) => ({
-  ...state,
-  items: [...state.items, comment],
-  lastAddedId: comment.id,
-  filter: commentMatchesFilter(comment, state.filter) ? state.filter : "all",
-  announcement: "已添加评论",
-});
-
-const resolveInStore = (state: CommentsPanelStore, id: string, resolved: boolean) => ({
-  ...state,
-  resolved: withFlag(state.resolved, id, resolved),
-  announcement: resolved ? "已解决评论" : "已重新打开评论",
-});
-
-const startRunInStore = (state: CommentsPanelStore, id: string) => ({
-  ...state,
-  runningId: id,
-  failed: withFlag(state.failed, id, false),
-});
-
-const completeRunInStore = (state: CommentsPanelStore, id: string) => ({
-  ...state,
-  runningId: null,
-  applied: withFlag(state.applied, id, true),
-  announcement: "编辑已应用，可撤销",
-});
-
-const failRunInStore = (state: CommentsPanelStore, id: string) => ({
-  ...state,
-  runningId: null,
-  failed: withFlag(state.failed, id, true),
-  announcement: "编辑运行失败，请重试",
-});
-
-const undoInStore = (state: CommentsPanelStore, id: string) => ({
-  ...state,
-  runningId: state.runningId === id ? null : state.runningId,
-  applied: withFlag(state.applied, id, false),
-  failed: withFlag(state.failed, id, false),
-  announcement: "已撤销编辑，可重新运行",
-});
-
-const commentsPanelReducer = (
-  state: CommentsPanelStore,
-  action: CommentsPanelAction,
-): CommentsPanelStore => {
-  switch (action.type) {
-    case "filter":
-      return { ...state, filter: action.filter };
-    case "sort":
-      return { ...state, sort: action.sort };
-    case "add":
-      return addCommentToStore(state, action.comment);
-    case "resolve":
-      return resolveInStore(state, action.id, action.resolved);
-    case "run-start":
-      return startRunInStore(state, action.id);
-    case "run-success":
-      return completeRunInStore(state, action.id);
-    case "run-failure":
-      return failRunInStore(state, action.id);
-    case "undo":
-      return undoInStore(state, action.id);
-    default:
-      return state;
+/** 返回显示文案与 datetime 属性；显式 time 优先 */
+const formatCommentTime = (comment: CommentsPanelComment, now: number, view: CommentsPanelView) => {
+  const date = comment.createdAt === undefined ? null : new Date(comment.createdAt);
+  if (!date || Number.isNaN(date.getTime())) {
+    return comment.time ? { label: comment.time, dateTime: undefined } : null;
   }
+  const dateTime = date.toISOString();
+  if (comment.time) return { label: comment.time, dateTime };
+  const label = relativeLabel(Math.max(0, Math.round((now - date.getTime()) / 1000)), view.labels);
+  return { label: label ?? view.formatDate(date), dateTime };
 };
 const FILTERS = [
-  { value: "all", label: "全部" },
-  { value: "questions", label: "提问" },
-  { value: "edits", label: "编辑" },
+  { value: "all", label: "filterAll" },
+  { value: "questions", label: "filterQuestions" },
+  { value: "edits", label: "filterEdits" },
 ] as const;
+
+const isSort = (value: unknown): value is CommentsPanelSort =>
+  value === "newest" || value === "oldest";
 
 const SortMenu = ({
   sort,
+  labels,
   onSortChange,
 }: {
   sort: CommentsPanelSort;
+  labels: CommentsPanelLabels;
   onSortChange: (sort: CommentsPanelSort) => void;
 }) => {
   const items: MenuItemNode[] = [
@@ -693,10 +739,12 @@ const SortMenu = ({
       type: "radio-group",
       id: "comments-panel-sort",
       value: sort,
-      onValueChange: (value) => onSortChange(value as CommentsPanelSort),
+      onValueChange: (value) => {
+        if (isSort(value)) onSortChange(value);
+      },
       items: [
-        { id: "newest", label: "最新优先", radioValue: "newest" },
-        { id: "oldest", label: "最早优先", radioValue: "oldest" },
+        { id: "newest", label: labels.sortNewest, radioValue: "newest" },
+        { id: "oldest", label: labels.sortOldest, radioValue: "oldest" },
       ],
     },
   ];
@@ -709,8 +757,8 @@ const SortMenu = ({
       trigger={
         <button
           type="button"
-          aria-label="排序评论"
-          title="排序评论"
+          aria-label={labels.sort}
+          title={labels.sort}
           className={cn(COMMENTS_PANEL_ICON_BUTTON, COMMENTS_PANEL_FOCUS)}
         >
           <ArrowUpDown aria-hidden="true" className="size-4" />
@@ -727,39 +775,49 @@ const FilterTab = ({
   editCount,
   panelId,
   tabIdPrefix,
+  labels,
   onSelect,
 }: {
   value: CommentsPanelFilter;
   label: string;
   active: boolean;
   editCount: number;
+  labels: CommentsPanelLabels;
   panelId: string;
   tabIdPrefix: string;
   onSelect: () => void;
-}) => (
-  <button
-    type="button"
-    role="tab"
-    id={`${tabIdPrefix}-tab-${value}`}
-    aria-label={value === "edits" && editCount > 0 ? `${label}，${editCount} 个` : undefined}
-    aria-selected={active}
-    aria-controls={panelId}
-    onClick={onSelect}
-    className={cn(commentsPanelTabVariants({ active }), COMMENTS_PANEL_FOCUS)}
-  >
-    {label}
-    {value === "edits" && editCount > 0 && (
-      <span
-        className={cn(
-          "inline-flex h-4 min-w-4 items-center justify-center rounded-[5px] px-1 text-[11px] leading-none tabular-nums",
-          active ? "bg-background text-muted-foreground" : "bg-secondary text-muted-foreground",
-        )}
-      >
-        {editCount}
-      </span>
-    )}
-  </button>
-);
+}) => {
+  const hasEditCount = value === "edits" && editCount > 0;
+  return (
+    <button
+      type="button"
+      role="tab"
+      id={`${tabIdPrefix}-tab-${value}`}
+      aria-selected={active}
+      aria-controls={panelId}
+      onClick={onSelect}
+      className={cn(commentsPanelTabVariants({ active }), COMMENTS_PANEL_FOCUS)}
+    >
+      {hasEditCount ? (
+        <>
+          <span className="sr-only">{labels.editCount(label, editCount)}</span>
+          <span aria-hidden="true">{label}</span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-flex h-4 min-w-4 items-center justify-center rounded-[5px] px-1 text-[11px] leading-none tabular-nums",
+              active ? "bg-background text-muted-foreground" : "bg-secondary text-muted-foreground",
+            )}
+          >
+            {editCount}
+          </span>
+        </>
+      ) : (
+        label
+      )}
+    </button>
+  );
+};
 
 const CommentsPanelToolbar = ({
   filter,
@@ -769,6 +827,7 @@ const CommentsPanelToolbar = ({
   editCount,
   panelId,
   tabIdPrefix,
+  labels,
 }: {
   filter: CommentsPanelFilter;
   onFilterChange: (filter: CommentsPanelFilter) => void;
@@ -777,27 +836,30 @@ const CommentsPanelToolbar = ({
   editCount: number;
   panelId: string;
   tabIdPrefix: string;
+  labels: CommentsPanelLabels;
 }) => (
-  <div className="flex shrink-0 items-center justify-between px-4 pt-2.5 pb-3">
-    <div role="tablist" aria-label="筛选评论" className="flex items-center gap-2">
+  <div
+    data-slot="comments-panel-toolbar"
+    className="flex shrink-0 items-center justify-between px-4 pt-2.5 pb-3"
+  >
+    <div role="tablist" aria-label={labels.filterGroup} className="flex items-center gap-2">
       {FILTERS.map((item) => (
         <FilterTab
           key={item.value}
           value={item.value}
-          label={item.label}
+          label={labels[item.label]}
           active={filter === item.value}
           editCount={editCount}
           panelId={panelId}
           tabIdPrefix={tabIdPrefix}
+          labels={labels}
           onSelect={() => onFilterChange(item.value)}
         />
       ))}
     </div>
-    <SortMenu sort={sort} onSortChange={onSortChange} />
+    <SortMenu sort={sort} labels={labels} onSortChange={onSortChange} />
   </div>
 );
-const DAY_FORMAT = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric" });
-
 /** text 是否以 /edit 开头 */
 const isEditComment = (text: string) => /^\/edit(?:\s|$)/i.test(text.trim());
 
@@ -808,33 +870,6 @@ const isQuestionComment = (text: string) => /[?？]\s*$/.test(text.trim());
 const splitCommentCommand = (text: string) => {
   const match = text.trim().match(/^(\/edit)(?:\s+|$)([\s\S]*)$/i);
   return match ? { command: match[1], body: match[2] } : { command: null, body: text };
-};
-
-const relativeLabel = (seconds: number) => {
-  if (seconds < 45) return "刚刚";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} 分钟前`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
-  const days = Math.floor(hours / 24);
-  return days < 30 ? `${days} 天前` : null;
-};
-
-/** 返回显示文案与 datetime 属性 */
-const formatCommentTime = (comment: CommentsPanelComment, now: number) => {
-  if (comment.createdAt === undefined) {
-    return comment.time ? { label: comment.time, dateTime: undefined } : null;
-  }
-  const time = new Date(comment.createdAt).getTime();
-  if (Number.isNaN(time)) {
-    return comment.time ? { label: comment.time, dateTime: undefined } : null;
-  }
-  if (comment.time) return { label: comment.time, dateTime: new Date(time).toISOString() };
-  const label = relativeLabel(Math.max(0, Math.round((now - time) / 1000)));
-  return {
-    label: label ?? DAY_FORMAT.format(time),
-    dateTime: new Date(time).toISOString(),
-  };
 };
 
 const stampOf = (comment: CommentsPanelComment) => {
@@ -851,288 +886,242 @@ const sortComments = (comments: CommentsPanelComment[], sort: CommentsPanelSort)
 };
 
 /** All 展示全部；Questions / Edits 排除已解决项，已应用的编辑仍留在 Edits 中 */
-const filterComments = (
-  comments: CommentsPanelComment[],
-  filter: CommentsPanelFilter,
-  resolved: ReadonlySet<string>,
-) =>
+const filterComments = (comments: CommentsPanelComment[], filter: CommentsPanelFilter) =>
   comments.filter((comment) => {
     if (filter === "all") return true;
-    if (resolved.has(comment.id)) return false;
+    if (comment.resolved) return false;
     return filter === "edits" ? isEditComment(comment.text) : isQuestionComment(comment.text);
   });
 
-const commentMatchesFilter = (comment: CommentsPanelComment, filter: CommentsPanelFilter) =>
-  filter === "all" ||
-  (filter === "edits" ? isEditComment(comment.text) : isQuestionComment(comment.text));
+/** 可运行的编辑数量：未解决且未应用 */
+const countEdits = (comments: CommentsPanelComment[]) =>
+  comments.filter((comment) => isEditComment(comment.text) && !comment.resolved && !comment.applied)
+    .length;
+const findComment = (list: HTMLElement | null, id: string) =>
+  Array.from(list?.querySelectorAll<HTMLElement>("[data-comment-id]") ?? []).find(
+    (element) => element.dataset.commentId === id,
+  );
 
-/** 可运行的编辑数量：未解决且未运行 */
-const countEdits = (
-  comments: CommentsPanelComment[],
-  resolved: ReadonlySet<string>,
-  applied: ReadonlySet<string>,
-) =>
-  comments.filter(
-    (comment) =>
-      isEditComment(comment.text) && !resolved.has(comment.id) && !applied.has(comment.id),
-  ).length;
-const useCommentsPanelClock = () => {
+const prefersReducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+const useCommentsPanelScroll = (
+  listRef: RefObject<HTMLElement | null>,
+  items: CommentsPanelComment[],
+) => {
+  const knownRef = useRef<ReadonlySet<string> | null>(null);
+
+  useEffect(() => {
+    const known = knownRef.current;
+    knownRef.current = new Set(items.map((comment) => comment.id));
+    // 首批数据只作为基线
+    if (!known || known.size === 0) return;
+    const added = items.find((comment) => !known.has(comment.id));
+    if (!added) return;
+    findComment(listRef.current, added.id)?.scrollIntoView?.({
+      block: "nearest",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [items, listRef]);
+};
+type CommentsPanelState = ReturnType<typeof useCommentsPanel>;
+
+/** 受控优先；非受控时写入内部状态，两种模式都回调 onChange */
+const useControllable = <T,>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value ?? inner, set] as const;
+};
+
+const useClock = () => {
   const [now, setNow] = useState(() => Date.now());
-
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
-
   return now;
 };
-const useCommentsPanelScroll = (
-  listRef: RefObject<HTMLElement | null>,
-  lastAddedId: string | null,
+
+const useCommentsPanel = (
+  items: CommentsPanelComment[],
+  props: CommentsPanelBaseProps,
+  view: CommentsPanelView,
 ) => {
-  const scrolledRef = useRef<string | null>(null);
+  const [filter, setFilter] = useControllable<CommentsPanelFilter>(
+    props.filter,
+    props.defaultFilter ?? "all",
+    props.onFilterChange,
+  );
+  const [sort, setSort] = useControllable<CommentsPanelSort>(
+    props.sort,
+    props.defaultSort ?? "newest",
+    props.onSortChange,
+  );
+  const visible = useMemo(
+    () => sortComments(filterComments(items, filter), sort),
+    [items, filter, sort],
+  );
+  const editCount = useMemo(() => countEdits(items), [items]);
+  const actions = useCommentsPanelActions(props, view);
 
-  useEffect(() => {
-    if (!lastAddedId || scrolledRef.current === lastAddedId) return;
-    const target = listRef.current?.querySelector('[data-new="true"]');
-    if (!target) return;
-    scrolledRef.current = lastAddedId;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    target.scrollIntoView?.({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  });
+  return { visible, filter, setFilter, sort, setSort, editCount, now: useClock(), ...actions };
 };
-interface CommentsPanelState {
-  visible: CommentsPanelComment[];
-  filter: CommentsPanelFilter;
-  setFilter: (filter: CommentsPanelFilter) => void;
-  sort: CommentsPanelSort;
-  setSort: (sort: CommentsPanelSort) => void;
-  editCount: number;
-  resolved: ReadonlySet<string>;
-  applied: ReadonlySet<string>;
-  runningId: string | null;
-  failed: ReadonlySet<string>;
-  lastAddedId: string | null;
-  announcement: string;
-  now: number;
-  canRunEdits: boolean;
-  addComment: (text: string) => boolean;
-  runEdit: (comment: CommentsPanelComment) => void;
-  undoEdit: (comment: CommentsPanelComment) => void;
-  toggleResolve: (comment: CommentsPanelComment, resolved: boolean) => void;
+const EMPTY: CommentsPanelComment[] = [];
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeArticleProps<TSource>(props: CommentsPanelProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    currentUser: _currentUser,
+    title: _title,
+    placeholder: _placeholder,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    onFilterChange: _onFilterChange,
+    sort: _sort,
+    defaultSort: _defaultSort,
+    onSortChange: _onSortChange,
+    onAdd: _onAdd,
+    onRunEdit: _onRunEdit,
+    onUndoEdit: _onUndoEdit,
+    onResolveChange: _onResolveChange,
+    onClose: _onClose,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-interface CommentsPanelStateArgs {
-  comments?: CommentsPanelComment[];
-  currentUser: CommentsPanelAuthor;
-  defaultFilter: CommentsPanelFilter;
-  defaultSort: CommentsPanelSort;
-  onAdd?: CommentsPanelProps["onAdd"];
-  onRunEdit?: CommentsPanelProps["onRunEdit"];
-  onUndoEdit?: CommentsPanelProps["onUndoEdit"];
-  onResolveChange?: CommentsPanelProps["onResolveChange"];
-}
-
-const useCommentsPanel = ({
-  comments,
-  currentUser,
-  defaultFilter,
-  defaultSort,
-  onAdd,
-  onRunEdit,
-  onUndoEdit,
-  onResolveChange,
-}: CommentsPanelStateArgs): CommentsPanelState => {
-  const [store, dispatch] = useReducer(
-    commentsPanelReducer,
-    { comments, defaultFilter, defaultSort },
-    createCommentsPanelStore,
-  );
-  const now = useCommentsPanelClock();
-  const actions = useCommentsPanelActions({
-    dispatch,
-    currentUser,
-    onAdd,
-    onRunEdit,
-    onUndoEdit,
-    onResolveChange,
-  });
-  const visible = sortComments(
-    filterComments(store.items, store.filter, store.resolved),
-    store.sort,
-  );
-  const editCount = countEdits(store.items, store.resolved, store.applied);
-
-  return {
-    visible,
-    filter: store.filter,
-    setFilter: (filter) => dispatch({ type: "filter", filter }),
-    sort: store.sort,
-    setSort: (sort) => dispatch({ type: "sort", sort }),
-    editCount,
-    resolved: store.resolved,
-    applied: store.applied,
-    runningId: store.runningId,
-    failed: store.failed,
-    lastAddedId: store.lastAddedId,
-    announcement: store.announcement,
-    now,
-    canRunEdits: Boolean(onRunEdit),
-    ...actions,
-  };
-};
-const DEFAULT_CURRENT_USER: CommentsPanelAuthor = { name: "你" };
-
-const readProps = ({
-  comments,
-  currentUser = DEFAULT_CURRENT_USER,
-  title = "评论",
-  placeholder = "添加评论，或输入 /edit…",
-  defaultFilter = "all",
-  defaultSort = "newest",
-  onAdd,
-  onRunEdit,
-  onUndoEdit,
-  onResolveChange,
-  onClose,
-  className,
-  ...sectionProps
-}: CommentsPanelProps) => ({
-  comments,
-  currentUser,
-  title,
-  placeholder,
-  defaultFilter,
-  defaultSort,
-  onAdd,
-  onRunEdit,
-  onUndoEdit,
-  onResolveChange,
-  onClose,
-  className,
-  sectionProps,
-});
-
-const CommentsPanelEmpty = ({ filter }: { filter: CommentsPanelFilter }) => (
+const CommentsPanelEmpty = ({ label }: { label: string }) => (
   <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
     <span className="grid size-9 place-items-center rounded-full bg-secondary text-muted-foreground">
       <MessagesSquare aria-hidden="true" className="size-4" />
     </span>
-    <p className="m-0 text-[13px] text-muted-foreground">
-      {filter === "all" ? "还没有评论" : "没有符合条件的评论"}
-    </p>
+    <p className="m-0 text-[13px] text-muted-foreground">{label}</p>
   </div>
 );
 
-const CommentsPanelList = ({
-  state,
-  listRef,
-  panelId,
-}: {
+const CommentRows = ({ state, view }: { state: CommentsPanelState; view: CommentsPanelView }) =>
+  state.visible.length === 0 ? (
+    <CommentsPanelEmpty label={view.labels.noMatches} />
+  ) : (
+    <ul aria-live="polite" className="m-0 list-none divide-y divide-border p-0">
+      {state.visible.map((comment) => (
+        <CommentsPanelItem
+          key={comment.id}
+          comment={comment}
+          now={state.now}
+          view={view}
+          running={state.runningId === comment.id}
+          failed={state.failed.has(comment.id)}
+          onResolve={state.toggleResolve}
+          onRun={state.runEdit}
+          onUndo={state.undoEdit}
+        />
+      ))}
+    </ul>
+  );
+
+interface ListProps {
+  props: CommentsPanelBaseProps;
+  status: DataStatus;
   state: CommentsPanelState;
+  view: CommentsPanelView;
   listRef: RefObject<HTMLDivElement | null>;
   panelId: string;
-}) => (
+}
+
+const CommentsPanelList = ({ props, status, state, view, listRef, panelId }: ListProps) => (
   <div
     id={panelId}
     ref={listRef}
     role="tabpanel"
     aria-labelledby={`${panelId}-tab-${state.filter}`}
     tabIndex={0}
+    data-slot="comments-panel-list"
     className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
-    {state.visible.length === 0 ? (
-      <CommentsPanelEmpty filter={state.filter} />
-    ) : (
-      <ul aria-live="polite" className="m-0 list-none divide-y divide-border p-0">
-        {state.visible.map((comment) => {
-          const resolved = state.resolved.has(comment.id);
-          return (
-            <CommentsPanelItem
-              key={comment.id}
-              comment={comment}
-              now={state.now}
-              resolved={resolved}
-              applied={state.applied.has(comment.id)}
-              running={state.runningId === comment.id}
-              failed={state.failed.has(comment.id)}
-              isNew={state.lastAddedId === comment.id}
-              onResolve={() => state.toggleResolve(comment, !resolved)}
-              onRun={state.canRunEdits ? () => state.runEdit(comment) : undefined}
-              onUndo={() => state.undoEdit(comment)}
-            />
-          );
-        })}
-      </ul>
-    )}
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState ?? <CommentsPanelEmpty label={view.labels.empty} />}
+      errorState={props.errorState}
+      labels={view.labels}
+      className="h-full"
+    >
+      <CommentRows state={state} view={view} />
+    </DataState>
   </div>
 );
 
-const CommentsPanelFrame = ({
-  state,
-  currentUser,
-  title,
-  placeholder,
-  titleId,
-  panelId,
-  listRef,
-  onClose,
-}: {
-  state: CommentsPanelState;
-  currentUser: CommentsPanelAuthor;
-  title: string;
-  placeholder: string;
-  titleId: string;
-  panelId: string;
-  listRef: RefObject<HTMLDivElement | null>;
-  onClose?: () => void;
-}) => (
-  <>
-    <CommentsPanelHeader titleId={titleId} title={title} onClose={onClose} />
-    <CommentsPanelToolbar
-      filter={state.filter}
-      onFilterChange={state.setFilter}
-      sort={state.sort}
-      onSortChange={state.setSort}
-      editCount={state.editCount}
-      panelId={panelId}
-      tabIdPrefix={panelId}
-    />
-    <CommentsPanelList state={state} listRef={listRef} panelId={panelId} />
-    <CommentsPanelComposer
-      currentUser={currentUser}
-      placeholder={placeholder}
-      onSubmit={state.addComment}
-    />
-    <output className="sr-only">{state.announcement}</output>
-  </>
-);
+const useView = ({ labels, formatDate }: CommentsPanelBaseProps) =>
+  useMemo<CommentsPanelView>(
+    () => ({
+      labels: { ...DEFAULT_COMMENTS_PANEL_LABELS, ...labels },
+      formatDate: formatDate ?? defaultFormatCommentsDate,
+    }),
+    [labels, formatDate],
+  );
 
-export const CommentsPanel = (props: CommentsPanelProps) => {
-  const config = readProps(props);
-  const state = useCommentsPanel(config);
+export function CommentsPanel<TSource = CommentsPanelData>(props: CommentsPanelProps<TSource>) {
+  const items = useAdaptedData(props) ?? EMPTY;
+  const status = resolveDataStatus(props.status, items.length === 0);
+  const view = useView(props);
+  const state = useCommentsPanel(items, props, view);
   const titleId = useId();
   const panelId = useId();
   const listRef = useRef<HTMLDivElement>(null);
-  useCommentsPanelScroll(listRef, state.lastAddedId);
+  useCommentsPanelScroll(listRef, items);
 
   return (
     <article
-      {...config.sectionProps}
+      {...nativeArticleProps(props)}
       data-slot="comments-panel"
+      data-status={status}
       aria-labelledby={titleId}
-      className={cn(commentsPanelVariants(), config.className)}
+      aria-busy={status === "loading" || undefined}
+      className={cn(commentsPanelVariants(), props.className)}
     >
-      <CommentsPanelFrame
-        state={state}
-        currentUser={config.currentUser}
-        title={config.title}
-        placeholder={config.placeholder}
+      <CommentsPanelHeader
         titleId={titleId}
-        panelId={panelId}
-        listRef={listRef}
-        onClose={config.onClose}
+        title={props.title ?? view.labels.title}
+        closeLabel={view.labels.close}
+        onClose={props.onClose}
       />
+      <CommentsPanelToolbar
+        filter={state.filter}
+        onFilterChange={state.setFilter}
+        sort={state.sort}
+        onSortChange={state.setSort}
+        editCount={state.editCount}
+        panelId={panelId}
+        tabIdPrefix={panelId}
+        labels={view.labels}
+      />
+      <CommentsPanelList {...{ props, status, state, view, listRef, panelId }} />
+      {props.onAdd && (
+        <CommentsPanelComposer
+          currentUser={props.currentUser}
+          placeholder={props.placeholder ?? view.labels.placeholder}
+          labels={view.labels}
+          onSubmit={props.onAdd}
+        />
+      )}
+      <output className="sr-only">{state.announcement}</output>
     </article>
   );
-};
+}

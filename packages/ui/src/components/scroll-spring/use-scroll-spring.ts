@@ -20,7 +20,7 @@ import {
 import type { ScrollSpringHandle, UseScrollSpringOptions } from "./scroll-spring.types.js";
 
 export const useScrollSpring = (options: UseScrollSpringOptions = {}): ScrollSpringHandle => {
-  const { active = true } = options;
+  const { active = true, onFollowingChange } = options;
   const internalRef = useRef<HTMLElement | null>(null);
   const ref = options.ref ?? internalRef;
   const [following, setFollowing] = useState(active);
@@ -28,11 +28,17 @@ export const useScrollSpring = (options: UseScrollSpringOptions = {}): ScrollSpr
   // 所有翻转都经过 commitFollowing 同步写入，无需渲染期镜像
   const followingRef = useRef(following);
   const controllerRef = useRef<ScrollSpringController | null>(null);
+  // 最新回调存入 ref：翻转发生在 DOM 事件中，不随回调身份变化重建控制器
+  const onChangeRef = useRef(onFollowingChange);
+  useEffect(() => {
+    onChangeRef.current = onFollowingChange;
+  }, [onFollowingChange]);
 
   const commitFollowing = useCallback((value: boolean) => {
     if (followingRef.current === value) return;
     followingRef.current = value;
     setFollowing(value);
+    onChangeRef.current?.(value);
   }, []);
 
   useEffect(() => {

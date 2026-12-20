@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   Check,
@@ -202,12 +211,29 @@ export interface GuardrailRangeOption {
   label: string;
 }
 
-export interface GuardrailFunnelProps extends Omit<ComponentProps<"section">, "title"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface GuardrailFunnelData {
   stages: readonly GuardrailStage[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface GuardrailFunnelLabels extends DataStateLabels {
+  title: string;
+  live: string;
+  rangeGroup: string;
+  blocked: string;
+  changed: string;
+  resolved: string;
+  announceRange: (label: string) => string;
+  announceStage: (label: string) => string;
+  announceAction: (label: string) => string;
+}
+
+export interface GuardrailFunnelBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
   title?: ReactNode;
   agent?: string;
   live?: boolean;
-  liveLabel?: string;
   surface?: GuardrailSurface;
   ranges?: readonly GuardrailRangeOption[];
   range?: string;
@@ -217,9 +243,13 @@ export interface GuardrailFunnelProps extends Omit<ComponentProps<"section">, "t
   defaultStage?: string;
   onStageChange?: (stageId: string) => void;
   onAction?: (stageId: string, exampleId: string) => void;
-  resolvedLabel?: string;
   detailSlots?: number;
+  formatValue?: (value: number) => string;
+  labels?: Partial<GuardrailFunnelLabels>;
 }
+
+export type GuardrailFunnelProps<TSource = GuardrailFunnelData> = GuardrailFunnelBaseProps &
+  DataSourceProps<GuardrailFunnelData, TSource>;
 function GuardrailExampleContent({
   example,
   tone,
@@ -272,15 +302,16 @@ function GuardrailExampleAction({
   resolved,
   doneLabel,
   surface,
+  canTrigger,
   onTrigger,
 }: {
   action?: string;
   resolved: boolean;
   doneLabel: string;
   surface: GuardrailSurface;
+  canTrigger: boolean;
   onTrigger: () => void;
 }) {
-  if (!action) return null;
   if (resolved) {
     return (
       <span
@@ -292,6 +323,7 @@ function GuardrailExampleAction({
       </span>
     );
   }
+  if (!action || !canTrigger) return null;
   return (
     <button
       type="button"
@@ -308,16 +340,16 @@ function GuardrailExampleRow({
   example,
   tone,
   surface,
-  resolved,
   defaultResolvedLabel,
+  canTrigger,
   onTriggerAction,
 }: {
   stageId: string;
   example: GuardrailExample;
   tone: GuardrailTone;
   surface: GuardrailSurface;
-  resolved: boolean;
   defaultResolvedLabel: string;
+  canTrigger: boolean;
   onTriggerAction: (stageId: string, exampleId: string, label: string) => void;
 }) {
   const doneLabel = example.resolvedLabel ?? defaultResolvedLabel;
@@ -343,26 +375,26 @@ function GuardrailExampleRow({
       </div>
       <GuardrailExampleAction
         action={example.action}
-        resolved={resolved}
+        resolved={Boolean(example.resolved)}
         doneLabel={doneLabel}
         surface={surface}
+        canTrigger={canTrigger}
         onTrigger={() => onTriggerAction(stageId, example.id, doneLabel)}
       />
     </div>
   );
 }
 
-function GuardrailPartRow({
-  part,
-  stagePassed,
-  tone,
-  surface,
-}: {
+interface GuardrailPartRowProps {
   part: GuardrailPart;
   stagePassed: number;
   tone: GuardrailTone;
   surface: GuardrailSurface;
-}) {
+  formatValue: (value: number) => string;
+}
+
+function GuardrailPartRow(p: GuardrailPartRowProps) {
+  const { part, stagePassed, tone, surface, formatValue } = p;
   const ratio = stagePassed > 0 ? Math.max(0, Math.min(1, part.value / stagePassed)) : 0;
 
   return (
@@ -384,7 +416,7 @@ function GuardrailPartRow({
         </div>
         <div className="flex shrink-0 items-baseline gap-2 tabular-nums">
           <span className="text-[12.5px] font-semibold text-foreground">
-            {formatGuardrailCount(part.value)}
+            {formatValue(part.value)}
           </span>
           <span className="w-10 text-right text-[11.5px] text-muted-foreground">
             {formatGuardrailPercent(ratio)}
@@ -409,7 +441,8 @@ interface GuardrailDetailPanelProps {
   surface: GuardrailSurface;
   detailSlots: number;
   defaultResolvedLabel: string;
-  isExampleResolved: (stageId: string, exampleId: string, controlled?: boolean) => boolean;
+  formatValue: (value: number) => string;
+  canTriggerAction: boolean;
   onTriggerAction: (stageId: string, exampleId: string, label: string) => void;
 }
 
@@ -430,8 +463,7 @@ function GuardrailEmptySlots({ count }: { count: number }) {
 }
 
 function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
-  const { active, surface, detailSlots, defaultResolvedLabel, isExampleResolved, onTriggerAction } =
-    props;
+  const { active, surface, detailSlots, defaultResolvedLabel, formatValue } = props;
   if (!active) return null;
 
   const { stage, tone, passed } = active;
@@ -454,7 +486,6 @@ function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
           </span>
         )}
       </div>
-
       <div className="flex min-w-0 flex-col gap-2">
         {examples.map((example) => (
           <GuardrailExampleRow
@@ -463,9 +494,9 @@ function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
             example={example}
             tone={tone}
             surface={surface}
-            resolved={isExampleResolved(stage.id, example.id, example.resolved)}
             defaultResolvedLabel={defaultResolvedLabel}
-            onTriggerAction={onTriggerAction}
+            canTrigger={props.canTriggerAction}
+            onTriggerAction={props.onTriggerAction}
           />
         ))}
         {parts.map((part) => (
@@ -475,6 +506,7 @@ function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
             stagePassed={passed}
             tone={tone}
             surface={surface}
+            formatValue={formatValue}
           />
         ))}
         <GuardrailEmptySlots count={emptyCount} />
@@ -521,11 +553,13 @@ function GuardrailAgentBadge({ agent, live }: { agent: string; live: boolean }) 
 
 function GuardrailRangeSwitch({
   ranges,
+  rangeGroupLabel,
   selectedRangeId,
   surface,
   onSelectRange,
 }: {
   ranges: readonly GuardrailRangeOption[];
+  rangeGroupLabel: string;
   selectedRangeId?: string;
   surface: GuardrailSurface;
   onSelectRange: (rangeId: string) => void;
@@ -534,7 +568,7 @@ function GuardrailRangeSwitch({
   return (
     <div
       role="radiogroup"
-      aria-label="统计时间范围"
+      aria-label={rangeGroupLabel}
       data-slot="guardrail-ranges"
       className={surfaceStyle.rangeTrack}
     >
@@ -567,6 +601,7 @@ interface GuardrailHeaderProps {
   agent?: string;
   live: boolean;
   liveLabel: string;
+  rangeGroupLabel: string;
   surface: GuardrailSurface;
   ranges?: readonly GuardrailRangeOption[];
   selectedRangeId?: string;
@@ -590,7 +625,17 @@ function GuardrailLiveBadge({ liveLabel }: { liveLabel: string }) {
 }
 
 function GuardrailHeader(props: GuardrailHeaderProps) {
-  const { headingId, title, agent, live, liveLabel, surface, ranges, selectedRangeId } = props;
+  const {
+    headingId,
+    title,
+    agent,
+    live,
+    liveLabel,
+    rangeGroupLabel,
+    surface,
+    ranges,
+    selectedRangeId,
+  } = props;
 
   return (
     <header
@@ -612,6 +657,7 @@ function GuardrailHeader(props: GuardrailHeaderProps) {
         {ranges && ranges.length > 0 && (
           <GuardrailRangeSwitch
             ranges={ranges}
+            rangeGroupLabel={rangeGroupLabel}
             selectedRangeId={selectedRangeId}
             surface={surface}
             onSelectRange={props.onSelectRange}
@@ -641,10 +687,23 @@ interface GuardrailTextSegment {
   highlighted: boolean;
 }
 
-const numberFormatter = new Intl.NumberFormat("en-US");
+const DEFAULT_GUARDRAIL_FUNNEL_LABELS: GuardrailFunnelLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "安全护栏",
+  live: "实时",
+  rangeGroup: "统计时间范围",
+  blocked: "拦截",
+  changed: "已改写",
+  resolved: "已由你放行",
+  announceRange: (label) => `时间范围已切换为 ${label}`,
+  announceStage: (label) => `已选中阶段：${label}`,
+  announceAction: (label) => `已处理：${label}`,
+};
+
+const defaultNumberFormatter = new Intl.NumberFormat();
 
 function formatGuardrailCount(value: number): string {
-  return numberFormatter.format(Math.max(0, Math.round(value)));
+  return defaultNumberFormatter.format(Math.max(0, Math.round(value)));
 }
 
 function formatGuardrailPercent(ratio: number): string {
@@ -676,19 +735,27 @@ function resolveStageTone(stage: GuardrailStage, index: number, total: number): 
   return "orange";
 }
 
-function buildStageSubtitle(stage: GuardrailStage): string {
+function buildStageSubtitle(
+  stage: GuardrailStage,
+  formatValue: (value: number) => string,
+  labels: Pick<GuardrailFunnelLabels, "blocked" | "changed">,
+): string {
   const blocked = stage.blocked ?? 0;
   const changed = stage.changed ?? 0;
   if (blocked > 0) {
-    return `${formatGuardrailCount(blocked)} ${stage.blockedLabel ?? "拦截"}`;
+    return `${formatValue(blocked)} ${stage.blockedLabel ?? labels.blocked}`;
   }
   if (changed > 0) {
-    return `${formatGuardrailCount(changed)} ${stage.changedLabel ?? "已改写"}`;
+    return `${formatValue(changed)} ${stage.changedLabel ?? labels.changed}`;
   }
   return stage.caption ?? "";
 }
 
-function computeFunnelGeometry(stages: readonly GuardrailStage[]): GuardrailStageGeometry[] {
+function computeFunnelGeometry(
+  stages: readonly GuardrailStage[],
+  formatValue: (value: number) => string = formatGuardrailCount,
+  labels: Pick<GuardrailFunnelLabels, "blocked" | "changed"> = DEFAULT_GUARDRAIL_FUNNEL_LABELS,
+): GuardrailStageGeometry[] {
   if (stages.length === 0) return [];
   const first = stages[0]!;
   const rootTotal = Math.max(1, first.passed + (first.blocked ?? 0));
@@ -716,7 +783,7 @@ function computeFunnelGeometry(stages: readonly GuardrailStage[]): GuardrailStag
       passWidth,
       nextEntryWidth: null as number | null,
       changedWidth,
-      subtitle: buildStageSubtitle(stage),
+      subtitle: buildStageSubtitle(stage, formatValue, labels),
     };
   });
 
@@ -890,6 +957,7 @@ function GuardrailStageRow({
   optionId,
   isSelected,
   isPreviewFocused,
+  formatValue,
   onSelect,
 }: {
   item: GuardrailStageGeometry;
@@ -897,6 +965,7 @@ function GuardrailStageRow({
   optionId: string;
   isSelected: boolean;
   isPreviewFocused: boolean;
+  formatValue: (value: number) => string;
   onSelect: () => void;
 }) {
   return (
@@ -921,7 +990,7 @@ function GuardrailStageRow({
       <FunnelBandGraphic item={item} index={index} />
       <div className="flex shrink-0 flex-col items-end text-right tabular-nums">
         <span className="text-[13px] leading-4.5 font-semibold text-foreground">
-          {formatGuardrailCount(item.passed)}
+          {formatValue(item.passed)}
         </span>
         <span className="text-[11.5px] leading-4 text-muted-foreground">
           {formatGuardrailPercent(item.passRate)}
@@ -969,13 +1038,14 @@ interface GuardrailStageListProps {
   geometry: readonly GuardrailStageGeometry[];
   selectedStageId: string | undefined;
   activeStageId: string | undefined;
+  formatValue: (value: number) => string;
   onSelectStage: (stageId: string) => void;
   onFocusStage: (stageId: string | undefined) => void;
   onResetPreview: () => void;
 }
 
 function GuardrailStageList(props: GuardrailStageListProps) {
-  const { listboxId, headingId, geometry, selectedStageId, activeStageId } = props;
+  const { listboxId, headingId, geometry, selectedStageId, activeStageId, formatValue } = props;
   const activeIndex = Math.max(
     0,
     geometry.findIndex((item) => item.stage.id === activeStageId),
@@ -1011,6 +1081,7 @@ function GuardrailStageList(props: GuardrailStageListProps) {
           optionId={`${listboxId}-opt-${item.stage.id}`}
           isSelected={item.stage.id === selectedStageId}
           isPreviewFocused={item.stage.id === activeStageId && item.stage.id !== selectedStageId}
+          formatValue={formatValue}
           onSelect={() => props.onSelectStage(item.stage.id)}
         />
       ))}
@@ -1023,7 +1094,6 @@ interface GuardrailFunnelController {
   previewStageId: string | undefined;
   selectedRangeId: string | undefined;
   announce: string;
-  isExampleResolved: (stageId: string, exampleId: string, controlled?: boolean) => boolean;
   selectStage: (stageId: string) => void;
   focusStage: (stageId: string | undefined) => void;
   resetPreview: () => void;
@@ -1039,28 +1109,9 @@ function resolveValidStageId(
   return stages.some((item) => item.id === candidate) ? candidate : undefined;
 }
 
-function useResolvedExamples(onAction?: (stageId: string, exampleId: string) => void) {
-  const [resolvedKeys, setResolvedKeys] = useState<ReadonlySet<string>>(() => new Set());
-
-  const isExampleResolved = useCallback(
-    (stageId: string, exampleId: string, controlled?: boolean) =>
-      controlled !== undefined ? controlled : resolvedKeys.has(`${stageId}:${exampleId}`),
-    [resolvedKeys],
-  );
-
-  const markResolved = useCallback(
-    (stageId: string, exampleId: string) => {
-      setResolvedKeys((prev) => new Set(prev).add(`${stageId}:${exampleId}`));
-      onAction?.(stageId, exampleId);
-    },
-    [onAction],
-  );
-
-  return { isExampleResolved, markResolved };
-}
-
 function useRangeSelection(
-  props: Pick<GuardrailFunnelProps, "ranges" | "range" | "defaultRange" | "onRangeChange">,
+  props: Pick<GuardrailFunnelBaseProps, "ranges" | "range" | "defaultRange" | "onRangeChange">,
+  labels: GuardrailFunnelLabels,
   setAnnounce: (msg: string) => void,
 ) {
   const { ranges, range, defaultRange, onRangeChange } = props;
@@ -1074,23 +1125,26 @@ function useRangeSelection(
       if (range === undefined) setUncontrolledRange(nextRangeId);
       onRangeChange?.(nextRangeId);
       const found = ranges?.find((item) => item.id === nextRangeId);
-      if (found) setAnnounce(`时间范围已切换为 ${found.label}`);
+      if (found) setAnnounce(labels.announceRange(found.label));
     },
-    [onRangeChange, range, ranges, setAnnounce],
+    [labels, onRangeChange, range, ranges, setAnnounce],
   );
 
   return { selectedRangeId, selectRange };
 }
 
-function useGuardrailFunnelState(props: GuardrailFunnelProps): GuardrailFunnelController {
-  const { stages, stage, defaultStage, onStageChange } = props;
+function useGuardrailFunnelState(
+  props: GuardrailFunnelBaseProps,
+  stages: readonly GuardrailStage[],
+  labels: GuardrailFunnelLabels,
+): GuardrailFunnelController {
+  const { stage, defaultStage, onStageChange, onAction } = props;
   const [uncontrolledStage, setUncontrolledStage] = useState<string | undefined>(() =>
     resolveDefaultStageId(stages, defaultStage),
   );
   const [focusedStageId, setFocusedStageId] = useState<string | undefined>(undefined);
   const [announce, setAnnounce] = useState("");
-  const { isExampleResolved, markResolved } = useResolvedExamples(props.onAction);
-  const { selectedRangeId, selectRange } = useRangeSelection(props, setAnnounce);
+  const { selectedRangeId, selectRange } = useRangeSelection(props, labels, setAnnounce);
 
   const selectedStageId =
     resolveValidStageId(stages, stage ?? uncontrolledStage) ??
@@ -1100,31 +1154,30 @@ function useGuardrailFunnelState(props: GuardrailFunnelProps): GuardrailFunnelCo
   const selectStage = useCallback(
     (nextId: string) => {
       if (stage === undefined) setUncontrolledStage(nextId);
-      setFocusedStageId(nextId);
+      setFocusedStageId(stage === undefined ? nextId : undefined);
       onStageChange?.(nextId);
       const found = stages.find((item) => item.id === nextId);
-      if (found) setAnnounce(`已选中阶段：${found.label}`);
+      if (found) setAnnounce(labels.announceStage(found.label));
     },
-    [onStageChange, stage, stages],
+    [labels, onStageChange, stage, stages],
   );
 
   const triggerAction = useCallback(
     (stageId: string, exampleId: string, label: string) => {
-      markResolved(stageId, exampleId);
-      setAnnounce(`已处理：${label}`);
+      if (!onAction) return;
+      onAction(stageId, exampleId);
+      setAnnounce(labels.announceAction(label));
     },
-    [markResolved],
+    [labels, onAction],
   );
 
   const resetPreview = useCallback(() => setFocusedStageId(undefined), []);
-
   return {
     selectedStageId,
     activeStageId,
     previewStageId: activeStageId,
     selectedRangeId,
     announce,
-    isExampleResolved,
     selectStage,
     focusStage: setFocusedStageId,
     resetPreview,
@@ -1132,63 +1185,70 @@ function useGuardrailFunnelState(props: GuardrailFunnelProps): GuardrailFunnelCo
     triggerAction,
   };
 }
-function extractSectionRest(props: GuardrailFunnelProps) {
+function extractSectionRest<TSource>(props: GuardrailFunnelProps<TSource>) {
   const {
-    stages: _s,
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _or,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     title: _t,
     agent: _a,
     live: _l,
-    liveLabel: _ll,
     surface: _sf,
     ranges: _rs,
     range: _r,
     defaultRange: _dr,
     onRangeChange: _orc,
-    stage: _st,
+    stage: _sg,
     defaultStage: _ds,
     onStageChange: _osc,
     onAction: _oa,
-    resolvedLabel: _rl,
     detailSlots: _dsl,
+    formatValue: _fv,
+    labels: _lb,
     className: _cn,
     ...rest
   } = props;
   return rest;
 }
 
-function GuardrailFunnelBody({
+function GuardrailFunnelContent({
   props,
+  stages,
+  labels,
+  formatValue,
+  controller,
   baseId,
   headingId,
 }: {
-  props: GuardrailFunnelProps;
+  props: GuardrailFunnelBaseProps;
+  stages: readonly GuardrailStage[];
+  labels: GuardrailFunnelLabels;
+  formatValue: (value: number) => string;
+  controller: GuardrailFunnelController;
   baseId: string;
   headingId: string;
 }) {
   const surface = props.surface ?? "clean";
-  const controller = useGuardrailFunnelState(props);
-  const geometry = useMemo(() => computeFunnelGeometry(props.stages), [props.stages]);
+  const geometry = useMemo(
+    () => computeFunnelGeometry(stages, formatValue, labels),
+    [formatValue, labels, stages],
+  );
   const active = geometry.find((item) => item.stage.id === controller.previewStageId);
 
   return (
     <>
-      <GuardrailHeader
-        headingId={headingId}
-        title={props.title ?? "安全护栏"}
-        agent={props.agent}
-        live={props.live ?? false}
-        liveLabel={props.liveLabel ?? "实时"}
-        surface={surface}
-        ranges={props.ranges}
-        selectedRangeId={controller.selectedRangeId}
-        onSelectRange={controller.selectRange}
-      />
       <GuardrailStageList
         listboxId={`${baseId}-listbox`}
         headingId={headingId}
         geometry={geometry}
         selectedStageId={controller.selectedStageId}
         activeStageId={controller.activeStageId}
+        formatValue={formatValue}
         onSelectStage={controller.selectStage}
         onFocusStage={controller.focusStage}
         onResetPreview={controller.resetPreview}
@@ -1197,9 +1257,93 @@ function GuardrailFunnelBody({
         active={active}
         surface={surface}
         detailSlots={Math.max(1, props.detailSlots ?? 3)}
-        defaultResolvedLabel={props.resolvedLabel ?? "已由你放行"}
-        isExampleResolved={controller.isExampleResolved}
+        defaultResolvedLabel={labels.resolved}
+        formatValue={formatValue}
+        canTriggerAction={Boolean(props.onAction)}
         onTriggerAction={controller.triggerAction}
+      />
+    </>
+  );
+}
+
+function GuardrailDataRegion({
+  props,
+  status,
+  stages,
+  labels,
+  formatValue,
+  controller,
+  baseId,
+  headingId,
+}: {
+  props: GuardrailFunnelBaseProps;
+  status: "loading" | "empty" | "error" | "success";
+  stages: readonly GuardrailStage[];
+  labels: GuardrailFunnelLabels;
+  formatValue: (value: number) => string;
+  controller: GuardrailFunnelController;
+  baseId: string;
+  headingId: string;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={4}
+    >
+      <GuardrailFunnelContent
+        props={props}
+        stages={stages}
+        labels={labels}
+        formatValue={formatValue}
+        controller={controller}
+        baseId={baseId}
+        headingId={headingId}
+      />
+    </DataState>
+  );
+}
+
+function GuardrailShellBody(p: {
+  props: GuardrailFunnelBaseProps;
+  status: "loading" | "empty" | "error" | "success";
+  stages: readonly GuardrailStage[];
+  labels: GuardrailFunnelLabels;
+  formatValue: (value: number) => string;
+  controller: GuardrailFunnelController;
+  baseId: string;
+  headingId: string;
+  surface: "clean" | "classic";
+}) {
+  const { props, status, stages, labels, formatValue, controller, baseId, headingId, surface } = p;
+  return (
+    <>
+      <GuardrailHeader
+        headingId={headingId}
+        title={props.title ?? labels.title}
+        agent={props.agent}
+        live={props.live ?? false}
+        liveLabel={labels.live}
+        rangeGroupLabel={labels.rangeGroup}
+        surface={surface}
+        ranges={props.ranges}
+        selectedRangeId={controller.selectedRangeId}
+        onSelectRange={controller.selectRange}
+      />
+      <GuardrailDataRegion
+        props={props}
+        status={status}
+        stages={stages}
+        labels={labels}
+        formatValue={formatValue}
+        controller={controller}
+        baseId={baseId}
+        headingId={headingId}
       />
       <output aria-live="polite" className="sr-only">
         {controller.announce}
@@ -1208,21 +1352,44 @@ function GuardrailFunnelBody({
   );
 }
 
-export function GuardrailFunnel(props: GuardrailFunnelProps) {
+export function GuardrailFunnel<TSource = GuardrailFunnelData>(
+  props: GuardrailFunnelProps<TSource>,
+) {
   const baseId = useId();
   const headingId = `${baseId}-heading`;
   const surface = props.surface ?? "clean";
+  const data = useAdaptedData(props);
+  const stages = data?.stages ?? [];
+  const status = resolveDataStatus(props.status, !data || stages.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_GUARDRAIL_FUNNEL_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const formatValue = props.formatValue ?? formatGuardrailCount;
+  const controller = useGuardrailFunnelState(props, stages, labels);
 
   return (
     <section
       aria-labelledby={headingId}
+      aria-busy={status === "loading" || undefined}
       data-slot="guardrail-funnel"
       data-surface={surface}
+      data-status={status}
       className={cn(guardrailFunnelVariants, props.className)}
       {...extractSectionRest(props)}
     >
       <style>{guardrailFunnelMotion}</style>
-      <GuardrailFunnelBody props={props} baseId={baseId} headingId={headingId} />
+      <GuardrailShellBody
+        props={props}
+        status={status}
+        stages={stages}
+        labels={labels}
+        formatValue={formatValue}
+        controller={controller}
+        baseId={baseId}
+        headingId={headingId}
+        surface={surface}
+      />
     </section>
   );
 }

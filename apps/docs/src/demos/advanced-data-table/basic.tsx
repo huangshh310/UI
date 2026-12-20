@@ -10,22 +10,7 @@ import {
   type AdvancedTableFacet,
 } from "@matt-ui/ui";
 import { useState } from "react";
-
-interface ComponentItem {
-  id: string;
-  name: string;
-  pkg: "@matt-ui/ui" | "@matt-ui/motion";
-  status: "stable" | "new";
-  gzipKb: number;
-}
-
-const ITEMS: ComponentItem[] = [
-  { id: "c1", name: "Button", pkg: "@matt-ui/ui", status: "stable", gzipKb: 1.4 },
-  { id: "c2", name: "Calendar", pkg: "@matt-ui/ui", status: "new", gzipKb: 3.1 },
-  { id: "c3", name: "DatePicker", pkg: "@matt-ui/ui", status: "new", gzipKb: 4.2 },
-  { id: "c4", name: "OtpInput", pkg: "@matt-ui/motion", status: "stable", gzipKb: 2.8 },
-  { id: "c5", name: "AnimatedFileUpload", pkg: "@matt-ui/motion", status: "new", gzipKb: 3.9 },
-];
+import { ITEMS, type ComponentItem } from "./data";
 
 const COLUMNS: AdvancedTableColumn<ComponentItem>[] = [
   {
@@ -86,7 +71,7 @@ const FACETS: AdvancedTableFacet<ComponentItem>[] = [
   },
 ];
 
-export const AdvancedDataTableBasic = () => {
+const AdvancedDataTableBasic = () => {
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
@@ -119,3 +104,5 @@ export const AdvancedDataTableBasic = () => {
     </div>
   );
 };
+
+export default AdvancedDataTableBasic;

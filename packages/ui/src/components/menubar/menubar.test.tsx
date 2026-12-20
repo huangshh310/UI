@@ -136,4 +136,30 @@ describe("Menubar", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "终端" }, { timeout: 2000 }));
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
+
+  it("透传 aria-label、className 与 style，单个菜单可禁用", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn<() => void>();
+    render(
+      <Menubar
+        aria-label="编辑器菜单"
+        className="w-full"
+        style={{ maxWidth: 480 }}
+        menus={[
+          { id: "file", label: "文件", items: [{ id: "save", label: "保存" }] },
+          {
+            id: "edit",
+            label: "编辑",
+            disabled: true,
+            items: [{ id: "copy", label: "复制", onSelect }],
+          },
+        ]}
+      />,
+    );
+    const bar = screen.getByRole("menubar", { name: "编辑器菜单" });
+    expect(bar.className).toContain("w-full");
+    expect(bar.style.maxWidth).toBe("480px");
+    await user.click(screen.getByRole("menuitem", { name: "编辑" }));
+    expect(screen.queryByRole("menuitem", { name: "复制" })).toBeNull();
+  });
 });

@@ -26,6 +26,7 @@ const assignRef = (ref: Ref<HTMLDivElement> | undefined, node: HTMLDivElement | 
 
 export const ScrollSpring = ({
   active = true,
+  onFollowingChange,
   className,
   children,
   ref: userRef,
@@ -33,7 +34,7 @@ export const ScrollSpring = ({
 }: ScrollSpringProps) => {
   // 视口 ref 在组件层创建并注入 hook：React 写入、弹簧读取，职责互不越界
   const viewportRef = useRef<HTMLElement | null>(null);
-  const spring = useScrollSpring({ ref: viewportRef, active });
+  const spring = useScrollSpring({ ref: viewportRef, active, onFollowingChange });
   const mergedRef = useCallback(
     (node: HTMLDivElement | null) => {
       viewportRef.current = node;

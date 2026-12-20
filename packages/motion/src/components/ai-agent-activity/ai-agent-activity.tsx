@@ -1,13 +1,9 @@
 "use client";
 
-/**
- * AiAgentActivity：智能体工具调用轨迹与执行时间线，支持卡片/无框/毛玻璃变体、整板平滑折叠与单步明细抽屉。
- */
+import { DataState } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { createContext, useContext, useState } from "react";
 import {
-  ActivityDetailsDrawer,
   ActivityHeaderControls,
   ActivityHeaderProgressLine,
   ActivityHeaderStatus,
@@ -15,10 +11,19 @@ import {
   ActivityItemTitleRow,
   ActivityStatusGlyph,
 } from "./ai-agent-activity-parts.js";
+import {
+  ActivityCtx,
+  nativeActivityDivProps,
+  useActivityController,
+  useAiAgentActivity,
+} from "./ai-agent-activity.context.js";
+import { ActivityDetailsDrawer } from "./ai-agent-activity.drawer.js";
 import type {
+  AiAgentActivityData,
   AiAgentActivityHeaderProps,
   AiAgentActivityItemData,
   AiAgentActivityItemProps,
+  AiAgentActivityLabels,
   AiAgentActivityProps,
   AiAgentActivityTimelineProps,
   AiAgentActivityVariant,
@@ -30,74 +35,96 @@ import {
   ACTIVITY_STATUS_CIRCLE,
 } from "./ai-agent-activity.variants.js";
 
-interface ActivityContextValue {
-  activities: AiAgentActivityItemData[];
-  isRunning: boolean;
-  variant: AiAgentActivityVariant;
-  compact: boolean;
-  showTypeBadge: boolean;
-  collapsible: boolean;
-  collapsed: boolean;
-  toggleCollapsed: () => void;
-  expandedIds: Set<string>;
-  toggleExpand: (id: string) => void;
-  expandAll: () => void;
-  collapseAll: () => void;
-}
+export { useAiAgentActivity };
 
-const ActivityCtx = createContext<ActivityContextValue | null>(null);
-
-export const useAiAgentActivity = () => {
-  const ctx = useContext(ActivityCtx);
-  if (!ctx) throw new Error("AiAgentActivity 子部件必须置于 <AiAgentActivity> 内部使用");
-  return ctx;
-};
-
-const calcCompletionPct = (activities: AiAgentActivityItemData[]) => {
+const calcCompletionPct = (activities: readonly AiAgentActivityItemData[]) => {
   if (activities.length === 0) return 0;
   const done = activities.filter((a) => a.status === "success").length;
   return Math.round((done / activities.length) * 100);
 };
 
-export const AiAgentActivityHeader = (props: AiAgentActivityHeaderProps) => {
-  const ctx = useAiAgentActivity();
-  const completedCount = ctx.activities.filter((a) => a.status === "success").length;
-  const pct = calcCompletionPct(ctx.activities);
-  const showDivider = ctx.variant !== "ghost" && !ctx.collapsed;
-  const showCtrl = (props.showControls ?? true) && !ctx.collapsed;
+const headerPadding = (variant: AiAgentActivityVariant, compact: boolean) =>
+  variant === "ghost" ? "px-1 py-1.5" : compact ? "px-3.5 py-2.5" : "px-4 py-3";
 
+const ActivityHeaderLeft = ({
+  title,
+  agentName,
+  settled,
+  completedCount,
+}: {
+  title?: AiAgentActivityHeaderProps["title"];
+  agentName?: string;
+  settled: boolean;
+  completedCount: number;
+}) => {
+  const ctx = useAiAgentActivity();
   return (
-    <div
-      className={cn(
-        "relative flex flex-wrap items-center justify-between gap-2 select-none",
-        showDivider &&
-          "border-b border-solid border-border/75 bg-muted/25 dark:border-white/10 dark:bg-white/[0.02]",
-        ctx.variant === "ghost" ? "px-1 py-1.5" : ctx.compact ? "px-3.5 py-2.5" : "px-4 py-3",
-        props.className,
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <ActivityHeaderTitle
+        title={title ?? ctx.labels.defaultTitle}
+        collapsible={ctx.collapsible}
+        collapsed={ctx.collapsed}
+        onToggle={ctx.toggleCollapsed}
+      />
+      {agentName && (
+        <span className="truncate font-mono text-[11px] text-muted-foreground">{agentName}</span>
       )}
-    >
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <ActivityHeaderTitle
-          title={props.title ?? "执行轨迹"}
-          collapsible={ctx.collapsible}
-          collapsed={ctx.collapsed}
-          onToggle={ctx.toggleCollapsed}
-        />
-        {props.agentName && (
-          <span className="truncate font-mono text-[11px] text-muted-foreground">
-            {props.agentName}
-          </span>
-        )}
+      {settled && (
         <ActivityHeaderStatus
           isRunning={ctx.isRunning}
           completedCount={completedCount}
           total={ctx.activities.length}
+          labels={ctx.labels}
         />
-      </div>
-      {showCtrl && (
-        <ActivityHeaderControls onExpandAll={ctx.expandAll} onCollapseAll={ctx.collapseAll} />
       )}
-      <ActivityHeaderProgressLine visible={showDivider} pct={pct} />
+    </div>
+  );
+};
+
+export const AiAgentActivityHeader = ({
+  title,
+  agentName,
+  showControls = true,
+  className,
+  ...rest
+}: AiAgentActivityHeaderProps) => {
+  const ctx = useAiAgentActivity();
+  const completedCount = ctx.activities.filter((a) => a.status === "success").length;
+  const settled = ctx.dataStatus === "success";
+  const showDivider = ctx.variant !== "ghost" && !ctx.collapsed;
+  const showExpandCollapse = settled && showControls && !ctx.collapsed;
+
+  return (
+    <div
+      {...rest}
+      data-slot="ai-agent-activity-header"
+      className={cn(
+        "relative flex flex-wrap items-center justify-between gap-2 select-none",
+        showDivider && "border-b border-solid border-border/75 bg-muted/25",
+        headerPadding(ctx.variant, ctx.compact),
+        className,
+      )}
+    >
+      <ActivityHeaderLeft
+        title={title}
+        agentName={agentName}
+        settled={settled}
+        completedCount={completedCount}
+      />
+      {(showExpandCollapse || ctx.onRefresh) && (
+        <ActivityHeaderControls
+          showExpandCollapse={showExpandCollapse}
+          onExpandAll={ctx.expandAll}
+          onCollapseAll={ctx.collapseAll}
+          onRefresh={ctx.onRefresh}
+          refreshing={ctx.dataStatus === "loading"}
+          labels={ctx.labels}
+        />
+      )}
+      <ActivityHeaderProgressLine
+        visible={settled && showDivider}
+        pct={calcCompletionPct(ctx.activities)}
+      />
     </div>
   );
 };
@@ -107,12 +134,16 @@ const ItemContentShell = ({
   hasDetails,
   expanded,
   showTypeBadge,
+  labels,
+  formatValue,
   onToggle,
 }: {
   activity: AiAgentActivityItemData;
   hasDetails: boolean;
   expanded: boolean;
   showTypeBadge: boolean;
+  labels: AiAgentActivityLabels;
+  formatValue: (value: number) => string;
   onToggle: () => void;
 }) => {
   const row = (
@@ -121,6 +152,8 @@ const ItemContentShell = ({
       hasDetails={hasDetails}
       expanded={expanded}
       showTypeBadge={showTypeBadge}
+      labels={labels}
+      formatValue={formatValue}
     />
   );
   if (!hasDetails) return <div>{row}</div>;
@@ -130,7 +163,7 @@ const ItemContentShell = ({
       aria-expanded={expanded}
       onClick={onToggle}
       className={cn(
-        "-mx-2 flex w-[calc(100%+1rem)] cursor-pointer flex-col rounded-xl border border-solid border-transparent bg-transparent px-2 py-1.5 text-left font-sans transition-colors hover:bg-muted/45 hover:text-foreground dark:hover:bg-white/[0.03]",
+        "-mx-2 flex w-[calc(100%+1rem)] cursor-pointer flex-col rounded-xl border border-solid border-transparent bg-transparent px-2 py-1.5 text-left font-sans transition-colors hover:bg-muted/45 hover:text-foreground",
         ACTIVITY_FOCUS_RING,
       )}
     >
@@ -143,14 +176,16 @@ export const AiAgentActivityItem = ({
   activity,
   isLast = false,
   className,
+  ...rest
 }: AiAgentActivityItemProps) => {
-  const { expandedIds, toggleExpand, compact, showTypeBadge } = useAiAgentActivity();
+  const { expandedIds, toggleExpand, compact, showTypeBadge, labels, formatValue } =
+    useAiAgentActivity();
   const expanded = expandedIds.has(activity.id);
   const hasDetails = Boolean(activity.details || activity.metadata);
   const reduced = useReducedMotion();
 
   return (
-    <div className={cn("flex gap-3", className)}>
+    <div {...rest} data-slot="ai-agent-activity-item" className={cn("flex gap-3", className)}>
       <div className="flex w-5 shrink-0 flex-col items-center">
         <span
           className={cn(
@@ -160,9 +195,7 @@ export const AiAgentActivityItem = ({
         >
           <ActivityStatusGlyph status={activity.status} />
         </span>
-        {!isLast && (
-          <span aria-hidden="true" className="my-1 w-px flex-1 bg-border/80 dark:bg-white/10" />
-        )}
+        {!isLast && <span aria-hidden="true" className="my-1 w-px flex-1 bg-border/80" />}
       </div>
       <div className={cn("min-w-0 flex-1", !isLast && (compact ? "pb-3" : "pb-4"))}>
         <ItemContentShell
@@ -170,21 +203,25 @@ export const AiAgentActivityItem = ({
           hasDetails={hasDetails}
           expanded={expanded}
           showTypeBadge={showTypeBadge}
-          onToggle={() => toggleExpand(activity.id)}
+          labels={labels}
+          formatValue={formatValue}
+          onToggle={() => toggleExpand(activity)}
         />
         <ActivityDetailsDrawer
           open={expanded}
           details={activity.details}
           metadata={activity.metadata}
           reduced={reduced}
+          labels={labels}
         />
       </div>
     </div>
   );
 };
 
-export const AiAgentActivityTimeline = ({ className }: AiAgentActivityTimelineProps) => {
-  const { activities, variant, compact, collapsed } = useAiAgentActivity();
+export const AiAgentActivityTimeline = ({ className, ...rest }: AiAgentActivityTimelineProps) => {
+  const { activities, dataStatus, statusProps, variant, compact, collapsed, labels } =
+    useAiAgentActivity();
   const reduced = useReducedMotion();
 
   return (
@@ -198,10 +235,19 @@ export const AiAgentActivityTimeline = ({ className }: AiAgentActivityTimelinePr
           transition={reduced ? { duration: 0 } : ACTIVITY_COLLAPSE_TRANSITION}
           className="overflow-hidden"
         >
-          {activities.length === 0 ? (
-            <p className="m-0 py-10 text-center text-xs text-muted-foreground">暂无执行轨迹</p>
-          ) : (
+          <DataState
+            status={dataStatus}
+            error={statusProps.error}
+            onRetry={statusProps.onRetry}
+            loadingState={statusProps.loadingState}
+            emptyState={statusProps.emptyState}
+            errorState={statusProps.errorState}
+            labels={labels}
+            skeletonRows={3}
+          >
             <div
+              {...rest}
+              data-slot="ai-agent-activity-timeline"
               className={cn(
                 "flex flex-col",
                 variant === "ghost" ? "px-1 pt-2 pb-1" : compact ? "px-3.5 py-3" : "px-4 py-3.5",
@@ -216,55 +262,26 @@ export const AiAgentActivityTimeline = ({ className }: AiAgentActivityTimelinePr
                 />
               ))}
             </div>
-          )}
+          </DataState>
         </motion.div>
       )}
     </AnimatePresence>
   );
 };
 
-const useActivityController = (props: AiAgentActivityProps) => {
-  const activities = props.activities ?? [];
-  const collapsible = props.collapsible ?? false;
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(
-    () => new Set(props.defaultExpandedIds ?? []),
-  );
-  const [collapsed, setCollapsed] = useState(
-    collapsible ? (props.defaultCollapsed ?? false) : false,
-  );
-
-  const toggleExpand = (id: string) =>
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
-  return {
-    activities,
-    isRunning: props.isRunning ?? false,
-    variant: props.variant ?? "card",
-    compact: props.compact ?? false,
-    showTypeBadge: props.showTypeBadge ?? false,
-    collapsible,
-    collapsed,
-    toggleCollapsed: () => setCollapsed((c) => !c),
-    expandedIds,
-    toggleExpand,
-    expandAll: () => setExpandedIds(new Set(activities.map((a) => a.id))),
-    collapseAll: () => setExpandedIds(new Set()),
-  };
-};
-
-export const AiAgentActivity = (props: AiAgentActivityProps) => {
+export function AiAgentActivity<TSource = AiAgentActivityData>(
+  props: AiAgentActivityProps<TSource>,
+) {
   const value = useActivityController(props);
 
   return (
     <ActivityCtx.Provider value={value}>
       <div
+        {...nativeActivityDivProps(props)}
+        aria-busy={value.dataStatus === "loading" || undefined}
         data-slot="ai-agent-activity"
         data-variant={value.variant}
+        data-status={value.dataStatus}
         className={cn(
           "w-full overflow-hidden font-sans text-card-foreground",
           ACTIVITY_SHELL_VARIANT[value.variant],
@@ -280,4 +297,4 @@ export const AiAgentActivity = (props: AiAgentActivityProps) => {
       </div>
     </ActivityCtx.Provider>
   );
-};
+}

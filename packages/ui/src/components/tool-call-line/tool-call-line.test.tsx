@@ -1,13 +1,13 @@
 /**
  * ToolCallLine 与 ToolCallLineGroup 的行为规约。
  * 只覆盖组件自己做出的行为决定：动词时态承载生命周期、中英文文案表、
- * 错误态着色、计时文本的免重渲染走字、连续调用的汇总折叠；
+ * 错误态着色、计时文本的免重渲染走字、连续调用的汇总折叠与 labels 文案覆盖；
  * shimmer 扫光的视觉效果由展示站端到端测试覆盖。
  */
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToolCallLine, ToolCallLineGroup, summarizeToolCalls } from "../../index.js";
-import type { ToolCallVerb } from "../../index.js";
+import type { ToolCallLineStatus, ToolCallSummaryItem, ToolCallVerb } from "../../index.js";
 
 /** 读取行内容中的动词+宾语文本节点 */
 const getLabel = (container: HTMLElement): HTMLElement | null =>
@@ -251,5 +251,37 @@ describe("ToolCallLineGroup", () => {
       <ToolCallLineGroup items={[{ verb: "run", status: "running" }]} />,
     );
     expect(container.querySelector('[data-slot="shimmer"]')).toBeTruthy();
+  });
+});
+
+describe("labels 覆盖", () => {
+  const JA_VERBS: Record<ToolCallLineStatus, string> = {
+    running: "実行中",
+    done: "実行済み",
+    error: "実行失敗",
+  };
+
+  it("labels.verb 覆盖内置时态表并收到动词键与状态", () => {
+    const verb = vi.fn<(verb: ToolCallVerb, status: ToolCallLineStatus) => string>(
+      (_verb, status) => JA_VERBS[status],
+    );
+    render(<ToolCallLine verb="run" object="pnpm test" status="error" labels={{ verb }} />);
+
+    expect(screen.getByText("実行失敗 pnpm test")).toBeTruthy();
+    expect(verb).toHaveBeenCalledWith("run", "error");
+  });
+
+  it("labels.summary 覆盖汇总文本，状态着色仍按条目推导", () => {
+    const items: ToolCallSummaryItem[] = [
+      { verb: "edit", status: "done" },
+      { verb: "edit", status: "error" },
+    ];
+    const { container } = render(
+      <ToolCallLineGroup items={items} labels={{ summary: (list) => `${list.length} 件の編集` }} />,
+    );
+
+    expect(screen.getByText("2 件の編集")).toBeTruthy();
+    const group = container.querySelector('[data-slot="tool-call-line-group"]');
+    expect(group?.className).toContain("text-destructive");
   });
 });

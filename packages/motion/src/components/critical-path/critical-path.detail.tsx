@@ -1,6 +1,6 @@
 import { UserRound } from "lucide-react";
 import type { ScheduledSpan } from "./critical-path.model.js";
-import type { CriticalLane } from "./critical-path.types.js";
+import type { CriticalLane, CriticalPathLabels } from "./critical-path.types.js";
 import { rowHeight } from "./critical-path.variants.js";
 
 const marks = [504, 383, 341, 511, 381, 455, 365, 469, 341];
@@ -31,27 +31,24 @@ export function LaneMark({ lane, row }: { lane: CriticalLane; row: number }) {
   );
 }
 
-export function SpanDetail({
-  item,
-  lane,
-  scale,
-  format,
-  id,
-  rows,
-}: {
+interface SpanDetailProps {
   item: ScheduledSpan;
   lane: CriticalLane;
   scale: number;
   format: (ms: number) => string;
+  labels: CriticalPathLabels;
   id: string;
   rows: number;
-}) {
+}
+
+export function SpanDetail({ item, lane, scale, format, labels, id, rows }: SpanDetailProps) {
   const { span, row } = item;
   const above = row >= rows / 2;
   return (
     <div
       id={id}
       role="tooltip"
+      data-slot="critical-path-detail"
       className="absolute z-(--ui-z-popover) w-[264px] max-w-[calc(100%-16px)] rounded-lg bg-card p-3 text-xs leading-4 break-words text-card-foreground shadow-lg ring-1 ring-border select-text"
       style={{
         left: `clamp(8px,calc(var(--gutter) + (100% - var(--gutter) - 16px) * ${item.start / scale}),100% - 272px)`,
@@ -61,8 +58,8 @@ export function SpanDetail({
       <div className="flex items-start justify-between gap-2">
         <strong className="min-w-0 font-semibold">{span.name}</strong>
         <span className={span.failed ? "text-destructive" : "text-muted-foreground"}>
-          {span.failed ? "Failed · " : null}
-          {{ llm: "LLM call", tool: "Tool call", agent: "Agent" }[span.kind]}
+          {span.failed ? `${labels.failed} · ` : null}
+          {labels.kinds[span.kind]}
         </span>
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-muted-foreground">
@@ -73,35 +70,35 @@ export function SpanDetail({
         {lane.model}
       </div>
       {span.detail && <div className="mt-2 text-muted-foreground">{span.detail}</div>}
-      <SpanMetrics item={item} format={format} />
+      <SpanMetrics item={item} format={format} labels={labels} />
     </div>
   );
 }
 
-function SpanMetrics({ item, format }: { item: ScheduledSpan; format: (ms: number) => string }) {
+function SpanMetrics({
+  item,
+  format,
+  labels,
+}: Pick<SpanDetailProps, "item" | "format" | "labels">) {
   const { span, duration, slack } = item;
   return (
     <dl className="mt-4 mb-0 grid grid-cols-[64px_1fr] gap-x-2 gap-y-1 [&_dd]:m-0 [&_dt]:text-muted-foreground">
-      <dt>Duration</dt>
+      <dt>{labels.durationTerm}</dt>
       <dd>
         {duration !== span.duration && `${format(span.duration)} → `}
         {format(duration)}
       </dd>
-      <dt>Slack</dt>
-      <dd>
-        {slack <= 0
-          ? "None – it is on the critical path"
-          : `Could take ${format(slack)} longer without delaying the run`}
-      </dd>
+      <dt>{labels.slackTerm}</dt>
+      <dd>{slack <= 0 ? labels.noSlack : labels.slackDetail(format(slack))}</dd>
       {!!item.deps.length && (
         <>
-          <dt>After</dt>
+          <dt>{labels.after}</dt>
           <dd>{item.deps.map((i) => i.span.name).join(", ")}</dd>
         </>
       )}
       {!!item.next.length && (
         <>
-          <dt>Unblocks</dt>
+          <dt>{labels.unblocks}</dt>
           <dd>{item.next.map((i) => i.span.name).join(", ")}</dd>
         </>
       )}
@@ -116,6 +113,7 @@ export function LaneLabels({ lanes }: { lanes: readonly CriticalLane[] }) {
         <div
           key={lane.id}
           aria-hidden
+          data-slot="critical-path-lane"
           className="border-0 border-b border-solid border-border/60"
           style={{ height: rowHeight }}
         >

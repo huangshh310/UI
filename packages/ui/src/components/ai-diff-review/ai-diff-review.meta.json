@@ -1,6 +1,7 @@
 {
   "name": "ai-diff-review",
   "title": "AI Diff Review",
-  "description": "AI 代码与配置变更行级审阅卡片，支持单行勾选采纳与一键应用。",
-  "categories": ["ai"]
+  "description": "AI 代码与配置变更行级审阅卡片，支持 adapter 适配、加载/空/错误状态、受控行级勾选与显式应用/放弃回调。",
+  "categories": ["ai"],
+  "kind": "data"
 }

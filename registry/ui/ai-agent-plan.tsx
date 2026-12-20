@@ -1,43 +1,27 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
-/**
- * AiAgentPlan：自主智能体多步任务规划与执行进度清单。
- */
-
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
-import { AlertCircle, Check, Loader2, Minus, Play, RotateCcw } from "lucide-react";
+import { AlertCircle, Check, Loader2, Minus, Play, RefreshCw, RotateCcw } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 export const PLAN_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-export const PLAN_DEFAULT_STEPS: AiPlanStep[] = [
-  {
-    id: "p1",
-    title: "检索 11 月京都天气与红叶实况",
-    tool: "weather_search",
-    duration: "0.4s",
-    status: "completed",
-  },
-  {
-    id: "p2",
-    title: "筛选东山区步行可达的小众咖啡馆",
-    detail: "优先保留无需长队预约且支持手冲单品的独立烘焙店",
-    tool: "places_rank",
-    duration: "1.2s",
-    status: "running",
-  },
-  { id: "p3", title: "按步行距离排布三天慢逛动线", tool: "route_plan", status: "pending" },
-  { id: "p4", title: "生成可离线查看的行程手账卡片", tool: "export_card", status: "pending" },
-];
-
 export const PLAN_SHELL_CLASS: Record<AiAgentPlanVariant, string> = {
-  card: "rounded-2xl border border-solid border-border/85 bg-card shadow-[0_12px_34px_-18px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10 dark:shadow-[0_16px_40px_-18px_rgba(0,0,0,0.65)]",
+  card: "rounded-2xl border border-solid border-border/85 bg-card shadow-sm",
   timeline: "border-0 bg-transparent",
-  compact:
-    "rounded-2xl border border-solid border-border/85 bg-card shadow-[0_6px_20px_-12px_rgba(15,23,42,0.14)] dark:border-white/10",
+  compact: "rounded-2xl border border-solid border-border/85 bg-card shadow-xs",
 };
 
 export const PLAN_HEADER_PADDING: Record<AiAgentPlanVariant, string> = {
@@ -52,29 +36,24 @@ export const PLAN_FOOTER_PADDING: Record<AiAgentPlanVariant, string> = {
   compact: "px-4 py-3",
 };
 
-export const PLAN_RESET_BTN = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/85 bg-card px-3.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary/70 dark:border-white/12 ${PLAN_FOCUS_RING}`;
+export const PLAN_RESET_BTN = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/85 bg-card px-3.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary/70 ${PLAN_FOCUS_RING}`;
 
 export const PLAN_ADVANCE_BTN = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-foreground bg-foreground px-3.5 font-sans text-xs font-medium text-background shadow-xs transition-opacity hover:opacity-90 active:scale-[0.98] ${PLAN_FOCUS_RING}`;
 
 export const PLAN_ROW_TONE: Record<AiPlanStepStatus, string> = {
-  completed: "hover:bg-muted/40 dark:hover:bg-white/[0.03]",
-  running: "bg-secondary/65 hover:bg-secondary/85 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]",
-  pending: "hover:bg-muted/40 dark:hover:bg-white/[0.03]",
-  failed:
-    "bg-destructive/[0.04] hover:bg-destructive/[0.06] dark:bg-destructive/[0.08] dark:hover:bg-destructive/[0.11]",
-  skipped: "opacity-75 hover:bg-muted/30 dark:hover:bg-white/[0.02]",
+  completed: "hover:bg-muted/40",
+  running: "bg-secondary/65 hover:bg-secondary/85",
+  pending: "hover:bg-muted/40",
+  failed: "bg-destructive/[0.04] hover:bg-destructive/[0.06]",
+  skipped: "opacity-75 hover:bg-muted/30",
 };
 
 export const PLAN_GLYPH_TONE: Record<AiPlanStepStatus, string> = {
-  completed:
-    "border border-solid border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-400",
-  running:
-    "border border-solid border-foreground/20 bg-foreground/8 text-foreground dark:border-white/20 dark:bg-white/10",
-  pending: "border border-solid border-border bg-card text-muted-foreground dark:border-white/15",
-  failed:
-    "border border-solid border-destructive/35 bg-destructive/10 text-destructive dark:border-destructive/45 dark:bg-destructive/15",
-  skipped:
-    "border border-solid border-border/70 bg-muted/60 text-muted-foreground dark:border-white/10 dark:bg-white/[0.06]",
+  completed: "border border-solid border-success/25 bg-success/10 text-success",
+  running: "border border-solid border-foreground/20 bg-foreground/8 text-foreground",
+  pending: "border border-solid border-border bg-card text-muted-foreground",
+  failed: "border border-solid border-destructive/35 bg-destructive/10 text-destructive",
+  skipped: "border border-solid border-border/70 bg-muted/60 text-muted-foreground",
 };
 export type AiPlanStepStatus = "completed" | "running" | "pending" | "failed" | "skipped";
 export type AiAgentPlanVariant = "card" | "timeline" | "compact";
@@ -82,32 +61,221 @@ export type AiAgentPlanVariant = "card" | "timeline" | "compact";
 export interface AiPlanStep {
   id: string;
   title: string;
-  /** 可选步骤补充说明 */
   detail?: string;
   tool?: string;
-  duration?: string;
+  duration?: string | number;
   status: AiPlanStepStatus;
 }
 
-export interface AiAgentPlanProps {
-  /** 任务计划标题 */
-  title?: string;
-  /** 副标题或运行环境标识（如 "Matt Pro · Autonomous"） */
-  subtitle?: string;
-  /** 视觉布局形态：标准卡片（card）、时间轴轨道（timeline）或紧凑面板（compact） */
+export type AiAgentPlanData = readonly AiPlanStep[];
+
+export interface AiAgentPlanLabels extends DataStateLabels {
+  defaultTitle: string;
+  progressSummary: (done: number, total: number, pct: number) => string;
+  progressAriaLabel: string;
+  footerRunning: string;
+  footerFinished: string;
+  advance: string;
+  reset: string;
+  refresh: string;
+}
+
+export interface AiAgentPlanBaseProps
+  extends Omit<ComponentProps<"div">, "title" | "children">, DataStatusProps {
+  title?: ReactNode;
+  subtitle?: ReactNode;
   variant?: AiAgentPlanVariant;
-  /** 是否显示底部步进控制栏 */
-  showControls?: boolean;
-  /** 受控步骤列表（传入时由外部驱动执行状态） */
-  steps?: AiPlanStep[];
-  /** 初始执行步骤（非受控模式） */
-  initialSteps?: AiPlanStep[];
-  /** 步骤推进回调 */
+  selectedStepId?: string;
+  defaultSelectedStepId?: string;
+  onSelectedStepIdChange?: (id: string) => void;
+  onStepSelect?: (step: AiPlanStep) => void;
   onStepAdvance?: (completedCount: number, totalCount: number) => void;
-  /** 重置计划回调 */
   onReset?: () => void;
-  /** 自定义类名 */
-  className?: string;
+  onRefresh?: () => void;
+  formatValue?: (ms: number) => string;
+  labels?: Partial<AiAgentPlanLabels>;
+}
+
+export type AiAgentPlanProps<TSource = AiAgentPlanData> = AiAgentPlanBaseProps &
+  DataSourceProps<AiAgentPlanData, TSource>;
+const PlanProgressBar = ({
+  label,
+  pct,
+  finished,
+  reduced,
+}: {
+  label: string;
+  pct: number;
+  finished: boolean;
+  reduced: boolean | null;
+}) => (
+  <div
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+    role="progressbar"
+    aria-label={label}
+    aria-valuenow={pct}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    className="h-0.5 w-full overflow-hidden rounded-full bg-muted"
+  >
+    <motion.div
+      initial={false}
+      animate={{ width: `${pct}%` }}
+      transition={{ duration: reduced ? 0 : 0.3, ease: "easeOut" }}
+      className={cn(
+        "h-full rounded-full transition-colors",
+        finished ? "bg-success" : "bg-foreground",
+      )}
+    />
+  </div>
+);
+
+const PlanHeaderActions = ({
+  showProgress,
+  summary,
+  finished,
+  refreshLabel,
+  refreshing,
+  onRefresh,
+}: {
+  showProgress: boolean;
+  summary: string;
+  finished: boolean;
+  refreshLabel: string;
+  refreshing: boolean;
+  onRefresh?: () => void;
+}) => (
+  <div className="flex shrink-0 items-center gap-2">
+    {showProgress && (
+      <span
+        className={cn(
+          "font-mono text-[11px] font-medium tabular-nums",
+          finished ? "text-success" : "text-muted-foreground",
+        )}
+      >
+        {summary}
+      </span>
+    )}
+    {onRefresh && (
+      <button
+        type="button"
+        aria-label={refreshLabel}
+        disabled={refreshing}
+        onClick={onRefresh}
+        className={cn(
+          "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-border/80 bg-background p-0 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          PLAN_FOCUS_RING,
+        )}
+      >
+        <RefreshCw aria-hidden="true" className={cn("size-3", refreshing && "animate-spin")} />
+      </button>
+    )}
+  </div>
+);
+
+interface PlanHeaderProps {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  variant: AiAgentPlanVariant;
+  showProgress: boolean;
+  refreshing: boolean;
+  done: number;
+  total: number;
+  pct: number;
+  finished: boolean;
+  reduced: boolean | null;
+  labels: AiAgentPlanLabels;
+  onRefresh?: () => void;
+}
+
+const PlanHeader = (p: PlanHeaderProps) => (
+  <div
+    data-slot="ai-agent-plan-header"
+    className={cn("flex flex-col gap-2.5", PLAN_HEADER_PADDING[p.variant])}
+  >
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="truncate text-[13px] font-medium tracking-tight text-foreground">
+          {p.title}
+        </span>
+        {p.subtitle && (
+          <span className="truncate font-mono text-[11px] text-muted-foreground">{p.subtitle}</span>
+        )}
+      </div>
+      <PlanHeaderActions
+        showProgress={p.showProgress}
+        summary={p.labels.progressSummary(p.done, p.total, p.pct)}
+        finished={p.finished}
+        refreshLabel={p.labels.refresh}
+        refreshing={p.refreshing}
+        onRefresh={p.onRefresh}
+      />
+    </div>
+    {p.showProgress && (
+      <PlanProgressBar
+        label={typeof p.title === "string" ? p.title : p.labels.progressAriaLabel}
+        pct={p.pct}
+        finished={p.finished}
+        reduced={p.reduced}
+      />
+    )}
+  </div>
+);
+
+interface PlanFooterProps {
+  variant: AiAgentPlanVariant;
+  finished: boolean;
+  labels: AiAgentPlanLabels;
+  onReset?: () => void;
+  onAdvance?: () => void;
+}
+
+const PlanFooter = ({ variant, finished, labels, onReset, onAdvance }: PlanFooterProps) => {
+  const showReset = finished && Boolean(onReset);
+  const showAdvance = !finished && Boolean(onAdvance);
+  if (!showReset && !showAdvance) return null;
+  return (
+    <div
+      data-slot="ai-agent-plan-footer"
+      className={cn(
+        "flex items-center justify-between gap-3 border-t border-solid border-border/75",
+        PLAN_FOOTER_PADDING[variant],
+      )}
+    >
+      <span className="text-xs text-muted-foreground">
+        {finished ? labels.footerFinished : labels.footerRunning}
+      </span>
+      {showReset && (
+        <button type="button" onClick={onReset} className={PLAN_RESET_BTN}>
+          <RotateCcw aria-hidden="true" className="size-3.5" />
+          <span>{labels.reset}</span>
+        </button>
+      )}
+      {showAdvance && (
+        <button type="button" onClick={onAdvance} className={PLAN_ADVANCE_BTN}>
+          <Play aria-hidden="true" className="size-3.5" />
+          <span>{labels.advance}</span>
+        </button>
+      )}
+    </div>
+  );
+};
+const DEFAULT_AI_AGENT_PLAN_LABELS: AiAgentPlanLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无执行计划步骤",
+  defaultTitle: "智能体执行计划",
+  progressSummary: (done, total, pct) => `${done} / ${total} 步 · ${pct}%`,
+  progressAriaLabel: "任务执行进度",
+  footerRunning: "实时追踪工具调用与状态跃迁",
+  footerFinished: "所有步骤已验收完成",
+  advance: "推进下一步",
+  reset: "重置计划",
+  refresh: "刷新计划",
+};
+
+function formatPlanDuration(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
 }
 const StepGlyph = ({ status, reduced }: { status: AiPlanStepStatus; reduced: boolean | null }) => {
   const iconMap: Record<AiPlanStepStatus, ReactNode> = {
@@ -115,9 +283,7 @@ const StepGlyph = ({ status, reduced }: { status: AiPlanStepStatus; reduced: boo
     running: (
       <Loader2 aria-hidden="true" className="size-3 animate-spin motion-reduce:animate-none" />
     ),
-    pending: (
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-border dark:bg-white/25" />
-    ),
+    pending: <span aria-hidden="true" className="size-1.5 rounded-full bg-border" />,
     failed: <AlertCircle aria-hidden="true" className="size-3" />,
     skipped: <Minus aria-hidden="true" className="size-3" />,
   };
@@ -137,82 +303,31 @@ const StepGlyph = ({ status, reduced }: { status: AiPlanStepStatus; reduced: boo
   );
 };
 
-const advancePlan = (steps: AiPlanStep[]): AiPlanStep[] => {
-  const runningIdx = steps.findIndex((s) => s.status === "running");
-  if (runningIdx === -1) return steps;
-  return steps.map((step, i) => {
-    if (i === runningIdx)
-      return { ...step, status: "completed", duration: step.duration ?? "0.9s" };
-    if (i === runningIdx + 1) return { ...step, status: "running" };
-    return step;
-  });
-};
-
-interface HeaderProps {
-  title: string;
-  subtitle?: string;
-  variant: AiAgentPlanVariant;
-  done: number;
-  total: number;
-  pct: number;
-  finished: boolean;
-  reduced: boolean | null;
-}
-
-const PlanHeader = (p: HeaderProps) => (
-  <div className={cn("flex flex-col gap-2.5", PLAN_HEADER_PADDING[p.variant])}>
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[13px] font-medium tracking-tight text-foreground">
-          {p.title}
+const StepMetaTags = ({
+  tool,
+  duration,
+  formatValue,
+}: {
+  tool?: string;
+  duration?: string | number;
+  formatValue: (ms: number) => string;
+}) => {
+  const durationText = typeof duration === "number" ? formatValue(duration) : duration;
+  return (
+    <div className="flex shrink-0 items-center gap-2 pt-0.5">
+      {tool && (
+        <span className="rounded-md bg-muted/65 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+          {tool}
         </span>
-        {p.subtitle && (
-          <span className="truncate font-mono text-[11px] text-muted-foreground">{p.subtitle}</span>
-        )}
-      </div>
-      <span
-        className={cn(
-          "shrink-0 font-mono text-[11px] font-medium tabular-nums",
-          p.finished ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
-        )}
-      >
-        {p.done} / {p.total} 步 · {p.pct}%
-      </span>
+      )}
+      {durationText && (
+        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          {durationText}
+        </span>
+      )}
     </div>
-    <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-      role="progressbar"
-      aria-label={p.title}
-      aria-valuenow={p.pct}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="h-0.5 w-full overflow-hidden rounded-full bg-muted dark:bg-white/10"
-    >
-      <motion.div
-        initial={false}
-        animate={{ width: `${p.pct}%` }}
-        transition={{ duration: p.reduced ? 0 : 0.3, ease: "easeOut" }}
-        className={cn(
-          "h-full rounded-full transition-colors",
-          p.finished ? "bg-emerald-500" : "bg-foreground",
-        )}
-      />
-    </div>
-  </div>
-);
-
-const StepMetaTags = ({ tool, duration }: { tool?: string; duration?: string }) => (
-  <div className="flex shrink-0 items-center gap-2 pt-0.5">
-    {tool && (
-      <span className="rounded-md bg-muted/65 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground dark:bg-white/[0.06]">
-        {tool}
-      </span>
-    )}
-    {duration && (
-      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{duration}</span>
-    )}
-  </div>
-);
+  );
+};
 
 const stepTitleClass = (status: AiPlanStepStatus) =>
   cn(
@@ -222,179 +337,320 @@ const stepTitleClass = (status: AiPlanStepStatus) =>
     status === "skipped" && "line-through",
   );
 
-const TimelinePlanRow = ({
-  step,
-  isLast,
-  reduced,
-}: {
-  step: AiPlanStep;
-  isLast: boolean;
-  reduced: boolean | null;
-}) => (
-  <li data-status={step.status} className="flex gap-3">
-    <div className="flex w-5 shrink-0 flex-col items-center">
-      <StepGlyph status={step.status} reduced={reduced} />
-      {!isLast && (
-        <span aria-hidden="true" className="my-1 w-px flex-1 bg-border/80 dark:bg-white/10" />
-      )}
-    </div>
-    <div
-      className={cn("flex min-w-0 flex-1 items-start justify-between gap-3", !isLast && "pb-3.5")}
-    >
-      <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
-        <span className={stepTitleClass(step.status)}>{step.title}</span>
-        {step.detail && (
-          <span className="text-xs leading-relaxed text-muted-foreground">{step.detail}</span>
-        )}
-      </div>
-      <StepMetaTags tool={step.tool} duration={step.duration} />
-    </div>
-  </li>
-);
-
-const ListPlanRow = ({
-  step,
-  compact,
-  reduced,
-}: {
+interface StepRowBodyProps {
   step: AiPlanStep;
   compact: boolean;
-  reduced: boolean | null;
-}) => (
-  <li
-    data-status={step.status}
-    className={cn(
-      "flex items-start justify-between gap-3 transition-colors duration-(--ui-duration-fast)",
-      compact ? "px-3.5 py-2" : "px-4 py-2.5",
-      PLAN_ROW_TONE[step.status],
-    )}
-  >
-    <div className="flex min-w-0 items-start gap-2.5">
-      <StepGlyph status={step.status} reduced={reduced} />
-      <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
+  selectable: boolean;
+  selected: boolean;
+  formatValue: (ms: number) => string;
+  onSelect?: (step: AiPlanStep) => void;
+}
+
+const StepRowBody = ({
+  step,
+  compact,
+  selectable,
+  selected,
+  formatValue,
+  onSelect,
+}: StepRowBodyProps) => {
+  const inner = (
+    <>
+      <div className="flex min-w-0 flex-col gap-0.5 pt-0.5 text-left">
         <span className={stepTitleClass(step.status)}>{step.title}</span>
         {step.detail && !compact && (
           <span className="text-xs leading-relaxed text-muted-foreground">{step.detail}</span>
         )}
       </div>
+      <StepMetaTags tool={step.tool} duration={step.duration} formatValue={formatValue} />
+    </>
+  );
+  if (!selectable) {
+    return <div className="flex min-w-0 flex-1 items-start justify-between gap-3">{inner}</div>;
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={() => onSelect?.(step)}
+      className={cn(
+        "flex min-w-0 flex-1 cursor-pointer items-start justify-between gap-3 rounded-lg border-0 bg-transparent p-0 font-sans",
+        PLAN_FOCUS_RING,
+      )}
+    >
+      {inner}
+    </button>
+  );
+};
+
+const TimelineStepItem = ({
+  step,
+  isLast,
+  reduced,
+  selectable,
+  selected,
+  formatValue,
+  onSelect,
+}: StepRowBodyProps & { isLast: boolean; reduced: boolean | null }) => (
+  <li
+    data-slot="ai-agent-plan-step"
+    data-status={step.status}
+    data-selected={selected || undefined}
+    className="flex gap-3"
+  >
+    <div className="flex w-5 shrink-0 flex-col items-center">
+      <StepGlyph status={step.status} reduced={reduced} />
+      {!isLast && <span aria-hidden="true" className="my-1 w-px flex-1 bg-border/80" />}
     </div>
-    <StepMetaTags tool={step.tool} duration={step.duration} />
+    <div className={cn("min-w-0 flex-1", !isLast && "pb-3.5")}>
+      <StepRowBody
+        step={step}
+        compact={false}
+        selectable={selectable}
+        selected={selected}
+        formatValue={formatValue}
+        onSelect={onSelect}
+      />
+    </div>
   </li>
 );
 
-interface PlanFooterProps {
-  variant: AiAgentPlanVariant;
-  finished: boolean;
-  onReset: () => void;
-  onAdvance: () => void;
-}
-
-const PlanFooter = ({ variant, finished, onReset, onAdvance }: PlanFooterProps) => (
-  <div
+const ListStepItem = ({
+  step,
+  compact,
+  reduced,
+  selectable,
+  selected,
+  formatValue,
+  onSelect,
+}: StepRowBodyProps & { reduced: boolean | null }) => (
+  <li
+    data-slot="ai-agent-plan-step"
+    data-status={step.status}
+    data-selected={selected || undefined}
     className={cn(
-      "flex items-center justify-between gap-3 border-t border-solid border-border/75 dark:border-white/10",
-      PLAN_FOOTER_PADDING[variant],
+      "flex items-start gap-2.5 transition-colors duration-(--ui-duration-fast)",
+      compact ? "px-3.5 py-2" : "px-4 py-2.5",
+      PLAN_ROW_TONE[step.status],
+      selected && "bg-secondary/80",
     )}
   >
-    <span className="text-xs text-muted-foreground">
-      {finished ? "所有步骤已自动验收完成" : "实时追踪工具调用与状态跃迁"}
-    </span>
-    {finished ? (
-      <button type="button" onClick={onReset} className={PLAN_RESET_BTN}>
-        <RotateCcw aria-hidden="true" className="size-3.5" />
-        <span>重置计划</span>
-      </button>
-    ) : (
-      <button type="button" onClick={onAdvance} className={PLAN_ADVANCE_BTN}>
-        <Play aria-hidden="true" className="size-3.5" />
-        <span>推进下一步</span>
-      </button>
-    )}
-  </div>
+    <StepGlyph status={step.status} reduced={reduced} />
+    <StepRowBody
+      step={step}
+      compact={compact}
+      selectable={selectable}
+      selected={selected}
+      formatValue={formatValue}
+      onSelect={onSelect}
+    />
+  </li>
 );
 
-const PlanStepList = ({
-  steps,
-  variant,
-  reduced,
-}: {
-  steps: AiPlanStep[];
+interface PlanStepListProps {
+  steps: readonly AiPlanStep[];
   variant: AiAgentPlanVariant;
   reduced: boolean | null;
-}) => {
-  if (variant === "timeline") {
+  selectedStepId?: string;
+  selectable: boolean;
+  formatValue: (ms: number) => string;
+  onSelect?: (step: AiPlanStep) => void;
+}
+
+const PlanStepList = (p: PlanStepListProps) => {
+  if (p.variant === "timeline") {
     return (
-      <ol className="m-0 flex list-none flex-col p-0 pt-1">
-        {steps.map((step, idx) => (
-          <TimelinePlanRow
+      <ol data-slot="ai-agent-plan-list" className="m-0 flex list-none flex-col p-0 pt-1">
+        {p.steps.map((step, idx) => (
+          <TimelineStepItem
             key={step.id}
             step={step}
-            isLast={idx === steps.length - 1}
-            reduced={reduced}
+            isLast={idx === p.steps.length - 1}
+            compact={false}
+            reduced={p.reduced}
+            selectable={p.selectable}
+            selected={p.selectedStepId === step.id}
+            formatValue={p.formatValue}
+            onSelect={p.onSelect}
           />
         ))}
       </ol>
     );
   }
   return (
-    <ol className="m-0 flex list-none flex-col divide-y divide-border/70 border-t border-solid border-border/70 p-0 dark:divide-white/10 dark:border-white/10">
-      {steps.map((step) => (
-        <ListPlanRow key={step.id} step={step} compact={variant === "compact"} reduced={reduced} />
+    <ol
+      data-slot="ai-agent-plan-list"
+      className="m-0 flex list-none flex-col divide-y divide-border/70 border-t border-solid border-border/70 p-0"
+    >
+      {p.steps.map((step) => (
+        <ListStepItem
+          key={step.id}
+          step={step}
+          compact={p.variant === "compact"}
+          reduced={p.reduced}
+          selectable={p.selectable}
+          selected={p.selectedStepId === step.id}
+          formatValue={p.formatValue}
+          onSelect={p.onSelect}
+        />
       ))}
     </ol>
   );
 };
+function nativeDivProps<TSource>(props: AiAgentPlanProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    subtitle: _subtitle,
+    variant: _variant,
+    selectedStepId: _selectedStepId,
+    defaultSelectedStepId: _defaultSelectedStepId,
+    onSelectedStepIdChange: _onSelectedStepIdChange,
+    onStepSelect: _onStepSelect,
+    onStepAdvance: _onStepAdvance,
+    onReset: _onReset,
+    onRefresh: _onRefresh,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
-export const AiAgentPlan = (props: AiAgentPlanProps) => {
-  const variant = props.variant ?? "card";
-  const initialSteps = props.initialSteps ?? PLAN_DEFAULT_STEPS;
-  const reduced = useReducedMotion();
-  const [innerSteps, setInnerSteps] = useState<AiPlanStep[]>(initialSteps);
-  const steps = props.steps ?? innerSteps;
+function usePlanSelection(props: AiAgentPlanBaseProps) {
+  const [innerSelected, setInnerSelected] = useState<string | undefined>(
+    props.defaultSelectedStepId,
+  );
+  const selectedStepId = props.selectedStepId ?? innerSelected;
+  const selectable = Boolean(
+    props.onStepSelect ||
+    props.onSelectedStepIdChange ||
+    props.selectedStepId !== undefined ||
+    props.defaultSelectedStepId !== undefined,
+  );
+  const handleSelect = (step: AiPlanStep) => {
+    if (props.selectedStepId === undefined) setInnerSelected(step.id);
+    props.onSelectedStepIdChange?.(step.id);
+    props.onStepSelect?.(step);
+  };
+  return { selectedStepId, selectable, handleSelect };
+}
+
+function summarizePlan(steps: readonly AiPlanStep[]) {
   const done = steps.filter((s) => s.status === "completed").length;
   const pct = Math.round((done / Math.max(1, steps.length)) * 100);
-  const finished = done === steps.length;
+  const finished = steps.length > 0 && done === steps.length;
+  return { done, pct, finished };
+}
 
-  const handleAdvance = () => {
-    const next = advancePlan(steps);
-    if (props.steps === undefined) setInnerSteps(next);
-    props.onStepAdvance?.(next.filter((s) => s.status === "completed").length, next.length);
-  };
+interface PlanBodyProps {
+  props: AiAgentPlanBaseProps;
+  steps: readonly AiPlanStep[];
+  dataStatus: ReturnType<typeof resolveDataStatus>;
+  variant: NonNullable<AiAgentPlanBaseProps["variant"]>;
+  reduced: boolean | null;
+  selection: ReturnType<typeof usePlanSelection>;
+  labels: typeof DEFAULT_AI_AGENT_PLAN_LABELS;
+  summary: ReturnType<typeof summarizePlan>;
+}
 
-  const handleReset = () => {
-    if (props.steps === undefined) setInnerSteps(initialSteps);
-    props.onReset?.();
-  };
+const PlanBody = ({
+  props,
+  steps,
+  dataStatus,
+  variant,
+  reduced,
+  selection,
+  labels,
+  summary,
+}: PlanBodyProps) => (
+  <DataState
+    status={dataStatus}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+    skeletonRows={3}
+  >
+    <PlanStepList
+      steps={steps}
+      variant={variant}
+      reduced={reduced}
+      selectedStepId={selection.selectedStepId}
+      selectable={selection.selectable}
+      formatValue={props.formatValue ?? formatPlanDuration}
+      onSelect={selection.handleSelect}
+    />
+    <PlanFooter
+      variant={variant}
+      finished={summary.finished}
+      labels={labels}
+      onReset={props.onReset}
+      onAdvance={
+        props.onStepAdvance ? () => props.onStepAdvance?.(summary.done, steps.length) : undefined
+      }
+    />
+  </DataState>
+);
+
+export function AiAgentPlan<TSource = AiAgentPlanData>(props: AiAgentPlanProps<TSource>) {
+  const variant = props.variant ?? "card";
+  const reduced = useReducedMotion();
+  const steps = useAdaptedData(props) ?? [];
+  const dataStatus = resolveDataStatus(props.status, steps.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_AGENT_PLAN_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const selection = usePlanSelection(props);
+  const summary = summarizePlan(steps);
+  const rootClass = cn(
+    "flex w-full flex-col overflow-hidden text-card-foreground",
+    PLAN_SHELL_CLASS[variant],
+    props.className,
+  );
 
   return (
     <div
+      {...nativeDivProps(props)}
+      aria-busy={dataStatus === "loading" || undefined}
       data-slot="ai-agent-plan"
       data-variant={variant}
-      className={cn(
-        "flex w-full flex-col overflow-hidden text-card-foreground",
-        PLAN_SHELL_CLASS[variant],
-        props.className,
-      )}
+      data-status={dataStatus}
+      className={rootClass}
     >
       <PlanHeader
-        title={props.title ?? "智能体执行计划"}
+        title={props.title ?? labels.defaultTitle}
         subtitle={props.subtitle}
         variant={variant}
-        done={done}
+        showProgress={dataStatus === "success"}
+        refreshing={dataStatus === "loading"}
         total={steps.length}
-        pct={pct}
-        finished={finished}
         reduced={reduced}
+        labels={labels}
+        onRefresh={props.onRefresh}
+        {...summary}
       />
-      <PlanStepList steps={steps} variant={variant} reduced={reduced} />
-      {(props.showControls ?? true) && (
-        <PlanFooter
-          variant={variant}
-          finished={finished}
-          onReset={handleReset}
-          onAdvance={handleAdvance}
-        />
-      )}
+      <PlanBody
+        props={props}
+        steps={steps}
+        dataStatus={dataStatus}
+        variant={variant}
+        reduced={reduced}
+        selection={selection}
+        labels={labels}
+        summary={summary}
+      />
     </div>
   );
-};
+}

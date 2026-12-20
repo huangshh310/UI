@@ -120,4 +120,25 @@ describe("Form", () => {
     expect(onValueChange).toHaveBeenCalledWith("pro");
     expect(screen.getByRole("radio", { name: "专业版" }).getAttribute("aria-checked")).toBe("true");
   });
+
+  it("选填徽标文案可经 Form labels 统一覆盖，FormLabel 自身 labels 优先", () => {
+    render(
+      <Form labels={{ optional: "Optional" }}>
+        <FormField name="bio">
+          <FormLabel optional>Bio</FormLabel>
+          <FormInput />
+        </FormField>
+        <FormField name="site">
+          <FormLabel optional labels={{ optional: "Can skip" }}>
+            Site
+          </FormLabel>
+          <FormInput />
+        </FormField>
+      </Form>,
+    );
+
+    expect(screen.getByText("Optional")).toBeTruthy();
+    expect(screen.getByText("Can skip")).toBeTruthy();
+    expect(screen.queryByText("选填")).toBeNull();
+  });
 });

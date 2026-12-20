@@ -13,35 +13,7 @@ import {
 } from "@matt-ui/ui";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-
-interface GalleryItem {
-  id: string;
-  name: string;
-  meta: string;
-  src: string;
-}
-
-const INITIAL_ITEMS: GalleryItem[] = [
-  {
-    id: "g1",
-    name: "ceramic-glaze.jpg",
-    meta: "3.2 MB · 2400×1800",
-    src: "/demos/ai-image-reveal/ceramic.jpg",
-  },
-  {
-    id: "g2",
-    name: "courtyard-light.jpg",
-    meta: "2.8 MB · 2400×1600",
-    src: "/demos/ai-image-reveal/courtyard.jpg",
-  },
-];
-
-const EXTRA_ITEM: GalleryItem = {
-  id: "g3",
-  name: "coast-mist.jpg",
-  meta: "2.4 MB · 2400×1600",
-  src: "/demos/ai-image-reveal/coast.jpg",
-};
+import { EXTRA_GALLERY_ITEM, INITIAL_GALLERY_ITEMS, type GalleryItem } from "./data";
 
 const GalleryRow = ({ item, onRemove }: { item: GalleryItem; onRemove: () => void }) => (
   <Attachment variant="artifact" size="sm">
@@ -59,10 +31,12 @@ const GalleryRow = ({ item, onRemove }: { item: GalleryItem; onRemove: () => voi
 );
 
 export default function AnimatedFileUploadGalleryDropDemo() {
-  const [items, setItems] = useState<GalleryItem[]>(INITIAL_ITEMS);
+  const [items, setItems] = useState<GalleryItem[]>(INITIAL_GALLERY_ITEMS);
 
   const addSample = () =>
-    setItems((prev) => (prev.some((item) => item.id === "g3") ? prev : [...prev, EXTRA_ITEM]));
+    setItems((prev) =>
+      prev.some((item) => item.id === EXTRA_GALLERY_ITEM.id) ? prev : [...prev, EXTRA_GALLERY_ITEM],
+    );
 
   return (
     <div className="flex w-full max-w-md flex-col gap-3">

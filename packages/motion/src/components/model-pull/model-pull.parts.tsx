@@ -13,8 +13,9 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { formatBytes, resolveLayerStatus } from "./model-pull.model.js";
+import { resolveLayerStatus, type ModelPullView } from "./model-pull.model.js";
 import type {
+  ModelPullLabels,
   ModelPullPhase,
   PullLayer,
   PullLayerKind,
@@ -39,27 +40,32 @@ const BAR_COLORS: Record<PullLayerStatus, string> = {
   failed: "var(--ui-destructive)",
 };
 
-function resolveBadgeMeta(phase: ModelPullPhase, pullPct: number, loadPct: number) {
+function resolveBadgeMeta(
+  phase: ModelPullPhase,
+  pullPct: number,
+  loadPct: number,
+  labels: ModelPullLabels,
+) {
   if (phase === "ready") {
     return {
-      text: "就绪",
+      text: labels.badgeReady,
       cls: "bg-success/14 text-success dark:bg-success/18",
       icon: <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />,
     };
   }
   if (phase === "failed") {
     return {
-      text: "失败",
+      text: labels.badgeFailed,
       cls: "bg-destructive/14 text-destructive",
       icon: <AlertCircle className="size-3" aria-hidden="true" />,
     };
   }
   const text =
     phase === "pulling"
-      ? `拉取中 ${pullPct}%`
+      ? labels.badgePulling(pullPct)
       : phase === "verifying"
-        ? "校验中"
-        : `载入中 ${loadPct}%`;
+        ? labels.badgeVerifying
+        : labels.badgeLoading(loadPct);
   return {
     text,
     cls: "bg-(--ui-trail)/12 text-foreground",
@@ -72,31 +78,54 @@ function resolveBadgeMeta(phase: ModelPullPhase, pullPct: number, loadPct: numbe
   };
 }
 
+export const PullFallbackHeader = ({ title, titleId }: { title: ReactNode; titleId: string }) => (
+  <div data-slot="model-pull-header" className="flex items-center gap-2.5">
+    <div className={mplIconBox} aria-hidden="true">
+      <Cpu className="size-4" />
+    </div>
+    <p
+      id={titleId}
+      className="truncate font-semibold text-foreground group-data-[surface=clean]/mpl:font-medium"
+    >
+      {title}
+    </p>
+  </div>
+);
+
 export const PullHeader = ({
   model,
   totalBytes,
   phase,
   pullPct,
   loadPct,
+  titleId,
+  view,
 }: {
   model: PullModel;
   totalBytes: number;
   phase: ModelPullPhase;
   pullPct: number;
   loadPct: number;
+  titleId: string;
+  view: ModelPullView;
 }) => {
-  const badge = resolveBadgeMeta(phase, pullPct, loadPct);
-  const subtitle = model.detail
-    ? `${model.detail} · ${formatBytes(totalBytes)}`
-    : formatBytes(totalBytes);
+  const badge = resolveBadgeMeta(phase, pullPct, loadPct, view.labels);
+  const formattedTotal = view.formatBytes(totalBytes);
+  const subtitle = model.detail ? `${model.detail} · ${formattedTotal}` : formattedTotal;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <div
+      data-slot="model-pull-header"
+      className="flex flex-wrap items-center justify-between gap-2.5"
+    >
       <div className="flex min-w-0 items-center gap-2.5">
         <div className={mplIconBox} aria-hidden="true">
           {model.icon ?? <Cpu className="size-4" />}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-semibold text-foreground group-data-[surface=clean]/mpl:font-medium">
+          <p
+            id={titleId}
+            className="truncate font-semibold text-foreground group-data-[surface=clean]/mpl:font-medium"
+          >
             {model.name}
           </p>
           <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
@@ -160,18 +189,18 @@ const LayerBar = ({
 export const PullLayerRow = ({
   layer,
   phase,
-  reducedMotion,
+  view,
 }: {
   layer: PullLayer;
   phase: ModelPullPhase;
-  reducedMotion: boolean;
+  view: ModelPullView;
 }) => {
   const status = resolveLayerStatus(layer, phase);
   const pct = calcLayerPct(layer, status);
   const sizeText =
     status === "done"
-      ? formatBytes(layer.size)
-      : `${formatBytes(layer.done)} / ${formatBytes(layer.size)}`;
+      ? view.formatBytes(layer.size)
+      : `${view.formatBytes(layer.done)} / ${view.formatBytes(layer.size)}`;
 
   return (
     <li data-slot="model-pull-layer" data-status={status} className={mplLayerRow}>
@@ -186,7 +215,7 @@ export const PullLayerRow = ({
           </span>
         )}
       </div>
-      <LayerBar pct={pct} status={status} reducedMotion={reducedMotion} />
+      <LayerBar pct={pct} status={status} reducedMotion={view.reducedMotion} />
       <span className="justify-self-end text-xs text-muted-foreground tabular-nums">
         {sizeText}
       </span>

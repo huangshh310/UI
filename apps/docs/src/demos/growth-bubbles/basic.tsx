@@ -3,4 +3,6 @@
  */
 import { GrowthBubbles } from "@matt-ui/ui/catalog";
 
-export const GrowthBubblesBasic = () => <GrowthBubbles fit />;
+const GrowthBubblesBasic = () => <GrowthBubbles fit />;
+
+export default GrowthBubblesBasic;

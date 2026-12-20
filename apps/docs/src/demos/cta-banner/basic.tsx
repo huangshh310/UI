@@ -3,4 +3,6 @@
  */
 import { CtaBanner } from "@matt-ui/ui/catalog";
 
-export const CtaBannerBasic = () => <CtaBanner fit />;
+const CtaBannerBasic = () => <CtaBanner fit />;
+
+export default CtaBannerBasic;

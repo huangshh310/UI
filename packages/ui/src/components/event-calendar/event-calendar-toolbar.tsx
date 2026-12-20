@@ -2,14 +2,14 @@
 
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Tag, X } from "lucide-react";
 import { cn } from "@matt-ui/utils";
+import type { ReactNode } from "react";
+import { ecFormatHeaderTitle, ecShiftDate } from "./event-calendar-date.js";
 import {
-  EVENT_VIEW_OPTIONS,
-  ecFormatDayBadge,
-  ecFormatHeaderTitle,
   ecFormatTimeRange,
-  ecShiftDate,
-} from "./event-calendar-date.js";
-import type { CalendarEvent, EventCalendarView } from "./event-calendar.types.js";
+  ecViewOptions,
+  type EventCalendarText,
+} from "./event-calendar.model.js";
+import type { EventCalendarItem, EventCalendarView } from "./event-calendar.types.js";
 import { eventDotToneMap } from "./event-calendar.variants.js";
 
 function EventCalendarNavPills({
@@ -17,17 +17,22 @@ function EventCalendarNavPills({
   activeView,
   todayDate,
   onSetDate,
+  text,
 }: {
   activeDate: Date;
   activeView: EventCalendarView;
   todayDate: Date;
   onSetDate: (next: Date) => void;
+  text: EventCalendarText;
 }) {
   return (
-    <div className="ml-1 inline-flex items-center rounded-full border border-border/75 bg-background p-0.5 shadow-2xs">
+    <div
+      data-slot="event-calendar-nav"
+      className="ml-1 inline-flex items-center rounded-full border border-border/75 bg-background p-0.5 shadow-2xs"
+    >
       <button
         type="button"
-        aria-label="上一期"
+        aria-label={text.labels.previous}
         onClick={() => onSetDate(ecShiftDate(activeDate, activeView, -1))}
         className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -38,11 +43,11 @@ function EventCalendarNavPills({
         onClick={() => onSetDate(todayDate)}
         className="rounded-full px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        今天
+        {text.labels.today}
       </button>
       <button
         type="button"
-        aria-label="下一期"
+        aria-label={text.labels.next}
         onClick={() => onSetDate(ecShiftDate(activeDate, activeView, 1))}
         className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -57,17 +62,19 @@ function EventCalendarViewSwitch({
   activeDate,
   onSetView,
   onCreateEvent,
+  text,
 }: {
   activeView: EventCalendarView;
   activeDate: Date;
   onSetView: (next: EventCalendarView) => void;
   onCreateEvent?: (date: Date) => void;
+  text: EventCalendarText;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <fieldset className="m-0 inline-flex items-center rounded-full border border-border/75 bg-background p-0.5 shadow-2xs">
-        <legend className="sr-only">切换日程视图</legend>
-        {EVENT_VIEW_OPTIONS.map((option) => (
+        <legend className="sr-only">{text.labels.viewGroup}</legend>
+        {ecViewOptions(text.labels).map((option) => (
           <button
             key={option.id}
             type="button"
@@ -91,7 +98,7 @@ function EventCalendarViewSwitch({
           className="inline-flex items-center gap-1 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-signal-foreground shadow-2xs transition-colors hover:bg-signal/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Plus className="size-3.5" aria-hidden="true" />
-          新建日程
+          {text.labels.createEvent}
         </button>
       ) : null}
     </div>
@@ -102,25 +109,31 @@ export function EventCalendarToolbar(props: {
   activeDate: Date;
   activeView: EventCalendarView;
   todayDate: Date;
-  heading?: string;
+  heading?: ReactNode;
   onSetDate: (next: Date) => void;
   onSetView: (next: EventCalendarView) => void;
   onCreateEvent?: (date: Date) => void;
+  text: EventCalendarText;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/75 bg-muted/20 px-4 py-3">
+    <header
+      data-slot="event-calendar-toolbar"
+      className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/75 bg-muted/20 px-4 py-3"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex size-8 items-center justify-center rounded-xl border border-border/70 bg-background text-foreground shadow-2xs">
           <CalendarDays className="size-4" aria-hidden="true" />
         </span>
         <p className="font-mono text-sm font-semibold tracking-tight text-foreground tabular-nums">
-          {props.heading ?? ecFormatHeaderTitle(props.activeDate, props.activeView)}
+          {props.heading ??
+            ecFormatHeaderTitle(props.activeDate, props.activeView, props.text.formatDate)}
         </p>
         <EventCalendarNavPills
           activeDate={props.activeDate}
           activeView={props.activeView}
           todayDate={props.todayDate}
           onSetDate={props.onSetDate}
+          text={props.text}
         />
       </div>
       <EventCalendarViewSwitch
@@ -128,12 +141,13 @@ export function EventCalendarToolbar(props: {
         activeDate={props.activeDate}
         onSetView={props.onSetView}
         onCreateEvent={props.onCreateEvent}
+        text={props.text}
       />
     </header>
   );
 }
 
-function DetailStripMeta({ event }: { event: CalendarEvent }) {
+function DetailStripMeta({ event, text }: { event: EventCalendarItem; text: EventCalendarText }) {
   return (
     <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +162,7 @@ function DetailStripMeta({ event }: { event: CalendarEvent }) {
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1 font-mono tabular-nums">
           <Clock className="size-3.5" aria-hidden="true" />
-          {ecFormatDayBadge(event.start)} · {ecFormatTimeRange(event)}
+          {text.formatDate(event.start, "badge")} · {ecFormatTimeRange(event, text)}
         </span>
         {event.location ? (
           <span className="inline-flex items-center gap-1">
@@ -167,9 +181,11 @@ function DetailStripMeta({ event }: { event: CalendarEvent }) {
 export function EventCalendarDetailStrip({
   event,
   onClose,
+  text,
 }: {
-  event: CalendarEvent;
+  event: EventCalendarItem;
   onClose: () => void;
+  text: EventCalendarText;
 }) {
   return (
     <div
@@ -184,12 +200,12 @@ export function EventCalendarDetailStrip({
           )}
           aria-hidden="true"
         />
-        <DetailStripMeta event={event} />
+        <DetailStripMeta event={event} text={text} />
       </div>
       <button
         type="button"
         onClick={onClose}
-        aria-label="关闭日程详情"
+        aria-label={text.labels.closeDetail}
         className="inline-flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="size-3.5" aria-hidden="true" />

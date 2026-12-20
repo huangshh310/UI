@@ -3,4 +3,6 @@
  */
 import { TwoFactorCode } from "@matt-ui/ui/catalog";
 
-export const TwoFactorCodeBasic = () => <TwoFactorCode fit />;
+const TwoFactorCodeBasic = () => <TwoFactorCode fit />;
+
+export default TwoFactorCodeBasic;

@@ -1,189 +1,181 @@
 "use client";
 
 /**
- * EmailDraft 的交互状态：正文编辑、语气换档、收件人循环、附件移除与发送/丢弃流程。
- * 发送前校验收件人与正文非空；发送与丢弃后的确认条都可撤回恢复。
+ * EmailDraft 的交互状态：正文、语气、收件人与流程阶段均支持受控与非受控；
+ * 附件移除、发送与丢弃只在使用者提供回调时生效，发送结果以 onSend 的返回值为准。
  */
-import { useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
-import type { EmailDraftData, EmailDraftTone } from "./email-draft.types.js";
+import { useCallback, useState } from "react";
+import {
+  buildSendPayload,
+  isPromiseLike,
+  normalizeTones,
+  resolveInitialTone,
+  resolveRecipient,
+} from "./email-draft.model.js";
+import type {
+  EmailDraftBaseProps,
+  EmailDraftData,
+  EmailDraftPhase,
+  EmailDraftRecipient,
+  EmailDraftTone,
+} from "./email-draft.types.js";
 
-interface EmailDraftStateOptions {
-  draft: EmailDraftData;
-  tones: (string | EmailDraftTone)[];
-  onSend?: (draft: EmailDraftData) => void;
-  onDiscard?: () => void;
-  onUndoDiscard?: () => void;
-  onToneChange?: (tone: string) => void;
-  onRemoveAttachment?: (attachmentId: string) => void;
-  onRecipientChange?: (recipient: EmailDraftData["to"][number]) => void;
-}
-
-export const normalizeTones = (tones: (string | EmailDraftTone)[]): EmailDraftTone[] =>
-  tones.map((tone) => (typeof tone === "string" ? { id: tone, label: tone } : tone));
+/** 受控/非受控通用状态：controlled 为 undefined 时走内部状态，内部状态未设置时取 fallback */
+const useControllable = <T>(
+  controlled: T | undefined,
+  initial: T | undefined,
+  onChange?: (next: T) => void,
+): [T | undefined, (next: T) => void] => {
+  const [inner, setInner] = useState(initial);
+  const set = useCallback(
+    (next: T) => {
+      if (controlled === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [controlled, onChange],
+  );
+  return [controlled ?? inner, set];
+};
 
 /** useEmailDraft 返回给卡片渲染层的状态与动作集合 */
 export interface EmailDraftState {
   body: string;
-  setBody: Dispatch<SetStateAction<string>>;
-  toneId: string;
+  setBody: (body: string) => void;
   toneList: EmailDraftTone[];
-  recipientIndex: number;
+  activeTone: EmailDraftTone | undefined;
+  recipient: EmailDraftRecipient | undefined;
   editing: boolean;
-  setEditing: Dispatch<SetStateAction<boolean>>;
+  setEditing: (editing: boolean | ((prev: boolean) => boolean)) => void;
   removedAttachments: string[];
-  sent: boolean;
-  setSent: Dispatch<SetStateAction<boolean>>;
-  discarded: boolean;
+  phase: EmailDraftPhase;
   canSend: boolean;
   changeTone: (nextId: string) => void;
   cycleRecipient: () => void;
   removeAttachment: (attachmentId: string) => void;
-  undoRemoveAttachment: () => void;
+  restoreAttachment: (attachmentId: string) => void;
   send: () => void;
   discard: () => void;
   undoDiscard: () => void;
+  undoSend: () => void;
 }
 
-/** 正文与语气档位：换档时若档位自带文案则替换正文 */
-const useToneState = (
-  draft: EmailDraftData,
-  toneList: EmailDraftTone[],
-  onToneChange?: (tone: string) => void,
-) => {
-  const initialTone =
-    toneList.find((tone) => tone.label === draft.tone || tone.id === draft.tone) ?? toneList[0];
+type Options = EmailDraftBaseProps & { draft: EmailDraftData | undefined };
 
-  const [toneId, setToneId] = useState(initialTone?.id ?? "");
-  const [body, setBody] = useState(initialTone?.body ?? draft.body);
+/** 正文与语气：换档时若档位自带文案则替换正文 */
+const useToneAndBody = (props: Options) => {
+  const toneList = normalizeTones(props.tones ?? []);
+  const [toneId, setToneId] = useControllable(props.tone, props.defaultTone, props.onToneChange);
+  const [bodyValue, setBody] = useControllable(props.body, props.defaultBody, props.onBodyChange);
+  const activeTone =
+    toneList.find((tone) => tone.id === toneId) ?? resolveInitialTone(toneList, props.draft?.tone);
+  const body = bodyValue ?? activeTone?.body ?? props.draft?.body ?? "";
 
   const changeTone = (nextId: string) => {
     const next = toneList.find((tone) => tone.id === nextId);
-    if (!next || next.id === toneId) return;
+    if (!next || next.id === activeTone?.id) return;
     setToneId(next.id);
     if (next.body !== undefined) setBody(next.body);
-    onToneChange?.(next.label);
+    else if (bodyValue === undefined) setBody(body);
   };
 
-  return { toneId, body, setBody, changeTone };
+  return { toneList, activeTone, body, setBody, changeTone };
 };
 
-/** 收件人循环：不少于两个候选时才允许点击切换 */
-const useRecipientCycle = (
-  draft: EmailDraftData,
-  onRecipientChange?: (recipient: EmailDraftData["to"][number]) => void,
-) => {
-  const [recipientIndex, setRecipientIndex] = useState(0);
+/** 收件人循环：不少于两个候选时才允许切换 */
+const useRecipientCycle = (props: Options) => {
+  const [email, setEmail] = useControllable(props.recipient, props.defaultRecipient);
+  const to = props.draft?.to ?? [];
+  const recipient = resolveRecipient(to, email);
 
   const cycleRecipient = () => {
-    if (draft.to.length < 2) return;
-    const nextIndex = (recipientIndex + 1) % draft.to.length;
-    setRecipientIndex(nextIndex);
-    const recipient = draft.to[nextIndex];
-    if (recipient) onRecipientChange?.(recipient);
+    if (to.length < 2 || !recipient) return;
+    const next = to[(to.indexOf(recipient) + 1) % to.length];
+    if (!next) return;
+    setEmail(next.email);
+    props.onRecipientChange?.(next);
   };
 
-  return { recipientIndex, cycleRecipient };
+  return { recipient, cycleRecipient };
 };
 
-/** 附件移除：维护被移除 id 列表，撤回时弹出最后一项 */
-const useAttachmentRemoval = (onRemoveAttachment?: (attachmentId: string) => void) => {
-  const [removedAttachments, setRemovedAttachments] = useState<string[]>([]);
-
+/** 附件移除：维护被移除 id 列表，恢复时移出列表 */
+const useAttachmentRemoval = (props: Options) => {
+  const [removedAttachments, setRemoved] = useState<string[]>([]);
   const removeAttachment = (attachmentId: string) => {
-    setRemovedAttachments((prev) => (prev.includes(attachmentId) ? prev : [...prev, attachmentId]));
-    onRemoveAttachment?.(attachmentId);
+    if (!props.onRemoveAttachment) return;
+    setRemoved((prev) => (prev.includes(attachmentId) ? prev : [...prev, attachmentId]));
+    props.onRemoveAttachment(attachmentId);
   };
-
-  const undoRemoveAttachment = () => {
-    setRemovedAttachments((prev) => prev.slice(0, -1));
+  const restoreAttachment = (attachmentId: string) => {
+    if (!props.onRestoreAttachment) return;
+    setRemoved((prev) => prev.filter((id) => id !== attachmentId));
+    props.onRestoreAttachment(attachmentId);
   };
-
-  return { removedAttachments, removeAttachment, undoRemoveAttachment };
+  return { removedAttachments, removeAttachment, restoreAttachment };
 };
 
-/** 丢弃与恢复 */
-const useDiscardState = (onDiscard?: () => void, onUndoDiscard?: () => void) => {
-  const [discarded, setDiscarded] = useState(false);
-
-  const discard = () => {
-    setDiscarded(true);
-    onDiscard?.();
-  };
-
-  const undoDiscard = () => {
-    setDiscarded(false);
-    onUndoDiscard?.();
-  };
-
-  return { discarded, discard, undoDiscard };
-};
-
-/** 发送负载：当前正文与语气、循环选中的收件人、剔除已移除的附件 */
-const buildSendPayload = (
-  draft: EmailDraftData,
-  body: string,
-  toneLabel: string | undefined,
-  recipientIndex: number,
-  removedAttachments: string[],
-): EmailDraftData => {
-  const recipient = draft.to[Math.min(recipientIndex, draft.to.length - 1)];
-  return {
-    ...draft,
-    body,
-    tone: toneLabel,
-    to: recipient ? [recipient] : [],
-    attachments: draft.attachments?.filter((file) => !removedAttachments.includes(file.id)),
-  };
-};
-
-export const useEmailDraft = ({
-  draft,
-  tones,
-  onSend,
-  onDiscard,
-  onUndoDiscard,
-  onToneChange,
-  onRemoveAttachment,
-  onRecipientChange,
-}: EmailDraftStateOptions): EmailDraftState => {
-  const toneList = normalizeTones(tones);
-  const { toneId, body, setBody, changeTone } = useToneState(draft, toneList, onToneChange);
-  const { recipientIndex, cycleRecipient } = useRecipientCycle(draft, onRecipientChange);
-  const [editing, setEditing] = useState(false);
-  const [sent, setSent] = useState(false);
-  const { removedAttachments, removeAttachment, undoRemoveAttachment } =
-    useAttachmentRemoval(onRemoveAttachment);
-  const { discarded, discard, undoDiscard } = useDiscardState(onDiscard, onUndoDiscard);
-
-  const activeTone = toneList.find((tone) => tone.id === toneId) ?? toneList[0];
-  const canSend = draft.to.length > 0 && body.trim().length > 0 && !sent && !discarded;
+/** 流程阶段：发送以 onSend 的返回值决定结果，丢弃与撤回只在有回调时生效 */
+const usePhaseActions = (props: Options, sendPayload: () => EmailDraftData | undefined) => {
+  const [phaseValue, setPhase] = useControllable(
+    props.phase,
+    props.defaultPhase,
+    props.onPhaseChange,
+  );
+  const phase = phaseValue ?? "draft";
 
   const send = () => {
-    if (!canSend) return;
-    onSend?.(buildSendPayload(draft, body, activeTone?.label, recipientIndex, removedAttachments));
-    setSent(true);
+    const payload = sendPayload();
+    if (!payload || !props.onSend || phase !== "draft") return;
+    const result = props.onSend(payload);
+    if (!isPromiseLike(result)) return setPhase("sent");
+    setPhase("sending");
+    result.then(
+      () => setPhase("sent"),
+      () => setPhase("draft"),
+    );
   };
+  const runThen = (callback: (() => void) | undefined, next: EmailDraftPhase) => () => {
+    if (!callback) return;
+    setPhase(next);
+    callback();
+  };
+
+  return {
+    phase,
+    send,
+    discard: runThen(props.onDiscard, "discarded"),
+    undoDiscard: runThen(props.onUndoDiscard, "draft"),
+    undoSend: runThen(props.onUndoSend, "draft"),
+  };
+};
+
+export const useEmailDraft = (props: Options): EmailDraftState => {
+  const { toneList, activeTone, body, setBody, changeTone } = useToneAndBody(props);
+  const { recipient, cycleRecipient } = useRecipientCycle(props);
+  const { removedAttachments, removeAttachment, restoreAttachment } = useAttachmentRemoval(props);
+  const [editing, setEditing] = useState(false);
+  const draft = props.draft;
+  const ready = Boolean(draft && recipient && body.trim().length > 0);
+  const actions = usePhaseActions(props, () =>
+    ready && draft
+      ? buildSendPayload(draft, body, activeTone, recipient, removedAttachments)
+      : undefined,
+  );
 
   return {
     body,
     setBody,
-    toneId,
     toneList,
-    recipientIndex,
+    activeTone,
+    recipient,
     editing,
     setEditing,
     removedAttachments,
-    sent,
-    setSent,
-    discarded,
-    canSend,
+    canSend: ready && actions.phase === "draft",
     changeTone,
     cycleRecipient,
     removeAttachment,
-    undoRemoveAttachment,
-    send,
-    discard,
-    undoDiscard,
+    restoreAttachment,
+    ...actions,
   };
 };

@@ -4,6 +4,7 @@ import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import type { BreakdownChartLabels } from "./breakdown-chart.types.js";
 import { bcMenuPanel, bcPickerBtn } from "./breakdown-chart.variants.js";
 
 export interface PickerOption {
@@ -92,7 +93,7 @@ function PickerOptionRow({
 }
 
 interface PickerMenuProps {
-  label: string;
+  ariaLabel: string;
   options: readonly PickerOption[];
   value: string;
   onSelect: (val: string) => void;
@@ -121,7 +122,7 @@ function PickerMenuContent(p: PickerMenuProps) {
   return (
     <motion.div
       ref={panelRef}
-      aria-label={`${p.label}选项`}
+      aria-label={p.ariaLabel}
       tabIndex={-1}
       initial={reduced ? false : { opacity: 0, scale: 0.96, y: -4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -148,11 +149,13 @@ export function DimensionPicker({
   label,
   value,
   options,
+  labels,
   onChange,
 }: {
   label: string;
   value: string;
   options: readonly PickerOption[];
+  labels: BreakdownChartLabels;
   onChange: (next: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -165,7 +168,7 @@ export function DimensionPicker({
       <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
       <button
         aria-expanded={open}
-        aria-label={`${label}：${current}`}
+        aria-label={labels.pickerAria(label, current)}
         className={bcPickerBtn}
         onClick={() => setOpen((v) => !v)}
         type="button"
@@ -176,7 +179,7 @@ export function DimensionPicker({
       <AnimatePresence>
         {open ? (
           <PickerMenuContent
-            label={label}
+            ariaLabel={labels.pickerOptions(label)}
             onClose={() => setOpen(false)}
             onSelect={onChange}
             options={options}

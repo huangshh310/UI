@@ -2,7 +2,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HandoffSwimlanes, type SwimLane, type SwimTask } from "../../index.js";
+import {
+  HandoffSwimlanes,
+  type HandoffSwimlanesData,
+  type SwimLane,
+  type SwimTask,
+} from "../../index.js";
 
 const LANES: SwimLane[] = [
   {
@@ -111,20 +116,20 @@ const TASKS: SwimTask[] = [
   { id: "end", lane: "you", kind: "end", title: "流程完成", status: "queued", after: ["ship"] },
 ];
 
+const DATA: HandoffSwimlanesData = { lanes: LANES, tasks: TASKS };
+
 afterEach(cleanup);
 
 describe("HandoffSwimlanes", () => {
   it("渲染标题、进度计数（仅统计 task 与 gate）、等待审批状态与全部泳道节点", () => {
     const ref = createRef<HTMLElement>();
-    render(<HandoffSwimlanes ref={ref} title="发布账单精度修复" lanes={LANES} tasks={TASKS} />);
+    render(<HandoffSwimlanes ref={ref} title="发布账单精度修复" data={DATA} />);
 
     expect(ref.current?.tagName).toBe("SECTION");
     expect(screen.getByText("发布账单精度修复")).toBeTruthy();
-    // 6 个有效节点（5 task + 1 gate），4 个已完成
     expect(screen.getByText("4 / 6")).toBeTruthy();
     expect(screen.getByText("等待审批")).toBeTruthy();
 
-    // 全部泳道按钮与任务节点均已渲染
     expect(screen.getByRole("button", { name: "开发，编写代码" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /修复账单舍入/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /批准生产部署/ })).toBeTruthy();
@@ -132,7 +137,14 @@ describe("HandoffSwimlanes", () => {
 
   it("点击任务块打开详情浮层，展示耗时、上下游交接关系，并支持 Esc 关闭归还焦点", async () => {
     const onSelect = vi.fn<(task: SwimTask | null) => void>();
-    render(<HandoffSwimlanes lanes={LANES} tasks={TASKS} onSelect={onSelect} />);
+    const onSelectedTaskIdChange = vi.fn<(taskId: string | null) => void>();
+    render(
+      <HandoffSwimlanes
+        data={DATA}
+        onSelect={onSelect}
+        onSelectedTaskIdChange={onSelectedTaskIdChange}
+      />,
+    );
 
     const codeBtn = screen.getByRole("button", { name: /修复账单舍入/ });
     await userEvent.click(codeBtn);
@@ -143,19 +155,35 @@ describe("HandoffSwimlanes", () => {
     expect(dialog.textContent).toContain("规划");
     expect(dialog.textContent).toContain("评审");
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "code" }));
+    expect(onSelectedTaskIdChange).toHaveBeenCalledWith("code");
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(codeBtn);
     expect(onSelect).toHaveBeenLastCalledWith(null);
+    expect(onSelectedTaskIdChange).toHaveBeenLastCalledWith(null);
   });
 
-  it("点击审批门节点打开就地审批浮层，可点击批准与拒绝回调", async () => {
+  it("支持受控 selectedTaskId 控制任务详情展开", async () => {
+    const { rerender } = render(<HandoffSwimlanes data={DATA} selectedTaskId="code" />);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("修复账单舍入");
+
+    rerender(<HandoffSwimlanes data={DATA} selectedTaskId={null} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("点击审批门节点打开就地审批浮层，未提供回调时不渲染按钮，提供时触发批准与拒绝回调", async () => {
+    const { unmount } = render(<HandoffSwimlanes data={DATA} />);
+    await userEvent.click(screen.getByRole("button", { name: /批准生产部署/ }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("button", { name: "批准" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "拒绝" })).toBeNull();
+    unmount();
+
     const onApprove = vi.fn<(task: SwimTask) => void>();
     const onReject = vi.fn<(task: SwimTask) => void>();
-    render(
-      <HandoffSwimlanes lanes={LANES} tasks={TASKS} onApprove={onApprove} onReject={onReject} />,
-    );
+    render(<HandoffSwimlanes data={DATA} onApprove={onApprove} onReject={onReject} />);
 
     await userEvent.click(screen.getByRole("button", { name: /批准生产部署/ }));
     const dialog = await screen.findByRole("dialog");
@@ -167,14 +195,13 @@ describe("HandoffSwimlanes", () => {
     expect(onApprove).toHaveBeenCalledWith(expect.objectContaining({ id: "gate" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    // 再次打开测试拒绝回调
     await userEvent.click(screen.getByRole("button", { name: /批准生产部署/ }));
     await userEvent.click(await screen.findByRole("button", { name: "拒绝" }));
     expect(onReject).toHaveBeenCalledWith(expect.objectContaining({ id: "gate" }));
   });
 
   it("点击泳道标签展示 2x2 统计网格（任务数、已完成、转入、转出）", async () => {
-    render(<HandoffSwimlanes lanes={LANES} tasks={TASKS} />);
+    render(<HandoffSwimlanes data={DATA} />);
 
     await userEvent.click(screen.getByRole("button", { name: /开发.*编写代码/ }));
     const dialog = await screen.findByRole("dialog");
@@ -191,11 +218,88 @@ describe("HandoffSwimlanes", () => {
       { id: "b", lane: "coder", title: "步骤 B", status: "active", after: ["a"] },
       { id: "ghost", lane: "not-exist", title: "幽灵节点", status: "queued" },
     ];
-    render(<HandoffSwimlanes lanes={LANES} tasks={cyclic} />);
+    render(<HandoffSwimlanes data={{ lanes: LANES, tasks: cyclic }} />);
 
     expect(screen.getByRole("button", { name: /步骤 A/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /步骤 B/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /幽灵节点/ })).toBeNull();
     expect(screen.getByText("运行中")).toBeTruthy();
+  });
+
+  it("支持 adapter 转换、formatValue 与 labels 覆盖", () => {
+    interface RawWorkflow {
+      actors: { key: string; label: string }[];
+      nodes: { key: string; owner: string; name: string; state: "done" | "active" }[];
+    }
+    const raw: RawWorkflow = {
+      actors: [
+        { key: "p1", label: "Planner" },
+        { key: "p2", label: "Coder" },
+      ],
+      nodes: [
+        { key: "n1", owner: "p1", name: "Draft plan", state: "done" },
+        { key: "n2", owner: "p2", name: "Write patch", state: "active" },
+      ],
+    };
+
+    render(
+      <HandoffSwimlanes
+        data={raw}
+        adapter={(src: RawWorkflow): HandoffSwimlanesData => ({
+          lanes: src.actors.map((a) => ({ id: a.key, name: a.label })),
+          tasks: src.nodes.map((n) => ({
+            id: n.key,
+            lane: n.owner,
+            title: n.name,
+            status: n.state,
+          })),
+        })}
+        formatValue={(v) => `#${v}`}
+        labels={{
+          title: "Workflow Swimlanes",
+          runStatus: {
+            idle: "Idle",
+            running: "Running",
+            waiting: "Pending",
+            done: "Done",
+            failed: "Failed",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Workflow Swimlanes")).toBeTruthy();
+    expect(screen.getByText("#1 / #2")).toBeTruthy();
+    expect(screen.getByText("Running")).toBeTruthy();
+  });
+
+  it("空数据自动进入空态，loading/error 状态保持标题栏可见并支持 onRetry", async () => {
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<HandoffSwimlanes title="发布账单精度修复" />);
+    expect(screen.getByText("发布账单精度修复")).toBeTruthy();
+    expect(screen.getByText("暂无数据")).toBeTruthy();
+
+    rerender(
+      <HandoffSwimlanes
+        title="发布账单精度修复"
+        status="loading"
+        labels={{ loading: "正在加载泳道图" }}
+      />,
+    );
+    expect(screen.getByText("发布账单精度修复")).toBeTruthy();
+    expect(screen.getByText("正在加载泳道图")).toBeTruthy();
+
+    rerender(
+      <HandoffSwimlanes
+        title="发布账单精度修复"
+        status="error"
+        error="工作流拓扑接口异常"
+        onRetry={onRetry}
+        labels={{ retry: "重试获取" }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("工作流拓扑接口异常");
+    await userEvent.click(screen.getByRole("button", { name: "重试获取" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

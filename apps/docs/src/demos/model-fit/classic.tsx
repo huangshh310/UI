@@ -1,12 +1,12 @@
 "use client";
 
 import { ModelFit } from "@matt-ui/motion";
-import { FIT_MACHINE, FIT_MODELS } from "./data";
+import { FIT_DATA } from "./data";
 
 export default function ModelFitClassicDemo() {
   return (
     <div className="mx-auto w-full max-w-[560px]">
-      <ModelFit machine={FIT_MACHINE} models={FIT_MODELS} defaultQuant="q5" surface="classic" />
+      <ModelFit data={FIT_DATA} defaultQuant="Q5" surface="classic" />
     </div>
   );
 }

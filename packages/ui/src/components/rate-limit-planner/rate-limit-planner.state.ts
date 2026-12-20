@@ -1,44 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { computePlannerDerived, type PreviewMode } from "./rate-limit-planner.derived.js";
-import { fromWindowRel, toWindowRel } from "./rate-limit-planner.math.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  allocateNextRunId,
+  computePlannerDerived,
+  createDefaultRun,
+  type PreviewMode,
+} from "./rate-limit-planner.derived.js";
 import { listEnabledMetrics } from "./rate-limit-planner.metrics.js";
 import { spreadOutRuns } from "./rate-limit-planner.schedule.js";
 import type {
   PlannedRun,
   RateLimitMetric,
-  RateLimitPlannerProps,
+  RateLimitPlannerBaseProps,
+  RateLimitPlannerData,
+  RateLimitPlannerLabels,
 } from "./rate-limit-planner.types.js";
 
-function allocateNextRunId(runs: readonly PlannedRun[]): string {
-  const used = new Set(runs.map((r) => r.id));
-  let seq = 1;
-  while (used.has(`run-${seq}`)) seq += 1;
-  return `run-${seq}`;
-}
-
-function createDefaultRun(
-  id: string,
-  limit: number,
-  startHour: number,
-  now: number | undefined,
-  poolId: string | null,
-): PlannedRun {
-  const start =
-    now !== undefined
-      ? fromWindowRel(toWindowRel(now, startHour), startHour)
-      : startHour * 60 + 180;
-  return {
-    id,
-    name: "新任务",
-    start,
-    peak: Math.max(10_000, Math.round(limit * 0.5)),
-    rise: 30,
-    halfLife: 45,
-    ...(poolId ? { pool: poolId } : {}),
-  };
-}
+const EMPTY_PLAN: RateLimitPlannerData = { runs: [], limit: 100_000 };
 
 function useControllable<T>(
   controlled: T | undefined,
@@ -71,19 +50,19 @@ function useGlideFlag() {
   return { gliding, trigger };
 }
 
-function resolveViewDefaults(props: RateLimitPlannerProps) {
-  const firstPool = props.pools?.[0]?.id ?? "";
+function resolveViewDefaults(props: RateLimitPlannerBaseProps, plan: RateLimitPlannerData) {
+  const firstPool = plan.pools?.[0]?.id ?? "";
   return {
     today: props.defaultToday ?? ("weekdays" as const),
-    metric: props.defaultMetric ?? listEnabledMetrics(props.metrics)[0] ?? ("tpm" as const),
+    metric: props.defaultMetric ?? listEnabledMetrics(plan.metrics)[0] ?? ("tpm" as const),
     pool: props.defaultPool ?? firstPool,
     firstPool,
     scale: props.defaultCapacityScale ?? 1,
   };
 }
 
-function usePlannerViewState(props: RateLimitPlannerProps) {
-  const defs = resolveViewDefaults(props);
+function usePlannerViewState(props: RateLimitPlannerBaseProps, plan: RateLimitPlannerData) {
+  const defs = resolveViewDefaults(props, plan);
   const [today, setToday] = useControllable(props.today, defs.today, props.onTodayChange);
   const [activeMetric, setMetric] = useControllable<RateLimitMetric>(
     props.activeMetric,
@@ -121,6 +100,7 @@ interface MutatorArgs {
   undoSnapshot: PlannedRun[] | null;
   now?: number;
   activePoolId: string | null;
+  newRunName: string;
   commitRuns: (next: PlannedRun[], opts?: CommitOpts) => void;
   selectRun: (id: string) => void;
   setEditingId: (id: string | null) => void;
@@ -134,6 +114,7 @@ function buildMutators(args: MutatorArgs) {
     undoSnapshot,
     now,
     activePoolId,
+    newRunName,
     commitRuns,
     selectRun,
     setEditingId,
@@ -151,7 +132,14 @@ function buildMutators(args: MutatorArgs) {
     },
     addRun: () => {
       const id = allocateNextRunId(allRuns);
-      const created = createDefaultRun(id, derived.poolLimit, derived.startHour, now, activePoolId);
+      const created = createDefaultRun(
+        id,
+        newRunName,
+        derived.poolLimit,
+        derived.startHour,
+        now,
+        activePoolId,
+      );
       commitRuns([...allRuns, created], { animate: true });
       selectRun(id);
       setEditingId(id);
@@ -166,9 +154,17 @@ function buildMutators(args: MutatorArgs) {
   };
 }
 
-function useLocalPlannerDraft(defaultRuns?: readonly PlannedRun[]) {
-  const [internalRuns, setInternalRuns] = useState<PlannedRun[]>(() => [...(defaultRuns ?? [])]);
-  const [internalSel, setInternalSel] = useState<string | null>(null);
+function useLocalPlannerDraft(
+  dataRuns: readonly PlannedRun[] | undefined,
+  defaultSelected?: string,
+) {
+  const [internalRuns, setInternalRuns] = useState<PlannedRun[]>(() => [...(dataRuns ?? [])]);
+  const [prevDataRuns, setPrevDataRuns] = useState(dataRuns);
+  if (dataRuns !== prevDataRuns) {
+    setPrevDataRuns(dataRuns);
+    setInternalRuns([...(dataRuns ?? [])]);
+  }
+  const [internalSel, setInternalSel] = useState<string | null>(defaultSelected ?? null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [undoSnapshot, setUndoSnapshot] = useState<PlannedRun[] | null>(null);
   const [previewMode, setPreviewMode] = useState<PreviewMode>(null);
@@ -186,22 +182,61 @@ function useLocalPlannerDraft(defaultRuns?: readonly PlannedRun[]) {
   };
 }
 
-export function useRateLimitPlannerState(props: RateLimitPlannerProps) {
-  const view = usePlannerViewState(props);
-  const draft = useLocalPlannerDraft(props.defaultRuns);
-  const glide = useGlideFlag();
-  const allRuns = props.runs ? [...props.runs] : draft.internalRuns;
-  const derived = computePlannerDerived({
-    props,
-    allRuns,
-    today: view.today,
-    activeMetric: view.activeMetric,
-    activePoolId: view.activePoolId,
-    capacityScale: view.capacityScale,
-    internalSel: draft.internalSel,
-    previewMode: draft.previewMode,
-  });
+function useDerivedPlan(args: {
+  plan: RateLimitPlannerData;
+  allRuns: readonly PlannedRun[];
+  selected?: string;
+  palette?: readonly string[];
+  view: ReturnType<typeof usePlannerViewState>;
+  draft: ReturnType<typeof useLocalPlannerDraft>;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}) {
+  const { plan, allRuns, selected, palette, view, draft, labels, formatValue } = args;
+  return useMemo(
+    () =>
+      computePlannerDerived({
+        plan,
+        allRuns,
+        selected,
+        palette,
+        today: view.today,
+        activeMetric: view.activeMetric,
+        activePoolId: view.activePoolId,
+        capacityScale: view.capacityScale,
+        internalSel: draft.internalSel,
+        previewMode: draft.previewMode,
+        labels,
+        formatValue,
+      }),
+    [
+      plan,
+      allRuns,
+      selected,
+      palette,
+      view.today,
+      view.activeMetric,
+      view.activePoolId,
+      view.capacityScale,
+      draft.internalSel,
+      draft.previewMode,
+      labels,
+      formatValue,
+    ],
+  );
+}
 
+function buildPlannerActions(args: {
+  props: RateLimitPlannerBaseProps;
+  plan: RateLimitPlannerData;
+  allRuns: PlannedRun[];
+  derived: ReturnType<typeof computePlannerDerived>;
+  view: ReturnType<typeof usePlannerViewState>;
+  draft: ReturnType<typeof useLocalPlannerDraft>;
+  glide: ReturnType<typeof useGlideFlag>;
+  newRunName: string;
+}) {
+  const { props, plan, allRuns, derived, view, draft, glide, newRunName } = args;
   const commitRuns = (next: PlannedRun[], opts?: CommitOpts) => {
     draft.setPreviewMode(null);
     draft.setUndoSnapshot(opts?.saveUndo ? allRuns.map((r) => ({ ...r })) : null);
@@ -218,22 +253,59 @@ export function useRateLimitPlannerState(props: RateLimitPlannerProps) {
     derived,
     editingId: draft.editingId,
     undoSnapshot: draft.undoSnapshot,
-    now: props.now,
+    now: plan.now,
     activePoolId: view.activePoolId,
+    newRunName,
     commitRuns,
     selectRun,
     setEditingId: draft.setEditingId,
   });
+  return { ...mutators, selectRun };
+}
+
+export function useRateLimitPlannerState(
+  props: RateLimitPlannerBaseProps,
+  adaptedData: RateLimitPlannerData | undefined,
+  labels: RateLimitPlannerLabels,
+  formatValue: (value: number) => string,
+) {
+  const plan = adaptedData ?? EMPTY_PLAN;
+  const view = usePlannerViewState(props, plan);
+  const draft = useLocalPlannerDraft(adaptedData?.runs, props.defaultSelected);
+  const glide = useGlideFlag();
+  const allRuns = useMemo(
+    () => (props.runs !== undefined ? [...props.runs] : draft.internalRuns),
+    [props.runs, draft.internalRuns],
+  );
+  const derived = useDerivedPlan({
+    plan,
+    allRuns,
+    selected: props.selected,
+    palette: props.palette,
+    view,
+    draft,
+    labels,
+    formatValue,
+  });
+  const actions = buildPlannerActions({
+    props,
+    plan,
+    allRuns,
+    derived,
+    view,
+    draft,
+    glide,
+    newRunName: labels.newRunName,
+  });
+  const hasDaySpecific = allRuns.some((r) => r.days && r.days !== "daily");
   return {
+    plan,
     ...derived,
-    ...mutators,
+    ...actions,
     ...draft,
     view,
     gliding: glide.gliding,
     canUndo: draft.undoSnapshot !== null,
-    showDayToggle: Boolean(
-      props.showDayToggle || allRuns.some((r) => r.days && r.days !== "daily"),
-    ),
-    selectRun,
+    showDayToggle: Boolean(props.showDayToggle || hasDaySpecific),
   };
 }

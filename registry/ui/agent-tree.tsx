@@ -3,41 +3,52 @@
 
 /**
  * AgentTree：编排代理与子代理的层级树。
- * 每个节点显示模型、任务、状态、成本与耗时；浅蓝圆角正交折线串起层级，
- * 分支可折叠为一行，运行中节点的耗时每秒递增。
+ * 数据由使用者提供（data，可经 adapter 转换），支持加载 / 空 / 错误状态、分支折叠、日志展开与实时耗时递增。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { useLiveNow } from "@/components/ui/live-clock";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, Clock, LoaderCircle, X } from "lucide-react";
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
-export interface AgentTreeStatusMeta {
-  label: string;
+export interface AgentTreeStatusStyle {
   /** 徽章底色与文字 */
   chip: string;
   /** 状态圆点 */
   dot: string;
 }
 
-export const AGENT_TREE_STATUS_META: Record<AgentTreeStatus, AgentTreeStatusMeta> = {
+export const AGENT_TREE_STATUS_STYLE: Record<AgentTreeStatus, AgentTreeStatusStyle> = {
   running: {
-    label: "运行中",
     chip: "bg-sky-500/12 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
     dot: "bg-sky-500 animate-pulse motion-reduce:animate-none",
   },
   done: {
-    label: "已完成",
     chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
     dot: "bg-emerald-500",
   },
   failed: {
-    label: "失败",
     chip: "bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300",
     dot: "bg-red-500",
   },
   queued: {
-    label: "排队中",
     chip: "bg-muted text-muted-foreground",
     dot: "bg-muted-foreground/70",
   },
@@ -61,7 +72,7 @@ export interface AgentTreeNode {
   task: string;
   /** 层级角色，orchestrator 表示编排者 */
   role?: "orchestrator" | "subagent";
-  /** 模型标识，例如「Opus 5.5」 */
+  /** 模型标识 */
   model?: string;
   /** 自定义头像；缺省时使用像素星号装饰 */
   avatar?: ReactNode;
@@ -69,7 +80,7 @@ export interface AgentTreeNode {
   tools?: number;
   /** 当前状态 */
   status: AgentTreeStatus;
-  /** 自身成本（美元）；分支合计自动汇总 */
+  /** 自身成本；分支合计自动汇总 */
   cost?: number;
   /** 开始时间（毫秒时间戳） */
   started?: number;
@@ -77,32 +88,71 @@ export interface AgentTreeNode {
   ended?: number;
   /** 失败原因 */
   error?: string;
-  /** 最近一条日志，点击卡片时展开 */
+  /** 最近一条日志，点击日志按钮时展开 */
   log?: string;
   /** 子代理 */
   children?: AgentTreeNode[];
 }
 
-export interface AgentTreeProps extends Omit<ComponentProps<"section">, "title" | "onSelect"> {
-  /** 根节点 */
-  root: AgentTreeNode;
-  /** 面包屑前缀，默认「Agents」 */
-  crumb?: string;
+/** 组件数据模型：根节点及其子代理树 */
+export type AgentTreeData = AgentTreeNode;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentTreeLabels extends DataStateLabels {
+  /** 默认面板标题 */
+  title: string;
+  /** 默认面包屑前缀 */
+  crumb: string;
+  /** 头部代理总数文案 */
+  agentCount: (count: number) => string;
+  /** 运行中状态文案 */
+  statusRunning: string;
+  /** 已完成状态文案 */
+  statusDone: string;
+  /** 失败状态文案 */
+  statusFailed: string;
+  /** 排队中状态文案 */
+  statusQueued: string;
+  /** 折叠态展开按钮文案 */
+  expandChildren: (count: number) => string;
+  /** 展开态收起按钮文案 */
+  collapseChildren: (count: number) => string;
+  /** 日志展开按钮的无障碍名称 */
+  recentLog: (name: string) => string;
+}
+
+export interface AgentTreeBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children" | "onSelect">, DataStatusProps {
+  /** 面板标题，默认读取 labels.title */
+  title?: ReactNode;
+  /** 面包屑前缀，默认读取 labels.crumb */
+  crumb?: ReactNode;
   /** 受控的折叠节点 id 列表 */
   collapsed?: string[];
   /** 非受控的初始折叠节点 id 列表 */
   defaultCollapsed?: string[];
   /** 折叠状态变化时触发 */
   onCollapsedChange?: (ids: string[]) => void;
-  /** 点击节点名称时触发 */
-  onSelect?: (id: string) => void;
+  /** 受控的已展开日志节点 id 列表 */
+  expandedLogs?: string[];
+  /** 非受控的初始已展开日志节点 id 列表 */
+  defaultExpandedLogs?: string[];
+  /** 日志展开状态变化时触发 */
+  onExpandedLogsChange?: (ids: string[]) => void;
+  /** 点击节点名称时触发；未提供时节点名称渲染为静态文本 */
+  onSelect?: (id: string, node: AgentTreeNode) => void;
   /** 计算运行中耗时的当前时间；未提供时组件内部每秒递增 */
   now?: number;
-  /** 成本格式化，默认美元两位小数 */
-  formatCost?: (cost: number) => string;
-  /** 面板标题，默认「智能体树」 */
-  title?: string;
+  /** 成本格式化，默认使用本地化两位小数 */
+  formatValue?: (cost: number) => string;
+  /** 耗时格式化（入参为毫秒） */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentTreeLabels>;
 }
+
+export type AgentTreeProps<TSource = AgentTreeData> = AgentTreeBaseProps &
+  DataSourceProps<AgentTreeData, TSource>;
 const FAN_HEIGHT = 28;
 const FAN_RADIUS = 8;
 const FAN_BUS = 15;
@@ -185,6 +235,7 @@ const AgentTreeConnectorFan = ({
   return (
     <svg
       ref={ref}
+      data-slot="agent-tree-connector"
       aria-hidden="true"
       width={width > 0 ? width : "100%"}
       height={FAN_HEIGHT}
@@ -248,7 +299,13 @@ const countByStatus = (root: AgentTreeNode): Record<AgentTreeStatus, number> => 
 const CHIP_CLASS =
   "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium font-mono tabular-nums";
 
-const StatusCountChip = ({ counts }: { counts: Record<AgentTreeStatus, number> }) => (
+const StatusCountChip = ({
+  counts,
+  labels,
+}: {
+  counts: Record<AgentTreeStatus, number>;
+  labels: AgentTreeLabels;
+}) => (
   <>
     {counts.running > 0 && (
       <span
@@ -258,31 +315,41 @@ const StatusCountChip = ({ counts }: { counts: Record<AgentTreeStatus, number> }
           aria-hidden="true"
           className="size-1.5 rounded-full bg-sky-500 motion-safe:animate-pulse motion-reduce:animate-none"
         />
-        {counts.running} 运行中
+        {counts.running} {labels.statusRunning}
       </span>
     )}
     {counts.queued > 0 && (
-      <span className={`${CHIP_CLASS} bg-muted text-muted-foreground`}>{counts.queued} 排队中</span>
+      <span className={`${CHIP_CLASS} bg-muted text-muted-foreground`}>
+        {counts.queued} {labels.statusQueued}
+      </span>
     )}
     {counts.failed > 0 && (
       <span
         className={`${CHIP_CLASS} bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300`}
       >
-        {counts.failed} 失败
+        {counts.failed} {labels.statusFailed}
       </span>
     )}
     {counts.done > 0 && (
       <span
         className={`${CHIP_CLASS} bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300`}
       >
-        {counts.done} 已完成
+        {counts.done} {labels.statusDone}
       </span>
     )}
   </>
 );
 
-const HeaderTitle = ({ title, crumb }: { title: string; crumb: string }): ReactNode => (
-  <h2 className="m-0 flex min-w-0 items-center gap-1.5 text-sm tracking-tight">
+const HeaderTitle = ({
+  titleId,
+  title,
+  crumb,
+}: {
+  titleId: string;
+  title: ReactNode;
+  crumb: ReactNode;
+}): ReactNode => (
+  <h2 id={titleId} className="m-0 flex min-w-0 items-center gap-1.5 text-sm tracking-tight">
     <TreePixelSparkle className="text-sky-500" />
     <span className="shrink-0 font-normal text-muted-foreground">{crumb}</span>
     <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground/70">
@@ -293,29 +360,38 @@ const HeaderTitle = ({ title, crumb }: { title: string; crumb: string }): ReactN
 );
 
 const AgentTreeHeader = ({
+  titleId,
   root,
   title,
   crumb,
-  formatCost,
+  formatValue,
+  labels,
 }: {
-  root: AgentTreeNode;
-  title: string;
-  crumb: string;
-  formatCost: (cost: number) => string;
+  titleId: string;
+  root?: AgentTreeNode;
+  title: ReactNode;
+  crumb: ReactNode;
+  formatValue: (cost: number) => string;
+  labels: AgentTreeLabels;
 }) => {
-  const counts = countByStatus(root);
+  const counts = root ? countByStatus(root) : null;
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2 px-1">
-      <HeaderTitle title={title} crumb={crumb} />
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="font-mono text-muted-foreground tabular-nums">
-          {countNodes(root)} 个代理
-        </span>
-        <StatusCountChip counts={counts} />
-        <span className="rounded-full bg-muted px-2 py-0.5 font-medium font-mono text-foreground/80 tabular-nums">
-          {formatCost(nodeCost(root))}
-        </span>
-      </div>
+    <header
+      data-slot="agent-tree-header"
+      className="flex flex-wrap items-center justify-between gap-2 px-1"
+    >
+      <HeaderTitle titleId={titleId} title={title} crumb={crumb} />
+      {root && counts && (
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="font-mono text-muted-foreground tabular-nums">
+            {labels.agentCount(countNodes(root))}
+          </span>
+          <StatusCountChip counts={counts} labels={labels} />
+          <span className="rounded-full bg-muted px-2 py-0.5 font-medium font-mono text-foreground/80 tabular-nums">
+            {formatValue(nodeCost(root))}
+          </span>
+        </div>
+      )}
     </header>
   );
 };
@@ -333,13 +409,19 @@ const TreePixelSparkle = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const StatusChip = ({ status }: { status: AgentTreeNode["status"] }) => {
-  const meta = AGENT_TREE_STATUS_META[status];
+const StatusChip = ({
+  status,
+  labels,
+}: {
+  status: AgentTreeNode["status"];
+  labels: AgentTreeLabels;
+}) => {
+  const style = AGENT_TREE_STATUS_STYLE[status];
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
-        meta.chip,
+        style.chip,
       )}
     >
       {status === "running" ? (
@@ -353,9 +435,9 @@ const StatusChip = ({ status }: { status: AgentTreeNode["status"] }) => {
       ) : status === "failed" ? (
         <X aria-hidden="true" className="size-3" strokeWidth={3} />
       ) : (
-        <span aria-hidden="true" className={cn("size-1.5 rounded-full", meta.dot)} />
+        <span aria-hidden="true" className={cn("size-1.5 rounded-full", style.dot)} />
       )}
-      {meta.label}
+      {statusLabel(status, labels)}
     </span>
   );
 };
@@ -370,13 +452,19 @@ const NodeAvatar = ({ node }: { node: AgentTreeNode }) => (
   </span>
 );
 
-const NodeName = ({ node, onSelect }: { node: AgentTreeNode; onSelect?: (id: string) => void }) =>
+const NodeName = ({
+  node,
+  onSelect,
+}: {
+  node: AgentTreeNode;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
+}) =>
   onSelect ? (
     <button
       type="button"
       onClick={(event) => {
         event.stopPropagation();
-        onSelect(node.id);
+        onSelect(node.id, node);
       }}
       className={cn(
         "min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-[13px] font-semibold text-foreground hover:underline",
@@ -390,12 +478,12 @@ const NodeName = ({ node, onSelect }: { node: AgentTreeNode; onSelect?: (id: str
   );
 
 const LogToggleButton = ({
-  name,
+  ariaLabel,
   id,
   open,
   onToggle,
 }: {
-  name: string;
+  ariaLabel: string;
   id: string;
   open: boolean;
   onToggle: (id: string) => void;
@@ -403,7 +491,7 @@ const LogToggleButton = ({
   <button
     type="button"
     aria-expanded={open}
-    aria-label={`${name}的最近日志`}
+    aria-label={ariaLabel}
     onClick={() => onToggle(id)}
     className={cn(
       "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
@@ -423,12 +511,14 @@ const LogToggleButton = ({
 const NodeTitleRow = ({
   node,
   logOpen,
+  labels,
   onSelect,
   onToggleLog,
 }: {
   node: AgentTreeNode;
   logOpen: boolean;
-  onSelect?: (id: string) => void;
+  labels: AgentTreeLabels;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
   onToggleLog: (id: string) => void;
 }) => (
   <>
@@ -437,9 +527,14 @@ const NodeTitleRow = ({
         <NodeName node={node} onSelect={onSelect} />
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <StatusChip status={node.status} />
+        <StatusChip status={node.status} labels={labels} />
         {node.log && (
-          <LogToggleButton name={node.name} open={logOpen} onToggle={onToggleLog} id={node.id} />
+          <LogToggleButton
+            ariaLabel={labels.recentLog(node.name)}
+            open={logOpen}
+            onToggle={onToggleLog}
+            id={node.id}
+          />
         )}
       </div>
     </div>
@@ -458,9 +553,11 @@ interface AgentTreeNodeViewProps {
   node: AgentTreeNode;
   collapsedIds: string[];
   onToggle: (id: string) => void;
-  onSelect?: (id: string) => void;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
   now?: number;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  formatDuration: (ms: number) => string;
+  labels: AgentTreeLabels;
   depth?: number;
   expandedLogs: string[];
   onToggleLog: (id: string) => void;
@@ -469,19 +566,21 @@ interface AgentTreeNodeViewProps {
 const NodeMeta = ({
   node,
   now,
-  formatCost,
+  formatValue,
+  formatDuration,
   childCount,
 }: {
   node: AgentTreeNode;
   now?: number;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  formatDuration: (ms: number) => string;
   childCount: number;
 }) => {
-  const elapsed = nodeElapsed(node, now);
+  const elapsed = nodeElapsed(node, now, formatDuration);
   return (
     <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
       <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-        <span className="font-medium text-foreground/80">{formatCost(node.cost ?? 0)}</span>
+        <span className="font-medium text-foreground/80">{formatValue(node.cost ?? 0)}</span>
         {elapsed && (
           <>
             <span aria-hidden="true">·</span>
@@ -503,6 +602,7 @@ const NodeMeta = ({
 
 const NodeLogCollapse = ({ log, open }: { log: string; open: boolean }) => (
   <div
+    data-slot="agent-tree-log"
     className="grid transition-[grid-template-rows] duration-(--ui-duration-normal) motion-reduce:transition-none"
     style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
   >
@@ -519,15 +619,20 @@ const NodeFoldRow = ({
   branchCost,
   collapsed,
   onToggle,
-  formatCost,
+  formatValue,
+  labels,
 }: {
   childCount: number;
   branchCost: number;
   collapsed: boolean;
   onToggle: () => void;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  labels: AgentTreeLabels;
 }) => (
-  <div className="mt-2 flex items-center justify-between gap-2 border-t border-solid border-border/55 pt-2 dark:border-white/8">
+  <div
+    data-slot="agent-tree-fold"
+    className="mt-2 flex items-center justify-between gap-2 border-t border-solid border-border/55 pt-2 dark:border-white/8"
+  >
     <button
       type="button"
       aria-expanded={!collapsed}
@@ -537,7 +642,7 @@ const NodeFoldRow = ({
         AGENT_TREE_FOCUS_RING,
       )}
     >
-      {collapsed ? `+${childCount} 个子代理` : `收起 ${childCount} 个子代理`}
+      {collapsed ? labels.expandChildren(childCount) : labels.collapseChildren(childCount)}
       <ChevronDown
         aria-hidden="true"
         className={cn(
@@ -547,7 +652,7 @@ const NodeFoldRow = ({
       />
     </button>
     <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-      {formatCost(branchCost)}
+      {formatValue(branchCost)}
     </span>
   </div>
 );
@@ -558,17 +663,22 @@ const CARD_CLASS =
 interface NodeHeaderProps {
   node: AgentTreeNode;
   logOpen: boolean;
-  onSelect?: (id: string) => void;
+  labels: AgentTreeLabels;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
   onToggleLog: (id: string) => void;
-  expandedLogs: string[];
 }
 
-/** 头像 + 标题行 + 可折叠日志，点击交互由外层决定 */
-const NodeHeader = ({ node, logOpen, onSelect, onToggleLog }: NodeHeaderProps) => (
+const NodeHeader = ({ node, logOpen, labels, onSelect, onToggleLog }: NodeHeaderProps) => (
   <div className="flex items-start gap-2.5">
     <NodeAvatar node={node} />
     <div className="min-w-0 flex-1">
-      <NodeTitleRow node={node} logOpen={logOpen} onSelect={onSelect} onToggleLog={onToggleLog} />
+      <NodeTitleRow
+        node={node}
+        logOpen={logOpen}
+        labels={labels}
+        onSelect={onSelect}
+        onToggleLog={onToggleLog}
+      />
       {node.log && <NodeLogCollapse log={node.log} open={logOpen} />}
     </div>
   </div>
@@ -578,12 +688,14 @@ const NodeChildrenFold = ({
   node,
   collapsed,
   onToggle,
-  formatCost,
+  formatValue,
+  labels,
 }: {
   node: AgentTreeNode;
   collapsed: boolean;
   onToggle: (id: string) => void;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  labels: AgentTreeLabels;
 }): ReactNode => {
   const children = node.children ?? [];
   if (children.length === 0) return null;
@@ -593,7 +705,8 @@ const NodeChildrenFold = ({
       branchCost={nodeCost(node)}
       collapsed={collapsed}
       onToggle={() => onToggle(node.id)}
-      formatCost={formatCost}
+      formatValue={formatValue}
+      labels={labels}
     />
   );
 };
@@ -604,58 +717,39 @@ const NodeCard = ({
   onToggle,
   onSelect,
   now,
-  formatCost,
+  formatValue,
+  formatDuration,
+  labels,
   expandedLogs,
   onToggleLog,
 }: AgentTreeNodeViewProps) => {
   const logOpen = expandedLogs.includes(node.id);
-  const header = (
-    <NodeHeader
-      node={node}
-      logOpen={logOpen}
-      onSelect={onSelect}
-      onToggleLog={onToggleLog}
-      expandedLogs={expandedLogs}
-    />
+  return (
+    <article data-slot="agent-tree-node" data-status={node.status} className={CARD_CLASS}>
+      <NodeHeader
+        node={node}
+        logOpen={logOpen}
+        labels={labels}
+        onSelect={onSelect}
+        onToggleLog={onToggleLog}
+      />
+      <NodeMeta
+        node={node}
+        now={now}
+        formatValue={formatValue}
+        formatDuration={formatDuration}
+        childCount={(node.children ?? []).length}
+      />
+      <NodeChildrenFold
+        node={node}
+        collapsed={collapsedIds.includes(node.id)}
+        onToggle={onToggle}
+        formatValue={formatValue}
+        labels={labels}
+      />
+    </article>
   );
-  const meta = (
-    <NodeMeta
-      node={node}
-      now={now}
-      formatCost={formatCost}
-      childCount={(node.children ?? []).length}
-    />
-  );
-  const fold = (
-    <NodeChildrenFold
-      node={node}
-      collapsed={collapsedIds.includes(node.id)}
-      onToggle={onToggle}
-      formatCost={formatCost}
-    />
-  );
-
-  return <NodeCardFrame node={node} header={header} meta={meta} fold={fold} />;
 };
-
-/** 节点卡片外壳：无日志的节点直接排三段；有日志的节点头部与元信息包进可点击展开区 */
-const NodeCardFrame = ({
-  node,
-  header,
-  meta,
-  fold,
-}: {
-  node: AgentTreeNode;
-  header: ReactNode;
-  meta: ReactNode;
-  fold: ReactNode;
-}) => (
-  <article data-slot="agent-tree-node" data-status={node.status} className={CARD_CLASS}>
-    {header}
-    {meta}
-    {fold}
-  </article>
-);
 /**
  * 递归渲染节点卡与子代理分支；折叠的子树保留在 DOM 中但高度归零且不可聚焦，以完成高度过渡动画。
  * 组织图式布局：全链路 w-max + min-w-full 自下而上收缩包裹，列宽随子树内容确定，
@@ -667,7 +761,11 @@ const AgentTreeNodeBranch = (props: AgentTreeNodeViewProps) => {
   const children = node.children ?? [];
   const collapsed = collapsedIds.includes(node.id);
   return (
-    <div data-agent-tree-branch className="flex w-max min-w-full flex-col items-center">
+    <div
+      data-slot="agent-tree-branch"
+      data-agent-tree-branch
+      className="flex w-max min-w-full flex-col items-center"
+    >
       <div data-agent-tree-cardwrap className="w-64 shrink-0">
         <NodeCard {...props} />
       </div>
@@ -693,11 +791,40 @@ const AgentTreeNodeBranch = (props: AgentTreeNodeViewProps) => {
     </div>
   );
 };
+const DEFAULT_AGENT_TREE_LABELS: AgentTreeLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无代理数据",
+  title: "智能体树",
+  crumb: "Agents",
+  agentCount: (count) => `${count} 个代理`,
+  statusRunning: "运行中",
+  statusDone: "已完成",
+  statusFailed: "失败",
+  statusQueued: "排队中",
+  expandChildren: (count) => `+${count} 个子代理`,
+  collapseChildren: (count) => `收起 ${count} 个子代理`,
+  recentLog: (name) => `${name}的最近日志`,
+};
+
+const statusLabel = (status: AgentTreeStatus, labels: AgentTreeLabels): string => {
+  if (status === "running") return labels.statusRunning;
+  if (status === "done") return labels.statusDone;
+  if (status === "failed") return labels.statusFailed;
+  return labels.statusQueued;
+};
+
+/** 默认成本格式化：不写死地区，保留两位小数 */
+const defaultFormatCost = (cost: number): string =>
+  `$${new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(cost)}`;
+
 /** 递归汇总节点自身与全部子节点的成本。 */
 const nodeCost = (node: AgentTreeNode): number =>
   (node.cost ?? 0) + (node.children ?? []).reduce((sum, child) => sum + nodeCost(child), 0);
 
-/** 统计子树中的节点总数，用于头部「N 个代理」摘要。 */
+/** 统计子树中的节点总数，用于头部代理数量摘要。 */
 const countNodes = (node: AgentTreeNode): number =>
   1 + (node.children ?? []).reduce((sum, child) => sum + countNodes(child), 0);
 
@@ -714,87 +841,158 @@ const formatDuration = (ms: number): string => {
 };
 
 /** 运行中节点用 now 续算耗时；缺开始时间时返回 null。 */
-const nodeElapsed = (node: AgentTreeNode, now?: number): string | null => {
+const nodeElapsed = (
+  node: AgentTreeNode,
+  now?: number,
+  format: (ms: number) => string = formatDuration,
+): string | null => {
   const end = node.ended ?? now;
   if (node.started === undefined || end === undefined) return null;
-  return formatDuration(end - node.started);
+  return format(end - node.started);
 };
+function nativeSectionProps<TSource>(props: AgentTreeProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    crumb: _crumb,
+    collapsed: _collapsed,
+    defaultCollapsed: _defaultCollapsed,
+    onCollapsedChange: _onCollapsedChange,
+    expandedLogs: _expandedLogs,
+    defaultExpandedLogs: _defaultExpandedLogs,
+    onExpandedLogsChange: _onExpandedLogsChange,
+    onSelect: _onSelect,
+    now: _now,
+    formatValue: _formatValue,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 const hasRunning = (node: AgentTreeNode): boolean =>
   node.status === "running" || (node.children ?? []).some(hasRunning);
 
-const useCollapseState = (
-  collapsed: string[] | undefined,
-  defaultCollapsed: string[] | undefined,
-  onCollapsedChange?: (ids: string[]) => void,
-) => {
-  const [innerCollapsed, setInnerCollapsed] = useState<string[]>(defaultCollapsed ?? []);
-  const collapsedIds = collapsed ?? innerCollapsed;
+function useIdToggleList(
+  value: string[] | undefined,
+  defaultValue: string[] | undefined,
+  onChange?: (ids: string[]) => void,
+) {
+  const [inner, setInner] = useState<string[]>(defaultValue ?? []);
+  const ids = value ?? inner;
   const toggle = (id: string) => {
-    const next = collapsedIds.includes(id)
-      ? collapsedIds.filter((item) => item !== id)
-      : [...collapsedIds, id];
-    if (collapsed === undefined) setInnerCollapsed(next);
-    onCollapsedChange?.(next);
+    const next = ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+    if (value === undefined) setInner(next);
+    onChange?.(next);
   };
-  return { collapsedIds, toggle };
-};
+  return [ids, toggle] as const;
+}
 
-const useLogExpansion = () => {
-  const [expandedLogs, setExpandedLogs] = useState<string[]>([]);
-  const onToggleLog = (id: string) =>
-    setExpandedLogs((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  return { expandedLogs, onToggleLog };
-};
+function useAgentTreeState<TSource>(props: AgentTreeProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data);
+  const settled = status === "success" ? data : undefined;
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_TREE_LABELS, ...props.labels }), [props.labels]);
+  const [collapsedIds, toggleCollapse] = useIdToggleList(
+    props.collapsed,
+    props.defaultCollapsed,
+    props.onCollapsedChange,
+  );
+  const [expandedLogs, toggleLog] = useIdToggleList(
+    props.expandedLogs,
+    props.defaultExpandedLogs,
+    props.onExpandedLogsChange,
+  );
+  const liveNow = useLiveNow(props.now === undefined && Boolean(settled && hasRunning(settled)));
+  return {
+    status,
+    settled,
+    labels,
+    collapsedIds,
+    toggleCollapse,
+    expandedLogs,
+    toggleLog,
+    now: props.now ?? liveNow,
+    formatCost: props.formatValue ?? defaultFormatCost,
+    formatTime: props.formatDuration ?? formatDuration,
+  };
+}
 
-export const AgentTree = (p: AgentTreeProps) => {
-  const {
-    root,
-    crumb = "Agents",
-    collapsed,
-    defaultCollapsed,
-    onCollapsedChange,
-    onSelect,
-    now,
-    formatCost = (cost) => `$${cost.toFixed(2)}`,
-    title = "智能体树",
-    className,
-    ...rest
-  } = p;
-  const landmarkId = useId();
-  const { collapsedIds, toggle } = useCollapseState(collapsed, defaultCollapsed, onCollapsedChange);
-  const { expandedLogs, onToggleLog } = useLogExpansion();
-  const liveNow = useLiveNow(now === undefined && hasRunning(root));
+function AgentTreeViewport({
+  state,
+  onSelect,
+}: {
+  state: ReturnType<typeof useAgentTreeState>;
+  onSelect?: AgentTreeProps["onSelect"];
+}) {
+  if (!state.settled) return null;
+  return (
+    <div
+      data-slot="agent-tree-viewport"
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求横向滚动容器支持键盘聚焦
+      tabIndex={0}
+      className={cn("overflow-x-auto pb-1 [scrollbar-width:thin]", AGENT_TREE_FOCUS_RING)}
+    >
+      <AgentTreeNodeBranch
+        node={state.settled}
+        collapsedIds={state.collapsedIds}
+        onToggle={state.toggleCollapse}
+        onSelect={onSelect}
+        now={state.now}
+        formatValue={state.formatCost}
+        formatDuration={state.formatTime}
+        labels={state.labels}
+        expandedLogs={state.expandedLogs}
+        onToggleLog={state.toggleLog}
+      />
+    </div>
+  );
+}
+
+export function AgentTree<TSource = AgentTreeData>(props: AgentTreeProps<TSource>) {
+  const s = useAgentTreeState(props);
+  const titleId = useId();
 
   return (
-    <section
+    <article
       data-slot="agent-tree"
-      aria-label={`${title} ${landmarkId}`}
+      data-status={s.status}
+      aria-labelledby={titleId}
+      aria-busy={s.status === "loading" || undefined}
       className={cn(
         "flex w-full flex-col gap-3 rounded-2xl border border-solid border-border/70 bg-secondary/40 p-4 font-sans text-foreground dark:border-white/8 dark:bg-white/[0.03]",
-        className,
+        props.className,
       )}
-      {...rest}
+      {...nativeSectionProps(props)}
     >
-      <AgentTreeHeader root={root} title={title} crumb={crumb} formatCost={formatCost} />
-      {/* 宽树横向滚动；容器可聚焦以便键盘滚动,右缘渐隐提示右侧还有内容 */}
-      <div
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求横向滚动容器支持键盘聚焦
-        tabIndex={0}
-        className={cn("overflow-x-auto pb-1 [scrollbar-width:thin]", AGENT_TREE_FOCUS_RING)}
+      <AgentTreeHeader
+        titleId={titleId}
+        root={s.settled}
+        title={props.title ?? s.labels.title}
+        crumb={props.crumb ?? s.labels.crumb}
+        formatValue={s.formatCost}
+        labels={s.labels}
+      />
+      <DataState
+        status={s.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={s.labels}
       >
-        <AgentTreeNodeBranch
-          node={root}
-          collapsedIds={collapsedIds}
-          onToggle={toggle}
-          onSelect={onSelect}
-          now={now ?? liveNow}
-          formatCost={formatCost}
-          expandedLogs={expandedLogs}
-          onToggleLog={onToggleLog}
-        />
-      </div>
-    </section>
+        <AgentTreeViewport state={s} onSelect={props.onSelect} />
+      </DataState>
+    </article>
   );
-};
+}

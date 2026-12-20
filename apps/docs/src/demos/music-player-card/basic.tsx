@@ -3,4 +3,6 @@
  */
 import { MusicPlayerCard } from "@matt-ui/ui/catalog";
 
-export const MusicPlayerCardBasic = () => <MusicPlayerCard fit />;
+const MusicPlayerCardBasic = () => <MusicPlayerCard fit />;
+
+export default MusicPlayerCardBasic;

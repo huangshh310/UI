@@ -3,4 +3,6 @@
  */
 import { TestimonialColumns } from "@matt-ui/ui/catalog";
 
-export const TestimonialColumnsBasic = () => <TestimonialColumns fit />;
+const TestimonialColumnsBasic = () => <TestimonialColumns fit />;
+
+export default TestimonialColumnsBasic;

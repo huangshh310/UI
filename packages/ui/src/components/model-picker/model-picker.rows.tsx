@@ -2,8 +2,13 @@
 
 import { cn } from "@matt-ui/utils";
 import { Check } from "lucide-react";
-import { clampRating, hasModelRatings } from "./model-picker.groups.js";
-import type { ModelPickerSurface, PickerModel } from "./model-picker.types.js";
+import { clampRating, formatEstimatedLatency, hasModelRatings } from "./model-picker.groups.js";
+import type {
+  ModelPickerEffort,
+  ModelPickerLabels,
+  ModelPickerSurface,
+  PickerModel,
+} from "./model-picker.types.js";
 import { RATING_SEGMENTS, modelPickerSurfaceStyles } from "./model-picker.variants.js";
 
 interface ModelOptionRowProps {
@@ -13,6 +18,7 @@ interface ModelOptionRowProps {
   barsHighlighted: boolean;
   rowHighlighted: boolean;
   dimmed: boolean;
+  autoMatchLabel: string;
   surface: ModelPickerSurface;
   onSelect: () => void;
   onHover: () => void;
@@ -86,16 +92,17 @@ function RatingColumn(props: {
 function ModelRatingBars(props: {
   model: PickerModel;
   highlighted: boolean;
+  autoMatchLabel: string;
   surface: ModelPickerSurface;
 }) {
-  const { model, highlighted, surface } = props;
+  const { model, highlighted, autoMatchLabel, surface } = props;
   if (!hasModelRatings(model)) {
     return (
       <div
         data-slot="model-picker-metrics"
         className="flex items-center justify-center text-xs text-muted-foreground"
       >
-        按需匹配
+        {autoMatchLabel}
       </div>
     );
   }
@@ -155,7 +162,107 @@ export function ModelOptionRow(props: ModelOptionRowProps) {
           )}
         </div>
       </div>
-      <ModelRatingBars model={model} highlighted={barsHighlighted} surface={surface} />
+      <ModelRatingBars
+        model={model}
+        highlighted={barsHighlighted}
+        autoMatchLabel={props.autoMatchLabel}
+        surface={surface}
+      />
+    </div>
+  );
+}
+
+function FooterSummaryContent(props: {
+  latencyText: string | null;
+  priceText: string | null;
+  fallback: string;
+  firstTokenLabel: string;
+  perMillionLabel: string;
+  swapKey: string;
+}) {
+  const { latencyText, priceText, fallback, firstTokenLabel, perMillionLabel, swapKey } = props;
+  if (!latencyText && !priceText) {
+    return (
+      <span key={swapKey} data-slot="model-picker-swap">
+        {fallback}
+      </span>
+    );
+  }
+  return (
+    <span
+      key={swapKey}
+      data-slot="model-picker-swap"
+      className="inline-flex flex-wrap items-center gap-1"
+    >
+      {latencyText && (
+        <>
+          <span className="font-medium text-foreground">{latencyText}</span>
+          <span>{firstTokenLabel}</span>
+        </>
+      )}
+      {latencyText && priceText && <span aria-hidden="true">·</span>}
+      {priceText && (
+        <>
+          <span className="font-medium text-foreground">{priceText}</span>
+          <span>{perMillionLabel}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+export interface PickerFooterProps {
+  model: PickerModel | undefined;
+  thinking: boolean;
+  effort: ModelPickerEffort;
+  currencySymbol: string;
+  formatLatency?: (ms: number, thinking: boolean, effort: ModelPickerEffort) => string;
+  formatPrice?: (pricePerM: number) => string;
+  surface: ModelPickerSurface;
+  labels: ModelPickerLabels;
+}
+
+export function PickerFooter(props: PickerFooterProps) {
+  const { model, thinking, effort, currencySymbol, formatLatency, formatPrice, surface, labels } =
+    props;
+  const styles = modelPickerSurfaceStyles[surface];
+  const latencyText = formatEstimatedLatency(model?.latencyMs, thinking, effort, formatLatency);
+  const priceText =
+    model?.pricePerM !== undefined
+      ? formatPrice
+        ? formatPrice(model.pricePerM)
+        : `${currencySymbol}${model.pricePerM}`
+      : null;
+  const kbdCls =
+    "inline-flex items-center justify-center border border-solid border-border bg-card px-1 font-sans text-muted-foreground";
+
+  return (
+    <div data-slot="model-picker-footer" className={styles.footer}>
+      <div
+        data-slot="model-picker-footer-summary"
+        className="min-w-0 truncate tabular-nums text-muted-foreground"
+      >
+        <FooterSummaryContent
+          latencyText={latencyText}
+          priceText={priceText}
+          fallback={model?.description ?? labels.autoFallback}
+          firstTokenLabel={labels.firstToken}
+          perMillionLabel={labels.perMillionTokens}
+          swapKey={`${model?.id ?? "none"}-${thinking ? effort : "off"}`}
+        />
+      </div>
+      <div
+        aria-hidden="true"
+        data-slot="model-picker-kbd-group"
+        className="flex shrink-0 items-center gap-1"
+      >
+        <kbd data-slot="model-picker-kbd" className={kbdCls}>
+          ↑↓
+        </kbd>
+        <kbd data-slot="model-picker-kbd" className={kbdCls}>
+          ↵
+        </kbd>
+      </div>
     </div>
   );
 }

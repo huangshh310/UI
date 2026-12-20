@@ -4,7 +4,7 @@
  * ConflictRadar 的头像瓦片与图例（Changed / Conflict / Kept）。
  */
 import { cn } from "@matt-ui/utils";
-import type { RadarAgent, RadarAgentStatus } from "./conflict-radar.types.js";
+import type { ConflictRadarLabels, RadarAgent, RadarAgentStatus } from "./conflict-radar.types.js";
 import { radarBarVariants } from "./conflict-radar.variants.js";
 
 export const RadarAvatar = ({ agent, className }: { agent: RadarAgent; className?: string }) => (
@@ -19,47 +19,54 @@ export const RadarAvatar = ({ agent, className }: { agent: RadarAgent; className
   </span>
 );
 
-const LEGEND = [
-  { role: "edit", label: "Changed" },
-  { role: "conflict", label: "Conflict" },
-  { role: "kept", label: "Kept" },
-] as const;
+export const RadarLegend = ({
+  place,
+  labels,
+}: {
+  place: "head" | "foot";
+  labels: ConflictRadarLabels;
+}) => {
+  const legend = [
+    { role: "edit", label: labels.legendChanged },
+    { role: "conflict", label: labels.legendConflict },
+    { role: "kept", label: labels.legendKept },
+  ] as const;
 
-export const RadarLegend = ({ place }: { place: "head" | "foot" }) => (
-  <span
-    aria-hidden="true"
-    className={cn(
-      "items-center gap-3 text-[11px] leading-4 text-muted-foreground",
-      place === "head" ? "flex @max-[440px]:hidden" : "hidden px-4 py-2.5 @max-[440px]:flex",
-    )}
-  >
-    {LEGEND.map((item) => (
-      <span key={item.role} className="inline-flex items-center gap-1.5">
-        <span className={cn(radarBarVariants({ role: item.role }), "h-1.5 w-3 rounded-[3px]")} />
-        {item.label}
-      </span>
-    ))}
-  </span>
-);
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="conflict-radar-legend"
+      className={cn(
+        "items-center gap-3 text-[11px] leading-4 text-muted-foreground",
+        place === "head" ? "flex @max-[440px]:hidden" : "hidden px-4 py-2.5 @max-[440px]:flex",
+      )}
+    >
+      {legend.map((item) => (
+        <span key={item.role} className="inline-flex items-center gap-1.5">
+          <span className={cn(radarBarVariants({ role: item.role }), "h-1.5 w-3 rounded-[3px]")} />
+          {item.label}
+        </span>
+      ))}
+    </span>
+  );
+};
 
 /** 表头悬停 KPI 卡：状态、模型与分支、Files / Conflicts / Kept 计数 */
 export const AgentKpi = ({
   agent,
   counts,
   status,
+  labels,
 }: {
   agent: RadarAgent;
   counts: { files: number; conflicts: number; kept: number };
   status: RadarAgentStatus;
+  labels: ConflictRadarLabels;
 }) => {
   const stats = [
-    { key: "files", value: counts.files, label: counts.files === 1 ? "File" : "Files" },
-    {
-      key: "conflicts",
-      value: counts.conflicts,
-      label: counts.conflicts === 1 ? "Conflict" : "Conflicts",
-    },
-    { key: "kept", value: counts.kept, label: "Kept" },
+    { key: "files", value: counts.files, label: labels.statFile(counts.files) },
+    { key: "conflicts", value: counts.conflicts, label: labels.statConflict(counts.conflicts) },
+    { key: "kept", value: counts.kept, label: labels.statKept },
   ];
   return (
     <span
@@ -72,7 +79,7 @@ export const AgentKpi = ({
           {agent.name}
         </b>
         <span className="text-[11px] text-muted-foreground">
-          {status === "running" ? "Running" : "Done"}
+          {status === "running" ? labels.agentRunning : labels.agentDone}
         </span>
       </span>
       {(agent.model || agent.branch) && (

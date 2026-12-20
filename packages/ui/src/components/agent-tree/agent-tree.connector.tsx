@@ -90,6 +90,7 @@ export const AgentTreeConnectorFan = ({
   return (
     <svg
       ref={ref}
+      data-slot="agent-tree-connector"
       aria-hidden="true"
       width={width > 0 ? width : "100%"}
       height={FAN_HEIGHT}

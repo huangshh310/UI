@@ -8,7 +8,7 @@
 
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 
 export const aiLoadingStateVariants = cva(
   "inline-flex items-center font-sans tracking-tight select-none",
@@ -123,6 +123,14 @@ export type AiLoadingVariant = "inline" | "pill" | "card";
 /** 尺寸阶梯 */
 export type AiLoadingSize = "sm" | "md" | "lg";
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AiLoadingStateLabels {
+  /** 未传 label 与 steps 时的默认动词文案 */
+  defaultLabel: string;
+  /** 耗时文本格式化 */
+  elapsed: (seconds: number) => string;
+}
+
 export interface AiLoadingStateProps extends Omit<ComponentProps<"output">, "children"> {
   /** 光学点阵编排模式，默认 "drive" */
   pattern?: AiLoadingPattern;
@@ -130,32 +138,49 @@ export interface AiLoadingStateProps extends Omit<ComponentProps<"output">, "chi
   variant?: AiLoadingVariant;
   /** 尺寸大小，默认 "md" */
   size?: AiLoadingSize;
-  /** 状态动词文案，默认 "思考中" */
+  /** 状态动词文案，省略时取 labels.defaultLabel */
   label?: string;
   /** 可选阶段说明副文案（例如「正在检索 12 份文档」） */
   detail?: string;
   /** 可选多阶段轮播动词列表；传入时自动按节奏平滑切换 */
-  steps?: string[];
+  steps?: readonly string[];
+  /** 受控的当前阶段索引（配合 steps 使用） */
+  step?: number;
+  /** 非受控的初始阶段索引（配合 steps 使用），默认 0 */
+  defaultStep?: number;
+  /** 阶段索引推进时触发 */
+  onStepChange?: (step: number) => void;
+  /** 阶段自动轮播间隔（毫秒），默认 2400 */
+  stepInterval?: number;
   /** 是否展示实时耗时计时器，默认 true */
   showElapsed?: boolean;
   /** 受控耗时秒数；省略时自动从 0.0s 实时递增 */
   elapsedSeconds?: number;
+  /** 覆盖耗时数字格式化，优先于 labels.elapsed */
+  formatElapsed?: (seconds: number) => string;
   /** 暂停动画与计时，默认 false */
   paused?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiLoadingStateLabels>;
 }
+const DEFAULT_AI_LOADING_LABELS: AiLoadingStateLabels = {
+  defaultLabel: "思考中",
+  elapsed: (seconds) => `${seconds.toFixed(1)}s`,
+};
+
 const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const useMatrixTick = (paused: boolean) => {
-  const [step, setStep] = useState(0);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (paused || prefersReducedMotion()) return;
-    const id = window.setInterval(() => setStep((n) => (n + 1) % 36), 115);
+    const id = window.setInterval(() => setTick((n) => (n + 1) % 36), 115);
     return () => window.clearInterval(id);
   }, [paused]);
-  return step;
+  return tick;
 };
 
 const useElapsedTimer = (enabled: boolean, controlled: number | undefined, paused: boolean) => {
@@ -171,15 +196,47 @@ const useElapsedTimer = (enabled: boolean, controlled: number | undefined, pause
   return controlled ?? elapsed;
 };
 
-const useCyclingStep = (steps: string[] | undefined, fallback: string, paused: boolean) => {
-  const [index, setIndex] = useState(0);
+interface CyclingStepInput {
+  steps: readonly string[] | undefined;
+  fallback: string;
+  step: number | undefined;
+  defaultStep: number;
+  onStepChange: ((next: number) => void) | undefined;
+  interval: number;
+  paused: boolean;
+}
+
+const useCyclingStep = ({
+  steps,
+  fallback,
+  step,
+  defaultStep,
+  onStepChange,
+  interval,
+  paused,
+}: CyclingStepInput) => {
+  const [innerIndex, setInnerIndex] = useState(defaultStep);
+  const current = step ?? innerIndex;
+  const latestRef = useRef({ current, onStepChange });
+
+  useEffect(() => {
+    latestRef.current = { current, onStepChange };
+  }, [current, onStepChange]);
+
   useEffect(() => {
     if (!steps || steps.length <= 1 || paused) return;
-    const id = window.setInterval(() => setIndex((n) => (n + 1) % steps.length), 2400);
+    const delay = Math.max(200, interval);
+    const id = window.setInterval(() => {
+      const next = (latestRef.current.current + 1) % steps.length;
+      if (step === undefined) setInnerIndex(next);
+      latestRef.current.onStepChange?.(next);
+    }, delay);
     return () => window.clearInterval(id);
-  }, [steps, paused]);
+  }, [steps, step, interval, paused]);
+
   if (!steps || steps.length === 0) return fallback;
-  return steps[index % steps.length] ?? fallback;
+  const normalized = ((current % steps.length) + steps.length) % steps.length;
+  return steps[normalized] ?? fallback;
 };
 
 const ShimmerVerb = ({ text, paused }: { text: string; paused: boolean }) => {
@@ -202,6 +259,7 @@ const ShimmerVerb = ({ text, paused }: { text: string; paused: boolean }) => {
   return (
     <span
       ref={ref}
+      data-slot="ai-loading-label"
       className={cn(
         "inline-block font-medium",
         paused ? "text-foreground" : "bg-clip-text text-transparent motion-reduce:text-foreground",
@@ -226,18 +284,19 @@ const ShimmerVerb = ({ text, paused }: { text: string; paused: boolean }) => {
 const PixelMatrixIcon = ({
   pattern,
   size,
-  step,
+  tick,
   paused,
 }: {
   pattern: AiLoadingPattern;
   size: AiLoadingSize;
-  step: number;
+  tick: number;
   paused: boolean;
 }) => {
-  const opacities = computeMatrixOpacities(pattern, step, paused);
+  const opacities = computeMatrixOpacities(pattern, tick, paused);
   return (
     <span
       aria-hidden="true"
+      data-slot="ai-loading-matrix"
       className={cn("grid shrink-0 grid-cols-3 grid-rows-3", AI_LOADING_GRID_CLASS[size])}
     >
       {opacities.map((opacity, idx) => (
@@ -252,7 +311,7 @@ const PixelMatrixIcon = ({
   );
 };
 
-const ElapsedReadout = ({ seconds }: { seconds: number }) => (
+const ElapsedReadout = ({ formatted }: { formatted: string }) => (
   <>
     <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border/80 dark:bg-white/12" />
     <span
@@ -260,7 +319,7 @@ const ElapsedReadout = ({ seconds }: { seconds: number }) => (
       data-slot="ai-loading-elapsed"
       className="font-mono text-[0.88em] text-muted-foreground tabular-nums"
     >
-      {seconds.toFixed(1)}s
+      {formatted}
     </span>
   </>
 );
@@ -271,64 +330,122 @@ const LoadingTextColumn = ({
   isCard,
   paused,
   showElapsed,
-  seconds,
+  formattedElapsed,
 }: {
   text: string;
   detail?: string;
   isCard: boolean;
   paused: boolean;
   showElapsed: boolean;
-  seconds: number;
+  formattedElapsed: string;
 }) => (
-  <span className="flex min-w-0 flex-col gap-0.5">
+  <span data-slot="ai-loading-content" className="flex min-w-0 flex-col gap-0.5">
     <span className="inline-flex items-center gap-2">
       <ShimmerVerb text={text} paused={paused} />
       {!isCard && detail && (
-        <span className="truncate text-[0.9em] text-muted-foreground">{detail}</span>
+        <span data-slot="ai-loading-detail" className="truncate text-[0.9em] text-muted-foreground">
+          {detail}
+        </span>
       )}
-      {showElapsed && <ElapsedReadout seconds={seconds} />}
+      {showElapsed && <ElapsedReadout formatted={formattedElapsed} />}
     </span>
-    {isCard && detail && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
+    {isCard && detail && (
+      <span data-slot="ai-loading-detail" className="truncate text-xs text-muted-foreground">
+        {detail}
+      </span>
+    )}
   </span>
 );
 
-export const AiLoadingState = ({
-  pattern = "drive",
-  variant = "inline",
-  size = "md",
-  label = "思考中",
-  detail,
-  steps,
-  showElapsed = true,
-  elapsedSeconds,
-  paused = false,
-  className,
-  ...props
-}: AiLoadingStateProps) => {
-  const step = useMatrixTick(paused);
-  const seconds = useElapsedTimer(showElapsed, elapsedSeconds, paused);
-  const activeLabel = useCyclingStep(steps, label, paused);
-  const isCard = variant === "card";
+function nativeOutputProps(props: AiLoadingStateProps) {
+  const {
+    pattern: _pattern,
+    variant: _variant,
+    size: _size,
+    label: _label,
+    detail: _detail,
+    steps: _steps,
+    step: _step,
+    defaultStep: _defaultStep,
+    onStepChange: _onStepChange,
+    stepInterval: _stepInterval,
+    showElapsed: _showElapsed,
+    elapsedSeconds: _elapsedSeconds,
+    formatElapsed: _formatElapsed,
+    paused: _paused,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
+function useLoadingView(props: AiLoadingStateProps) {
+  const pattern = props.pattern ?? "drive";
+  const variant = props.variant ?? "inline";
+  const size = props.size ?? "md";
+  const paused = Boolean(props.paused);
+  const showElapsed = props.showElapsed ?? true;
+  const mergedLabels = useMemo(
+    () => ({ ...DEFAULT_AI_LOADING_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const tick = useMatrixTick(paused);
+  const seconds = useElapsedTimer(showElapsed, props.elapsedSeconds, paused);
+  const activeLabel = useCyclingStep({
+    steps: props.steps,
+    fallback: props.label ?? mergedLabels.defaultLabel,
+    step: props.step,
+    defaultStep: props.defaultStep ?? 0,
+    onStepChange: props.onStepChange,
+    interval: props.stepInterval ?? 2400,
+    paused,
+  });
+  const formattedElapsed = (props.formatElapsed ?? mergedLabels.elapsed)(seconds);
+  return {
+    pattern,
+    variant,
+    size,
+    paused,
+    showElapsed,
+    tick,
+    activeLabel,
+    formattedElapsed,
+    isCard: variant === "card",
+  };
+}
+
+export const AiLoadingState = (props: AiLoadingStateProps) => {
+  const view = useLoadingView(props);
   return (
     <output
       data-slot="ai-loading-state"
-      data-pattern={pattern}
-      data-variant={variant}
+      data-pattern={view.pattern}
+      data-variant={view.variant}
+      data-paused={view.paused ? "true" : undefined}
       aria-live="polite"
-      className={cn(aiLoadingStateVariants({ variant, size }), isCard && "items-start", className)}
-      {...props}
+      className={cn(
+        aiLoadingStateVariants({ variant: view.variant, size: view.size }),
+        view.isCard && "items-start",
+        props.className,
+      )}
+      {...nativeOutputProps(props)}
     >
-      <span className={cn("inline-flex shrink-0 items-center", isCard && "mt-0.5")}>
-        <PixelMatrixIcon pattern={pattern} size={size} step={step} paused={paused} />
+      <span className={cn("inline-flex shrink-0 items-center", view.isCard && "mt-0.5")}>
+        <PixelMatrixIcon
+          pattern={view.pattern}
+          size={view.size}
+          tick={view.tick}
+          paused={view.paused}
+        />
       </span>
       <LoadingTextColumn
-        text={activeLabel}
-        detail={detail}
-        isCard={isCard}
-        paused={paused}
-        showElapsed={showElapsed}
-        seconds={seconds}
+        text={view.activeLabel}
+        detail={props.detail}
+        isCard={view.isCard}
+        paused={view.paused}
+        showElapsed={view.showElapsed}
+        formattedElapsed={view.formattedElapsed}
       />
     </output>
   );

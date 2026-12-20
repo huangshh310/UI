@@ -5,7 +5,9 @@ export { summarizeToolCalls } from "./summarize.js";
 export { TOOL_CALL_VERB_ICONS, ToolCallLine, ToolCallLineGroup } from "./tool-call-line.js";
 export type {
   ToolCallIcon,
+  ToolCallLineGroupLabels,
   ToolCallLineGroupProps,
+  ToolCallLineLabels,
   ToolCallLineProps,
   ToolCallLineStatus,
   ToolCallLocale,

@@ -2,6 +2,19 @@
  * SelectionActions 的样式定义：精密发丝悬浮微编辑条、格式切换钮与子菜单浮层。
  */
 import { cva } from "class-variance-authority";
+import type { SelectionActionsLabels } from "./selection-actions.types.js";
+
+/** SelectionActions 默认文案，可经 labels 覆盖 */
+export const DEFAULT_SELECTION_ACTIONS_LABELS: SelectionActionsLabels = {
+  toolbar: "选中文本智能操作",
+  more: "更多操作",
+  submit: "提交修改指令",
+  copy: "复制选中文本",
+  copied: "已复制选中文本",
+};
+
+/** 行内指令输入框的默认占位提示 */
+export const SELECTION_ACTIONS_DEFAULT_PLACEHOLDER = "描述修改意图…";
 
 export const SELECTION_ACTIONS_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";

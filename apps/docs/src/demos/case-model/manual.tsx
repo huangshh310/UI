@@ -1,38 +1,23 @@
-import { CaseModel } from "@matt-ui/ui";
+"use client";
 
-export function CaseModelManual() {
+import { CaseModel } from "@matt-ui/ui";
+import { useState } from "react";
+import { REFUND_CASE } from "./data";
+
+export default function CaseModelManual() {
+  const [approved, setApproved] = useState<string[]>([]);
+
   return (
-    <CaseModel
-      className="mx-auto max-w-[572px]"
-      name="售后 #318"
-      detail="重复扣款"
-      stages={[
-        { id: "check", label: "审核" },
-        { id: "pay", label: "处理" },
-      ]}
-      items={[{ id: "receipt", label: "支付凭证" }]}
-      tasks={[
-        {
-          id: "confirm",
-          stage: "check",
-          label: "确认退款",
-          by: "客服主管",
-          kind: "person",
-          entry: ["receipt"],
-        },
-        {
-          id: "return",
-          stage: "pay",
-          label: "原路退回 ¥320",
-          by: "支付服务",
-          kind: "tool",
-          takes: 1200,
-          entry: ["confirm"],
-        },
-      ]}
-      milestones={[{ id: "end", stage: "pay", label: "退款完成", entry: ["return"] }]}
-      autoApprove={false}
-      loop={false}
-    />
+    <div className="mx-auto grid w-full max-w-[572px] gap-2">
+      <CaseModel
+        data={[REFUND_CASE]}
+        loop={false}
+        onApprove={(id) => setApproved((prev) => [...prev, id])}
+        onRestart={() => setApproved([])}
+      />
+      <p className="m-0 text-xs text-muted-foreground" aria-live="polite">
+        {approved.length ? `已提交审批：${approved.join("、")}` : "人工任务等待你批准"}
+      </p>
+    </div>
   );
 }

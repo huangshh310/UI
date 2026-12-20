@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { PromptHistory, type PromptTurn } from "../../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PromptHistory, type PromptHistoryData, type PromptTurn } from "../../index.js";
 
 afterEach(cleanup);
 
@@ -56,8 +56,7 @@ describe("PromptHistory", () => {
     const { container } = render(
       <PromptHistory
         chat="发布公告邮件"
-        turns={BRANCHED_TURNS}
-        head="t5"
+        data={{ turns: BRANCHED_TURNS, head: "t5" }}
         onEdit={(turn, text) => edits.push({ id: turn.id, text })}
         onOpen={(turn) => opened.push(turn.id)}
       />,
@@ -100,8 +99,7 @@ describe("PromptHistory", () => {
     const { container, rerender } = render(
       <PromptHistory
         surface="classic"
-        turns={BRANCHED_TURNS}
-        head="t5"
+        data={{ turns: BRANCHED_TURNS, head: "t5" }}
         onEdit={() => {}}
         onOpen={() => {}}
       />,
@@ -125,7 +123,7 @@ describe("PromptHistory", () => {
     fireEvent.keyDown(input, { key: "Escape" });
     expect(screen.queryByLabelText("编辑提示词")).toBeNull();
 
-    rerender(<PromptHistory turns={[]} />);
+    rerender(<PromptHistory data={{ turns: [] }} />);
     expect(screen.getByText("暂无提示词历史")).toBeTruthy();
   });
 
@@ -135,14 +133,13 @@ describe("PromptHistory", () => {
 
     const { container } = render(
       <PromptHistory
-        turns={BRANCHED_TURNS}
-        head="t5"
+        data={{ turns: BRANCHED_TURNS, head: "t5" }}
         searchable
         filterable
         comparable
         pinnedIds={["t4"]}
         onTogglePin={(turn) => pinned.push(turn.id)}
-        onRetry={(turn) => retried.push(turn.id)}
+        onRetryPrompt={(turn) => retried.push(turn.id)}
         onOpen={() => {}}
       />,
     );
@@ -167,5 +164,55 @@ describe("PromptHistory", () => {
 
     fireEvent.click(screen.getAllByLabelText(/收藏/)[0]!);
     expect(pinned.length).toBe(1);
+  });
+
+  it("支持 adapter 转换、loading/empty/error 状态、受控筛选与 labels 覆盖", () => {
+    interface RawThread {
+      activeId: string;
+      nodes: { key: string; prev?: string; text: string }[];
+    }
+    const raw: RawThread = {
+      activeId: "n2",
+      nodes: [
+        { key: "n1", text: "Draft release note" },
+        { key: "n2", prev: "n1", text: "Shorten opening paragraph" },
+      ],
+    };
+    const onRetry = vi.fn<() => void>();
+    const onFilterChange = vi.fn<(next: string) => void>();
+    const toData = (src: RawThread): PromptHistoryData => ({
+      head: src.activeId,
+      turns: src.nodes.map((n) => ({ id: n.key, parent: n.prev, prompt: n.text })),
+    });
+
+    const { rerender } = render(
+      <PromptHistory
+        data={raw}
+        adapter={toData}
+        filterable
+        filter="all"
+        onFilterChange={onFilterChange}
+        labels={{ title: "History", turnCount: (n) => `${n} prompts`, filterActive: "Active" }}
+      />,
+    );
+    expect(screen.getByText("History")).toBeTruthy();
+    expect(screen.getByText(/2 prompts/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Active" }));
+    expect(onFilterChange).toHaveBeenCalledWith("active");
+
+    rerender(<PromptHistory status="loading" labels={{ loading: "Loading history" }} />);
+    expect(screen.getByText("Loading history")).toBeTruthy();
+
+    rerender(
+      <PromptHistory
+        status="error"
+        error="Failed to load thread"
+        onRetry={onRetry}
+        labels={{ retry: "Reload" }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Failed to load thread");
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,26 +12,12 @@ import {
   FileType,
 } from "@matt-ui/ui";
 import { useState } from "react";
-
-const INITIAL = [
-  {
-    id: "fig",
-    name: "品牌空间系统.fig",
-    meta: "14.8 MB · Figma 画布",
-    media: <FileType type="fig" variant="solid" size="sm" />,
-  },
-  {
-    id: "photo",
-    name: "陶瓷釉面样张.jpg",
-    meta: "3.2 MB · 2400×1800",
-    media: <img src="/demos/ai-image-reveal/ceramic.jpg" alt="陶瓷釉面样张" />,
-  },
-];
+import { BASIC_ATTACHMENTS } from "./data";
 
 export default function AttachmentBasicDemo() {
   const [selected, setSelected] = useState<string | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
-  const items = INITIAL.filter((item) => !removed.includes(item.id));
+  const items = BASIC_ATTACHMENTS.filter((item) => !removed.includes(item.id));
 
   return (
     <div className="flex w-full max-w-md flex-col gap-3">
@@ -41,7 +27,13 @@ export default function AttachmentBasicDemo() {
             aria-label={`预览 ${item.name}`}
             onClick={() => setSelected(item.name)}
           />
-          <AttachmentMedia>{item.media}</AttachmentMedia>
+          <AttachmentMedia>
+            {item.image ? (
+              <img src={item.image} alt={item.alt ?? item.name} />
+            ) : (
+              <FileType type={item.ext} variant="solid" size="sm" />
+            )}
+          </AttachmentMedia>
           <AttachmentBody>
             <AttachmentTitle>{item.name}</AttachmentTitle>
             <AttachmentDescription>{item.meta}</AttachmentDescription>

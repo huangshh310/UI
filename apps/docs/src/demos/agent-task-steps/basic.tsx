@@ -3,4 +3,6 @@
  */
 import { AgentTaskSteps } from "@matt-ui/ui/catalog";
 
-export const AgentTaskStepsBasic = () => <AgentTaskSteps fit />;
+const AgentTaskStepsBasic = () => <AgentTaskSteps fit />;
+
+export default AgentTaskStepsBasic;

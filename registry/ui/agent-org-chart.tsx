@@ -1,15 +1,31 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * AgentOrgChart：人类负责人与 AI 智能体的汇报关系组织架构图。节点与升级请求由使用者提供
+ * （data，可经 adapter 转换），组件负责渲染树 / 列表视图、详情卡、审批与回复回调、加载 / 空 / 错误状态；
+ * 详情节点支持受控与非受控。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
+  createContext,
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
-  useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -33,10 +49,38 @@ export const orgStates = {
   waitPill:
     "inline-flex items-center rounded-md bg-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-warning",
   dialog:
-    "m-0 w-[280px] max-w-[calc(100vw-24px)] rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl outline-none",
+    "m-0 w-[280px] max-w-full rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl outline-none",
   iconBtn:
     "inline-flex size-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
 } as const;
+
+export const DEFAULT_AGENT_ORG_CHART_LABELS: AgentOrgChartLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无组织成员",
+  waitingCount: (count) => `${count} 项待确认`,
+  summary: (people, working, agents) => `${people} 人 · ${working}/${agents} 运行中`,
+  escalationAnnounce: (from, to, label) =>
+    `${from} 向 ${to} 发起升级请求${label ? `：${label}` : ""}`,
+  requestConfirm: (from) => `${from} 请求确认`,
+  managesPeople: (count) => `管理 ${count} 位成员`,
+  ownsAgents: (count) => `负责 ${count} 个智能体`,
+  independent: "独立成员",
+  defaultRole: "团队成员",
+  defaultModel: "智能体",
+  toolsSummary: (names) => `工具：${names}`,
+  pendingSummary: (items) => `待确认：${items}`,
+  statusWorking: "工作中",
+  statusWaiting: "待确认",
+  statusIdle: "空闲",
+  reportsTo: "汇报给",
+  owner: "负责人",
+  currentTask: "当前",
+  subAgents: (count) => `${count} 个子智能体`,
+  toolsTitle: "使用工具",
+  reply: "回复",
+  approve: "批准",
+  closeDetail: "关闭详情",
+};
 export type OrgNodeKind = "person" | "agent";
 export type OrgAgentStatus = "working" | "waiting" | "idle";
 
@@ -67,13 +111,58 @@ export interface OrgEscalation {
   label?: string;
 }
 
-export interface AgentOrgChartProps extends Omit<ComponentProps<"section">, "title"> {
+/** 组件数据模型：组织节点与升级请求 */
+export interface AgentOrgChartData {
   nodes: OrgNode[];
   escalations?: OrgEscalation[];
-  onApprove?: (escalation: OrgEscalation) => void;
-  onReply?: (escalation: OrgEscalation) => void;
-  title?: string;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentOrgChartLabels extends DataStateLabels {
+  waitingCount: (count: number) => string;
+  summary: (people: number, working: number, agents: number) => string;
+  escalationAnnounce: (from: string, to: string, label?: string) => string;
+  requestConfirm: (from: string) => string;
+  managesPeople: (count: number) => string;
+  ownsAgents: (count: number) => string;
+  independent: string;
+  defaultRole: string;
+  defaultModel: string;
+  toolsSummary: (names: string) => string;
+  pendingSummary: (items: string) => string;
+  statusWorking: string;
+  statusWaiting: string;
+  statusIdle: string;
+  reportsTo: string;
+  owner: string;
+  currentTask: string;
+  subAgents: (count: number) => string;
+  toolsTitle: string;
+  reply: string;
+  approve: string;
+  closeDetail: string;
+}
+
+export interface AgentOrgChartBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  /** 卡片标题，同时作为区域与树的可访问名称 */
+  title?: ReactNode;
+  /** 受控的详情节点 id；null 表示关闭 */
+  selectedId?: string | null;
+  /** 非受控的初始详情节点 id */
+  defaultSelectedId?: string | null;
+  /** 打开或关闭节点详情时触发，关闭时为 null */
+  onSelectedIdChange?: (id: string | null) => void;
+  /** 提供时升级请求渲染「批准」按钮 */
+  onApprove?: (escalation: OrgEscalation) => void;
+  /** 提供时升级请求渲染「回复」按钮 */
+  onReply?: (escalation: OrgEscalation) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentOrgChartLabels>;
+}
+
+export type AgentOrgChartProps<TSource = AgentOrgChartData> = AgentOrgChartBaseProps &
+  DataSourceProps<AgentOrgChartData, TSource>;
 function pixelBits(seed: string): boolean[] {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i += 1) {
@@ -220,17 +309,18 @@ interface OrgCardProps {
   dimmed: boolean;
   onFocusNode: (id: string) => void;
   onHoverNode: (id: string | null) => void;
-  onOpen: (id: string, trigger: HTMLButtonElement) => void;
+  onOpen: (id: string) => void;
   onKeyMove: (id: string, event: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }
 
 function EscalationStrip({ meta, colors }: { meta: OrgMeta; colors: Map<string, string> }) {
+  const labels = useOrgLabels();
   const first = meta.escalations[0]!;
   const color = colors.get(first.from.id) ?? "var(--ui-warning)";
   const label =
     meta.escalations.length === 1
-      ? `${first.from.name} 请求确认`
-      : `${meta.escalations.length} 项待确认`;
+      ? labels.requestConfirm(first.from.name)
+      : labels.waitingCount(meta.escalations.length);
   return (
     <span className={cn(orgStates.cardFooter, "font-medium text-warning")}>
       <span className="flex min-w-0 items-center gap-1.5">
@@ -243,6 +333,7 @@ function EscalationStrip({ meta, colors }: { meta: OrgMeta; colors: Map<string, 
 }
 
 function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, string> }) {
+  const labels = useOrgLabels();
   if (meta.escalations.length > 0) return <EscalationStrip meta={meta} colors={colors} />;
   if (meta.directPeople.length > 0) {
     return (
@@ -252,7 +343,9 @@ function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, str
             <OrgAvatar key={p.id} node={p} size="xs" className="rounded-full ring-1 ring-card" />
           ))}
         </span>
-        <span className="min-w-0 flex-1 truncate">管理 {meta.directPeople.length} 位成员</span>
+        <span className="min-w-0 flex-1 truncate">
+          {labels.managesPeople(meta.directPeople.length)}
+        </span>
       </span>
     );
   }
@@ -269,18 +362,21 @@ function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, str
             />
           ))}
         </span>
-        <span className="min-w-0 flex-1 truncate">负责 {meta.ownedAgents.length} 个智能体</span>
+        <span className="min-w-0 flex-1 truncate">
+          {labels.ownsAgents(meta.ownedAgents.length)}
+        </span>
       </span>
     );
   }
   return (
     <span className={cn(orgStates.cardFooter, "text-muted-foreground")}>
-      <span className="truncate">独立成员</span>
+      <span className="truncate">{labels.independent}</span>
     </span>
   );
 }
 
 function AgentFooter({ meta }: { meta: OrgMeta }) {
+  const labels = useOrgLabels();
   const tools = meta.node.tools ?? [];
   const extra = Math.max(0, tools.length - 3);
   const status = meta.effectiveStatus ?? "working";
@@ -301,15 +397,18 @@ function AgentFooter({ meta }: { meta: OrgMeta }) {
         ) : null}
       </span>
       {status === "waiting" ? (
-        <span className={orgStates.waitPill}>{orgStatusLabel(status)}</span>
+        <span className={orgStates.waitPill}>{orgStatusLabel(status, labels)}</span>
       ) : (
-        <span className="shrink-0 text-[11px] text-muted-foreground">{orgStatusLabel(status)}</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">
+          {orgStatusLabel(status, labels)}
+        </span>
       )}
     </span>
   );
 }
 
 function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
+  const labels = useOrgLabels();
   const { node } = meta;
   const isPerson = node.kind === "person";
   return (
@@ -328,7 +427,7 @@ function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
         <span className="truncate text-[13px] font-semibold text-foreground">{node.name}</span>
         {isPerson ? (
           <span className="truncate text-[11px] text-muted-foreground">
-            {node.role ?? "团队成员"}
+            {node.role ?? labels.defaultRole}
           </span>
         ) : (
           <span className="flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
@@ -340,7 +439,7 @@ function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
                 {node.logo}
               </span>
             ) : null}
-            <span className="truncate">{node.model ?? "智能体"}</span>
+            <span className="truncate">{node.model ?? labels.defaultModel}</span>
           </span>
         )}
       </span>
@@ -348,14 +447,16 @@ function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
   );
 }
 
-function cardExtraSr(meta: OrgMeta): string {
+function cardExtraSr(meta: OrgMeta, labels: AgentOrgChartLabels): string {
   const parts: string[] = [];
   if (meta.node.tools?.length) {
-    parts.push(`工具：${meta.node.tools.map((t) => t.name).join("、")}`);
+    parts.push(labels.toolsSummary(meta.node.tools.map((t) => t.name).join("、")));
   }
   if (meta.escalations.length) {
     parts.push(
-      `待确认：${meta.escalations.map((e) => e.escalation.label ?? e.from.name).join("；")}`,
+      labels.pendingSummary(
+        meta.escalations.map((e) => e.escalation.label ?? e.from.name).join("；"),
+      ),
     );
   }
   return parts.join("，");
@@ -364,8 +465,9 @@ function cardExtraSr(meta: OrgMeta): string {
 function OrgCard(props: OrgCardProps) {
   const { meta, colors, activeId, selected, dimmed } = props;
   const { node } = meta;
+  const labels = useOrgLabels();
   const color = colors.get(node.id) ?? "var(--ui-primary)";
-  const extra = cardExtraSr(meta);
+  const extra = cardExtraSr(meta, labels);
 
   return (
     <button
@@ -380,12 +482,12 @@ function OrgCard(props: OrgCardProps) {
       onFocus={() => props.onFocusNode(node.id)}
       onMouseEnter={() => props.onHoverNode(node.id)}
       onMouseLeave={() => props.onHoverNode(null)}
-      onClick={(e) => props.onOpen(node.id, e.currentTarget)}
+      onClick={() => props.onOpen(node.id)}
       onKeyDown={(e) => props.onKeyMove(node.id, e)}
       className={cn(
         orgStates.cardShell,
         meta.escalations.length > 0 ? orgStates.cardEscalated : orgStates.cardNormal,
-        dimmed && "opacity-35",
+        dimmed && "saturate-50 ring-border/40 bg-muted/25",
       )}
     >
       <CardBody meta={meta} color={color} />
@@ -398,22 +500,73 @@ function OrgCard(props: OrgCardProps) {
     </button>
   );
 }
+/** 各部件共享的已合并文案 */
+const OrgLabelsContext = createContext<AgentOrgChartLabels>(DEFAULT_AGENT_ORG_CHART_LABELS);
+
+const useOrgLabels = () => useContext(OrgLabelsContext);
+
+function orgStatusLabel(status: OrgAgentStatus | undefined, labels: AgentOrgChartLabels): string {
+  if (status === "waiting") return labels.statusWaiting;
+  if (status === "idle") return labels.statusIdle;
+  return labels.statusWorking;
+}
 interface OrgDetailProps {
-  root: RefObject<HTMLElement | null>;
+  /** 根节点元素：用于定位详情卡与判断外部点击 */
+  host: HTMLElement | null;
   meta: OrgMeta;
   model: OrgModel;
   colors: Map<string, string>;
-  anchor: { x: number; y: number; above: boolean };
   onApprove?: (escalation: OrgEscalation) => void;
   onReply?: (escalation: OrgEscalation) => void;
-  onClose: () => void;
+  onClose: (restoreFocus?: boolean) => void;
+}
+
+/** 把详情卡定位到节点卡片上方或下方；直接写 DOM 样式，避免定位引发额外渲染 */
+function placeDetail(wrapper: HTMLElement, host: HTMLElement, trigger: Element) {
+  const box = host.getBoundingClientRect();
+  const rect = trigger.getBoundingClientRect();
+  const maxWidth = Math.max(0, Math.floor(box.width - 16));
+  wrapper.style.maxWidth = `${maxWidth}px`;
+  const half = Math.min((wrapper.offsetWidth || 280) / 2 + 6, box.width / 2);
+  const rawX = rect.left - box.left + rect.width / 2;
+  const x =
+    box.width <= half * 2 ? box.width / 2 : Math.max(half, Math.min(box.width - half, rawX));
+  const belowY = rect.bottom - box.top + 8;
+  const above = belowY + 240 > box.height && rect.top - box.top > 200;
+  wrapper.style.left = `${x}px`;
+  wrapper.style.top = `${above ? rect.top - box.top - 8 : belowY}px`;
+  wrapper.style.transform = above ? "translate(-50%, -100%)" : "translateX(-50%)";
+}
+
+function useOrgDetailPosition(
+  wrapperRef: RefObject<HTMLDivElement | null>,
+  { host, meta }: Pick<OrgDetailProps, "host" | "meta">,
+) {
+  const nodeId = meta.node.id;
+  useLayoutEffect(() => {
+    if (!host) return;
+    const sync = () => {
+      const trigger = host.querySelector(orgNodeSelector(nodeId));
+      if (wrapperRef.current && trigger) placeDetail(wrapperRef.current, host, trigger);
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [wrapperRef, host, nodeId]);
 }
 
 function useOrgDialogFocus(
   panelRef: RefObject<HTMLDialogElement | null>,
-  root: RefObject<HTMLElement | null>,
-  onClose: () => void,
+  host: HTMLElement | null,
+  onClose: (restoreFocus?: boolean) => void,
 ) {
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => {
+    closeRef.current = onClose;
+  });
+  // 只在打开时聚焦一次；关闭回调经 ref 读取，避免父组件重渲染时反复抢占焦点
   useEffect(() => {
     const target =
       panelRef.current?.querySelector<HTMLButtonElement>("[data-org-approve]") ?? panelRef.current;
@@ -421,14 +574,13 @@ function useOrgDialogFocus(
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      onClose();
+      closeRef.current(true);
     };
     const onPointer = (event: PointerEvent) => {
       const node = event.target as Node | null;
       if (!node || panelRef.current?.contains(node)) return;
-      if (root.current?.contains(node) && (node as HTMLElement).closest?.("[data-org-node]"))
-        return;
-      onClose();
+      if (host?.contains(node) && (node as HTMLElement).closest?.("[data-org-node]")) return;
+      closeRef.current(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -436,13 +588,14 @@ function useOrgDialogFocus(
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
     };
-  }, [panelRef, root, onClose]);
+  }, [panelRef, host]);
 }
 
 function PersonDetailBody(
   props: Pick<OrgDetailProps, "meta" | "model" | "colors" | "onApprove" | "onReply">,
 ) {
   const { meta, model, colors, onApprove, onReply } = props;
+  const labels = useOrgLabels();
   const parent = meta.parentId ? model.byId.get(meta.parentId)?.node : undefined;
   return (
     <div className="flex flex-col gap-3">
@@ -457,7 +610,7 @@ function PersonDetailBody(
       ))}
       {parent ? (
         <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs">
-          <span className="text-muted-foreground">汇报给</span>
+          <span className="text-muted-foreground">{labels.reportsTo}</span>
           <span className="flex items-center gap-1.5 font-medium text-foreground">
             <OrgAvatar node={parent} size="xs" />
             <span>{parent.name}</span>
@@ -465,7 +618,7 @@ function PersonDetailBody(
         </div>
       ) : null}
       <AgentSubList
-        title={`负责 ${meta.ownedAgents.length} 个智能体`}
+        title={labels.ownsAgents(meta.ownedAgents.length)}
         ids={meta.ownedAgents.map((a) => a.id)}
         model={model}
         colors={colors}
@@ -479,12 +632,13 @@ function AgentDetailBody({
   model,
   colors,
 }: Pick<OrgDetailProps, "meta" | "model" | "colors">) {
+  const labels = useOrgLabels();
   const subIds = meta.children.filter((id) => model.byId.get(id)?.node.kind === "agent");
   return (
     <div className="flex flex-col gap-3">
       {meta.owner ? (
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="text-muted-foreground">负责人</span>
+          <span className="text-muted-foreground">{labels.owner}</span>
           <span className="flex items-center gap-1.5 font-medium text-foreground">
             <OrgAvatar node={meta.owner} size="xs" />
             <span>{meta.owner.name}</span>
@@ -493,13 +647,13 @@ function AgentDetailBody({
       ) : null}
       {meta.node.task ? (
         <div className="flex items-start justify-between gap-3 text-xs">
-          <span className="shrink-0 text-muted-foreground">当前</span>
+          <span className="shrink-0 text-muted-foreground">{labels.currentTask}</span>
           <span className="text-right leading-snug text-foreground">{meta.node.task}</span>
         </div>
       ) : null}
       <AgentToolsGrid tools={meta.node.tools ?? []} />
       <AgentSubList
-        title={`${subIds.length} 个子智能体`}
+        title={labels.subAgents(subIds.length)}
         ids={subIds}
         model={model}
         colors={colors}
@@ -509,10 +663,13 @@ function AgentDetailBody({
 }
 
 function DetailSubtitle({ meta }: { meta: OrgMeta }) {
+  const labels = useOrgLabels();
   const { node } = meta;
   if (node.kind === "person") {
     return (
-      <span className="truncate text-xs text-muted-foreground">{node.role ?? "团队成员"}</span>
+      <span className="truncate text-xs text-muted-foreground">
+        {node.role ?? labels.defaultRole}
+      </span>
     );
   }
   return (
@@ -525,7 +682,7 @@ function DetailSubtitle({ meta }: { meta: OrgMeta }) {
           {node.logo}
         </span>
       ) : null}
-      <span className="truncate">{node.model ?? "智能体"}</span>
+      <span className="truncate">{node.model ?? labels.defaultModel}</span>
     </span>
   );
 }
@@ -541,6 +698,7 @@ function DetailHeader({
   titleId: string;
   onClose: () => void;
 }) {
+  const labels = useOrgLabels();
   const st = meta.effectiveStatus;
   const stCls =
     st === "waiting"
@@ -562,8 +720,13 @@ function DetailHeader({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {st ? <span className={stCls}>{orgStatusLabel(st)}</span> : null}
-        <button type="button" aria-label="关闭详情" onClick={onClose} className={orgStates.iconBtn}>
+        {st ? <span className={stCls}>{orgStatusLabel(st, labels)}</span> : null}
+        <button
+          type="button"
+          aria-label={labels.closeDetail}
+          onClick={onClose}
+          className={orgStates.iconBtn}
+        >
           <X aria-hidden="true" className="size-3.5" />
         </button>
       </div>
@@ -572,46 +735,44 @@ function DetailHeader({
 }
 
 function OrgDetail(props: OrgDetailProps) {
-  const { meta, model, colors, anchor, onClose, root } = props;
+  const { meta, model, colors, onClose } = props;
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const reduced = useReducedMotion();
-  useOrgDialogFocus(panelRef, root, onClose);
+  useOrgDetailPosition(wrapperRef, props);
+  useOrgDialogFocus(panelRef, props.host, onClose);
   const color = colors.get(meta.node.id) ?? "var(--ui-primary)";
 
   return (
-    <motion.div
-      initial={reduced ? false : { opacity: 0, y: anchor.above ? 4 : -4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.14 }}
-      className="absolute z-30"
-      style={{
-        left: anchor.x,
-        top: anchor.y,
-        transform: anchor.above ? "translate(-50%, -100%)" : "translateX(-50%)",
-      }}
-    >
-      <dialog
-        ref={panelRef}
-        open
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={orgStates.dialog}
+    <div ref={wrapperRef} data-slot="agent-org-chart-detail" className="absolute z-30">
+      <motion.div
+        initial={reduced ? false : { opacity: 0, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.14 }}
       >
-        <DetailHeader meta={meta} color={color} titleId={titleId} onClose={onClose} />
-        {meta.node.kind === "person" ? (
-          <PersonDetailBody
-            meta={meta}
-            model={model}
-            colors={colors}
-            onApprove={props.onApprove}
-            onReply={props.onReply}
-          />
-        ) : (
-          <AgentDetailBody meta={meta} model={model} colors={colors} />
-        )}
-      </dialog>
-    </motion.div>
+        <dialog
+          ref={panelRef}
+          open
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          className={orgStates.dialog}
+        >
+          <DetailHeader meta={meta} color={color} titleId={titleId} onClose={() => onClose(true)} />
+          {meta.node.kind === "person" ? (
+            <PersonDetailBody
+              meta={meta}
+              model={model}
+              colors={colors}
+              onApprove={props.onApprove}
+              onReply={props.onReply}
+            />
+          ) : (
+            <AgentDetailBody meta={meta} model={model} colors={colors} />
+          )}
+        </dialog>
+      </motion.div>
+    </div>
   );
 }
 interface EdgeGeom {
@@ -877,12 +1038,6 @@ function orgAgentColor(node: OrgNode, index: number): string {
   return `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
 }
 
-function orgStatusLabel(status?: OrgAgentStatus): string {
-  if (status === "waiting") return "待确认";
-  if (status === "idle") return "空闲";
-  return "工作中";
-}
-
 function nearestPerson(id: string | undefined, map: Map<string, OrgNode>): OrgNode | undefined {
   const seen = new Set<string>();
   let cur = id;
@@ -1138,11 +1293,12 @@ function EscalationBox({
   onApprove?: (esc: OrgEscalation) => void;
   onReply?: (esc: OrgEscalation) => void;
 }) {
+  const labels = useOrgLabels();
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-warning/10 p-3 ring-1 ring-warning/25">
       <div className="flex items-center gap-1.5 text-[11px] font-medium text-warning">
         <OrgAgentTile seed={item.from.id} color={color} size="xs" />
-        <span>{item.from.name} 请求确认</span>
+        <span>{labels.requestConfirm(item.from.name)}</span>
       </div>
       {item.escalation.label ? (
         <p className="text-[13px] font-medium leading-snug text-foreground">
@@ -1157,7 +1313,7 @@ function EscalationBox({
               onClick={() => onReply(item.escalation)}
               className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
-              回复
+              {labels.reply}
             </button>
           ) : null}
           {onApprove ? (
@@ -1167,7 +1323,7 @@ function EscalationBox({
               onClick={() => onApprove(item.escalation)}
               className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
             >
-              批准
+              {labels.approve}
             </button>
           ) : null}
         </div>
@@ -1187,6 +1343,7 @@ function AgentSubList({
   model: OrgModel;
   colors: Map<string, string>;
 }) {
+  const labels = useOrgLabels();
   if (ids.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5 border-t border-border/70 pt-2.5">
@@ -1211,9 +1368,11 @@ function AgentSubList({
                 </span>
               ) : null}
               {st === "waiting" ? (
-                <span className={orgStates.waitPill}>{orgStatusLabel(st)}</span>
+                <span className={orgStates.waitPill}>{orgStatusLabel(st, labels)}</span>
               ) : (
-                <span className="text-[11px] text-muted-foreground">{orgStatusLabel(st)}</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {orgStatusLabel(st, labels)}
+                </span>
               )}
             </span>
           </div>
@@ -1224,10 +1383,11 @@ function AgentSubList({
 }
 
 function AgentToolsGrid({ tools }: { tools: OrgTool[] }) {
+  const labels = useOrgLabels();
   if (tools.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5 border-t border-border/70 pt-2.5">
-      <div className="text-[11px] text-muted-foreground">使用工具</div>
+      <div className="text-[11px] text-muted-foreground">{labels.toolsTitle}</div>
       <div className="grid grid-cols-2 gap-1.5">
         {tools.map((t) => (
           <span key={t.name} className="flex items-center gap-1.5 text-xs text-foreground">
@@ -1244,43 +1404,104 @@ function AgentToolsGrid({ tools }: { tools: OrgTool[] }) {
     </div>
   );
 }
-function useOrgListMode(root: RefObject<HTMLElement | null>, minWidth: number): boolean {
+/** 节点卡片按钮的属性选择器 */
+const orgNodeSelector = (id: string) => `[data-org-node="${id.replace(/["\\]/g, "\\$&")}"]`;
+
+function useOrgListMode(host: HTMLElement | null, minWidth: number): boolean {
   const [listMode, setListMode] = useState(false);
   useEffect(() => {
-    const el = root.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const sync = () => setListMode(el.clientWidth > 0 && el.clientWidth < Math.max(580, minWidth));
-    sync();
+    if (!host || typeof ResizeObserver === "undefined") return;
+    const sync = () =>
+      setListMode(host.clientWidth > 0 && host.clientWidth < Math.max(580, minWidth));
     const ro = new ResizeObserver(sync);
-    ro.observe(el);
+    ro.observe(host);
     return () => ro.disconnect();
-  }, [root, minWidth]);
+  }, [host, minWidth]);
   return listMode;
 }
 
-function useEscalationLive(model: OrgModel): string {
+/** 新出现的升级请求经 aria-live 播报 */
+function useEscalationLive(model: OrgModel, labels: AgentOrgChartLabels): string {
   const seen = useRef<Set<string>>(new Set(model.escalations.map((e) => e.escalation.id)));
   const [msg, setMsg] = useState("");
   useEffect(() => {
-    for (const item of model.escalations) {
-      if (seen.current.has(item.escalation.id)) continue;
-      seen.current.add(item.escalation.id);
-      const detail = item.escalation.label ? `：${item.escalation.label}` : "";
-      setMsg(`${item.from.name} 向 ${item.to.name} 发起升级请求${detail}`);
-    }
-  }, [model.escalations]);
+    const fresh = model.escalations.filter((item) => !seen.current.has(item.escalation.id));
+    for (const item of fresh) seen.current.add(item.escalation.id);
+    const last = fresh.at(-1);
+    if (!last) return;
+    setMsg(labels.escalationAnnounce(last.from.name, last.to.name, last.escalation.label));
+  }, [model.escalations, labels]);
   return msg;
 }
 
-function computeAnchor(root: HTMLElement | null, trigger: HTMLButtonElement) {
-  const box = root?.getBoundingClientRect();
-  const rect = trigger.getBoundingClientRect();
-  if (!box) return { x: 146, y: 110, above: false };
-  const rawX = rect.left - box.left + rect.width / 2;
-  const x = Math.max(146, Math.min(box.width - 146, rawX));
-  const belowY = rect.bottom - box.top + 8;
-  const above = belowY + 240 > box.height && rect.top - box.top > 200;
-  return { x, y: above ? rect.top - box.top - 8 : belowY, above };
+type SelectionProps = Pick<
+  AgentOrgChartBaseProps,
+  "selectedId" | "defaultSelectedId" | "onSelectedIdChange"
+>;
+
+/** 详情节点的受控 / 非受控选择 */
+function useOrgSelection(host: HTMLElement | null, model: OrgModel, props: SelectionProps) {
+  const [inner, setInner] = useState<string | null>(props.defaultSelectedId ?? null);
+  const controlled = props.selectedId !== undefined;
+  const raw = controlled ? props.selectedId : inner;
+  const openedId = raw && model.byId.has(raw) ? raw : null;
+  const change = (id: string | null) => {
+    if (!controlled) setInner(id);
+    props.onSelectedIdChange?.(id);
+  };
+  const open = (id: string) => change(openedId === id ? null : id);
+  const close = (restoreFocus = true) => {
+    if (restoreFocus && openedId) {
+      host?.querySelector<HTMLElement>(orgNodeSelector(openedId))?.focus();
+    }
+    change(null);
+  };
+  return { openedId, open, close };
+}
+
+function useOrgInteraction(
+  host: HTMLElement | null,
+  model: OrgModel,
+  listMode: boolean,
+  props: SelectionProps,
+) {
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const selection = useOrgSelection(host, model, props);
+  const activeId = (focusedId && model.byId.has(focusedId) ? focusedId : model.order[0]) ?? "";
+  const onKeyMove = (id: string, event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const next = nextOrgFocus(event.key, id, model, listMode);
+    if (!next || next === id) return;
+    event.preventDefault();
+    setFocusedId(next);
+    host?.querySelector<HTMLButtonElement>(orgNodeSelector(next))?.focus();
+  };
+  const spotTarget = selection.openedId ?? hoveredId ?? focusedId;
+  const spotlight = useMemo(() => chainToRoot(spotTarget, model.byId), [spotTarget, model.byId]);
+  return { activeId, spotlight, setFocusedId, setHoveredId, onKeyMove, ...selection };
+}
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeArticleProps<TSource>(props: AgentOrgChartProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    selectedId: _selectedId,
+    defaultSelectedId: _defaultSelectedId,
+    onSelectedIdChange: _onSelectedIdChange,
+    onApprove: _onApprove,
+    onReply: _onReply,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
 function buildAgentColors(model: OrgModel): Map<string, string> {
@@ -1304,8 +1525,26 @@ interface ViewProps {
   spotlight: Set<string>;
   onFocusNode: (id: string) => void;
   onHoverNode: (id: string | null) => void;
-  onOpen: (id: string, trigger: HTMLButtonElement) => void;
+  onOpen: (id: string) => void;
   onKeyMove: (id: string, event: ReactKeyboardEvent<HTMLButtonElement>) => void;
+}
+
+function OrgNodeCard({ id, ...props }: ViewProps & { id: string }) {
+  const meta = props.model.byId.get(id);
+  if (!meta) return null;
+  return (
+    <OrgCard
+      meta={meta}
+      colors={props.colors}
+      activeId={props.activeId}
+      selected={props.openedId === id}
+      dimmed={props.spotlight.size > 0 && !props.spotlight.has(id)}
+      onFocusNode={props.onFocusNode}
+      onHoverNode={props.onHoverNode}
+      onOpen={props.onOpen}
+      onKeyMove={props.onKeyMove}
+    />
+  );
 }
 
 function OrgTreeBranch(props: ViewProps & { id: string }) {
@@ -1314,17 +1553,7 @@ function OrgTreeBranch(props: ViewProps & { id: string }) {
   return (
     <div className="flex flex-col items-center gap-8">
       <div className="w-[196px]">
-        <OrgCard
-          meta={meta}
-          colors={props.colors}
-          activeId={props.activeId}
-          selected={props.openedId === props.id}
-          dimmed={props.spotlight.size > 0 && !props.spotlight.has(props.id)}
-          onFocusNode={props.onFocusNode}
-          onHoverNode={props.onHoverNode}
-          onOpen={props.onOpen}
-          onKeyMove={props.onKeyMove}
-        />
+        <OrgNodeCard {...props} />
       </div>
       {meta.children.length > 0 ? (
         <div className="flex items-start justify-center gap-4">
@@ -1340,115 +1569,47 @@ function OrgTreeBranch(props: ViewProps & { id: string }) {
 function OrgListView(props: ViewProps) {
   return (
     <div className="relative z-10 flex flex-col gap-3">
-      {props.model.order.map((id) => {
-        const meta = props.model.byId.get(id)!;
-        return (
-          <div key={id} style={{ paddingLeft: meta.depth * 24 }}>
-            <OrgCard
-              meta={meta}
-              colors={props.colors}
-              activeId={props.activeId}
-              selected={props.openedId === id}
-              dimmed={props.spotlight.size > 0 && !props.spotlight.has(id)}
-              onFocusNode={props.onFocusNode}
-              onHoverNode={props.onHoverNode}
-              onOpen={props.onOpen}
-              onKeyMove={props.onKeyMove}
-            />
-          </div>
-        );
-      })}
+      {props.model.order.map((id) => (
+        <div key={id} style={{ paddingLeft: (props.model.byId.get(id)?.depth ?? 0) * 24 }}>
+          <OrgNodeCard {...props} id={id} />
+        </div>
+      ))}
     </div>
   );
 }
 
-function OrgHeader({ title, model }: { title: string; model: OrgModel }) {
+function OrgSummary({ model, labels }: { model: OrgModel; labels: AgentOrgChartLabels }) {
   return (
-    <div className={orgStates.header}>
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-muted-foreground">
-        {model.waitingCount > 0 ? (
-          <span className={orgStates.waitPill}>{model.waitingCount} 项待确认</span>
-        ) : null}
-        <span>
-          {model.peopleCount} 人 · {model.workingCount}/{model.agentCount} 运行中
-        </span>
-      </div>
+    <div
+      data-slot="agent-org-chart-summary"
+      className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-muted-foreground"
+    >
+      {model.waitingCount > 0 ? (
+        <span className={orgStates.waitPill}>{labels.waitingCount(model.waitingCount)}</span>
+      ) : null}
+      <span>{labels.summary(model.peopleCount, model.workingCount, model.agentCount)}</span>
     </div>
   );
-}
-
-interface OpenedNode {
-  id: string;
-  listMode: boolean;
-  anchor: { x: number; y: number; above: boolean };
-  trigger: HTMLButtonElement;
-}
-
-function useOrgInteraction(
-  root: RefObject<HTMLElement | null>,
-  model: OrgModel,
-  listMode: boolean,
-) {
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [opened, setOpened] = useState<OpenedNode | null>(null);
-  const activeOpened = opened && opened.listMode === listMode ? opened : null;
-
-  const activeId = (focusedId && model.byId.has(focusedId) ? focusedId : model.order[0]) ?? "";
-  const open = useCallback(
-    (id: string, trigger: HTMLButtonElement) =>
-      setOpened((prev) =>
-        prev?.id === id && prev.listMode === listMode
-          ? null
-          : { id, listMode, anchor: computeAnchor(root.current, trigger), trigger },
-      ),
-    [root, listMode],
-  );
-  const close = useCallback(
-    () =>
-      setOpened((prev) => {
-        prev?.trigger.focus();
-        return null;
-      }),
-    [],
-  );
-  const onKeyMove = useCallback(
-    (id: string, event: ReactKeyboardEvent<HTMLButtonElement>) => {
-      const next = nextOrgFocus(event.key, id, model, listMode);
-      if (!next || next === id) return;
-      event.preventDefault();
-      setFocusedId(next);
-      root.current?.querySelector<HTMLButtonElement>(`[data-org-node="${next}"]`)?.focus();
-    },
-    [model, listMode, root],
-  );
-  const spotTarget = activeOpened?.id ?? hoveredId ?? focusedId;
-  const spotlight = useMemo(() => chainToRoot(spotTarget, model.byId), [spotTarget, model.byId]);
-  return {
-    activeId,
-    opened: activeOpened,
-    spotlight,
-    setFocusedId,
-    setHoveredId,
-    open,
-    close,
-    onKeyMove,
-  };
 }
 
 function OrgStage({
-  title,
+  titleId,
   listMode,
   viewProps,
 }: {
-  title: string;
+  titleId: string;
   listMode: boolean;
   viewProps: ViewProps;
 }) {
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
   return (
-    <div ref={setStageEl} role="tree" aria-label={title} className="relative w-full py-1">
+    <div
+      ref={setStageEl}
+      role="tree"
+      aria-labelledby={titleId}
+      data-slot="agent-org-chart-stage"
+      className="relative w-full py-1"
+    >
       <OrgLines
         stageEl={stageEl}
         model={viewProps.model}
@@ -1468,53 +1629,94 @@ function OrgStage({
   );
 }
 
-export function AgentOrgChart(props: AgentOrgChartProps) {
-  const { nodes, escalations, onApprove, onReply, title = "组织架构", className, ...rest } = props;
-  const rootRef = useRef<HTMLElement>(null);
-  const instanceId = useId();
-  const model = useMemo(() => buildOrgModel(nodes, escalations), [nodes, escalations]);
+interface OrgBoardProps {
+  props: AgentOrgChartBaseProps;
+  model: OrgModel;
+  host: HTMLElement | null;
+  titleId: string;
+}
+
+function OrgBoard({ props, model, host, titleId }: OrgBoardProps) {
   const colors = useMemo(() => buildAgentColors(model), [model]);
-  const listMode = useOrgListMode(rootRef, model.treeMinWidth);
-  const liveMsg = useEscalationLive(model);
-  const ui = useOrgInteraction(rootRef, model, listMode);
-  const openedMeta = ui.opened ? model.byId.get(ui.opened.id) : undefined;
+  const listMode = useOrgListMode(host, model.treeMinWidth);
+  const ui = useOrgInteraction(host, model, listMode, props);
+  const openedMeta = ui.openedId ? model.byId.get(ui.openedId) : undefined;
   const viewProps: ViewProps = {
     model,
     colors,
     activeId: ui.activeId,
-    openedId: ui.opened?.id ?? null,
+    openedId: ui.openedId,
     spotlight: ui.spotlight,
     onFocusNode: ui.setFocusedId,
     onHoverNode: ui.setHoveredId,
     onOpen: ui.open,
     onKeyMove: ui.onKeyMove,
   };
-
   return (
-    <section
-      ref={rootRef}
-      data-slot="agent-org-chart"
-      aria-label={`${title} ${instanceId}`}
-      className={cn(orgStates.root, className)}
-      {...rest}
-    >
-      <OrgHeader title={title} model={model} />
-      <OrgStage title={title} listMode={listMode} viewProps={viewProps} />
-      {openedMeta && ui.opened ? (
+    <>
+      <OrgStage titleId={titleId} listMode={listMode} viewProps={viewProps} />
+      {openedMeta ? (
         <OrgDetail
-          root={rootRef}
+          key={`${openedMeta.node.id}:${listMode ? "list" : "tree"}`}
+          host={host}
           meta={openedMeta}
           model={model}
           colors={colors}
-          anchor={ui.opened.anchor}
-          onApprove={onApprove}
-          onReply={onReply}
+          onApprove={props.onApprove}
+          onReply={props.onReply}
           onClose={ui.close}
         />
       ) : null}
-      <output aria-live="polite" className="sr-only">
-        {liveMsg}
-      </output>
-    </section>
+    </>
+  );
+}
+
+const EMPTY_ORG: AgentOrgChartData = { nodes: [] };
+
+export function AgentOrgChart<TSource = AgentOrgChartData>(props: AgentOrgChartProps<TSource>) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const titleId = useId();
+  const data = useAdaptedData(props) ?? EMPTY_ORG;
+  const model = useMemo(() => buildOrgModel(data.nodes, data.escalations), [data]);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_ORG_CHART_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const liveMsg = useEscalationLive(model, labels);
+  const status = resolveDataStatus(props.status, model.order.length === 0);
+
+  return (
+    <article
+      ref={setHost}
+      data-slot="agent-org-chart"
+      data-status={status}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      className={cn(orgStates.root, props.className)}
+      {...nativeArticleProps(props)}
+    >
+      <OrgLabelsContext.Provider value={labels}>
+        <div data-slot="agent-org-chart-header" className={orgStates.header}>
+          <h2 id={titleId} className="text-sm font-semibold text-foreground">
+            {props.title ?? "组织架构"}
+          </h2>
+          {status === "success" ? <OrgSummary model={model} labels={labels} /> : null}
+        </div>
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
+        >
+          <OrgBoard props={props} model={model} host={host} titleId={titleId} />
+        </DataState>
+        <output aria-live="polite" className="sr-only">
+          {liveMsg}
+        </output>
+      </OrgLabelsContext.Provider>
+    </article>
   );
 }

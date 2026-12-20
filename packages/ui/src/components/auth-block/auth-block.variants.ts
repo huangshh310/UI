@@ -61,8 +61,3 @@ export const authShowcaseVariants = cva(
     },
   },
 );
-
-export const AUTH_SHOWCASE_METRICS = [
-  { value: "99.98%", label: "边缘 Registry 可用率" },
-  { value: "WCAG AA", label: "双主题对比度门禁" },
-] as const;

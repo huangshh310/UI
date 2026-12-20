@@ -3,10 +3,15 @@
  */
 export { AgentBoard } from "./agent-board.js";
 export type {
+  AgentBoardBaseProps,
+  AgentBoardData,
+  AgentBoardLabels,
   AgentBoardProps,
   BoardAgent,
-  BoardProject,
   BoardOutput,
-  BoardUpdate,
+  BoardProject,
+  BoardRowKind,
+  BoardSelection,
   BoardTone,
+  BoardUpdate,
 } from "./agent-board.types.js";

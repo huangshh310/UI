@@ -247,6 +247,18 @@ describe("SignaturePad", () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
+  it("labels 覆盖默认无障碍名称与操作说明，原生 aria-label 优先", () => {
+    const { rerender } = render(
+      <SignaturePad labels={{ canvas: "Signature", description: "Draw with a stylus" }} />,
+    );
+    const pad = screen.getByRole("application", { name: "Signature" });
+    expect(pad.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText("Draw with a stylus", { selector: "[hidden]" })).toBeTruthy();
+
+    rerender(<SignaturePad aria-label="合同签名" labels={{ canvas: "Signature" }} />);
+    expect(screen.getByRole("application", { name: "合同签名" })).toBeTruthy();
+  });
+
   it("name + format=json 渲染隐藏 input 同步笔画 JSON", () => {
     render(
       <form>

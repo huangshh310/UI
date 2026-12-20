@@ -1,35 +1,54 @@
 /**
  * CitedAnswer 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { CitedAnswerBasic } from "@/demos/cited-answer/basic";
-import { CitedAnswerPreview } from "@/demos/cited-answer/preview";
 import type { ComponentDoc } from "./registry.types";
 
 export const CITED_ANSWER_DOC: ComponentDoc = {
   slug: "cited-answer",
   name: "CitedAnswer",
   description:
-    "把回答中的句子与来源逐条关联。指向引用编号即可核对出处，展开来源可以阅读、复制引文或访问原文。",
+    "把回答中的句子与来源逐条关联。支持通过 data 与 adapter 接入自有检索结构，内建加载、空与错误态，指向引用编号即可核对出处并展开复制原文。",
   category: "ai",
   registryName: "cited-answer",
-  dependencies: ["clsx", "tailwind-merge", "lucide-react"],
-  usage: `import { CitedAnswer, type CitedSegment, type CitedSource } from "@/components/ui/cited-answer";
+  usage: `import { CitedAnswer, type CitedAnswerData } from "@/components/ui/cited-answer";
 
-const sources: CitedSource[] = [{
-  id: "mdn",
-  site: "MDN Web Docs",
-  title: "HTTP 缓存",
-  url: "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/Caching",
-  quote: "HTTP 缓存会存储与请求关联的响应，并将存储的响应复用于后续请求。",
-  highlight: ["复用于后续请求"],
-}];
-const segments: CitedSegment[] = [
-  { text: "浏览器可以复用此前缓存的响应。", cite: ["mdn"] },
-  { text: "试着连续加载两次页面，对比传输量。", paragraph: true },
-];
+interface RetrievalResult {
+  scannedPages: number;
+  claims: { body: string; refIds?: string[] }[];
+  references: { refId: string; domain: string; heading: string; href: string; excerpt: string }[];
+}
 
-export function Demo() {
-  return <CitedAnswer segments={segments} sources={sources} pagesRead={3} />;
+const toCitedAnswer = (res: RetrievalResult): CitedAnswerData => ({
+  pagesRead: res.scannedPages,
+  segments: res.claims.map((c) => ({ text: c.body, cite: c.refIds })),
+  sources: res.references.map((r) => ({
+    id: r.refId,
+    site: r.domain,
+    title: r.heading,
+    url: r.href,
+    quote: r.excerpt,
+  })),
+});
+
+export function AnswerPanel({ result, isLoading, error, refetch }: {
+  result?: RetrievalResult;
+  isLoading: boolean;
+  error?: string;
+  refetch: () => void;
+}) {
+  return (
+    <CitedAnswer
+      title="检索回答"
+      data={result}
+      adapter={toCitedAnswer}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={refetch}
+      onOpenSource={(source) => openReader(source)}
+      onAction={() => askFollowUp()}
+      actionLabel="继续追问"
+    />
+  );
 }`,
   createdAt: "2026-12-14",
   specimens: [
@@ -37,70 +56,140 @@ export function Demo() {
       slug: "basic",
       name: "逐句核对来源",
       description:
-        "指向编号查看单句出处，指向来源标签查看所有引用它的句子。点击展开引文，或继续追问如何验证缓存效果。",
+        "指向编号查看单句出处，指向来源标签查看所有引用它的句子。点击展开引文，或通过底栏回调继续追问。",
       file: "cited-answer/basic.tsx",
-      Demo: CitedAnswerBasic,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description: "status 驱动加载骨架、空态与带重试的错误态；标题框架在各状态下保持可见。",
+      file: "cited-answer/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入自有检索结构",
+      description:
+        "data 直接传入后端检索响应，adapter 转换为 CitedAnswerData；同时演示 labels 与 formatDate 覆盖。",
+      file: "cited-answer/adapter.tsx",
+      directory: false,
     },
     {
       slug: "preview",
       name: "在当前页阅读",
       description: "窄栏中默认展开来源。点击“打开来源”查看补充说明，收起预览时一并隐藏说明。",
       file: "cited-answer/preview.tsx",
-      Demo: CitedAnswerPreview,
       directory: false,
     },
   ],
   api: [
     {
-      name: "segments",
-      type: "readonly CitedSegment[]",
-      defaultValue: "必填",
-      description:
-        "按阅读顺序传入 text。cite 列出该句引用的来源 id，paragraph 为 true 时另起一段。句首尾空白保留在高亮外。",
+      name: "data",
+      type: "CitedAnswerData | TSource",
+      defaultValue: "—",
+      description: "回答与来源数据：segments、sources 与可选 pagesRead；缺省或无段落时进入空态。",
     },
     {
-      name: "sources",
-      type: "readonly CitedSource[]",
-      defaultValue: "必填",
-      description:
-        "每项包含唯一 id、站点名 site 和标题 title，按数组顺序编号。可选 url、date、icon、引文 quote 和需逐字标记的短语数组 highlight。",
+      name: "adapter",
+      type: "(source: TSource) => CitedAnswerData",
+      defaultValue: "—",
+      description: "把自有接口结构转换为 CitedAnswerData。",
     },
     {
-      name: "pagesRead",
-      type: "number",
-      defaultValue: "-",
-      description: "检索时阅读的页数，省略时只显示来源数量。",
+      name: "status",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时按数据是否为空推导。",
     },
-    { name: "defaultOpen", type: "string", defaultValue: "-", description: "初始展开的来源 id。" },
+    {
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误态展示的错误信息。",
+    },
+    {
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
+    },
+    {
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态卡片",
+      description: "替换默认空态。",
+    },
+    {
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
+    },
+    {
+      name: "title",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "可选顶部标题，非成功态时保持可见。",
+    },
+    {
+      name: "open",
+      type: "string | null",
+      defaultValue: "—",
+      description: "受控当前展开预览的来源 id，null 表示收起。",
+    },
+    {
+      name: "defaultOpen",
+      type: "string",
+      defaultValue: "—",
+      description: "非受控初始展开的来源 id。",
+    },
+    {
+      name: "actionLabel",
+      type: "ReactNode",
+      defaultValue: "labels.action",
+      description: "底栏行动按钮文案。",
+    },
+    {
+      name: "formatDate",
+      type: "(date: Date | string | number) => string",
+      defaultValue: "Intl.DateTimeFormat",
+      description: "覆盖来源日期的展示格式。",
+    },
+    {
+      name: "labels",
+      type: "Partial<CitedAnswerLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖来源统计、预览、复制、底栏与数据状态文案。",
+    },
+    {
+      name: "onRetry",
+      type: "() => void",
+      defaultValue: "—",
+      description: "提供时错误态渲染重试按钮。",
+    },
     {
       name: "onPreviewChange",
       type: "(id: string | null) => void",
-      defaultValue: "-",
-      description: "展开或切换时返回来源 id，关闭时返回 null。",
+      defaultValue: "—",
+      description: "展开或切换预览来源时返回来源 id，关闭时返回 null。",
     },
     {
       name: "onOpenSource",
       type: "(source: CitedSource) => void",
-      defaultValue: "-",
+      defaultValue: "—",
       description: "接管“打开来源”操作。省略时仅为有效的 HTTP 或 HTTPS 地址提供新标签页链接。",
     },
     {
-      name: "action",
-      type: "{ label: string; onClick: () => void }",
-      defaultValue: "-",
-      description: "底栏操作的名称与点击回调，例如继续追问。",
-    },
-    {
-      name: "className",
-      type: "string",
-      defaultValue: "-",
-      description: "根元素样式，默认占满容器，最大宽度为 460px。",
+      name: "onAction",
+      type: "() => void",
+      defaultValue: "—",
+      description: "底栏行动按钮回调；未提供时不渲染该按钮。",
     },
   ],
   accessibility: [
     "Tab 依次聚焦引用编号、来源标签、展开的预览操作与底栏按钮。聚焦和悬停提供相同的联动高亮。",
     "Enter 或空格键切换预览。聚焦来源标签时可用左右方向键移动，Home 和 End 跳至首尾。",
     "Esc 或关闭按钮收起预览，焦点返回对应的来源标签。收起后预览不参与键盘导航。",
-    "编号和标签会读出站点、标题及展开状态。底栏实时播报引用信息和复制结果，系统要求减少动态效果时关闭过渡。",
+    "编号和标签会读出站点、标题及展开状态。加载态标记 aria-busy，错误态以 role=alert 播报，底栏实时播报引用信息和复制结果。",
   ],
 };

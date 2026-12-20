@@ -3,4 +3,6 @@
  */
 import { FaqSection } from "@matt-ui/ui/catalog";
 
-export const FaqSectionBasic = () => <FaqSection fit />;
+const FaqSectionBasic = () => <FaqSection fit />;
+
+export default FaqSectionBasic;

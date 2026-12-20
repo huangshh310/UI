@@ -3,4 +3,6 @@
  */
 import { ActivityRings } from "@matt-ui/ui/catalog";
 
-export const ActivityRingsBasic = () => <ActivityRings fit />;
+const ActivityRingsBasic = () => <ActivityRings fit />;
+
+export default ActivityRingsBasic;

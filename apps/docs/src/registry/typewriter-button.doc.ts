@@ -1,8 +1,6 @@
 /**
  * TypewriterButton 的文档数据。
  */
-import { TypewriterButtonBasic } from "@/demos/typewriter-button/basic";
-import TypewriterButtonSilentDemo from "@/demos/typewriter-button/silent";
 import type { ComponentDoc } from "./registry.types";
 
 export const TYPEWRITER_BUTTON_DOC: ComponentDoc = {
@@ -11,7 +9,6 @@ export const TYPEWRITER_BUTTON_DOC: ComponentDoc = {
   description: "点击后把文字逐字重新打出来的按钮。",
   category: "buttons",
   registryName: "typewriter-button",
-  dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { TypewriterButton } from "@/components/ui/typewriter-button";
 
 export function Demo() {
@@ -32,7 +29,6 @@ export function Demo() {
       name: "逐字显示",
       description: "点击后从头打字，按钮宽度保持不变。",
       file: "typewriter-button/basic.tsx",
-      Demo: TypewriterButtonBasic,
     },
     {
       slug: "silent",
@@ -40,7 +36,6 @@ export function Demo() {
       description:
         "支持信号色、终端命令行变体与方块光标，并可通过 sound={false} 关闭机械按键音效。",
       file: "typewriter-button/silent.tsx",
-      Demo: TypewriterButtonSilentDemo,
       directory: false,
     },
   ],
@@ -100,6 +95,24 @@ export function Demo() {
       description: "逐字显示时通过 Web Audio API 合成机械按键音效。",
     },
     {
+      name: "loading",
+      type: "boolean",
+      defaultValue: "false",
+      description: "加载态：展示旋转指示器并拦截重复点击，同时保持键盘可聚焦。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用按钮。",
+    },
+    {
+      name: "labels",
+      type: "Partial<TypewriterButtonLabels>",
+      defaultValue: '{ loading: "加载中" }',
+      description: "覆盖组件内部文案（如加载态读屏提示）。",
+    },
+    {
       name: "onComplete",
       type: "() => void",
       defaultValue: "-",
@@ -108,6 +121,7 @@ export function Demo() {
   ],
   accessibility: [
     "可访问名称始终是完整的 label，屏幕阅读器不会读出零碎的字符。",
-    "用户要求减少动态效果时光标不闪烁。",
+    "loading 态使用 aria-busy 与 aria-disabled 阻止重复触发并保留键盘焦点。",
+    "用户要求减少动态效果时光标与加载指示器均停止动画。",
   ],
 };

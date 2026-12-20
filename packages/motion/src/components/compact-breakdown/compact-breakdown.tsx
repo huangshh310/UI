@@ -1,67 +1,97 @@
 "use client";
 
+/**
+ * CompactBreakdown：紧凑构成拆解卡片。分项数据由使用者提供（data，可经 adapter 转换），
+ * 组件负责渲染周期切换、滚动总计、堆叠条、排名列表、加载 / 空 / 错误状态与分项选择回调。
+ */
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { useReducedMotion } from "motion/react";
 import { useMemo, useState, type ReactNode } from "react";
+import { DeltaBadge, RollingMetricNumber } from "./compact-breakdown.metric.js";
 import {
   buildCompactBreakdownModel,
+  type CompactBreakdownModel,
+  DEFAULT_COMPACT_BREAKDOWN_LABELS,
   defaultFormatCompactNumber,
   type NormalizedBreakdownItem,
 } from "./compact-breakdown.model.js";
 import {
   BreakdownRankedList,
   BreakdownStackedBar,
-  DeltaBadge,
   PeriodSwitch,
-  RollingMetricNumber,
 } from "./compact-breakdown.parts.js";
-import type { CompactBreakdownProps, CompactBreakdownSurface } from "./compact-breakdown.types.js";
+import type {
+  CompactBreakdownBaseProps,
+  CompactBreakdownData,
+  CompactBreakdownLabels,
+  CompactBreakdownProps,
+  CompactBreakdownSurface,
+} from "./compact-breakdown.types.js";
 import { cbFoot, cbFrame, cbInner, cbRoot } from "./compact-breakdown.variants.js";
 
-function stripCompactProps(raw: CompactBreakdownProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: CompactBreakdownProps<TSource>) {
   const {
-    items: _i,
-    title: _t,
-    periods: _ps,
-    period: _p,
-    defaultPeriod: _dp,
-    onPeriodChange: _op,
-    delta: _d,
-    format: _f,
-    totalLabel: _tl,
-    footer: _ft,
-    surface: _sf,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    periods: _periods,
+    period: _period,
+    defaultPeriod: _defaultPeriod,
+    onPeriodChange: _onPeriodChange,
+    delta: _delta,
+    formatValue: _formatValue,
+    footer: _footer,
+    surface: _surface,
+    labels: _labels,
+    onItemSelect: _onItemSelect,
+    className: _className,
     ...rest
-  } = raw;
+  } = props;
   return rest;
+}
+
+interface BreakdownView {
+  labels: CompactBreakdownLabels;
+  format: (value: number) => string;
+  surface: CompactBreakdownSurface;
+  reduced: boolean;
 }
 
 interface MetricHeroProps {
   activeItem: NormalizedBreakdownItem | null;
   total: number;
   delta?: number;
-  totalLabel: string;
-  format: (v: number) => string;
-  reduced: boolean;
+  view: BreakdownView;
 }
 
-function MetricHero({ activeItem, total, delta, totalLabel, format, reduced }: MetricHeroProps) {
-  const displayValue = activeItem ? activeItem.value : total;
-  const deltaText = delta !== undefined ? `，环比 ${delta >= 0 ? "+" : ""}${delta}%` : "";
+function MetricHero({ activeItem, total, delta, view }: MetricHeroProps) {
+  const { labels, format, reduced } = view;
   const srSummary = activeItem
-    ? `${activeItem.label}：${format(activeItem.value)}，占比 ${activeItem.share}%`
-    : `${totalLabel}：${format(total)}${deltaText}`;
+    ? labels.itemSummary(activeItem.label, format(activeItem.value), activeItem.share)
+    : labels.totalSummary(labels.total, format(total), delta);
 
   return (
-    <div className="mt-3.5">
+    <div className="mt-3.5" data-slot="compact-breakdown-metric">
       <span className="sr-only">{srSummary}</span>
       <div className="flex items-center gap-2">
         <RollingMetricNumber
           className="text-2xl leading-8 font-semibold tracking-tight tabular-nums text-card-foreground group-data-[surface=classic]/cb:text-[26px]"
           format={format}
           reduced={reduced}
-          value={displayValue}
+          value={activeItem ? activeItem.value : total}
         />
         {!activeItem && delta !== undefined ? <DeltaBadge delta={delta} reduced={reduced} /> : null}
       </div>
@@ -80,7 +110,7 @@ function MetricHero({ activeItem, total, delta, totalLabel, format, reduced }: M
             </span>
           </>
         ) : (
-          <span>{totalLabel}</span>
+          <span>{labels.total}</span>
         )}
       </div>
     </div>
@@ -90,127 +120,133 @@ function MetricHero({ activeItem, total, delta, totalLabel, format, reduced }: M
 function resolveFooter(
   rawFooter: ReactNode | null | undefined,
   largest: NormalizedBreakdownItem | null,
+  labels: CompactBreakdownLabels,
 ) {
   if (rawFooter !== undefined) return rawFooter;
   if (!largest) return null;
   return (
     <span>
-      最大占比：<strong className="font-semibold text-card-foreground">{largest.label}</strong>
+      {labels.largest}
+      <strong className="font-semibold text-card-foreground">{largest.label}</strong>
     </span>
   );
 }
 
-function CompactHeader({
-  title,
-  periods,
-  currentPeriod,
-  surface,
-  reduced,
-  onSelectPeriod,
-}: {
-  title: string;
-  periods?: CompactBreakdownProps["periods"];
-  currentPeriod: string;
-  surface: CompactBreakdownSurface;
-  reduced: boolean;
-  onSelectPeriod: (id: string) => void;
-}) {
+function CompactHeader({ props, view }: { props: CompactBreakdownBaseProps; view: BreakdownView }) {
+  const { periods, period, defaultPeriod, onPeriodChange } = props;
+  const [innerPeriod, setInnerPeriod] = useState(defaultPeriod ?? periods?.[0]?.id ?? "");
+  const select = (next: string) => {
+    if (period === undefined) setInnerPeriod(next);
+    onPeriodChange?.(next);
+  };
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3" data-slot="compact-breakdown-header">
       <p className="m-0 truncate text-[15px] leading-6 font-semibold tracking-tight text-card-foreground group-data-[surface=classic]/cb:text-[13.5px]">
-        {title}
+        {props.title ?? "占比分布"}
       </p>
       {periods && periods.length > 0 ? (
         <PeriodSwitch
-          activeId={currentPeriod}
-          onSelect={onSelectPeriod}
+          activeId={period ?? innerPeriod}
+          legend={view.labels.periodGroup}
+          onSelect={select}
           periods={periods}
-          reduced={reduced}
-          surface={surface}
+          reduced={view.reduced}
+          surface={view.surface}
         />
       ) : null}
     </div>
   );
 }
 
-function useCompactBreakdownState(raw: CompactBreakdownProps, surface: CompactBreakdownSurface) {
-  const [innerPeriod, setInnerPeriod] = useState(raw.defaultPeriod ?? raw.periods?.[0]?.id ?? "");
-  const [activeKey, setActiveKey] = useState<string | null>(null);
-  const currentPeriod = raw.period ?? innerPeriod;
-  const model = useMemo(() => buildCompactBreakdownModel(raw.items, surface), [raw.items, surface]);
-  const activeItem = activeKey ? (model.barItems.find((i) => i.key === activeKey) ?? null) : null;
-  const changePeriod = (next: string) => {
-    if (raw.period === undefined) setInnerPeriod(next);
-    raw.onPeriodChange?.(next);
-  };
-  return { currentPeriod, activeKey, setActiveKey, model, activeItem, changePeriod };
+interface BreakdownContentProps {
+  model: CompactBreakdownModel;
+  props: CompactBreakdownBaseProps;
+  view: BreakdownView;
 }
 
-function CompactCardBody({
-  raw,
-  s,
-  surface,
-  format,
-  reduced,
-}: {
-  raw: CompactBreakdownProps;
-  s: ReturnType<typeof useCompactBreakdownState>;
-  surface: CompactBreakdownSurface;
-  format: (v: number) => string;
-  reduced: boolean;
-}) {
+function BreakdownContent({ model, props, view }: BreakdownContentProps) {
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const activeItem = activeKey ? (model.barItems.find((i) => i.key === activeKey) ?? null) : null;
   return (
-    <div className={cbInner}>
-      <CompactHeader
-        currentPeriod={s.currentPeriod}
-        onSelectPeriod={s.changePeriod}
-        periods={raw.periods}
-        reduced={reduced}
-        surface={surface}
-        title={raw.title ?? "占比分布"}
-      />
-      <MetricHero
-        activeItem={s.activeItem}
-        delta={raw.delta}
-        format={format}
-        reduced={reduced}
-        total={s.model.total}
-        totalLabel={raw.totalLabel ?? "总计"}
-      />
+    <>
+      <MetricHero activeItem={activeItem} delta={props.delta} total={model.total} view={view} />
       <BreakdownStackedBar
-        activeKey={s.activeKey}
-        items={s.model.barItems}
-        onHover={s.setActiveKey}
-        reduced={reduced}
-        surface={surface}
+        activeKey={activeKey}
+        items={model.barItems}
+        onHover={setActiveKey}
+        reduced={view.reduced}
+        surface={view.surface}
       />
       <BreakdownRankedList
-        activeKey={s.activeKey}
-        format={format}
-        items={s.model.rankedItems}
-        onHover={s.setActiveKey}
-        reduced={reduced}
+        activeKey={activeKey}
+        format={view.format}
+        items={model.rankedItems}
+        onHover={setActiveKey}
+        onSelect={props.onItemSelect}
+        reduced={view.reduced}
       />
-    </div>
+    </>
   );
 }
 
-export function CompactBreakdown(raw: CompactBreakdownProps) {
-  const surface = raw.surface ?? "clean";
-  const format = raw.format ?? defaultFormatCompactNumber;
+function useBreakdownView(props: CompactBreakdownBaseProps): BreakdownView {
   const reduced = Boolean(useReducedMotion());
-  const s = useCompactBreakdownState(raw, surface);
-  const footerContent = resolveFooter(raw.footer, s.model.largest);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_COMPACT_BREAKDOWN_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return {
+    labels,
+    format: props.formatValue ?? defaultFormatCompactNumber,
+    surface: props.surface ?? "clean",
+    reduced,
+  };
+}
+
+const EMPTY_DATA: CompactBreakdownData = [];
+
+export function CompactBreakdown<TSource = CompactBreakdownData>(
+  props: CompactBreakdownProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const status: DataStatus = resolveDataStatus(props.status, !data || data.length === 0);
+  const view = useBreakdownView(props);
+  const model = useMemo(
+    () => buildCompactBreakdownModel(data ?? EMPTY_DATA, view.surface),
+    [data, view.surface],
+  );
+  const footerContent =
+    status === "success" ? resolveFooter(props.footer, model.largest, view.labels) : null;
   return (
     <div
-      {...stripCompactProps(raw)}
-      className={cn(cbRoot, raw.className)}
+      {...nativeDivProps(props)}
+      aria-busy={status === "loading" || undefined}
+      className={cn(cbRoot, props.className)}
       data-slot="compact-breakdown"
-      data-surface={surface}
+      data-status={status}
+      data-surface={view.surface}
     >
       <div className={cbFrame}>
-        <CompactCardBody format={format} raw={raw} reduced={reduced} s={s} surface={surface} />
-        {footerContent !== null ? <div className={cbFoot}>{footerContent}</div> : null}
+        <div className={cbInner}>
+          <CompactHeader props={props} view={view} />
+          <DataState
+            className="mt-3"
+            emptyState={props.emptyState}
+            error={props.error}
+            errorState={props.errorState}
+            labels={view.labels}
+            loadingState={props.loadingState}
+            onRetry={props.onRetry}
+            status={status}
+          >
+            <BreakdownContent model={model} props={props} view={view} />
+          </DataState>
+        </div>
+        {footerContent !== null ? (
+          <div className={cbFoot} data-slot="compact-breakdown-footer">
+            {footerContent}
+          </div>
+        ) : null}
       </div>
     </div>
   );

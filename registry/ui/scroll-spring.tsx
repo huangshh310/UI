@@ -39,6 +39,8 @@ export interface ScrollSpringProps extends ComponentProps<"div"> {
    * false 时是普通滚动容器；从 false 切回 true 会重新绑定并钉到底部。
    */
   active?: boolean;
+  /** 跟随状态翻转回调：用户上滑解绑时为 false，回到底部重新绑定时为 true */
+  onFollowingChange?: (following: boolean) => void;
 }
 
 export interface UseScrollSpringOptions {
@@ -49,6 +51,8 @@ export interface UseScrollSpringOptions {
   ref?: RefObject<HTMLElement | null>;
   /** 是否启用流式跟随，默认 true */
   active?: boolean;
+  /** 跟随状态翻转回调：用户上滑解绑时为 false，回到底部重新绑定时为 true */
+  onFollowingChange?: (following: boolean) => void;
 }
 
 export interface ScrollSpringHandle {
@@ -472,7 +476,7 @@ const userTookOver = (el: HTMLElement, runtime: ScrollSpringRuntime): boolean =>
   return el.scrollTop < maxTop - 1;
 };
 export const useScrollSpring = (options: UseScrollSpringOptions = {}): ScrollSpringHandle => {
-  const { active = true } = options;
+  const { active = true, onFollowingChange } = options;
   const internalRef = useRef<HTMLElement | null>(null);
   const ref = options.ref ?? internalRef;
   const [following, setFollowing] = useState(active);
@@ -480,11 +484,17 @@ export const useScrollSpring = (options: UseScrollSpringOptions = {}): ScrollSpr
   // 所有翻转都经过 commitFollowing 同步写入，无需渲染期镜像
   const followingRef = useRef(following);
   const controllerRef = useRef<ScrollSpringController | null>(null);
+  // 最新回调存入 ref：翻转发生在 DOM 事件中，不随回调身份变化重建控制器
+  const onChangeRef = useRef(onFollowingChange);
+  useEffect(() => {
+    onChangeRef.current = onFollowingChange;
+  }, [onFollowingChange]);
 
   const commitFollowing = useCallback((value: boolean) => {
     if (followingRef.current === value) return;
     followingRef.current = value;
     setFollowing(value);
+    onChangeRef.current?.(value);
   }, []);
 
   useEffect(() => {
@@ -521,6 +531,7 @@ const assignRef = (ref: Ref<HTMLDivElement> | undefined, node: HTMLDivElement | 
 
 export const ScrollSpring = ({
   active = true,
+  onFollowingChange,
   className,
   children,
   ref: userRef,
@@ -528,7 +539,7 @@ export const ScrollSpring = ({
 }: ScrollSpringProps) => {
   // 视口 ref 在组件层创建并注入 hook：React 写入、弹簧读取，职责互不越界
   const viewportRef = useRef<HTMLElement | null>(null);
-  const spring = useScrollSpring({ ref: viewportRef, active });
+  const spring = useScrollSpring({ ref: viewportRef, active, onFollowingChange });
   const mergedRef = useCallback(
     (node: HTMLDivElement | null) => {
       viewportRef.current = node;

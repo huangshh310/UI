@@ -3,4 +3,6 @@
  */
 import { PlayPauseMorph } from "@matt-ui/ui/catalog";
 
-export const PlayPauseMorphBasic = () => <PlayPauseMorph fit />;
+const PlayPauseMorphBasic = () => <PlayPauseMorph fit />;
+
+export default PlayPauseMorphBasic;

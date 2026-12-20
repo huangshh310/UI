@@ -2,5 +2,6 @@
   "name": "split-button",
   "title": "Split Button",
   "description": "将主操作按钮与关联动作下拉触发器融为一体的组合按钮。",
-  "categories": ["buttons"]
+  "categories": ["buttons"],
+  "kind": "control"
 }

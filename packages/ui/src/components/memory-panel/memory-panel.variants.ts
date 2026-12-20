@@ -1,4 +1,41 @@
 import { cn } from "@matt-ui/utils";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { MemoryPanelLabels } from "./memory-panel.types.js";
+
+/** 默认文案：可经 labels 逐项覆盖 */
+export const DEFAULT_MEMORY_PANEL_LABELS: MemoryPanelLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无记忆",
+  useMemory: "使用记忆",
+  disabledNote: "新对话中，助手将不再使用或保存记忆。已有记忆不会删除。",
+  paused: "已暂停",
+  edit: "编辑",
+  pause: "暂停",
+  resume: "恢复",
+  forget: "遗忘",
+  itemAction: (action, text) => `${action}“${text}”`,
+  list: "记忆列表",
+  emptyCategory: "此分类暂无记忆",
+  noMatch: (query) => `未找到包含“${query}”的记忆`,
+  categories: "记忆分类",
+  newCategory: "新记忆分类",
+  all: "全部",
+  defaultCategory: "其他",
+  search: "搜索记忆",
+  closeSearch: "关闭搜索",
+  newMemory: "新建记忆",
+  editMemory: "编辑记忆",
+  draftPlaceholder: "希望助手记住什么？",
+  cancel: "取消",
+  save: "保存",
+  undo: "撤销",
+  forgotten: (text) => `已遗忘“${text}”`,
+  creatingHint: "选择分类，按 Enter 保存",
+  editingHint: "Enter 保存 · Esc 取消",
+  off: "记忆已关闭",
+  countUnit: "条记忆",
+  pausedCount: (count) => `${count} 条已暂停`,
+};
 
 const panelFocus =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";

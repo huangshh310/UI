@@ -3,7 +3,8 @@
 import { cn } from "@matt-ui/utils";
 import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
-import type { ReviewRound } from "./self-review-loop.types.js";
+import type { ReviewView } from "./self-review-loop.model.js";
+import type { SelfReviewLoopItem } from "./self-review-loop.types.js";
 
 function toRad(deg: number): number {
   return ((deg - 90) * Math.PI) / 180;
@@ -25,7 +26,7 @@ function arcPath(cx: number, cy: number, r: number, startDeg: number, endDeg: nu
 
 interface SpiralRingProps {
   r: number;
-  round?: ReviewRound;
+  round?: SelfReviewLoopItem;
   writerColor: string;
   criticColor: string;
   isFinalPass: boolean;
@@ -131,23 +132,24 @@ function SpiralRing(p: SpiralRingProps) {
 }
 
 interface SpiralMeterProps {
-  rounds: readonly ReviewRound[];
+  rounds: readonly SelfReviewLoopItem[];
   maxRounds: number;
   threshold: number;
   writerColor: string;
   criticColor: string;
   latestScore: number | null;
   passed: boolean;
+  view: ReviewView;
 }
 
 function CenterScoreBadge({
   latestScore,
   passed,
-  threshold,
+  view,
 }: {
   latestScore: number | null;
   passed: boolean;
-  threshold: number;
+  view: ReviewView;
 }) {
   return (
     <div
@@ -157,10 +159,10 @@ function CenterScoreBadge({
       )}
     >
       <span className="text-xl leading-5 font-semibold tracking-tight tabular-nums">
-        {latestScore ?? "—"}
+        {latestScore === null ? "—" : view.format(latestScore)}
       </span>
       <span className="mt-0.5 text-[10px] leading-3 text-muted-foreground">
-        {passed ? "已通过" : `阈值 ${threshold}`}
+        {passed ? view.labels.passed : view.labels.threshold(view.format(view.threshold))}
       </span>
     </div>
   );
@@ -217,11 +219,7 @@ export function SpiralMeter(props: SpiralMeterProps) {
           />
         )}
       </svg>
-      <CenterScoreBadge
-        latestScore={props.latestScore}
-        passed={props.passed}
-        threshold={props.threshold}
-      />
+      <CenterScoreBadge latestScore={props.latestScore} passed={props.passed} view={props.view} />
     </div>
   );
 }

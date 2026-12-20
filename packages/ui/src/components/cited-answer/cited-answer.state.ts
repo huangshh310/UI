@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function useQuoteCopy() {
+export function useQuoteCopy(copySuccess: string, copyFailure: string) {
   const [notice, setNotice] = useState("");
   const attempt = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -17,18 +17,18 @@ export function useQuoteCopy() {
     async (text: string) => {
       cancel();
       const current = attempt.current;
-      let message = "已复制引文";
+      let message = copySuccess;
       try {
         await navigator.clipboard.writeText(text);
       } catch {
-        message = "复制失败，请手动复制引文";
+        message = copyFailure;
       }
       // 来源切换、重试或卸载后忽略先前的异步结果。
       if (current !== attempt.current) return;
       setNotice(message);
       timer.current = setTimeout(reset, 1800);
     },
-    [cancel, reset],
+    [cancel, reset, copySuccess, copyFailure],
   );
   return { notice, copy, reset };
 }

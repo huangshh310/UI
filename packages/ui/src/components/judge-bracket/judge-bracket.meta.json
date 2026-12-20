@@ -1,6 +1,7 @@
 {
   "name": "judge-bracket",
   "title": "Judge Bracket",
-  "description": "将多份候选输出按轮次两两评审，实时展示晋级路径、评分与裁决理由，并可采用最终胜出的方案。",
-  "categories": ["ai"]
+  "description": "将多份候选输出按轮次两两评审，实时展示晋级路径、评分与裁决理由；数据经 data（可配合 adapter）提供，支持加载/空/错误状态、受控查看场次、文案覆盖与采用回调。",
+  "categories": ["ai"],
+  "kind": "data"
 }

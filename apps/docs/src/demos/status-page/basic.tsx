@@ -3,4 +3,6 @@
  */
 import { StatusPage } from "@matt-ui/ui/catalog";
 
-export const StatusPageBasic = () => <StatusPage fit />;
+const StatusPageBasic = () => <StatusPage fit />;
+
+export default StatusPageBasic;

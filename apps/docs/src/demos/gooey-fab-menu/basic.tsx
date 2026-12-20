@@ -3,4 +3,6 @@
  */
 import { GooeyFabMenu } from "@matt-ui/ui/catalog";
 
-export const GooeyFabMenuBasic = () => <GooeyFabMenu fit />;
+const GooeyFabMenuBasic = () => <GooeyFabMenu fit />;
+
+export default GooeyFabMenuBasic;

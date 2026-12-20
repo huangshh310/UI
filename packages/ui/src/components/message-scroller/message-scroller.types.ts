@@ -9,6 +9,14 @@ export type MessageScrollerInitialPosition = "bottom" | "top";
 /** 回合导航方向 */
 export type MessageScrollerTurnDirection = "prev" | "next";
 
+/** 组件内部生成的用户可见文案 */
+export interface MessageScrollerLabels {
+  /** 归位按钮默认文案 */
+  scrollToBottom: string;
+  /** 未读计数徽标格式化 */
+  unreadBadge: (count: number) => string;
+}
+
 /** useMessageScroller 暴露给会话区内部元素的操作句柄 */
 export interface MessageScrollerHandle {
   /** 当前是否处于贴底状态（阈值内视为贴底） */
@@ -45,6 +53,8 @@ export interface MessageScrollerProps extends ComponentProps<"div"> {
   turnSelector?: string;
   /** 滚动视口元素的追加类名（根 className 之外独立控制视口） */
   viewportClassName?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<MessageScrollerLabels>;
   /**
    * 滚动近顶时触发加载更早历史。回调 resolve 时应已完成新内容插入，
    * 组件按 scrollHeight 差值补偿滚动位置，保持视觉位置不跳变。
@@ -60,8 +70,12 @@ export interface MessageScrollerProps extends ComponentProps<"div"> {
 }
 
 export interface MessageScrollerButtonProps extends ComponentProps<"button"> {
-  /** 按钮文案，默认「回到底部」 */
+  /** 按钮文案，缺省取 labels.scrollToBottom */
   label?: string;
+  /** 是否处于加载态，加载期间自动禁用按钮并标记 aria-busy */
+  loading?: boolean;
+  /** 覆盖按钮与未读徽标文案 */
+  labels?: Partial<MessageScrollerLabels>;
   /** 自定义按钮内容；未传时渲染下拉箭头 + 文案 + 未读计数徽标 */
   children?: ReactNode;
 }

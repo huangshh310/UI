@@ -21,12 +21,13 @@ export const ScrollArea = ({
   orientation = "vertical",
   keepScrollbarsMounted = false,
   className,
+  style,
   viewportClassName,
 }: ScrollAreaProps) => (
   <BaseScrollArea.Root
     data-slot="scroll-area"
     className={cn(SCROLL_AREA_ROOT_CLASS, className)}
-    style={{ height: size(height), width: size(width) }}
+    style={{ height: size(height), width: size(width), ...style }}
   >
     <BaseScrollArea.Viewport
       data-slot="scroll-area-viewport"
@@ -37,19 +38,21 @@ export const ScrollArea = ({
     {orientation !== "horizontal" && (
       <BaseScrollArea.Scrollbar
         orientation="vertical"
+        data-slot="scroll-area-scrollbar"
         keepMounted={keepScrollbarsMounted}
         className={SCROLL_AREA_BAR_CLASS}
       >
-        <BaseScrollArea.Thumb className={SCROLL_AREA_THUMB_CLASS} />
+        <BaseScrollArea.Thumb data-slot="scroll-area-thumb" className={SCROLL_AREA_THUMB_CLASS} />
       </BaseScrollArea.Scrollbar>
     )}
     {orientation !== "vertical" && (
       <BaseScrollArea.Scrollbar
         orientation="horizontal"
+        data-slot="scroll-area-scrollbar"
         keepMounted={keepScrollbarsMounted}
         className={SCROLL_AREA_BAR_CLASS}
       >
-        <BaseScrollArea.Thumb className={SCROLL_AREA_THUMB_CLASS} />
+        <BaseScrollArea.Thumb data-slot="scroll-area-thumb" className={SCROLL_AREA_THUMB_CLASS} />
       </BaseScrollArea.Scrollbar>
     )}
     {orientation === "both" && <BaseScrollArea.Corner className="bg-transparent" />}

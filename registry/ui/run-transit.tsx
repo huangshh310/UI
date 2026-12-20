@@ -4,7 +4,7 @@
 import { cn } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useSyncExternalStore } from "react";
 
 export const rtRoot =
   "@container/rt group/rt mx-auto box-border w-full max-w-[31.25rem] min-w-0 font-sans text-xs leading-4 text-card-foreground tabular-nums [&_*]:box-border";
@@ -42,19 +42,76 @@ export interface RunTransitAgent {
   name: string;
 }
 
-export interface RunTransitProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface RunTransitLabels {
+  /** 未传 title 时的默认标题 */
+  title: string;
+  /** 右上角动作按钮文字 */
+  action: string;
+  /** 状态胶囊前缀 */
+  eta: string;
+  done: string;
+  failed: string;
+  paused: string;
+  /** 进度条无障碍名称中的路线描述 */
+  route: (agent: string, from: string, to: string) => string;
+  /** 进度条无障碍名称：按状态生成 */
+  runningAria: (route: string, pct: number, eta: string) => string;
+  doneAria: (route: string, took: string) => string;
+  failedAria: (route: string, pct: number) => string;
+  pausedAria: (route: string, pct: number) => string;
+}
+
+export interface RunTransitProps extends Omit<ComponentProps<"div">, "children" | "title"> {
   from: RunTransitEndpoint;
   to: RunTransitEndpoint;
+  /** 任务进度 0~1，越界与 NaN 自动钳制 */
   progress: number;
+  /** 运行中剩余毫秒数 */
   eta?: number;
+  /** 完成后总耗时毫秒数 */
   took?: number;
   status?: RunTransitStatus;
   agent: RunTransitAgent;
-  title?: string;
+  /** 顶栏标题，默认 labels.title */
+  title?: ReactNode;
   icon?: ReactNode;
-  actionLabel?: string;
+  /** 提供时右上角渲染动作按钮 */
   onAction?: () => void;
   surface?: RunTransitSurface;
+  /** 覆盖时长格式化（毫秒），默认 "10M 06S" / "1H 05M" */
+  formatDuration?: (ms: number | undefined) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<RunTransitLabels>;
+}
+export const DEFAULT_RUN_TRANSIT_LABELS: RunTransitLabels = {
+  title: "迁移任务",
+  action: "查看",
+  eta: "ETA",
+  done: "DONE",
+  failed: "FAILED",
+  paused: "PAUSED",
+  route: (agent, from, to) => `${agent}：${from} 至 ${to}`,
+  runningAria: (route, pct, eta) => `${route}，进度 ${pct}%，预计剩余 ${eta}`,
+  doneAria: (route, took) => `${route}，已完成，耗时 ${took}`,
+  failedAria: (route, pct) => `${route}，迁移失败，进度 ${pct}%`,
+  pausedAria: (route, pct) => `${route}，已暂停，进度 ${pct}%`,
+};
+
+function clampProgress(value: number) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+/** 默认时长格式：不足 1 小时为 "10M 06S"，否则为 "1H 05M" */
+export function formatTransitDuration(ms?: number) {
+  if (ms === undefined || !Number.isFinite(ms)) return "0M 00S";
+  const totalSec = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hours > 0) return `${hours}H ${String(mins).padStart(2, "0")}M`;
+  return `${mins}M ${String(secs).padStart(2, "0")}S`;
 }
 function markSeed(id: string) {
   let seed = 0;
@@ -207,21 +264,6 @@ function useReducedMotionPref() {
   return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
 }
 
-function clampProgress(value: number) {
-  if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(1, value));
-}
-
-function formatDurationMs(ms?: number) {
-  if (ms === undefined || !Number.isFinite(ms)) return "0M 00S";
-  const totalSec = Math.max(0, Math.round(ms / 1000));
-  const hours = Math.floor(totalSec / 3600);
-  const mins = Math.floor((totalSec % 3600) / 60);
-  const secs = totalSec % 60;
-  if (hours > 0) return `${hours}H ${String(mins).padStart(2, "0")}M`;
-  return `${mins}M ${String(secs).padStart(2, "0")}S`;
-}
-
 function EndpointColumn({
   endpoint,
   align,
@@ -256,17 +298,21 @@ function EndpointColumn({
   );
 }
 
-function pillSpec(status: RunTransitStatus, eta?: number, took?: number) {
-  if (status === "done") {
-    return { prefix: "DONE", value: formatDurationMs(took), tone: "text-success" };
-  }
+interface TransitView {
+  labels: RunTransitLabels;
+  format: (ms: number | undefined) => string;
+}
+
+function pillSpec(status: RunTransitStatus, view: TransitView, eta?: number, took?: number) {
+  const { labels, format } = view;
+  if (status === "done") return { prefix: labels.done, value: format(took), tone: "text-success" };
   if (status === "failed") {
-    return { prefix: "FAILED", value: formatDurationMs(took ?? eta), tone: "text-destructive" };
+    return { prefix: labels.failed, value: format(took ?? eta), tone: "text-destructive" };
   }
   if (status === "paused") {
-    return { prefix: "PAUSED", value: formatDurationMs(eta), tone: "text-muted-foreground" };
+    return { prefix: labels.paused, value: format(eta), tone: "text-muted-foreground" };
   }
-  return { prefix: "ETA", value: formatDurationMs(eta), tone: "text-commit-release" };
+  return { prefix: labels.eta, value: format(eta), tone: "text-commit-release" };
 }
 
 function RoutePill({
@@ -274,13 +320,15 @@ function RoutePill({
   eta,
   took,
   reduced,
+  view,
 }: {
   status: RunTransitStatus;
   eta?: number;
   took?: number;
   reduced: boolean;
+  view: TransitView;
 }) {
-  const spec = pillSpec(status, eta, took);
+  const spec = pillSpec(status, view, eta, took);
   return (
     <div aria-hidden="true" className="relative flex flex-[1.15] items-center justify-center px-2">
       <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
@@ -302,12 +350,18 @@ function RoutePill({
   );
 }
 
-function progressAriaLabel(raw: RunTransitProps, status: RunTransitStatus, pct: number) {
-  const route = `${raw.agent.name}：${raw.from.code} 至 ${raw.to.code}`;
-  if (status === "done") return `${route}，已完成，耗时 ${formatDurationMs(raw.took)}`;
-  if (status === "failed") return `${route}，迁移失败，进度 ${pct}%`;
-  if (status === "paused") return `${route}，已暂停，进度 ${pct}%`;
-  return `${route}，进度 ${pct}%，预计剩余 ${formatDurationMs(raw.eta)}`;
+function progressAriaLabel(
+  raw: RunTransitProps,
+  status: RunTransitStatus,
+  pct: number,
+  view: TransitView,
+) {
+  const { labels, format } = view;
+  const route = labels.route(raw.agent.name, raw.from.code, raw.to.code);
+  if (status === "done") return labels.doneAria(route, format(raw.took));
+  if (status === "failed") return labels.failedAria(route, pct);
+  if (status === "paused") return labels.pausedAria(route, pct);
+  return labels.runningAria(route, pct, format(raw.eta));
 }
 
 function stripTransitProps(raw: RunTransitProps) {
@@ -321,20 +375,54 @@ function stripTransitProps(raw: RunTransitProps) {
     agent: _a,
     title: _ti,
     icon: _i,
-    actionLabel: _al,
     onAction: _oa,
     surface: _sf,
+    formatDuration: _fd,
+    labels: _l,
     className: _cn,
     ...rest
   } = raw;
   return rest;
 }
 
+function TransitHeader({
+  icon,
+  title,
+  actionLabel,
+  onAction,
+}: {
+  icon: RunTransitProps["icon"];
+  title: RunTransitProps["title"];
+  actionLabel: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div data-slot="run-transit-header" className={rtHeader}>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span aria-hidden="true" className={rtIconBadge}>
+          {icon ?? <RouteDualDotIcon />}
+        </span>
+        <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
+          {title}
+        </span>
+      </div>
+      {onAction && (
+        <button type="button" onClick={onAction} className={rtActionBtn}>
+          <span>{actionLabel}</span>
+          <ArrowRight size={12} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function RunTransit(raw: RunTransitProps) {
   const reduced = useReducedMotionPref();
+  const labels = useMemo(() => ({ ...DEFAULT_RUN_TRANSIT_LABELS, ...raw.labels }), [raw.labels]);
+  const view: TransitView = { labels, format: raw.formatDuration ?? formatTransitDuration };
   const status = raw.status ?? "running";
   const pct = status === "done" ? 100 : Math.round(clampProgress(raw.progress) * 100);
-  const ariaLabel = progressAriaLabel(raw, status, pct);
+  const ariaLabel = progressAriaLabel(raw, status, pct, view);
 
   return (
     <div
@@ -344,26 +432,22 @@ export function RunTransit(raw: RunTransitProps) {
       className={cn(rtRoot, raw.className)}
     >
       <div className={rtFrame}>
-        <div className={rtHeader}>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span aria-hidden="true" className={rtIconBadge}>
-              {raw.icon ?? <RouteDualDotIcon />}
-            </span>
-            <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
-              {raw.title ?? "迁移任务"}
-            </span>
-          </div>
-          {raw.onAction && (
-            <button type="button" onClick={raw.onAction} className={rtActionBtn}>
-              <span>{raw.actionLabel ?? "查看"}</span>
-              <ArrowRight size={12} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <div className={rtPanel}>
+        <TransitHeader
+          icon={raw.icon}
+          title={raw.title ?? labels.title}
+          actionLabel={labels.action}
+          onAction={raw.onAction}
+        />
+        <div data-slot="run-transit-panel" className={rtPanel}>
           <div className="flex items-center gap-2">
             <EndpointColumn endpoint={raw.from} align="start" />
-            <RoutePill status={status} eta={raw.eta} took={raw.took} reduced={reduced} />
+            <RoutePill
+              status={status}
+              eta={raw.eta}
+              took={raw.took}
+              reduced={reduced}
+              view={view}
+            />
             <EndpointColumn endpoint={raw.to} align="end" />
           </div>
           <TransitProgressBar

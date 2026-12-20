@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Wrench, X } from "lucide-react";
 import {
@@ -47,45 +57,321 @@ export const seqMotion = `
   [data-slot=sequence-working] rect:nth-child(2n) {animation-delay:calc(-1 * var(--ui-duration-slow))}
   [data-slot=sequence-working] rect:nth-child(3n) {animation-delay:calc(-2 * var(--ui-duration-slow))}
 }`;
+export type SeqParticipantKind = "person" | "agent" | "tool";
+
 export interface SeqParticipant {
   id: string;
   name: string;
-  kind?: "person" | "agent" | "tool";
+  kind?: SeqParticipantKind;
   logo?: ReactNode;
   color?: string;
   model?: string;
   description?: string;
 }
 
+export type SeqMessageKind = "call" | "reply";
+export type SeqMessageStatus = "failed" | "waiting";
+
 export interface SeqMessage {
   id: string;
   from: string;
   to: string;
   label: string;
-  kind?: "call" | "reply";
+  kind?: SeqMessageKind;
   replyTo?: string;
-  status?: "failed" | "waiting";
+  status?: SeqMessageStatus;
   at?: number;
   frame?: string;
   detail?: string;
 }
 
-export interface AgentSequenceProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface AgentSequenceData {
   participants: readonly SeqParticipant[];
   messages: readonly SeqMessage[];
-  running?: boolean;
-  times?: boolean;
-  onSelect?: (message: SeqMessage | null) => void;
-  formatTime?: (ms: number) => string;
 }
-function SequencePerson({ column, working }: { column: SeqColumn; working: boolean }) {
-  const { person, kind, sent, received, calls, busy } = column;
-  const counts: [string, string | number][] = [
-    ["发送", sent],
-    ["接收", received],
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentSequenceLabels extends DataStateLabels {
+  diagramLegend: string;
+  messageListLabel: string;
+  workingCount: (count: number) => string;
+  failureCount: (count: number) => string;
+  messageCount: (count: number) => string;
+  waitingMessages: string;
+  noMessages: string;
+  closeDetail: string;
+  kindPerson: string;
+  kindAgent: string;
+  kindTool: string;
+  statusWorking: string;
+  statusIdle: string;
+  statSent: string;
+  statReceived: string;
+  statCalls: string;
+  statTasks: string;
+  statBusy: string;
+  typeNote: string;
+  typeReply: string;
+  typeCall: string;
+  statusFailed: string;
+  statusWaiting: string;
+  waitingReply: string;
+  sentAt: (time: string) => string;
+  durationReply: (duration: string) => string;
+  durationCall: (duration: string) => string;
+  durationMs: (ms: number) => string;
+  durationSeconds: (minutes: number, seconds: number) => string;
+}
+
+export interface AgentSequenceBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onSelect" | "title">, DataStatusProps {
+  /** 顶部标题；传入时渲染标题与统计栏 */
+  title?: ReactNode;
+  /** 是否处于运行中；控制未回复参与者和活动条动效 */
+  running?: boolean;
+  /** 是否显示左侧时间栏；省略时自动根据消息时间戳决定 */
+  times?: boolean;
+  /** 受控的当前选中项（消息或参与者）id；null 表示未选中 */
+  selectedId?: string | null;
+  /** 非受控的初始选中项 id */
+  defaultSelectedId?: string | null;
+  /** 选中项 id 变化时触发 */
+  onSelectedIdChange?: (id: string | null) => void;
+  /** 打开消息详情时回调该消息，关闭时回调 null */
+  onSelect?: (message: SeqMessage | null) => void;
+  /** 覆盖时间轴刻度格式化 */
+  formatTime?: (ms: number) => string;
+  /** 覆盖耗时格式化 */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖智能体生命线默认色板 */
+  palette?: readonly string[];
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentSequenceLabels>;
+}
+
+export type AgentSequenceProps<TSource = AgentSequenceData> = AgentSequenceBaseProps &
+  DataSourceProps<AgentSequenceData, TSource>;
+type SequenceView = {
+  model: SeqModel;
+  nav: ReturnType<typeof useSequenceSelection>;
+  cardId: string;
+  running: boolean;
+  times: boolean;
+  labels: AgentSequenceLabels;
+  formatDuration: (ms: number) => string;
+};
+
+function SequenceHeader({
+  title,
+  model,
+  running,
+  format,
+  labels,
+}: {
+  title: ReactNode;
+  model: SeqModel | null;
+  running: boolean;
+  format: (ms: number) => string;
+  labels: AgentSequenceLabels;
+}) {
+  return (
+    <div
+      data-slot="agent-sequence-header"
+      className="mb-4 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground tabular-nums"
+    >
+      <h2 className="m-0 mr-auto max-w-full truncate text-[13px] leading-5 font-medium text-foreground">
+        {title}
+      </h2>
+      {model && (
+        <>
+          {running && model.working > 0 ? (
+            <span className="inline-flex items-center gap-1 text-info">
+              <span className="size-1.5 rounded-full bg-current" />
+              {labels.workingCount(model.working)}
+            </span>
+          ) : (
+            model.failures > 0 && (
+              <span className="text-destructive">{labels.failureCount(model.failures)}</span>
+            )
+          )}
+          <span>{labels.messageCount(model.rows.length)}</span>
+          {model.elapsed !== undefined && <span>{format(model.elapsed)}</span>}
+        </>
+      )}
+    </div>
+  );
+}
+
+function SequenceHeads({ model, nav, cardId, running }: SequenceView) {
+  return (
+    <div
+      data-slot="sequence-participants"
+      className="absolute inset-x-0 top-0 grid h-7 auto-cols-fr grid-flow-col"
+    >
+      {model.columns.map((column) => {
+        const { person } = column;
+        const open = nav.item === column;
+        return (
+          <button
+            key={person.id}
+            type="button"
+            data-seq-id={person.id}
+            className={seqChip}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls={open ? cardId : undefined}
+            onClick={(e) => nav.toggle(e.currentTarget, person.id)}
+          >
+            <SequenceMark column={column} working={running && column.active} />
+            <bdi className="truncate">{person.name}</bdi>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SequenceMessages({ model, nav, cardId, times, labels }: SequenceView) {
+  const { rows, columns } = model;
+  const focus = useSequenceFocus(rows);
+  const selected = nav.item && "message" in nav.item ? nav.item : undefined;
+  return (
+    <ol aria-label={labels.messageListLabel} className="m-0 list-none p-0">
+      {rows.map((row, index) => {
+        const { message, from, to, name, top } = row;
+        const open = selected === row;
+        const dim = !!selected && !open && selected.pair !== row;
+        return (
+          <li
+            key={message.id}
+            className="absolute inset-x-0"
+            style={{ top, height: from === to ? 44 : 36 }}
+          >
+            <button
+              type="button"
+              data-slot="sequence-row"
+              data-seq-id={message.id}
+              tabIndex={row === focus.active ? 0 : -1}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              aria-controls={open ? cardId : undefined}
+              title={message.label}
+              className={cn(seqRow, dim && "opacity-35 hover:opacity-90 focus-visible:opacity-100")}
+              onFocus={(e) => focus.focus(e.currentTarget, row)}
+              onKeyDown={(e) => focus.keyDown(e, index)}
+              onClick={(e) => nav.toggle(e.currentTarget, message.id, row)}
+            >
+              <span className="sr-only">{name}</span>
+              <SequenceLine row={row} last={from.index === columns.length - 1} times={times} />
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function SequenceCanvas(view: SequenceView) {
+  const { model, running, times, labels } = view;
+  const { columns, rows, height, longest } = model;
+  const viewport = useSequenceEdges();
+  const gutter = times ? `calc(var(--seq-gutter) + ${(longest - 4) * 7}px)` : "0px";
+  return (
+    <div
+      data-slot="sequence-scroll"
+      ref={viewport}
+      className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      <div
+        className="relative"
+        style={
+          {
+            marginLeft: gutter,
+            minWidth: `calc(var(--seq-column) * ${columns.length})`,
+            height: rows.length ? height : 88,
+          } as CSSProperties
+        }
+      >
+        <SequenceBackdrop model={model} running={running} />
+        <SequenceHeads {...view} />
+        <SequenceMessages {...view} />
+        {!rows.length && (
+          <span className="absolute inset-x-0 top-12 text-center text-muted-foreground">
+            {running ? labels.waitingMessages : labels.noMessages}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SequenceDiagram(view: SequenceView) {
+  const { nav, cardId, running, labels, formatDuration } = view;
+  return (
+    <fieldset
+      data-slot="agent-sequence-diagram"
+      className="group/sequence relative m-0 min-w-0 border-0 p-0"
+      dir="ltr"
+    >
+      <legend className="sr-only">{labels.diagramLegend}</legend>
+      <SequenceCanvas {...view} />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 hidden w-6 bg-linear-to-r from-background to-transparent group-data-left/sequence:block"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-6 bg-linear-to-l from-background to-transparent group-data-right/sequence:block"
+      />
+      {nav.item && nav.selection && (
+        <SequenceDetail
+          id={cardId}
+          selection={nav.selection}
+          item={nav.item}
+          close={nav.close}
+          running={running}
+          labels={labels}
+          formatDuration={formatDuration}
+        />
+      )}
+    </fieldset>
+  );
+}
+function personCounts(
+  column: SeqColumn,
+  labels: AgentSequenceLabels,
+  formatDuration: (ms: number) => string,
+): [string, string | number][] {
+  const base: [string, string | number][] = [
+    [labels.statSent, column.sent],
+    [labels.statReceived, column.received],
   ];
-  if (kind !== "person")
-    counts.push([kind === "tool" ? "调用" : "任务", calls], ["忙碌", sequenceDuration(busy)]);
+  if (column.kind !== "person") {
+    base.push(
+      [column.kind === "tool" ? labels.statCalls : labels.statTasks, column.calls],
+      [labels.statBusy, formatDuration(column.busy)],
+    );
+  }
+  return base;
+}
+
+function SequencePerson({
+  column,
+  working,
+  labels,
+  formatDuration,
+}: {
+  column: SeqColumn;
+  working: boolean;
+  labels: AgentSequenceLabels;
+  formatDuration: (ms: number) => string;
+}) {
+  const { person, kind } = column;
+  const counts = personCounts(column, labels, formatDuration);
+  const kindLabel = { agent: labels.kindAgent, tool: labels.kindTool, person: labels.kindPerson }[
+    kind
+  ];
   return (
     <>
       <div className="flex items-center gap-1.5 pr-6 text-[13px] font-medium">
@@ -93,8 +379,10 @@ function SequencePerson({ column, working }: { column: SeqColumn; working: boole
         {person.name}
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
-        <span className={seqTag}>{{ agent: "智能体", tool: "工具", person: "用户" }[kind]}</span>
-        {kind !== "person" && <span className={seqTag}>{working ? "工作中" : "空闲"}</span>}
+        <span className={seqTag}>{kindLabel}</span>
+        {kind !== "person" && (
+          <span className={seqTag}>{working ? labels.statusWorking : labels.statusIdle}</span>
+        )}
         {person.model && <span className={seqTag}>{person.model}</span>}
       </div>
       {person.description && <p className="m-0 mt-2 text-muted-foreground">{person.description}</p>}
@@ -110,16 +398,22 @@ function SequencePerson({ column, working }: { column: SeqColumn; working: boole
   );
 }
 
-function replyTiming(row: SeqRow, running: boolean) {
+function replyTiming(
+  row: SeqRow,
+  running: boolean,
+  labels: AgentSequenceLabels,
+  formatDuration: (ms: number) => string,
+) {
   const { from, to, at, message, pair } = row;
   if (from === to) return null;
   const reply = message.kind === "reply";
-  if (!reply && !pair && running && !message.status) return "等待回复";
+  if (!reply && !pair && running && !message.status) return labels.waitingReply;
   if (at === undefined || pair?.at === undefined) return null;
-  return `${reply ? "耗时" : "回复用时"} ${sequenceDuration(Math.abs(at - pair.at))}`;
+  const duration = formatDuration(Math.abs(at - pair.at));
+  return reply ? labels.durationReply(duration) : labels.durationCall(duration);
 }
 
-function SequenceTags({ row }: { row: SeqRow }) {
+function SequenceTags({ row, labels }: { row: SeqRow; labels: AgentSequenceLabels }) {
   const { from, to, message, status } = row;
   const tone =
     message.status === "failed"
@@ -130,7 +424,11 @@ function SequenceTags({ row }: { row: SeqRow }) {
   return (
     <div className="mt-2 flex flex-wrap gap-1">
       <span className={cn(seqTag, tone)}>
-        {from === to ? "备注" : message.kind === "reply" ? "回复" : "调用"}
+        {from === to
+          ? labels.typeNote
+          : message.kind === "reply"
+            ? labels.typeReply
+            : labels.typeCall}
       </span>
       {status && <span className={cn(seqTag, tone, "bg-current/10")}>{status}</span>}
       {message.frame && <span className={cn(seqTag, "uppercase")}>{message.frame}</span>}
@@ -138,22 +436,36 @@ function SequenceTags({ row }: { row: SeqRow }) {
   );
 }
 
-function SequenceMessage({ row, running }: { row: SeqRow; running: boolean }) {
+const MessageParties = ({ from, to }: { from: SeqColumn; to: SeqColumn }) => (
+  <div className="flex items-center gap-1.5 pr-5">
+    <SequenceMark column={from} working={false} />
+    <span className="truncate">{from.person.name}</span>
+    {from !== to && (
+      <>
+        <ArrowRight className="shrink-0 text-muted-foreground" aria-hidden size={12} />
+        <SequenceMark column={to} working={false} />
+        <span className="truncate">{to.person.name}</span>
+      </>
+    )}
+  </div>
+);
+
+function SequenceMessage({
+  row,
+  running,
+  labels,
+  formatDuration,
+}: {
+  row: SeqRow;
+  running: boolean;
+  labels: AgentSequenceLabels;
+  formatDuration: (ms: number) => string;
+}) {
   const { from, to, message, time } = row;
-  const timing = replyTiming(row, running);
+  const timing = replyTiming(row, running, labels, formatDuration);
   return (
     <>
-      <div className="flex items-center gap-1.5 pr-5">
-        <SequenceMark column={from} working={false} />
-        <span className="truncate">{from.person.name}</span>
-        {from !== to && (
-          <>
-            <ArrowRight className="shrink-0 text-muted-foreground" aria-hidden size={12} />
-            <SequenceMark column={to} working={false} />
-            <span className="truncate">{to.person.name}</span>
-          </>
-        )}
-      </div>
+      <MessageParties from={from} to={to} />
       {message.label && (
         <p
           className={cn(
@@ -165,7 +477,7 @@ function SequenceMessage({ row, running }: { row: SeqRow; running: boolean }) {
           {message.label}
         </p>
       )}
-      <SequenceTags row={row} />
+      <SequenceTags row={row} labels={labels} />
       {message.detail && (
         <pre className="m-0 mt-2 rounded-md bg-muted/70 p-2 font-mono text-[11px] whitespace-pre-wrap">
           {message.detail}
@@ -173,7 +485,7 @@ function SequenceMessage({ row, running }: { row: SeqRow; running: boolean }) {
       )}
       {(time || timing) && (
         <div className="mt-2 flex flex-wrap gap-x-3 text-muted-foreground tabular-nums">
-          {time && <span>发送于 {time}</span>}
+          {time && <span>{labels.sentAt(time)}</span>}
           {timing && <span>{timing}</span>}
         </div>
       )}
@@ -181,119 +493,26 @@ function SequenceMessage({ row, running }: { row: SeqRow; running: boolean }) {
   );
 }
 
-type SequenceSelection = {
-  kind: "message" | "participant";
-  id: string;
-  trigger: HTMLButtonElement;
-};
 interface SeqDetailProps {
   id: string;
   selection: SequenceSelection;
   item: SeqColumn | SeqRow;
   running: boolean;
+  labels: AgentSequenceLabels;
+  formatDuration: (ms: number) => string;
   close: (restore: boolean) => void;
 }
 
-function positionSequenceCard(
-  card: HTMLElement,
-  trigger: HTMLElement,
-  box: HTMLElement,
-  participant: boolean,
-) {
-  const bounds = box.getBoundingClientRect();
-  const anchor = (
-    trigger.querySelector("[data-slot=sequence-label]") ?? trigger
-  ).getBoundingClientRect();
-  if (anchor.right < bounds.left || anchor.left > bounds.right) return false;
-  card.style.maxWidth = `${bounds.width - 8}px`;
-  card.style.maxHeight = `${Math.max(120, Math.min(bounds.height - 8, window.innerHeight - 16))}px`;
-  const { offsetWidth: w, offsetHeight: h } = card;
-  const right = anchor.right + 10;
-  const left = anchor.left - 10 - w;
-  let x = (anchor.left + anchor.right - w) / 2;
-  let y = anchor.bottom + 8;
-  if (!participant && (right + w <= bounds.right || left >= bounds.left)) {
-    x = right + w <= bounds.right ? right : left;
-    y = anchor.top - 10;
-  } else if (
-    y + h > Math.min(bounds.bottom, window.innerHeight) &&
-    anchor.top - h - 8 >= bounds.top
-  ) {
-    y = anchor.top - h - 8;
-  }
-  const minTop = Math.max(bounds.top + 4, 8);
-  const maxTop = Math.min(bounds.bottom - 4, window.innerHeight - 8) - h;
-  card.style.left = `${Math.max(bounds.left + 4, Math.min(x, bounds.right - w - 4))}px`;
-  card.style.top = `${Math.max(minTop, Math.min(y, maxTop))}px`;
-  return true;
-}
-
-function cardNavigation(
-  card: HTMLDialogElement,
-  trigger: HTMLButtonElement,
-  close: SeqDetailProps["close"],
-) {
-  const exit = card.querySelector("button")!;
-  return (event: globalThis.KeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      close(true);
-      return;
-    }
-    if (event.key !== "Tab" || event.target !== (event.shiftKey ? exit : trigger)) return;
-    event.preventDefault();
-    (event.shiftKey ? trigger : exit).focus({ preventScroll: true });
-  };
-}
-
-function useSequenceCard({ selection, close }: SeqDetailProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const card = ref.current!;
-    const { trigger, kind } = selection;
-    const box = card.parentElement!;
-    const keyDown = cardNavigation(card, trigger, close);
-    const viewport = trigger.closest("[data-slot=sequence-scroll]")!;
-    function position() {
-      if (!positionSequenceCard(card, trigger, box, kind === "participant")) close(false);
-    }
-    function outside(event: Event) {
-      const node = event.target;
-      if (!(node instanceof Element) || card.contains(node)) return;
-      if (viewport.contains(node) && node.closest("button")) return;
-      close(false);
-    }
-    if (typeof card.showPopover === "function" && !card.matches(":popover-open")) {
-      card.popover = "manual";
-      card.showPopover();
-      trigger.focus({ preventScroll: true });
-    } else if (!card.popover) card.open = true;
-    position();
-    const observer =
-      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(position);
-    observer?.observe(card);
-    observer?.observe(box);
-    box.addEventListener("keydown", keyDown);
-    window.addEventListener("resize", position);
-    window.addEventListener("scroll", position, true);
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    return () => {
-      observer?.disconnect();
-      box.removeEventListener("keydown", keyDown);
-      window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", position, true);
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-    };
-  }, [selection, close]);
-  return ref;
-}
-
-function SequenceDetail(props: SeqDetailProps) {
-  const { id, item, running, close } = props;
-  const ref = useSequenceCard(props);
+function SequenceDetail({
+  id,
+  selection,
+  item,
+  running,
+  labels,
+  formatDuration,
+  close,
+}: SeqDetailProps) {
+  const ref = useSequenceCard(selection, close);
   return (
     <dialog
       id={id}
@@ -304,16 +523,26 @@ function SequenceDetail(props: SeqDetailProps) {
     >
       <button
         type="button"
-        aria-label="关闭"
+        aria-label={labels.closeDetail}
         className="absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:before:absolute pointer-coarse:before:-inset-2"
         onClick={() => close(true)}
       >
         <X size={13} />
       </button>
       {"message" in item ? (
-        <SequenceMessage row={item} running={running} />
+        <SequenceMessage
+          row={item}
+          running={running}
+          labels={labels}
+          formatDuration={formatDuration}
+        />
       ) : (
-        <SequencePerson column={item} working={running && item.active} />
+        <SequencePerson
+          column={item}
+          working={running && item.active}
+          labels={labels}
+          formatDuration={formatDuration}
+        />
       )}
     </dialog>
   );
@@ -511,6 +740,43 @@ function SequenceLine({ row, last, times }: { row: SeqRow; last: boolean; times:
     </span>
   );
 }
+const DEFAULT_AGENT_SEQUENCE_LABELS: AgentSequenceLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  diagramLegend: "消息时序图",
+  messageListLabel: "消息顺序",
+  workingCount: (count) => `${count} 项进行中`,
+  failureCount: (count) => `${count} 项失败`,
+  messageCount: (count) => `${count} 条消息`,
+  waitingMessages: "等待消息",
+  noMessages: "暂无消息",
+  closeDetail: "关闭",
+  kindPerson: "用户",
+  kindAgent: "智能体",
+  kindTool: "工具",
+  statusWorking: "工作中",
+  statusIdle: "空闲",
+  statSent: "发送",
+  statReceived: "接收",
+  statCalls: "调用",
+  statTasks: "任务",
+  statBusy: "忙碌",
+  typeNote: "备注",
+  typeReply: "回复",
+  typeCall: "调用",
+  statusFailed: "失败",
+  statusWaiting: "等待确认",
+  waitingReply: "等待回复",
+  sentAt: (time) => `发送于 ${time}`,
+  durationReply: (duration) => `耗时 ${duration}`,
+  durationCall: (duration) => `回复用时 ${duration}`,
+  durationMs: (ms) => `${ms} 毫秒`,
+  durationSeconds: (minutes, seconds) => `${minutes > 0 ? `${minutes} 分 ` : ""}${seconds} 秒`,
+};
+
+const DEFAULT_PALETTE = [258, 306, 211, 158, 36, 350].map(
+  (hue) => `oklch(from var(--ui-primary, var(--primary)) l c ${hue})`,
+);
+
 const part = (value: number) => String(value % 60).padStart(2, "0");
 
 function sequenceClock(ms: number) {
@@ -519,22 +785,18 @@ function sequenceClock(ms: number) {
   return `${minutes >= 60 ? `${Math.floor(minutes / 60)}:${part(minutes)}` : minutes}:${part(seconds)}`;
 }
 
-function sequenceDuration(ms: number) {
-  if (ms < 1000) return `${ms} 毫秒`;
+function sequenceDuration(ms: number, labels: AgentSequenceLabels) {
+  if (ms < 1000) return labels.durationMs(ms);
   const seconds = Math.floor(ms / 1000);
-  return `${seconds >= 60 ? `${Math.floor(seconds / 60)} 分 ` : ""}${seconds % 60} 秒`;
+  return labels.durationSeconds(Math.floor(seconds / 60), seconds % 60);
 }
 
-function sequenceColumns(participants: readonly SeqParticipant[]) {
+function sequenceColumns(participants: readonly SeqParticipant[], palette: readonly string[]) {
   let agent = 0;
   return participants.map((person, index) => {
     const kind = person.kind ?? "agent";
-    const hue = [258, 306, 211, 158, 36, 350][agent % 6];
     const color =
-      person.color ??
-      (kind === "agent"
-        ? `oklch(from var(--ui-primary, var(--primary)) l c ${hue})`
-        : "currentColor");
+      person.color ?? (kind === "agent" ? palette[agent % palette.length]! : "currentColor");
     if (kind === "agent") agent++;
     return {
       person,
@@ -550,7 +812,9 @@ function sequenceColumns(participants: readonly SeqParticipant[]) {
     };
   });
 }
+
 type SeqColumn = ReturnType<typeof sequenceColumns>[number];
+
 interface SeqRow {
   message: SeqMessage;
   from: SeqColumn;
@@ -563,6 +827,7 @@ interface SeqRow {
   status: string;
   pair?: SeqRow;
 }
+
 interface SeqFrame {
   label: string;
   top: number;
@@ -577,12 +842,17 @@ function makeSequenceRow(
   to: SeqColumn,
   top: number,
   format: (ms: number) => string,
+  labels: AgentSequenceLabels,
 ): SeqRow {
   const at =
     message.at !== undefined && Number.isFinite(message.at) ? Math.max(0, message.at) : undefined;
   const time = at === undefined ? "" : format(at);
   const status =
-    message.status === "failed" ? "失败" : message.status === "waiting" ? "等待确认" : "";
+    message.status === "failed"
+      ? labels.statusFailed
+      : message.status === "waiting"
+        ? labels.statusWaiting
+        : "";
   const sender = from === to ? from.person.name : `${from.person.name} → ${to.person.name}`;
   const content = time ? `${time} ${message.label ?? ""}`.trim() : message.label;
   const name = [sender, content, status].filter(Boolean).join("，");
@@ -593,6 +863,7 @@ function sequenceRows(
   columns: SeqColumn[],
   messages: readonly SeqMessage[],
   format: (ms: number) => string,
+  labels: AgentSequenceLabels,
 ) {
   const lookup = new Map(columns.map((c) => [c.person.id, c]));
   const rows: SeqRow[] = [];
@@ -612,7 +883,7 @@ function sequenceRows(
       frames.push(group);
       top += 22;
     }
-    rows.push(makeSequenceRow(message, from, to, top, format));
+    rows.push(makeSequenceRow(message, from, to, top, format, labels));
     top += from === to ? 44 : 36;
     if (group) {
       group.left = Math.min(group.left, from.x, to.x);
@@ -670,16 +941,26 @@ function sequenceModel(
   participants: readonly SeqParticipant[],
   messages: readonly SeqMessage[],
   format: (ms: number) => string,
+  labels: AgentSequenceLabels,
+  palette?: readonly string[],
 ) {
-  const columns = sequenceColumns(participants);
-  const diagram = sequenceRows(columns, messages, format);
+  const activePalette = palette?.length ? palette : DEFAULT_PALETTE;
+  const columns = sequenceColumns(participants, activePalette);
+  const diagram = sequenceRows(columns, messages, format, labels);
   const stats = pairCalls(diagram.rows);
   measureBusyTime(stats);
   const working = columns.filter((c) => c.active).length;
   const longest = diagram.rows.reduce((length, row) => Math.max(length, row.time.length), 4);
   return { columns, ...diagram, ...stats, working, longest };
 }
+
 type SeqModel = ReturnType<typeof sequenceModel>;
+type SequenceSelection = {
+  kind: "message" | "participant";
+  id: string;
+  trigger: HTMLButtonElement | null;
+};
+
 function useSequenceEdges() {
   const viewport = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -705,29 +986,54 @@ function useSequenceEdges() {
   return viewport;
 }
 
-function useSequenceSelection(model: SeqModel, onSelect: AgentSequenceProps["onSelect"]) {
-  const [selection, setSelection] = useState<SequenceSelection>();
-  const item =
-    selection?.kind === "participant"
-      ? model.columns.find((c) => c.person.id === selection.id)
-      : model.rows.find((r) => r.message.id === selection?.id);
+type SelectionOptions = Pick<
+  AgentSequenceBaseProps,
+  "selectedId" | "defaultSelectedId" | "onSelectedIdChange" | "onSelect"
+>;
+
+function useSequenceSelection(model: SeqModel, options: SelectionOptions) {
+  const { selectedId, defaultSelectedId, onSelectedIdChange, onSelect } = options;
+  const [innerId, setInnerId] = useState<string | null>(defaultSelectedId ?? null);
+  const [triggerEl, setTriggerEl] = useState<HTMLButtonElement | null>(null);
+  const activeId = selectedId === undefined ? innerId : selectedId;
+
+  const matchedColumn = activeId ? model.columns.find((c) => c.person.id === activeId) : undefined;
+  const matchedRow = activeId ? model.rows.find((r) => r.message.id === activeId) : undefined;
+  const item = matchedRow ?? matchedColumn;
+
+  const selection = useMemo<SequenceSelection | undefined>(() => {
+    if (!activeId || !item) return undefined;
+    return {
+      kind: matchedRow ? "message" : "participant",
+      id: activeId,
+      trigger: triggerEl,
+    };
+  }, [activeId, item, matchedRow, triggerEl]);
+
   const close = useCallback(
     (restore: boolean) => {
-      if (!selection) return;
-      setSelection(undefined);
-      if (restore) selection.trigger.focus({ preventScroll: true });
-      if (selection.kind === "message") onSelect?.(null);
+      if (!activeId) return;
+      const prevTrigger = triggerEl;
+      const wasMessage = Boolean(matchedRow);
+      if (selectedId === undefined) setInnerId(null);
+      setTriggerEl(null);
+      if (restore) prevTrigger?.focus({ preventScroll: true });
+      onSelectedIdChange?.(null);
+      if (wasMessage) onSelect?.(null);
     },
-    [selection, onSelect],
+    [activeId, matchedRow, selectedId, triggerEl, onSelectedIdChange, onSelect],
   );
-  if (selection && !item) setSelection(undefined);
+
   function toggle(trigger: HTMLButtonElement, id: string, row?: SeqRow) {
-    if (selection?.trigger === trigger) return close(true);
+    if (activeId === id) return close(true);
     trigger.focus({ preventScroll: true });
+    setTriggerEl(trigger);
+    if (selectedId === undefined) setInnerId(id);
+    onSelectedIdChange?.(id);
     if (row) onSelect?.(row.message);
-    else if (selection?.kind === "message") onSelect?.(null);
-    setSelection({ trigger, id, kind: row ? "message" : "participant" });
+    else if (matchedRow) onSelect?.(null);
   }
+
   return { selection, item, close, toggle };
 }
 
@@ -771,200 +1077,234 @@ function useSequenceFocus(rows: SeqRow[]) {
   }
   return { active, keyDown, focus };
 }
-type SequenceView = {
-  model: SeqModel;
-  nav: ReturnType<typeof useSequenceSelection>;
-  cardId: string;
-  running: boolean;
-  times: boolean;
-};
-function SequenceHeader({
-  title,
-  model,
-  running,
-  format,
+
+function positionSequenceCard(
+  card: HTMLElement,
+  trigger: HTMLElement,
+  box: HTMLElement,
+  participant: boolean,
+) {
+  const bounds = box.getBoundingClientRect();
+  const anchor = (
+    trigger.querySelector("[data-slot=sequence-label]") ?? trigger
+  ).getBoundingClientRect();
+  if (anchor.right < bounds.left || anchor.left > bounds.right) return false;
+  card.style.maxWidth = `${bounds.width - 8}px`;
+  card.style.maxHeight = `${Math.max(120, Math.min(bounds.height - 8, window.innerHeight - 16))}px`;
+  const { offsetWidth: w, offsetHeight: h } = card;
+  const right = anchor.right + 10;
+  const left = anchor.left - 10 - w;
+  let x = (anchor.left + anchor.right - w) / 2;
+  let y = anchor.bottom + 8;
+  if (!participant && (right + w <= bounds.right || left >= bounds.left)) {
+    x = right + w <= bounds.right ? right : left;
+    y = anchor.top - 10;
+  } else if (
+    y + h > Math.min(bounds.bottom, window.innerHeight) &&
+    anchor.top - h - 8 >= bounds.top
+  ) {
+    y = anchor.top - h - 8;
+  }
+  const minTop = Math.max(bounds.top + 4, 8);
+  const maxTop = Math.min(bounds.bottom - 4, window.innerHeight - 8) - h;
+  card.style.left = `${Math.max(bounds.left + 4, Math.min(x, bounds.right - w - 4))}px`;
+  card.style.top = `${Math.max(minTop, Math.min(y, maxTop))}px`;
+  return true;
+}
+
+function cardNavigation(
+  card: HTMLDialogElement,
+  trigger: HTMLButtonElement | null,
+  close: (restore: boolean) => void,
+) {
+  const exit = card.querySelector("button")!;
+  return (event: globalThis.KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
+    if (!trigger || event.key !== "Tab" || event.target !== (event.shiftKey ? exit : trigger))
+      return;
+    event.preventDefault();
+    (event.shiftKey ? trigger : exit).focus({ preventScroll: true });
+  };
+}
+
+function useSequenceCard(selection: SequenceSelection, close: (restore: boolean) => void) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const card = ref.current!;
+    const box = card.parentElement!;
+    const trigger =
+      selection.trigger ??
+      box.querySelector<HTMLButtonElement>(`[data-seq-id="${CSS.escape(selection.id)}"]`);
+    const keyDown = cardNavigation(card, trigger, close);
+    const viewport = trigger?.closest("[data-slot=sequence-scroll]");
+    function position() {
+      if (trigger && !positionSequenceCard(card, trigger, box, selection.kind === "participant")) {
+        close(false);
+      }
+    }
+    function outside(event: Event) {
+      const node = event.target;
+      if (!(node instanceof Element) || card.contains(node)) return;
+      if (viewport?.contains(node) && node.closest("button")) return;
+      close(false);
+    }
+    if (typeof card.showPopover === "function" && !card.matches(":popover-open")) {
+      card.popover = "manual";
+      card.showPopover();
+      trigger?.focus({ preventScroll: true });
+    } else if (!card.popover) card.open = true;
+    position();
+    const observer =
+      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(position);
+    observer?.observe(card);
+    observer?.observe(box);
+    box.addEventListener("keydown", keyDown);
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      observer?.disconnect();
+      box.removeEventListener("keydown", keyDown);
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [selection, close]);
+  return ref;
+}
+function nativeDivProps<TSource>(props: AgentSequenceProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    running: _running,
+    times: _times,
+    selectedId: _selectedId,
+    defaultSelectedId: _defaultSelectedId,
+    onSelectedIdChange: _onSelectedIdChange,
+    onSelect: _onSelect,
+    formatTime: _formatTime,
+    formatDuration: _formatDuration,
+    palette: _palette,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useSequenceRuntime(props: AgentSequenceBaseProps, data: AgentSequenceData | undefined) {
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_SEQUENCE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const formatTime = props.formatTime ?? sequenceClock;
+  const formatDuration = useMemo(
+    () => props.formatDuration ?? ((ms: number) => sequenceDuration(ms, labels)),
+    [props.formatDuration, labels],
+  );
+  const model = useMemo(
+    () =>
+      sequenceModel(
+        data?.participants ?? [],
+        data?.messages ?? [],
+        formatTime,
+        labels,
+        props.palette,
+      ),
+    [data?.participants, data?.messages, formatTime, labels, props.palette],
+  );
+  const nav = useSequenceSelection(model, props);
+  const showTimes = props.times ?? (!model.rows.length || model.elapsed !== undefined);
+  return {
+    labels,
+    formatTime,
+    formatDuration,
+    model,
+    nav,
+    showTimes,
+    running: props.running ?? true,
+  };
+}
+
+function SequenceDataRegion({
+  props,
+  status,
+  settled,
+  view,
 }: {
-  title: string;
-  model: SeqModel;
-  running: boolean;
-  format: (ms: number) => string;
+  props: AgentSequenceBaseProps;
+  status: DataStatus;
+  settled: SeqModel | null;
+  view: Omit<SequenceView, "model">;
 }) {
-  const { working, failures, elapsed, rows } = model;
   return (
-    <div className="mb-4 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground tabular-nums">
-      <h2 className="m-0 mr-auto max-w-full truncate text-[13px] leading-5 font-medium text-foreground">
-        {title}
-      </h2>
-      {running && working > 0 ? (
-        <span className="inline-flex items-center gap-1 text-info">
-          <span className="size-1.5 rounded-full bg-current" />
-          {working} 项进行中
-        </span>
-      ) : (
-        failures > 0 && <span className="text-destructive">{failures} 项失败</span>
-      )}
-      <span>{rows.length} 条消息</span>
-      {elapsed !== undefined && <span>{format(elapsed)}</span>}
-    </div>
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+    >
+      {settled && <SequenceDiagram model={settled} {...view} />}
+    </DataState>
   );
 }
 
-function SequenceHeads({ model, nav, cardId, running }: SequenceView) {
-  return (
-    <div className="absolute inset-x-0 top-0 grid h-7 auto-cols-fr grid-flow-col">
-      {model.columns.map((column) => {
-        const { person } = column;
-        const open = nav.item === column;
-        return (
-          <button
-            key={person.id}
-            type="button"
-            className={seqChip}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            aria-controls={open ? cardId : undefined}
-            onClick={(e) => nav.toggle(e.currentTarget, person.id)}
-          >
-            <SequenceMark column={column} working={running && column.active} />
-            <bdi className="truncate">{person.name}</bdi>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+export function AgentSequence<TSource = AgentSequenceData>(props: AgentSequenceProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.participants.length === 0);
+  const cardId = useId();
+  const rt = useSequenceRuntime(props, data);
+  const settled = status === "success" ? rt.model : null;
+  const latest = settled?.rows.at(-1);
 
-function SequenceMessages({ model, nav, cardId, times }: SequenceView) {
-  const { rows, columns } = model;
-  const focus = useSequenceFocus(rows);
-  const selected = nav.item && "message" in nav.item ? nav.item : undefined;
-  return (
-    <ol aria-label="消息顺序" className="m-0 list-none p-0">
-      {rows.map((row, index) => {
-        const { message, from, to, name, top } = row;
-        const open = selected === row;
-        const dim = !!selected && !open && selected.pair !== row;
-        return (
-          <li
-            key={message.id}
-            className="absolute inset-x-0"
-            style={{ top, height: from === to ? 44 : 36 }}
-          >
-            <button
-              type="button"
-              data-slot="sequence-row"
-              aria-label={name}
-              tabIndex={row === focus.active ? 0 : -1}
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              aria-controls={open ? cardId : undefined}
-              title={message.label}
-              className={cn(seqRow, dim && "opacity-35 hover:opacity-90 focus-visible:opacity-100")}
-              onFocus={(e) => focus.focus(e.currentTarget, row)}
-              onKeyDown={(e) => focus.keyDown(e, index)}
-              onClick={(e) => nav.toggle(e.currentTarget, message.id, row)}
-            >
-              <SequenceLine row={row} last={from.index === columns.length - 1} times={times} />
-            </button>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function SequenceCanvas(view: SequenceView) {
-  const { model, running, times } = view;
-  const { columns, rows, height, longest } = model;
-  const viewport = useSequenceEdges();
-  const gutter = times ? `calc(var(--seq-gutter) + ${(longest - 4) * 7}px)` : "0px";
   return (
     <div
-      data-slot="sequence-scroll"
-      ref={viewport}
-      className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      data-slot="agent-sequence"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentSequenceVariants, props.className)}
+      {...nativeDivProps(props)}
     >
-      <div
-        className="relative"
-        style={
-          {
-            marginLeft: gutter,
-            minWidth: `calc(var(--seq-column) * ${columns.length})`,
-            height: rows.length ? height : 88,
-          } as CSSProperties
-        }
-      >
-        <SequenceBackdrop model={model} running={running} />
-        <SequenceHeads {...view} />
-        <SequenceMessages {...view} />
-        {!rows.length && (
-          <span className="absolute inset-x-0 top-12 text-center text-muted-foreground">
-            {running ? "等待消息" : "暂无消息"}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function SequenceDiagram(view: SequenceView) {
-  const { nav, cardId, running } = view;
-  return (
-    <fieldset className="group/sequence relative m-0 min-w-0 border-0 p-0" dir="ltr">
-      <legend className="sr-only">消息时序图</legend>
-      <SequenceCanvas {...view} />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 hidden w-6 bg-linear-to-r from-background to-transparent group-data-left/sequence:block"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-6 bg-linear-to-l from-background to-transparent group-data-right/sequence:block"
-      />
-      {nav.item && nav.selection && (
-        <SequenceDetail
-          id={cardId}
-          selection={nav.selection}
-          item={nav.item}
-          close={nav.close}
-          running={running}
+      <style>{seqMotion}</style>
+      {props.title && (
+        <SequenceHeader
+          title={props.title}
+          model={settled}
+          running={rt.running}
+          format={rt.formatTime}
+          labels={rt.labels}
         />
       )}
-    </fieldset>
-  );
-}
-
-export function AgentSequence({
-  participants,
-  messages,
-  title,
-  running = true,
-  times,
-  onSelect,
-  formatTime = sequenceClock,
-  className,
-  ...props
-}: AgentSequenceProps) {
-  const cardId = useId();
-  const model = useMemo(
-    () => sequenceModel(participants, messages, formatTime),
-    [participants, messages, formatTime],
-  );
-  const nav = useSequenceSelection(model, onSelect);
-  const showTimes = times ?? (!model.rows.length || model.elapsed !== undefined);
-  const latest = model.rows.at(-1);
-  return (
-    <div data-slot="agent-sequence" className={cn(agentSequenceVariants, className)} {...props}>
-      <style>{seqMotion}</style>
-      {title && (
-        <SequenceHeader title={title} model={model} running={running} format={formatTime} />
-      )}
-      <SequenceDiagram
-        model={model}
-        nav={nav}
-        cardId={cardId}
-        running={running}
-        times={showTimes}
+      <SequenceDataRegion
+        props={props}
+        status={status}
+        settled={settled}
+        view={{
+          nav: rt.nav,
+          cardId,
+          running: rt.running,
+          times: rt.showTimes,
+          labels: rt.labels,
+          formatDuration: rt.formatDuration,
+        }}
       />
       <output aria-live="polite" className="sr-only">
         {latest && <span key={latest.message.id}>{latest.name}</span>}

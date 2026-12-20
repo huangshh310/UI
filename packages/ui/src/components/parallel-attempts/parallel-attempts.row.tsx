@@ -3,14 +3,15 @@
 import { Check } from "lucide-react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { buildAttemptMeta, clampProgress } from "./parallel-attempts.logic.js";
-import type { ParallelAttempt } from "./parallel-attempts.types.js";
+import type { ParallelAttemptsItem, ParallelAttemptsLabels } from "./parallel-attempts.types.js";
 
 export interface ParallelAttemptRowProps {
-  attempt: ParallelAttempt;
+  attempt: ParallelAttemptsItem;
   index: number;
   isBest: boolean;
   isPicked: boolean;
   isQuiet: boolean;
+  labels: ParallelAttemptsLabels;
   formatCost: (amount: number) => string;
   onPick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
@@ -21,10 +22,12 @@ function AttemptScoreDisplay({
   attempt,
   progress,
   isBest,
+  labels,
 }: {
-  attempt: ParallelAttempt;
+  attempt: ParallelAttemptsItem;
   progress: number;
   isBest: boolean;
+  labels: ParallelAttemptsLabels;
 }) {
   if (attempt.status === "running") {
     return (
@@ -36,32 +39,32 @@ function AttemptScoreDisplay({
   if (attempt.status === "failed") {
     return (
       <span data-slot="parallel-attempts-score">
-        <span style={{ color: "var(--pa-failed-ink)" }}>失败</span>
+        <span style={{ color: "var(--pa-failed-ink)" }}>{labels.failed}</span>
       </span>
     );
   }
   return (
     <span data-slot="parallel-attempts-score">
-      {isBest && <span data-slot="parallel-attempts-best">最优</span>}
+      {isBest && <span data-slot="parallel-attempts-best">{labels.best}</span>}
       <span>{attempt.score ?? "—"}</span>
     </span>
   );
 }
 
 function AttemptMetaAndAction(props: {
-  attempt: ParallelAttempt;
+  attempt: ParallelAttemptsItem;
   isPicked: boolean;
   metaText: string;
+  labels: ParallelAttemptsLabels;
   onPick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   onButtonNode: (node: HTMLButtonElement | null) => void;
 }) {
-  const { attempt, isPicked, metaText, onPick, onKeyDown, onButtonNode } = props;
+  const { attempt, isPicked, metaText, labels, onPick, onKeyDown, onButtonNode } = props;
   const canPick = attempt.status === "done";
-  const scorePart = typeof attempt.score === "number" ? `，得分 ${attempt.score}` : "";
   const ariaLabel = isPicked
-    ? `已采用 ${attempt.name}${scorePart}`
-    : `使用 ${attempt.name}${scorePart}`;
+    ? labels.pickedAria(attempt.name, attempt.score)
+    : labels.pickAria(attempt.name, attempt.score);
 
   return (
     <span data-slot="parallel-attempts-meta-slot">
@@ -82,16 +85,22 @@ function AttemptMetaAndAction(props: {
           onKeyDown={onKeyDown}
         >
           {isPicked && <Check aria-hidden="true" className="size-3 shrink-0" strokeWidth={2.4} />}
-          <span>{isPicked ? "已采用" : "使用此方案"}</span>
+          <span>{isPicked ? labels.picked : labels.pick}</span>
         </button>
       )}
     </span>
   );
 }
 
-function AttemptWhoInfo({ attempt }: { attempt: ParallelAttempt }) {
+function AttemptWhoInfo({
+  attempt,
+  runningLabel,
+}: {
+  attempt: ParallelAttemptsItem;
+  runningLabel: string;
+}) {
   const lineText =
-    attempt.status === "running" ? (attempt.step ?? "执行中…") : (attempt.note ?? "");
+    attempt.status === "running" ? (attempt.step ?? runningLabel) : (attempt.note ?? "");
   const nameTitle = attempt.approach ? `${attempt.name} · ${attempt.approach}` : attempt.name;
   return (
     <div data-slot="parallel-attempts-who">
@@ -123,8 +132,7 @@ function AttemptWhoInfo({ attempt }: { attempt: ParallelAttempt }) {
 }
 
 export function ParallelAttemptRow(props: ParallelAttemptRowProps) {
-  const { attempt, index, isBest, isPicked, isQuiet, formatCost, onPick, onKeyDown, onButtonNode } =
-    props;
+  const { attempt, index, isBest, isPicked, isQuiet, labels, formatCost } = props;
   const progress = clampProgress(attempt);
   const metaText = buildAttemptMeta(attempt, formatCost);
   const fallbackInitial = attempt.name.trim().charAt(0).toUpperCase() || "A";
@@ -142,19 +150,25 @@ export function ParallelAttemptRow(props: ParallelAttemptRowProps) {
       <span data-slot="parallel-attempts-icon" aria-hidden="true">
         {attempt.icon ?? fallbackInitial}
       </span>
-      <AttemptWhoInfo attempt={attempt} />
+      <AttemptWhoInfo attempt={attempt} runningLabel={labels.running} />
       <div data-slot="parallel-attempts-lane" aria-hidden="true">
         <span data-slot="parallel-attempts-fill" />
       </div>
       <div data-slot="parallel-attempts-end">
-        <AttemptScoreDisplay attempt={attempt} progress={progress} isBest={isBest} />
+        <AttemptScoreDisplay
+          attempt={attempt}
+          progress={progress}
+          isBest={isBest}
+          labels={labels}
+        />
         <AttemptMetaAndAction
           attempt={attempt}
           isPicked={isPicked}
           metaText={metaText}
-          onPick={onPick}
-          onKeyDown={onKeyDown}
-          onButtonNode={onButtonNode}
+          labels={labels}
+          onPick={props.onPick}
+          onKeyDown={props.onKeyDown}
+          onButtonNode={props.onButtonNode}
         />
       </div>
     </div>

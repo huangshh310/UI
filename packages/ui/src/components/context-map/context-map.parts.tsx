@@ -2,18 +2,22 @@
 
 import { cn } from "@matt-ui/utils";
 import { LayoutDashboard, Minimize2, Square, Trash2 } from "lucide-react";
-import type { ContextMapCompaction, ContextMapProps, ContextMapView } from "./context-map.types.js";
+import type { ReactNode } from "react";
+import type { ContextMapCompaction, ContextMapView } from "./context-map.types.js";
+import { contextUsageTone, sumContextTokens, type ContextMapDisplay } from "./context-map.utils.js";
 import { CONTEXT_MAP_FOCUS_RING } from "./context-map.variants.js";
-import { contextUsageTone, formatContextTokens, sumContextTokens } from "./context-map.utils.js";
-import { useTweenedNumber } from "./use-context-map.js";
 
-type HeaderProps = Pick<
-  ContextMapProps,
-  "title" | "model" | "modelIcon" | "agentSelector" | "limit" | "view"
-> & {
-  used: number;
+export interface ContextMapHeaderProps {
+  title: ReactNode;
+  model?: string;
+  modelIcon?: ReactNode;
+  agentSelector?: ReactNode;
+  limit?: number;
+  used?: number;
+  view?: ContextMapView;
+  display: ContextMapDisplay;
   onViewChange: (view: ContextMapView) => void;
-};
+}
 
 const usageColors = {
   ok: "bg-foreground/5 text-muted-foreground",
@@ -21,21 +25,30 @@ const usageColors = {
   critical: "bg-destructive/10 text-destructive",
 };
 
-function ContextUsage({ used, limit }: Pick<HeaderProps, "used" | "limit">) {
-  const value = useTweenedNumber(used);
-  const percent = limit > 0 ? Math.round((value / limit) * 100) : 0;
+function ContextUsage({
+  used,
+  limit,
+  display,
+}: {
+  used: number;
+  limit: number;
+  display: ContextMapDisplay;
+}) {
+  const percent = limit > 0 ? Math.round((used / limit) * 100) : 0;
+  const usedText = display.formatValue(used);
+  const limitText = display.formatValue(limit);
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 数字同时显示绝对用量与百分比
       role="progressbar"
-      aria-label="上下文占用"
+      aria-label={display.labels.usageAria}
       aria-valuenow={Math.min(used, limit)}
       aria-valuemax={limit}
-      aria-valuetext={`${formatContextTokens(used)} / ${formatContextTokens(limit)}`}
+      aria-valuetext={`${usedText} / ${limitText}`}
       className="flex shrink-0 items-center gap-2.5 text-xs text-muted-foreground tabular-nums @max-[500px]:flex-auto @max-[500px]:justify-between"
     >
       <span>
-        {formatContextTokens(value)} / {formatContextTokens(limit)}
+        {usedText} / {limitText}
       </span>
       <span
         className={cn(
@@ -49,7 +62,15 @@ function ContextUsage({ used, limit }: Pick<HeaderProps, "used" | "limit">) {
   );
 }
 
-function ViewToggle({ view, onViewChange }: Pick<HeaderProps, "view" | "onViewChange">) {
+function ViewToggle({
+  view,
+  display,
+  onViewChange,
+}: {
+  view?: ContextMapView;
+  display: ContextMapDisplay;
+  onViewChange: (view: ContextMapView) => void;
+}) {
   if (!view) return null;
   return (
     <div className="flex rounded-md bg-foreground/5 p-0.5">
@@ -64,17 +85,20 @@ function ViewToggle({ view, onViewChange }: Pick<HeaderProps, "view" | "onViewCh
             CONTEXT_MAP_FOCUS_RING,
           )}
         >
-          {id === "before" ? "合并前" : "合并后"}
+          {id === "before" ? display.labels.viewBefore : display.labels.viewAfter}
         </button>
       ))}
     </div>
   );
 }
 
-export function ContextMapHeader(props: HeaderProps) {
-  const { title, agentSelector, model, modelIcon, limit } = props;
+export function ContextMapHeader(props: ContextMapHeaderProps) {
+  const { title, agentSelector, model, modelIcon, limit, used, display } = props;
   return (
-    <header className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-5 @max-[500px]:mb-3">
+    <header
+      data-slot="context-map-header"
+      className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-5 @max-[500px]:mb-3"
+    >
       <div className="flex min-w-0 max-w-full items-center gap-2">
         <LayoutDashboard aria-hidden="true" size={16} className="shrink-0 text-trail-strong" />
         <h2 className="m-0 truncate text-[13px] font-semibold">{title}</h2>
@@ -82,45 +106,68 @@ export function ContextMapHeader(props: HeaderProps) {
           <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
             {modelIcon}
             {model && <span className="truncate">{model}</span>}
-            <span className="rounded-sm bg-foreground/5 px-1.5 text-[11px] leading-[18px] tabular-nums">
-              {formatContextTokens(limit)}
-            </span>
+            {limit !== undefined && (
+              <span className="rounded-sm bg-foreground/5 px-1.5 text-[11px] leading-[18px] tabular-nums">
+                {display.formatValue(limit)}
+              </span>
+            )}
           </span>
         )}
       </div>
-      <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 @max-[500px]:w-full">
-        <ViewToggle view={props.view} onViewChange={props.onViewChange} />
-        <ContextUsage used={props.used} limit={limit} />
-      </div>
+      {used !== undefined && limit !== undefined && (
+        <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 @max-[500px]:w-full">
+          <ViewToggle view={props.view} display={display} onViewChange={props.onViewChange} />
+          <ContextUsage used={used} limit={limit} display={display} />
+        </div>
+      )}
     </header>
   );
 }
 
-export function blockOutcome(data: ContextMapCompaction, id: string) {
-  if (data.summarized?.includes(id)) return "已汇总";
-  if (data.after.some((block) => block.id === id)) return "已保留";
-  return "已移除";
+export type BlockOutcomeKey = "kept" | "summarized" | "removed";
+
+export function blockOutcomeKey(data: ContextMapCompaction, id: string): BlockOutcomeKey {
+  if (data.summarized?.includes(id)) return "summarized";
+  if (data.after.some((block) => block.id === id)) return "kept";
+  return "removed";
 }
 
-function CompactionStats({ data }: { data: ContextMapCompaction }) {
-  const groups = { 已保留: 0, 已汇总: 0, 已移除: 0 };
-  for (const block of data.before) groups[blockOutcome(data, block.id)]++;
+export function blockOutcomeLabel(
+  data: ContextMapCompaction,
+  id: string,
+  display: ContextMapDisplay,
+): string {
+  const key = blockOutcomeKey(data, id);
+  if (key === "summarized") return display.labels.outcomeSummarized;
+  if (key === "kept") return display.labels.outcomeKept;
+  return display.labels.outcomeRemoved;
+}
+
+function CompactionStats({
+  data,
+  display,
+}: {
+  data: ContextMapCompaction;
+  display: ContextMapDisplay;
+}) {
+  const groups = { kept: 0, summarized: 0, removed: 0 };
+  for (const block of data.before) groups[blockOutcomeKey(data, block.id)]++;
   return (
     <>
       <span className="inline-flex items-center gap-1">
         <Square size={10} aria-hidden="true" />
-        保留 {groups.已保留} 项
+        {display.labels.statKept(groups.kept)}
       </span>
-      {groups.已汇总 > 0 && (
+      {groups.summarized > 0 && (
         <span className="inline-flex items-center gap-1">
           <Minimize2 size={11} aria-hidden="true" />
-          汇总 {groups.已汇总} 项
+          {display.labels.statSummarized(groups.summarized)}
         </span>
       )}
-      {groups.已移除 > 0 && (
+      {groups.removed > 0 && (
         <span className="inline-flex items-center gap-1">
           <Trash2 size={11} aria-hidden="true" />
-          移除 {groups.已移除} 项
+          {display.labels.statRemoved(groups.removed)}
         </span>
       )}
     </>
@@ -130,23 +177,28 @@ function CompactionStats({ data }: { data: ContextMapCompaction }) {
 export function ContextMapFooter({
   compaction,
   saved,
+  display,
 }: {
   compaction: ContextMapCompaction | null;
   saved: number;
+  display: ContextMapDisplay;
 }) {
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-[18px] text-muted-foreground tabular-nums">
+    <div
+      data-slot="context-map-footer"
+      className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-[18px] text-muted-foreground tabular-nums"
+    >
       {compaction ? (
         <>
           <span className="font-medium text-foreground">
-            {formatContextTokens(sumContextTokens(compaction.before))} →{" "}
-            {formatContextTokens(sumContextTokens(compaction.after))}
+            {display.formatValue(sumContextTokens(compaction.before))} →{" "}
+            {display.formatValue(sumContextTokens(compaction.after))}
           </span>
-          <CompactionStats data={compaction} />
-          {saved > 0 && <span>已节省 {formatContextTokens(saved)}</span>}
+          <CompactionStats data={compaction} display={display} />
+          {saved > 0 && <span>{display.labels.saved(display.formatValue(saved))}</span>}
         </>
       ) : (
-        "尚未压缩，压缩后可在此对比前后用量。"
+        display.labels.notCompacted
       )}
     </div>
   );

@@ -1,23 +1,42 @@
-import { AgentGraphBasic } from "@/demos/agent-graph/basic";
 import type { ComponentDoc } from "./registry.types";
+
 export const AGENT_GRAPH_DOC: ComponentDoc = {
   slug: "agent-graph",
   name: "Agent Graph",
   registryName: "agent-graph",
   category: "ai",
-  description: "查看智能体之间的协作和工具调用。沿连线追踪请求与响应，选择节点查看近期记录和费用。",
+  description:
+    "查看智能体之间的协作和工具调用。通过 data 与 adapter 接入自有拓扑数据，支持加载、空、错误态，沿连线追踪请求与响应并选择节点查看近期记录与费用。",
   createdAt: "2026-12-13",
-  dependencies: ["motion", "lucide-react", "clsx", "tailwind-merge"],
-  usage: `import { AgentGraph, type GraphNode, type GraphCall } from "@/components/ui/agent-graph";
+  usage: `import { AgentGraph, type AgentGraphData } from "@/components/ui/agent-graph";
 
-const nodes: GraphNode[] = [
-  { id: "lead", kind: "agent", name: "调度助手", lead: true, status: "working" },
-  { id: "research", kind: "agent", name: "调研助手", status: "working", cost: 0.12 },
-  { id: "search", kind: "tool", name: "网页搜索", short: "搜索" },
-];
+interface TraceResponse {
+  actors: { id: string; name: string; role: "agent" | "tool" | "user"; spend?: number }[];
+  spans: { id: string; src: string; dst: string; at: number; op?: string }[];
+}
 
-export function Demo({ calls }: { calls: GraphCall[] }) {
-  return <AgentGraph nodes={nodes} edges={[["lead", "research"], ["research", "search"]]} calls={calls} />;
+const toGraphData = (res: TraceResponse): AgentGraphData => ({
+  nodes: res.actors.map((a) => ({ id: a.id, name: a.name, kind: a.role, cost: a.spend })),
+  calls: res.spans.map((s) => ({ id: s.id, from: s.src, to: s.dst, at: s.at, label: s.op })),
+});
+
+export function TraceGraph({ response, isLoading, error, refetch }: {
+  response?: TraceResponse;
+  isLoading: boolean;
+  error?: string;
+  refetch: () => void;
+}) {
+  return (
+    <AgentGraph
+      title="智能体关系图"
+      data={response}
+      adapter={toGraphData}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={refetch}
+      onSelect={(node) => inspectNode(node?.id ?? null)}
+    />
+  );
 }`,
   specimens: [
     {
@@ -26,81 +45,137 @@ export function Demo({ calls }: { calls: GraphCall[] }) {
       description:
         "悬停或聚焦节点高亮直接连接，点击查看最近四次调用。示例用本地数据模拟调用、响应、失败与等待确认。",
       file: "agent-graph/basic.tsx",
-      Demo: AgentGraphBasic,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description: "status 驱动绘图区的加载骨架、空态与带重试的错误态，顶部标题栏始终可见。",
+      file: "agent-graph/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入自有追踪数据",
+      description:
+        "经 adapter 将追踪接口结构转换为 AgentGraphData，并演示受控 selected、formatValue 与 labels 覆盖。",
+      file: "agent-graph/adapter.tsx",
+      directory: false,
     },
   ],
   api: [
     {
-      name: "nodes",
-      type: "readonly GraphNode[]",
-      defaultValue: "必填",
+      name: "data",
+      type: "AgentGraphData | TSource",
+      defaultValue: "—",
       description:
-        "节点需要唯一 id、name 和 kind（agent、tool 或 user）。首个智能体或指定 lead 的节点居中。",
+        "关系图数据（包含 nodes、可选 calls 与 edges）或原始数据源；缺省或无节点时进入空态。",
     },
     {
-      name: "short / icon",
-      type: "string / ReactNode",
-      defaultValue: "省略",
-      description: "窄屏短名称及节点图标。",
+      name: "adapter",
+      type: "(source: TSource) => AgentGraphData",
+      defaultValue: "—",
+      description: "将自有接口结构转换为 AgentGraphData。",
     },
     {
       name: "status",
-      type: "'idle' | 'working' | 'waiting' | 'error' | 'done'",
-      defaultValue: "空闲",
-      description: "节点状态。待确认和失败状态可从顶部进入。",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时按数据是否为空自动推导。",
     },
     {
-      name: "detail / doing / cost",
-      type: "string / string / number",
-      defaultValue: "省略",
-      description: "模型信息、当前任务以及节点自身费用。",
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误态展示的错误信息。",
     },
     {
-      name: "calls",
-      type: "readonly GraphCall[]",
-      defaultValue: "[]",
-      description:
-        "按时间升序传入 id、from、to、at，支持 label、ms 和 status。新请求发出脉冲，同一 id 从 pending 更新为 ok 或 error 时显示反向响应。",
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
     },
     {
-      name: "edges",
-      type: "[string, string][]",
-      defaultValue: "[]",
-      description: "预设连接，调用也会自动添加连接。",
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态卡片",
+      description: "替换默认空态。",
     },
     {
-      name: "now / heatWindow",
-      type: "number",
-      defaultValue: "系统时间 / 20000",
-      description: "时间戳和连线热度统计窗口，单位毫秒。顶部调用次数固定按最近一分钟统计。",
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
     },
     {
-      name: "onSelect",
-      type: "(node: GraphNode | null) => void",
-      defaultValue: "省略",
-      description: "选中时返回节点，关闭时返回 null。",
+      name: "title",
+      type: "ReactNode",
+      defaultValue: '"智能体关系图"',
+      description: "顶部栏标题，在非成功态保持可见。",
     },
     {
       name: "height",
       type: "number",
       defaultValue: "自适应",
-      description: "绘图区高度，单位像素。宽度小于 520px 时使用纵向布局。",
+      description: "绘图区高度（像素）；宽度小于 520px 时自动使用纵向布局。",
     },
     {
-      name: "formatCost",
-      type: "(value: number) => string",
-      defaultValue: "美元",
-      description: "格式化总费用与节点费用。",
+      name: "now",
+      type: "number",
+      defaultValue: "系统时间",
+      description: "当前毫秒时间戳；省略时每秒刷新。",
     },
     {
-      name: "title / className",
-      type: "string",
-      defaultValue: "智能体关系图 / 省略",
-      description: "标题及根元素附加样式。",
+      name: "heatWindow",
+      type: "number",
+      defaultValue: "20000",
+      description: "连线热度统计窗口（毫秒）；顶部调用次数固定统计近一分钟。",
+    },
+    {
+      name: "selected",
+      type: "string | null",
+      defaultValue: "—",
+      description: "受控的当前选中节点 id。",
+    },
+    {
+      name: "defaultSelected",
+      type: "string | null",
+      defaultValue: "null",
+      description: "非受控的初始选中节点 id。",
+    },
+    {
+      name: "formatValue",
+      type: "(amount: number) => string",
+      defaultValue: "两位小数金额",
+      description: "覆盖总费用与节点费用的格式化。",
+    },
+    {
+      name: "labels",
+      type: "Partial<AgentGraphLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖组件内部全部状态、图例、统计与无障碍文案。",
+    },
+    {
+      name: "onRetry",
+      type: "() => void",
+      defaultValue: "—",
+      description: "提供时错误态渲染重试按钮。",
+    },
+    {
+      name: "onSelectedChange",
+      type: "(id: string | null) => void",
+      defaultValue: "—",
+      description: "选中节点 id 变化时触发。",
+    },
+    {
+      name: "onSelect",
+      type: "(node: GraphNode | null) => void",
+      defaultValue: "—",
+      description: "选中节点时返回节点对象，关闭时返回 null。",
     },
   ],
   accessibility: [
-    "Tab 聚焦节点，回车或空格查看详情，Esc 关闭并返回对应节点。",
-    "读屏列表提供每个节点的状态、调用对象、次数与费用。减弱动态效果时隐藏脉冲。",
+    "Tab 聚焦节点，回车或空格查看详情，Esc 关闭并把焦点归还到对应节点。",
+    "读屏列表提供每个节点的状态、调用对象、次数与费用；加载态标记 aria-busy，错误态以 role=alert 播报。",
+    "减弱动态效果时隐藏连线脉冲动画。",
   ],
 };

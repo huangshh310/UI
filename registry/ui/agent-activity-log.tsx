@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, File, UserRound } from "lucide-react";
 import {
@@ -18,19 +28,9 @@ import {
 export const agentActivityLogVariants =
   "@container relative box-border w-full min-w-0 overflow-hidden rounded-2xl border border-solid border-border bg-card font-sans text-card-foreground shadow-sm";
 
-export const ACTIVITY_KINDS: Record<AgentActivityEntry["kind"], string> = {
-  read: "读取",
-  edit: "编辑",
-  tool: "工具调用",
-  message: "消息",
-  test: "测试",
-  ask: "提问",
-  done: "完成",
-  error: "错误",
-};
-
 export const ACTIVITY_FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+
 export const ANSWER_BUTTON =
   "inline-flex h-7 cursor-pointer items-center rounded-lg border border-solid border-transparent px-2.5 text-xs font-medium motion-safe:transition-colors";
 
@@ -67,6 +67,9 @@ export const ACTIVITY_STYLES = `
 `;
 export type AgentActivityAnswer = "approved" | "denied";
 
+export type AgentActivityKind =
+  "read" | "edit" | "tool" | "message" | "test" | "ask" | "done" | "error";
+
 export interface AgentActivityAgent {
   id: string;
   name: string;
@@ -76,7 +79,7 @@ export interface AgentActivityAgent {
 
 export interface AgentActivityEntry {
   id: string;
-  kind: "read" | "edit" | "tool" | "message" | "test" | "ask" | "done" | "error";
+  kind: AgentActivityKind;
   action: string;
   agent?: string;
   chip?: { label: string; icon?: ReactNode; href?: string };
@@ -91,14 +94,62 @@ export interface AgentActivityEntry {
   merges?: readonly string[];
 }
 
-export interface AgentActivityLogProps extends Omit<ComponentProps<"div">, "children"> {
+export interface AgentActivityLogData {
   entries: readonly AgentActivityEntry[];
   agents?: readonly AgentActivityAgent[];
-  task?: string;
-  onAnswer?: (entry: AgentActivityEntry, answer: AgentActivityAnswer) => void;
-  formatTime?: (at: Date) => string;
-  empty?: ReactNode;
 }
+
+export interface AgentActivityLogLabels extends DataStateLabels {
+  defaultTitle: string;
+  running: string;
+  recordCount: (count: number) => string;
+  kinds: Record<AgentActivityKind, string>;
+  approve: string;
+  deny: string;
+  approved: string;
+  denied: string;
+  waitingAnswer: string;
+  failed: string;
+  failedPrefix: string;
+  runningPrefix: string;
+}
+
+export interface AgentActivityLogBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  title?: ReactNode;
+  task?: ReactNode;
+  onAnswer?: (entry: AgentActivityEntry, answer: AgentActivityAnswer) => void;
+  formatDate?: (at: Date) => string;
+  labels?: Partial<AgentActivityLogLabels>;
+}
+
+export type AgentActivityLogProps<TSource = AgentActivityLogData> = AgentActivityLogBaseProps &
+  DataSourceProps<AgentActivityLogData, TSource>;
+const DEFAULT_AGENT_ACTIVITY_LOG_LABELS: AgentActivityLogLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无活动",
+  defaultTitle: "活动日志",
+  running: "运行中",
+  recordCount: (count) => `${count} 条记录`,
+  kinds: {
+    read: "读取",
+    edit: "编辑",
+    tool: "工具调用",
+    message: "消息",
+    test: "测试",
+    ask: "提问",
+    done: "完成",
+    error: "错误",
+  },
+  approve: "批准",
+  deny: "暂缓",
+  approved: "已批准",
+  denied: "已暂缓",
+  waitingAnswer: "等待答复",
+  failed: "失败",
+  failedPrefix: "失败，",
+  runningPrefix: "运行中，",
+};
 interface Branch {
   lane: number;
   fork: number;
@@ -261,23 +312,27 @@ const AgentMark = ({ agent }: { agent: AgentActivityAgent }) => (
   </span>
 );
 
-type AnswerProps = Pick<AgentActivityLogProps, "onAnswer"> & { entry: AgentActivityEntry };
+type AnswerProps = Pick<AgentActivityLogBaseProps, "onAnswer"> & {
+  entry: AgentActivityEntry;
+  labels: AgentActivityLogLabels;
+};
 
-const Question = ({ entry, onAnswer }: AnswerProps) => {
-  if (entry.answer)
+const Question = ({ entry, onAnswer, labels }: AnswerProps) => {
+  if (entry.answer) {
     return (
       <p className="m-0 mt-2 inline-flex items-center gap-1 text-xs font-medium" aria-live="polite">
         {entry.answer === "approved" ? (
           <>
             <Check aria-hidden="true" className="size-3.5 text-success" />
-            已批准
+            {labels.approved}
           </>
         ) : (
-          "已暂缓"
+          labels.denied
         )}
       </p>
     );
-  if (!onAnswer) return <p className="m-0 mt-1 text-xs">等待答复</p>;
+  }
+  if (!onAnswer) return <p className="m-0 mt-1 text-xs">{labels.waitingAnswer}</p>;
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       <button
@@ -289,7 +344,7 @@ const Question = ({ entry, onAnswer }: AnswerProps) => {
           "bg-foreground text-background hover:bg-foreground/90",
         )}
       >
-        批准
+        {labels.approve}
       </button>
       <button
         type="button"
@@ -300,13 +355,21 @@ const Question = ({ entry, onAnswer }: AnswerProps) => {
           "border-border bg-card text-foreground hover:bg-muted",
         )}
       >
-        暂缓
+        {labels.deny}
       </button>
     </div>
   );
 };
 
-const ActivityBadge = ({ entry, failed }: { entry: AgentActivityEntry; failed: boolean }) => {
+const ActivityBadge = ({
+  entry,
+  failed,
+  labels,
+}: {
+  entry: AgentActivityEntry;
+  failed: boolean;
+  labels: AgentActivityLogLabels;
+}) => {
   if (!entry.badge && !failed) return null;
   return (
     <span
@@ -315,8 +378,8 @@ const ActivityBadge = ({ entry, failed }: { entry: AgentActivityEntry; failed: b
         failed ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success",
       )}
     >
-      {failed && entry.badge && <span className="sr-only">失败，</span>}
-      {entry.badge ?? "失败"}
+      {failed && entry.badge && <span className="sr-only">{labels.failedPrefix}</span>}
+      {entry.badge ?? labels.failed}
     </span>
   );
 };
@@ -330,16 +393,16 @@ interface RowProps extends AnswerProps {
   agent: AgentActivityAgent | undefined;
   group?: string;
   indent: number;
-  formatTime: (at: Date) => string;
+  formatDate: (at: Date) => string;
 }
 
-const ActivityRow = ({ entry, agent, group, indent, formatTime, onAnswer }: RowProps) => {
+const ActivityRow = ({ entry, agent, group, indent, formatDate, onAnswer, labels }: RowProps) => {
   const failed = entry.kind === "error" || entry.status === "failed";
   const running = !failed && entry.status === "running";
   const waiting = entry.kind === "ask" && !entry.answer;
   const date = entry.at === undefined ? null : new Date(entry.at);
   return (
-    <li className="m-0 min-w-0 p-0" data-running={running || undefined}>
+    <li data-slot="activity-row" className="m-0 min-w-0 p-0" data-running={running || undefined}>
       {group && (
         <p className="m-0 pb-0.5 pt-4 text-xs font-medium text-muted-foreground">{group}</p>
       )}
@@ -360,13 +423,14 @@ const ActivityRow = ({ entry, agent, group, indent, formatTime, onAnswer }: RowP
           running={running}
           failed={failed}
           onAnswer={onAnswer}
+          labels={labels}
         />
         {date && (
           <time
             dateTime={date.toISOString()}
             className="text-[11px] leading-5 text-muted-foreground tabular-nums"
           >
-            {formatTime(date)}
+            {formatDate(date)}
           </time>
         )}
       </div>
@@ -380,33 +444,57 @@ const ActivityBody = ({
   running,
   failed,
   onAnswer,
+  labels,
 }: AnswerProps & { agent: AgentActivityAgent | undefined; running: boolean; failed: boolean }) => (
   <div
     data-activity-body=""
     className="min-w-0 text-[13px] leading-5 text-muted-foreground [overflow-wrap:anywhere]"
   >
     <span className="sr-only">
-      {ACTIVITY_KINDS[entry.kind]}，{running && "运行中，"}
+      {labels.kinds[entry.kind]}，{running && labels.runningPrefix}
     </span>
     {agent && <AgentMark agent={agent} />}
     <span data-activity-action="" className="align-middle">
       {entry.action}
     </span>{" "}
     {entry.chip && <Resource chip={entry.chip} />} {entry.after}{" "}
-    <ActivityBadge entry={entry} failed={failed} />
+    <ActivityBadge entry={entry} failed={failed} labels={labels} />
     {entry.quote && (
       <blockquote className="m-0 mt-2 rounded-lg bg-muted/70 px-3 py-2 text-foreground">
         {entry.quote}
       </blockquote>
     )}
-    {entry.kind === "ask" && <Question entry={entry} onAnswer={onAnswer} />}
+    {entry.kind === "ask" && <Question entry={entry} onAnswer={onAnswer} labels={labels} />}
   </div>
 );
-const clock = new Intl.DateTimeFormat("zh-CN", {
+const defaultClock = new Intl.DateTimeFormat(undefined, {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
 });
+
+const defaultFormatDate = (at: Date) => defaultClock.format(at);
+
+function nativeDivProps<TSource>(props: AgentActivityLogProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    task: _task,
+    onAnswer: _onAnswer,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
 const useFollowLog = () => {
   const viewport = useRef<HTMLElement>(null);
@@ -438,18 +526,22 @@ const useFollowLog = () => {
   return viewport;
 };
 
-const ActivityList = ({
-  entries,
-  agents,
-  onAnswer,
-  formatTime = clock.format,
-}: AgentActivityLogProps) => {
+interface ActivityListProps {
+  data: AgentActivityLogData;
+  onAnswer: AgentActivityLogBaseProps["onAnswer"];
+  formatDate: (at: Date) => string;
+  labels: AgentActivityLogLabels;
+}
+
+const ActivityList = ({ data, onAnswer, formatDate, labels }: ActivityListProps) => {
   const listRef = useRef<HTMLOListElement>(null);
+  const { entries, agents } = data;
   const layout = useMemo(() => activityLanes(entries), [entries]);
   const byId = useMemo(() => new Map(agents?.map((agent) => [agent.id, agent])), [agents]);
   const slots = layout.width + 1;
   return (
     <div
+      data-slot="activity-list"
       className="relative"
       style={{ "--activity-step": `min(14px, ${24 / slots}cqi)` } as CSSProperties}
     >
@@ -465,8 +557,9 @@ const ActivityList = ({
             agent={entry.agent ? byId.get(entry.agent) : undefined}
             group={entries[index - 1]?.group === entry.group ? undefined : entry.group}
             indent={slots - (layout.lanes[index] ?? 0)}
-            formatTime={formatTime}
+            formatDate={formatDate}
             onAnswer={onAnswer}
+            labels={labels}
           />
         ))}
       </ol>
@@ -475,80 +568,138 @@ const ActivityList = ({
   );
 };
 
-const ActivityHeader = ({
-  title,
-  task,
-  entries,
-}: Pick<AgentActivityLogProps, "title" | "task" | "entries">) => {
-  const working = entries.some((entry) => entry.status === "running" && entry.kind !== "error");
+interface ActivityHeaderProps {
+  title: ReactNode;
+  task: ReactNode;
+  status: DataStatus;
+  entries: AgentActivityLogData["entries"];
+  labels: AgentActivityLogLabels;
+}
+
+const ActivityHeader = ({ title, task, status, entries, labels }: ActivityHeaderProps) => {
+  const working =
+    status === "success" &&
+    entries.some((entry) => entry.status === "running" && entry.kind !== "error");
   return (
-    <div className="flex min-w-0 items-center gap-2 border-b border-solid border-border px-4 py-3.5 text-[13px]">
+    <div
+      data-slot="activity-header"
+      className="flex min-w-0 items-center gap-2 border-b border-solid border-border px-4 py-3.5 text-[13px]"
+    >
       <span className="truncate font-semibold text-foreground">{title}</span>
       {task && (
         <span className="hidden min-w-0 truncate text-muted-foreground @sm:block">{task}</span>
       )}
-      <output
-        aria-live="polite"
-        className="ml-auto inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
-      >
-        {working ? (
-          <>
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-info motion-safe:animate-pulse"
-            />
-            运行中
-          </>
-        ) : (
-          `${entries.length} 条记录`
-        )}
-      </output>
+      {status === "success" && (
+        <output
+          aria-live="polite"
+          className="ml-auto inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
+        >
+          {working ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-info motion-safe:animate-pulse"
+              />
+              {labels.running}
+            </>
+          ) : (
+            labels.recordCount(entries.length)
+          )}
+        </output>
+      )}
     </div>
   );
 };
 
-export const AgentActivityLog = ({
-  entries,
-  agents,
-  onAnswer,
-  title = "活动日志",
-  task,
-  formatTime,
-  empty = "暂无活动",
-  className,
-  ...props
-}: AgentActivityLogProps) => {
+const mergeLabels = (custom?: Partial<AgentActivityLogLabels>): AgentActivityLogLabels => ({
+  ...DEFAULT_AGENT_ACTIVITY_LOG_LABELS,
+  ...custom,
+  kinds: { ...DEFAULT_AGENT_ACTIVITY_LOG_LABELS.kinds, ...custom?.kinds },
+});
+
+const regionName = (title: ReactNode, task: ReactNode, fallback: string, instance: string) => {
+  const titleText = typeof title === "string" ? title : fallback;
+  const taskText = typeof task === "string" ? task : "";
+  return `${taskText ? `${titleText} · ${taskText}` : titleText} ${instance}`;
+};
+
+interface ViewportProps {
+  viewport: ReturnType<typeof useFollowLog>;
+  ariaLabel: string;
+  props: AgentActivityLogBaseProps;
+  status: DataStatus;
+  data: AgentActivityLogData | undefined;
+  labels: AgentActivityLogLabels;
+}
+
+const ActivityViewport = ({ viewport, ariaLabel, props, status, data, labels }: ViewportProps) => (
+  <section
+    ref={viewport}
+    aria-label={ariaLabel}
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    tabIndex={0}
+    data-slot="activity-viewport"
+    className="max-h-[27.5rem] overflow-x-hidden overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin]"
+  >
+    <div className="pt-0.5 pr-4 pb-4 pl-5">
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {data && (
+          <ActivityList
+            data={data}
+            formatDate={props.formatDate ?? defaultFormatDate}
+            onAnswer={props.onAnswer}
+            labels={labels}
+          />
+        )}
+      </DataState>
+    </div>
+  </section>
+);
+
+export function AgentActivityLog<TSource = AgentActivityLogData>(
+  props: AgentActivityLogProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const entries = data?.entries ?? [];
+  const status = resolveDataStatus(props.status, !data || entries.length === 0);
+  const labels = useMemo(() => mergeLabels(props.labels), [props.labels]);
+  const title = props.title ?? labels.defaultTitle;
   const viewport = useFollowLog();
   const instance = useId();
+  const ariaLabel = regionName(title, props.task, labels.defaultTitle, instance);
+
   return (
     <div
       data-slot="agent-activity-log"
-      className={cn(agentActivityLogVariants, className)}
-      {...props}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentActivityLogVariants, props.className)}
+      {...nativeDivProps(props)}
     >
-      <ActivityHeader title={title} task={task} entries={entries} />
-      <section
-        ref={viewport}
-        aria-label={`${task ? `${title} · ${task}` : title} ${instance}`}
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        data-slot="activity-viewport"
-        className="max-h-[27.5rem] overflow-x-hidden overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin]"
-      >
-        <div className="pt-0.5 pr-4 pb-4 pl-5">
-          {entries.length ? (
-            <ActivityList
-              entries={entries}
-              agents={agents}
-              formatTime={formatTime}
-              onAnswer={onAnswer}
-            />
-          ) : (
-            <div className="pt-4 text-center text-sm text-muted-foreground">{empty}</div>
-          )}
-        </div>
-      </section>
+      <ActivityHeader
+        title={title}
+        task={props.task}
+        status={status}
+        entries={entries}
+        labels={labels}
+      />
+      <ActivityViewport
+        viewport={viewport}
+        ariaLabel={ariaLabel}
+        props={props}
+        status={status}
+        data={data}
+        labels={labels}
+      />
       <style>{ACTIVITY_STYLES}</style>
     </div>
   );
-};
+}

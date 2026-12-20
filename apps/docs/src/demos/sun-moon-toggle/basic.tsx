@@ -3,4 +3,6 @@
  */
 import { SunMoonToggle } from "@matt-ui/ui/catalog";
 
-export const SunMoonToggleBasic = () => <SunMoonToggle fit />;
+const SunMoonToggleBasic = () => <SunMoonToggle fit />;
+
+export default SunMoonToggleBasic;

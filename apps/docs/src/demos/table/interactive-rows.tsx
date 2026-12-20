@@ -13,20 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@matt-ui/ui";
-
-interface PurchaseItem {
-  id: string;
-  name: string;
-  unitPrice: number;
-  quantity: number;
-}
-
-const INITIAL_ITEMS: PurchaseItem[] = [
-  { id: "SKU-1102", name: "降噪头戴耳机", unitPrice: 1299, quantity: 2 },
-  { id: "SKU-2230", name: "机械键盘 87 键", unitPrice: 649, quantity: 1 },
-  { id: "SKU-3358", name: "4K 便携显示器", unitPrice: 1899, quantity: 1 },
-  { id: "SKU-4411", name: "人体工学椅", unitPrice: 2499, quantity: 1 },
-];
+import { PURCHASE_ITEMS, type PurchaseItem } from "./data";
 
 const PurchaseRow = ({
   item,
@@ -65,7 +52,7 @@ const PurchaseRow = ({
 );
 
 export default function TableInteractiveRowsDemo() {
-  const [items, setItems] = useState(INITIAL_ITEMS);
+  const [items, setItems] = useState(PURCHASE_ITEMS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   return (

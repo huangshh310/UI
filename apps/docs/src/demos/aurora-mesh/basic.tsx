@@ -3,4 +3,6 @@
  */
 import { AuroraMesh } from "@matt-ui/ui/catalog";
 
-export const AuroraMeshBasic = () => <AuroraMesh fit />;
+const AuroraMeshBasic = () => <AuroraMesh fit />;
+
+export default AuroraMeshBasic;

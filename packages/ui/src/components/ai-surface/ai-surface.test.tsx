@@ -200,4 +200,59 @@ describe("AiSurface 交互外壳", () => {
       ),
     ).not.toThrow();
   });
+
+  it("支持顶层 error 提示、readOnly/required 属性、labels 覆盖与受控 data", async () => {
+    const user = userEvent.setup();
+    const onDataChange = vi.fn<(data: Record<string, unknown>, field: string) => void>();
+
+    const { rerender } = render(
+      <AiSurface
+        id="surface-form"
+        schema={{
+          required: ["service"],
+          properties: {
+            service: { type: "string", title: "Service" },
+          },
+        }}
+        data={{ service: "edge" }}
+        onDataChange={onDataChange}
+        required
+        error="提交失败，请检查配置"
+        labels={{
+          submit: "Submit",
+          cancel: "Cancel",
+          validationRequired: (label) => `${label} is required`,
+        }}
+      />,
+    );
+
+    const root = document.getElementById("surface-form");
+    expect(root?.getAttribute("aria-invalid")).toBe("true");
+    expect(root?.getAttribute("aria-required")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toBe("提交失败，请检查配置");
+    expect(screen.getByRole("button", { name: "Submit" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+
+    await user.type(screen.getByLabelText(/Service/), "x");
+    expect(onDataChange).toHaveBeenCalledWith({ service: "edgex" }, "service");
+
+    rerender(
+      <AiSurface
+        id="surface-form"
+        schema={{
+          properties: {
+            service: { type: "string", title: "Service" },
+          },
+        }}
+        data={{ service: "edge" }}
+        onDataChange={onDataChange}
+        readOnly
+      />,
+    );
+
+    const input = screen.getByLabelText("Service") as HTMLInputElement;
+    expect(input.readOnly).toBe(true);
+    await user.type(input, "z");
+    expect(onDataChange).toHaveBeenCalledTimes(1);
+  });
 });

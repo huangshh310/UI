@@ -1,11 +1,57 @@
-import type { AgentPlanStatus, PlanStep, PlanStepStatus } from "./agent-plan.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  AgentPlanLabels,
+  AgentPlanStatus,
+  PlanStep,
+  PlanStepStatus,
+} from "./agent-plan.types.js";
 
-export const STEP_STATUS_TEXT: Record<PlanStepStatus, string> = {
-  pending: "待执行",
-  running: "运行中",
-  done: "已完成",
-  failed: "失败",
+const numberFormat = new Intl.NumberFormat();
+
+export const DEFAULT_AGENT_PLAN_LABELS: AgentPlanLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "执行计划",
+  stepCount: (count) => `计划 · ${count} 个步骤`,
+  keyboardHint: "按 Enter 重命名，按 Alt 加方向键移动顺序，按 Delete 删除步骤。",
+  addStepPlaceholder: "添加步骤",
+  addStepAriaLabel: "添加步骤",
+  draftHint: "拖动排序 · 双击重命名",
+  cancel: "取消",
+  run: "运行计划",
+  rerun: "重新运行",
+  retryFromHere: "从此处重试",
+  runningProgress: (current, total) => `运行中 · 第 ${current} / ${total} 步`,
+  failedStep: (index) => `第 ${index} 步失败`,
+  completedSummary: (total) => `已完成 · 共 ${total} 步`,
+  removeStep: (title) => `删除步骤：${title}`,
+  renameStep: (title) => `重命名步骤：${title}`,
+  statusPending: "待执行",
+  statusRunning: "运行中",
+  statusDone: "已完成",
+  statusFailed: "失败",
+  announcedAdded: (title) => `已添加步骤「${title}」`,
+  announcedRenamed: (title) => `已重命名为「${title}」`,
+  announcedRemoved: (title) => `已删除步骤「${title}」`,
+  announcedMoved: (title, pos, total) => `已将「${title}」移至第 ${pos} / ${total} 位`,
+  announcedDone: (title) => `已完成「${title}」`,
+  announcedFailed: (title) => `步骤「${title}」执行失败`,
 };
+
+export function stepStatusLabel(
+  status: PlanStepStatus,
+  labels: AgentPlanLabels = DEFAULT_AGENT_PLAN_LABELS,
+): string {
+  return {
+    pending: labels.statusPending,
+    running: labels.statusRunning,
+    done: labels.statusDone,
+    failed: labels.statusFailed,
+  }[status];
+}
+
+export function formatPlanCount(value: number, formatValue?: (value: number) => string): string {
+  return formatValue ? formatValue(value) : numberFormat.format(value);
+}
 
 export function moveStep(steps: readonly PlanStep[], from: number, to: number): PlanStep[] {
   if (from === to || from < 0 || to < 0 || from >= steps.length || to >= steps.length) {
@@ -48,7 +94,7 @@ export function formatTotalSeconds(ms: number): string {
   return `${Math.floor(sec / 60)}m ${sec % 60}s`;
 }
 
-export function summarizePlan(steps: readonly PlanStep[], status: AgentPlanStatus) {
+export function summarizePlan(steps: readonly PlanStep[], phase: AgentPlanStatus) {
   let doneCount = 0;
   let runningIndex = -1;
   let failedIndex = -1;
@@ -65,6 +111,6 @@ export function summarizePlan(steps: readonly PlanStep[], status: AgentPlanStatu
     runningIndex,
     failedIndex,
     activePos,
-    isDraft: status === "draft",
+    isDraft: phase === "draft",
   };
 }

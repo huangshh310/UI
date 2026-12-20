@@ -3,4 +3,6 @@
  */
 import { LanguagePicker } from "@matt-ui/ui/catalog";
 
-export const LanguagePickerBasic = () => <LanguagePicker fit />;
+const LanguagePickerBasic = () => <LanguagePicker fit />;
+
+export default LanguagePickerBasic;

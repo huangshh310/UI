@@ -1,8 +1,6 @@
 /**
  * TurnCelebration 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import TurnCelebrationBasicDemo from "@/demos/turn-celebration/basic";
-import TurnCelebrationInteractiveDemo from "@/demos/turn-celebration/interactive";
 import type { ComponentDoc } from "./registry.types";
 
 export const TURN_CELEBRATION_DOC: ComponentDoc = {
@@ -12,7 +10,6 @@ export const TURN_CELEBRATION_DOC: ComponentDoc = {
     "回合完成时，依次勾选每个步骤，或从中心星向各步骤点亮连线。每个回合只播放一次，重新打开会话时保留完成状态。",
   category: "ai",
   registryName: "turn-celebration",
-  dependencies: ["clsx", "tailwind-merge", "class-variance-authority"],
   usage: `import { TurnCelebration } from "@/components/ui/turn-celebration";
 
 export function Demo() {
@@ -35,7 +32,6 @@ export function Demo() {
       name: "版本发布",
       description: "切换步骤和星座两种样式，或点击重播。每次预览都会创建一个新的示例回合。",
       file: "turn-celebration/basic.tsx",
-      Demo: TurnCelebrationBasicDemo,
     },
     {
       slug: "interactive",
@@ -43,7 +39,6 @@ export function Demo() {
       description:
         "完成一次代码审查后，收起再展开，或切换显示样式。当前回合保留完成状态，完成下一回合时会再次播放。",
       file: "turn-celebration/interactive.tsx",
-      Demo: TurnCelebrationInteractiveDemo,
     },
   ],
   api: [
@@ -78,6 +73,12 @@ export function Demo() {
       type: "number",
       defaultValue: "按步骤数与编排节奏自动推导",
       description: "播放窗口时长上限（毫秒），超时回到静态完成态。",
+    },
+    {
+      name: "labels",
+      type: "Partial<TurnCelebrationLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖组件内部的默认无障碍文案（stepsList）。",
     },
     {
       name: "useTurnCelebration",

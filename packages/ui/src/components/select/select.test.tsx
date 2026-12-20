@@ -47,4 +47,51 @@ describe("Select", () => {
     await userEvent.click(screen.getByRole("option", { name: /新加坡/ }));
     expect(onValueChange).toHaveBeenLastCalledWith(["tokyo", "singapore"]);
   });
+
+  it("受控单选由 value 决定显示，清空按钮名称可经 labels 覆盖", async () => {
+    const onValueChange = vi.fn<(value: string | null) => void>();
+    render(
+      <Select
+        label="Region"
+        options={OPTIONS}
+        value="tokyo"
+        clearable
+        onValueChange={onValueChange}
+        labels={{ clear: "Clear region" }}
+      />,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Region" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear region" }));
+    expect(onValueChange).toHaveBeenCalledWith(null);
+    expect(trigger.textContent).toContain("东京");
+  });
+
+  it("多选面板底栏计数与清空文案可经 labels 覆盖", async () => {
+    const onValueChange = vi.fn<(value: string[]) => void>();
+    render(
+      <Select
+        multiple
+        label="Nodes"
+        options={OPTIONS}
+        defaultValue={["tokyo"]}
+        onValueChange={onValueChange}
+        labels={{ selectedCount: (count) => `${count} selected`, clearAll: "Reset" }}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Nodes" }));
+    expect(await screen.findByText("1 selected")).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Reset" }));
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("options 为空时面板显示空态，可经 emptyState 自定义", async () => {
+    const { rerender } = render(<Select label="Empty" options={[]} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Empty" }));
+    expect(await screen.findByText("暂无可选项")).toBeTruthy();
+
+    rerender(<Select label="Empty" options={[]} emptyState="No regions" />);
+    expect(await screen.findByText("No regions")).toBeTruthy();
+  });
 });

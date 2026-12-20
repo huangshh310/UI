@@ -1,20 +1,23 @@
 import {
   type DayLoadProfile,
   formatClockMinutes,
-  formatRateCompact,
   fromWindowRel,
   SAMPLE_COUNT,
   SAMPLE_STEP,
   toWindowRel,
 } from "./rate-limit-planner.math.js";
-import { METRIC_META } from "./rate-limit-planner.metrics.js";
 import {
   findAlternativePoolForRun,
   findBestSlotForRun,
   priorityRank,
   type ScheduleContext,
 } from "./rate-limit-planner.schedule.js";
-import type { PlannedRun, RateLimitCheckpoint, RateLimitPool } from "./rate-limit-planner.types.js";
+import type {
+  PlannedRun,
+  RateLimitCheckpoint,
+  RateLimitPlannerLabels,
+  RateLimitPool,
+} from "./rate-limit-planner.types.js";
 
 export interface VerdictInfo {
   text: string;
@@ -37,14 +40,23 @@ function pickOffendingRun(profile: DayLoadProfile, selectedId: string | null): P
   return lowest.run;
 }
 
-function buildActualComparison(profile: DayLoadProfile): string {
+function buildActualComparison(
+  profile: DayLoadProfile,
+  labels: RateLimitPlannerLabels,
+  formatValue: (value: number) => string,
+): string {
   if (!profile.actualSamples || profile.actualSamples.length === 0) return "";
   const lastIdx = profile.actualSamples.length - 1;
   const measured = profile.actualSamples[lastIdx] ?? 0;
   const planned = profile.total[lastIdx] ?? 0;
   const diff = measured - planned;
-  const trend = Math.abs(diff) < 1500 ? "与计划基本一致" : diff > 0 ? "高于计划" : "低于计划";
-  return `当前实测 ${formatRateCompact(measured)} tokens/min，${trend}。`;
+  const trend =
+    Math.abs(diff) < 1500
+      ? labels.verdictActualAligned
+      : diff > 0
+        ? labels.verdictActualHigher
+        : labels.verdictActualLower;
+  return labels.verdictActualNote(formatValue(measured), trend);
 }
 
 function formatSuggestionText(
@@ -52,11 +64,12 @@ function formatSuggestionText(
   overTime: string,
   fixStart: number | null,
   poolLabel: string | null,
+  labels: RateLimitPlannerLabels,
 ): string {
   const parts: string[] = [];
-  if (fixStart !== null) parts.push(`移至 ${formatClockMinutes(fixStart)}`);
-  if (poolLabel) parts.push(`转至 ${poolLabel}`);
-  return `${name} 在 ${overTime} 超出限流上限，${parts.join(" 或 ")} 可平稳运行。`;
+  if (fixStart !== null) parts.push(labels.moveTo(formatClockMinutes(fixStart)));
+  if (poolLabel) parts.push(labels.switchPoolTo(poolLabel));
+  return labels.verdictSuggestion(name, overTime, parts.join(labels.verdictSuggestionJoin));
 }
 
 interface OverflowVerdictArgs {
@@ -68,6 +81,8 @@ interface OverflowVerdictArgs {
   activePoolId: string | null;
   ctx: ScheduleContext;
   actualNote: string;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
 function tryBuildOffenderVerdict(
@@ -85,7 +100,13 @@ function tryBuildOffenderVerdict(
   });
   if (fixStart === null && !altPool) return null;
   return {
-    text: formatSuggestionText(offender.name, overTime, fixStart, altPool?.poolLabel ?? null),
+    text: formatSuggestionText(
+      offender.name,
+      overTime,
+      fixStart,
+      altPool?.poolLabel ?? null,
+      args.labels,
+    ),
     fixRunId: offender.id,
     fixStart,
     altPoolId: altPool?.poolId ?? null,
@@ -94,7 +115,7 @@ function tryBuildOffenderVerdict(
 }
 
 function buildOverflowVerdict(args: OverflowVerdictArgs): VerdictInfo {
-  const { profile, selectedId, ctx, actualNote } = args;
+  const { profile, selectedId, ctx, actualNote, labels, formatValue } = args;
   const firstWin = profile.overflowWindows[0];
   const overTime = firstWin
     ? formatClockMinutes(fromWindowRel(firstWin.startRel, ctx.startHour))
@@ -102,9 +123,9 @@ function buildOverflowVerdict(args: OverflowVerdictArgs): VerdictInfo {
   const offender = pickOffendingRun(profile, selectedId);
   const suggestion = offender ? tryBuildOffenderVerdict(offender, overTime, args) : null;
   if (suggestion) return suggestion;
-  const unit = METRIC_META[ctx.metric].unit;
+  const unit = labels.metricUnits[ctx.metric];
   return {
-    text: `${actualNote}在 ${overTime} 超出 ${formatRateCompact(profile.baseLimit)} ${unit} 上限，可点击“错峰排期”重新分配。`,
+    text: labels.verdictOverFallback(actualNote, overTime, formatValue(profile.baseLimit), unit),
     fixRunId: null,
     fixStart: null,
     altPoolId: null,
@@ -121,46 +142,57 @@ export interface PlannerVerdictParams {
   activePoolId: string | null;
   checkpoint?: RateLimitCheckpoint;
   ctx: ScheduleContext;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}
+
+const EMPTY_VERDICT: VerdictInfo = {
+  text: "",
+  fixRunId: null,
+  fixStart: null,
+  altPoolId: null,
+  altPoolLabel: null,
+};
+
+function buildCheckpointVerdict(
+  params: PlannerVerdictParams,
+  checkpoint: RateLimitCheckpoint,
+  actualNote: string,
+  unit: string,
+): VerdictInfo {
+  const { profile, ctx, labels, formatValue } = params;
+  const cpIdx = Math.min(
+    SAMPLE_COUNT - 1,
+    Math.round(toWindowRel(checkpoint.at, ctx.startHour) / SAMPLE_STEP),
+  );
+  const cpLoad = profile.total[cpIdx] ?? 0;
+  return {
+    ...EMPTY_VERDICT,
+    text: labels.verdictCheckpoint(
+      actualNote,
+      Math.round(profile.peakRatio * 100),
+      formatClockMinutes(checkpoint.at),
+      checkpoint.label,
+      formatValue(cpLoad),
+      unit,
+    ),
+  };
 }
 
 export function buildPlannerVerdict(params: PlannerVerdictParams): VerdictInfo {
-  const { runs, allTodayRuns, profile, selectedId, pools, activePoolId, checkpoint, ctx } = params;
-  const empty: VerdictInfo = {
-    text: "",
-    fixRunId: null,
-    fixStart: null,
-    altPoolId: null,
-    altPoolLabel: null,
-  };
-  if (runs.length === 0) return { ...empty, text: "点击“添加任务”以规划当日速率负载。" };
-  const actualNote = buildActualComparison(profile);
-  const unit = METRIC_META[ctx.metric].unit;
-
-  if (profile.status === "over") {
-    return buildOverflowVerdict({
-      runs,
-      allTodayRuns,
-      profile,
-      selectedId,
-      pools,
-      activePoolId,
-      ctx,
-      actualNote,
-    });
-  }
-  if (checkpoint) {
-    const cpIdx = Math.min(
-      SAMPLE_COUNT - 1,
-      Math.round(toWindowRel(checkpoint.at, ctx.startHour) / SAMPLE_STEP),
-    );
-    const cpLoad = profile.total[cpIdx] ?? 0;
-    return {
-      ...empty,
-      text: `${actualNote}全天峰值 ${Math.round(profile.peakRatio * 100)}%，${formatClockMinutes(checkpoint.at)} ${checkpoint.label}时负载约 ${formatRateCompact(cpLoad)} ${unit}。`,
-    };
-  }
+  const { runs, profile, checkpoint, ctx, labels, formatValue } = params;
+  if (runs.length === 0) return { ...EMPTY_VERDICT, text: labels.verdictEmpty };
+  const actualNote = buildActualComparison(profile, labels, formatValue);
+  const unit = labels.metricUnits[ctx.metric];
+  if (profile.status === "over") return buildOverflowVerdict({ ...params, actualNote });
+  if (checkpoint) return buildCheckpointVerdict(params, checkpoint, actualNote, unit);
   return {
-    ...empty,
-    text: `${actualNote}全天峰值 ${formatRateCompact(profile.peakValue)} ${unit}（占上限 ${Math.round(profile.peakRatio * 100)}%），所有任务处于安全裕度内。`,
+    ...EMPTY_VERDICT,
+    text: labels.verdictSafe(
+      actualNote,
+      formatValue(profile.peakValue),
+      unit,
+      Math.round(profile.peakRatio * 100),
+    ),
   };
 }

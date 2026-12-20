@@ -1,14 +1,26 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, ChevronLeft, Folder, GitBranch, Search, X } from "lucide-react";
 import {
   type CSSProperties,
-  type ComponentPropsWithoutRef,
+  type ComponentProps,
   type KeyboardEvent,
+  type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -144,50 +156,135 @@ export interface RepoAgent {
   task?: string;
 }
 
-export interface RepoMapProps extends Omit<ComponentPropsWithoutRef<"section">, "title"> {
+/** 组件数据模型：仓库文件与协作智能体列表 */
+export interface RepoMapData {
   files: readonly RepoFile[];
   agents?: readonly RepoAgent[];
-  title?: string;
-  branch?: string;
-  depth?: number;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface RepoMapLabels extends DataStateLabels {
+  defaultTitle: string;
+  agentsGroup: string;
+  agentChip: (name: string, count: string) => string;
+  conflictPill: (count: string) => string;
+  changedSummary: (changed: string, total: string) => string;
+  searchAriaLabel: string;
+  searchPlaceholder: string;
+  clearSearch: string;
+  backToAll: (folder: string) => string;
+  focusFolder: (folder: string) => string;
+  statusFilterGroup: string;
+  statusFilters: Record<RepoMapStatusFilter, string>;
+  weightModeGroup: string;
+  weightModes: Record<RepoMapWeightMode, string>;
+  depthGroup: string;
+  depthLevel: (level: number) => string;
+  linesUnit: (count: string) => string;
+  tokensUnit: (count: string) => string;
+  conflictShort: string;
+  conflictLong: string;
+  editing: string;
+  reading: string;
+  liveEditing: (agent: string, file: string) => string;
+  liveReading: (agent: string, file: string) => string;
+  tileAriaConflict: (agents: string) => string;
+  tileAriaEditing: (agent: string) => string;
+  tileAriaReading: (agent: string) => string;
+  tileAriaModifiedBy: (agent: string) => string;
+  tileAriaModified: string;
+  closeInspector: string;
+}
+
+export interface RepoMapBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
+  /** 仓库标题 */
+  title?: ReactNode;
+  /** 分支名称 */
+  branch?: ReactNode;
+  /** 视觉表面预设 */
   surface?: RepoMapSurface;
+  /** 覆盖默认 Agent 调色板 */
+  palette?: readonly string[];
+  /** 覆盖数字格式化（行数、Token 数、变更统计等） */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<RepoMapLabels>;
+  /** 受控选中的 Agent ID */
   selectedAgent?: string | null;
+  /** 非受控初始选中的 Agent ID */
+  defaultSelectedAgent?: string | null;
+  /** Agent 筛选变化回调 */
   onSelectedAgentChange?: (agentId: string | null) => void;
+  /** 点击文件图块回调 */
   onSelectFile?: (file: RepoFile) => void;
+  /** 是否显示路径搜索框 */
   searchable?: boolean;
+  /** 受控搜索关键词 */
+  query?: string;
+  /** 非受控初始搜索关键词 */
+  defaultQuery?: string;
+  /** 搜索关键词变化回调 */
+  onQueryChange?: (query: string) => void;
+  /** 是否显示状态筛选组 */
   filterable?: boolean;
+  /** 受控状态筛选值 */
+  statusFilter?: RepoMapStatusFilter;
+  /** 非受控初始状态筛选值 */
+  defaultStatusFilter?: RepoMapStatusFilter;
+  /** 状态筛选变化回调 */
+  onStatusFilterChange?: (filter: RepoMapStatusFilter) => void;
+  /** 可选面积权重维度 */
   weightModes?: readonly RepoMapWeightMode[];
+  /** 受控当前权重维度 */
+  weightMode?: RepoMapWeightMode;
+  /** 非受控初始权重维度 */
   defaultWeightMode?: RepoMapWeightMode;
+  /** 权重维度变化回调 */
+  onWeightModeChange?: (mode: RepoMapWeightMode) => void;
+  /** 可选目录聚合深度 */
   depthOptions?: readonly number[];
+  /** 受控目录聚合深度 */
+  depth?: number;
+  /** 非受控初始目录聚合深度 */
+  defaultDepth?: number;
+  /** 目录聚合深度变化回调 */
+  onDepthChange?: (depth: number) => void;
+  /** 是否支持点击目录标题下钻聚焦 */
   drillable?: boolean;
+  /** 受控当前下钻目录 */
+  drilledFolder?: string | null;
+  /** 非受控初始下钻目录 */
+  defaultDrilledFolder?: string | null;
+  /** 下钻目录变化回调 */
+  onDrilledFolderChange?: (folder: string | null) => void;
+  /** 点击文件后是否展开底部检视条 */
   inspectable?: boolean;
 }
-const WEIGHT_LABELS: Record<RepoMapWeightMode, string> = {
-  lines: "行数",
-  churn: "改动量",
-  tokens: "Tokens",
-};
-const FILTER_LABELS: Array<{ key: RepoMapStatusFilter; label: string }> = [
-  { key: "all", label: "全部" },
-  { key: "changed", label: "已变更" },
-  { key: "active", label: "活动中" },
-  { key: "conflict", label: "冲突" },
-];
+
+export type RepoMapProps<TSource = RepoMapData> = RepoMapBaseProps &
+  DataSourceProps<RepoMapData, TSource>;
+const FILTER_KEYS: readonly RepoMapStatusFilter[] = ["all", "changed", "active", "conflict"];
 
 function AgentChipsBar({
   agents,
   selectedAgentId,
+  labels,
+  formatValue,
   onToggleAgent,
 }: {
   agents: readonly ResolvedAgent[];
   selectedAgentId: string | null;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
   onToggleAgent: (id: string) => void;
 }) {
   if (agents.length === 0) return null;
   return (
-    <fieldset data-slot="repo-map-agents" aria-label="参与智能体">
+    <fieldset data-slot="repo-map-agents" aria-label={labels.agentsGroup}>
       {agents.map((agent) => {
         const active = selectedAgentId === agent.id;
+        const countText = formatValue(agent.touchedCount);
         return (
           <button
             key={agent.id}
@@ -195,7 +292,7 @@ function AgentChipsBar({
             data-slot="repo-map-agent"
             data-dim={selectedAgentId !== null && !active ? "true" : undefined}
             aria-pressed={active}
-            aria-label={`${agent.name}，涉及 ${agent.touchedCount} 个文件`}
+            aria-label={labels.agentChip(agent.name, countText)}
             style={{ "--rpm-c": agent.resolvedColor } as CSSProperties}
             onClick={() => onToggleAgent(agent.id)}
           >
@@ -205,7 +302,7 @@ function AgentChipsBar({
               busy={Boolean(agent.file && agent.actionType === "edit")}
             />
             <span>{agent.name}</span>
-            <span data-slot="repo-map-agent-count">{agent.touchedCount}</span>
+            <span data-slot="repo-map-agent-count">{countText}</span>
           </button>
         );
       })}
@@ -215,17 +312,21 @@ function AgentChipsBar({
 
 interface RepoMapHeaderProps {
   titleId: string;
-  title: string;
-  branch?: string;
+  title: ReactNode;
+  branch?: ReactNode;
+  showMetrics: boolean;
   changedCount: number;
   totalCount: number;
   conflictCount: number;
   agents: readonly ResolvedAgent[];
   selectedAgentId: string | null;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
   onToggleAgent: (id: string) => void;
 }
 
 function RepoMapHeader(props: RepoMapHeaderProps) {
+  const { labels, formatValue } = props;
   return (
     <header data-slot="repo-map-bar">
       <div data-slot="repo-map-top">
@@ -234,7 +335,11 @@ function RepoMapHeader(props: RepoMapHeaderProps) {
             className="inline-flex items-center gap-1.5 font-medium"
             style={{ color: "var(--rpm-strong)" }}
           >
-            <Folder className="size-4 shrink-0" style={{ color: "#3b82f6" }} aria-hidden="true" />
+            <Folder
+              className="size-4 shrink-0"
+              style={{ color: "var(--ui-signal)" }}
+              aria-hidden="true"
+            />
             <span id={props.titleId} className="truncate">
               {props.title}
             </span>
@@ -245,47 +350,54 @@ function RepoMapHeader(props: RepoMapHeaderProps) {
               <span className="truncate">{props.branch}</span>
             </span>
           )}
-          {props.conflictCount > 0 && (
+          {props.showMetrics && props.conflictCount > 0 && (
             <span data-slot="repo-map-conflict-pill" data-testid="repo-map-conflict">
               <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
-              <span>{props.conflictCount} 处冲突</span>
+              <span>{labels.conflictPill(formatValue(props.conflictCount))}</span>
             </span>
           )}
         </div>
-        <span className="text-[12px]" style={{ color: "var(--rpm-muted)" }}>
-          <b style={{ color: "var(--rpm-strong)", fontWeight: 500 }}>{props.changedCount}</b> /{" "}
-          {props.totalCount} 个文件已变更
-        </span>
+        {props.showMetrics && (
+          <span className="text-[12px]" style={{ color: "var(--rpm-muted)" }}>
+            {labels.changedSummary(formatValue(props.changedCount), formatValue(props.totalCount))}
+          </span>
+        )}
       </div>
-      <AgentChipsBar
-        agents={props.agents}
-        selectedAgentId={props.selectedAgentId}
-        onToggleAgent={props.onToggleAgent}
-      />
+      {props.showMetrics && (
+        <AgentChipsBar
+          agents={props.agents}
+          selectedAgentId={props.selectedAgentId}
+          labels={labels}
+          formatValue={formatValue}
+          onToggleAgent={props.onToggleAgent}
+        />
+      )}
     </header>
   );
 }
 
 function SearchBox({
   query,
+  labels,
   onQueryChange,
 }: {
   query: string;
+  labels: RepoMapLabels;
   onQueryChange: (q: string) => void;
 }) {
   return (
-    <label data-slot="repo-map-search" aria-label="搜索文件路径">
+    <label data-slot="repo-map-search" aria-label={labels.searchAriaLabel}>
       <Search className="size-3.5 shrink-0" aria-hidden="true" />
       <input
         type="text"
-        placeholder="筛选路径..."
+        placeholder={labels.searchPlaceholder}
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
       />
       {query && (
         <button
           type="button"
-          aria-label="清空搜索"
+          aria-label={labels.clearSearch}
           onClick={() => onQueryChange("")}
           className="cursor-pointer border-0 bg-transparent p-0 text-current"
         >
@@ -305,9 +417,11 @@ interface SearchFilterProps {
   onStatusFilterChange: (next: RepoMapStatusFilter) => void;
   drilledFolder: string | null;
   onClearDrill: () => void;
+  labels: RepoMapLabels;
 }
 
 function SearchAndFilterGroup(props: SearchFilterProps) {
+  const { labels } = props;
   return (
     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       {props.drilledFolder && (
@@ -318,20 +432,22 @@ function SearchAndFilterGroup(props: SearchFilterProps) {
           style={{ background: "var(--rpm-subtle)", color: "var(--rpm-strong)" }}
         >
           <ChevronLeft className="size-3.5" aria-hidden="true" />
-          <span>返回全仓 · {props.drilledFolder}</span>
+          <span>{labels.backToAll(props.drilledFolder)}</span>
         </button>
       )}
-      {props.searchable && <SearchBox query={props.query} onQueryChange={props.onQueryChange} />}
+      {props.searchable && (
+        <SearchBox query={props.query} labels={labels} onQueryChange={props.onQueryChange} />
+      )}
       {props.filterable && (
-        <fieldset data-slot="repo-map-seg" aria-label="文件状态筛选">
-          {FILTER_LABELS.map((item) => (
+        <fieldset data-slot="repo-map-seg" aria-label={labels.statusFilterGroup}>
+          {FILTER_KEYS.map((key) => (
             <button
-              key={item.key}
+              key={key}
               type="button"
-              aria-pressed={props.statusFilter === item.key}
-              onClick={() => props.onStatusFilterChange(item.key)}
+              aria-pressed={props.statusFilter === key}
+              onClick={() => props.onStatusFilterChange(key)}
             >
-              {item.label}
+              {labels.statusFilters[key]}
             </button>
           ))}
         </fieldset>
@@ -347,11 +463,13 @@ function WeightAndDepthGroup(props: {
   depthOptions?: readonly number[];
   depth: number;
   onDepthChange: (next: number) => void;
+  labels: RepoMapLabels;
 }) {
+  const { labels } = props;
   return (
     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       {props.weightModes && props.weightModes.length > 1 && (
-        <fieldset data-slot="repo-map-seg" aria-label="面积权重维度">
+        <fieldset data-slot="repo-map-seg" aria-label={labels.weightModeGroup}>
           {props.weightModes.map((mode) => (
             <button
               key={mode}
@@ -359,13 +477,13 @@ function WeightAndDepthGroup(props: {
               aria-pressed={props.weightMode === mode}
               onClick={() => props.onWeightModeChange(mode)}
             >
-              {WEIGHT_LABELS[mode]}
+              {labels.weightModes[mode]}
             </button>
           ))}
         </fieldset>
       )}
       {props.depthOptions && props.depthOptions.length > 1 && (
-        <fieldset data-slot="repo-map-seg" aria-label="目录聚合层级">
+        <fieldset data-slot="repo-map-seg" aria-label={labels.depthGroup}>
           {props.depthOptions.map((lvl) => (
             <button
               key={lvl}
@@ -373,7 +491,7 @@ function WeightAndDepthGroup(props: {
               aria-pressed={props.depth === lvl}
               onClick={() => props.onDepthChange(lvl)}
             >
-              {lvl} 级
+              {labels.depthLevel(lvl)}
             </button>
           ))}
         </fieldset>
@@ -382,21 +500,13 @@ function WeightAndDepthGroup(props: {
   );
 }
 
-interface RepoMapExtBarProps {
-  searchable: boolean;
-  query: string;
-  onQueryChange: (q: string) => void;
-  filterable: boolean;
-  statusFilter: RepoMapStatusFilter;
-  onStatusFilterChange: (next: RepoMapStatusFilter) => void;
+interface RepoMapExtBarProps extends SearchFilterProps {
   weightModes?: readonly RepoMapWeightMode[];
   weightMode: RepoMapWeightMode;
   onWeightModeChange: (next: RepoMapWeightMode) => void;
   depthOptions?: readonly number[];
   depth: number;
   onDepthChange: (next: number) => void;
-  drilledFolder: string | null;
-  onClearDrill: () => void;
 }
 
 function RepoMapExtBar(props: RepoMapExtBarProps) {
@@ -411,55 +521,61 @@ function RepoMapExtBar(props: RepoMapExtBarProps) {
     </div>
   );
 }
+const DEFAULT_INT_FORMATTER = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 
-function RepoMapInspector({
-  file,
-  onClose,
-}: {
-  file: EnrichedRepoFile | null;
-  onClose: () => void;
-}) {
-  if (!file) return null;
-  return (
-    <div data-slot="repo-map-inspector" data-testid="repo-map-inspector">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="font-mono text-[12px] font-medium" style={{ color: "var(--rpm-strong)" }}>
-          {file.file.path}
-        </span>
-        <span style={{ color: "var(--rpm-muted)" }}>
-          {file.file.lines} 行{file.file.tokens ? ` · ${file.file.tokens} tokens` : ""}
-        </span>
-        {file.changed && (
-          <span className="inline-flex items-center gap-1.5 text-[11.5px]">
-            <span style={{ color: "var(--rpm-add)" }}>+{file.totalAdded}</span>
-            <span style={{ color: "var(--rpm-del)" }}>−{file.totalRemoved}</span>
-          </span>
-        )}
-        {file.activeAgents.map((a) => (
-          <span
-            key={a.id}
-            className="inline-flex items-center gap-1 text-[11.5px]"
-            style={{ color: "var(--rpm-muted)" }}
-          >
-            <AgentPixelMark seed={a.id} color={a.resolvedColor} busy={a.actionType === "edit"} />
-            <span>
-              {a.name}（{a.actionType === "edit" ? "编辑中" : "读取中"}
-              {a.task ? `：${a.task}` : ""}）
-            </span>
-          </span>
-        ))}
-      </div>
-      <button
-        type="button"
-        aria-label="关闭文件详情"
-        onClick={onClose}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent"
-        style={{ color: "var(--rpm-muted)" }}
-      >
-        <X className="size-3.5" />
-      </button>
-    </div>
-  );
+const defaultFormatRepoNumber = (value: number): string => DEFAULT_INT_FORMATTER.format(value);
+
+const DEFAULT_REPO_MAP_LABELS: RepoMapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "仓库代码地图",
+  agentsGroup: "参与智能体",
+  agentChip: (name, count) => `${name}，涉及 ${count} 个文件`,
+  conflictPill: (count) => `${count} 处冲突`,
+  changedSummary: (changed, total) => `${changed} / ${total} 个文件已变更`,
+  searchAriaLabel: "搜索文件路径",
+  searchPlaceholder: "筛选路径...",
+  clearSearch: "清空搜索",
+  backToAll: (folder) => `返回全仓 · ${folder}`,
+  focusFolder: (folder) => `聚焦目录 ${folder}`,
+  statusFilterGroup: "文件状态筛选",
+  statusFilters: {
+    all: "全部",
+    changed: "已变更",
+    active: "活动中",
+    conflict: "冲突",
+  },
+  weightModeGroup: "面积权重维度",
+  weightModes: {
+    lines: "行数",
+    churn: "改动量",
+    tokens: "Tokens",
+  },
+  depthGroup: "目录聚合层级",
+  depthLevel: (level) => `${level} 级`,
+  linesUnit: (count) => `${count} 行`,
+  tokensUnit: (count) => `${count} tokens`,
+  conflictShort: "冲突",
+  conflictLong: "多智能体写入冲突",
+  editing: "编辑中",
+  reading: "读取中",
+  liveEditing: (agent, file) => `${agent}正在编辑 ${file}`,
+  liveReading: (agent, file) => `${agent}正在读取 ${file}`,
+  tileAriaConflict: (agents) => `冲突，${agents} 正在同时编辑`,
+  tileAriaEditing: (agent) => `${agent} 正在编辑`,
+  tileAriaReading: (agent) => `${agent} 正在读取`,
+  tileAriaModifiedBy: (agent) => `由 ${agent} 修改`,
+  tileAriaModified: "已修改",
+  closeInspector: "关闭文件详情",
+};
+
+function mergeRepoMapLabels(labels?: Partial<RepoMapLabels>): RepoMapLabels {
+  if (!labels) return DEFAULT_REPO_MAP_LABELS;
+  return {
+    ...DEFAULT_REPO_MAP_LABELS,
+    ...labels,
+    statusFilters: { ...DEFAULT_REPO_MAP_LABELS.statusFilters, ...labels.statusFilters },
+    weightModes: { ...DEFAULT_REPO_MAP_LABELS.weightModes, ...labels.weightModes },
+  };
 }
 const MULTI_PALETTE = [
   "rgba(166, 81, 240, 0.88)",
@@ -542,26 +658,41 @@ function dedupeFiles(files: readonly RepoFile[]): RepoFile[] {
   });
 }
 
+function countTouchedFiles(agent: RepoAgent, files: readonly RepoFile[]): number {
+  const touched = new Set<string>();
+  if (agent.file) touched.add(agent.file);
+  for (const file of files) {
+    if (file.edits?.some((e) => e.agent === agent.id)) touched.add(file.path);
+  }
+  return touched.size;
+}
+
+function pickAgentColor(
+  agent: RepoAgent,
+  idx: number,
+  solo: boolean,
+  colors: readonly string[],
+  palette?: readonly string[],
+): string {
+  if (agent.color) return agent.color;
+  if (solo) return palette?.[0] ?? SOLO_COLOR;
+  return colors[idx % colors.length] ?? SOLO_COLOR;
+}
+
 function resolveAgents(
   agents: readonly RepoAgent[] | undefined,
   files: readonly RepoFile[],
+  palette?: readonly string[],
 ): ResolvedAgent[] {
   const list = agents ?? [];
+  const colors = palette && palette.length > 0 ? palette : MULTI_PALETTE;
   const solo = list.length === 1;
-  return list.map((agent, idx) => {
-    const touched = new Set<string>();
-    if (agent.file) touched.add(agent.file);
-    for (const file of files) {
-      if (file.edits?.some((e) => e.agent === agent.id)) touched.add(file.path);
-    }
-    const color = solo ? SOLO_COLOR : (MULTI_PALETTE[idx % MULTI_PALETTE.length] ?? SOLO_COLOR);
-    return {
-      ...agent,
-      resolvedColor: agent.color ?? color,
-      actionType: agent.action ?? "edit",
-      touchedCount: touched.size,
-    };
-  });
+  return list.map((agent, idx) => ({
+    ...agent,
+    resolvedColor: pickAgentColor(agent, idx, solo, colors, palette),
+    actionType: agent.action ?? "edit",
+    touchedCount: countTouchedFiles(agent, files),
+  }));
 }
 
 function summarizeFileEdits(file: RepoFile, agentMap: Map<string, ResolvedAgent>) {
@@ -692,28 +823,291 @@ function matchesTileFilters(
   const trimmed = query.trim().toLowerCase();
   return !trimmed || tile.file.path.toLowerCase().includes(trimmed);
 }
-function useRepoMapState(props: RepoMapProps) {
-  const [innerAgent, setInnerAgent] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<RepoMapStatusFilter>("all");
-  const [weightMode, setWeightMode] = useState<RepoMapWeightMode>(
-    props.defaultWeightMode ?? props.weightModes?.[0] ?? "lines",
-  );
-  const [depth, setDepth] = useState(props.depth ?? 2);
-  const [drilledFolder, setDrilledFolder] = useState<string | null>(null);
-  const [activePath, setActivePath] = useState<string | null>(null);
-  const [hoverPath, setHoverPath] = useState<string | null>(null);
-  const [inspectedPath, setInspectedPath] = useState<string | null>(null);
+type RepoView = ReturnType<typeof useRepoView>;
+type RepoState = ReturnType<typeof useRepoMapState>;
 
-  const selectedAgentId = props.selectedAgent !== undefined ? props.selectedAgent : innerAgent;
-  const setSelectedAgentId = (next: string | null) => {
-    if (props.selectedAgent === undefined) setInnerAgent(next);
-    props.onSelectedAgentChange?.(next);
+function resolveNextTileIndex(key: string, idx: number, total: number): number | null {
+  if (total === 0) return null;
+  if (key === "Home") return 0;
+  if (key === "End") return total - 1;
+  if (key === "ArrowRight" || key === "ArrowDown") return (idx + 1) % total;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (idx - 1 + total) % total;
+  return null;
+}
+
+interface StageFoldersProps {
+  focusPath: string | null;
+  inspectedPath: string | null;
+  selectedAgentId: string | null;
+  statusFilter: RepoMapStatusFilter;
+  query: string;
+  drillable: boolean;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+  onDrillFolder: (folder: string) => void;
+  onFocusTile: (path: string, keyboard: boolean) => void;
+  onHoverTile: (path: string | null) => void;
+  onClickTile: (tile: LayoutTile) => void;
+  onTileKeyDown: (event: KeyboardEvent<HTMLButtonElement>, path: string) => void;
+  registerTileRef: (path: string, el: HTMLButtonElement | null) => void;
+}
+
+function RepoFolderBlock({ folder, props }: { folder: LayoutFolder; props: StageFoldersProps }) {
+  const boxStyle = {
+    "--x": `${folder.box.x.toFixed(1)}px`,
+    "--y": `${folder.box.y.toFixed(1)}px`,
+    "--w": `${folder.box.w.toFixed(1)}px`,
+    "--h": `${folder.box.h.toFixed(1)}px`,
+  } as CSSProperties;
+
+  return (
+    <div data-slot="repo-map-folder" style={boxStyle}>
+      <div data-slot="repo-map-folder-head">
+        {props.drillable ? (
+          <button
+            type="button"
+            data-slot="repo-map-folder-btn"
+            onClick={() => props.onDrillFolder(folder.name)}
+            title={props.labels.focusFolder(folder.name)}
+          >
+            {folder.name}
+          </button>
+        ) : (
+          <span className="truncate">{folder.name}</span>
+        )}
+      </div>
+      {folder.tiles.map((tile) => (
+        <RepoTile
+          key={tile.file.path}
+          tile={tile}
+          dimmed={!matchesTileFilters(tile, props.selectedAgentId, props.statusFilter, props.query)}
+          selected={props.inspectedPath === tile.file.path}
+          tabIndex={tile.file.path === props.focusPath ? 0 : -1}
+          labels={props.labels}
+          formatValue={props.formatValue}
+          registerRef={(el) => props.registerTileRef(tile.file.path, el)}
+          onFocus={(kb) => props.onFocusTile(tile.file.path, kb)}
+          onHover={(on) => props.onHoverTile(on ? tile.file.path : null)}
+          onClick={() => props.onClickTile(tile)}
+          onKeyDown={(e) => props.onTileKeyDown(e, tile.file.path)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function useFolderProps(
+  props: RepoMapBaseProps,
+  st: RepoState,
+  view: RepoView,
+  labels: RepoMapLabels,
+  formatValue: (value: number) => string,
+): StageFoldersProps {
+  const tileRefs = useRef(new Map<string, HTMLButtonElement>());
+  const onTileKeyDown = (event: KeyboardEvent<HTMLButtonElement>, path: string) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      st.setHoverPath(null);
+      st.setActivePath(null);
+      st.setSelectedAgentId(null);
+      return;
+    }
+    const nextIdx = resolveNextTileIndex(
+      event.key,
+      view.flatTiles.findIndex((t) => t.file.path === path),
+      view.flatTiles.length,
+    );
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const target = view.flatTiles[nextIdx]!;
+    st.setActivePath(target.file.path);
+    tileRefs.current.get(target.file.path)?.focus();
   };
   return {
-    selectedAgentId,
-    setSelectedAgentId,
-    toggleAgent: (id: string) => setSelectedAgentId(selectedAgentId === id ? null : id),
+    focusPath: view.focusPath,
+    inspectedPath: st.inspectedPath,
+    selectedAgentId: st.selectedAgentId,
+    statusFilter: st.statusFilter,
+    query: st.query,
+    drillable: Boolean(props.drillable),
+    labels,
+    formatValue,
+    onDrillFolder: (folder) => st.setDrilledFolder(st.drilledFolder === folder ? null : folder),
+    onFocusTile: (path, kb) => st.setActivePath(kb ? path : null),
+    onHoverTile: st.setHoverPath,
+    onClickTile: (tile) => {
+      st.setInspectedPath(tile.file.path);
+      props.onSelectFile?.(tile.file);
+    },
+    onTileKeyDown,
+    registerTileRef: (path, el) =>
+      el ? tileRefs.current.set(path, el) : tileRefs.current.delete(path),
+  };
+}
+
+function InspectorMetrics({
+  file,
+  labels,
+  formatValue,
+}: {
+  file: EnrichedRepoFile;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}) {
+  return (
+    <>
+      <span className="font-mono text-[12px] font-medium" style={{ color: "var(--rpm-strong)" }}>
+        {file.file.path}
+      </span>
+      <span style={{ color: "var(--rpm-muted)" }}>
+        {labels.linesUnit(formatValue(file.file.lines))}
+        {file.file.tokens ? ` · ${labels.tokensUnit(formatValue(file.file.tokens))}` : ""}
+      </span>
+      {file.changed && (
+        <span className="inline-flex items-center gap-1.5 text-[11.5px]">
+          <span style={{ color: "var(--rpm-add)" }}>+{formatValue(file.totalAdded)}</span>
+          <span style={{ color: "var(--rpm-del)" }}>−{formatValue(file.totalRemoved)}</span>
+        </span>
+      )}
+    </>
+  );
+}
+
+function RepoMapInspector({
+  file,
+  labels,
+  formatValue,
+  onClose,
+}: {
+  file: EnrichedRepoFile | null;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+  onClose: () => void;
+}) {
+  if (!file) return null;
+  return (
+    <div data-slot="repo-map-inspector" data-testid="repo-map-inspector">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <InspectorMetrics file={file} labels={labels} formatValue={formatValue} />
+        {file.activeAgents.map((a) => (
+          <span
+            key={a.id}
+            className="inline-flex items-center gap-1 text-[11.5px]"
+            style={{ color: "var(--rpm-muted)" }}
+          >
+            <AgentPixelMark seed={a.id} color={a.resolvedColor} busy={a.actionType === "edit"} />
+            <span>
+              {a.name}（{a.actionType === "edit" ? labels.editing : labels.reading}
+              {a.task ? `：${a.task}` : ""}）
+            </span>
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-label={labels.closeInspector}
+        onClick={onClose}
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent"
+        style={{ color: "var(--rpm-muted)" }}
+      >
+        <X className="size-3.5" />
+      </button>
+    </div>
+  );
+}
+
+interface RepoMapStageRegionProps {
+  ref?: React.Ref<HTMLDivElement>;
+  titleId: string;
+  st: RepoState;
+  view: RepoView;
+  size: { w: number; h: number };
+  folderProps: StageFoldersProps;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}
+
+function RepoMapStageRegion({ ref, ...p }: RepoMapStageRegionProps) {
+  return (
+    <>
+      <div
+        ref={ref}
+        data-slot="repo-map-stage"
+        aria-labelledby={p.titleId}
+        onPointerLeave={() => p.st.setHoverPath(null)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) p.st.setActivePath(null);
+        }}
+      >
+        <div data-slot="repo-map-canvas">
+          {p.view.folders.map((folder) => (
+            <RepoFolderBlock key={folder.name} folder={folder} props={p.folderProps} />
+          ))}
+        </div>
+        {p.view.tipTile && p.view.tipFolder && (
+          <RepoTileTooltip
+            tile={p.view.tipTile}
+            folderBox={p.view.tipFolder.box}
+            stageWidth={p.size.w}
+            stageHeight={p.size.h}
+            labels={p.labels}
+            formatValue={p.formatValue}
+          />
+        )}
+      </div>
+      <RepoMapInspector
+        file={p.view.inspectedFile}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onClose={() => p.st.setInspectedPath(null)}
+      />
+      <p className="sr-only" aria-live="polite">
+        {p.view.liveSummary}
+      </p>
+    </>
+  );
+}
+function useControllable<T>(
+  controlled: T | undefined,
+  initial: T,
+  onChange?: (next: T) => void,
+): [T, (next: T) => void] {
+  const [inner, setInner] = useState<T>(initial);
+  const value = controlled !== undefined ? controlled : inner;
+  const setValue = (next: T) => {
+    if (controlled === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value, setValue];
+}
+
+function useRepoFiltersState(props: RepoMapBaseProps) {
+  const [query, setQuery] = useControllable(
+    props.query,
+    props.defaultQuery ?? "",
+    props.onQueryChange,
+  );
+  const [statusFilter, setStatusFilter] = useControllable<RepoMapStatusFilter>(
+    props.statusFilter,
+    props.defaultStatusFilter ?? "all",
+    props.onStatusFilterChange,
+  );
+  const [weightMode, setWeightMode] = useControllable<RepoMapWeightMode>(
+    props.weightMode,
+    props.defaultWeightMode ?? props.weightModes?.[0] ?? "lines",
+    props.onWeightModeChange,
+  );
+  const [depth, setDepth] = useControllable(
+    props.depth,
+    props.defaultDepth ?? 2,
+    props.onDepthChange,
+  );
+  const [drilledFolder, setDrilledFolder] = useControllable<string | null>(
+    props.drilledFolder,
+    props.defaultDrilledFolder ?? null,
+    props.onDrilledFolderChange,
+  );
+  return {
     query,
     setQuery,
     statusFilter,
@@ -724,6 +1118,24 @@ function useRepoMapState(props: RepoMapProps) {
     setDepth,
     drilledFolder,
     setDrilledFolder,
+  };
+}
+
+function useRepoMapState(props: RepoMapBaseProps) {
+  const [selectedAgentId, setSelectedAgentId] = useControllable<string | null>(
+    props.selectedAgent,
+    props.defaultSelectedAgent ?? null,
+    props.onSelectedAgentChange,
+  );
+  const filters = useRepoFiltersState(props);
+  const [activePath, setActivePath] = useState<string | null>(null);
+  const [hoverPath, setHoverPath] = useState<string | null>(null);
+  const [inspectedPath, setInspectedPath] = useState<string | null>(null);
+  return {
+    selectedAgentId,
+    setSelectedAgentId,
+    toggleAgent: (id: string) => setSelectedAgentId(selectedAgentId === id ? null : id),
+    ...filters,
     activePath,
     setActivePath,
     hoverPath,
@@ -742,29 +1154,62 @@ function findTileTip(folders: readonly LayoutFolder[], tipPath: string | null) {
   return { tipFolder: null, tipTile: null };
 }
 
-function computeRepoView(
-  props: RepoMapProps,
-  st: ReturnType<typeof useRepoMapState>,
-  size: { w: number; h: number },
-) {
-  const uniqueFiles = dedupeFiles(props.files);
-  const agents = resolveAgents(props.agents, uniqueFiles);
-  const allEnriched = enrichFiles(uniqueFiles, agents, st.depth, st.weightMode);
-  const visible = st.drilledFolder
-    ? allEnriched.filter((item) => item.folder === st.drilledFolder)
-    : allEnriched;
-  const folders = buildRepoTreemap(visible, size.w, size.h);
-  const flatTiles = folders.flatMap((f) => f.tiles);
-  const { tipFolder, tipTile } = findTileTip(folders, st.hoverPath ?? st.activePath);
-  const hasActive = st.activePath && flatTiles.some((t) => t.file.path === st.activePath);
-  const focusPath = hasActive ? st.activePath : (flatTiles[0]?.file.path ?? null);
-  const inspectedFile = props.inspectable
-    ? (allEnriched.find((item) => item.file.path === st.inspectedPath) ?? null)
-    : null;
-  const liveSummary = agents
-    .filter((a) => a.file)
-    .map((a) => `${a.name}${a.actionType === "edit" ? "正在编辑" : "正在读取"} ${a.file}`)
+function buildLiveSummary(agents: readonly ResolvedAgent[], labels: RepoMapLabels): string {
+  return agents
+    .filter((a) => Boolean(a.file))
+    .map((a) =>
+      a.actionType === "edit"
+        ? labels.liveEditing(a.name, a.file!)
+        : labels.liveReading(a.name, a.file!),
+    )
     .join("；");
+}
+
+function resolveFocusAndInspected(
+  allEnriched: ReturnType<typeof enrichFiles>,
+  flatTiles: LayoutFolder["tiles"],
+  activePath: string | null,
+  inspectedPath: string | null,
+  inspectable: boolean,
+) {
+  const hasActive = Boolean(activePath && flatTiles.some((t) => t.file.path === activePath));
+  const focusPath = hasActive ? activePath : (flatTiles[0]?.file.path ?? null);
+  const inspectedFile = inspectable
+    ? (allEnriched.find((item) => item.file.path === inspectedPath) ?? null)
+    : null;
+  return { focusPath, inspectedFile };
+}
+
+function computeRepoViewModel(args: {
+  data: RepoMapData | undefined;
+  palette: readonly string[] | undefined;
+  inspectable: boolean;
+  depth: number;
+  weightMode: RepoMapWeightMode;
+  drilledFolder: string | null;
+  hoverPath: string | null;
+  activePath: string | null;
+  inspectedPath: string | null;
+  w: number;
+  h: number;
+  labels: RepoMapLabels;
+}) {
+  const uniqueFiles = dedupeFiles(args.data?.files ?? []);
+  const agents = resolveAgents(args.data?.agents, uniqueFiles, args.palette);
+  const allEnriched = enrichFiles(uniqueFiles, agents, args.depth, args.weightMode);
+  const visible = args.drilledFolder
+    ? allEnriched.filter((item) => item.folder === args.drilledFolder)
+    : allEnriched;
+  const folders = buildRepoTreemap(visible, args.w, args.h);
+  const flatTiles = folders.flatMap((f) => f.tiles);
+  const { tipFolder, tipTile } = findTileTip(folders, args.hoverPath ?? args.activePath);
+  const { focusPath, inspectedFile } = resolveFocusAndInspected(
+    allEnriched,
+    flatTiles,
+    args.activePath,
+    args.inspectedPath,
+    args.inspectable,
+  );
   return {
     agents,
     allEnriched,
@@ -774,8 +1219,48 @@ function computeRepoView(
     tipTile,
     focusPath,
     inspectedFile,
-    liveSummary,
+    liveSummary: buildLiveSummary(agents, args.labels),
   };
+}
+
+function useRepoView(
+  data: RepoMapData | undefined,
+  props: RepoMapBaseProps,
+  st: ReturnType<typeof useRepoMapState>,
+  size: { w: number; h: number },
+  labels: RepoMapLabels,
+) {
+  return useMemo(
+    () =>
+      computeRepoViewModel({
+        data,
+        palette: props.palette,
+        inspectable: Boolean(props.inspectable),
+        depth: st.depth,
+        weightMode: st.weightMode,
+        drilledFolder: st.drilledFolder,
+        hoverPath: st.hoverPath,
+        activePath: st.activePath,
+        inspectedPath: st.inspectedPath,
+        w: size.w,
+        h: size.h,
+        labels,
+      }),
+    [
+      data,
+      props.palette,
+      props.inspectable,
+      st.depth,
+      st.weightMode,
+      st.drilledFolder,
+      st.hoverPath,
+      st.activePath,
+      st.inspectedPath,
+      size.w,
+      size.h,
+      labels,
+    ],
+  );
 }
 const TWINKLE_DELAYS = [0, 120, 240, 120, 240, 360, 240, 360, 480];
 
@@ -801,23 +1286,37 @@ function AgentPixelMark({ seed, color, busy }: { seed: string; color: string; bu
   );
 }
 
-function buildTileAriaLabel(tile: LayoutTile): string {
-  const parts = [tile.file.path, `${tile.file.lines} 行`];
+function buildTileAriaLabel(
+  tile: LayoutTile,
+  labels: RepoMapLabels,
+  formatValue: (value: number) => string,
+): string {
+  const parts = [tile.file.path, labels.linesUnit(formatValue(tile.file.lines))];
   if (tile.conflict) {
-    parts.push(`冲突，${tile.editingAgents.map((a) => a.name).join(" 与 ")} 正在同时编辑`);
+    parts.push(labels.tileAriaConflict(tile.editingAgents.map((a) => a.name).join(" / ")));
   } else if (tile.editingAgents.length > 0) {
-    parts.push(`${tile.editingAgents[0]!.name} 正在编辑`);
+    parts.push(labels.tileAriaEditing(tile.editingAgents[0]!.name));
   } else if (tile.readingAgents.length > 0) {
-    parts.push(`${tile.readingAgents[0]!.name} 正在读取`);
+    parts.push(labels.tileAriaReading(tile.readingAgents[0]!.name));
   }
   if (tile.changed) {
-    const by = tile.lastEditor ? `由 ${tile.lastEditor.name} 修改` : "已修改";
-    parts.push(`${by}，+${tile.totalAdded} -${tile.totalRemoved}`);
+    const by = tile.lastEditor
+      ? labels.tileAriaModifiedBy(tile.lastEditor.name)
+      : labels.tileAriaModified;
+    parts.push(`${by}，+${formatValue(tile.totalAdded)} -${formatValue(tile.totalRemoved)}`);
   }
   return parts.join("，");
 }
 
-function TileSubtitle({ tile }: { tile: LayoutTile }) {
+function TileSubtitle({
+  tile,
+  labels,
+  formatValue,
+}: {
+  tile: LayoutTile;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}) {
   if (tile.box.h < 42 || tile.box.w < 56) return null;
   if (tile.conflict) {
     return (
@@ -825,26 +1324,34 @@ function TileSubtitle({ tile }: { tile: LayoutTile }) {
         className="relative z-[1] text-[11px] font-medium"
         style={{ color: "var(--rpm-conflict-ink)" }}
       >
-        冲突
+        {labels.conflictShort}
       </span>
     );
   }
   if (tile.changed) {
     return (
       <span className="relative z-[1] inline-flex items-center gap-1.5 text-[11px]">
-        <span style={{ color: "var(--rpm-add)" }}>+{tile.totalAdded}</span>
-        <span style={{ color: "var(--rpm-del)" }}>−{tile.totalRemoved}</span>
+        <span style={{ color: "var(--rpm-add)" }}>+{formatValue(tile.totalAdded)}</span>
+        <span style={{ color: "var(--rpm-del)" }}>−{formatValue(tile.totalRemoved)}</span>
       </span>
     );
   }
   return (
     <span className="relative z-[1] text-[11px]" style={{ color: "var(--rpm-muted)" }}>
-      {tile.file.lines} 行
+      {labels.linesUnit(formatValue(tile.file.lines))}
     </span>
   );
 }
 
-function TileInnerContent({ tile }: { tile: LayoutTile }) {
+function TileInnerContent({
+  tile,
+  labels,
+  formatValue,
+}: {
+  tile: LayoutTile;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}) {
   const showName = tile.box.w >= 42 && tile.box.h >= 24;
   const showPins = tile.activeAgents.length > 0 && tile.box.w >= 34 && tile.box.h >= 34;
   return (
@@ -860,7 +1367,7 @@ function TileInnerContent({ tile }: { tile: LayoutTile }) {
           {tile.name}
         </span>
       )}
-      <TileSubtitle tile={tile} />
+      <TileSubtitle tile={tile} labels={labels} formatValue={formatValue} />
       {showPins && (
         <span data-slot="repo-map-pins">
           {tile.activeAgents.map((agent) => (
@@ -887,6 +1394,8 @@ interface RepoTileProps {
   dimmed: boolean;
   selected: boolean;
   tabIndex: number;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
   registerRef: (el: HTMLButtonElement | null) => void;
   onFocus: (keyboard: boolean) => void;
   onHover: (active: boolean) => void;
@@ -899,6 +1408,8 @@ function RepoTile({
   dimmed,
   selected,
   tabIndex,
+  labels,
+  formatValue,
   registerRef,
   onFocus,
   onHover,
@@ -923,7 +1434,7 @@ function RepoTile({
       data-dim={dimmed ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       tabIndex={tabIndex}
-      aria-label={buildTileAriaLabel(tile)}
+      aria-label={buildTileAriaLabel(tile, labels, formatValue)}
       title={tile.file.path}
       style={style}
       onFocus={(e) => onFocus(e.currentTarget.matches(":focus-visible"))}
@@ -932,12 +1443,18 @@ function RepoTile({
       onClick={onClick}
       onKeyDown={onKeyDown}
     >
-      <TileInnerContent tile={tile} />
+      <TileInnerContent tile={tile} labels={labels} formatValue={formatValue} />
     </button>
   );
 }
 
-function TooltipEditFooter({ tile }: { tile: LayoutTile }) {
+function TooltipEditFooter({
+  tile,
+  formatValue,
+}: {
+  tile: LayoutTile;
+  formatValue: (value: number) => string;
+}) {
   if (!tile.changed || !tile.lastEditor) return null;
   return (
     <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/15 pt-1 text-[11px]">
@@ -946,8 +1463,8 @@ function TooltipEditFooter({ tile }: { tile: LayoutTile }) {
         <span>{tile.lastEditor.name}</span>
       </span>
       <span className="shrink-0">
-        <span style={{ color: "#5fc88a" }}>+{tile.totalAdded}</span>{" "}
-        <span style={{ color: "#ff8a7a" }}>−{tile.totalRemoved}</span>
+        <span style={{ color: "var(--ui-success)" }}>+{formatValue(tile.totalAdded)}</span>{" "}
+        <span style={{ color: "var(--ui-destructive)" }}>−{formatValue(tile.totalRemoved)}</span>
       </span>
     </div>
   );
@@ -958,9 +1475,18 @@ interface RepoTileTooltipProps {
   folderBox: { x: number; y: number };
   stageWidth: number;
   stageHeight: number;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
 }
 
-function RepoTileTooltip({ tile, folderBox, stageWidth, stageHeight }: RepoTileTooltipProps) {
+function RepoTileTooltip({
+  tile,
+  folderBox,
+  stageWidth,
+  stageHeight,
+  labels,
+  formatValue,
+}: RepoTileTooltipProps) {
   const absX = folderBox.x + tile.box.x + tile.box.w / 2;
   const absY = folderBox.y + tile.box.y;
   const left =
@@ -972,8 +1498,9 @@ function RepoTileTooltip({ tile, folderBox, stageWidth, stageHeight }: RepoTileT
     <div role="tooltip" data-slot="repo-map-tip" style={{ left: `${left}px`, top: `${top}px` }}>
       <div className="truncate font-medium">{tile.file.path}</div>
       <div className="mt-0.5 text-[11px] opacity-70">
-        {tile.file.lines} 行{tile.file.tokens ? ` · ${tile.file.tokens} tokens` : ""}
-        {tile.conflict ? " · 多智能体写入冲突" : ""}
+        {labels.linesUnit(formatValue(tile.file.lines))}
+        {tile.file.tokens ? ` · ${labels.tokensUnit(formatValue(tile.file.tokens))}` : ""}
+        {tile.conflict ? ` · ${labels.conflictLong}` : ""}
       </div>
       {tile.activeAgents.map((agent) => (
         <div
@@ -989,11 +1516,11 @@ function RepoTileTooltip({ tile, folderBox, stageWidth, stageHeight }: RepoTileT
             <span>{agent.name}</span>
           </span>
           <span className="shrink-0 opacity-80">
-            {agent.actionType === "edit" ? "编辑中" : "读取中"}
+            {agent.actionType === "edit" ? labels.editing : labels.reading}
           </span>
         </div>
       ))}
-      <TooltipEditFooter tile={tile} />
+      <TooltipEditFooter tile={tile} formatValue={formatValue} />
     </div>
   );
 }
@@ -1086,23 +1613,46 @@ function squarifyLayout<T>(
   }
   return result;
 }
-function extractSectionProps(props: RepoMapProps) {
+function extractSectionProps<TSource>(props: RepoMapProps<TSource>) {
   const {
-    files: _f,
-    agents: _a,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     title: _t,
     branch: _b,
-    depth: _d,
     surface: _s,
+    palette: _p,
+    formatValue: _fv,
+    labels: _l,
     selectedAgent: _sa,
+    defaultSelectedAgent: _dsa,
     onSelectedAgentChange: _osac,
     onSelectFile: _osf,
     searchable: _sr,
+    query: _q,
+    defaultQuery: _dq,
+    onQueryChange: _oqc,
     filterable: _fl,
+    statusFilter: _sf,
+    defaultStatusFilter: _dsf,
+    onStatusFilterChange: _osfc,
     weightModes: _wm,
+    weightMode: _wmo,
     defaultWeightMode: _dwm,
+    onWeightModeChange: _owmc,
     depthOptions: _do,
+    depth: _d,
+    defaultDepth: _dd,
+    onDepthChange: _odc,
     drillable: _dr,
+    drilledFolder: _df,
+    defaultDrilledFolder: _ddf,
+    onDrilledFolderChange: _odfc,
     inspectable: _ins,
     className: _cn,
     ...rest
@@ -1129,207 +1679,126 @@ function useStageSize(ref: React.RefObject<HTMLDivElement | null>): { w: number;
   return size;
 }
 
-function resolveNextTileIndex(key: string, idx: number, total: number): number | null {
-  if (total === 0) return null;
-  if (key === "Home") return 0;
-  if (key === "End") return total - 1;
-  if (key === "ArrowRight" || key === "ArrowDown") return (idx + 1) % total;
-  if (key === "ArrowLeft" || key === "ArrowUp") return (idx - 1 + total) % total;
-  return null;
-}
-
-interface StageFoldersProps {
-  focusPath: string | null;
-  inspectedPath: string | null;
-  selectedAgentId: string | null;
-  statusFilter: RepoMapStatusFilter;
-  query: string;
-  drillable: boolean;
-  onDrillFolder: (folder: string) => void;
-  onFocusTile: (path: string, keyboard: boolean) => void;
-  onHoverTile: (path: string | null) => void;
-  onClickTile: (tile: LayoutTile) => void;
-  onTileKeyDown: (event: KeyboardEvent<HTMLButtonElement>, path: string) => void;
-  registerTileRef: (path: string, el: HTMLButtonElement | null) => void;
-}
-
-function RepoFolderBlock({ folder, props }: { folder: LayoutFolder; props: StageFoldersProps }) {
-  const boxStyle = {
-    "--x": `${folder.box.x.toFixed(1)}px`,
-    "--y": `${folder.box.y.toFixed(1)}px`,
-    "--w": `${folder.box.w.toFixed(1)}px`,
-    "--h": `${folder.box.h.toFixed(1)}px`,
-  } as CSSProperties;
-
-  return (
-    <div data-slot="repo-map-folder" style={boxStyle}>
-      <div data-slot="repo-map-folder-head">
-        {props.drillable ? (
-          <button
-            type="button"
-            data-slot="repo-map-folder-btn"
-            onClick={() => props.onDrillFolder(folder.name)}
-            title={`聚焦目录 ${folder.name}`}
-          >
-            {folder.name}
-          </button>
-        ) : (
-          <span className="truncate">{folder.name}</span>
-        )}
-      </div>
-      {folder.tiles.map((tile) => (
-        <RepoTile
-          key={tile.file.path}
-          tile={tile}
-          dimmed={!matchesTileFilters(tile, props.selectedAgentId, props.statusFilter, props.query)}
-          selected={props.inspectedPath === tile.file.path}
-          tabIndex={tile.file.path === props.focusPath ? 0 : -1}
-          registerRef={(el) => props.registerTileRef(tile.file.path, el)}
-          onFocus={(kb) => props.onFocusTile(tile.file.path, kb)}
-          onHover={(on) => props.onHoverTile(on ? tile.file.path : null)}
-          onClick={() => props.onClickTile(tile)}
-          onKeyDown={(e) => props.onTileKeyDown(e, tile.file.path)}
-        />
-      ))}
-    </div>
-  );
-}
-
-type RepoView = ReturnType<typeof computeRepoView>;
-type RepoState = ReturnType<typeof useRepoMapState>;
-
-function RepoMapTopBars({
-  props,
-  st,
-  view,
-  titleId,
-}: {
-  props: RepoMapProps;
-  st: RepoState;
-  view: RepoView;
+interface TopBarsProps {
+  props: RepoMapBaseProps;
+  st: ReturnType<typeof useRepoMapState>;
+  view: ReturnType<typeof useRepoView>;
+  status: DataStatus;
   titleId: string;
-}) {
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}
+
+function RepoMapTopBars(p: TopBarsProps) {
+  const isSuccess = p.status === "success";
   return (
     <>
       <RepoMapHeader
-        titleId={titleId}
-        title={props.title ?? "仓库代码地图"}
-        branch={props.branch}
-        changedCount={view.allEnriched.filter((f) => f.changed).length}
-        totalCount={view.allEnriched.length}
-        conflictCount={view.allEnriched.filter((f) => f.conflict).length}
-        agents={view.agents}
-        selectedAgentId={st.selectedAgentId}
-        onToggleAgent={st.toggleAgent}
+        titleId={p.titleId}
+        title={p.props.title ?? p.labels.defaultTitle}
+        branch={p.props.branch}
+        showMetrics={isSuccess}
+        changedCount={p.view.allEnriched.filter((f) => f.changed).length}
+        totalCount={p.view.allEnriched.length}
+        conflictCount={p.view.allEnriched.filter((f) => f.conflict).length}
+        agents={p.view.agents}
+        selectedAgentId={p.st.selectedAgentId}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onToggleAgent={p.st.toggleAgent}
       />
-      <RepoMapExtBar
-        searchable={Boolean(props.searchable)}
-        query={st.query}
-        onQueryChange={st.setQuery}
-        filterable={Boolean(props.filterable)}
-        statusFilter={st.statusFilter}
-        onStatusFilterChange={st.setStatusFilter}
-        weightModes={props.weightModes}
-        weightMode={st.weightMode}
-        onWeightModeChange={st.setWeightMode}
-        depthOptions={props.depthOptions}
-        depth={st.depth}
-        onDepthChange={(d) => {
-          st.setDepth(d);
-          st.setDrilledFolder(null);
-        }}
-        drilledFolder={st.drilledFolder}
-        onClearDrill={() => st.setDrilledFolder(null)}
-      />
+      {isSuccess && (
+        <RepoMapExtBar
+          searchable={Boolean(p.props.searchable)}
+          query={p.st.query}
+          onQueryChange={p.st.setQuery}
+          filterable={Boolean(p.props.filterable)}
+          statusFilter={p.st.statusFilter}
+          onStatusFilterChange={p.st.setStatusFilter}
+          weightModes={p.props.weightModes}
+          weightMode={p.st.weightMode}
+          onWeightModeChange={p.st.setWeightMode}
+          depthOptions={p.props.depthOptions}
+          depth={p.st.depth}
+          onDepthChange={(d) => {
+            p.st.setDepth(d);
+            p.st.setDrilledFolder(null);
+          }}
+          drilledFolder={p.st.drilledFolder}
+          onClearDrill={() => p.st.setDrilledFolder(null)}
+          labels={p.labels}
+        />
+      )}
     </>
   );
 }
 
-function useFolderProps(props: RepoMapProps, st: RepoState, view: RepoView): StageFoldersProps {
-  const tileRefs = useRef(new Map<string, HTMLButtonElement>());
-  const onTileKeyDown = (event: KeyboardEvent<HTMLButtonElement>, path: string) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      st.setHoverPath(null);
-      st.setActivePath(null);
-      st.setSelectedAgentId(null);
-      return;
-    }
-    const nextIdx = resolveNextTileIndex(
-      event.key,
-      view.flatTiles.findIndex((t) => t.file.path === path),
-      view.flatTiles.length,
-    );
-    if (nextIdx === null) return;
-    event.preventDefault();
-    const target = view.flatTiles[nextIdx]!;
-    st.setActivePath(target.file.path);
-    tileRefs.current.get(target.file.path)?.focus();
-  };
-  return {
-    focusPath: view.focusPath,
-    inspectedPath: st.inspectedPath,
-    selectedAgentId: st.selectedAgentId,
-    statusFilter: st.statusFilter,
-    query: st.query,
-    drillable: Boolean(props.drillable),
-    onDrillFolder: (folder) => st.setDrilledFolder(st.drilledFolder === folder ? null : folder),
-    onFocusTile: (path, kb) => st.setActivePath(kb ? path : null),
-    onHoverTile: st.setHoverPath,
-    onClickTile: (tile) => {
-      st.setInspectedPath(tile.file.path);
-      props.onSelectFile?.(tile.file);
-    },
-    onTileKeyDown,
-    registerTileRef: (path, el) =>
-      el ? tileRefs.current.set(path, el) : tileRefs.current.delete(path),
-  };
+function RepoMapDataRegion({
+  props,
+  status,
+  labels,
+  stageProps,
+}: {
+  props: RepoMapBaseProps;
+  status: DataStatus;
+  labels: RepoMapLabels;
+  stageProps: React.ComponentProps<typeof RepoMapStageRegion>;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={5}
+      className="min-h-[260px]"
+    >
+      <RepoMapStageRegion {...stageProps} />
+    </DataState>
+  );
 }
 
-export function RepoMap(props: RepoMapProps) {
+export function RepoMap<TSource = RepoMapData>(props: RepoMapProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.files.length === 0);
+  const labels = useMemo(() => mergeRepoMapLabels(props.labels), [props.labels]);
+  const formatValue = props.formatValue ?? defaultFormatRepoNumber;
   const titleId = useId();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const size = useStageSize(stageRef);
   const st = useRepoMapState(props);
-  const view = computeRepoView(props, st, size);
-  const folderProps = useFolderProps(props, st, view);
+  const view = useRepoView(data, props, st, size, labels);
+  const folderProps = useFolderProps(props, st, view, labels, formatValue);
 
   return (
     <section
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="repo-map"
       data-surface={props.surface ?? "clean"}
+      data-status={status}
       className={cn("font-sans [&_*]:box-border", props.className)}
       {...extractSectionProps(props)}
     >
       <style>{repoMapStyles}</style>
-      <RepoMapTopBars props={props} st={st} view={view} titleId={titleId} />
-      <div
-        ref={stageRef}
-        data-slot="repo-map-stage"
-        aria-labelledby={titleId}
-        onPointerLeave={() => st.setHoverPath(null)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) st.setActivePath(null);
-        }}
-      >
-        <div data-slot="repo-map-canvas">
-          {view.folders.map((folder) => (
-            <RepoFolderBlock key={folder.name} folder={folder} props={folderProps} />
-          ))}
-        </div>
-        {view.tipTile && view.tipFolder && (
-          <RepoTileTooltip
-            tile={view.tipTile}
-            folderBox={view.tipFolder.box}
-            stageWidth={size.w}
-            stageHeight={size.h}
-          />
-        )}
-      </div>
-      <RepoMapInspector file={view.inspectedFile} onClose={() => st.setInspectedPath(null)} />
-      <p className="sr-only" aria-live="polite">
-        {view.liveSummary}
-      </p>
+      <RepoMapTopBars
+        props={props}
+        st={st}
+        view={view}
+        status={status}
+        titleId={titleId}
+        labels={labels}
+        formatValue={formatValue}
+      />
+      <RepoMapDataRegion
+        props={props}
+        status={status}
+        labels={labels}
+        stageProps={{ ref: stageRef, titleId, st, view, size, folderProps, labels, formatValue }}
+      />
     </section>
   );
 }

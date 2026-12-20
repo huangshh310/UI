@@ -6,7 +6,8 @@ import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState 
 import { FallbackMenuList } from "./model-router.fallback-menu.js";
 import { RouterModelLogo } from "./model-router.flow.js";
 import { resolveModelColor } from "./model-router.logic.js";
-import type { ModelRouterSurface, RouterFallback, RouterModel } from "./model-router.types.js";
+import type { RouterViewConfig } from "./model-router.state.js";
+import type { RouterFallback, RouterModel } from "./model-router.types.js";
 import { modelRouterSurfaceStyles } from "./model-router.variants.js";
 
 interface FallbackSelectProps {
@@ -14,8 +15,7 @@ interface FallbackSelectProps {
   heading: string;
   value: string;
   models: readonly RouterModel[];
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   alignRight?: boolean;
   onSelect: (modelId: string) => void;
 }
@@ -23,8 +23,7 @@ interface FallbackSelectProps {
 interface RouterFallbackBarProps {
   models: readonly RouterModel[];
   fallback: RouterFallback;
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   onToggle: () => void;
   onChangeFrom: (id: string) => void;
   onChangeTo: (id: string) => void;
@@ -36,7 +35,7 @@ interface FallbackTriggerProps {
   open: boolean;
   model: RouterModel | undefined;
   color: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   onToggle: () => void;
   onArrowOpen: () => void;
 }
@@ -82,8 +81,8 @@ function useFallbackMenuEffects(
 }
 
 function FallbackTriggerButton(props: FallbackTriggerProps) {
-  const { triggerRef, label, open, model, color, surface, onToggle, onArrowOpen } = props;
-  const styles = modelRouterSurfaceStyles[surface];
+  const { triggerRef, label, open, model, color, view, onToggle, onArrowOpen } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
 
   return (
     <button
@@ -137,6 +136,7 @@ function handleFallbackMenuKey(
 function useFallbackSelectState(
   models: readonly RouterModel[],
   value: string,
+  palette: readonly string[],
   onSelect: (id: string) => void,
   refs: {
     wrapRef: RefObject<HTMLDivElement | null>;
@@ -151,7 +151,9 @@ function useFallbackSelectState(
     models.findIndex((m) => m.id === value),
   );
   const selectedModel = models[selectedIndex];
-  const color = selectedModel ? resolveModelColor(selectedModel, selectedIndex) : "#0190fe";
+  const color = selectedModel
+    ? resolveModelColor(selectedModel, selectedIndex, palette)
+    : (palette[0] ?? "#0190fe");
 
   useFallbackMenuEffects(open, setOpen, refs);
 
@@ -169,12 +171,16 @@ function useFallbackSelectState(
 }
 
 function FallbackModelSelect(props: FallbackSelectProps) {
-  const { label, heading, value, models, surface, currencySymbol, alignRight, onSelect } = props;
+  const { label, heading, value, models, view, alignRight, onSelect } = props;
   const baseId = useId();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const s = useFallbackSelectState(models, value, onSelect, { wrapRef, triggerRef, listRef });
+  const s = useFallbackSelectState(models, value, view.palette, onSelect, {
+    wrapRef,
+    triggerRef,
+    listRef,
+  });
 
   return (
     <div ref={wrapRef} className="relative min-w-0">
@@ -184,7 +190,7 @@ function FallbackModelSelect(props: FallbackSelectProps) {
         open={s.open}
         model={s.selectedModel}
         color={s.color}
-        surface={surface}
+        view={view}
         onToggle={() => (s.open ? s.setOpen(false) : s.openMenu())}
         onArrowOpen={s.openMenu}
       />
@@ -195,8 +201,7 @@ function FallbackModelSelect(props: FallbackSelectProps) {
           value={value}
           activeIndex={s.activeIndex}
           models={models}
-          surface={surface}
-          currencySymbol={currencySymbol}
+          view={view}
           alignRight={alignRight}
           listRef={listRef}
           onHover={s.setActiveIndex}
@@ -210,14 +215,24 @@ function FallbackModelSelect(props: FallbackSelectProps) {
   );
 }
 
-function FallbackSwitch({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
+function FallbackSwitch({
+  checked,
+  switchLabel,
+  textLabel,
+  onToggle,
+}: {
+  checked: boolean;
+  switchLabel: string;
+  textLabel: string;
+  onToggle: () => void;
+}) {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <button
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label="故障回退"
+        aria-label={switchLabel}
         data-slot="model-router-switch"
         onClick={onToggle}
         className="relative inline-flex shrink-0 cursor-pointer items-center border-0 bg-muted-foreground/30 p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -228,44 +243,47 @@ function FallbackSwitch({ checked, onToggle }: { checked: boolean; onToggle: () 
           className="pointer-events-none block bg-white shadow-2xs"
         />
       </button>
-      <span className="text-[12px] font-medium text-foreground">回退</span>
+      <span className="text-[12px] font-medium text-foreground">{textLabel}</span>
     </div>
   );
 }
 
 export function RouterFallbackBar(props: RouterFallbackBarProps) {
-  const { models, fallback, surface, currencySymbol, onToggle, onChangeFrom, onChangeTo } = props;
+  const { models, fallback, view, onToggle, onChangeFrom, onChangeTo } = props;
   if (models.length < 2) return null;
-  const styles = modelRouterSurfaceStyles[surface];
+  const styles = modelRouterSurfaceStyles[view.surface];
 
   return (
     <div
       data-slot="model-router-fallback"
       className={cn("flex items-center justify-between gap-2", styles.fallbackBar)}
     >
-      <FallbackSwitch checked={fallback.enabled} onToggle={onToggle} />
+      <FallbackSwitch
+        checked={fallback.enabled}
+        switchLabel={view.labels.fallbackSwitch}
+        textLabel={view.labels.fallbackLabel}
+        onToggle={onToggle}
+      />
       <div
         data-slot="model-router-fallback-rules"
         data-off={fallback.enabled ? undefined : "true"}
         className="flex min-w-0 items-center gap-1.5 transition-opacity duration-200"
       >
         <FallbackModelSelect
-          label="当故障模型失败时"
-          heading="当该模型失败时"
+          label={view.labels.fallbackFromLabel}
+          heading={view.labels.fallbackFromHeading}
           value={fallback.from}
           models={models}
-          surface={surface}
-          currencySymbol={currencySymbol}
+          view={view}
           onSelect={onChangeFrom}
         />
         <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         <FallbackModelSelect
-          label="自动切换至"
-          heading="自动切换至"
+          label={view.labels.fallbackToLabel}
+          heading={view.labels.fallbackToHeading}
           value={fallback.to}
           models={models}
-          surface={surface}
-          currencySymbol={currencySymbol}
+          view={view}
           alignRight
           onSelect={onChangeTo}
         />

@@ -6,7 +6,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, Check, RotateCcw } from "lucide-react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   MessageBranch,
   MessageBranchContent,
@@ -21,13 +21,22 @@ import type {
   MessageActionProps,
   MessageContentProps,
   MessageContextValue,
+  MessageLabels,
   MessageProps,
 } from "./message.types.js";
 import {
+  DEFAULT_MESSAGE_LABELS,
   MESSAGE_FOCUS_RING,
   messageActionVariants,
   messageContentVariants,
 } from "./message.variants.js";
+
+/** 合并文案覆盖；receipt 为嵌套对象，单独浅合并以支持只覆盖其中一项 */
+const mergeMessageLabels = (labels: MessageProps["labels"]): MessageLabels => ({
+  ...DEFAULT_MESSAGE_LABELS,
+  ...labels,
+  receipt: { ...DEFAULT_MESSAGE_LABELS.receipt, ...labels?.receipt },
+});
 
 const hasMessageMeta = (p: Pick<MessageProps, "author" | "model" | "timestamp" | "avatar">) =>
   Boolean(p.author || p.model || p.timestamp || p.avatar);
@@ -61,14 +70,18 @@ const MessageMetaHeader = (
 
 const MessageStatusFeedback = ({
   status,
+  labels,
   errorMessage,
   onRetry,
-}: Pick<MessageContextValue, "status" | "errorMessage" | "onRetry">) => {
+}: Pick<MessageContextValue, "status" | "labels" | "errorMessage" | "onRetry">) => {
   if (status === "stopped") {
     return (
-      <div className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 font-sans text-[11px] text-muted-foreground dark:bg-white/8">
+      <div
+        data-slot="message-stopped"
+        className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 font-sans text-[11px] text-muted-foreground dark:bg-white/8"
+      >
         <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/75" />
-        <span>已停止生成</span>
+        <span>{labels.stopped}</span>
       </div>
     );
   }
@@ -76,15 +89,17 @@ const MessageStatusFeedback = ({
     return (
       <div
         role="alert"
+        data-slot="message-error"
         className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-xs text-foreground dark:border-destructive/50 dark:bg-destructive/14"
       >
         <span className="inline-flex items-center gap-2">
           <AlertCircle aria-hidden="true" className="size-3.5 shrink-0 text-destructive" />
-          <span>{errorMessage ?? "回复生成中断，请重试。"}</span>
+          <span>{errorMessage ?? labels.error}</span>
         </span>
         {onRetry && (
           <button
             type="button"
+            data-slot="message-retry"
             onClick={onRetry}
             className={cn(
               "inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) hover:bg-accent/60 dark:border-white/10",
@@ -92,7 +107,7 @@ const MessageStatusFeedback = ({
             )}
           >
             <RotateCcw aria-hidden="true" className="size-3" />
-            <span>重试生成</span>
+            <span>{labels.retry}</span>
           </button>
         )}
       </div>
@@ -101,49 +116,74 @@ const MessageStatusFeedback = ({
   return null;
 };
 
-export const Message = ({
-  from,
-  status = "ready",
-  variant = "default",
+type MessageArticleProps = Omit<
+  MessageProps,
+  "from" | "status" | "variant" | "errorMessage" | "onRetry" | "labels"
+> & { ctx: MessageContextValue };
+
+const MessageArticle = ({
+  ctx,
   author,
   model,
   timestamp,
   avatar,
-  errorMessage,
-  onRetry,
   className,
   children,
   ...props
-}: MessageProps) => (
-  <MessageCtx.Provider value={{ from, status, variant, errorMessage, onRetry }}>
-    <article
-      data-slot="message"
-      data-from={from}
-      data-status={status}
-      data-variant={variant}
-      className={cn(
-        "group/message flex w-full flex-col gap-1.5 font-sans",
-        from === "user" && variant !== "flat" && "items-end",
-        from === "system" && "items-center",
-        className,
-      )}
-      {...props}
-    >
-      <MessageMetaHeader
-        from={from}
-        variant={variant}
-        author={author}
-        model={model}
-        timestamp={timestamp}
-        avatar={avatar}
+}: MessageArticleProps) => (
+  <article
+    data-slot="message"
+    data-from={ctx.from}
+    data-status={ctx.status}
+    data-variant={ctx.variant}
+    className={cn(
+      "group/message flex w-full flex-col gap-1.5 font-sans",
+      ctx.from === "user" && ctx.variant !== "flat" && "items-end",
+      ctx.from === "system" && "items-center",
+      className,
+    )}
+    {...props}
+  >
+    <MessageMetaHeader
+      from={ctx.from}
+      variant={ctx.variant}
+      author={author}
+      model={model}
+      timestamp={timestamp}
+      avatar={avatar}
+    />
+    {children}
+    {ctx.from === "assistant" && (
+      <MessageStatusFeedback
+        status={ctx.status}
+        labels={ctx.labels}
+        errorMessage={ctx.errorMessage}
+        onRetry={ctx.onRetry}
       />
-      {children}
-      {from === "assistant" && (
-        <MessageStatusFeedback status={status} errorMessage={errorMessage} onRetry={onRetry} />
-      )}
-    </article>
-  </MessageCtx.Provider>
+    )}
+  </article>
 );
+
+export const Message = ({
+  from,
+  status = "ready",
+  variant = "default",
+  errorMessage,
+  onRetry,
+  labels: labelsProp,
+  ...rest
+}: MessageProps) => {
+  const labels = useMemo(() => mergeMessageLabels(labelsProp), [labelsProp]);
+  const ctx = useMemo<MessageContextValue>(
+    () => ({ from, status, variant, labels, errorMessage, onRetry }),
+    [from, status, variant, labels, errorMessage, onRetry],
+  );
+  return (
+    <MessageCtx.Provider value={ctx}>
+      <MessageArticle ctx={ctx} {...rest} />
+    </MessageCtx.Provider>
+  );
+};
 
 export const MessageContent = ({ className, children, ...props }: MessageContentProps) => {
   const { from, status, variant } = useContext(MessageCtx);
@@ -175,6 +215,7 @@ export const MessageAction = ({
   children,
   ...props
 }: MessageActionProps) => {
+  const { labels } = useContext(MessageCtx);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -201,7 +242,7 @@ export const MessageAction = ({
   return (
     <button
       type="button"
-      aria-label={copied ? "已复制" : label}
+      aria-label={copied ? labels.copied : label}
       aria-pressed={active}
       data-slot="message-action"
       onClick={handleClick}

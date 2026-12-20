@@ -3,4 +3,6 @@
  */
 import { PhraseAlignment } from "@matt-ui/ui/catalog";
 
-export const PhraseAlignmentBasic = () => <PhraseAlignment fit />;
+const PhraseAlignmentBasic = () => <PhraseAlignment fit />;
+
+export default PhraseAlignmentBasic;

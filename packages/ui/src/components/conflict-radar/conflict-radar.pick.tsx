@@ -7,9 +7,14 @@
 import { cn } from "@matt-ui/utils";
 import { Check } from "lucide-react";
 import type { CSSProperties } from "react";
-import type { RadarAgent, RadarEdit, RadarFile } from "./conflict-radar.types.js";
 import { RadarAvatar } from "./conflict-radar.parts.js";
-import { conflictSpan, fileState, linesLabel, splitPath } from "./conflict-radar.utils.js";
+import type {
+  ConflictRadarLabels,
+  RadarAgent,
+  RadarEdit,
+  RadarFile,
+} from "./conflict-radar.types.js";
+import { conflictSpan, fileState, splitPath } from "./conflict-radar.utils.js";
 import { radarWayVariants } from "./conflict-radar.variants.js";
 
 const Way = ({
@@ -18,6 +23,7 @@ const Way = ({
   path,
   checked,
   settled,
+  labels,
   onPick,
 }: {
   agent: RadarAgent;
@@ -25,9 +31,10 @@ const Way = ({
   path: string;
   checked: boolean;
   settled: boolean;
+  labels: ConflictRadarLabels;
   onPick: () => void;
 }) => {
-  const summary = edit.summary ?? linesLabel(edit.lines);
+  const summary = edit.summary ?? labels.lines(edit.lines[0], edit.lines[1]);
   return (
     <label
       className={cn(
@@ -50,7 +57,7 @@ const Way = ({
         {settled && checked && (
           <span className="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] bg-success/12 px-1.5 text-[11px] font-medium text-success">
             <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
-            Kept
+            {labels.cellKept}
           </span>
         )}
       </span>
@@ -61,12 +68,23 @@ const Way = ({
   );
 };
 
-const PickHead = ({ file, settled }: { file: RadarFile; settled: boolean }) => {
+const PickHead = ({
+  file,
+  settled,
+  labels,
+}: {
+  file: RadarFile;
+  settled: boolean;
+  labels: ConflictRadarLabels;
+}) => {
   const { name } = splitPath(file.path);
-  const span = linesLabel(conflictSpan(file));
+  const [from, to] = conflictSpan(file);
+  const span = labels.lines(from, to);
   return (
     <div className="flex items-baseline gap-2 px-4 pt-3.5 pb-2">
-      <span className="font-medium text-foreground">{settled ? "Settled" : "Pick a way"}</span>
+      <span className="font-medium text-foreground">
+        {settled ? labels.pickSettled : labels.pickPrompt}
+      </span>
       <span
         className="min-w-0 truncate text-xs text-muted-foreground"
         title={`${file.path} · ${span}`}
@@ -77,23 +95,30 @@ const PickHead = ({ file, settled }: { file: RadarFile; settled: boolean }) => {
   );
 };
 
+interface ConflictRadarPickProps {
+  file: RadarFile | null;
+  agents: RadarAgent[];
+  picks: Record<string, string>;
+  watching: number;
+  labels: ConflictRadarLabels;
+  onResolve: (path: string, agentId: string) => void;
+}
+
 export const ConflictRadarPick = ({
   file,
   agents,
   picks,
   watching,
+  labels,
   onResolve,
-}: {
-  file: RadarFile | null;
-  agents: RadarAgent[];
-  picks: Record<string, string>;
-  watching: number;
-  onResolve: (path: string, agentId: string) => void;
-}) => {
+}: ConflictRadarPickProps) => {
   if (!file) {
     return (
-      <p className="m-0 border-t border-border/60 px-4 py-10 text-center text-xs text-muted-foreground">
-        Watching {watching} agent{watching === 1 ? "" : "s"} for overlaps
+      <p
+        data-slot="conflict-radar-watching"
+        className="m-0 border-t border-border/60 px-4 py-10 text-center text-xs text-muted-foreground"
+      >
+        {labels.watching(watching)}
       </p>
     );
   }
@@ -104,11 +129,11 @@ export const ConflictRadarPick = ({
     .filter((w): w is { edit: RadarEdit; agent: RadarAgent } => Boolean(w.agent));
 
   return (
-    <div aria-live="polite" className="border-t border-border/60">
-      <PickHead file={file} settled={settled} />
+    <div data-slot="conflict-radar-pick" aria-live="polite" className="border-t border-border/60">
+      <PickHead file={file} settled={settled} labels={labels} />
       <div
         role="radiogroup"
-        aria-label={`Ways to settle ${file.path}`}
+        aria-label={labels.pickWaysLabel(file.path)}
         className="grid grid-cols-[repeat(var(--cr-ways),minmax(0,1fr))] gap-2 px-3 pt-0.5 pb-3 @max-[440px]:grid-cols-1"
         style={{ "--cr-ways": Math.min(ways.length, 3) } as CSSProperties}
       >
@@ -120,6 +145,7 @@ export const ConflictRadarPick = ({
             path={file.path}
             checked={picked === agent.id}
             settled={settled}
+            labels={labels}
             onPick={() => onResolve(file.path, agent.id)}
           />
         ))}

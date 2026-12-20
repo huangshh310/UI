@@ -1,5 +1,5 @@
 import { cn } from "@matt-ui/utils";
-import type { VoiceSessionStatus, VoiceSessionSurface } from "./voice-session.types.js";
+import type { VoiceSessionState, VoiceSessionSurface } from "./voice-session.types.js";
 
 export function voiceSessionVariants({
   surface = "clean",
@@ -12,7 +12,7 @@ export function voiceSessionVariants({
   );
 }
 
-const STATUS_TONE_CLASSES: Record<VoiceSessionStatus | "paused", string> = {
+const STATUS_TONE_CLASSES: Record<VoiceSessionState | "paused", string> = {
   connecting: "bg-muted text-muted-foreground",
   listening: "bg-trail/12 text-trail-strong",
   thinking: "bg-trail/12 text-trail-strong",
@@ -23,7 +23,7 @@ const STATUS_TONE_CLASSES: Record<VoiceSessionStatus | "paused", string> = {
 
 export function voiceStatusBadgeVariants({
   tone = "listening",
-}: { tone?: VoiceSessionStatus | "paused" } = {}) {
+}: { tone?: VoiceSessionState | "paused" } = {}) {
   return cn(
     "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium tabular-nums",
     STATUS_TONE_CLASSES[tone],

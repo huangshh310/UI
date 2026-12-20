@@ -1,12 +1,6 @@
 /**
  * Bubble 的文档数据：示例清单、API 表格与可访问性说明。
  */
-import BubbleBasicDemo from "@/demos/bubble/basic";
-import BubbleCollapsibleDemo from "@/demos/bubble/collapsible";
-import BubbleGroupedDemo from "@/demos/bubble/grouped";
-import BubbleQuickRepliesDemo from "@/demos/bubble/quick-replies";
-import BubbleReactionsDemo from "@/demos/bubble/reactions";
-import BubbleVariantsDemo from "@/demos/bubble/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const BUBBLE_DOC: ComponentDoc = {
@@ -16,7 +10,6 @@ export const BUBBLE_DOC: ComponentDoc = {
     "触感雕塑风对话气泡原语：支持连续消息有机群组圆角、七种表面材质、半嵌悬浮表情反应贴纸与快捷回复气泡。",
   category: "display",
   registryName: "bubble",
-  dependencies: ["class-variance-authority"],
   usage: `import {
   Bubble,
   BubbleContent,
@@ -44,14 +37,12 @@ export function Demo() {
       name: "双边对话流与附件内嵌",
       description: "结合 Avatar、尾标气泡与 Attachment 磨砂卡，呈现轻盈的双边工作室对话。",
       file: "bubble/basic.tsx",
-      Demo: BubbleBasicDemo,
     },
     {
       slug: "grouped",
       name: "连续消息有机群组",
       description: "使用 BubbleGroup 包裹同一发送者的多条消息，相接内侧圆角自动收紧衔接。",
       file: "bubble/grouped.tsx",
-      Demo: BubbleGroupedDemo,
       directory: false,
     },
     {
@@ -59,7 +50,6 @@ export function Demo() {
       name: "边缘悬浮表情贴纸",
       description: "BubbleReactions 半嵌在气泡底边，支持点击实时切换激活态与计数。",
       file: "bubble/reactions.tsx",
-      Demo: BubbleReactionsDemo,
       directory: false,
     },
     {
@@ -67,7 +57,6 @@ export function Demo() {
       name: "长回复折叠展开",
       description: "结合 Collapsible 在气泡内部平滑展开与收起详细内容。",
       file: "bubble/collapsible.tsx",
-      Demo: BubbleCollapsibleDemo,
       directory: false,
     },
     {
@@ -75,7 +64,6 @@ export function Demo() {
       name: "快捷回复气泡选项",
       description: "使用 BubbleChoice 渲染柔紫浮舱选项按钮，点击即转为发出气泡。",
       file: "bubble/quick-replies.tsx",
-      Demo: BubbleQuickRepliesDemo,
       directory: false,
     },
     {
@@ -84,7 +72,6 @@ export function Demo() {
       description:
         "完整对比 signal / paper / glass / tinted / outlined / destructive / ghost 七种形态。",
       file: "bubble/variants.tsx",
-      Demo: BubbleVariantsDemo,
       directory: false,
     },
   ],

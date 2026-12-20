@@ -1,4 +1,4 @@
-import type { ApprovalRisk } from "./approval-card.types.js";
+import type { ApprovalCardLabels, ApprovalRisk } from "./approval-card.types.js";
 
 export const approvalCardVariants =
   "@container relative box-border w-full min-w-0 font-sans text-[13px] leading-5 text-card-foreground [&_*]:box-border";
@@ -9,10 +9,25 @@ export const approvalGhost = `${approvalButton} bg-transparent text-card-foregro
 export const approvalSolid = `${approvalButton} bg-card-foreground text-card px-3.5 hover:bg-card-foreground/90 active:scale-[.98] dark:bg-foreground dark:text-background`;
 export const approvalKbd =
   "ml-0.5 rounded-[5px] px-1 font-sans text-[10.5px] leading-4 font-medium @max-[400px]:hidden";
-export const approvalRiskMeta: Record<ApprovalRisk, { name: string; className: string }> = {
-  low: { name: "低风险", className: "bg-muted text-muted-foreground" },
-  medium: { name: "中风险", className: "bg-warning/12 text-warning" },
-  high: { name: "高风险", className: "bg-destructive/12 text-destructive" },
+export const approvalRiskClass: Record<ApprovalRisk, string> = {
+  low: "bg-muted text-muted-foreground",
+  medium: "bg-warning/12 text-warning",
+  high: "bg-destructive/12 text-destructive",
+};
+export const DEFAULT_APPROVAL_CARD_LABELS: ApprovalCardLabels = {
+  approve: "批准",
+  deny: "拒绝",
+  edit: "编辑",
+  always: "始终允许此操作",
+  risk: { low: "低", medium: "中", high: "高" },
+  riskSuffix: " 风险",
+  remaining: (clock) => `剩余 ${clock}`,
+  expiryNote: (seconds) => `除非批准，否则 ${seconds} 秒后自动拒绝。悬停或聚焦卡片时暂停计时。`,
+  approved: "已批准",
+  denied: "已拒绝",
+  resolvedAt: " · 刚刚",
+  announceApproved: (title) => `已批准：${title}`,
+  announceDenied: (title) => `已拒绝：${title}`,
 };
 export const approvalMotion = `@media (prefers-reduced-motion:no-preference){
  @keyframes matt-approval-resolve{from{opacity:0;translate:0 4px}}

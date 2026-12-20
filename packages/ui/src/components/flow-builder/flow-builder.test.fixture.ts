@@ -3,7 +3,7 @@
  */
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
-import type { FlowStep } from "../../index.js";
+import type { FlowStep, FlowTemplate } from "../../index.js";
 
 afterEach(() => {
   cleanup();
@@ -66,6 +66,27 @@ export const FLOW_STEPS: FlowStep[] = [
         ],
       },
     ],
+  },
+];
+
+export const FLOW_TEMPLATES: FlowTemplate[] = [
+  { kind: "agent", title: "Ask an agent", detail: "Reads, sorts, writes" },
+  { kind: "action", title: "Send email", detail: "Gmail", icon: "mail" },
+  { kind: "action", title: "Post message", detail: "Slack", icon: "slack" },
+  { kind: "action", title: "Update record", detail: "Database", icon: "database" },
+  { kind: "action", title: "HTTP request", detail: "Any API", icon: "http" },
+  { kind: "branch", title: "If / else", detail: "Split into two paths", icon: "branch" },
+  { kind: "wait", title: "Wait", detail: "1 hour", icon: "wait" },
+];
+
+export const FLOW_TRIGGERS: FlowTemplate[] = [
+  { kind: "trigger", title: "Webhook", detail: "When a request comes in", icon: "webhook" },
+  { kind: "trigger", title: "Schedule", detail: "Every day at 9:00", icon: "schedule" },
+  {
+    kind: "trigger",
+    title: "Form submitted",
+    detail: "When someone fills in a form",
+    icon: "form",
   },
 ];
 

@@ -3,4 +3,6 @@
  */
 import { InvitePeople } from "@matt-ui/ui/catalog";
 
-export const InvitePeopleBasic = () => <InvitePeople fit />;
+const InvitePeopleBasic = () => <InvitePeople fit />;
+
+export default InvitePeopleBasic;

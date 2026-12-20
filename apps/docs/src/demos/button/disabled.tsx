@@ -3,7 +3,7 @@
  */
 import { Button } from "@matt-ui/ui";
 
-export const ButtonDisabled = () => (
+const ButtonDisabled = () => (
   <div className="flex flex-wrap items-center justify-center gap-3">
     <Button disabled>Primary</Button>
     <Button variant="outline" disabled>
@@ -14,3 +14,5 @@ export const ButtonDisabled = () => (
     </Button>
   </div>
 );
+
+export default ButtonDisabled;

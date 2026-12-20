@@ -17,16 +17,23 @@ export const AutocompleteControl = ({
   describedBy,
   placeholder,
   invalid,
+  required,
   prefix,
+  clearLabel,
 }: {
   id: string;
   ariaLabel?: string;
   describedBy?: string;
-  placeholder: string;
+  placeholder?: string;
   invalid: boolean;
+  required?: boolean;
   prefix?: ReactNode;
+  clearLabel: string;
 }) => (
-  <BaseAutocomplete.InputGroup className={autocompleteGroupVariants()}>
+  <BaseAutocomplete.InputGroup
+    data-slot="autocomplete-control"
+    className={autocompleteGroupVariants()}
+  >
     <span aria-hidden="true" className="inline-flex shrink-0 text-muted-foreground/80">
       {prefix ?? <Search className="size-3.5" />}
     </span>
@@ -34,11 +41,16 @@ export const AutocompleteControl = ({
       id={id}
       aria-label={ariaLabel}
       aria-invalid={invalid ? true : undefined}
+      aria-required={required || undefined}
       aria-describedby={describedBy}
       placeholder={placeholder}
       className={inputClass}
     />
-    <BaseAutocomplete.Clear aria-label="清除输入" className={actionClass}>
+    <BaseAutocomplete.Clear
+      aria-label={clearLabel}
+      data-slot="autocomplete-clear"
+      className={actionClass}
+    >
       <X aria-hidden="true" className="size-3.5" />
     </BaseAutocomplete.Clear>
   </BaseAutocomplete.InputGroup>

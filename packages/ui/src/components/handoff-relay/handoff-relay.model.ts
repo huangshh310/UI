@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
 import type {
+  HandoffRelayLabels,
   RelayAgent,
   RelayAgentStatus,
   RelayAgentTone,
@@ -10,6 +12,12 @@ import type {
 export interface RelayHandoffNote {
   peerName: string;
   text: string;
+}
+
+export interface RelayView {
+  labels: HandoffRelayLabels;
+  formatCost: (amount: number) => string;
+  formatDuration: (ms: number) => string;
 }
 
 export interface RelayAgentSnapshot {
@@ -40,6 +48,32 @@ export interface RelaySnapshot {
   endStatus: RelayEndStatus | undefined;
   finished: boolean;
 }
+
+export const DEFAULT_HANDOFF_RELAY_LABELS: HandoffRelayLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "接力交接",
+  railLabel: "智能体接力轨道",
+  logLabel: "接力执行日志",
+  status: { waiting: "等待中", working: "执行中", done: "已完成" },
+  endStatus: { approved: "已批准", failed: "已失败" },
+  agentOrder: (index, total) => `智能体 ${index} / ${total}`,
+  closeCard: "关闭智能体详情",
+  from: "来自",
+  to: "移交",
+  handoffToSr: "移交至",
+  heldDuration: "持有耗时",
+  stepCount: "执行步数",
+  cost: "分摊费用",
+  jumpTo: (time) => `跳转至 ${time}`,
+  summary: (duration, count) => `耗时 ${duration} · ${count} 次交接`,
+  pausedAt: (time) => `已暂停于 ${time}`,
+  replay: "重播",
+  restart: "重新开始",
+  pause: "暂停",
+  resume: "继续",
+  announceHandoff: (agentId) => `任务已交接至 ${agentId}`,
+  announceFinish: (status) => `接力运行${status === "failed" ? "已失败" : "已完成"}`,
+};
 
 const DEFAULT_TONES: RelayAgentTone[] = ["blue", "violet", "orange", "green", "rose"];
 

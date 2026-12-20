@@ -3,4 +3,6 @@
  */
 import { RadioCardGroup } from "@matt-ui/ui/catalog";
 
-export const RadioCardGroupBasic = () => <RadioCardGroup fit />;
+const RadioCardGroupBasic = () => <RadioCardGroup fit />;
+
+export default RadioCardGroupBasic;

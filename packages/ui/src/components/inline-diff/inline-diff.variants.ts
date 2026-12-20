@@ -1,5 +1,5 @@
 export const inlineDiffVariants = {
-  root: "@container relative mx-auto box-border w-full min-w-0 bg-card font-sans text-[15px] leading-6 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border",
+  root: "@container relative mx-auto my-0 box-border w-full min-w-0 border-0 bg-card font-sans text-[15px] leading-6 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border",
   label:
     "flex items-center gap-2 px-[18px] pt-4 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]",
   body: "m-0 px-[18px] pb-5 leading-[1.7] whitespace-pre-wrap [overflow-wrap:anywhere]",
@@ -18,6 +18,7 @@ export const inlineDiffVariants = {
     "hidden size-8 bg-transparent !px-0 text-muted-foreground hover:bg-muted hover:text-foreground @min-[360px]:inline-flex pointer-coarse:size-11",
   popover:
     "absolute z-(--ui-z-popover) flex max-w-full -translate-y-full items-center gap-1 rounded-xl p-1 shadow-lg ring-1 ring-border after:absolute after:inset-x-0 after:top-full after:h-2",
+  error: "m-0 px-[18px] pb-3 text-sm leading-5 text-destructive",
   hint: "rounded-sm bg-current/10 px-1.5 font-sans text-xs leading-5 pointer-coarse:hidden",
 };
 

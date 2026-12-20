@@ -2,7 +2,7 @@
  * Combobox 的类型定义（支持单选搜索、多选芯片、分组、动态创建与 Clean / Classic 双表面）。
  */
 import type { VariantProps } from "class-variance-authority";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { comboboxDotVariants, comboboxGroupVariants } from "./combobox.variants.js";
 
 export type ComboboxVariant = NonNullable<VariantProps<typeof comboboxGroupVariants>["variant"]>;
@@ -35,6 +35,34 @@ export interface ComboboxOption {
   disabled?: boolean;
 }
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ComboboxLabels {
+  /** 未提供 placeholder 时的输入框占位文本 */
+  placeholder: string;
+  /** 无匹配结果时的提示 */
+  empty: string;
+  /** 远程检索中的状态提示 */
+  loading: string;
+  /** 创建新选项行的文案 */
+  create: (text: string) => string;
+  /** 清除按钮的无障碍名称 */
+  clear: string;
+  /** 展开按钮的无障碍名称 */
+  toggle: string;
+  /** 多选芯片移除按钮的无障碍名称 */
+  removeTag: (label: string) => string;
+  /** 折叠芯片计数徽章的提示 */
+  hiddenTags: (count: number) => string;
+  /** 页脚已选计数 */
+  selectedCount: (count: number) => string;
+  /** 页脚键盘提示：方向键 */
+  navigateHint: string;
+  /** 页脚键盘提示：单选回车 */
+  selectHint: string;
+  /** 页脚键盘提示：多选回车 */
+  toggleHint: string;
+}
+
 interface ComboboxBaseProps {
   /** 候选项列表 */
   options: ComboboxOption[];
@@ -42,8 +70,6 @@ interface ComboboxBaseProps {
   label?: string;
   /** 输入框占位文本 */
   placeholder?: string;
-  /** 无匹配结果时的提示文案，默认「没有匹配项」 */
-  emptyText?: string;
   /** 视觉风格：标准描边、柔灰填充或轻浮雕 */
   variant?: ComboboxVariant;
   /** 视觉表面：default（经典基础）、clean（极简单层卡片）或 classic（外层灰托盘嵌卡） */
@@ -66,22 +92,29 @@ interface ComboboxBaseProps {
   creatable?: boolean;
   /** 自定义创建新项对象，不传时默认生成 { value, label } */
   onCreate?: (text: string) => ComboboxOption | void;
-  /** 创建行文案生成器，默认「创建 “…”」 */
-  createLabel?: (text: string) => string;
   /** 多选模式下最多展示的芯片数量，超出部分折叠为 +N 计数徽章 */
   maxVisibleTags?: number;
   /** 是否在下拉面板底部显示已选计数与键盘提示栏 */
   showFooter?: boolean;
-  /** 是否默认展开下拉面板 */
+  /** 受控的下拉面板展开状态 */
+  open?: boolean;
+  /** 非受控的初始展开状态 */
   defaultOpen?: boolean;
+  /** 下拉面板展开状态变化时触发 */
+  onOpenChange?: (open: boolean) => void;
   /** 下方辅助提示文案 */
   hint?: string;
   /** 错误校验文案（传入时触发错误边框与 aria-invalid） */
   error?: string;
   name?: string;
   disabled?: boolean;
+  /** 只读：可聚焦与浏览但不可修改选中值 */
+  readOnly?: boolean;
   required?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ComboboxLabels>;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }
 

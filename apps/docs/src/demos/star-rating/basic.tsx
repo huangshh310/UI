@@ -3,4 +3,6 @@
  */
 import { StarRating } from "@matt-ui/ui/catalog";
 
-export const StarRatingBasic = () => <StarRating fit />;
+const StarRatingBasic = () => <StarRating fit />;
+
+export default StarRatingBasic;

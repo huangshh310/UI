@@ -2,22 +2,30 @@
 "use client";
 
 /**
- * EmailDraft：智能体起草、等待人工确认发送的邮件卡片。
- * 顶部订阅摘要（编号 + 金额 + amber 续费徽章）；收件人循环切换；
- * 附件 chip 可移除可撤回；正文点击行内编辑；三档语气切换换文案；
- * Send 后变形为绿色确认行，Discard 后折叠为可撤回的一行。
+ * EmailDraft：智能体起草、等待人工确认发送的邮件卡片。数据由使用者提供（data，可经 adapter 转换），
+ * 组件负责渲染摘要、收件人切换、附件、行内正文编辑与语气切换；发送、丢弃、撤回与附件移除
+ * 只在提供对应回调时渲染入口，发送结果以 onSend 的返回值为准（Promise 兑现后才进入已发送）。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Check, ChevronDown, Paperclip, Pencil, RotateCcw, Send, Undo2, X } from "lucide-react";
 import {
   type ComponentProps,
-  type Dispatch,
+  type KeyboardEvent,
   type ReactNode,
-  type SetStateAction,
-  useEffect,
+  useCallback,
   useId,
+  useMemo,
   useState,
 } from "react";
 
@@ -101,24 +109,92 @@ export interface EmailDraftData {
   attachments?: EmailDraftAttachment[];
 }
 
-export interface EmailDraftProps extends Omit<ComponentProps<"section">, "title"> {
-  /** 初始草稿 */
-  draft: EmailDraftData;
-  /** 可选语气列表；支持纯文案数组或携带正文的 EmailDraftTone 数组 */
+/** 草稿流程阶段：编辑中、发送中（onSend 返回的 Promise 未结束）、已发送、已丢弃 */
+export type EmailDraftPhase = "draft" | "sending" | "sent" | "discarded";
+
+/** onSend 的返回值：返回 Promise 时组件进入发送中，兑现后进入已发送，拒绝则回到编辑 */
+export type EmailDraftSendResult = void | PromiseLike<unknown>;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface EmailDraftLabels extends DataStateLabels {
+  /** 卡片区域的可访问名称 */
+  region: string;
+  /** 主题行 */
+  subject: (subject: string) => string;
+  /** 收件人行标签 */
+  recipient: string;
+  /** 移除附件按钮的可访问名称 */
+  removeAttachment: (name: string) => string;
+  /** 附件移除后的提示前缀 */
+  attachmentRemoved: string;
+  /** 撤回按钮 */
+  undo: string;
+  /** 语气分组的可访问名称 */
+  toneGroup: string;
+  /** 页脚就绪状态 */
+  pending: string;
+  /** 丢弃按钮 */
+  discard: string;
+  /** 发送按钮 */
+  send: string;
+  /** 发送中按钮文字 */
+  sending: string;
+  /** 发送快捷键提示 */
+  sendShortcut: string;
+  /** 发送成功提示 */
+  sent: (recipientName?: string) => string;
+  /** 丢弃后的折叠条文案 */
+  discarded: string;
+  /** 正文编辑框的可访问名称 */
+  body: string;
+}
+
+export interface EmailDraftBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  /** 可选语气列表；支持纯文案数组或携带正文的 EmailDraftTone 数组；为空时不渲染语气切换 */
   tones?: (string | EmailDraftTone)[];
-  /** 点击发送时触发，携带当前编辑后的内容 */
-  onSend?: (draft: EmailDraftData) => void;
-  /** 点击丢弃时触发 */
-  onDiscard?: () => void;
-  /** 从丢弃状态恢复时触发 */
-  onUndoDiscard?: () => void;
-  /** 切换语气时触发（回传 tone 的 label） */
-  onToneChange?: (tone: string) => void;
-  /** 移除附件时触发 */
-  onRemoveAttachment?: (attachmentId: string) => void;
+  /** 受控的当前语气 id（纯文案语气的 id 即文案本身） */
+  tone?: string;
+  /** 非受控的初始语气 id；缺省时匹配 data.tone，否则取第一项 */
+  defaultTone?: string;
+  /** 切换语气时触发，回传语气 id */
+  onToneChange?: (toneId: string) => void;
+  /** 受控正文 */
+  body?: string;
+  /** 非受控的初始正文；缺省时取当前语气自带正文或 data.body */
+  defaultBody?: string;
+  /** 编辑正文或切换语气替换正文时触发 */
+  onBodyChange?: (body: string) => void;
+  /** 受控的当前收件人邮箱 */
+  recipient?: string;
+  /** 非受控的初始收件人邮箱；缺省取 data.to[0] */
+  defaultRecipient?: string;
   /** 切换收件人时触发 */
   onRecipientChange?: (recipient: EmailDraftRecipient) => void;
+  /** 受控的流程阶段 */
+  phase?: EmailDraftPhase;
+  /** 非受控的初始阶段，默认 "draft" */
+  defaultPhase?: EmailDraftPhase;
+  /** 流程阶段变化时触发 */
+  onPhaseChange?: (phase: EmailDraftPhase) => void;
+  /** 发送：携带当前编辑后的内容；提供时才渲染发送按钮与 ⌘/Ctrl + Enter 快捷键 */
+  onSend?: (draft: EmailDraftData) => EmailDraftSendResult;
+  /** 撤回已发送：提供时已发送提示条渲染撤回按钮 */
+  onUndoSend?: () => void;
+  /** 丢弃：提供时才渲染丢弃按钮 */
+  onDiscard?: () => void;
+  /** 恢复已丢弃的草稿：提供时丢弃提示条渲染撤回按钮 */
+  onUndoDiscard?: () => void;
+  /** 移除附件：提供时附件 chip 渲染移除按钮 */
+  onRemoveAttachment?: (attachmentId: string) => void;
+  /** 恢复已移除的附件：提供时移除提示渲染撤回按钮 */
+  onRestoreAttachment?: (attachmentId: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<EmailDraftLabels>;
 }
+
+export type EmailDraftProps<TSource = EmailDraftData> = EmailDraftBaseProps &
+  DataSourceProps<EmailDraftData, TSource>;
 /** 将正文中的 [文本] 片段渲染为下划线文本；草稿预览不可跳转，编辑态会还原为纯文本语法 */
 const renderBodyText = (text: string): ReactNode => {
   const parts = text.split(/(\[[^\]]+\])/g);
@@ -139,10 +215,12 @@ const renderBodyText = (text: string): ReactNode => {
 
 const BodyEditor = ({
   body,
+  label,
   onChange,
   onBlur,
 }: {
   body: string;
+  label: string;
   onChange: (value: string) => void;
   onBlur: () => void;
 }) => {
@@ -151,7 +229,7 @@ const BodyEditor = ({
     <div className="px-4 py-3">
       <textarea
         id={bodyId}
-        aria-label="邮件正文"
+        aria-label={label}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- 用户点击正文或编辑按钮进入编辑，焦点应直接进入
         autoFocus
         value={body}
@@ -173,7 +251,7 @@ const BodyPreview = ({
   onStartEditing,
 }: {
   body: string;
-  toneId: string;
+  toneId: string | undefined;
   onStartEditing: () => void;
 }) => (
   <div className="px-4 py-3">
@@ -185,7 +263,7 @@ const BodyPreview = ({
         "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
       )}
     >
-      <span key={`${toneId}:${body.length}`} className="ed-fade-in block">
+      <span key={`${toneId ?? ""}:${body.length}`} className="ed-fade-in block">
         {body
           .split("\n")
           .filter((line) => line.trim().length > 0)
@@ -204,22 +282,77 @@ const BodySection = ({
   body,
   editing,
   toneId,
+  label,
   onStartEditing,
   onChange,
   onBlur,
 }: {
   body: string;
   editing: boolean;
-  toneId: string;
+  toneId: string | undefined;
+  label: string;
   onStartEditing: () => void;
   onChange: (value: string) => void;
   onBlur: () => void;
 }) => {
   if (editing) {
-    return <BodyEditor body={body} onChange={onChange} onBlur={onBlur} />;
+    return <BodyEditor body={body} label={label} onChange={onChange} onBlur={onBlur} />;
   }
   return <BodyPreview body={body} toneId={toneId} onStartEditing={onStartEditing} />;
 };
+export const DEFAULT_EMAIL_DRAFT_LABELS: EmailDraftLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无草稿",
+  region: "邮件草稿",
+  subject: (subject) => `主题：${subject}`,
+  recipient: "收件人",
+  removeAttachment: (name) => `移除附件 ${name}`,
+  attachmentRemoved: "已移除附件",
+  undo: "撤回",
+  toneGroup: "语气",
+  pending: "待审核",
+  discard: "丢弃",
+  send: "发送邮件",
+  sending: "发送中…",
+  sendShortcut: "⌘ Enter",
+  sent: (recipientName) => (recipientName ? `已发送给 ${recipientName}` : "已发送邮件"),
+  discarded: "草稿已丢弃",
+  body: "邮件正文",
+};
+
+const normalizeTones = (tones: (string | EmailDraftTone)[]): EmailDraftTone[] =>
+  tones.map((tone) => (typeof tone === "string" ? { id: tone, label: tone } : tone));
+
+/** 初始语气：data.tone 匹配 id 或 label，否则取第一项 */
+const resolveInitialTone = (
+  toneList: EmailDraftTone[],
+  draftTone: string | undefined,
+): EmailDraftTone | undefined =>
+  toneList.find((tone) => tone.id === draftTone || tone.label === draftTone) ?? toneList[0];
+
+/** 当前收件人：按邮箱匹配，找不到时回退到第一位 */
+const resolveRecipient = (
+  to: EmailDraftRecipient[],
+  email: string | undefined,
+): EmailDraftRecipient | undefined => to.find((item) => item.email === email) ?? to[0];
+
+const isPromiseLike = (value: EmailDraftSendResult): value is PromiseLike<unknown> =>
+  typeof value === "object" && value !== null && typeof value.then === "function";
+
+/** 发送负载：当前正文与语气、选中的收件人、剔除已移除的附件 */
+const buildSendPayload = (
+  draft: EmailDraftData,
+  body: string,
+  tone: EmailDraftTone | undefined,
+  recipient: EmailDraftRecipient | undefined,
+  removedAttachments: string[],
+): EmailDraftData => ({
+  ...draft,
+  body,
+  tone: tone?.label ?? draft.tone,
+  to: recipient ? [recipient] : [],
+  attachments: draft.attachments?.filter((file) => !removedAttachments.includes(file.id)),
+});
 const PixelSparkle = ({ className }: { className?: string }) => (
   <svg
     aria-hidden="true"
@@ -234,33 +367,28 @@ const PixelSparkle = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const DraftShell = ({ className, children, ...props }: React.ComponentProps<"section">) => {
-  const landmarkId = useId();
-  return (
-    <section
-      data-slot="email-draft"
-      aria-label={`邮件草稿 ${landmarkId}`}
-      className={cn(emailDraftVariants(), className)}
-      {...props}
-    >
-      <style>{EMAIL_DRAFT_KEYFRAMES}</style>
-      {children}
-    </section>
-  );
-};
+const DraftShell = ({ className, children, ...props }: React.ComponentProps<"article">) => (
+  <article data-slot="email-draft" className={cn(emailDraftVariants(), className)} {...props}>
+    <style>{EMAIL_DRAFT_KEYFRAMES}</style>
+    {children}
+  </article>
+);
 
-/** 订阅摘要区：编号 + amber 续费徽章 + 金额，下方公司名 */
+/** 订阅摘要区：编号 + 警示色续费徽章 + 金额，下方公司名 */
 const DraftSummary = ({ draft }: { draft: EmailDraftData }) => {
   if (!draft.ref && !draft.company && !draft.amount) return null;
   return (
-    <header className="flex items-start justify-between gap-3 border-b border-solid border-border/60 px-4 pt-3.5 pb-3 dark:border-white/8">
+    <header
+      data-slot="email-draft-summary"
+      className="flex items-start justify-between gap-3 border-b border-solid border-border/60 px-4 pt-3.5 pb-3 dark:border-white/8"
+    >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-bold tracking-tight text-foreground tabular-nums">
             {draft.ref}
           </span>
           {draft.renewsIn && (
-            <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 tabular-nums dark:bg-amber-500/15 dark:text-amber-200">
+            <span className="inline-flex items-center rounded-md bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-foreground tabular-nums">
               {draft.renewsIn}
             </span>
           )}
@@ -286,37 +414,65 @@ const ToneRow = ({
   editing,
   onToneChange,
   onToggleEditing,
+  label,
 }: {
   tones: EmailDraftTone[];
-  activeToneId: string;
+  activeToneId: string | undefined;
   editing: boolean;
   onToneChange: (toneId: string) => void;
   onToggleEditing: () => void;
+  label: string;
 }) => (
-  <div className="flex items-center justify-between gap-2 px-4 pb-2.5">
-    <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 语气档位组；fieldset 会引入错误的表单语义
-      role="group"
-      aria-label="语气"
-      className="inline-flex items-center gap-0.5 rounded-full bg-muted/80 p-0.5 dark:bg-white/[0.05]"
-    >
-      {tones.map((tone) => (
-        <button
-          key={tone.id}
-          type="button"
-          aria-pressed={tone.id === activeToneId}
-          onClick={() => onToneChange(tone.id)}
-          className={cn(
-            "inline-flex h-6 cursor-pointer items-center rounded-full border border-solid px-2.5 text-[11px] font-medium transition-colors",
-            tone.id === activeToneId ? EMAIL_TONE_ACTIVE_CLASS : EMAIL_TONE_IDLE_CLASS,
-            EMAIL_DRAFT_FOCUS_RING,
-          )}
-        >
-          {tone.label}
-        </button>
-      ))}
-    </div>
+  <div
+    data-slot="email-draft-tones"
+    className="flex items-center justify-between gap-2 px-4 pb-2.5"
+  >
+    {tones.length > 0 ? (
+      <ToneGroup
+        tones={tones}
+        activeToneId={activeToneId}
+        onToneChange={onToneChange}
+        label={label}
+      />
+    ) : (
+      <span />
+    )}
     <ToneEditButton editing={editing} onToggle={onToggleEditing} />
+  </div>
+);
+
+const ToneGroup = ({
+  tones,
+  activeToneId,
+  onToneChange,
+  label,
+}: {
+  tones: EmailDraftTone[];
+  activeToneId: string | undefined;
+  onToneChange: (toneId: string) => void;
+  label: string;
+}) => (
+  <div
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 语气档位组；fieldset 会引入错误的表单语义
+    role="group"
+    aria-label={label}
+    className="inline-flex items-center gap-0.5 rounded-full bg-muted/80 p-0.5 dark:bg-white/[0.05]"
+  >
+    {tones.map((tone) => (
+      <button
+        key={tone.id}
+        type="button"
+        aria-pressed={tone.id === activeToneId}
+        onClick={() => onToneChange(tone.id)}
+        className={cn(
+          "inline-flex h-6 cursor-pointer items-center rounded-full border border-solid px-2.5 text-[11px] font-medium transition-colors",
+          tone.id === activeToneId ? EMAIL_TONE_ACTIVE_CLASS : EMAIL_TONE_IDLE_CLASS,
+          EMAIL_DRAFT_FOCUS_RING,
+        )}
+      >
+        {tone.label}
+      </button>
+    ))}
   </div>
 );
 
@@ -340,123 +496,186 @@ const ToneEditButton = ({ editing, onToggle }: { editing: boolean; onToggle: () 
   </button>
 );
 
-/** 底部行：发起者与就绪状态 + Discard / Send / ⌘ Enter */
+const SECONDARY_BUTTON =
+  "inline-flex h-8 cursor-pointer items-center rounded-lg border-0 bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+
+const SendButton = ({
+  phase,
+  canSend,
+  onSend,
+  labels,
+}: {
+  phase: EmailDraftPhase;
+  canSend: boolean;
+  onSend: () => void;
+  labels: EmailDraftLabels;
+}) => (
+  <>
+    <kbd className="hidden items-center gap-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+      {labels.sendShortcut}
+    </kbd>
+    <button
+      type="button"
+      data-slot="email-draft-send"
+      disabled={!canSend}
+      aria-busy={phase === "sending" || undefined}
+      onClick={onSend}
+      className={cn(
+        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-foreground px-3.5 text-xs font-medium text-background transition-colors hover:bg-foreground/85 disabled:cursor-not-allowed disabled:opacity-40",
+        EMAIL_DRAFT_FOCUS_RING,
+      )}
+    >
+      <Send aria-hidden="true" className="size-3.5" />
+      {phase === "sending" ? labels.sending : labels.send}
+    </button>
+  </>
+);
+
+/** 底部行：发起者与就绪状态 + 丢弃 / 发送 / ⌘ Enter；未提供回调的动作不渲染 */
 const DraftFooter = ({
   agent,
+  phase,
   canSend,
   onDiscard,
   onSend,
+  labels,
 }: {
   agent?: string;
+  phase: EmailDraftPhase;
   canSend: boolean;
-  onDiscard: () => void;
-  onSend: () => void;
+  onDiscard?: () => void;
+  onSend?: () => void;
+  labels: EmailDraftLabels;
 }) => (
-  <footer className="flex items-center justify-between gap-3 border-t border-solid border-border/60 px-4 py-2.5 dark:border-white/8">
+  <footer
+    data-slot="email-draft-footer"
+    className="flex items-center justify-between gap-3 border-t border-solid border-border/60 px-4 py-2.5 dark:border-white/8"
+  >
     <p className="m-0 flex min-w-0 items-center gap-2 text-[11px]">
       {agent && <span className="truncate font-medium text-muted-foreground">{agent}</span>}
-      <span className="inline-flex shrink-0 items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
-        待审核
+      <span className="inline-flex shrink-0 items-center gap-1 font-medium text-success">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+        {labels.pending}
       </span>
     </p>
     <div className="flex shrink-0 items-center gap-2">
-      <button
-        type="button"
-        onClick={onDiscard}
-        className={cn(
-          "inline-flex h-8 cursor-pointer items-center rounded-lg border-0 bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-          EMAIL_DRAFT_FOCUS_RING,
-        )}
-      >
-        丢弃
-      </button>
-      <kbd className="hidden items-center gap-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex">
-        ⌘ Enter
-      </kbd>
-      <button
-        type="button"
-        disabled={!canSend}
-        onClick={onSend}
-        className={cn(
-          "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-foreground px-3.5 text-xs font-medium text-background transition-colors hover:bg-foreground/85 disabled:cursor-not-allowed disabled:opacity-40",
-          EMAIL_DRAFT_FOCUS_RING,
-        )}
-      >
-        <Send aria-hidden="true" className="size-3.5" />
-        发送邮件
-      </button>
+      {onDiscard && (
+        <button
+          type="button"
+          disabled={phase === "sending"}
+          onClick={onDiscard}
+          className={cn(SECONDARY_BUTTON, EMAIL_DRAFT_FOCUS_RING, "disabled:opacity-40")}
+        >
+          {labels.discard}
+        </button>
+      )}
+      {onSend && <SendButton phase={phase} canSend={canSend} onSend={onSend} labels={labels} />}
     </div>
   </footer>
 );
+const UndoButton = ({
+  label,
+  onUndo,
+  className,
+}: {
+  label: string;
+  onUndo: () => void;
+  className: string;
+}) => (
+  <button
+    type="button"
+    onClick={onUndo}
+    className={cn(
+      "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] font-medium transition-colors",
+      "outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      className,
+    )}
+  >
+    <Undo2 aria-hidden="true" className="size-3" />
+    {label}
+  </button>
+);
 
-/** 发送后的绿色确认行 */
-const SentReceipt = ({ recipientName, onUndo }: { recipientName?: string; onUndo: () => void }) => (
+/** 发送后的确认行 */
+const SentReceipt = ({
+  recipientName,
+  onUndo,
+  labels,
+}: {
+  recipientName?: string;
+  onUndo?: () => void;
+  labels: EmailDraftLabels;
+}) => (
   <div className="rounded-2xl border border-solid border-border/75 bg-card p-2 shadow-sm dark:border-white/10">
-    <output className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-emerald-600/20 bg-emerald-500/8 px-3.5 py-2.5 dark:border-emerald-400/25 dark:bg-emerald-500/10">
-      <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+    <output
+      data-slot="email-draft-sent"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-success/25 bg-success/8 px-3.5 py-2.5"
+    >
+      <span className="inline-flex items-center gap-2 text-xs font-medium text-success">
         <span
           aria-hidden="true"
-          className="inline-flex size-5 items-center justify-center rounded-full bg-emerald-500/16 dark:bg-emerald-500/20"
+          className="inline-flex size-5 items-center justify-center rounded-full bg-success/16"
         >
           <Check className="size-3" />
         </span>
-        已发送{recipientName ? `给 ${recipientName}` : "邮件"}
+        {labels.sent(recipientName)}
       </span>
-      <button
-        type="button"
-        onClick={onUndo}
-        className={cn(
-          "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] font-medium text-emerald-800 transition-colors hover:bg-emerald-500/12 dark:text-emerald-200",
-          "outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        )}
-      >
-        <Undo2 aria-hidden="true" className="size-3" />
-        撤回
-      </button>
+      {onUndo && (
+        <UndoButton
+          label={labels.undo}
+          onUndo={onUndo}
+          className="text-success hover:bg-success/12"
+        />
+      )}
     </output>
   </div>
 );
 
 /** 丢弃后的折叠条 */
-const DiscardedBar = ({ onUndo }: { onUndo: () => void }) => (
-  <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border/80 bg-muted/40 px-3.5 py-2 dark:border-white/12 dark:bg-white/[0.02]">
-    <p className="m-0 text-xs text-muted-foreground">草稿已丢弃</p>
-    <button
-      type="button"
-      onClick={onUndo}
-      className={cn(
-        "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-        "outline-none focus-visible:ring-2 focus-visible:ring-ring",
-      )}
-    >
-      <Undo2 aria-hidden="true" className="size-3" />
-      撤回
-    </button>
+const DiscardedBar = ({ onUndo, labels }: { onUndo?: () => void; labels: EmailDraftLabels }) => (
+  <div
+    data-slot="email-draft-discarded"
+    className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border/80 bg-muted/40 px-3.5 py-2 dark:border-white/12 dark:bg-white/[0.02]"
+  >
+    <p className="m-0 text-xs text-muted-foreground">{labels.discarded}</p>
+    {onUndo && (
+      <UndoButton
+        label={labels.undo}
+        onUndo={onUndo}
+        className="text-muted-foreground hover:bg-accent hover:text-foreground"
+      />
+    )}
   </div>
 );
 const AttachmentChip = ({
   file,
   onRemove,
+  labels,
 }: {
   file: EmailDraftAttachment;
-  onRemove: (attachmentId: string) => void;
+  onRemove?: (attachmentId: string) => void;
+  labels: EmailDraftLabels;
 }) => (
-  <span className="group inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 text-[11px] font-medium text-muted-foreground">
+  <span
+    data-slot="email-draft-attachment"
+    className="group inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-1 text-[11px] font-medium text-muted-foreground"
+  >
     <Paperclip aria-hidden="true" className="size-3" />
     <span className="max-w-36 truncate">{file.name}</span>
     {file.size && <span className="font-mono tabular-nums">{file.size}</span>}
-    <button
-      type="button"
-      aria-label={`移除附件 ${file.name}`}
-      onClick={() => onRemove(file.id)}
-      className={cn(
-        "inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100",
-        "outline-none focus-visible:ring-1 focus-visible:ring-ring",
-      )}
-    >
-      <X aria-hidden="true" className="size-2.5" />
-    </button>
+    {onRemove && (
+      <button
+        type="button"
+        aria-label={labels.removeAttachment(file.name)}
+        onClick={() => onRemove(file.id)}
+        className={cn(
+          "inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100",
+          "outline-none focus-visible:ring-1 focus-visible:ring-ring",
+        )}
+      >
+        <X aria-hidden="true" className="size-2.5" />
+      </button>
+    )}
   </span>
 );
 
@@ -489,25 +708,46 @@ const RecipientButton = ({
   </button>
 );
 
-const RemovedLine = ({ name, onUndo }: { name: string; onUndo: () => void }) => (
+const RemovedLine = ({
+  name,
+  onUndo,
+  labels,
+}: {
+  name: string;
+  onUndo?: () => void;
+  labels: EmailDraftLabels;
+}) => (
   <div className="flex items-center gap-2 px-4 pb-2 text-[11px] text-muted-foreground">
     <span className="w-9 shrink-0" aria-hidden="true" />
     <span>
-      已移除附件 <span className="font-medium text-foreground">{name}</span>
+      {labels.attachmentRemoved} <span className="font-medium text-foreground">{name}</span>
     </span>
-    <button
-      type="button"
-      onClick={onUndo}
-      className={cn(
-        "inline-flex h-5 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-        "outline-none focus-visible:ring-1 focus-visible:ring-ring",
-      )}
-    >
-      <RotateCcw aria-hidden="true" className="size-2.5" />
-      撤回
-    </button>
+    {onUndo && (
+      <button
+        type="button"
+        onClick={onUndo}
+        className={cn(
+          "inline-flex h-5 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+          "outline-none focus-visible:ring-1 focus-visible:ring-ring",
+        )}
+      >
+        <RotateCcw aria-hidden="true" className="size-2.5" />
+        {labels.undo}
+      </button>
+    )}
   </div>
 );
+
+interface RecipientRowProps {
+  recipient?: EmailDraftRecipient;
+  recipientCount: number;
+  attachments: EmailDraftAttachment[];
+  removedAttachments: string[];
+  onCycle: () => void;
+  onRemoveAttachment?: (attachmentId: string) => void;
+  onRestoreAttachment?: (attachmentId: string) => void;
+  labels: EmailDraftLabels;
+}
 
 /** 收件人行：点击循环切换候选收件人，文本滑换动画；右侧为附件 chip */
 const RecipientRow = ({
@@ -517,23 +757,19 @@ const RecipientRow = ({
   removedAttachments,
   onCycle,
   onRemoveAttachment,
-  onUndoRemoveAttachment,
-}: {
-  recipient?: EmailDraftRecipient;
-  recipientCount: number;
-  attachments: EmailDraftAttachment[];
-  removedAttachments: string[];
-  onCycle: () => void;
-  onRemoveAttachment: (attachmentId: string) => void;
-  onUndoRemoveAttachment: () => void;
-}) => {
+  onRestoreAttachment,
+  labels,
+}: RecipientRowProps) => {
   const visible = attachments.filter((file) => !removedAttachments.includes(file.id));
   const removed = attachments.filter((file) => removedAttachments.includes(file.id));
   const lastRemoved = removed[removed.length - 1];
   return (
-    <div className="border-b border-solid border-border/60 dark:border-white/8">
+    <div
+      data-slot="email-draft-recipients"
+      className="border-b border-solid border-border/60 dark:border-white/8"
+    >
       <div className="flex items-center gap-3 px-4 py-2.5">
-        <span className="w-9 shrink-0 text-xs text-muted-foreground">收件人</span>
+        <span className="w-9 shrink-0 text-xs text-muted-foreground">{labels.recipient}</span>
         {recipient && (
           <RecipientButton
             recipient={recipient}
@@ -543,324 +779,249 @@ const RecipientRow = ({
         )}
         <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
           {visible.map((file) => (
-            <AttachmentChip key={file.id} file={file} onRemove={onRemoveAttachment} />
+            <AttachmentChip
+              key={file.id}
+              file={file}
+              onRemove={onRemoveAttachment}
+              labels={labels}
+            />
           ))}
         </span>
       </div>
-      {lastRemoved && <RemovedLine name={lastRemoved.name} onUndo={onUndoRemoveAttachment} />}
+      {lastRemoved && (
+        <RemovedLine
+          name={lastRemoved.name}
+          onUndo={onRestoreAttachment && (() => onRestoreAttachment(lastRemoved.id))}
+          labels={labels}
+        />
+      )}
     </div>
   );
 };
-interface EmailDraftStateOptions {
-  draft: EmailDraftData;
-  tones: (string | EmailDraftTone)[];
-  onSend?: (draft: EmailDraftData) => void;
-  onDiscard?: () => void;
-  onUndoDiscard?: () => void;
-  onToneChange?: (tone: string) => void;
-  onRemoveAttachment?: (attachmentId: string) => void;
-  onRecipientChange?: (recipient: EmailDraftData["to"][number]) => void;
-}
-
-const normalizeTones = (tones: (string | EmailDraftTone)[]): EmailDraftTone[] =>
-  tones.map((tone) => (typeof tone === "string" ? { id: tone, label: tone } : tone));
+/** 受控/非受控通用状态：controlled 为 undefined 时走内部状态，内部状态未设置时取 fallback */
+const useControllable = <T,>(
+  controlled: T | undefined,
+  initial: T | undefined,
+  onChange?: (next: T) => void,
+): [T | undefined, (next: T) => void] => {
+  const [inner, setInner] = useState(initial);
+  const set = useCallback(
+    (next: T) => {
+      if (controlled === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [controlled, onChange],
+  );
+  return [controlled ?? inner, set];
+};
 
 /** useEmailDraft 返回给卡片渲染层的状态与动作集合 */
 interface EmailDraftState {
   body: string;
-  setBody: Dispatch<SetStateAction<string>>;
-  toneId: string;
+  setBody: (body: string) => void;
   toneList: EmailDraftTone[];
-  recipientIndex: number;
+  activeTone: EmailDraftTone | undefined;
+  recipient: EmailDraftRecipient | undefined;
   editing: boolean;
-  setEditing: Dispatch<SetStateAction<boolean>>;
+  setEditing: (editing: boolean | ((prev: boolean) => boolean)) => void;
   removedAttachments: string[];
-  sent: boolean;
-  setSent: Dispatch<SetStateAction<boolean>>;
-  discarded: boolean;
+  phase: EmailDraftPhase;
   canSend: boolean;
   changeTone: (nextId: string) => void;
   cycleRecipient: () => void;
   removeAttachment: (attachmentId: string) => void;
-  undoRemoveAttachment: () => void;
+  restoreAttachment: (attachmentId: string) => void;
   send: () => void;
   discard: () => void;
   undoDiscard: () => void;
+  undoSend: () => void;
 }
 
-/** 正文与语气档位：换档时若档位自带文案则替换正文 */
-const useToneState = (
-  draft: EmailDraftData,
-  toneList: EmailDraftTone[],
-  onToneChange?: (tone: string) => void,
-) => {
-  const initialTone =
-    toneList.find((tone) => tone.label === draft.tone || tone.id === draft.tone) ?? toneList[0];
+type Options = EmailDraftBaseProps & { draft: EmailDraftData | undefined };
 
-  const [toneId, setToneId] = useState(initialTone?.id ?? "");
-  const [body, setBody] = useState(initialTone?.body ?? draft.body);
+/** 正文与语气：换档时若档位自带文案则替换正文 */
+const useToneAndBody = (props: Options) => {
+  const toneList = normalizeTones(props.tones ?? []);
+  const [toneId, setToneId] = useControllable(props.tone, props.defaultTone, props.onToneChange);
+  const [bodyValue, setBody] = useControllable(props.body, props.defaultBody, props.onBodyChange);
+  const activeTone =
+    toneList.find((tone) => tone.id === toneId) ?? resolveInitialTone(toneList, props.draft?.tone);
+  const body = bodyValue ?? activeTone?.body ?? props.draft?.body ?? "";
 
   const changeTone = (nextId: string) => {
     const next = toneList.find((tone) => tone.id === nextId);
-    if (!next || next.id === toneId) return;
+    if (!next || next.id === activeTone?.id) return;
     setToneId(next.id);
     if (next.body !== undefined) setBody(next.body);
-    onToneChange?.(next.label);
+    else if (bodyValue === undefined) setBody(body);
   };
 
-  return { toneId, body, setBody, changeTone };
+  return { toneList, activeTone, body, setBody, changeTone };
 };
 
-/** 收件人循环：不少于两个候选时才允许点击切换 */
-const useRecipientCycle = (
-  draft: EmailDraftData,
-  onRecipientChange?: (recipient: EmailDraftData["to"][number]) => void,
-) => {
-  const [recipientIndex, setRecipientIndex] = useState(0);
+/** 收件人循环：不少于两个候选时才允许切换 */
+const useRecipientCycle = (props: Options) => {
+  const [email, setEmail] = useControllable(props.recipient, props.defaultRecipient);
+  const to = props.draft?.to ?? [];
+  const recipient = resolveRecipient(to, email);
 
   const cycleRecipient = () => {
-    if (draft.to.length < 2) return;
-    const nextIndex = (recipientIndex + 1) % draft.to.length;
-    setRecipientIndex(nextIndex);
-    const recipient = draft.to[nextIndex];
-    if (recipient) onRecipientChange?.(recipient);
+    if (to.length < 2 || !recipient) return;
+    const next = to[(to.indexOf(recipient) + 1) % to.length];
+    if (!next) return;
+    setEmail(next.email);
+    props.onRecipientChange?.(next);
   };
 
-  return { recipientIndex, cycleRecipient };
+  return { recipient, cycleRecipient };
 };
 
-/** 附件移除：维护被移除 id 列表，撤回时弹出最后一项 */
-const useAttachmentRemoval = (onRemoveAttachment?: (attachmentId: string) => void) => {
-  const [removedAttachments, setRemovedAttachments] = useState<string[]>([]);
-
+/** 附件移除：维护被移除 id 列表，恢复时移出列表 */
+const useAttachmentRemoval = (props: Options) => {
+  const [removedAttachments, setRemoved] = useState<string[]>([]);
   const removeAttachment = (attachmentId: string) => {
-    setRemovedAttachments((prev) => (prev.includes(attachmentId) ? prev : [...prev, attachmentId]));
-    onRemoveAttachment?.(attachmentId);
+    if (!props.onRemoveAttachment) return;
+    setRemoved((prev) => (prev.includes(attachmentId) ? prev : [...prev, attachmentId]));
+    props.onRemoveAttachment(attachmentId);
   };
-
-  const undoRemoveAttachment = () => {
-    setRemovedAttachments((prev) => prev.slice(0, -1));
+  const restoreAttachment = (attachmentId: string) => {
+    if (!props.onRestoreAttachment) return;
+    setRemoved((prev) => prev.filter((id) => id !== attachmentId));
+    props.onRestoreAttachment(attachmentId);
   };
-
-  return { removedAttachments, removeAttachment, undoRemoveAttachment };
+  return { removedAttachments, removeAttachment, restoreAttachment };
 };
 
-/** 丢弃与恢复 */
-const useDiscardState = (onDiscard?: () => void, onUndoDiscard?: () => void) => {
-  const [discarded, setDiscarded] = useState(false);
-
-  const discard = () => {
-    setDiscarded(true);
-    onDiscard?.();
-  };
-
-  const undoDiscard = () => {
-    setDiscarded(false);
-    onUndoDiscard?.();
-  };
-
-  return { discarded, discard, undoDiscard };
-};
-
-/** 发送负载：当前正文与语气、循环选中的收件人、剔除已移除的附件 */
-const buildSendPayload = (
-  draft: EmailDraftData,
-  body: string,
-  toneLabel: string | undefined,
-  recipientIndex: number,
-  removedAttachments: string[],
-): EmailDraftData => {
-  const recipient = draft.to[Math.min(recipientIndex, draft.to.length - 1)];
-  return {
-    ...draft,
-    body,
-    tone: toneLabel,
-    to: recipient ? [recipient] : [],
-    attachments: draft.attachments?.filter((file) => !removedAttachments.includes(file.id)),
-  };
-};
-
-const useEmailDraft = ({
-  draft,
-  tones,
-  onSend,
-  onDiscard,
-  onUndoDiscard,
-  onToneChange,
-  onRemoveAttachment,
-  onRecipientChange,
-}: EmailDraftStateOptions): EmailDraftState => {
-  const toneList = normalizeTones(tones);
-  const { toneId, body, setBody, changeTone } = useToneState(draft, toneList, onToneChange);
-  const { recipientIndex, cycleRecipient } = useRecipientCycle(draft, onRecipientChange);
-  const [editing, setEditing] = useState(false);
-  const [sent, setSent] = useState(false);
-  const { removedAttachments, removeAttachment, undoRemoveAttachment } =
-    useAttachmentRemoval(onRemoveAttachment);
-  const { discarded, discard, undoDiscard } = useDiscardState(onDiscard, onUndoDiscard);
-
-  const activeTone = toneList.find((tone) => tone.id === toneId) ?? toneList[0];
-  const canSend = draft.to.length > 0 && body.trim().length > 0 && !sent && !discarded;
+/** 流程阶段：发送以 onSend 的返回值决定结果，丢弃与撤回只在有回调时生效 */
+const usePhaseActions = (props: Options, sendPayload: () => EmailDraftData | undefined) => {
+  const [phaseValue, setPhase] = useControllable(
+    props.phase,
+    props.defaultPhase,
+    props.onPhaseChange,
+  );
+  const phase = phaseValue ?? "draft";
 
   const send = () => {
-    if (!canSend) return;
-    onSend?.(buildSendPayload(draft, body, activeTone?.label, recipientIndex, removedAttachments));
-    setSent(true);
+    const payload = sendPayload();
+    if (!payload || !props.onSend || phase !== "draft") return;
+    const result = props.onSend(payload);
+    if (!isPromiseLike(result)) return setPhase("sent");
+    setPhase("sending");
+    result.then(
+      () => setPhase("sent"),
+      () => setPhase("draft"),
+    );
   };
+  const runThen = (callback: (() => void) | undefined, next: EmailDraftPhase) => () => {
+    if (!callback) return;
+    setPhase(next);
+    callback();
+  };
+
+  return {
+    phase,
+    send,
+    discard: runThen(props.onDiscard, "discarded"),
+    undoDiscard: runThen(props.onUndoDiscard, "draft"),
+    undoSend: runThen(props.onUndoSend, "draft"),
+  };
+};
+
+const useEmailDraft = (props: Options): EmailDraftState => {
+  const { toneList, activeTone, body, setBody, changeTone } = useToneAndBody(props);
+  const { recipient, cycleRecipient } = useRecipientCycle(props);
+  const { removedAttachments, removeAttachment, restoreAttachment } = useAttachmentRemoval(props);
+  const [editing, setEditing] = useState(false);
+  const draft = props.draft;
+  const ready = Boolean(draft && recipient && body.trim().length > 0);
+  const actions = usePhaseActions(props, () =>
+    ready && draft
+      ? buildSendPayload(draft, body, activeTone, recipient, removedAttachments)
+      : undefined,
+  );
 
   return {
     body,
     setBody,
-    toneId,
     toneList,
-    recipientIndex,
+    activeTone,
+    recipient,
     editing,
     setEditing,
     removedAttachments,
-    sent,
-    setSent,
-    discarded,
-    canSend,
+    canSend: ready && actions.phase === "draft",
     changeTone,
     cycleRecipient,
     removeAttachment,
-    undoRemoveAttachment,
-    send,
-    discard,
-    undoDiscard,
+    restoreAttachment,
+    ...actions,
   };
 };
-const DEFAULT_TONES = ["亲切", "简洁", "正式"];
+interface CardProps {
+  draft: EmailDraftData;
+  state: EmailDraftState;
+  props: EmailDraftBaseProps;
+  labels: EmailDraftLabels;
+}
 
-const SubjectLine = ({ subject }: { subject: string }) => (
-  <p className="m-0 border-b border-solid border-border/60 px-4 pt-2.5 text-xs font-medium text-muted-foreground dark:border-white/8">
-    主题：{subject}
+const SubjectLine = ({ subject, labels }: { subject: string; labels: EmailDraftLabels }) => (
+  <p
+    data-slot="email-draft-subject"
+    className="m-0 border-b border-solid border-border/60 px-4 pt-2.5 text-xs font-medium text-muted-foreground dark:border-white/8"
+  >
+    {labels.subject(subject)}
   </p>
 );
 
-const DraftCard = ({
-  draft,
-  state,
-  recipient,
-}: {
-  draft: EmailDraftProps["draft"];
-  state: EmailDraftState;
-  recipient: EmailDraftProps["draft"]["to"][number] | undefined;
-}) => (
+const DraftCard = ({ draft, state, props, labels }: CardProps) => (
   <div
+    data-slot="email-draft-card"
     className={cn(
       "overflow-hidden rounded-2xl border border-solid border-border/75 bg-card shadow-sm transition-opacity duration-300 motion-reduce:transition-none dark:border-white/10",
-      state.discarded && "opacity-40",
+      state.phase === "discarded" && "opacity-40",
     )}
   >
     <DraftSummary draft={draft} />
     <RecipientRow
-      recipient={recipient}
+      recipient={state.recipient}
       recipientCount={draft.to.length}
       attachments={draft.attachments ?? []}
       removedAttachments={state.removedAttachments}
       onCycle={state.cycleRecipient}
-      onRemoveAttachment={state.removeAttachment}
-      onUndoRemoveAttachment={state.undoRemoveAttachment}
+      onRemoveAttachment={props.onRemoveAttachment && state.removeAttachment}
+      onRestoreAttachment={props.onRestoreAttachment && state.restoreAttachment}
+      labels={labels}
     />
-    {draft.subject.trim().length > 0 && <SubjectLine subject={draft.subject} />}
+    {draft.subject.trim().length > 0 && <SubjectLine subject={draft.subject} labels={labels} />}
     <BodySection
       body={state.body}
       editing={state.editing}
-      toneId={state.toneId}
+      toneId={state.activeTone?.id}
+      label={labels.body}
       onStartEditing={() => state.setEditing(true)}
       onChange={state.setBody}
       onBlur={() => state.setEditing(false)}
     />
-    <ControlRows draft={draft} state={state} />
-  </div>
-);
-
-const ControlRows = ({
-  draft,
-  state,
-}: {
-  draft: EmailDraftProps["draft"];
-  state: EmailDraftState;
-}) => (
-  <>
     <ToneRow
       tones={state.toneList}
-      activeToneId={state.toneId}
+      activeToneId={state.activeTone?.id}
       editing={state.editing}
       onToneChange={state.changeTone}
       onToggleEditing={() => state.setEditing((prev) => !prev)}
+      label={labels.toneGroup}
     />
     <DraftFooter
       agent={draft.agent}
+      phase={state.phase}
       canSend={state.canSend}
-      onDiscard={state.discard}
-      onSend={state.send}
+      onDiscard={props.onDiscard && state.discard}
+      onSend={props.onSend && state.send}
+      labels={labels}
     />
-  </>
+  </div>
 );
 
-export const EmailDraft = ({
-  draft,
-  tones = DEFAULT_TONES,
-  onSend,
-  onDiscard,
-  onUndoDiscard,
-  onToneChange,
-  onRemoveAttachment,
-  onRecipientChange,
-  className,
-  ...props
-}: EmailDraftProps) => {
-  const state = useEmailDraft({
-    draft,
-    tones,
-    onSend,
-    onDiscard,
-    onUndoDiscard,
-    onToneChange,
-    onRemoveAttachment,
-    onRecipientChange,
-  });
-  const recipient = draft.to[Math.min(state.recipientIndex, draft.to.length - 1)];
-
-  // ⌘/Ctrl + Enter 快捷发送
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-        event.preventDefault();
-        state.send();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  });
-
-  if (state.sent) {
-    return (
-      <DraftShell className={className} {...props}>
-        <SentReceipt recipientName={recipient?.name} onUndo={() => state.setSent(false)} />
-      </DraftShell>
-    );
-  }
-
-  return (
-    <DraftShell className={className} {...props}>
-      <CollapseWrap collapsed={state.discarded}>
-        <DraftCard draft={draft} state={state} recipient={recipient} />
-      </CollapseWrap>
-      {state.discarded && <DiscardedBar onUndo={state.undoDiscard} />}
-    </DraftShell>
-  );
-};
-
-const CollapseWrap = ({
-  collapsed,
-  children,
-}: {
-  collapsed: boolean;
-  children: React.ReactNode;
-}) => (
+const CollapseWrap = ({ collapsed, children }: { collapsed: boolean; children: ReactNode }) => (
   <div
     className="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none"
     style={{ gridTemplateRows: collapsed ? "0fr" : "1fr" }}
@@ -870,3 +1031,109 @@ const CollapseWrap = ({
     </div>
   </div>
 );
+
+const DraftContent = ({ draft, state, props, labels }: CardProps) => {
+  if (state.phase === "sent") {
+    return (
+      <SentReceipt
+        recipientName={state.recipient?.name}
+        onUndo={props.onUndoSend && state.undoSend}
+        labels={labels}
+      />
+    );
+  }
+  const discarded = state.phase === "discarded";
+  return (
+    <>
+      <CollapseWrap collapsed={discarded}>
+        <DraftCard draft={draft} state={state} props={props} labels={labels} />
+      </CollapseWrap>
+      {discarded && (
+        <DiscardedBar onUndo={props.onUndoDiscard && state.undoDiscard} labels={labels} />
+      )}
+    </>
+  );
+};
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: EmailDraftProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    tones: _tones,
+    tone: _tone,
+    defaultTone: _defaultTone,
+    onToneChange: _onToneChange,
+    body: _body,
+    defaultBody: _defaultBody,
+    onBodyChange: _onBodyChange,
+    recipient: _recipient,
+    defaultRecipient: _defaultRecipient,
+    onRecipientChange: _onRecipientChange,
+    phase: _phase,
+    defaultPhase: _defaultPhase,
+    onPhaseChange: _onPhaseChange,
+    onSend: _onSend,
+    onUndoSend: _onUndoSend,
+    onDiscard: _onDiscard,
+    onUndoDiscard: _onUndoDiscard,
+    onRemoveAttachment: _onRemoveAttachment,
+    onRestoreAttachment: _onRestoreAttachment,
+    labels: _labels,
+    className: _className,
+    onKeyDown: _onKeyDown,
+    ...rest
+  } = props;
+  return rest;
+}
+
+export function EmailDraft<TSource = EmailDraftData>(props: EmailDraftProps<TSource>) {
+  const draft = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, draft === undefined);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_EMAIL_DRAFT_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const state = useEmailDraft({ ...props, draft });
+
+  // ⌘/Ctrl + Enter 快捷发送：只响应卡片内部的按键，页面上多张草稿互不干扰
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    props.onKeyDown?.(event);
+    if (event.defaultPrevented || !props.onSend) return;
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.preventDefault();
+      state.send();
+    }
+  };
+
+  return (
+    <DraftShell
+      aria-label={labels.region}
+      aria-busy={status === "loading" || undefined}
+      data-status={status}
+      data-phase={state.phase}
+      className={props.className}
+      onKeyDown={handleKeyDown}
+      {...nativeSectionProps(props)}
+    >
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={5}
+      >
+        {draft && <DraftContent draft={draft} state={state} props={props} labels={labels} />}
+      </DataState>
+    </DraftShell>
+  );
+}

@@ -4,18 +4,14 @@
  * TraceWaterfall 的甘特条部件：竖向网格线、now 线与跨度条带。
  */
 import { cn } from "@matt-ui/utils";
+import type { TraceView } from "./trace-waterfall.model.js";
 import type { TraceWaterfallSpan } from "./trace-waterfall.types.js";
 import {
   TRACE_WATERFALL_FAILED_BAR,
   TRACE_WATERFALL_KIND_META,
 } from "./trace-waterfall.variants.js";
 import type { TraceRange } from "./trace-waterfall.utils.js";
-import {
-  formatTraceDuration,
-  resolveNowPercent,
-  resolveSpanBar,
-  resolveTraceTicks,
-} from "./trace-waterfall.utils.js";
+import { resolveNowPercent, resolveSpanBar, resolveTraceTicks } from "./trace-waterfall.utils.js";
 
 /** 条形区的竖向网格线与 now 线，贯穿行的全部高度 */
 const TrackLines = ({ range, now }: { range: TraceRange; now?: number }) => {
@@ -48,12 +44,12 @@ export const RowBar = ({
   span,
   range,
   now,
-  formatCost,
+  view,
 }: {
   span: TraceWaterfallSpan;
   range: TraceRange;
   now?: number;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => {
   const kind = TRACE_WATERFALL_KIND_META[span.kind];
   const bar = resolveSpanBar(span, range, now);
@@ -61,8 +57,8 @@ export const RowBar = ({
   const running = span.status === "running";
   const label =
     span.cost !== undefined && span.cost > 0
-      ? `${formatTraceDuration(duration)} · ${formatCost(span.cost)}`
-      : formatTraceDuration(duration);
+      ? `${view.formatDuration(duration)} · ${view.formatCost(span.cost)}`
+      : view.formatDuration(duration);
   return (
     <span className="relative block self-stretch">
       <TrackLines range={range} now={now} />

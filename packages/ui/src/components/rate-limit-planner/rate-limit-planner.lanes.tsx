@@ -16,6 +16,7 @@ import type {
   RateLimitCheckpoint,
   RateLimitMetric,
   RateLimitMetricsConfig,
+  RateLimitPlannerLabels,
   RateLimitPool,
 } from "./rate-limit-planner.types.js";
 
@@ -31,6 +32,8 @@ interface RunLaneRowProps {
   pinnable: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onSelect: () => void;
   onPatchRun: (patch: Partial<PlannedRun>) => void;
   onToggleEdit: () => void;
@@ -39,7 +42,7 @@ interface RunLaneRowProps {
 }
 
 function RunLaneActions(props: RunLaneRowProps) {
-  const { layout, editing, pinnable } = props;
+  const { layout, editing, pinnable, labels } = props;
   const editBtnRef = useRef<HTMLButtonElement | null>(null);
   const { run, locked, running, pinned } = layout;
   const closeAndFocus = () => {
@@ -54,6 +57,7 @@ function RunLaneActions(props: RunLaneRowProps) {
         running={running}
         pinned={pinned}
         showPin={pinnable || pinned}
+        labels={labels}
         editBtnRef={editBtnRef}
         onTogglePin={() => props.onPatchRun({ pinned: !pinned })}
         onRemove={props.onRemove}
@@ -65,6 +69,7 @@ function RunLaneActions(props: RunLaneRowProps) {
           locked={locked}
           pools={props.pools}
           metrics={props.metrics}
+          labels={labels}
           onChange={props.onPatchRun}
           onClose={closeAndFocus}
         />
@@ -85,6 +90,8 @@ function RunLaneSlot(props: RunLaneRowProps) {
         minRel={props.minRel}
         maxRel={DAY_MINUTES - 60}
         verdictId={props.verdictId}
+        labels={props.labels}
+        formatValue={props.formatValue}
         onSelect={props.onSelect}
         onMoveStart={(start) => props.onPatchRun({ start })}
         onOpenEdit={props.onToggleEdit}
@@ -96,7 +103,7 @@ function RunLaneSlot(props: RunLaneRowProps) {
 }
 
 function RunLaneRow(props: RunLaneRowProps) {
-  const { layout, selected, editing } = props;
+  const { layout, selected, editing, labels } = props;
   return (
     <div
       data-slot="rate-limit-planner-lane"
@@ -106,7 +113,7 @@ function RunLaneRow(props: RunLaneRowProps) {
       data-editing={editing ? "true" : undefined}
       style={{ "--k": layout.color } as CSSProperties}
     >
-      <RunLaneWho layout={layout} selected={selected} />
+      <RunLaneWho layout={layout} selected={selected} labels={labels} />
       <RunLaneSlot {...props} />
     </div>
   );
@@ -125,6 +132,8 @@ interface RateLimitLanesProps {
   pinnable: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onSelect: (id: string) => void;
   onPatchRun: (id: string, patch: Partial<PlannedRun>) => void;
   onSetEditing: (id: string | null) => void;
@@ -133,7 +142,8 @@ interface RateLimitLanesProps {
 }
 
 export function RateLimitLanes(props: RateLimitLanesProps) {
-  const { runLayouts, previewLayouts, selectedId, editingId, startHour, now, checkpoint } = props;
+  const { runLayouts, previewLayouts, selectedId, editingId, startHour, now, checkpoint, labels } =
+    props;
   const nowRel = now !== undefined ? toWindowRel(now, startHour) : null;
   const cpRel = checkpoint ? toWindowRel(checkpoint.at, startHour) : null;
   const previewMap = previewLayouts
@@ -143,7 +153,7 @@ export function RateLimitLanes(props: RateLimitLanesProps) {
   return (
     <fieldset
       data-slot="rate-limit-planner-lanes"
-      aria-label="已排期任务"
+      aria-label={labels.lanesGroup}
       className="m-0 border-0 p-0"
     >
       <LaneTrackGuides nowRel={nowRel} cpRel={cpRel} />
@@ -161,6 +171,8 @@ export function RateLimitLanes(props: RateLimitLanesProps) {
           pinnable={props.pinnable}
           pools={props.pools}
           metrics={props.metrics}
+          labels={labels}
+          formatValue={props.formatValue}
           onSelect={() => props.onSelect(layout.run.id)}
           onPatchRun={(patch) => props.onPatchRun(layout.run.id, patch)}
           onToggleEdit={() =>
@@ -170,7 +182,7 @@ export function RateLimitLanes(props: RateLimitLanesProps) {
           onRemove={() => props.onRemoveRun(layout.run.id)}
         />
       ))}
-      <AddRunRow onAddRun={props.onAddRun} />
+      <AddRunRow label={labels.addRun} onAddRun={props.onAddRun} />
     </fieldset>
   );
 }

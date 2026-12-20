@@ -1,46 +1,45 @@
 "use client";
 
+/**
+ * RootCauseTree：故障树根因定位组件。数据由使用者提供（data，可经 adapter 从自有接口转换），
+ * 支持 OR/AND 逻辑门自动推导、宽窄自适应布局、证据面板与加载 / 空 / 错误状态视图。
+ */
+import { DataState, resolveDataStatus, useAdaptedData } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
-import { EyeOff, GitFork, Loader2 } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
 import { NarrowTreeList, nextTreeFocusId, WideTreeCanvas } from "./root-cause-tree.canvas.js";
 import { EvidencePanel } from "./root-cause-tree.evidence.js";
+import { stripRootCauseProps, TreeHeader } from "./root-cause-tree.header.js";
 import {
   buildTreeSummary,
   computeWideLayout,
+  DEFAULT_ROOT_CAUSE_LABELS,
   formatDefaultTime,
   type TreeSummary,
-  type WideLayout,
 } from "./root-cause-tree.model.js";
-import type { FailureRoot, RootCauseTreeProps } from "./root-cause-tree.types.js";
-import { rctFilterBtn, rctHeader, rctRoot } from "./root-cause-tree.variants.js";
+import type {
+  CauseNode,
+  FailureRoot,
+  RootCauseAction,
+  RootCauseTreeData,
+  RootCauseTreeLabels,
+  RootCauseTreeProps,
+} from "./root-cause-tree.types.js";
+import { rctRoot } from "./root-cause-tree.variants.js";
 
-function subscribeMotion(listener: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", listener);
-  return () => mq.removeEventListener("change", listener);
-}
-
-function getMotionSnapshot() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function useReducedMotionPref() {
-  return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
-}
-
-function useContainerWidth(ref: React.RefObject<HTMLDivElement | null>) {
+function useContainerWidth() {
+  const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(680);
+
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -51,107 +50,42 @@ function useContainerWidth(ref: React.RefObject<HTMLDivElement | null>) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
-  return width;
-}
+  }, []);
 
-function HeaderControls(props: {
-  summary: TreeSummary;
-  hideRuledOut: boolean;
-  onToggleHide: () => void;
-}) {
-  const { summary } = props;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {summary.checkingCount > 0 && (
-        <span className="inline-flex h-5 items-center gap-1 rounded-full bg-trail/12 px-2 text-[11px] font-medium text-trail-strong">
-          <Loader2
-            size={10}
-            aria-hidden="true"
-            className="animate-spin motion-reduce:animate-none"
-          />
-          排查中
-        </span>
-      )}
-      {summary.ruledOutCount > 0 && (
-        <button
-          type="button"
-          aria-pressed={props.hideRuledOut}
-          onClick={props.onToggleHide}
-          className={cn(
-            rctFilterBtn,
-            props.hideRuledOut && "bg-trail/14 text-trail-strong ring-1 ring-trail/35",
-          )}
-        >
-          <EyeOff size={11} aria-hidden="true" />
-          <span className="hidden @min-[30rem]/rct:inline">隐藏已排除</span>
-          <span className="@min-[30rem]/rct:hidden">筛选</span>
-        </button>
-      )}
-      <span className="text-xs text-muted-foreground">
-        <span className="hidden @min-[30rem]/rct:inline">
-          {summary.totalHypotheses} 项假设 · 已排除 {summary.ruledOutCount} 项
-        </span>
-        <span className="@min-[30rem]/rct:hidden">
-          {summary.ruledOutCount}/{summary.totalHypotheses} 已排除
-        </span>
-      </span>
-    </div>
-  );
-}
-
-function TreeHeader(props: {
-  title: string;
-  summary: TreeSummary;
-  hideRuledOut: boolean;
-  onToggleHide: () => void;
-}) {
-  return (
-    <div className={rctHeader}>
-      <div className="flex min-w-0 items-center gap-2">
-        <GitFork size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-        <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
-          {props.title}
-        </span>
-      </div>
-      <HeaderControls
-        summary={props.summary}
-        hideRuledOut={props.hideRuledOut}
-        onToggleHide={props.onToggleHide}
-      />
-    </div>
-  );
-}
-
-function stripRootCauseProps(raw: RootCauseTreeProps) {
-  const {
-    failure: _f,
-    title: _t,
-    surface: _s,
-    formatTime: _ft,
-    onAction: _oa,
-    className: _cn,
-    ...rest
-  } = raw;
-  return rest;
+  return { ref, width };
 }
 
 function useTreeInteraction(
   summary: TreeSummary,
   narrow: boolean,
   containerRef: React.RefObject<HTMLDivElement | null>,
+  controlledId: string | null | undefined,
+  defaultSelectedId: string | null | undefined,
+  onSelectedIdChange: ((id: string | null) => void) | undefined,
 ) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [innerSelected, setInnerSelected] = useState<string | null>(defaultSelectedId ?? null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const selectedId = controlledId !== undefined ? controlledId : innerSelected;
 
-  const handleSelect = useCallback((id: string) => {
-    setFocusedId(id);
-    setSelectedId((prev) => (prev === id ? null : id));
-  }, []);
+  const commitSelected = useCallback(
+    (next: string | null) => {
+      if (controlledId === undefined) setInnerSelected(next);
+      onSelectedIdChange?.(next);
+    },
+    [controlledId, onSelectedIdChange],
+  );
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      setFocusedId(id);
+      commitSelected(selectedId === id ? null : id);
+    },
+    [selectedId, commitSelected],
+  );
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLButtonElement>, id: string) => {
-      if (e.key === "Escape") return setSelectedId(null);
+      if (e.key === "Escape") return commitSelected(null);
       const current = summary.byId.get(id);
       if (!current) return;
       const targetId = nextTreeFocusId(e.key, current, summary, narrow);
@@ -162,7 +96,7 @@ function useTreeInteraction(
         ?.querySelector<HTMLButtonElement>(`[data-cause-id="${targetId}"]`)
         ?.focus();
     },
-    [summary, narrow, containerRef],
+    [summary, narrow, containerRef, commitSelected],
   );
 
   const activeFocusId =
@@ -174,88 +108,182 @@ function useTreeInteraction(
   return { selectedId, activeFocusId, activeItem, handleSelect, handleKeyDown };
 }
 
-function TreeViewport(props: {
-  narrow: boolean;
-  layout: WideLayout;
+interface TreeBodyProps {
   failure: FailureRoot;
   summary: TreeSummary;
-  ui: ReturnType<typeof useTreeInteraction>;
+  width: number;
+  narrow: boolean;
   reduced: boolean;
   formatTime: (ms: number) => string;
-}) {
-  const { ui } = props;
+  labels: RootCauseTreeLabels;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  selectedId?: string | null;
+  defaultSelectedId?: string | null;
+  onSelectedIdChange?: (id: string | null) => void;
+  onAction?: (cause: CauseNode, action: RootCauseAction) => void;
+}
+
+function TreeBody(props: TreeBodyProps) {
+  const layout = useMemo(
+    () => computeWideLayout(props.summary.root, props.width),
+    [props.summary.root, props.width],
+  );
+  const ui = useTreeInteraction(
+    props.summary,
+    props.narrow,
+    props.containerRef,
+    props.selectedId,
+    props.defaultSelectedId,
+    props.onSelectedIdChange,
+  );
+  const shared = {
+    failure: props.failure,
+    summary: props.summary,
+    selectedId: ui.selectedId,
+    focusedId: ui.activeFocusId,
+    formatTime: props.formatTime,
+    labels: props.labels,
+    onSelect: ui.handleSelect,
+    onKeyDown: ui.handleKeyDown,
+  };
+
   return (
-    <div role="tree" aria-label={`故障分析：${props.failure.title}`}>
-      {props.narrow ? (
-        <NarrowTreeList
-          failure={props.failure}
-          summary={props.summary}
-          selectedId={ui.selectedId}
-          focusedId={ui.activeFocusId}
-          formatTime={props.formatTime}
-          onSelect={ui.handleSelect}
-          onKeyDown={ui.handleKeyDown}
-        />
-      ) : (
-        <WideTreeCanvas
-          layout={props.layout}
-          failure={props.failure}
-          summary={props.summary}
-          selectedId={ui.selectedId}
-          focusedId={ui.activeFocusId}
-          reduced={props.reduced}
-          formatTime={props.formatTime}
-          onSelect={ui.handleSelect}
-          onKeyDown={ui.handleKeyDown}
-        />
-      )}
-    </div>
+    <>
+      <div
+        data-slot="root-cause-tree-viewport"
+        role="tree"
+        aria-label={props.labels.treeAriaLabel(props.failure.title)}
+        className="min-w-0"
+      >
+        {props.narrow ? (
+          <NarrowTreeList {...shared} />
+        ) : (
+          <WideTreeCanvas {...shared} layout={layout} reduced={props.reduced} />
+        )}
+      </div>
+      <EvidencePanel
+        item={ui.activeItem}
+        summary={props.summary}
+        formatTime={props.formatTime}
+        labels={props.labels}
+        reduced={props.reduced}
+        onAction={props.onAction}
+      />
+    </>
   );
 }
 
-export function RootCauseTree(raw: RootCauseTreeProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotionPref();
-  const width = useContainerWidth(containerRef);
-  const narrow = width < 520;
-  const [hideRuledOut, setHideRuledOut] = useState(false);
-  const summary = useMemo(
-    () => buildTreeSummary(raw.failure, hideRuledOut),
-    [raw.failure, hideRuledOut],
+function TreeDataRegion<TSource>({
+  raw,
+  status,
+  settled,
+  summary,
+  width,
+  reduced,
+  labels,
+  containerRef,
+}: {
+  raw: Omit<RootCauseTreeProps<TSource>, "ref">;
+  status: ReturnType<typeof resolveDataStatus>;
+  settled?: FailureRoot;
+  summary: TreeSummary | null;
+  width: number;
+  reduced: boolean;
+  labels: RootCauseTreeLabels;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={raw.error}
+      onRetry={raw.onRetry}
+      loadingState={raw.loadingState}
+      emptyState={raw.emptyState}
+      errorState={raw.errorState}
+      labels={labels}
+      skeletonRows={4}
+    >
+      {settled && summary && (
+        <TreeBody
+          failure={settled}
+          summary={summary}
+          width={width}
+          narrow={width < 520}
+          reduced={reduced}
+          formatTime={raw.formatTime ?? formatDefaultTime}
+          labels={labels}
+          containerRef={containerRef}
+          selectedId={raw.selectedId}
+          defaultSelectedId={raw.defaultSelectedId}
+          onSelectedIdChange={raw.onSelectedIdChange}
+          onAction={raw.onAction}
+        />
+      )}
+    </DataState>
   );
-  const layout = useMemo(() => computeWideLayout(summary.root, width), [summary.root, width]);
-  const ui = useTreeInteraction(summary, narrow, containerRef);
-  const formatTime = raw.formatTime ?? formatDefaultTime;
+}
+
+function useHideRuledOut(
+  controlled?: boolean,
+  defaultVal = false,
+  onChange?: (hide: boolean) => void,
+) {
+  const [inner, setInner] = useState(defaultVal);
+  const value = controlled ?? inner;
+  const toggle = () => {
+    if (controlled === undefined) setInner(!value);
+    onChange?.(!value);
+  };
+  return { hideRuledOut: value, toggleHide: toggle };
+}
+
+export function RootCauseTree<TSource = RootCauseTreeData>({
+  ref: externalRef,
+  ...raw
+}: RootCauseTreeProps<TSource>) {
+  const data = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, data === undefined);
+  const reduced = Boolean(useReducedMotion());
+  const { ref, width } = useContainerWidth();
+  useImperativeHandle(externalRef, () => ref.current as HTMLDivElement);
+  const { hideRuledOut, toggleHide } = useHideRuledOut(
+    raw.hideRuledOut,
+    raw.defaultHideRuledOut,
+    raw.onHideRuledOutChange,
+  );
+  const labels = useMemo(() => ({ ...DEFAULT_ROOT_CAUSE_LABELS, ...raw.labels }), [raw.labels]);
+  const settled = status === "success" ? data : undefined;
+  const summary = useMemo(
+    () => (settled ? buildTreeSummary(settled, hideRuledOut) : null),
+    [settled, hideRuledOut],
+  );
 
   return (
     <div
       {...stripRootCauseProps(raw)}
-      ref={containerRef}
+      ref={ref}
+      aria-busy={status === "loading" || undefined}
       data-slot="root-cause-tree"
       data-surface={raw.surface ?? "clean"}
+      data-status={status}
       className={cn(rctRoot, raw.className)}
     >
       <TreeHeader
-        title={raw.title ?? "根因定位"}
+        title={raw.title ?? labels.title}
         summary={summary}
         hideRuledOut={hideRuledOut}
-        onToggleHide={() => setHideRuledOut((prev) => !prev)}
+        labels={labels}
+        onToggleHide={toggleHide}
       />
-      <TreeViewport
-        narrow={narrow}
-        layout={layout}
-        failure={raw.failure}
+      <TreeDataRegion
+        raw={raw}
+        status={status}
+        settled={settled}
         summary={summary}
-        ui={ui}
+        width={width}
         reduced={reduced}
-        formatTime={formatTime}
-      />
-      <EvidencePanel
-        item={ui.activeItem}
-        summary={summary}
-        formatTime={formatTime}
-        reduced={reduced}
-        onAction={raw.onAction}
+        labels={labels}
+        containerRef={ref}
       />
     </div>
   );

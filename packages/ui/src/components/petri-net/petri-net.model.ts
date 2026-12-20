@@ -1,9 +1,60 @@
-import type { PetriNetProps, PetriTransition } from "./petri-net.types.js";
-import { petriAgentColors, type petriStates } from "./petri-net.variants.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type {
+  PetriNetBaseProps,
+  PetriNetData,
+  PetriNetLabels,
+  PetriNetSurface,
+  PetriStatus,
+  PetriTransition,
+} from "./petri-net.types.js";
+import { petriAgentColors, petriStates } from "./petri-net.variants.js";
 
 export type PetriPhase = "starting" | "working" | "sending";
-export type PetriStatus = keyof typeof petriStates;
-export type PetriSurface = NonNullable<PetriNetProps["surface"]>;
+export type PetriSurface = PetriNetSurface;
+
+export const DEFAULT_PETRI_NET_LABELS: PetriNetLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无库所或步骤",
+  title: "流程网",
+  play: "继续",
+  pause: "暂停",
+  reset: "重置",
+  tokens: "令牌",
+  fired: "已触发",
+  boardAria: "库所与步骤",
+  placeTitle: (label, count) => `${label}，${count} 枚令牌`,
+  defaultActor: "自动任务",
+  inputsProgress: (ready, total) => `${ready}/${total} 输入`,
+  inputsLabel: "输入",
+  outputsLabel: "输出",
+  none: "无",
+  inputReady: "已就绪",
+  inputPending: "未就绪",
+  approve: "批准",
+  trigger: "触发",
+  status: {
+    waiting: petriStates.waiting.label,
+    ready: petriStates.ready.label,
+    approval: petriStates.approval.label,
+    starting: petriStates.starting.label,
+    working: petriStates.working.label,
+    sending: petriStates.sending.label,
+    done: petriStates.done.label,
+  },
+  announcePaused: "已暂停",
+  announceCompleted: (label) => `${label}已完成`,
+  announceWorking: (label) => `${label}工作中`,
+  announceWaitingApproval: (label, person) => `${label}等待${person}审批`,
+};
+
+export function mergePetriLabels(overrides: PetriNetBaseProps["labels"]): PetriNetLabels {
+  if (!overrides) return DEFAULT_PETRI_NET_LABELS;
+  return {
+    ...DEFAULT_PETRI_NET_LABELS,
+    ...overrides,
+    status: { ...DEFAULT_PETRI_NET_LABELS.status, ...overrides.status },
+  };
+}
 
 export interface PetriState {
   tokens: Map<string, number>;
@@ -20,7 +71,10 @@ export type PetriAction =
   | { type: "reset"; initial: PetriState }
   | { type: "start" | "advance"; step: PetriTransition };
 
-export function initialPetriState({ places, transitions, run }: PetriNetProps): PetriState {
+export function initialPetriState(
+  { places, transitions, run }: Pick<PetriNetData, "places" | "transitions" | "run">,
+  defaultPaused = false,
+): PetriState {
   const ids = new Set(transitions.map((step) => step.id));
   const queue: string[][] = [];
   for (const entry of run ?? []) {
@@ -33,24 +87,27 @@ export function initialPetriState({ places, transitions, run }: PetriNetProps): 
     active: new Map(),
     done: new Set(),
     queue,
-    paused: false,
+    paused: defaultPaused,
     round: 0,
   };
 }
 
 export interface PetriStepModel extends PetriTransition {
   colorClass: string;
+  paletteColor?: string;
   required: number[];
 }
 
-export function buildPetriSteps(transitions: readonly PetriTransition[]) {
+export function buildPetriSteps(
+  transitions: readonly PetriTransition[],
+  palette?: readonly string[],
+) {
   const steps = new Map<string, PetriStepModel>();
-  const colors = new Map<string, string>();
+  const agentOrder = new Map<string, number>();
   for (const step of transitions) {
     const agent = step.agent?.id;
-    if (agent && !colors.has(agent)) {
-      colors.set(agent, petriAgentColors[colors.size % petriAgentColors.length]!);
-    }
+    if (agent && !agentOrder.has(agent)) agentOrder.set(agent, agentOrder.size);
+    const idx = agent ? agentOrder.get(agent) : undefined;
     // 同一库所可以有多条弧，第 n 条弧需要第 n 枚令牌。
     const counts = new Map<string, number>();
     const required = step.inputs.map((id) => {
@@ -58,8 +115,15 @@ export function buildPetriSteps(transitions: readonly PetriTransition[]) {
       counts.set(id, weight);
       return weight;
     });
-    const colorClass = (agent && colors.get(agent)) || "text-muted-foreground";
-    steps.set(step.id, { ...step, colorClass, required });
+    const paletteColor =
+      idx !== undefined && palette && palette.length > 0
+        ? palette[idx % palette.length]
+        : undefined;
+    const colorClass =
+      idx !== undefined
+        ? petriAgentColors[idx % petriAgentColors.length]!
+        : "text-muted-foreground";
+    steps.set(step.id, { ...step, colorClass, paletteColor, required });
   }
   return steps;
 }

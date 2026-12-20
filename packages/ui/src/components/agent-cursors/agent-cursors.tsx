@@ -1,220 +1,184 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { FileText } from "lucide-react";
-import { useState } from "react";
-import { CursorDocument } from "./agent-cursors.document.js";
-import { CursorPage } from "./agent-cursors.overlay.js";
-import type { AgentCursorsProps, CursorAgent } from "./agent-cursors.types.js";
+import { useMemo, useState } from "react";
 import {
-  agentCursorsVariants,
-  cursorAnimations,
-  cursorControl,
-  cursorSurface,
-} from "./agent-cursors.variants.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import { CursorDocument } from "./agent-cursors.document.js";
+import { CursorHeader, ViewButtons } from "./agent-cursors.header.js";
+import { DEFAULT_AGENT_CURSORS_LABELS, defaultCursorCost } from "./agent-cursors.model.js";
+import { CursorPage } from "./agent-cursors.overlay.js";
+import type {
+  AgentCursorsBaseProps,
+  AgentCursorsData,
+  AgentCursorsLabels,
+  AgentCursorsProps,
+} from "./agent-cursors.types.js";
+import { agentCursorsVariants, cursorAnimations, cursorSurface } from "./agent-cursors.variants.js";
 
-const defaultCost = (amount: number) => "$" + amount.toFixed(2);
-
-type HeaderProps = {
-  props: AgentCursorsProps;
-  follow: (id: string) => void;
-  following: string | null;
-};
-const Face = ({ agent, following, follow, props }: HeaderProps & { agent: CursorAgent }) => {
-  const active = following === agent.id;
-  const cursor = Object.hasOwn(props.cursors, agent.id) ? props.cursors[agent.id] : null;
-  const label = agent.name + " · " + (cursor ? (cursor.doing ?? "在线") : "已离开");
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      aria-label={(active ? "取消跟随" : "跟随") + label}
-      title={label}
-      onClick={() => follow(agent.id)}
-      className={cn(
-        cursorControl,
-        "inline-grid size-6 shrink-0 place-items-center rounded-full transition-colors duration-(--ui-duration-fast) hover:bg-accent [&_svg]:size-3.5",
-        cursor ? "ring-1 ring-border" : "opacity-50",
-      )}
-      style={{
-        color: agent.color,
-        backgroundColor: active
-          ? (agent.tint ?? "color-mix(in oklab,currentColor 15%,transparent)")
-          : undefined,
-      }}
-    >
-      <span aria-hidden="true" className="flex items-center justify-center">
-        {agent.avatar ?? agent.name.slice(0, 1)}
-      </span>
-    </button>
-  );
-};
-
-const CursorHeader = ({ props, follow, following }: HeaderProps) => {
+function nativeDivProps<TSource>(props: AgentCursorsProps<TSource>) {
   const {
-    agents,
-    title = "未命名",
-    formatCost = defaultCost,
-    suggestions = [],
-    onAcceptAll,
-    cursors,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    height: _height,
+    tabs: _tabs,
+    tab: _tab,
+    defaultTab: _defaultTab,
+    onTabChange: _onTabChange,
+    following: _following,
+    defaultFollowing: _defaultFollowing,
+    onFollowingChange: _onFollowingChange,
+    formatCost: _formatCost,
+    labels: _labels,
+    onAccept: _onAccept,
+    onReject: _onReject,
+    onAcceptAll: _onAcceptAll,
+    onReply: _onReply,
+    onResolveComment: _onResolveComment,
+    className: _className,
+    ...rest
   } = props;
-  const present = agents.filter((a) => Object.hasOwn(cursors, a.id) && cursors[a.id]).length;
-  const cost = agents.reduce((sum, a) => sum + (a.cost ?? 0), 0);
-  return (
-    <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-0 border-b border-solid border-border px-3 py-1.5 text-xs text-muted-foreground">
-      <div className="mr-auto hidden min-w-0 flex-1 items-center gap-2 @min-[320px]:flex">
-        <FileText aria-hidden="true" className="size-3.5 shrink-0" />
-        <span className="truncate" title={title}>
-          {title}
-        </span>
-      </div>
-      <div className="flex max-w-full flex-wrap items-center gap-1 @max-[320px]:mr-auto">
-        {agents.map((agent) => (
-          <Face key={agent.id} agent={agent} follow={follow} following={following} props={props} />
-        ))}
-      </div>
-      <span className="hidden tabular-nums @min-[520px]:inline">
-        {suggestions.length ? suggestions.length + " 条建议" : present + " 位在线"}
-      </span>
-      {cost > 0 && (
-        <span className="hidden font-medium text-foreground tabular-nums @min-[400px]:inline">
-          {formatCost(cost)}
-        </span>
-      )}
-      {onAcceptAll && (
-        <button
-          type="button"
-          disabled={suggestions.length < 2}
-          className={cn(
-            cursorControl,
-            "h-7 shrink-0 rounded-md bg-foreground px-2.5 font-medium text-background hover:bg-foreground/90 disabled:bg-muted disabled:text-muted-foreground",
-          )}
-          onClick={onAcceptAll}
-        >
-          全部接受
-        </button>
-      )}
-    </div>
-  );
-};
+  return rest;
+}
 
-const ViewButtons = ({
-  tabs,
-  tab,
-  onTabChange,
-}: Pick<AgentCursorsProps, "tabs" | "tab" | "onTabChange">) => {
-  if (!tabs?.length) return null;
-  return (
-    <div className="mb-1.5 flex flex-wrap gap-1.5">
-      {tabs.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={item.id === tab}
-          onClick={() => onTabChange?.(item.id)}
-          className={cn(
-            cursorControl,
-            "h-7 rounded-md bg-muted px-2.5 text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-border",
-          )}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
+function useCursorsControls(props: AgentCursorsBaseProps) {
+  const [innerTab, setInnerTab] = useState(props.defaultTab ?? props.tabs?.[0]?.id);
+  const [innerFollowing, setInnerFollowing] = useState<string | null>(
+    props.defaultFollowing ?? null,
   );
-};
+  const activeTab = props.tab ?? innerTab;
+  const activeFollowing = props.following === undefined ? innerFollowing : props.following;
 
-const CursorContent = ({ props }: { props: AgentCursorsProps }) => {
-  const {
-    agents,
-    blocks,
-    suggestions,
-    onAccept,
-    onReject,
-    following,
-    onFollowingChange,
-    formatCost = defaultCost,
-    tab,
-  } = props;
-  const [selected, setSelected] = useState<string | null>(null);
-  const current = following === undefined ? selected : following;
-  const follow = (id: string) => {
-    const next = current === id ? null : id;
-    if (following === undefined) setSelected(next);
-    onFollowingChange?.(next);
+  const selectTab = (id: string) => {
+    if (props.tab === undefined) setInnerTab(id);
+    props.onTabChange?.(id);
   };
+  const toggleFollow = (id: string) => {
+    const next = activeFollowing === id ? null : id;
+    if (props.following === undefined) setInnerFollowing(next);
+    props.onFollowingChange?.(next);
+  };
+  return { activeTab, activeFollowing, selectTab, toggleFollow };
+}
+
+interface CursorsBodyProps {
+  props: AgentCursorsBaseProps;
+  status: DataStatus;
+  settled?: AgentCursorsData;
+  activeTab?: string;
+  activeFollowing: string | null;
+  formatCost: (amount: number) => string;
+  labels: AgentCursorsLabels;
+}
+
+const CursorsBody = ({
+  props,
+  status,
+  settled,
+  activeTab,
+  activeFollowing,
+  formatCost,
+  labels,
+}: CursorsBodyProps) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+    skeletonRows={4}
+  >
+    {settled && (
+      <CursorPage
+        key={activeTab}
+        data={settled}
+        height={props.height}
+        following={activeFollowing}
+        formatCost={formatCost}
+        onReply={props.onReply}
+        onResolveComment={props.onResolveComment}
+        labels={labels}
+      >
+        <CursorDocument
+          agents={settled.agents}
+          blocks={settled.blocks}
+          suggestions={settled.suggestions}
+          onAccept={props.onAccept}
+          onReject={props.onReject}
+          labels={labels}
+        />
+      </CursorPage>
+    )}
+  </DataState>
+);
+
+const pendingAnnouncement = (settled: AgentCursorsData | undefined, labels: AgentCursorsLabels) => {
+  const suggestions = settled?.suggestions;
   const latest = suggestions?.at(-1);
+  return latest ? labels.pendingSuggestionsSr(suggestions!.length, latest.note) : null;
+};
+
+export function AgentCursors<TSource = AgentCursorsData>(props: AgentCursorsProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.blocks.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_CURSORS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const controls = useCursorsControls(props);
+  const formatCost = props.formatCost ?? defaultCursorCost;
+  const settled = status === "success" ? data : undefined;
+
   return (
-    <>
-      <ViewButtons tabs={props.tabs} tab={tab} onTabChange={props.onTabChange} />
-      <div className={cursorSurface}>
-        <CursorHeader props={props} follow={follow} following={current} />
-        <CursorPage key={tab} props={props} following={current} formatCost={formatCost}>
-          <CursorDocument
-            agents={agents}
-            blocks={blocks}
-            suggestions={suggestions}
-            onAccept={onAccept}
-            onReject={onReject}
-          />
-        </CursorPage>
+    <div
+      data-slot="agent-cursors"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentCursorsVariants, props.className)}
+      {...nativeDivProps(props)}
+    >
+      <ViewButtons
+        tabs={props.tabs}
+        activeTab={controls.activeTab}
+        onSelectTab={controls.selectTab}
+      />
+      <div data-slot="agent-cursors-surface" className={cursorSurface}>
+        <CursorHeader
+          title={props.title ?? labels.untitled}
+          data={settled}
+          following={controls.activeFollowing}
+          follow={controls.toggleFollow}
+          formatCost={formatCost}
+          onAcceptAll={props.onAcceptAll}
+          labels={labels}
+        />
+        <CursorsBody
+          props={props}
+          status={status}
+          settled={settled}
+          activeTab={controls.activeTab}
+          activeFollowing={controls.activeFollowing}
+          formatCost={formatCost}
+          labels={labels}
+        />
         <output aria-live="polite" className="sr-only">
-          {latest && "待处理建议 " + suggestions?.length + " 条。" + (latest.note ?? "")}
+          {pendingAnnouncement(settled, labels)}
         </output>
       </div>
       <style>{cursorAnimations}</style>
-    </>
-  );
-};
-
-export const AgentCursors = (props: AgentCursorsProps) => {
-  const {
-    agents,
-    blocks,
-    cursors,
-    suggestions,
-    comments,
-    onAccept,
-    onReject,
-    onAcceptAll,
-    onReply,
-    onResolveComment,
-    following,
-    onFollowingChange,
-    formatCost,
-    tabs,
-    tab,
-    onTabChange,
-    title,
-    className,
-    height,
-    ...rest
-  } = props;
-  return (
-    <div data-slot="agent-cursors" className={cn(agentCursorsVariants, className)} {...rest}>
-      <CursorContent
-        props={{
-          agents,
-          blocks,
-          cursors,
-          suggestions,
-          comments,
-          onAccept,
-          onReject,
-          onAcceptAll,
-          onReply,
-          onResolveComment,
-          following,
-          onFollowingChange,
-          formatCost,
-          tabs,
-          tab,
-          onTabChange,
-          title,
-          height,
-        }}
-      />
     </div>
   );
-};
+}

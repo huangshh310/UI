@@ -14,7 +14,7 @@ import {
   type Transition,
   useReducedMotion,
 } from "motion/react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 
 export const ANIMATED_TEXT_TONE_CLASSES: Record<AnimatedTextTone, string> = {
   default: "text-foreground",
@@ -103,6 +103,7 @@ export const ANIMATED_TEXT_SHIMMER_TRANSITION: Transition = {
   repeat: Infinity,
   ease: "easeInOut",
 };
+/** 排版动效模式：逐段显现 / 短语轮播 / 流光思考 */
 export type AnimatedTextMode = "reveal" | "cycle" | "shimmer";
 
 /** 入场与切换编排风格 */
@@ -133,6 +134,8 @@ export interface AnimatedTextProps {
   staggerMs?: number;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 const buildTextClasses = (tone: AnimatedTextTone, size?: AnimatedTextSize, className?: string) =>
   cn(ANIMATED_TEXT_TONE_CLASSES[tone], size && ANIMATED_TEXT_SIZE_CLASSES[size], className);
@@ -144,9 +147,18 @@ interface CycleTextProps {
   tone: AnimatedTextTone;
   size?: AnimatedTextSize;
   className?: string;
+  style?: CSSProperties;
 }
 
-const CycleText = ({ phrases, intervalMs, variant, tone, size, className }: CycleTextProps) => {
+const CycleText = ({
+  phrases,
+  intervalMs,
+  variant,
+  tone,
+  size,
+  className,
+  style,
+}: CycleTextProps) => {
   const reduced = Boolean(useReducedMotion());
   const [index, setIndex] = useState(0);
 
@@ -162,6 +174,7 @@ const CycleText = ({ phrases, intervalMs, variant, tone, size, className }: Cycl
   return (
     <span
       data-slot="animated-text"
+      style={style}
       data-mode="cycle"
       data-variant={variant}
       data-tone={tone}
@@ -194,9 +207,18 @@ interface RevealTextProps {
   size?: AnimatedTextSize;
   staggerMs: number;
   className?: string;
+  style?: CSSProperties;
 }
 
-const RevealText = ({ text, variant, tone, size, staggerMs, className }: RevealTextProps) => {
+const RevealText = ({
+  text,
+  variant,
+  tone,
+  size,
+  staggerMs,
+  className,
+  style,
+}: RevealTextProps) => {
   const reduced = Boolean(useReducedMotion());
   const preset = ANIMATED_TEXT_REVEAL_PRESETS[variant];
   const segments = text.split(/(\s+)/);
@@ -204,6 +226,7 @@ const RevealText = ({ text, variant, tone, size, staggerMs, className }: RevealT
   return (
     <span
       data-slot="animated-text"
+      style={style}
       data-mode="reveal"
       data-variant={variant}
       data-tone={tone}
@@ -244,14 +267,16 @@ interface ShimmerTextProps {
   tone: AnimatedTextTone;
   size?: AnimatedTextSize;
   className?: string;
+  style?: CSSProperties;
 }
 
-const ShimmerText = ({ text, tone, size, className }: ShimmerTextProps) => {
+const ShimmerText = ({ text, tone, size, className, style }: ShimmerTextProps) => {
   const reduced = Boolean(useReducedMotion());
 
   return (
     <span
       data-slot="animated-text"
+      style={style}
       data-mode="shimmer"
       data-tone={tone}
       data-size={size}
@@ -307,6 +332,7 @@ export const AnimatedText = (inputProps: AnimatedTextProps) => {
           tone={resolvedTone}
           size={inputProps.size}
           className={inputProps.className}
+          style={inputProps.style}
         />
       </MotionConfig>
     );
@@ -319,6 +345,7 @@ export const AnimatedText = (inputProps: AnimatedTextProps) => {
           tone={resolvedTone}
           size={inputProps.size}
           className={inputProps.className}
+          style={inputProps.style}
         />
       </MotionConfig>
     );
@@ -332,6 +359,7 @@ export const AnimatedText = (inputProps: AnimatedTextProps) => {
         size={inputProps.size}
         staggerMs={p.staggerMs}
         className={inputProps.className}
+        style={inputProps.style}
       />
     </MotionConfig>
   );

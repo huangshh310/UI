@@ -10,12 +10,15 @@ import {
   ThumbsUp,
   X,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { formatStreamMeta } from "./response-stream.parse.js";
+import { QuickSteerBar } from "./response-stream.steer.js";
 import type {
   ResponseFeedback,
   ResponseMeta,
   ResponseSteerKind,
+  ResponseStreamFormatUnit,
+  ResponseStreamLabels,
   ResponseStreamStatus,
 } from "./response-stream.types.js";
 import {
@@ -25,13 +28,15 @@ import {
   streamKeycap,
 } from "./response-stream.variants.js";
 
-interface StreamFooterProps {
-  status: ResponseStreamStatus;
+export interface StreamFooterProps {
+  streamStatus: ResponseStreamStatus;
   text: string;
   meta?: ResponseMeta;
   showRate: boolean;
   escToStop: boolean;
-  feedback?: ResponseFeedback;
+  feedback: ResponseFeedback;
+  labels: ResponseStreamLabels;
+  formatValue: (value: number, unit: ResponseStreamFormatUnit) => string;
   onStop?: () => void;
   onContinue?: () => void;
   onRetry?: () => void;
@@ -39,72 +44,30 @@ interface StreamFooterProps {
   onSteer?: (text: string, kind: ResponseSteerKind) => void;
   onCopy?: (text: string) => void;
   onRegenerate?: () => void;
-  onFeedback?: (value: ResponseFeedback) => void;
-}
-
-function QuickSteerBar({
-  onSubmit,
-  onClose,
-}: {
-  onSubmit: (text: string, kind: ResponseSteerKind) => void;
-  onClose: () => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const send = (kind: ResponseSteerKind) => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    onSubmit(trimmed, kind);
-    setDraft("");
-    onClose();
-  };
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    send("steer");
-  };
-  return (
-    <form onSubmit={handleSubmit} className="mt-2 flex flex-wrap items-center gap-1.5">
-      <input
-        type="text"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        placeholder="输入纠偏或排队指令…"
-        aria-label="输入纠偏或排队指令"
-        className="h-7 min-w-40 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs leading-4 text-card-foreground shadow-xs ring-1 ring-border outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/stream:rounded-full dark:bg-muted/60"
-      />
-      <button type="submit" disabled={!draft.trim()} className={streamActionBtn}>
-        发送纠偏
-      </button>
-      <button
-        type="button"
-        disabled={!draft.trim()}
-        onClick={() => send("queued")}
-        className={streamActionBtn}
-      >
-        加入排队
-      </button>
-      <button type="button" aria-label="收起补充指令" onClick={onClose} className={streamIconBtn}>
-        <X size={13} aria-hidden="true" />
-      </button>
-    </form>
-  );
+  onFeedbackSelect?: (value: ResponseFeedback) => void;
 }
 
 function StreamingFooter({
   meta,
   showRate,
   escToStop,
+  labels,
+  formatValue,
   onStop,
   onSteer,
-}: Pick<StreamFooterProps, "meta" | "showRate" | "escToStop" | "onStop" | "onSteer">) {
+}: Pick<
+  StreamFooterProps,
+  "meta" | "showRate" | "escToStop" | "labels" | "formatValue" | "onStop" | "onSteer"
+>) {
   const [composerOpen, setComposerOpen] = useState(false);
-  const liveMeta = showRate ? formatStreamMeta(meta, true) : "";
+  const liveMeta = showRate ? formatStreamMeta(meta, true, labels, formatValue) : "";
   return (
-    <footer className="mt-2.5">
+    <footer data-slot="response-stream-footer" className="mt-2.5">
       <div className="flex min-h-7 flex-wrap items-center gap-1.5">
         {onStop && (
           <button type="button" onClick={onStop} className={streamActionBtn}>
             <Square size={10} aria-hidden="true" />
-            <span>停止</span>
+            <span>{labels.stop}</span>
             {escToStop && <kbd className={streamKeycap}>Esc</kbd>}
           </button>
         )}
@@ -115,7 +78,7 @@ function StreamingFooter({
             className={streamActionBtn}
           >
             <CornerDownRight size={12} aria-hidden="true" />
-            <span>补充指令</span>
+            <span>{labels.addInstruction}</span>
           </button>
         )}
         {liveMeta && (
@@ -125,33 +88,34 @@ function StreamingFooter({
         )}
       </div>
       {onSteer && composerOpen && (
-        <QuickSteerBar onSubmit={onSteer} onClose={() => setComposerOpen(false)} />
+        <QuickSteerBar labels={labels} onSubmit={onSteer} onClose={() => setComposerOpen(false)} />
       )}
     </footer>
   );
 }
 
 function StoppedFooter({
+  labels,
   onContinue,
   onDismissStart,
-}: Pick<StreamFooterProps, "onContinue" | "onDismissStart">) {
+}: Pick<StreamFooterProps, "labels" | "onContinue" | "onDismissStart">) {
   return (
-    <footer className="mt-2.5 flex flex-col gap-2">
+    <footer data-slot="response-stream-footer" className="mt-2.5 flex flex-col gap-2">
       <div className="flex items-center gap-2 text-xs leading-4 text-muted-foreground">
-        <span>已停止</span>
+        <span>{labels.stopped}</span>
         <span aria-hidden="true" className={streamDividerLine} />
       </div>
       <div className="flex min-h-7 flex-wrap items-center gap-1.5">
         {onContinue && (
           <button type="button" onClick={onContinue} className={streamActionBtn}>
             <Play size={11} aria-hidden="true" />
-            <span>继续</span>
+            <span>{labels.continue}</span>
           </button>
         )}
         {onDismissStart && (
           <button type="button" onClick={onDismissStart} className={streamActionBtn}>
             <X size={12} aria-hidden="true" />
-            <span>移除</span>
+            <span>{labels.dismiss}</span>
           </button>
         )}
       </div>
@@ -160,21 +124,25 @@ function StoppedFooter({
 }
 
 function FailedFooter({
+  labels,
   onRetry,
   onDismissStart,
-}: Pick<StreamFooterProps, "onRetry" | "onDismissStart">) {
+}: Pick<StreamFooterProps, "labels" | "onRetry" | "onDismissStart">) {
   return (
-    <footer className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5">
+    <footer
+      data-slot="response-stream-footer"
+      className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5"
+    >
       {onRetry && (
         <button type="button" onClick={onRetry} className={streamActionBtn}>
           <RotateCcw size={12} aria-hidden="true" />
-          <span>重试</span>
+          <span>{labels.retry}</span>
         </button>
       )}
       {onDismissStart && (
         <button type="button" onClick={onDismissStart} className={streamActionBtn}>
           <X size={12} aria-hidden="true" />
-          <span>移除</span>
+          <span>{labels.dismiss}</span>
         </button>
       )}
     </footer>
@@ -182,19 +150,21 @@ function FailedFooter({
 }
 
 function FeedbackButtons({
-  feedback = null,
-  onFeedback,
+  feedback,
+  labels,
+  onFeedbackSelect,
 }: {
-  feedback?: ResponseFeedback;
-  onFeedback: (value: ResponseFeedback) => void;
+  feedback: ResponseFeedback;
+  labels: ResponseStreamLabels;
+  onFeedbackSelect: (value: ResponseFeedback) => void;
 }) {
   return (
     <>
       <button
         type="button"
-        aria-label="有帮助"
+        aria-label={labels.helpful}
         aria-pressed={feedback === "up"}
-        onClick={() => onFeedback(feedback === "up" ? null : "up")}
+        onClick={() => onFeedbackSelect(feedback === "up" ? null : "up")}
         className={cn(
           streamIconBtn,
           feedback === "up" && "bg-trail/10 text-trail-strong hover:bg-trail/15",
@@ -204,9 +174,9 @@ function FeedbackButtons({
       </button>
       <button
         type="button"
-        aria-label="无帮助"
+        aria-label={labels.unhelpful}
         aria-pressed={feedback === "down"}
-        onClick={() => onFeedback(feedback === "down" ? null : "down")}
+        onClick={() => onFeedbackSelect(feedback === "down" ? null : "down")}
         className={cn(
           streamIconBtn,
           feedback === "down" && "bg-destructive/10 text-destructive hover:bg-destructive/15",
@@ -218,47 +188,59 @@ function FeedbackButtons({
   );
 }
 
-function DoneFooter({
+function CopyButton({
   text,
-  meta,
-  showRate,
-  feedback,
+  labels,
   onCopy,
-  onRegenerate,
-  onFeedback,
-}: Pick<
-  StreamFooterProps,
-  "text" | "meta" | "showRate" | "feedback" | "onCopy" | "onRegenerate" | "onFeedback"
->) {
+}: {
+  text: string;
+  labels: ResponseStreamLabels;
+  onCopy: (text: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
-  const metaLine = formatStreamMeta(meta, showRate);
   const handleCopy = () => {
     void navigator.clipboard?.writeText(text).catch(() => {});
-    onCopy?.(text);
+    onCopy(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <footer className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5">
-      <button
-        type="button"
-        aria-label={copied ? "已复制回答" : "复制回答"}
-        onClick={handleCopy}
-        className={cn(streamIconBtn, copied && "text-trail-strong")}
-      >
-        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-      </button>
-      {onRegenerate && (
+    <button
+      type="button"
+      aria-label={copied ? labels.responseCopied : labels.copyResponse}
+      onClick={handleCopy}
+      className={cn(streamIconBtn, copied && "text-trail-strong")}
+    >
+      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+    </button>
+  );
+}
+
+function DoneFooter(p: StreamFooterProps) {
+  const metaLine = formatStreamMeta(p.meta, p.showRate, p.labels, p.formatValue);
+  return (
+    <footer
+      data-slot="response-stream-footer"
+      className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5"
+    >
+      {p.onCopy && <CopyButton text={p.text} labels={p.labels} onCopy={p.onCopy} />}
+      {p.onRegenerate && (
         <button
           type="button"
-          aria-label="重新生成"
-          onClick={onRegenerate}
+          aria-label={p.labels.regenerate}
+          onClick={p.onRegenerate}
           className={streamIconBtn}
         >
           <RotateCcw size={14} aria-hidden="true" />
         </button>
       )}
-      {onFeedback && <FeedbackButtons feedback={feedback} onFeedback={onFeedback} />}
+      {p.onFeedbackSelect && (
+        <FeedbackButtons
+          feedback={p.feedback}
+          labels={p.labels}
+          onFeedbackSelect={p.onFeedbackSelect}
+        />
+      )}
       {metaLine && (
         <span className="ms-1 text-xs leading-4 text-muted-foreground tabular-nums">
           {metaLine}
@@ -269,8 +251,8 @@ function DoneFooter({
 }
 
 export function StreamFooter(props: StreamFooterProps) {
-  if (props.status === "streaming") return <StreamingFooter {...props} />;
-  if (props.status === "stopped") return <StoppedFooter {...props} />;
-  if (props.status === "failed") return <FailedFooter {...props} />;
+  if (props.streamStatus === "streaming") return <StreamingFooter {...props} />;
+  if (props.streamStatus === "stopped") return <StoppedFooter {...props} />;
+  if (props.streamStatus === "failed") return <FailedFooter {...props} />;
   return <DoneFooter {...props} />;
 }

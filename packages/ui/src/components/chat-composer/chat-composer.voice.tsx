@@ -13,7 +13,9 @@ const bars = Array.from({ length: 16 }, (_, i) => (
     }}
   />
 ));
+
 export function ComposerVoice({ state }: { state: ComposerState }) {
+  const { labels } = state;
   return (
     <>
       <span
@@ -25,7 +27,7 @@ export function ComposerVoice({ state }: { state: ComposerState }) {
       </span>
       <button
         type="button"
-        aria-label="放弃录音"
+        aria-label={labels.discardVoice}
         className={cn(chatButton, chatIconButton, "ring-1 ring-border")}
         onClick={() => state.finish(false)}
       >
@@ -33,7 +35,7 @@ export function ComposerVoice({ state }: { state: ComposerState }) {
       </button>
       <button
         type="button"
-        aria-label="使用录音"
+        aria-label={labels.useVoice}
         className={cn(chatButton, chatSendButton, "ml-[2px]")}
         onClick={() => state.finish(true)}
       >

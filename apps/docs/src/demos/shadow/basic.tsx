@@ -3,4 +3,6 @@
  */
 import { Shadow } from "@matt-ui/ui/catalog";
 
-export const ShadowBasic = () => <Shadow fit />;
+const ShadowBasic = () => <Shadow fit />;
+
+export default ShadowBasic;

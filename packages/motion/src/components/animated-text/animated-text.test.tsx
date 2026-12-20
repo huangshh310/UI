@@ -40,4 +40,13 @@ describe("AnimatedText", () => {
     expect(cycleEl?.getAttribute("data-tone")).toBe("emerald");
     expect(screen.getByText("设计系统")).toBeTruthy();
   });
+
+  it("根节点透传 className 与 style", () => {
+    const { container } = render(
+      <AnimatedText text="透传样式" className="custom-text" style={{ letterSpacing: "2px" }} />,
+    );
+    const root = container.querySelector<HTMLElement>('[data-slot="animated-text"]');
+    expect(root?.classList.contains("custom-text")).toBe(true);
+    expect(root?.style.letterSpacing).toBe("2px");
+  });
 });

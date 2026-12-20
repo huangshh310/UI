@@ -254,3 +254,11 @@ export function buildMetroDemoLines(step: number, approved: boolean): MetroLine[
     return { ...def, ...snap[def.id]! };
   });
 }
+
+/** 示例：一份已推进到 Review 的快照，供状态示例展示成功态 */
+export const metroSnapshot = {
+  stations: metroBaseStations,
+  lines: buildMetroDemoLines(1, false),
+};
+
+export { PIPELINE_API_RESPONSE, toMetroMap, type PipelineApiResponse } from "./adapter-data";

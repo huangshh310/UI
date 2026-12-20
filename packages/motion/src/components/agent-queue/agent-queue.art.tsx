@@ -1,8 +1,9 @@
 import { cn } from "@matt-ui/utils";
-import { Bot, Sparkles, User, Wrench } from "lucide-react";
+import { Bot, Check, Sparkles, User, Wrench, X } from "lucide-react";
 import type { ReactNode } from "react";
-import type { QueueJobKind } from "./agent-queue.types.js";
-import { KIND_TILE } from "./agent-queue.variants.js";
+import { formatQueueCount } from "./agent-queue.model.js";
+import type { AgentQueueLabels, QueueJobKind } from "./agent-queue.types.js";
+import { KIND_TILE, queueStyles } from "./agent-queue.variants.js";
 
 export function QueueBarsIcon() {
   return (
@@ -37,5 +38,50 @@ export function JobKindTile({ kind, icon }: { kind: QueueJobKind; icon?: ReactNo
     >
       {icon ?? <DefaultKindGlyph kind={kind} />}
     </span>
+  );
+}
+
+export function OutcomesColumn({
+  doneCount,
+  failedCount,
+  labels,
+  formatValue,
+}: {
+  doneCount: number;
+  failedCount: number;
+  labels: AgentQueueLabels;
+  formatValue?: (value: number) => string;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-2 @max-[600px]:grid-cols-2">
+      <div className={queueStyles.statCard}>
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <span
+            className="inline-flex size-4 items-center justify-center rounded bg-success/15 text-success"
+            aria-hidden="true"
+          >
+            <Check className="size-3 stroke-[2.5]" />
+          </span>
+          <span>{labels.outcomeDone}</span>
+        </div>
+        <div className="mt-2.5 text-xl leading-none font-semibold tabular-nums text-foreground">
+          {formatQueueCount(doneCount, formatValue)}
+        </div>
+      </div>
+      <div className={queueStyles.statCard}>
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <span
+            className="inline-flex size-4 items-center justify-center rounded bg-destructive/15 text-destructive"
+            aria-hidden="true"
+          >
+            <X className="size-3 stroke-[2.5]" />
+          </span>
+          <span>{labels.outcomeFailed}</span>
+        </div>
+        <div className="mt-2.5 text-xl leading-none font-semibold tabular-nums text-destructive">
+          {formatQueueCount(failedCount, formatValue)}
+        </div>
+      </div>
+    </div>
   );
 }

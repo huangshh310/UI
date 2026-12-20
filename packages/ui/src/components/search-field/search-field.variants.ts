@@ -1,4 +1,11 @@
 /** SearchField 的样式定义。 */
+import type { SearchFieldLabels } from "./search-field.types.js";
+
+/** SearchField 默认文案，可经 labels 覆盖 */
+export const DEFAULT_SEARCH_FIELD_LABELS: SearchFieldLabels = {
+  clear: "清空搜索",
+};
+
 export const SEARCH_FIELD_ROOT_CLASS = "flex w-full flex-col gap-1.5 font-sans";
 export const SEARCH_FIELD_LABEL_CLASS = "text-[13px] font-medium tracking-tight text-foreground";
 export const SEARCH_FIELD_ICON_CLASS =

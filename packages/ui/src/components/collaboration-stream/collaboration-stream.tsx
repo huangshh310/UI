@@ -1,23 +1,66 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { StreamComposer } from "./collaboration-stream.composer.js";
+import {
+  DEFAULT_COLLABORATION_STREAM_LABELS,
+  defaultStreamFormatDate,
+} from "./collaboration-stream.labels.js";
 import { StreamLog } from "./collaboration-stream.log.js";
 import { StreamPreview } from "./collaboration-stream.preview.js";
 import { StreamTabs } from "./collaboration-stream.tabs.js";
 import type {
+  CollaborationStreamBaseProps,
+  CollaborationStreamData,
   CollaborationStreamProps,
-  StreamMessage,
+  StreamAgent,
   StreamAttachment,
+  StreamMessage,
 } from "./collaboration-stream.types.js";
 import { collaborationStreamVariants, streamMotion } from "./collaboration-stream.variants.js";
 
+const EMPTY_AGENTS: readonly StreamAgent[] = [];
+const EMPTY_MESSAGES: readonly StreamMessage[] = [];
+
+function nativeDivProps<TSource>(props: CollaborationStreamProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    task: _task,
+    live: _live,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    focusAgent: _focusAgent,
+    defaultFocusAgent: _defaultFocusAgent,
+    onFocusAgentChange: _onFocusAgentChange,
+    onSend: _onSend,
+    placeholder: _placeholder,
+    logos: _logos,
+    maxHeight: _maxHeight,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function useStreamChoice(
   controlled: string | null | undefined,
+  defaultValue: string | null | undefined,
   notify: ((id: string | null) => void) | undefined,
 ) {
-  const [internal, setInternal] = useState<string | null>(null);
+  const [internal, setInternal] = useState<string | null>(defaultValue ?? null);
   const value = controlled === undefined ? internal : controlled;
   function change(next: string | null) {
     if (next === value) return;
@@ -26,10 +69,23 @@ function useStreamChoice(
   }
   return [value, change] as const;
 }
-function useStreamSelection(props: CollaborationStreamProps) {
-  const [selected, select] = useStreamChoice(props.selected, props.onSelectedChange);
-  const [focus, setFocus] = useStreamChoice(props.focusAgent, props.onFocusAgentChange);
-  const active = focus === "you" || props.agents.some((a) => a.id === focus) ? focus : null;
+
+function useStreamSelection(
+  props: CollaborationStreamBaseProps,
+  agents: readonly StreamAgent[],
+  messages: readonly StreamMessage[],
+) {
+  const [selected, select] = useStreamChoice(
+    props.selected,
+    props.defaultSelected,
+    props.onSelectedChange,
+  );
+  const [focus, setFocus] = useStreamChoice(
+    props.focusAgent,
+    props.defaultFocusAgent,
+    props.onFocusAgentChange,
+  );
+  const active = focus === "you" || agents.some((a) => a.id === focus) ? focus : null;
   function pick(id: string | null) {
     setFocus(null);
     select(id);
@@ -39,115 +95,131 @@ function useStreamSelection(props: CollaborationStreamProps) {
     setFocus(id);
   }
   return {
-    selected: props.messages.some((m) => m.id === selected) ? selected : null,
+    selected: messages.some((m) => m.id === selected) ? selected : null,
     active,
     pick,
     filter,
   };
 }
-function useStreamOptions(props: CollaborationStreamProps) {
-  const {
-    agents,
-    messages,
-    task,
-    title = "智能体对话",
-    live = false,
-    maxHeight = 520,
-    placeholder = "给智能体发消息，输入 @ 提及成员",
-    onSend,
-    logos,
-    className,
-    selected,
-    onSelectedChange,
-    focusAgent,
-    onFocusAgentChange,
-    ...rest
-  } = props;
-  const selection = useStreamSelection({
-    agents,
-    messages,
-    selected,
-    onSelectedChange,
-    focusAgent,
-    onFocusAgentChange,
-  });
-  return {
-    agents,
-    messages,
-    task,
-    title,
-    live,
-    maxHeight,
-    placeholder,
-    onSend,
-    logos,
-    className,
-    rest,
-    selection,
-  };
-}
-function useStreamView(props: CollaborationStreamProps) {
-  const options = useStreamOptions(props);
-  const { agents, onSend, selection } = options;
+
+function useStreamView<TSource>(props: CollaborationStreamProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const agents = adapted?.agents ?? EMPTY_AGENTS;
+  const messages = adapted?.messages ?? EMPTY_MESSAGES;
+  const status = resolveDataStatus(props.status, !adapted || messages.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_COLLABORATION_STREAM_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const formatDate = props.formatDate ?? defaultStreamFormatDate;
+  const selection = useStreamSelection(props, agents, messages);
   const [reply, setReply] = useState<StreamMessage | null>(null);
   const [file, setFile] = useState<{ message: StreamMessage; attachment: StreamAttachment } | null>(
     null,
   );
-  const label = options.task ? `${options.title} · ${options.task}` : options.title;
+  const title = props.title ?? labels.defaultTitle;
+  const label = props.task ? `${title} · ${props.task}` : title;
   const events = {
     agents,
-    logos: options.logos,
+    labels,
+    formatDate,
+    logos: props.logos,
     pick: selection.pick,
-    reply: onSend ? setReply : undefined,
-    preview,
+    reply: props.onSend ? setReply : undefined,
+    preview: (message: StreamMessage, attachment: StreamAttachment) =>
+      setFile({ message, attachment }),
   };
-  const attachmentProps = {
+  return {
     agents,
-    message: file?.message,
-    attachment: file?.attachment ?? null,
-    onClose: () => setFile(null),
+    messages,
+    status,
+    labels,
+    formatDate,
+    selection,
+    reply,
+    setReply,
+    file,
+    setFile,
+    label,
+    events,
   };
-  function preview(message: StreamMessage, attachment: StreamAttachment) {
-    setFile({ message, attachment });
-  }
-  return { options, events, attachmentProps, label, reply, setReply };
 }
-export function CollaborationStream(props: CollaborationStreamProps) {
-  const { options, events, attachmentProps, label, reply, setReply } = useStreamView(props);
-  const { agents, messages, live, onSend, selection } = options;
+
+function StreamDataRegion({
+  props,
+  view,
+  live,
+}: {
+  props: CollaborationStreamBaseProps;
+  view: ReturnType<typeof useStreamView>;
+  live: boolean;
+}) {
+  return (
+    <DataState
+      status={view.status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+    >
+      <StreamLog
+        messages={view.messages}
+        label={view.label}
+        live={live}
+        maxHeight={props.maxHeight ?? 520}
+        selected={view.selection.selected}
+        active={view.selection.active}
+        events={view.events}
+      />
+    </DataState>
+  );
+}
+
+export function CollaborationStream<TSource = CollaborationStreamData>(
+  props: CollaborationStreamProps<TSource>,
+) {
+  const view = useStreamView(props);
+  const live = props.live ?? false;
+
   return (
     <div
-      {...options.rest}
+      {...nativeDivProps(props)}
+      aria-busy={view.status === "loading" || undefined}
       data-slot="collaboration-stream"
-      className={cn(collaborationStreamVariants, options.className)}
+      data-status={view.status}
+      className={cn(collaborationStreamVariants, props.className)}
     >
       <style>{streamMotion}</style>
       <StreamTabs
-        label={label}
-        agents={agents}
+        label={view.label}
+        agents={view.agents}
         live={live}
-        active={selection.active}
-        pick={selection.filter}
+        active={view.selection.active}
+        labels={view.labels}
+        pick={view.selection.filter}
       />
-      <StreamLog
-        messages={messages}
-        label={label}
-        live={live}
-        maxHeight={options.maxHeight}
-        selected={selection.selected}
-        active={selection.active}
-        events={events}
-      />
-      {onSend && (
+      <StreamDataRegion props={props} view={view} live={live} />
+      {props.onSend && (
         <StreamComposer
-          agents={agents}
-          reply={reply}
-          onCancel={() => setReply(null)}
-          onSend={onSend}
-          placeholder={options.placeholder}
+          agents={view.agents}
+          reply={view.reply}
+          labels={view.labels}
+          onCancel={() => view.setReply(null)}
+          onSend={props.onSend}
+          placeholder={props.placeholder ?? view.labels.composerPlaceholder}
         />
       )}
-      <StreamPreview {...attachmentProps} />
+      <StreamPreview
+        agents={view.agents}
+        message={view.file?.message}
+        attachment={view.file?.attachment ?? null}
+        labels={view.labels}
+        formatDate={view.formatDate}
+        onClose={() => view.setFile(null)}
+      />
     </div>
   );
 }

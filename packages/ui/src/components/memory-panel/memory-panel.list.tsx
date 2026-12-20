@@ -3,7 +3,7 @@ import { cn } from "@matt-ui/utils";
 import { Pause, Pencil, Play, Trash2 } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type AnimationEvent } from "react";
 import { MemoryEditor } from "./memory-panel.controls.js";
-import type { MemoryActions, MemoryGroup } from "./memory-panel.model.js";
+import { useMemoryLabels, type MemoryActions, type MemoryGroup } from "./memory-panel.model.js";
 import type { MemoryPanelItem } from "./memory-panel.types.js";
 import { memoryPanelStyles } from "./memory-panel.variants.js";
 
@@ -16,6 +16,7 @@ interface RowProps {
 }
 
 function MemoryMeta({ item }: { item: MemoryPanelItem }) {
+  const labels = useMemoryLabels();
   return (
     <div className={memoryPanelStyles.meta}>
       {(item.source || item.date) && (
@@ -26,7 +27,7 @@ function MemoryMeta({ item }: { item: MemoryPanelItem }) {
           data-mp-appear=""
           className="rounded-sm bg-warning/10 px-1.5 py-px text-[11px] text-warning"
         >
-          已暂停
+          {labels.paused}
         </span>
       )}
     </div>
@@ -39,15 +40,16 @@ function RowButtons({
   edit,
   forget,
 }: Pick<RowProps, "item" | "actions" | "edit"> & { forget: () => void }) {
-  const toggle = item.paused ? "恢复" : "暂停";
+  const labels = useMemoryLabels();
+  const toggle = item.paused ? labels.resume : labels.pause;
   const ToggleIcon = item.paused ? Play : Pause;
   return (
     <div className={memoryPanelStyles.actions}>
       <button
         type="button"
         data-mp-edit=""
-        aria-label={`编辑“${item.text}”`}
-        title="编辑"
+        aria-label={labels.itemAction(labels.edit, item.text)}
+        title={labels.edit}
         className={memoryPanelStyles.icon}
         onClick={() => edit(item.id)}
       >
@@ -55,7 +57,7 @@ function RowButtons({
       </button>
       <button
         type="button"
-        aria-label={`${toggle}“${item.text}”`}
+        aria-label={labels.itemAction(toggle, item.text)}
         title={toggle}
         className={memoryPanelStyles.icon}
         onClick={() => actions.pause(item)}
@@ -64,8 +66,8 @@ function RowButtons({
       </button>
       <button
         type="button"
-        aria-label={`遗忘“${item.text}”`}
-        title="遗忘"
+        aria-label={labels.itemAction(labels.forget, item.text)}
+        title={labels.forget}
         className={cn(memoryPanelStyles.icon, "hover:bg-destructive/10 hover:text-destructive")}
         onClick={forget}
       >
@@ -224,17 +226,18 @@ function matchingItems(groups: Map<string, MemoryGroup>, rows: RowsProps) {
 }
 
 export function MemoryList({ groups, maxHeight, enabled, ...rows }: ListProps) {
+  const labels = useMemoryLabels();
   const results = matchingItems(groups, rows);
   const instance = useId();
-  const empty = rows.selected === null ? "暂无记忆" : "此分类暂无记忆";
+  const empty = rows.selected === null ? labels.empty : labels.emptyCategory;
   return (
-    <ScrollArea.Root className="group/mp-scroll relative min-w-0">
+    <ScrollArea.Root data-slot="memory-panel-list" className="group/mp-scroll relative min-w-0">
       <ScrollArea.Viewport
         style={{ maxHeight }}
         data-mp-list=""
         tabIndex={0}
         render={<section />}
-        aria-label={`记忆列表 ${instance}`}
+        aria-label={`${labels.list} ${instance}`}
         className={cn(
           memoryPanelStyles.list,
           memoryPanelStyles.divider,
@@ -246,7 +249,7 @@ export function MemoryList({ groups, maxHeight, enabled, ...rows }: ListProps) {
         ))}
         {results.size === 0 && (
           <p className="m-0 px-4 py-5 text-center text-muted-foreground [overflow-wrap:anywhere]">
-            {rows.needle ? `未找到包含“${rows.needle}”的记忆` : empty}
+            {rows.needle ? labels.noMatch(rows.needle) : empty}
           </p>
         )}
       </ScrollArea.Viewport>

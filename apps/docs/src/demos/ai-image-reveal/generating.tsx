@@ -1,33 +1,20 @@
 "use client";
 
-/**
- * 示例：AiImageReveal 异步等待态切换至羽化显影完成，并支持多画幅比例。
- */
 import { AiImageReveal } from "@matt-ui/motion";
 import { useState } from "react";
-
-const PRESETS = [
-  { id: "square", label: "1:1 正方", ratio: 1, badge: "1024 × 1024", width: "max-w-[280px]" },
-  { id: "portrait", label: "3:4 竖版", ratio: 3 / 4, badge: "896 × 1152", width: "max-w-[230px]" },
-  {
-    id: "landscape",
-    label: "4:3 横版",
-    ratio: 4 / 3,
-    badge: "1344 × 1008",
-    width: "max-w-[360px]",
-  },
-] as const;
+import { REVEAL_ASPECT_PRESETS } from "./data";
 
 export default function AiImageRevealGeneratingDemo() {
   const [generating, setGenerating] = useState(true);
-  const [presetId, setPresetId] = useState<(typeof PRESETS)[number]["id"]>("square");
-  const preset = PRESETS.find((item) => item.id === presetId) ?? PRESETS[0];
+  const [presetId, setPresetId] = useState<(typeof REVEAL_ASPECT_PRESETS)[number]["id"]>("square");
+  const preset =
+    REVEAL_ASPECT_PRESETS.find((item) => item.id === presetId) ?? REVEAL_ASPECT_PRESETS[0];
 
   return (
     <div className="flex w-full flex-col items-center gap-5">
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <div className="inline-flex items-center gap-0.5 rounded-full border border-solid border-border bg-muted/60 p-0.5 dark:border-white/10 dark:bg-white/[0.04]">
-          {PRESETS.map((item) => (
+        <div className="inline-flex items-center gap-0.5 rounded-full border border-solid border-border bg-muted/60 p-0.5">
+          {REVEAL_ASPECT_PRESETS.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -35,7 +22,7 @@ export default function AiImageRevealGeneratingDemo() {
               onClick={() => setPresetId(item.id)}
               className={`cursor-pointer rounded-full border border-solid px-2.5 py-1 font-sans text-xs font-medium transition-colors outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset ${
                 presetId === item.id
-                  ? "border-border bg-card text-foreground shadow-xs dark:border-white/12"
+                  ? "border-border bg-card text-foreground shadow-xs"
                   : "border-transparent bg-transparent text-muted-foreground hover:text-foreground"
               }`}
             >

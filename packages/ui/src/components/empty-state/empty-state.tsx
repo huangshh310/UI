@@ -50,6 +50,7 @@ const EmptyStateActions = ({
   if (!action && !secondaryAction) return null;
   return (
     <div
+      data-slot="empty-state-actions"
       className={cn(
         "flex flex-wrap items-center justify-center gap-2",
         isCompact ? "mt-4" : "mt-5",
@@ -71,6 +72,7 @@ export const EmptyState = ({
   secondaryAction,
   compact = false,
   className,
+  ...props
 }: EmptyStateProps) => {
   const resolvedVariant = variant ?? (compact ? "compact" : "default");
   const isCompact = compact || resolvedVariant === "compact";
@@ -85,9 +87,11 @@ export const EmptyState = ({
         compactOverride && "px-5 py-7",
         className,
       )}
+      {...props}
     >
       <EmptyStateVisual icon={icon} illustration={illustration} isCompact={isCompact} />
       <p
+        data-slot="empty-state-title"
         className={cn(
           "m-0 font-sans font-semibold tracking-[-0.015em] text-foreground",
           isCompact ? "mt-3.5 text-sm" : "mt-4 text-[15px]",
@@ -96,7 +100,10 @@ export const EmptyState = ({
         {title}
       </p>
       {description && (
-        <p className="m-0 mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground">
+        <p
+          data-slot="empty-state-description"
+          className="m-0 mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground"
+        >
           {description}
         </p>
       )}

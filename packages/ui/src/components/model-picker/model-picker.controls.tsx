@@ -1,15 +1,21 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
+import { Globe, Lightbulb } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { formatEstimatedLatency } from "./model-picker.groups.js";
-import type { ModelPickerEffort, ModelPickerSurface, PickerModel } from "./model-picker.types.js";
+import type { ModelPickerController } from "./model-picker.state.js";
+import type {
+  ModelPickerEffort,
+  ModelPickerLabels,
+  ModelPickerSurface,
+} from "./model-picker.types.js";
 import { EFFORT_OPTIONS, modelPickerSurfaceStyles } from "./model-picker.variants.js";
 
 interface PickerSwitchRowProps {
   icon: ReactNode;
   label: string;
   checked: boolean;
+  locked?: boolean;
   surface: ModelPickerSurface;
   onToggle: () => void;
 }
@@ -18,6 +24,7 @@ interface EffortOptionButtonProps {
   label: string;
   checked: boolean;
   hasIndicator: boolean;
+  locked?: boolean;
   surface: ModelPickerSurface;
   buttonRef: (node: HTMLButtonElement | null) => void;
   onSelect: () => void;
@@ -27,16 +34,10 @@ interface EffortOptionButtonProps {
 interface EffortRadioGroupProps {
   open: boolean;
   value: ModelPickerEffort;
+  locked?: boolean;
   surface: ModelPickerSurface;
+  labels: ModelPickerLabels;
   onChange: (next: ModelPickerEffort) => void;
-}
-
-interface PickerFooterProps {
-  model: PickerModel | undefined;
-  thinking: boolean;
-  effort: ModelPickerEffort;
-  currencySymbol: string;
-  surface: ModelPickerSurface;
 }
 
 function resolveNextEffortIndex(key: string, index: number, total: number): number {
@@ -48,7 +49,7 @@ function resolveNextEffortIndex(key: string, index: number, total: number): numb
 }
 
 export function PickerSwitchRow(props: PickerSwitchRowProps) {
-  const { icon, label, checked, surface, onToggle } = props;
+  const { icon, label, checked, locked, surface, onToggle } = props;
   const styles = modelPickerSurfaceStyles[surface];
 
   return (
@@ -68,6 +69,7 @@ export function PickerSwitchRow(props: PickerSwitchRowProps) {
       <button
         type="button"
         role="switch"
+        disabled={locked}
         aria-checked={checked}
         aria-label={label}
         data-slot="model-picker-switch"
@@ -75,6 +77,7 @@ export function PickerSwitchRow(props: PickerSwitchRowProps) {
         className={cn(
           styles.switchTrackBase,
           checked ? styles.switchTrackOn : styles.switchTrackOff,
+          locked && "cursor-not-allowed opacity-55",
         )}
       >
         <span
@@ -88,7 +91,7 @@ export function PickerSwitchRow(props: PickerSwitchRowProps) {
 }
 
 function EffortOptionButton(props: EffortOptionButtonProps) {
-  const { label, checked, hasIndicator, surface, buttonRef, onSelect, onKeyDown } = props;
+  const { label, checked, hasIndicator, locked, surface, buttonRef, onSelect, onKeyDown } = props;
   const styles = modelPickerSurfaceStyles[surface];
   return (
     <button
@@ -96,13 +99,14 @@ function EffortOptionButton(props: EffortOptionButtonProps) {
       role="radio"
       ref={buttonRef}
       type="button"
+      disabled={locked}
       aria-checked={checked}
       tabIndex={checked ? 0 : -1}
       data-slot="model-picker-effort-btn"
       onClick={onSelect}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative z-10 m-0 inline-flex cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent px-2 font-sans font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+        "relative z-10 m-0 inline-flex cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent px-2 font-sans font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
         checked ? styles.effortOptionActive : styles.effortOptionIdle,
         checked && !hasIndicator && "bg-muted ring-1 ring-border",
       )}
@@ -126,7 +130,8 @@ function handleEffortArrowKey(
   btnRefs.current[nextIndex]?.focus();
 }
 
-export function EffortRadioGroup({ open, value, surface, onChange }: EffortRadioGroupProps) {
+export function EffortRadioGroup(props: EffortRadioGroupProps) {
+  const { open, value, locked, surface, labels, onChange } = props;
   const styles = modelPickerSurfaceStyles[surface];
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
@@ -144,8 +149,8 @@ export function EffortRadioGroup({ open, value, surface, onChange }: EffortRadio
           data-slot="model-picker-effort-row"
           className="flex items-center justify-between gap-2"
         >
-          <span className="text-xs text-muted-foreground">推理强度</span>
-          <div role="radiogroup" aria-label="推理强度" className={styles.effortGroup}>
+          <span className="text-xs text-muted-foreground">{labels.effortLabel}</span>
+          <div role="radiogroup" aria-label={labels.effortLabel} className={styles.effortGroup}>
             {indicator.width > 0 && (
               <span
                 aria-hidden="true"
@@ -156,9 +161,10 @@ export function EffortRadioGroup({ open, value, surface, onChange }: EffortRadio
             {EFFORT_OPTIONS.map((option, index) => (
               <EffortOptionButton
                 key={option.value}
-                label={option.label}
+                label={labels.effortOptions[option.value]}
                 checked={option.value === value}
                 hasIndicator={indicator.width > 0}
+                locked={locked}
                 surface={surface}
                 buttonRef={(node) => {
                   btnRefs.current[index] = node;
@@ -174,87 +180,53 @@ export function EffortRadioGroup({ open, value, surface, onChange }: EffortRadio
   );
 }
 
-function FooterSummaryContent(props: {
-  latencyText: string | null;
-  priceText: string | null;
-  fallback: string;
-  swapKey: string;
+export function PickerSettingsSection(props: {
+  showThinking: boolean;
+  showWebSearch: boolean;
+  locked?: boolean;
+  surface: ModelPickerSurface;
+  labels: ModelPickerLabels;
+  controller: ModelPickerController;
 }) {
-  const { latencyText, priceText, fallback, swapKey } = props;
-  if (!latencyText && !priceText) {
-    return (
-      <span key={swapKey} data-slot="model-picker-swap">
-        {fallback}
-      </span>
-    );
-  }
-  return (
-    <span
-      key={swapKey}
-      data-slot="model-picker-swap"
-      className="inline-flex flex-wrap items-center gap-1"
-    >
-      {latencyText && (
-        <>
-          <span className="font-medium text-foreground">{latencyText}</span>
-          <span>首字</span>
-        </>
-      )}
-      {latencyText && priceText && <span aria-hidden="true">·</span>}
-      {priceText && (
-        <>
-          <span className="font-medium text-foreground">{priceText}</span>
-          <span>/ 百万 tokens</span>
-        </>
-      )}
-    </span>
-  );
-}
-
-export function PickerFooter({
-  model,
-  thinking,
-  effort,
-  currencySymbol,
-  surface,
-}: PickerFooterProps) {
+  const { showThinking, showWebSearch, locked, surface, labels, controller } = props;
+  if (!showThinking && !showWebSearch) return null;
   const styles = modelPickerSurfaceStyles[surface];
-  const latencyText = formatEstimatedLatency(model?.latencyMs, thinking, effort);
-  const priceText = model?.pricePerM !== undefined ? `${currencySymbol}${model.pricePerM}` : null;
-  const swapKey = `${model?.id ?? "none"}-${thinking ? effort : "off"}`;
 
   return (
-    <div data-slot="model-picker-footer" className={styles.footer}>
-      <div
-        data-slot="model-picker-footer-summary"
-        className="min-w-0 truncate tabular-nums text-muted-foreground"
-      >
-        <FooterSummaryContent
-          latencyText={latencyText}
-          priceText={priceText}
-          fallback={model?.description ?? "按消息自动分配"}
-          swapKey={swapKey}
-        />
+    <>
+      <div className={styles.divider} />
+      <div data-slot="model-picker-settings" className="flex flex-col py-1">
+        {showThinking && (
+          <>
+            <PickerSwitchRow
+              icon={<Lightbulb className="size-3.5" />}
+              label={labels.thinking}
+              checked={controller.thinking}
+              locked={locked}
+              surface={surface}
+              onToggle={controller.onThinkingToggle}
+            />
+            <EffortRadioGroup
+              open={controller.thinking}
+              value={controller.effort}
+              locked={locked}
+              surface={surface}
+              labels={labels}
+              onChange={controller.onEffortSelect}
+            />
+          </>
+        )}
+        {showWebSearch && (
+          <PickerSwitchRow
+            icon={<Globe className="size-3.5" />}
+            label={labels.webSearch}
+            checked={controller.webSearch}
+            locked={locked}
+            surface={surface}
+            onToggle={controller.onWebSearchToggle}
+          />
+        )}
       </div>
-
-      <div
-        aria-hidden="true"
-        data-slot="model-picker-kbd-group"
-        className="flex shrink-0 items-center gap-1"
-      >
-        <kbd
-          data-slot="model-picker-kbd"
-          className="inline-flex items-center justify-center border border-solid border-border bg-card px-1 font-sans text-muted-foreground"
-        >
-          ↑↓
-        </kbd>
-        <kbd
-          data-slot="model-picker-kbd"
-          className="inline-flex items-center justify-center border border-solid border-border bg-card px-1 font-sans text-muted-foreground"
-        >
-          ↵
-        </kbd>
-      </div>
-    </div>
+    </>
   );
 }

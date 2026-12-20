@@ -8,6 +8,7 @@ import { AtSign, Code2, FileText, Image as ImageIcon, Paperclip, Terminal, X } f
 import type {
   PromptAttachment,
   PromptContextRef,
+  PromptInputLabels,
   PromptSlashCommand,
 } from "./prompt-input.types.js";
 import { PROMPT_FOCUS_RING } from "./prompt-input.variants.js";
@@ -20,9 +21,11 @@ const ATTACHMENT_ICON = {
 
 const ContextChipItem = ({
   item,
+  removeLabel,
   onRemove,
 }: {
   item: PromptContextRef;
+  removeLabel: string;
   onRemove?: (id: string) => void;
 }) => (
   <span className="inline-flex h-6.5 items-center gap-1 rounded-lg border border-solid border-signal/25 bg-signal/8 px-2 font-mono text-[11px] font-medium text-foreground dark:border-signal/35 dark:bg-signal/12">
@@ -31,7 +34,7 @@ const ContextChipItem = ({
     {onRemove && (
       <button
         type="button"
-        aria-label={`移除上下文 ${item.label}`}
+        aria-label={removeLabel}
         onClick={() => onRemove(item.id)}
         className={cn(
           "inline-flex size-4 cursor-pointer items-center justify-center rounded-full border border-solid border-transparent bg-transparent text-muted-foreground hover:text-foreground",
@@ -46,9 +49,11 @@ const ContextChipItem = ({
 
 const AttachmentChipItem = ({
   item,
+  removeLabel,
   onRemove,
 }: {
   item: PromptAttachment;
+  removeLabel: string;
   onRemove?: (id: string) => void;
 }) => {
   const Icon = ATTACHMENT_ICON[item.kind ?? "file"] ?? Paperclip;
@@ -64,7 +69,7 @@ const AttachmentChipItem = ({
       {onRemove && (
         <button
           type="button"
-          aria-label={`移除附件 ${item.name}`}
+          aria-label={removeLabel}
           onClick={() => onRemove(item.id)}
           className={cn(
             "inline-flex size-4 cursor-pointer items-center justify-center rounded-full border border-solid border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -83,18 +88,33 @@ export const HeaderChips = ({
   onRemoveContextRef,
   attachments,
   onRemoveAttachment,
+  labels,
 }: {
   contextRefs: PromptContextRef[];
   onRemoveContextRef?: (id: string) => void;
   attachments: PromptAttachment[];
   onRemoveAttachment?: (id: string) => void;
+  labels: PromptInputLabels;
 }) => (
-  <div className="flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5">
+  <div
+    data-slot="prompt-input-chips"
+    className="flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5"
+  >
     {contextRefs.map((refItem) => (
-      <ContextChipItem key={refItem.id} item={refItem} onRemove={onRemoveContextRef} />
+      <ContextChipItem
+        key={refItem.id}
+        item={refItem}
+        removeLabel={labels.removeContext(refItem.label)}
+        onRemove={onRemoveContextRef}
+      />
     ))}
     {attachments.map((item) => (
-      <AttachmentChipItem key={item.id} item={item} onRemove={onRemoveAttachment} />
+      <AttachmentChipItem
+        key={item.id}
+        item={item}
+        removeLabel={labels.removeAttachment(item.name)}
+        onRemove={onRemoveAttachment}
+      />
     ))}
   </div>
 );
@@ -102,14 +122,17 @@ export const HeaderChips = ({
 export const SlashMenu = ({
   commands,
   activeIdx,
+  menuLabel,
   onPick,
 }: {
   commands: PromptSlashCommand[];
   activeIdx: number;
+  menuLabel: string;
   onPick: (cmd: PromptSlashCommand) => void;
 }) => (
   <ul
-    aria-label="快捷指令菜单"
+    data-slot="prompt-input-slash-menu"
+    aria-label={menuLabel}
     className="m-0 mb-1 flex list-none flex-col gap-0.5 rounded-2xl border border-solid border-border/80 bg-popover/96 p-1.5 text-popover-foreground backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]"
   >
     {commands.map((cmd, idx) => {
@@ -142,19 +165,22 @@ export const SlashMenu = ({
 
 export const SuggestionChips = ({
   suggestions,
+  disabled,
   onPick,
 }: {
   suggestions: string[];
+  disabled?: boolean;
   onPick: (text: string) => void;
 }) => (
-  <div className="flex flex-wrap gap-1.5">
+  <div data-slot="prompt-input-suggestions" className="flex flex-wrap gap-1.5">
     {suggestions.map((text) => (
       <button
         key={text}
         type="button"
+        disabled={disabled}
         onClick={() => onPick(text)}
         className={cn(
-          "cursor-pointer rounded-full border border-solid border-border/80 bg-background px-3 py-1 font-sans text-xs font-medium text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,color,background-color,transform] duration-(--ui-duration-fast) hover:-translate-y-0.5 hover:border-foreground/22 hover:bg-card hover:text-foreground dark:border-white/12 dark:bg-card/75 dark:hover:border-white/22",
+          "cursor-pointer rounded-full border border-solid border-border/80 bg-background px-3 py-1 font-sans text-xs font-medium text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,color,background-color,transform] duration-(--ui-duration-fast) hover:-translate-y-0.5 hover:border-foreground/22 hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-45 dark:border-white/12 dark:bg-card/75 dark:hover:border-white/22",
           PROMPT_FOCUS_RING,
         )}
       >

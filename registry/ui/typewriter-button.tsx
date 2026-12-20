@@ -12,7 +12,13 @@
 
 import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 import { type ComponentProps, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+
+/** 默认文案 */
+export const DEFAULT_TYPEWRITER_BUTTON_LABELS: TypewriterButtonLabels = {
+  loading: "加载中",
+};
 
 const BASE_CLASSES = [
   "m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-2 border border-solid",
@@ -20,6 +26,7 @@ const BASE_CLASSES = [
   "transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-fast) ease-out active:scale-[0.98] motion-reduce:active:scale-100",
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
   "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45",
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
 ].join(" ");
 
 export const typewriterButtonVariants = cva(BASE_CLASSES, {
@@ -79,6 +86,12 @@ export type TypewriterButtonRadius = NonNullable<TypewriterVariantProps["radius"
 /** 光标形态：竖线或终端方块 */
 export type TypewriterCursorStyle = "line" | "block";
 
+/** TypewriterButton 内部生成的文案 */
+export interface TypewriterButtonLabels {
+  /** 加载态的读屏提示文案 */
+  loading: string;
+}
+
 export interface TypewriterButtonProps extends Omit<ComponentProps<"button">, "children"> {
   /** 按钮上的文字，逐字显示的就是它 */
   label: string;
@@ -98,6 +111,10 @@ export interface TypewriterButtonProps extends Omit<ComponentProps<"button">, "c
   autoStart?: boolean;
   /** 逐字显示时是否播放机械按键音效，默认是 */
   sound?: boolean;
+  /** 是否处于加载态；为真时展示旋转指示器并阻止重复触发，默认 false */
+  loading?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TypewriterButtonLabels>;
   /** 全部字符显示完后调用 */
   onComplete?: () => void;
 }
@@ -320,6 +337,7 @@ interface TypewriterContentProps {
   prefix?: string | undefined;
   variant: TypewriterButtonVariant;
   cursorStyle: TypewriterCursorStyle;
+  loading: boolean;
 }
 
 const TypewriterContent = ({
@@ -328,8 +346,16 @@ const TypewriterContent = ({
   prefix,
   variant,
   cursorStyle,
+  loading,
 }: TypewriterContentProps) => (
   <>
+    {loading && (
+      <LoaderCircle
+        aria-hidden="true"
+        data-slot="typewriter-spinner"
+        className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+      />
+    )}
     {prefix && (
       <span
         aria-hidden="true"
@@ -339,7 +365,11 @@ const TypewriterContent = ({
         {prefix}
       </span>
     )}
-    <span aria-hidden="true" className="relative inline-flex items-center">
+    <span
+      aria-hidden="true"
+      data-slot="typewriter-content"
+      className="relative inline-flex items-center"
+    >
       {/* 不可见的完整文字，只用来占住宽度 */}
       <span className="invisible">{label}</span>
       <span className="absolute inset-0 flex items-center">
@@ -358,54 +388,92 @@ const TypewriterContent = ({
   </>
 );
 
-export const TypewriterButton = ({
-  label,
-  variant = "outline",
-  size = "md",
-  radius = "pill",
-  prefix,
-  cursorStyle = "line",
-  charDuration = 75,
-  autoStart = false,
-  sound = true,
-  onComplete,
-  className,
-  type = "button",
-  onClick,
-  ...props
-}: TypewriterButtonProps) => {
+const resolveAriaLabel = (props: TypewriterButtonProps, loading: boolean): string => {
+  if (props["aria-label"]) return props["aria-label"];
+  if (!loading) return props.label;
+  return `${props.label} (${props.labels?.loading ?? DEFAULT_TYPEWRITER_BUTTON_LABELS.loading})`;
+};
+
+const extractButtonProps = (props: TypewriterButtonProps) => {
+  const {
+    label: _label,
+    variant: _variant,
+    size: _size,
+    radius: _radius,
+    prefix: _prefix,
+    cursorStyle: _cursorStyle,
+    charDuration: _charDuration,
+    autoStart: _autoStart,
+    sound: _sound,
+    loading: _loading,
+    labels: _labels,
+    onComplete: _onComplete,
+    className: _className,
+    type: _type,
+    onClick: _onClick,
+    "aria-label": _ariaLabel,
+    ...rest
+  } = props;
+  return rest;
+};
+
+const resolveConfig = (props: TypewriterButtonProps) => ({
+  variant: props.variant ?? "outline",
+  size: props.size ?? "md",
+  radius: props.radius ?? "pill",
+  cursorStyle: props.cursorStyle ?? "line",
+  charDuration: props.charDuration ?? 75,
+  autoStart: Boolean(props.autoStart),
+  sound: props.sound ?? true,
+  loading: Boolean(props.loading),
+  type: props.type ?? "button",
+});
+
+export const TypewriterButton = (props: TypewriterButtonProps) => {
+  const cfg = resolveConfig(props);
   const { text, typing, start } = useTypewriter({
-    label,
-    charDuration,
-    autoStart,
-    sound,
-    onComplete,
+    label: props.label,
+    charDuration: cfg.charDuration,
+    autoStart: cfg.autoStart,
+    sound: cfg.sound,
+    onComplete: props.onComplete,
   });
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (cfg.loading) {
+      event.preventDefault();
+      return;
+    }
     start();
-    onClick?.(event);
+    props.onClick?.(event);
   };
 
   return (
     <button
-      type={type}
-      aria-label={label}
+      type={cfg.type}
+      aria-label={resolveAriaLabel(props, cfg.loading)}
+      aria-busy={cfg.loading || undefined}
+      aria-disabled={cfg.loading || undefined}
       data-slot="typewriter-button"
-      data-variant={variant}
-      data-size={size}
-      data-radius={radius}
+      data-variant={cfg.variant}
+      data-size={cfg.size}
+      data-radius={cfg.radius}
       data-typing={typing ? "" : undefined}
-      className={cn(typewriterButtonVariants({ variant, size, radius }), className)}
+      data-loading={cfg.loading ? "" : undefined}
+      className={cn(
+        typewriterButtonVariants({ variant: cfg.variant, size: cfg.size, radius: cfg.radius }),
+        props.className,
+      )}
       onClick={handleClick}
-      {...props}
+      {...extractButtonProps(props)}
     >
       <TypewriterContent
-        label={label}
+        label={props.label}
         text={text}
-        prefix={prefix}
-        variant={variant}
-        cursorStyle={cursorStyle}
+        prefix={props.prefix}
+        variant={cfg.variant}
+        cursorStyle={cfg.cursorStyle}
+        loading={cfg.loading}
       />
     </button>
   );

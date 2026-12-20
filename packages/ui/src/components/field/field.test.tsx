@@ -51,4 +51,23 @@ describe("Field", () => {
     const input = screen.getByRole("textbox", { name: /工坊代号/ });
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });
+
+  it("选填提示可经 labels 覆盖，必填时不显示", () => {
+    const { rerender } = render(
+      <Field label="Nickname" optional labels={{ optional: "Optional" }} control={<Input />} />,
+    );
+    expect(screen.getByText("Optional")).toBeTruthy();
+    expect(screen.queryByText("选填")).toBeNull();
+
+    rerender(
+      <Field
+        label="Nickname"
+        optional
+        required
+        labels={{ optional: "Optional" }}
+        control={<Input />}
+      />,
+    );
+    expect(screen.queryByText("Optional")).toBeNull();
+  });
 });

@@ -6,7 +6,7 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { CommitTrailCommit } from "./commit-trail.types.js";
+import type { CommitTrailCommit, CommitTrailLabels } from "./commit-trail.types.js";
 import { COMMIT_TRAIL_FOCUS } from "./commit-trail.variants.js";
 
 /** 像素风四芒星：智能体协作署名的轻量标记，和仓库内其他智能体组件一致 */
@@ -20,7 +20,15 @@ const AgentMark = () => (
   </svg>
 );
 
-const CopyHash = ({ hash, onCopy }: { hash: string; onCopy?: (hash: string) => void }) => {
+const CopyHash = ({
+  hash,
+  labels,
+  onCopy,
+}: {
+  hash: string;
+  labels: CommitTrailLabels;
+  onCopy?: (hash: string) => void;
+}) => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -46,8 +54,8 @@ const CopyHash = ({ hash, onCopy }: { hash: string; onCopy?: (hash: string) => v
     <button
       type="button"
       onClick={copy}
-      aria-label={copied ? "已复制哈希" : "复制提交哈希"}
-      title={copied ? "已复制" : "复制完整哈希"}
+      aria-label={copied ? labels.hashCopied : labels.copyHash}
+      title={copied ? labels.hashCopiedHint : labels.copyHashHint}
       className={cn(
         "relative grid size-5 shrink-0 cursor-pointer place-items-center rounded text-muted-foreground transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-secondary hover:text-foreground",
         COMMIT_TRAIL_FOCUS,
@@ -63,12 +71,18 @@ const CopyHash = ({ hash, onCopy }: { hash: string; onCopy?: (hash: string) => v
   );
 };
 
-const AuthorLine = ({ commit }: { commit: CommitTrailCommit }) => (
+const AuthorLine = ({
+  commit,
+  labels,
+}: {
+  commit: CommitTrailCommit;
+  labels: CommitTrailLabels;
+}) => (
   <p className="m-0 flex flex-wrap items-center gap-1.5">
     <span className="text-foreground/80">{commit.author.name}</span>
     {commit.author.coauthor && (
       <>
-        <span>with</span>
+        <span>{labels.coauthorWith}</span>
         <AgentMark />
         <span className="text-foreground/80">{commit.author.coauthor}</span>
       </>
@@ -82,22 +96,22 @@ const AuthorLine = ({ commit }: { commit: CommitTrailCommit }) => (
 
 const MetaLine = ({
   commit,
+  labels,
   onCopyHash,
 }: {
   commit: CommitTrailCommit;
+  labels: CommitTrailLabels;
   onCopyHash?: (hash: string) => void;
 }) => (
   <p className="m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1">
     <code className="font-mono text-xs text-muted-foreground" title={commit.hash}>
       {commit.hash.slice(0, 7)}
     </code>
-    <CopyHash hash={commit.hash} onCopy={onCopyHash} />
+    <CopyHash hash={commit.hash} labels={labels} onCopy={onCopyHash} />
     <span aria-hidden="true" className="text-muted-foreground/40">
       ·
     </span>
-    <span>
-      {commit.files} {commit.files === 1 ? "file" : "files"}
-    </span>
+    <span>{labels.files(commit.files)}</span>
     <span aria-hidden="true" className="text-muted-foreground/40">
       ·
     </span>
@@ -113,12 +127,14 @@ export const CommitTrailInfo = ({
   open,
   nested = false,
   id,
+  labels,
   onCopyHash,
 }: {
   commit: CommitTrailCommit;
   open: boolean;
   nested?: boolean;
   id: string;
+  labels: CommitTrailLabels;
   onCopyHash?: (hash: string) => void;
 }) => (
   <div
@@ -137,8 +153,9 @@ export const CommitTrailInfo = ({
           nested ? "pl-[46px]" : "pl-10",
         )}
       >
-        <AuthorLine commit={commit} />
-        <MetaLine commit={commit} onCopyHash={onCopyHash} />
+        <AuthorLine commit={commit} labels={labels} />
+        <MetaLine commit={commit} labels={labels} onCopyHash={onCopyHash} />
+
         {commit.body && (
           <p className="m-0 max-w-[52ch] text-pretty text-[12px] leading-[17px] text-muted-foreground">
             {commit.body}

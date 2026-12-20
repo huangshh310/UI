@@ -149,4 +149,47 @@ describe("LockInput", () => {
     await userEvent.type(screen.getByLabelText("短链标识"), "hello");
     expect(screen.getByText("5 / 20")).toBeTruthy();
   });
+
+  it("labels 覆盖操作按钮名称与字数统计文案", () => {
+    render(
+      <LockInput
+        label="Token"
+        type="password"
+        defaultValue="abc"
+        revealable
+        clearable
+        lockable
+        showCount
+        maxLength={8}
+        labels={{
+          clear: "Clear",
+          reveal: "Show",
+          lock: "Lock",
+          count: (length, max) => `${length} of ${max}`,
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lock" })).toBeTruthy();
+    expect(screen.getByText("3 of 8")).toBeTruthy();
+  });
+
+  it("受控 value 只经 onValueChange 回传，由使用者决定是否更新", async () => {
+    const onValueChange = vi.fn<(value: string) => void>();
+    const { rerender } = render(
+      <LockInput label="名称" value="ab" clearable onValueChange={onValueChange} />,
+    );
+    const input = screen.getByLabelText("名称") as HTMLInputElement;
+
+    await userEvent.type(input, "c");
+    expect(onValueChange).toHaveBeenLastCalledWith("abc");
+    expect(input.value).toBe("ab");
+
+    await userEvent.click(screen.getByRole("button", { name: "清空输入" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("");
+
+    rerender(<LockInput label="名称" value="xyz" clearable onValueChange={onValueChange} />);
+    expect(input.value).toBe("xyz");
+  });
 });

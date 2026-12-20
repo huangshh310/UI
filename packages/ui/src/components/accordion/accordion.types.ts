@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type AccordionVariant = "default" | "card" | "separated" | "divided" | "boxed";
 
@@ -31,4 +31,6 @@ export interface AccordionProps {
   indicator?: AccordionIndicator;
   /** 自定义容器类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }

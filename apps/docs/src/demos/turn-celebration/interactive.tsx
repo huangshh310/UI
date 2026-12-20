@@ -3,12 +3,7 @@
 import { TurnCelebration, type TurnCelebrationVariant } from "@matt-ui/ui";
 import { ChevronDown, Play } from "lucide-react";
 import { useId, useState } from "react";
-
-const PLAN = [
-  { id: "read", label: "读取变更" },
-  { id: "review", label: "审查代码" },
-  { id: "report", label: "整理意见" },
-];
+import { CODE_REVIEW_PLAN_DEMO } from "./data";
 
 export default function TurnCelebrationInteractiveDemo() {
   const id = useId();
@@ -34,7 +29,7 @@ export default function TurnCelebrationInteractiveDemo() {
           key={`${turn.count}-${variant}`}
           turnId={`${id}-${turn.count}`}
           completedAt={turn.completedAt}
-          steps={PLAN}
+          steps={CODE_REVIEW_PLAN_DEMO}
           variant={variant}
           className="my-8"
         />

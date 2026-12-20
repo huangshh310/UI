@@ -3,4 +3,6 @@
  */
 import { TimelineLightUp } from "@matt-ui/ui/catalog";
 
-export const TimelineLightUpBasic = () => <TimelineLightUp fit />;
+const TimelineLightUpBasic = () => <TimelineLightUp fit />;
+
+export default TimelineLightUpBasic;

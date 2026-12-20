@@ -1,6 +1,11 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * RunWindow：在时间标尺上展示并调整任务允许运行的时段。窗口起止支持受控（value）与非受控（defaultValue），
+ * 拖拽、缩放与键盘微调经 onValueChange 回调；文案与时间格式均可覆盖。
+ */
+
 import { cn } from "@/lib/utils";
 import { ArrowRight, Calendar } from "lucide-react";
 import { motion } from "motion/react";
@@ -9,7 +14,10 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  useId,
+  useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 
@@ -37,20 +45,63 @@ export interface RunWindowAgent {
   name: string;
 }
 
-export interface RunWindowProps extends Omit<ComponentProps<"div">, "children" | "onChange"> {
-  range: readonly [number, number];
-  start: number;
-  end: number;
+/** 运行窗口的起止分钟数（自当日 00:00 起） */
+export type RunWindowValue = readonly [start: number, end: number];
+
+/** 组件内部生成的全部文案；含变量的文案为函数，时间与时长参数已按 formatTime / formatSpan 格式化 */
+export interface RunWindowLabels {
+  /** 未传 title 时的默认标题 */
+  title: string;
+  /** 未传 label 时底部的任务名称 */
+  task: string;
+  /** 右上角动作按钮文字 */
+  action: string;
+  startsIn: (span: string) => string;
+  remaining: (span: string) => string;
+  done: string;
+  adjustStart: (time: string) => string;
+  adjustEnd: (time: string) => string;
+  /** 窗口主体的读屏补充说明 */
+  windowRange: (start: string, end: string) => string;
+}
+
+export interface RunWindowProps extends Omit<
+  ComponentProps<"div">,
+  "children" | "onChange" | "title" | "defaultValue"
+> {
+  /** 标尺可视起止分钟数 */
+  range: RunWindowValue;
+  /** 受控的窗口起止分钟数 */
+  value?: RunWindowValue;
+  /** 非受控的初始窗口；缺省为整个 range */
+  defaultValue?: RunWindowValue;
+  /** 拖拽、缩放或键盘微调后回调新的起止分钟数 */
+  onValueChange?: (value: [number, number]) => void;
+  /** 当前时刻分钟数，决定现在标线与阶段 */
   now: number;
-  onChange?: (start: number, end: number) => void;
+  /** 拖拽与方向键的分钟步长，同时是最短窗口时长 */
   step?: number;
+  /** 禁用调整，窗口降低不透明度 */
+  disabled?: boolean;
+  /** 只读：展示窗口但不可调整 */
+  readOnly?: boolean;
+  /** 错误提示，提供时窗口标记 data-invalid 并在底部以 role=alert 展示 */
+  error?: ReactNode;
   agent: RunWindowAgent;
-  label?: string;
-  title?: string;
+  /** 底部任务名称，默认 labels.task */
+  label?: ReactNode;
+  /** 顶栏标题，默认 labels.title */
+  title?: ReactNode;
   icon?: ReactNode;
-  actionLabel?: string;
+  /** 提供时右上角渲染动作按钮 */
   onAction?: () => void;
   surface?: RunWindowSurface;
+  /** 覆盖时刻格式化，默认 "HH:mm" */
+  formatTime?: (minutes: number) => string;
+  /** 覆盖时长格式化，默认 "1 小时 30 分" */
+  formatSpan?: (minutes: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<RunWindowLabels>;
 }
 function WindowPixelMark({
   agentId,
@@ -106,6 +157,9 @@ interface WindowBlockProps {
   phase: WindowPhase;
   agent: RunWindowAgent;
   reduced: boolean;
+  view: WindowView;
+  invalid: boolean;
+  /** 未提供时窗口不可调整（禁用或只读） */
   onChange?: (start: number, end: number) => void;
 }
 
@@ -168,10 +222,9 @@ function ResizeGrip({
   time: number;
   props: WindowBlockProps;
 }) {
+  const { labels, formatTime } = props.view;
   const label =
-    edge === "start"
-      ? `调整开始时间，当前 ${formatMinutes(time)}`
-      : `调整结束时间，当前 ${formatMinutes(time)}`;
+    edge === "start" ? labels.adjustStart(formatTime(time)) : labels.adjustEnd(formatTime(time));
   return (
     <button
       type="button"
@@ -218,7 +271,7 @@ function BlockOverlays({
 }
 
 function WindowBlock(props: WindowBlockProps) {
-  const { range, start, end, now, phase, agent, reduced } = props;
+  const { range, start, end, now, phase, agent, reduced, view } = props;
   const span = Math.max(1, range[1] - range[0]);
   const leftPct = ((start - range[0]) / span) * 100;
   const widthPct = ((end - start) / span) * 100;
@@ -227,6 +280,7 @@ function WindowBlock(props: WindowBlockProps) {
 
   return (
     <div
+      data-slot="run-window-block"
       style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
       className={cn(
         "absolute top-1 flex h-[34px] items-center rounded-[9px] transition-[left,width] duration-150 motion-reduce:transition-none",
@@ -248,6 +302,7 @@ function WindowBlock(props: WindowBlockProps) {
       <button
         type="button"
         disabled={!interactive}
+        data-invalid={props.invalid || undefined}
         onPointerDown={(e) => startPointerDrag(e, "move", props)}
         onKeyDown={(e) => handleBlockKey(e, "move", props)}
         className={cn(
@@ -258,7 +313,7 @@ function WindowBlock(props: WindowBlockProps) {
         <WindowPixelMark agentId={agent.id} busy={phase === "active"} reduced={reduced} />
         <span className="hidden truncate @min-[24rem]/rw:inline">{agent.name}</span>
         <span className="sr-only">
-          ，运行窗口 {formatMinutes(start)} 至 {formatMinutes(end)}
+          {view.labels.windowRange(view.formatTime(start), view.formatTime(end))}
         </span>
       </button>
       {interactive && <ResizeGrip edge="end" time={end} props={props} />}
@@ -266,6 +321,25 @@ function WindowBlock(props: WindowBlockProps) {
   );
 }
 type WindowPhase = "upcoming" | "active" | "done";
+
+export const DEFAULT_RUN_WINDOW_LABELS: RunWindowLabels = {
+  title: "运行窗口",
+  task: "任务窗口",
+  action: "查看",
+  startsIn: (span) => `距开始 ${span}`,
+  remaining: (span) => `运行中 · 剩余 ${span}`,
+  done: "已完成",
+  adjustStart: (time) => `调整开始时间，当前 ${time}`,
+  adjustEnd: (time) => `调整结束时间，当前 ${time}`,
+  windowRange: (start, end) => `，运行窗口 ${start} 至 ${end}`,
+};
+
+/** 各部件共享的展示配置 */
+interface WindowView {
+  labels: RunWindowLabels;
+  formatTime: (minutes: number) => string;
+  formatSpan: (minutes: number) => string;
+}
 
 function formatMinutes(totalMin: number): string {
   const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
@@ -336,22 +410,6 @@ function markSeed(id: string): number {
   for (let i = 0; i < id.length; i++) seed = Math.imul(31, seed) + id.charCodeAt(i);
   return seed;
 }
-function subscribeMotion(listener: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", listener);
-  return () => mq.removeEventListener("change", listener);
-}
-
-function getMotionSnapshot() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function useReducedMotionPref() {
-  return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
-}
-
 function ActiveWindowTick({ leftPct, label }: { leftPct: number; label: string }) {
   return (
     <span
@@ -364,73 +422,72 @@ function ActiveWindowTick({ leftPct, label }: { leftPct: number; label: string }
   );
 }
 
-function RulerLabels({
-  range,
-  start,
-  end,
-  startPct,
-  endPct,
-}: {
+interface RulerLabelsProps {
   range: readonly [number, number];
   start: number;
   end: number;
   startPct: number;
   endPct: number;
-}) {
+  view: WindowView;
+}
+
+function RulerLabels({ range, start, end, startPct, endPct, view }: RulerLabelsProps) {
+  const fmt = view.formatTime;
   const merged = endPct - startPct < 18;
   return (
     <div aria-hidden="true" className="relative h-6 text-[11px] leading-4 tabular-nums">
       {startPct >= 14 && (
         <span className="absolute left-0 flex flex-col items-start gap-0.5 text-muted-foreground">
-          <span>{formatMinutes(range[0])}</span>
+          <span>{fmt(range[0])}</span>
           <span className="ml-0.5 h-1.5 w-px bg-border" />
         </span>
       )}
       {endPct <= 86 && (
         <span className="absolute right-0 flex flex-col items-end gap-0.5 text-muted-foreground">
-          <span>{formatMinutes(range[1])}</span>
+          <span>{fmt(range[1])}</span>
           <span className="mr-0.5 h-1.5 w-px bg-border" />
         </span>
       )}
       {merged ? (
         <ActiveWindowTick
-          label={`${formatMinutes(start)}–${formatMinutes(end)}`}
+          label={`${fmt(start)}–${fmt(end)}`}
           leftPct={Math.min(84, Math.max(16, (startPct + endPct) / 2))}
         />
       ) : (
         <>
-          <ActiveWindowTick label={formatMinutes(start)} leftPct={Math.max(5, startPct)} />
-          <ActiveWindowTick label={formatMinutes(end)} leftPct={Math.min(95, endPct)} />
+          <ActiveWindowTick label={fmt(start)} leftPct={Math.max(5, startPct)} />
+          <ActiveWindowTick label={fmt(end)} leftPct={Math.min(95, endPct)} />
         </>
       )}
     </div>
   );
 }
 
-function WindowFooter({
-  label,
-  start,
-  end,
-  now,
-  phase,
-}: {
-  label: string;
+interface WindowFooterProps {
+  label: ReactNode;
   start: number;
   end: number;
   now: number;
   phase: WindowPhase;
-}) {
+  view: WindowView;
+}
+
+function WindowFooter({ label, start, end, now, phase, view }: WindowFooterProps) {
+  const { labels, formatSpan: renderSpan } = view;
   const rightText =
     phase === "upcoming"
-      ? `距开始 ${formatSpan(start - now)}`
+      ? labels.startsIn(renderSpan(start - now))
       : phase === "active"
-        ? `运行中 · 剩余 ${formatSpan(end - now)}`
-        : "已完成";
+        ? labels.remaining(renderSpan(end - now))
+        : labels.done;
   return (
-    <div className="flex items-center justify-between gap-2 text-xs leading-4">
+    <div
+      data-slot="run-window-footer"
+      className="flex items-center justify-between gap-2 text-xs leading-4"
+    >
       <span className="truncate">
         <span className="font-medium text-card-foreground">{label}</span>
-        <span className="text-muted-foreground"> · {formatSpan(end - start)}</span>
+        <span className="text-muted-foreground"> · {renderSpan(end - start)}</span>
       </span>
       <span
         className={cn(
@@ -442,27 +499,6 @@ function WindowFooter({
       </span>
     </div>
   );
-}
-
-function stripWindowProps(raw: RunWindowProps) {
-  const {
-    range: _r,
-    start: _s,
-    end: _e,
-    now: _n,
-    onChange: _oc,
-    step: _st,
-    agent: _a,
-    label: _l,
-    title: _t,
-    icon: _i,
-    actionLabel: _al,
-    onAction: _oa,
-    surface: _sf,
-    className: _cn,
-    ...rest
-  } = raw;
-  return rest;
 }
 
 function RulerTicks({ range, span }: { range: readonly [number, number]; span: number }) {
@@ -506,6 +542,58 @@ function NowMarker({ nowPct, phase }: { nowPct: number; phase: WindowPhase }) {
     </>
   );
 }
+function subscribeMotion(listener: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", listener);
+  return () => mq.removeEventListener("change", listener);
+}
+
+function getMotionSnapshot() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function useReducedMotionPref() {
+  return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
+}
+
+function stripWindowProps(raw: RunWindowProps) {
+  const {
+    range: _r,
+    value: _v,
+    defaultValue: _dv,
+    onValueChange: _ovc,
+    now: _n,
+    step: _st,
+    disabled: _d,
+    readOnly: _ro,
+    error: _er,
+    agent: _a,
+    label: _l,
+    title: _t,
+    icon: _i,
+    onAction: _oa,
+    surface: _sf,
+    formatTime: _ft,
+    formatSpan: _fs,
+    labels: _lb,
+    className: _cn,
+    ...rest
+  } = raw;
+  return rest;
+}
+
+/** 窗口起止：value 受控，否则使用内部状态（初始为 defaultValue 或整个 range） */
+function useWindowValue(raw: RunWindowProps) {
+  const [inner, setInner] = useState<RunWindowValue>(raw.defaultValue ?? raw.range);
+  const current = raw.value ?? inner;
+  const change = (start: number, end: number) => {
+    if (raw.value === undefined) setInner([start, end]);
+    raw.onValueChange?.([start, end]);
+  };
+  return { current, change };
+}
 
 interface WindowRulerProps {
   raw: RunWindowProps;
@@ -514,78 +602,142 @@ interface WindowRulerProps {
   step: number;
   phase: WindowPhase;
   reduced: boolean;
+  view: WindowView;
+  errorId: string;
+  onChange?: (start: number, end: number) => void;
 }
 
-function WindowRuler({ raw, start, end, step, phase, reduced }: WindowRulerProps) {
+function WindowTrack(props: WindowRulerProps & { span: number; nowPct: number }) {
+  const { raw, start, end, step, phase, reduced, view, errorId, span, nowPct } = props;
   const trackRef = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      ref={trackRef}
+      data-slot="run-window-track"
+      aria-describedby={raw.error ? errorId : undefined}
+      className="relative h-[42px] overflow-hidden rounded-lg bg-muted/55 dark:bg-background/60"
+    >
+      <RulerTicks range={raw.range} span={span} />
+      <WindowBlock
+        trackRef={trackRef}
+        range={raw.range}
+        start={start}
+        end={end}
+        now={raw.now}
+        step={step}
+        phase={phase}
+        agent={raw.agent}
+        reduced={reduced}
+        view={view}
+        invalid={Boolean(raw.error)}
+        onChange={props.onChange}
+      />
+      <NowMarker nowPct={nowPct} phase={phase} />
+    </div>
+  );
+}
+
+function WindowRuler(props: WindowRulerProps) {
+  const { raw, start, end, phase, view, errorId } = props;
   const span = Math.max(1, raw.range[1] - raw.range[0]);
   const startPct = ((start - raw.range[0]) / span) * 100;
   const endPct = ((end - raw.range[0]) / span) * 100;
   const nowPct = ((raw.now - raw.range[0]) / span) * 100;
 
   return (
-    <div className={rwBody}>
-      <RulerLabels range={raw.range} start={start} end={end} startPct={startPct} endPct={endPct} />
-      <div
-        ref={trackRef}
-        className="relative h-[42px] overflow-hidden rounded-lg bg-muted/55 dark:bg-background/60"
-      >
-        <RulerTicks range={raw.range} span={span} />
-        <WindowBlock
-          trackRef={trackRef}
-          range={raw.range}
-          start={start}
-          end={end}
-          now={raw.now}
-          step={step}
-          phase={phase}
-          agent={raw.agent}
-          reduced={reduced}
-          onChange={raw.onChange}
-        />
-        <NowMarker nowPct={nowPct} phase={phase} />
-      </div>
+    <div data-slot="run-window-body" className={rwBody}>
+      <RulerLabels
+        range={raw.range}
+        start={start}
+        end={end}
+        startPct={startPct}
+        endPct={endPct}
+        view={view}
+      />
+      <WindowTrack {...props} span={span} nowPct={nowPct} />
       <WindowFooter
-        label={raw.label ?? "任务窗口"}
+        label={raw.label ?? view.labels.task}
         start={start}
         end={end}
         now={raw.now}
         phase={phase}
+        view={view}
       />
+      {raw.error && (
+        <p id={errorId} role="alert" className="m-0 text-xs leading-4 text-destructive">
+          {raw.error}
+        </p>
+      )}
     </div>
   );
 }
 
+function WindowHeader({
+  icon,
+  title,
+  actionLabel,
+  onAction,
+}: {
+  icon: RunWindowProps["icon"];
+  title: RunWindowProps["title"];
+  actionLabel: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div data-slot="run-window-header" className={rwHeader}>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span aria-hidden="true" className={rwIconBadge}>
+          {icon ?? <Calendar size={13} />}
+        </span>
+        <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
+          {title}
+        </span>
+      </div>
+      {onAction && (
+        <button type="button" onClick={onAction} className={rwActionBtn}>
+          <span>{actionLabel}</span>
+          <ArrowRight size={12} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function resolveWindowView(raw: RunWindowProps, labels: WindowView["labels"]): WindowView {
+  return {
+    labels,
+    formatTime: raw.formatTime ?? formatMinutes,
+    formatSpan: raw.formatSpan ?? formatSpan,
+  };
+}
+
 export function RunWindow(raw: RunWindowProps) {
   const reduced = useReducedMotionPref();
+  const errorId = useId();
   const step = raw.step ?? 5;
-  const [start, end] = clampWindow(raw.range, raw.start, raw.end, step);
+  const { current, change } = useWindowValue(raw);
+  const [start, end] = clampWindow(raw.range, current[0], current[1], step);
   const phase = resolvePhase(raw.now, start, end);
+  const labels = useMemo(() => ({ ...DEFAULT_RUN_WINDOW_LABELS, ...raw.labels }), [raw.labels]);
+  const view = resolveWindowView(raw, labels);
+  const editable = !raw.disabled && !raw.readOnly;
 
   return (
     <div
       {...stripWindowProps(raw)}
       data-slot="run-window"
       data-surface={raw.surface ?? "clean"}
-      className={cn(rwRoot, raw.className)}
+      data-disabled={raw.disabled || undefined}
+      data-readonly={raw.readOnly || undefined}
+      className={cn(rwRoot, raw.disabled && "opacity-60", raw.className)}
     >
       <div className={rwFrame}>
-        <div className={rwHeader}>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span aria-hidden="true" className={rwIconBadge}>
-              {raw.icon ?? <Calendar size={13} />}
-            </span>
-            <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
-              {raw.title ?? "运行窗口"}
-            </span>
-          </div>
-          {raw.onAction && (
-            <button type="button" onClick={raw.onAction} className={rwActionBtn}>
-              <span>{raw.actionLabel ?? "查看"}</span>
-              <ArrowRight size={12} aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        <WindowHeader
+          icon={raw.icon}
+          title={raw.title ?? labels.title}
+          actionLabel={labels.action}
+          onAction={raw.onAction}
+        />
         <WindowRuler
           raw={raw}
           start={start}
@@ -593,6 +745,9 @@ export function RunWindow(raw: RunWindowProps) {
           step={step}
           phase={phase}
           reduced={reduced}
+          view={view}
+          errorId={errorId}
+          onChange={editable ? change : undefined}
         />
       </div>
     </div>

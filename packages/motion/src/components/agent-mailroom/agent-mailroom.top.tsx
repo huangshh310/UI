@@ -1,15 +1,49 @@
 import { CheckCircle2, Inbox, LoaderCircle } from "lucide-react";
 import { cn } from "@matt-ui/utils";
 import { MailPixelMark, SourceGlyph, teamColor } from "./agent-mailroom.art.js";
-import { mailStateOf, resolveDestination, type OpenMail } from "./agent-mailroom.model.js";
+import {
+  formatMailCount,
+  mailStateOf,
+  resolveDestination,
+  type OpenMail,
+} from "./agent-mailroom.model.js";
 import { mailroomStates } from "./agent-mailroom.variants.js";
-import type { MailroomDispatcher, MailroomMail, MailroomTeam } from "./agent-mailroom.types.js";
+import type {
+  AgentMailroomLabels,
+  MailroomDispatcher,
+  MailroomMail,
+  MailroomTeam,
+} from "./agent-mailroom.types.js";
 
-export function InboxCard(props: { items: MailroomMail[]; limit: number; onOpen: OpenMail }) {
-  const visible = props.items.slice(0, props.limit);
-  const rest = Math.max(0, props.items.length - visible.length);
+function MailRowButton({ item, onOpen }: { item: MailroomMail; onOpen: OpenMail }) {
   return (
-    <div data-mr-inbox="" className={mailroomStates.topCard}>
+    <button
+      type="button"
+      className={mailroomStates.rowButton}
+      onClick={(event) => onOpen(item, event.currentTarget)}
+    >
+      <SourceGlyph source={item.source} />
+      <span className="min-w-0 flex-1 truncate">{item.subject}</span>
+      {item.at ? (
+        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{item.at}</span>
+      ) : null}
+    </button>
+  );
+}
+
+interface InboxCardProps {
+  items: MailroomMail[];
+  limit: number;
+  labels: AgentMailroomLabels;
+  formatValue?: (value: number) => string;
+  onOpen: OpenMail;
+}
+
+export function InboxCard({ items, limit, labels, formatValue, onOpen }: InboxCardProps) {
+  const visible = items.slice(0, limit);
+  const rest = Math.max(0, items.length - visible.length);
+  return (
+    <div data-slot="agent-mailroom-inbox" data-mr-inbox="" className={mailroomStates.topCard}>
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
@@ -18,37 +52,24 @@ export function InboxCard(props: { items: MailroomMail[]; limit: number; onOpen:
           <Inbox size={15} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={mailroomStates.cardTitle}>收件箱</p>
-          <p className={mailroomStates.cardSub}>邮件、会话与工单</p>
+          <p className={mailroomStates.cardTitle}>{labels.inboxTitle}</p>
+          <p className={mailroomStates.cardSub}>{labels.inboxSubtitle}</p>
         </div>
-        <span className={mailroomStates.countBadge}>{props.items.length}</span>
+        <span className={mailroomStates.countBadge}>
+          {formatMailCount(items.length, formatValue)}
+        </span>
       </div>
       <div className="flex flex-col gap-0.5">
         {visible.length === 0 ? (
           <div className="flex h-7 items-center px-1.5 text-[11px] text-muted-foreground">
-            暂无待分拣请求
+            {labels.inboxEmpty}
           </div>
         ) : (
-          visible.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={mailroomStates.rowButton}
-              onClick={(event) => props.onOpen(item, event.currentTarget)}
-            >
-              <SourceGlyph source={item.source} />
-              <span className="min-w-0 flex-1 truncate">{item.subject}</span>
-              {item.at ? (
-                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                  {item.at}
-                </span>
-              ) : null}
-            </button>
-          ))
+          visible.map((item) => <MailRowButton key={item.id} item={item} onOpen={onOpen} />)
         )}
         {rest > 0 ? (
           <span className="px-1.5 pt-0.5 text-[11px] text-muted-foreground">
-            还有 {rest} 条待分拣
+            {labels.inboxMore(rest)}
           </span>
         ) : null}
       </div>
@@ -56,11 +77,17 @@ export function InboxCard(props: { items: MailroomMail[]; limit: number; onOpen:
   );
 }
 
-function DispatcherStatus({ active }: { active?: MailroomMail }) {
+function DispatcherStatus({
+  active,
+  labels,
+}: {
+  active?: MailroomMail;
+  labels: AgentMailroomLabels;
+}) {
   if (!active) {
     return (
       <span className="ml-auto inline-flex h-5 shrink-0 items-center rounded-full bg-muted px-2 text-[11px] font-medium text-muted-foreground">
-        空闲
+        {labels.dispatcherIdle}
       </span>
     );
   }
@@ -71,16 +98,23 @@ function DispatcherStatus({ active }: { active?: MailroomMail }) {
         size={11}
         className="animate-spin motion-reduce:animate-none"
       />
-      分拣中
+      {labels.dispatcherWorking}
     </span>
   );
 }
 
-function RecentRow(props: { item: MailroomMail; teams: MailroomTeam[]; onOpen: OpenMail }) {
+function RecentRow(props: {
+  item: MailroomMail;
+  teams: MailroomTeam[];
+  labels: AgentMailroomLabels;
+  onOpen: OpenMail;
+}) {
   const dest = resolveDestination(props.teams, props.item.to);
   const teamIndex = dest.team ? props.teams.indexOf(dest.team) : 0;
   const color = dest.isYou ? "var(--mr-rose)" : teamColor(dest.team, Math.max(0, teamIndex));
-  const targetName = dest.isYou ? "待你处理" : (dest.agent?.name ?? "已分拣");
+  const targetName = dest.isYou
+    ? props.labels.youTitle
+    : (dest.agent?.name ?? props.labels.stateRouted);
   const markId = dest.isYou ? "you" : (dest.agent?.id ?? props.item.id);
   return (
     <button
@@ -98,24 +132,23 @@ function RecentRow(props: { item: MailroomMail; teams: MailroomTeam[]; onOpen: O
 function DispatcherActiveSlot(props: {
   active?: MailroomMail;
   teams: MailroomTeam[];
+  labels: AgentMailroomLabels;
   onOpen: OpenMail;
 }) {
-  const { active, teams } = props;
+  const { active, teams, labels } = props;
   if (!active) {
     return (
       <div className="flex h-9 items-center rounded-lg bg-muted/50 px-2.5 text-[11px] text-muted-foreground">
-        等待新请求进入分拣
+        {labels.dispatcherEmpty}
       </div>
     );
   }
   const state = mailStateOf(active);
   const dest = resolveDestination(teams, active.to);
-  const hint =
-    state === "routing"
-      ? dest.isYou
-        ? "转交给你…"
-        : "发往 " + (dest.agent?.name ?? "团队") + "…"
-      : "阅读中…";
+  const routingHint = dest.isYou
+    ? labels.dispatcherRoutingToYou
+    : labels.dispatcherRoutingToTeam(dest.agent?.name ?? labels.dispatcherTeamFallback);
+  const hint = state === "routing" ? routingHint : labels.dispatcherReading;
   return (
     <button
       type="button"
@@ -134,11 +167,16 @@ export function DispatcherCard(props: {
   active?: MailroomMail;
   recent: MailroomMail[];
   teams: MailroomTeam[];
+  labels: AgentMailroomLabels;
   onOpen: OpenMail;
 }) {
-  const { dispatcher, active, teams } = props;
+  const { dispatcher, active, teams, labels } = props;
   return (
-    <div data-mr-dispatcher="" className={mailroomStates.topCard}>
+    <div
+      data-slot="agent-mailroom-dispatcher"
+      data-mr-dispatcher=""
+      className={mailroomStates.topCard}
+    >
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
@@ -155,13 +193,19 @@ export function DispatcherCard(props: {
           <p className={mailroomStates.cardTitle}>{dispatcher.name}</p>
           {dispatcher.role ? <p className={mailroomStates.cardSub}>{dispatcher.role}</p> : null}
         </div>
-        <DispatcherStatus active={active} />
+        <DispatcherStatus active={active} labels={labels} />
       </div>
-      <DispatcherActiveSlot active={active} teams={teams} onOpen={props.onOpen} />
+      <DispatcherActiveSlot active={active} teams={teams} labels={labels} onOpen={props.onOpen} />
       {props.recent.length > 0 ? (
         <div className="flex flex-col gap-0.5">
           {props.recent.map((item) => (
-            <RecentRow key={item.id} item={item} teams={teams} onOpen={props.onOpen} />
+            <RecentRow
+              key={item.id}
+              item={item}
+              teams={teams}
+              labels={labels}
+              onOpen={props.onOpen}
+            />
           ))}
         </div>
       ) : null}
@@ -169,9 +213,16 @@ export function DispatcherCard(props: {
   );
 }
 
-export function YouCard(props: { items: MailroomMail[]; onOpen: OpenMail }) {
+interface YouCardProps {
+  items: MailroomMail[];
+  labels: AgentMailroomLabels;
+  formatValue?: (value: number) => string;
+  onOpen: OpenMail;
+}
+
+export function YouCard({ items, labels, formatValue, onOpen }: YouCardProps) {
   return (
-    <div data-mr-you="" className={mailroomStates.topCard}>
+    <div data-slot="agent-mailroom-you" data-mr-you="" className={mailroomStates.topCard}>
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
@@ -180,35 +231,24 @@ export function YouCard(props: { items: MailroomMail[]; onOpen: OpenMail }) {
           <MailPixelMark id="you-inbox" color="var(--mr-rose)" size={14} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={mailroomStates.cardTitle}>待你处理</p>
-          <p className={mailroomStates.cardSub}>拿不准时交给你</p>
+          <p className={mailroomStates.cardTitle}>{labels.youTitle}</p>
+          <p className={mailroomStates.cardSub}>{labels.youSubtitle}</p>
         </div>
-        {props.items.length > 0 ? (
-          <span className={mailroomStates.countBadge}>{props.items.length}</span>
+        {items.length > 0 ? (
+          <span className={mailroomStates.countBadge}>
+            {formatMailCount(items.length, formatValue)}
+          </span>
         ) : null}
       </div>
-      {props.items.length === 0 ? (
+      {items.length === 0 ? (
         <div className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/55 px-2.5 text-[11px] text-muted-foreground">
           <CheckCircle2 aria-hidden="true" size={13} />
-          <span>暂无待确认事项</span>
+          <span>{labels.youEmpty}</span>
         </div>
       ) : (
         <div className="flex flex-col gap-0.5">
-          {props.items.slice(0, 3).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={mailroomStates.rowButton}
-              onClick={(event) => props.onOpen(item, event.currentTarget)}
-            >
-              <SourceGlyph source={item.source} />
-              <span className="min-w-0 flex-1 truncate">{item.subject}</span>
-              {item.at ? (
-                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                  {item.at}
-                </span>
-              ) : null}
-            </button>
+          {items.slice(0, 3).map((item) => (
+            <MailRowButton key={item.id} item={item} onOpen={onOpen} />
           ))}
         </div>
       )}

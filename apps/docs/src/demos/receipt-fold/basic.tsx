@@ -3,4 +3,6 @@
  */
 import { ReceiptFold } from "@matt-ui/ui/catalog";
 
-export const ReceiptFoldBasic = () => <ReceiptFold fit />;
+const ReceiptFoldBasic = () => <ReceiptFold fit />;
+
+export default ReceiptFoldBasic;

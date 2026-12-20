@@ -3,4 +3,6 @@
  */
 import { TermsAgreement } from "@matt-ui/ui/catalog";
 
-export const TermsAgreementBasic = () => <TermsAgreement fit />;
+const TermsAgreementBasic = () => <TermsAgreement fit />;
+
+export default TermsAgreementBasic;

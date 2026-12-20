@@ -5,14 +5,14 @@
  * CodeSnippetDeck：同一个接口调用的多语言代码片段。
  *
  * 上方的页签切换语言，下方的参数面板编辑参数或点选预设并实时代入高亮，
- * 内置完整的语言页签方向键切换与无障碍语义。
+ * 语言、参数值与自动换行均支持受控与非受控两种用法。
  */
 
 import { cn } from "@/lib/utils";
 import { Tabs } from "@base-ui/react/tabs";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, Copy, RotateCcw, SlidersHorizontal, WrapText } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 
 export const deckOuterVariants = cva("@container w-full min-w-0 max-w-2xl font-sans", {
   variants: {
@@ -175,7 +175,28 @@ export interface SnippetParameter {
   options?: string[];
 }
 
-export interface CodeSnippetDeckProps {
+/** 组件内部生成的全部文案 */
+export interface CodeSnippetDeckLabels {
+  /** 复制按钮的无障碍名称 */
+  copy: string;
+  /** 复制成功后的读屏播报 */
+  copied: string;
+  /** 自动换行切换按钮的无障碍名称 */
+  wrapToggle: string;
+  /** 参数面板标题 */
+  parameters: string;
+  /** 重置按钮可见文字 */
+  reset: string;
+  /** 重置按钮的无障碍名称 */
+  resetParameters: string;
+  /** 代码区域的无障碍名称 */
+  code: string;
+}
+
+export interface CodeSnippetDeckProps extends Omit<
+  ComponentProps<"div">,
+  "children" | "title" | "onCopy"
+> {
   snippets: Snippet[];
   parameters?: SnippetParameter[];
   /** 视觉风格：编辑卡、曜石黑终端、双层浮雕画框或极简命令条 */
@@ -190,8 +211,12 @@ export interface CodeSnippetDeckProps {
   showLineNumbers?: boolean;
   /** 是否高亮代码中由参数实时代入的片段，并在聚焦参数框时联动高亮，默认开启 */
   highlightParameters?: boolean;
-  /** 默认是否开启自动换行 */
+  /** 受控的自动换行状态 */
   wrapLines?: boolean;
+  /** 非受控的初始自动换行状态，默认 false */
+  defaultWrapLines?: boolean;
+  /** 自动换行状态变化时触发 */
+  onWrapLinesChange?: (wrapLines: boolean) => void;
   /** 是否在顶栏展示自动换行切换按钮 */
   allowWrapToggle?: boolean;
   /** 受控当前语言标识 */
@@ -200,10 +225,36 @@ export interface CodeSnippetDeckProps {
   defaultLanguage?: string;
   /** 切换语言页签时的回调 */
   onLanguageChange?: (language: string) => void;
-  /** 点击复制按钮后的回调 */
+  /** 受控的参数值（参数名 → 值） */
+  values?: Record<string, string>;
+  /** 非受控的初始参数值，省略的参数取 SnippetParameter.defaultValue */
+  defaultValues?: Record<string, string>;
+  /** 参数编辑、点选预设或重置后触发，参数为完整的参数值 */
+  onValuesChange?: (values: Record<string, string>) => void;
+  /** 代码成功写入剪贴板后的回调 */
   onCopy?: (code: string, language: string) => void;
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CodeSnippetDeckLabels>;
 }
+export const DEFAULT_CODE_SNIPPET_DECK_LABELS: CodeSnippetDeckLabels = {
+  copy: "复制代码",
+  copied: "已复制",
+  wrapToggle: "切换自动换行",
+  parameters: "实时参数",
+  reset: "重置",
+  resetParameters: "重置参数",
+  code: "代码",
+};
+
+/** 参数自身的默认值表 */
+const buildParameterDefaults = (parameters: readonly SnippetParameter[]) =>
+  Object.fromEntries(parameters.map(({ name, defaultValue }) => [name, defaultValue]));
+
+/** 当前值是否偏离参数默认值 */
+const isParameterModified = (
+  parameters: readonly SnippetParameter[],
+  values: Record<string, string>,
+) => parameters.some(({ name, defaultValue }) => (values[name] ?? "") !== defaultValue);
 interface CodeSegment {
   type: "text" | "param";
   text: string;
@@ -254,15 +305,7 @@ const copyButtonClass = (isTerminal: boolean, copied: boolean) =>
     copied && (isTerminal ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400"),
   );
 
-const SnippetCopyButton = ({
-  text,
-  variant,
-  onCopied,
-}: {
-  text: string;
-  variant: CodeSnippetDeckVariant;
-  onCopied?: () => void;
-}) => {
+const useCopyStatus = (text: string, onCopied?: () => void) => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -288,10 +331,26 @@ const SnippetCopyButton = ({
     }, FEEDBACK_MS);
   };
 
+  return { copied, copy };
+};
+
+const SnippetCopyButton = ({
+  text,
+  variant,
+  labels,
+  onCopied,
+}: {
+  text: string;
+  variant: CodeSnippetDeckVariant;
+  labels: CodeSnippetDeckLabels;
+  onCopied?: () => void;
+}) => {
+  const { copied, copy } = useCopyStatus(text, onCopied);
+
   return (
     <button
       type="button"
-      aria-label="Copy code"
+      aria-label={labels.copy}
       onClick={copy}
       className={copyButtonClass(variant === "terminal", copied)}
     >
@@ -301,7 +360,7 @@ const SnippetCopyButton = ({
         <Copy aria-hidden="true" className="size-3.5" />
       )}
       <span aria-live="polite" className="sr-only">
-        {copied ? "Copied" : ""}
+        {copied ? labels.copied : ""}
       </span>
     </button>
   );
@@ -390,6 +449,7 @@ interface ParameterPanelProps {
   parameters: SnippetParameter[];
   values: Record<string, string>;
   dirty: boolean;
+  labels: CodeSnippetDeckLabels;
   onChange: (name: string, value: string) => void;
   onFocusParam: (name: string | null) => void;
   onReset: () => void;
@@ -398,10 +458,12 @@ interface ParameterPanelProps {
 const PanelHeader = ({
   isTerminal,
   dirty,
+  labels,
   onReset,
 }: {
   isTerminal: boolean;
   dirty: boolean;
+  labels: CodeSnippetDeckLabels;
   onReset: () => void;
 }) => (
   <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -412,12 +474,12 @@ const PanelHeader = ({
       )}
     >
       <SlidersHorizontal aria-hidden="true" className="size-3" />
-      实时参数
+      {labels.parameters}
     </span>
     {dirty && (
       <button
         type="button"
-        aria-label="重置参数"
+        aria-label={labels.resetParameters}
         onClick={onReset}
         className={cn(
           "inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-0.5 font-mono text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-ring",
@@ -427,7 +489,7 @@ const PanelHeader = ({
         )}
       >
         <RotateCcw aria-hidden="true" className="size-3" />
-        重置
+        {labels.reset}
       </button>
     )}
   </div>
@@ -437,8 +499,16 @@ const ParameterPanel = (props: ParameterPanelProps) => {
   const isTerminal = props.variant === "terminal";
 
   return (
-    <div className={deckParamPanelVariants({ variant: props.variant })}>
-      <PanelHeader isTerminal={isTerminal} dirty={props.dirty} onReset={props.onReset} />
+    <div
+      data-slot="code-snippet-deck-parameters"
+      className={deckParamPanelVariants({ variant: props.variant })}
+    >
+      <PanelHeader
+        isTerminal={isTerminal}
+        dirty={props.dirty}
+        labels={props.labels}
+        onReset={props.onReset}
+      />
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         {props.parameters.map((param) => (
           <ParameterField
@@ -515,6 +585,7 @@ interface DeckHeaderProps {
   title?: string;
   allowWrapToggle: boolean;
   wrapLines: boolean;
+  labels: CodeSnippetDeckLabels;
   onToggleWrap: () => void;
   onCopied: () => void;
 }
@@ -543,7 +614,7 @@ const DeckHeader = (props: DeckHeaderProps) => {
         {props.allowWrapToggle && (
           <button
             type="button"
-            aria-label="切换自动换行"
+            aria-label={props.labels.wrapToggle}
             aria-pressed={props.wrapLines}
             onClick={props.onToggleWrap}
             className={wrapButtonClass(isTerminal, props.wrapLines)}
@@ -551,7 +622,12 @@ const DeckHeader = (props: DeckHeaderProps) => {
             <WrapText aria-hidden="true" className="size-3.5" />
           </button>
         )}
-        <SnippetCopyButton text={props.code} variant={props.variant} onCopied={props.onCopied} />
+        <SnippetCopyButton
+          text={props.code}
+          variant={props.variant}
+          labels={props.labels}
+          onCopied={props.onCopied}
+        />
       </div>
     </div>
   );
@@ -620,6 +696,7 @@ interface CodeStageProps {
   highlightParameters: boolean;
   wrapLines: boolean;
   focusedParam: string | null;
+  label: string;
 }
 
 const CodeStage = (props: CodeStageProps) => {
@@ -633,7 +710,8 @@ const CodeStage = (props: CodeStageProps) => {
       <pre
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        aria-label="Code"
+        aria-label={props.label}
+        data-slot="code-snippet-deck-code"
         className={cn(
           "m-0 min-w-0 flex-1 overflow-x-auto px-4 py-4 font-mono text-xs leading-6 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
           props.wrapLines ? "break-all whitespace-pre-wrap" : "whitespace-pre",
@@ -656,60 +734,71 @@ const CodeStage = (props: CodeStageProps) => {
     </div>
   );
 };
-const buildDefaults = (parameters: SnippetParameter[]) =>
-  Object.fromEntries(parameters.map(({ name, defaultValue }) => [name, defaultValue]));
+const EMPTY_PARAMETERS: NonNullable<CodeSnippetDeckProps["parameters"]> = [];
 
-const isModified = (parameters: SnippetParameter[], values: Record<string, string>) =>
-  parameters.some(({ name, defaultValue }) => (values[name] ?? "") !== defaultValue);
+/** 受控 / 非受控双模状态 */
+function useControllable<T>(controlled: T | undefined, initial: () => T, notify?: (v: T) => void) {
+  const [inner, setInner] = useState(initial);
+  const value = controlled === undefined ? inner : controlled;
+  const set = (next: T) => {
+    if (controlled === undefined) setInner(next);
+    notify?.(next);
+  };
+  return [value, set] as const;
+}
 
 const useDeckState = (props: CodeSnippetDeckProps) => {
-  const parameters = props.parameters ?? [];
-  const [internalLanguage, setInternalLanguage] = useState(
-    props.defaultLanguage ?? props.snippets[0]?.language ?? "",
+  const parameters = props.parameters ?? EMPTY_PARAMETERS;
+  const defaults = useMemo(() => buildParameterDefaults(parameters), [parameters]);
+  const [language, selectLanguage] = useControllable(
+    props.language,
+    () => props.defaultLanguage ?? props.snippets[0]?.language ?? "",
+    props.onLanguageChange,
   );
-  const [values, setValues] = useState(() => buildDefaults(parameters));
+  const [values, setValues] = useControllable(
+    props.values,
+    () => ({ ...defaults, ...props.defaultValues }),
+    props.onValuesChange,
+  );
+  const [wrapLines, setWrapLines] = useControllable(
+    props.wrapLines,
+    () => props.defaultWrapLines ?? false,
+    props.onWrapLinesChange,
+  );
   const [focusedParam, setFocusedParam] = useState<string | null>(null);
-  const [wrapLines, setWrapLines] = useState(Boolean(props.wrapLines));
-
-  const language = props.language ?? internalLanguage;
   const active = props.snippets.find((item) => item.language === language) ?? props.snippets[0];
   const template = active?.code ?? "";
-  const code = active ? fillTemplate(template, values) : "";
-
-  const selectLanguage = (next: string) => {
-    if (props.language === undefined) setInternalLanguage(next);
-    props.onLanguageChange?.(next);
-  };
-
-  const updateParam = (name: string, value: string) =>
-    setValues((prev) => ({ ...prev, [name]: value }));
 
   return {
     parameters,
-    language,
+    language: active?.language ?? language,
     active,
     template,
-    code,
+    code: active ? fillTemplate(template, values) : "",
     values,
     focusedParam,
     wrapLines,
-    dirty: isModified(parameters, values),
+    dirty: isParameterModified(parameters, values),
     selectLanguage,
-    updateParam,
+    updateParam: (name: string, value: string) => setValues({ ...values, [name]: value }),
     setFocusedParam,
-    toggleWrap: () => setWrapLines((prev) => !prev),
-    resetParams: () => setValues(buildDefaults(parameters)),
+    toggleWrap: () => setWrapLines(!wrapLines),
+    resetParams: () => setValues(defaults),
   };
 };
+
+type DeckState = ReturnType<typeof useDeckState>;
 
 const DeckTabs = ({
   props,
   variant,
   state,
+  labels,
 }: {
   props: CodeSnippetDeckProps;
   variant: CodeSnippetDeckVariant;
-  state: ReturnType<typeof useDeckState>;
+  state: DeckState;
+  labels: CodeSnippetDeckLabels;
 }) => (
   <Tabs.Root value={state.language} onValueChange={(next) => state.selectLanguage(String(next))}>
     <DeckHeader
@@ -721,6 +810,7 @@ const DeckTabs = ({
       title={state.active?.filename ?? props.title}
       allowWrapToggle={Boolean(props.allowWrapToggle)}
       wrapLines={state.wrapLines}
+      labels={labels}
       onToggleWrap={state.toggleWrap}
       onCopied={() => props.onCopy?.(state.code, state.language)}
     />
@@ -734,29 +824,64 @@ const DeckTabs = ({
         highlightParameters={props.highlightParameters ?? true}
         wrapLines={state.wrapLines}
         focusedParam={state.focusedParam}
+        label={labels.code}
       />
     </Tabs.Panel>
   </Tabs.Root>
 );
 
+const nativeDivProps = (props: CodeSnippetDeckProps) => {
+  const {
+    snippets: _snippets,
+    parameters: _parameters,
+    variant: _variant,
+    title: _title,
+    badge: _badge,
+    showWindowBar: _showWindowBar,
+    showLineNumbers: _showLineNumbers,
+    highlightParameters: _highlightParameters,
+    wrapLines: _wrapLines,
+    defaultWrapLines: _defaultWrapLines,
+    onWrapLinesChange: _onWrapLinesChange,
+    allowWrapToggle: _allowWrapToggle,
+    language: _language,
+    defaultLanguage: _defaultLanguage,
+    onLanguageChange: _onLanguageChange,
+    values: _values,
+    defaultValues: _defaultValues,
+    onValuesChange: _onValuesChange,
+    onCopy: _onCopy,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+};
+
 export const CodeSnippetDeck = (props: CodeSnippetDeckProps) => {
-  const variant = (props.variant ?? "default") as CodeSnippetDeckVariant;
+  const variant: CodeSnippetDeckVariant = props.variant ?? "default";
+  const labels = useMemo(
+    () => ({ ...DEFAULT_CODE_SNIPPET_DECK_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const state = useDeckState(props);
 
   return (
     <div
+      {...nativeDivProps(props)}
       data-slot="code-snippet-deck"
       data-variant={variant}
       className={cn(deckOuterVariants({ variant }), props.className)}
     >
       <div className={deckInnerVariants({ variant })}>
-        <DeckTabs props={props} variant={variant} state={state} />
+        <DeckTabs props={props} variant={variant} state={state} labels={labels} />
         {state.parameters.length > 0 && (
           <ParameterPanel
             variant={variant}
             parameters={state.parameters}
             values={state.values}
             dirty={state.dirty}
+            labels={labels}
             onChange={state.updateParam}
             onFocusParam={state.setFocusedParam}
             onReset={state.resetParams}

@@ -3,4 +3,6 @@
  */
 import { ProfileFollowCard } from "@matt-ui/ui/catalog";
 
-export const ProfileFollowCardBasic = () => <ProfileFollowCard fit />;
+const ProfileFollowCardBasic = () => <ProfileFollowCard fit />;
+
+export default ProfileFollowCardBasic;

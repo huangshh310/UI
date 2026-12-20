@@ -1,6 +1,7 @@
 {
   "name": "petri-net",
   "title": "Petri Net",
-  "description": "用库所中的令牌展示智能体的并行工作与汇合条件，支持自动演示、手动触发步骤和就地审批。",
-  "categories": ["ai"]
+  "description": "用库所中的令牌展示智能体的并行工作与汇合条件：拓扑与初始标记由使用者提供并可经 adapter 转换，支持自动演示、受控暂停/继续、手动触发与审批回调及加载/空/错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

@@ -35,13 +35,13 @@ describe("FolderTabCard", () => {
     expect(screen.getByText("16")).toBeTruthy();
   });
 
-  it("支持 variant、标签徽标与键盘方向键切换并触发 onTabChange", async () => {
+  it("支持 variant、标签徽标与键盘方向键切换并触发 onActiveTabChange", async () => {
     const user = userEvent.setup();
-    const onTabChange = vi.fn<(id: string) => void>();
+    const onActiveTabChange = vi.fn<(id: string) => void>();
     const { container } = render(
       <FolderTabCard
         variant="tinted"
-        onTabChange={onTabChange}
+        onActiveTabChange={onActiveTabChange}
         tabs={[
           {
             id: "design",
@@ -68,7 +68,42 @@ describe("FolderTabCard", () => {
     const firstTab = screen.getByRole("tab", { name: /设计规范/ });
     firstTab.focus();
     await user.keyboard("{ArrowRight}");
-    expect(onTabChange).toHaveBeenCalledWith("tokens");
+    expect(onActiveTabChange).toHaveBeenCalledWith("tokens");
     expect(await screen.findByText("变量内容")).toBeTruthy();
+  });
+
+  it("受控模式下由外部 activeTab 决定面板，labels 覆盖标签列表名称", async () => {
+    const user = userEvent.setup();
+    const onActiveTabChange = vi.fn<(id: string) => void>();
+    render(
+      <FolderTabCard
+        activeTab="b"
+        onActiveTabChange={onActiveTabChange}
+        labels={{ tabList: "发布分组" }}
+        tabs={[
+          { id: "a", label: "甲", content: <p>甲内容</p> },
+          { id: "b", label: "乙", content: <p>乙内容</p> },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("tablist", { name: "发布分组" })).toBeTruthy();
+    expect(screen.getByText("乙内容")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "甲" }));
+    expect(onActiveTabChange).toHaveBeenCalledWith("a");
+    expect(screen.getByRole("tab", { name: "乙" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("defaultActiveTab 指定非受控初始激活项", () => {
+    render(
+      <FolderTabCard
+        defaultActiveTab="b"
+        tabs={[
+          { id: "a", label: "甲", content: <p>甲内容</p> },
+          { id: "b", label: "乙", content: <p>乙内容</p> },
+        ]}
+      />,
+    );
+    expect(screen.getByText("乙内容")).toBeTruthy();
   });
 });

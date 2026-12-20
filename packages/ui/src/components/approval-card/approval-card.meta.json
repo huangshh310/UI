@@ -2,5 +2,6 @@
   "name": "approval-card",
   "title": "Approval Card",
   "description": "智能体执行敏感操作前的人工审批卡片，支持风险标记、倒计时、快捷键与结果收起。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "control"
 }

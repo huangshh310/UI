@@ -3,4 +3,6 @@
  */
 import { ScrollExpandVideo } from "@matt-ui/ui/catalog";
 
-export const ScrollExpandVideoBasic = () => <ScrollExpandVideo fit />;
+const ScrollExpandVideoBasic = () => <ScrollExpandVideo fit />;
+
+export default ScrollExpandVideoBasic;

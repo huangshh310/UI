@@ -7,6 +7,7 @@ import { getAgentInitials } from "./permission-request.logic.js";
 import type {
   PermissionAgent,
   PermissionPreviewItem,
+  PermissionRequestLabels,
   PermissionRisk,
   PermissionScope,
 } from "./permission-request.types.js";
@@ -18,8 +19,9 @@ function PermissionHeader(props: {
   target?: string;
   toolIcon?: React.ReactNode;
   risk: PermissionRisk;
+  labels: PermissionRequestLabels;
 }) {
-  const { titleId, agent, action, target, toolIcon, risk } = props;
+  const { titleId, agent, action, target, toolIcon, risk, labels } = props;
   return (
     <header data-slot="permission-request-head">
       <span data-slot="permission-request-avatar" aria-hidden="true">
@@ -31,7 +33,7 @@ function PermissionHeader(props: {
           data-slot="permission-request-title"
           className="[overflow-wrap:anywhere]"
         >
-          <b dir="auto">{agent.name}</b> 请求 <b dir="auto">{action}</b>
+          <b dir="auto">{agent.name}</b> {labels.requestConnector} <b dir="auto">{action}</b>
         </span>
         {target && (
           <span
@@ -53,7 +55,7 @@ function PermissionHeader(props: {
       {risk !== "safe" && (
         <span data-slot="permission-request-risk" data-risk={risk}>
           <AlertTriangle aria-hidden="true" className="size-3 shrink-0" />
-          <span>{risk === "destructive" ? "破坏性" : "有风险"}</span>
+          <span>{risk === "destructive" ? labels.riskDestructive : labels.riskRisky}</span>
         </span>
       )}
     </header>
@@ -93,13 +95,16 @@ function PreviewRowItem({ item, index }: { item: PermissionPreviewItem; index: n
   );
 }
 
-function PermissionPreviewSection(props: {
+interface PermissionPreviewSectionProps {
   previewId: string;
   title: string;
   items: readonly PermissionPreviewItem[];
   limit: number;
-}) {
-  const { previewId, title, items, limit } = props;
+  labels: PermissionRequestLabels;
+}
+
+function PermissionPreviewSection(props: PermissionPreviewSectionProps) {
+  const { previewId, title, items, limit, labels } = props;
   const [expanded, setExpanded] = useState(false);
   const safeLimit = Math.max(1, limit);
   const visible = expanded ? items : items.slice(0, safeLimit);
@@ -139,7 +144,7 @@ function PermissionPreviewSection(props: {
           className="mb-1 ml-8 cursor-pointer border-0 bg-transparent py-0.5 text-[12px] leading-4 transition-colors"
           style={{ color: "var(--pr-muted)" }}
         >
-          {expanded ? "收起" : `展开其余 ${hiddenCount} 项`}
+          {expanded ? labels.collapsePreview : labels.expandPreview(hiddenCount)}
         </button>
       )}
     </section>
@@ -148,13 +153,15 @@ function PermissionPreviewSection(props: {
 
 function handleAskKeyDown(
   event: KeyboardEvent<HTMLDivElement>,
-  onDeny: () => void,
-  onAllow: () => void,
+  disabled: boolean | undefined,
+  onDeny?: () => void,
+  onAllow?: () => void,
 ) {
-  if (event.key === "Escape") {
+  if (disabled) return;
+  if (event.key === "Escape" && onDeny) {
     event.preventDefault();
     onDeny();
-  } else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+  } else if (event.key === "Enter" && onAllow && !(event.target instanceof HTMLButtonElement)) {
     event.preventDefault();
     onAllow();
   }
@@ -174,15 +181,47 @@ export interface PermissionAskViewProps {
   scopes: readonly PermissionScope[];
   activeScope: PermissionScope;
   duration: number;
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
   onScopeChange: (scope: PermissionScope) => void;
-  onDeny: () => void;
-  onAllow: () => void;
+  onDeny?: () => void;
+  onAllow?: () => void;
+}
+
+function PermissionAskBody(props: PermissionAskViewProps & { titleId: string; whyId: string }) {
+  const hasPreview = props.preview.length > 0;
+  return (
+    <div data-slot="permission-request-body" data-has-preview={hasPreview ? "true" : "false"}>
+      <PermissionHeader
+        titleId={props.titleId}
+        agent={props.agent}
+        action={props.action}
+        target={props.target}
+        toolIcon={props.toolIcon}
+        risk={props.risk}
+        labels={props.labels}
+      />
+      {props.reason && (
+        <p id={props.whyId} data-slot="permission-request-why" dir="auto">
+          {props.reason}
+        </p>
+      )}
+      {hasPreview && (
+        <PermissionPreviewSection
+          previewId={`${props.baseId}-preview`}
+          title={props.previewTitle}
+          items={props.preview}
+          limit={props.previewLimit}
+          labels={props.labels}
+        />
+      )}
+    </div>
+  );
 }
 
 export function PermissionAskView(props: PermissionAskViewProps) {
   const titleId = `${props.baseId}-title`;
   const whyId = `${props.baseId}-why`;
-  const hasPreview = props.preview.length > 0;
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 审批卡片监听 Esc 快捷拒绝与 Enter 快捷确认
@@ -192,37 +231,17 @@ export function PermissionAskView(props: PermissionAskViewProps) {
       role="dialog"
       aria-labelledby={titleId}
       aria-describedby={props.reason ? whyId : undefined}
-      onKeyDown={(e) => handleAskKeyDown(e, props.onDeny, props.onAllow)}
+      onKeyDown={(e) => handleAskKeyDown(e, props.disabled, props.onDeny, props.onAllow)}
     >
       <div data-slot="permission-request-ask">
-        <div data-slot="permission-request-body" data-has-preview={hasPreview ? "true" : "false"}>
-          <PermissionHeader
-            titleId={titleId}
-            agent={props.agent}
-            action={props.action}
-            target={props.target}
-            toolIcon={props.toolIcon}
-            risk={props.risk}
-          />
-          {props.reason && (
-            <p id={whyId} data-slot="permission-request-why" dir="auto">
-              {props.reason}
-            </p>
-          )}
-          {hasPreview && (
-            <PermissionPreviewSection
-              previewId={`${props.baseId}-preview`}
-              title={props.previewTitle}
-              items={props.preview}
-              limit={props.previewLimit}
-            />
-          )}
-        </div>
+        <PermissionAskBody {...props} titleId={titleId} whyId={whyId} />
         <PermissionAnswerControls
           scopes={props.scopes}
           activeScope={props.activeScope}
           duration={props.duration}
           risk={props.risk}
+          disabled={props.disabled}
+          labels={props.labels}
           onScopeChange={props.onScopeChange}
           onDeny={props.onDeny}
           onAllow={props.onAllow}

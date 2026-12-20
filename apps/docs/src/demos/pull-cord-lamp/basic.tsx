@@ -3,4 +3,6 @@
  */
 import { PullCordLamp } from "@matt-ui/ui/catalog";
 
-export const PullCordLampBasic = () => <PullCordLamp fit />;
+const PullCordLampBasic = () => <PullCordLamp fit />;
+
+export default PullCordLampBasic;

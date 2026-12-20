@@ -3,4 +3,6 @@
  */
 import { SquashToggle } from "@matt-ui/ui/catalog";
 
-export const SquashToggleBasic = () => <SquashToggle fit />;
+const SquashToggleBasic = () => <SquashToggle fit />;
+
+export default SquashToggleBasic;

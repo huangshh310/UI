@@ -50,13 +50,14 @@ const spans: BlockedSpan[] = [
   },
   { id: "live", agent: "publisher", kind: "work", title: "发布", start: at(52), end: at(58) },
 ];
-export function BlockedOnYouHistory() {
+const data = { agents, spans };
+
+export default function BlockedOnYouHistory() {
   return (
     <BlockedOnYou
       className="mx-auto max-w-[760px]"
       title="发布复盘"
-      agents={agents}
-      spans={spans}
+      data={data}
       from={at(0)}
       to={at(60)}
       now={at(90)}

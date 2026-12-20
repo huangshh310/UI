@@ -19,34 +19,44 @@ const PaneShell = ({ title, ratio, tone }: { title: string; ratio: string; tone?
   </div>
 );
 
-/** 尺寸追踪：onLayoutChange 将实时百分比读入 React 状态。 */
+const DEFAULT_LAYOUT = [35, 65];
+
+/** 受控布局：layout + onLayoutChange 把实时百分比读入 React 状态，外部按钮可重置。 */
 export default function ResizablePanelsSizeTrackingDemo() {
-  const [layout, setLayout] = useState<number[]>([35, 65]);
+  const [layout, setLayout] = useState<number[]>(DEFAULT_LAYOUT);
   const format = (index: number) => `${Math.round(layout[index] ?? 0)}%`;
 
   return (
     <div className="flex w-full flex-col gap-2">
       <ResizablePanels
         className="h-44 shadow-md"
+        layout={layout}
         onLayoutChange={setLayout}
         panels={[
           {
             id: "tracking-nav",
-            defaultSize: 35,
             minSize: 20,
             content: <PaneShell title="导航" ratio={format(0)} tone />,
           },
           {
             id: "tracking-canvas",
-            defaultSize: 65,
             minSize: 30,
             content: <PaneShell title="画布" ratio={format(1)} />,
           },
         ]}
       />
-      <span className="font-mono text-xs text-muted-foreground tabular-nums">
-        layout = [{layout.map((size) => size.toFixed(1)).join(", ")}]
-      </span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          layout = [{layout.map((size) => size.toFixed(1)).join(", ")}]
+        </span>
+        <button
+          type="button"
+          onClick={() => setLayout(DEFAULT_LAYOUT)}
+          className="h-7 cursor-pointer rounded-md border border-solid border-border/80 bg-card px-2.5 text-xs text-foreground transition-colors hover:bg-secondary"
+        >
+          重置布局
+        </button>
+      </div>
     </div>
   );
 }

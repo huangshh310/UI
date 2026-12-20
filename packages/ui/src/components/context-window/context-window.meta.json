@@ -1,6 +1,7 @@
 {
   "name": "context-window",
   "title": "Context Window",
-  "description": "查看上下文占用，移除文件并压缩对话。",
-  "categories": ["ai"]
+  "description": "查看上下文占用，支持数据适配、状态视图、移除文件与压缩对话回调。",
+  "categories": ["ai"],
+  "kind": "data"
 }

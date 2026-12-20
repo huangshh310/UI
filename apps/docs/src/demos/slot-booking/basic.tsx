@@ -3,4 +3,6 @@
  */
 import { SlotBooking } from "@matt-ui/ui/catalog";
 
-export const SlotBookingBasic = () => <SlotBooking fit />;
+const SlotBookingBasic = () => <SlotBooking fit />;
+
+export default SlotBookingBasic;

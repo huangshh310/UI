@@ -5,13 +5,12 @@ import {
   DAY_MINUTES,
   type DayLoadProfile,
   formatClockMinutes,
-  formatRateCompact,
   SAMPLE_STEP,
   toWindowRel,
 } from "./rate-limit-planner.math.js";
 import { ChartPlotOverlays } from "./rate-limit-planner.overlays.js";
 import { CHART_HEIGHT, RateLimitChartSvg } from "./rate-limit-planner.svg.js";
-import type { RateLimitCheckpoint } from "./rate-limit-planner.types.js";
+import type { RateLimitCheckpoint, RateLimitPlannerLabels } from "./rate-limit-planner.types.js";
 
 function useChartWidth(ref: React.RefObject<HTMLDivElement | null>): number {
   const [width, setWidth] = useState(548);
@@ -50,19 +49,21 @@ function ChartScaleMarks({
   firstLimit,
   buffer,
   maxY,
+  formatValue,
 }: {
   firstLimit: number;
   buffer: number;
   maxY: number;
+  formatValue: (value: number) => string;
 }) {
   const limitY = CHART_HEIGHT - (firstLimit / maxY) * CHART_HEIGHT;
   const bufferY = CHART_HEIGHT - ((firstLimit * buffer) / maxY) * CHART_HEIGHT;
   return (
     <div data-slot="rate-limit-planner-scale" aria-hidden="true">
       <span data-limit="true" style={{ top: `${limitY}px` }}>
-        {formatRateCompact(firstLimit)}
+        {formatValue(firstLimit)}
       </span>
-      <span style={{ top: `${bufferY}px` }}>{formatRateCompact(firstLimit * buffer)}</span>
+      <span style={{ top: `${bufferY}px` }}>{formatValue(firstLimit * buffer)}</span>
     </div>
   );
 }
@@ -80,16 +81,12 @@ interface RateLimitChartProps {
   now?: number;
   checkpoint?: RateLimitCheckpoint;
   previewTotal?: readonly number[] | null;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
-export function RateLimitChart({
-  profile,
-  buffer,
-  startHour,
-  now,
-  checkpoint,
-  previewTotal,
-}: RateLimitChartProps) {
+export function RateLimitChart(props: RateLimitChartProps) {
+  const { profile, buffer, startHour, now, checkpoint, previewTotal, labels, formatValue } = props;
   const uid = useId();
   const chartRef = useRef<HTMLDivElement | null>(null);
   const width = useChartWidth(chartRef);
@@ -97,11 +94,17 @@ export function RateLimitChart({
   const nowRel = now !== undefined ? toWindowRel(now, startHour) : null;
   const cpRel = checkpoint ? toWindowRel(checkpoint.at, startHour) : null;
   const firstLimit = profile.limitSeries[0] ?? profile.baseLimit;
+  const sharedPlot = { profile, nowRel, cpRel, hoverRel, width };
 
   return (
     <>
       <div data-slot="rate-limit-planner-row" className="h-[132px]">
-        <ChartScaleMarks firstLimit={firstLimit} buffer={buffer} maxY={profile.maxY} />
+        <ChartScaleMarks
+          firstLimit={firstLimit}
+          buffer={buffer}
+          maxY={profile.maxY}
+          formatValue={formatValue}
+        />
         <div
           ref={chartRef}
           data-slot="rate-limit-planner-chart"
@@ -110,22 +113,16 @@ export function RateLimitChart({
         >
           <RateLimitChartSvg
             uid={uid}
-            profile={profile}
             buffer={buffer}
-            width={width}
-            nowRel={nowRel}
-            cpRel={cpRel}
-            hoverRel={hoverRel}
             previewTotal={previewTotal}
+            {...sharedPlot}
           />
           <ChartPlotOverlays
-            profile={profile}
             startHour={startHour}
-            nowRel={nowRel}
-            cpRel={cpRel}
             checkpoint={checkpoint}
-            hoverRel={hoverRel}
-            width={width}
+            labels={labels}
+            formatValue={formatValue}
+            {...sharedPlot}
           />
         </div>
       </div>

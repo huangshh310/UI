@@ -3,4 +3,6 @@
  */
 import { OfflineReconnect } from "@matt-ui/ui/catalog";
 
-export const OfflineReconnectBasic = () => <OfflineReconnect fit />;
+const OfflineReconnectBasic = () => <OfflineReconnect fit />;
+
+export default OfflineReconnectBasic;

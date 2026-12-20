@@ -1,9 +1,6 @@
 /**
  * ButtonGroup 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import ButtonGroupBasicDemo from "@/demos/button-group/basic";
-import ButtonGroupWithInputDemo from "@/demos/button-group/with-input";
-import ButtonGroupVerticalDemo from "@/demos/button-group/vertical";
 import type { ComponentDoc } from "./registry.types";
 
 export const BUTTON_GROUP_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const BUTTON_GROUP_DOC: ComponentDoc = {
     "拼接一组共享接缝的按钮与输入件：相邻边框合并、内侧圆角剥离，视觉上是同一块连续控件，支持横向/纵向、哑色文本格与细分隔线。",
   category: "forms",
   registryName: "button-group",
-  dependencies: ["class-variance-authority", "@base-ui/react"],
   usage: `import { Button, ButtonGroup } from "@/components/ui/button-group";
 
 export function Demo() {
@@ -31,21 +27,18 @@ export function Demo() {
       name: "基本用法",
       description: "三个图标按钮共享接缝：边框合并、内侧圆角剥离。",
       file: "button-group/basic.tsx",
-      Demo: ButtonGroupBasicDemo,
     },
     {
       slug: "with-input",
       name: "文本格与输入",
       description: "https 前缀、域名输入与注册按钮拼接成一整块表单条。",
       file: "button-group/with-input.tsx",
-      Demo: ButtonGroupWithInputDemo,
     },
     {
       slug: "vertical",
       name: "纵向拼接",
       description: "文件操作堆叠成纵向组，ButtonGroupSeparator 在分组之间画细分隔线。",
       file: "button-group/vertical.tsx",
-      Demo: ButtonGroupVerticalDemo,
     },
   ],
   api: [

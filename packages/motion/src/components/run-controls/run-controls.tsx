@@ -1,37 +1,22 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent,
-} from "react";
+import { useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ComposerBox, QueueTray } from "./run-controls.composer.js";
 import { ConversationStage } from "./run-controls.conversation.js";
-import { liveStatusMessage } from "./run-controls.helpers.js";
-import type { RunControlsProps, RunMode, RunPermission } from "./run-controls.types.js";
+import {
+  DEFAULT_RUN_CONTROLS_LABELS,
+  formatElapsed,
+  liveStatusMessage,
+} from "./run-controls.helpers.js";
+import type {
+  RunControlsLabels,
+  RunControlsProps,
+  RunMode,
+  RunPermission,
+} from "./run-controls.types.js";
 import { rcFrame, rcRoot } from "./run-controls.variants.js";
-
-const DEFAULT_AGENT = { id: "agent", name: "智能助手" };
-
-function subscribeMotion(listener: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", listener);
-  return () => mq.removeEventListener("change", listener);
-}
-
-function getMotionSnapshot() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function useReducedMotionPref() {
-  return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
-}
 
 function stripRunControlsProps(raw: RunControlsProps) {
   const {
@@ -39,8 +24,13 @@ function stripRunControlsProps(raw: RunControlsProps) {
     prompt: _p,
     answer: _an,
     status: _st,
+    error: _er,
     steers: _sr,
     queue: _q,
+    value: _vl,
+    defaultValue: _dv,
+    onValueChange: _ovc,
+    disabled: _dis,
     mode: _m,
     defaultMode: _dm,
     onModeChange: _omc,
@@ -51,6 +41,8 @@ function stripRunControlsProps(raw: RunControlsProps) {
     took: _tk,
     placeholder: _pl,
     surface: _sf,
+    formatElapsed: _fe,
+    labels: _lb,
     onSend: _os,
     onSteer: _ost,
     onQueue: _oq,
@@ -59,6 +51,7 @@ function stripRunControlsProps(raw: RunControlsProps) {
     onResume: _ors,
     onRetry: _ort,
     onDismiss: _odm,
+    onCopy: _ocp,
     className: _cn,
     ...rest
   } = raw;
@@ -83,14 +76,39 @@ function useGlobalEscStop(
   }, [running, menuOpen, onCloseMenu, onStop]);
 }
 
+function useDraftControl(
+  raw: Pick<RunControlsProps, "value" | "defaultValue" | "onValueChange" | "disabled">,
+) {
+  const [innerDraft, setInnerDraft] = useState(raw.defaultValue ?? "");
+  const draft = raw.value ?? innerDraft;
+
+  const setDraft = useCallback(
+    (next: string) => {
+      if (raw.value === undefined) setInnerDraft(next);
+      raw.onValueChange?.(next);
+    },
+    [raw],
+  );
+
+  const submitWith = useCallback(
+    (fn?: (text: string) => void) => {
+      if (raw.disabled || !fn) return;
+      const trimmed = draft.trim();
+      if (!trimmed) return;
+      fn(trimmed);
+      setDraft("");
+    },
+    [draft, raw.disabled, setDraft],
+  );
+
+  return { draft, setDraft, submitWith };
+}
+
 function useControlsState(raw: RunControlsProps) {
   const [innerMode, setInnerMode] = useState<RunMode>(raw.defaultMode ?? "act");
   const [innerPerm, setInnerPerm] = useState<RunPermission>(raw.defaultPermission ?? "ask");
-  const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const mode = raw.mode ?? innerMode;
-  const permission = raw.permission ?? innerPerm;
+  const { draft, setDraft, submitWith } = useDraftControl(raw);
   const status = raw.status ?? "idle";
 
   const handleModeChange = useCallback(
@@ -110,22 +128,12 @@ function useControlsState(raw: RunControlsProps) {
     [raw],
   );
 
-  const submitWith = useCallback(
-    (fn?: (text: string) => void) => {
-      const trimmed = draft.trim();
-      if (!trimmed) return;
-      fn?.(trimmed);
-      setDraft("");
-    },
-    [draft],
-  );
-
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   useGlobalEscStop(status === "running", menuOpen, closeMenu, raw.onStop);
 
   return {
-    mode,
-    permission,
+    mode: raw.mode ?? innerMode,
+    permission: raw.permission ?? innerPerm,
     status,
     draft,
     menuOpen,
@@ -159,54 +167,62 @@ function useTextareaHandler(st: ReturnType<typeof useControlsState>, raw: RunCon
 interface FrameProps {
   raw: RunControlsProps;
   st: ReturnType<typeof useControlsState>;
+  labels: RunControlsLabels;
   hintId: string;
   reduced: boolean;
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
-function RunControlsFrame({ raw, st, hintId, reduced, onKeyDown }: FrameProps) {
+function RunControlsFrame({ raw, st, labels, hintId, reduced, onKeyDown }: FrameProps) {
   return (
-    <div className={rcFrame}>
+    <div data-slot="run-controls-frame" className={rcFrame}>
       <ConversationStage
-        agent={raw.agent ?? DEFAULT_AGENT}
+        agent={raw.agent}
         prompt={raw.prompt}
         answer={raw.answer ?? ""}
         status={st.status}
+        error={raw.error}
         steers={raw.steers}
         took={raw.took}
         reduced={reduced}
+        formatElapsed={raw.formatElapsed ?? formatElapsed}
+        labels={labels}
         onResume={raw.onResume}
         onRetry={raw.onRetry}
         onDismiss={raw.onDismiss}
+        onCopy={raw.onCopy}
       />
-      <QueueTray queue={raw.queue} reduced={reduced} onUnqueue={raw.onUnqueue} />
+      <QueueTray queue={raw.queue} reduced={reduced} labels={labels} onUnqueue={raw.onUnqueue} />
       <ComposerBox
         draft={st.draft}
         hintId={hintId}
         status={st.status}
         placeholder={raw.placeholder}
+        disabled={Boolean(raw.disabled)}
         mode={st.mode}
         permission={st.permission}
         menuOpen={st.menuOpen}
         context={raw.context}
         reduced={reduced}
+        labels={labels}
         onDraftChange={st.setDraft}
         onKeyDown={onKeyDown}
         onModeChange={st.handleModeChange}
         onPermissionChange={st.handlePermChange}
         onMenuOpenChange={st.setMenuOpen}
-        onSend={() => st.submitWith(raw.onSend)}
+        onSend={raw.onSend ? () => st.submitWith(raw.onSend) : undefined}
         onStop={raw.onStop}
-        onSteer={() => st.submitWith(raw.onSteer)}
-        onQueue={() => st.submitWith(raw.onQueue)}
+        onSteer={raw.onSteer ? () => st.submitWith(raw.onSteer) : undefined}
+        onQueue={raw.onQueue ? () => st.submitWith(raw.onQueue) : undefined}
       />
     </div>
   );
 }
 
 export function RunControls(raw: RunControlsProps) {
-  const reduced = useReducedMotionPref();
+  const reduced = Boolean(useReducedMotion());
   const hintId = useId();
+  const labels = useMemo(() => ({ ...DEFAULT_RUN_CONTROLS_LABELS, ...raw.labels }), [raw.labels]);
   const st = useControlsState(raw);
   const onKeyDown = useTextareaHandler(st, raw);
   return (
@@ -214,11 +230,19 @@ export function RunControls(raw: RunControlsProps) {
       {...stripRunControlsProps(raw)}
       data-slot="run-controls"
       data-surface={raw.surface ?? "clean"}
+      data-status={st.status}
       className={cn(rcRoot, raw.className)}
     >
-      <RunControlsFrame raw={raw} st={st} hintId={hintId} reduced={reduced} onKeyDown={onKeyDown} />
+      <RunControlsFrame
+        raw={raw}
+        st={st}
+        labels={labels}
+        hintId={hintId}
+        reduced={reduced}
+        onKeyDown={onKeyDown}
+      />
       <output className="sr-only" aria-live="polite" aria-atomic="true">
-        {liveStatusMessage(st.status, Boolean(raw.answer), raw.queue?.length ?? 0)}
+        {liveStatusMessage(st.status, Boolean(raw.answer), raw.queue?.length ?? 0, labels)}
       </output>
     </div>
   );

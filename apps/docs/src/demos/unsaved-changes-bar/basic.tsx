@@ -3,4 +3,6 @@
  */
 import { UnsavedChangesBar } from "@matt-ui/ui/catalog";
 
-export const UnsavedChangesBarBasic = () => <UnsavedChangesBar fit />;
+const UnsavedChangesBarBasic = () => <UnsavedChangesBar fit />;
+
+export default UnsavedChangesBarBasic;

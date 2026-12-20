@@ -3,4 +3,6 @@
  */
 import { ProximityWeight } from "@matt-ui/ui/catalog";
 
-export const ProximityWeightBasic = () => <ProximityWeight fit />;
+const ProximityWeightBasic = () => <ProximityWeight fit />;
+
+export default ProximityWeightBasic;

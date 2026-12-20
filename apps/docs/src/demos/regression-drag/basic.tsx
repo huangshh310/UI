@@ -3,4 +3,6 @@
  */
 import { RegressionDrag } from "@matt-ui/ui/catalog";
 
-export const RegressionDragBasic = () => <RegressionDrag fit />;
+const RegressionDragBasic = () => <RegressionDrag fit />;
+
+export default RegressionDragBasic;

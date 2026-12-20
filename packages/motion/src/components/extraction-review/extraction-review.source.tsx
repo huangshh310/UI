@@ -5,8 +5,7 @@ import { useRef, type RefObject } from "react";
 import { ExrFieldsCard } from "./extraction-review.fields.js";
 import { ExrPaper } from "./extraction-review.paper.js";
 import { ExrWireLayer, useExrWires } from "./extraction-review.wires.js";
-import type { ExrFieldState } from "./extraction-review.model.js";
-import type { ReviewDoc, ReviewModel } from "./extraction-review.types.js";
+import type { ExtractionReviewLabels, ReviewDoc, ReviewModel } from "./extraction-review.types.js";
 import { exrStage } from "./extraction-review.variants.js";
 
 interface SourceMapProps {
@@ -14,17 +13,18 @@ interface SourceMapProps {
   model: ReviewModel;
   filledCount: number;
   selectedId: string | null;
-  fieldStates: Readonly<Record<string, ExrFieldState>>;
+  labels: ExtractionReviewLabels;
   onSelect: (fieldId: string) => void;
   registerRef: (fieldId: string, node: HTMLButtonElement | null) => void;
   outCardRef?: RefObject<HTMLDivElement | null>;
 }
+
 export const ExrSourceMap = ({
   doc,
   model,
   filledCount,
   selectedId,
-  fieldStates,
+  labels,
   onSelect,
   registerRef,
   outCardRef,
@@ -40,6 +40,7 @@ export const ExrSourceMap = ({
         doc={doc}
         filledCount={filledCount}
         selectedId={selectedId}
+        labels={labels}
         quoteRefs={quoteRefs}
         cardRef={docRef}
       />
@@ -48,7 +49,7 @@ export const ExrSourceMap = ({
         model={model}
         filledCount={filledCount}
         selectedId={selectedId}
-        fieldStates={fieldStates}
+        labels={labels}
         onSelect={onSelect}
         registerRef={registerRef}
         fieldRefs={fieldRefs}
@@ -82,7 +83,6 @@ function useSourceGeometry(
     outRef,
     quoteRefs,
     fieldRefs,
-
     fields: doc.fields,
     filledCount,
   });

@@ -1,157 +1,127 @@
 "use client";
-import { ChartNoAxesGantt } from "lucide-react";
+
+/**
+ * CostWaterfall：智能体运行费用与 Token 瀑布分析面板。
+ * 数据由使用者通过 data 提供（可经 adapter 转换），支持 loading / empty / error / success 状态。
+ */
 import { cn } from "@matt-ui/utils";
-import type { CostWaterfallProps } from "./cost-waterfall.types.js";
-import { useCostTree, navigate, type CostTreeState } from "./cost-waterfall.state.js";
-import { runLabels, tokenCount, type WaterfallRow } from "./cost-waterfall.model.js";
 import {
-  waterfallShell,
-  waterfallFocus,
-  waterfallButton,
-  waterfallRule,
-  waterfallLabel,
-  waterfallMotion,
-  waterfallGrid,
-} from "./cost-waterfall.variants.js";
-import { CostAxis, ChartRow } from "./cost-waterfall.chart.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import { ChartRow, CostAxis } from "./cost-waterfall.chart.js";
 import { CostDetails } from "./cost-waterfall.details.js";
+import {
+  resolveKindLabel,
+  resolveRunStatusLabel,
+  type WaterfallRow,
+} from "./cost-waterfall.model.js";
+import { CostHead, CostTotals } from "./cost-waterfall.parts.js";
+import { navigate, useCostTree, type CostTreeState } from "./cost-waterfall.state.js";
+import type { CostWaterfallData, CostWaterfallProps } from "./cost-waterfall.types.js";
+import {
+  waterfallFocus,
+  waterfallGrid,
+  waterfallMotion,
+  waterfallShell,
+} from "./cost-waterfall.variants.js";
 
-function CostSwitch({ view: { mode, setMode } }: { view: CostTreeState }) {
-  return (
-    <fieldset
-      aria-label="Measure"
-      className="m-0 flex shrink-0 border-0 rounded-md bg-foreground/5 p-0.5"
-    >
-      {(["cost", "tokens"] as const).map((key) => (
-        <button
-          key={key}
-          type="button"
-          className={cn(
-            waterfallButton,
-            waterfallFocus,
-            "h-6 min-w-[61px] px-2 text-[12px] font-medium",
-            mode === key
-              ? "bg-card shadow-xs ring-1 ring-border hover:bg-card"
-              : "text-muted-foreground",
-          )}
-          aria-pressed={mode === key}
-          onClick={() => {
-            if (key !== mode) setMode(key);
-          }}
-        >
-          {key === "cost" ? "Cost" : "Tokens"}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
-function CostHead({ title, task, view }: { title: string; task?: string; view: CostTreeState }) {
-  const { state } = view;
-  return (
-    <div
-      className={cn(
-        waterfallRule,
-        "flex min-h-[49px] flex-wrap items-center gap-2 px-3 py-2 pl-4 @max-[520px]:min-h-[77px]",
-      )}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-2 @max-[520px]:basis-full">
-        <ChartNoAxesGantt aria-hidden size={15} className="shrink-0 text-trail" />
-        <span className="shrink-0 font-medium">{title}</span>
-        {task && (
-          <span className="truncate text-muted-foreground" title={task}>
-            {task}
-          </span>
-        )}
-      </div>
-
-      <CostSwitch view={view} />
-      <output
-        className={cn(
-          "inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium @max-[520px]:ml-auto",
-          state === "running"
-            ? "bg-trail/10 text-trail-strong"
-            : state === "failed"
-              ? "bg-destructive/10 text-destructive"
-              : "bg-success/10 text-success",
-        )}
-      >
-        {state === "running" && <span className="size-1.5 rounded-full bg-current " />}
-        {runLabels[state]}
-      </output>
-    </div>
-  );
-}
-function CostTotals({ view }: { view: CostTreeState }) {
+function nativeDivProps<TSource>(props: CostWaterfallProps<TSource>) {
   const {
-    model: { top, cost, input, output },
-    formatCost,
-    locate,
-  } = view;
-  return (
-    <div
-      className={cn(
-        waterfallRule,
-        "grid grid-cols-2 items-center gap-y-1.5 px-2 py-3 text-[15px] font-medium @min-[520px]:grid-cols-[1fr_1fr_1.4fr]",
-      )}
-    >
-      <div className="flex min-w-0 flex-col gap-1 px-3.5">
-        <span className={waterfallLabel}>Total cost</span>
-        <span className="truncate">{formatCost(cost)}</span>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1 border-0 border-l border-solid border-border px-4">
-        <span className={waterfallLabel}>Total tokens</span>
-        <span className="flex items-baseline gap-2">
-          {tokenCount(input + output)}
-          <span className="truncate text-[12px] font-normal text-muted-foreground @max-[600px]:hidden">
-            {tokenCount(input)} in · {tokenCount(output)} out
-          </span>
-        </span>
-      </div>
-      <button
-        type="button"
-        disabled={!top}
-        onClick={locate}
-        className={cn(
-          waterfallButton,
-          waterfallFocus,
-          "col-span-full flex min-w-0 flex-col gap-1 px-3.5 text-left disabled:cursor-default disabled:hover:bg-transparent @min-[520px]:col-span-1 @min-[520px]:rounded-none @min-[520px]:border-l @min-[520px]:border-solid @min-[520px]:border-border",
-        )}
-      >
-        <span className={waterfallLabel}>Most expensive</span>
-        <span className="flex w-full min-w-0 items-baseline gap-2 font-medium">
-          <span className="truncate">{top?.step.name ?? "–"}</span>
-          {top && (
-            <span className="shrink-0 text-[12px] font-normal text-muted-foreground">
-              {formatCost(top.step.cost!)}
-            </span>
-          )}
-        </span>
-      </button>
-    </div>
-  );
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    task: _task,
+    runStatus: _runStatus,
+    mode: _mode,
+    defaultMode: _defaultMode,
+    onModeChange: _onModeChange,
+    collapsed: _collapsed,
+    defaultCollapsed: _defaultCollapsed,
+    onCollapsedChange: _onCollapsedChange,
+    openId: _openId,
+    defaultOpenId: _defaultOpenId,
+    onOpenChange: _onOpenChange,
+    maxHeight: _maxHeight,
+    formatValue: _formatValue,
+    formatTokens: _formatTokens,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
-interface TreeItemProps {
+
+const CostTreeItemBody = ({
+  row,
+  open,
+  view,
+}: {
+  row: WaterfallRow;
+  open: boolean;
+  view: CostTreeState;
+}) => (
+  <>
+    <ChartRow
+      row={row}
+      mode={view.mode}
+      model={view.model}
+      formatValue={view.formatValue}
+      formatTokens={view.formatTokens}
+      formatDuration={view.formatDuration}
+      labels={view.labels}
+      fold={() => view.fold(row)}
+    />
+    <span className="sr-only">
+      {view.labels.rowSummary(
+        resolveKindLabel(row.step.kind, view.labels),
+        resolveRunStatusLabel(row.step.status, view.labels),
+        view.formatValue(row.cost),
+        view.formatTokens(row.input + row.output),
+      )}
+    </span>
+    {open && (
+      <div data-slot="cost-waterfall-details" className="cursor-auto">
+        <CostDetails step={row.step} labels={view.labels} />
+      </div>
+    )}
+  </>
+);
+
+function CostTreeItem({
+  row,
+  index,
+  view,
+}: {
   row: WaterfallRow;
   index: number;
   view: CostTreeState;
-}
-function CostTreeItem({ row, index, view }: TreeItemProps) {
-  const { mode, model, openId, formatCost, activeId, setActive, show, fold } = view;
+}) {
   const { step, depth, descendants, folded } = row;
-  const open = step.id === openId;
+  const open = step.id === view.openId;
   return (
     <div
+      data-slot="cost-waterfall-row"
       data-step={step.id}
       role="treeitem"
       aria-level={depth}
       aria-expanded={descendants ? !folded : undefined}
-      tabIndex={activeId === step.id ? 0 : -1}
-      onFocus={() => setActive(step.id)}
+      tabIndex={view.activeId === step.id ? 0 : -1}
+      onFocus={() => view.setActive(step.id)}
       onKeyDown={(event) => navigate(event, row, index, view)}
       onClick={(event) => {
         if ((event.target as Element).closest('[data-slot="cost-waterfall-details"]')) return;
         event.currentTarget.focus({ preventScroll: true });
-        show(open ? null : step);
+        view.show(open ? null : step);
       }}
       className={cn(
         waterfallFocus,
@@ -159,114 +129,122 @@ function CostTreeItem({ row, index, view }: TreeItemProps) {
         open && "bg-foreground/[0.035]",
       )}
     >
-      <ChartRow
-        row={row}
-        mode={mode}
-        model={model}
-        formatCost={formatCost}
-        fold={() => fold(row)}
-      />
-      <span className="sr-only">
-        {step.kind}, {runLabels[step.status]}, {formatCost(row.cost)},{" "}
-        {tokenCount(row.input + row.output)} tokens
-      </span>
-      {open && (
-        <div data-slot="cost-waterfall-details" className="cursor-auto">
-          <CostDetails step={step} />
-        </div>
-      )}
+      <CostTreeItemBody row={row} open={open} view={view} />
     </div>
   );
 }
+
+const CostTreeGridLines = ({ model }: { model: CostTreeState["model"] }) => (
+  <div
+    aria-hidden="true"
+    className={cn(waterfallGrid, "pointer-events-none absolute inset-0 -z-10 @max-[520px]:block")}
+  >
+    <div className="relative col-start-2 h-full">
+      {model.ticks.map((t) => (
+        <span
+          key={t}
+          className="absolute inset-y-0 w-px bg-border"
+          style={{ left: `${((t - model.min) / model.span) * 100}%` }}
+        />
+      ))}
+    </div>
+  </div>
+);
+
 function CostTree({
-  title,
+  treeLabel,
   maxHeight,
   view,
 }: {
-  title: string;
+  treeLabel: string;
   maxHeight?: number;
   view: CostTreeState;
 }) {
-  const { model, mode, formatCost, tree } = view;
-  const { rows } = model;
+  const { model, mode, formatValue, formatTokens, formatDuration, labels, tree } = view;
   return (
     <div className="relative isolate">
+      <CostTreeGridLines model={model} />
+      <CostAxis
+        mode={mode}
+        model={model}
+        formatValue={formatValue}
+        formatTokens={formatTokens}
+        formatDuration={formatDuration}
+        labels={labels}
+      />
       <div
-        aria-hidden
-        className={cn(
-          waterfallGrid,
-          "pointer-events-none absolute inset-0 -z-10 @max-[520px]:block",
-        )}
+        ref={tree}
+        data-slot="cost-waterfall-tree"
+        role="tree"
+        aria-label={treeLabel}
+        style={{ maxHeight }}
+        className="overflow-auto"
       >
-        <div className="relative col-start-2 h-full">
-          {model.ticks.map((t) => (
-            <span
-              key={t}
-              className="absolute inset-y-0 w-px bg-border"
-              style={{ left: `${((t - model.min) / model.span) * 100}%` }}
-            />
-          ))}
-        </div>
+        {model.rows.map((row, index) => (
+          <CostTreeItem key={row.step.id} row={row} index={index} view={view} />
+        ))}
       </div>
-      <CostAxis mode={mode} model={model} formatCost={formatCost} />
-      {rows.length === 0 ? (
-        <div className="p-4 text-center text-muted-foreground">No steps yet</div>
-      ) : (
-        <div
-          ref={tree}
-          role="tree"
-          aria-label={title}
-          style={{ maxHeight }}
-          className="overflow-auto"
-        >
-          {rows.map((row, index) => (
-            <CostTreeItem key={row.step.id} row={row} index={index} view={view} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }
-export function CostWaterfall(options: CostWaterfallProps) {
-  const {
-    steps,
-    title = "Run cost",
-    task,
-    status,
-    mode,
-    defaultMode,
-    onModeChange,
-    collapsed,
-    defaultCollapsed,
-    onCollapsedChange,
-    openId,
-    defaultOpenId,
-    onOpenChange,
-    maxHeight,
-    formatCost,
-    className,
-    ...props
-  } = options;
+
+function useCostWaterfallView<TSource>(props: CostWaterfallProps<TSource>) {
+  const data = useAdaptedData(props);
+  const dataStatus: DataStatus = resolveDataStatus(props.status, !data || data.steps.length === 0);
   const view = useCostTree({
-    steps,
-    status,
-    mode,
-    defaultMode,
-    onModeChange,
-    collapsed,
-    defaultCollapsed,
-    onCollapsedChange,
-    openId,
-    defaultOpenId,
-    onOpenChange,
-    formatCost,
+    steps: data?.steps ?? [],
+    runStatus: props.runStatus ?? data?.runStatus,
+    mode: props.mode,
+    defaultMode: props.defaultMode,
+    onModeChange: props.onModeChange,
+    collapsed: props.collapsed,
+    defaultCollapsed: props.defaultCollapsed,
+    onCollapsedChange: props.onCollapsedChange,
+    openId: props.openId,
+    defaultOpenId: props.defaultOpenId,
+    onOpenChange: props.onOpenChange,
+    formatValue: props.formatValue,
+    formatTokens: props.formatTokens,
+    formatDuration: props.formatDuration,
+    labels: props.labels,
   });
+  const titleNode = props.title ?? view.labels.title;
+  const treeLabel = typeof titleNode === "string" ? titleNode : view.labels.title;
+  return { data, dataStatus, view, titleNode, treeLabel };
+}
+
+export function CostWaterfall<TSource = CostWaterfallData>(props: CostWaterfallProps<TSource>) {
+  const { data, dataStatus, view, titleNode, treeLabel } = useCostWaterfallView(props);
+
   return (
-    <div data-slot="cost-waterfall" className={cn(waterfallShell, className)} {...props}>
+    <div
+      {...nativeDivProps(props)}
+      data-slot="cost-waterfall"
+      data-status={dataStatus}
+      aria-busy={dataStatus === "loading" || undefined}
+      className={cn(waterfallShell, props.className)}
+    >
       <style>{waterfallMotion}</style>
-      <CostHead view={view} title={title} task={task} />
-      <CostTotals view={view} />
-      <CostTree view={view} title={title} maxHeight={maxHeight} />
+      <CostHead
+        view={view}
+        title={titleNode}
+        task={props.task ?? data?.task}
+        settled={dataStatus === "success"}
+      />
+      <DataState
+        status={dataStatus}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={view.labels}
+        skeletonRows={4}
+        className="px-4 py-6"
+      >
+        <CostTotals view={view} />
+        <CostTree view={view} treeLabel={treeLabel} maxHeight={props.maxHeight} />
+      </DataState>
     </div>
   );
 }

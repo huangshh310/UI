@@ -1,8 +1,8 @@
 import type {
-  AgentBoardProps,
+  AgentBoardData,
   BoardAgent,
-  BoardProject,
   BoardOutput,
+  BoardProject,
   BoardUpdate,
 } from "./agent-board.types.js";
 
@@ -38,7 +38,7 @@ export interface OutputActivity {
 
 export const BOARD_HISTORY = 14;
 
-export const summarizeBoard = ({ agents, projects, outputs, updates }: AgentBoardProps) => {
+export const summarizeBoard = ({ agents, projects, outputs, updates }: AgentBoardData) => {
   const people = indexCards(agents);
   const results = indexCards(outputs ?? []);
   const work = new Map<string, ProjectActivity>(

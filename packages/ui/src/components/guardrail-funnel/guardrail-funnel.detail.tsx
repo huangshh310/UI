@@ -1,7 +1,6 @@
 import { cn } from "@matt-ui/utils";
 import { Check } from "lucide-react";
 import {
-  formatGuardrailCount,
   formatGuardrailPercent,
   splitExampleSegments,
   type GuardrailStageGeometry,
@@ -66,15 +65,16 @@ function GuardrailExampleAction({
   resolved,
   doneLabel,
   surface,
+  canTrigger,
   onTrigger,
 }: {
   action?: string;
   resolved: boolean;
   doneLabel: string;
   surface: GuardrailSurface;
+  canTrigger: boolean;
   onTrigger: () => void;
 }) {
-  if (!action) return null;
   if (resolved) {
     return (
       <span
@@ -86,6 +86,7 @@ function GuardrailExampleAction({
       </span>
     );
   }
+  if (!action || !canTrigger) return null;
   return (
     <button
       type="button"
@@ -102,16 +103,16 @@ function GuardrailExampleRow({
   example,
   tone,
   surface,
-  resolved,
   defaultResolvedLabel,
+  canTrigger,
   onTriggerAction,
 }: {
   stageId: string;
   example: GuardrailExample;
   tone: GuardrailTone;
   surface: GuardrailSurface;
-  resolved: boolean;
   defaultResolvedLabel: string;
+  canTrigger: boolean;
   onTriggerAction: (stageId: string, exampleId: string, label: string) => void;
 }) {
   const doneLabel = example.resolvedLabel ?? defaultResolvedLabel;
@@ -137,26 +138,26 @@ function GuardrailExampleRow({
       </div>
       <GuardrailExampleAction
         action={example.action}
-        resolved={resolved}
+        resolved={Boolean(example.resolved)}
         doneLabel={doneLabel}
         surface={surface}
+        canTrigger={canTrigger}
         onTrigger={() => onTriggerAction(stageId, example.id, doneLabel)}
       />
     </div>
   );
 }
 
-function GuardrailPartRow({
-  part,
-  stagePassed,
-  tone,
-  surface,
-}: {
+interface GuardrailPartRowProps {
   part: GuardrailPart;
   stagePassed: number;
   tone: GuardrailTone;
   surface: GuardrailSurface;
-}) {
+  formatValue: (value: number) => string;
+}
+
+function GuardrailPartRow(p: GuardrailPartRowProps) {
+  const { part, stagePassed, tone, surface, formatValue } = p;
   const ratio = stagePassed > 0 ? Math.max(0, Math.min(1, part.value / stagePassed)) : 0;
 
   return (
@@ -178,7 +179,7 @@ function GuardrailPartRow({
         </div>
         <div className="flex shrink-0 items-baseline gap-2 tabular-nums">
           <span className="text-[12.5px] font-semibold text-foreground">
-            {formatGuardrailCount(part.value)}
+            {formatValue(part.value)}
           </span>
           <span className="w-10 text-right text-[11.5px] text-muted-foreground">
             {formatGuardrailPercent(ratio)}
@@ -203,7 +204,8 @@ export interface GuardrailDetailPanelProps {
   surface: GuardrailSurface;
   detailSlots: number;
   defaultResolvedLabel: string;
-  isExampleResolved: (stageId: string, exampleId: string, controlled?: boolean) => boolean;
+  formatValue: (value: number) => string;
+  canTriggerAction: boolean;
   onTriggerAction: (stageId: string, exampleId: string, label: string) => void;
 }
 
@@ -224,8 +226,7 @@ function GuardrailEmptySlots({ count }: { count: number }) {
 }
 
 export function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
-  const { active, surface, detailSlots, defaultResolvedLabel, isExampleResolved, onTriggerAction } =
-    props;
+  const { active, surface, detailSlots, defaultResolvedLabel, formatValue } = props;
   if (!active) return null;
 
   const { stage, tone, passed } = active;
@@ -248,7 +249,6 @@ export function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
           </span>
         )}
       </div>
-
       <div className="flex min-w-0 flex-col gap-2">
         {examples.map((example) => (
           <GuardrailExampleRow
@@ -257,9 +257,9 @@ export function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
             example={example}
             tone={tone}
             surface={surface}
-            resolved={isExampleResolved(stage.id, example.id, example.resolved)}
             defaultResolvedLabel={defaultResolvedLabel}
-            onTriggerAction={onTriggerAction}
+            canTrigger={props.canTriggerAction}
+            onTriggerAction={props.onTriggerAction}
           />
         ))}
         {parts.map((part) => (
@@ -269,6 +269,7 @@ export function GuardrailDetailPanel(props: GuardrailDetailPanelProps) {
             stagePassed={passed}
             tone={tone}
             surface={surface}
+            formatValue={formatValue}
           />
         ))}
         <GuardrailEmptySlots count={emptyCount} />

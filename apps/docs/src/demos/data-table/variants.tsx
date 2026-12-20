@@ -1,37 +1,11 @@
 "use client";
 
 /**
- * 示例：DataTable 的极简斑马纹风格、行点击交互、工具栏扩展与骨架加载切换。
+ * 示例：DataTable 的极简斑马纹风格、行点击交互、工具栏扩展与加载态切换。
  */
 import { Button, DataTable, type DataTableColumn } from "@matt-ui/ui";
 import { useState } from "react";
-
-interface InvoiceRow {
-  id: string;
-  number: string;
-  plan: string;
-  amount: string;
-  paidAt: string;
-}
-
-const INVOICES: InvoiceRow[] = [
-  { id: "i1", number: "INV-2026-11", plan: "Pro 团队版", amount: "$49.00", paidAt: "2026-11-01" },
-  { id: "i2", number: "INV-2026-10", plan: "Pro 团队版", amount: "$49.00", paidAt: "2026-10-01" },
-  {
-    id: "i3",
-    number: "INV-2026-09",
-    plan: "Starter 个人版",
-    amount: "$19.00",
-    paidAt: "2026-09-01",
-  },
-  {
-    id: "i4",
-    number: "INV-2026-08",
-    plan: "Starter 个人版",
-    amount: "$19.00",
-    paidAt: "2026-08-01",
-  },
-];
+import { INVOICE_ROWS, type InvoiceRow } from "./data";
 
 const COLUMNS: DataTableColumn<InvoiceRow>[] = [
   { id: "number", header: "账单号", accessor: (r) => r.number, sortable: true },
@@ -51,14 +25,14 @@ export default function DataTableVariantsDemo() {
         variant="minimal"
         density="compact"
         striped
-        loading={loading}
-        data={INVOICES}
+        status={loading ? "loading" : undefined}
+        data={INVOICE_ROWS}
         columns={COLUMNS}
         getRowId={(r) => r.id}
         onRowClick={(row) => setActive(`已查看 ${row.number}（${row.amount}）`)}
         toolbarActions={
           <Button variant="outline" size="sm" onClick={() => setLoading((v) => !v)}>
-            {loading ? "恢复数据" : "预览骨架态"}
+            {loading ? "恢复数据" : "预览加载态"}
           </Button>
         }
       />

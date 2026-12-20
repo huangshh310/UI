@@ -50,6 +50,8 @@ export const TimePickerPopup = ({
         <TimeColumns parts={parts} opts={opts} onCommit={onCommit} />
         <TimePickerFooter
           showNow={showNow}
+          nowLabel={opts.labels.now}
+          doneLabel={opts.labels.done}
           onNow={onNow}
           onClose={() => {
             onClose();

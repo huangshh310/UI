@@ -3,4 +3,6 @@
  */
 import { StickyBuySheet } from "@matt-ui/ui/catalog";
 
-export const StickyBuySheetBasic = () => <StickyBuySheet fit />;
+const StickyBuySheetBasic = () => <StickyBuySheet fit />;
+
+export default StickyBuySheetBasic;

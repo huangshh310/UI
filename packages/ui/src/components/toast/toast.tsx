@@ -6,9 +6,16 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
-import { useCallback, type ReactNode } from "react";
-import type { ToastInput, ToastPlacement, ToastProviderProps, ToastTone } from "./toast.types.js";
+import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
+import type {
+  ToastInput,
+  ToastLabels,
+  ToastPlacement,
+  ToastProviderProps,
+  ToastTone,
+} from "./toast.types.js";
 import {
+  DEFAULT_TOAST_LABELS,
   TOAST_ACTION_CLASS,
   TOAST_CARD_CLASS,
   TOAST_CLOSE_CLASS,
@@ -63,7 +70,7 @@ const ToastBody = ({ item }: { item: ManagedToast }) => (
   </BaseToast.Content>
 );
 
-const ToastCard = ({ item }: { item: ManagedToast }) => {
+const ToastCard = ({ item, labels }: { item: ManagedToast; labels: ToastLabels }) => {
   const tone = item.data?.tone ?? "default";
   const dismissible = item.data?.dismissible ?? true;
 
@@ -71,9 +78,16 @@ const ToastCard = ({ item }: { item: ManagedToast }) => {
     <BaseToast.Root toast={item} data-slot="toast" data-tone={tone} className={TOAST_CARD_CLASS}>
       <ToastIcon tone={tone} customIcon={item.data?.icon} />
       <ToastBody item={item} />
-      {item.actionProps && <BaseToast.Action className={TOAST_ACTION_CLASS} />}
+      {item.actionProps && (
+        <BaseToast.Action data-slot="toast-action" className={TOAST_ACTION_CLASS} />
+      )}
       {dismissible && (
-        <BaseToast.Close aria-label="关闭通知" aria-hidden={false} className={TOAST_CLOSE_CLASS}>
+        <BaseToast.Close
+          data-slot="toast-close"
+          aria-label={labels.close}
+          aria-hidden={false}
+          className={TOAST_CLOSE_CLASS}
+        >
           <X aria-hidden="true" className="size-3.5" />
         </BaseToast.Close>
       )}
@@ -81,7 +95,14 @@ const ToastCard = ({ item }: { item: ManagedToast }) => {
   );
 };
 
-const ToastList = ({ placement }: { placement: ToastPlacement }) => {
+interface ToastListProps {
+  placement: ToastPlacement;
+  labels: ToastLabels;
+  className?: string;
+  style?: CSSProperties;
+}
+
+const ToastList = ({ placement, labels, className, style }: ToastListProps) => {
   const { toasts } = BaseToast.useToastManager<ToastData>();
   if (toasts.length === 0) return null;
   return (
@@ -91,10 +112,12 @@ const ToastList = ({ placement }: { placement: ToastPlacement }) => {
         className={cn(
           "fixed z-(--ui-z-toast) flex flex-col gap-2.5 outline-none",
           TOAST_PLACEMENT_CLASS[placement],
+          className,
         )}
+        style={style}
       >
         {toasts.map((item) => (
-          <ToastCard key={item.id} item={item} />
+          <ToastCard key={item.id} item={item} labels={labels} />
         ))}
       </BaseToast.Viewport>
     </BaseToast.Portal>
@@ -106,12 +129,18 @@ export const ToastProvider = ({
   placement = "bottom-right",
   timeout = 4000,
   limit = 4,
-}: ToastProviderProps) => (
-  <BaseToast.Provider timeout={timeout} limit={limit}>
-    {children}
-    <ToastList placement={placement} />
-  </BaseToast.Provider>
-);
+  labels,
+  className,
+  style,
+}: ToastProviderProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_TOAST_LABELS, ...labels }), [labels]);
+  return (
+    <BaseToast.Provider timeout={timeout} limit={limit}>
+      {children}
+      <ToastList placement={placement} labels={text} className={className} style={style} />
+    </BaseToast.Provider>
+  );
+};
 
 export const useToast = () => {
   const manager = BaseToast.useToastManager<ToastData>();
@@ -128,9 +157,11 @@ export const useToast = () => {
           icon: input.icon,
           dismissible: input.dismissible ?? true,
         },
-        actionProps: input.actionLabel
-          ? { children: input.actionLabel, onClick: input.onAction }
-          : undefined,
+        // 未提供 onAction 时不渲染动作按钮，避免点击后无任何效果的伪动作
+        actionProps:
+          input.actionLabel && input.onAction
+            ? { children: input.actionLabel, onClick: input.onAction }
+            : undefined,
       }),
     [add],
   );

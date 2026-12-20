@@ -8,7 +8,12 @@
 import { PreviewCard } from "@/components/ui/preview-card";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type ReactElement, type ReactNode } from "react";
+import { type CSSProperties, type ReactElement, type ReactNode, useMemo } from "react";
+
+/** 默认文案 */
+export const DEFAULT_PEEK_CARD_LABELS: PeekCardLabels = {
+  trigger: "查看预览",
+};
 
 export const peekCardPopupVariants = cva(
   [
@@ -61,11 +66,15 @@ export interface PeekCardIdentity {
   src?: string;
 }
 
+/** 组件内部生成的文案 */
+export interface PeekCardLabels {
+  /** 默认触发链接 / 按钮文案 */
+  trigger: string;
+}
+
 export interface PeekCardProps {
-  /** 自定义触发元素；省略时使用 triggerLabel + href 渲染语义链接 */
+  /** 自定义触发元素；省略时使用 labels.trigger + href 渲染语义链接 */
   trigger?: ReactElement;
-  /** 默认触发链接文案 */
-  triggerLabel?: string;
   /** 默认触发链接地址 */
   href?: string;
   /** 卡片主标题 */
@@ -96,12 +105,18 @@ export interface PeekCardProps {
   align?: "start" | "center" | "end";
   /** 悬停触发延迟（毫秒） */
   delay?: number;
-  /** 受控显示状态 */
+  /** 受控的打开状态 */
   open?: boolean;
-  /** 状态回调 */
+  /** 非受控的初始打开状态 */
+  defaultOpen?: boolean;
+  /** 打开状态变化时触发 */
   onOpenChange?: (open: boolean) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<PeekCardLabels>;
   /** 面板自定义类名 */
   className?: string;
+  /** 面板内联样式 */
+  style?: CSSProperties;
 }
 const TRIGGER_LINK_CLASS = cn(
   "inline-flex items-center gap-1 rounded-md font-medium text-foreground underline decoration-foreground/25 decoration-1 underline-offset-4 outline-none",
@@ -233,7 +248,6 @@ const resolvePeekTrigger = (
 export const PeekCard = (props: PeekCardProps) => {
   const {
     trigger,
-    triggerLabel = "查看预览",
     href,
     statusTone = "signal",
     size = "md",
@@ -241,13 +255,17 @@ export const PeekCard = (props: PeekCardProps) => {
     align = "center",
     delay = 200,
     open,
+    defaultOpen,
     onOpenChange,
+    labels,
   } = props;
+  const text = useMemo(() => ({ ...DEFAULT_PEEK_CARD_LABELS, ...labels }), [labels]);
 
   return (
     <PreviewCard
-      trigger={resolvePeekTrigger(trigger, href, triggerLabel)}
+      trigger={resolvePeekTrigger(trigger, href, text.trigger)}
       open={open}
+      defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
       side={side}
       align={align}
@@ -255,6 +273,7 @@ export const PeekCard = (props: PeekCardProps) => {
       delay={delay}
       popupDataAttributes={{ "data-slot": "peek-card", "data-size": size }}
       className={cn(peekCardPopupVariants({ size }), props.className)}
+      style={props.style}
     >
       <PeekCardBody
         title={props.title}

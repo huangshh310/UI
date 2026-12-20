@@ -71,6 +71,18 @@ export type ToolCallLocale = "en" | "zh";
 /** 一个 lucide 风格图标的组件形态 */
 export type ToolCallIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
 
+/** ToolCallLine 内部生成的文案；省略时按 locale 取内置时态表 */
+export interface ToolCallLineLabels {
+  /** 动词键与状态 → 行首动词文案（如 Running / Ran / Failed to run） */
+  verb: (verb: ToolCallVerb, status: ToolCallLineStatus) => string;
+}
+
+/** ToolCallLineGroup 内部生成的文案；省略时按 locale 取内置汇总句式 */
+export interface ToolCallLineGroupLabels {
+  /** 连续调用 → 汇总文本（如 Ran 2 commands, Edited 1 file） */
+  summary: (items: readonly ToolCallSummaryItem[]) => string;
+}
+
 export interface ToolCallLineProps extends Omit<ComponentProps<"div">, "children"> {
   /** 动作动词键，决定时态文案与默认图标 */
   verb: ToolCallVerb;
@@ -86,6 +98,8 @@ export interface ToolCallLineProps extends Omit<ComponentProps<"div">, "children
   startedAt?: number;
   /** 文案语言，默认 en */
   locale?: ToolCallLocale;
+  /** 覆盖内置动词时态文案，优先于 locale */
+  labels?: Partial<ToolCallLineLabels>;
 }
 
 /** 参与汇总折叠的一条调用记录（与 ToolCallLine 的数据字段同构） */
@@ -114,6 +128,8 @@ export interface ToolCallLineGroupProps extends Omit<ComponentProps<"div">, "chi
   icon?: ToolCallIcon;
   /** 文案语言，默认 en */
   locale?: ToolCallLocale;
+  /** 覆盖内置汇总文案，优先于 locale */
+  labels?: Partial<ToolCallLineGroupLabels>;
 }
 /** 英文名词的极简复数化：覆盖动词名词表中的 -ch/-sh/-s/-x/-y 变形 */
 const pluralizeEn = (noun: string, count: number): string => {
@@ -368,10 +384,13 @@ export const ToolCallLine = ({
   icon,
   startedAt,
   locale = "en",
+  labels,
   className,
   ...props
 }: ToolCallLineProps) => {
-  const verbLabel = resolveVerbLabel(verb, status, locale);
+  const verbLabel = labels?.verb
+    ? labels.verb(verb, status)
+    : resolveVerbLabel(verb, status, locale);
   const objectText = object?.trim();
   const text = objectText ? `${verbLabel} ${objectText}` : verbLabel;
   const Icon = status === "error" ? CircleAlert : (icon ?? TOOL_CALL_VERB_ICONS[verb]);
@@ -396,10 +415,12 @@ export const ToolCallLineGroup = ({
   items,
   icon,
   locale = "en",
+  labels,
   className,
   ...props
 }: ToolCallLineGroupProps) => {
   const summary = summarizeToolCalls(items, locale);
+  const text = labels?.summary ? labels.summary(items) : summary.text;
   const status: ToolCallLineStatus = summary.hasError
     ? "error"
     : summary.running
@@ -411,7 +432,7 @@ export const ToolCallLineGroup = ({
     <LineRow
       slot="tool-call-line-group"
       status={status}
-      text={summary.text}
+      text={text}
       Icon={Icon}
       shimmer={summary.running}
       className={className}

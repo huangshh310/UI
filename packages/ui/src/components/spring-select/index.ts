@@ -4,6 +4,7 @@
 export { SpringSelect } from "./spring-select.js";
 export type {
   SpringSelectDot,
+  SpringSelectLabels,
   SpringSelectMultipleProps,
   SpringSelectOption,
   SpringSelectProps,

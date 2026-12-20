@@ -3,4 +3,6 @@
  */
 import { ShortcutRecorder } from "@matt-ui/ui/catalog";
 
-export const ShortcutRecorderBasic = () => <ShortcutRecorder fit />;
+const ShortcutRecorderBasic = () => <ShortcutRecorder fit />;
+
+export default ShortcutRecorderBasic;

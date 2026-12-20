@@ -3,4 +3,6 @@
  */
 import { SeatMap } from "@matt-ui/ui/catalog";
 
-export const SeatMapBasic = () => <SeatMap fit />;
+const SeatMapBasic = () => <SeatMap fit />;
+
+export default SeatMapBasic;

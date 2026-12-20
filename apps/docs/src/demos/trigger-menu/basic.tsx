@@ -27,7 +27,7 @@ const MULTI_TRIGGERS: TriggerMenuSource[] = [
   },
 ];
 
-export const TriggerMenuBasic = () => {
+const TriggerMenuBasic = () => {
   const [draft, setDraft] = useState("请核对 ");
 
   return (
@@ -42,3 +42,5 @@ export const TriggerMenuBasic = () => {
     </div>
   );
 };
+
+export default TriggerMenuBasic;

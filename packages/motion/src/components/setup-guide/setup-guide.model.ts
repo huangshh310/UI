@@ -1,4 +1,32 @@
-import type { SetupGroup } from "./setup-guide.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import { useState } from "react";
+import type { SetupGroup, SetupGuideLabels } from "./setup-guide.types.js";
+
+export const DEFAULT_SETUP_GUIDE_LABELS: SetupGuideLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无初始化任务",
+  title: "初始化指南",
+  edit: "编辑",
+  expand: "展开引导",
+  collapse: "折叠引导",
+  close: "关闭引导",
+  progress: "初始化完成进度",
+  count: (completed, total) => `${completed}/${total}`,
+};
+
+/** 受控与非受控通用状态：value 不为 undefined 时以其为准（允许 null），变更始终回调 onChange */
+export const useControllable = <T>(
+  value: T | undefined,
+  defaultValue: () => T,
+  onChange: ((next: T) => void) | undefined,
+) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value === undefined ? inner : value, set] as const;
+};
 
 export function collectInitialDone(groups: readonly SetupGroup[]): string[] {
   const done: string[] = [];

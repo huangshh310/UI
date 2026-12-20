@@ -11,10 +11,8 @@ export default function StatCardClassicDemo() {
       <StatCard
         surface="classic"
         label="API 请求数"
-        value={d.requests}
-        format={(n) => Math.round(n).toLocaleString("zh-CN")}
-        change={d.requestsDelta}
-        changeLabel="较上周"
+        data={{ value: d.requests, change: d.requestsDelta, changeLabel: "较上周" }}
+        formatValue={(n) => Math.round(n).toLocaleString()}
         icon={<Activity className="size-3.5" />}
         chart={
           <StatSparkline
@@ -29,19 +27,12 @@ export default function StatCardClassicDemo() {
         surface="classic"
         layout="inline"
         label="P95 首字延迟"
-        value={d.latency}
-        format={(n) => `${Math.round(n)} ms`}
-        change={d.latencyDelta}
+        data={{ value: d.latency, change: d.latencyDelta, series: d.latSeries }}
+        formatValue={(n) => `${Math.round(n)} ms`}
         lowerIsBetter
+        sparklineVariant="bar"
+        sparklineColor="var(--ui-context-summary)"
         icon={<Gauge className="size-3.5" />}
-        chart={
-          <StatSparkline
-            data={d.latSeries}
-            variant="bar"
-            color="var(--ui-context-summary)"
-            ariaLabel="经典风格延迟趋势"
-          />
-        }
       />
     </div>
   );

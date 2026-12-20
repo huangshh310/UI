@@ -4,7 +4,7 @@
 import { cn } from "@matt-ui/utils";
 import type { Ref } from "react";
 import { fanoutTaskMeta, type FanoutTipPlacement } from "./fan-out-grid.model.js";
-import type { FanoutTask, FanoutTaskStatus } from "./fan-out-grid.types.js";
+import type { FanoutGridLabels, FanoutTask, FanoutTaskStatus } from "./fan-out-grid.types.js";
 import {
   FANOUT_GRID_STATUS_META,
   fanoutGridCell,
@@ -60,15 +60,17 @@ interface FanoutGridTooltipProps {
   id: string;
   task: FanoutTask;
   now: number;
+  labels: FanoutGridLabels;
   formatCost: (amount: number) => string;
+  formatDuration?: (ms: number) => string;
   placement: FanoutTipPlacement | null;
   tooltipRef: Ref<HTMLDivElement>;
 }
 
 export function FanoutGridTooltip(props: FanoutGridTooltipProps) {
-  const { id, task, now, formatCost, placement, tooltipRef } = props;
+  const { id, task, now, labels, formatCost, formatDuration, placement, tooltipRef } = props;
   const meta = FANOUT_GRID_STATUS_META[task.status];
-  const metaText = fanoutTaskMeta(task, now, formatCost);
+  const metaText = fanoutTaskMeta(task, now, formatCost, labels, formatDuration);
   return (
     <div
       ref={tooltipRef}
@@ -84,7 +86,7 @@ export function FanoutGridTooltip(props: FanoutGridTooltipProps) {
         <span className={fanoutGridTipLabel} dir="auto">
           {task.label}
         </span>
-        <span className={cn(fanoutGridTipPill, meta.pill)}>{meta.label}</span>
+        <span className={cn(fanoutGridTipPill, meta.pill)}>{labels.statuses[task.status]}</span>
       </span>
       {metaText && (
         <span className={fanoutGridTipMeta} dir="auto">

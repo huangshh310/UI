@@ -3,4 +3,6 @@
  */
 import { NumberPagination } from "@matt-ui/ui/catalog";
 
-export const NumberPaginationBasic = () => <NumberPagination fit />;
+const NumberPaginationBasic = () => <NumberPagination fit />;
+
+export default NumberPaginationBasic;

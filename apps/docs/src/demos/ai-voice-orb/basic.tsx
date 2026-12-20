@@ -3,4 +3,6 @@
  */
 import { AiVoiceOrb } from "@matt-ui/ui/catalog";
 
-export const AiVoiceOrbBasic = () => <AiVoiceOrb fit />;
+const AiVoiceOrbBasic = () => <AiVoiceOrb fit />;
+
+export default AiVoiceOrbBasic;

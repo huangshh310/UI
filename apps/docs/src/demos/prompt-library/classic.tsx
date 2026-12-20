@@ -7,9 +7,11 @@ export default function PromptLibraryClassicDemo() {
   return (
     <div className="mx-auto w-full max-w-[620px]">
       <PromptLibrary
-        templates={PROMPT_TEMPLATES}
+        data={PROMPT_TEMPLATES}
         defaultValue="release-notes"
-        useLabel="应用模板"
+        labels={{ useAction: "应用模板" }}
+        onCopy={() => {}}
+        onUse={() => {}}
         surface="classic"
       />
     </div>

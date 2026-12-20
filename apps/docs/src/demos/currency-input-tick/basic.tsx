@@ -3,4 +3,6 @@
  */
 import { CurrencyInputTick } from "@matt-ui/ui/catalog";
 
-export const CurrencyInputTickBasic = () => <CurrencyInputTick fit />;
+const CurrencyInputTickBasic = () => <CurrencyInputTick fit />;
+
+export default CurrencyInputTickBasic;

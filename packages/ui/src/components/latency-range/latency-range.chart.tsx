@@ -1,16 +1,20 @@
 import { cn } from "@matt-ui/utils";
 import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from "react";
 import { latencyMs, latencyTime } from "./latency-range.model.js";
-import type { LatencyPoint, LatencyRangeProps } from "./latency-range.types.js";
+import type { LatencyRangeItem, LatencyRangeLabels } from "./latency-range.types.js";
 import { latencyRangeVariants } from "./latency-range.variants.js";
 
-interface LatencyChartProps extends Pick<LatencyRangeProps, "points" | "target" | "formatMs"> {
+interface LatencyChartProps {
+  points: readonly LatencyRangeItem[];
+  target: number;
+  formatValue?: (ms: number) => string;
+  labels: LatencyRangeLabels;
   title: string;
   ceiling: number;
 }
 
 interface LatencyBarProps {
-  point: LatencyPoint;
+  point: LatencyRangeItem;
   x: number;
   count: number;
   ceiling: number;
@@ -60,7 +64,7 @@ function LatencyBar({ point, x, count, ceiling, targetY, latest, dimmed }: Laten
   );
 }
 
-function LatencyTicks({ points, active }: { points: readonly LatencyPoint[]; active: number }) {
+function LatencyTicks({ points, active }: { points: readonly LatencyRangeItem[]; active: number }) {
   const count = points.length;
   const long = points.some(({ label }) => label.length > 4);
   const step = Math.ceil(count / (long ? 2 : 4));
@@ -108,7 +112,7 @@ function latencyKeyIndex(key: string, active: number, last: number) {
   }
 }
 
-function useLatencySelection(points: readonly LatencyPoint[]) {
+function useLatencySelection(points: readonly LatencyRangeItem[]) {
   const plot = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [selection, setSelection] = useState<string | null>(null);
@@ -187,13 +191,17 @@ function LatencyPlot({
   );
 }
 
-interface LatencyTipProps extends Pick<LatencyChartProps, "ceiling" | "target" | "formatMs"> {
+interface LatencyTipProps extends Pick<
+  LatencyChartProps,
+  "ceiling" | "target" | "formatValue" | "labels"
+> {
   tipId: string;
-  point: LatencyPoint;
+  point: LatencyRangeItem;
   x: number;
 }
 
-function LatencyTip({ tipId, point, x, target, ceiling, formatMs = latencyMs }: LatencyTipProps) {
+function LatencyTip(tip: LatencyTipProps) {
+  const { tipId, point, x, target, ceiling, labels, formatValue = latencyMs } = tip;
   return (
     <div className="pointer-events-none absolute inset-x-2.5 top-4 h-24 @min-[400px]:inset-x-3.5">
       <div
@@ -209,7 +217,7 @@ function LatencyTip({ tipId, point, x, target, ceiling, formatMs = latencyMs }: 
         <div className="font-medium">
           {latencyTime(point.label)}
           {point.runs != null && Number.isFinite(point.runs) && point.runs >= 0 && (
-            <span className="font-normal text-muted-foreground"> · {point.runs} 次</span>
+            <span className="font-normal text-muted-foreground"> · {labels.runs(point.runs)}</span>
           )}
         </div>
         <div className="flex justify-between gap-2">
@@ -217,21 +225,21 @@ function LatencyTip({ tipId, point, x, target, ceiling, formatMs = latencyMs }: 
           <span
             className={cn("text-right font-medium", point.p95 > target && "text-commit-release")}
           >
-            {formatMs(point.p95)}
+            {formatValue(point.p95)}
           </span>
         </div>
         <div className="flex justify-between gap-2">
           <span className="text-muted-foreground">p50</span>
-          <span className="text-right font-medium">{formatMs(point.p50)}</span>
+          <span className="text-right font-medium">{formatValue(point.p50)}</span>
         </div>
-        {point.p95 > target && <span className="sr-only">超过目标</span>}
+        {point.p95 > target && <span className="sr-only">{labels.overTarget}</span>}
       </div>
     </div>
   );
 }
 
 export function LatencyChart(props: LatencyChartProps) {
-  const { points, target, title, formatMs = latencyMs } = props;
+  const { points, target, title, labels, formatValue = latencyMs } = props;
   const tipId = useId();
   const { plot, active, inspect, navigate, clear, setHover, select } = useLatencySelection(points);
   const count = points.length;
@@ -247,7 +255,7 @@ export function LatencyChart(props: LatencyChartProps) {
       <LatencyTicks points={points} active={active} />
       <input
         type="range"
-        aria-label={`${title}，${count} 个时段，p95 目标 ${formatMs(target)}，使用左右方向键查看各时段`}
+        aria-label={labels.chart(title, count, formatValue(target))}
         min={1}
         max={count}
         value={current + 1}

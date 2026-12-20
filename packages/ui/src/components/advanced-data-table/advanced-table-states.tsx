@@ -1,58 +1,22 @@
 "use client";
 
 /**
- * AdvancedDataTable 加载骨架行与空状态行子部件。
+ * AdvancedDataTable 搜索或筛选后无匹配行时的空结果行。
  */
 import { cn } from "@matt-ui/utils";
 import { Inbox } from "lucide-react";
-import type { AdvancedTableColumn } from "./advanced-data-table.types.js";
 import { ADV_FOCUS_RING } from "./advanced-data-table.variants.js";
-
-const SKELETON_WIDTHS = ["w-28", "w-24", "w-16", "w-20", "w-32"] as const;
-
-export const AdvLoadingRows = <TData extends object>({
-  visibleCols,
-  selectable,
-  padClass,
-}: {
-  visibleCols: AdvancedTableColumn<TData>[];
-  selectable: boolean;
-  padClass: string;
-}) => (
-  <>
-    {[0, 1, 2, 3].map((rowIdx) => (
-      <tr key={rowIdx}>
-        {selectable && (
-          <td aria-label="加载中" className={cn("w-11 pr-2 pl-5", padClass)}>
-            <div className="size-4 animate-pulse rounded bg-secondary/80 motion-reduce:animate-none" />
-          </td>
-        )}
-        {visibleCols.map((col, colIdx) => (
-          <td key={col.id} className={cn("px-4 first:pl-5 last:pr-5", padClass)}>
-            <div
-              className={cn(
-                "h-3.5 animate-pulse rounded-md bg-secondary/80 motion-reduce:animate-none",
-                SKELETON_WIDTHS[(rowIdx + colIdx) % SKELETON_WIDTHS.length],
-                col.align === "right" && "ml-auto",
-                col.align === "center" && "mx-auto",
-              )}
-            />
-            {rowIdx === 0 && colIdx === 0 && <span className="sr-only">加载中</span>}
-          </td>
-        ))}
-      </tr>
-    ))}
-  </>
-);
 
 export const AdvEmptyRow = ({
   colSpan,
   emptyMessage,
+  clearLabel,
   hasActiveFilters,
   onClearAllFilters,
 }: {
   colSpan: number;
   emptyMessage: string;
+  clearLabel: string;
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
 }) => (
@@ -72,7 +36,7 @@ export const AdvEmptyRow = ({
               ADV_FOCUS_RING,
             )}
           >
-            清空搜索与筛选
+            {clearLabel}
           </button>
         )}
       </div>

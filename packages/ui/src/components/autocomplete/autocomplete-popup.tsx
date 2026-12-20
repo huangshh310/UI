@@ -8,6 +8,7 @@ import { autocompleteItemVariants, autocompletePopupVariants } from "./autocompl
 const AutocompleteSuggestion = ({ item }: { item: AutocompleteOption }) => (
   <BaseAutocomplete.Item
     value={item}
+    data-slot="autocomplete-item"
     disabled={item.disabled}
     className={autocompleteItemVariants()}
   >
@@ -26,7 +27,10 @@ export const AutocompletePopup = ({ emptyText }: { emptyText: string }) => (
       sideOffset={6}
       className="z-(--ui-z-popover) outline-none"
     >
-      <BaseAutocomplete.Popup className={autocompletePopupVariants()}>
+      <BaseAutocomplete.Popup
+        data-slot="autocomplete-popup"
+        className={autocompletePopupVariants()}
+      >
         <BaseAutocomplete.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">
           {emptyText}
         </BaseAutocomplete.Empty>

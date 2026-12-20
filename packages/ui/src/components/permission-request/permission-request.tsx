@@ -1,12 +1,19 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { PermissionAskView } from "./permission-request.ask.js";
-import { resolveAvailableScopes } from "./permission-request.logic.js";
+import {
+  DEFAULT_PERMISSION_REQUEST_LABELS,
+  resolveAvailableScopes,
+} from "./permission-request.logic.js";
 import { PermissionResultView } from "./permission-request.result.js";
 import type {
   PermissionDecision,
+  PermissionRequestBaseProps,
+  PermissionRequestData,
+  PermissionRequestLabels,
   PermissionRequestProps,
   PermissionScope,
 } from "./permission-request.types.js";
@@ -34,16 +41,16 @@ function usePermissionClock(
   return externalNow ?? tickNow;
 }
 
-function extractRootProps(props: PermissionRequestProps) {
+function extractRootProps<TSource>(props: PermissionRequestProps<TSource>) {
   const {
-    agent: _a,
-    action: _ac,
-    target: _t,
-    toolIcon: _ti,
-    risk: _r,
-    reason: _re,
-    preview: _p,
-    previewTitle: _pt,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     previewLimit: _pl,
     scopes: _sc,
     scope: _s,
@@ -53,18 +60,71 @@ function extractRootProps(props: PermissionRequestProps) {
     decision: _de,
     defaultDecision: _dd,
     onDecisionChange: _odc,
+    onAllow: _oa,
+    onDeny: _od,
+    onReset: _or,
+    disabled: _dis,
     now: _n,
+    formatDate: _fd,
     surface: _sf,
+    labels: _lb,
     className: _cn,
     ...rest
   } = props;
   return rest;
 }
 
-function usePermissionController(props: PermissionRequestProps) {
-  const risk = props.risk ?? "risky";
+function buildDecisionActions(
+  props: PermissionRequestBaseProps,
+  activeScope: PermissionScope,
+  duration: number,
+  commitDecision: (next: PermissionDecision | null) => void,
+) {
+  const onAllow =
+    props.onAllow || props.onDecisionChange
+      ? () => {
+          const at = props.now ?? Date.now();
+          const until = activeScope === "timed" ? at + Math.max(1, duration) * 60_000 : undefined;
+          const next: PermissionDecision = { allow: true, scope: activeScope, at, until };
+          props.onAllow?.(next);
+          commitDecision(next);
+        }
+      : undefined;
+
+  const onDeny =
+    props.onDeny || props.onDecisionChange
+      ? () => {
+          const next: PermissionDecision = {
+            allow: false,
+            scope: activeScope,
+            at: props.now ?? Date.now(),
+          };
+          props.onDeny?.(next);
+          commitDecision(next);
+        }
+      : undefined;
+
+  const onReset =
+    props.onReset || props.onDecisionChange
+      ? () => {
+          props.onReset?.();
+          commitDecision(null);
+        }
+      : undefined;
+
+  return { onAllow, onDeny, onReset };
+}
+
+function usePermissionController(
+  props: PermissionRequestBaseProps,
+  data: PermissionRequestData | undefined,
+) {
+  const risk = data?.risk ?? "risky";
   const duration = props.duration ?? 60;
-  const availableScopes = resolveAvailableScopes(props.scopes, risk);
+  const availableScopes = useMemo(
+    () => resolveAvailableScopes(props.scopes, risk),
+    [props.scopes, risk],
+  );
   const [internalScope, setInternalScope] = useState<PermissionScope>(props.defaultScope ?? "once");
   const [internalDecision, setInternalDecision] = useState<PermissionDecision | null>(
     props.defaultDecision ?? null,
@@ -85,15 +145,7 @@ function usePermissionController(props: PermissionRequestProps) {
     props.onDecisionChange?.(next);
   };
 
-  const allow = () => {
-    const at = props.now ?? Date.now();
-    const until = activeScope === "timed" ? at + Math.max(1, duration) * 60_000 : undefined;
-    commitDecision({ allow: true, scope: activeScope, at, until });
-  };
-
-  const deny = () => {
-    commitDecision({ allow: false, scope: activeScope, at: props.now ?? Date.now() });
-  };
+  const actions = buildDecisionActions(props, activeScope, duration, commitDecision);
 
   return {
     risk,
@@ -103,55 +155,103 @@ function usePermissionController(props: PermissionRequestProps) {
     activeDecision,
     currentNow,
     updateScope,
-    allow,
-    deny,
-    reset: () => commitDecision(null),
+    ...actions,
   };
 }
 
-export function PermissionRequest(props: PermissionRequestProps) {
+interface PermissionCardContentProps {
+  props: PermissionRequestBaseProps;
+  data: PermissionRequestData;
+  ctrl: ReturnType<typeof usePermissionController>;
+  baseId: string;
+  labels: PermissionRequestLabels;
+}
+
+function PermissionCardContent({ props, data, ctrl, baseId, labels }: PermissionCardContentProps) {
+  if (ctrl.activeDecision) {
+    return (
+      <PermissionResultView
+        decision={ctrl.activeDecision}
+        agentName={data.agent.name}
+        action={data.action}
+        duration={ctrl.duration}
+        now={ctrl.currentNow}
+        disabled={props.disabled}
+        labels={labels}
+        formatDate={props.formatDate}
+        onReset={ctrl.onReset}
+      />
+    );
+  }
+  return (
+    <PermissionAskView
+      baseId={baseId}
+      agent={data.agent}
+      action={data.action}
+      target={data.target}
+      toolIcon={data.toolIcon}
+      risk={ctrl.risk}
+      reason={data.reason}
+      preview={data.preview ?? []}
+      previewTitle={data.previewTitle ?? labels.previewTitle}
+      previewLimit={props.previewLimit ?? 3}
+      scopes={ctrl.availableScopes}
+      activeScope={ctrl.activeScope}
+      duration={ctrl.duration}
+      disabled={props.disabled}
+      labels={labels}
+      onScopeChange={ctrl.updateScope}
+      onDeny={ctrl.onDeny}
+      onAllow={ctrl.onAllow}
+    />
+  );
+}
+
+export function PermissionRequest<TSource = PermissionRequestData>(
+  props: PermissionRequestProps<TSource>,
+) {
   const baseId = useId();
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, adapted === undefined);
   const surface = props.surface ?? "clean";
-  const ctrl = usePermissionController(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_PERMISSION_REQUEST_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const ctrl = usePermissionController(props, adapted);
 
   return (
     <div
+      aria-busy={status === "loading" || undefined}
       data-slot="permission-request"
       data-surface={surface}
+      data-status={status}
       data-risk={ctrl.risk}
       className={cn("font-sans [&_*]:box-border", props.className)}
       {...extractRootProps(props)}
     >
       <style>{permissionRequestStyles}</style>
-      {ctrl.activeDecision ? (
-        <PermissionResultView
-          decision={ctrl.activeDecision}
-          agentName={props.agent.name}
-          action={props.action}
-          duration={ctrl.duration}
-          now={ctrl.currentNow}
-          onReset={ctrl.reset}
-        />
-      ) : (
-        <PermissionAskView
-          baseId={baseId}
-          agent={props.agent}
-          action={props.action}
-          target={props.target}
-          toolIcon={props.toolIcon}
-          risk={ctrl.risk}
-          reason={props.reason}
-          preview={props.preview ?? []}
-          previewTitle={props.previewTitle ?? "将执行的操作"}
-          previewLimit={props.previewLimit ?? 3}
-          scopes={ctrl.availableScopes}
-          activeScope={ctrl.activeScope}
-          duration={ctrl.duration}
-          onScopeChange={ctrl.updateScope}
-          onDeny={ctrl.deny}
-          onAllow={ctrl.allow}
-        />
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={3}
+        className="rounded-2xl border border-solid border-border/80 bg-card p-4"
+      >
+        {adapted && (
+          <PermissionCardContent
+            props={props}
+            data={adapted}
+            ctrl={ctrl}
+            baseId={baseId}
+            labels={labels}
+          />
+        )}
+      </DataState>
     </div>
   );
 }

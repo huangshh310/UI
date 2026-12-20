@@ -6,9 +6,13 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { cn } from "@matt-ui/utils";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { SheetProps } from "./sheet.types.js";
-import { sheetBackdropVariants, sheetPanelVariants } from "./sheet.variants.js";
+import {
+  DEFAULT_SHEET_LABELS,
+  sheetBackdropVariants,
+  sheetPanelVariants,
+} from "./sheet.variants.js";
 
 const CLOSE_BUTTON_CLASS = cn(
   "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none",
@@ -16,20 +20,30 @@ const CLOSE_BUTTON_CLASS = cn(
   "focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-white/10 dark:hover:bg-white/10",
 );
 
+const SheetBadge = ({ children }: { children: string }) => (
+  <span className="inline-flex items-center rounded-full border border-solid border-border/80 bg-secondary/70 px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:border-white/10 dark:bg-white/7">
+    {children}
+  </span>
+);
+
 const SheetHeader = ({
   title,
   description,
   icon,
   badge,
-  showCloseButton,
+  closeLabel,
 }: {
   title: string;
   description?: string;
   icon?: ReactNode;
   badge?: string;
-  showCloseButton: boolean;
+  /** 关闭按钮无障碍名称；缺省时不渲染关闭按钮 */
+  closeLabel?: string;
 }) => (
-  <div className="flex shrink-0 items-start justify-between gap-3.5 border-b border-solid border-border/75 px-6 py-4 dark:border-white/8">
+  <div
+    data-slot="sheet-header"
+    className="flex shrink-0 items-start justify-between gap-3.5 border-b border-solid border-border/75 px-6 py-4 dark:border-white/8"
+  >
     <div className="flex min-w-0 items-start gap-3">
       {icon && (
         <span
@@ -44,11 +58,7 @@ const SheetHeader = ({
           <Dialog.Title className="m-0 font-sans text-[15px] font-semibold leading-snug tracking-tight text-foreground">
             {title}
           </Dialog.Title>
-          {badge && (
-            <span className="inline-flex items-center rounded-full border border-solid border-border/80 bg-secondary/70 px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:border-white/10 dark:bg-white/7">
-              {badge}
-            </span>
-          )}
+          {badge && <SheetBadge>{badge}</SheetBadge>}
         </div>
         {description && (
           <Dialog.Description className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -57,8 +67,8 @@ const SheetHeader = ({
         )}
       </div>
     </div>
-    {showCloseButton && (
-      <Dialog.Close aria-label="关闭抽屉" className={CLOSE_BUTTON_CLASS}>
+    {closeLabel && (
+      <Dialog.Close data-slot="sheet-close" aria-label={closeLabel} className={CLOSE_BUTTON_CLASS}>
         <X aria-hidden="true" className="size-4" />
       </Dialog.Close>
     )}
@@ -67,12 +77,14 @@ const SheetHeader = ({
 
 const SheetPopupBody = (props: SheetProps) => {
   const { side = "right", size = "md", inset = true, showCloseButton = true } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_SHEET_LABELS, ...props.labels }), [props.labels]);
   return (
     <Dialog.Popup
       data-slot="sheet"
       data-side={side}
       data-inset={inset ? "true" : "false"}
       className={cn(sheetPanelVariants({ side, size, inset }), props.className)}
+      style={props.style}
     >
       {side === "bottom" && (
         <span
@@ -85,13 +97,19 @@ const SheetPopupBody = (props: SheetProps) => {
         description={props.description}
         icon={props.icon}
         badge={props.badge}
-        showCloseButton={showCloseButton}
+        closeLabel={showCloseButton ? labels.close : undefined}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-sm text-foreground">
+      <div
+        data-slot="sheet-body"
+        className="min-h-0 flex-1 overflow-y-auto px-6 py-4 text-sm text-foreground"
+      >
         {props.children}
       </div>
       {props.footer && (
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/35 px-6 py-3.5 dark:border-white/8 dark:bg-white/[0.03]">
+        <div
+          data-slot="sheet-footer"
+          className="flex shrink-0 items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/35 px-6 py-3.5 dark:border-white/8 dark:bg-white/[0.03]"
+        >
           {props.footer}
         </div>
       )}

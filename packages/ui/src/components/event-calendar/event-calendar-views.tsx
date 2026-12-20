@@ -2,15 +2,14 @@
 
 import { cn } from "@matt-ui/utils";
 import {
-  CALENDAR_WEEKDAYS,
   ecEventCoversDay,
-  ecFormatTimeRange,
   ecGetMonthGridDays,
   ecGetWeekDays,
   ecIsSameDay,
   ecSortEvents,
 } from "./event-calendar-date.js";
-import type { CalendarEvent } from "./event-calendar.types.js";
+import { ecFormatTimeRange, type EventCalendarText } from "./event-calendar.model.js";
+import type { EventCalendarItem } from "./event-calendar.types.js";
 import { eventDotToneMap, eventPillToneMap } from "./event-calendar.variants.js";
 
 export { EventCalendarAgendaView, EventCalendarDayView } from "./event-calendar-list-views.js";
@@ -18,23 +17,33 @@ export { EventCalendarAgendaView, EventCalendarDayView } from "./event-calendar-
 export interface EventCalendarViewProps {
   anchorDate: Date;
   todayDate: Date;
-  events: CalendarEvent[];
+  events: EventCalendarItem[];
   selectedId: string | null;
   compact: boolean;
-  onSelectEvent: (event: CalendarEvent) => void;
+  onSelectEvent: (event: EventCalendarItem) => void;
+  text: EventCalendarText;
 }
 
 interface EventPillProps {
-  event: CalendarEvent;
+  event: EventCalendarItem;
   selected: boolean;
   compact: boolean;
   stacked?: boolean;
-  onSelect: (ev: CalendarEvent) => void;
+  onSelect: (ev: EventCalendarItem) => void;
+  text: EventCalendarText;
 }
 
-function EventPillButton({ event, selected, compact, stacked = false, onSelect }: EventPillProps) {
+function EventPillButton({
+  event,
+  selected,
+  compact,
+  stacked = false,
+  onSelect,
+  text,
+}: EventPillProps) {
   const tone = event.tone ?? "signal";
-  const timeText = ecFormatTimeRange(event).split(" ")[0];
+  const range = ecFormatTimeRange(event, text);
+  const timeText = event.allDay ? text.labels.allDay : text.formatDate(event.start, "time");
   const dot = (
     <span
       className={cn("size-1.5 shrink-0 rounded-full", eventDotToneMap[tone])}
@@ -44,7 +53,7 @@ function EventPillButton({ event, selected, compact, stacked = false, onSelect }
   return (
     <button
       type="button"
-      title={`${event.title} · ${ecFormatTimeRange(event)}`}
+      title={`${event.title} · ${range}`}
       onClick={() => onSelect(event)}
       aria-pressed={selected}
       className={cn(
@@ -79,10 +88,11 @@ interface MonthDayCellProps {
   day: Date;
   inMonth: boolean;
   isToday: boolean;
-  dayEvents: CalendarEvent[];
+  dayEvents: EventCalendarItem[];
   selectedId: string | null;
   compact: boolean;
-  onSelectEvent: (event: CalendarEvent) => void;
+  onSelectEvent: (event: EventCalendarItem) => void;
+  text: EventCalendarText;
 }
 
 function MonthDayCell(p: MonthDayCellProps) {
@@ -112,7 +122,10 @@ function MonthDayCell(p: MonthDayCellProps) {
           {p.day.getDate()}
         </span>
         {overflow > 0 ? (
-          <span className="text-[11px] font-medium text-muted-foreground">+{overflow}</span>
+          <span className="text-[11px] font-medium text-muted-foreground">
+            <span aria-hidden="true">+{overflow}</span>
+            <span className="sr-only">{p.text.labels.more(overflow)}</span>
+          </span>
         ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
@@ -123,6 +136,7 @@ function MonthDayCell(p: MonthDayCellProps) {
             selected={p.selectedId === ev.id}
             compact={p.compact}
             onSelect={p.onSelectEvent}
+            text={p.text}
           />
         ))}
       </div>
@@ -136,7 +150,7 @@ export function EventCalendarMonthView(props: EventCalendarViewProps) {
     <div data-slot="event-calendar-month" className="w-full overflow-x-auto">
       <div className="min-w-[540px]">
         <div className="grid grid-cols-7 border-b border-border/70 bg-muted/35">
-          {CALENDAR_WEEKDAYS.map((name) => (
+          {props.text.labels.weekdays.map((name) => (
             <div
               key={name}
               className="px-2 py-2 text-center text-xs font-medium text-muted-foreground"
@@ -156,9 +170,61 @@ export function EventCalendarMonthView(props: EventCalendarViewProps) {
               selectedId={props.selectedId}
               compact={props.compact}
               onSelectEvent={props.onSelectEvent}
+              text={props.text}
             />
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface WeekDayColumnProps {
+  day: Date;
+  weekdayLabel?: string;
+  isToday: boolean;
+  dayEvents: EventCalendarItem[];
+  selectedId: string | null;
+  compact: boolean;
+  onSelectEvent: (event: EventCalendarItem) => void;
+  text: EventCalendarText;
+}
+
+function WeekDayColumn(p: WeekDayColumnProps) {
+  return (
+    <div className="flex min-h-[216px] min-w-0 flex-col">
+      <div
+        className={cn(
+          "flex flex-col items-center gap-0.5 border-b border-border/70 px-2 py-2.5",
+          p.isToday ? "bg-signal/10" : "bg-muted/25",
+        )}
+      >
+        <span className="text-[11px] text-muted-foreground">{p.weekdayLabel}</span>
+        <span
+          className={cn(
+            "inline-flex size-7 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums",
+            p.isToday ? "bg-signal text-signal-foreground" : "text-foreground",
+          )}
+        >
+          {p.day.getDate()}
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-1.5">
+        {p.dayEvents.length === 0 ? (
+          <span className="py-4 text-center text-[11px] text-muted-foreground">—</span>
+        ) : (
+          p.dayEvents.map((ev) => (
+            <EventPillButton
+              key={ev.id}
+              event={ev}
+              selected={p.selectedId === ev.id}
+              compact={p.compact}
+              stacked
+              onSelect={p.onSelectEvent}
+              text={p.text}
+            />
+          ))
+        )}
       </div>
     </div>
   );
@@ -169,46 +235,19 @@ export function EventCalendarWeekView(props: EventCalendarViewProps) {
   return (
     <div data-slot="event-calendar-week" className="w-full overflow-x-auto">
       <div className="grid min-w-[600px] grid-cols-7 divide-x divide-border/60">
-        {weekDays.map((day, idx) => {
-          const isToday = ecIsSameDay(day, props.todayDate);
-          const dayEvents = ecSortEvents(props.events.filter((ev) => ecEventCoversDay(ev, day)));
-          return (
-            <div key={day.toISOString()} className="flex min-h-[216px] min-w-0 flex-col">
-              <div
-                className={cn(
-                  "flex flex-col items-center gap-0.5 border-b border-border/70 px-2 py-2.5",
-                  isToday ? "bg-signal/10" : "bg-muted/25",
-                )}
-              >
-                <span className="text-[11px] text-muted-foreground">{CALENDAR_WEEKDAYS[idx]}</span>
-                <span
-                  className={cn(
-                    "inline-flex size-7 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums",
-                    isToday ? "bg-signal text-signal-foreground" : "text-foreground",
-                  )}
-                >
-                  {day.getDate()}
-                </span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-1.5">
-                {dayEvents.length === 0 ? (
-                  <span className="py-4 text-center text-[11px] text-muted-foreground">—</span>
-                ) : (
-                  dayEvents.map((ev) => (
-                    <EventPillButton
-                      key={ev.id}
-                      event={ev}
-                      selected={props.selectedId === ev.id}
-                      compact={props.compact}
-                      stacked
-                      onSelect={props.onSelectEvent}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {weekDays.map((day, idx) => (
+          <WeekDayColumn
+            key={day.toISOString()}
+            day={day}
+            weekdayLabel={props.text.labels.weekdays[idx]}
+            isToday={ecIsSameDay(day, props.todayDate)}
+            dayEvents={ecSortEvents(props.events.filter((ev) => ecEventCoversDay(ev, day)))}
+            selectedId={props.selectedId}
+            compact={props.compact}
+            onSelectEvent={props.onSelectEvent}
+            text={props.text}
+          />
+        ))}
       </div>
     </div>
   );

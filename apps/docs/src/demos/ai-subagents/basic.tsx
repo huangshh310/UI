@@ -2,46 +2,58 @@
 
 import { AiSubagents, type AiSubagentItem } from "@matt-ui/ui";
 import { useState } from "react";
+import { COMPLETED_SUBAGENTS, RUNNING_SUBAGENTS } from "./data";
 
-const COMPLETED_ITEMS: AiSubagentItem[] = [
-  {
-    id: "sub-1",
-    role: "Explore",
-    task: "追踪会话创建链路",
-    activity: "已确认 Cookie 写入与 TTL 策略",
-    status: "completed",
-    model: "Haiku 4.5",
-    toolUses: 4,
-    duration: "1.8s",
-    summary: "会话默认有效期 7 天，但刷新接口未同步续期 SameSite Cookie。",
-  },
-  {
-    id: "sub-2",
-    role: "Explore",
-    task: "映射令牌刷新流程",
-    activity: "定位到并发 401 竞态刷新",
-    status: "completed",
-    model: "Haiku 4.5",
-    toolUses: 3,
-    duration: "1.4s",
-    summary: "多请求同时触发 /auth/refresh 时旧 Token 立即失效导致随机登出。",
-  },
-  {
-    id: "sub-3",
-    role: "General",
-    task: "排查近期鉴权变更",
-    activity: "已核对最近 10 次提交记录",
-    status: "completed",
-    model: "Sonnet 4.5",
-    toolUses: 2,
-    duration: "2.1s",
-    summary: "确认问题由周二开启的 refresh token rotation 策略引入。",
-  },
-];
+const markStopped = (items: AiSubagentItem[], id: string): AiSubagentItem[] =>
+  items.map((item) =>
+    item.id === id ? { ...item, status: "stopped", activity: "已手动停止" } : item,
+  );
+
+const markAllStopped = (items: AiSubagentItem[]): AiSubagentItem[] =>
+  items.map((item) =>
+    item.status === "running" || item.status === "queued"
+      ? { ...item, status: "stopped", activity: "已批量停止" }
+      : item,
+  );
+
+function DemoActions({
+  finished,
+  onToggleMode,
+  onReset,
+}: {
+  finished: boolean;
+  onToggleMode: () => void;
+  onReset: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        onClick={onToggleMode}
+        className="cursor-pointer rounded-full border border-solid border-border/85 bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary/70 dark:border-white/12"
+      >
+        {finished ? "切回运行中" : "查看全部完成态"}
+      </button>
+      <button
+        type="button"
+        onClick={onReset}
+        className="cursor-pointer rounded-full border border-solid border-border/85 bg-background px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground dark:border-white/12"
+      >
+        重置演示
+      </button>
+    </div>
+  );
+}
 
 export default function AiSubagentsBasicDemo() {
-  const [runKey, setRunKey] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [agents, setAgents] = useState<AiSubagentItem[]>(RUNNING_SUBAGENTS);
+
+  const toggleMode = () => {
+    const nextFinished = !finished;
+    setFinished(nextFinished);
+    setAgents(nextFinished ? COMPLETED_SUBAGENTS : RUNNING_SUBAGENTS);
+  };
 
   return (
     <div className="w-full max-w-2xl space-y-4">
@@ -56,30 +68,20 @@ export default function AiSubagentsBasicDemo() {
       </p>
 
       <AiSubagents
-        key={`${runKey}-${finished ? "done" : "live"}`}
-        initialAgents={finished ? COMPLETED_ITEMS : undefined}
+        data={agents}
         elapsed={finished ? "3.2s" : "1.4s"}
+        onStopAgent={(id) => setAgents((prev) => markStopped(prev, id))}
+        onStopAll={() => setAgents(markAllStopped)}
       />
 
-      <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => setFinished((v) => !v)}
-          className="cursor-pointer rounded-full border border-solid border-border/85 bg-card px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary/70 dark:border-white/12"
-        >
-          {finished ? "切回运行中" : "查看全部完成态"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setFinished(false);
-            setRunKey((k) => k + 1);
-          }}
-          className="cursor-pointer rounded-full border border-solid border-border/85 bg-background px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground dark:border-white/12"
-        >
-          重置演示
-        </button>
-      </div>
+      <DemoActions
+        finished={finished}
+        onToggleMode={toggleMode}
+        onReset={() => {
+          setFinished(false);
+          setAgents(RUNNING_SUBAGENTS);
+        }}
+      />
     </div>
   );
 }

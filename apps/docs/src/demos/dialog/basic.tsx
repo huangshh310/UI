@@ -5,7 +5,7 @@
  */
 import { Button, Dialog } from "@matt-ui/ui";
 
-export const DialogBasic = () => (
+const DialogBasic = () => (
   <Dialog
     trigger={<Button variant="outline">打开工作区设置</Button>}
     title="工作区设置"
@@ -17,3 +17,5 @@ export const DialogBasic = () => (
     </div>
   </Dialog>
 );
+
+export default DialogBasic;

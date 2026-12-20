@@ -4,7 +4,7 @@
  */
 import { Keycap } from "@matt-ui/ui";
 
-export const KeycapBasic = () => (
+const KeycapBasic = () => (
   <div className="flex flex-col items-center gap-6">
     <div className="flex flex-wrap items-end justify-center gap-3">
       <Keycap>⌘</Keycap>
@@ -21,3 +21,5 @@ export const KeycapBasic = () => (
     <span className="text-xs text-muted-foreground">sm / md / lg 尺寸阶梯</span>
   </div>
 );
+
+export default KeycapBasic;

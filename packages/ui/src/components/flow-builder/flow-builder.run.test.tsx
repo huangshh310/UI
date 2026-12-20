@@ -5,7 +5,7 @@ import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FlowBuilder, type FlowStatusMap } from "../../index.js";
-import { FLOW_STEPS, cardOf } from "./flow-builder.test.fixture.js";
+import { FLOW_STEPS, FLOW_TEMPLATES, cardOf } from "./flow-builder.test.fixture.js";
 
 describe("FlowBuilder 运行", () => {
   it("status 驱动标签、计时、路径淡出与底部汇总", () => {
@@ -62,6 +62,7 @@ describe("FlowBuilder 运行", () => {
     rerender(
       <FlowBuilder
         steps={FLOW_STEPS}
+        templates={FLOW_TEMPLATES}
         status={{ research: "running" }}
         onRun={onRun}
         onStop={onStop}

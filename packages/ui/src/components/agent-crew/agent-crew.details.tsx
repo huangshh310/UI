@@ -4,13 +4,20 @@ import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { ArrowUp, MessageSquare, X } from "lucide-react";
 import { type Ref, useEffect, useRef, useState } from "react";
-import { compactCrewTokens, crewTokens } from "./agent-crew.model.js";
-import type { AgentCrewProps, CrewAction, CrewAgent } from "./agent-crew.types.js";
+import { crewActionLabel, crewTokens } from "./agent-crew.model.js";
+import type {
+  AgentCrewBaseProps,
+  AgentCrewLabels,
+  CrewAction,
+  CrewAgent,
+} from "./agent-crew.types.js";
 
 interface CrewDetailsProps {
   agent: CrewAgent;
-  onSteer: AgentCrewProps["onSteer"];
+  onSteer: AgentCrewBaseProps["onSteer"];
   formatCost: (amount: number) => string;
+  formatValue: (value: number) => string;
+  labels: AgentCrewLabels;
 }
 
 const crewDetailFocus =
@@ -20,7 +27,7 @@ const crewDetailButton = cn(
   crewDetailFocus,
 );
 
-const CrewDetailHeader = ({ agent }: { agent: CrewAgent }) => (
+const CrewDetailHeader = ({ agent, labels }: { agent: CrewAgent; labels: AgentCrewLabels }) => (
   <div className="flex flex-col items-start gap-1.5">
     <div className="flex w-full items-center justify-between gap-2">
       <Popover.Title
@@ -30,7 +37,7 @@ const CrewDetailHeader = ({ agent }: { agent: CrewAgent }) => (
         {agent.name}
       </Popover.Title>
       <Popover.Close
-        aria-label="关闭详情"
+        aria-label={labels.closeDetail}
         className={cn(
           "-mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground [@media(pointer:coarse)]:size-9",
           crewDetailFocus,
@@ -41,7 +48,7 @@ const CrewDetailHeader = ({ agent }: { agent: CrewAgent }) => (
     </div>
     {agent.task && (
       <p title={agent.task} className="m-0 line-clamp-3 leading-relaxed">
-        <span className="sr-only">指派任务：</span>
+        <span className="sr-only">{labels.assignedTaskSr}</span>
         {agent.task}
       </p>
     )}
@@ -62,7 +69,7 @@ const validCrewMeasure = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
 
 // 只让耗时单元格随时钟刷新，后台标签页恢复时按时间戳校正。
-const CrewElapsed = ({ agent }: { agent: CrewAgent }) => {
+const CrewElapsed = ({ agent, emptyValue }: { agent: CrewAgent; emptyValue: string }) => {
   const { started, ended, status } = agent;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -75,7 +82,7 @@ const CrewElapsed = ({ agent }: { agent: CrewAgent }) => {
   }, [started, ended, status]);
 
   const end = ended ?? now;
-  if (!validCrewMeasure(started) || !validCrewMeasure(end)) return "—";
+  if (!validCrewMeasure(started) || !validCrewMeasure(end)) return emptyValue;
   const seconds = Math.max(0, Math.floor((end - started) / 1000));
   if (seconds >= 86400)
     return Math.floor(seconds / 86400) + "d " + Math.floor((seconds % 86400) / 3600) + "h";
@@ -85,8 +92,13 @@ const CrewElapsed = ({ agent }: { agent: CrewAgent }) => {
   return seconds + "s";
 };
 
-const CrewDetailUsage = ({ agent, formatCost }: Pick<CrewDetailsProps, "agent" | "formatCost">) => {
-  const cost = validCrewMeasure(agent.cost) ? formatCost(agent.cost) : "—";
+const CrewDetailUsage = ({
+  agent,
+  formatCost,
+  formatValue,
+  labels,
+}: Pick<CrewDetailsProps, "agent" | "formatCost" | "formatValue" | "labels">) => {
+  const cost = validCrewMeasure(agent.cost) ? formatCost(agent.cost) : labels.emptyValue;
   const hasTokens =
     validCrewMeasure(agent.context) &&
     validCrewMeasure(agent.contextLimit) &&
@@ -94,30 +106,30 @@ const CrewDetailUsage = ({ agent, formatCost }: Pick<CrewDetailsProps, "agent" |
   return (
     <dl className="m-0 grid grid-cols-3 gap-1 border-0 border-y border-solid border-border py-2 text-[11px] text-muted-foreground">
       <div>
-        <dt>耗时</dt>
+        <dt>{labels.elapsed}</dt>
         <dd className="m-0 mt-0.5 font-medium text-foreground tabular-nums">
-          <CrewElapsed agent={agent} />
+          <CrewElapsed agent={agent} emptyValue={labels.emptyValue} />
         </dd>
       </div>
       <div>
-        <dt>费用</dt>
+        <dt>{labels.cost}</dt>
         <dd className="m-0 mt-0.5 font-medium text-foreground tabular-nums">{cost}</dd>
       </div>
       <div>
-        <dt>Token</dt>
+        <dt>{labels.tokens}</dt>
         <dd className="m-0 mt-0.5 font-medium text-foreground tabular-nums">
-          {hasTokens ? compactCrewTokens(crewTokens(agent)) : "—"}
+          {hasTokens ? formatValue(crewTokens(agent)) : labels.emptyValue}
         </dd>
       </div>
     </dl>
   );
 };
 
-const CrewDetailContext = ({ agent }: { agent: CrewAgent }) => (
+const CrewDetailContext = ({ agent, labels }: { agent: CrewAgent; labels: AgentCrewLabels }) => (
   <>
     {agent.tools && agent.tools.length > 0 && (
       <div>
-        <span className="text-[11px] text-muted-foreground">工具</span>
+        <span className="text-[11px] text-muted-foreground">{labels.tools}</span>
         <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-2 gap-y-1 p-0">
           {agent.tools.map((tool, index) => (
             <li key={index} className="inline-flex min-w-0 items-center gap-1">
@@ -132,7 +144,7 @@ const CrewDetailContext = ({ agent }: { agent: CrewAgent }) => (
     )}
     {agent.last && (
       <div>
-        <span className="text-[11px] text-muted-foreground">上次交接</span>
+        <span className="text-[11px] text-muted-foreground">{labels.lastHandoff}</span>
         <p
           className="m-0 mt-0.5 line-clamp-3 leading-relaxed"
           title={agent.last.from + "：" + agent.last.text}
@@ -144,25 +156,22 @@ const CrewDetailContext = ({ agent }: { agent: CrewAgent }) => (
   </>
 );
 
-const crewDetailActions: Record<
-  CrewAgent["status"],
-  readonly [Exclude<CrewAction, "message">, string][]
-> = {
-  active: [
-    ["pause", "暂停"],
-    ["stop", "停止"],
-  ],
-  paused: [["resume", "继续"]],
-  waiting: [
-    ["approve", "批准"],
-    ["decline", "拒绝"],
-  ],
-  failed: [["retry", "重试"]],
+const crewDetailActions: Record<CrewAgent["status"], readonly Exclude<CrewAction, "message">[]> = {
+  active: ["pause", "stop"],
+  paused: ["resume"],
+  waiting: ["approve", "decline"],
+  failed: ["retry"],
   idle: [],
   done: [],
 };
 
-const CrewMessageForm = ({ onSend }: { onSend: (message: string) => void }) => {
+const CrewMessageForm = ({
+  onSend,
+  labels,
+}: {
+  onSend: (message: string) => void;
+  labels: AgentCrewLabels;
+}) => {
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const message = draft.trim();
@@ -178,8 +187,8 @@ const CrewMessageForm = ({ onSend }: { onSend: (message: string) => void }) => {
     >
       <input
         ref={input}
-        aria-label="消息"
-        placeholder="输入消息…"
+        aria-label={labels.messageLabel}
+        placeholder={labels.messagePlaceholder}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         className={cn(
@@ -189,7 +198,7 @@ const CrewMessageForm = ({ onSend }: { onSend: (message: string) => void }) => {
       />
       <button
         type="submit"
-        aria-label="发送"
+        aria-label={labels.send}
         disabled={!message}
         className={cn(
           crewDetailButton,
@@ -208,12 +217,14 @@ const CrewDetailControls = ({
   writing,
   toggle,
   trigger,
+  labels,
 }: {
   agent: CrewAgent;
   onSteer: NonNullable<CrewDetailsProps["onSteer"]>;
   writing: boolean;
   toggle: () => void;
   trigger: Ref<HTMLButtonElement>;
+  labels: AgentCrewLabels;
 }) => (
   <div className="flex flex-wrap gap-1.5">
     <button
@@ -224,22 +235,22 @@ const CrewDetailControls = ({
       onClick={toggle}
     >
       <MessageSquare aria-hidden="true" className="size-3" />
-      发消息
+      {labels.sendMessage}
     </button>
-    {crewDetailActions[agent.status].map(([action, label]) => (
+    {crewDetailActions[agent.status].map((action) => (
       <button
         key={action}
         type="button"
         className={crewDetailButton}
         onClick={() => onSteer(agent, action)}
       >
-        {label}
+        {crewActionLabel(action, labels)}
       </button>
     ))}
   </div>
 );
 
-const CrewDetailPanel = ({ agent, formatCost, onSteer }: CrewDetailsProps) => {
+const CrewDetailPanel = ({ agent, formatCost, formatValue, onSteer, labels }: CrewDetailsProps) => {
   const [writing, setWriting] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const closeMessage = () => {
@@ -256,9 +267,14 @@ const CrewDetailPanel = ({ agent, formatCost, onSteer }: CrewDetailsProps) => {
         closeMessage();
       }}
     >
-      <CrewDetailHeader agent={agent} />
-      <CrewDetailUsage agent={agent} formatCost={formatCost} />
-      <CrewDetailContext agent={agent} />
+      <CrewDetailHeader agent={agent} labels={labels} />
+      <CrewDetailUsage
+        agent={agent}
+        formatCost={formatCost}
+        formatValue={formatValue}
+        labels={labels}
+      />
+      <CrewDetailContext agent={agent} labels={labels} />
       {onSteer && (
         <CrewDetailControls
           agent={agent}
@@ -266,10 +282,12 @@ const CrewDetailPanel = ({ agent, formatCost, onSteer }: CrewDetailsProps) => {
           writing={writing}
           trigger={trigger}
           toggle={() => setWriting(!writing)}
+          labels={labels}
         />
       )}
       {onSteer && writing && (
         <CrewMessageForm
+          labels={labels}
           onSend={(message) => {
             closeMessage();
             onSteer(agent, "message", message);

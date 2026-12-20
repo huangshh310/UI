@@ -1,202 +1,72 @@
 "use client";
 
 /**
- * AI 测试执行报告面板：
- * 集成通过/失败/跳过比例条、内凹胶囊筛选栏、文件级卡片分组与高对比度断言 Diff。
+ * AI 测试执行报告面板：数据由使用者提供（data，可经 adapter 从测试运行器输出转换），
+ * 组件负责汇总比例条、筛选栏（受控 / 非受控）、文件级分组、断言 Diff 与加载 / 空 / 错误状态。
  */
 import { cn } from "@matt-ui/utils";
-import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { FilterToolbar, TestCaseRow } from "./ai-test-results.diff.js";
-import { ResultStatusCircle, ResultsHeader } from "./ai-test-results.header.js";
-import type {
-  AiTestCase,
-  AiTestFile,
-  AiTestFilter,
-  AiTestResultsProps,
-  AiTestRunSummary,
-} from "./ai-test-results.types.js";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  TEST_RESULTS_DEFAULT_FILES,
-  TEST_RESULTS_DEFAULT_SUMMARY,
-  TEST_RESULTS_FOCUS_RING,
-  aiTestResultsContainerVariants,
-} from "./ai-test-results.variants.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import { FilterToolbar } from "./ai-test-results.diff.js";
+import { TestFilesBody } from "./ai-test-results.files.js";
+import { ResultsHeader } from "./ai-test-results.header.js";
+import {
+  buildMetrics,
+  computeSummary,
+  DEFAULT_AI_TEST_RESULTS_LABELS,
+  formatTestDuration,
+} from "./ai-test-results.model.js";
+import type {
+  AiTestFilter,
+  AiTestResultsBaseProps,
+  AiTestResultsData,
+  AiTestResultsLabels,
+  AiTestResultsProps,
+} from "./ai-test-results.types.js";
+import { aiTestResultsContainerVariants } from "./ai-test-results.variants.js";
 
-function computeSummary(files: AiTestFile[]): AiTestRunSummary {
-  let passed = 0;
-  let failed = 0;
-  let skipped = 0;
-  let totalMs = 0;
-  for (const file of files) {
-    totalMs += file.durationMs;
-    for (const c of file.cases) {
-      if (c.status === "passed") passed += 1;
-      else if (c.status === "failed") failed += 1;
-      else skipped += 1;
-    }
-  }
-  const duration = totalMs >= 1000 ? `${(totalMs / 1000).toFixed(1)}s` : `${totalMs}ms`;
-  return { passed, failed, skipped, duration };
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: AiTestResultsProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    slowThresholdMs: _slowThresholdMs,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    onFilterChange: _onFilterChange,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    variant: _variant,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    onCopy: _onCopy,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-function matchesFilter(item: AiTestCase, filter: AiTestFilter, slowThresholdMs: number): boolean {
-  if (filter === "all") return true;
-  if (filter === "failed") return item.status === "failed";
-  if (filter === "skipped") return item.status === "skipped";
-  return item.durationMs >= slowThresholdMs;
-}
-
-function FileSuiteList({
-  visibleCases,
-  expandedCases,
-  onToggleCase,
-}: {
-  visibleCases: AiTestCase[];
-  expandedCases: Record<string, boolean>;
-  onToggleCase: (id: string) => void;
-}) {
-  const suites = Array.from(new Set(visibleCases.map((c) => c.suite ?? "")));
-  return (
-    <div className="space-y-2 border-t border-solid border-border/70 px-2.5 py-2 dark:border-white/[0.08]">
-      {suites.map((suite) => (
-        <div key={suite || "default"} className="space-y-0.5">
-          {suite ? (
-            <p className="m-0 px-2 pt-1 font-mono text-[11px] font-medium text-muted-foreground">
-              {suite}
-            </p>
-          ) : null}
-          <div>
-            {visibleCases
-              .filter((c) => (c.suite ?? "") === suite)
-              .map((c) => (
-                <TestCaseRow
-                  key={c.id}
-                  item={c}
-                  expanded={expandedCases[c.id] ?? c.status === "failed"}
-                  onToggle={() => onToggleCase(c.id)}
-                />
-              ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-interface TestFileGroupProps {
-  file: AiTestFile;
-  visibleCases: AiTestCase[];
-  open: boolean;
-  expandedCases: Record<string, boolean>;
-  onToggleFile: () => void;
-  onToggleCase: (id: string) => void;
-}
-
-function TestFileGroup(p: TestFileGroupProps) {
-  const failedCount = p.file.cases.filter((c) => c.status === "failed").length;
-  const totalCount = p.file.totalCount ?? p.file.cases.length;
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-card dark:border-white/10">
-      <button
-        type="button"
-        onClick={p.onToggleFile}
-        aria-expanded={p.open}
-        className={cn(
-          "flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-muted/35 px-3 py-2 text-left transition-colors hover:bg-muted/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.05]",
-          TEST_RESULTS_FOCUS_RING,
-        )}
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <ResultStatusCircle failed={failedCount > 0} />
-          <span className="truncate font-mono text-xs font-medium text-foreground">
-            {p.file.path}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
-          {failedCount > 0 ? (
-            <span className="rounded bg-rose-500/12 px-1.5 py-0.5 text-[10.5px] font-medium text-rose-700 dark:text-rose-300">
-              {failedCount} 失败
-            </span>
-          ) : null}
-          <span>
-            {totalCount} 用例 · {p.file.durationMs}ms
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "size-3.5 transition-transform duration-(--ui-duration-normal)",
-              p.open && "rotate-180",
-            )}
-          />
-        </div>
-      </button>
-      {p.open ? (
-        <FileSuiteList
-          visibleCases={p.visibleCases}
-          expandedCases={p.expandedCases}
-          onToggleCase={p.onToggleCase}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function buildMetrics(
-  files: AiTestFile[],
-  custom: AiTestRunSummary | undefined,
-  slowThresholdMs: number,
-) {
-  const summary =
-    custom ??
-    (files === TEST_RESULTS_DEFAULT_FILES ? TEST_RESULTS_DEFAULT_SUMMARY : computeSummary(files));
-  const counts: Record<AiTestFilter, number> = {
-    all: summary.passed + summary.failed + summary.skipped,
-    failed: summary.failed,
-    skipped: summary.skipped,
-    slow: files.flatMap((f) => f.cases).filter((c) => c.durationMs >= slowThresholdMs).length,
+/** 受控 / 非受控二合一状态 */
+function useControlled<T>(value: T | undefined, defaultValue: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
   };
-  const summaryLine = `${summary.passed} 通过，${summary.failed} 失败，${summary.skipped} 跳过 · ${summary.duration}`;
-  return { summary, counts, summaryLine };
+  return [value ?? inner, set] as const;
 }
-
-function TestFilesBody(p: { files: AiTestFile[]; filter: AiTestFilter; slowThresholdMs: number }) {
-  const [closedFiles, setClosedFiles] = useState<Record<string, boolean>>({});
-  const [expandedCases, setExpandedCases] = useState<Record<string, boolean>>({});
-
-  return (
-    <div className="space-y-2.5">
-      {p.files.map((file) => {
-        const visibleCases = file.cases.filter((c) =>
-          matchesFilter(c, p.filter, p.slowThresholdMs),
-        );
-        if (visibleCases.length === 0) return null;
-        return (
-          <TestFileGroup
-            key={file.id}
-            file={file}
-            visibleCases={visibleCases}
-            open={!closedFiles[file.id]}
-            expandedCases={expandedCases}
-            onToggleFile={() => setClosedFiles((prev) => ({ ...prev, [file.id]: !prev[file.id] }))}
-            onToggleCase={(id) =>
-              setExpandedCases((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }))
-            }
-          />
-        );
-      })}
-    </div>
-  );
-}
-
-const DEFAULT_RESULTS_CFG = {
-  files: TEST_RESULTS_DEFAULT_FILES,
-  slowThresholdMs: 200,
-  defaultFilter: "all" as AiTestFilter,
-  defaultOpen: true,
-  variant: "card" as const,
-};
 
 const useTimedCopied = () => {
   const [copied, setCopied] = useState(false);
@@ -218,49 +88,129 @@ const useTimedCopied = () => {
   return { copied, markCopied };
 };
 
-export function AiTestResults(props: AiTestResultsProps) {
-  const cfg = { ...DEFAULT_RESULTS_CFG, ...props };
-  const [open, setOpen] = useState(cfg.defaultOpen);
-  const [filter, setFilter] = useState<AiTestFilter>(cfg.defaultFilter);
-  const { copied, markCopied } = useTimedCopied();
-  const { summary, counts, summaryLine } = buildMetrics(
-    cfg.files,
-    props.summary,
-    cfg.slowThresholdMs,
-  );
-  const cardMode = cfg.variant === "card";
+interface ReportProps {
+  props: AiTestResultsBaseProps;
+  data: AiTestResultsData;
+  labels: AiTestResultsLabels;
+  formatDuration: (ms: number) => string;
+  cardMode: boolean;
+}
 
+function useTestReportState({
+  props,
+  data,
+  labels,
+  formatDuration,
+}: Omit<ReportProps, "cardMode">) {
+  const slowThresholdMs = props.slowThresholdMs ?? 200;
+  const [open, setOpen] = useControlled(props.open, props.defaultOpen ?? true, props.onOpenChange);
+  const [filter, setFilter] = useControlled<AiTestFilter>(
+    props.filter,
+    props.defaultFilter ?? "all",
+    props.onFilterChange,
+  );
+  const { copied, markCopied } = useTimedCopied();
+  const summary = useMemo(
+    () => data.summary ?? computeSummary(data.files, formatDuration),
+    [data, formatDuration],
+  );
+  const counts = useMemo(
+    () => buildMetrics(data.files, summary, slowThresholdMs),
+    [data.files, summary, slowThresholdMs],
+  );
+  const summaryLine = labels.summaryLine(summary);
   const handleCopy = () => {
     props.onCopy?.(summaryLine);
     navigator.clipboard?.writeText(summaryLine).catch(() => undefined);
     markCopied();
   };
+  return {
+    slowThresholdMs,
+    open,
+    setOpen,
+    filter,
+    setFilter,
+    copied,
+    summary,
+    counts,
+    summaryLine,
+    handleCopy,
+  };
+}
+
+function TestReport({ props, data, labels, formatDuration, cardMode }: ReportProps) {
+  const s = useTestReportState({ props, data, labels, formatDuration });
+
+  return (
+    <>
+      <ResultsHeader
+        summary={s.summary}
+        summaryLine={s.summaryLine}
+        open={s.open}
+        cardMode={cardMode}
+        onToggle={() => s.setOpen(!s.open)}
+      />
+      {s.open ? (
+        <div data-slot="ai-test-results-body" className={cardMode ? "p-3.5" : "pt-1"}>
+          <FilterToolbar
+            filter={s.filter}
+            counts={s.counts}
+            copied={s.copied}
+            labels={labels}
+            onSelect={s.setFilter}
+            onCopy={s.handleCopy}
+          />
+          <TestFilesBody
+            files={data.files}
+            filter={s.filter}
+            slowThresholdMs={s.slowThresholdMs}
+            labels={labels}
+            formatDuration={formatDuration}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function AiTestResults<TSource = AiTestResultsData>(props: AiTestResultsProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status: DataStatus = resolveDataStatus(props.status, !data || data.files.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_TEST_RESULTS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const variant = props.variant ?? "card";
+  const formatDuration = props.formatDuration ?? formatTestDuration;
 
   return (
     <div
       data-slot="ai-test-results"
-      data-variant={cfg.variant}
-      className={cn(aiTestResultsContainerVariants({ variant: cfg.variant }), props.className)}
+      data-variant={variant}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(aiTestResultsContainerVariants({ variant }), props.className)}
+      {...nativeDivProps(props)}
     >
-      <ResultsHeader
-        summary={summary}
-        summaryLine={summaryLine}
-        open={open}
-        cardMode={cardMode}
-        onToggle={() => setOpen((v) => !v)}
-      />
-      {open ? (
-        <div className={cardMode ? "p-3.5" : "pt-1"}>
-          <FilterToolbar
-            filter={filter}
-            counts={counts}
-            copied={copied}
-            onSelect={setFilter}
-            onCopy={handleCopy}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {data && (
+          <TestReport
+            props={props}
+            data={data}
+            labels={labels}
+            formatDuration={formatDuration}
+            cardMode={variant === "card"}
           />
-          <TestFilesBody files={cfg.files} filter={filter} slowThresholdMs={cfg.slowThresholdMs} />
-        </div>
-      ) : null}
+        )}
+      </DataState>
     </div>
   );
 }

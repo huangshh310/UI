@@ -3,4 +3,6 @@
  */
 import { ParticleNetwork } from "@matt-ui/ui/catalog";
 
-export const ParticleNetworkBasic = () => <ParticleNetwork fit />;
+const ParticleNetworkBasic = () => <ParticleNetwork fit />;
+
+export default ParticleNetworkBasic;

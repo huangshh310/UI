@@ -134,6 +134,19 @@ export const findSlowestId = (root: TraceWaterfallSpan): string | undefined => {
   return slowest?.id;
 };
 
+/** 与时钟无关的整体汇总：跨度总数、统计与最慢跨度；随数据引用变化才重算 */
+export interface TraceSummary {
+  totalSpans: number;
+  stats: TraceStats;
+  slowestId?: string;
+}
+
+export const summarizeTrace = (root: TraceWaterfallSpan): TraceSummary => ({
+  totalSpans: flattenSpans(root).length,
+  stats: collectTraceStats(root),
+  slowestId: findSlowestId(root),
+});
+
 export const formatTraceDuration = (ms: number): string => {
   if (ms === 0) return "0s";
   if (ms < 1000) return `${Math.round(ms)}ms`;

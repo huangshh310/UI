@@ -3,10 +3,12 @@
  * 路径只有一层：branch 步骤的 paths 内不再嵌套 branch。
  */
 import type {
+  FlowBuilderLabels,
   FlowPath,
   FlowStatus,
   FlowStatusMap,
   FlowStep,
+  FlowStepKind,
   FlowTemplate,
 } from "./flow-builder.types.js";
 
@@ -133,7 +135,7 @@ export function flowMove(steps: readonly FlowStep[], id: string, delta: -1 | 1):
 }
 
 /** 由模板实例化一个新步骤；branch 模板的 paths 变成空的命名路径 */
-export function flowFromTemplate(template: FlowTemplate): FlowStep {
+export function flowFromTemplate(template: FlowTemplate, labels: FlowBuilderLabels): FlowStep {
   const step: FlowStep = {
     id: flowUid("step"),
     kind: template.kind,
@@ -142,7 +144,7 @@ export function flowFromTemplate(template: FlowTemplate): FlowStep {
     icon: template.icon,
   };
   if (template.kind === "branch") {
-    const paths = template.paths ?? [{ label: "Yes" }, { label: "No" }];
+    const paths = template.paths ?? [{ label: labels.branchYes }, { label: labels.branchNo }];
     step.paths = paths.map((path): FlowPath => ({
       id: path.id ?? flowUid("path"),
       label: path.label,
@@ -173,6 +175,7 @@ export interface FlowRunSummary {
 export function flowSummary(
   entries: readonly FlowEntry[],
   status: FlowStatusMap | undefined,
+  labels: FlowBuilderLabels,
 ): FlowRunSummary | null {
   if (!status) return null;
   const counts: Record<FlowStatus, number> = {
@@ -188,28 +191,41 @@ export function flowSummary(
     counts[value] += 1;
     if (value === "running") running = entry.step;
   }
-  if (running) return { tone: "run", label: "Running", text: running.title };
+  if (running) return { tone: "run", label: labels.statusRunning, text: running.title };
   if (counts.failed > 0) {
-    return { tone: "bad", label: "Failed", text: `${counts.failed} of ${entries.length} failed` };
+    return {
+      tone: "bad",
+      label: labels.statusFailed,
+      text: labels.summaryFailed(counts.failed, entries.length),
+    };
   }
   if (counts.done > 0) {
-    return {
-      tone: "ok",
-      label: "Passed",
-      text: `${counts.done} ${counts.done === 1 ? "step" : "steps"} ran`,
-    };
+    return { tone: "ok", label: labels.statusPassed, text: labels.summaryPassed(counts.done) };
   }
   return null;
 }
 
-/** 秒数展示：0.6s / 12.0s */
-export const flowSeconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+const KIND_LABEL_KEYS = {
+  trigger: "kindTrigger",
+  action: "kindAction",
+  agent: "kindAgent",
+  branch: "kindBranch",
+  wait: "kindWait",
+} as const satisfies Record<FlowStepKind, keyof FlowBuilderLabels>;
 
 /** 未运行时标签上的类别名 */
-export const FLOW_KIND_LABEL: Record<FlowStep["kind"], string> = {
-  trigger: "Trigger",
-  action: "Action",
-  agent: "Agent",
-  branch: "If / else",
-  wait: "Wait",
-};
+export const flowKindLabel = (kind: FlowStepKind, labels: FlowBuilderLabels): string =>
+  labels[KIND_LABEL_KEYS[kind]];
+
+const STATUS_LABEL_KEYS = {
+  running: "statusRunning",
+  done: "statusPassed",
+  failed: "statusFailed",
+  skipped: "statusSkipped",
+} as const satisfies Record<Exclude<FlowStatus, "idle">, keyof FlowBuilderLabels>;
+
+/** 运行中状态标签的文案 */
+export const flowStatusLabel = (
+  status: Exclude<FlowStatus, "idle">,
+  labels: FlowBuilderLabels,
+): string => labels[STATUS_LABEL_KEYS[status]];

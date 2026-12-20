@@ -1,17 +1,20 @@
 export const laneColors = {
-  done: { label: "已完成", block: "bg-foreground/5 text-card-foreground" },
+  done: { block: "bg-foreground/5 text-card-foreground" },
   running: {
-    label: "运行中",
     block: "bg-(--lane-blue)/5 text-(--lane-blue) shadow-[inset_-2px_0_0_var(--lane-blue)]",
   },
-  waiting: { label: "待确认", block: "bg-warning/10 text-warning" },
-  failed: { label: "失败", block: "bg-destructive/10 text-destructive" },
+  waiting: { block: "bg-warning/10 text-warning" },
+  failed: { block: "bg-destructive/10 text-destructive" },
 };
+
 export const laneShell =
   "@container/lanes mx-auto w-full max-w-[760px] min-w-0 rounded-xl bg-card font-sans text-xs leading-4 text-card-foreground shadow-sm ring-1 ring-border [--lane-blue:oklch(from_var(--ui-info,var(--primary))_l_c_250)] [&_*]:box-border";
+
 export const laneAction =
   "m-0 inline-flex h-6 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 px-2 py-0 font-sans text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 export const laneTrigger =
   "@container/task relative m-0 flex h-7 w-full min-w-0 cursor-pointer appearance-none items-center overflow-hidden rounded-md border-0 p-0 text-left font-sans text-xs leading-4 whitespace-nowrap outline-none hover:ring-1 hover:ring-current focus-visible:ring-2 focus-visible:ring-ring aria-expanded:ring-1 aria-expanded:ring-current";
+
 export const lanePopup =
   "box-border max-w-[calc(100vw-24px)] rounded-lg font-sans text-xs leading-4 shadow-lg outline-none transition-[opacity,transform] duration-(--ui-duration-fast) data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none";

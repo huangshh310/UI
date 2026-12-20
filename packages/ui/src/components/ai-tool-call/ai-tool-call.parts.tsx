@@ -6,7 +6,7 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Copy, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { AiToolCallStatus } from "./ai-tool-call.types.js";
+import type { AiToolCallLabels, AiToolCallStatus } from "./ai-tool-call.types.js";
 
 const DRAWER_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -39,9 +39,10 @@ interface PayloadSectionProps {
   label: string;
   json: string;
   obsidian: boolean;
+  labels: AiToolCallLabels;
 }
 
-const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
+const PayloadSection = ({ label, json, obsidian, labels }: PayloadSectionProps) => {
   const { copied, copy } = useCopyText(json);
   const btnCls = obsidian
     ? "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
@@ -50,7 +51,7 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
     ? "bg-zinc-900/80 text-zinc-200"
     : "bg-muted/50 text-foreground dark:bg-white/[0.04]";
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div data-slot="ai-tool-call-payload" className="flex min-w-0 flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <span
           className={cn(
@@ -62,7 +63,7 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
         </span>
         <button
           type="button"
-          aria-label={copied ? `已复制 ${label}` : `复制 ${label}`}
+          aria-label={copied ? labels.copiedPayload(label) : labels.copyPayload(label)}
           onClick={copy}
           className={cn(
             "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-1.5 font-sans text-[11px] font-medium transition-colors",
@@ -70,12 +71,8 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
             btnCls,
           )}
         >
-          {copied ? (
-            <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <Copy className="size-3" />
-          )}
-          <span>{copied ? "已复制" : "复制"}</span>
+          {copied ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
+          <span>{copied ? labels.copied : labels.copy}</span>
         </button>
       </div>
       <pre
@@ -95,6 +92,7 @@ export interface PayloadDrawerProps {
   outputJson?: string;
   status: AiToolCallStatus;
   obsidian: boolean;
+  labels: AiToolCallLabels;
   onRetry?: () => void;
 }
 
@@ -102,16 +100,22 @@ const PayloadGrid = ({
   inputJson,
   outputJson,
   obsidian,
-}: {
-  inputJson?: string;
-  outputJson?: string;
-  obsidian: boolean;
-}) => {
+  labels,
+}: Omit<PayloadDrawerProps, "status" | "onRetry">) => {
   if (!inputJson && !outputJson) return null;
   return (
     <div className={cn("grid grid-cols-1 gap-3", inputJson && outputJson && "sm:grid-cols-2")}>
-      {inputJson && <PayloadSection label="Parameters" json={inputJson} obsidian={obsidian} />}
-      {outputJson && <PayloadSection label="Result" json={outputJson} obsidian={obsidian} />}
+      {inputJson && (
+        <PayloadSection label={labels.input} json={inputJson} obsidian={obsidian} labels={labels} />
+      )}
+      {outputJson && (
+        <PayloadSection
+          label={labels.output}
+          json={outputJson}
+          obsidian={obsidian}
+          labels={labels}
+        />
+      )}
     </div>
   );
 };
@@ -121,18 +125,25 @@ export const PayloadDrawer = ({
   outputJson,
   status,
   obsidian,
+  labels,
   onRetry,
 }: PayloadDrawerProps) => {
   const showRetry = status === "error" && Boolean(onRetry);
   if (!inputJson && !outputJson && !showRetry) return null;
   return (
     <div
+      data-slot="ai-tool-call-drawer"
       className={cn(
         "flex flex-col gap-3 border-t border-solid px-4 py-3.5",
         obsidian ? "border-zinc-800" : "border-border/75 dark:border-white/8",
       )}
     >
-      <PayloadGrid inputJson={inputJson} outputJson={outputJson} obsidian={obsidian} />
+      <PayloadGrid
+        inputJson={inputJson}
+        outputJson={outputJson}
+        obsidian={obsidian}
+        labels={labels}
+      />
       {showRetry && (
         <div className="flex justify-end">
           <button
@@ -147,7 +158,7 @@ export const PayloadDrawer = ({
             )}
           >
             <RotateCcw aria-hidden="true" className="size-3" />
-            <span>重试工具调用</span>
+            <span>{labels.retry}</span>
           </button>
         </div>
       )}

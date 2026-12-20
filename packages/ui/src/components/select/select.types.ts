@@ -15,6 +15,18 @@ export type SelectRadius = NonNullable<VariantProps<typeof selectTriggerVariants
 export type SelectTone = NonNullable<VariantProps<typeof selectItemVariants>["tone"]>;
 export type SelectDot = NonNullable<VariantProps<typeof selectDotVariants>["dot"]>;
 
+/** Select 内部生成的文案 */
+export interface SelectLabels {
+  /** 触发器内清空按钮的无障碍名称 */
+  clear: string;
+  /** 多选面板底栏的已选计数 */
+  selectedCount: (count: number) => string;
+  /** 多选面板底栏的清空按钮文字 */
+  clearAll: string;
+  /** options 为空时面板内的提示 */
+  empty: string;
+}
+
 export interface SelectOption {
   value: string;
   label: string;
@@ -56,6 +68,10 @@ interface SelectBaseProps {
   popupHeader?: ReactNode;
   /** 下拉面板底部信息栏 */
   popupFooter?: ReactNode;
+  /** options 为空时面板内的自定义空态，缺省显示 labels.empty */
+  emptyState?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SelectLabels>;
   /** 内部动效模式：standard 为平稳展开，spring 供 SpringSelect 使用 */
   motion?: "standard" | "spring";
   /** 下方辅助提示文案 */

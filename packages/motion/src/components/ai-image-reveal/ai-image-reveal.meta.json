@@ -2,5 +2,6 @@
   "name": "ai-image-reveal",
   "title": "AI Image Reveal",
   "description": "C 端 AI 图像生成显影组件，以克制的胶片暗房光雾等待、柔焦银盐凝聚、纯净光学渐进光幕与美术馆级毛玻璃浮层呈现成图过程。",
-  "categories": ["ai", "motion"]
+  "categories": ["ai", "motion"],
+  "kind": "effect"
 }

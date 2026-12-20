@@ -1,5 +1,9 @@
 export { PromptQueue } from "./prompt-queue.js";
 export type {
+  PromptQueueBaseProps,
+  PromptQueueItem,
+  PromptQueueLabels,
+  PromptQueuePriority,
   PromptQueueProps,
   PromptQueueSize,
   PromptQueueVariant,

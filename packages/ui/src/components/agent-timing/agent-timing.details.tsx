@@ -1,15 +1,17 @@
 import { cn } from "@matt-ui/utils";
 import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import {
-  timingClock,
+  stateLabel,
   timingLength,
   timingRowHeight,
-  type TimingRow,
-  type TimingPlan,
   type TimingItem,
+  type TimingPlan,
+  type TimingRow,
 } from "./agent-timing.model.js";
-import { timingInk, timingStates, timingTipClass } from "./agent-timing.variants.js";
 import { signalColor, timingLevel } from "./agent-timing.signal.js";
+import type { AgentTimingLabels } from "./agent-timing.types.js";
+import { timingInk, timingTipClass } from "./agent-timing.variants.js";
 
 function TimingMark({ row }: { row: TimingRow }) {
   const human = row.person.kind === "person";
@@ -37,16 +39,26 @@ function TimingMark({ row }: { row: TimingRow }) {
     </svg>
   );
 }
-function rowStatus(row: TimingRow, waiting: boolean) {
-  if (row.person.kind === "person") return waiting ? "等待你的确认" : "";
-  if (!row.active) return "空闲";
-  return row.active.state === "waiting" ? "等待确认" : row.active.label;
+
+function rowStatus(row: TimingRow, waiting: boolean, labels: AgentTimingLabels) {
+  if (row.person.kind === "person") return waiting ? labels.waitingForYou : "";
+  if (!row.active) return labels.idle;
+  return row.active.state === "waiting" ? labels.waiting : row.active.label;
 }
-export function TimingNames({ plan, waiting }: { plan: TimingPlan; waiting: boolean }) {
+
+export function TimingNames({
+  plan,
+  waiting,
+  labels,
+}: {
+  plan: TimingPlan;
+  waiting: boolean;
+  labels: AgentTimingLabels;
+}) {
   return (
-    <div aria-hidden>
+    <div aria-hidden data-slot="timing-names">
       {plan.rows.map((row) => {
-        const status = rowStatus(row, waiting);
+        const status = rowStatus(row, waiting, labels);
         const color = row.active
           ? signalColor(row.active)
           : row.person.kind === "person" && waiting
@@ -78,35 +90,58 @@ export function TimingNames({ plan, waiting }: { plan: TimingPlan; waiting: bool
     </div>
   );
 }
+
 export function TimingHeader({
+  titleId,
   title,
   plan,
   waiting,
+  labels,
+  format,
 }: {
-  title?: string;
-  plan: TimingPlan;
+  titleId: string;
+  title?: ReactNode;
+  plan: TimingPlan | null;
   waiting: boolean;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
 }) {
-  const calls = plan.rows.filter((row) => row.active?.state === "tool").length;
+  const calls = plan ? plan.rows.filter((row) => row.active?.state === "tool").length : 0;
   return (
-    <div className="mb-2 flex flex-col items-start gap-y-1 @min-[500px]:flex-row @min-[500px]:items-center @min-[500px]:justify-between">
+    <div
+      data-slot="timing-header"
+      className="mb-2 flex flex-col items-start gap-y-1 @min-[500px]:flex-row @min-[500px]:items-center @min-[500px]:justify-between"
+    >
       {title && (
-        <h2 className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">{title}</h2>
+        <h2 id={titleId} className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">
+          {title}
+        </h2>
       )}
-      <div className="ml-auto flex shrink-0 items-center gap-4 text-xs leading-5 text-muted-foreground @max-[500px]:ml-0">
-        <output
-          aria-live="polite"
-          className={cn(waiting && "rounded-md bg-warning/10 px-1.5 text-warning")}
-        >
-          {waiting ? "等待确认" : calls ? `${calls} 次工具调用` : null}
-        </output>
-        <span className="font-medium text-card-foreground">{timingClock(plan.elapsed)}</span>
-      </div>
+      {plan && (
+        <div className="ml-auto flex shrink-0 items-center gap-4 text-xs leading-5 text-muted-foreground @max-[500px]:ml-0">
+          <output
+            aria-live="polite"
+            className={cn(waiting && "rounded-md bg-warning/10 px-1.5 text-warning")}
+          >
+            {waiting ? labels.waiting : calls ? labels.toolCalls(calls) : null}
+          </output>
+          <span className="font-medium text-card-foreground">{format(plan.elapsed)}</span>
+        </div>
+      )}
     </div>
   );
 }
-function TimingTipBody({ item }: { item: TimingItem }) {
-  if ("target" in item)
+
+function TimingTipBody({
+  item,
+  labels,
+  format,
+}: {
+  item: TimingItem;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
+}) {
+  if ("target" in item) {
     return (
       <>
         <div className="flex items-center gap-1 font-medium">
@@ -115,9 +150,12 @@ function TimingTipBody({ item }: { item: TimingItem }) {
           {item.target.person.name}
         </div>
         <span>{item.label}</span>
-        <span className="text-[11px] text-muted-foreground">交接于 {timingClock(item.at)}</span>
+        <span className="text-[11px] text-muted-foreground">
+          {labels.handoffAt(format(item.at))}
+        </span>
       </>
     );
+  }
   return (
     <>
       <div className="flex items-center gap-1.5 font-medium">
@@ -127,27 +165,35 @@ function TimingTipBody({ item }: { item: TimingItem }) {
           style={{ color: signalColor(item) }}
           className="ml-auto shrink-0 rounded-sm bg-current/10 px-1 text-[11px]"
         >
-          <span style={{ color: timingInk }}>{timingStates[item.state]}</span>
+          <span style={{ color: timingInk }}>{stateLabel(item.state, labels)}</span>
         </span>
       </div>
       <span>{item.label}</span>
       <span className="text-[11px] text-muted-foreground">
-        {timingClock(item.at)} 至 {item.running ? "现在" : timingClock(item.end)} ·{" "}
-        {timingLength(item.end - item.at)}
+        {labels.timeRange(
+          format(item.at),
+          item.running ? labels.now : format(item.end),
+          timingLength(item.end - item.at, labels, format),
+        )}
       </span>
     </>
   );
 }
+
 export function TimingDetail({
   item,
   scale,
   id,
   rows,
+  labels,
+  format,
 }: {
   item: TimingItem;
   scale: number;
   id: string;
   rows: number;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
 }) {
   const other = "target" in item ? item.target.baseline : item.row.baseline;
   const top = Math.min(item.row.baseline, other) - ("target" in item ? 0 : timingLevel(item));
@@ -167,7 +213,7 @@ export function TimingDetail({
         transform: above ? "translateY(-100%)" : undefined,
       }}
     >
-      <TimingTipBody item={item} />
+      <TimingTipBody item={item} labels={labels} format={format} />
     </div>
   );
 }

@@ -3,4 +3,6 @@
  */
 import { SignUpForm } from "@matt-ui/ui/catalog";
 
-export const SignUpFormBasic = () => <SignUpForm fit />;
+const SignUpFormBasic = () => <SignUpForm fit />;
+
+export default SignUpFormBasic;

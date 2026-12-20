@@ -3,39 +3,71 @@ import {
   computeDayProfile,
   type DayLoadProfile,
   filterRunsForToday,
+  fromWindowRel,
+  toWindowRel,
 } from "./rate-limit-planner.math.js";
 import {
   filterRunsByPool,
   listEnabledMetrics,
-  METRIC_META,
   resolveMetricBound,
 } from "./rate-limit-planner.metrics.js";
 import { type ScheduleContext, spreadOutRuns } from "./rate-limit-planner.schedule.js";
 import type {
   PlannedRun,
   RateLimitMetric,
-  RateLimitPlannerProps,
+  RateLimitPlannerData,
+  RateLimitPlannerLabels,
 } from "./rate-limit-planner.types.js";
 import { buildPlannerVerdict, type VerdictInfo } from "./rate-limit-planner.verdict.js";
 
 export type PreviewMode = null | "spread" | "fix" | "pool";
 
+export function allocateNextRunId(runs: readonly PlannedRun[]): string {
+  const used = new Set(runs.map((r) => r.id));
+  let seq = 1;
+  while (used.has(`run-${seq}`)) seq += 1;
+  return `run-${seq}`;
+}
+
+export function createDefaultRun(
+  id: string,
+  name: string,
+  limit: number,
+  startHour: number,
+  now: number | undefined,
+  poolId: string | null,
+): PlannedRun {
+  const start =
+    now !== undefined
+      ? fromWindowRel(toWindowRel(now, startHour), startHour)
+      : startHour * 60 + 180;
+  return {
+    id,
+    name,
+    start,
+    peak: Math.max(10_000, Math.round(limit * 0.5)),
+    rise: 30,
+    halfLife: 45,
+    ...(poolId ? { pool: poolId } : {}),
+  };
+}
+
 function computePoolTabs(
-  props: RateLimitPlannerProps,
+  plan: RateLimitPlannerData,
   todayRuns: readonly PlannedRun[],
   activeMetric: RateLimitMetric,
   startHour: number,
   capacityScale: number,
 ): PoolTabSummary[] {
-  return (props.pools ?? []).map((pool) => {
-    const pRuns = filterRunsByPool(todayRuns, props.pools, pool.id);
+  return (plan.pools ?? []).map((pool) => {
+    const pRuns = filterRunsByPool(todayRuns, plan.pools, pool.id);
     const prof = computeDayProfile({
       runs: pRuns,
       selectedId: null,
       limit: pool.limit,
-      buffer: pool.buffer ?? props.buffer ?? 0.8,
+      buffer: pool.buffer ?? plan.buffer ?? 0.8,
       startHour,
-      now: props.now,
+      now: plan.now,
       metric: activeMetric,
       capacityScale,
     });
@@ -49,27 +81,28 @@ function computePoolTabs(
 }
 
 function computeMetricTabs(
-  props: RateLimitPlannerProps,
+  plan: RateLimitPlannerData,
   activeRuns: readonly PlannedRun[],
   poolLimit: number,
   poolBuffer: number,
   startHour: number,
   capacityScale: number,
+  labels: RateLimitPlannerLabels,
 ): MetricTabSummary[] {
-  return listEnabledMetrics(props.metrics).map((metric) => {
-    const bound = resolveMetricBound(metric, poolLimit, poolBuffer, props.metrics);
+  return listEnabledMetrics(plan.metrics).map((metric) => {
+    const bound = resolveMetricBound(metric, poolLimit, poolBuffer, plan.metrics);
     const prof = computeDayProfile({
       runs: activeRuns,
       selectedId: null,
       limit: bound.limit,
       buffer: bound.buffer,
       startHour,
-      now: props.now,
+      now: plan.now,
       metric,
-      limitSchedule: props.limitSchedule,
+      limitSchedule: plan.limitSchedule,
       capacityScale,
     });
-    return { metric, label: METRIC_META[metric].label, over: prof.status === "over" };
+    return { metric, label: labels.metricLabels[metric], over: prof.status === "over" };
   });
 }
 
@@ -79,6 +112,7 @@ function computePreviewProfile(
   verdict: VerdictInfo,
   selectedId: string | null,
   ctx: ScheduleContext,
+  palette?: readonly string[],
 ): DayLoadProfile | null {
   if (!previewMode) return null;
   let nextRuns: PlannedRun[] | null = null;
@@ -102,18 +136,23 @@ function computePreviewProfile(
     limitSchedule: ctx.limitSchedule,
     blackoutWindows: ctx.blackoutWindows,
     capacityScale: ctx.capacityScale,
+    palette,
   });
 }
 
 export interface PlannerDerivedInput {
-  props: RateLimitPlannerProps;
+  plan: RateLimitPlannerData;
   allRuns: readonly PlannedRun[];
+  selected?: string;
+  palette?: readonly string[];
   today: "weekdays" | "weekend";
   activeMetric: RateLimitMetric;
   activePoolId: string | null;
   capacityScale: number;
   internalSel: string | null;
   previewMode: PreviewMode;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
 function resolveSelectedId(
@@ -126,79 +165,104 @@ function resolveSelectedId(
   return activeRuns[0]?.id ?? null;
 }
 
-function resolvePoolLimitBuffer(props: RateLimitPlannerProps, activePoolId: string | null) {
-  const pool = props.pools?.find((p) => p.id === activePoolId);
+function resolvePoolLimitBuffer(plan: RateLimitPlannerData, activePoolId: string | null) {
+  const pool = plan.pools?.find((p) => p.id === activePoolId);
   return {
-    poolLimit: pool?.limit ?? props.limit,
-    poolBuffer: pool?.buffer ?? props.buffer ?? 0.8,
+    poolLimit: pool?.limit ?? plan.limit,
+    poolBuffer: pool?.buffer ?? plan.buffer ?? 0.8,
   };
 }
 
 function resolveActiveSlice(input: PlannerDerivedInput) {
-  const { props, allRuns, today, activeMetric, activePoolId, capacityScale, internalSel } = input;
-  const startHour = props.startHour ?? 6;
+  const { plan, allRuns, selected, today, activeMetric, activePoolId, capacityScale, internalSel } =
+    input;
+  const startHour = plan.startHour ?? 6;
   const todayRuns = filterRunsForToday(allRuns, today);
-  const activeRuns = filterRunsByPool(todayRuns, props.pools, activePoolId);
-  const { poolLimit, poolBuffer } = resolvePoolLimitBuffer(props, activePoolId);
-  const bound = resolveMetricBound(activeMetric, poolLimit, poolBuffer, props.metrics);
-  const selectedId = resolveSelectedId(props.selected, internalSel, activeRuns);
+  const activeRuns = filterRunsByPool(todayRuns, plan.pools, activePoolId);
+  const { poolLimit, poolBuffer } = resolvePoolLimitBuffer(plan, activePoolId);
+  const bound = resolveMetricBound(activeMetric, poolLimit, poolBuffer, plan.metrics);
+  const selectedId = resolveSelectedId(selected, internalSel, activeRuns);
   const ctx: ScheduleContext = {
     limit: bound.limit,
     buffer: bound.buffer,
     startHour,
-    now: props.now,
+    now: plan.now,
     metric: activeMetric,
-    metrics: props.metrics,
-    limitSchedule: props.limitSchedule,
-    blackoutWindows: props.blackoutWindows,
+    metrics: plan.metrics,
+    limitSchedule: plan.limitSchedule,
+    blackoutWindows: plan.blackoutWindows,
     capacityScale,
   };
   return { startHour, todayRuns, activeRuns, poolLimit, poolBuffer, bound, selectedId, ctx };
 }
 
-export function computePlannerDerived(input: PlannerDerivedInput) {
-  const s = resolveActiveSlice(input);
-  const { props, activeMetric, activePoolId, capacityScale, previewMode } = input;
-  const profile = computeDayProfile({
+function buildDerivedTabs(input: PlannerDerivedInput, s: ReturnType<typeof resolveActiveSlice>) {
+  return {
+    poolTabs: computePoolTabs(
+      input.plan,
+      s.todayRuns,
+      input.activeMetric,
+      s.startHour,
+      input.capacityScale,
+    ),
+    metricTabs: computeMetricTabs(
+      input.plan,
+      s.activeRuns,
+      s.poolLimit,
+      s.poolBuffer,
+      s.startHour,
+      input.capacityScale,
+      input.labels,
+    ),
+  };
+}
+
+function buildActiveProfile(input: PlannerDerivedInput, s: ReturnType<typeof resolveActiveSlice>) {
+  return computeDayProfile({
     runs: s.activeRuns,
     selectedId: s.selectedId,
     limit: s.bound.limit,
     buffer: s.bound.buffer,
     startHour: s.startHour,
-    now: props.now,
-    actual: props.actual,
-    metric: activeMetric,
-    limitSchedule: props.limitSchedule,
-    blackoutWindows: props.blackoutWindows,
-    capacityScale,
+    now: input.plan.now,
+    actual: input.plan.actual,
+    metric: input.activeMetric,
+    limitSchedule: input.plan.limitSchedule,
+    blackoutWindows: input.plan.blackoutWindows,
+    capacityScale: input.capacityScale,
+    palette: input.palette,
   });
+}
+
+export function computePlannerDerived(input: PlannerDerivedInput) {
+  const s = resolveActiveSlice(input);
+  const profile = buildActiveProfile(input, s);
   const verdict = buildPlannerVerdict({
     runs: s.activeRuns,
     allTodayRuns: s.todayRuns,
     profile,
     selectedId: s.selectedId,
-    pools: props.pools,
-    activePoolId,
-    checkpoint: props.checkpoint,
+    pools: input.plan.pools,
+    activePoolId: input.activePoolId,
+    checkpoint: input.plan.checkpoint,
     ctx: s.ctx,
+    labels: input.labels,
+    formatValue: input.formatValue,
   });
   const previewProfile = computePreviewProfile(
-    previewMode,
+    input.previewMode,
     s.activeRuns,
     verdict,
     s.selectedId,
     s.ctx,
+    input.palette,
   );
-  const tabs = {
-    poolTabs: computePoolTabs(props, s.todayRuns, activeMetric, s.startHour, capacityScale),
-    metricTabs: computeMetricTabs(
-      props,
-      s.activeRuns,
-      s.poolLimit,
-      s.poolBuffer,
-      s.startHour,
-      capacityScale,
-    ),
+  return {
+    ...s,
+    buffer: s.bound.buffer,
+    profile,
+    verdict,
+    previewProfile,
+    tabs: buildDerivedTabs(input, s),
   };
-  return { ...s, buffer: s.bound.buffer, profile, verdict, previewProfile, tabs };
 }

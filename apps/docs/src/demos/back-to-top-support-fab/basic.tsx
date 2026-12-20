@@ -3,4 +3,6 @@
  */
 import { BackToTopSupportFab } from "@matt-ui/ui/catalog";
 
-export const BackToTopSupportFabBasic = () => <BackToTopSupportFab fit />;
+const BackToTopSupportFabBasic = () => <BackToTopSupportFab fit />;
+
+export default BackToTopSupportFabBasic;

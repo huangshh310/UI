@@ -3,4 +3,6 @@
  */
 import { LoginCardFeedback } from "@matt-ui/ui/catalog";
 
-export const LoginCardFeedbackBasic = () => <LoginCardFeedback fit />;
+const LoginCardFeedbackBasic = () => <LoginCardFeedback fit />;
+
+export default LoginCardFeedbackBasic;

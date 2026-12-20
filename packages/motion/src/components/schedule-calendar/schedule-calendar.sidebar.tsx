@@ -5,47 +5,50 @@ import { ChevronLeft, ChevronRight, Video } from "lucide-react";
 import { useState } from "react";
 import {
   addMonthsIso,
-  formatTimeRange,
   getInitials,
   getMonthGridDates,
   getSafeHref,
   parseIsoDate,
-  TONE_VARS,
-  WEEKDAYS_NARROW,
-  WEEKDAYS_SHORT,
   weekdayMon0,
   type ParsedEvent,
 } from "./schedule-calendar.date.js";
-import type { ScheduleCalendarPerson, ScheduleCalendarSurface } from "./schedule-calendar.types.js";
+import { formatCalendarTimeRange } from "./schedule-calendar.labels.js";
+import type {
+  ScheduleCalendarLabels,
+  ScheduleCalendarPerson,
+  ScheduleCalendarSurface,
+  ScheduleCalendarTone,
+} from "./schedule-calendar.types.js";
 
-function MiniMonthHeader({
-  year,
-  month,
-  onPrev,
-  onNext,
-}: {
+const MINI_NAV_BTN =
+  "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring";
+
+interface MiniMonthHeaderProps {
   year: number;
   month: number;
+  labels: ScheduleCalendarLabels;
   onPrev: () => void;
   onNext: () => void;
-}) {
+}
+
+function MiniMonthHeader({ year, month, labels, onPrev, onNext }: MiniMonthHeaderProps) {
   return (
     <div className="mb-2 flex items-center justify-between">
       <span className="text-xs font-semibold text-card-foreground">
-        {year} 年 {month} 月
+        {labels.monthTitle(year, month)}
       </span>
       <div className="flex items-center gap-0.5">
         <button
-          aria-label="迷你月历上一月"
-          className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={labels.miniMonthPrev}
+          className={MINI_NAV_BTN}
           onClick={onPrev}
           type="button"
         >
           <ChevronLeft aria-hidden="true" className="size-3.5" />
         </button>
         <button
-          aria-label="迷你月历下一月"
-          className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={labels.miniMonthNext}
+          className={MINI_NAV_BTN}
           onClick={onNext}
           type="button"
         >
@@ -56,28 +59,24 @@ function MiniMonthHeader({
   );
 }
 
-function MiniMonthDayBtn({
-  iso,
-  currentMonth,
-  date,
-  today,
-  onPick,
-}: {
+interface MiniMonthDayBtnProps {
   iso: string;
   currentMonth: number;
   date: string;
   today: string;
+  labels: ScheduleCalendarLabels;
   onPick: (iso: string) => void;
-}) {
+}
+
+function MiniMonthDayBtn({ iso, currentMonth, date, today, labels, onPick }: MiniMonthDayBtnProps) {
   const cell = parseIsoDate(iso);
   const outside = cell.m !== currentMonth;
   const isToday = iso === today;
   const isSelected = iso === date;
-
   return (
     <button
       aria-current={isToday ? "date" : undefined}
-      aria-label={`${cell.y}年${cell.m}月${cell.d}日`}
+      aria-label={labels.dayAriaLabel(cell.y, cell.m, cell.d)}
       aria-pressed={isSelected}
       className={cn(
         "m-0 mx-auto inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-ring",
@@ -97,33 +96,30 @@ function MiniMonthDayBtn({
   );
 }
 
-function MiniMonthPicker({
-  date,
-  today,
-  onSelectDate,
-}: {
+function MiniMonthPicker(p: {
   date: string;
   today: string;
+  labels: ScheduleCalendarLabels;
   onSelectDate: (iso: string) => void;
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
-  const { y, m } = parseIsoDate(addMonthsIso(date, monthOffset));
+  const { y, m } = parseIsoDate(addMonthsIso(p.date, monthOffset));
   const cells = getMonthGridDates(y, m);
   const pick = (iso: string) => {
     setMonthOffset(0);
-    onSelectDate(iso);
+    p.onSelectDate(iso);
   };
-
   return (
     <div>
       <MiniMonthHeader
+        labels={p.labels}
         month={m}
         onNext={() => setMonthOffset((n) => n + 1)}
         onPrev={() => setMonthOffset((n) => n - 1)}
         year={y}
       />
       <div className="grid grid-cols-7 gap-y-0.5 text-center text-[10.5px]">
-        {WEEKDAYS_NARROW.map((wd) => (
+        {p.labels.weekdaysNarrow.map((wd) => (
           <span className="py-1 font-medium text-muted-foreground" key={wd}>
             {wd}
           </span>
@@ -131,11 +127,12 @@ function MiniMonthPicker({
         {cells.map((iso) => (
           <MiniMonthDayBtn
             currentMonth={m}
-            date={date}
+            date={p.date}
             iso={iso}
             key={iso}
+            labels={p.labels}
             onPick={pick}
-            today={today}
+            today={p.today}
           />
         ))}
       </div>
@@ -171,74 +168,73 @@ function AttendeeRow({ person, toneColor }: { person: ScheduleCalendarPerson; to
   );
 }
 
-function DetailAttendeesList({
-  people,
-  toneColor,
-}: {
+function DetailAttendeesList(p: {
   people: readonly ScheduleCalendarPerson[];
   toneColor: string;
+  labels: ScheduleCalendarLabels;
 }) {
-  if (people.length === 0) return null;
-  const visible = people.slice(0, 4);
-  const extra = people.length - visible.length;
+  if (p.people.length === 0) return null;
+  const visible = p.people.slice(0, 4);
+  const extra = p.people.length - visible.length;
   return (
     <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
       {visible.map((person) => (
-        <AttendeeRow key={person.name} person={person} toneColor={toneColor} />
+        <AttendeeRow key={person.name} person={person} toneColor={p.toneColor} />
       ))}
       {extra > 0 ? (
-        <li className="pl-7 text-[11px] text-muted-foreground">+{extra} 位参会人</li>
+        <li className="pl-7 text-[11px] text-muted-foreground">{p.labels.moreAttendees(extra)}</li>
       ) : null}
     </ul>
   );
 }
 
-function DetailJoinLink({
-  event,
-  surface,
-}: {
+function DetailJoinLink(p: {
   event: ParsedEvent;
   surface: ScheduleCalendarSurface;
+  labels: ScheduleCalendarLabels;
 }) {
-  const safeHref = getSafeHref(event.link?.href);
+  const safeHref = getSafeHref(p.event.link?.href);
   if (!safeHref) return null;
   return (
     <a
       className={cn(
         "mt-3 inline-flex w-full items-center justify-center gap-1.5 border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-card-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-        surface === "classic" ? "rounded-full shadow-2xs" : "rounded-lg",
+        p.surface === "classic" ? "rounded-full shadow-2xs" : "rounded-lg",
       )}
       href={safeHref}
       rel="noopener noreferrer"
       target="_blank"
     >
       <span aria-hidden="true" className="inline-flex shrink-0 items-center">
-        {event.link?.icon ?? <Video className="size-3.5" />}
+        {p.event.link?.icon ?? <Video className="size-3.5" />}
       </span>
-      <span className="truncate">{event.link?.label ?? "加入会议"}</span>
+      <span className="truncate">{p.event.link?.label ?? p.labels.joinMeeting}</span>
     </a>
   );
 }
 
-function EventDetailCard({
-  event,
-  surface,
-}: {
+interface EventDetailCardProps {
   event: ParsedEvent | null;
   surface: ScheduleCalendarSurface;
-}) {
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
+}
+
+function EventDetailCard({ event, surface, toneColors, labels, formatTime }: EventDetailCardProps) {
   if (!event) {
     return (
       <div className="rounded-xl border border-dashed border-border/80 bg-muted/30 p-3.5 text-xs text-muted-foreground">
-        当日暂无日程安排
+        {labels.noEventsDay}
       </div>
     );
   }
-  const toneColor = TONE_VARS[event.toneKey];
+  const toneColor = toneColors[event.toneKey];
   const dt = parseIsoDate(event.dateKey);
-
+  const timeRange = formatCalendarTimeRange(event.startMin, event.endMin, formatTime);
   return (
     <div
+      data-slot="schedule-calendar-detail"
       className="relative overflow-hidden rounded-xl p-3.5 pl-4"
       style={{ backgroundColor: `color-mix(in oklab, ${toneColor} 12%, var(--ui-card))` }}
     >
@@ -251,32 +247,49 @@ function EventDetailCard({
         <bdi>{event.title}</bdi>
       </p>
       <p className="m-0 mt-1 text-[11px] tabular-nums text-muted-foreground">
-        {WEEKDAYS_SHORT[weekdayMon0(event.dateKey)]} · {dt.m} 月 {dt.d} 日 ·{" "}
-        {formatTimeRange(event.startMin, event.endMin)}
+        {labels.detailDateLine(
+          labels.weekdaysShort[weekdayMon0(event.dateKey)]!,
+          dt.m,
+          dt.d,
+          timeRange,
+        )}
       </p>
-      <DetailAttendeesList people={event.people ?? []} toneColor={toneColor} />
-      <DetailJoinLink event={event} surface={surface} />
+      <DetailAttendeesList labels={labels} people={event.people ?? []} toneColor={toneColor} />
+      <DetailJoinLink event={event} labels={labels} surface={surface} />
     </div>
   );
 }
 
-export function DayDetailsSidebar({
-  date,
-  today,
-  selectedEvent,
-  surface,
-  onSelectDate,
-}: {
+export interface DayDetailsSidebarProps {
   date: string;
   today: string;
   selectedEvent: ParsedEvent | null;
   surface: ScheduleCalendarSurface;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
   onSelectDate: (iso: string) => void;
-}) {
+}
+
+export function DayDetailsSidebar(p: DayDetailsSidebarProps) {
   return (
-    <div className="flex w-full shrink-0 flex-col gap-4 border-t border-border/70 bg-card p-3.5 @min-[42rem]/sc:w-[16rem] @min-[42rem]/sc:border-t-0 @min-[42rem]/sc:border-l">
-      <MiniMonthPicker date={date} onSelectDate={onSelectDate} today={today} />
-      <EventDetailCard event={selectedEvent} surface={surface} />
+    <div
+      data-slot="schedule-calendar-sidebar"
+      className="flex w-full shrink-0 flex-col gap-4 border-t border-border/70 bg-card p-3.5 @min-[42rem]/sc:w-[16rem] @min-[42rem]/sc:border-t-0 @min-[42rem]/sc:border-l"
+    >
+      <MiniMonthPicker
+        date={p.date}
+        labels={p.labels}
+        onSelectDate={p.onSelectDate}
+        today={p.today}
+      />
+      <EventDetailCard
+        event={p.selectedEvent}
+        formatTime={p.formatTime}
+        labels={p.labels}
+        surface={p.surface}
+        toneColors={p.toneColors}
+      />
     </div>
   );
 }

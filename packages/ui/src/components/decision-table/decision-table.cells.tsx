@@ -12,6 +12,7 @@ import type {
   DecisionOutput,
   DecisionOutputBadge,
   DecisionOutputValue,
+  DecisionTableLabels,
 } from "./decision-table.types.js";
 import {
   dmnAny,
@@ -35,14 +36,6 @@ import {
   dmnThLabel,
   dmnThType,
 } from "./decision-table.variants.js";
-
-export const HIT_POLICY_LABELS: Record<DecisionHitPolicy, string> = {
-  U: "Unique",
-  F: "First",
-  P: "Priority",
-  A: "Any",
-  C: "Collect",
-};
 
 export const ConditionDisplay = ({ cell }: { cell: ConditionCell }) => {
   if (cell.any) return <span className={dmnAny}>–</span>;
@@ -82,12 +75,26 @@ export const RuleOutput = ({ value }: { value: DecisionOutputValue | undefined }
   );
 };
 
-export const ResultMark = ({ result, animate = false }: { result: Truth; animate?: boolean }) => {
+export const ResultMark = ({
+  result,
+  labels,
+  animate = false,
+}: {
+  result: Truth;
+  labels: DecisionTableLabels;
+  animate?: boolean;
+}) => {
   const Icon = result === "true" ? Check : result === "false" ? X : CircleHelp;
+  const aria =
+    result === "true"
+      ? labels.truthTrue
+      : result === "false"
+        ? labels.truthFalse
+        : labels.truthUnknown;
   return (
     <span
       role="img"
-      aria-label={result}
+      aria-label={aria}
       data-result={result}
       data-result-in={animate ? "" : undefined}
       className={cn(
@@ -104,15 +111,17 @@ export const TableHead = ({
   inputs,
   outputs,
   hitPolicy,
+  labels,
 }: {
   inputs: readonly DecisionInput[];
   outputs: readonly DecisionOutput[];
   hitPolicy: DecisionHitPolicy;
+  labels: DecisionTableLabels;
 }) => (
   <div className={dmnHeadRow} role="row" data-grid-row="">
     <span
       role="columnheader"
-      aria-label={`Hit policy ${HIT_POLICY_LABELS[hitPolicy]}`}
+      aria-label={labels.hitPolicyAria(labels.hitPolicies[hitPolicy])}
       className={dmnCorner}
     >
       {hitPolicy}
@@ -137,7 +146,7 @@ export const TableHead = ({
       </span>
     ))}
     <span role="columnheader" className={dmnTh} data-col="note">
-      <b className={dmnThLabel}>Note</b>
+      <b className={dmnThLabel}>{labels.noteColumn}</b>
     </span>
   </div>
 );

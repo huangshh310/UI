@@ -1,6 +1,7 @@
 {
   "name": "context-map",
   "title": "Context Map",
-  "description": "用矩形树图展示上下文窗口被系统提示、工具、记忆、文件与对话占用的比例；支持合并前后对照、选中查看详情与空闲空间虚线保留。",
-  "categories": ["ai"]
+  "description": "用矩形树图展示上下文窗口占用比例：数据由使用者提供并可经 adapter 转换，支持压缩前后对照、块详情查看与加载 / 空 / 错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

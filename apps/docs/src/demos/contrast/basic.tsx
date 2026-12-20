@@ -3,4 +3,6 @@
  */
 import { Contrast } from "@matt-ui/ui/catalog";
 
-export const ContrastBasic = () => <Contrast fit />;
+const ContrastBasic = () => <Contrast fit />;
+
+export default ContrastBasic;

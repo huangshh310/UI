@@ -13,20 +13,14 @@ import {
 } from "@matt-ui/ui";
 import { UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
-
-interface PickedFile {
-  id: string;
-  name: string;
-  sizeLabel: string;
-  ext: string;
-}
+import { INITIAL_PICKED_FILES, type PickedFileSample } from "./data";
 
 const formatBytes = (bytes: number) =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-const toPickedFiles = (fileList: FileList | null): PickedFile[] =>
+const toPickedFiles = (fileList: FileList | null): PickedFileSample[] =>
   fileList
     ? [...fileList].map((file) => ({
         id: `${file.name}-${file.size}-${Date.now()}`,
@@ -36,7 +30,7 @@ const toPickedFiles = (fileList: FileList | null): PickedFile[] =>
       }))
     : [];
 
-const PickedRow = ({ file, onRemove }: { file: PickedFile; onRemove: () => void }) => (
+const PickedRow = ({ file, onRemove }: { file: PickedFileSample; onRemove: () => void }) => (
   <Attachment size="sm" variant="artifact">
     <AttachmentMedia>
       <FileType type={file.ext} variant="solid" size="xs" />
@@ -53,9 +47,7 @@ const PickedRow = ({ file, onRemove }: { file: PickedFile; onRemove: () => void 
 
 export default function AttachmentFilePickerDemo() {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<PickedFile[]>([
-    { id: "sample-1", name: "studio-palette.json", sizeLabel: "12 KB", ext: "json" },
-  ]);
+  const [files, setFiles] = useState<PickedFileSample[]>(INITIAL_PICKED_FILES);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-3">

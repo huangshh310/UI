@@ -1,7 +1,6 @@
 /**
  * TextareaAutosize 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { TextareaAutosizeBasic } from "@/demos/textarea-autosize/basic";
 import type { ComponentDoc } from "./registry.types";
 
 export const TEXTAREA_AUTOSIZE_DOC: ComponentDoc = {
@@ -10,11 +9,20 @@ export const TEXTAREA_AUTOSIZE_DOC: ComponentDoc = {
   description: "随内容自动增长的多行文本框，可限制最小与最大行数。",
   category: "forms",
   registryName: "textarea-autosize",
-  dependencies: ["@base-ui/react", "class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { TextareaAutosize } from "@/components/ui/textarea-autosize";
+import { useState } from "react";
 
 export function Demo() {
-  return <TextareaAutosize minRows={2} maxRows={6} aria-label="备注" />;
+  const [value, setValue] = useState("");
+  return (
+    <TextareaAutosize
+      minRows={2}
+      maxRows={6}
+      aria-label="备注"
+      value={value}
+      onValueChange={setValue}
+    />
+  );
 }`,
   createdAt: "2026-12-05",
   specimens: [
@@ -23,10 +31,27 @@ export function Demo() {
       name: "基本用法",
       description: "输入多行内容时高度自动增长，超过 maxRows 后出现内部滚动。",
       file: "textarea-autosize/basic.tsx",
-      Demo: TextareaAutosizeBasic,
     },
   ],
   api: [
+    {
+      name: "value",
+      type: "string",
+      defaultValue: "—",
+      description: "受控值；变化后自动重算高度。",
+    },
+    {
+      name: "defaultValue",
+      type: "string",
+      defaultValue: "—",
+      description: "非受控初始值。",
+    },
+    {
+      name: "onValueChange",
+      type: "(value: string) => void",
+      defaultValue: "—",
+      description: "值变化回调，只回传最新字符串。",
+    },
     {
       name: "minRows",
       type: "number",
@@ -50,6 +75,18 @@ export function Demo() {
       type: "RefObject<TextareaAutosizeActions | null>",
       defaultValue: "—",
       description: "暴露 updateHeight，用于命令式重算高度。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用输入。",
+    },
+    {
+      name: "required",
+      type: "boolean",
+      defaultValue: "false",
+      description: "表单必填；错误提示由 Field 承载。",
     },
   ],
   accessibility: [

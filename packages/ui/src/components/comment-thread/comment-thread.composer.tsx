@@ -8,21 +8,31 @@ import { cn } from "@matt-ui/utils";
 import { ArrowUp, X } from "lucide-react";
 import { useId, useState } from "react";
 import type { FormEvent, KeyboardEvent, RefObject } from "react";
-import type { CommentThreadQuote } from "./comment-thread.types.js";
+import type { CommentThreadLabels, CommentThreadQuote } from "./comment-thread.types.js";
 import { COMMENT_THREAD_FOCUS } from "./comment-thread.variants.js";
 
-const QuoteBanner = ({ quote, onCancel }: { quote: CommentThreadQuote; onCancel: () => void }) => (
+const QuoteBanner = ({
+  quote,
+  labels,
+  onCancel,
+}: {
+  quote: CommentThreadQuote;
+  labels: CommentThreadLabels;
+  onCancel: () => void;
+}) => (
   <div className="mb-1.5 flex items-center gap-2 rounded-md bg-secondary/70 px-2.5 py-1.5">
     <span aria-hidden="true" className="mt-0.5 h-4 w-0.5 shrink-0 rounded-full bg-info/60" />
     <div className="min-w-0 flex-1">
-      <p className="m-0 truncate text-[11.5px] font-medium text-foreground">回复 {quote.author}</p>
+      <p className="m-0 truncate text-[11.5px] font-medium text-foreground">
+        {labels.replyingTo(quote.author)}
+      </p>
       {quote.excerpt && (
         <p className="m-0 line-clamp-1 text-[11.5px] text-muted-foreground">{quote.excerpt}</p>
       )}
     </div>
     <button
       type="button"
-      aria-label="取消引用"
+      aria-label={labels.cancelQuote}
       onClick={onCancel}
       className={cn(
         "-mr-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground pointer-coarse:size-11",
@@ -38,6 +48,7 @@ interface ComposerFormProps {
   inputId: string;
   inputRef: RefObject<HTMLInputElement | null>;
   placeholder: string;
+  labels: CommentThreadLabels;
   busy: boolean;
   value: string;
   onChange: (value: string) => void;
@@ -47,9 +58,9 @@ interface ComposerFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
-const ComposerError = () => (
+const ComposerError = ({ label }: { label: string }) => (
   <p role="alert" className="m-0 mt-1.5 px-2 text-[11px] text-destructive">
-    助手暂时没有回应，请稍后再试。
+    {label}
   </p>
 );
 
@@ -63,6 +74,7 @@ const ComposerForm = ({
   inputId,
   inputRef,
   placeholder,
+  labels,
   busy,
   value,
   onChange,
@@ -73,7 +85,7 @@ const ComposerForm = ({
 }: ComposerFormProps) => (
   <form onSubmit={onSubmit} className="flex items-center gap-2">
     <label htmlFor={inputId} className="sr-only">
-      回复内容
+      {labels.replyInput}
     </label>
     <input
       id={inputId}
@@ -94,7 +106,7 @@ const ComposerForm = ({
     />
     <button
       type="submit"
-      aria-label="发送回复"
+      aria-label={labels.send}
       disabled={busy || value.trim().length === 0}
       className={cn(
         "grid size-7 shrink-0 cursor-pointer place-items-center rounded-md border-0 bg-foreground text-background transition-colors duration-(--ui-duration-fast) enabled:hover:bg-foreground/85 enabled:active:bg-foreground/75 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground pointer-coarse:size-11",
@@ -108,6 +120,7 @@ const ComposerForm = ({
 
 export const CommentThreadComposer = ({
   placeholder,
+  labels,
   busy,
   quote,
   error,
@@ -116,6 +129,7 @@ export const CommentThreadComposer = ({
   onSubmit,
 }: {
   placeholder: string;
+  labels: CommentThreadLabels;
   busy: boolean;
   quote: CommentThreadQuote | null;
   error: boolean;
@@ -135,12 +149,13 @@ export const CommentThreadComposer = ({
   };
 
   return (
-    <div className="shrink-0 pt-1 pr-2.5 pb-2.5 pl-4">
-      {quote && <QuoteBanner quote={quote} onCancel={onCancelQuote} />}
+    <div data-slot="comment-thread-composer" className="shrink-0 pt-1 pr-2.5 pb-2.5 pl-4">
+      {quote && <QuoteBanner quote={quote} labels={labels} onCancel={onCancelQuote} />}
       <ComposerForm
         inputId={inputId}
         inputRef={inputRef}
         placeholder={placeholder}
+        labels={labels}
         busy={busy}
         value={draft}
         onChange={setDraft}
@@ -149,7 +164,7 @@ export const CommentThreadComposer = ({
         onKeyDown={(event) => guardComposition(event, composing)}
         onSubmit={submit}
       />
-      {error && <ComposerError />}
+      {error && <ComposerError label={labels.replyError} />}
     </div>
   );
 };

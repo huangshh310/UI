@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /** 列表项入场与退场动效风格 */
 export type StaggeredListVariant = "fade-up" | "scale" | "slide-left";
 
-export interface StaggeredListProps {
+export interface StaggeredListProps extends Omit<ComponentProps<"div">, "children"> {
   /** 要错峰显现与布局过渡的子元素列表 */
-  children: ReactNode;
+  children?: ReactNode;
   /** 动效编排风格：上浮淡入 / 缩放聚焦 / 左侧滑入，默认 fade-up */
   variant?: StaggeredListVariant;
   /** 相邻条目错峰间隔（毫秒），默认 45 */
@@ -20,6 +20,4 @@ export interface StaggeredListProps {
   revealOnScroll?: boolean;
   /** 非滚入模式下是否在首次挂载时立即执行入场动画，默认 false */
   animateOnMount?: boolean;
-  /** 自定义列表容器类名 */
-  className?: string;
 }

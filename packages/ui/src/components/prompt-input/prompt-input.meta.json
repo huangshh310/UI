@@ -1,6 +1,7 @@
 {
   "name": "prompt-input",
   "title": "Prompt Input",
-  "description": "面向 AI 对话的自适应多行指令输入器，支持附件标签、模型切换、中文输入法防误触与生成中停止。",
-  "categories": ["ai"]
+  "description": "面向 AI 对话的自适应多行指令输入器：支持受控与非受控文本/模型选择、斜杠快捷指令、附件与上下文标签、disabled/readOnly/required/error 表单契约、文案覆盖与生成中停止。",
+  "categories": ["ai"],
+  "kind": "form"
 }

@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { Dialog } from "@base-ui/react/dialog";
@@ -23,14 +33,17 @@ import {
 import { motion, useMotionValue } from "motion/react";
 import {
   Fragment,
+  createContext,
   type ComponentProps,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useContext,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -57,10 +70,13 @@ export const finderMotion = `[data-slot="agent-finder"] [data-finder-highlight]{
 @media(prefers-reduced-motion:no-preference){[data-slot="agent-finder"] [role="option"]{animation:ui-finder-enter var(--ui-duration-normal) var(--ui-ease-out) backwards}}
 @keyframes ui-finder-progress{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
 @media(prefers-reduced-motion:no-preference){[data-slot="agent-finder"] [data-indeterminate]{animation:ui-finder-progress calc(4 * var(--ui-duration-slow)) linear infinite}}`;
+/** 智能体运行状态 */
+export type FinderAgentStatus = "running" | "waiting" | "failed" | "done" | "idle";
+
 export interface FinderAgent {
   id: string;
   name: string;
-  status?: "running" | "waiting" | "failed" | "done" | "idle";
+  status?: FinderAgentStatus;
   progress?: number;
   model?: string;
   logo?: ReactNode;
@@ -98,19 +114,104 @@ export type FinderAction =
   | "copy-request"
   | "copy-response"
   | "remove";
-export interface AgentFinderProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
-  agents: readonly FinderAgent[];
+
+/** 组件数据模型：根目录中的智能体树 */
+export type AgentFinderData = readonly FinderAgent[];
+
+/** 视图：图标或树形列表 */
+export type AgentFinderView = "icons" | "list";
+
+/** 需要格式化的数值类别 */
+export type FinderValueKind = "tokens" | "cost";
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentFinderLabels extends DataStateLabels {
+  /** 智能体状态名称 */
+  status: Record<FinderAgentStatus, string>;
+  /** 菜单操作名称 */
+  actions: Record<FinderAction, string>;
+  /** 文件无扩展名时的类型名 */
+  document: string;
+  failed: string;
+  succeeded: string;
+  /** 目录内容摘要 */
+  summary: (agents: number, files: number) => string;
+  folderEmpty: string;
+  noMatch: string;
+  view: string;
+  viewIcons: string;
+  viewList: string;
+  search: string;
+  searchIn: (folder: string) => string;
+  back: string;
+  forward: string;
+  close: string;
+  itemCount: (total: number) => string;
+  runningCount: (running: number) => string;
+  agentCount: (total: number) => string;
+  run: string;
+  agents: string;
+  toolCalls: string;
+  failedCalls: string;
+  tokens: string;
+  cost: string;
+  columnName: string;
+  columnStatus: string;
+  columnModel: string;
+  columnSize: string;
+  statusField: string;
+  model: string;
+  updated: string;
+  tool: string;
+  result: string;
+  duration: string;
+  caller: string;
+  calledAt: string;
+  info: string;
+  details: (name: string) => string;
+  agentKind: (summary: string) => string;
+  requestAndResponse: string;
+  request: string;
+  response: string;
+  errorResponse: string;
+  noRequest: string;
+  noResponse: string;
+  copied: string;
+  copyFailed: string;
+}
+
+export interface AgentFinderBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onSelect" | "title">, DataStatusProps {
+  /** 根目录名称，同时作为列表与搜索框的可访问名称 */
+  title?: string;
   subtitle?: string;
-  defaultView?: "icons" | "list";
+  /** 受控视图 */
+  view?: AgentFinderView;
+  /** 非受控的初始视图 */
+  defaultView?: AgentFinderView;
+  onViewChange?: (view: AgentFinderView) => void;
+  /** 受控的当前目录搜索词 */
+  query?: string;
+  /** 非受控的初始搜索词 */
+  defaultQuery?: string;
+  onQueryChange?: (query: string) => void;
+  /** 覆盖词元数与费用的展示格式 */
+  formatValue?: (value: number, kind: FinderValueKind) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentFinderLabels>;
   onOpen?: (agent: FinderAgent) => void;
   onOpenFile?: (file: FinderFile, agent: FinderAgent) => void;
   onSelect?: (agent: FinderAgent | null, file?: FinderFile) => void;
+  /** 菜单业务操作；未提供时菜单只保留打开、预览与复制 */
   onAction?: (action: FinderAction, agent: FinderAgent, file?: FinderFile) => void;
   onArrange?: (
     positions: Record<string, { x: number; y: number }>,
     folder: FinderAgent | null,
   ) => void;
 }
+
+export type AgentFinderProps<TSource = AgentFinderData> = AgentFinderBaseProps &
+  DataSourceProps<AgentFinderData, TSource>;
 const FolderProgress = ({ value, preview }: { value: number | undefined; preview?: boolean }) => (
   <span
     className={
@@ -226,6 +327,7 @@ function PaperShape({ lined }: { lined: boolean }) {
   );
 }
 function FileArt({ file, compact }: { file: FinderFile; compact: boolean }) {
+  const { labels } = useFinderText();
   const dot = file.name.lastIndexOf(".");
   return (
     <>
@@ -240,7 +342,7 @@ function FileArt({ file, compact }: { file: FinderFile; compact: boolean }) {
           <span className="absolute inset-x-[17%] bottom-[7%] truncate text-center font-sans text-[0.13em] leading-none font-medium text-[oklch(from_var(--ui-signal,var(--signal))_0.5_0.01_h)]">
             {dot > 0 && dot < file.name.length - 1
               ? file.name.slice(dot + 1).toUpperCase()
-              : finderFileType(file)}
+              : finderFileType(file, labels)}
           </span>
         </>
       )}
@@ -284,15 +386,16 @@ interface BarProps extends ChromeProps {
 }
 const ViewSwitch = ({ icons, switchView }: Pick<BarProps, "icons" | "switchView">) => {
   const group = useId();
+  const { labels } = useFinderText();
   return (
     <div
       role="radiogroup"
-      aria-label="视图"
+      aria-label={labels.view}
       className="flex h-7 shrink-0 items-center gap-0.5 rounded-lg bg-muted/80 p-0.5"
     >
       {[true, false].map((value) => {
         const Icon = value ? LayoutGrid : List;
-        const label = value ? "图标" : "列表";
+        const label = value ? labels.viewIcons : labels.viewList;
         return (
           <label
             key={label}
@@ -323,27 +426,31 @@ const FinderSearch = ({
   name,
   query,
   search,
-}: Pick<BarProps, "query" | "search"> & { name: string }) => (
-  <label className="relative flex h-7 w-7 shrink-0 items-center rounded-lg bg-muted/80 text-muted-foreground focus-within:ring-2 focus-within:ring-ring @min-[420px]/finder:w-[118px] @min-[600px]/finder:w-[170px] @max-[420px]/finder:focus-within:absolute @max-[420px]/finder:focus-within:inset-x-2 @max-[420px]/finder:focus-within:w-auto @max-[420px]/finder:focus-within:bg-muted">
-    <Search aria-hidden="true" className="pointer-events-none absolute left-2 size-3" />
-    <input
-      type="search"
-      aria-label={"搜索：" + name}
-      value={query}
-      onChange={(e) => search(e.target.value)}
-      className="size-full min-w-0 appearance-none border-0 bg-transparent py-0 pr-0 pl-7 font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground"
-      placeholder="搜索"
-    />
-  </label>
-);
+}: Pick<BarProps, "query" | "search"> & { name: string }) => {
+  const { labels } = useFinderText();
+  return (
+    <label className="relative flex h-7 w-7 shrink-0 items-center rounded-lg bg-muted/80 text-muted-foreground focus-within:ring-2 focus-within:ring-ring @min-[420px]/finder:w-[118px] @min-[600px]/finder:w-[170px] @max-[420px]/finder:focus-within:absolute @max-[420px]/finder:focus-within:inset-x-2 @max-[420px]/finder:focus-within:w-auto @max-[420px]/finder:focus-within:bg-muted">
+      <Search aria-hidden="true" className="pointer-events-none absolute left-2 size-3" />
+      <input
+        type="search"
+        aria-label={labels.searchIn(name)}
+        value={query}
+        onChange={(e) => search(e.target.value)}
+        className="size-full min-w-0 appearance-none border-0 bg-transparent py-0 pr-0 pl-7 font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground"
+        placeholder={labels.search}
+      />
+    </label>
+  );
+};
 const FinderToolbar = ({ nav, title, subtitle, icons, switchView, query, search }: BarProps) => {
   const name = nav.folder?.name ?? title;
+  const { labels } = useFinderText();
   return (
     <div className="flex h-[52px] items-center gap-1 border-0 border-b border-solid border-border bg-muted/15 px-1 @min-[460px]/finder:gap-2 @min-[460px]/finder:px-3">
       <div className="flex">
         <button
           type="button"
-          aria-label="后退"
+          aria-label={labels.back}
           disabled={!nav.back}
           className={cn(finderButton, finderFocus)}
           onClick={() => nav.navigate("back")}
@@ -352,7 +459,7 @@ const FinderToolbar = ({ nav, title, subtitle, icons, switchView, query, search 
         </button>
         <button
           type="button"
-          aria-label="前进"
+          aria-label={labels.forward}
           disabled={!nav.forward}
           className={cn(finderButton, finderFocus)}
           onClick={() => nav.navigate("forward")}
@@ -368,7 +475,7 @@ const FinderToolbar = ({ nav, title, subtitle, icons, switchView, query, search 
           {name}
         </div>
         <div className="hidden truncate text-[11px] text-muted-foreground @min-[400px]/finder:block">
-          {nav.folder ? finderSummary(nav.folder) : subtitle}
+          {nav.folder ? finderSummary(nav.folder, labels) : subtitle}
         </div>
       </div>
       <ViewSwitch icons={icons} switchView={switchView} />
@@ -387,37 +494,40 @@ const FinderFooter = ({
   title: string;
   total: number;
   running: number;
-}) => (
-  <div className="flex h-[26px] items-center gap-1 border-0 border-t border-solid border-border bg-muted/20 px-2 text-[11px] @min-[400px]/finder:px-4">
-    <div className="mr-auto flex min-w-0 items-center gap-1">
-      {[null, ...nav.path].map((folder, i) => (
-        <Fragment key={i}>
-          {i > 0 && (
-            <ChevronRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-          )}
-          <button
-            type="button"
-            onClick={() => nav.navigate(i)}
-            className={cn(
-              finderButton,
-              finderFocus,
-              "h-5 min-w-0 shrink gap-1 px-0.5 text-[11px] text-foreground [&_svg]:size-3.5",
+}) => {
+  const { labels } = useFinderText();
+  return (
+    <div className="flex h-[26px] items-center gap-1 border-0 border-t border-solid border-border bg-muted/20 px-2 text-[11px] @min-[400px]/finder:px-4">
+      <div className="mr-auto flex min-w-0 items-center gap-1">
+        {[null, ...nav.path].map((folder, i) => (
+          <Fragment key={i}>
+            {i > 0 && (
+              <ChevronRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
             )}
-          >
-            <FinderIcon agent={folder ?? { id: "", name: title }} size={14} />
-            <span className="truncate">{folder?.name ?? title}</span>
-          </button>
-        </Fragment>
-      ))}
+            <button
+              type="button"
+              onClick={() => nav.navigate(i)}
+              className={cn(
+                finderButton,
+                finderFocus,
+                "h-5 min-w-0 shrink gap-1 px-0.5 text-[11px] text-foreground [&_svg]:size-3.5",
+              )}
+            >
+              <FinderIcon agent={folder ?? { id: "", name: title }} size={14} />
+              <span className="truncate">{folder?.name ?? title}</span>
+            </button>
+          </Fragment>
+        ))}
+      </div>
+      <span className="shrink-0 text-muted-foreground tabular-nums">
+        {labels.itemCount(total)}
+        {running > 0 && (
+          <span className="hidden @min-[400px]/finder:inline">{labels.runningCount(running)}</span>
+        )}
+      </span>
     </div>
-    <span className="shrink-0 text-muted-foreground tabular-nums">
-      {total} 项
-      {running > 0 && (
-        <span className="hidden @min-[400px]/finder:inline">，{running} 项运行中</span>
-      )}
-    </span>
-  </div>
-);
+  );
+};
 
 const RunInfo = ({
   agents,
@@ -430,13 +540,14 @@ const RunInfo = ({
   subtitle: string | undefined;
   total: number;
 }) => {
+  const { labels, format } = useFinderText();
   const stats = finderTotals(agents);
   const fields = [
-    ["智能体", stats.count],
-    ["工具调用", stats.files],
-    ["失败调用", stats.failed],
-    ["Token", stats.tokens.toLocaleString("en-US")],
-    ["费用", "$" + stats.cost.toFixed(2)],
+    [labels.agents, stats.count],
+    [labels.toolCalls, stats.files],
+    [labels.failedCalls, stats.failed],
+    [labels.tokens, format(stats.tokens, "tokens")],
+    [labels.cost, format(stats.cost, "cost")],
   ];
   return (
     <div className="h-full px-4 pt-10 text-center text-muted-foreground">
@@ -444,10 +555,10 @@ const RunInfo = ({
         <FinderIcon agent={{ id: "", name: title }} size={76} />
       </div>
       <div className="mt-3 truncate text-sm font-semibold text-foreground">{title}</div>
-      <div className="mt-1">{total} 个智能体</div>
+      <div className="mt-1">{labels.agentCount(total)}</div>
       <div className="mt-2 truncate">{subtitle}</div>
       <div className="mt-3 border-0 border-b border-solid border-border pb-1 text-left font-semibold text-foreground">
-        本次运行
+        {labels.run}
       </div>
       {fields.map(([label, value]) => (
         <div key={label} className="mt-2 flex justify-between">
@@ -458,48 +569,64 @@ const RunInfo = ({
     </div>
   );
 };
+/** 各部件共享的文案与数值格式 */
+interface FinderText {
+  labels: AgentFinderLabels;
+  format: (value: number, kind: FinderValueKind) => string;
+}
+
+const FinderTextContext = createContext<FinderText | null>(null);
+
+const useFinderText = (): FinderText =>
+  useContext(FinderTextContext) ?? {
+    labels: DEFAULT_AGENT_FINDER_LABELS,
+    format: formatFinderValue,
+  };
 interface InspectorProps {
   entry: FinderEntry;
   quick: boolean;
   close: () => void;
   returnTo: RefObject<HTMLElement | null>;
 }
-const FinderInspector = ({ entry, quick, close, returnTo }: InspectorProps) => (
-  <Dialog.Root
-    open
-    onOpenChange={(open) => {
-      if (!open) close();
-    }}
-  >
-    <Dialog.Portal>
-      <Dialog.Backdrop className="fixed inset-0 z-(--ui-z-overlay) bg-foreground/20" />
-      <Dialog.Popup
-        finalFocus={returnTo}
-        className={cn(
-          "fixed top-1/2 left-1/2 z-(--ui-z-modal) box-border flex max-h-[85dvh] max-w-[94vw] -translate-1/2 flex-col overflow-hidden rounded-2xl border border-solid border-border bg-card font-sans text-xs text-card-foreground shadow-xl outline-none [&_*]:box-border",
-          quick ? "w-[480px]" : "w-80",
-        )}
-      >
-        <div className="flex min-h-11 shrink-0 items-center gap-2 border-0 border-b border-solid border-border px-3">
-          <FinderIcon agent={entry.agent} file={entry.file} size={18} />
-          <Dialog.Title className="m-0 flex-1 truncate text-sm font-medium">
-            {entryName(entry)}
-          </Dialog.Title>
-          <Dialog.Close aria-label="关闭" className={cn(finderButton, finderFocus)}>
-            <X aria-hidden="true" />
-          </Dialog.Close>
-        </div>
-        {quick && entry.file ? (
-          <FileQuickLook file={entry.file} />
-        ) : (
-          <div className="min-h-0 h-[400px]">
-            <FinderPreview agent={entry.agent} file={entry.file} />
+const FinderInspector = ({ entry, quick, close, returnTo }: InspectorProps) => {
+  const { labels } = useFinderText();
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-(--ui-z-overlay) bg-foreground/20" />
+        <Dialog.Popup
+          finalFocus={returnTo}
+          className={cn(
+            "fixed top-1/2 left-1/2 z-(--ui-z-modal) box-border flex max-h-[85dvh] max-w-[94vw] -translate-1/2 flex-col overflow-hidden rounded-2xl border border-solid border-border bg-card font-sans text-xs text-card-foreground shadow-xl outline-none [&_*]:box-border",
+            quick ? "w-[480px]" : "w-80",
+          )}
+        >
+          <div className="flex min-h-11 shrink-0 items-center gap-2 border-0 border-b border-solid border-border px-3">
+            <FinderIcon agent={entry.agent} file={entry.file} size={18} />
+            <Dialog.Title className="m-0 flex-1 truncate text-sm font-medium">
+              {entryName(entry)}
+            </Dialog.Title>
+            <Dialog.Close aria-label={labels.close} className={cn(finderButton, finderFocus)}>
+              <X aria-hidden="true" />
+            </Dialog.Close>
           </div>
-        )}
-      </Dialog.Popup>
-    </Dialog.Portal>
-  </Dialog.Root>
-);
+          {quick && entry.file ? (
+            <FileQuickLook file={entry.file} />
+          ) : (
+            <div className="min-h-0 h-[400px]">
+              <FinderPreview agent={entry.agent} file={entry.file} />
+            </div>
+          )}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+};
 const dotStyle = ({ agent, file }: FinderEntry) =>
   file ? (file.failed ? "failed" : "idle") : (agent.status ?? "idle");
 const Dot = ({ entry }: { entry: FinderEntry }) => {
@@ -510,14 +637,6 @@ const Dot = ({ entry }: { entry: FinderEntry }) => {
       className={cn("size-1.5 shrink-0 rounded-full ring-1 ring-card/80", color)}
     />
   ) : null;
-};
-const compactCount = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-const formatTokens = (n: number | undefined) => {
-  if (n === undefined) return "";
-  return n < 1000000 ? n.toLocaleString("en-US") : compactCount.format(n);
 };
 interface EntryProps {
   entry: FinderEntry;
@@ -553,10 +672,13 @@ const LabelRow = ({ entry, ctx }: { entry: FinderEntry; ctx: ExplorerKeys }) => 
 const RowCells = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
   const { agent, file } = entry;
   const logo = file ? file.logo : agent.logo;
+  const { labels, format } = useFinderText();
   return (
     <>
       <LabelRow entry={entry} ctx={ctx} />
-      <td className="truncate">{file ? finderFileType(file) : finderStatus(agent)}</td>
+      <td className="truncate">
+        {file ? finderFileType(file, labels) : finderStatus(agent, labels)}
+      </td>
       <td className="hidden min-w-0 items-center gap-1 @min-[496px]/files:flex">
         {logo && (
           <span aria-hidden="true" className="flex shrink-0 [&_svg]:size-3.5">
@@ -566,7 +688,7 @@ const RowCells = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
         <span className="truncate">{file ? file.tool : agent.model}</span>
       </td>
       <td className="hidden truncate text-right tabular-nums @min-[340px]/files:block">
-        {file ? file.size : formatTokens(agent.tokens)}
+        {file ? file.size : agent.tokens === undefined ? "" : format(agent.tokens, "tokens")}
       </td>
     </>
   );
@@ -599,12 +721,11 @@ const IconLabel = ({ entry, selected }: { entry: FinderEntry; selected: boolean 
   );
 };
 
-const entryEvents = (entry: FinderEntry, ctx: ExplorerKeys) => {
+const entryEvents = (entry: FinderEntry, ctx: ExplorerKeys, labels: AgentFinderLabels) => {
   const { state } = ctx;
   const props: HTMLAttributes<HTMLElement> = {
     title: entryName(entry),
-    "aria-label": entryLabel(entry),
-
+    "aria-label": entryLabel(entry, labels),
     tabIndex: (state.current ?? state.rows[0]) === entry ? 0 : -1,
     onFocus: (e) => {
       state.returnTo.current = e.currentTarget;
@@ -652,11 +773,15 @@ const MovableIcon = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
   );
 };
 
-const renderEntry = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
+const renderEntry = ({
+  entry,
+  ctx,
+  labels,
+}: Pick<EntryProps, "entry" | "ctx"> & { labels: AgentFinderLabels }) => {
   const { state, layout } = ctx;
   const selected = state.current === entry;
   const position = layout.positions.get(entry.key)!;
-  const events = entryEvents(entry, ctx);
+  const events = entryEvents(entry, ctx, labels);
   if (!ctx.icons)
     return (
       <tr
@@ -691,6 +816,7 @@ const renderEntry = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
 };
 const FinderItem = ({ entry, ctx, mutable }: EntryProps) => {
   const { state } = ctx;
+  const { labels } = useFinderText();
   return (
     <EntryMenu
       entry={entry}
@@ -698,24 +824,27 @@ const FinderItem = ({ entry, ctx, mutable }: EntryProps) => {
       action={(id) => state.perform(id, entry)}
       select={() => state.select(entry)}
     >
-      {renderEntry({ entry, ctx })}
+      {renderEntry({ entry, ctx, labels })}
     </EntryMenu>
   );
 };
 
-const ColumnNames = () => (
-  <tr
-    className={cn(
-      finderColumns,
-      "text-left [&_th]:font-normal sticky top-0 z-(--ui-z-sticky) h-7 gap-1 bg-card pr-2 pl-1 text-[11px] text-muted-foreground",
-    )}
-  >
-    <th className="pl-6">名称</th>
-    <th>状态</th>
-    <th className="hidden @min-[496px]/files:block">模型 / 工具</th>
-    <th className="hidden text-right @min-[340px]/files:block">Token / 大小</th>
-  </tr>
-);
+const ColumnNames = () => {
+  const { labels } = useFinderText();
+  return (
+    <tr
+      className={cn(
+        finderColumns,
+        "text-left [&_th]:font-normal sticky top-0 z-(--ui-z-sticky) h-7 gap-1 bg-card pr-2 pl-1 text-[11px] text-muted-foreground",
+      )}
+    >
+      <th className="pl-6">{labels.columnName}</th>
+      <th>{labels.columnStatus}</th>
+      <th className="hidden @min-[496px]/files:block">{labels.columnModel}</th>
+      <th className="hidden text-right @min-[340px]/files:block">{labels.columnSize}</th>
+    </tr>
+  );
+};
 interface ExplorerKeys {
   shortcuts: (event: KeyboardEvent) => void;
   state: EntryState;
@@ -895,19 +1024,19 @@ const iconJump = (layout: IconLayout, key: string) => {
   const [x, y] = arrowDelta(key)!;
   return { x: x * layout.step, y: y * rowStep };
 };
-const commands = {
-  open: ["打开", FolderOpen],
-  info: ["显示简介", Info],
-  "quick-look": ["快速查看", Eye],
-  pause: ["暂停", Pause],
-  start: ["启动", Play],
-  restart: ["重新启动", RotateCw],
-  duplicate: ["制作副本", Copy],
-  "copy-id": ["复制智能体 ID", Copy],
-  retry: ["重试", RotateCw],
-  "copy-request": ["复制请求", Copy],
-  "copy-response": ["复制响应", Copy],
-  remove: ["移除", Trash2],
+const commandIcons = {
+  open: FolderOpen,
+  info: Info,
+  "quick-look": Eye,
+  pause: Pause,
+  start: Play,
+  restart: RotateCw,
+  duplicate: Copy,
+  "copy-id": Copy,
+  retry: RotateCw,
+  "copy-request": Copy,
+  "copy-response": Copy,
+  remove: Trash2,
 } as const;
 const agentCommands = (agent: FinderEntry["agent"], entries: FinderAction[]) => {
   if (agent.status === "running") entries.push("pause");
@@ -936,38 +1065,119 @@ interface MenuProps {
   select: () => void;
   action: (id: FinderAction) => void;
 }
-const EntryMenu = ({ children, entry, mutable, select, action }: MenuProps) => (
-  <ContextMenu.Root
-    onOpenChange={(open) => {
-      if (open) select();
-    }}
-  >
-    <ContextMenu.Trigger render={children} />
-    <ContextMenu.Portal>
-      <ContextMenu.Positioner className="z-(--ui-z-popover) outline-none">
-        <ContextMenu.Popup className="box-border w-48 max-w-[var(--available-width)] rounded-xl border border-solid border-border bg-popover p-1 font-sans text-xs text-popover-foreground shadow-lg outline-none">
-          {actionsFor(entry, mutable).map((id) => {
-            const [title, Icon] = commands[id];
-            return (
-              <ContextMenu.Item
-                key={id}
-                label={title}
-                className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 outline-none data-highlighted:bg-accent [@media(pointer:coarse)]:py-2.5",
-                  id === "remove" && "text-destructive",
-                )}
-                onClick={() => action(id)}
-              >
-                <Icon aria-hidden="true" className="size-3.5" />
-                {title}
-              </ContextMenu.Item>
-            );
-          })}
-        </ContextMenu.Popup>
-      </ContextMenu.Positioner>
-    </ContextMenu.Portal>
-  </ContextMenu.Root>
-);
+const EntryMenu = ({ children, entry, mutable, select, action }: MenuProps) => {
+  const { labels } = useFinderText();
+  return (
+    <ContextMenu.Root
+      onOpenChange={(open) => {
+        if (open) select();
+      }}
+    >
+      <ContextMenu.Trigger render={children} />
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="z-(--ui-z-popover) outline-none">
+          <ContextMenu.Popup className="box-border w-48 max-w-[var(--available-width)] rounded-xl border border-solid border-border bg-popover p-1 font-sans text-xs text-popover-foreground shadow-lg outline-none">
+            {actionsFor(entry, mutable).map((id) => {
+              const title = labels.actions[id];
+              const Icon = commandIcons[id];
+              return (
+                <ContextMenu.Item
+                  key={id}
+                  label={title}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 outline-none data-highlighted:bg-accent [@media(pointer:coarse)]:py-2.5",
+                    id === "remove" && "text-destructive",
+                  )}
+                  onClick={() => action(id)}
+                >
+                  <Icon aria-hidden="true" className="size-3.5" />
+                  {title}
+                </ContextMenu.Item>
+              );
+            })}
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+};
+export const DEFAULT_AGENT_FINDER_LABELS: AgentFinderLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无智能体",
+  status: { running: "运行中", waiting: "等待中", failed: "失败", done: "已完成", idle: "空闲" },
+  actions: {
+    open: "打开",
+    info: "显示简介",
+    "quick-look": "快速查看",
+    pause: "暂停",
+    start: "启动",
+    restart: "重新启动",
+    duplicate: "制作副本",
+    "copy-id": "复制智能体 ID",
+    retry: "重试",
+    "copy-request": "复制请求",
+    "copy-response": "复制响应",
+    remove: "移除",
+  },
+  document: "文档",
+  failed: "失败",
+  succeeded: "成功",
+  summary: (agents, files) =>
+    files ? (agents ? `${agents} 个子智能体，` : "") + `${files} 份文档` : `${agents} 个子智能体`,
+  folderEmpty: "此文件夹为空",
+  noMatch: "没有匹配的项目",
+  view: "视图",
+  viewIcons: "图标",
+  viewList: "列表",
+  search: "搜索",
+  searchIn: (folder) => `搜索：${folder}`,
+  back: "后退",
+  forward: "前进",
+  close: "关闭",
+  itemCount: (total) => `${total} 项`,
+  runningCount: (running) => `，${running} 项运行中`,
+  agentCount: (total) => `${total} 个智能体`,
+  run: "本次运行",
+  agents: "智能体",
+  toolCalls: "工具调用",
+  failedCalls: "失败调用",
+  tokens: "词元数",
+  cost: "费用",
+  columnName: "名称",
+  columnStatus: "状态",
+  columnModel: "模型 / 工具",
+  columnSize: "Token / 大小",
+  statusField: "状态",
+  model: "模型",
+  updated: "最近活动",
+  tool: "工具",
+  result: "结果",
+  duration: "耗时",
+  caller: "调用方",
+  calledAt: "调用时间",
+  info: "信息",
+  details: (name) => `${name}的详细信息`,
+  agentKind: (summary) => `智能体 · ${summary}`,
+  requestAndResponse: "请求与响应",
+  request: "请求",
+  response: "响应",
+  errorResponse: "错误响应",
+  noRequest: "未记录请求",
+  noResponse: "未记录响应",
+  copied: "已复制",
+  copyFailed: "复制失败，请检查剪贴板权限",
+};
+
+const compactCount = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** 默认数值格式：跟随运行环境地区；费用小于 1 时保留三位小数 */
+export const formatFinderValue = (value: number, kind: FinderValueKind) => {
+  if (kind === "cost") return "$" + value.toFixed(value > 0 && value < 1 ? 3 : 2);
+  return value < 1000000 ? value.toLocaleString() : compactCount.format(value);
+};
 interface FinderEntry {
   agent: FinderAgent;
   file?: FinderFile | undefined;
@@ -975,28 +1185,20 @@ interface FinderEntry {
   depth: number;
   parentKey?: string;
 }
-const statusNames = {
-  running: "运行中",
-  waiting: "等待中",
-  failed: "失败",
-  done: "已完成",
-  idle: "空闲",
-};
-const finderStatus = (agent: FinderAgent) => statusNames[agent.status ?? "idle"];
-const finderFileType = (file: FinderFile) =>
+const finderStatus = (agent: FinderAgent, labels: AgentFinderLabels) =>
+  labels.status[agent.status ?? "idle"];
+const finderFileType = (file: FinderFile, labels: AgentFinderLabels) =>
   (file.type ?? (file.name.includes(".") ? file.name.split(".").at(-1)?.toUpperCase() : "")) ||
-  "文档";
-const finderSummary = (agent: FinderAgent) => {
-  const n = agent.children?.length ?? 0;
-  const m = agent.files?.length ?? 0;
-  if (!m) return n + " 个子智能体";
-  return (n ? n + " 个子智能体，" : "") + m + " 份文档";
-};
+  labels.document;
+const finderSummary = (agent: FinderAgent, labels: AgentFinderLabels) =>
+  labels.summary(agent.children?.length ?? 0, agent.files?.length ?? 0);
 const entryName = ({ agent, file }: FinderEntry) => file?.name ?? agent.name;
-const entryLabel = ({ agent, file }: FinderEntry) =>
+const entryLabel = ({ agent, file }: FinderEntry, labels: AgentFinderLabels) =>
   file
-    ? [file.name, finderFileType(file), file.failed ? "失败" : ""].filter(Boolean).join("，")
-    : [agent.name, finderStatus(agent), finderSummary(agent)].join("，");
+    ? [file.name, finderFileType(file, labels), file.failed ? labels.failed : ""]
+        .filter(Boolean)
+        .join("，")
+    : [agent.name, finderStatus(agent, labels), finderSummary(agent, labels)].join("，");
 const hasItems = (agent: FinderAgent) => Boolean(agent.children?.length || agent.files?.length);
 const finderPath = (agents: readonly FinderAgent[], ids: readonly string[]) => {
   let list = agents;
@@ -1102,6 +1304,39 @@ const useFinderNavigation = (agents: readonly FinderAgent[]) => {
   };
 };
 type FinderNav = ReturnType<typeof useFinderNavigation>;
+
+const useFolderNav = (
+  agents: AgentFinderData,
+  onSelect: AgentFinderBaseProps["onSelect"],
+  { query, defaultQuery = "", onQueryChange }: AgentFinderBaseProps,
+) => {
+  const pendingFocus = useRef(false);
+  const restore = () => {
+    const pending = pendingFocus.current;
+    pendingFocus.current = false;
+    return pending;
+  };
+  const [currentQuery, search] = useControllable(query, defaultQuery, onQueryChange);
+  const navigation = useFinderNavigation(agents);
+  const folderId = JSON.stringify(navigation.path.map((agent) => agent.id));
+  const clear = () => {
+    pendingFocus.current = true;
+    if (currentQuery) search("");
+    onSelect?.(null);
+  };
+  const nav = {
+    ...navigation,
+    enter: (ids: string[]) => {
+      clear();
+      navigation.enter(ids);
+    },
+    navigate: (target: Parameters<FinderNav["navigate"]>[0]) => {
+      clear();
+      navigation.navigate(target);
+    },
+  };
+  return { nav, query: currentQuery, search, folderId, restore };
+};
 const previewDot = {
   running: "size-1.5 rounded-full bg-primary",
   waiting: "size-1.5 rounded-full bg-warning",
@@ -1126,10 +1361,11 @@ function PreviewStatus({
 }
 
 function ToolResult({ file }: { file: FinderFile }) {
+  const { labels } = useFinderText();
   return file.failed ? (
-    <PreviewStatus status="failed">失败</PreviewStatus>
+    <PreviewStatus status="failed">{labels.failed}</PreviewStatus>
   ) : (
-    <PreviewStatus status="done">成功</PreviewStatus>
+    <PreviewStatus status="done">{labels.succeeded}</PreviewStatus>
   );
 }
 
@@ -1159,53 +1395,55 @@ function PreviewRow({ label, children }: { label: string; children: ReactNode })
 }
 
 function AgentDetails({ agent }: { agent: FinderAgent }) {
+  const { labels, format } = useFinderText();
   const { failed } = finderTotals([agent]);
   return (
     <>
-      <PreviewRow label="状态">
-        <PreviewStatus status={agent.status ?? "idle"}>{finderStatus(agent)}</PreviewStatus>
+      <PreviewRow label={labels.statusField}>
+        <PreviewStatus status={agent.status ?? "idle"}>{finderStatus(agent, labels)}</PreviewStatus>
       </PreviewRow>
       {agent.model && (
-        <PreviewRow label="模型">
+        <PreviewRow label={labels.model}>
           <PreviewValue logo={agent.logo}>{agent.model}</PreviewValue>
         </PreviewRow>
       )}
       {failed > 0 && (
-        <PreviewRow label="失败调用">
+        <PreviewRow label={labels.failedCalls}>
           <PreviewStatus status="failed">{failed}</PreviewStatus>
         </PreviewRow>
       )}
       {agent.tokens != null && (
-        <PreviewRow label="词元数">{agent.tokens.toLocaleString("zh-CN")}</PreviewRow>
+        <PreviewRow label={labels.tokens}>{format(agent.tokens, "tokens")}</PreviewRow>
       )}
       {agent.cost != null && (
-        <PreviewRow label="费用">
-          ${agent.cost.toFixed(agent.cost > 0 && agent.cost < 1 ? 3 : 2)}
-        </PreviewRow>
+        <PreviewRow label={labels.cost}>{format(agent.cost, "cost")}</PreviewRow>
       )}
-      {agent.updated && <PreviewRow label="最近活动">{agent.updated}</PreviewRow>}
+      {agent.updated && <PreviewRow label={labels.updated}>{agent.updated}</PreviewRow>}
     </>
   );
 }
 
-const scrollablePreview = { tabIndex: 0, role: "region" } as const;
-const FileMetadata = ({ file, agent }: { file: FinderFile; agent: FinderAgent }) => (
-  <>
-    {file.tool && (
-      <PreviewRow label="工具">
-        <PreviewValue logo={file.logo}>{file.tool}</PreviewValue>
+const scrollablePreview = { tabIndex: 0, role: "group" } as const;
+const FileMetadata = ({ file, agent }: { file: FinderFile; agent: FinderAgent }) => {
+  const { labels } = useFinderText();
+  return (
+    <>
+      {file.tool && (
+        <PreviewRow label={labels.tool}>
+          <PreviewValue logo={file.logo}>{file.tool}</PreviewValue>
+        </PreviewRow>
+      )}
+      <PreviewRow label={labels.result}>
+        <ToolResult file={file} />
       </PreviewRow>
-    )}
-    <PreviewRow label="结果">
-      <ToolResult file={file} />
-    </PreviewRow>
-    {file.duration && <PreviewRow label="耗时">{file.duration}</PreviewRow>}
-    <PreviewRow label="调用方">
-      <PreviewValue logo={<FinderIcon agent={agent} size={14} />}>{agent.name}</PreviewValue>
-    </PreviewRow>
-    {file.updated && <PreviewRow label="调用时间">{file.updated}</PreviewRow>}
-  </>
-);
+      {file.duration && <PreviewRow label={labels.duration}>{file.duration}</PreviewRow>}
+      <PreviewRow label={labels.caller}>
+        <PreviewValue logo={<FinderIcon agent={agent} size={14} />}>{agent.name}</PreviewValue>
+      </PreviewRow>
+      {file.updated && <PreviewRow label={labels.calledAt}>{file.updated}</PreviewRow>}
+    </>
+  );
+};
 const PreviewProgress = ({ agent }: { agent: FinderAgent | undefined }) => (
   <div className="flex h-4 items-center">
     {agent?.status === "running" && <FolderProgress value={agent.progress} preview />}
@@ -1213,15 +1451,14 @@ const PreviewProgress = ({ agent }: { agent: FinderAgent | undefined }) => (
 );
 
 function FinderPreview({ agent, file }: { agent: FinderAgent; file?: FinderFile | undefined }) {
-  const id = useId();
+  const { labels } = useFinderText();
   const name = file?.name ?? agent.name;
   const description = file ? file.detail : agent.task;
   return (
     <div
       key={JSON.stringify([agent.id, file?.id])}
       {...scrollablePreview}
-      aria-label={`${name}的详细信息 ${id}`}
-
+      aria-label={labels.details(name)}
       className="box-border min-h-0 max-h-[362px] w-full min-w-0 overflow-y-auto overscroll-contain px-4 pt-7 pb-4 text-xs leading-[18px] wrap-anywhere whitespace-normal text-foreground select-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex flex-col items-center text-center">
@@ -1230,8 +1467,8 @@ function FinderPreview({ agent, file }: { agent: FinderAgent; file?: FinderFile 
         <p className="m-0 text-sm leading-5 font-semibold">{name}</p>
         <p className="m-0 mt-0.5 leading-4 text-muted-foreground">
           {file
-            ? [finderFileType(file), file.size].filter(Boolean).join(" · ")
-            : `智能体 · ${finderSummary(agent)}`}
+            ? [finderFileType(file, labels), file.size].filter(Boolean).join(" · ")
+            : labels.agentKind(finderSummary(agent, labels))}
         </p>
         {description && (
           <p className="m-0 mt-2 leading-4 whitespace-pre-wrap text-muted-foreground">
@@ -1240,7 +1477,7 @@ function FinderPreview({ agent, file }: { agent: FinderAgent; file?: FinderFile 
         )}
       </div>
       <p className="m-0 mt-4 border-0 border-b border-solid border-border pb-1 text-left font-semibold">
-        {file ? "工具调用" : "信息"}
+        {file ? labels.toolCalls : labels.info}
       </p>
       <dl className="m-0 pt-0.5 text-left">
         {file ? <FileMetadata file={file} agent={agent} /> : <AgentDetails agent={agent} />}
@@ -1250,20 +1487,22 @@ function FinderPreview({ agent, file }: { agent: FinderAgent; file?: FinderFile 
 }
 
 function FileQuickLook({ file }: { file: FinderFile }) {
+  const { labels } = useFinderText();
   return (
     <div className="flex max-h-[min(362px,60dvh)] min-h-0 min-w-0 flex-col text-left text-xs leading-[18px] wrap-anywhere whitespace-normal text-foreground select-text">
       <div
         {...scrollablePreview}
-        aria-label="请求与响应"
-
+        aria-label={labels.requestAndResponse}
         className="min-h-0 overflow-y-auto overscroll-contain p-3.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {file.detail && file.response == null && <p className="m-0 mb-3.5">{file.detail}</p>}
-        <p className="m-0 mb-1 text-muted-foreground">请求</p>
+        <p className="m-0 mb-1 text-muted-foreground">{labels.request}</p>
         <pre className="m-0 rounded-md bg-muted px-3 py-2.5 font-mono whitespace-pre-wrap">
-          {file.request || "未记录请求"}
+          {file.request || labels.noRequest}
         </pre>
-        <p className="m-0 mt-3.5 mb-1 text-muted-foreground">{file.failed ? "错误响应" : "响应"}</p>
+        <p className="m-0 mt-3.5 mb-1 text-muted-foreground">
+          {file.failed ? labels.errorResponse : labels.response}
+        </p>
         <pre
           className={
             file.failed
@@ -1271,7 +1510,7 @@ function FileQuickLook({ file }: { file: FinderFile }) {
               : "m-0 rounded-md bg-muted px-3 py-2.5 font-mono whitespace-pre-wrap"
           }
         >
-          {file.response || "未记录响应"}
+          {file.response || labels.noResponse}
         </pre>
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-0 border-t border-solid border-border px-3.5 py-2">
@@ -1286,8 +1525,57 @@ function FileQuickLook({ file }: { file: FinderFile }) {
     </div>
   );
 }
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: AgentFinderProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    subtitle: _subtitle,
+    view: _view,
+    defaultView: _defaultView,
+    onViewChange: _onViewChange,
+    query: _query,
+    defaultQuery: _defaultQuery,
+    onQueryChange: _onQueryChange,
+    formatValue: _formatValue,
+    labels: _labels,
+    onSelect: _onSelect,
+    onOpen: _onOpen,
+    onOpenFile: _onOpenFile,
+    onAction: _onAction,
+    onArrange: _onArrange,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const pickInputs = (agents: AgentFinderData, props: AgentFinderBaseProps): FinderInputs => ({
+  agents,
+  subtitle: props.subtitle,
+  onSelect: props.onSelect,
+  onOpen: props.onOpen,
+  onOpenFile: props.onOpenFile,
+  onAction: props.onAction,
+  onArrange: props.onArrange,
+});
+/** 窗口内部各部件用到的数据与回调 */
+interface FinderInputs extends Pick<
+  AgentFinderBaseProps,
+  "subtitle" | "onSelect" | "onOpen" | "onOpenFile" | "onAction" | "onArrange"
+> {
+  agents: readonly FinderAgent[];
+}
+
 interface BrowserInputs {
-  props: AgentFinderProps;
+  props: FinderInputs;
   nav: FinderNav;
   icons: boolean;
   query: string;
@@ -1308,12 +1596,13 @@ const useInspection = ({ props, nav }: BrowserInputs, rows: FinderEntry[]) => {
   const [inspection, inspect] = useState<Inspection>();
   const [notice, notify] = useState("");
   const returnTo = useRef<HTMLElement>(null);
+  const { labels } = useFinderText();
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      notify("已复制");
+      notify(labels.copied);
     } catch {
-      notify("复制失败，请检查剪贴板权限");
+      notify(labels.copyFailed);
     }
   };
   const open = (agent: FinderEntry, action: FinderAction) => {
@@ -1357,6 +1646,20 @@ const useEntries = (inputs: BrowserInputs) => {
   return { rows, current, select, expanded, toggle, ...panel };
 };
 type EntryState = ReturnType<typeof useEntries>;
+
+/** 受控与非受控通用状态：传入 value 时以其为准，变更始终回调 onChange */
+const useControllable = <T,>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange: ((next: T) => void) | undefined,
+) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value ?? inner, set] as const;
+};
 type Arrangements = Map<string, Map<string, FinderPoint>>;
 interface WindowProps extends BrowserInputs {
   restore: () => boolean;
@@ -1365,6 +1668,8 @@ interface WindowProps extends BrowserInputs {
   switchView: (icons: boolean) => void;
   search: (text: string) => void;
   title: string;
+  /** 非成功态时替代内容区域的状态视图 */
+  stateView: ReactNode;
 }
 const useCanvas = (inputs: WindowProps, state: EntryState) => {
   const { saved, folderId, query, props, nav } = inputs;
@@ -1443,6 +1748,7 @@ const ItemsPane = ({ inputs, state }: { inputs: WindowProps; state: EntryState }
     <FinderItem key={entry.key} ctx={ctx} entry={entry} mutable={!!props.onAction} />
   ));
   const name = nav.folder?.name ?? title;
+  const { labels } = useFinderText();
   return (
     <div
       ref={pane}
@@ -1453,7 +1759,7 @@ const ItemsPane = ({ inputs, state }: { inputs: WindowProps; state: EntryState }
     >
       {state.rows.length === 0 ? (
         <div className="grid h-full place-items-center p-5 text-muted-foreground">
-          <span className="max-w-full truncate">{query ? "没有匹配的项目" : "此文件夹为空"}</span>
+          <span className="max-w-full truncate">{query ? labels.noMatch : labels.folderEmpty}</span>
         </div>
       ) : icons ? (
         <div
@@ -1484,7 +1790,7 @@ const ItemsPane = ({ inputs, state }: { inputs: WindowProps; state: EntryState }
 };
 
 const FinderWindow = (inputs: WindowProps) => {
-  const { props, title, nav, icons, switchView, query, search } = inputs;
+  const { props, title, nav, icons, switchView, query, search, stateView } = inputs;
   const state = useEntries(inputs);
   const { inspection, rows } = state;
   const inspected = inspection && rows.find((row) => row.key === inspection.key);
@@ -1505,9 +1811,13 @@ const FinderWindow = (inputs: WindowProps) => {
           search(value);
         }}
       />
-      <div className="flex h-[362px] min-w-0">
-        <ItemsPane inputs={inputs} state={state} />
-        <SidePanel inputs={inputs} state={state} />
+      <div data-slot="agent-finder-content" className="flex h-[362px] min-w-0">
+        {stateView || (
+          <>
+            <ItemsPane inputs={inputs} state={state} />
+            <SidePanel inputs={inputs} state={state} />
+          </>
+        )}
       </div>
       <FinderFooter
         nav={nav}
@@ -1530,71 +1840,82 @@ const FinderWindow = (inputs: WindowProps) => {
   );
 };
 
-const useFolderNav = (agents: readonly FinderAgent[], onSelect: AgentFinderProps["onSelect"]) => {
-  const pendingFocus = useRef(false);
-  const restore = () => {
-    const pending = pendingFocus.current;
-    pendingFocus.current = false;
-    return pending;
-  };
-  const [query, search] = useState("");
-  const navigation = useFinderNavigation(agents);
-  const folderId = JSON.stringify(navigation.path.map((agent) => agent.id));
-  const clear = () => {
-    pendingFocus.current = true;
-    search("");
-    onSelect?.(null);
-  };
-  const nav = {
-    ...navigation,
-    enter: (ids: string[]) => {
-      clear();
-      navigation.enter(ids);
-    },
-    navigate: (target: Parameters<FinderNav["navigate"]>[0]) => {
-      clear();
-      navigation.navigate(target);
-    },
-  };
-  return { nav, query, search, folderId, restore };
-};
-export const AgentFinder = ({
-  title = "智能体",
-  subtitle,
-  agents,
-  defaultView = "icons",
-  onSelect,
-  onOpen,
-  onOpenFile,
-  onAction,
-  onArrange,
-  className,
-  ...rest
-}: AgentFinderProps) => {
-  const [icons, switchView] = useState(defaultView === "icons");
+/**
+ * AgentFinder：用文件夹浏览使用者提供的多智能体运行记录（data，可经 adapter 转换）。
+ * 组件负责导航、视图与搜索、预览、加载 / 空 / 错误状态；业务操作经 onAction 等回调交给使用者。
+ */
+const EMPTY_AGENTS: AgentFinderData = [];
+
+const useText = ({ labels, formatValue }: AgentFinderBaseProps) =>
+  useMemo<FinderText>(
+    () => ({
+      labels: { ...DEFAULT_AGENT_FINDER_LABELS, ...labels },
+      format: formatValue ?? formatFinderValue,
+    }),
+    [labels, formatValue],
+  );
+
+const FinderStateView = ({
+  status,
+  props,
+  labels,
+}: {
+  status: DataStatus;
+  props: AgentFinderBaseProps;
+  labels: AgentFinderLabels;
+}) => (
+  <DataState
+    className="flex-1"
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+  />
+);
+
+export function AgentFinder<TSource = AgentFinderData>(props: AgentFinderProps<TSource>) {
+  const agents = useAdaptedData(props) ?? EMPTY_AGENTS;
+  const status = resolveDataStatus(props.status, agents.length === 0);
+  const text = useText(props);
+  const [view, setView] = useControllable(
+    props.view,
+    props.defaultView ?? "icons",
+    props.onViewChange,
+  );
   const [saved] = useState<Arrangements>(() => new Map());
-  const { nav, query, search, folderId, restore } = useFolderNav(agents, onSelect);
-  const props = { agents, subtitle, onSelect, onOpen, onOpenFile, onAction, onArrange };
+  const { nav, query, search, folderId, restore } = useFolderNav(agents, props.onSelect, props);
   return (
     <div
       data-slot="agent-finder"
-      className={cn("relative", agentFinderVariants, finderSelection, className)}
-      {...rest}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn("relative", agentFinderVariants, finderSelection, props.className)}
+      {...nativeDivProps(props)}
     >
-      <FinderWindow
-        key={folderId}
-        restore={restore}
-        props={props}
-        title={title}
-        nav={nav}
-        icons={icons}
-        switchView={switchView}
-        saved={saved}
-        query={query}
-        search={search}
-        folderId={folderId}
-      />
+      <FinderTextContext.Provider value={text}>
+        <FinderWindow
+          key={folderId}
+          restore={restore}
+          props={pickInputs(agents, props)}
+          title={props.title ?? text.labels.agents}
+          nav={nav}
+          icons={view === "icons"}
+          switchView={(icons) => setView(icons ? "icons" : "list")}
+          saved={saved}
+          query={query}
+          search={search}
+          folderId={folderId}
+          stateView={
+            status !== "success" && (
+              <FinderStateView status={status} props={props} labels={text.labels} />
+            )
+          }
+        />
+      </FinderTextContext.Provider>
       <style>{finderMotion}</style>
     </div>
   );
-};
+}

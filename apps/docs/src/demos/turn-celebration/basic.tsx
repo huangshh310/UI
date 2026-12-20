@@ -3,13 +3,7 @@
 import { TurnCelebration, type TurnCelebrationVariant } from "@matt-ui/ui";
 import { CircleCheck, ListChecks, Package, RotateCcw, Sparkles } from "lucide-react";
 import { useId, useState } from "react";
-
-const STEPS = [
-  { id: "deps", label: "检查依赖" },
-  { id: "tests", label: "运行测试" },
-  { id: "build", label: "构建产物" },
-  { id: "release", label: "发布版本" },
-];
+import { RELEASE_STEPS_DEMO } from "./data";
 
 const MODES = [
   { id: "steps", label: "步骤", Icon: ListChecks },
@@ -46,7 +40,7 @@ export default function TurnCelebrationBasicDemo() {
           key={turn.count}
           turnId={`${id}-${turn.count}`}
           completedAt={turn.completedAt}
-          steps={STEPS}
+          steps={RELEASE_STEPS_DEMO}
           variant={turn.variant}
         />
       </div>

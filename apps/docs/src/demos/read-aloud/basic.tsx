@@ -3,4 +3,6 @@
  */
 import { ReadAloud } from "@matt-ui/ui/catalog";
 
-export const ReadAloudBasic = () => <ReadAloud fit />;
+const ReadAloudBasic = () => <ReadAloud fit />;
+
+export default ReadAloudBasic;

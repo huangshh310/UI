@@ -3,4 +3,6 @@
  */
 import { DomainSearch } from "@matt-ui/ui/catalog";
 
-export const DomainSearchBasic = () => <DomainSearch fit />;
+const DomainSearchBasic = () => <DomainSearch fit />;
+
+export default DomainSearchBasic;

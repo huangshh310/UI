@@ -1,12 +1,12 @@
 import { cn } from "@matt-ui/utils";
 import { useId, useMemo } from "react";
-import type { RecapItem, RecapKind, RecapPeriod } from "./agent-recap.model.js";
+import type { RecapPoint, RecapKind, RecapPeriod } from "./agent-recap.model.js";
 import { recapKinds } from "./agent-recap.variants.js";
 
 const samples = 400;
 const baseline = 92;
 
-function buildRecapCurve(items: readonly RecapItem[]) {
+function buildRecapCurve(items: readonly RecapPoint[]) {
   const heights = new Float64Array(samples + 1);
   for (const { position, event } of items) {
     const peak = Math.round(position * samples);
@@ -107,7 +107,7 @@ function RecapHint({ dot }: { dot: RecapDot }) {
 }
 
 interface RecapChartProps {
-  items: readonly RecapItem[];
+  items: readonly RecapPoint[];
   period: RecapPeriod;
   active: string | null;
   changed: ReadonlyMap<string, RecapKind>;

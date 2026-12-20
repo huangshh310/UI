@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { resolveDecisionCopy } from "./permission-request.logic.js";
-import type { PermissionDecision } from "./permission-request.types.js";
+import type { PermissionDecision, PermissionRequestLabels } from "./permission-request.types.js";
 
 function ResultStatusIcon({ kind }: { kind: "allowed" | "denied" | "expired" }) {
   if (kind === "allowed") return <CheckCircle2 aria-hidden="true" className="size-4" />;
@@ -10,16 +10,22 @@ function ResultStatusIcon({ kind }: { kind: "allowed" | "denied" | "expired" }) 
   return <Clock aria-hidden="true" className="size-4" />;
 }
 
-export function PermissionResultView(props: {
+interface PermissionResultViewProps {
   decision: PermissionDecision;
   agentName: string;
   action: string;
   duration: number;
   now: number;
-  onReset: () => void;
-}) {
-  const { decision, agentName, action, duration, now, onReset } = props;
-  const copy = resolveDecisionCopy(decision, agentName, duration, now);
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
+  formatDate?: (timestamp: number) => string;
+  onReset?: () => void;
+}
+
+export function PermissionResultView(props: PermissionResultViewProps) {
+  const { decision, agentName, action, duration, now, disabled, labels, formatDate, onReset } =
+    props;
+  const copy = resolveDecisionCopy(decision, agentName, duration, now, labels, formatDate);
 
   return (
     <div data-slot="permission-request-card">
@@ -46,9 +52,16 @@ export function PermissionResultView(props: {
             {copy.note}
           </span>
         </span>
-        <button type="button" data-slot="permission-request-ghost" onClick={onReset}>
-          {copy.button}
-        </button>
+        {onReset && (
+          <button
+            type="button"
+            disabled={disabled}
+            data-slot="permission-request-ghost"
+            onClick={onReset}
+          >
+            {copy.button}
+          </button>
+        )}
         {copy.drainFraction !== null && (
           <span data-slot="permission-request-drain" aria-hidden="true">
             <span style={{ transform: `scaleX(${copy.drainFraction.toFixed(4)})` }} />

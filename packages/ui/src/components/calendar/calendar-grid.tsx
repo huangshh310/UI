@@ -50,6 +50,11 @@ export interface CalendarGridProps {
   isDateDisabled?: (date: Date) => boolean;
   showOutsideDays: boolean;
   showWeekNumbers: boolean;
+  /** 整体禁用：全部日期不可点击 */
+  disabled: boolean;
+  /** 只读：网格标记 aria-readonly */
+  readOnly: boolean;
+  weekNumberLabel: string;
   renderDay?: (day: Date, state: CalendarDayRenderState) => ReactNode;
   onSelect: (date: Date) => void;
   onHoverDate?: (date: Date | null) => void;
@@ -75,16 +80,18 @@ const WeekdayHeader = ({
   weekdays,
   size,
   showWeekNumbers,
+  weekNumberLabel,
 }: {
   weekdays: string[];
   size: CalendarSize;
   showWeekNumbers: boolean;
+  weekNumberLabel: string;
 }) => (
   <thead>
     <tr>
       {showWeekNumbers && (
         <th scope="col" className={cn(calendarWeekdayVariants({ size }), "w-7 pr-1")}>
-          周
+          {weekNumberLabel}
         </th>
       )}
       {weekdays.map((dayName, idx) => (
@@ -110,7 +117,9 @@ const renderWeekDay = (
       key={key}
       day={day}
       outside={outside}
-      disabled={isDateBlocked(day, props.minDate, props.maxDate, props.isDateDisabled)}
+      disabled={
+        props.disabled || isDateBlocked(day, props.minDate, props.maxDate, props.isDateDisabled)
+      }
       isToday={isSameDay(day, props.today)}
       isHighlighted={props.highlightKeys.has(key)}
       isFocused={isSameDay(day, props.focusedDate) && !outside}
@@ -184,6 +193,7 @@ export const CalendarGrid = (props: CalendarGridProps) => {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
       role="grid"
       aria-label={props.gridLabel}
+      aria-readonly={props.readOnly || undefined}
       className={cn(
         calendarTableVariants({ size: props.size }),
         (props.showWeekNumbers || props.renderDay) && "w-auto",
@@ -193,6 +203,7 @@ export const CalendarGrid = (props: CalendarGridProps) => {
         weekdays={props.weekdays}
         size={props.size}
         showWeekNumbers={props.showWeekNumbers}
+        weekNumberLabel={props.weekNumberLabel}
       />
       <tbody>
         {weeks.map((week, rowIndex) => (

@@ -3,4 +3,6 @@
  */
 import { ScrollDrawRoute } from "@matt-ui/ui/catalog";
 
-export const ScrollDrawRouteBasic = () => <ScrollDrawRoute fit />;
+const ScrollDrawRouteBasic = () => <ScrollDrawRoute fit />;
+
+export default ScrollDrawRouteBasic;

@@ -14,7 +14,7 @@ export interface AgentScreenCursor {
   x: number;
   /** 光标在视口内的纵向百分比位置（0–100） */
   y: number;
-  /** 可选光标旁实时动作标签（如「点击筛选」） */
+  /** 可选光标旁实时动作标签 */
   label?: string;
   /** 是否处于点击脉冲态 */
   clicking?: boolean;
@@ -31,35 +31,61 @@ export interface AgentScreenStep {
   timestamp?: string;
 }
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentScreenLabels {
+  title: string;
+  loading: string;
+  sandboxMode: (mode: AgentScreenMode) => string;
+  statusWorking: string;
+  statusLoading: string;
+  statusPaused: string;
+  statusTakeover: string;
+  takeover: string;
+  handBack: string;
+  takeoverBanner: string;
+  prevStep: string;
+  nextStep: string;
+  jumpToStep: (stepNumber: number, label: string) => string;
+  backToLive: string;
+  switchWorking: string;
+  switchLoading: string;
+}
+
 export interface AgentScreenProps extends Omit<ComponentProps<"section">, "title"> {
-  /** 当前屏幕状态，默认 "loading" */
+  /** 受控的当前屏幕状态 */
   status?: AgentScreenStatus;
-  /** 顶栏标题，默认 "智能体屏幕" */
-  title?: string;
+  /** 非受控的初始屏幕状态，默认 "loading" */
+  defaultStatus?: AgentScreenStatus;
+  /** 顶栏标题，默认取 labels.title */
+  title?: ReactNode;
   /** 沙盒环境模式，默认 "browser" */
   mode?: AgentScreenMode;
   /** 顶栏中央展示的实时地址栏 URL 或工作目录路径 */
   url?: string;
-  /** 连接中态的居中提示文案，默认 "正在连接智能体屏幕" */
+  /** 连接中态的居中提示文案；省略时使用 labels.loading */
   loadingLabel?: string;
-  /** 视口左下角可选实况步骤说明（如正在浏览的页面或动作） */
+  /** 视口左下角可选实况步骤说明 */
   activityLabel?: string;
   /** 可选智能体实时虚拟光标叠加层 */
   cursor?: AgentScreenCursor;
-  /** 可选步骤回放时间轴列表（支持逐帧回溯与回到实况） */
-  steps?: AgentScreenStep[];
-  /** 当前展示的步骤索引（0-based） */
+  /** 可选步骤回放时间轴列表 */
+  steps?: readonly AgentScreenStep[];
+  /** 受控的当前步骤索引（0-based） */
   currentStep?: number;
+  /** 非受控的初始步骤索引（0-based），默认停留在最新步骤 */
+  defaultCurrentStep?: number;
   /** 视口宽高比，默认 "16 / 10" */
   aspectRatio?: string;
   /** 顶栏右侧可选扩展操作按钮 */
   actions?: ReactNode;
-  /** 是否显示「接管控制 / 交还智能体」内置人机接管按钮 */
+  /** 是否显示「接管控制 / 交还智能体」人机接管按钮 */
   allowTakeover?: boolean;
-  /** 状态切换回调；传入时在底栏显示「运行中 / 连接中」切换器 */
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentScreenLabels>;
+  /** 状态切换回调；传入时在底栏显示状态切换器 */
   onStatusChange?: (status: AgentScreenStatus) => void;
   /** 点击接管或交还控制时的回调 */
   onTakeoverChange?: (takingOver: boolean) => void;
-  /** 拖动或点击时间轴切换步骤索引时的回调 */
+  /** 切换步骤索引时的回调 */
   onStepChange?: (index: number) => void;
 }

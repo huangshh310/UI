@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { RateLimitPlanner, type PlannedRun } from "../../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type PlannedRun, RateLimitPlanner, type RateLimitPlannerData } from "../../index.js";
 
 afterEach(cleanup);
 
@@ -11,17 +11,24 @@ const DEMO_RUNS: PlannedRun[] = [
   { id: "review", name: "代码评审", start: 1110, peak: 36_000, rise: 30, halfLife: 45 },
 ];
 
+interface QuotaPlanPayload {
+  ceilingTpm: number;
+  jobs: { key: string; title: string; startMinute: number; peakTpm: number }[];
+}
+
 describe("RateLimitPlanner", () => {
   it("渲染超限状态徽标、悬停预演曲线、一键移动、错峰排期与单步撤销", () => {
     const snapshots: PlannedRun[][] = [];
     const { container } = render(
       <RateLimitPlanner
-        defaultRuns={DEMO_RUNS}
-        limit={120_000}
-        buffer={0.8}
-        startHour={6}
-        now={630}
-        checkpoint={{ at: 1380, label: "夜间批处理" }}
+        data={{
+          runs: DEMO_RUNS,
+          limit: 120_000,
+          buffer: 0.8,
+          startHour: 6,
+          now: 630,
+          checkpoint: { at: 1380, label: "夜间批处理" },
+        }}
         onRunsChange={(next) => snapshots.push(next)}
       />,
     );
@@ -51,15 +58,17 @@ describe("RateLimitPlanner", () => {
     render(
       <RateLimitPlanner
         surface="classic"
-        defaultRuns={[
-          DEMO_RUNS[0]!,
-          { ...DEMO_RUNS[1]!, window: [900, 960] },
-          DEMO_RUNS[2]!,
-          DEMO_RUNS[3]!,
-        ]}
-        limit={120_000}
-        startHour={6}
-        now={630}
+        data={{
+          runs: [
+            DEMO_RUNS[0]!,
+            { ...DEMO_RUNS[1]!, window: [900, 960] },
+            DEMO_RUNS[2]!,
+            DEMO_RUNS[3]!,
+          ],
+          limit: 120_000,
+          startHour: 6,
+          now: 630,
+        }}
         pinnable
       />,
     );
@@ -125,23 +134,25 @@ describe("RateLimitPlanner", () => {
 
     render(
       <RateLimitPlanner
-        defaultRuns={runs}
-        limit={120_000}
-        startHour={6}
-        now={630}
-        actual={actual}
-        pools={[
-          { id: "a", label: "Anthropic 池", limit: 120_000 },
-          { id: "b", label: "OpenAI 备用池", limit: 160_000 },
-        ]}
-        metrics={{ tpm: { limit: 120_000 }, rpm: { limit: 140 }, concurrency: { limit: 24 } }}
-        blackoutWindows={[{ start: 570, end: 660, label: "早高峰" }]}
-        limitSchedule={[
-          { from: 360, limit: 120_000 },
-          { from: 1260, limit: 160_000 },
-        ]}
+        data={{
+          runs,
+          limit: 120_000,
+          startHour: 6,
+          now: 630,
+          actual,
+          pools: [
+            { id: "a", label: "Anthropic 池", limit: 120_000 },
+            { id: "b", label: "OpenAI 备用池", limit: 160_000 },
+          ],
+          metrics: { tpm: { limit: 120_000 }, rpm: { limit: 140 }, concurrency: { limit: 24 } },
+          blackoutWindows: [{ start: 570, end: 660, label: "早高峰" }],
+          limitSchedule: [
+            { from: 360, limit: 120_000 },
+            { from: 1260, limit: 160_000 },
+          ],
+          costPerMillionTokens: 3.5,
+        }}
         capacityScales={[1, 1.5, 2]}
-        costPerMillionTokens={3.5}
       />,
     );
 
@@ -163,5 +174,103 @@ describe("RateLimitPlanner", () => {
     fireEvent.click(screen.getByRole("button", { name: "周末" }));
     expect(screen.getByRole("slider", { name: "周末归档" })).toBeTruthy();
     expect(screen.queryByRole("slider", { name: "线索深研" })).toBeNull();
+  });
+
+  it("支持 adapter 转换自有数据结构、formatValue、palette、labels 覆盖与根属性透传", () => {
+    const raw: QuotaPlanPayload = {
+      ceilingTpm: 100_000,
+      jobs: [{ key: "job-1", title: "Nightly Sync", startMinute: 600, peakTpm: 45_000 }],
+    };
+
+    render(
+      <RateLimitPlanner
+        title="Token Quota Planner"
+        data={raw}
+        adapter={(src: QuotaPlanPayload): RateLimitPlannerData => ({
+          limit: src.ceilingTpm,
+          runs: src.jobs.map((job) => ({
+            id: job.key,
+            name: job.title,
+            start: job.startMinute,
+            peak: job.peakTpm,
+          })),
+        })}
+        palette={["#11aa66"]}
+        formatValue={(val) => `${Math.round(val / 1000)}K`}
+        labels={{
+          spreadOut: "Auto spread",
+          addRun: "Add job",
+          badgeOk: (pct) => `Healthy · ${pct}%`,
+        }}
+        className="custom-planner"
+        style={{ opacity: 0.95 }}
+        data-testid="planner-root"
+      />,
+    );
+
+    const root = screen.getByTestId("planner-root");
+    expect(root.className).toContain("custom-planner");
+    expect(root.style.opacity).toBe("0.95");
+    expect(root.hasAttribute("adapter")).toBe(false);
+    expect(root.hasAttribute("labels")).toBe(false);
+    expect(screen.getByRole("button", { name: "Auto spread" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add job" })).toBeTruthy();
+    expect(screen.getByTestId("rate-limit-badge").textContent).toContain("Healthy");
+    expect(screen.getByRole("slider", { name: "Nightly Sync" }).textContent).toContain("45K");
+  });
+
+  it("缺失数据时进入空态，支持 loading / error 与 onRetry，标题在非成功态保持可见", () => {
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<RateLimitPlanner title="限流调度台" />);
+
+    expect(screen.getByText("限流调度台")).toBeTruthy();
+    expect(screen.getByText("暂无数据")).toBeTruthy();
+
+    rerender(
+      <RateLimitPlanner
+        title="限流调度台"
+        status="loading"
+        labels={{ loading: "计算限流曲线中" }}
+      />,
+    );
+    expect(screen.getByText("限流调度台")).toBeTruthy();
+    expect(screen.getByText("计算限流曲线中")).toBeTruthy();
+
+    rerender(
+      <RateLimitPlanner
+        title="限流调度台"
+        status="error"
+        error="配额服务超时"
+        onRetry={onRetry}
+        labels={{ retry: "重试拉取" }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("配额服务超时");
+    fireEvent.click(screen.getByRole("button", { name: "重试拉取" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("受控 runs 与 selected 优先于内部状态并携带事件载荷回调", () => {
+    const onRunsChange = vi.fn<(runs: PlannedRun[]) => void>();
+    const onSelectedChange = vi.fn<(id: string) => void>();
+    const fixedRuns = DEMO_RUNS.slice(0, 2);
+
+    render(
+      <RateLimitPlanner
+        data={{ runs: fixedRuns, limit: 120_000, startHour: 6 }}
+        runs={fixedRuns}
+        onRunsChange={onRunsChange}
+        selected="triage"
+        onSelectedChange={onSelectedChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "移除 线索调研" }));
+    expect(onRunsChange).toHaveBeenCalledWith([fixedRuns[0]]);
+    // 受控 runs 未更新，视图仍保留线索调研
+    expect(screen.getByRole("slider", { name: "线索调研" })).toBeTruthy();
+
+    fireEvent.pointerDown(screen.getByRole("slider", { name: "线索调研" }));
+    expect(onSelectedChange).toHaveBeenCalledWith("research");
   });
 });

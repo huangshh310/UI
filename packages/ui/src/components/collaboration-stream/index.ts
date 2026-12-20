@@ -1,5 +1,8 @@
 export { CollaborationStream } from "./collaboration-stream.js";
 export type {
+  CollaborationStreamBaseProps,
+  CollaborationStreamData,
+  CollaborationStreamLabels,
   CollaborationStreamProps,
   StreamAgent,
   StreamAttachment,

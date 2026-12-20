@@ -1,86 +1,25 @@
 import { cn } from "@matt-ui/utils";
 import { Check, LoaderCircle, Minus } from "lucide-react";
-import { useEffect, useRef, useId, useState, type KeyboardEvent } from "react";
-import type { ResearchSource, ResearchSection } from "./deep-research-progress.types.js";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { SourceLogo, SourceNote } from "./deep-research-progress.note.js";
+import type {
+  DeepResearchProgressLabels,
+  ResearchSection,
+  ResearchSource,
+} from "./deep-research-progress.types.js";
 import { researchGroup, researchHeading } from "./deep-research-progress.variants.js";
-export function SourceLogo({ source, small }: { source: ResearchSource; small?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-6 shrink-0 place-items-center overflow-hidden rounded-md bg-card text-[11px] font-semibold uppercase shadow-xs ring-1 ring-border [&_svg]:size-3.5",
-        small && "size-[18px] [&_svg]:size-3",
-        source.full && "[&_svg]:size-full",
-        !source.logo && source.color && "text-background",
-      )}
-      style={{ backgroundColor: source.logo ? undefined : source.color }}
-    >
-      {source.logo ?? (
-        <span data-initial={source.domain.at(0)} className="before:content-[attr(data-initial)]" />
-      )}
-    </span>
-  );
-}
+
 interface SourcesProps {
   sources: readonly ResearchSource[];
   sections: readonly ResearchSection[];
   rows: number;
   running: boolean;
-  highlight: (id?: string) => void;
-  active?: string;
+  labels: DeepResearchProgressLabels;
+  highlight: (id: string | null) => void;
+  onSourceSelect?: (source: ResearchSource) => void;
+  active: string | null;
 }
-interface NoteProps {
-  source: ResearchSource;
-  id: string;
-  sections: SourcesProps["sections"];
-  offset: number;
-}
-function SourceNote({ source, id, sections, offset }: NoteProps) {
-  const { quote = "", mark } = source;
-  const index = mark ? quote.indexOf(mark) : -1;
-  const related = sections.filter(
-    (section) => section.cites?.includes(source.id) || source.sections?.includes(section.id),
-  );
-  return (
-    <div
-      role="tooltip"
-      id={id}
-      className="pointer-events-none absolute -inset-x-1.5 z-(--ui-z-popover) rounded-xl bg-popover p-3 leading-[18px] text-popover-foreground shadow-lg ring-1 ring-border"
-      style={offset < 0 ? { bottom: -offset } : { top: offset }}
-    >
-      <div className="flex items-center gap-2">
-        <SourceLogo source={source} />
-        <span className="min-w-0">
-          <span className="block font-medium break-words">{source.title}</span>
-          <span className="block text-muted-foreground">{source.domain}</span>
-        </span>
-      </div>
-      {quote && (
-        <div className="mt-2 rounded-lg bg-foreground/[0.025] p-2 break-words ring-1 ring-border">
-          {index < 0 || !mark ? (
-            quote
-          ) : (
-            <>
-              {quote.slice(0, index)}
-              <mark className="rounded-sm bg-warning/15 text-inherit">{mark}</mark>
-              {quote.slice(index + mark.length)}
-            </>
-          )}
-        </div>
-      )}
-      {!!related.length && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-muted-foreground">
-          Cited in{" "}
-          {related.map((s) => (
-            <span key={s.id} className="rounded-sm bg-foreground/5 px-1.5 text-[11px]">
-              {s.title}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+
 function SourceLine({ source, running }: { source: ResearchSource; running: boolean }) {
   return (
     <>
@@ -108,64 +47,57 @@ function SourceLine({ source, running }: { source: ResearchSource; running: bool
     </>
   );
 }
-function useSourceSelection({ highlight, sources, active }: SourcesProps) {
-  const [pin, setPin] = useState<string>();
+
+function computeOffset(el: HTMLElement) {
+  const box = el.parentElement!.getBoundingClientRect();
+  const row = el.getBoundingClientRect();
+  return row.top - box.top > box.height / 2 ? row.top - box.bottom - 5 : row.bottom - box.top + 5;
+}
+
+function useSourceSelection({ highlight, sources, active, onSourceSelect }: SourcesProps) {
+  const [pin, setPin] = useState<string | null>(null);
   const [cursor, setCursor] = useState(0);
   const [offset, place] = useState(0);
-  function show(el: HTMLElement, id: string) {
-    const box = el.parentElement!.getBoundingClientRect();
-    const row = el.getBoundingClientRect();
-    place(row.top - box.top > box.height / 2 ? row.top - box.bottom - 5 : row.bottom - box.top + 5);
+  const show = (el: HTMLElement, id: string) => {
+    place(computeOffset(el));
     highlight(id);
-  }
-  function close() {
-    setPin(undefined);
-    highlight();
-  }
-  function toggle(el: HTMLElement, id: string) {
-    if (pin === id) {
-      close();
-      return;
-    }
-    setPin(id);
-    show(el, id);
-  }
-  function move(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") {
-      close();
-      return;
-    }
+  };
+  const close = () => {
+    setPin(null);
+    highlight(null);
+  };
+  const toggle = (el: HTMLElement, source: ResearchSource) => {
+    onSourceSelect?.(source);
+    if (pin === source.id) return close();
+    setPin(source.id);
+    show(el, source.id);
+  };
+  const move = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") return close();
     const target = sourceKeys(cursor, sources.length - 1);
     if (!Object.hasOwn(target, e.key)) return;
     e.preventDefault();
-    setPin(undefined);
-    const el = e.currentTarget.children[target[e.key]!] as HTMLElement;
+    setPin(null);
+    const nextIndex = target[e.key]!;
+    const el = e.currentTarget.children[nextIndex] as HTMLElement | undefined;
+    if (!el || !sources[nextIndex]) return;
     el.scrollIntoView?.({ block: "nearest" });
     el.focus();
-    show(el, sources[target[e.key]!]!.id);
-  }
-  return {
-    cursor,
-    setCursor,
-    pin,
-    offset,
-    show,
-    close,
-    toggle,
-    move,
-    source: sources.find((s) => s.id === active),
+    show(el, sources[nextIndex].id);
   };
+  const source = active === null ? undefined : sources.find((s) => s.id === active);
+  return { cursor, setCursor, pin, offset, show, close, toggle, move, source };
 }
-function useSourceScroll(props: SourcesProps) {
+
+function useSourceScroll(sources: readonly ResearchSource[]) {
   const list = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState(false);
-  const current = props.sources.findIndex((s) => s.status === "reading");
+  const current = sources.findIndex((s) => s.status === "reading");
   useEffect(() => {
-    const node = list.current!;
+    const node = list.current;
+    if (!node) return;
     const refresh = () =>
-      setFade(
-        props.sources.length > 0 && node.scrollHeight - node.scrollTop > node.clientHeight + 1,
-      );
+      setFade(sources.length > 0 && node.scrollHeight - node.scrollTop > node.clientHeight + 1);
     refresh();
     node.addEventListener("scroll", refresh);
     const observer =
@@ -175,60 +107,133 @@ function useSourceScroll(props: SourcesProps) {
       node.removeEventListener("scroll", refresh);
       observer?.disconnect();
     };
-  }, [props.sources.length]);
+  }, [sources.length]);
   useEffect(() => {
-    const node = list.current!;
-    const row = node.children[current] as HTMLElement | undefined;
-    if (!row || !row.offsetHeight || node.matches(":hover,:focus-within")) return;
+    const node = list.current;
+    const row = node?.children[current] as HTMLElement | undefined;
+    if (!node || !row || !row.offsetHeight || node.matches(":hover,:focus-within")) return;
     if (row.offsetTop + row.offsetHeight > node.scrollTop + node.clientHeight)
       node.scrollTop =
         row.offsetTop - Math.floor(node.clientHeight / row.offsetHeight / 2) * row.offsetHeight;
   }, [current]);
   return { list, fade };
 }
+
+function SourceListHeader({
+  labels,
+  running,
+  sources,
+}: Pick<SourcesProps, "labels" | "running" | "sources">) {
+  return (
+    <div className={researchHeading}>
+      {labels.sourcesHeading}
+      {running && sources.some((s) => s.status === "reading") && (
+        <span className="ml-auto text-trail-strong">{labels.reading}</span>
+      )}
+    </div>
+  );
+}
+
+interface ViewportProps {
+  props: SourcesProps;
+  sel: ReturnType<typeof useSourceSelection>;
+  id: string;
+  optionEvents: ReturnType<typeof bindSources>;
+}
+
+function ViewportOverlays({
+  fade,
+  empty,
+  emptyLabel,
+  source,
+  id,
+  sections,
+  labels,
+  offset,
+}: {
+  fade: boolean;
+  empty: boolean;
+  emptyLabel: string;
+  source?: ResearchSource;
+  id: string;
+  sections: readonly ResearchSection[];
+  labels: DeepResearchProgressLabels;
+  offset: number;
+}) {
+  return (
+    <>
+      {fade && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-b from-transparent to-card"
+        />
+      )}
+      {empty && <div className="px-2 text-muted-foreground">{emptyLabel}</div>}
+      {source && (
+        <SourceNote source={source} id={id} sections={sections} labels={labels} offset={offset} />
+      )}
+    </>
+  );
+}
+
+function SourceViewport({ props, sel, id, optionEvents }: ViewportProps) {
+  const { sources, sections, labels, highlight } = props;
+  const { list, fade } = useSourceScroll(sources);
+  const listboxAttrs = {
+    role: "listbox",
+    "aria-label": labels.sourcesHeading,
+    onKeyDown: sel.move,
+  };
+  return (
+    <div className="relative min-h-0 flex-1 @max-[620px]/research:min-h-[184px]">
+      <div
+        ref={list}
+        {...listboxAttrs}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) sel.close();
+        }}
+        onMouseLeave={(e) => {
+          if (!e.currentTarget.querySelector(":focus-visible[aria-describedby]"))
+            highlight(sel.pin);
+        }}
+        className="absolute inset-0 overflow-y-auto rounded-lg outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <SourceOptions
+          {...props}
+          pin={sel.pin}
+          cursor={sel.cursor}
+          id={id}
+          optionEvents={optionEvents}
+        />
+      </div>
+      <ViewportOverlays
+        fade={fade}
+        empty={!sources.length}
+        emptyLabel={labels.noSources}
+        source={sel.source}
+        id={id}
+        sections={sections}
+        labels={labels}
+        offset={sel.offset}
+      />
+    </div>
+  );
+}
+
 export function SourceList(props: SourcesProps) {
-  const { rows, sources, sections, running, highlight } = props;
-  const { cursor, setCursor, pin, offset, show, close, toggle, move, source } =
-    useSourceSelection(props);
+  const { rows, sources, labels } = props;
+  const sel = useSourceSelection(props);
   const id = useId();
-  const optionEvents = bindSources(setCursor, show, pin, toggle);
-  const { list, fade } = useSourceScroll(props);
+  const optionEvents = bindSources(sel.setCursor, sel.show, sel.pin, sel.toggle);
 
   return (
     <div
+      data-slot="deep-research-sources"
       className={cn(researchGroup, "relative flex flex-col")}
       style={{ minHeight: Math.min(rows, sources.length) * 36 + 28 }}
     >
-      <div className={researchHeading}>
-        Sources
-        {running && sources.some((s) => s.status === "reading") && (
-          <span className="ml-auto text-trail-strong">Reading</span>
-        )}
-      </div>
-      <div className="relative min-h-0 flex-1 @max-[620px]/research:min-h-[184px]">
-        <div
-          ref={list}
-          {...{ role: "listbox", "aria-label": "Sources", onKeyDown: move }}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) close();
-          }}
-          onMouseLeave={(event) => {
-            if (!event.currentTarget.querySelector(":focus-visible[aria-describedby]"))
-              highlight(pin);
-          }}
-          className="absolute inset-0 overflow-y-auto rounded-lg outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <SourceOptions {...props} pin={pin} cursor={cursor} id={id} optionEvents={optionEvents} />
-        </div>
-        {fade && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-b from-transparent to-card"
-          />
-        )}
-        {!sources.length && <div className="px-2 text-muted-foreground">No sources</div>}
-        {source && <SourceNote source={source} id={id} sections={sections} offset={offset} />}
-      </div>
+      <SourceListHeader labels={labels} running={props.running} sources={sources} />
+      <SourceViewport props={props} sel={sel} id={id} optionEvents={optionEvents} />
     </div>
   );
 }
@@ -237,12 +242,13 @@ function SourceOptions({
   sources,
   running,
   active,
+  labels,
   pin,
   cursor,
   id,
   optionEvents,
-}: Pick<SourcesProps, "sources" | "running" | "active"> & {
-  pin?: string;
+}: Pick<SourcesProps, "sources" | "running" | "active" | "labels"> & {
+  pin: string | null;
   cursor: number;
   id: string;
   optionEvents: ReturnType<typeof bindSources>;
@@ -254,9 +260,9 @@ function SourceOptions({
           key={s.id}
           type="button"
           data-research-source={s.id}
-          {...{ role: "option", "aria-selected": pin === s.id }}
+          {...{ role: "option", "aria-selected": pin === s.id || active === s.id }}
           aria-describedby={s.id === active ? id : undefined}
-          tabIndex={i === Math.min(cursor, sources.length - 1) ? 0 : -1}
+          tabIndex={i === Math.min(cursor, Math.max(0, sources.length - 1)) ? 0 : -1}
           {...optionEvents(s, i)}
           className={cn(
             "m-0 flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-transparent py-0 pr-2 pl-1.5 text-left font-sans text-inherit outline-none transition-colors duration-(--ui-duration-fast) hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
@@ -266,27 +272,28 @@ function SourceOptions({
           )}
         >
           <SourceLine source={s} running={running} />
-          <span className="sr-only">{s.status}</span>
+          <span className="sr-only">{labels.sourceStatus[s.status]}</span>
         </button>
       ))}
     </>
   );
 }
-function sourceKeys(cursor: number, end: number) {
-  const target: Record<string, number> = {
+
+function sourceKeys(cursor: number, end: number): Record<string, number> {
+  const safeEnd = Math.max(0, end);
+  return {
     Home: 0,
-    End: end,
+    End: safeEnd,
     ArrowUp: Math.max(0, cursor - 1),
-    ArrowDown: Math.min(end, cursor + 1),
+    ArrowDown: Math.min(safeEnd, cursor + 1),
   };
-  return target;
 }
 
 function bindSources(
   setCursor: (i: number) => void,
   show: (el: HTMLElement, id: string) => void,
-  pin: string | undefined,
-  toggle: (el: HTMLElement, id: string) => void,
+  pin: string | null,
+  toggle: (el: HTMLElement, source: ResearchSource) => void,
 ) {
   return (s: ResearchSource, i: number) => ({
     onFocus: (e: React.FocusEvent<HTMLButtonElement>) => {
@@ -296,6 +303,6 @@ function bindSources(
     onMouseMove: (e: React.MouseEvent<HTMLButtonElement>) => {
       if (!pin && !e.currentTarget.hasAttribute("aria-describedby")) show(e.currentTarget, s.id);
     },
-    onClick: (e: React.MouseEvent<HTMLButtonElement>) => toggle(e.currentTarget, s.id),
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => toggle(e.currentTarget, s),
   });
 }

@@ -3,17 +3,13 @@
 /**
  * 示例：PromptQueue 流式生成期间与 PromptInput 联动的毛玻璃弹簧待发消息队列。
  */
-import { PromptQueue, type QueuedPromptItem } from "@matt-ui/motion";
+import { PromptQueue, type PromptQueueItem } from "@matt-ui/motion";
 import { PromptInput } from "@matt-ui/ui";
 import { useState } from "react";
-
-const INITIAL_QUEUE: QueuedPromptItem[] = [
-  { id: "q1", content: "补充一份移动端 390px 宽度下的响应式停靠策略", priority: "high" },
-  { id: "q2", content: "为检查点回滚动作加上撤销 Toast 提示", meta: "@checkpoint" },
-];
+import { INITIAL_QUEUE } from "./data";
 
 export default function PromptQueueBasicDemo() {
-  const [queue, setQueue] = useState<QueuedPromptItem[]>(INITIAL_QUEUE);
+  const [queue, setQueue] = useState<PromptQueueItem[]>(INITIAL_QUEUE);
   const [draft, setDraft] = useState("");
   const [paused, setPaused] = useState(false);
   const [statusLog, setStatusLog] = useState(
@@ -23,10 +19,10 @@ export default function PromptQueueBasicDemo() {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-2">
       <PromptQueue
-        items={queue}
+        data={queue}
         variant="glass"
         paused={paused}
-        onTogglePause={() => setPaused((p) => !p)}
+        onPausedChange={setPaused}
         onSendNow={(item) => {
           setQueue((prev) => prev.filter((q) => q.id !== item.id));
           setStatusLog(`已中断当前流并立即插队发送：「${item.content}」`);

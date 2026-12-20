@@ -1,5 +1,6 @@
 /**
- * AdvancedDataTable 单元测试：验证分面筛选、列显隐、行密度切换、搜索清空、行点击、批量操作栏与 CSV 导出。
+ * AdvancedDataTable 单元测试：验证分面筛选、列显隐、行密度切换、行点击、批量操作栏、CSV 导出、
+ * adapter 转换、数据状态、labels 覆盖与受控视图状态。
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -105,5 +106,116 @@ describe("AdvancedDataTable", () => {
     await user.click(screen.getByRole("checkbox", { name: "选择第 1 行" }));
     await user.click(screen.getByRole("button", { name: "归档所选" }));
     expect(onArchive).toHaveBeenCalledWith([DATA[0]]);
+  });
+
+  it("通过 adapter 把自有接口数据转换为行数据", () => {
+    interface PkgResponse {
+      packages: { key: string; label: string; channel: string; bytes: number }[];
+    }
+    const response: PkgResponse = {
+      packages: [{ key: "9", label: "@matt-ui/cli", channel: "beta", bytes: 2048 }],
+    };
+    render(
+      <AdvancedDataTable
+        data={response}
+        adapter={(source: PkgResponse): Pkg[] =>
+          source.packages.map((row) => ({
+            id: row.key,
+            name: row.label,
+            status: row.channel === "beta" ? "beta" : "stable",
+            size: `${row.bytes / 1024} KB`,
+          }))
+        }
+        columns={COLS}
+      />,
+    );
+    expect(screen.getByText("@matt-ui/cli")).toBeTruthy();
+    expect(screen.getByText("2 KB")).toBeTruthy();
+  });
+
+  it("空、加载与错误态保持工具栏可见，错误态可重试", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const { rerender, container } = render(
+      <AdvancedDataTable title="包" columns={COLS} labels={{ empty: "还没有发布的包" }} />,
+    );
+    expect(screen.getByText("还没有发布的包")).toBeTruthy();
+
+    rerender(<AdvancedDataTable title="包" columns={COLS} status="loading" />);
+    const root = container.querySelector('[data-slot="advanced-data-table"]');
+    expect(root?.getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("searchbox", { name: "搜索高级表格" })).toBeTruthy();
+
+    rerender(
+      <AdvancedDataTable
+        title="包"
+        columns={COLS}
+        status="error"
+        error="仓库不可用"
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("仓库不可用");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("受控搜索、密度与分页只回调使用者，文案可经 labels 覆盖", async () => {
+    const user = userEvent.setup();
+    const queries: string[] = [];
+    const densities: string[] = [];
+    const pages: number[] = [];
+    render(
+      <AdvancedDataTable
+        data={DATA}
+        columns={COLS}
+        getRowId={(r) => r.id}
+        pageSize={2}
+        query=""
+        onQueryChange={(query) => queries.push(query)}
+        density="normal"
+        onDensityChange={(density) => densities.push(density)}
+        pageIndex={0}
+        onPageIndexChange={(page) => pages.push(page)}
+        labels={{ densityCompact: "Compact", nextPage: "Next", page: (p, n) => `Page ${p}/${n}` }}
+      />,
+    );
+
+    await user.type(screen.getByRole("searchbox"), "u");
+    expect(queries).toEqual(["u"]);
+    expect(screen.getByText("@matt-ui/tokens")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Compact" }));
+    expect(densities).toEqual(["compact"]);
+    expect(screen.getByRole("button", { name: "Compact" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(pages).toEqual([1]);
+    expect(screen.getByText("Page 1/2")).toBeTruthy();
+  });
+
+  it("行选择与隐藏列支持非受控初始值并回调变化", async () => {
+    const user = userEvent.setup();
+    const selections: string[][] = [];
+    const onArchive = vi.fn<(rows: Pkg[]) => void>();
+    render(
+      <AdvancedDataTable
+        data={DATA}
+        columns={COLS}
+        getRowId={(r) => r.id}
+        defaultHiddenColumns={["size"]}
+        defaultSelectedRowIds={["2"]}
+        onSelectedRowIdsChange={(ids) => selections.push(ids)}
+        batchActions={[{ id: "archive", label: "归档所选", onAction: onArchive }]}
+      />,
+    );
+    expect(screen.queryByRole("columnheader", { name: "体积" })).toBeNull();
+
+    await user.click(screen.getByRole("checkbox", { name: "选择第 1 行" }));
+    expect(selections).toEqual([["1", "2"]]);
+    await user.click(screen.getByRole("button", { name: "归档所选" }));
+    expect(onArchive).toHaveBeenCalledWith([DATA[0], DATA[1]]);
   });
 });

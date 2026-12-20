@@ -36,7 +36,7 @@ test.describe("BillingSchedule 展示页交互、无障碍与响应式", () => {
     await cleanCard.getByRole("button", { name: "添加折扣" }).click();
     await cleanCard.getByRole("button", { name: "添加最低消费" }).click();
     await expect(cleanCard.getByText("适用最低消费")).toBeVisible();
-    await expect(cleanCard.getByText("$10,000.00")).toBeVisible();
+    await expect(cleanCard.getByText("$10,000.00", { exact: true })).toBeVisible();
 
     await page.setViewportSize({ width: 320, height: 840 });
     const overflow = await cleanCard.evaluate((el) => el.scrollWidth - el.clientWidth);

@@ -2,6 +2,7 @@
  * AgentInbox 的类型定义：按「需要你 / 运行中 / 已完成」分栏的智能体任务收件箱。
  */
 import type { ComponentProps, ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "../data-state/index.js";
 
 /** 任务所处阶段 */
 export type AgentInboxStatus = "needs-you" | "running" | "done";
@@ -42,25 +43,58 @@ export interface AgentInboxTask {
   failed?: boolean;
 }
 
-export interface AgentInboxProps extends Omit<ComponentProps<"section">, "title"> {
-  /** 任务列表 */
-  tasks: AgentInboxTask[];
+/** 业务动作回调：返回 Promise 时等待其完成后再显示确认徽标，失败时不显示 */
+export type AgentInboxTaskAction = (id: string) => void | Promise<void>;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentInboxLabels extends DataStateLabels {
+  /** 视图切换组的无障碍名称 */
+  viewGroup: string;
+  /** 视图名称 */
+  view: Record<AgentInboxView, string>;
+  /** 分栏名与列表视图的状态徽章 */
+  status: Record<AgentInboxStatus, string>;
+  /** 分栏没有任务时的提示 */
+  columnEmpty: string;
+  /** 失败标记 */
+  failed: string;
+  approve: string;
+  reject: string;
+  retry: string;
+  open: string;
+}
+
+export interface AgentInboxBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
   /** 面板标题，默认「智能体收件箱」 */
-  title?: string;
+  title?: ReactNode;
   /** 面包屑前缀，默认「Agents」 */
-  crumb?: string;
+  crumb?: ReactNode;
   /** 受控视图 */
   view?: AgentInboxView;
   /** 非受控初始视图，默认 board */
   defaultView?: AgentInboxView;
   /** 视图切换时触发 */
   onViewChange?: (view: AgentInboxView) => void;
-  /** 批准「需要你」的任务 */
-  onApprove?: (id: string) => void;
-  /** 拒绝「需要你」的任务 */
-  onReject?: (id: string) => void;
-  /** 重试任务 */
-  onRetry?: (id: string) => void;
-  /** 打开任务详情 */
+  /** 受控的已展开任务 id */
+  expanded?: string[];
+  /** 非受控的初始展开任务 id */
+  defaultExpanded?: string[];
+  /** 展开或收起任务卡时触发 */
+  onExpandedChange?: (expanded: string[]) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentInboxLabels>;
+  /** 覆盖运行中任务实时时长（秒）的格式化，默认 `1m 05s` */
+  formatElapsed?: (seconds: number) => string;
+  /** 批准「需要你」的任务；未提供时不渲染批准按钮。任务状态迁移由使用者更新 data 完成 */
+  onApprove?: AgentInboxTaskAction;
+  /** 拒绝「需要你」的任务；未提供时不渲染拒绝按钮 */
+  onReject?: AgentInboxTaskAction;
+  /** 重试失败或运行中的任务；未提供时不渲染重试按钮 */
+  onRetryTask?: AgentInboxTaskAction;
+  /** 打开任务详情；未提供时不渲染打开按钮 */
   onOpen?: (id: string) => void;
 }
+
+export type AgentInboxProps<TSource = AgentInboxTask[]> = AgentInboxBaseProps &
+  DataSourceProps<AgentInboxTask[], TSource>;

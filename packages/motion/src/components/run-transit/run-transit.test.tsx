@@ -46,11 +46,36 @@ it("仅在传入 onAction 时渲染动作按钮并正确触发回调", async () 
       to={{ code: "R2" }}
       progress={1.5}
       status="paused"
-      actionLabel="打开详情"
+      labels={{ action: "打开详情" }}
       onAction={onAction}
     />,
   );
   expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
   await user.click(screen.getByRole("button", { name: "打开详情" }));
   expect(onAction).toHaveBeenCalledTimes(1);
+});
+
+it("文案与时长格式可经 labels 与 formatDuration 覆盖", () => {
+  render(
+    <RunTransit
+      agent={{ id: "sync", name: "Sync agent" }}
+      from={{ code: "S3" }}
+      to={{ code: "R2" }}
+      progress={0.5}
+      eta={90_000}
+      formatDuration={(ms) => `${Math.round((ms ?? 0) / 1000)}s`}
+      labels={{
+        title: "Migration",
+        eta: "Left",
+        route: (agent, from, to) => `${agent}: ${from} to ${to}`,
+        runningAria: (route, pct, eta) => `${route}, ${pct}%, ${eta} left`,
+      }}
+    />,
+  );
+  expect(screen.getByText("Migration")).toBeTruthy();
+  expect(screen.getByText("Left")).toBeTruthy();
+  expect(screen.getByText("90s")).toBeTruthy();
+  expect(
+    screen.getByRole("progressbar", { name: "Sync agent: S3 to R2, 50%, 90s left" }),
+  ).toBeTruthy();
 });

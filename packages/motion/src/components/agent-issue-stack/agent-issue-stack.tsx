@@ -1,10 +1,63 @@
 "use client";
+
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import type { IssueViewConfig } from "./agent-issue-stack.card.js";
 import { IssueLayers } from "./agent-issue-stack.layers.js";
-import type { AgentIssueStackProps } from "./agent-issue-stack.types.js";
+import { DEFAULT_AGENT_ISSUE_STACK_LABELS, formatIssueValue } from "./agent-issue-stack.model.js";
+import type {
+  AgentIssue,
+  AgentIssueStackBaseProps,
+  AgentIssueStackData,
+  AgentIssueStackLabels,
+  AgentIssueStackProps,
+} from "./agent-issue-stack.types.js";
 import { issueArrow, issueContainer } from "./agent-issue-stack.variants.js";
+
+const EMPTY_ISSUES: readonly AgentIssue[] = [];
+
+function nativeSectionProps<TSource>(props: AgentIssueStackProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    variant: _variant,
+    autoPlay: _autoPlay,
+    interval: _interval,
+    label: _label,
+    activeId: _activeId,
+    defaultActiveId: _defaultActiveId,
+    onActiveIdChange: _onActiveIdChange,
+    onChange: _onChange,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function useIssueEnvironment(enabled: boolean, paused: boolean) {
   const [hidden, setHidden] = useState(true);
   const [reduced, setReduced] = useState(true);
@@ -24,6 +77,7 @@ function useIssueEnvironment(enabled: boolean, paused: boolean) {
   }, []);
   return { playing: enabled && !hidden && !reduced && !paused, reduced };
 }
+
 function useIssueRotation(playing: boolean, delay: number, advance: () => void) {
   const callback = useRef(advance);
   useLayoutEffect(() => {
@@ -35,66 +89,85 @@ function useIssueRotation(playing: boolean, delay: number, advance: () => void) 
     return () => clearInterval(timer);
   }, [playing, delay]);
 }
+
 function isModifiedKey(event: KeyboardEvent<HTMLElement>) {
   return event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey;
 }
+
+function nextIndexForKey(key: string, index: number, count: number): number | null {
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowDown":
+      return index + 1;
+    case "ArrowLeft":
+    case "ArrowUp":
+      return index - 1;
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    default:
+      return null;
+  }
+}
+
 function useIssueSelection(
-  issues: AgentIssueStackProps["issues"],
-  onChange: AgentIssueStackProps["onChange"],
+  issues: readonly AgentIssue[],
+  props: Pick<
+    AgentIssueStackBaseProps,
+    "activeId" | "defaultActiveId" | "onActiveIdChange" | "onChange"
+  >,
 ) {
-  const [id, setId] = useState(issues[0]?.id);
+  const [innerId, setInnerId] = useState(props.defaultActiveId ?? issues[0]?.id);
+  const controlled = props.activeId !== undefined;
+  const activeId = controlled ? props.activeId : innerId;
   const index = Math.max(
     0,
-    issues.findIndex((item) => item.id === id),
+    issues.findIndex((item) => item.id === activeId),
   );
   const current = issues[index];
-  if (id !== current?.id) setId(current?.id);
+  if (!controlled && innerId !== current?.id) setInnerId(current?.id);
+
   function move(target: number) {
+    if (issues.length === 0) return;
     const next = (target + issues.length) % issues.length;
     if (next === index) return;
     const issue = issues[next]!;
-    setId(issue.id);
-    onChange?.(issue, next);
+    if (!controlled) setInnerId(issue.id);
+    props.onActiveIdChange?.(issue.id);
+    props.onChange?.(issue, next);
   }
+
   function key(event: KeyboardEvent<HTMLElement>) {
-    if (isModifiedKey(event)) return;
-    switch (event.key) {
-      case "ArrowRight":
-      case "ArrowDown":
-        move(index + 1);
-        break;
-      case "ArrowLeft":
-      case "ArrowUp":
-        move(index - 1);
-        break;
-      case "Home":
-        move(0);
-        break;
-      case "End":
-        move(issues.length - 1);
-        break;
-      default:
-        return;
-    }
+    if (isModifiedKey(event) || issues.length <= 1) return;
+    const target = nextIndexForKey(event.key, index, issues.length);
+    if (target === null) return;
+    move(target);
     event.preventDefault();
     event.stopPropagation();
   }
   return { index, move, key };
 }
+
 function IssueNavigation({
   index,
   count,
   move,
+  labels,
 }: {
   index: number;
   count: number;
   move: (target: number) => void;
+  labels: AgentIssueStackLabels;
 }) {
   return (
-    <div className="mt-3.5 flex items-center justify-center gap-3">
+    <div
+      data-slot="agent-issue-stack-nav"
+      className="mt-3.5 flex items-center justify-center gap-3"
+    >
       <button
         type="button"
-        aria-label="上一个问题"
+        aria-label={labels.previousIssue}
         className={issueArrow}
         onClick={() => move(index - 1)}
       >
@@ -105,7 +178,7 @@ function IssueNavigation({
       </span>
       <button
         type="button"
-        aria-label="下一个问题"
+        aria-label={labels.nextIssue}
         className={issueArrow}
         onClick={() => move(index + 1)}
       >
@@ -114,17 +187,19 @@ function IssueNavigation({
     </div>
   );
 }
+
 function useIssueControls(
-  props: AgentIssueStackProps,
+  props: AgentIssueStackBaseProps,
+  interactive: boolean,
   key: (event: KeyboardEvent<HTMLElement>) => void,
 ) {
   const [hovered, hover] = useState(false);
   const [focused, focus] = useState(false);
   const controls: Pick<
-    AgentIssueStackProps,
+    AgentIssueStackBaseProps,
     "onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur" | "onKeyDown" | "tabIndex"
   > = {
-    tabIndex: props.issues.length > 1 ? 0 : undefined,
+    tabIndex: interactive ? 0 : undefined,
     onMouseEnter(event) {
       hover(true);
       props.onMouseEnter?.(event);
@@ -148,44 +223,90 @@ function useIssueControls(
   };
   return { paused: hovered || focused, controls };
 }
-function IssueCarousel(input: AgentIssueStackProps) {
+
+function useIssueStackState<TSource>(props: AgentIssueStackProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const issues = adapted ?? EMPTY_ISSUES;
+  const status: DataStatus = resolveDataStatus(props.status, issues.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_ISSUE_STACK_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const view: IssueViewConfig = { labels, formatValue: props.formatValue ?? formatIssueValue };
+  const multiple = status === "success" && issues.length > 1;
+  const cycle = props.variant === "cycle" && multiple;
+  const { index, move, key } = useIssueSelection(issues, props);
+  const { paused, controls } = useIssueControls(props, multiple, key);
+  const autoPlayEnabled = multiple && props.autoPlay !== false;
+  const { playing, reduced } = useIssueEnvironment(autoPlayEnabled, paused);
+  useIssueRotation(playing, props.interval ?? 3200, () => move(index + 1));
+  return { issues, status, labels, view, multiple, cycle, index, move, controls, playing, reduced };
+}
+
+function IssueStackBody({ state }: { state: ReturnType<typeof useIssueStackState<unknown>> }) {
+  return (
+    <>
+      <div aria-live={state.playing ? "off" : "polite"} aria-atomic="true">
+        <IssueLayers
+          issues={state.issues}
+          index={state.index}
+          cycle={state.cycle}
+          reduced={state.reduced}
+          view={state.view}
+        />
+      </div>
+      {state.multiple && !state.cycle && (
+        <IssueNavigation
+          index={state.index}
+          count={state.issues.length}
+          move={state.move}
+          labels={state.labels}
+        />
+      )}
+    </>
+  );
+}
+
+export function AgentIssueStack<TSource = AgentIssueStackData>(
+  props: AgentIssueStackProps<TSource>,
+) {
   const instanceId = useId();
-  const {
-    issues,
-    variant = "stack",
-    autoPlay = true,
-    interval = 3200,
-    label = "智能体问题",
-    onChange,
-    className,
-    ...props
-  } = input;
-  const { index, move, key } = useIssueSelection(issues, onChange);
-  const { paused, controls } = useIssueControls(input, key);
-  const multiple = issues.length > 1;
-  const cycle = variant === "cycle" && multiple;
-  const { playing, reduced } = useIssueEnvironment(multiple && autoPlay, paused);
-  useIssueRotation(playing, interval, () => move(index + 1));
+  const state = useIssueStackState(props);
   return (
     <section
-      {...props}
-      {...controls}
+      {...nativeSectionProps(props)}
+      {...state.controls}
       data-slot="agent-issue-stack"
-      aria-label={`${label} ${instanceId}`}
-      aria-roledescription="轮播"
+      data-status={state.status}
+      aria-busy={state.status === "loading" || undefined}
+      aria-label={`${props.label ?? state.labels.regionLabel} ${instanceId}`}
+      aria-roledescription={state.labels.carouselRoleDescription}
       className={cn(
         issueContainer,
         "rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        className,
+        props.className,
       )}
     >
-      <div aria-live={playing ? "off" : "polite"} aria-atomic="true">
-        <IssueLayers issues={issues} index={index} cycle={cycle} reduced={reduced} />
-      </div>
-      {multiple && !cycle && <IssueNavigation index={index} count={issues.length} move={move} />}
+      {props.title && (
+        <div
+          data-slot="agent-issue-stack-header"
+          className="mb-2.5 text-[13px] leading-5 font-medium text-foreground"
+        >
+          {props.title}
+        </div>
+      )}
+      <DataState
+        status={state.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={state.labels}
+        skeletonRows={3}
+      >
+        <IssueStackBody state={state} />
+      </DataState>
     </section>
   );
-}
-export function AgentIssueStack(props: AgentIssueStackProps) {
-  return props.issues.length ? <IssueCarousel {...props} /> : null;
 }

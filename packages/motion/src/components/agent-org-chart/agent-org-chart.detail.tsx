@@ -1,28 +1,71 @@
 import { X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type RefObject } from "react";
 import { OrgAgentTile, OrgAvatar } from "./agent-org-chart.art.js";
-import { orgStatusLabel, type OrgMeta, type OrgModel } from "./agent-org-chart.model.js";
+import { orgStatusLabel, useOrgLabels } from "./agent-org-chart.context.js";
+import type { OrgMeta, OrgModel } from "./agent-org-chart.model.js";
 import { AgentSubList, AgentToolsGrid, EscalationBox } from "./agent-org-chart.parts.js";
+import { orgNodeSelector } from "./agent-org-chart.state.js";
 import type { OrgEscalation } from "./agent-org-chart.types.js";
 import { orgStates } from "./agent-org-chart.variants.js";
 
 export interface OrgDetailProps {
-  root: RefObject<HTMLElement | null>;
+  /** 根节点元素：用于定位详情卡与判断外部点击 */
+  host: HTMLElement | null;
   meta: OrgMeta;
   model: OrgModel;
   colors: Map<string, string>;
-  anchor: { x: number; y: number; above: boolean };
   onApprove?: (escalation: OrgEscalation) => void;
   onReply?: (escalation: OrgEscalation) => void;
-  onClose: () => void;
+  onClose: (restoreFocus?: boolean) => void;
+}
+
+/** 把详情卡定位到节点卡片上方或下方；直接写 DOM 样式，避免定位引发额外渲染 */
+function placeDetail(wrapper: HTMLElement, host: HTMLElement, trigger: Element) {
+  const box = host.getBoundingClientRect();
+  const rect = trigger.getBoundingClientRect();
+  const maxWidth = Math.max(0, Math.floor(box.width - 16));
+  wrapper.style.maxWidth = `${maxWidth}px`;
+  const half = Math.min((wrapper.offsetWidth || 280) / 2 + 6, box.width / 2);
+  const rawX = rect.left - box.left + rect.width / 2;
+  const x =
+    box.width <= half * 2 ? box.width / 2 : Math.max(half, Math.min(box.width - half, rawX));
+  const belowY = rect.bottom - box.top + 8;
+  const above = belowY + 240 > box.height && rect.top - box.top > 200;
+  wrapper.style.left = `${x}px`;
+  wrapper.style.top = `${above ? rect.top - box.top - 8 : belowY}px`;
+  wrapper.style.transform = above ? "translate(-50%, -100%)" : "translateX(-50%)";
+}
+
+function useOrgDetailPosition(
+  wrapperRef: RefObject<HTMLDivElement | null>,
+  { host, meta }: Pick<OrgDetailProps, "host" | "meta">,
+) {
+  const nodeId = meta.node.id;
+  useLayoutEffect(() => {
+    if (!host) return;
+    const sync = () => {
+      const trigger = host.querySelector(orgNodeSelector(nodeId));
+      if (wrapperRef.current && trigger) placeDetail(wrapperRef.current, host, trigger);
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [wrapperRef, host, nodeId]);
 }
 
 function useOrgDialogFocus(
   panelRef: RefObject<HTMLDialogElement | null>,
-  root: RefObject<HTMLElement | null>,
-  onClose: () => void,
+  host: HTMLElement | null,
+  onClose: (restoreFocus?: boolean) => void,
 ) {
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => {
+    closeRef.current = onClose;
+  });
+  // 只在打开时聚焦一次；关闭回调经 ref 读取，避免父组件重渲染时反复抢占焦点
   useEffect(() => {
     const target =
       panelRef.current?.querySelector<HTMLButtonElement>("[data-org-approve]") ?? panelRef.current;
@@ -30,14 +73,13 @@ function useOrgDialogFocus(
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      onClose();
+      closeRef.current(true);
     };
     const onPointer = (event: PointerEvent) => {
       const node = event.target as Node | null;
       if (!node || panelRef.current?.contains(node)) return;
-      if (root.current?.contains(node) && (node as HTMLElement).closest?.("[data-org-node]"))
-        return;
-      onClose();
+      if (host?.contains(node) && (node as HTMLElement).closest?.("[data-org-node]")) return;
+      closeRef.current(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -45,13 +87,14 @@ function useOrgDialogFocus(
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
     };
-  }, [panelRef, root, onClose]);
+  }, [panelRef, host]);
 }
 
 function PersonDetailBody(
   props: Pick<OrgDetailProps, "meta" | "model" | "colors" | "onApprove" | "onReply">,
 ) {
   const { meta, model, colors, onApprove, onReply } = props;
+  const labels = useOrgLabels();
   const parent = meta.parentId ? model.byId.get(meta.parentId)?.node : undefined;
   return (
     <div className="flex flex-col gap-3">
@@ -66,7 +109,7 @@ function PersonDetailBody(
       ))}
       {parent ? (
         <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs">
-          <span className="text-muted-foreground">汇报给</span>
+          <span className="text-muted-foreground">{labels.reportsTo}</span>
           <span className="flex items-center gap-1.5 font-medium text-foreground">
             <OrgAvatar node={parent} size="xs" />
             <span>{parent.name}</span>
@@ -74,7 +117,7 @@ function PersonDetailBody(
         </div>
       ) : null}
       <AgentSubList
-        title={`负责 ${meta.ownedAgents.length} 个智能体`}
+        title={labels.ownsAgents(meta.ownedAgents.length)}
         ids={meta.ownedAgents.map((a) => a.id)}
         model={model}
         colors={colors}
@@ -88,12 +131,13 @@ function AgentDetailBody({
   model,
   colors,
 }: Pick<OrgDetailProps, "meta" | "model" | "colors">) {
+  const labels = useOrgLabels();
   const subIds = meta.children.filter((id) => model.byId.get(id)?.node.kind === "agent");
   return (
     <div className="flex flex-col gap-3">
       {meta.owner ? (
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="text-muted-foreground">负责人</span>
+          <span className="text-muted-foreground">{labels.owner}</span>
           <span className="flex items-center gap-1.5 font-medium text-foreground">
             <OrgAvatar node={meta.owner} size="xs" />
             <span>{meta.owner.name}</span>
@@ -102,13 +146,13 @@ function AgentDetailBody({
       ) : null}
       {meta.node.task ? (
         <div className="flex items-start justify-between gap-3 text-xs">
-          <span className="shrink-0 text-muted-foreground">当前</span>
+          <span className="shrink-0 text-muted-foreground">{labels.currentTask}</span>
           <span className="text-right leading-snug text-foreground">{meta.node.task}</span>
         </div>
       ) : null}
       <AgentToolsGrid tools={meta.node.tools ?? []} />
       <AgentSubList
-        title={`${subIds.length} 个子智能体`}
+        title={labels.subAgents(subIds.length)}
         ids={subIds}
         model={model}
         colors={colors}
@@ -118,10 +162,13 @@ function AgentDetailBody({
 }
 
 function DetailSubtitle({ meta }: { meta: OrgMeta }) {
+  const labels = useOrgLabels();
   const { node } = meta;
   if (node.kind === "person") {
     return (
-      <span className="truncate text-xs text-muted-foreground">{node.role ?? "团队成员"}</span>
+      <span className="truncate text-xs text-muted-foreground">
+        {node.role ?? labels.defaultRole}
+      </span>
     );
   }
   return (
@@ -134,7 +181,7 @@ function DetailSubtitle({ meta }: { meta: OrgMeta }) {
           {node.logo}
         </span>
       ) : null}
-      <span className="truncate">{node.model ?? "智能体"}</span>
+      <span className="truncate">{node.model ?? labels.defaultModel}</span>
     </span>
   );
 }
@@ -150,6 +197,7 @@ function DetailHeader({
   titleId: string;
   onClose: () => void;
 }) {
+  const labels = useOrgLabels();
   const st = meta.effectiveStatus;
   const stCls =
     st === "waiting"
@@ -171,8 +219,13 @@ function DetailHeader({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {st ? <span className={stCls}>{orgStatusLabel(st)}</span> : null}
-        <button type="button" aria-label="关闭详情" onClick={onClose} className={orgStates.iconBtn}>
+        {st ? <span className={stCls}>{orgStatusLabel(st, labels)}</span> : null}
+        <button
+          type="button"
+          aria-label={labels.closeDetail}
+          onClick={onClose}
+          className={orgStates.iconBtn}
+        >
           <X aria-hidden="true" className="size-3.5" />
         </button>
       </div>
@@ -181,45 +234,43 @@ function DetailHeader({
 }
 
 export function OrgDetail(props: OrgDetailProps) {
-  const { meta, model, colors, anchor, onClose, root } = props;
+  const { meta, model, colors, onClose } = props;
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const reduced = useReducedMotion();
-  useOrgDialogFocus(panelRef, root, onClose);
+  useOrgDetailPosition(wrapperRef, props);
+  useOrgDialogFocus(panelRef, props.host, onClose);
   const color = colors.get(meta.node.id) ?? "var(--ui-primary)";
 
   return (
-    <motion.div
-      initial={reduced ? false : { opacity: 0, y: anchor.above ? 4 : -4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.14 }}
-      className="absolute z-30"
-      style={{
-        left: anchor.x,
-        top: anchor.y,
-        transform: anchor.above ? "translate(-50%, -100%)" : "translateX(-50%)",
-      }}
-    >
-      <dialog
-        ref={panelRef}
-        open
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={orgStates.dialog}
+    <div ref={wrapperRef} data-slot="agent-org-chart-detail" className="absolute z-30">
+      <motion.div
+        initial={reduced ? false : { opacity: 0, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.14 }}
       >
-        <DetailHeader meta={meta} color={color} titleId={titleId} onClose={onClose} />
-        {meta.node.kind === "person" ? (
-          <PersonDetailBody
-            meta={meta}
-            model={model}
-            colors={colors}
-            onApprove={props.onApprove}
-            onReply={props.onReply}
-          />
-        ) : (
-          <AgentDetailBody meta={meta} model={model} colors={colors} />
-        )}
-      </dialog>
-    </motion.div>
+        <dialog
+          ref={panelRef}
+          open
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          className={orgStates.dialog}
+        >
+          <DetailHeader meta={meta} color={color} titleId={titleId} onClose={() => onClose(true)} />
+          {meta.node.kind === "person" ? (
+            <PersonDetailBody
+              meta={meta}
+              model={model}
+              colors={colors}
+              onApprove={props.onApprove}
+              onReply={props.onReply}
+            />
+          ) : (
+            <AgentDetailBody meta={meta} model={model} colors={colors} />
+          )}
+        </dialog>
+      </motion.div>
+    </div>
   );
 }

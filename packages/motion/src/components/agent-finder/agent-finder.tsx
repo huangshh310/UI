@@ -1,15 +1,41 @@
 "use client";
 
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
-import { useState, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { FinderFooter, FinderToolbar, RunInfo } from "./agent-finder.chrome.js";
+import { FinderTextContext, useFinderText, type FinderText } from "./agent-finder.context.js";
 import { FinderInspector } from "./agent-finder.dialog.js";
 import { ColumnNames, FinderItem } from "./agent-finder.items.js";
 import { folderPositions, iconLayout, moveIcon, type FinderPoint } from "./agent-finder.layout.js";
-import { useFinderNavigation, type FinderNav } from "./agent-finder.navigation.js";
+import { useFolderNav, type FinderNav } from "./agent-finder.navigation.js";
+import { nativeDivProps, pickInputs } from "./agent-finder.props.js";
 import { FinderPreview } from "./agent-finder.preview.js";
-import { useEntries, type BrowserInputs, type EntryState } from "./agent-finder.state.js";
-import type { FinderAgent, AgentFinderProps } from "./agent-finder.types.js";
+import { DEFAULT_AGENT_FINDER_LABELS, formatFinderValue } from "./agent-finder.model.js";
+import {
+  useControllable,
+  useEntries,
+  type BrowserInputs,
+  type EntryState,
+} from "./agent-finder.state.js";
+import type {
+  AgentFinderBaseProps,
+  AgentFinderData,
+  AgentFinderLabels,
+  AgentFinderProps,
+} from "./agent-finder.types.js";
 import { agentFinderVariants, finderMotion, finderSelection } from "./agent-finder.variants.js";
 
 type Arrangements = Map<string, Map<string, FinderPoint>>;
@@ -20,6 +46,8 @@ interface WindowProps extends BrowserInputs {
   switchView: (icons: boolean) => void;
   search: (text: string) => void;
   title: string;
+  /** 非成功态时替代内容区域的状态视图 */
+  stateView: ReactNode;
 }
 const useCanvas = (inputs: WindowProps, state: EntryState) => {
   const { saved, folderId, query, props, nav } = inputs;
@@ -98,6 +126,7 @@ const ItemsPane = ({ inputs, state }: { inputs: WindowProps; state: EntryState }
     <FinderItem key={entry.key} ctx={ctx} entry={entry} mutable={!!props.onAction} />
   ));
   const name = nav.folder?.name ?? title;
+  const { labels } = useFinderText();
   return (
     <div
       ref={pane}
@@ -108,7 +137,7 @@ const ItemsPane = ({ inputs, state }: { inputs: WindowProps; state: EntryState }
     >
       {state.rows.length === 0 ? (
         <div className="grid h-full place-items-center p-5 text-muted-foreground">
-          <span className="max-w-full truncate">{query ? "没有匹配的项目" : "此文件夹为空"}</span>
+          <span className="max-w-full truncate">{query ? labels.noMatch : labels.folderEmpty}</span>
         </div>
       ) : icons ? (
         <div
@@ -139,7 +168,7 @@ const ItemsPane = ({ inputs, state }: { inputs: WindowProps; state: EntryState }
 };
 
 const FinderWindow = (inputs: WindowProps) => {
-  const { props, title, nav, icons, switchView, query, search } = inputs;
+  const { props, title, nav, icons, switchView, query, search, stateView } = inputs;
   const state = useEntries(inputs);
   const { inspection, rows } = state;
   const inspected = inspection && rows.find((row) => row.key === inspection.key);
@@ -160,9 +189,13 @@ const FinderWindow = (inputs: WindowProps) => {
           search(value);
         }}
       />
-      <div className="flex h-[362px] min-w-0">
-        <ItemsPane inputs={inputs} state={state} />
-        <SidePanel inputs={inputs} state={state} />
+      <div data-slot="agent-finder-content" className="flex h-[362px] min-w-0">
+        {stateView || (
+          <>
+            <ItemsPane inputs={inputs} state={state} />
+            <SidePanel inputs={inputs} state={state} />
+          </>
+        )}
       </div>
       <FinderFooter
         nav={nav}
@@ -185,71 +218,82 @@ const FinderWindow = (inputs: WindowProps) => {
   );
 };
 
-const useFolderNav = (agents: readonly FinderAgent[], onSelect: AgentFinderProps["onSelect"]) => {
-  const pendingFocus = useRef(false);
-  const restore = () => {
-    const pending = pendingFocus.current;
-    pendingFocus.current = false;
-    return pending;
-  };
-  const [query, search] = useState("");
-  const navigation = useFinderNavigation(agents);
-  const folderId = JSON.stringify(navigation.path.map((agent) => agent.id));
-  const clear = () => {
-    pendingFocus.current = true;
-    search("");
-    onSelect?.(null);
-  };
-  const nav = {
-    ...navigation,
-    enter: (ids: string[]) => {
-      clear();
-      navigation.enter(ids);
-    },
-    navigate: (target: Parameters<FinderNav["navigate"]>[0]) => {
-      clear();
-      navigation.navigate(target);
-    },
-  };
-  return { nav, query, search, folderId, restore };
-};
-export const AgentFinder = ({
-  title = "智能体",
-  subtitle,
-  agents,
-  defaultView = "icons",
-  onSelect,
-  onOpen,
-  onOpenFile,
-  onAction,
-  onArrange,
-  className,
-  ...rest
-}: AgentFinderProps) => {
-  const [icons, switchView] = useState(defaultView === "icons");
+/**
+ * AgentFinder：用文件夹浏览使用者提供的多智能体运行记录（data，可经 adapter 转换）。
+ * 组件负责导航、视图与搜索、预览、加载 / 空 / 错误状态；业务操作经 onAction 等回调交给使用者。
+ */
+const EMPTY_AGENTS: AgentFinderData = [];
+
+const useText = ({ labels, formatValue }: AgentFinderBaseProps) =>
+  useMemo<FinderText>(
+    () => ({
+      labels: { ...DEFAULT_AGENT_FINDER_LABELS, ...labels },
+      format: formatValue ?? formatFinderValue,
+    }),
+    [labels, formatValue],
+  );
+
+const FinderStateView = ({
+  status,
+  props,
+  labels,
+}: {
+  status: DataStatus;
+  props: AgentFinderBaseProps;
+  labels: AgentFinderLabels;
+}) => (
+  <DataState
+    className="flex-1"
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+  />
+);
+
+export function AgentFinder<TSource = AgentFinderData>(props: AgentFinderProps<TSource>) {
+  const agents = useAdaptedData(props) ?? EMPTY_AGENTS;
+  const status = resolveDataStatus(props.status, agents.length === 0);
+  const text = useText(props);
+  const [view, setView] = useControllable(
+    props.view,
+    props.defaultView ?? "icons",
+    props.onViewChange,
+  );
   const [saved] = useState<Arrangements>(() => new Map());
-  const { nav, query, search, folderId, restore } = useFolderNav(agents, onSelect);
-  const props = { agents, subtitle, onSelect, onOpen, onOpenFile, onAction, onArrange };
+  const { nav, query, search, folderId, restore } = useFolderNav(agents, props.onSelect, props);
   return (
     <div
       data-slot="agent-finder"
-      className={cn("relative", agentFinderVariants, finderSelection, className)}
-      {...rest}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn("relative", agentFinderVariants, finderSelection, props.className)}
+      {...nativeDivProps(props)}
     >
-      <FinderWindow
-        key={folderId}
-        restore={restore}
-        props={props}
-        title={title}
-        nav={nav}
-        icons={icons}
-        switchView={switchView}
-        saved={saved}
-        query={query}
-        search={search}
-        folderId={folderId}
-      />
+      <FinderTextContext.Provider value={text}>
+        <FinderWindow
+          key={folderId}
+          restore={restore}
+          props={pickInputs(agents, props)}
+          title={props.title ?? text.labels.agents}
+          nav={nav}
+          icons={view === "icons"}
+          switchView={(icons) => setView(icons ? "icons" : "list")}
+          saved={saved}
+          query={query}
+          search={search}
+          folderId={folderId}
+          stateView={
+            status !== "success" && (
+              <FinderStateView status={status} props={props} labels={text.labels} />
+            )
+          }
+        />
+      </FinderTextContext.Provider>
       <style>{finderMotion}</style>
     </div>
   );
-};
+}

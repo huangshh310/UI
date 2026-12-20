@@ -70,9 +70,13 @@ const LegacyCheckedActionNode = ({
 }) => (
   <Fragment>
     {item.dividerBefore && (
-      <BaseContextMenu.Separator className={menuSeparatorVariants({ surface })} />
+      <BaseContextMenu.Separator
+        data-slot="context-menu-separator"
+        className={menuSeparatorVariants({ surface })}
+      />
     )}
     <BaseContextMenu.Item
+      data-slot="context-menu-item"
       disabled={item.disabled}
       closeOnClick={item.keepOpen ? false : undefined}
       data-checked={String(item.checked)}
@@ -110,9 +114,13 @@ export const ContextActionNode = ({
   return (
     <Fragment>
       {item.dividerBefore && (
-        <BaseContextMenu.Separator className={menuSeparatorVariants({ surface })} />
+        <BaseContextMenu.Separator
+          data-slot="context-menu-separator"
+          className={menuSeparatorVariants({ surface })}
+        />
       )}
       <BaseContextMenu.Item
+        data-slot="context-menu-item"
         disabled={item.disabled}
         closeOnClick={item.keepOpen ? false : undefined}
         onClick={item.onSelect}
@@ -174,6 +182,7 @@ export const ContextCheckboxNode = ({
   );
   return (
     <BaseContextMenu.CheckboxItem
+      data-slot="context-menu-checkbox-item"
       checked={checked}
       closeOnClick={item.keepOpen === false}
       onCheckedChange={(next) => {
@@ -238,6 +247,7 @@ export const ContextRadioGroupNode = ({
   );
   return (
     <BaseContextMenu.RadioGroup
+      data-slot="context-menu-radio-group"
       value={value}
       onValueChange={(next) => {
         setValue(next as string);
@@ -245,13 +255,17 @@ export const ContextRadioGroupNode = ({
       }}
     >
       {node.label && (
-        <BaseContextMenu.GroupLabel className={menuGroupLabelVariants({ surface })}>
+        <BaseContextMenu.GroupLabel
+          data-slot="context-menu-group-label"
+          className={menuGroupLabelVariants({ surface })}
+        >
           {node.label}
         </BaseContextMenu.GroupLabel>
       )}
       {node.items.map((item) => (
         <BaseContextMenu.RadioItem
           key={item.id}
+          data-slot="context-menu-radio-item"
           value={item.radioValue}
           closeOnClick={node.closeOnClick}
           disabled={item.disabled}

@@ -13,6 +13,7 @@ import type {
   AiChatCitation,
   AiChatTable,
   AiChatThinking,
+  AiChatThreadLabels,
   AiChatWebSearch,
 } from "./ai-chat-thread.types.js";
 
@@ -28,21 +29,24 @@ export const ChatDivider = ({ label }: { label: string }) => (
 );
 
 const buildProcessSummary = (
+  labels: AiChatThreadLabels,
   thinking?: AiChatThinking,
   webSearch?: AiChatWebSearch,
   streaming?: boolean,
 ) => {
-  if (streaming) return "正在整理思路与资料";
+  if (streaming) return labels.processing;
   const parts: string[] = [];
-  if (thinking) parts.push(`已思考 ${thinking.duration}`);
-  if (webSearch) parts.push(`参考 ${webSearch.resultsCount} 处来源`);
+  if (thinking) parts.push(labels.thought(thinking.duration));
+  if (webSearch) parts.push(labels.sources(webSearch.resultsCount));
   return parts.join(" · ");
 };
 
 const ProcessTimelineBody = ({
+  labels,
   thinking,
   webSearch,
 }: {
+  labels: AiChatThreadLabels;
   thinking?: AiChatThinking;
   webSearch?: AiChatWebSearch;
 }) => (
@@ -59,7 +63,7 @@ const ProcessTimelineBody = ({
         className="inline-flex w-fit items-center gap-1.5 rounded-md bg-muted/65 px-2 py-1 text-[11px] text-muted-foreground dark:bg-white/[0.05]"
       >
         <Globe aria-hidden="true" className="size-3 shrink-0" />
-        <span>检索「{webSearch.query}」</span>
+        <span>{labels.searched(webSearch.query)}</span>
         <span className="font-mono tabular-nums">· {webSearch.duration}</span>
       </div>
     )}
@@ -79,16 +83,18 @@ const ProcessOrb = ({ streaming }: { streaming: boolean }) => (
 );
 
 export const ChatProcessDisclosure = ({
+  labels,
   thinking,
   webSearch,
   streaming,
 }: {
+  labels: AiChatThreadLabels;
   thinking?: AiChatThinking;
   webSearch?: AiChatWebSearch;
   streaming?: boolean;
 }) => {
   const [open, setOpen] = useState(thinking?.defaultOpen ?? false);
-  const summary = buildProcessSummary(thinking, webSearch, streaming);
+  const summary = buildProcessSummary(labels, thinking, webSearch, streaming);
   const hasDetails = Boolean(thinking?.steps.length || webSearch);
 
   return (
@@ -115,7 +121,9 @@ export const ChatProcessDisclosure = ({
           />
         )}
       </button>
-      {open && hasDetails && <ProcessTimelineBody thinking={thinking} webSearch={webSearch} />}
+      {open && hasDetails && (
+        <ProcessTimelineBody labels={labels} thinking={thinking} webSearch={webSearch} />
+      )}
     </div>
   );
 };
@@ -194,7 +202,13 @@ const CitationPill = ({
   );
 };
 
-export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] }) => {
+export const ChatCitationsRow = ({
+  citations,
+  labels,
+}: {
+  citations: AiChatCitation[];
+  labels: AiChatThreadLabels;
+}) => {
   const [activeLabel, setActiveLabel] = useState<string | null>(null);
   const activeItem = citations.find((c) => c.label === activeLabel && c.snippet);
   const activeHref = toSafeExternalUrl(activeItem?.href);
@@ -202,7 +216,7 @@ export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] })
   return (
     <div className="mt-3 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-0.5 text-[11px] text-muted-foreground">参考来源</span>
+        <span className="mr-0.5 text-[11px] text-muted-foreground">{labels.citations}</span>
         {citations.map((item) => (
           <CitationPill
             key={item.label}
@@ -223,7 +237,7 @@ export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] })
               href={activeHref}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`打开 ${activeItem.label}`}
+              aria-label={labels.openSource(activeItem.label)}
               className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground"
             >
               <ExternalLink aria-hidden="true" className="size-3.5" />
@@ -235,14 +249,20 @@ export const ChatCitationsRow = ({ citations }: { citations: AiChatCitation[] })
   );
 };
 
-export const ChatComparisonTable = ({ table }: { table: AiChatTable }) => (
+export const ChatComparisonTable = ({
+  table,
+  cornerLabel,
+}: {
+  table: AiChatTable;
+  cornerLabel: string;
+}) => (
   <div className="mt-3.5 overflow-hidden rounded-xl border border-solid border-border/85 bg-muted/20 dark:border-white/10 dark:bg-white/[0.02]">
     <table className="w-full border-collapse text-left text-xs">
       <thead>
         <tr className="border-b border-solid border-border/80 bg-muted/45 dark:border-white/10 dark:bg-white/[0.03]">
           {table.headers.map((header, idx) => (
             <th key={idx} scope="col" className="px-3.5 py-2.5 font-medium text-muted-foreground">
-              {header || <span className="sr-only">项目</span>}
+              {header || <span className="sr-only">{cornerLabel}</span>}
             </th>
           ))}
         </tr>

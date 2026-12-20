@@ -1,6 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * RootCauseTree：故障树根因定位组件。数据由使用者提供（data，可经 adapter 从自有接口转换），
+ * 支持 OR/AND 逻辑门自动推导、宽窄自适应布局、证据面板与加载 / 空 / 错误状态视图。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
@@ -14,17 +28,17 @@ import {
   Terminal,
   X,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 
 export const rctRoot =
@@ -33,7 +47,7 @@ export const rctRoot =
 export const rctHeader = "flex min-h-8 flex-wrap items-center justify-between gap-2 px-0.5";
 
 export const rctCardBase =
-  "m-0 flex w-full cursor-pointer appearance-none flex-col justify-between rounded-xl border-0 bg-card px-3 py-2.5 text-start font-sans shadow-2xs ring-1 ring-border transition-[opacity,box-shadow,background-color] duration-(--ui-duration-fast) hover:ring-ring/55 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg group-data-[surface=classic]/rct:bg-muted/45 group-data-[surface=classic]/rct:shadow-none dark:group-data-[surface=classic]/rct:bg-card/85 motion-reduce:transition-none";
+  "m-0 flex w-full min-w-0 cursor-pointer appearance-none flex-col justify-between overflow-hidden rounded-xl border-0 bg-card px-3 py-2.5 text-start font-sans shadow-2xs ring-1 ring-border transition-[opacity,box-shadow,background-color] duration-(--ui-duration-fast) hover:ring-ring/55 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg group-data-[surface=classic]/rct:bg-muted/45 group-data-[surface=classic]/rct:shadow-none dark:group-data-[surface=classic]/rct:bg-card/85 motion-reduce:transition-none";
 
 export const rctCardRuledOut =
   "bg-muted/45 text-muted-foreground shadow-none group-data-[surface=classic]/rct:bg-muted/65 dark:bg-muted/35";
@@ -52,13 +66,13 @@ export const rctGateLit = "text-trail-strong ring-trail/55 bg-card";
 export const rctGateIdle = "text-muted-foreground";
 
 export const rctEvidenceFrame =
-  "rounded-xl bg-card p-3.5 shadow-2xs ring-1 ring-border group-data-[surface=classic]/rct:rounded-2xl group-data-[surface=classic]/rct:bg-muted group-data-[surface=classic]/rct:p-1.5 dark:group-data-[surface=classic]/rct:bg-card/85";
+  "min-w-0 rounded-xl bg-card p-3.5 shadow-2xs ring-1 ring-border group-data-[surface=classic]/rct:rounded-2xl group-data-[surface=classic]/rct:bg-muted group-data-[surface=classic]/rct:p-1.5 dark:group-data-[surface=classic]/rct:bg-card/85";
 
 export const rctEvidenceInner =
-  "flex flex-col gap-2.5 group-data-[surface=classic]/rct:rounded-xl group-data-[surface=classic]/rct:bg-card group-data-[surface=classic]/rct:p-3.5 group-data-[surface=classic]/rct:ring-1 group-data-[surface=classic]/rct:ring-border dark:group-data-[surface=classic]/rct:bg-muted/75";
+  "flex min-w-0 flex-col gap-2.5 group-data-[surface=classic]/rct:rounded-xl group-data-[surface=classic]/rct:bg-card group-data-[surface=classic]/rct:p-3.5 group-data-[surface=classic]/rct:ring-1 group-data-[surface=classic]/rct:ring-border dark:group-data-[surface=classic]/rct:bg-muted/75";
 
 export const rctCodeBox =
-  "m-0 max-h-48 overflow-auto rounded-lg bg-muted/65 p-3 font-mono text-[11.5px] leading-5 text-card-foreground ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-background/75";
+  "m-0 max-h-48 w-full max-w-full min-w-0 overflow-auto rounded-lg bg-muted/65 p-3 font-mono text-[11.5px] leading-5 text-card-foreground ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-background/75";
 
 export const rctFilterBtn =
   "m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-muted/70 px-2 font-sans text-[11px] leading-4 font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-full motion-reduce:transition-none";
@@ -90,13 +104,93 @@ export interface FailureRoot extends CauseNode {
   detail?: string;
 }
 
-export interface RootCauseTreeProps extends Omit<ComponentProps<"div">, "children"> {
-  failure: FailureRoot;
-  title?: string;
+/** 组件数据模型：故障根节点与嵌套假设子树 */
+export type RootCauseTreeData = FailureRoot;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface RootCauseTreeLabels extends DataStateLabels {
+  /** 默认顶栏标题 */
+  title: string;
+  /** 树容器的无障碍名称 */
+  treeAriaLabel: (rootTitle: string) => string;
+  /** 排查中状态徽标 */
+  checking: string;
+  /** 宽屏隐藏已排除按钮文字 */
+  hideRuledOut: string;
+  /** 窄屏隐藏已排除按钮文字 */
+  filter: string;
+  /** 宽屏统计摘要 */
+  summaryDesktop: (total: number, ruledOut: number) => string;
+  /** 窄屏统计摘要 */
+  summaryCompact: (total: number, ruledOut: number) => string;
+  /** 叶节点已确认根因标签 */
+  rootCause: string;
+  /** 中间节点已确认标签 */
+  confirmed: string;
+  /** 已排除状态标签 */
+  ruledOut: string;
+  /** 待排查状态标签 */
+  open: string;
+  /** 根节点失败徽标 */
+  failure: string;
+  /** 根节点已定位根因标签 */
+  locatedRootCause: string;
+  /** 根节点待定位标签 */
+  pendingLocation: string;
+  /** 逻辑门读屏提示 */
+  gateHint: (gate: CauseGate, count: number) => string;
+  /** 复制证据无障碍名称 */
+  copyEvidence: string;
+  /** 已复制证据无障碍名称 */
+  copiedEvidence: string;
+  /** 复制按钮文字 */
+  copy: string;
+  /** 已复制按钮文字 */
+  copied: string;
+  /** 重试动作按钮文字 */
+  retryAction: string;
+  /** 修复动作按钮文字 */
+  fixAction: string;
+  /** 根节点默认结论（已定位根因） */
+  verdictResolved: (rootCount: number, ruledCount: number) => string;
+  /** 根节点默认结论（待排查） */
+  verdictPending: (total: number) => string;
+  /** 排查中默认结论 */
+  verdictChecking: string;
+  /** 待排查默认结论 */
+  verdictOpen: string;
+  /** 兜底默认结论 */
+  verdictDefault: string;
+}
+
+export interface RootCauseTreeBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 顶栏标题，在加载、空、错误态下保持可见 */
+  title?: ReactNode;
+  /** 视觉表面 */
   surface?: RootCauseSurface;
+  /** 受控当前选中的节点 ID */
+  selectedId?: string | null;
+  /** 非受控初始选中节点 ID */
+  defaultSelectedId?: string | null;
+  /** 选中节点变化回调 */
+  onSelectedIdChange?: (id: string | null) => void;
+  /** 受控是否隐藏已排除分支 */
+  hideRuledOut?: boolean;
+  /** 非受控初始是否隐藏已排除分支 */
+  defaultHideRuledOut?: boolean;
+  /** 切换隐藏已排除分支回调 */
+  onHideRuledOutChange?: (hide: boolean) => void;
+  /** 覆盖节点排查耗时格式化 */
   formatTime?: (ms: number) => string;
+  /** 覆盖组件内部文案与状态文案 */
+  labels?: Partial<RootCauseTreeLabels>;
+  /** 根因节点的修复/重试动作回调；未提供时不渲染动作按钮 */
   onAction?: (cause: CauseNode, action: RootCauseAction) => void;
 }
+
+export type RootCauseTreeProps<TSource = RootCauseTreeData> = RootCauseTreeBaseProps &
+  DataSourceProps<RootCauseTreeData, TSource>;
 function WideTreeSvg({ layout, reduced }: { layout: WideLayout; reduced: boolean }) {
   const maxDepth = Math.max(1, ...layout.edges.map((e) => e.depth));
   return (
@@ -170,6 +264,7 @@ interface CanvasProps {
   focusedId: string;
   reduced: boolean;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
   onSelect: (id: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, id: string) => void;
 }
@@ -179,7 +274,7 @@ function WideTreeCanvas(props: CanvasProps) {
   const resolved = summary.rootCauses.length > 0;
   const investigating = summary.checkingCount > 0;
   return (
-    <div className="relative" style={{ height: layout.height }}>
+    <div data-slot="root-cause-tree-canvas" className="relative" style={{ height: layout.height }}>
       <WideTreeSvg layout={layout} reduced={props.reduced} />
       <GateBadges gates={layout.gates} />
       {layout.nodes.map((box) => (
@@ -198,6 +293,7 @@ function WideTreeCanvas(props: CanvasProps) {
             investigating={investigating}
             tabIndex={props.focusedId === box.item.id ? 0 : -1}
             formatTime={props.formatTime}
+            labels={props.labels}
             onSelect={props.onSelect}
             onKeyDown={props.onKeyDown}
           />
@@ -238,11 +334,11 @@ function NarrowTreeList(props: Omit<CanvasProps, "layout" | "reduced">) {
   const resolved = summary.rootCauses.length > 0;
   const investigating = summary.checkingCount > 0;
   return (
-    <div className="flex flex-col gap-2">
+    <div data-slot="root-cause-tree-list" className="flex min-w-0 flex-col gap-2">
       {summary.flat.map((item) => (
         <div
           key={item.id}
-          className="relative flex items-center"
+          className="relative flex min-w-0 items-center"
           style={{ paddingLeft: item.depth * 18 }}
         >
           <NarrowConnector
@@ -260,6 +356,7 @@ function NarrowTreeList(props: Omit<CanvasProps, "layout" | "reduced">) {
             investigating={investigating}
             tabIndex={props.focusedId === item.id ? 0 : -1}
             formatTime={props.formatTime}
+            labels={props.labels}
             onSelect={props.onSelect}
             onKeyDown={props.onKeyDown}
           />
@@ -299,25 +396,31 @@ function nextTreeFocusId(
   };
   return Object.hasOwn(actions, key) ? actions[key]!() : null;
 }
-function statusMetaText(item: ResolvedCause, formatTime: (ms: number) => string) {
+function statusMetaText(
+  item: ResolvedCause,
+  formatTime: (ms: number) => string,
+  labels: RootCauseTreeLabels,
+) {
   const suffix = item.node.at !== undefined ? ` · ${formatTime(item.node.at)}` : "";
-  if (item.isRoot) return item.lit ? "已定位根因" : "排查中";
-  if (item.status === "confirmed") return `${item.isLeaf ? "根因" : "已确认"}${suffix}`;
-  if (item.status === "ruled-out") return `已排除${suffix}`;
-  if (item.status === "checking") return "排查中";
-  return "待排查";
+  if (item.isRoot) return item.lit ? labels.locatedRootCause : labels.checking;
+  if (item.status === "confirmed") {
+    return `${item.isLeaf ? labels.rootCause : labels.confirmed}${suffix}`;
+  }
+  if (item.status === "ruled-out") return `${labels.ruledOut}${suffix}`;
+  if (item.status === "checking") return labels.checking;
+  return labels.open;
 }
 
-function defaultVerdict(item: ResolvedCause, summary: TreeSummary) {
+function defaultVerdict(item: ResolvedCause, summary: TreeSummary, labels: RootCauseTreeLabels) {
   if (item.node.verdict) return item.node.verdict;
   if (item.isRoot) {
     return summary.rootCauses.length > 0
-      ? `已定位 ${summary.rootCauses.length} 项根因，共排除 ${summary.ruledOutCount} 项干扰假设。`
-      : `共 ${summary.totalHypotheses} 项假设待排查。`;
+      ? labels.verdictResolved(summary.rootCauses.length, summary.ruledOutCount)
+      : labels.verdictPending(summary.totalHypotheses);
   }
-  if (item.status === "checking") return "正在验证该假设并采集诊断日志…";
-  if (item.status === "open") return "尚未执行该分支排查。";
-  return "已记录排查结果。";
+  if (item.status === "checking") return labels.verdictChecking;
+  if (item.status === "open") return labels.verdictOpen;
+  return labels.verdictDefault;
 }
 
 function renderEvidenceLines(evidence: CauseEvidence) {
@@ -341,7 +444,13 @@ function renderEvidenceLines(evidence: CauseEvidence) {
   });
 }
 
-function EvidenceBlock({ evidence }: { evidence: CauseEvidence }) {
+function EvidenceBlock({
+  evidence,
+  labels,
+}: {
+  evidence: CauseEvidence;
+  labels: RootCauseTreeLabels;
+}) {
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
@@ -351,8 +460,8 @@ function EvidenceBlock({ evidence }: { evidence: CauseEvidence }) {
     });
   };
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2 text-[11px] leading-4">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4">
         <div className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 font-semibold tracking-wider text-muted-foreground uppercase">
             {evidence.kind}
@@ -363,12 +472,12 @@ function EvidenceBlock({ evidence }: { evidence: CauseEvidence }) {
         </div>
         <button
           type="button"
-          aria-label={copied ? "已复制证据内容" : "复制证据内容"}
           onClick={handleCopy}
           className="m-0 inline-flex h-5 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-transparent px-1.5 font-sans text-[11px] whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
+          <span className="sr-only">{copied ? labels.copiedEvidence : labels.copyEvidence}</span>
           {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
-          <span>{copied ? "已复制" : "复制"}</span>
+          <span aria-hidden="true">{copied ? labels.copied : labels.copy}</span>
         </button>
       </div>
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动代码块容器需支持键盘聚焦滚动 */}
@@ -381,9 +490,11 @@ function EvidenceBlock({ evidence }: { evidence: CauseEvidence }) {
 
 function EvidenceActions({
   cause,
+  labels,
   onAction,
 }: {
   cause: CauseNode;
+  labels: RootCauseTreeLabels;
   onAction: (cause: CauseNode, action: RootCauseAction) => void;
 }) {
   return (
@@ -393,14 +504,14 @@ function EvidenceActions({
         onClick={() => onAction(cause, "retry")}
         className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
       >
-        从此重试
+        {labels.retryAction}
       </button>
       <button
         type="button"
         onClick={() => onAction(cause, "fix")}
         className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-foreground px-3 font-sans text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
       >
-        立即修复
+        {labels.fixAction}
       </button>
     </div>
   );
@@ -409,9 +520,11 @@ function EvidenceActions({
 function EvidenceHeader({
   item,
   formatTime,
+  labels,
 }: {
   item: ResolvedCause;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
@@ -427,7 +540,7 @@ function EvidenceHeader({
         </span>
       </div>
       <span className="shrink-0 text-[11.5px] font-medium text-muted-foreground tabular-nums">
-        {statusMetaText(item, formatTime)}
+        {statusMetaText(item, formatTime, labels)}
       </span>
     </div>
   );
@@ -436,11 +549,11 @@ function EvidenceHeader({
 function EvidenceFiles({ files }: { files?: readonly string[] }) {
   if (!files?.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {files.map((file) => (
         <span key={file} className={rctFileChip}>
           <FileText size={10} aria-hidden="true" className="shrink-0" />
-          <span className="font-mono">{file}</span>
+          <span className="min-w-0 truncate font-mono">{file}</span>
         </span>
       ))}
     </div>
@@ -451,30 +564,163 @@ function EvidencePanel(props: {
   item: ResolvedCause;
   summary: TreeSummary;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
   reduced: boolean;
   onAction?: (cause: CauseNode, action: RootCauseAction) => void;
 }) {
-  const { item, summary, onAction } = props;
+  const { item, summary, labels, onAction } = props;
   const isRootCause = !item.isRoot && item.isLeaf && item.status === "confirmed";
   return (
     <motion.div
+      data-slot="root-cause-tree-evidence"
       aria-live="polite"
       layout={!props.reduced}
       transition={props.reduced ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
       className={rctEvidenceFrame}
     >
       <div className={rctEvidenceInner}>
-        <EvidenceHeader item={item} formatTime={props.formatTime} />
+        <EvidenceHeader item={item} formatTime={props.formatTime} labels={labels} />
         <p className="m-0 text-xs leading-5 text-card-foreground">
-          {defaultVerdict(item, summary)}
+          {defaultVerdict(item, summary, labels)}
         </p>
         <EvidenceFiles files={item.node.files} />
-        {item.node.evidence && <EvidenceBlock evidence={item.node.evidence} />}
-        {isRootCause && onAction && <EvidenceActions cause={item.node} onAction={onAction} />}
+        {item.node.evidence && <EvidenceBlock evidence={item.node.evidence} labels={labels} />}
+        {isRootCause && onAction && (
+          <EvidenceActions cause={item.node} labels={labels} onAction={onAction} />
+        )}
       </div>
     </motion.div>
   );
 }
+function HeaderControls(props: {
+  summary: TreeSummary | null;
+  hideRuledOut: boolean;
+  labels: RootCauseTreeLabels;
+  onToggleHide: () => void;
+}) {
+  const { summary, labels } = props;
+  if (!summary) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {summary.checkingCount > 0 && (
+        <span className="inline-flex h-5 items-center gap-1 rounded-full bg-trail/12 px-2 text-[11px] font-medium text-trail-strong">
+          <Loader2
+            size={10}
+            aria-hidden="true"
+            className="animate-spin motion-reduce:animate-none"
+          />
+          {labels.checking}
+        </span>
+      )}
+      {summary.ruledOutCount > 0 && (
+        <button
+          type="button"
+          aria-pressed={props.hideRuledOut}
+          onClick={props.onToggleHide}
+          className={cn(
+            rctFilterBtn,
+            props.hideRuledOut && "bg-trail/14 text-trail-strong ring-1 ring-trail/35",
+          )}
+        >
+          <EyeOff size={11} aria-hidden="true" />
+          <span className="hidden @min-[30rem]/rct:inline">{labels.hideRuledOut}</span>
+          <span className="@min-[30rem]/rct:hidden">{labels.filter}</span>
+        </button>
+      )}
+      <span className="text-xs text-muted-foreground">
+        <span className="hidden @min-[30rem]/rct:inline">
+          {labels.summaryDesktop(summary.totalHypotheses, summary.ruledOutCount)}
+        </span>
+        <span className="@min-[30rem]/rct:hidden">
+          {labels.summaryCompact(summary.totalHypotheses, summary.ruledOutCount)}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function TreeHeader(props: {
+  title: ReactNode;
+  summary: TreeSummary | null;
+  hideRuledOut: boolean;
+  labels: RootCauseTreeLabels;
+  onToggleHide: () => void;
+}) {
+  return (
+    <div data-slot="root-cause-tree-header" className={rctHeader}>
+      <div className="flex min-w-0 items-center gap-2">
+        <GitFork size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+        <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
+          {props.title}
+        </span>
+      </div>
+      <HeaderControls
+        summary={props.summary}
+        hideRuledOut={props.hideRuledOut}
+        labels={props.labels}
+        onToggleHide={props.onToggleHide}
+      />
+    </div>
+  );
+}
+
+function stripRootCauseProps<TSource>(raw: Omit<RootCauseTreeProps<TSource>, "ref">) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _t,
+    surface: _s,
+    selectedId: _sid,
+    defaultSelectedId: _dsid,
+    onSelectedIdChange: _osid,
+    hideRuledOut: _hro,
+    defaultHideRuledOut: _dhro,
+    onHideRuledOutChange: _ohro,
+    formatTime: _ft,
+    labels: _labels,
+    onAction: _oa,
+    className: _cn,
+    ...rest
+  } = raw;
+  return rest;
+}
+export const DEFAULT_ROOT_CAUSE_LABELS: RootCauseTreeLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "根因定位",
+  treeAriaLabel: (rootTitle) => `故障分析：${rootTitle}`,
+  checking: "排查中",
+  hideRuledOut: "隐藏已排除",
+  filter: "筛选",
+  summaryDesktop: (total, ruledOut) => `${total} 项假设 · 已排除 ${ruledOut} 项`,
+  summaryCompact: (total, ruledOut) => `${ruledOut}/${total} 已排除`,
+  rootCause: "根因",
+  confirmed: "已确认",
+  ruledOut: "已排除",
+  open: "待排查",
+  failure: "失败",
+  locatedRootCause: "已定位根因",
+  pendingLocation: "待定位",
+  gateHint: (gate, count) => `，${gate === "and" ? "需同时满足" : "满足任意一项"}下方 ${count} 项`,
+  copyEvidence: "复制证据内容",
+  copiedEvidence: "已复制证据内容",
+  copy: "复制",
+  copied: "已复制",
+  retryAction: "从此重试",
+  fixAction: "立即修复",
+  verdictResolved: (rootCount, ruledCount) =>
+    `已定位 ${rootCount} 项根因，共排除 ${ruledCount} 项干扰假设。`,
+  verdictPending: (total) => `共 ${total} 项假设待排查。`,
+  verdictChecking: "正在验证该假设并采集诊断日志…",
+  verdictOpen: "尚未执行该分支排查。",
+  verdictDefault: "已记录排查结果。",
+};
+
 interface ResolvedCause {
   node: CauseNode;
   id: string;
@@ -717,13 +963,21 @@ function basenameFile(path: string): string {
   const parts = path.split("/");
   return parts[parts.length - 1] || path;
 }
-function ConfirmedStatus({ isLeaf, timeText }: { isLeaf: boolean; timeText: string }) {
+function ConfirmedStatus({
+  isLeaf,
+  timeText,
+  labels,
+}: {
+  isLeaf: boolean;
+  timeText: string;
+  labels: RootCauseTreeLabels;
+}) {
   if (isLeaf) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-destructive">
         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive" />
         <span className="rounded-[5px] bg-destructive/10 px-1.5 py-0.5 text-[10.5px] leading-none group-data-[surface=classic]/rct:bg-transparent group-data-[surface=classic]/rct:p-0">
-          根因
+          {labels.rootCause}
         </span>
       </span>
     );
@@ -731,7 +985,8 @@ function ConfirmedStatus({ isLeaf, timeText }: { isLeaf: boolean; timeText: stri
   return (
     <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive" />
-      已确认{timeText}
+      {labels.confirmed}
+      {timeText}
     </span>
   );
 }
@@ -739,9 +994,11 @@ function ConfirmedStatus({ isLeaf, timeText }: { isLeaf: boolean; timeText: stri
 function StatusLabel({
   item,
   formatTime,
+  labels,
 }: {
   item: ResolvedCause;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
 }) {
   const timeText = item.node.at !== undefined ? ` · ${formatTime(item.node.at)}` : "";
   if (item.status === "checking") {
@@ -752,7 +1009,7 @@ function StatusLabel({
           aria-hidden="true"
           className="shrink-0 animate-spin motion-reduce:animate-none"
         />
-        排查中
+        {labels.checking}
       </span>
     );
   }
@@ -760,16 +1017,18 @@ function StatusLabel({
     return (
       <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
         <X size={11} aria-hidden="true" className="shrink-0" />
-        已排除{timeText}
+        {labels.ruledOut}
+        {timeText}
       </span>
     );
   }
-  if (item.status === "confirmed")
-    return <ConfirmedStatus isLeaf={item.isLeaf} timeText={timeText} />;
+  if (item.status === "confirmed") {
+    return <ConfirmedStatus isLeaf={item.isLeaf} timeText={timeText} labels={labels} />;
+  }
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
       <Circle size={10} aria-hidden="true" className="shrink-0" />
-      待排查
+      {labels.open}
     </span>
   );
 }
@@ -778,27 +1037,29 @@ function RootFooter({
   failure,
   resolved,
   investigating,
+  labels,
 }: {
   failure: FailureRoot;
   resolved: boolean;
   investigating: boolean;
+  labels: RootCauseTreeLabels;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 text-[11px]">
+    <div className="flex w-full min-w-0 items-center justify-between gap-2 text-[11px]">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-destructive/10 px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-destructive group-data-[surface=classic]/rct:bg-transparent group-data-[surface=classic]/rct:px-0">
           <AlertTriangle size={10} aria-hidden="true" className="shrink-0" />
-          失败
+          {labels.failure}
         </span>
         {failure.detail && <span className="truncate text-muted-foreground">{failure.detail}</span>}
       </div>
       {resolved ? (
         <span className="shrink-0 rounded-[5px] bg-trail/12 px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-trail-strong group-data-[surface=classic]/rct:bg-transparent group-data-[surface=classic]/rct:px-0">
-          已定位根因
+          {labels.locatedRootCause}
         </span>
       ) : (
         <span className="shrink-0 text-muted-foreground">
-          {investigating ? "排查中" : "待定位"}
+          {investigating ? labels.checking : labels.pendingLocation}
         </span>
       )}
     </div>
@@ -866,11 +1127,6 @@ function CardTitleRow({
   );
 }
 
-function gateSrText(item: ResolvedCause) {
-  if (item.children.length === 0) return "";
-  return `，${item.gate === "and" ? "需同时满足" : "满足任意一项"}下方 ${item.children.length} 项`;
-}
-
 interface CauseCardProps {
   item: ResolvedCause;
   failure: FailureRoot;
@@ -881,17 +1137,20 @@ interface CauseCardProps {
   investigating: boolean;
   tabIndex: number;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
   onSelect: (id: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, id: string) => void;
 }
 
 function CardBody(props: CauseCardProps) {
-  const { item, narrow } = props;
+  const { item, narrow, labels } = props;
   if (narrow && !item.isRoot) {
     return (
-      <div className="flex w-full items-center justify-between gap-2">
+      <div className="flex w-full min-w-0 items-center justify-between gap-2">
         <FileBadge files={item.node.files} />
-        <StatusLabel item={item} formatTime={props.formatTime} />
+        <span className="shrink-0">
+          <StatusLabel item={item} formatTime={props.formatTime} labels={labels} />
+        </span>
       </div>
     );
   }
@@ -903,24 +1162,26 @@ function CardBody(props: CauseCardProps) {
           failure={props.failure}
           resolved={props.resolved}
           investigating={props.investigating}
+          labels={labels}
         />
       ) : (
-        <StatusLabel item={item} formatTime={props.formatTime} />
+        <StatusLabel item={item} formatTime={props.formatTime} labels={labels} />
       )}
     </>
   );
 }
 
 function CauseCard(props: CauseCardProps) {
-  const { item, narrow } = props;
+  const { item, narrow, labels } = props;
   const isRuledOut = !item.isRoot && item.status === "ruled-out";
   const checking = !item.isRoot && item.status === "checking";
   const heightCls = !narrow ? "h-[86px]" : item.isRoot ? "h-[84px]" : "h-[64px] py-2";
-  const gateHint = gateSrText(item);
+  const gateHint = item.children.length > 0 ? labels.gateHint(item.gate, item.children.length) : "";
   return (
     <button
       type="button"
       role="treeitem"
+      data-slot="root-cause-tree-node"
       data-cause-id={item.id}
       aria-selected={props.selected}
       tabIndex={props.tabIndex}
@@ -940,24 +1201,10 @@ function CauseCard(props: CauseCardProps) {
     </button>
   );
 }
-function subscribeMotion(listener: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", listener);
-  return () => mq.removeEventListener("change", listener);
-}
-
-function getMotionSnapshot() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function useReducedMotionPref() {
-  return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
-}
-
-function useContainerWidth(ref: React.RefObject<HTMLDivElement | null>) {
+function useContainerWidth() {
+  const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(680);
+
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -968,107 +1215,42 @@ function useContainerWidth(ref: React.RefObject<HTMLDivElement | null>) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
-  return width;
-}
+  }, []);
 
-function HeaderControls(props: {
-  summary: TreeSummary;
-  hideRuledOut: boolean;
-  onToggleHide: () => void;
-}) {
-  const { summary } = props;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {summary.checkingCount > 0 && (
-        <span className="inline-flex h-5 items-center gap-1 rounded-full bg-trail/12 px-2 text-[11px] font-medium text-trail-strong">
-          <Loader2
-            size={10}
-            aria-hidden="true"
-            className="animate-spin motion-reduce:animate-none"
-          />
-          排查中
-        </span>
-      )}
-      {summary.ruledOutCount > 0 && (
-        <button
-          type="button"
-          aria-pressed={props.hideRuledOut}
-          onClick={props.onToggleHide}
-          className={cn(
-            rctFilterBtn,
-            props.hideRuledOut && "bg-trail/14 text-trail-strong ring-1 ring-trail/35",
-          )}
-        >
-          <EyeOff size={11} aria-hidden="true" />
-          <span className="hidden @min-[30rem]/rct:inline">隐藏已排除</span>
-          <span className="@min-[30rem]/rct:hidden">筛选</span>
-        </button>
-      )}
-      <span className="text-xs text-muted-foreground">
-        <span className="hidden @min-[30rem]/rct:inline">
-          {summary.totalHypotheses} 项假设 · 已排除 {summary.ruledOutCount} 项
-        </span>
-        <span className="@min-[30rem]/rct:hidden">
-          {summary.ruledOutCount}/{summary.totalHypotheses} 已排除
-        </span>
-      </span>
-    </div>
-  );
-}
-
-function TreeHeader(props: {
-  title: string;
-  summary: TreeSummary;
-  hideRuledOut: boolean;
-  onToggleHide: () => void;
-}) {
-  return (
-    <div className={rctHeader}>
-      <div className="flex min-w-0 items-center gap-2">
-        <GitFork size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-        <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
-          {props.title}
-        </span>
-      </div>
-      <HeaderControls
-        summary={props.summary}
-        hideRuledOut={props.hideRuledOut}
-        onToggleHide={props.onToggleHide}
-      />
-    </div>
-  );
-}
-
-function stripRootCauseProps(raw: RootCauseTreeProps) {
-  const {
-    failure: _f,
-    title: _t,
-    surface: _s,
-    formatTime: _ft,
-    onAction: _oa,
-    className: _cn,
-    ...rest
-  } = raw;
-  return rest;
+  return { ref, width };
 }
 
 function useTreeInteraction(
   summary: TreeSummary,
   narrow: boolean,
   containerRef: React.RefObject<HTMLDivElement | null>,
+  controlledId: string | null | undefined,
+  defaultSelectedId: string | null | undefined,
+  onSelectedIdChange: ((id: string | null) => void) | undefined,
 ) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [innerSelected, setInnerSelected] = useState<string | null>(defaultSelectedId ?? null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const selectedId = controlledId !== undefined ? controlledId : innerSelected;
 
-  const handleSelect = useCallback((id: string) => {
-    setFocusedId(id);
-    setSelectedId((prev) => (prev === id ? null : id));
-  }, []);
+  const commitSelected = useCallback(
+    (next: string | null) => {
+      if (controlledId === undefined) setInnerSelected(next);
+      onSelectedIdChange?.(next);
+    },
+    [controlledId, onSelectedIdChange],
+  );
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      setFocusedId(id);
+      commitSelected(selectedId === id ? null : id);
+    },
+    [selectedId, commitSelected],
+  );
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLButtonElement>, id: string) => {
-      if (e.key === "Escape") return setSelectedId(null);
+      if (e.key === "Escape") return commitSelected(null);
       const current = summary.byId.get(id);
       if (!current) return;
       const targetId = nextTreeFocusId(e.key, current, summary, narrow);
@@ -1079,7 +1261,7 @@ function useTreeInteraction(
         ?.querySelector<HTMLButtonElement>(`[data-cause-id="${targetId}"]`)
         ?.focus();
     },
-    [summary, narrow, containerRef],
+    [summary, narrow, containerRef, commitSelected],
   );
 
   const activeFocusId =
@@ -1091,88 +1273,182 @@ function useTreeInteraction(
   return { selectedId, activeFocusId, activeItem, handleSelect, handleKeyDown };
 }
 
-function TreeViewport(props: {
-  narrow: boolean;
-  layout: WideLayout;
+interface TreeBodyProps {
   failure: FailureRoot;
   summary: TreeSummary;
-  ui: ReturnType<typeof useTreeInteraction>;
+  width: number;
+  narrow: boolean;
   reduced: boolean;
   formatTime: (ms: number) => string;
-}) {
-  const { ui } = props;
+  labels: RootCauseTreeLabels;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  selectedId?: string | null;
+  defaultSelectedId?: string | null;
+  onSelectedIdChange?: (id: string | null) => void;
+  onAction?: (cause: CauseNode, action: RootCauseAction) => void;
+}
+
+function TreeBody(props: TreeBodyProps) {
+  const layout = useMemo(
+    () => computeWideLayout(props.summary.root, props.width),
+    [props.summary.root, props.width],
+  );
+  const ui = useTreeInteraction(
+    props.summary,
+    props.narrow,
+    props.containerRef,
+    props.selectedId,
+    props.defaultSelectedId,
+    props.onSelectedIdChange,
+  );
+  const shared = {
+    failure: props.failure,
+    summary: props.summary,
+    selectedId: ui.selectedId,
+    focusedId: ui.activeFocusId,
+    formatTime: props.formatTime,
+    labels: props.labels,
+    onSelect: ui.handleSelect,
+    onKeyDown: ui.handleKeyDown,
+  };
+
   return (
-    <div role="tree" aria-label={`故障分析：${props.failure.title}`}>
-      {props.narrow ? (
-        <NarrowTreeList
-          failure={props.failure}
-          summary={props.summary}
-          selectedId={ui.selectedId}
-          focusedId={ui.activeFocusId}
-          formatTime={props.formatTime}
-          onSelect={ui.handleSelect}
-          onKeyDown={ui.handleKeyDown}
-        />
-      ) : (
-        <WideTreeCanvas
-          layout={props.layout}
-          failure={props.failure}
-          summary={props.summary}
-          selectedId={ui.selectedId}
-          focusedId={ui.activeFocusId}
-          reduced={props.reduced}
-          formatTime={props.formatTime}
-          onSelect={ui.handleSelect}
-          onKeyDown={ui.handleKeyDown}
-        />
-      )}
-    </div>
+    <>
+      <div
+        data-slot="root-cause-tree-viewport"
+        role="tree"
+        aria-label={props.labels.treeAriaLabel(props.failure.title)}
+        className="min-w-0"
+      >
+        {props.narrow ? (
+          <NarrowTreeList {...shared} />
+        ) : (
+          <WideTreeCanvas {...shared} layout={layout} reduced={props.reduced} />
+        )}
+      </div>
+      <EvidencePanel
+        item={ui.activeItem}
+        summary={props.summary}
+        formatTime={props.formatTime}
+        labels={props.labels}
+        reduced={props.reduced}
+        onAction={props.onAction}
+      />
+    </>
   );
 }
 
-export function RootCauseTree(raw: RootCauseTreeProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotionPref();
-  const width = useContainerWidth(containerRef);
-  const narrow = width < 520;
-  const [hideRuledOut, setHideRuledOut] = useState(false);
-  const summary = useMemo(
-    () => buildTreeSummary(raw.failure, hideRuledOut),
-    [raw.failure, hideRuledOut],
+function TreeDataRegion<TSource>({
+  raw,
+  status,
+  settled,
+  summary,
+  width,
+  reduced,
+  labels,
+  containerRef,
+}: {
+  raw: Omit<RootCauseTreeProps<TSource>, "ref">;
+  status: ReturnType<typeof resolveDataStatus>;
+  settled?: FailureRoot;
+  summary: TreeSummary | null;
+  width: number;
+  reduced: boolean;
+  labels: RootCauseTreeLabels;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={raw.error}
+      onRetry={raw.onRetry}
+      loadingState={raw.loadingState}
+      emptyState={raw.emptyState}
+      errorState={raw.errorState}
+      labels={labels}
+      skeletonRows={4}
+    >
+      {settled && summary && (
+        <TreeBody
+          failure={settled}
+          summary={summary}
+          width={width}
+          narrow={width < 520}
+          reduced={reduced}
+          formatTime={raw.formatTime ?? formatDefaultTime}
+          labels={labels}
+          containerRef={containerRef}
+          selectedId={raw.selectedId}
+          defaultSelectedId={raw.defaultSelectedId}
+          onSelectedIdChange={raw.onSelectedIdChange}
+          onAction={raw.onAction}
+        />
+      )}
+    </DataState>
   );
-  const layout = useMemo(() => computeWideLayout(summary.root, width), [summary.root, width]);
-  const ui = useTreeInteraction(summary, narrow, containerRef);
-  const formatTime = raw.formatTime ?? formatDefaultTime;
+}
+
+function useHideRuledOut(
+  controlled?: boolean,
+  defaultVal = false,
+  onChange?: (hide: boolean) => void,
+) {
+  const [inner, setInner] = useState(defaultVal);
+  const value = controlled ?? inner;
+  const toggle = () => {
+    if (controlled === undefined) setInner(!value);
+    onChange?.(!value);
+  };
+  return { hideRuledOut: value, toggleHide: toggle };
+}
+
+export function RootCauseTree<TSource = RootCauseTreeData>({
+  ref: externalRef,
+  ...raw
+}: RootCauseTreeProps<TSource>) {
+  const data = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, data === undefined);
+  const reduced = Boolean(useReducedMotion());
+  const { ref, width } = useContainerWidth();
+  useImperativeHandle(externalRef, () => ref.current as HTMLDivElement);
+  const { hideRuledOut, toggleHide } = useHideRuledOut(
+    raw.hideRuledOut,
+    raw.defaultHideRuledOut,
+    raw.onHideRuledOutChange,
+  );
+  const labels = useMemo(() => ({ ...DEFAULT_ROOT_CAUSE_LABELS, ...raw.labels }), [raw.labels]);
+  const settled = status === "success" ? data : undefined;
+  const summary = useMemo(
+    () => (settled ? buildTreeSummary(settled, hideRuledOut) : null),
+    [settled, hideRuledOut],
+  );
 
   return (
     <div
       {...stripRootCauseProps(raw)}
-      ref={containerRef}
+      ref={ref}
+      aria-busy={status === "loading" || undefined}
       data-slot="root-cause-tree"
       data-surface={raw.surface ?? "clean"}
+      data-status={status}
       className={cn(rctRoot, raw.className)}
     >
       <TreeHeader
-        title={raw.title ?? "根因定位"}
+        title={raw.title ?? labels.title}
         summary={summary}
         hideRuledOut={hideRuledOut}
-        onToggleHide={() => setHideRuledOut((prev) => !prev)}
+        labels={labels}
+        onToggleHide={toggleHide}
       />
-      <TreeViewport
-        narrow={narrow}
-        layout={layout}
-        failure={raw.failure}
+      <TreeDataRegion
+        raw={raw}
+        status={status}
+        settled={settled}
         summary={summary}
-        ui={ui}
+        width={width}
         reduced={reduced}
-        formatTime={formatTime}
-      />
-      <EvidencePanel
-        item={ui.activeItem}
-        summary={summary}
-        formatTime={formatTime}
-        reduced={reduced}
-        onAction={raw.onAction}
+        labels={labels}
+        containerRef={ref}
       />
     </div>
   );

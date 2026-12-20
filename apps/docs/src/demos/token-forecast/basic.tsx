@@ -2,13 +2,7 @@
 
 import { TokenForecast } from "@matt-ui/motion";
 import { useState } from "react";
-import {
-  FORECAST_EVENTS_12M,
-  FORECAST_EVENTS_6M,
-  FORECAST_PERIODS,
-  FORECAST_POINTS_12M,
-  FORECAST_POINTS_6M,
-} from "./data";
+import { FORECAST_DATA_12M, FORECAST_DATA_6M, FORECAST_PERIODS } from "./data";
 
 export default function TokenForecastBasicDemo() {
   const [period, setPeriod] = useState("6m");
@@ -18,13 +12,12 @@ export default function TokenForecastBasicDemo() {
     <div className="mx-auto w-full max-w-[580px]">
       <TokenForecast
         title="月度 Token 消耗预测"
-        points={is12m ? FORECAST_POINTS_12M : FORECAST_POINTS_6M}
-        events={is12m ? FORECAST_EVENTS_12M : FORECAST_EVENTS_6M}
+        data={is12m ? FORECAST_DATA_12M : FORECAST_DATA_6M}
         periods={FORECAST_PERIODS}
         period={period}
         onPeriodChange={setPeriod}
         unit="tokens"
-        format={(n) => `${Math.round(n)}M`}
+        formatValue={(n) => `${Math.round(n)}M`}
         surface="clean"
       />
     </div>

@@ -1,6 +1,7 @@
 {
   "name": "advent-doors",
-  "title": "One-door-a-day advent calendar",
-  "description": "倒数日历中可按日期推开今日及之前的小门查看惊喜，未到日期的小门会带锁抖动。",
-  "categories": ["motion"]
+  "title": "Advent Doors",
+  "description": "数据驱动的倒数日历：门的编号、惊喜内容、插图与配色由使用者提供，到期的门可推开，未到日期的门抖动提示，开启状态支持受控与非受控。",
+  "categories": ["motion"],
+  "kind": "data"
 }

@@ -22,7 +22,7 @@ export default function TreeWorkspaceCleanDemo() {
           value={selected}
           onValueChange={setSelected}
           defaultExpanded={["prompts", "runs", "runs/run-418"]}
-          emptyText="该目录下暂无记忆快照"
+          labels={{ empty: "该目录下暂无记忆快照" }}
         />
       </div>
       <p className="m-0 truncate border-t border-border/70 bg-muted/35 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">

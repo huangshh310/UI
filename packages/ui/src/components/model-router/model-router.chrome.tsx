@@ -2,11 +2,19 @@
 
 import { cn } from "@matt-ui/utils";
 import { Loader2 } from "lucide-react";
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { formatTokenPrice } from "./model-router.logic.js";
 import { RollingValue } from "./model-router.roll.js";
-import type { ModelRouterController, RouterDeployState } from "./model-router.state.js";
-import type { ModelRouterSurface, RouterStrategy } from "./model-router.types.js";
+import type {
+  ModelRouterController,
+  RouterDeployState,
+  RouterViewConfig,
+} from "./model-router.state.js";
+import type {
+  ModelRouterLabels,
+  ModelRouterSurface,
+  RouterStrategy,
+} from "./model-router.types.js";
 import { modelRouterSurfaceStyles } from "./model-router.variants.js";
 
 function stepStrategyFocus(
@@ -34,15 +42,19 @@ function stepStrategyFocus(
 function StrategyRadioGroup(props: {
   strategies: readonly RouterStrategy[];
   value: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   onChange: (id: string) => void;
 }) {
-  const { strategies, value, surface, onChange } = props;
-  const styles = modelRouterSurfaceStyles[surface];
+  const { strategies, value, view, onChange } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   return (
-    <div role="radiogroup" aria-label="路由策略" className="flex flex-wrap items-center gap-0.5">
+    <div
+      role="radiogroup"
+      aria-label={view.labels.strategyGroup}
+      className="flex flex-wrap items-center gap-0.5"
+    >
       {strategies.map((strategy, index) => {
         const checked = strategy.id === value;
         return (
@@ -75,13 +87,13 @@ function StrategyRadioGroup(props: {
 
 export function RouterCardHeader(props: {
   headingId: string;
-  title: string;
+  title: ReactNode;
   environment?: string;
   surface: ModelRouterSurface;
 }) {
   const styles = modelRouterSurfaceStyles[props.surface];
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div data-slot="model-router-header" className="flex items-center justify-between gap-2">
       <h3 id={props.headingId} className="m-0 truncate text-[13px] font-semibold text-foreground">
         {props.title}
       </h3>
@@ -106,14 +118,13 @@ export function RouterCardHeader(props: {
 
 interface RouterCostHeaderProps {
   strategies: readonly RouterStrategy[];
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   controller: ModelRouterController;
 }
 
 interface RouterFooterBarProps {
   environment?: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   controller: ModelRouterController;
   deployBtnRef: React.RefObject<HTMLButtonElement | null>;
 }
@@ -121,15 +132,15 @@ interface RouterFooterBarProps {
 function CostDeltaTag({
   delta,
   isDirty,
-  surface,
+  view,
 }: {
   delta: number | null;
   isDirty: boolean;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
 }) {
-  const styles = modelRouterSurfaceStyles[surface];
+  const styles = modelRouterSurfaceStyles[view.surface];
   if (delta === null) {
-    return <span>· {isDirty ? "未保存变更" : "线上策略"}</span>;
+    return <span>· {isDirty ? view.labels.unsavedChanges : view.labels.liveStrategy}</span>;
   }
   return (
     <span
@@ -140,37 +151,32 @@ function CostDeltaTag({
         delta > 0 ? styles.deltaBad : styles.deltaGood,
       )}
     >
-      {delta > 0 ? `+${delta}%` : `${delta}%`} 较线上
+      {view.labels.deltaVsLive(delta)}
     </span>
   );
 }
 
-export function RouterCostHeader(props: RouterCostHeaderProps) {
-  const { strategies, surface, currencySymbol, controller } = props;
-  const priceText = formatTokenPrice(controller.draftCost, currencySymbol);
+export function RouterCostHeader({ strategies, view, controller }: RouterCostHeaderProps) {
+  const priceText = formatTokenPrice(controller.draftCost, view.currencySymbol, view.formatValue);
 
   return (
     <div data-slot="model-router-cost-row">
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
-          <span>综合成本</span>
-          <CostDeltaTag
-            delta={controller.deltaPercent}
-            isDirty={controller.isDirty}
-            surface={surface}
-          />
+          <span>{view.labels.blendedCost}</span>
+          <CostDeltaTag delta={controller.deltaPercent} isDirty={controller.isDirty} view={view} />
         </div>
         <div className="mt-0.5 flex items-baseline gap-1.5">
           <b data-slot="model-router-price" className="inline-block text-foreground">
             <RollingValue value={priceText} />
           </b>
-          <span className="text-[12px] text-muted-foreground">/ 1K tokens</span>
+          <span className="text-[12px] text-muted-foreground">{view.labels.costUnit}</span>
         </div>
       </div>
       <StrategyRadioGroup
         strategies={strategies}
         value={controller.draft.strategy}
-        surface={surface}
+        view={view}
         onChange={controller.selectStrategy}
       />
     </div>
@@ -181,33 +187,39 @@ function resolveFootCopy(
   state: RouterDeployState,
   version: number,
   environment: string | undefined,
+  labels: ModelRouterLabels,
 ): { dot: "live" | "dirty" | "deploying"; text: string; button: string } {
-  const envSuffix = environment ? ` ${environment}` : "";
   if (state === "deploying") {
-    return { dot: "deploying", text: `策略 v${version} · 部署中…`, button: "部署中" };
+    return { dot: "deploying", text: labels.footerDeploying(version), button: labels.deploying };
   }
   if (state === "dirty") {
-    return { dot: "dirty", text: `策略 v${version} · 未保存变更`, button: "部署策略" };
+    return { dot: "dirty", text: labels.footerDirty(version), button: labels.deploy };
   }
   if (state === "deployed") {
-    return { dot: "live", text: `策略 v${version} · 已部署至${envSuffix}`, button: "已部署" };
+    return {
+      dot: "live",
+      text: labels.footerDeployed(version, environment),
+      button: labels.deployed,
+    };
   }
-  return { dot: "live", text: `策略 v${version} · 线上运行中${envSuffix}`, button: "部署策略" };
+  return { dot: "live", text: labels.footerLive(version, environment), button: labels.deploy };
 }
 
 function FooterActions(props: {
   buttonLabel: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   controller: ModelRouterController;
   deployBtnRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const { buttonLabel, surface, controller, deployBtnRef } = props;
-  const styles = modelRouterSurfaceStyles[surface];
+  const { buttonLabel, view, controller, deployBtnRef } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
   const deployDisabled = !controller.isDirty || controller.deployState === "deploying";
+  const showRevert = controller.isDirty && controller.deployState !== "deploying";
+  if (!showRevert && !controller.canDeploy) return null;
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      {controller.isDirty && controller.deployState !== "deploying" && (
+      {showRevert && (
         <button
           type="button"
           data-slot="model-router-revert"
@@ -217,32 +229,43 @@ function FooterActions(props: {
             styles.revertBtn,
           )}
         >
-          撤销
+          {view.labels.revert}
         </button>
       )}
-      <button
-        ref={deployBtnRef}
-        type="button"
-        aria-disabled={deployDisabled}
-        data-slot="model-router-deploy"
-        onClick={() => void controller.deploy()}
-        className={cn(
-          "inline-flex cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring",
-          styles.deployBtn,
-        )}
-      >
-        {controller.deployState === "deploying" && (
-          <Loader2 aria-hidden="true" data-slot="model-router-spin" className="size-3.5" />
-        )}
-        <span>{buttonLabel}</span>
-      </button>
+      {controller.canDeploy && (
+        <button
+          ref={deployBtnRef}
+          type="button"
+          aria-disabled={deployDisabled}
+          data-slot="model-router-deploy"
+          onClick={() => void controller.deploy()}
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring",
+            styles.deployBtn,
+          )}
+        >
+          {controller.deployState === "deploying" && (
+            <Loader2 aria-hidden="true" data-slot="model-router-spin" className="size-3.5" />
+          )}
+          <span>{buttonLabel}</span>
+        </button>
+      )}
     </div>
   );
 }
 
-export function RouterFooterBar(props: RouterFooterBarProps) {
-  const { environment, surface, controller, deployBtnRef } = props;
-  const copy = resolveFootCopy(controller.deployState, controller.version, environment);
+export function RouterFooterBar({
+  environment,
+  view,
+  controller,
+  deployBtnRef,
+}: RouterFooterBarProps) {
+  const copy = resolveFootCopy(
+    controller.deployState,
+    controller.version,
+    environment,
+    view.labels,
+  );
 
   return (
     <div
@@ -262,7 +285,7 @@ export function RouterFooterBar(props: RouterFooterBarProps) {
       </div>
       <FooterActions
         buttonLabel={copy.button}
-        surface={surface}
+        view={view}
         controller={controller}
         deployBtnRef={deployBtnRef}
       />

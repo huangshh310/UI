@@ -1,7 +1,11 @@
+/**
+ * InlineDiff 的操作栏与建议浮层；文案全部来自 labels。
+ */
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronLeft, ChevronRight, Undo2, X } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { Review } from "./inline-diff.review.js";
+import type { InlineDiffProps } from "./inline-diff.types.js";
 import { inlineDiffVariants } from "./inline-diff.variants.js";
 
 const styles = inlineDiffVariants;
@@ -22,7 +26,7 @@ function Navigation({ review }: { review: Review }) {
     <>
       <button
         type="button"
-        aria-label="上一条建议"
+        aria-label={review.labels.previous}
         className={cn(styles.button, styles.arrow)}
         onClick={() => move(review, -1)}
       >
@@ -30,7 +34,7 @@ function Navigation({ review }: { review: Review }) {
       </button>
       <button
         type="button"
-        aria-label="下一条建议"
+        aria-label={review.labels.next}
         className={cn(styles.button, styles.arrow)}
         onClick={() => move(review, 1)}
       >
@@ -54,7 +58,7 @@ function PendingTools({ review, classic }: ControlProps) {
         >
           {review.pending.length}
         </span>
-        <span className="@max-[265px]:sr-only">条建议</span>
+        <span className="@max-[265px]:sr-only">{review.labels.pendingCount}</span>
       </span>
       <div className="flex items-center gap-1">
         <Navigation review={review} />
@@ -63,22 +67,45 @@ function PendingTools({ review, classic }: ControlProps) {
           className={cn(styles.button, styles.secondary, "mr-1")}
           onClick={review.rejectAll}
         >
-          全部拒绝
+          {review.labels.rejectAll}
         </button>
         <button
           type="button"
           className={cn(styles.button, styles.primary)}
           onClick={review.acceptAll}
         >
-          全部采纳
+          {review.labels.acceptAll}
         </button>
       </div>
     </>
   );
 }
 
+export function ReviewLabel({
+  id,
+  label,
+  classic,
+}: {
+  id: string;
+  label: InlineDiffProps["label"];
+  classic: boolean;
+}) {
+  return (
+    <div id={id} className={cn(styles.label, classic && "px-3 pt-1 pb-1.5 text-xs")}>
+      <svg
+        aria-hidden
+        viewBox="0 0 16 16"
+        className={cn("size-4 shrink-0 fill-current", !classic && "text-trail")}
+      >
+        <path d="M7 1Q7.5 6 12 6.5Q7.5 7 7 12Q6.5 7 2 6.5Q6.5 6 7 1M13 10Q13.2 12.2 15.5 12.5Q13.2 12.8 13 15Q12.8 12.8 10.5 12.5Q12.8 12.2 13 10" />
+      </svg>
+      {label}
+    </div>
+  );
+}
+
 export function ReviewBar({ review, classic }: ControlProps) {
-  if (!review.choices.length) return null;
+  if (review.locked || !review.choices.length) return null;
   const done = !review.pending.length;
   return (
     <div
@@ -94,7 +121,7 @@ export function ReviewBar({ review, classic }: ControlProps) {
         <>
           <span className="flex items-center gap-2 font-medium">
             <Check data-diff-check aria-hidden size={16} className="text-success" />
-            已审阅全部修改
+            {review.labels.allReviewed}
           </span>
           <button
             type="button"
@@ -103,7 +130,7 @@ export function ReviewBar({ review, classic }: ControlProps) {
             onClick={review.undo}
           >
             <Undo2 size={15} aria-hidden className="text-muted-foreground" />
-            撤销
+            {review.labels.undo}
           </button>
         </>
       ) : (
@@ -113,7 +140,7 @@ export function ReviewBar({ review, classic }: ControlProps) {
   );
 }
 
-function useActionPosition({ root, active }: Review) {
+function useActionPosition(root: RefObject<HTMLElement | null>, active: number | null) {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const card = root.current;
@@ -140,10 +167,14 @@ function useActionPosition({ root, active }: Review) {
   return panel;
 }
 
-export function ReviewActions({ review, classic }: ControlProps) {
-  const panel = useActionPosition(review);
-  const { active, accept, reject } = review;
-  if (active === null) return null;
+export function ReviewActions({
+  review,
+  root,
+  classic,
+}: ControlProps & { root: RefObject<HTMLElement | null> }) {
+  const panel = useActionPosition(root, review.active);
+  const { active, accept, reject, labels } = review;
+  if (active === null || review.locked) return null;
   const darkButton = "bg-transparent text-card hover:bg-card/15";
   return (
     <div
@@ -155,12 +186,12 @@ export function ReviewActions({ review, classic }: ControlProps) {
       <button
         type="button"
         tabIndex={-1}
-        aria-label="采纳"
+        aria-label={labels.accept}
         onClick={() => accept(active)}
         className={cn(styles.button, classic ? darkButton : styles.primary)}
       >
         <Check size={15} aria-hidden />
-        采纳
+        {labels.accept}
         <kbd aria-hidden className={styles.hint}>
           Y
         </kbd>
@@ -168,12 +199,12 @@ export function ReviewActions({ review, classic }: ControlProps) {
       <button
         type="button"
         tabIndex={-1}
-        aria-label="拒绝"
+        aria-label={labels.reject}
         onClick={() => reject(active)}
         className={cn(styles.button, classic ? darkButton : styles.secondary)}
       >
         <X size={15} aria-hidden />
-        拒绝
+        {labels.reject}
         <kbd aria-hidden className={styles.hint}>
           N
         </kbd>

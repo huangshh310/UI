@@ -3,4 +3,6 @@
  */
 import { OtpCodeInput } from "@matt-ui/ui/catalog";
 
-export const OtpCodeInputBasic = () => <OtpCodeInput fit />;
+const OtpCodeInputBasic = () => <OtpCodeInput fit />;
+
+export default OtpCodeInputBasic;

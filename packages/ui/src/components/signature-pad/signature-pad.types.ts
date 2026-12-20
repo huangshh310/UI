@@ -23,6 +23,14 @@ export interface SignaturePadRef {
   toSVG: (size?: number) => string;
 }
 
+/** SignaturePad 内部生成的读屏文案 */
+export interface SignaturePadLabels {
+  /** 画布默认无障碍名称 */
+  canvas: string;
+  /** 画布的操作说明（aria-describedby） */
+  description: string;
+}
+
 export interface SignaturePadProps {
   /** 受控值：笔画 JSON 字符串（空字符串表示空白） */
   value?: string;
@@ -54,8 +62,10 @@ export interface SignaturePadProps {
   placeholder?: string;
   /** 容器类名：尺寸由使用方控制 */
   className?: string;
-  /** 画布无障碍名称 */
-  ariaLabel?: string;
+  /** 画布无障碍名称；优先于 labels.canvas */
+  "aria-label"?: string;
+  /** 覆盖组件内部文案（默认无障碍名称与操作说明） */
+  labels?: Partial<SignaturePadLabels>;
   /** 命令式 API 引用 */
   ref?: Ref<SignaturePadRef>;
 }

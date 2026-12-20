@@ -1,13 +1,8 @@
 "use client";
 
 import { AuthBlock } from "@matt-ui/ui";
-import { Fingerprint, Globe } from "lucide-react";
 import { useState } from "react";
-
-const PROVIDERS = [
-  { id: "passkey", label: "Passkey 通行密钥", icon: <Fingerprint className="size-3.5" /> },
-  { id: "saml", label: "企业 SAML SSO", icon: <Globe className="size-3.5" /> },
-];
+import { DEMO_SSO_PROVIDERS } from "./data";
 
 export default function AuthBlockProvidersDemo() {
   const [error, setError] = useState<string | undefined>(
@@ -21,7 +16,7 @@ export default function AuthBlockProvidersDemo() {
         variant="subtle"
         compact
         brandName="Studio Cloud"
-        ssoProviders={PROVIDERS}
+        ssoProviders={DEMO_SSO_PROVIDERS}
         showForgotPassword
         error={error}
         onSsoClick={(id) => {

@@ -3,4 +3,6 @@
  */
 import { SharedElementDetail } from "@matt-ui/ui/catalog";
 
-export const SharedElementDetailBasic = () => <SharedElementDetail fit />;
+const SharedElementDetailBasic = () => <SharedElementDetail fit />;
+
+export default SharedElementDetailBasic;

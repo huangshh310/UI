@@ -1,5 +1,11 @@
 import { cva } from "class-variance-authority";
-import type { KanbanBadgeStyle, KanbanColumnTone, KanbanPriority } from "./kanban.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type {
+  KanbanBadgeStyle,
+  KanbanColumnTone,
+  KanbanLabels,
+  KanbanPriority,
+} from "./kanban.types.js";
 
 /**
  * 看板列容器变体：
@@ -39,11 +45,21 @@ export const kanbanDotToneMap: Record<KanbanColumnTone, string> = {
   warning: "bg-warning",
 };
 
-export const kanbanPriorityLabelMap: Record<KanbanPriority, string> = {
-  low: "低",
-  medium: "中",
-  high: "高",
-  urgent: "加急",
+/** 默认文案：可经 labels 逐项覆盖 */
+export const DEFAULT_KANBAN_LABELS: KanbanLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无看板列",
+  board: "看板",
+  addCard: "添加卡片",
+  addCardIn: (column) => `在「${column}」添加卡片`,
+  newCardPlaceholder: "输入标题后回车…",
+  newCardTitle: (column) => `${column} 新卡片标题`,
+  cancel: "取消",
+  submitAdd: "添加",
+  reorderColumn: (column) => `拖拽调整「${column}」列顺序`,
+  card: (title) => `${title}（按左右方向键或拖拽切换列）`,
+  emptyColumn: "暂无卡片",
+  priority: { low: "低", medium: "中", high: "高", urgent: "加急" },
 };
 
 export const kanbanPrioritySoftMap: Record<KanbanPriority, string> = {

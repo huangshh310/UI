@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AiLoadingState } from "../ai-loading-state/index.js";
-import type { AiChatMessage } from "./ai-chat-thread.types.js";
+import type { AiChatMessage, AiChatThreadLabels, AiChatVote } from "./ai-chat-thread.types.js";
 import { CHAT_ACTION_BTN } from "./ai-chat-thread.variants.js";
 
 const renderInlineBold = (line: string) =>
@@ -55,23 +55,33 @@ export const AssistantProse = ({ text, streaming }: { text: string; streaming?: 
 const VariantPager = ({
   idx,
   count,
+  labels,
   onPrev,
   onNext,
 }: {
   idx: number;
   count: number;
+  labels: AiChatThreadLabels;
   onPrev: () => void;
   onNext: () => void;
 }) =>
   count > 1 ? (
     <div className="inline-flex items-center gap-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-      <button type="button" aria-label="上一版本回复" onClick={onPrev} className={CHAT_ACTION_BTN}>
+      <button
+        type="button"
+        aria-label={labels.prevVariant}
+        onClick={onPrev}
+        className={CHAT_ACTION_BTN}
+      >
         <ChevronLeft className="size-3.5" />
       </button>
-      <span className="px-1">
-        {idx + 1} / {count}
-      </span>
-      <button type="button" aria-label="下一版本回复" onClick={onNext} className={CHAT_ACTION_BTN}>
+      <span className="px-1">{labels.variantPosition(idx + 1, count)}</span>
+      <button
+        type="button"
+        aria-label={labels.nextVariant}
+        onClick={onNext}
+        className={CHAT_ACTION_BTN}
+      >
         <ChevronRight className="size-3.5" />
       </button>
     </div>
@@ -79,33 +89,29 @@ const VariantPager = ({
 
 const VoteButtons = ({
   vote,
+  labels,
   onVote,
 }: {
-  vote: "up" | "down" | null;
-  onVote: (v: "up" | "down") => void;
+  vote: AiChatVote | null;
+  labels: AiChatThreadLabels;
+  onVote: (v: AiChatVote) => void;
 }) => (
   <>
     <button
       type="button"
-      aria-label="赞同回复"
+      aria-label={labels.voteUp}
       aria-pressed={vote === "up"}
       onClick={() => onVote("up")}
-      className={cn(
-        CHAT_ACTION_BTN,
-        vote === "up" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-      )}
+      className={cn(CHAT_ACTION_BTN, vote === "up" && "bg-success/10 text-success")}
     >
       <ThumbsUp className="size-3.5" />
     </button>
     <button
       type="button"
-      aria-label="改进回复"
+      aria-label={labels.voteDown}
       aria-pressed={vote === "down"}
       onClick={() => onVote("down")}
-      className={cn(
-        CHAT_ACTION_BTN,
-        vote === "down" && "bg-rose-500/10 text-rose-700 dark:text-rose-300",
-      )}
+      className={cn(CHAT_ACTION_BTN, vote === "down" && "bg-destructive/10 text-destructive")}
     >
       <ThumbsDown className="size-3.5" />
     </button>
@@ -138,44 +144,45 @@ export interface MessageActionsProps {
   text: string;
   variantIdx: number;
   variantCount: number;
-  vote: "up" | "down" | null;
+  vote: AiChatVote | null;
+  labels: AiChatThreadLabels;
   onPrevVariant: () => void;
   onNextVariant: () => void;
-  onRegenerate: () => void;
+  onRegenerate?: () => void;
   onCopy: () => void;
-  onVote: (v: "up" | "down") => void;
+  onVote: (v: AiChatVote) => void;
 }
 
 export const MessageActions = (p: MessageActionsProps) => {
   const { copied, handleCopy } = useCopyTimer(p.text, p.onCopy);
+  const { labels } = p;
   return (
     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-0.5">
         <button
           type="button"
-          aria-label={copied ? "已复制回复" : "复制回复"}
+          aria-label={copied ? labels.copied : labels.copy}
           onClick={handleCopy}
           className={CHAT_ACTION_BTN}
         >
-          {copied ? (
-            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <Copy className="size-3.5" />
-          )}
+          {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
         </button>
-        <button
-          type="button"
-          aria-label="重新生成"
-          onClick={p.onRegenerate}
-          className={CHAT_ACTION_BTN}
-        >
-          <RefreshCw className="size-3.5" />
-        </button>
-        <VoteButtons vote={p.vote} onVote={p.onVote} />
+        {p.onRegenerate && (
+          <button
+            type="button"
+            aria-label={labels.regenerate}
+            onClick={p.onRegenerate}
+            className={CHAT_ACTION_BTN}
+          >
+            <RefreshCw className="size-3.5" />
+          </button>
+        )}
+        <VoteButtons vote={p.vote} labels={labels} onVote={p.onVote} />
       </div>
       <VariantPager
         idx={p.variantIdx}
         count={p.variantCount}
+        labels={labels}
         onPrev={p.onPrevVariant}
         onNext={p.onNextVariant}
       />
@@ -189,9 +196,11 @@ const showMetaLine = (msg: AiChatMessage, showTimestamps: boolean) =>
 export const AssistantMetaHeader = ({
   msg,
   showTimestamps,
+  generatingLabel,
 }: {
   msg: AiChatMessage;
   showTimestamps: boolean;
+  generatingLabel: string;
 }) => {
   if (!showMetaLine(msg, showTimestamps)) return null;
 
@@ -204,7 +213,7 @@ export const AssistantMetaHeader = ({
             size="sm"
             variant="inline"
             pattern="orbit"
-            label="生成中"
+            label={generatingLabel}
             showElapsed={false}
           />
         )}

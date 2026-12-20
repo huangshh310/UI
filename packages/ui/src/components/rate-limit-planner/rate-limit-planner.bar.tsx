@@ -5,15 +5,10 @@ import {
   type ComputedRunLayout,
   DAY_MINUTES,
   formatClockMinutes,
-  formatRateCompact,
   fromWindowRel,
 } from "./rate-limit-planner.math.js";
-import {
-  METRIC_META,
-  resolveRunPeakForMetric,
-  resolveRunStartBounds,
-} from "./rate-limit-planner.metrics.js";
-import type { RateLimitMetric } from "./rate-limit-planner.types.js";
+import { resolveRunPeakForMetric, resolveRunStartBounds } from "./rate-limit-planner.metrics.js";
+import type { RateLimitMetric, RateLimitPlannerLabels } from "./rate-limit-planner.types.js";
 
 function resolveSliderDelta(event: KeyboardEvent<HTMLButtonElement>): number | "home" | "end" | 0 {
   if (event.key === "Home") return "home";
@@ -44,7 +39,7 @@ function useBarDrag(args: {
     if (locked) return;
     const parent = event.currentTarget.parentElement;
     if (!parent) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     setDragging(true);
     originRef.current = {
       x: event.clientX,
@@ -103,6 +98,8 @@ interface RunSliderBarProps {
   minRel: number;
   maxRel: number;
   verdictId: string;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onSelect: () => void;
   onMoveStart: (nextStart: number) => void;
   onOpenEdit: () => void;
@@ -123,10 +120,27 @@ function BarOverSlices({ slices }: { slices: ComputedRunLayout["overSlices"] }) 
   );
 }
 
+function resolveBarMeta(props: RunSliderBarProps) {
+  const { layout, metric, startHour, minRel, maxRel, labels, formatValue } = props;
+  const bounds = resolveRunStartBounds(layout.run, startHour, minRel, maxRel);
+  const peakText = formatValue(resolveRunPeakForMetric(layout.run, metric));
+  const valueText = labels.sliderValueText(
+    layout.run.name,
+    formatClockMinutes(layout.run.start),
+    peakText,
+    labels.metricUnits[metric],
+  );
+  const barStyle = {
+    left: `min(${layout.leftPct.toFixed(3)}%, calc(100% - 18px))`,
+    width: `${layout.widthPct.toFixed(3)}%`,
+  };
+  return { bounds, peakText, valueText, barStyle };
+}
+
 export function RunSliderBar(props: RunSliderBarProps) {
-  const { layout, selected, metric, startHour, minRel, maxRel, verdictId } = props;
+  const { layout, selected, startHour, verdictId } = props;
   const { run, locked, running } = layout;
-  const bounds = resolveRunStartBounds(run, startHour, minRel, maxRel);
+  const { bounds, peakText, valueText, barStyle } = resolveBarMeta(props);
   const drag = useBarDrag({
     relStart: layout.relStart,
     locked,
@@ -136,9 +150,6 @@ export function RunSliderBar(props: RunSliderBarProps) {
     onSelect: props.onSelect,
     onMoveStart: props.onMoveStart,
   });
-  const peakText = formatRateCompact(resolveRunPeakForMetric(run, metric));
-  const valueText = `${run.name}，开始于 ${formatClockMinutes(run.start)}，峰值 ${peakText} ${METRIC_META[metric].unit}`;
-
   return (
     <button
       type="button"
@@ -156,10 +167,7 @@ export function RunSliderBar(props: RunSliderBarProps) {
       aria-valuenow={layout.relStart}
       aria-valuetext={valueText}
       aria-describedby={verdictId}
-      style={{
-        left: `min(${layout.leftPct.toFixed(3)}%, calc(100% - 18px))`,
-        width: `${layout.widthPct.toFixed(3)}%`,
-      }}
+      style={barStyle}
       onPointerDown={drag.onPointerDown}
       onPointerMove={drag.onPointerMove}
       onPointerUp={drag.endDrag}

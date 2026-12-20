@@ -8,7 +8,14 @@
 
 import { cn } from "@/lib/utils";
 import { motion, useReducedMotion } from "motion/react";
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 export const SEGMENTED_TRACK_BASE =
   "m-0 inline-flex flex-wrap items-center gap-0.5 rounded-full border border-solid p-1 select-none";
@@ -78,10 +85,14 @@ export interface SegmentedControlProps {
   size?: SegmentedControlSize;
   /** 是否撑满容器宽度均分各分段 */
   fullWidth?: boolean;
+  /** 禁用整个分段控制器 */
+  disabled?: boolean;
   /** 控件无障碍名称 */
   ariaLabel?: string;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 const SPRING_TRANSITION = { type: "spring", stiffness: 460, damping: 34, mass: 0.65 } as const;
 
@@ -122,6 +133,7 @@ interface SegmentButtonProps {
   fullWidth: boolean;
   trackId: string;
   reduced: boolean | null;
+  disabled: boolean;
   registerButton: (el: HTMLButtonElement | null) => void;
   onSelect: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
@@ -135,6 +147,7 @@ const SegmentButton = ({
   fullWidth,
   trackId,
   reduced,
+  disabled,
   registerButton,
   onSelect,
   onKeyDown,
@@ -144,7 +157,7 @@ const SegmentButton = ({
     type="button"
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
     role="radio"
-    disabled={item.disabled}
+    disabled={disabled || item.disabled}
     aria-checked={active}
     tabIndex={active ? 0 : -1}
     data-slot="segmented-item"
@@ -221,27 +234,34 @@ const useSegmentedFocus = (
 const resolveInitialValue = (items: SegmentedControlItem[], defaultValue?: string) =>
   defaultValue ?? items.find((item) => !item.disabled)?.value ?? items[0]?.value ?? "";
 
+const useSegmentedValue = (props: SegmentedControlProps) => {
+  const [internalValue, setInternalValue] = useState(() =>
+    resolveInitialValue(props.items, props.defaultValue),
+  );
+  const current = props.value ?? internalValue;
+  const select = (next: string) => {
+    if (props.value === undefined) setInternalValue(next);
+    props.onValueChange?.(next);
+  };
+  return { current, select };
+};
+
 export const SegmentedControl = (props: SegmentedControlProps) => {
-  const { items, value: controlledValue, onValueChange, className } = props;
+  const { items, className } = props;
   const variant = props.variant ?? "default";
   const size = props.size ?? "md";
   const fullWidth = props.fullWidth ?? false;
   const trackId = useId();
   const reduced = useReducedMotion();
-  const [internalValue, setInternalValue] = useState(() =>
-    resolveInitialValue(items, props.defaultValue),
-  );
-  const current = controlledValue ?? internalValue;
-  const select = (next: string) => {
-    if (controlledValue === undefined) setInternalValue(next);
-    onValueChange?.(next);
-  };
+  const { current, select } = useSegmentedValue(props);
   const { setButtonRef, handleKeyDown } = useSegmentedFocus(items, current, select);
 
   return (
     <div
       role="radiogroup"
       aria-label={props.ariaLabel ?? "分段切换器"}
+      aria-disabled={props.disabled || undefined}
+      data-disabled={props.disabled ? "" : undefined}
       data-slot="segmented-control"
       data-variant={variant}
       data-size={size}
@@ -251,6 +271,7 @@ export const SegmentedControl = (props: SegmentedControlProps) => {
         fullWidth && "flex w-full",
         className,
       )}
+      style={props.style}
     >
       {items.map((item, idx) => (
         <SegmentButton
@@ -262,6 +283,7 @@ export const SegmentedControl = (props: SegmentedControlProps) => {
           fullWidth={fullWidth}
           trackId={trackId}
           reduced={reduced}
+          disabled={props.disabled ?? false}
           registerButton={setButtonRef(idx)}
           onSelect={() => select(item.value)}
           onKeyDown={handleKeyDown}

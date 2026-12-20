@@ -89,26 +89,41 @@ export function dedupeFiles(files: readonly RepoFile[]): RepoFile[] {
   });
 }
 
+function countTouchedFiles(agent: RepoAgent, files: readonly RepoFile[]): number {
+  const touched = new Set<string>();
+  if (agent.file) touched.add(agent.file);
+  for (const file of files) {
+    if (file.edits?.some((e) => e.agent === agent.id)) touched.add(file.path);
+  }
+  return touched.size;
+}
+
+function pickAgentColor(
+  agent: RepoAgent,
+  idx: number,
+  solo: boolean,
+  colors: readonly string[],
+  palette?: readonly string[],
+): string {
+  if (agent.color) return agent.color;
+  if (solo) return palette?.[0] ?? SOLO_COLOR;
+  return colors[idx % colors.length] ?? SOLO_COLOR;
+}
+
 export function resolveAgents(
   agents: readonly RepoAgent[] | undefined,
   files: readonly RepoFile[],
+  palette?: readonly string[],
 ): ResolvedAgent[] {
   const list = agents ?? [];
+  const colors = palette && palette.length > 0 ? palette : MULTI_PALETTE;
   const solo = list.length === 1;
-  return list.map((agent, idx) => {
-    const touched = new Set<string>();
-    if (agent.file) touched.add(agent.file);
-    for (const file of files) {
-      if (file.edits?.some((e) => e.agent === agent.id)) touched.add(file.path);
-    }
-    const color = solo ? SOLO_COLOR : (MULTI_PALETTE[idx % MULTI_PALETTE.length] ?? SOLO_COLOR);
-    return {
-      ...agent,
-      resolvedColor: agent.color ?? color,
-      actionType: agent.action ?? "edit",
-      touchedCount: touched.size,
-    };
-  });
+  return list.map((agent, idx) => ({
+    ...agent,
+    resolvedColor: pickAgentColor(agent, idx, solo, colors, palette),
+    actionType: agent.action ?? "edit",
+    touchedCount: countTouchedFiles(agent, files),
+  }));
 }
 
 function summarizeFileEdits(file: RepoFile, agentMap: Map<string, ResolvedAgent>) {

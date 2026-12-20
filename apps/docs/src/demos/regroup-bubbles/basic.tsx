@@ -3,4 +3,6 @@
  */
 import { RegroupBubbles } from "@matt-ui/ui/catalog";
 
-export const RegroupBubblesBasic = () => <RegroupBubbles fit />;
+const RegroupBubblesBasic = () => <RegroupBubbles fit />;
+
+export default RegroupBubblesBasic;

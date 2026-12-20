@@ -45,6 +45,7 @@ describe("SelectionActions", () => {
         surface="obsidian"
         loading
         actions={[{ id: "improve", label: "润色", shortcut: "⌘R" }]}
+        onAction={vi.fn<(actionId: string, selectedText: string) => void>()}
       />,
     );
 
@@ -95,5 +96,51 @@ describe("SelectionActions", () => {
     await user.click(screen.getByRole("button", { name: "更多操作" }));
     await user.click(await screen.findByRole("menuitem", { name: "提炼要点" }));
     expect(onAction).toHaveBeenCalledWith("summarize", "待处理选区");
+  });
+
+  it("未提供回调时不渲染动作按钮与指令输入框，也不内置默认动作", () => {
+    render(
+      <SelectionActions
+        selectedText="文本"
+        actions={[{ id: "improve", label: "润色" }]}
+        moreActions={[{ id: "summarize", label: "提炼要点" }]}
+      />,
+    );
+
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("受控指令输入与 labels 覆盖内部无障碍名称", async () => {
+    const user = userEvent.setup();
+    const onInstructionChange = vi.fn<(instruction: string) => void>();
+    const onSubmit = vi.fn<(instruction: string, selectedText: string) => void>();
+    render(
+      <SelectionActions
+        selectedText="text"
+        instruction="shorter"
+        onInstructionChange={onInstructionChange}
+        onSubmitInstruction={onSubmit}
+        onAction={vi.fn<(actionId: string, selectedText: string) => void>()}
+        showCopy
+        moreActions={[{ id: "summarize", label: "Summarize" }]}
+        placeholder="Describe the change"
+        labels={{ toolbar: "Selection tools", submit: "Send", copy: "Copy", more: "More" }}
+      />,
+    );
+
+    expect(screen.getByRole("toolbar", { name: "Selection tools" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+    const input = screen.getByRole("textbox", { name: "Describe the change" }) as HTMLInputElement;
+    expect(input.value).toBe("shorter");
+
+    await user.type(input, "!");
+    expect(onInstructionChange).toHaveBeenLastCalledWith("shorter!");
+    expect(input.value).toBe("shorter");
+
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSubmit).toHaveBeenCalledWith("shorter", "text");
+    expect(onInstructionChange).toHaveBeenLastCalledWith("");
   });
 });

@@ -1,43 +1,10 @@
 "use client";
 
-import { HandoffRelay, type RelayAgent, type RelayEvent } from "@matt-ui/ui";
-import { GitPullRequest, ShieldAlert, Terminal } from "lucide-react";
+import { HandoffRelay } from "@matt-ui/ui";
 import { useState } from "react";
+import { RELEASE_RELAY_DATA } from "./data";
 
-const RELEASE_AGENTS: RelayAgent[] = [
-  { id: "planner", name: "规划", role: "拆解", model: "Mini 4", tone: "blue" },
-  { id: "builder", name: "构建", role: "编译", model: "Code 5", tone: "orange" },
-  { id: "guardian", name: "守卫", role: "门禁", model: "Verify 5", tone: "rose" },
-];
-
-const RELEASE_EVENTS: RelayEvent[] = [
-  {
-    at: 0,
-    agent: "planner",
-    text: "拉取发布分支变更清单",
-    logo: <GitPullRequest className="size-3 text-trail-strong" />,
-    cost: 0.006,
-  },
-  { at: 1600, agent: "planner", to: "builder", text: "移交 3 个待构建包", cost: 0.014 },
-  {
-    at: 3400,
-    agent: "builder",
-    text: "完成产物编译与类型检查",
-    logo: <Terminal className="size-3 text-commit-fix" />,
-    cost: 0.07,
-  },
-  { at: 4800, agent: "builder", to: "guardian", text: "附带构建产物哈希", cost: 0.02 },
-  {
-    at: 6200,
-    agent: "guardian",
-    end: "failed",
-    text: "检测到未声明的破坏性导出变更，已中止发布",
-    logo: <ShieldAlert className="size-3 text-destructive" />,
-    cost: 0.03,
-  },
-];
-
-export function HandoffRelayClassic() {
+export default function HandoffRelayClassic() {
   const [timeMs, setTimeMs] = useState(4800);
 
   return (
@@ -46,8 +13,7 @@ export function HandoffRelayClassic() {
         title="发布接力"
         task="外部受控时钟与 Classic 双层内井风格"
         surface="classic"
-        agents={RELEASE_AGENTS}
-        events={RELEASE_EVENTS}
+        data={RELEASE_RELAY_DATA}
         time={timeMs}
       />
       <label className="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2 text-[12px] text-muted-foreground ring-1 ring-border">

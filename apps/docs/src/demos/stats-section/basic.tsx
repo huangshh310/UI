@@ -3,4 +3,6 @@
  */
 import { StatsSection } from "@matt-ui/ui/catalog";
 
-export const StatsSectionBasic = () => <StatsSection fit />;
+const StatsSectionBasic = () => <StatsSection fit />;
+
+export default StatsSectionBasic;

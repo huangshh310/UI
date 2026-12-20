@@ -3,4 +3,6 @@
  */
 import { DocumentReplace } from "@matt-ui/ui/catalog";
 
-export const DocumentReplaceBasic = () => <DocumentReplace fit />;
+const DocumentReplaceBasic = () => <DocumentReplace fit />;
+
+export default DocumentReplaceBasic;

@@ -5,7 +5,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@matt-ui/utils";
 import { ExrModelMark } from "./extraction-review.parts.js";
 import { exrDefaultReason } from "./extraction-review.model.js";
-import type { ReviewField, ReviewModel, ReviewReason } from "./extraction-review.types.js";
+import type {
+  ExtractionReviewLabels,
+  ReviewField,
+  ReviewModel,
+  ReviewReason,
+} from "./extraction-review.types.js";
 import {
   exrBtn,
   exrForm,
@@ -29,19 +34,32 @@ interface FormProps {
   model: ReviewModel;
   reasons: readonly ReviewReason[];
   sourceName: string;
+  labels: ExtractionReviewLabels;
   onClose: () => void;
   onSave: (payload: ExrSavePayload) => void;
 }
+
+function submitForm(
+  event: React.FormEvent<HTMLFormElement>,
+  reason: ReviewReason,
+  lesson: string,
+  onSave: (payload: ExrSavePayload) => void,
+) {
+  event.preventDefault();
+  const trimmed = String(new FormData(event.currentTarget).get("right")).trim();
+  onSave({ ...(trimmed ? { right: trimmed } : {}), reason: reason.label, lesson });
+}
+
 export const ExrCorrectionForm = ({
   field,
   model,
   reasons,
   sourceName,
+  labels,
   onClose,
   onSave,
 }: FormProps) => {
-  const uid = useId();
-  const whyId = uid;
+  const whyId = useId();
   const initialReason = exrDefaultReason(reasons, field.from);
   const [reasonLabel, setReasonLabel] = useState(initialReason.label);
   const reason = reasons.find((item) => item.label === reasonLabel) ?? initialReason;
@@ -52,26 +70,29 @@ export const ExrCorrectionForm = ({
       className={exrForm}
       noValidate
       onKeyDownCapture={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose();
-        }
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
       }}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const trimmed = String(new FormData(event.currentTarget).get("right")).trim();
-        onSave({ ...(trimmed ? { right: trimmed } : {}), reason: reason.label, lesson });
-      }}
+      onSubmit={(event) => submitForm(event, reason, lesson, onSave)}
     >
-      <CorrectionValue field={field} />
-      <ReasonOptions {...{ whyId, model, lesson, reason, reasons, setReasonLabel }} />
+      <CorrectionValue field={field} label={labels.rightValueLabel} />
+      <ReasonOptions
+        whyId={whyId}
+        model={model}
+        lesson={lesson}
+        reason={reason}
+        reasons={reasons}
+        heading={labels.whatWentWrong}
+        setReasonLabel={setReasonLabel}
+      />
       <div className={exrFormFoot}>
         <button type="button" className={exrBtn} onClick={onClose}>
-          Cancel
+          {labels.cancel}
         </button>
         <button type="submit" className={exrSaveBtn}>
-          Save as failure case
+          {labels.saveCase}
         </button>
       </div>
     </form>
@@ -84,18 +105,19 @@ function ReasonOptions({
   lesson,
   reason,
   reasons,
+  heading,
   setReasonLabel,
 }: Pick<FormProps, "model" | "reasons"> & {
   whyId: string;
   lesson: string;
   reason: ReviewReason;
+  heading: string;
   setReasonLabel: (text: string) => void;
 }) {
   return (
     <>
-      {" "}
       <span className={exrLabel} id={whyId}>
-        What went wrong
+        {heading}
       </span>
       <div className={exrReasons} role="radiogroup" aria-labelledby={whyId}>
         {reasons.map((item) => (
@@ -121,7 +143,8 @@ function ReasonOptions({
     </>
   );
 }
-function CorrectionValue({ field }: { field: ReviewField }) {
+
+function CorrectionValue({ field, label }: { field: ReviewField; label: string }) {
   const rightId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -130,9 +153,8 @@ function CorrectionValue({ field }: { field: ReviewField }) {
 
   return (
     <>
-      {" "}
       <label className={exrLabel} htmlFor={rightId}>
-        Right value
+        {label}
       </label>
       <input
         ref={inputRef}

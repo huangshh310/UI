@@ -3,4 +3,6 @@
  */
 import { RuleBuilder } from "@matt-ui/ui/catalog";
 
-export const RuleBuilderBasic = () => <RuleBuilder fit />;
+const RuleBuilderBasic = () => <RuleBuilder fit />;
+
+export default RuleBuilderBasic;

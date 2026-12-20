@@ -19,11 +19,13 @@ import type {
   MessageBranchSelectorProps,
   MessageContextValue,
   MessageEditFormProps,
+  MessageLabels,
   MessageReceiptProps,
   MessageReceiptStatus,
   MessageStreamingTextProps,
 } from "./message.types.js";
 import {
+  DEFAULT_MESSAGE_LABELS,
   MESSAGE_FOCUS_RING,
   MESSAGE_PAGER_BTN,
   MESSAGE_RECEIPT_CLASS,
@@ -35,6 +37,7 @@ export const MessageCtx = createContext<MessageContextValue>({
   from: "assistant",
   status: "ready",
   variant: "default",
+  labels: DEFAULT_MESSAGE_LABELS,
 });
 
 interface BranchContextValue {
@@ -104,6 +107,7 @@ export const MessageBranchContent = ({
 
 export const MessageBranchSelector = ({ className, ...props }: MessageBranchSelectorProps) => {
   const { branch, total, setBranch } = useContext(BranchCtx);
+  const { labels } = useContext(MessageCtx);
   if (total <= 1) return null;
 
   return (
@@ -117,7 +121,7 @@ export const MessageBranchSelector = ({ className, ...props }: MessageBranchSele
     >
       <button
         type="button"
-        aria-label="上一分支版本"
+        aria-label={labels.previousBranch}
         onClick={() => setBranch(branch - 1)}
         className={MESSAGE_PAGER_BTN}
       >
@@ -128,7 +132,7 @@ export const MessageBranchSelector = ({ className, ...props }: MessageBranchSele
       </span>
       <button
         type="button"
-        aria-label="下一分支版本"
+        aria-label={labels.nextBranch}
         onClick={() => setBranch(branch + 1)}
         className={MESSAGE_PAGER_BTN}
       >
@@ -140,17 +144,17 @@ export const MessageBranchSelector = ({ className, ...props }: MessageBranchSele
 
 const EditFormFooter = ({
   canSave,
-  submitLabel,
+  labels,
   onCancel,
   onSave,
 }: {
   canSave: boolean;
-  submitLabel: string;
+  labels: MessageLabels;
   onCancel: () => void;
   onSave: () => void;
 }) => (
   <div className="flex items-center justify-between gap-2">
-    <span className="font-mono text-[10px] text-muted-foreground">⌘↵ 保存 · Esc 取消</span>
+    <span className="font-mono text-[10px] text-muted-foreground">{labels.editHint}</span>
     <div className="flex items-center gap-1.5">
       <button
         type="button"
@@ -160,7 +164,7 @@ const EditFormFooter = ({
           MESSAGE_FOCUS_RING,
         )}
       >
-        取消
+        {labels.cancel}
       </button>
       <button
         type="button"
@@ -171,7 +175,7 @@ const EditFormFooter = ({
           MESSAGE_FOCUS_RING,
         )}
       >
-        {submitLabel}
+        {labels.save}
       </button>
     </div>
   </div>
@@ -181,10 +185,9 @@ export const MessageEditForm = ({
   defaultValue,
   onSave,
   onCancel,
-  submitLabel = "保存并重发",
   className,
 }: MessageEditFormProps) => {
-  const { from, variant } = useContext(MessageCtx);
+  const { from, variant, labels } = useContext(MessageCtx);
   const [text, setText] = useState(defaultValue);
   const canSave = text.trim().length > 0;
   const alignRight = from === "user" && variant !== "flat";
@@ -212,7 +215,7 @@ export const MessageEditForm = ({
     >
       <textarea
         rows={2}
-        aria-label="编辑消息内容"
+        aria-label={labels.editField}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={handleKeyDown}
@@ -220,7 +223,7 @@ export const MessageEditForm = ({
       />
       <EditFormFooter
         canSave={canSave}
-        submitLabel={submitLabel}
+        labels={labels}
         onCancel={onCancel}
         onSave={() => canSave && onSave(text.trim())}
       />
@@ -283,12 +286,6 @@ export const MessageStreamingText = ({
   );
 };
 
-const RECEIPT_LABEL: Record<MessageReceiptStatus, string> = {
-  sending: "发送中…",
-  sent: "已送达",
-  read: "已读",
-};
-
 const ReceiptIcon = ({ status }: { status: MessageReceiptStatus }) => {
   if (status === "sending") {
     return <Clock3 aria-hidden="true" className={MESSAGE_RECEIPT_ICON_CLASS} />;
@@ -309,7 +306,7 @@ export const MessageReceipt = ({
   className,
   ...props
 }: MessageReceiptProps) => {
-  const { from, variant } = useContext(MessageCtx);
+  const { from, variant, labels } = useContext(MessageCtx);
   const alignRight = from === "user" && variant !== "flat";
   return (
     <div
@@ -319,10 +316,10 @@ export const MessageReceipt = ({
     >
       <ReceiptIcon status={status} />
       <span>
-        {RECEIPT_LABEL[status]}
+        {labels.receipt[status]}
         {time ? ` ${time}` : ""}
       </span>
-      {edited && <span className="text-muted-foreground/70">· 已编辑</span>}
+      {edited && <span className="text-muted-foreground/70">· {labels.edited}</span>}
     </div>
   );
 };

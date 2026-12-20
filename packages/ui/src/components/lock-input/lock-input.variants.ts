@@ -4,6 +4,19 @@
  * 颜色、圆角与时长全部使用语义 Token，保证在浅色与深色主题下对比度一致。
  */
 import { cva } from "class-variance-authority";
+import type { LockInputLabels } from "./lock-input.types.js";
+
+/** 默认文案：可经 labels 逐项覆盖 */
+export const DEFAULT_LOCK_INPUT_LABELS: LockInputLabels = {
+  clear: "清空输入",
+  reveal: "显示内容",
+  conceal: "隐藏内容",
+  copy: "复制内容",
+  copied: "已复制",
+  lock: "锁定为只读",
+  unlock: "解锁编辑",
+  count: (length, max) => (max === undefined ? String(length) : `${length} / ${max}`),
+};
 
 const SHELL_BASE = [
   "relative flex items-center border border-solid text-foreground",

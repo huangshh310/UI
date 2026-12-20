@@ -56,7 +56,10 @@ export default function OriginDropdownBasicDemo() {
 
   return (
     <div className="flex flex-col items-center gap-2.5">
-      <OriginDropdown label="工作区菜单" items={buildItems(showGrid, setShowGrid, setLastAction)} />
+      <OriginDropdown
+        labels={{ trigger: "工作区菜单" }}
+        items={buildItems(showGrid, setShowGrid, setLastAction)}
+      />
       <span className="font-mono text-xs text-muted-foreground">最近操作：{lastAction}</span>
     </div>
   );

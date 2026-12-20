@@ -3,4 +3,6 @@
  */
 import { ProductHotspots } from "@matt-ui/ui/catalog";
 
-export const ProductHotspotsBasic = () => <ProductHotspots fit />;
+const ProductHotspotsBasic = () => <ProductHotspots fit />;
+
+export default ProductHotspotsBasic;

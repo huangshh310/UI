@@ -1,0 +1,40 @@
+/**
+ * ChatComposer 的默认文案。
+ */
+import type { ChatComposerLabels } from "./chat-composer.types.js";
+
+export const DEFAULT_CHAT_COMPOSER_LABELS: ChatComposerLabels = {
+  message: "消息",
+  placeholder: "输入消息…",
+  add: "添加附件",
+  voice: "语音输入",
+  send: "发送消息",
+  discardVoice: "放弃录音",
+  useVoice: "使用录音",
+  listening: "正在听写",
+  sent: "已发送消息",
+  modelSelected: (name) => `已选择 ${name}`,
+  folder: "在文件夹中工作",
+  folderShort: "文件夹",
+  folderDescription: "为当前对话选择文件夹",
+  folderSelected: (name) => `已选择 ${name}`,
+  folderLeft: "已离开文件夹",
+  apps: "连接应用",
+  appsGroup: "应用",
+  appConnected: (name) => `已连接 ${name}`,
+  appDisconnected: (name) => `已断开 ${name}`,
+  plan: "计划模式",
+  planEnable: "开启计划模式",
+  planDisable: "关闭计划模式",
+  planOn: "计划模式已开启",
+  planOff: "计划模式已关闭",
+  approvalTitle: "如何批准操作？",
+  learnMore: "了解更多",
+  approvalHint: "发送消息时，助手会收到选中的审批策略。请仅对可信的工作区开放完全访问权限。",
+  approvalAsk: "请求批准",
+  approvalAskDescription: "编辑工作区外的文件或访问网络前，始终先询问。",
+  approvalAuto: "代我批准",
+  approvalAutoDescription: "仅在操作可能带来风险时询问。",
+  approvalFull: "完全访问",
+  approvalFullDescription: "允许访问网络和计算机上的所有文件。",
+};

@@ -1,8 +1,8 @@
 /**
  * Bubble 端点：请求与响应节点及其详情卡片。
  */
-
 import { MessageSquare, Waypoints } from "lucide-react";
+import type { FallbackChainView } from "./fallback-chain.data.js";
 import type { ChainEnd, FallbackDetail } from "./fallback-chain.types.js";
 import { fbkNodeFromClass, fbkNodeToClass, fbkPopClass } from "./fallback-chain.variants.js";
 
@@ -19,6 +19,7 @@ interface FbkEndpointProps {
   total: number;
   time: string;
   cost: string;
+  view: FallbackChainView;
 }
 
 const fbkEndpointRow = (row: FallbackDetail, key: string) => (
@@ -28,37 +29,39 @@ const fbkEndpointRow = (row: FallbackDetail, key: string) => (
   </span>
 );
 
-function endpointDetails({
-  side,
-  answeredModel,
-  route,
-  tried,
-  total,
-  cost,
-  time,
-  end,
-  status,
-  note,
-}: FbkEndpointProps) {
-  const count = tried + " of " + total;
+function endpointDetails(props: FbkEndpointProps) {
+  const { side, answeredModel, route, tried, total, cost, time, end, status, note, view } = props;
+  const { labels } = view;
+  const count = labels.triedOfTotal(tried, total);
   const details = end?.details ?? [];
-  if (side === "from")
-    return { subtitle: route, rows: [...details, { label: "Tried so far", value: count }] };
+  if (side === "from") {
+    return { subtitle: route, rows: [...details, { label: labels.fieldTriedSoFar, value: count }] };
+  }
   const rows: FallbackDetail[] = [
-    { label: "Total time", value: time },
-    { label: "Total cost", value: cost },
-    { label: "Attempts", value: count },
+    { label: labels.fieldTotalTime, value: time },
+    { label: labels.fieldTotalCost, value: cost },
+    { label: labels.fieldAttempts, value: count },
   ];
-  if (status !== "answered")
-    return { subtitle: status === "failed" ? "No model answered" : "Waiting for an answer", rows };
-  if (note) rows.push({ label: "Output", value: note });
-  return { subtitle: "from " + answeredModel, rows: rows.concat(details) };
+  if (status !== "answered") {
+    const subtitle = status === "failed" ? labels.responseFailedDesc : labels.responseWaitingDesc;
+    return { subtitle, rows };
+  }
+  if (note) rows.push({ label: labels.fieldOutput, value: note });
+  return { subtitle: labels.responseFromModel(answeredModel ?? ""), rows: rows.concat(details) };
 }
+
 function FbkEndpointPop(props: FbkEndpointProps) {
-  const { end, side, status, tooltipId } = props;
+  const { end, side, status, tooltipId, view } = props;
   if (!end) return null;
   const { subtitle, rows } = endpointDetails(props);
   const quote = side === "from" || status === "answered" ? end.text : null;
+  const { labels } = view;
+  const statusBadge = {
+    pending: labels.responsePending,
+    answered: labels.responseDelivered,
+    failed: labels.responseFailed,
+  }[status];
+
   return (
     <span className={fbkPopClass} id={tooltipId} role="tooltip">
       <span className="fbk-pop-head">
@@ -69,7 +72,7 @@ function FbkEndpointPop(props: FbkEndpointProps) {
         </span>
         {side === "to" && (
           <span className="fbk-pop-badge" data-tone={status}>
-            {{ pending: "Pending", answered: "Delivered", failed: "Failed" }[status]}
+            {statusBadge}
           </span>
         )}
       </span>
@@ -82,11 +85,13 @@ function FbkEndpointPop(props: FbkEndpointProps) {
     </span>
   );
 }
-function NodeText({ side, route, end, sub }: FbkEndpointProps) {
-  const detail = side === "from" ? (route ?? end?.name) : (sub ?? "Waiting…");
+
+function NodeText({ side, route, end, sub, view }: FbkEndpointProps) {
+  const { labels } = view;
+  const detail = side === "from" ? (route ?? end?.name) : (sub ?? labels.responseWaitingSub);
   return (
     <span className="fbk-node-text">
-      <span className="fbk-node-title">{side === "from" ? "Request" : "Response"}</span>
+      <span className="fbk-node-title">{side === "from" ? labels.request : labels.response}</span>
       {detail && (
         <span className="fbk-node-sub" title={detail}>
           {detail}
@@ -95,11 +100,14 @@ function NodeText({ side, route, end, sub }: FbkEndpointProps) {
     </span>
   );
 }
+
 export function FallbackChainEndpoint(props: FbkEndpointProps) {
   const { side, end, tooltipId, status } = props;
   const Icon = side === "from" ? Waypoints : MessageSquare;
   return (
     <div
+      data-slot="fallback-chain-endpoint"
+      data-side={side}
       className={side === "from" ? fbkNodeFromClass : fbkNodeToClass}
       data-state={side === "to" ? status : undefined}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 提供端点信息时需要键盘访问提示卡。

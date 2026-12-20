@@ -3,4 +3,6 @@
  */
 import { IsoDataBlocks } from "@matt-ui/ui/catalog";
 
-export const IsoDataBlocksBasic = () => <IsoDataBlocks fit />;
+const IsoDataBlocksBasic = () => <IsoDataBlocks fit />;
+
+export default IsoDataBlocksBasic;

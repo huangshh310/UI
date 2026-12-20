@@ -2,11 +2,13 @@
 
 /**
  * AiApprovalCard：人机协同（Human-in-the-Loop）敏感动作审批与护栏确认卡片。
- * 待决态提供倒计时（hover 暂停）与快捷键提示；批准/拒绝后整张卡片
+ * 审批内容（标题、命令、预览键值、授权策略）全部由使用者提供；审批状态、授权策略与「始终允许」
+ * 均支持受控与非受控。待决态提供倒计时（hover 暂停）与快捷键；批准/拒绝后整张卡片
  * 平滑变形收缩为一行高的已解决行，可从「重审」还原并重新倒计时。
  */
 import { cn } from "@matt-ui/utils";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCountdown, useMorphedHeight } from "./ai-approval-card.hooks.js";
 import { ApprovalCountdownBadge, ApprovalPanels } from "./ai-approval-card.panels.js";
 import type {
   AiApprovalCardProps,
@@ -14,53 +16,81 @@ import type {
   ApprovalCardConfig,
   ApprovalDecisionState,
 } from "./ai-approval-card.types.js";
-import { useCountdown, useMorphedHeight } from "./ai-approval-card.hooks.js";
-import { APPROVAL_DEFAULT_OPTIONS, approvalCardVariants } from "./ai-approval-card.variants.js";
+import {
+  DEFAULT_AI_APPROVAL_CARD_LABELS,
+  approvalCardVariants,
+} from "./ai-approval-card.variants.js";
 
-const resolveApprovalDefaults = (props: AiApprovalCardProps): ApprovalCardConfig => ({
-  description: props.description ?? "Agent 请求执行受保护指令，请确认授权范围。",
-  command: props.command,
-  riskLevel: props.riskLevel ?? "medium",
-  variant: props.variant ?? "card",
-  impact: props.impact,
-  disabled: Boolean(props.disabled),
-  allowReset: props.allowReset ?? true,
-  options: props.options ?? APPROVAL_DEFAULT_OPTIONS,
-  details: props.details ?? [],
-  allowAlways: props.allowAlways ?? false,
-  alwaysLabel: props.alwaysLabel ?? "始终允许此操作",
-});
+const useApprovalConfig = (props: AiApprovalCardProps): ApprovalCardConfig => {
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_APPROVAL_CARD_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return {
+    description: props.description,
+    command: props.command,
+    riskLevel: props.riskLevel ?? "medium",
+    variant: props.variant ?? "card",
+    impact: props.impact,
+    disabled: Boolean(props.disabled),
+    loading: Boolean(props.loading),
+    allowReset: props.allowReset ?? true,
+    options: props.options ?? [],
+    details: props.details ?? [],
+    allowAlways: props.allowAlways ?? false,
+    labels,
+  };
+};
 
+/** 受控 / 非受控值：传入 value 时以外部为准，变更始终回调 onChange */
+function useControllable<T>(value: T | undefined, initial: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(initial);
+  const set = useCallback(
+    (next: T) => {
+      if (value === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [value, onChange],
+  );
+  return [value === undefined ? inner : value, set] as const;
+}
+
+type DecisionPair = readonly [AiApprovalDecision, (next: AiApprovalDecision) => void];
+
+/** 审批决策动作：blocked（禁用、提交中或已过期）时拦截批准与拒绝 */
 const useApprovalDecision = (
   props: AiApprovalCardProps,
-  initialId: string,
-  expired: boolean,
+  cfg: ApprovalCardConfig,
+  [decision, setDecision]: DecisionPair,
+  blocked: boolean,
 ): ApprovalDecisionState => {
-  const [selectedId, setSelectedId] = useState(initialId);
-  const [innerAlways, setInnerAlways] = useState(props.defaultAlways ?? false);
-  const [internalDecision, setInternalDecision] = useState<AiApprovalDecision>("pending");
-  const decision = props.decision ?? internalDecision;
-  const always = props.always ?? innerAlways;
-  const blocked = Boolean(props.disabled) || expired;
-  const setAlways = (next: boolean) => {
-    if (props.always === undefined) setInnerAlways(next);
-    props.onAlwaysChange?.(next);
-  };
+  const { onOptionChange } = props;
+  const [selectedId, setSelectedId] = useControllable<string | undefined>(
+    props.option,
+    props.defaultOption ?? cfg.options[0]?.id,
+    useCallback((next?: string) => next !== undefined && onOptionChange?.(next), [onOptionChange]),
+  );
+  const [always, setAlways] = useControllable(
+    props.always,
+    props.defaultAlways ?? false,
+    props.onAlwaysChange,
+  );
+  const { onApprove, onReject, onReset } = props;
   const reject = useCallback(() => {
     if (blocked) return;
-    if (props.decision === undefined) setInternalDecision("rejected");
-    props.onReject?.();
-  }, [props, blocked]);
+    setDecision("rejected");
+    onReject?.();
+  }, [blocked, setDecision, onReject]);
   const approve = useCallback(() => {
     if (blocked) return;
-    if (props.decision === undefined) setInternalDecision("approved");
-    props.onApprove?.(selectedId);
-  }, [props, blocked, selectedId]);
+    setDecision("approved");
+    onApprove?.(selectedId);
+  }, [blocked, setDecision, onApprove, selectedId]);
   const reset = useCallback(() => {
-    if (blocked) return;
-    if (props.decision === undefined) setInternalDecision("pending");
-    props.onReset?.();
-  }, [props, blocked]);
+    if (cfg.disabled) return;
+    setDecision("pending");
+    onReset?.();
+  }, [cfg.disabled, setDecision, onReset]);
   return { selectedId, setSelectedId, decision, always, setAlways, reset, reject, approve };
 };
 
@@ -84,28 +114,30 @@ const useApprovalShortcuts = (enabled: boolean, approve: () => void, reject: () 
   }, [approve, reject, enabled]);
 };
 
-/** 卡片状态编排：决策状态机、倒计时、hover 暂停与快捷键的装配 */
+/** 卡片状态编排：审批状态先于倒计时求值，过期直接参与拦截，无需渲染期同步 */
 const useApprovalCardState = (props: AiApprovalCardProps, cfg: ApprovalCardConfig) => {
   const [hovered, setHovered] = useState(false);
-  // 决策状态机需感知过期以拦截操作，先用渲染期 prev 比较同步过期状态
-  const [expiredState, setExpiredState] = useState(false);
-  const state = useApprovalDecision(props, cfg.options[0]?.id ?? "once", expiredState);
+  const decisionPair = useControllable<AiApprovalDecision>(
+    props.decision,
+    props.defaultDecision ?? "pending",
+    props.onDecisionChange,
+  );
   const countdownState = useCountdown({
     countdown: props.countdown,
-    decision: state.decision,
+    decision: decisionPair[0],
     paused: hovered,
     onExpire: props.onExpire,
   });
   const expired = countdownState.expired;
-  if (expired !== expiredState) setExpiredState(expired);
   const disabled = cfg.disabled || expired;
+  const state = useApprovalDecision(props, cfg, decisionPair, disabled || cfg.loading);
   const pending = state.decision === "pending";
-  useApprovalShortcuts(pending && !disabled, state.approve, state.reject);
+  useApprovalShortcuts(pending && !disabled && !cfg.loading, state.approve, state.reject);
   return { state, countdownState, expired, disabled, pending, hovered, setHovered };
 };
 
 export const AiApprovalCard = (props: AiApprovalCardProps) => {
-  const cfg = resolveApprovalDefaults(props);
+  const cfg = useApprovalConfig(props);
   const { state, countdownState, expired, disabled, pending, hovered, setHovered } =
     useApprovalCardState(props, cfg);
   const pendingRef = useRef<HTMLDivElement>(null);
@@ -120,13 +152,14 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
       data-variant={cfg.variant}
       data-decision={state.decision}
       data-expired={expired || undefined}
+      aria-busy={cfg.loading || undefined}
       className={cn(
         approvalCardVariants({ variant: cfg.variant }),
         "relative transition-[height] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         expired && "opacity-75 saturate-50",
         props.className,
       )}
-      style={{ height: activeHeight }}
+      style={{ ...props.style, height: activeHeight }}
     >
       <ApprovalPanels
         props={props}
@@ -138,6 +171,7 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
             remaining={countdownState.remaining}
             expired={expired}
             hovered={hovered}
+            expiredLabel={cfg.labels.expired}
           />
         }
         disabled={disabled}

@@ -3,4 +3,6 @@
  */
 import { BookmarkRibbon } from "@matt-ui/ui/catalog";
 
-export const BookmarkRibbonBasic = () => <BookmarkRibbon fit />;
+const BookmarkRibbonBasic = () => <BookmarkRibbon fit />;
+
+export default BookmarkRibbonBasic;

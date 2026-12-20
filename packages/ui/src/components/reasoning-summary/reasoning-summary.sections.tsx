@@ -3,14 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { KindGlyph, ReasoningPixelMark } from "./reasoning-summary.icons.js";
-import {
-  type AggregatedKind,
-  computeStepMs,
-  formatCompactTokens,
-  formatDurationMs,
-  formatUsd,
-  resolveKindMeta,
-} from "./reasoning-summary.model.js";
+import { type ReasoningSummaryView, useSummaryView } from "./reasoning-summary.labels.js";
+import { type AggregatedKind, computeStepMs, resolveKindMeta } from "./reasoning-summary.model.js";
 import type {
   ReasonAgent,
   ReasonKindConfig,
@@ -18,10 +12,10 @@ import type {
   ReasoningMetricMode,
 } from "./reasoning-summary.types.js";
 
-const MODE_LABELS: Record<ReasoningMetricMode, string> = {
-  time: "耗时",
-  tokens: "Tokens",
-  cost: "费用",
+const modeLabel = ({ labels }: ReasoningSummaryView, mode: ReasoningMetricMode) => {
+  if (mode === "tokens") return labels.metricTokens;
+  if (mode === "cost") return labels.metricCost;
+  return labels.metricTime;
 };
 
 function HeaderMetricsStrip({
@@ -39,6 +33,7 @@ function HeaderMetricsStrip({
   metricMode: ReasoningMetricMode;
   onMetricModeChange: (mode: ReasoningMetricMode) => void;
 }) {
+  const view = useSummaryView();
   const hasModes = Boolean(metricModes && metricModes.length > 1);
   if (!showMetrics && !hasModes) return null;
   return (
@@ -48,12 +43,12 @@ function HeaderMetricsStrip({
     >
       {showMetrics && (
         <span>
-          {formatCompactTokens(totalTokens)} tokens
-          {totalCost > 0 ? ` · ${formatUsd(totalCost)}` : ""}
+          {view.format(totalTokens, "tokens")} {view.labels.tokensUnit}
+          {totalCost > 0 ? ` · ${view.format(totalCost, "cost")}` : ""}
         </span>
       )}
       {hasModes && metricModes && (
-        <fieldset data-slot="reasoning-summary-seg-ctrl" aria-label="度量视图">
+        <fieldset data-slot="reasoning-summary-seg-ctrl" aria-label={view.labels.metricGroup}>
           {metricModes.map((mode) => (
             <button
               key={mode}
@@ -61,7 +56,7 @@ function HeaderMetricsStrip({
               aria-pressed={metricMode === mode}
               onClick={() => onMetricModeChange(mode)}
             >
-              {MODE_LABELS[mode]}
+              {modeLabel(view, mode)}
             </button>
           ))}
         </fieldset>
@@ -86,10 +81,12 @@ interface HeaderBarProps {
 }
 
 function CopySummaryButton({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
+  const { labels } = useSummaryView();
   return (
     <button
       type="button"
-      aria-label={copied ? "已复制推理摘要" : "复制推理摘要"}
+      data-slot="reasoning-summary-copy"
+      aria-label={copied ? labels.copied : labels.copy}
       onClick={onCopy}
       className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors hover:bg-[var(--rs-subtle)]"
       style={{ color: "var(--rs-muted)" }}
@@ -105,6 +102,7 @@ function CopySummaryButton({ copied, onCopy }: { copied: boolean; onCopy: () => 
 
 export function ReasoningSummaryHeader(props: HeaderBarProps) {
   const { agent, running, totalMs, copyable, copied } = props;
+  const view = useSummaryView();
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -119,13 +117,13 @@ export function ReasoningSummaryHeader(props: HeaderBarProps) {
             className="truncate font-medium"
             style={running ? undefined : { color: "var(--rs-text)" }}
           >
-            {running ? "正在推理" : "推理耗时"}
+            {running ? view.labels.running : view.labels.elapsed}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {copyable && <CopySummaryButton copied={copied} onCopy={props.onCopy} />}
           <span className="font-semibold" style={{ color: "var(--rs-strong)" }}>
-            {formatDurationMs(totalMs, !running)}
+            {view.format(totalMs, "duration", !running)}
           </span>
         </div>
       </div>
@@ -166,13 +164,14 @@ export function ReasoningStepBar({
 }: StepBarProps) {
   const denom = Math.max(1, running && estimate ? Math.max(totalMs, estimate) : totalMs);
   const restMs = running && estimate ? Math.max(0, estimate - totalMs) : 0;
-  const barLabel = kinds.map((k) => `${k.label} ${formatDurationMs(k.ms)}`).join("，");
+  const view = useSummaryView();
+  const barLabel = kinds.map((k) => `${k.label} ${view.format(k.ms, "duration")}`).join("，");
 
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 分段耗时条由多色 Flex 块组成，使用 role="img" 汇总无障碍语义
       role="img"
-      aria-label={barLabel || "推理耗时分布"}
+      aria-label={barLabel || view.labels.barFallback}
       data-slot="reasoning-summary-bar"
     >
       {steps.map((step) => {
@@ -187,7 +186,7 @@ export function ReasoningStepBar({
             data-slot="reasoning-summary-seg"
             data-running={step.running ? "true" : undefined}
             data-dim={dimmed ? "true" : undefined}
-            title={`${step.label ?? meta.label} · ${formatDurationMs(ms)}`}
+            title={`${step.label ?? meta.label} · ${view.format(ms, "duration")}`}
             style={{ flexGrow: Math.max(0.05, ms / denom), "--rs-k": meta.color } as CSSProperties}
           />
         );
@@ -220,8 +219,9 @@ export function ReasoningKindGrid({
   onHoverKind,
   onKeyDown,
 }: KindGridProps) {
+  const view = useSummaryView();
   return (
-    <fieldset data-slot="reasoning-summary-kinds" aria-label="推理阶段分布">
+    <fieldset data-slot="reasoning-summary-kinds" aria-label={view.labels.kindsGroup}>
       {kinds.map((kind, idx) => {
         const meta = resolveKindMeta(kind.key, customKinds);
         const dimmed =
@@ -234,7 +234,7 @@ export function ReasoningKindGrid({
             data-slot="reasoning-summary-kind"
             data-dim={dimmed ? "true" : undefined}
             aria-pressed={lockedKind === kind.key}
-            title={`${kind.label} · ${formatDurationMs(kind.ms)}`}
+            title={`${kind.label} · ${view.format(kind.ms, "duration")}`}
             style={{ "--rs-k": kind.color } as CSSProperties}
             onClick={() => onToggleKind(kind.key)}
             onPointerEnter={() => onHoverKind(kind.key)}
@@ -250,7 +250,7 @@ export function ReasoningKindGrid({
               {kind.label}
             </span>
             <span className="shrink-0 font-medium" style={{ color: "var(--rs-strong)" }}>
-              {formatDurationMs(kind.ms)}
+              {view.format(kind.ms, "duration")}
             </span>
           </button>
         );

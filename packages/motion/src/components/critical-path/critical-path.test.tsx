@@ -1,7 +1,12 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { CriticalPath, type CriticalSpan, type CriticalWhatIf } from "../../index.js";
+import {
+  CriticalPath,
+  type CriticalPathData,
+  type CriticalSpan,
+  type CriticalWhatIf,
+} from "../../index.js";
 
 afterEach(cleanup);
 const lanes = [
@@ -33,7 +38,7 @@ const spans: CriticalSpan[] = [
 function setup() {
   const changes: CriticalWhatIf[] = [];
   const user = userEvent.setup();
-  render(<CriticalPath lanes={lanes} spans={spans} onChange={(value) => changes.push(value)} />);
+  render(<CriticalPath data={{ lanes, spans }} onEditsChange={(value) => changes.push(value)} />);
   return { user, changes };
 }
 
@@ -83,15 +88,77 @@ describe("CriticalPath", () => {
     const user = userEvent.setup();
     const data: CriticalSpan[] = [{ ...spans[1]!, deps: ["missing", "plan", "tests"] }, spans[0]!];
     const view = render(
-      <CriticalPath lanes={lanes} spans={data} step={100} formatDuration={(ms) => `${ms}ms`} />,
+      <CriticalPath data={{ lanes, spans: data }} step={100} formatDuration={(ms) => `${ms}ms`} />,
     );
     const plan = screen.getByRole("button", { name: /plan, Writer/ });
     plan.focus();
     await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
     expect(screen.getByText(/of 21500ms/)).toBeTruthy();
-    view.rerender(<CriticalPath lanes={lanes} spans={[{ ...spans[0]!, duration: 4000 }]} />);
+    view.rerender(<CriticalPath data={{ lanes, spans: [{ ...spans[0]!, duration: 4000 }] }} />);
     expect(
       screen.getByRole("button", { name: /plan, Writer, 4 s, on the critical path/ }),
     ).toBeTruthy();
+  });
+
+  it("受控 edits：交互只回调推演结果，由外部决定是否采纳", async () => {
+    const user = userEvent.setup();
+    const changes: CriticalWhatIf[] = [];
+    const view = render(
+      <CriticalPath
+        data={{ lanes, spans }}
+        edits={{ durations: { translate: 20000 }, lanes: {} }}
+        onEditsChange={(value) => changes.push(value)}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /translate, Writer, 20 s, was 22 s/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(changes.at(-1)).toMatchObject({ durations: {}, end: 26000 });
+    expect(screen.getByRole("button", { name: /translate, Writer, 20 s/ })).toBeTruthy();
+    view.rerender(
+      <CriticalPath data={{ lanes, spans }} edits={changes.at(-1)} onEditsChange={() => {}} />,
+    );
+    expect(screen.getByRole("button", { name: /translate, Writer, 22 s/ })).toBeTruthy();
+  });
+
+  it("通过 adapter 转换自有数据，文案可经 labels 覆盖", () => {
+    interface Trace {
+      agents: string[];
+      steps: { key: string; owner: string; ms: number }[];
+    }
+    render(
+      <CriticalPath
+        data={{ agents: ["主控"], steps: [{ key: "s1", owner: "主控", ms: 3000 }] }}
+        adapter={(source: Trace): CriticalPathData => ({
+          lanes: source.agents.map((name) => ({ id: name, name })),
+          spans: source.steps.map((step) => ({
+            id: step.key,
+            name: step.key,
+            lane: step.owner,
+            kind: "agent",
+            duration: step.ms,
+          })),
+        })}
+        labels={{ reset: "复位", onCriticalPath: "位于关键路径" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "s1, 主控, 3 s, 位于关键路径" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "复位" })).toBeTruthy();
+  });
+
+  it("缺少数据时展示空态，加载态 aria-busy，错误态可重试且标题保持可见", async () => {
+    const user = userEvent.setup();
+    let retried = 0;
+    const view = render(<CriticalPath title="发布" labels={{ empty: "暂无任务" }} />);
+    expect(screen.getByText("暂无任务")).toBeTruthy();
+    expect(screen.getByText("发布")).toBeTruthy();
+    view.rerender(<CriticalPath title="发布" status="loading" />);
+    expect(view.container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    view.rerender(
+      <CriticalPath title="发布" status="error" error="追踪服务超时" onRetry={() => retried++} />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("追踪服务超时");
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retried).toBe(1);
+    expect(screen.getByText("发布")).toBeTruthy();
   });
 });

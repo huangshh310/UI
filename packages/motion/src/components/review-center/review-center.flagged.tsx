@@ -1,16 +1,18 @@
 import { cn } from "@matt-ui/utils";
 import { AlertTriangle, X } from "lucide-react";
 import { toTextParts } from "./review-center.model.js";
-import type { ReviewFlaggedSpan, ReviewText } from "./review-center.types.js";
+import type { ReviewCenterLabels, ReviewFlaggedSpan, ReviewText } from "./review-center.types.js";
 import { rvcFlag, rvcFlagActive } from "./review-center.variants.js";
 
 export function FlaggedText({
   value,
   activeFlag,
+  labels,
   onSelectFlag,
 }: {
   value?: ReviewText;
   activeFlag: ReviewFlaggedSpan | null;
+  labels: ReviewCenterLabels;
   onSelectFlag: (flag: ReviewFlaggedSpan) => void;
 }) {
   const parts = toTextParts(value);
@@ -24,7 +26,7 @@ export function FlaggedText({
           <button
             key={index}
             type="button"
-            aria-label={`存疑片段：${part.text}`}
+            aria-label={labels.flaggedAriaLabel(part.text)}
             aria-pressed={active}
             onClick={() => onSelectFlag(part)}
             className={cn(rvcFlag, active && rvcFlagActive)}
@@ -37,21 +39,29 @@ export function FlaggedText({
   );
 }
 
-export function AgentNoteCard({ flag, onClose }: { flag: ReviewFlaggedSpan; onClose: () => void }) {
+export function AgentNoteCard({
+  flag,
+  labels,
+  onClose,
+}: {
+  flag: ReviewFlaggedSpan;
+  labels: ReviewCenterLabels;
+  onClose: () => void;
+}) {
   return (
     <div
       role="tooltip"
-      aria-label="Agent 批注"
+      aria-label={labels.agentNoteTitle}
       className="flex flex-col gap-1.5 rounded-lg bg-foreground px-3 py-2.5 text-xs leading-4 text-background shadow-md"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <AlertTriangle size={12} aria-hidden="true" className="text-warning" />
-          <span>Agent 批注</span>
+          <span>{labels.agentNoteTitle}</span>
         </span>
         <button
           type="button"
-          aria-label="关闭批注"
+          aria-label={labels.closeNote}
           onClick={onClose}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-background/80 hover:text-background focus-visible:outline-2 focus-visible:outline-ring"
         >

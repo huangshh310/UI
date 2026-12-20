@@ -3,4 +3,6 @@
  */
 import { ReleasePromotion } from "@matt-ui/ui/catalog";
 
-export const ReleasePromotionBasic = () => <ReleasePromotion fit />;
+const ReleasePromotionBasic = () => <ReleasePromotion fit />;
+
+export default ReleasePromotionBasic;

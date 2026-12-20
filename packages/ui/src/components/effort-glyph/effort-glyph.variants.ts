@@ -5,6 +5,12 @@
  * 保证 1x 屏幕渲染锐利，不依赖缩放后的抗锯齿。
  */
 import { cva } from "class-variance-authority";
+import type { EffortGlyphLabels } from "./effort-glyph.types.js";
+
+/** 默认文案 */
+export const DEFAULT_EFFORT_GLYPH_LABELS: EffortGlyphLabels = {
+  level: (level) => `推理强度 ${level}`,
+};
 
 export const effortGlyphVariants = cva("shrink-0", {
   variants: {

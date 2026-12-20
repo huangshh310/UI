@@ -13,13 +13,16 @@ import { Popover as BasePopover } from "@base-ui/react/popover";
 import { cva } from "class-variance-authority";
 import { Check, ChevronDown } from "lucide-react";
 import {
+  createContext,
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -107,6 +110,48 @@ export interface ReasoningEffortOption {
   bars: 1 | 2 | 3 | 4;
 }
 
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface ReasoningEffortLabels {
+  /** 外层 fieldset 的无障碍名称 */
+  group: string;
+  /** stepped 滑块的无障碍名称 */
+  stepped: string;
+  /** segmented 单选组名称 */
+  segmented: string;
+  /** cards 单选组名称 */
+  cards: string;
+  /** dial 旋钮名称 */
+  dial: string;
+  /** spectrum 档位条名称 */
+  spectrum: string;
+  /** orbit 档位轨名称 */
+  orbit: string;
+  /** rack 拨片组名称 */
+  rack: string;
+  /** rack 单个拨片名称；stage 为罗马数字序号 */
+  rackStage: (stage: string, label: string) => string;
+  /** matrix 档位条名称 */
+  matrix: string;
+  /** popover 触发按钮名称 */
+  popoverTrigger: (label: string) => string;
+  /** popover 面板标题 */
+  popoverTitle: string;
+  /** popover 面板右上角刻度说明 */
+  popoverScale: string;
+  /** icon 循环按钮名称 */
+  iconTrigger: (label: string) => string;
+  /** budget 卡片标题 */
+  budgetTitle: string;
+  /** budget 滑轨名称 */
+  budgetTrack: string;
+  /** budget 卡「预计思考量」行标题 */
+  budgetTokens: string;
+  /** budget 卡思考量数值，budget 为档位的 tokenBudget */
+  budgetTokensValue: (budget: string) => string;
+  /** budget 卡「预计等待」行标题 */
+  budgetLatency: string;
+}
+
 export interface ReasoningEffortProps extends Omit<
   ComponentProps<"fieldset">,
   "children" | "onChange"
@@ -119,14 +164,14 @@ export interface ReasoningEffortProps extends Omit<
   variant?: ReasoningEffortVariant;
   /** stepped 形态肩峰浮层内展示的模型版本号前缀，默认 "4.7" */
   modelLabel?: string;
-  /** budget 形态卡片左上角标题，默认 "思考预算" */
-  budgetLabel?: string;
   /** 是否在紧凑变体中附带预计耗时提示 */
   showMeta?: boolean;
   /** 禁用切换 */
   disabled?: boolean;
-  /** 自定义档位文案覆盖 */
+  /** 档位配置（文案、耗时、预算）；省略时使用内置 4 档配置 DEFAULT_REASONING_OPTIONS */
   options?: ReasoningEffortOption[];
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ReasoningEffortLabels>;
   /** 档位变更回调 */
   onValueChange?: (value: ReasoningEffortLevel) => void;
 }
@@ -778,7 +823,7 @@ const DialHiddenRange = ({
 }) => (
   <input
     type="range"
-    aria-label="推理深度旋钮"
+    aria-label={useEffortLabels().dial}
     aria-valuetext={`${opt.label} ${opt.tokenBudget ?? ""}`.trim()}
     min={0}
     max={Math.max(0, options.length - 1)}
@@ -928,7 +973,7 @@ const SpectrumTouchStrip = ({ options, activeIdx, disabled, onSelect }: Spectrum
     options={options}
     activeIdx={activeIdx}
     disabled={disabled}
-    label="共振频谱档位"
+    label={useEffortLabels().spectrum}
     showTopGlow
     surfaceClass="relative grid grid-cols-4 border-t border-solid border-white/10 bg-[#0c0e14]"
     buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2.5 font-sans transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
@@ -1079,10 +1124,11 @@ const OrbitNotchRail = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labels = useEffortLabels();
   return (
     <div
       role="radiogroup"
-      aria-label="星轨跃迁档位"
+      aria-label={labels.orbit}
       className="flex w-full min-w-0 flex-1 flex-col gap-1"
     >
       {options.map((opt, idx) => (
@@ -1236,7 +1282,7 @@ const PopoverTriggerButton = ({
   <button
     type="button"
     disabled={disabled}
-    aria-label={`推理深度：${activeOpt.label}`}
+    aria-label={useEffortLabels().popoverTrigger(activeOpt.label)}
     className={cn(
       "inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-solid border-border/90 bg-card px-3 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary/65 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/12 dark:hover:bg-white/[0.06]",
       REASONING_EFFORT_FOCUS_RING,
@@ -1264,6 +1310,7 @@ interface ReasoningPopoverProps {
 }
 
 const ReasoningEffortPopover = (p: ReasoningPopoverProps) => {
+  const labels = useEffortLabels();
   const [open, setOpen] = useState(false);
   const activeOpt = p.options.find((item) => item.value === p.current) ?? p.options[0]!;
 
@@ -1287,8 +1334,12 @@ const ReasoningEffortPopover = (p: ReasoningPopoverProps) => {
             className="w-72 overflow-hidden rounded-xl border border-solid border-border/90 bg-popover/98 p-1.5 text-popover-foreground shadow-[0_14px_36px_-12px_rgba(15,23,42,0.24)] backdrop-blur-xl outline-none dark:border-white/12 dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.82)]"
           >
             <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
-              <span className="text-[11px] font-medium text-muted-foreground">推理深度预算</span>
-              <span className="font-mono text-[10px] text-muted-foreground">速度 ↔ 深度</span>
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {labels.popoverTitle}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {labels.popoverScale}
+              </span>
             </div>
             <div className="flex flex-col gap-0.5">
               {p.options.map((opt) => (
@@ -1389,12 +1440,13 @@ const ReasoningEffortSegmented = (p: SegmentedProps) => {
     p.options.findIndex((o) => o.value === p.current),
   );
   const pill = useSegmentedPill(trackRef, refs, activeIdx);
+  const labels = useEffortLabels();
 
   return (
     <div
       ref={trackRef}
       role="radiogroup"
-      aria-label="推理深度分段选项"
+      aria-label={labels.segmented}
       className="relative inline-flex items-center rounded-full border border-solid border-border/90 bg-muted/75 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05]"
     >
       {pill.ready && (
@@ -1448,6 +1500,7 @@ const ReasoningEffortIcon = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const [tipOpen, setTipOpen] = useState(false);
+  const labels = useEffortLabels();
   const idx = Math.max(
     0,
     options.findIndex((o) => o.value === current),
@@ -1460,7 +1513,7 @@ const ReasoningEffortIcon = ({
       <button
         type="button"
         disabled={disabled}
-        aria-label={`推理深度：${opt.label}，点击切换下一档`}
+        aria-label={labels.iconTrigger(opt.label)}
         onClick={() => {
           const next = options[(idx + 1) % options.length];
           if (next) onSelect(next.value);
@@ -1526,6 +1579,7 @@ const BudgetTrack = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const ratio = options.length <= 1 ? 0 : activeIdx / (options.length - 1);
+  const labels = useEffortLabels();
 
   return (
     <div className="relative h-5 w-full rounded-full bg-foreground/[0.08] shadow-[inset_0_1px_1px_rgba(15,23,42,0.06)] focus-within:ring-2 focus-within:ring-[#006aff]/70 dark:bg-white/[0.1]">
@@ -1542,7 +1596,7 @@ const BudgetTrack = ({
       />
       <input
         type="range"
-        aria-label="思考预算深度"
+        aria-label={labels.budgetTrack}
         aria-valuetext={activeLabel}
         min={0}
         max={Math.max(0, options.length - 1)}
@@ -1562,13 +1616,11 @@ const BudgetTrack = ({
 const ReasoningEffortBudget = ({
   current,
   options,
-  budgetLabel,
   disabled,
   onSelect,
 }: {
   current: ReasoningEffortLevel;
   options: ReasoningEffortOption[];
-  budgetLabel: string;
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
@@ -1577,11 +1629,12 @@ const ReasoningEffortBudget = ({
     options.findIndex((o) => o.value === current),
   );
   const opt = options[activeIdx] ?? options[0]!;
+  const labels = useEffortLabels();
 
   return (
     <div className="flex w-full max-w-[320px] flex-col gap-3.5 rounded-2xl border border-solid border-border/90 bg-card p-4 shadow-[0_8px_28px_-14px_rgba(15,23,42,0.14)] dark:border-white/12 dark:shadow-[0_16px_38px_-14px_rgba(0,0,0,0.72)]">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{budgetLabel}</span>
+        <span className="text-xs font-medium text-muted-foreground">{labels.budgetTitle}</span>
         <span className="rounded-md bg-secondary/85 px-2 py-0.5 text-xs font-medium text-foreground dark:bg-white/10">
           {opt.label}
         </span>
@@ -1595,13 +1648,13 @@ const ReasoningEffortBudget = ({
       />
       <div className="flex flex-col gap-1.5 border-t border-solid border-border/75 pt-3 text-xs dark:border-white/10">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">预计思考量</span>
+          <span className="text-muted-foreground">{labels.budgetTokens}</span>
           <span className="font-mono font-medium text-foreground tabular-nums">
-            {opt.tokenBudget ?? "—"} tokens
+            {opt.tokenBudget ? labels.budgetTokensValue(opt.tokenBudget) : "—"}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">预计等待</span>
+          <span className="text-muted-foreground">{labels.budgetLatency}</span>
           <span className="font-mono font-medium text-foreground tabular-nums">{opt.latency}</span>
         </div>
       </div>
@@ -1965,6 +2018,7 @@ const ReasoningEffortStepped = (p: ReasoningSteppedProps) => {
   const gradId = useId();
   const s = useSteppedInput(p);
   const activeOpt = p.options[Math.round(s.anim.pos)] ?? p.options[s.activeIdx] ?? p.options[0]!;
+  const labels = useEffortLabels();
 
   return (
     <div
@@ -1990,7 +2044,7 @@ const ReasoningEffortStepped = (p: ReasoningSteppedProps) => {
       />
       <input
         type="range"
-        aria-label="推理深度"
+        aria-label={labels.stepped}
         aria-valuetext={`${p.modelLabel} ${activeOpt.label}`}
         min={0}
         max={Math.max(0, p.options.length - 1)}
@@ -2141,6 +2195,17 @@ const RackRockerHardware = ({
   </>
 );
 
+interface RackBevelToggleProps {
+  opt: ReasoningEffortOption;
+  idx: number;
+  count: number;
+  activeIdx: number;
+  disabled: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onSelect: () => void;
+  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
+}
+
 const RackBevelToggle = ({
   opt,
   idx,
@@ -2150,20 +2215,12 @@ const RackBevelToggle = ({
   buttonRef,
   onSelect,
   onKeyDown,
-}: {
-  opt: ReasoningEffortOption;
-  idx: number;
-  count: number;
-  activeIdx: number;
-  disabled: boolean;
-  buttonRef: (el: HTMLButtonElement | null) => void;
-  onSelect: () => void;
-  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
-}) => {
+}: RackBevelToggleProps) => {
   const active = idx === activeIdx;
   const engaged = idx <= activeIdx;
   const ledRgb = sampleEffortRgb(idx, count);
   const delayMs = engaged ? idx * 32 : Math.max(0, count - 1 - idx) * 24;
+  const labels = useEffortLabels();
 
   return (
     <button
@@ -2171,7 +2228,7 @@ const RackBevelToggle = ({
       type="button"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role="radio"
-      aria-label={`阶段 ${RACK_NUMERALS[idx] ?? idx + 1}：${opt.label}`}
+      aria-label={labels.rackStage(RACK_NUMERALS[idx] ?? String(idx + 1), opt.label)}
       aria-checked={active}
       tabIndex={active ? 0 : -1}
       data-engaged={engaged ? "true" : "false"}
@@ -2203,6 +2260,7 @@ interface ReasoningTactileProps {
 
 const ReasoningEffortRack = (p: ReasoningTactileProps) => {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labels = useEffortLabels();
   const activeIdx = Math.max(
     0,
     p.options.findIndex((o) => o.value === p.current),
@@ -2225,7 +2283,7 @@ const ReasoningEffortRack = (p: ReasoningTactileProps) => {
           {opt.label} · {opt.tokenBudget ?? "—"} · {opt.latency}
         </span>
       </div>
-      <div role="radiogroup" aria-label="航空拨片档位" className="grid grid-cols-4 gap-2">
+      <div role="radiogroup" aria-label={labels.rack} className="grid grid-cols-4 gap-2">
         {p.options.map((item, idx) => (
           <RackBevelToggle
             key={item.value}
@@ -2286,7 +2344,7 @@ const MatrixZoneStrip = ({
     options={options}
     activeIdx={activeIdx}
     disabled={disabled}
-    label="点阵脉冲档位"
+    label={useEffortLabels().matrix}
     surfaceClass="grid grid-cols-4 border-t border-solid border-white/[0.08] bg-[#10131c]"
     buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2 font-mono transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
     activeClass="bg-white/[0.09] text-white"
@@ -2357,6 +2415,34 @@ const ReasoningEffortMatrix = (p: ReasoningTactileProps) => {
     </div>
   );
 };
+export const DEFAULT_REASONING_EFFORT_LABELS: ReasoningEffortLabels = {
+  group: "推理深度",
+  stepped: "推理深度",
+  segmented: "推理深度分段选项",
+  cards: "推理深度对比卡片",
+  dial: "推理深度旋钮",
+  spectrum: "共振频谱档位",
+  orbit: "星轨跃迁档位",
+  rack: "航空拨片档位",
+  rackStage: (stage, label) => `阶段 ${stage}：${label}`,
+  matrix: "点阵脉冲档位",
+  popoverTrigger: (label) => `推理深度：${label}`,
+  popoverTitle: "推理深度预算",
+  popoverScale: "速度 ↔ 深度",
+  iconTrigger: (label) => `推理深度：${label}，点击切换下一档`,
+  budgetTitle: "思考预算",
+  budgetTrack: "思考预算深度",
+  budgetTokens: "预计思考量",
+  budgetTokensValue: (budget) => `${budget} tokens`,
+  budgetLatency: "预计等待",
+};
+
+const ReasoningEffortLabelsContext = createContext<ReasoningEffortLabels>(
+  DEFAULT_REASONING_EFFORT_LABELS,
+);
+
+/** 各形态子组件读取已合并的文案 */
+const useEffortLabels = () => useContext(ReasoningEffortLabelsContext);
 const CardOptionContent = ({ opt, active }: { opt: ReasoningEffortOption; active: boolean }) => (
   <>
     <div className="flex w-full items-center justify-between gap-2">
@@ -2405,10 +2491,11 @@ const CardsGrid = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labels = useEffortLabels();
   return (
     <div
       role="radiogroup"
-      aria-label="推理深度对比卡片"
+      aria-label={labels.cards}
       className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4"
     >
       {options.map((opt, idx) => {
@@ -2457,11 +2544,11 @@ const extractEffortOpts = (props: ReasoningEffortProps) => {
     defaultValue = "medium",
     variant = "segmented",
     modelLabel = "4.7",
-    budgetLabel = "思考预算",
     showMeta = false,
     disabled = false,
     options = DEFAULT_REASONING_OPTIONS,
     onValueChange,
+    labels,
     className,
     ...rest
   } = props;
@@ -2470,11 +2557,11 @@ const extractEffortOpts = (props: ReasoningEffortProps) => {
     defaultValue,
     variant,
     modelLabel,
-    budgetLabel,
     showMeta,
     disabled,
     options,
     onValueChange,
+    labels,
     className,
     rest,
   };
@@ -2500,7 +2587,7 @@ const renderVariantBody = (
     segmented: () => <ReasoningEffortSegmented {...base} showMeta={o.showMeta} />,
     popover: () => <ReasoningEffortPopover {...base} showMeta={o.showMeta} />,
     icon: () => <ReasoningEffortIcon {...base} />,
-    budget: () => <ReasoningEffortBudget {...base} budgetLabel={o.budgetLabel} />,
+    budget: () => <ReasoningEffortBudget {...base} />,
     cards: () => <CardsGrid {...base} />,
     dial: () => <ReasoningEffortDial {...base} />,
     spectrum: () => <ReasoningEffortSpectrum {...base} />,
@@ -2515,6 +2602,7 @@ export const ReasoningEffortPicker = (props: ReasoningEffortProps) => {
   const o = extractEffortOpts(props);
   const [internal, setInternal] = useState<ReasoningEffortLevel>(o.defaultValue);
   const current = o.value ?? internal;
+  const labels = useMemo(() => ({ ...DEFAULT_REASONING_EFFORT_LABELS, ...o.labels }), [o.labels]);
 
   const select = (next: ReasoningEffortLevel) => {
     if (o.disabled) return;
@@ -2524,14 +2612,16 @@ export const ReasoningEffortPicker = (props: ReasoningEffortProps) => {
 
   return (
     <fieldset
-      aria-label="推理深度"
+      aria-label={labels.group}
       data-slot="reasoning-effort"
       data-variant={o.variant}
       data-value={current}
       className={cn("m-0 min-w-0 border-0 p-0", FIELDSET_LAYOUT[o.variant], o.className)}
       {...o.rest}
     >
-      {renderVariantBody(o, current, select)}
+      <ReasoningEffortLabelsContext value={labels}>
+        {renderVariantBody(o, current, select)}
+      </ReasoningEffortLabelsContext>
     </fieldset>
   );
 };

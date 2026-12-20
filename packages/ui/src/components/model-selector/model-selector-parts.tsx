@@ -7,7 +7,7 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Globe, Search, X } from "lucide-react";
 import { ProviderMark, resolveProviderId } from "./model-selector-providers.js";
-import type { ModelOption } from "./model-selector.types.js";
+import type { ModelOption, ModelSelectorLabels } from "./model-selector.types.js";
 import {
   MODEL_SELECTOR_FOCUS_RING,
   MODEL_SELECTOR_KEYCAP_CLASSES,
@@ -24,18 +24,23 @@ const onSearchArrowKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
 
 export const SearchField = ({
   query,
+  labels,
   onChange,
 }: {
   query: string;
+  labels: ModelSelectorLabels;
   onChange: (next: string) => void;
 }) => (
-  <div className="flex items-center gap-2 border-b border-solid border-border/80 px-3 py-2 dark:border-white/10">
+  <div
+    data-slot="model-selector-search"
+    className="flex items-center gap-2 border-b border-solid border-border/80 px-3 py-2 dark:border-white/10"
+  >
     <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     <input
       type="search"
-      aria-label="搜索模型"
+      aria-label={labels.searchAria}
       value={query}
-      placeholder="搜索模型、供应商或能力…"
+      placeholder={labels.searchPlaceholder}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onSearchArrowKey}
       className="h-5 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
@@ -43,7 +48,7 @@ export const SearchField = ({
     {query && (
       <button
         type="button"
-        aria-label="清空搜索"
+        aria-label={labels.clearSearch}
         onClick={() => onChange("")}
         className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:text-foreground"
       >
@@ -95,6 +100,7 @@ const ModelOptionRow = ({
 }) => (
   <button
     type="button"
+    data-slot="model-selector-option"
     aria-pressed={active}
     aria-label={`${item.name}${item.provider ? `（${item.provider}）` : ""}`}
     title={item.description}
@@ -124,10 +130,10 @@ const ModelOptionRow = ({
   </button>
 );
 
-const groupModelsByProvider = (models: ModelOption[]) => {
+const groupModelsByProvider = (models: readonly ModelOption[], otherLabel: string) => {
   const map = new Map<string, ModelOption[]>();
   for (const item of models) {
-    const key = item.provider ?? "其他模型";
+    const key = item.provider ?? otherLabel;
     const list = map.get(key) ?? [];
     list.push(item);
     map.set(key, list);
@@ -138,22 +144,31 @@ const groupModelsByProvider = (models: ModelOption[]) => {
   );
 };
 
+interface ModelOptionListProps {
+  models: readonly ModelOption[];
+  selectedId: string;
+  groupByProvider: boolean;
+  enableShortcuts: boolean;
+  showProviderIcons: boolean;
+  labels: ModelSelectorLabels;
+  onSelect: (id: string) => void;
+}
+
 const GroupedModelList = ({
   models,
   selectedId,
+  labels,
   shortcutFor,
   onSelect,
-}: {
-  models: ModelOption[];
-  selectedId: string;
+}: Pick<ModelOptionListProps, "models" | "selectedId" | "labels" | "onSelect"> & {
   shortcutFor: (idx: number) => number | undefined;
-  onSelect: (id: string) => void;
 }) => (
   <fieldset
-    aria-label="按供应商分组的可用模型"
+    aria-label={labels.groupedModelList}
+    data-slot="model-selector-list"
     className="m-0 flex max-h-[280px] flex-col gap-2 overflow-y-auto border-0 p-1.5"
   >
-    {groupModelsByProvider(models).map(([provider, entries]) => (
+    {groupModelsByProvider(models, labels.otherProvider).map(([provider, entries]) => (
       <div key={provider} className="flex flex-col gap-0.5">
         <span className="px-2 pt-1 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
           {provider}
@@ -173,50 +188,40 @@ const GroupedModelList = ({
   </fieldset>
 );
 
-export const ModelOptionList = ({
-  models,
-  selectedId,
-  groupByProvider,
-  enableShortcuts,
-  showProviderIcons,
-  onSelect,
-}: {
-  models: ModelOption[];
-  selectedId: string;
-  groupByProvider: boolean;
-  enableShortcuts: boolean;
-  showProviderIcons: boolean;
-  onSelect: (id: string) => void;
-}) => {
-  if (models.length === 0) {
+export const ModelOptionList = (p: ModelOptionListProps) => {
+  if (p.models.length === 0) {
     return (
-      <p className="m-0 px-3 py-5 text-center text-xs text-muted-foreground">没有匹配的模型</p>
+      <p className="m-0 px-3 py-5 text-center text-xs text-muted-foreground">
+        {p.labels.noMatches}
+      </p>
     );
   }
-  const shortcutFor = (idx: number) => (enableShortcuts && idx < 9 ? idx + 1 : undefined);
-  if (groupByProvider) {
+  const shortcutFor = (idx: number) => (p.enableShortcuts && idx < 9 ? idx + 1 : undefined);
+  if (p.groupByProvider) {
     return (
       <GroupedModelList
-        models={models}
-        selectedId={selectedId}
+        models={p.models}
+        selectedId={p.selectedId}
+        labels={p.labels}
         shortcutFor={shortcutFor}
-        onSelect={onSelect}
+        onSelect={p.onSelect}
       />
     );
   }
   return (
     <fieldset
-      aria-label="可用模型列表"
+      aria-label={p.labels.modelList}
+      data-slot="model-selector-list"
       className="m-0 flex max-h-[280px] flex-col gap-0.5 overflow-y-auto border-0 p-1.5"
     >
-      {models.map((item, idx) => (
+      {p.models.map((item, idx) => (
         <ModelOptionRow
           key={item.id}
           item={item}
-          active={item.id === selectedId}
+          active={item.id === p.selectedId}
           shortcut={shortcutFor(idx)}
-          showProviderIcon={showProviderIcons}
-          onSelect={() => onSelect(item.id)}
+          showProviderIcon={p.showProviderIcons}
+          onSelect={() => p.onSelect(item.id)}
         />
       ))}
     </fieldset>
@@ -269,40 +274,37 @@ const SwitchRow = ({
   </div>
 );
 
-export const SelectorFooterSwitches = ({
-  showThinking,
-  thinkingLabel,
-  extendedThinking,
-  thinkingDisabled,
-  onThinkingToggle,
-  showWebSearch,
-  webSearch,
-  onWebSearchToggle,
-}: {
+interface FooterSwitchesProps {
   showThinking: boolean;
   thinkingLabel: string;
   extendedThinking: boolean;
   thinkingDisabled: boolean;
   onThinkingToggle: () => void;
   showWebSearch: boolean;
+  webSearchLabel: string;
   webSearch: boolean;
   onWebSearchToggle: () => void;
-}) => (
-  <div className="divide-y divide-border/70 border-t border-solid border-border/80 dark:divide-white/8 dark:border-white/10">
-    {showThinking && (
+}
+
+export const SelectorFooterSwitches = (p: FooterSwitchesProps) => (
+  <div
+    data-slot="model-selector-switches"
+    className="divide-y divide-border/70 border-t border-solid border-border/80 dark:divide-white/8 dark:border-white/10"
+  >
+    {p.showThinking && (
       <SwitchRow
-        label={thinkingLabel}
-        checked={extendedThinking && !thinkingDisabled}
-        disabled={thinkingDisabled}
-        onToggle={onThinkingToggle}
+        label={p.thinkingLabel}
+        checked={p.extendedThinking && !p.thinkingDisabled}
+        disabled={p.thinkingDisabled}
+        onToggle={p.onThinkingToggle}
       />
     )}
-    {showWebSearch && (
+    {p.showWebSearch && (
       <SwitchRow
-        label="联网检索"
-        checked={webSearch}
+        label={p.webSearchLabel}
+        checked={p.webSearch}
         icon={<Globe aria-hidden="true" className="size-3.5 text-muted-foreground" />}
-        onToggle={onWebSearchToggle}
+        onToggle={p.onWebSearchToggle}
       />
     )}
   </div>

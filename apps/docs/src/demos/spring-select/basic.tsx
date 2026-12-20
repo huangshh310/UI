@@ -14,7 +14,7 @@ const REGIONS = [
   { value: "oregon", label: "Oregon", badge: "128ms", dot: "muted" as const },
 ];
 
-export const SpringSelectBasic = () => {
+const SpringSelectBasic = () => {
   const [region, setRegion] = useState<string | null>(null);
 
   return (
@@ -40,3 +40,5 @@ export const SpringSelectBasic = () => {
     </div>
   );
 };
+
+export default SpringSelectBasic;

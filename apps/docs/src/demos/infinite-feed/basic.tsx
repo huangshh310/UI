@@ -3,4 +3,6 @@
  */
 import { InfiniteFeed } from "@matt-ui/ui/catalog";
 
-export const InfiniteFeedBasic = () => <InfiniteFeed fit />;
+const InfiniteFeedBasic = () => <InfiniteFeed fit />;
+
+export default InfiniteFeedBasic;

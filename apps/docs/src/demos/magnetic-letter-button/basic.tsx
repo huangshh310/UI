@@ -3,4 +3,6 @@
  */
 import { MagneticLetterButton } from "@matt-ui/ui/catalog";
 
-export const MagneticLetterButtonBasic = () => <MagneticLetterButton fit />;
+const MagneticLetterButtonBasic = () => <MagneticLetterButton fit />;
+
+export default MagneticLetterButtonBasic;

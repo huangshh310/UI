@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
@@ -22,6 +32,7 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import {
   type ComponentProps,
+  type ReactNode,
   type RefObject,
   useEffect,
   useId,
@@ -74,16 +85,64 @@ export interface AccessTool {
   description?: string;
 }
 
-export interface ToolAccessMapProps extends Omit<ComponentProps<"div">, "children"> {
+export interface ToolAccessMapData {
   agents: readonly MapAgent[];
   tools: readonly AccessTool[];
+}
+
+export interface ToolAccessReplayPayload {
+  call: AccessToolCall;
+  input: string;
+  tool: AccessTool;
+  agent: MapAgent;
+}
+
+export interface ToolAccessMapLabels extends DataStateLabels {
+  title: string;
+  summary: (allowed: number, total: number, calls: number) => string;
+  selectAgent: string;
+  statusQueued: string;
+  statusRunning: string;
+  statusWaiting: string;
+  statusDone: string;
+  statusFailed: string;
+  toolUnauthorized: string;
+  toolUncalled: string;
+  toolFailed: string;
+  toolRunning: string;
+  toolDuration: (duration: string) => string;
+  callCountBadge: (count: number) => string;
+  backToMap: string;
+  drawerTitle: (toolName: string, count: number) => string;
+  noCalls: string;
+  callIndex: (index: number) => string;
+  inputHeading: string;
+  outputHeading: string;
+  editInput: string;
+  editInputAria: string;
+  replay: string;
+  cancel: string;
+  callError: (message: string) => string;
+  waitingOutput: string;
+}
+
+export interface ToolAccessMapBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "title">, DataStatusProps {
+  title?: ReactNode;
   agent?: string;
   defaultAgent?: string;
   onAgentChange?: (id: string) => void;
-  onReplay?: (call: AccessToolCall, input: string, tool: AccessTool, agent: MapAgent) => void;
-  title?: string;
+  openTool?: string | null;
+  defaultOpenTool?: string | null;
+  onOpenToolChange?: (toolId: string | null) => void;
+  onReplay?: (payload: ToolAccessReplayPayload) => void;
+  formatValue?: (durationMs: number) => string;
+  labels?: Partial<ToolAccessMapLabels>;
   surface?: ToolAccessMapSurface;
 }
+
+export type ToolAccessMapProps<TSource = ToolAccessMapData> = ToolAccessMapBaseProps &
+  DataSourceProps<ToolAccessMapData, TSource>;
 function formatJson(v: unknown): string {
   try {
     return JSON.stringify(v, null, 2);
@@ -95,23 +154,27 @@ function formatJson(v: unknown): string {
 function CallInputReadonly({
   call,
   canReplay,
+  labels,
   onStartEdit,
 }: {
   call: AccessToolCall;
   canReplay: boolean;
+  labels: ToolAccessMapLabels;
   onStartEdit: () => void;
 }) {
   return (
     <>
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-muted-foreground">输入参数</span>
+        <span className="text-[11px] font-semibold text-muted-foreground">
+          {labels.inputHeading}
+        </span>
         {canReplay && (
           <button
             type="button"
             onClick={onStartEdit}
             className="m-0 cursor-pointer appearance-none rounded-md border-0 bg-muted px-2 py-0.5 text-[11px] font-medium text-card-foreground hover:bg-muted/80"
           >
-            编辑输入
+            {labels.editInput}
           </button>
         )}
       </div>
@@ -127,6 +190,7 @@ interface CallInputEditorProps {
   editing: boolean;
   draft: string;
   canReplay: boolean;
+  labels: ToolAccessMapLabels;
   onDraftChange: (v: string) => void;
   onStartEdit: () => void;
   onCancel: () => void;
@@ -139,6 +203,7 @@ function CallInputEditor(props: CallInputEditorProps) {
       <CallInputReadonly
         call={props.call}
         canReplay={props.canReplay}
+        labels={props.labels}
         onStartEdit={props.onStartEdit}
       />
     );
@@ -146,7 +211,7 @@ function CallInputEditor(props: CallInputEditorProps) {
   return (
     <div className="flex flex-col gap-2">
       <textarea
-        aria-label="编辑重放参数"
+        aria-label={props.labels.editInputAria}
         value={props.draft}
         onChange={(e) => props.onDraftChange(e.target.value)}
         rows={4}
@@ -159,14 +224,14 @@ function CallInputEditor(props: CallInputEditorProps) {
           className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-trail-strong px-2.5 py-1 text-xs font-medium text-white"
         >
           <Play size={11} aria-hidden="true" />
-          <span>重放调用</span>
+          <span>{props.labels.replay}</span>
         </button>
         <button
           type="button"
           onClick={props.onCancel}
           className="m-0 cursor-pointer appearance-none rounded-md border-0 bg-muted px-2.5 py-1 text-xs text-muted-foreground"
         >
-          取消
+          {props.labels.cancel}
         </button>
       </div>
     </div>
@@ -176,10 +241,14 @@ function CallInputEditor(props: CallInputEditorProps) {
 function CallListSidebar({
   calls,
   currentId,
+  labels,
+  formatValue,
   onPick,
 }: {
   calls: readonly AccessToolCall[];
   currentId: string;
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
   onPick: (id: string) => void;
 }) {
   return (
@@ -197,35 +266,39 @@ function CallListSidebar({
               : "bg-transparent text-muted-foreground hover:bg-muted/50",
           )}
         >
-          <span>调用 #{idx + 1}</span>
-          <span className="tabular-nums">{c.at ?? `${c.durationMs ?? 0}ms`}</span>
+          <span>{labels.callIndex(idx + 1)}</span>
+          <span className="tabular-nums">{c.at ?? formatValue(c.durationMs ?? 0)}</span>
         </button>
       ))}
     </div>
   );
 }
 
-function formatCallOutput(call: AccessToolCall): string {
-  if (call.error) return `错误：${call.error}`;
+function formatCallOutput(call: AccessToolCall, labels: ToolAccessMapLabels): string {
+  if (call.error) return labels.callError(call.error);
   if (call.output !== undefined) return formatJson(call.output);
-  return "等待返回结果…";
+  return labels.waitingOutput;
 }
 
 interface ToolCallsDrawerProps {
   tool: AccessTool;
   agent: MapAgent;
   calls: readonly AccessToolCall[];
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
   onBack: () => void;
-  onReplay?: (call: AccessToolCall, input: string, tool: AccessTool, agent: MapAgent) => void;
+  onReplay?: (payload: ToolAccessReplayPayload) => void;
 }
 
 function DrawerTopBar({
   toolName,
   count,
+  labels,
   onBack,
 }: {
   toolName: string;
   count: number;
+  labels: ToolAccessMapLabels;
   onBack: () => void;
 }) {
   return (
@@ -236,58 +309,120 @@ function DrawerTopBar({
         className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-xs font-medium text-trail-strong hover:underline"
       >
         <ArrowLeft size={13} aria-hidden="true" />
-        <span>返回权限地图</span>
+        <span>{labels.backToMap}</span>
       </button>
       <span className="text-xs font-semibold text-card-foreground">
-        {toolName} · {count} 次调用
+        {labels.drawerTitle(toolName, count)}
       </span>
     </div>
   );
 }
 
-function ToolCallsDrawer(props: ToolCallsDrawerProps) {
-  const [selectedId, setSelectedId] = useState(props.calls.at(-1)?.id ?? null);
+function CallDetailPanel({
+  current,
+  tool,
+  agent,
+  labels,
+  editing,
+  draft,
+  onReplay,
+  onCancel,
+  onDraftChange,
+  onStartEdit,
+  onFinishEdit,
+}: {
+  current: AccessToolCall;
+  tool: AccessTool;
+  agent: MapAgent;
+  labels: ToolAccessMapLabels;
+  editing: boolean;
+  draft: string;
+  onReplay?: (payload: ToolAccessReplayPayload) => void;
+  onCancel: () => void;
+  onDraftChange: (v: string) => void;
+  onStartEdit: () => void;
+  onFinishEdit: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <CallInputEditor
+        call={current}
+        canReplay={Boolean(onReplay)}
+        draft={draft}
+        editing={editing}
+        labels={labels}
+        onCancel={onCancel}
+        onDraftChange={onDraftChange}
+        onStartEdit={onStartEdit}
+        onSubmit={() => {
+          onReplay?.({ call: current, input: draft, tool, agent });
+          onFinishEdit();
+        }}
+      />
+      <span className="text-[11px] font-semibold text-muted-foreground">
+        {labels.outputHeading}
+      </span>
+      <pre className="m-0 overflow-x-auto rounded-lg bg-muted/55 p-2 font-mono text-[11px] leading-5 text-card-foreground">
+        {formatCallOutput(current, labels)}
+      </pre>
+    </div>
+  );
+}
+
+function useDrawerState(calls: readonly AccessToolCall[]) {
+  const [selectedId, setSelectedId] = useState(calls.at(-1)?.id ?? null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const current = props.calls.find((c) => c.id === selectedId) ?? props.calls.at(-1);
+  const current = calls.find((c) => c.id === selectedId) ?? calls.at(-1);
+  const pickCall = (id: string) => {
+    setSelectedId(id);
+    setEditing(false);
+  };
+  const startEdit = () => {
+    if (!current) return;
+    setDraft(formatJson(current.input));
+    setEditing(true);
+  };
+  return { current, editing, draft, setDraft, setEditing, pickCall, startEdit };
+}
 
+function ToolCallsDrawer(props: ToolCallsDrawerProps) {
+  const s = useDrawerState(props.calls);
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-card p-3.5 ring-1 ring-border">
-      <DrawerTopBar count={props.calls.length} onBack={props.onBack} toolName={props.tool.name} />
-      {!current ? (
-        <p className="m-0 py-6 text-center text-xs text-muted-foreground">该代理尚未调用此工具</p>
+    <div
+      data-slot="tool-access-map-drawer"
+      className="flex flex-col gap-3 rounded-xl bg-card p-3.5 ring-1 ring-border"
+    >
+      <DrawerTopBar
+        count={props.calls.length}
+        labels={props.labels}
+        onBack={props.onBack}
+        toolName={props.tool.name}
+      />
+      {!s.current ? (
+        <p className="m-0 py-6 text-center text-xs text-muted-foreground">{props.labels.noCalls}</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 @min-[34rem]/tam:grid-cols-[11rem_minmax(0,1fr)]">
           <CallListSidebar
             calls={props.calls}
-            currentId={current.id}
-            onPick={(id) => {
-              setSelectedId(id);
-              setEditing(false);
-            }}
+            currentId={s.current.id}
+            formatValue={props.formatValue}
+            labels={props.labels}
+            onPick={s.pickCall}
           />
-          <div className="flex flex-col gap-2">
-            <CallInputEditor
-              call={current}
-              canReplay={Boolean(props.onReplay)}
-              draft={draft}
-              editing={editing}
-              onCancel={() => setEditing(false)}
-              onDraftChange={setDraft}
-              onStartEdit={() => {
-                setDraft(formatJson(current.input));
-                setEditing(true);
-              }}
-              onSubmit={() => {
-                props.onReplay?.(current, draft, props.tool, props.agent);
-                setEditing(false);
-              }}
-            />
-            <span className="text-[11px] font-semibold text-muted-foreground">返回结果</span>
-            <pre className="m-0 overflow-x-auto rounded-lg bg-muted/55 p-2 font-mono text-[11px] leading-5 text-card-foreground">
-              {formatCallOutput(current)}
-            </pre>
-          </div>
+          <CallDetailPanel
+            agent={props.agent}
+            current={s.current}
+            draft={s.draft}
+            editing={s.editing}
+            labels={props.labels}
+            onCancel={() => s.setEditing(false)}
+            onDraftChange={s.setDraft}
+            onFinishEdit={() => s.setEditing(false)}
+            onReplay={props.onReplay}
+            onStartEdit={s.startEdit}
+            tool={props.tool}
+          />
         </div>
       )}
     </div>
@@ -424,12 +559,57 @@ function HubConnectorLines({
     </svg>
   );
 }
-const STATUS_META: Record<MapAgent["status"], { label: string; tone: string }> = {
-  queued: { label: "排队中", tone: "bg-card text-muted-foreground ring-1 ring-border" },
-  running: { label: "运行中", tone: "bg-card text-trail-strong ring-1 ring-trail-strong/40" },
-  waiting: { label: "待人工确认", tone: "bg-card text-warning ring-1 ring-warning/45" },
-  done: { label: "已完成", tone: "bg-card text-success ring-1 ring-success/45" },
-  failed: { label: "失败", tone: "bg-card text-destructive ring-1 ring-destructive/45" },
+export const DEFAULT_TOOL_ACCESS_MAP_LABELS: ToolAccessMapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "工具权限地图",
+  summary: (allowed, total, calls) => `${allowed}/${total} 个可用工具 · ${calls} 次调用`,
+  selectAgent: "选择智能体",
+  statusQueued: "排队中",
+  statusRunning: "运行中",
+  statusWaiting: "待人工确认",
+  statusDone: "已完成",
+  statusFailed: "失败",
+  toolUnauthorized: "无权限",
+  toolUncalled: "尚未调用",
+  toolFailed: "最近调用失败",
+  toolRunning: "正在调用…",
+  toolDuration: (duration) => `最近耗时 ${duration}`,
+  callCountBadge: (count) => `${count}×`,
+  backToMap: "返回权限地图",
+  drawerTitle: (toolName, count) => `${toolName} · ${count} 次调用`,
+  noCalls: "该代理尚未调用此工具",
+  callIndex: (index) => `调用 #${index}`,
+  inputHeading: "输入参数",
+  outputHeading: "返回结果",
+  editInput: "编辑输入",
+  editInputAria: "编辑重放参数",
+  replay: "重放调用",
+  cancel: "取消",
+  callError: (message) => `错误：${message}`,
+  waitingOutput: "等待返回结果…",
+};
+
+export function defaultFormatDuration(ms: number): string {
+  return `${ms}ms`;
+}
+
+function resolveAgentStatusLabel(status: MapAgentStatus, labels: ToolAccessMapLabels): string {
+  if (status === "queued") return labels.statusQueued;
+  if (status === "running") return labels.statusRunning;
+  if (status === "waiting") return labels.statusWaiting;
+  if (status === "done") return labels.statusDone;
+  return labels.statusFailed;
+}
+
+export function countAgentCalls(agent: MapAgent): number {
+  return agent.tools.reduce((sum, t) => sum + (t.calls?.length ?? 0), 0);
+}
+const STATUS_TONE: Record<MapAgent["status"], string> = {
+  queued: "bg-card text-muted-foreground ring-1 ring-border",
+  running: "bg-card text-trail-strong ring-1 ring-trail-strong/40",
+  waiting: "bg-card text-warning ring-1 ring-warning/45",
+  done: "bg-card text-success ring-1 ring-success/45",
+  failed: "bg-card text-destructive ring-1 ring-destructive/45",
 };
 
 function AgentPixelGlyph({ active = true }: { active?: boolean }) {
@@ -477,12 +657,16 @@ function ToolBrandGlyph({ tool, allowed }: { tool: AccessTool; allowed: boolean 
 function AgentTabs(props: {
   agents: readonly MapAgent[];
   activeId: string;
+  legendLabel: string;
   onChange: (id: string) => void;
 }) {
   const name = useId();
   return (
-    <fieldset className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0">
-      <legend className="sr-only">选择智能体</legend>
+    <fieldset
+      data-slot="tool-access-map-tabs"
+      className="m-0 flex flex-wrap items-center gap-1.5 border-0 p-0"
+    >
+      <legend className="sr-only">{props.legendLabel}</legend>
       {props.agents.map((a) => {
         const active = a.id === props.activeId;
         return (
@@ -512,16 +696,27 @@ function AgentTabs(props: {
   );
 }
 
-function resolveToolSubtitle(allowed: boolean, last?: AccessToolCall): string {
-  if (!allowed) return "无权限";
-  if (!last) return "尚未调用";
-  if (last.status === "failed") return "最近调用失败";
-  if (last.status === "running") return "正在调用…";
-  return `最近耗时 ${last.durationMs ?? 0}ms`;
+function resolveToolSubtitle(
+  allowed: boolean,
+  labels: ToolAccessMapLabels,
+  formatValue: (ms: number) => string,
+  last?: AccessToolCall,
+): string {
+  if (!allowed) return labels.toolUnauthorized;
+  if (!last) return labels.toolUncalled;
+  if (last.status === "failed") return labels.toolFailed;
+  if (last.status === "running") return labels.toolRunning;
+  return labels.toolDuration(formatValue(last.durationMs ?? 0));
 }
 
-function ToolNodeButton(props: { tool: AccessTool; access?: AgentToolAccess; onOpen: () => void }) {
-  const { tool, access, onOpen } = props;
+function ToolNodeButton(props: {
+  tool: AccessTool;
+  access?: AgentToolAccess;
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
+  onOpen: () => void;
+}) {
+  const { tool, access, labels, formatValue, onOpen } = props;
   const allowed = Boolean(access);
   const calls = access?.calls ?? [];
   const last = calls.at(-1);
@@ -529,6 +724,7 @@ function ToolNodeButton(props: { tool: AccessTool; access?: AgentToolAccess; onO
   return (
     <button
       type="button"
+      data-slot="tool-access-map-tool"
       data-tam-tool={tool.id}
       data-tam-called={calls.length > 0 ? "true" : "false"}
       disabled={!allowed}
@@ -547,7 +743,7 @@ function ToolNodeButton(props: { tool: AccessTool; access?: AgentToolAccess; onO
         </span>
         {calls.length > 0 && (
           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-            {calls.length}×
+            {labels.callCountBadge(calls.length)}
           </span>
         )}
       </span>
@@ -557,7 +753,7 @@ function ToolNodeButton(props: { tool: AccessTool; access?: AgentToolAccess; onO
           last?.status === "failed" ? "font-medium text-destructive" : "text-muted-foreground",
         )}
       >
-        {resolveToolSubtitle(allowed, last)}
+        {resolveToolSubtitle(allowed, labels, formatValue, last)}
       </span>
     </button>
   );
@@ -592,10 +788,10 @@ function RunningSpinner() {
   );
 }
 
-function CenterAgentCard({ agent }: { agent: MapAgent }) {
-  const meta = STATUS_META[agent.status];
+function CenterAgentCard({ agent, labels }: { agent: MapAgent; labels: ToolAccessMapLabels }) {
   return (
     <div
+      data-slot="tool-access-map-agent"
       data-tam-center="true"
       className="relative z-[2] flex flex-col gap-2 rounded-2xl bg-card p-3.5 ring-1 ring-border shadow-sm"
     >
@@ -610,25 +806,36 @@ function CenterAgentCard({ agent }: { agent: MapAgent }) {
         <span
           className={cn(
             "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium",
-            meta.tone,
+            STATUS_TONE[agent.status],
           )}
         >
           {agent.status === "running" && <RunningSpinner />}
-          <span>{meta.label}</span>
+          <span>{resolveAgentStatusLabel(agent.status, labels)}</span>
         </span>
       </div>
       {agent.task && <p className="m-0 text-xs leading-5 text-muted-foreground">{agent.task}</p>}
     </div>
   );
 }
-function stripAccessProps(raw: ToolAccessMapProps) {
+function stripAccessProps<TSource>(raw: ToolAccessMapProps<TSource>) {
   const {
-    agents: _a,
-    tools: _t,
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _ory,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     agent: _ag,
     defaultAgent: _da,
     onAgentChange: _oa,
+    openTool: _ot,
+    defaultOpenTool: _dot,
+    onOpenToolChange: _oot,
     onReplay: _or,
+    formatValue: _fv,
+    labels: _lb,
     title: _ti,
     surface: _sf,
     className: _cn,
@@ -637,21 +844,45 @@ function stripAccessProps(raw: ToolAccessMapProps) {
   return rest;
 }
 
+function ToolColumn(p: {
+  tools: readonly AccessTool[];
+  accessMap: Map<string, AgentToolAccess>;
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
+  onOpenTool: (id: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      {p.tools.map((tool) => (
+        <ToolNodeButton
+          key={tool.id}
+          tool={tool}
+          access={p.accessMap.get(tool.id)}
+          formatValue={p.formatValue}
+          labels={p.labels}
+          onOpen={() => p.onOpenTool(tool.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
 function AccessMapGrid(props: {
-  tools: ToolAccessMapProps["tools"];
-  agent: ToolAccessMapProps["agents"][number];
-  accessMap: Map<string, ToolAccessMapProps["agents"][number]["tools"][number]>;
+  tools: readonly AccessTool[];
+  agent: MapAgent;
+  accessMap: Map<string, AgentToolAccess>;
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
   onOpenTool: (id: string) => void;
 }) {
   const gridRef = useRef<HTMLDivElement>(null);
   const reduced = Boolean(useReducedMotion());
   const half = Math.ceil(props.tools.length / 2);
-  const left = props.tools.slice(0, half);
-  const right = props.tools.slice(half);
   const allowedIds = useMemo(() => new Set(props.accessMap.keys()), [props.accessMap]);
   return (
     <div
       ref={gridRef}
+      data-slot="tool-access-map-grid"
       className="relative grid grid-cols-1 gap-3 @min-[36rem]/tam:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] @min-[36rem]/tam:items-center @min-[36rem]/tam:gap-10"
     >
       <HubConnectorLines
@@ -660,125 +891,205 @@ function AccessMapGrid(props: {
         gridRef={gridRef}
         reduced={reduced}
       />
-      <div className="flex flex-col gap-2">
-        {left.map((tool) => (
-          <ToolNodeButton
-            key={tool.id}
-            tool={tool}
-            access={props.accessMap.get(tool.id)}
-            onOpen={() => props.onOpenTool(tool.id)}
-          />
-        ))}
-      </div>
-      <CenterAgentCard agent={props.agent} />
-      <div className="flex flex-col gap-2">
-        {right.map((tool) => (
-          <ToolNodeButton
-            key={tool.id}
-            tool={tool}
-            access={props.accessMap.get(tool.id)}
-            onOpen={() => props.onOpenTool(tool.id)}
-          />
-        ))}
-      </div>
+      <ToolColumn {...props} tools={props.tools.slice(0, half)} />
+      <CenterAgentCard agent={props.agent} labels={props.labels} />
+      <ToolColumn {...props} tools={props.tools.slice(half)} />
     </div>
   );
-}
-
-function countAgentCalls(agent: ToolAccessMapProps["agents"][number]): number {
-  return agent.tools.reduce((sum, t) => sum + (t.calls?.length ?? 0), 0);
-}
-
-function resolveActiveAgent(agents: ToolAccessMapProps["agents"], id: string) {
-  return agents.find((a) => a.id === id) ?? agents[0];
-}
-
-function resolveOpened(
-  tools: ToolAccessMapProps["tools"],
-  openToolId: string | null,
-  accessMap: Map<string, ToolAccessMapProps["agents"][number]["tools"][number]>,
-) {
-  const tool = openToolId ? (tools.find((t) => t.id === openToolId) ?? null) : null;
-  const calls = tool ? (accessMap.get(tool.id)?.calls ?? []) : [];
-  return { tool, calls };
 }
 
 function AccessMapHeader({
+  titleId,
   title,
-  activeAgent,
-  totalTools,
+  summary,
 }: {
-  title?: string;
-  activeAgent: MapAgent;
-  totalTools: number;
+  titleId: string;
+  title: ReactNode;
+  summary: string | null;
 }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-      <span className="text-sm font-semibold text-card-foreground">{title ?? "工具权限地图"}</span>
-      <span className="text-xs text-muted-foreground tabular-nums">
-        {activeAgent.tools.length}/{totalTools} 个可用工具 · {countAgentCalls(activeAgent)} 次调用
+    <div
+      data-slot="tool-access-map-header"
+      className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1"
+    >
+      <span id={titleId} className="text-sm font-semibold text-card-foreground">
+        {title}
       </span>
+      {summary && <span className="text-xs text-muted-foreground tabular-nums">{summary}</span>}
     </div>
   );
 }
 
-function useToolAccessState(raw: ToolAccessMapProps) {
-  const [internalAgent, setInternalAgent] = useState(
-    () => raw.defaultAgent ?? raw.agents[0]?.id ?? "",
+function useAccessSelection(raw: ToolAccessMapBaseProps, agents: readonly MapAgent[]) {
+  const [internalAgent, setInternalAgent] = useState(() => raw.defaultAgent ?? agents[0]?.id ?? "");
+  const [internalToolId, setInternalToolId] = useState<string | null>(
+    () => raw.defaultOpenTool ?? null,
   );
-  const [openToolId, setOpenToolId] = useState<string | null>(null);
-  const activeAgent = resolveActiveAgent(raw.agents, raw.agent ?? internalAgent);
-  const accessMap = useMemo(
-    () => new Map((activeAgent?.tools ?? []).map((t) => [t.id, t])),
-    [activeAgent],
-  );
+  const activeAgent = agents.find((a) => a.id === (raw.agent ?? internalAgent)) ?? agents[0];
+  const openToolId = raw.openTool !== undefined ? raw.openTool : internalToolId;
+
+  const setOpenTool = (toolId: string | null) => {
+    if (raw.openTool === undefined) setInternalToolId(toolId);
+    raw.onOpenToolChange?.(toolId);
+  };
+
   const selectAgent = (id: string) => {
     if (raw.agent === undefined) setInternalAgent(id);
-    setOpenToolId(null);
+    setOpenTool(null);
     raw.onAgentChange?.(id);
   };
-  return { activeAgent, accessMap, openToolId, setOpenToolId, selectAgent };
+
+  return { activeAgent, openToolId, setOpenTool, selectAgent };
 }
 
-export function ToolAccessMap(raw: ToolAccessMapProps) {
-  const { activeAgent, accessMap, openToolId, setOpenToolId, selectAgent } =
-    useToolAccessState(raw);
-  if (!activeAgent) return null;
-  const opened = resolveOpened(raw.tools, openToolId, accessMap);
+interface AccessMapContentProps {
+  data: ToolAccessMapData;
+  activeAgent: MapAgent;
+  openToolId: string | null;
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
+  onSelectAgent: (id: string) => void;
+  onOpenTool: (id: string | null) => void;
+  onReplay?: ToolAccessMapBaseProps["onReplay"];
+}
+
+function AccessMapContent(p: AccessMapContentProps) {
+  const accessMap = useMemo(
+    () => new Map(p.activeAgent.tools.map((t) => [t.id, t])),
+    [p.activeAgent],
+  );
+  const openedTool = p.openToolId
+    ? (p.data.tools.find((t) => t.id === p.openToolId) ?? null)
+    : null;
+  const openedCalls = openedTool ? (accessMap.get(openedTool.id)?.calls ?? []) : [];
 
   return (
+    <>
+      <AgentTabs
+        activeId={p.activeAgent.id}
+        agents={p.data.agents}
+        legendLabel={p.labels.selectAgent}
+        onChange={p.onSelectAgent}
+      />
+      {openedTool ? (
+        <ToolCallsDrawer
+          agent={p.activeAgent}
+          calls={openedCalls}
+          formatValue={p.formatValue}
+          labels={p.labels}
+          onBack={() => p.onOpenTool(null)}
+          onReplay={p.onReplay}
+          tool={openedTool}
+        />
+      ) : (
+        <AccessMapGrid
+          accessMap={accessMap}
+          agent={p.activeAgent}
+          formatValue={p.formatValue}
+          labels={p.labels}
+          onOpenTool={p.onOpenTool}
+          tools={p.data.tools}
+        />
+      )}
+    </>
+  );
+}
+
+function computeAccessSummary(
+  status: DataStatus,
+  data: ToolAccessMapData | undefined,
+  activeAgent: MapAgent | undefined,
+  labels: ToolAccessMapLabels,
+): string | null {
+  if (status !== "success" || !data || !activeAgent) return null;
+  return labels.summary(activeAgent.tools.length, data.tools.length, countAgentCalls(activeAgent));
+}
+
+function AccessMapBody({
+  raw,
+  data,
+  activeAgent,
+  openToolId,
+  status,
+  labels,
+  onSelectAgent,
+  onOpenTool,
+}: {
+  raw: ToolAccessMapBaseProps;
+  data: ToolAccessMapData | undefined;
+  activeAgent: MapAgent | undefined;
+  openToolId: string | null;
+  status: DataStatus;
+  labels: ToolAccessMapLabels;
+  onSelectAgent: (id: string) => void;
+  onOpenTool: (id: string | null) => void;
+}) {
+  return (
     <div
+      data-slot="tool-access-map-body"
+      className="flex flex-col gap-3 rounded-xl group-data-[surface=classic]/tam:bg-card group-data-[surface=classic]/tam:p-3 group-data-[surface=classic]/tam:ring-1 group-data-[surface=classic]/tam:ring-border/80"
+    >
+      <DataState
+        status={status}
+        error={raw.error}
+        onRetry={raw.onRetry}
+        loadingState={raw.loadingState}
+        emptyState={raw.emptyState}
+        errorState={raw.errorState}
+        labels={labels}
+        skeletonRows={3}
+      >
+        {data && activeAgent && (
+          <AccessMapContent
+            data={data}
+            activeAgent={activeAgent}
+            openToolId={openToolId}
+            labels={labels}
+            formatValue={raw.formatValue ?? defaultFormatDuration}
+            onSelectAgent={onSelectAgent}
+            onOpenTool={onOpenTool}
+            onReplay={raw.onReplay}
+          />
+        )}
+      </DataState>
+    </div>
+  );
+}
+
+export function ToolAccessMap<TSource = ToolAccessMapData>(raw: ToolAccessMapProps<TSource>) {
+  const data = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, !data || data.agents.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TOOL_ACCESS_MAP_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  const titleId = useId();
+  const sel = useAccessSelection(raw, data?.agents ?? []);
+  const summary = computeAccessSummary(status, data, sel.activeAgent, labels);
+
+  return (
+    <article
       {...stripAccessProps(raw)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="tool-access-map"
       data-surface={raw.surface ?? "clean"}
+      data-status={status}
       className={cn(tamRoot, raw.className)}
     >
       <div className={tamFrame}>
-        <AccessMapHeader
-          activeAgent={activeAgent}
-          title={raw.title}
-          totalTools={raw.tools.length}
+        <AccessMapHeader titleId={titleId} title={raw.title ?? labels.title} summary={summary} />
+        <AccessMapBody
+          raw={raw}
+          data={data}
+          activeAgent={sel.activeAgent}
+          openToolId={sel.openToolId}
+          status={status}
+          labels={labels}
+          onSelectAgent={sel.selectAgent}
+          onOpenTool={sel.setOpenTool}
         />
-        <div className="flex flex-col gap-3 rounded-xl group-data-[surface=classic]/tam:bg-card group-data-[surface=classic]/tam:p-3 group-data-[surface=classic]/tam:ring-1 group-data-[surface=classic]/tam:ring-border/80">
-          <AgentTabs activeId={activeAgent.id} agents={raw.agents} onChange={selectAgent} />
-          {opened.tool ? (
-            <ToolCallsDrawer
-              agent={activeAgent}
-              calls={opened.calls}
-              onBack={() => setOpenToolId(null)}
-              onReplay={raw.onReplay}
-              tool={opened.tool}
-            />
-          ) : (
-            <AccessMapGrid
-              accessMap={accessMap}
-              agent={activeAgent}
-              onOpenTool={setOpenToolId}
-              tools={raw.tools}
-            />
-          )}
-        </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -1,6 +1,7 @@
 /**
  * DatePicker 组件的类型定义。
  */
+import type { CSSProperties } from "react";
 import type {
   CalendarAccent,
   CalendarCaptionLayout,
@@ -13,6 +14,16 @@ export interface DatePickerPreset {
   label: string;
   value?: Date;
   range?: DateRange;
+}
+
+/** 组件内部生成的文案 */
+export interface DatePickerLabels {
+  /** 单日模式未传 placeholder 时的占位文案 */
+  placeholder: string;
+  /** 区间模式未传 placeholder 时的占位文案 */
+  rangePlaceholder: string;
+  /** 清空按钮的无障碍名称 */
+  clear: string;
 }
 
 export type DatePickerVariant = "default" | "filled" | "elevated";
@@ -34,6 +45,12 @@ export interface DatePickerProps {
   defaultRange?: DateRange;
   /** 区间变更回调 */
   onRangeChange?: (range: DateRange) => void;
+  /** 受控的浮层打开状态 */
+  open?: boolean;
+  /** 非受控的浮层初始打开状态 */
+  defaultOpen?: boolean;
+  /** 浮层打开状态变化回调 */
+  onOpenChange?: (open: boolean) => void;
   /** 左侧快捷日期预设 */
   presets?: DatePickerPreset[];
   /** 日历面板月数（区间模式默认 2，单日模式默认 1） */
@@ -44,10 +61,14 @@ export interface DatePickerProps {
   hint?: string;
   /** 校验错误提示（非空时自动切换无效态与 aria-invalid） */
   error?: string;
-  /** 占位文案 */
+  /** 占位文案；默认取 labels.placeholder / labels.rangePlaceholder */
   placeholder?: string;
-  /** 本地化语言标签 */
+  /** 本地化语言标签，用于日历面板与默认日期格式 */
   locale?: string;
+  /** 覆盖触发器内的日期格式化 */
+  formatDate?: (date: Date) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<DatePickerLabels>;
   /** 每周起始日：0 为周日，1 为周一 */
   weekStartsOn?: 0 | 1;
   /** 触发器视觉风格 */
@@ -83,5 +104,6 @@ export interface DatePickerProps {
   readOnly?: boolean;
   disabled?: boolean;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }

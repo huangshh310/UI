@@ -7,25 +7,7 @@
 import { TurnDots, type TurnDotsPhase } from "@matt-ui/ui";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
-
-/** 一次典型回合的相位推进顺序与停留时长（毫秒） */
-const SCRIPT: { phase: TurnDotsPhase; action: string; ms: number }[] = [
-  { phase: "thinking", action: "梳理问题与上下文", ms: 2600 },
-  { phase: "read", action: "阅读 src/turn-dots.tsx", ms: 2000 },
-  { phase: "search", action: "检索相关类型定义", ms: 1800 },
-  { phase: "write", action: "写入修改后的实现", ms: 2400 },
-  { phase: "execute", action: "运行测试套件", ms: 2200 },
-  { phase: "compacting", action: "压缩对话上下文", ms: 1800 },
-];
-
-const PHASE_ORDER: TurnDotsPhase[] = [
-  "thinking",
-  "read",
-  "search",
-  "write",
-  "execute",
-  "compacting",
-];
+import { TURN_DOTS_PHASE_ORDER_DEMO, TURN_DOTS_SCRIPT_DEMO } from "./data";
 
 /** 状态条：点阵 + 当前动作文案 + 自动轮转开关，模拟会话头部 */
 const StatusBar = ({
@@ -33,7 +15,7 @@ const StatusBar = ({
   auto,
   onToggleAuto,
 }: {
-  step: (typeof SCRIPT)[number];
+  step: (typeof TURN_DOTS_SCRIPT_DEMO)[number];
   auto: boolean;
   onToggleAuto: () => void;
 }) => (
@@ -68,7 +50,7 @@ const PhaseChips = ({
   onPick: (phase: TurnDotsPhase) => void;
 }) => (
   <div className="flex flex-wrap items-center justify-center gap-1.5">
-    {PHASE_ORDER.map((phase) => {
+    {TURN_DOTS_PHASE_ORDER_DEMO.map((phase) => {
       const isActive = phase === active;
       return (
         <button
@@ -93,19 +75,19 @@ const PhaseChips = ({
 export default function TurnDotsInteractiveDemo() {
   const [stepIndex, setStepIndex] = useState(0);
   const [auto, setAuto] = useState(true);
-  const step = SCRIPT[stepIndex] ?? SCRIPT[0]!;
+  const step = TURN_DOTS_SCRIPT_DEMO[stepIndex] ?? TURN_DOTS_SCRIPT_DEMO[0]!;
 
   useEffect(() => {
     if (!auto) return;
     const timer = window.setTimeout(() => {
-      setStepIndex((n) => (n + 1) % SCRIPT.length);
+      setStepIndex((n) => (n + 1) % TURN_DOTS_SCRIPT_DEMO.length);
     }, step.ms);
     return () => window.clearTimeout(timer);
     // step.ms 已随 stepIndex 变化，stepIndex 本身无需重复列入
   }, [auto, step.ms]);
 
   const pick = (phase: TurnDotsPhase) => {
-    const idx = SCRIPT.findIndex((item) => item.phase === phase);
+    const idx = TURN_DOTS_SCRIPT_DEMO.findIndex((item) => item.phase === phase);
     if (idx >= 0) setStepIndex(idx);
     setAuto(false);
   };

@@ -3,4 +3,6 @@
  */
 import { FilterShuffleGrid } from "@matt-ui/ui/catalog";
 
-export const FilterShuffleGridBasic = () => <FilterShuffleGrid fit />;
+const FilterShuffleGridBasic = () => <FilterShuffleGrid fit />;
+
+export default FilterShuffleGridBasic;

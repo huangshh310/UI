@@ -3,4 +3,6 @@
  */
 import { CustomerLogos } from "@matt-ui/ui/catalog";
 
-export const CustomerLogosBasic = () => <CustomerLogos fit />;
+const CustomerLogosBasic = () => <CustomerLogos fit />;
+
+export default CustomerLogosBasic;

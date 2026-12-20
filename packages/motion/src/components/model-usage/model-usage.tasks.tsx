@@ -1,29 +1,41 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
+import { BarChart3, Code2, FlaskConical, Search } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import {
-  formatUsageMetric,
-  type EvaluatedCompanyBar,
-  type EvaluatedTaskShare,
+import type {
+  EvaluatedCompanyBar,
+  EvaluatedTaskShare,
+  ModelUsageView,
 } from "./model-usage.model.js";
 import type { UsageMetric, UsageTaskKindConfig } from "./model-usage.types.js";
+
+export const DEFAULT_TASK_KINDS: Record<string, UsageTaskKindConfig> = {
+  search: { label: "检索", color: "var(--ui-destructive)", icon: <Search className="size-3" /> },
+  analyze: {
+    label: "分析",
+    color: "var(--ui-context-tools)",
+    icon: <BarChart3 className="size-3" />,
+  },
+  code: { label: "编码", color: "var(--ui-context-summary)", icon: <Code2 className="size-3" /> },
+  test: { label: "测试", color: "var(--ui-trail)", icon: <FlaskConical className="size-3" /> },
+};
 
 interface PopoverProps {
   bar: EvaluatedCompanyBar;
   metric: UsageMetric;
   alignRight: boolean;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }
 
-export const UsagePopoverCard = ({ bar, metric, alignRight, reducedMotion }: PopoverProps) => (
+export const UsagePopoverCard = ({ bar, metric, alignRight, view }: PopoverProps) => (
   <motion.div
     data-slot="model-usage-popover"
-    initial={reducedMotion ? false : { opacity: 0, y: 4, scale: 0.97 }}
+    initial={view.reducedMotion ? false : { opacity: 0, y: 4, scale: 0.97 }}
     animate={{ opacity: 1, y: 0, scale: 1 }}
-    exit={reducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.97 }}
-    transition={reducedMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+    exit={view.reducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.97 }}
+    transition={view.reducedMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
     className={cn(
       "pointer-events-none absolute top-2 z-20 w-52 rounded-xl border border-border/80 bg-popover p-2.5 text-xs text-popover-foreground shadow-lg",
       alignRight ? "left-12" : "right-2",
@@ -47,15 +59,15 @@ export const UsagePopoverCard = ({ bar, metric, alignRight, reducedMotion }: Pop
           <span className="shrink-0 tabular-nums">
             <span className="me-1 text-muted-foreground">{seg.sharePct}%</span>
             <strong className="font-semibold text-foreground">
-              {formatUsageMetric(seg.value, metric)}
+              {view.format(seg.value, metric)}
             </strong>
           </span>
         </li>
       ))}
     </ul>
     <div className="mt-1.5 flex items-center justify-between border-t border-border/70 pt-1.5 font-semibold">
-      <span className="text-muted-foreground">合计</span>
-      <span>{formatUsageMetric(bar.total, metric)}</span>
+      <span className="text-muted-foreground">{view.labels.total}</span>
+      <span>{view.format(bar.total, metric)}</span>
     </div>
   </motion.div>
 );
@@ -69,7 +81,7 @@ const UsageTaskRow = ({
   cfg: UsageTaskKindConfig;
   reducedMotion: boolean;
 }) => (
-  <div className="flex items-center justify-between gap-2 text-xs">
+  <div data-slot="model-usage-task" className="flex items-center justify-between gap-2 text-xs">
     <span className="flex min-w-0 items-center gap-2">
       <span
         aria-hidden="true"
@@ -105,20 +117,20 @@ export const UsageTasksGrid = ({
   kinds,
   activeCompanyName,
   activeCompanyLogo,
-  reducedMotion = false,
+  view,
 }: {
   tasks: readonly EvaluatedTaskShare[];
   kinds: Record<string, UsageTaskKindConfig>;
   activeCompanyName: string | null;
   activeCompanyLogo?: ReactNode;
-  reducedMotion?: boolean;
+  view: ModelUsageView;
 }) => {
   const visible = tasks.filter((t) => t.pct > 0);
   if (visible.length === 0) return null;
   return (
-    <div className="border-t border-border/70 pt-3">
+    <div data-slot="model-usage-tasks" className="border-t border-border/70 pt-3">
       <p className="mb-2.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span>任务分布</span>
+        <span>{view.labels.taskDistribution}</span>
         {activeCompanyName && (
           <span className="inline-flex items-center gap-1 font-medium text-foreground">
             {activeCompanyLogo}
@@ -132,7 +144,7 @@ export const UsageTasksGrid = ({
             key={task.kind}
             task={task}
             cfg={kinds[task.kind] ?? { label: task.kind, color: "var(--ui-trail)" }}
-            reducedMotion={reducedMotion}
+            reducedMotion={view.reducedMotion}
           />
         ))}
       </div>

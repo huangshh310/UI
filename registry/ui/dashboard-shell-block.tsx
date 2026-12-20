@@ -3,6 +3,7 @@
 
 /**
  * DashboardShellBlock：由侧边栏、CommandMenu、Breadcrumb、KPI Card 与 DataTable 组合的控制台骨架。
+ * 业务数据由使用者通过 data 与可选 adapter 提供，非成功态保持侧边栏与顶栏框架可见。
  */
 
 import { Badge } from "@/components/ui/badge";
@@ -10,55 +11,20 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CommandMenu } from "@/components/ui/command-menu";
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { Activity, Layers, PanelLeftClose, PanelLeftOpen, Plus, Server } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
-
-export interface DeployRow {
-  id: string;
-  service: string;
-  region: string;
-  status: string;
-  latency: string;
-  group: string;
-}
-
-export const DASHBOARD_DEFAULT_ROWS: DeployRow[] = [
-  {
-    id: "1",
-    service: "edge-gateway",
-    region: "东京",
-    status: "健康",
-    latency: "14ms",
-    group: "overview",
-  },
-  {
-    id: "2",
-    service: "registry-cdn",
-    region: "新加坡",
-    status: "健康",
-    latency: "19ms",
-    group: "registry",
-  },
-  {
-    id: "3",
-    service: "docs-worker",
-    region: "法兰克福",
-    status: "同步中",
-    latency: "28ms",
-    group: "clusters",
-  },
-];
-
-export const DASHBOARD_DEFAULT_KPIS: DashboardKpiItem[] = [
-  { label: "活跃部署", value: "24", delta: "+12%", tone: "success" },
-  { label: "平均延迟", value: "16ms", delta: "-4ms", tone: "success" },
-  { label: "可用率", value: "99.98%", delta: "SLA", tone: "secondary" },
-];
-
-export const DASHBOARD_STATUS_FILTERS = ["全部", "健康", "同步中"] as const;
+import { Activity, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw } from "lucide-react";
+import { type ComponentProps, type ReactNode, useId, useMemo, useState } from "react";
 
 export const shellFrameVariants = cva(
   "flex w-full flex-col overflow-hidden rounded-[24px] border border-solid @2xl:flex-row",
@@ -115,184 +81,324 @@ export const shellCanvasVariants = cva("flex min-w-0 flex-1 flex-col", {
 });
 export type DashboardShellVariant = "default" | "inset" | "minimal";
 
+export type DashboardShellTone = "success" | "secondary" | "warning" | "destructive";
+
 export interface DashboardNavItem {
   id: string;
   label: string;
-  count?: string;
+  count?: string | number;
   icon?: ReactNode;
+  /** 为 true 时展示全部行，不按 group 过滤 */
+  matchAll?: boolean;
 }
 
 export interface DashboardKpiItem {
+  id?: string;
   label: string;
-  value: string;
-  delta: string;
-  tone?: "success" | "secondary";
+  value: string | number;
+  delta?: string;
+  tone?: DashboardShellTone;
 }
 
-export interface DashboardShellBlockProps {
-  /** 工作区名称 */
-  workspaceName?: string;
-  /** 工作区环境标识，显示在侧边栏标题下方 */
-  workspaceTier?: string;
+export interface DashboardShellRow {
+  id: string;
+  service: string;
+  region: string;
+  status: string;
+  statusTone?: DashboardShellTone;
+  latency: string | number;
+  group?: string;
+}
+
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface DashboardShellData {
+  navItems?: readonly DashboardNavItem[];
+  kpis?: readonly DashboardKpiItem[];
+  rows?: readonly DashboardShellRow[];
+  statusFilters?: readonly string[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface DashboardShellBlockLabels extends DataStateLabels {
+  workspaceTitle: string;
+  sidebarNav: string;
+  breadcrumb: string;
+  expandSidebar: string;
+  collapseSidebar: string;
+  commandTrigger: string;
+  commandHeading: string;
+  primaryAction: string;
+  refresh: string;
+  defaultNavLabel: string;
+  sectionTitle: (navLabel: string) => string;
+  itemCount: (count: number) => string;
+  statusFilterLabel: string;
+  allFilter: string;
+  columnService: string;
+  columnRegion: string;
+  columnStatus: string;
+  columnLatency: string;
+}
+
+export interface DashboardShellBlockBaseProps
+  extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  /** 工作区名称；省略时使用 labels.workspaceTitle */
+  workspaceName?: ReactNode;
+  /** 工作区环境或套餐标识，显示在侧边栏标题下方 */
+  workspaceTier?: ReactNode;
   /** 视觉布局变体：标准发丝框架、内嵌画布或极简无底色侧栏 */
   variant?: DashboardShellVariant;
-  /** 初始是否折叠侧边栏 */
+  /** 受控的侧边栏折叠状态 */
+  collapsed?: boolean;
+  /** 非受控的初始侧边栏折叠状态 */
   defaultCollapsed?: boolean;
+  /** 侧边栏折叠状态变更回调 */
+  onCollapsedChange?: (collapsed: boolean) => void;
   /** 紧凑内边距密度 */
   compact?: boolean;
-  /** 右上角主操作按钮文案，默认「新建发布」 */
+  /** 顶栏主操作按钮文案；省略时取 labels.primaryAction */
   primaryActionLabel?: string;
-  /** 自定义侧边导航项 */
-  navItems?: DashboardNavItem[];
+  /** 框架级侧边导航项；优先于 data.navItems，非成功态也可保持可见 */
+  navItems?: readonly DashboardNavItem[];
   /** 受控当前导航项 ID */
   activeNav?: string;
-  /** 自定义主工作区内容（传入后替换默认 KPI 与实例表） */
-  children?: ReactNode;
-  /** 自定义顶部 KPI 指标卡片 */
-  kpis?: DashboardKpiItem[];
-  /** 点击右上角主操作按钮的回调 */
-  onPrimaryAction?: () => void;
+  /** 非受控初始导航项 ID */
+  defaultActiveNav?: string;
   /** 切换侧边导航分组时的回调 */
   onNavChange?: (navId: string) => void;
-  /** 自定义容器类名 */
-  className?: string;
+  /** 受控当前状态筛选值 */
+  statusFilter?: string;
+  /** 非受控初始状态筛选值 */
+  defaultStatusFilter?: string;
+  /** 切换状态筛选时的回调 */
+  onStatusFilterChange?: (status: string) => void;
+  /** 自定义数值格式化（KPI 数值、计数与数字型延迟） */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<DashboardShellBlockLabels>;
+  /** 自定义主工作区内容（传入后替换默认 KPI 与实例表） */
+  children?: ReactNode;
+  /** 点击顶栏主操作按钮的回调；未提供时不渲染该按钮 */
+  onPrimaryAction?: () => void;
+  /** 点击顶栏刷新按钮的回调；未提供时不渲染刷新按钮 */
+  onRefresh?: () => void;
 }
-const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
-  {
-    id: "overview",
-    label: "运行概览",
-    count: "24",
-    icon: <Activity aria-hidden="true" className="size-3.5 shrink-0" />,
-  },
-  {
-    id: "clusters",
-    label: "边缘节点",
-    count: "3",
-    icon: <Server aria-hidden="true" className="size-3.5 shrink-0" />,
-  },
-  {
-    id: "registry",
-    label: "组件清单",
-    count: "89",
-    icon: <Layers aria-hidden="true" className="size-3.5 shrink-0" />,
-  },
-];
 
+export type DashboardShellBlockProps<TSource = DashboardShellData> = DashboardShellBlockBaseProps &
+  DataSourceProps<DashboardShellData, TSource>;
+const DEFAULT_DASHBOARD_SHELL_LABELS: DashboardShellBlockLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  workspaceTitle: "控制台",
+  sidebarNav: "控制台导航",
+  breadcrumb: "控制台路径",
+  expandSidebar: "展开侧边栏",
+  collapseSidebar: "折叠侧边栏",
+  commandTrigger: "快速跳转…",
+  commandHeading: "控制台",
+  primaryAction: "新建",
+  refresh: "刷新",
+  defaultNavLabel: "概览",
+  sectionTitle: (navLabel) => `${navLabel} · 服务实例`,
+  itemCount: (count) => `${count} 项`,
+  statusFilterLabel: "服务状态筛选",
+  allFilter: "全部",
+  columnService: "服务",
+  columnRegion: "节点",
+  columnStatus: "状态",
+  columnLatency: "延迟",
+};
+
+const defaultNumberFormatter = new Intl.NumberFormat();
+
+const formatShellValue = (
+  value: string | number,
+  formatValue?: (value: number) => string,
+): string => {
+  if (typeof value === "string") return value;
+  return formatValue ? formatValue(value) : defaultNumberFormatter.format(value);
+};
+
+const resolveStatusFilters = (
+  data: DashboardShellData | undefined,
+  allFilter: string,
+): string[] => {
+  if (data?.statusFilters && data.statusFilters.length > 0) {
+    return [...data.statusFilters];
+  }
+  const seen = new Set<string>();
+  for (const row of data?.rows ?? []) {
+    if (row.status) seen.add(row.status);
+  }
+  return seen.size > 0 ? [allFilter, ...seen] : [];
+};
+
+const filterShellRows = (
+  rows: readonly DashboardShellRow[],
+  navItems: readonly DashboardNavItem[],
+  activeNav: string,
+  statusFilter: string,
+  allFilter: string,
+): DashboardShellRow[] => {
+  const currentNav = navItems.find((item) => item.id === activeNav);
+  const matchAllNav = !activeNav || currentNav?.matchAll === true;
+  return rows.filter((row) => {
+    const navMatch = matchAllNav || !row.group || row.group === activeNav;
+    const statusMatch = !statusFilter || statusFilter === allFilter || row.status === statusFilter;
+    return navMatch && statusMatch;
+  });
+};
+
+const resolveNavLabel = (
+  navItems: readonly DashboardNavItem[],
+  activeNav: string,
+  fallback: string,
+): string =>
+  navItems.find((item) => item.id === activeNav)?.label ?? navItems[0]?.label ?? fallback;
+
+const hasShellContent = (data: DashboardShellData | undefined, hasChildren: boolean): boolean => {
+  if (hasChildren) return true;
+  if (!data) return false;
+  return (data.kpis?.length ?? 0) > 0 || (data.rows?.length ?? 0) > 0;
+};
 interface SidebarProps {
   uid: string;
-  workspaceName: string;
-  workspaceTier: string;
+  workspaceName: ReactNode;
+  workspaceTier?: ReactNode;
   variant: DashboardShellVariant;
   collapsed: boolean;
-  navItems: DashboardNavItem[];
+  navItems: readonly DashboardNavItem[];
   activeNav: string;
+  labels: DashboardShellBlockLabels;
+  formatValue?: (value: number) => string;
   onSelectNav: (id: string) => void;
 }
 
-const SidebarNavList = ({
-  uid,
-  collapsed,
-  navItems,
-  activeNav,
-  onSelectNav,
-}: {
-  uid: string;
-  collapsed: boolean;
-  navItems: DashboardNavItem[];
-  activeNav: string;
-  onSelectNav: (id: string) => void;
-}) => (
-  <nav aria-label={`控制台导航 ${uid}`} className="flex flex-row flex-wrap gap-1 @2xl:flex-col">
-    {navItems.map(({ id, label, count, icon }) => {
-      const active = activeNav === id;
-      return (
-        <button
-          key={id}
-          type="button"
-          aria-label={collapsed ? label : undefined}
-          title={collapsed ? label : undefined}
-          aria-current={active ? "page" : undefined}
-          onClick={() => onSelectNav(id)}
-          className={cn(
-            "flex h-8.5 cursor-pointer items-center gap-2 rounded-xl border border-solid px-2.5 font-sans text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            active
-              ? "border-border/80 bg-card text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.07]"
-              : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
-          )}
-        >
-          {icon ?? <Activity aria-hidden="true" className="size-3.5 shrink-0" />}
-          {!collapsed && (
-            <>
-              <span className="flex-1 truncate text-left">{label}</span>
-              {count !== undefined && (
-                <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-                  {count}
-                </span>
-              )}
-            </>
-          )}
-        </button>
-      );
-    })}
-  </nav>
-);
-
-const ShellSidebar = ({
-  uid,
+const SidebarBrand = ({
   workspaceName,
   workspaceTier,
-  variant,
   collapsed,
-  navItems,
-  activeNav,
-  onSelectNav,
-}: SidebarProps) => (
-  <div data-slot="dashboard-sidebar" className={shellSidebarVariants({ variant, collapsed })}>
-    <div className="flex items-center gap-2.5 px-1.5 py-1">
-      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/80 bg-card shadow-xs dark:border-white/10 dark:bg-white/[0.06]">
-        <span aria-hidden="true" className="size-2 rounded-full bg-success" />
-      </span>
-      {!collapsed && (
-        <div className="min-w-0">
-          <p className="m-0 truncate text-xs font-semibold tracking-[-0.01em] text-foreground">
-            {workspaceName}
-          </p>
+}: Pick<SidebarProps, "workspaceName" | "workspaceTier" | "collapsed">) => (
+  <div className="flex items-center gap-2.5 px-1.5 py-1">
+    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/80 bg-card shadow-xs dark:border-white/10 dark:bg-white/[0.06]">
+      <span aria-hidden="true" className="size-2 rounded-full bg-success" />
+    </span>
+    {!collapsed && (
+      <div className="min-w-0">
+        <p className="m-0 truncate text-xs font-semibold tracking-[-0.01em] text-foreground">
+          {workspaceName}
+        </p>
+        {workspaceTier !== undefined && (
           <p className="m-0 truncate font-mono text-[10px] text-muted-foreground">
             {workspaceTier}
           </p>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    )}
+  </div>
+);
+
+const SidebarNavItemButton = ({
+  item,
+  active,
+  collapsed,
+  formatValue,
+  onSelectNav,
+}: {
+  item: DashboardNavItem;
+  active: boolean;
+  collapsed: boolean;
+  formatValue?: (value: number) => string;
+  onSelectNav: (id: string) => void;
+}) => (
+  <button
+    type="button"
+    aria-label={collapsed ? item.label : undefined}
+    title={collapsed ? item.label : undefined}
+    aria-current={active ? "page" : undefined}
+    onClick={() => onSelectNav(item.id)}
+    className={cn(
+      "flex h-8.5 cursor-pointer items-center gap-2 rounded-xl border border-solid px-2.5 font-sans text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      active
+        ? "border-border/80 bg-card text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.07]"
+        : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+    )}
+  >
+    {item.icon ?? <Activity aria-hidden="true" className="size-3.5 shrink-0" />}
     {!collapsed && (
+      <>
+        <span className="flex-1 truncate text-left">{item.label}</span>
+        {item.count !== undefined && (
+          <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+            {formatShellValue(item.count, formatValue)}
+          </span>
+        )}
+      </>
+    )}
+  </button>
+);
+
+const ShellSidebar = (props: SidebarProps) => (
+  <div
+    data-slot="dashboard-sidebar"
+    className={shellSidebarVariants({ variant: props.variant, collapsed: props.collapsed })}
+  >
+    <SidebarBrand
+      workspaceName={props.workspaceName}
+      workspaceTier={props.workspaceTier}
+      collapsed={props.collapsed}
+    />
+    {!props.collapsed && props.navItems.length > 0 && (
       <CommandMenu
-        triggerLabel="快速跳转…"
+        triggerLabel={props.labels.commandTrigger}
         groups={[
           {
-            heading: "控制台",
-            items: navItems.map(({ id, label }) => ({
+            heading: props.labels.commandHeading,
+            items: props.navItems.map(({ id, label }) => ({
               id,
               label,
-              onSelect: () => onSelectNav(id),
+              onSelect: () => props.onSelectNav(id),
             })),
           },
         ]}
       />
     )}
-    <SidebarNavList
-      uid={uid}
-      collapsed={collapsed}
-      navItems={navItems}
-      activeNav={activeNav}
-      onSelectNav={onSelectNav}
-    />
+    {props.navItems.length > 0 && (
+      <nav
+        data-slot="dashboard-nav"
+        aria-label={`${props.labels.sidebarNav} ${props.uid}`}
+        className="flex flex-row flex-wrap gap-1 @2xl:flex-col"
+      >
+        {props.navItems.map((item) => (
+          <SidebarNavItemButton
+            key={item.id}
+            item={item}
+            active={props.activeNav === item.id}
+            collapsed={props.collapsed}
+            formatValue={props.formatValue}
+            onSelectNav={props.onSelectNav}
+          />
+        ))}
+      </nav>
+    )}
   </div>
 );
 
-const KpiGrid = ({ items, compact }: { items: DashboardKpiItem[]; compact: boolean }) => (
-  <div className={cn("grid grid-cols-1 @md:grid-cols-3", compact ? "gap-2.5" : "gap-3")}>
+const KpiGrid = ({
+  items,
+  compact,
+  formatValue,
+}: {
+  items: readonly DashboardKpiItem[];
+  compact: boolean;
+  formatValue?: (value: number) => string;
+}) => (
+  <div
+    data-slot="dashboard-kpis"
+    className={cn("grid grid-cols-1 @md:grid-cols-3", compact ? "gap-2.5" : "gap-3")}
+  >
     {items.map((kpi) => (
       <Card
-        key={kpi.label}
+        key={kpi.id ?? kpi.label}
         className="rounded-2xl border-border/80 bg-card shadow-xs dark:border-white/10"
       >
         <CardContent
@@ -304,241 +410,412 @@ const KpiGrid = ({ items, compact }: { items: DashboardKpiItem[]; compact: boole
           <div className="min-w-0">
             <p className="m-0 truncate text-xs text-muted-foreground">{kpi.label}</p>
             <p className="m-0 mt-1 font-mono text-xl font-semibold tracking-tight text-foreground tabular-nums">
-              {kpi.value}
+              {formatShellValue(kpi.value, formatValue)}
             </p>
           </div>
-          <Badge variant={kpi.tone ?? "secondary"} size="sm">
-            {kpi.delta}
-          </Badge>
+          {kpi.delta !== undefined && (
+            <Badge variant={kpi.tone ?? "secondary"} size="sm">
+              {kpi.delta}
+            </Badge>
+          )}
         </CardContent>
       </Card>
     ))}
   </div>
 );
 
-const StatusFilterBar = ({
-  sectionTitle,
-  rowCount,
-  statusFilter,
-  onFilterChange,
-}: {
+interface StatusFilterBarProps {
   sectionTitle: string;
-  rowCount: number;
+  itemCountText: string;
+  filterLabel: string;
+  filters: readonly string[];
   statusFilter: string;
   onFilterChange: (next: string) => void;
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
+}
+
+const StatusFilterBar = (props: StatusFilterBarProps) => (
+  <div
+    data-slot="dashboard-filter-bar"
+    className="flex flex-wrap items-center justify-between gap-2"
+  >
     <div className="flex items-center gap-2">
-      <p className="m-0 text-xs font-semibold tracking-[-0.01em] text-foreground">{sectionTitle}</p>
+      <p className="m-0 text-xs font-semibold tracking-[-0.01em] text-foreground">
+        {props.sectionTitle}
+      </p>
       <span className="rounded-full border border-solid border-border/80 bg-secondary/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums dark:border-white/10">
-        {rowCount} 项
+        {props.itemCountText}
       </span>
     </div>
-    <fieldset
-      aria-label="服务状态筛选"
-      className="m-0 inline-flex items-center gap-1 rounded-full border border-solid border-border/80 bg-secondary/45 p-0.5 dark:border-white/10 dark:bg-white/[0.03]"
-    >
-      {DASHBOARD_STATUS_FILTERS.map((status) => {
-        const active = statusFilter === status;
-        return (
+    {props.filters.length > 0 && (
+      <fieldset
+        aria-label={props.filterLabel}
+        className="m-0 inline-flex items-center gap-1 rounded-full border border-solid border-border/80 bg-secondary/45 p-0.5 dark:border-white/10 dark:bg-white/[0.03]"
+      >
+        {props.filters.map((status) => (
           <button
             key={status}
             type="button"
-            aria-pressed={active}
-            onClick={() => onFilterChange(status)}
+            aria-pressed={props.statusFilter === status}
+            onClick={() => props.onFilterChange(status)}
             className={cn(
               "cursor-pointer rounded-full border-0 px-2.5 py-1 font-sans text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              active
+              props.statusFilter === status
                 ? "bg-card text-foreground shadow-xs dark:bg-white/12"
                 : "bg-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {status}
           </button>
-        );
-      })}
-    </fieldset>
+        ))}
+      </fieldset>
+    )}
   </div>
 );
 
-const ShellTopBar = ({
-  uid,
-  workspaceName,
-  currentLabel,
-  collapsed,
-  primaryActionLabel,
-  onToggleCollapse,
-  onPrimaryAction,
-}: {
+interface ShellTopBarProps {
   uid: string;
-  workspaceName: string;
+  workspaceLabel: string;
   currentLabel: string;
   collapsed: boolean;
   primaryActionLabel: string;
+  labels: DashboardShellBlockLabels;
+  refreshing: boolean;
   onToggleCollapse: () => void;
   onPrimaryAction?: () => void;
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-border/80 px-4 py-3 dark:border-white/10">
+  onRefresh?: () => void;
+}
+
+const ShellTopBar = (props: ShellTopBarProps) => (
+  <div
+    data-slot="dashboard-topbar"
+    className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-border/80 px-4 py-3 dark:border-white/10"
+  >
     <div className="flex items-center gap-2">
       <Button
         size="icon"
         variant="ghost"
         className="size-8 rounded-lg"
-        aria-label={collapsed ? "展开侧边栏" : "折叠侧边栏"}
-        onClick={onToggleCollapse}
+        aria-label={props.collapsed ? props.labels.expandSidebar : props.labels.collapseSidebar}
+        onClick={props.onToggleCollapse}
       >
-        {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+        {props.collapsed ? (
+          <PanelLeftOpen className="size-4" />
+        ) : (
+          <PanelLeftClose className="size-4" />
+        )}
       </Button>
       <Breadcrumb
-        ariaLabel={`控制台路径 ${uid}`}
-        items={[{ label: workspaceName }, { label: currentLabel }]}
+        ariaLabel={`${props.labels.breadcrumb} ${props.uid}`}
+        items={[{ label: props.workspaceLabel }, { label: props.currentLabel }]}
       />
     </div>
-    <Button size="sm" variant="primary" radius="pill" onClick={onPrimaryAction}>
-      <Plus aria-hidden="true" className="size-3.5" />
-      <span>{primaryActionLabel}</span>
-    </Button>
+    <div className="flex items-center gap-2">
+      {props.onRefresh && (
+        <Button
+          size="icon"
+          variant="ghost"
+          className="size-8 rounded-lg"
+          aria-label={props.labels.refresh}
+          disabled={props.refreshing}
+          onClick={props.onRefresh}
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={cn("size-3.5", props.refreshing && "animate-spin")}
+          />
+        </Button>
+      )}
+      {props.onPrimaryAction && (
+        <Button size="sm" variant="primary" radius="pill" onClick={props.onPrimaryAction}>
+          <Plus aria-hidden="true" className="size-3.5" />
+          <span>{props.primaryActionLabel}</span>
+        </Button>
+      )}
+    </div>
   </div>
 );
-const COLUMNS: DataTableColumn<DeployRow>[] = [
-  { id: "service", header: "服务", accessor: (row) => row.service, sortable: true },
-  { id: "region", header: "节点", accessor: (row) => row.region },
+const EMPTY_NAV: readonly DashboardNavItem[] = [];
+
+function nativeDivProps<TSource>(props: DashboardShellBlockProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    workspaceName: _workspaceName,
+    workspaceTier: _workspaceTier,
+    variant: _variant,
+    collapsed: _collapsed,
+    defaultCollapsed: _defaultCollapsed,
+    onCollapsedChange: _onCollapsedChange,
+    compact: _compact,
+    primaryActionLabel: _primaryActionLabel,
+    navItems: _navItems,
+    activeNav: _activeNav,
+    defaultActiveNav: _defaultActiveNav,
+    onNavChange: _onNavChange,
+    statusFilter: _statusFilter,
+    defaultStatusFilter: _defaultStatusFilter,
+    onStatusFilterChange: _onStatusFilterChange,
+    formatValue: _formatValue,
+    labels: _labels,
+    children: _children,
+    onPrimaryAction: _onPrimaryAction,
+    onRefresh: _onRefresh,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const buildColumns = (
+  labels: DashboardShellBlockLabels,
+  formatValue?: (value: number) => string,
+): DataTableColumn<DashboardShellRow>[] => [
+  { id: "service", header: labels.columnService, accessor: (row) => row.service, sortable: true },
+  { id: "region", header: labels.columnRegion, accessor: (row) => row.region },
   {
     id: "status",
-    header: "状态",
+    header: labels.columnStatus,
     accessor: (row) => row.status,
     cell: (row) => (
-      <Badge variant={row.status === "健康" ? "success" : "secondary"} dot>
+      <Badge variant={row.statusTone ?? "secondary"} dot>
         {row.status}
       </Badge>
     ),
   },
-  { id: "latency", header: "P95", accessor: (row) => row.latency, align: "right" },
+  {
+    id: "latency",
+    header: labels.columnLatency,
+    accessor: (row) => formatShellValue(row.latency, formatValue),
+    align: "right",
+  },
 ];
 
-const resolveShellConfig = (props: DashboardShellBlockProps) => ({
-  workspaceName: props.workspaceName ?? "matt-ui Cloud",
-  workspaceTier: props.workspaceTier ?? "Production",
-  variant: props.variant ?? "default",
-  defaultCollapsed: props.defaultCollapsed ?? false,
-  compact: props.compact ?? false,
-  primaryActionLabel: props.primaryActionLabel ?? "新建发布",
-  navItems: props.navItems ?? DASHBOARD_NAV_ITEMS,
-  kpis: props.kpis ?? DASHBOARD_DEFAULT_KPIS,
-});
-
-const filterRows = (activeNav: string, status: string) =>
-  DASHBOARD_DEFAULT_ROWS.filter(
-    (row) =>
-      (activeNav === "overview" || row.group === activeNav) &&
-      (status === "全部" || row.status === status),
-  );
-
-const ShellWorkspaceBody = ({
-  kpis,
-  compact,
-  currentLabel,
-  visibleRows,
-  statusFilter,
-  onFilterChange,
-}: {
-  kpis: DashboardShellBlockProps["kpis"];
+interface WorkspaceBodyProps {
+  data: DashboardShellData;
   compact: boolean;
   currentLabel: string;
-  visibleRows: DeployRow[];
+  visibleRows: DashboardShellRow[];
+  filters: readonly string[];
   statusFilter: string;
+  labels: DashboardShellBlockLabels;
+  formatValue?: (value: number) => string;
   onFilterChange: (next: string) => void;
+}
+
+const ShellWorkspaceBody = (props: WorkspaceBodyProps) => {
+  const columns = useMemo(
+    () => buildColumns(props.labels, props.formatValue),
+    [props.labels, props.formatValue],
+  );
+  return (
+    <div
+      data-slot="dashboard-body"
+      className={cn("flex flex-col", props.compact ? "gap-3 p-3.5" : "gap-4 p-4 sm:p-5")}
+    >
+      {props.data.kpis && props.data.kpis.length > 0 && (
+        <KpiGrid items={props.data.kpis} compact={props.compact} formatValue={props.formatValue} />
+      )}
+      {props.data.rows && props.data.rows.length > 0 && (
+        <>
+          <StatusFilterBar
+            sectionTitle={props.labels.sectionTitle(props.currentLabel)}
+            itemCountText={props.labels.itemCount(props.visibleRows.length)}
+            filterLabel={props.labels.statusFilterLabel}
+            filters={props.filters}
+            statusFilter={props.statusFilter}
+            onFilterChange={props.onFilterChange}
+          />
+          <DataTable
+            columns={columns}
+            data={props.visibleRows}
+            getRowId={(r) => r.id}
+            searchable={false}
+            pageSize={5}
+          />
+        </>
+      )}
+    </div>
+  );
+};
+
+function useControllable<T>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange?: (next: T) => void,
+): [T, (next: T) => void] {
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? inner;
+  const update = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [current, update];
+}
+
+function useShellControls(
+  props: DashboardShellBlockBaseProps,
+  navItems: readonly DashboardNavItem[],
+  allFilter: string,
+) {
+  const firstNav = navItems[0]?.id ?? "";
+  const [collapsed, setCollapsed] = useControllable(
+    props.collapsed,
+    props.defaultCollapsed ?? false,
+    props.onCollapsedChange,
+  );
+  const [rawNav, selectNav] = useControllable(
+    props.activeNav,
+    props.defaultActiveNav ?? firstNav,
+    props.onNavChange,
+  );
+  const [statusFilter, selectFilter] = useControllable(
+    props.statusFilter,
+    props.defaultStatusFilter ?? allFilter,
+    props.onStatusFilterChange,
+  );
+  return {
+    collapsed,
+    activeNav: rawNav || firstNav,
+    statusFilter,
+    toggleCollapse: () => setCollapsed(!collapsed),
+    selectNav,
+    selectFilter,
+  };
+}
+
+function useDashboardShell<TSource>(props: DashboardShellBlockProps<TSource>) {
+  const uid = useId();
+  const data = useAdaptedData(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_DASHBOARD_SHELL_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const navItems = props.navItems ?? data?.navItems ?? EMPTY_NAV;
+  const controls = useShellControls(props, navItems, labels.allFilter);
+  const status = resolveDataStatus(
+    props.status,
+    !hasShellContent(data, props.children !== undefined),
+  );
+  const currentLabel = resolveNavLabel(navItems, controls.activeNav, labels.defaultNavLabel);
+  const filters = useMemo(
+    () => resolveStatusFilters(data, labels.allFilter),
+    [data, labels.allFilter],
+  );
+  const visibleRows = useMemo(
+    () =>
+      filterShellRows(
+        data?.rows ?? [],
+        navItems,
+        controls.activeNav,
+        controls.statusFilter,
+        labels.allFilter,
+      ),
+    [data?.rows, navItems, controls.activeNav, controls.statusFilter, labels.allFilter],
+  );
+  const workspaceName = props.workspaceName ?? labels.workspaceTitle;
+  const workspaceLabel = typeof workspaceName === "string" ? workspaceName : labels.workspaceTitle;
+  return {
+    uid,
+    data,
+    labels,
+    navItems,
+    controls,
+    status,
+    currentLabel,
+    filters,
+    visibleRows,
+    workspaceName,
+    workspaceLabel,
+    variant: props.variant ?? "default",
+    compact: props.compact ?? false,
+  };
+}
+
+type ShellState = ReturnType<typeof useDashboardShell>;
+
+const ShellCanvas = ({
+  props,
+  state,
+}: {
+  props: DashboardShellBlockBaseProps;
+  state: ShellState;
 }) => (
-  <div className={cn("flex flex-col", compact ? "gap-3 p-3.5" : "gap-4 p-4 sm:p-5")}>
-    <KpiGrid items={kpis ?? DASHBOARD_DEFAULT_KPIS} compact={compact} />
-    <StatusFilterBar
-      sectionTitle={`${currentLabel} · 服务实例`}
-      rowCount={visibleRows.length}
-      statusFilter={statusFilter}
-      onFilterChange={onFilterChange}
+  <div data-slot="dashboard-canvas" className={shellCanvasVariants({ variant: state.variant })}>
+    <ShellTopBar
+      uid={state.uid}
+      workspaceLabel={state.workspaceLabel}
+      currentLabel={state.currentLabel}
+      collapsed={state.controls.collapsed}
+      primaryActionLabel={props.primaryActionLabel ?? state.labels.primaryAction}
+      labels={state.labels}
+      refreshing={state.status === "loading"}
+      onToggleCollapse={state.controls.toggleCollapse}
+      onPrimaryAction={props.onPrimaryAction}
+      onRefresh={props.onRefresh}
     />
-    <DataTable
-      columns={COLUMNS}
-      data={visibleRows}
-      getRowId={(r) => r.id}
-      searchable={false}
-      pageSize={5}
-    />
+    <DataState
+      status={state.status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={state.labels}
+      className="m-4"
+    >
+      {props.children ??
+        (state.data && (
+          <ShellWorkspaceBody
+            data={state.data}
+            compact={state.compact}
+            currentLabel={state.currentLabel}
+            visibleRows={state.visibleRows}
+            filters={state.filters}
+            statusFilter={state.controls.statusFilter}
+            labels={state.labels}
+            formatValue={props.formatValue}
+            onFilterChange={state.controls.selectFilter}
+          />
+        ))}
+    </DataState>
   </div>
 );
 
-const resolveNavLabel = (navItems: DashboardShellBlockProps["navItems"], activeNav: string) =>
-  (navItems ?? DASHBOARD_NAV_ITEMS).find((item) => item.id === activeNav)?.label ??
-  (navItems ?? DASHBOARD_NAV_ITEMS)[0]?.label ??
-  "运行概览";
-
-const useShellState = (props: DashboardShellBlockProps) => {
-  const uid = useId();
-  const cfg = resolveShellConfig(props);
-  const [collapsed, setCollapsed] = useState(cfg.defaultCollapsed);
-  const [innerNav, setInnerNav] = useState(cfg.navItems[0]?.id ?? "overview");
-  const [statusFilter, setStatusFilter] = useState("全部");
-  const activeNav = props.activeNav ?? innerNav;
-  const currentLabel = resolveNavLabel(cfg.navItems, activeNav);
-  const selectNav = (id: string) => {
-    if (props.activeNav === undefined) setInnerNav(id);
-    props.onNavChange?.(id);
-  };
-  return {
-    uid,
-    cfg,
-    collapsed,
-    toggleCollapse: () => setCollapsed((c) => !c),
-    activeNav,
-    currentLabel,
-    statusFilter,
-    setStatusFilter,
-    selectNav,
-  };
-};
-
-export const DashboardShellBlock = (props: DashboardShellBlockProps) => {
-  const s = useShellState(props);
+export function DashboardShellBlock<TSource = DashboardShellData>(
+  props: DashboardShellBlockProps<TSource>,
+) {
+  const s = useDashboardShell(props);
 
   return (
     <div
       data-slot="dashboard-shell-block"
-      data-variant={s.cfg.variant}
+      data-variant={s.variant}
+      data-status={s.status}
+      aria-busy={s.status === "loading" || undefined}
       className={cn("@container w-full", props.className)}
+      {...nativeDivProps(props)}
     >
-      <div className={shellFrameVariants({ variant: s.cfg.variant })}>
+      <div data-slot="dashboard-frame" className={shellFrameVariants({ variant: s.variant })}>
         <ShellSidebar
           uid={s.uid}
-          workspaceName={s.cfg.workspaceName}
-          workspaceTier={s.cfg.workspaceTier}
-          variant={s.cfg.variant}
-          collapsed={s.collapsed}
-          navItems={s.cfg.navItems}
-          activeNav={s.activeNav}
-          onSelectNav={s.selectNav}
+          workspaceName={s.workspaceName}
+          workspaceTier={props.workspaceTier}
+          variant={s.variant}
+          collapsed={s.controls.collapsed}
+          navItems={s.navItems}
+          activeNav={s.controls.activeNav}
+          labels={s.labels}
+          formatValue={props.formatValue}
+          onSelectNav={s.controls.selectNav}
         />
-        <div className={shellCanvasVariants({ variant: s.cfg.variant })}>
-          <ShellTopBar
-            uid={s.uid}
-            workspaceName={s.cfg.workspaceName}
-            currentLabel={s.currentLabel}
-            collapsed={s.collapsed}
-            primaryActionLabel={s.cfg.primaryActionLabel}
-            onToggleCollapse={s.toggleCollapse}
-            onPrimaryAction={props.onPrimaryAction}
-          />
-          {props.children ?? (
-            <ShellWorkspaceBody
-              kpis={s.cfg.kpis}
-              compact={s.cfg.compact}
-              currentLabel={s.currentLabel}
-              visibleRows={filterRows(s.activeNav, s.statusFilter)}
-              statusFilter={s.statusFilter}
-              onFilterChange={s.setStatusFilter}
-            />
-          )}
-        </div>
+        <ShellCanvas props={props} state={s} />
       </div>
     </div>
   );
-};
+}

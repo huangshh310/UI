@@ -3,4 +3,6 @@
  */
 import { CouponApply } from "@matt-ui/ui/catalog";
 
-export const CouponApplyBasic = () => <CouponApply fit />;
+const CouponApplyBasic = () => <CouponApply fit />;
+
+export default CouponApplyBasic;

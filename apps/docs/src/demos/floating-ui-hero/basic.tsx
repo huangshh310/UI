@@ -3,4 +3,6 @@
  */
 import { FloatingUiHero } from "@matt-ui/ui/catalog";
 
-export const FloatingUiHeroBasic = () => <FloatingUiHero fit />;
+const FloatingUiHeroBasic = () => <FloatingUiHero fit />;
+
+export default FloatingUiHeroBasic;

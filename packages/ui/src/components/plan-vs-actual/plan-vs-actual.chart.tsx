@@ -9,7 +9,7 @@ import {
   planTone,
 } from "./plan-vs-actual.variants.js";
 
-function PlanAxis({ schedule, formatTime }: PlanDisplay) {
+function PlanAxis({ schedule, formatTime, labels }: PlanDisplay) {
   const { ticks, percent } = schedule;
   const tickWidth = `${100 / (ticks.length + 1)}%`;
   return (
@@ -18,7 +18,7 @@ function PlanAxis({ schedule, formatTime }: PlanDisplay) {
       className="pointer-events-none absolute inset-0 text-xs text-muted-foreground"
     >
       <div className="flex h-[1.875rem] items-center border-x-0 border-t-0 border-b border-solid border-border pl-(--plan-edge)">
-        步骤
+        {labels.steps}
       </div>
       <div className="absolute inset-y-0 right-(--plan-edge) left-(--plan-name)">
         {ticks.map((tick, index) => (
@@ -98,30 +98,33 @@ function PlanLinks({ row, schedule }: { row: PlanRow; schedule: PlanDisplay["sch
   );
 }
 
-function PlanLegend() {
+function PlanLegend({ labels }: Pick<PlanDisplay, "labels">) {
   return (
     <div
       aria-hidden="true"
       className="hidden items-center gap-1.5 pl-(--plan-edge) text-muted-foreground @[35rem]:flex"
     >
       <span className={cn("h-2 w-3.5", planBarStyle.plan)} />
-      计划
+      {labels.legendPlan}
       <span className={cn("ml-1 h-2 w-3.5", planBarStyle.actual)} />
-      实际
+      {labels.legendActual}
       <span className={cn("ml-1 h-2 w-3.5 rounded-sm", planBarStyle.over)} />
-      超时
+      {labels.legendOver}
     </div>
   );
 }
 
-function PlanFooter({ schedule, formatTime }: PlanDisplay) {
+function PlanFooter({ schedule, formatTime, labels }: PlanDisplay) {
   const { percent, plan, finish, delta, done } = schedule;
-  const planned = `计划 ${formatTime(plan)}`;
-  const expected = `${done ? "实际" : "预计"} ${formatTime(finish)}`;
+  const planned = labels.planned(formatTime(plan));
+  const expected = (done ? labels.actual : labels.expected)(formatTime(finish));
   const tone = differenceTone(delta);
   return (
-    <footer className="grid min-h-10 items-center border-x-0 border-t border-b-0 border-solid border-border pr-(--plan-edge) text-xs @[35rem]:grid-cols-[var(--plan-name)_minmax(0,1fr)]">
-      <PlanLegend />
+    <footer
+      data-slot="plan-vs-actual-footer"
+      className="grid min-h-10 items-center border-x-0 border-t border-b-0 border-solid border-border pr-(--plan-edge) text-xs @[35rem]:grid-cols-[var(--plan-name)_minmax(0,1fr)]"
+    >
+      <PlanLegend labels={labels} />
       <div className="flex items-center justify-end gap-2 pl-(--plan-edge) @[35rem]:justify-start @[35rem]:gap-0 @[35rem]:pl-0 [&>span]:min-w-16 [&>span]:rounded-sm [&>span]:px-1 [&>span]:py-0.5 [&>span]:text-center [&>span]:wrap-anywhere">
         <div
           className="hidden @[35rem]:block"
@@ -146,7 +149,7 @@ export function PlanTimeline(display: PlanDisplay) {
     setFocused(id);
   }, []);
   return (
-    <div className={planChartLayout}>
+    <div data-slot="plan-vs-actual-timeline" className={planChartLayout}>
       <div className="relative pt-[1.875rem] pb-1">
         <PlanAxis {...display} />
         <div
@@ -160,7 +163,7 @@ export function PlanTimeline(display: PlanDisplay) {
             </div>
           )}
         </div>
-        <ol aria-label="执行步骤" className="relative m-0 list-none p-0">
+        <ol aria-label={display.labels.stepList} className="relative m-0 list-none p-0">
           {schedule.rows.map((row) => (
             <PlanItem
               key={row.step.id}

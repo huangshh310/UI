@@ -1,4 +1,7 @@
-import type { ReactElement, ReactNode } from "react";
+/**
+ * PeekCard 的类型定义。
+ */
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 export type PeekCardSize = "sm" | "md" | "lg";
 export type PeekCardStatusTone = "signal" | "success" | "warning" | "destructive" | "muted";
@@ -15,11 +18,15 @@ export interface PeekCardIdentity {
   src?: string;
 }
 
+/** 组件内部生成的文案 */
+export interface PeekCardLabels {
+  /** 默认触发链接 / 按钮文案 */
+  trigger: string;
+}
+
 export interface PeekCardProps {
-  /** 自定义触发元素；省略时使用 triggerLabel + href 渲染语义链接 */
+  /** 自定义触发元素；省略时使用 labels.trigger + href 渲染语义链接 */
   trigger?: ReactElement;
-  /** 默认触发链接文案 */
-  triggerLabel?: string;
   /** 默认触发链接地址 */
   href?: string;
   /** 卡片主标题 */
@@ -50,10 +57,16 @@ export interface PeekCardProps {
   align?: "start" | "center" | "end";
   /** 悬停触发延迟（毫秒） */
   delay?: number;
-  /** 受控显示状态 */
+  /** 受控的打开状态 */
   open?: boolean;
-  /** 状态回调 */
+  /** 非受控的初始打开状态 */
+  defaultOpen?: boolean;
+  /** 打开状态变化时触发 */
   onOpenChange?: (open: boolean) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<PeekCardLabels>;
   /** 面板自定义类名 */
   className?: string;
+  /** 面板内联样式 */
+  style?: CSSProperties;
 }

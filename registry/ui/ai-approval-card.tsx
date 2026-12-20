@@ -3,7 +3,8 @@
 
 /**
  * AiApprovalCard：人机协同（Human-in-the-Loop）敏感动作审批与护栏确认卡片。
- * 待决态提供倒计时（hover 暂停）与快捷键提示；批准/拒绝后整张卡片
+ * 审批内容（标题、命令、预览键值、授权策略）全部由使用者提供；审批状态、授权策略与「始终允许」
+ * 均支持受控与非受控。待决态提供倒计时（hover 暂停）与快捷键；批准/拒绝后整张卡片
  * 平滑变形收缩为一行高的已解决行，可从「重审」还原并重新倒计时。
  */
 
@@ -21,7 +22,15 @@ import {
   Terminal,
   X,
 } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const approvalCardVariants = cva(
   "flex w-full flex-col overflow-hidden rounded-[22px] border border-solid border-border/85 bg-card text-card-foreground shadow-[0_14px_38px_-18px_rgba(15,23,42,0.18),0_1px_3px_rgba(15,23,42,0.05)] dark:border-white/12 dark:shadow-[0_20px_48px_-20px_rgba(0,0,0,0.72)]",
@@ -38,37 +47,41 @@ export const approvalCardVariants = cva(
   },
 );
 
-export const APPROVAL_DEFAULT_OPTIONS: AiApprovalOption[] = [
-  { id: "once", label: "单次授权并记录审计日志", description: "仅对本次 Agent 调用生效。" },
-  {
-    id: "session",
-    label: "当前会话内自动放行同类命令",
-    description: "会话结束后自动回收权限。",
-  },
-];
+export const DEFAULT_AI_APPROVAL_CARD_LABELS: AiApprovalCardLabels = {
+  approve: "批准执行",
+  reject: "拒绝",
+  approved: "已批准执行",
+  rejected: "已拒绝执行",
+  resolvedAt: "刚刚",
+  reset: "重审",
+  expired: "已过期",
+  always: "始终允许此操作",
+  shell: "shell",
+  copy: "复制",
+  copied: "已复制",
+  copyCommand: "复制命令",
+  copiedCommand: "已复制命令",
+  risk: (level) => ({ low: "低风险", medium: "需确认", high: "高危操作" })[level],
+};
 
 export const APPROVAL_RISK_META: Record<
   AiApprovalRisk,
-  { label: string; dotClass: string; badgeClass: string; iconWrapClass: string }
+  { dotClass: string; badgeClass: string; iconWrapClass: string }
 > = {
   low: {
-    label: "低风险",
-    dotClass: "bg-emerald-600 dark:bg-emerald-400",
-    badgeClass: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
-    iconWrapClass:
-      "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+    dotClass: "bg-success",
+    badgeClass: "bg-success/12 text-success",
+    iconWrapClass: "bg-success/10 text-success",
   },
   medium: {
-    label: "需确认",
-    dotClass: "bg-amber-600 dark:bg-amber-400",
-    badgeClass: "bg-amber-500/12 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200",
-    iconWrapClass: "bg-amber-500/10 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+    dotClass: "bg-warning",
+    badgeClass: "bg-warning/12 text-warning",
+    iconWrapClass: "bg-warning/10 text-warning",
   },
   high: {
-    label: "高危操作",
-    dotClass: "bg-rose-600 dark:bg-rose-400",
-    badgeClass: "bg-rose-500/12 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200",
-    iconWrapClass: "bg-rose-500/10 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
+    dotClass: "bg-destructive",
+    badgeClass: "bg-destructive/12 text-destructive",
+    iconWrapClass: "bg-destructive/10 text-destructive",
   },
 };
 export type AiApprovalRisk = "low" | "medium" | "high";
@@ -87,10 +100,28 @@ export interface AiApprovalDetail {
   value: ReactNode;
 }
 
+/** 组件内部生成的全部文案 */
+export interface AiApprovalCardLabels {
+  approve: string;
+  reject: string;
+  approved: string;
+  rejected: string;
+  resolvedAt: string;
+  reset: string;
+  expired: string;
+  always: string;
+  shell: string;
+  copy: string;
+  copied: string;
+  copyCommand: string;
+  copiedCommand: string;
+  risk: (level: AiApprovalRisk) => string;
+}
+
 export interface AiApprovalCardProps {
   /** 审批主标题 */
   title: string;
-  /** 补充背景说明 */
+  /** 补充背景说明；省略时不渲染 */
   description?: string;
   /** 发起请求的智能体或工具来源 */
   agentName?: string;
@@ -106,12 +137,24 @@ export interface AiApprovalCardProps {
   variant?: AiApprovalCardVariant;
   /** 受控审批状态（传入时交由外部决定是否进入已批准/已拒绝态） */
   decision?: AiApprovalDecision;
-  /** 是否禁用操作（例如流式生成中或审批提交中） */
+  /** 非受控的初始审批状态，默认 "pending" */
+  defaultDecision?: AiApprovalDecision;
+  /** 批准、拒绝或重审导致审批状态变化时触发 */
+  onDecisionChange?: (decision: AiApprovalDecision) => void;
+  /** 是否禁用操作（例如流式生成中） */
   disabled?: boolean;
+  /** 审批提交中：批准与拒绝按钮显示加载指示并忽略操作 */
+  loading?: boolean;
   /** 已决定状态下是否显示“重审”按钮，默认 true */
   allowReset?: boolean;
-  /** 授权策略可选项 */
+  /** 授权策略可选项；省略时不渲染策略列表 */
   options?: AiApprovalOption[];
+  /** 受控的已选授权策略 id */
+  option?: string;
+  /** 非受控的初始授权策略 id，默认第一项 */
+  defaultOption?: string;
+  /** 切换授权策略时触发 */
+  onOptionChange?: (optionId: string) => void;
   /** 审批预览中的键值信息（主题、时间、收件人等） */
   details?: AiApprovalDetail[];
   /** 是否显示「始终允许」复选框，默认 false */
@@ -120,12 +163,10 @@ export interface AiApprovalCardProps {
   always?: boolean;
   /** 非受控的初始「始终允许」状态 */
   defaultAlways?: boolean;
-  /** 「始终允许」复选框文案 */
-  alwaysLabel?: string;
   /** 「始终允许」状态变化回调 */
   onAlwaysChange?: (always: boolean) => void;
-  /** 批准回调 */
-  onApprove?: (selectedOptionId: string) => void;
+  /** 批准回调；参数为已选授权策略 id，未提供 options 时为 undefined */
+  onApprove?: (selectedOptionId: string | undefined) => void;
   /** 拒绝回调 */
   onReject?: () => void;
   /** 重审回调 */
@@ -134,28 +175,33 @@ export interface AiApprovalCardProps {
   countdown?: number;
   /** 倒计时归零时触发 */
   onExpire?: () => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiApprovalCardLabels>;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 
 /** 默认值解析后的稳定配置 */
 export interface ApprovalCardConfig {
-  description: string;
+  description?: string;
   command?: string;
   riskLevel: AiApprovalRisk;
   variant: AiApprovalCardVariant;
   impact?: string;
   disabled: boolean;
+  loading: boolean;
   allowReset: boolean;
   options: AiApprovalOption[];
   details: AiApprovalDetail[];
   allowAlways: boolean;
-  alwaysLabel: string;
+  labels: AiApprovalCardLabels;
 }
 
 /** 审批决策状态机返回值 */
 export interface ApprovalDecisionState {
-  selectedId: string;
+  selectedId: string | undefined;
   setSelectedId: (id: string) => void;
   decision: AiApprovalDecision;
   always: boolean;
@@ -188,7 +234,7 @@ const RingProgress = ({ ratio }: { ratio: number }) => (
     strokeLinecap="round"
     strokeDasharray={CIRCUMFERENCE}
     strokeDashoffset={CIRCUMFERENCE * (1 - ratio)}
-    className="stroke-amber-600 transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none dark:stroke-amber-400"
+    className="stroke-warning transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none"
   />
 );
 
@@ -232,14 +278,14 @@ const CountdownChip = ({
 );
 
 /** 倒计时归零后的过期徽标 */
-const ExpiredChip = () => (
+const ExpiredChip = ({ label }: { label: string }) => (
   <span
     data-slot="ai-approval-countdown"
     data-expired="true"
     className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-muted-foreground"
   >
     <Clock aria-hidden="true" className="size-3" />
-    <span className="text-[11px] font-medium leading-none">已过期</span>
+    <span className="text-[11px] font-medium leading-none">{label}</span>
   </span>
 );
 /**
@@ -331,14 +377,16 @@ const ApprovalCountdownBadge = ({
   remaining,
   expired,
   hovered,
+  expiredLabel,
 }: {
   countdown?: number;
   remaining: number;
   expired: boolean;
   hovered: boolean;
+  expiredLabel: string;
 }) => {
   if (countdown === undefined) return null;
-  if (expired) return <ExpiredChip />;
+  if (expired) return <ExpiredChip label={expiredLabel} />;
   return <CountdownChip remaining={remaining} total={countdown} paused={hovered} />;
 };
 
@@ -365,6 +413,7 @@ const ApprovalPendingCard = ({
         description={cfg.description}
         agentName={props.agentName}
         riskLevel={cfg.riskLevel}
+        riskLabel={cfg.labels.risk(cfg.riskLevel)}
         compact={compact}
         countdown={countdown}
       />
@@ -374,6 +423,8 @@ const ApprovalPendingCard = ({
         riskLevel={cfg.riskLevel}
         compact={compact}
         disabled={disabled}
+        loading={cfg.loading}
+        labels={cfg.labels}
         onReject={state.reject}
         onApprove={state.approve}
       />
@@ -439,6 +490,7 @@ const DecisionRow = ({ props, cfg, state, selectedLabel, decisionRef }: Approval
       optionLabel={selectedLabel}
       allowReset={cfg.allowReset}
       disabled={cfg.disabled}
+      labels={cfg.labels}
       onReset={state.reset}
     />
   </div>
@@ -458,10 +510,10 @@ const APPROVAL_FOCUS_RING =
 const CMD_OPERATORS = new Set(["&&", "||", "|", ";", ">", ">>"]);
 
 const classifyCmdToken = (token: string, expectCmd: boolean): string => {
-  if (CMD_OPERATORS.has(token)) return "font-semibold text-emerald-700 dark:text-emerald-400";
+  if (CMD_OPERATORS.has(token)) return "font-semibold text-success";
   if (expectCmd) return "font-semibold text-foreground";
-  if (token.startsWith("-")) return "text-amber-700 dark:text-amber-300";
-  if (/^["'].*["']$/.test(token)) return "text-emerald-700 dark:text-emerald-300";
+  if (token.startsWith("-")) return "text-warning";
+  if (/^["'].*["']$/.test(token)) return "text-success";
   return "text-foreground/85";
 };
 
@@ -501,10 +553,18 @@ const useCopyCommand = (command: string) => {
   return { copied, copy };
 };
 
-const TerminalCopyButton = ({ copied, onCopy }: { copied: boolean; onCopy: () => void }) => (
+const TerminalCopyButton = ({
+  copied,
+  labels,
+  onCopy,
+}: {
+  copied: boolean;
+  labels: AiApprovalCardLabels;
+  onCopy: () => void;
+}) => (
   <button
     type="button"
-    aria-label={copied ? "已复制命令" : "复制命令"}
+    aria-label={copied ? labels.copiedCommand : labels.copyCommand}
     onClick={onCopy}
     className={cn(
       "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-1.5 font-sans text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
@@ -512,25 +572,27 @@ const TerminalCopyButton = ({ copied, onCopy }: { copied: boolean; onCopy: () =>
     )}
   >
     {copied ? (
-      <Check aria-hidden="true" className="size-3 text-emerald-600 dark:text-emerald-400" />
+      <Check aria-hidden="true" className="size-3 text-success" />
     ) : (
       <Copy aria-hidden="true" className="size-3" />
     )}
-    <span>{copied ? "已复制" : "复制"}</span>
+    <span>{copied ? labels.copied : labels.copy}</span>
   </button>
 );
 
 const ApprovalCommandTerminal = ({
   command,
   workingDir,
+  labels,
 }: {
   command?: string;
   workingDir?: string;
+  labels: AiApprovalCardLabels;
 }) => {
   const { copied, copy } = useCopyCommand(command ?? "");
   if (!command && !workingDir) return null;
   return (
-    <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-secondary/55 text-foreground dark:border-white/10 dark:bg-zinc-950">
+    <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-secondary/55 text-foreground dark:border-white/10 dark:bg-background">
       <div
         className={cn(
           "flex items-center justify-between gap-2 px-3.5 py-2",
@@ -539,9 +601,9 @@ const ApprovalCommandTerminal = ({
       >
         <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
           <Terminal aria-hidden="true" className="size-3 shrink-0 text-foreground/70" />
-          <span className="truncate">{workingDir ?? "shell"}</span>
+          <span className="truncate">{workingDir ?? labels.shell}</span>
         </div>
-        {command && <TerminalCopyButton copied={copied} onCopy={copy} />}
+        {command && <TerminalCopyButton copied={copied} labels={labels} onCopy={copy} />}
       </div>
       {command && (
         <div
@@ -568,7 +630,7 @@ const ApprovalOptionList = ({
   onSelect,
 }: {
   options: AiApprovalOption[];
-  selectedId: string;
+  selectedId: string | undefined;
   disabled?: boolean;
   onSelect: (id: string) => void;
 }) => (
@@ -616,9 +678,7 @@ const DecisionBadge = ({ approved }: { approved: boolean }) => (
     aria-hidden="true"
     className={cn(
       "inline-flex size-5 shrink-0 items-center justify-center rounded-full",
-      approved
-        ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-        : "bg-muted text-muted-foreground",
+      approved ? "bg-success/15 text-success" : "bg-muted text-muted-foreground",
     )}
   >
     {approved ? <Check className="size-3" /> : <X className="size-3" />}
@@ -631,6 +691,7 @@ interface ApprovalDecisionCardProps {
   optionLabel: string;
   allowReset?: boolean;
   disabled?: boolean;
+  labels: AiApprovalCardLabels;
   onReset: () => void;
 }
 
@@ -648,7 +709,7 @@ const ApprovalDecisionCard = (p: ApprovalDecisionCardProps) => {
           {p.title}
         </p>
         <span className="m-0 truncate text-[11px] text-muted-foreground">
-          {approved ? "已批准执行" : "已拒绝执行"} · 刚刚
+          {approved ? p.labels.approved : p.labels.rejected} · {p.labels.resolvedAt}
           {p.optionLabel && ` · ${p.optionLabel}`}
         </span>
       </div>
@@ -663,7 +724,7 @@ const ApprovalDecisionCard = (p: ApprovalDecisionCardProps) => {
           onClick={p.onReset}
         >
           <RotateCcw aria-hidden="true" className="size-3" />
-          <span>重审</span>
+          <span>{p.labels.reset}</span>
         </button>
       )}
     </div>
@@ -682,9 +743,9 @@ const PixelSparkle = ({ className }: { className?: string }) => (
 );
 
 const SPARKLE_CLASS: Record<AiApprovalRisk, string> = {
-  low: "text-emerald-600 dark:text-emerald-400",
-  medium: "text-amber-600 dark:text-amber-400",
-  high: "text-rose-600 dark:text-rose-400",
+  low: "text-success",
+  medium: "text-warning",
+  high: "text-destructive",
 };
 
 const KbdHint = ({ children }: { children: string }) => (
@@ -693,7 +754,7 @@ const KbdHint = ({ children }: { children: string }) => (
   </kbd>
 );
 
-const ApprovalRiskBadge = ({ riskLevel }: { riskLevel: AiApprovalRisk }) => {
+const ApprovalRiskBadge = ({ riskLevel, label }: { riskLevel: AiApprovalRisk; label: string }) => {
   const risk = APPROVAL_RISK_META[riskLevel];
   return (
     <span
@@ -703,7 +764,7 @@ const ApprovalRiskBadge = ({ riskLevel }: { riskLevel: AiApprovalRisk }) => {
       )}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", risk.dotClass)} />
-      <span>{risk.label}</span>
+      <span>{label}</span>
     </span>
   );
 };
@@ -711,9 +772,11 @@ const ApprovalRiskBadge = ({ riskLevel }: { riskLevel: AiApprovalRisk }) => {
 const ApprovalHeaderTitle = ({
   title,
   riskLevel,
+  riskLabel,
 }: {
   title: string;
   riskLevel: AiApprovalRisk;
+  riskLabel: string;
 }) => (
   <div className="flex flex-wrap items-center gap-2">
     <PixelSparkle
@@ -723,7 +786,7 @@ const ApprovalHeaderTitle = ({
       )}
     />
     <p className="m-0 text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
-    <ApprovalRiskBadge riskLevel={riskLevel} />
+    <ApprovalRiskBadge riskLevel={riskLevel} label={riskLabel} />
   </div>
 );
 
@@ -750,13 +813,15 @@ const ApprovalHeader = ({
   description,
   agentName,
   riskLevel,
+  riskLabel,
   compact,
   countdown,
 }: {
   title: string;
-  description: string;
+  description?: string;
   agentName?: string;
   riskLevel: AiApprovalRisk;
+  riskLabel: string;
   compact: boolean;
   countdown?: React.ReactNode;
 }) => {
@@ -770,8 +835,10 @@ const ApprovalHeader = ({
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
         <ApprovalRiskIcon riskLevel={riskLevel} />
         <div className="min-w-0 flex-1">
-          <ApprovalHeaderTitle title={title} riskLevel={riskLevel} />
-          <p className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          <ApprovalHeaderTitle title={title} riskLevel={riskLevel} riskLabel={riskLabel} />
+          {description && (
+            <p className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -786,27 +853,34 @@ const ApprovalHeader = ({
   );
 };
 
+interface ApprovalFooterActionsProps {
+  riskLevel: AiApprovalRisk;
+  disabled?: boolean;
+  loading?: boolean;
+  labels: AiApprovalCardLabels;
+  onReject: () => void;
+  onApprove: () => void;
+}
+
 const ApprovalFooterActions = ({
   riskLevel,
   disabled,
+  loading,
+  labels,
   onReject,
   onApprove,
-}: {
-  riskLevel: AiApprovalRisk;
-  disabled?: boolean;
-  onReject: () => void;
-  onApprove: () => void;
-}) => (
+}: ApprovalFooterActionsProps) => (
   <div className="flex items-center gap-2">
     <Button
       size="sm"
       variant="outline"
       className="h-8 rounded-lg gap-1.5"
       disabled={disabled}
+      loading={loading}
       onClick={onReject}
     >
       <X aria-hidden="true" className="size-3.5" />
-      <span>拒绝</span>
+      <span>{labels.reject}</span>
       <KbdHint>⌘D</KbdHint>
     </Button>
     <Button
@@ -817,10 +891,11 @@ const ApprovalFooterActions = ({
         riskLevel !== "high" && "bg-foreground text-background hover:bg-foreground/90",
       )}
       disabled={disabled}
+      loading={loading}
       onClick={onApprove}
     >
       <Check aria-hidden="true" className="size-3.5" />
-      <span>批准执行</span>
+      <span>{labels.approve}</span>
       <KbdHint>⌘A</KbdHint>
     </Button>
   </div>
@@ -828,19 +903,9 @@ const ApprovalFooterActions = ({
 
 const ApprovalFooter = ({
   impact,
-  riskLevel,
   compact,
-  disabled,
-  onReject,
-  onApprove,
-}: {
-  impact?: string;
-  riskLevel: AiApprovalRisk;
-  compact: boolean;
-  disabled?: boolean;
-  onReject: () => void;
-  onApprove: () => void;
-}) => (
+  ...actions
+}: ApprovalFooterActionsProps & { impact?: string; compact: boolean }) => (
   <div
     className={cn(
       "flex flex-wrap items-center gap-2.5",
@@ -854,12 +919,7 @@ const ApprovalFooter = ({
         <span className="truncate font-mono text-[11px] tabular-nums">{impact}</span>
       </div>
     )}
-    <ApprovalFooterActions
-      riskLevel={riskLevel}
-      disabled={disabled}
-      onReject={onReject}
-      onApprove={onApprove}
-    />
+    <ApprovalFooterActions {...actions} />
   </div>
 );
 
@@ -912,18 +972,24 @@ const ApprovalPendingBody = ({
   const compact = cfg.variant === "compact";
   return (
     <div className={cn("flex flex-col", compact ? "gap-2.5 p-3.5" : "gap-3.5 p-4")}>
-      <ApprovalCommandTerminal command={cfg.command} workingDir={props.workingDir} />
-      {cfg.details.length > 0 && <ApprovalDetails details={cfg.details} />}
-      <ApprovalOptionList
-        options={cfg.options}
-        selectedId={state.selectedId}
-        disabled={disabled}
-        onSelect={state.setSelectedId}
+      <ApprovalCommandTerminal
+        command={cfg.command}
+        workingDir={props.workingDir}
+        labels={cfg.labels}
       />
+      {cfg.details.length > 0 && <ApprovalDetails details={cfg.details} />}
+      {cfg.options.length > 0 && (
+        <ApprovalOptionList
+          options={cfg.options}
+          selectedId={state.selectedId}
+          disabled={disabled}
+          onSelect={state.setSelectedId}
+        />
+      )}
       {cfg.allowAlways && (
         <ApprovalAlwaysToggle
           checked={state.always}
-          label={cfg.alwaysLabel}
+          label={cfg.labels.always}
           disabled={disabled}
           onChange={state.setAlways}
         />
@@ -931,50 +997,76 @@ const ApprovalPendingBody = ({
     </div>
   );
 };
-const resolveApprovalDefaults = (props: AiApprovalCardProps): ApprovalCardConfig => ({
-  description: props.description ?? "Agent 请求执行受保护指令，请确认授权范围。",
-  command: props.command,
-  riskLevel: props.riskLevel ?? "medium",
-  variant: props.variant ?? "card",
-  impact: props.impact,
-  disabled: Boolean(props.disabled),
-  allowReset: props.allowReset ?? true,
-  options: props.options ?? APPROVAL_DEFAULT_OPTIONS,
-  details: props.details ?? [],
-  allowAlways: props.allowAlways ?? false,
-  alwaysLabel: props.alwaysLabel ?? "始终允许此操作",
-});
+const useApprovalConfig = (props: AiApprovalCardProps): ApprovalCardConfig => {
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_APPROVAL_CARD_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return {
+    description: props.description,
+    command: props.command,
+    riskLevel: props.riskLevel ?? "medium",
+    variant: props.variant ?? "card",
+    impact: props.impact,
+    disabled: Boolean(props.disabled),
+    loading: Boolean(props.loading),
+    allowReset: props.allowReset ?? true,
+    options: props.options ?? [],
+    details: props.details ?? [],
+    allowAlways: props.allowAlways ?? false,
+    labels,
+  };
+};
 
+/** 受控 / 非受控值：传入 value 时以外部为准，变更始终回调 onChange */
+function useControllable<T>(value: T | undefined, initial: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(initial);
+  const set = useCallback(
+    (next: T) => {
+      if (value === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [value, onChange],
+  );
+  return [value === undefined ? inner : value, set] as const;
+}
+
+type DecisionPair = readonly [AiApprovalDecision, (next: AiApprovalDecision) => void];
+
+/** 审批决策动作：blocked（禁用、提交中或已过期）时拦截批准与拒绝 */
 const useApprovalDecision = (
   props: AiApprovalCardProps,
-  initialId: string,
-  expired: boolean,
+  cfg: ApprovalCardConfig,
+  [decision, setDecision]: DecisionPair,
+  blocked: boolean,
 ): ApprovalDecisionState => {
-  const [selectedId, setSelectedId] = useState(initialId);
-  const [innerAlways, setInnerAlways] = useState(props.defaultAlways ?? false);
-  const [internalDecision, setInternalDecision] = useState<AiApprovalDecision>("pending");
-  const decision = props.decision ?? internalDecision;
-  const always = props.always ?? innerAlways;
-  const blocked = Boolean(props.disabled) || expired;
-  const setAlways = (next: boolean) => {
-    if (props.always === undefined) setInnerAlways(next);
-    props.onAlwaysChange?.(next);
-  };
+  const { onOptionChange } = props;
+  const [selectedId, setSelectedId] = useControllable<string | undefined>(
+    props.option,
+    props.defaultOption ?? cfg.options[0]?.id,
+    useCallback((next?: string) => next !== undefined && onOptionChange?.(next), [onOptionChange]),
+  );
+  const [always, setAlways] = useControllable(
+    props.always,
+    props.defaultAlways ?? false,
+    props.onAlwaysChange,
+  );
+  const { onApprove, onReject, onReset } = props;
   const reject = useCallback(() => {
     if (blocked) return;
-    if (props.decision === undefined) setInternalDecision("rejected");
-    props.onReject?.();
-  }, [props, blocked]);
+    setDecision("rejected");
+    onReject?.();
+  }, [blocked, setDecision, onReject]);
   const approve = useCallback(() => {
     if (blocked) return;
-    if (props.decision === undefined) setInternalDecision("approved");
-    props.onApprove?.(selectedId);
-  }, [props, blocked, selectedId]);
+    setDecision("approved");
+    onApprove?.(selectedId);
+  }, [blocked, setDecision, onApprove, selectedId]);
   const reset = useCallback(() => {
-    if (blocked) return;
-    if (props.decision === undefined) setInternalDecision("pending");
-    props.onReset?.();
-  }, [props, blocked]);
+    if (cfg.disabled) return;
+    setDecision("pending");
+    onReset?.();
+  }, [cfg.disabled, setDecision, onReset]);
   return { selectedId, setSelectedId, decision, always, setAlways, reset, reject, approve };
 };
 
@@ -998,28 +1090,30 @@ const useApprovalShortcuts = (enabled: boolean, approve: () => void, reject: () 
   }, [approve, reject, enabled]);
 };
 
-/** 卡片状态编排：决策状态机、倒计时、hover 暂停与快捷键的装配 */
+/** 卡片状态编排：审批状态先于倒计时求值，过期直接参与拦截，无需渲染期同步 */
 const useApprovalCardState = (props: AiApprovalCardProps, cfg: ApprovalCardConfig) => {
   const [hovered, setHovered] = useState(false);
-  // 决策状态机需感知过期以拦截操作，先用渲染期 prev 比较同步过期状态
-  const [expiredState, setExpiredState] = useState(false);
-  const state = useApprovalDecision(props, cfg.options[0]?.id ?? "once", expiredState);
+  const decisionPair = useControllable<AiApprovalDecision>(
+    props.decision,
+    props.defaultDecision ?? "pending",
+    props.onDecisionChange,
+  );
   const countdownState = useCountdown({
     countdown: props.countdown,
-    decision: state.decision,
+    decision: decisionPair[0],
     paused: hovered,
     onExpire: props.onExpire,
   });
   const expired = countdownState.expired;
-  if (expired !== expiredState) setExpiredState(expired);
   const disabled = cfg.disabled || expired;
+  const state = useApprovalDecision(props, cfg, decisionPair, disabled || cfg.loading);
   const pending = state.decision === "pending";
-  useApprovalShortcuts(pending && !disabled, state.approve, state.reject);
+  useApprovalShortcuts(pending && !disabled && !cfg.loading, state.approve, state.reject);
   return { state, countdownState, expired, disabled, pending, hovered, setHovered };
 };
 
 export const AiApprovalCard = (props: AiApprovalCardProps) => {
-  const cfg = resolveApprovalDefaults(props);
+  const cfg = useApprovalConfig(props);
   const { state, countdownState, expired, disabled, pending, hovered, setHovered } =
     useApprovalCardState(props, cfg);
   const pendingRef = useRef<HTMLDivElement>(null);
@@ -1034,13 +1128,14 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
       data-variant={cfg.variant}
       data-decision={state.decision}
       data-expired={expired || undefined}
+      aria-busy={cfg.loading || undefined}
       className={cn(
         approvalCardVariants({ variant: cfg.variant }),
         "relative transition-[height] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         expired && "opacity-75 saturate-50",
         props.className,
       )}
-      style={{ height: activeHeight }}
+      style={{ ...props.style, height: activeHeight }}
     >
       <ApprovalPanels
         props={props}
@@ -1052,6 +1147,7 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
             remaining={countdownState.remaining}
             expired={expired}
             hovered={hovered}
+            expiredLabel={cfg.labels.expired}
           />
         }
         disabled={disabled}

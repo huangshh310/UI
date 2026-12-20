@@ -2,24 +2,7 @@
  * 示例：极简 CLI 安装命令条，隐藏窗口装饰点，支持组件名快捷预设芯片。
  */
 import { CodeSnippetDeck } from "@matt-ui/ui";
-
-const INSTALL_SNIPPETS = [
-  {
-    language: "pnpm",
-    label: "pnpm",
-    code: "pnpm dlx @matt-ui/cli add huangshh310/UI/{{component}}",
-  },
-  {
-    language: "npm",
-    label: "npm",
-    code: "npx @matt-ui/cli add huangshh310/UI/{{component}}",
-  },
-  {
-    language: "bun",
-    label: "bun",
-    code: "bunx @matt-ui/cli add huangshh310/UI/{{component}}",
-  },
-];
+import { INSTALL_SNIPPETS } from "./data";
 
 export default function CodeSnippetDeckCliDemo() {
   return (

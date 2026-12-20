@@ -37,17 +37,51 @@ import {
   type ComponentType,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   type RefObject,
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
 
+export const DEFAULT_FLOW_BUILDER_LABELS: FlowBuilderLabels = {
+  untitled: "Untitled workflow",
+  stepCount: (count) => `${count} ${count === 1 ? "step" : "steps"}`,
+  run: "Run test",
+  stop: "Stop",
+  undo: "Undo",
+  hint: "Add steps with the + on each line",
+  empty: "No steps yet",
+  addTrigger: "Add a trigger",
+  addTriggerDetail: "What starts this workflow",
+  addAtStart: "Add a step at the start",
+  addAtPathStart: (path) => `Add a step at the start of ${path}`,
+  addAfter: (step) => `Add a step after ${step}`,
+  deleteStep: (step) => `Delete ${step}`,
+  deleteHint: "Delete step",
+  kindTrigger: "Trigger",
+  kindAction: "Action",
+  kindAgent: "Agent",
+  kindBranch: "If / else",
+  kindWait: "Wait",
+  statusRunning: "Running",
+  statusPassed: "Passed",
+  statusFailed: "Failed",
+  statusSkipped: "Skipped",
+  summaryFailed: (failed, total) => `${failed} of ${total} failed`,
+  summaryPassed: (done) => `${done} ${done === 1 ? "step" : "steps"} ran`,
+  branchYes: "Yes",
+  branchNo: "No",
+  announceAdded: (step) => `Added ${step}`,
+  announceRemoved: (step) => `Removed ${step}`,
+  announceUndone: "Undone",
+  elapsed: (ms) => `${(ms / 1000).toFixed(1)}s`,
+};
+
 export interface FlowStatusMeta {
-  /** 标签与读屏用的英文状态名 */
-  label: string;
   /** 标签底色与文字色 */
   tag: string;
   /** 进度条填充色 */
@@ -56,14 +90,12 @@ export interface FlowStatusMeta {
 
 export const FLOW_STATUS_META: Record<Exclude<FlowStatus, "idle">, FlowStatusMeta> = {
   running: {
-    label: "Running",
     tag: "bg-trail/[.08] text-trail-strong",
     meter: "bg-linear-to-r from-transparent via-trail to-transparent",
   },
-  done: { label: "Passed", tag: "bg-success/10 text-success", meter: "bg-trail/50" },
-  failed: { label: "Failed", tag: "bg-destructive/10 text-destructive", meter: "bg-destructive" },
+  done: { tag: "bg-success/10 text-success", meter: "bg-trail/50" },
+  failed: { tag: "bg-destructive/10 text-destructive", meter: "bg-destructive" },
   skipped: {
-    label: "Skipped",
     tag: "bg-foreground/[.06] text-muted-foreground",
     meter: "bg-transparent",
   },
@@ -267,18 +299,58 @@ export interface FlowTemplate {
   paths?: Array<{ id?: string; label: string }>;
 }
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface FlowBuilderLabels {
+  /** 未提供 name 时的工作流名称 */
+  untitled: string;
+  stepCount: (count: number) => string;
+  run: string;
+  stop: string;
+  undo: string;
+  /** 未运行且无错误时底部的操作提示 */
+  hint: string;
+  /** 只读或没有模板时空流程的提示 */
+  empty: string;
+  addTrigger: string;
+  addTriggerDetail: string;
+  addAtStart: string;
+  addAtPathStart: (path: string) => string;
+  addAfter: (step: string) => string;
+  deleteStep: (step: string) => string;
+  deleteHint: string;
+  kindTrigger: string;
+  kindAction: string;
+  kindAgent: string;
+  kindBranch: string;
+  kindWait: string;
+  statusRunning: string;
+  statusPassed: string;
+  statusFailed: string;
+  statusSkipped: string;
+  summaryFailed: (failed: number, total: number) => string;
+  summaryPassed: (done: number) => string;
+  /** If / else 模板未命名路径时的两条默认路径名 */
+  branchYes: string;
+  branchNo: string;
+  announceAdded: (step: string) => string;
+  announceRemoved: (step: string) => string;
+  announceUndone: string;
+  /** 步骤耗时，入参为毫秒 */
+  elapsed: (ms: number) => string;
+}
+
 export interface FlowBuilderProps extends Omit<ComponentProps<"div">, "onSelect"> {
-  /** 工作流名称，显示在头部 */
-  name?: string;
+  /** 工作流名称，显示在头部；省略时为 labels.untitled */
+  name?: ReactNode;
   /** 受控流程；第一步是触发器 */
   steps?: FlowStep[];
   /** 非受控初始流程 */
   defaultSteps?: FlowStep[];
   /** 每次添加、移动、删除后回调 */
   onStepsChange?: (steps: FlowStep[]) => void;
-  /** 「+」菜单提供的模板 */
+  /** 「+」菜单提供的模板；为空时不渲染「+」 */
   templates?: FlowTemplate[];
-  /** 流程为空时「Add a trigger」提供的模板 */
+  /** 流程为空时「Add a trigger」提供的模板；为空时只显示空态提示 */
   triggers?: FlowTemplate[];
   /** 测试运行状态，按步骤 id 索引 */
   status?: FlowStatusMap;
@@ -294,6 +366,14 @@ export interface FlowBuilderProps extends Omit<ComponentProps<"div">, "onSelect"
   onStop?: () => void;
   /** 画布高度（px），内部滚动与平移 */
   height?: number;
+  /** 只读：可选中与运行，但不能添加、移动、删除或撤销 */
+  readOnly?: boolean;
+  /** 禁用：在只读基础上禁止选中与运行 */
+  disabled?: boolean;
+  /** 流程校验错误，显示在底部并以 role="alert" 播报 */
+  error?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<FlowBuilderLabels>;
 }
 interface FlowActionsOptions {
   control: FlowStepsControl;
@@ -301,6 +381,7 @@ interface FlowActionsOptions {
   select: (id: string | null) => void;
   announce: (text: string) => void;
   requestFocus: (id: string | null) => void;
+  labels: FlowBuilderLabels;
 }
 
 interface FlowActions {
@@ -311,16 +392,16 @@ interface FlowActions {
 }
 
 function useFlowActions(options: FlowActionsOptions): FlowActions {
-  const { control, selectedId, select, announce, requestFocus } = options;
+  const { control, selectedId, select, announce, requestFocus, labels } = options;
   const { steps, commit } = control;
   const insert = useCallback(
     (pathId: string | null, index: number, template: FlowTemplate) => {
-      const step = flowFromTemplate(template);
+      const step = flowFromTemplate(template, labels);
       commit(flowInsert(steps, { pathId, index }, step));
-      announce(`Added ${step.title}`);
+      announce(labels.announceAdded(step.title));
       requestFocus(step.id);
     },
-    [steps, commit, announce, requestFocus],
+    [steps, commit, announce, requestFocus, labels],
   );
   const move = useCallback(
     (id: string, delta: -1 | 1) => {
@@ -337,15 +418,15 @@ function useFlowActions(options: FlowActionsOptions): FlowActions {
       const result = flowRemove(steps, id);
       commit(result.steps);
       if (selectedId === id) select(null);
-      announce(`Removed ${target?.step.title ?? "step"}`);
+      announce(labels.announceRemoved(target?.step.title ?? id));
       requestFocus(result.focusId);
     },
-    [steps, commit, selectedId, select, announce, requestFocus],
+    [steps, commit, selectedId, select, announce, requestFocus, labels],
   );
   const undo = useCallback(() => {
     control.undo();
-    announce("Undone");
-  }, [control, announce]);
+    announce(labels.announceUndone);
+  }, [control, announce, labels]);
   return { insert, move, remove, undo };
 }
 interface FlowPanControl {
@@ -438,8 +519,10 @@ interface FlowKeyboardOptions {
   steps: readonly FlowStep[];
   rootRef: RefObject<HTMLDivElement | null>;
   onSelect: (id: string | null) => void;
+  /** 只读时传入空操作 */
   onMove: (id: string, delta: -1 | 1) => void;
   onRemove?: (id: string) => void;
+  /** 只读时传入空操作 */
   onUndo: () => void;
 }
 
@@ -530,6 +613,7 @@ interface FlowController {
   pan: FlowPanControl;
   /** 生效的步骤序列（受控优先，内部兜底） */
   steps: FlowStep[];
+  labels: FlowBuilderLabels;
   count: number;
   running: boolean;
   runDisabled: boolean;
@@ -540,6 +624,8 @@ interface FlowController {
   ctx: FlowTreeContext;
   onUndo: () => void;
 }
+
+const noop = () => {};
 
 /** 选中切换：再点一次取消选中 */
 function useFlowSelect(
@@ -563,47 +649,55 @@ function useFlowSelect(
 }
 
 interface FlowTreeContextOptions {
+  props: FlowBuilderProps;
   steps: FlowStep[];
   rootRef: React.RefObject<HTMLDivElement | null>;
-  status: FlowBuilderProps["status"];
   selectedId: string | null;
   timing: FlowTiming;
-  templates: readonly FlowTemplate[];
+  labels: FlowBuilderLabels;
   uid: string;
   select: (id: string | null) => void;
   toggle: (id: string) => void;
   actions: FlowActions;
+  readOnly: boolean;
 }
 
-/** 组装渲染上下文：键盘处理器 + 树所需的状态与回调 */
+/** 组装渲染上下文：键盘处理器 + 树所需的状态与回调；只读时不提供任何结构编辑出口 */
 function useFlowTreeContext(options: FlowTreeContextOptions): FlowTreeContext {
-  const { steps, rootRef, status, selectedId, timing, templates, uid, select, toggle, actions } =
+  const { props, steps, rootRef, selectedId, timing, labels, uid, select, toggle, actions } =
     options;
-  const onRemove = timing.activeId === undefined ? actions.remove : undefined;
+  const running = timing.activeId !== undefined;
+  const onRemove = options.readOnly || running ? undefined : actions.remove;
   const onStepKeyDown = useFlowKeyboard({
     steps,
     rootRef,
     onSelect: select,
-    onMove: actions.move,
+    onMove: options.readOnly ? noop : actions.move,
     onRemove,
-    onUndo: actions.undo,
+    onUndo: options.readOnly ? noop : actions.undo,
   });
   return {
-    status,
+    status: props.status,
     selectedId,
     elapsed: timing.elapsed,
-    running: timing.activeId !== undefined,
-    templates,
+    running,
+    disabled: Boolean(props.disabled),
+    templates: props.templates ?? [],
+    labels,
     statusId: (id) => `${uid}-${id}-st`,
     onSelect: toggle,
     onRemove,
     onStepKeyDown,
-    onInsert: actions.insert,
+    onInsert: options.readOnly ? undefined : actions.insert,
   };
 }
 
 /** 选中、播报与结构变更动作的接线 */
-function useFlowWiring(props: FlowBuilderProps, control: FlowStepsControl) {
+function useFlowWiring(
+  props: FlowBuilderProps,
+  control: FlowStepsControl,
+  labels: FlowBuilderLabels,
+) {
   const rootRef = useRef<HTMLDivElement>(null);
   const { selectedId, select, toggle } = useFlowSelect(
     props.selected,
@@ -612,53 +706,44 @@ function useFlowWiring(props: FlowBuilderProps, control: FlowStepsControl) {
   );
   const { message, announce } = useFlowAnnouncement();
   const requestFocus = useFlowFocusAfterRemove(rootRef);
-  const actions = useFlowActions({ control, selectedId, select, announce, requestFocus });
+  const actions = useFlowActions({ control, selectedId, select, announce, requestFocus, labels });
   return { rootRef, selectedId, select, toggle, message, actions };
 }
 
-function useFlowController(
-  props: FlowBuilderProps,
-  templates: readonly FlowTemplate[],
-): FlowController {
+function useFlowController(props: FlowBuilderProps): FlowController {
   const { onRun, steps: controlledSteps, defaultSteps, onStepsChange, status } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_FLOW_BUILDER_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const readOnly = Boolean(props.readOnly || props.disabled);
   const canvasRef = useRef<HTMLDivElement>(null);
   const uid = useId();
   const control = useFlowSteps(controlledSteps, defaultSteps, onStepsChange);
   const { steps } = control;
-  const wiring = useFlowWiring(props, control);
-  const { rootRef, selectedId, select, toggle, message, actions } = wiring;
+  const wiring = useFlowWiring(props, control, labels);
   const timing = useFlowTiming(status);
   const pan = useFlowPan(canvasRef);
   useFlowCenter(canvasRef, timing.activeId);
-  const ctx = useFlowTreeContext({
-    steps,
-    rootRef,
-    status,
-    selectedId,
-    timing,
-    templates,
-    uid,
-    select,
-    toggle,
-    actions,
-  });
+  const ctx = useFlowTreeContext({ props, steps, timing, labels, uid, readOnly, ...wiring });
   const entries = flowEntries(steps);
   const count = entries.length;
   const running = ctx.running;
   return {
-    rootRef,
+    rootRef: wiring.rootRef,
     canvasRef,
     pan,
     steps,
+    labels,
     count,
     running,
-    runDisabled: !running && (!onRun || count < 2),
+    runDisabled: Boolean(props.disabled) || (!running && (!onRun || count < 2)),
     showRun: Boolean(onRun) || running,
-    summary: flowSummary(entries, status),
-    canUndo: control.canUndo,
-    message,
+    summary: flowSummary(entries, status, labels),
+    canUndo: control.canUndo && !readOnly,
+    message: wiring.message,
     ctx,
-    onUndo: actions.undo,
+    onUndo: wiring.actions.undo,
   };
 }
 /** 受控优先、内部兜底的值 */
@@ -785,7 +870,8 @@ interface FlowLinkProps {
   /** 「+」的无障碍名称，说明加在哪里 */
   label: string;
   templates: readonly FlowTemplate[];
-  onPick: (template: FlowTemplate) => void;
+  /** 省略时（只读或没有模板）不渲染「+」 */
+  onPick?: (template: FlowTemplate) => void;
   position: "between" | "lead" | "tail" | "empty";
   locked: boolean;
 }
@@ -817,7 +903,10 @@ function FlowTemplateMenu({
   templates,
   onPick,
   children,
-}: Pick<FlowLinkProps, "label" | "templates" | "onPick"> & { children: React.ReactNode }) {
+}: Pick<FlowLinkProps, "label" | "templates"> & {
+  onPick: (template: FlowTemplate) => void;
+  children: React.ReactNode;
+}) {
   return (
     <BaseMenu.Root>
       {children}
@@ -853,7 +942,9 @@ function PlusMenu({
   templates,
   onPick,
   locked,
-}: Pick<FlowLinkProps, "label" | "templates" | "onPick" | "locked">) {
+}: Pick<FlowLinkProps, "label" | "templates" | "locked"> & {
+  onPick: (template: FlowTemplate) => void;
+}) {
   return (
     <FlowTemplateMenu label={label} templates={templates} onPick={onPick}>
       <BaseMenu.Trigger
@@ -868,7 +959,7 @@ function PlusMenu({
   );
 }
 
-function FlowLink({ tone, running, position, ...menu }: FlowLinkProps) {
+function FlowLink({ tone, running, position, onPick, ...menu }: FlowLinkProps) {
   const dot = position === "between" || position === "tail";
   const line =
     tone === "skipped"
@@ -890,7 +981,7 @@ function FlowLink({ tone, running, position, ...menu }: FlowLinkProps) {
       {running && (
         <i data-slot="flow-builder-pulse" className={flowBuilderPulse} aria-hidden="true" />
       )}
-      <PlusMenu {...menu} />
+      {onPick && <PlusMenu {...menu} onPick={onPick} />}
     </div>
   );
 }
@@ -1061,7 +1152,7 @@ function flowMove(steps: readonly FlowStep[], id: string, delta: -1 | 1): FlowSt
 }
 
 /** 由模板实例化一个新步骤；branch 模板的 paths 变成空的命名路径 */
-function flowFromTemplate(template: FlowTemplate): FlowStep {
+function flowFromTemplate(template: FlowTemplate, labels: FlowBuilderLabels): FlowStep {
   const step: FlowStep = {
     id: flowUid("step"),
     kind: template.kind,
@@ -1070,7 +1161,7 @@ function flowFromTemplate(template: FlowTemplate): FlowStep {
     icon: template.icon,
   };
   if (template.kind === "branch") {
-    const paths = template.paths ?? [{ label: "Yes" }, { label: "No" }];
+    const paths = template.paths ?? [{ label: labels.branchYes }, { label: labels.branchNo }];
     step.paths = paths.map((path): FlowPath => ({
       id: path.id ?? flowUid("path"),
       label: path.label,
@@ -1101,6 +1192,7 @@ interface FlowRunSummary {
 function flowSummary(
   entries: readonly FlowEntry[],
   status: FlowStatusMap | undefined,
+  labels: FlowBuilderLabels,
 ): FlowRunSummary | null {
   if (!status) return null;
   const counts: Record<FlowStatus, number> = {
@@ -1116,47 +1208,68 @@ function flowSummary(
     counts[value] += 1;
     if (value === "running") running = entry.step;
   }
-  if (running) return { tone: "run", label: "Running", text: running.title };
+  if (running) return { tone: "run", label: labels.statusRunning, text: running.title };
   if (counts.failed > 0) {
-    return { tone: "bad", label: "Failed", text: `${counts.failed} of ${entries.length} failed` };
+    return {
+      tone: "bad",
+      label: labels.statusFailed,
+      text: labels.summaryFailed(counts.failed, entries.length),
+    };
   }
   if (counts.done > 0) {
-    return {
-      tone: "ok",
-      label: "Passed",
-      text: `${counts.done} ${counts.done === 1 ? "step" : "steps"} ran`,
-    };
+    return { tone: "ok", label: labels.statusPassed, text: labels.summaryPassed(counts.done) };
   }
   return null;
 }
 
-/** 秒数展示：0.6s / 12.0s */
-const flowSeconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+const KIND_LABEL_KEYS = {
+  trigger: "kindTrigger",
+  action: "kindAction",
+  agent: "kindAgent",
+  branch: "kindBranch",
+  wait: "kindWait",
+} as const satisfies Record<FlowStepKind, keyof FlowBuilderLabels>;
 
 /** 未运行时标签上的类别名 */
-const FLOW_KIND_LABEL: Record<FlowStep["kind"], string> = {
-  trigger: "Trigger",
-  action: "Action",
-  agent: "Agent",
-  branch: "If / else",
-  wait: "Wait",
-};
+const flowKindLabel = (kind: FlowStepKind, labels: FlowBuilderLabels): string =>
+  labels[KIND_LABEL_KEYS[kind]];
+
+const STATUS_LABEL_KEYS = {
+  running: "statusRunning",
+  done: "statusPassed",
+  failed: "statusFailed",
+  skipped: "statusSkipped",
+} as const satisfies Record<Exclude<FlowStatus, "idle">, keyof FlowBuilderLabels>;
+
+/** 运行中状态标签的文案 */
+const flowStatusLabel = (status: Exclude<FlowStatus, "idle">, labels: FlowBuilderLabels): string =>
+  labels[STATUS_LABEL_KEYS[status]];
 interface FlowHeadProps {
-  name: string;
+  name: ReactNode;
   count: number;
   running: boolean;
   runDisabled: boolean;
   showRun: boolean;
+  labels: FlowBuilderLabels;
   onRun?: () => void;
   onStop?: () => void;
 }
 
-function FlowHead({ name, count, running, runDisabled, showRun, onRun, onStop }: FlowHeadProps) {
+function FlowHead({
+  name,
+  count,
+  running,
+  runDisabled,
+  showRun,
+  labels,
+  onRun,
+  onStop,
+}: FlowHeadProps) {
   return (
-    <div className={flowBuilderHead}>
+    <div data-slot="flow-builder-head" className={flowBuilderHead}>
       <div className={flowBuilderName}>
         <h2 className={flowBuilderTitle}>{name}</h2>
-        <span className={flowBuilderCount}>{count} steps</span>
+        <span className={flowBuilderCount}>{labels.stepCount(count)}</span>
       </div>
       {showRun && (
         <button
@@ -1166,7 +1279,7 @@ function FlowHead({ name, count, running, runDisabled, showRun, onRun, onStop }:
           onClick={() => (running ? onStop?.() : onRun?.())}
         >
           {running ? <Square aria-hidden="true" /> : <Play aria-hidden="true" />}
-          {running ? "Stop" : "Run test"}
+          {running ? labels.stop : labels.run}
         </button>
       )}
     </div>
@@ -1215,19 +1328,25 @@ function FlowCanvas(props: FlowCanvasProps) {
 
 interface FlowFootProps {
   summary: FlowRunSummary | null;
+  error?: ReactNode;
   canUndo: boolean;
+  labels: FlowBuilderLabels;
   onUndo: () => void;
 }
 
-function FlowFoot({ summary, canUndo, onUndo }: FlowFootProps) {
+function FlowFoot({ summary, error, canUndo, labels, onUndo }: FlowFootProps) {
   return (
     <div
       data-slot="flow-builder-foot"
       className={flowBuilderFoot}
-      aria-live="polite"
-      aria-atomic="true"
+      aria-live={error ? undefined : "polite"}
+      aria-atomic={error ? undefined : "true"}
     >
-      {summary ? (
+      {error ? (
+        <span role="alert" className={cn(flowBuilderFootText, "text-destructive")}>
+          {error}
+        </span>
+      ) : summary ? (
         <>
           <span className={cn(flowBuilderPill, FLOW_SUMMARY_TONE[summary.tone])}>
             {summary.label}
@@ -1235,12 +1354,12 @@ function FlowFoot({ summary, canUndo, onUndo }: FlowFootProps) {
           <span className={flowBuilderFootText}>{summary.text}</span>
         </>
       ) : (
-        <span className={flowBuilderFootText}>Add steps with the + on each line</span>
+        <span className={flowBuilderFootText}>{labels.hint}</span>
       )}
       {canUndo && (
         <button type="button" className={flowBuilderUndo} onClick={onUndo}>
           <Undo2 aria-hidden="true" />
-          Undo
+          {labels.undo}
         </button>
       )}
     </div>
@@ -1250,19 +1369,31 @@ interface FlowStepCardProps {
   step: FlowStep;
   status: FlowStatus;
   selected: boolean;
+  disabled: boolean;
   /** 已耗时（ms）；未运行为 undefined */
   elapsed?: number;
   statusId: string;
+  labels: FlowBuilderLabels;
   onSelect: (id: string) => void;
   onRemove?: (id: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, id: string) => void;
 }
 
-function StatusTag({ step, status, id }: { step: FlowStep; status: FlowStatus; id: string }) {
+function StatusTag({
+  step,
+  status,
+  id,
+  labels,
+}: {
+  step: FlowStep;
+  status: FlowStatus;
+  id: string;
+  labels: FlowBuilderLabels;
+}) {
   if (status === "idle") {
     return (
       <span id={id} className={cn(flowBuilderTag, flowBuilderTagIdle)}>
-        {FLOW_KIND_LABEL[step.kind]}
+        {flowKindLabel(step.kind, labels)}
       </span>
     );
   }
@@ -1272,12 +1403,16 @@ function StatusTag({ step, status, id }: { step: FlowStep; status: FlowStatus; i
       {status === "running" && <LoaderCircle aria-hidden="true" />}
       {status === "done" && <Check aria-hidden="true" />}
       {status === "failed" && <X aria-hidden="true" />}
-      {meta.label}
+      {flowStatusLabel(status, labels)}
     </span>
   );
 }
 
-function Meter({ status, elapsed }: Pick<FlowStepCardProps, "status" | "elapsed">) {
+function Meter({
+  status,
+  elapsed,
+  labels,
+}: Pick<FlowStepCardProps, "status" | "elapsed" | "labels">) {
   return (
     <span className={flowBuilderMeterRow} aria-hidden="true">
       <span className={flowBuilderMeter}>
@@ -1288,7 +1423,9 @@ function Meter({ status, elapsed }: Pick<FlowStepCardProps, "status" | "elapsed"
           />
         )}
       </span>
-      <span className={flowBuilderNum}>{elapsed === undefined ? "–" : flowSeconds(elapsed)}</span>
+      <span className={flowBuilderNum}>
+        {elapsed === undefined ? "–" : labels.elapsed(elapsed)}
+      </span>
     </span>
   );
 }
@@ -1300,7 +1437,7 @@ function tileClass(kind: FlowStep["kind"], skipped: boolean) {
 }
 
 function CardFace(props: FlowStepCardProps) {
-  const { step, status, elapsed, statusId } = props;
+  const { step, status, elapsed, statusId, labels } = props;
   const icon = step.icon ?? (step.kind === "branch" ? "branch" : "flash");
   const skipped = status === "skipped";
   return (
@@ -1322,7 +1459,7 @@ function CardFace(props: FlowStepCardProps) {
             </span>
           )}
         </span>
-        <StatusTag key={status} step={step} status={status} id={statusId} />
+        <StatusTag key={status} step={step} status={status} id={statusId} labels={labels} />
       </span>
       {step.note && (
         <span className={flowBuilderNote} dir="auto">
@@ -1336,13 +1473,14 @@ function CardFace(props: FlowStepCardProps) {
           )}
         </span>
       )}
-      <Meter status={status} elapsed={elapsed} />
+      <Meter status={status} elapsed={elapsed} labels={labels} />
     </span>
   );
 }
 
 function FlowStepCard(props: FlowStepCardProps) {
-  const { step, status, selected, statusId, onSelect, onRemove, onKeyDown } = props;
+  const { step, status, selected, disabled, statusId, labels, onSelect, onRemove, onKeyDown } =
+    props;
   return (
     <div
       data-slot="flow-builder-step"
@@ -1355,6 +1493,7 @@ function FlowStepCard(props: FlowStepCardProps) {
         type="button"
         data-slot="flow-builder-card"
         className={cn(flowBuilderCard, "group")}
+        disabled={disabled}
         aria-pressed={selected}
         aria-describedby={statusId}
         title={step.detail ? `${step.title} – ${step.detail}` : step.title}
@@ -1368,8 +1507,8 @@ function FlowStepCard(props: FlowStepCardProps) {
           type="button"
           data-slot="flow-builder-delete"
           className={flowBuilderDelete}
-          aria-label={`Delete ${step.title}`}
-          title="Delete step"
+          aria-label={labels.deleteStep(step.title)}
+          title={labels.deleteHint}
           onClick={() => onRemove(step.id)}
         >
           <Trash2 aria-hidden="true" />
@@ -1383,13 +1522,23 @@ interface FlowTreeContext {
   selectedId: string | null;
   elapsed: Record<string, number>;
   running: boolean;
+  /** 禁用时卡片不可选中 */
+  disabled: boolean;
   templates: readonly FlowTemplate[];
+  labels: FlowBuilderLabels;
   statusId: (id: string) => string;
   onSelect: (id: string) => void;
   onRemove?: (id: string) => void;
   onStepKeyDown: (event: KeyboardEvent<HTMLButtonElement>, id: string) => void;
-  /** 在某个位置打开「+」菜单选择模板 */
-  onInsert: (pathId: string | null, index: number, template: FlowTemplate) => void;
+  /** 在某个位置打开「+」菜单选择模板；只读时省略，不渲染「+」 */
+  onInsert?: (pathId: string | null, index: number, template: FlowTemplate) => void;
+}
+
+/** 某个位置的插入回调；只读或没有模板时返回 undefined */
+function insertAt(ctx: FlowTreeContext, pathId: string | null, index: number) {
+  const { onInsert } = ctx;
+  if (!onInsert || ctx.templates.length === 0) return undefined;
+  return (template: FlowTemplate) => onInsert(pathId, index, template);
 }
 
 /** 入线色调：skipped 灰、前一步未运行浅色、已经过点亮 */
@@ -1411,7 +1560,7 @@ function StepItem(props: SequenceProps & { step: FlowStep; index: number }) {
   const status = flowStatusOf(ctx.status, step, pathId);
   const previous = steps[index - 1];
   const previousStatus = previous ? flowStatusOf(ctx.status, previous, pathId) : "idle";
-  const label = previous ? `Add a step after ${previous.title}` : leadLabel;
+  const label = previous ? ctx.labels.addAfter(previous.title) : leadLabel;
   return (
     <>
       <div
@@ -1429,7 +1578,7 @@ function StepItem(props: SequenceProps & { step: FlowStep; index: number }) {
             locked={ctx.running}
             label={label}
             templates={ctx.templates}
-            onPick={(template) => ctx.onInsert(pathId, index, template)}
+            onPick={insertAt(ctx, pathId, index)}
             position={previous ? "between" : "lead"}
           />
         )}
@@ -1437,8 +1586,10 @@ function StepItem(props: SequenceProps & { step: FlowStep; index: number }) {
           step={step}
           status={status}
           selected={ctx.selectedId === step.id}
+          disabled={ctx.disabled}
           elapsed={ctx.elapsed[step.id]}
           statusId={ctx.statusId(step.id)}
+          labels={ctx.labels}
           onSelect={ctx.onSelect}
           onRemove={ctx.selectedId === step.id ? ctx.onRemove : undefined}
           onKeyDown={ctx.onStepKeyDown}
@@ -1472,9 +1623,9 @@ function Sequence({ steps, pathId, ctx, leadLabel }: SequenceProps) {
           tone="idle"
           running={false}
           locked={ctx.running}
-          label={last ? `Add a step after ${last.title}` : leadLabel}
+          label={last ? ctx.labels.addAfter(last.title) : leadLabel}
           templates={ctx.templates}
-          onPick={(template) => ctx.onInsert(pathId, steps.length, template)}
+          onPick={insertAt(ctx, pathId, steps.length)}
           position={last ? "tail" : "empty"}
         />
       )}
@@ -1521,7 +1672,7 @@ function Fork({ step, ctx }: { step: FlowStep; ctx: FlowTreeContext }) {
                 steps={path.steps}
                 pathId={path.id}
                 ctx={ctx}
-                leadLabel={`Add a step at the start of ${path.label}`}
+                leadLabel={ctx.labels.addAtPathStart(path.label)}
               />
             </div>
           );
@@ -1531,17 +1682,26 @@ function Fork({ step, ctx }: { step: FlowStep; ctx: FlowTreeContext }) {
   );
 }
 
-/** 空态：虚线卡片「Add a trigger」 */
+/** 空态：有触发器模板且可编辑时为虚线卡片「Add a trigger」，否则只显示空态提示 */
 function EmptyStart({
   triggers,
+  labels,
   onPick,
 }: {
   triggers: readonly FlowTemplate[];
-  onPick: (template: FlowTemplate) => void;
+  labels: FlowBuilderLabels;
+  onPick?: (template: FlowTemplate) => void;
 }) {
+  if (!onPick || triggers.length === 0) {
+    return (
+      <div data-slot="flow-builder-empty" className={cn(flowBuilderEmpty, flowBuilderDetail)}>
+        {labels.empty}
+      </div>
+    );
+  }
   return (
-    <div className={flowBuilderEmpty}>
-      <FlowTemplateMenu label="Add a trigger" templates={triggers} onPick={onPick}>
+    <div data-slot="flow-builder-empty" className={flowBuilderEmpty}>
+      <FlowTemplateMenu label={labels.addTrigger} templates={triggers} onPick={onPick}>
         <BaseMenu.Trigger
           data-slot="flow-builder-start"
           className={flowBuilderStart}
@@ -1552,8 +1712,8 @@ function EmptyStart({
             <Plus aria-hidden="true" />
           </span>
           <span className={flowBuilderText}>
-            <span className={flowBuilderStepTitle}>Add a trigger</span>
-            <span className={flowBuilderDetail}>What starts this workflow</span>
+            <span className={flowBuilderStepTitle}>{labels.addTrigger}</span>
+            <span className={flowBuilderDetail}>{labels.addTriggerDetail}</span>
           </span>
         </BaseMenu.Trigger>
       </FlowTemplateMenu>
@@ -1570,80 +1730,68 @@ function FlowTree({
   triggers: readonly FlowTemplate[];
   ctx: FlowTreeContext;
 }) {
+  const { onInsert } = ctx;
   return (
     <div data-slot="flow-builder-flow" className={flowBuilderFlow}>
       {steps.length === 0 ? (
-        <EmptyStart triggers={triggers} onPick={(template) => ctx.onInsert(null, 0, template)} />
+        <EmptyStart
+          triggers={triggers}
+          labels={ctx.labels}
+          onPick={onInsert && ((template) => onInsert(null, 0, template))}
+        />
       ) : (
-        <Sequence steps={steps} pathId={null} ctx={ctx} leadLabel="Add a step at the start" />
+        <Sequence steps={steps} pathId={null} ctx={ctx} leadLabel={ctx.labels.addAtStart} />
       )}
     </div>
   );
 }
-/** 默认「+」菜单模板 */
-export const FLOW_DEFAULT_TEMPLATES: FlowTemplate[] = [
-  { kind: "agent", title: "Ask an agent", detail: "Reads, sorts, writes" },
-  { kind: "action", title: "Send email", detail: "Gmail", icon: "mail" },
-  { kind: "action", title: "Post message", detail: "Slack", icon: "slack" },
-  { kind: "action", title: "Update record", detail: "Database", icon: "database" },
-  { kind: "action", title: "HTTP request", detail: "Any API", icon: "http" },
-  { kind: "branch", title: "If / else", detail: "Split into two paths", icon: "branch" },
-  { kind: "wait", title: "Wait", detail: "1 hour", icon: "wait" },
-];
-
-/** 默认触发器模板 */
-export const FLOW_DEFAULT_TRIGGERS: FlowTemplate[] = [
-  { kind: "trigger", title: "Webhook", detail: "When a request comes in", icon: "webhook" },
-  { kind: "trigger", title: "Schedule", detail: "Every day at 9:00", icon: "schedule" },
-  {
-    kind: "trigger",
-    title: "Form submitted",
-    detail: "When someone fills in a form",
-    icon: "form",
-  },
-];
-
 /** 透传到根节点前剔除流程控制属性 */
 function omitFlowProps(props: FlowBuilderProps) {
   const {
+    name: _name,
     steps: _steps,
+    defaultSteps: _defaultSteps,
+    onStepsChange: _onStepsChange,
+    templates: _templates,
+    triggers: _triggers,
     status: _status,
     selected: _selected,
     defaultSelected: _defaultSelected,
     onSelect: _onSelect,
-    onStepsChange: _onStepsChange,
-    defaultSteps: _defaultSteps,
+    onRun: _onRun,
+    onStop: _onStop,
+    height: _height,
+    readOnly: _readOnly,
+    disabled: _disabled,
+    error: _error,
+    labels: _labels,
+    className: _className,
     ...rootProps
   } = props;
   return rootProps;
 }
 
-export function FlowBuilder({
-  name = "Untitled workflow",
-  templates = FLOW_DEFAULT_TEMPLATES,
-  triggers = FLOW_DEFAULT_TRIGGERS,
-  onRun,
-  onStop,
-  height = 420,
-  className,
-  ...rest
-}: FlowBuilderProps) {
-  const control = useFlowController({ ...rest, onRun }, templates);
-  const rootProps = omitFlowProps(rest);
+export function FlowBuilder(props: FlowBuilderProps) {
+  const { name, triggers = [], onRun, onStop, height = 420, error, className } = props;
+  const control = useFlowController(props);
+  const rootProps = omitFlowProps(props);
   return (
     <div
       ref={control.rootRef} // oxlint-disable-line react/refs -- 误报：传递 ref 对象本身而非读取 .current
       data-slot="flow-builder"
+      data-disabled={props.disabled ? "true" : undefined}
+      data-readonly={props.readOnly ? "true" : undefined}
       className={cn(flowBuilderRoot, className)}
       {...rootProps}
     >
       {/* oxlint-disable react/refs -- 误报：control 为普通对象，以下均为其布尔/数值字段而非 ref */}
       <FlowHead
-        name={name}
+        name={name ?? control.labels.untitled}
         count={control.count}
         running={control.running}
         runDisabled={control.runDisabled}
         showRun={control.showRun}
+        labels={control.labels}
         onRun={onRun}
         onStop={onStop}
       />
@@ -1655,7 +1803,13 @@ export function FlowBuilder({
       >
         <FlowTree steps={control.steps} triggers={triggers} ctx={control.ctx} />
       </FlowCanvas>
-      <FlowFoot summary={control.summary} canUndo={control.canUndo} onUndo={control.onUndo} />
+      <FlowFoot
+        summary={control.summary}
+        error={error}
+        canUndo={control.canUndo}
+        labels={control.labels}
+        onUndo={control.onUndo}
+      />
       <output className="sr-only" aria-live="polite" aria-atomic="true">
         {control.message}
       </output>

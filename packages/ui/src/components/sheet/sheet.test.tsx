@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Sheet } from "../../index.js";
 
 afterEach(cleanup);
@@ -58,5 +58,19 @@ describe("Sheet", () => {
 
     expect(screen.getByText("LIVE")).toBeTruthy();
     expect(screen.getByTestId("sheet-icon")).toBeTruthy();
+  });
+
+  it("受控模式经 onOpenChange 回报关闭，关闭按钮名称可经 labels 覆盖", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    render(
+      <Sheet open onOpenChange={onOpenChange} title="Details" labels={{ close: "Close panel" }}>
+        <p>body</p>
+      </Sheet>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.getByRole("dialog", { name: "Details" })).toBeTruthy();
   });
 });

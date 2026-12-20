@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Waterfall：智能体多步调用耗时火焰图与嵌套追踪瀑布流。
+ * Waterfall：智能体多步调用耗时火焰图与嵌套追踪瀑布流。数据由使用者提供（data，可经 adapter 转换），
+ * 数据区域支持加载 / 空 / 错误状态，标题与展开控制栏在各状态下保持可见。
  * 遵循 WAI-ARIA treegrid 键盘导航规范，支持嵌套调用展开、里程碑标记与时间窗口缩放。
  */
 import { cn } from "@matt-ui/utils";
@@ -18,17 +19,22 @@ import {
   WaterfallRowHeader,
   WaterfallTick,
   type WaterfallController,
-  type WaterfallDataRow,
 } from "@ui-sdk/react/waterfall";
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
-import { useWaterfallModel } from "./waterfall-1-helpers.js";
+import type { ReactNode } from "react";
+import { useMemo } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
+import { nativeShellProps, useWaterfallModel, type WaterfallModel } from "./waterfall-1-helpers.js";
 import type {
+  WaterfallBaseProps,
+  WaterfallItem,
+  WaterfallLabels,
   WaterfallMilestone,
   WaterfallProps,
-  WaterfallSpan,
   WaterfallSpanTone,
 } from "./waterfall.types.js";
 import {
+  DEFAULT_WATERFALL_LABELS,
   WATERFALL_BAR_CELL_CLASS,
   WATERFALL_CONTROL_BTN_CLASS,
   WATERFALL_HEADER_ROW_CLASS,
@@ -47,33 +53,39 @@ import {
 const WaterfallToolbar = ({
   title,
   showControls,
+  disabled,
   controller,
+  labels,
 }: {
-  title?: string;
+  title?: ReactNode;
   showControls?: boolean;
+  disabled: boolean;
   controller: WaterfallController;
+  labels: WaterfallLabels;
 }) => {
   if (!title && !showControls) return null;
   return (
     <div data-slot="waterfall-toolbar" className={WATERFALL_TOOLBAR_CLASS}>
-      <span className="text-xs font-semibold text-foreground">{title ?? "调用追踪"}</span>
+      <span className="text-xs font-semibold text-foreground">{title ?? labels.title}</span>
       {showControls && (
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            disabled={disabled}
             onClick={() => controller.expandAll()}
             className={WATERFALL_CONTROL_BTN_CLASS}
           >
             <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
-            全部展开
+            {labels.expandAll}
           </button>
           <button
             type="button"
+            disabled={disabled}
             onClick={() => controller.collapseAll()}
             className={WATERFALL_CONTROL_BTN_CLASS}
           >
             <ChevronsDownUp aria-hidden="true" className="size-3.5 text-muted-foreground" />
-            全部折叠
+            {labels.collapseAll}
           </button>
         </div>
       )}
@@ -83,26 +95,22 @@ const WaterfallToolbar = ({
 
 const WaterfallTableHeader = ({
   hasMeta,
-  nameHeader,
-  metaHeader,
-  timelineHeader,
+  labels,
   maxTicks,
   milestones,
 }: {
   hasMeta: boolean;
-  nameHeader?: string;
-  metaHeader?: string;
-  timelineHeader?: string;
+  labels: WaterfallLabels;
   maxTicks?: number;
   milestones?: WaterfallMilestone[];
 }) => (
   <WaterfallHeaderRow
     className={cn(waterfallGridVariants({ hasMeta }), WATERFALL_HEADER_ROW_CLASS)}
   >
-    <WaterfallColumnHeader className="px-3 py-2">{nameHeader ?? "调用步骤"}</WaterfallColumnHeader>
+    <WaterfallColumnHeader className="px-3 py-2">{labels.nameColumn}</WaterfallColumnHeader>
     {hasMeta && (
       <WaterfallColumnHeader className="px-2.5 py-2 text-right">
-        {metaHeader ?? "指标"}
+        {labels.metaColumn}
       </WaterfallColumnHeader>
     )}
     <WaterfallColumnHeader
@@ -111,7 +119,7 @@ const WaterfallTableHeader = ({
         milestones && milestones.length > 0 ? "h-10" : "h-7",
       )}
     >
-      <span className="sr-only">{timelineHeader ?? "时间轴"}</span>
+      <span className="sr-only">{labels.timelineColumn}</span>
       <WaterfallAxis maxTicks={maxTicks ?? 4} className="relative h-full w-full">
         {(state) =>
           state.ticks.map((t) => (
@@ -160,10 +168,12 @@ const WaterfallSpanRow = ({
   span,
   hasMeta,
   formatMs,
+  noMeta,
 }: {
-  span: WaterfallSpan;
+  span: WaterfallItem;
   hasMeta: boolean;
   formatMs: (ms: number) => string;
+  noMeta: string;
 }) => {
   const hasChildren = Boolean(span.children && span.children.length > 0);
   return (
@@ -182,78 +192,94 @@ const WaterfallSpanRow = ({
         <span className="truncate">{span.label}</span>
       </WaterfallRowHeader>
       {hasMeta && (
-        <WaterfallCell className={WATERFALL_META_CELL_CLASS}>{span.meta ?? "—"}</WaterfallCell>
+        <WaterfallCell className={WATERFALL_META_CELL_CLASS}>{span.meta ?? noMeta}</WaterfallCell>
       )}
       <WaterfallFlameBar tone={span.tone ?? "default"} durationText={formatMs(span.duration)} />
     </WaterfallRow>
   );
 };
 
-const WaterfallRowsList = ({
-  rows,
-  spanLookup,
-  hasMeta,
-  formatMs,
+/** 成功态的树表：表头、刻度、里程碑与可见行 */
+const WaterfallTable = ({
+  props,
+  m,
+  labels,
 }: {
-  rows: WaterfallDataRow[];
-  spanLookup: Map<string, WaterfallSpan>;
-  hasMeta: boolean;
-  formatMs: (ms: number) => string;
+  props: WaterfallBaseProps;
+  m: WaterfallModel;
+  labels: WaterfallLabels;
 }) => (
-  <>
-    {rows.map(({ item }) => {
-      const span = spanLookup.get(item.value);
+  <SdkWaterfall
+    aria-label={props.ariaLabel ?? (typeof props.title === "string" ? props.title : labels.region)}
+    items={m.sdkItems}
+    controller={m.controller}
+    range={props.range}
+    value={props.value}
+    defaultValue={props.defaultValue}
+    expanded={m.activeExpanded}
+    format={m.formatMs}
+    onValueChange={(next) => props.onValueChange?.(next, next ? m.spanLookup.get(next) : undefined)}
+    onExpandedChange={(next) => {
+      if (props.expanded === undefined) m.setInnerExpanded(next);
+      props.onExpandedChange?.(next);
+    }}
+    className="flex w-full flex-col outline-none"
+  >
+    <WaterfallTableHeader
+      hasMeta={m.hasMeta}
+      labels={labels}
+      maxTicks={props.maxTicks}
+      milestones={props.milestones}
+    />
+    {m.rows.map(({ item }) => {
+      const span = m.spanLookup.get(item.value);
       if (!span) return null;
       return (
-        <WaterfallSpanRow key={span.value} span={span} hasMeta={hasMeta} formatMs={formatMs} />
+        <WaterfallSpanRow
+          key={span.value}
+          span={span}
+          hasMeta={m.hasMeta}
+          formatMs={m.formatMs}
+          noMeta={labels.noMeta}
+        />
       );
     })}
-  </>
+  </SdkWaterfall>
 );
 
-export const Waterfall = (props: WaterfallProps) => {
-  const m = useWaterfallModel(props);
+export function Waterfall<TSource = WaterfallItem[]>(props: WaterfallProps<TSource>) {
+  const items = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !items || items.length === 0);
+  const m = useWaterfallModel({ ...props, items });
+  const labels = useMemo(() => ({ ...DEFAULT_WATERFALL_LABELS, ...props.labels }), [props.labels]);
 
   return (
-    <div data-slot="waterfall-shell" className={cn(WATERFALL_SHELL_CLASS, props.className)}>
+    <div
+      data-slot="waterfall-shell"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(WATERFALL_SHELL_CLASS, props.className)}
+      {...nativeShellProps(props)}
+    >
       <WaterfallToolbar
         title={props.title}
         showControls={props.showControls}
+        disabled={status !== "success"}
         controller={m.controller}
+        labels={labels}
       />
-      <SdkWaterfall
-        aria-label={props.ariaLabel ?? props.title ?? "调用耗时瀑布流"}
-        items={m.sdkItems}
-        controller={m.controller}
-        range={props.range}
-        value={props.value}
-        defaultValue={props.defaultValue}
-        expanded={m.activeExpanded}
-        format={m.formatMs}
-        onValueChange={(next) =>
-          props.onValueChange?.(next, next ? m.spanLookup.get(next) : undefined)
-        }
-        onExpandedChange={(next) => {
-          if (props.expanded === undefined) m.setInnerExpanded(next);
-          props.onExpandedChange?.(next);
-        }}
-        className="flex w-full flex-col outline-none"
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
       >
-        <WaterfallTableHeader
-          hasMeta={m.hasMeta}
-          nameHeader={props.nameHeader}
-          metaHeader={props.metaHeader}
-          timelineHeader={props.timelineHeader}
-          maxTicks={props.maxTicks}
-          milestones={props.milestones}
-        />
-        <WaterfallRowsList
-          rows={m.rows}
-          spanLookup={m.spanLookup}
-          hasMeta={m.hasMeta}
-          formatMs={m.formatMs}
-        />
-      </SdkWaterfall>
+        <WaterfallTable props={props} m={m} labels={labels} />
+      </DataState>
     </div>
   );
-};
+}

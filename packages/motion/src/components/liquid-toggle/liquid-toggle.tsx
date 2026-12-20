@@ -42,6 +42,7 @@ const useLiquidToggle = (p: LiquidToggleProps) => {
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     p.onClick?.(event);
+    if (p.readOnly || event.defaultPrevented) return;
     animateSquash(thumb.current, reduceMotion);
     if (p.checked === undefined) setInternal(!on);
     p.onCheckedChange?.(!on);
@@ -83,9 +84,17 @@ const resolveToggleConfig = ({
   variant = DEFAULTS.variant,
   className,
   onClick,
+  readOnly,
+  required,
+  invalid,
   ...rest
 }: LiquidToggleProps) => ({
-  hookArgs: { checked, defaultChecked, onCheckedChange, onClick },
+  hookArgs: { checked, defaultChecked, onCheckedChange, onClick, readOnly },
+  aria: {
+    "aria-readonly": readOnly || undefined,
+    "aria-required": required || undefined,
+    "aria-invalid": invalid || undefined,
+  },
   size,
   tone,
   variant,
@@ -116,6 +125,7 @@ export const LiquidToggle = (inputProps: LiquidToggleProps) => {
       data-tone={cfg.tone}
       data-variant={cfg.variant}
       className={cfg.trackClass}
+      {...cfg.aria}
       onClick={toggle}
       {...cfg.rest}
     >

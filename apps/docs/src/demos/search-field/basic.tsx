@@ -6,7 +6,7 @@
 import { SearchField } from "@matt-ui/ui";
 import { useState } from "react";
 
-export const SearchFieldBasic = () => {
+const SearchFieldBasic = () => {
   const [query, setQuery] = useState("button");
   return (
     <div className="flex w-full max-w-sm flex-col gap-4">
@@ -20,3 +20,5 @@ export const SearchFieldBasic = () => {
     </div>
   );
 };
+
+export default SearchFieldBasic;

@@ -1,7 +1,7 @@
 /**
  * VoiceRecorder 的类型定义：录音输入流程组件的公开契约。
  */
-import type { ComponentProps, RefObject } from "react";
+import type { ComponentProps, ReactNode, RefObject } from "react";
 
 /** 录音流程的三态 */
 export type VoiceRecorderState = "idle" | "recording" | "error";
@@ -18,9 +18,27 @@ export interface VoiceLevelsRef {
   levelsRef: RefObject<number[]>;
 }
 
+/** VoiceRecorder 内部生成的全部文案 */
+export interface VoiceRecorderLabels {
+  /** 待录音状态文案 */
+  idle: string;
+  /** 录音中状态文案；参数为已格式化的时长文本 */
+  recording: (duration: string) => string;
+  /** error 态未提供 error / errorMessage 时的默认错误文案 */
+  error: string;
+  /** 取消按钮的无障碍标签 */
+  cancel: string;
+  /** 确认按钮的无障碍标签 */
+  confirm: string;
+}
+
 export interface VoiceRecorderProps extends Omit<ComponentProps<"div">, "children"> {
-  /** 录音流程状态：idle 待录音、recording 录音中、error 出错 */
-  state: VoiceRecorderState;
+  /** 受控录音流程状态：idle 待录音、recording 录音中、error 出错 */
+  state?: VoiceRecorderState;
+  /** 非受控初始录音状态，默认 idle */
+  defaultState?: VoiceRecorderState;
+  /** 录音状态变化时触发 */
+  onStateChange?: (state: VoiceRecorderState) => void;
   /**
    * 外部持有的麦克风流。提供时组件内部用 AnalyserNode 分析实时电平；
    * 组件永不自行调用 getUserMedia——权限请求是使用方的事。
@@ -36,16 +54,28 @@ export interface VoiceRecorderProps extends Omit<ComponentProps<"div">, "childre
    * 受控的已录音时长（毫秒）。缺省时组件在 recording 期间内部走字计时。
    */
   elapsedMs?: number;
-  /** 错误文案；error 状态缺省为「录音失败，请重试」 */
+  /** 表单禁用态：禁用全部操作按钮 */
+  disabled?: boolean;
+  /** 表单必填态：向辅助技术标记 aria-required */
+  required?: boolean;
+  /** 表单只读态：阻止取消与确认操作并标记 aria-readonly */
+  readOnly?: boolean;
+  /** 错误提示内容；提供时进入错误态，以 role="alert" 播报并标记 aria-invalid */
+  error?: ReactNode;
+  /** 错误文案（兼容属性，优先读取 error）；缺省为 labels.error */
   errorMessage?: string;
-  /** 取消按钮回调（idle 态按钮禁用不触发） */
+  /** 取消按钮回调；未提供时不渲染取消按钮 */
   onCancel?: () => void;
-  /** 确认按钮回调（idle/error 态按钮禁用不触发） */
+  /** 确认按钮回调；未提供时不渲染确认按钮 */
   onConfirm?: () => void;
   /** 波形竖条数量，默认 40 */
   barCount?: number;
-  /** 取消按钮的无障碍标签，默认「取消录音」 */
+  /** 覆盖时长格式化，默认 formatVoiceDuration */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<VoiceRecorderLabels>;
+  /** 取消按钮的无障碍标签（兼容属性，优先于 labels.cancel） */
   cancelLabel?: string;
-  /** 确认按钮的无障碍标签，默认「确认录音」 */
+  /** 确认按钮的无障碍标签（兼容属性，优先于 labels.confirm） */
   confirmLabel?: string;
 }

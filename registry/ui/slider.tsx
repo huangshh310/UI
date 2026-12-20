@@ -8,7 +8,7 @@
 import { cn } from "@/lib/utils";
 import { Slider as BaseSlider } from "@base-ui/react/slider";
 import { cva } from "class-variance-authority";
-import { useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 
 export const sliderTrackVariants = cva(
   "relative w-full rounded-full bg-secondary shadow-[inset_0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border/60 dark:bg-white/12 dark:ring-white/10",
@@ -66,6 +66,13 @@ export const sliderThumbVariants = cva(
 
 export const SLIDER_TOOLTIP_CLASS =
   "pointer-events-none absolute -top-7.5 left-1/2 -translate-x-1/2 translate-y-0.5 rounded-md bg-primary px-1.5 py-0.5 font-mono text-[10px] leading-tight font-medium whitespace-nowrap text-primary-foreground opacity-0 shadow-sm tabular-nums transition-[opacity,transform] duration-(--ui-duration-fast) group-hover/thumb:translate-y-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:translate-y-0 group-focus-visible/thumb:opacity-100 group-data-dragging/thumb:translate-y-0 group-data-dragging/thumb:opacity-100";
+
+/** Slider 默认无障碍名称 */
+export const DEFAULT_SLIDER_LABELS: SliderLabels = {
+  thumb: (label) => label ?? "滑块",
+  rangeStart: (label) => (label ? `${label}下限` : "区间下限"),
+  rangeEnd: (label) => (label ? `${label}上限` : "区间上限"),
+};
 export type SliderValue = number | [number, number];
 
 export type SliderSize = "sm" | "md" | "lg";
@@ -75,6 +82,16 @@ export type SliderTone = "default" | "signal" | "emerald";
 export interface SliderMark {
   value: number;
   label: string;
+}
+
+/** Slider 内部生成的默认无障碍名称；label 为字段标签（未提供时为 undefined） */
+export interface SliderLabels {
+  /** 单滑块的无障碍名称 */
+  thumb: (label: string | undefined) => string;
+  /** 区间下限滑块的无障碍名称 */
+  rangeStart: (label: string | undefined) => string;
+  /** 区间上限滑块的无障碍名称 */
+  rangeEnd: (label: string | undefined) => string;
 }
 
 export interface SliderProps {
@@ -108,8 +125,14 @@ export interface SliderProps {
   name?: string;
   /** 禁用态 */
   disabled?: boolean;
+  /** 只读态：保留焦点与读数，拒绝修改 */
+  readOnly?: boolean;
+  /** 覆盖滑块默认无障碍名称 */
+  labels?: Partial<SliderLabels>;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 const formatSingle = (val: number, fmt?: (n: number) => string) => (fmt ? fmt(val) : String(val));
 
@@ -134,7 +157,7 @@ const SliderHeader = ({
 }) => {
   if (!label && !showValue) return null;
   return (
-    <div className="flex items-center justify-between gap-2 text-xs">
+    <div data-slot="slider-header" className="flex items-center justify-between gap-2 text-xs">
       {label ? (
         <BaseSlider.Label className="font-medium text-foreground">{label}</BaseSlider.Label>
       ) : (
@@ -161,7 +184,10 @@ const SliderMarksRow = ({
   if (!marks || marks.length === 0) return null;
   const span = max - min;
   return (
-    <div className="relative h-4 font-mono text-[11px] text-muted-foreground tabular-nums">
+    <div
+      data-slot="slider-marks"
+      className="relative h-4 font-mono text-[11px] text-muted-foreground tabular-nums"
+    >
       {marks.map((mark) => {
         const pct = span > 0 ? Math.min(100, Math.max(0, ((mark.value - min) / span) * 100)) : 0;
         const alignClass =
@@ -185,51 +211,85 @@ interface SliderTrackBarProps {
   size: SliderSize;
   tone: SliderTone;
   label?: string;
+  labels: SliderLabels;
+  readOnly: boolean;
   showTooltip: boolean;
   values: readonly number[];
   formatValue?: (val: number) => string;
 }
+
+const SliderThumb = ({
+  index,
+  ariaLabel,
+  readOnly,
+  className,
+  showTooltip,
+  value,
+  formatValue,
+}: {
+  index: number;
+  ariaLabel: string;
+  readOnly: boolean;
+  className: string;
+  showTooltip: boolean;
+  value: number;
+  formatValue?: (val: number) => string;
+}) => (
+  <BaseSlider.Thumb
+    index={index}
+    aria-label={ariaLabel}
+    aria-readonly={readOnly || undefined}
+    className={className}
+  >
+    {showTooltip && (
+      <span aria-hidden="true" className={SLIDER_TOOLTIP_CLASS}>
+        {formatSingle(value, formatValue)}
+      </span>
+    )}
+  </BaseSlider.Thumb>
+);
 
 const SliderTrackBar = ({
   isRange,
   size,
   tone,
   label,
+  labels,
+  readOnly,
   showTooltip,
   values,
   formatValue,
 }: SliderTrackBarProps) => {
   const thumbClass = sliderThumbVariants({ size, tone });
   return (
-    <BaseSlider.Control className="flex w-full touch-none items-center py-2.5">
+    <BaseSlider.Control
+      data-slot="slider-control"
+      className="flex w-full touch-none items-center py-2.5"
+    >
       <BaseSlider.Track data-slot="slider-track" className={sliderTrackVariants({ size })}>
         <BaseSlider.Indicator
           data-slot="slider-indicator"
           className={sliderIndicatorVariants({ tone })}
         />
-        <BaseSlider.Thumb
+        <SliderThumb
           index={0}
-          aria-label={isRange ? (label ? `${label}下限` : "区间下限") : (label ?? "滑块")}
+          ariaLabel={isRange ? labels.rangeStart(label) : labels.thumb(label)}
+          readOnly={readOnly}
           className={thumbClass}
-        >
-          {showTooltip && (
-            <span aria-hidden="true" className={SLIDER_TOOLTIP_CLASS}>
-              {formatSingle(values[0] ?? 0, formatValue)}
-            </span>
-          )}
-        </BaseSlider.Thumb>
+          showTooltip={showTooltip}
+          value={values[0] ?? 0}
+          formatValue={formatValue}
+        />
         {isRange && (
-          <BaseSlider.Thumb
+          <SliderThumb
             index={1}
-            aria-label={label ? `${label}上限` : "区间上限"}
+            ariaLabel={labels.rangeEnd(label)}
+            readOnly={readOnly}
             className={thumbClass}
-          >
-            {showTooltip && (
-              <span aria-hidden="true" className={SLIDER_TOOLTIP_CLASS}>
-                {formatSingle(values[1] ?? 0, formatValue)}
-              </span>
-            )}
-          </BaseSlider.Thumb>
+            showTooltip={showTooltip}
+            value={values[1] ?? 0}
+            formatValue={formatValue}
+          />
         )}
       </BaseSlider.Track>
     </BaseSlider.Control>
@@ -250,10 +310,13 @@ const resolveSliderConfig = (props: SliderProps) => ({
 
 export const Slider = (props: SliderProps) => {
   const cfg = resolveSliderConfig(props);
+  const readOnly = props.readOnly ?? false;
   const [internal, setInternal] = useState<SliderValue>(cfg.defaultValue);
   const currentValue = props.value ?? internal;
+  const labels = useMemo(() => ({ ...DEFAULT_SLIDER_LABELS, ...props.labels }), [props.labels]);
 
   const handleChange = (next: number | readonly number[]) => {
+    if (readOnly) return;
     const normalized = normalizeValue(next, cfg.min, cfg.max);
     if (props.value === undefined) setInternal(normalized);
     props.onValueChange?.(normalized);
@@ -262,8 +325,7 @@ export const Slider = (props: SliderProps) => {
   return (
     <BaseSlider.Root
       name={props.name}
-      value={props.value}
-      defaultValue={props.value === undefined ? cfg.defaultValue : undefined}
+      value={currentValue}
       onValueChange={handleChange}
       min={cfg.min}
       max={cfg.max}
@@ -272,6 +334,8 @@ export const Slider = (props: SliderProps) => {
       data-slot="slider"
       data-size={cfg.size}
       data-tone={cfg.tone}
+      data-readonly={readOnly || undefined}
+      style={props.style}
       className={cn(
         "flex w-full flex-col gap-1.5 select-none data-disabled:opacity-50",
         props.className,
@@ -283,6 +347,8 @@ export const Slider = (props: SliderProps) => {
         size={cfg.size}
         tone={cfg.tone}
         label={props.label}
+        labels={labels}
+        readOnly={readOnly}
         showTooltip={cfg.showTooltip}
         values={toTuple(currentValue)}
         formatValue={props.formatValue}

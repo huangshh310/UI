@@ -2,21 +2,17 @@
 
 import { RunControls, type RunQueueItem, type RunStatus } from "@matt-ui/motion";
 import { useState } from "react";
+import { CLASSIC_ANSWER, CLASSIC_PROMPT, CLASSIC_QUEUE, SQL_AGENT } from "./data";
 
-const SAMPLE_TEXT =
-  "已定位订单查询慢的根因：列表接口缺少 (tenant_id, status, created_at DESC) 联合覆盖索引，导致全表排序耗时 1.4s。";
-
-export function RunControlsClassic() {
+export default function RunControlsClassic() {
   const [status, setStatus] = useState<RunStatus>("stopped");
-  const [queue, setQueue] = useState<RunQueueItem[]>([
-    { id: "c1", text: "生成线上无锁建索引迁移脚本" },
-  ]);
+  const [queue, setQueue] = useState<RunQueueItem[]>(CLASSIC_QUEUE);
   return (
     <RunControls
       surface="classic"
-      agent={{ id: "sql-agent", name: "SQL 诊断代理" }}
-      prompt="分析订单列表接口 P99 升高的原因并给出索引方案"
-      answer={status === "idle" ? "" : SAMPLE_TEXT}
+      agent={SQL_AGENT}
+      prompt={CLASSIC_PROMPT}
+      answer={status === "idle" ? "" : CLASSIC_ANSWER}
       status={status}
       defaultPermission="edits"
       context={0.84}

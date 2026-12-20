@@ -1,168 +1,120 @@
 "use client";
 
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { useReducedMotion } from "motion/react";
-import { useMemo, useState } from "react";
-import { computeBreakdownData, formatBreakdownNum } from "./breakdown-chart.model.js";
+import { useId, useMemo, type ReactNode } from "react";
+import {
+  type BreakdownView,
+  DEFAULT_BREAKDOWN_CHART_LABELS,
+  formatBreakdownNum,
+  type SliceRowData,
+} from "./breakdown-chart.model.js";
 import { DimensionPicker } from "./breakdown-chart.picker.js";
 import { BreakdownPlot } from "./breakdown-chart.plot.js";
+import {
+  EMPTY_BREAKDOWN_DATA,
+  isBreakdownEmpty,
+  stripChartProps,
+  useBreakdownComputed,
+  useBreakdownState,
+} from "./breakdown-chart.state.js";
 import { BreakdownLegendFooter, BreakdownLinkedTable } from "./breakdown-chart.table.js";
-import type { BreakdownChartProps, BreakdownChartSurface } from "./breakdown-chart.types.js";
+import type {
+  BreakdownChartBaseProps,
+  BreakdownChartData,
+  BreakdownChartProps,
+  BreakdownSliceSelection,
+} from "./breakdown-chart.types.js";
 import { bcFrame, bcInner, bcRoot } from "./breakdown-chart.variants.js";
 
-function stripChartProps(raw: BreakdownChartProps) {
-  const {
-    records: _r,
-    dimensions: _d,
-    measures: _m,
-    title: _t,
-    defaultMeasure: _dm,
-    defaultSlice: _ds,
-    defaultSegment: _dg,
-    surface: _sf,
-    className: _cn,
-    ...rest
-  } = raw;
-  return rest;
-}
-
-function useBreakdownState(raw: BreakdownChartProps) {
-  const firstMeasure = raw.measures[0]?.key ?? "";
-  const firstSlice = raw.dimensions[0]?.key ?? "";
-  const secondDim = raw.dimensions[1]?.key ?? "none";
-
-  const [measureKey, setMeasureKey] = useState(raw.defaultMeasure ?? firstMeasure);
-  const [sliceKey, setSliceKey] = useState(raw.defaultSlice ?? firstSlice);
-  const [segmentKey, setSegmentKey] = useState(raw.defaultSegment ?? secondDim);
-  const [hiddenSegments, setHiddenSegments] = useState<Set<string>>(() => new Set());
-  const [activeSlice, setActiveSlice] = useState<string | null>(null);
-
-  const changeSlice = (next: string) => {
-    setSliceKey(next);
-    setActiveSlice(null);
-    if (next === segmentKey) {
-      setSegmentKey("none");
-      setHiddenSegments(new Set());
-    }
-  };
-  const changeSegment = (next: string) => {
-    setSegmentKey(next);
-    setHiddenSegments(new Set());
-  };
-  const toggleSegment = (val: string) => {
-    setHiddenSegments((prev) => {
-      const next = new Set(prev);
-      if (next.has(val)) next.delete(val);
-      else next.add(val);
-      return next;
-    });
-  };
-  const showAll = () => setHiddenSegments(new Set());
-
-  return {
-    measureKey,
-    setMeasureKey,
-    sliceKey,
-    changeSlice,
-    segmentKey,
-    changeSegment,
-    hiddenSegments,
-    toggleSegment,
-    showAll,
-    activeSlice,
-    setActiveSlice,
-  };
-}
-
-function useBreakdownComputed(
-  raw: BreakdownChartProps,
-  state: ReturnType<typeof useBreakdownState>,
-  surface: BreakdownChartSurface,
-) {
-  const measure = raw.measures.find((m) => m.key === state.measureKey) ?? raw.measures[0];
-  const sliceDim = raw.dimensions.find((d) => d.key === state.sliceKey) ?? raw.dimensions[0];
-  const segmentDim =
-    state.segmentKey === "none"
-      ? undefined
-      : raw.dimensions.find((d) => d.key === state.segmentKey);
-  const data = useMemo(
-    () =>
-      computeBreakdownData({
-        records: raw.records,
-        sliceDim,
-        segmentDim,
-        measure,
-        hiddenSegments: state.hiddenSegments,
-        surface,
-      }),
-    [raw.records, sliceDim, segmentDim, measure, state.hiddenSegments, surface],
-  );
-  return { measure, sliceDim, segmentDim, data };
-}
-
 function ChartHeaderBar({
+  titleId,
   title,
   grandTotal,
   unit,
-  classic,
+  showTotal,
+  view,
 }: {
-  title: string;
+  titleId: string;
+  title: ReactNode;
   grandTotal: number;
   unit?: string;
-  classic: boolean;
+  showTotal: boolean;
+  view: BreakdownView;
 }) {
+  const classic = view.surface === "classic";
   return (
     <div
+      data-slot="breakdown-header"
       className={cn(
         "flex items-baseline justify-between gap-2",
         classic ? "px-2.5 pt-1 pb-2" : "px-4 pt-4 pb-1",
       )}
     >
-      <p className="m-0 text-[15px] leading-6 font-semibold tracking-tight text-card-foreground">
+      <p
+        id={titleId}
+        className="m-0 text-[15px] leading-6 font-semibold tracking-tight text-card-foreground"
+      >
         {title}
       </p>
-      <div className="flex items-baseline gap-1.5 tabular-nums">
-        <strong className="text-sm font-semibold text-card-foreground">
-          {formatBreakdownNum(grandTotal)}
-        </strong>
-        {unit ? <span className="text-xs text-muted-foreground">{unit}</span> : null}
-      </div>
+      {showTotal ? (
+        <div className="flex items-baseline gap-1.5 tabular-nums">
+          <strong className="text-sm font-semibold text-card-foreground">
+            {view.formatValue(grandTotal)}
+          </strong>
+          {unit ? <span className="text-xs text-muted-foreground">{unit}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function PickerToolbar({
-  raw,
+  dataset,
   state,
+  view,
 }: {
-  raw: BreakdownChartProps;
+  dataset: BreakdownChartData;
   state: ReturnType<typeof useBreakdownState>;
+  view: BreakdownView;
 }) {
-  const measureOpts = raw.measures.map((m) => ({ value: m.key, label: m.label }));
-  const sliceOpts = raw.dimensions.map((d) => ({ value: d.key, label: d.label }));
+  const measureOpts = dataset.measures.map((m) => ({ value: m.key, label: m.label }));
+  const sliceOpts = dataset.dimensions.map((d) => ({ value: d.key, label: d.label }));
   const segmentOpts = [
-    { value: "none", label: "无" },
-    ...raw.dimensions
+    { value: "none", label: view.labels.none },
+    ...dataset.dimensions
       .filter((d) => d.key !== state.sliceKey)
       .map((d) => ({ value: d.key, label: d.label })),
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-2.5 px-4 pt-2.5 pb-1 @min-[24rem]/bc:grid-cols-3">
+    <div
+      data-slot="breakdown-toolbar"
+      className="grid grid-cols-1 gap-2.5 px-4 pt-2.5 pb-1 @min-[24rem]/bc:grid-cols-3"
+    >
       <DimensionPicker
-        label="指标"
-        onChange={state.setMeasureKey}
+        label={view.labels.measure}
+        labels={view.labels}
+        onChange={state.changeMeasure}
         options={measureOpts}
         value={state.measureKey}
       />
       <DimensionPicker
-        label="分组"
+        label={view.labels.slice}
+        labels={view.labels}
         onChange={state.changeSlice}
         options={sliceOpts}
         value={state.sliceKey}
       />
       <DimensionPicker
-        label="堆叠"
+        label={view.labels.segment}
+        labels={view.labels}
         onChange={state.changeSegment}
         options={segmentOpts}
         value={state.segmentKey}
@@ -172,93 +124,165 @@ function PickerToolbar({
 }
 
 function BreakdownChartBody({
-  raw,
+  dataset,
   state,
   computed,
-  surface,
-  reduced,
+  view,
+  onSliceSelect,
 }: {
-  raw: BreakdownChartProps;
+  dataset: BreakdownChartData;
   state: ReturnType<typeof useBreakdownState>;
   computed: ReturnType<typeof useBreakdownComputed>;
-  surface: BreakdownChartSurface;
-  reduced: boolean;
+  view: BreakdownView;
+  onSliceSelect?: (selection: BreakdownSliceSelection) => void;
 }) {
   const { measure, sliceDim, data } = computed;
+  const handleSelectRow = onSliceSelect
+    ? (row: SliceRowData) =>
+        onSliceSelect({
+          sliceKey: sliceDim?.key ?? state.sliceKey,
+          value: row.slice.value,
+          label: row.slice.label,
+          total: row.visibleTotal,
+        })
+    : undefined;
   return (
     <>
-      <PickerToolbar raw={raw} state={state} />
+      <PickerToolbar dataset={dataset} state={state} view={view} />
       <BreakdownPlot
         activeSlice={state.activeSlice}
         maxVisible={data.maxVisible}
         onHoverSlice={state.setActiveSlice}
-        reduced={reduced}
+        onSelectRow={handleSelectRow}
         rows={data.rows}
-        surface={surface}
         unit={measure?.unit ?? ""}
+        view={view}
       />
       <BreakdownLinkedTable
         activeSlice={state.activeSlice}
         hiddenSegments={state.hiddenSegments}
-        measureLabel={measure?.label ?? "数值"}
+        measureLabel={measure?.label ?? view.labels.measureFallback}
         onHoverSlice={state.setActiveSlice}
         rows={data.rows}
         segVals={data.segVals}
-        sliceLabel={sliceDim?.label ?? "分类"}
-        surface={surface}
+        sliceLabel={sliceDim?.label ?? view.labels.sliceFallback}
+        view={view}
       />
     </>
   );
 }
 
-export function BreakdownChart(raw: BreakdownChartProps) {
+function useBreakdownView(raw: BreakdownChartBaseProps): BreakdownView {
   const reduced = Boolean(useReducedMotion());
   const surface = raw.surface ?? "clean";
-  const classic = surface === "classic";
-  const title = raw.title ?? "工作量分布";
-  const state = useBreakdownState(raw);
-  const computed = useBreakdownComputed(raw, state, surface);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_BREAKDOWN_CHART_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  return { surface, reduced, labels, formatValue: raw.formatValue ?? formatBreakdownNum };
+}
+
+interface BreakdownFrameProps {
+  raw: BreakdownChartBaseProps;
+  dataset: BreakdownChartData;
+  status: DataStatus;
+  titleId: string;
+  view: BreakdownView;
+  state: ReturnType<typeof useBreakdownState>;
+  computed: ReturnType<typeof useBreakdownComputed>;
+}
+
+function BreakdownDataRegion(p: BreakdownFrameProps) {
+  return (
+    <div className={cn(p.status !== "success" && "px-4 py-4")}>
+      <DataState
+        status={p.status}
+        error={p.raw.error}
+        onRetry={p.raw.onRetry}
+        loadingState={p.raw.loadingState}
+        emptyState={p.raw.emptyState}
+        errorState={p.raw.errorState}
+        labels={p.view.labels}
+        skeletonRows={5}
+      >
+        <BreakdownChartBody
+          computed={p.computed}
+          dataset={p.dataset}
+          onSliceSelect={p.raw.onSliceSelect}
+          state={p.state}
+          view={p.view}
+        />
+      </DataState>
+    </div>
+  );
+}
+
+function BreakdownFrame(p: BreakdownFrameProps) {
+  const classic = p.view.surface === "classic";
+  const settled = p.status === "success";
   const header = (
     <ChartHeaderBar
-      classic={classic}
-      grandTotal={computed.data.grandTotal}
-      title={title}
-      unit={computed.measure?.unit}
+      grandTotal={p.computed.data.grandTotal}
+      showTotal={settled}
+      title={p.raw.title ?? p.view.labels.title}
+      titleId={p.titleId}
+      unit={p.computed.measure?.unit}
+      view={p.view}
     />
   );
-  const legend = (
+  const legend = settled ? (
     <BreakdownLegendFooter
       classic={classic}
-      hiddenSegments={state.hiddenSegments}
-      onShowAll={state.showAll}
-      onToggleSegment={state.toggleSegment}
-      segVals={computed.data.segVals}
-      segmentLabel={computed.segmentDim?.label}
+      hiddenSegments={p.state.hiddenSegments}
+      labels={p.view.labels}
+      onShowAll={p.state.showAll}
+      onToggleSegment={p.state.toggleSegment}
+      segVals={p.computed.data.segVals}
+      segmentLabel={p.computed.segmentDim?.label}
     />
+  ) : null;
+
+  return (
+    <div className={bcFrame}>
+      {classic ? header : null}
+      <div className={bcInner}>
+        {!classic ? header : null}
+        <BreakdownDataRegion {...p} />
+        {!classic ? legend : null}
+      </div>
+      {classic ? legend : null}
+    </div>
   );
+}
+
+export function BreakdownChart<TSource = BreakdownChartData>(raw: BreakdownChartProps<TSource>) {
+  const adapted = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, isBreakdownEmpty(adapted));
+  const dataset = adapted ?? EMPTY_BREAKDOWN_DATA;
+  const titleId = useId();
+  const view = useBreakdownView(raw);
+  const state = useBreakdownState(raw, dataset);
+  const computed = useBreakdownComputed(dataset, state, view, raw.palette);
 
   return (
     <div
       {...stripChartProps(raw)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       className={cn(bcRoot, raw.className)}
       data-slot="breakdown-chart"
-      data-surface={surface}
+      data-surface={view.surface}
+      data-status={status}
     >
-      <div className={bcFrame}>
-        {classic ? header : null}
-        <div className={bcInner}>
-          {!classic ? header : null}
-          <BreakdownChartBody
-            computed={computed}
-            raw={raw}
-            reduced={reduced}
-            state={state}
-            surface={surface}
-          />
-          {!classic ? legend : null}
-        </div>
-        {classic ? legend : null}
-      </div>
+      <BreakdownFrame
+        computed={computed}
+        dataset={dataset}
+        raw={raw}
+        state={state}
+        status={status}
+        titleId={titleId}
+        view={view}
+      />
     </div>
   );
 }

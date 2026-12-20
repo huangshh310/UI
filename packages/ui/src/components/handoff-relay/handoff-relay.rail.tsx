@@ -3,8 +3,7 @@ import { cn } from "@matt-ui/utils";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { RelayAgentCardPopup } from "./handoff-relay.card.js";
 import { RelayPixelMark } from "./handoff-relay.glyph.js";
-import type { RelayAgentSnapshot } from "./handoff-relay.model.js";
-import { relayStatusBadge } from "./handoff-relay.variants.js";
+import type { RelayAgentSnapshot, RelayView } from "./handoff-relay.model.js";
 
 function RelayConnectorLine({
   lit,
@@ -37,10 +36,10 @@ function RelayConnectorLine({
   );
 }
 
-function buildAgentAriaLabel(snap: RelayAgentSnapshot): string {
+function buildAgentAriaLabel(snap: RelayAgentSnapshot, statusLabel: string): string {
   return [snap.agent.name, snap.agent.role, snap.agent.model]
     .filter(Boolean)
-    .concat(relayStatusBadge[snap.status].label)
+    .concat(statusLabel)
     .join("，");
 }
 
@@ -81,7 +80,7 @@ function RelayAgentTileButton({
   onFocusIndex,
   onKeyMove,
   controlled,
-  formatCost,
+  view,
   onJump,
 }: {
   snap: RelayAgentSnapshot;
@@ -90,7 +89,7 @@ function RelayAgentTileButton({
   onFocusIndex: () => void;
   onKeyMove: (event: KeyboardEvent<HTMLButtonElement>) => void;
   controlled: boolean;
-  formatCost: (amount: number) => string;
+  view: RelayView;
   onJump: (ms: number) => void;
 }) {
   return (
@@ -98,7 +97,7 @@ function RelayAgentTileButton({
       <BasePopover.Trigger
         ref={registerRef}
         tabIndex={tabbable ? 0 : -1}
-        aria-label={buildAgentAriaLabel(snap)}
+        aria-label={buildAgentAriaLabel(snap, view.labels.status[snap.status])}
         onFocus={onFocusIndex}
         onKeyDown={onKeyMove}
         data-slot="relay-agent-node"
@@ -110,12 +109,7 @@ function RelayAgentTileButton({
       >
         <RelayAgentTileFace snap={snap} />
       </BasePopover.Trigger>
-      <RelayAgentCardPopup
-        snap={snap}
-        controlled={controlled}
-        formatCost={formatCost}
-        onJump={onJump}
-      />
+      <RelayAgentCardPopup snap={snap} controlled={controlled} view={view} onJump={onJump} />
     </BasePopover.Root>
   );
 }
@@ -132,12 +126,12 @@ export interface RelayAgentRailProps {
   snapshots: readonly RelayAgentSnapshot[];
   paused: boolean;
   controlled: boolean;
-  formatCost: (amount: number) => string;
+  view: RelayView;
   onJump: (ms: number) => void;
 }
 
 export function RelayAgentRail(props: RelayAgentRailProps) {
-  const { snapshots, paused, controlled, formatCost, onJump } = props;
+  const { snapshots, paused, controlled, view, onJump } = props;
   const [rovingIndex, setRovingIndex] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -153,7 +147,7 @@ export function RelayAgentRail(props: RelayAgentRailProps) {
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 智能体接力轨道为 WAI-ARIA group；fieldset 会引入表单联想
       role="group"
-      aria-label="智能体接力轨道"
+      aria-label={view.labels.railLabel}
       data-slot="relay-rail"
       className="flex items-start gap-1 overflow-x-auto px-4 py-3.5 [scrollbar-width:thin]"
     >
@@ -174,7 +168,7 @@ export function RelayAgentRail(props: RelayAgentRailProps) {
               onFocusIndex={() => setRovingIndex(index)}
               onKeyMove={(e) => handleKeyMove(index, e)}
               controlled={controlled}
-              formatCost={formatCost}
+              view={view}
               onJump={onJump}
             />
             {nextSnap && <RelayConnectorLine lit={connectorLit} paused={paused} index={index} />}

@@ -3,4 +3,6 @@
  */
 import { BillAllocation } from "@matt-ui/ui/catalog";
 
-export const BillAllocationBasic = () => <BillAllocation fit />;
+const BillAllocationBasic = () => <BillAllocation fit />;
+
+export default BillAllocationBasic;

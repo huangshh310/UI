@@ -3,4 +3,6 @@
  */
 import { ExplodedAssembly } from "@matt-ui/ui/catalog";
 
-export const ExplodedAssemblyBasic = () => <ExplodedAssembly fit />;
+const ExplodedAssemblyBasic = () => <ExplodedAssembly fit />;
+
+export default ExplodedAssemblyBasic;

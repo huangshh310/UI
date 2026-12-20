@@ -11,16 +11,22 @@ import { EffortGlyph } from "../../index.js";
 
 afterEach(cleanup);
 
-/** 渲染当前档位名（label 覆盖时读 label） */
+/** 渲染当前档位名（aria-label 或 labels.level 覆盖） */
 describe("EffortGlyph 可访问名称", () => {
   it("默认渲染语义化档位名称", () => {
     render(<EffortGlyph level="high" />);
     expect(screen.getByRole("img", { name: "推理强度 high" })).toBeTruthy();
   });
 
-  it("label 覆盖 aria-label", () => {
-    render(<EffortGlyph level="medium" label="深度思考" />);
+  it("aria-label 覆盖单个实例名称，labels.level 覆盖默认名称模板", () => {
+    render(
+      <>
+        <EffortGlyph level="medium" aria-label="深度思考" />
+        <EffortGlyph level="low" fast labels={{ level: (level) => `Effort: ${level}` }} />
+      </>,
+    );
     expect(screen.getByRole("img", { name: "深度思考" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Effort: low" })).toBeTruthy();
   });
 });
 

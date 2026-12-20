@@ -1,5 +1,3 @@
-import { ApprovalCardBasic } from "@/demos/approval-card/basic";
-import { ApprovalCardDeploy } from "@/demos/approval-card/deploy";
 import type { ComponentDoc } from "./registry.types";
 
 export const APPROVAL_CARD_DOC: ComponentDoc = {
@@ -8,7 +6,6 @@ export const APPROVAL_CARD_DOC: ComponentDoc = {
   category: "ai",
   registryName: "approval-card",
   createdAt: "2026-12-13",
-  dependencies: ["lucide-react", "clsx", "tailwind-merge"],
   description:
     "智能体执行不可逆操作前请人确认。卡片包含风险徽章、自定义预览、键值详情与倒计时，批准或拒绝后收起为一行结果。",
   usage: `import { ApprovalCard } from "@/components/ui/approval-card";
@@ -31,14 +28,12 @@ export function SendApproval() {
       name: "邮件发送审批",
       description: "聊天里的待确认邮件。勾选始终允许后批准，卡片收起为已批准行。",
       file: "approval-card/basic.tsx",
-      Demo: ApprovalCardBasic,
     },
     {
       slug: "deploy",
       name: "带倒计时的部署审批",
       description: "高风险部署使用独立操作条与 20 秒倒计时，悬停或聚焦时暂停。",
       file: "approval-card/deploy.tsx",
-      Demo: ApprovalCardDeploy,
       directory: false,
     },
   ],
@@ -63,10 +58,16 @@ export function SendApproval() {
     },
     { name: "icon", type: "ReactNode", defaultValue: "盾牌", description: "头部 32 像素图标位。" },
     {
-      name: "preview / children",
+      name: "preview",
       type: "ReactNode",
       defaultValue: "无",
-      description: "详情上方的自定义内容，例如收件人或变更摘要。",
+      description: "详情上方的自定义预览内容，例如收件人或变更摘要。",
+    },
+    {
+      name: "children",
+      type: "ReactNode",
+      defaultValue: "无",
+      description: "未提供 preview 时作为详情上方的预览内容。",
     },
     {
       name: "details",
@@ -75,20 +76,32 @@ export function SendApproval() {
       description: "label、value 键值行。",
     },
     {
-      name: "status / defaultStatus",
+      name: "status",
       type: '"pending" | "approved" | "denied"',
-      defaultValue: "pending",
-      description: "受控状态；重新设为 pending 会开始新的请求。",
+      defaultValue: "无",
+      description: "受控审批状态；重新设为 pending 会开始新的请求。",
+    },
+    {
+      name: "defaultStatus",
+      type: '"pending" | "approved" | "denied"',
+      defaultValue: '"pending"',
+      description: "非受控初始审批状态。",
+    },
+    {
+      name: "onStatusChange",
+      type: "(status: ApprovalStatus) => void",
+      defaultValue: "无",
+      description: "审批状态变化回调（批准承诺完成、拒绝或超时）。",
     },
     {
       name: "onApprove",
-      type: "({ always }) => void | Promise<void>",
+      type: "(decision: ApprovalDecision) => void | Promise<void>",
       defaultValue: "无",
       description: "返回 Promise 时按钮显示加载并锁定卡片，失败保持待审批。",
     },
     {
       name: "onDeny",
-      type: "({ reason }) => void",
+      type: "(deny: ApprovalDeny) => void",
       defaultValue: "无",
       description: "reason 为 user 或 timeout。拒绝、Escape 与倒计时归零都会触发。",
     },
@@ -99,23 +112,22 @@ export function SendApproval() {
       description: "在拒绝按钮前增加编辑按钮。",
     },
     {
-      name: "expiresIn / onExpire",
-      type: "number / () => void",
+      name: "expiresIn",
+      type: "number",
       defaultValue: "无",
-      description:
-        "过期秒数；显示剩余时间，最后 10 秒转为警告色，归零时先触发 onExpire 再以 timeout 拒绝。",
+      description: "自动拒绝倒计时（秒）；最后 10 秒转为警告色，悬停或聚焦时暂停。",
     },
     {
-      name: "allowAlways / alwaysLabel",
-      type: "boolean / string",
-      defaultValue: "true / 始终允许此操作",
-      description: "是否显示始终允许复选框及其文案。",
+      name: "onExpire",
+      type: "() => void",
+      defaultValue: "无",
+      description: "倒计时归零时触发，随后以 timeout 原因拒绝。",
     },
     {
-      name: "approveLabel / denyLabel / editLabel",
-      type: "string",
-      defaultValue: "批准 / 拒绝 / 编辑",
-      description: "三个按钮的文案。",
+      name: "allowAlways",
+      type: "boolean",
+      defaultValue: "true",
+      description: "是否显示始终允许复选框。",
     },
     {
       name: "shortcuts",
@@ -132,8 +144,14 @@ export function SendApproval() {
     {
       name: "actions",
       type: '"card" | "tray"',
-      defaultValue: "card",
+      defaultValue: '"card"',
       description: "操作区位于卡片内部，或独立放在卡片下方的浅色操作条。",
+    },
+    {
+      name: "labels",
+      type: "Partial<ApprovalCardLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖按钮、始终允许、风险徽章、倒计时、结果与读屏播报文案。",
     },
   ],
   accessibility: [

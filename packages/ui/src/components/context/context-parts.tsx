@@ -1,23 +1,47 @@
 "use client";
 
 /**
- * Context 的子视图部件：环形进度微表盘、头部操作条与清爽可点击分段列表。
+ * Context 的子视图部件：环形进度微表盘、头部操作条与可点击分段列表。
  */
+import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
-import { Minimize2, RotateCcw } from "lucide-react";
-import type { ContextSegment } from "./context.types.js";
-import { CONTEXT_FOCUS_RING, CONTEXT_TONE_BAR, formatContextTokens } from "./context.variants.js";
+import { Minimize2 } from "lucide-react";
+import type { ReactNode } from "react";
+import type { DataStatus } from "../data-state/index.js";
+import type {
+  ContextData,
+  ContextLabels,
+  ContextSegment,
+  ContextSize,
+  ContextSurface,
+} from "./context.types.js";
+import {
+  CONTEXT_FOCUS_RING,
+  CONTEXT_TONE_BAR,
+  contextTriggerVariants,
+} from "./context.variants.js";
 
-export const ContextRingIcon = ({ pct }: { pct: number }) => {
+export interface ContextView {
+  labels: ContextLabels;
+  formatValue: (tokens: number) => string;
+  warnAt: number;
+  criticalAt: number;
+}
+
+export const ContextRingIcon = ({
+  pct,
+  warnAt,
+  criticalAt,
+}: {
+  pct: number;
+  warnAt: number;
+  criticalAt: number;
+}) => {
   const radius = 5.5;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - Math.min(100, Math.max(0, pct)) / 100);
   const toneClass =
-    pct >= 90
-      ? "text-destructive"
-      : pct >= 75
-        ? "text-amber-600 dark:text-amber-400"
-        : "text-signal";
+    pct >= criticalAt ? "text-destructive" : pct >= warnAt ? "text-warning" : "text-signal";
 
   return (
     <svg
@@ -43,84 +67,100 @@ export const ContextRingIcon = ({ pct }: { pct: number }) => {
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
-        className="transition-[stroke-dashoffset] duration-(--ui-duration-slow) ease-out"
+        className="transition-[stroke-dashoffset] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none"
       />
     </svg>
   );
 };
 
-interface BreakdownHeaderProps {
+export interface ContextHeaderProps {
+  title: ReactNode;
+  settled: boolean;
+  data: ContextData | undefined;
   used: number;
   maxTokens: number;
   pct: number;
-  savedTokens: number;
-  compacted: boolean;
-  costLabel: string;
   showCost: boolean;
-  modelName?: string;
-  compactable: boolean;
-  onToggleCompact: () => void;
+  compacting: boolean;
+  view: ContextView;
+  onCompact?: () => void;
 }
 
-const ContextBreakdownHeader = (p: BreakdownHeaderProps) => (
-  <div className="flex items-start justify-between gap-3">
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-semibold text-foreground">上下文窗口</span>
-        {(p.compacted || p.showCost) && (
-          <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/8">
-            {p.compacted ? `已释放 ${formatContextTokens(p.savedTokens)}` : p.costLabel}
+const headerBadgeText = (p: ContextHeaderProps) => {
+  if (!p.settled || !p.data) return null;
+  if (p.data.savedTokens !== undefined && p.data.savedTokens > 0) {
+    return p.view.labels.saved(p.view.formatValue(p.data.savedTokens));
+  }
+  return p.showCost && p.data.costLabel ? p.data.costLabel : null;
+};
+
+export const ContextBreakdownHeader = (p: ContextHeaderProps) => {
+  const badge = headerBadgeText(p);
+  const fmt = p.view.formatValue;
+  return (
+    <div data-slot="context-header" className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-semibold text-foreground">{p.title}</span>
+          {badge && (
+            <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/8">
+              {badge}
+            </span>
+          )}
+        </div>
+        {p.settled && p.data && (
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {fmt(p.used)} / {fmt(p.maxTokens)} · {p.pct}%
+            {p.data.modelName ? ` · ${p.data.modelName}` : ""}
           </span>
         )}
       </div>
-      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-        {formatContextTokens(p.used)} / {formatContextTokens(p.maxTokens)} · {p.pct}%
-        {p.modelName ? ` · ${p.modelName}` : ""}
-      </span>
-    </div>
-    {p.compactable && (
-      <button
-        type="button"
-        onClick={p.onToggleCompact}
-        className={cn(
-          "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/50 dark:border-white/10 dark:hover:border-white/20",
-          CONTEXT_FOCUS_RING,
-        )}
-      >
-        {p.compacted ? (
-          <RotateCcw aria-hidden="true" className="size-3 text-muted-foreground" />
-        ) : (
+      {p.onCompact && (
+        <button
+          type="button"
+          data-slot="context-compact-button"
+          disabled={!p.settled || p.compacting}
+          onClick={p.onCompact}
+          className={cn(
+            "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:hover:border-white/20",
+            CONTEXT_FOCUS_RING,
+          )}
+        >
           <Minimize2 aria-hidden="true" className="size-3 text-muted-foreground" />
-        )}
-        <span>{p.compacted ? "还原" : "压缩上下文"}</span>
-      </button>
-    )}
-  </div>
-);
+          <span>{p.compacting ? p.view.labels.compacting : p.view.labels.compact}</span>
+        </button>
+      )}
+    </div>
+  );
+};
+
+interface ContextLegendProps {
+  segments: ContextSegment[];
+  maxTokens: number;
+  focusedId: string | null;
+  view: ContextView;
+  onSelect: (seg: ContextSegment) => void;
+}
 
 const ContextSegmentLegend = ({
   segments,
   maxTokens,
   focusedId,
-  onFocus,
-}: {
-  segments: ContextSegment[];
-  maxTokens: number;
-  focusedId: string | null;
-  onFocus: (id: string | null) => void;
-}) => (
-  <div className="flex flex-col gap-0.5">
+  view,
+  onSelect,
+}: ContextLegendProps) => (
+  <div data-slot="context-legend" className="flex flex-col gap-0.5">
     {segments.map((seg) => {
       const active = focusedId === seg.id;
       const barTone = CONTEXT_TONE_BAR[seg.tone ?? "signal"];
       const share = Math.round((seg.tokens / maxTokens) * 100);
+      const formatted = view.formatValue(seg.tokens);
       return (
         <button
           key={seg.id}
           type="button"
           aria-pressed={active}
-          aria-label={`${seg.label} ${share}% · ${formatContextTokens(seg.tokens)}`}
-          onClick={() => onFocus(active ? null : seg.id)}
+          onClick={() => onSelect(seg)}
           className={cn(
             `flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-solid px-2 py-1.5 text-left text-xs transition-colors duration-(--ui-duration-fast) ${CONTEXT_FOCUS_RING}`,
             active
@@ -128,15 +168,19 @@ const ContextSegmentLegend = ({
               : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/55 hover:text-foreground",
           )}
         >
-          <span className="inline-flex min-w-0 items-center gap-2 truncate">
-            <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", barTone)} />
+          <span className="sr-only">{view.labels.segmentAria(seg.label, share, formatted)}</span>
+          <span aria-hidden="true" className="inline-flex min-w-0 items-center gap-2 truncate">
+            <span className={cn("size-2 shrink-0 rounded-full", barTone)} />
             <span className={cn("truncate", active && "font-medium text-foreground")}>
               {seg.label}
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums">
+          <span
+            aria-hidden="true"
+            className="inline-flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums"
+          >
             <span className="text-muted-foreground">{share}%</span>
-            <span className="font-medium text-foreground">{formatContextTokens(seg.tokens)}</span>
+            <span className="font-medium text-foreground">{formatted}</span>
           </span>
         </button>
       );
@@ -144,61 +188,121 @@ const ContextSegmentLegend = ({
   </div>
 );
 
-export interface ContextBreakdownContentProps extends BreakdownHeaderProps {
+export interface ContextBreakdownBodyProps {
   segments: ContextSegment[];
+  maxTokens: number;
+  remaining: number;
+  pct: number;
   focusedId: string | null;
-  onFocus: (id: string | null) => void;
-  compact: boolean;
+  view: ContextView;
+  onSelect: (seg: ContextSegment) => void;
 }
 
-export const ContextBreakdownContent = (p: ContextBreakdownContentProps) => {
-  const remaining = Math.max(0, p.maxTokens - p.used);
-  const statusTone =
-    p.pct >= 90
-      ? "text-destructive"
-      : p.pct >= 80
-        ? "text-amber-600 dark:text-amber-400"
-        : undefined;
+const budgetStatus = (pct: number, view: ContextView) => {
+  if (pct >= view.criticalAt)
+    return { tone: "text-destructive", text: view.labels.statusNearLimit };
+  if (pct >= view.warnAt) return { tone: "text-warning", text: view.labels.statusSuggestCompact };
+  return { tone: undefined, text: view.labels.statusHealthy };
+};
 
+export const ContextBreakdownBody = ({
+  segments,
+  maxTokens,
+  remaining,
+  pct,
+  focusedId,
+  view,
+  onSelect,
+}: ContextBreakdownBodyProps) => {
+  const { tone, text } = budgetStatus(pct, view);
   return (
-    <div className={cn("flex flex-col gap-3 font-sans", p.compact ? "p-3" : "p-3.5")}>
-      <ContextBreakdownHeader
-        used={p.used}
-        maxTokens={p.maxTokens}
-        pct={p.pct}
-        savedTokens={p.savedTokens}
-        compacted={p.compacted}
-        costLabel={p.costLabel}
-        showCost={p.showCost}
-        modelName={p.modelName}
-        compactable={p.compactable}
-        onToggleCompact={p.onToggleCompact}
-      />
-      <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-secondary/90 p-0.5 dark:bg-white/10">
-        {p.segments.map((seg) => (
+    <>
+      <div
+        data-slot="context-bar"
+        className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-secondary/90 p-0.5 dark:bg-white/10"
+      >
+        {segments.map((seg) => (
           <div
             key={seg.id}
-            style={{ width: `${Math.min(100, Math.max(2, (seg.tokens / p.maxTokens) * 100))}%` }}
+            style={{ width: `${Math.min(100, Math.max(2, (seg.tokens / maxTokens) * 100))}%` }}
             className={cn(
-              "h-full rounded-full transition-[width,opacity] duration-(--ui-duration-slow) ease-out",
+              "h-full rounded-full transition-[width,opacity] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none",
               CONTEXT_TONE_BAR[seg.tone ?? "signal"],
-              p.focusedId !== null && p.focusedId !== seg.id && "opacity-25",
+              focusedId !== null && focusedId !== seg.id && "opacity-25",
             )}
           />
         ))}
       </div>
       <ContextSegmentLegend
-        segments={p.segments}
-        maxTokens={p.maxTokens}
-        focusedId={p.focusedId}
-        onFocus={p.onFocus}
+        segments={segments}
+        maxTokens={maxTokens}
+        focusedId={focusedId}
+        view={view}
+        onSelect={onSelect}
       />
-      <div className="flex items-center justify-between border-t border-solid border-border pt-2 font-mono text-[11px] text-muted-foreground tabular-nums dark:border-white/10">
-        <span>剩余可用 {formatContextTokens(remaining)}</span>
-        <span className={statusTone}>
-          {p.pct >= 90 ? "接近上限" : p.pct >= 80 ? "建议压缩" : "预算健康"}
-        </span>
+      <div
+        data-slot="context-footer"
+        className="flex items-center justify-between border-t border-solid border-border pt-2 font-mono text-[11px] text-muted-foreground tabular-nums dark:border-white/10"
+      >
+        <span>{view.labels.remaining(view.formatValue(remaining))}</span>
+        <span className={tone}>{text}</span>
       </div>
-    </div>
+    </>
+  );
+};
+
+interface PillTriggerProps {
+  status: DataStatus;
+  pct: number;
+  used: number;
+  size: ContextSize;
+  surface: ContextSurface;
+  view: ContextView;
+  ariaLabel?: string;
+}
+
+const triggerStatusText = (status: DataStatus, view: ContextView) =>
+  status === "loading"
+    ? view.labels.loading
+    : status === "error"
+      ? view.labels.error
+      : view.labels.empty;
+
+export const ContextPillTrigger = ({
+  status,
+  pct,
+  used,
+  size,
+  surface,
+  view,
+  ariaLabel,
+}: PillTriggerProps) => {
+  const settled = status === "success";
+  const formattedUsed = view.formatValue(used);
+  const statusLabel = triggerStatusText(status, view);
+  const label = settled
+    ? view.labels.triggerAria(pct, formattedUsed)
+    : view.labels.triggerStatusAria(statusLabel);
+
+  return (
+    <Popover.Trigger
+      data-slot="context-trigger"
+      className={contextTriggerVariants({ size, surface })}
+    >
+      <span className="sr-only">{ariaLabel ?? label}</span>
+      <ContextRingIcon pct={settled ? pct : 0} warnAt={view.warnAt} criticalAt={view.criticalAt} />
+      {settled ? (
+        <>
+          <span aria-hidden="true">{pct}%</span>
+          <span aria-hidden="true" className="text-muted-foreground">
+            · {formattedUsed}
+          </span>
+        </>
+      ) : (
+        <span aria-hidden="true" className="text-muted-foreground">
+          {statusLabel}
+        </span>
+      )}
+    </Popover.Trigger>
   );
 };

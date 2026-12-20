@@ -6,9 +6,10 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { cn } from "@matt-ui/utils";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { DialogProps, DialogTone } from "./dialog.types.js";
 import {
+  DEFAULT_DIALOG_LABELS,
   dialogBackdropVariants,
   dialogIconVariants,
   dialogPopupVariants,
@@ -26,14 +27,19 @@ const ModalHeader = ({
   icon,
   tone,
   showCloseButton,
+  closeLabel,
 }: {
   title: string;
   description?: string;
   icon?: ReactNode;
   tone: DialogTone;
   showCloseButton: boolean;
+  closeLabel: string;
 }) => (
-  <div className="flex items-start justify-between gap-3.5 px-6 pt-5 pb-3.5">
+  <div
+    data-slot="dialog-header"
+    className="flex items-start justify-between gap-3.5 px-6 pt-5 pb-3.5"
+  >
     <div className="flex min-w-0 items-start gap-3">
       {icon && (
         <span aria-hidden="true" className={dialogIconVariants({ tone })}>
@@ -52,7 +58,11 @@ const ModalHeader = ({
       </div>
     </div>
     {showCloseButton && (
-      <BaseDialog.Close aria-label="关闭弹窗" className={CLOSE_BUTTON_CLASS}>
+      <BaseDialog.Close
+        data-slot="dialog-close"
+        aria-label={closeLabel}
+        className={CLOSE_BUTTON_CLASS}
+      >
         <X aria-hidden="true" className="size-4" />
       </BaseDialog.Close>
     )}
@@ -62,12 +72,14 @@ const ModalHeader = ({
 const DialogPopup = (props: DialogProps) => {
   const { tone = "default", align = "center", size = "md", showCloseButton = true } = props;
   const motion = props.motion ?? "standard";
+  const labels = useMemo(() => ({ ...DEFAULT_DIALOG_LABELS, ...props.labels }), [props.labels]);
   return (
     <BaseDialog.Popup
       data-slot={props.popupSlot ?? "dialog"}
       data-tone={tone}
       data-align={align}
       className={cn(dialogPopupVariants({ size, align, tone, motion }), props.className)}
+      style={props.style}
     >
       <ModalHeader
         title={props.title}
@@ -75,14 +87,21 @@ const DialogPopup = (props: DialogProps) => {
         icon={props.icon}
         tone={tone}
         showCloseButton={showCloseButton}
+        closeLabel={labels.close}
       />
       {props.children && (
-        <div className="max-h-[65dvh] overflow-y-auto px-6 py-2 text-sm text-foreground">
+        <div
+          data-slot="dialog-body"
+          className="max-h-[65dvh] overflow-y-auto px-6 py-2 text-sm text-foreground"
+        >
           {props.children}
         </div>
       )}
       {props.footer && (
-        <div className="mt-3 flex items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/35 px-6 py-3.5 dark:border-white/8 dark:bg-white/[0.03]">
+        <div
+          data-slot="dialog-footer"
+          className="mt-3 flex items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/35 px-6 py-3.5 dark:border-white/8 dark:bg-white/[0.03]"
+        >
           {props.footer}
         </div>
       )}

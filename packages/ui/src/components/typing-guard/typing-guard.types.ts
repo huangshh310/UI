@@ -1,7 +1,7 @@
 /**
  * TypingGuard 的类型定义：打字守卫状态机、hook 与扣留出口组件。
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /** 打字守卫状态机的状态 */
 export interface TypingGuardState {
@@ -35,6 +35,8 @@ export interface UseTypingGuardOptions {
   requestIds: readonly string[];
   /** 停笔多少毫秒后视为输入结束并释放扣留，默认 1500 */
   idleMs?: number;
+  /** 被扣住的请求列表变化时触发 */
+  onHeldChange?: (heldIds: string[]) => void;
 }
 
 /** 展开到输入元素上的事件绑定（兼容 input 与 textarea） */
@@ -55,12 +57,19 @@ export interface UseTypingGuardResult {
   notifySend: () => void;
 }
 
-export interface TypingGuardOutletProps {
+/** TypingGuardOutlet 内部生成的文案 */
+export interface TypingGuardOutletLabels {
+  /** 扣留提示文案；参数为当前被扣请求条数 */
+  heldHint: (count: number) => ReactNode;
+}
+
+export interface TypingGuardOutletProps extends Omit<ComponentProps<"div">, "children"> {
   /** 当前被扣住的请求 id 列表（通常来自 useTypingGuard） */
   heldIds: readonly string[];
   /** 正常内容（如审批面板）；有扣留时被收起不渲染 */
   children: ReactNode;
-  /** 扣留提示文案，默认「正在输入，N 条请求将在停笔后显示」 */
+  /** 扣留提示文案，默认读取 labels.heldHint */
   heldHint?: (count: number) => ReactNode;
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TypingGuardOutletLabels>;
 }

@@ -3,4 +3,6 @@
  */
 import { Conflict } from "@matt-ui/ui/catalog";
 
-export const ConflictBasic = () => <Conflict fit />;
+const ConflictBasic = () => <Conflict fit />;
+
+export default ConflictBasic;

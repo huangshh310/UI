@@ -6,7 +6,7 @@
 import { LiquidToggle } from "@matt-ui/motion";
 import { useId } from "react";
 
-export const LiquidToggleBasic = () => {
+const LiquidToggleBasic = () => {
   const labelId = useId();
   return (
     <div className="flex items-center gap-3 text-sm">
@@ -15,3 +15,5 @@ export const LiquidToggleBasic = () => {
     </div>
   );
 };
+
+export default LiquidToggleBasic;

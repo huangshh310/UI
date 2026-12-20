@@ -1,8 +1,13 @@
 import { cn } from "@matt-ui/utils";
 import { History, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import { motion } from "motion/react";
-import { formatClock, type PlaybackMode, type ResolvedBranch } from "./rewind-branches.model.js";
-import type { RewindTone } from "./rewind-branches.types.js";
+import type { ReactNode } from "react";
+import type { PlaybackMode, ResolvedBranch } from "./rewind-branches.model.js";
+import type {
+  RewindBranchesLabels,
+  RewindFormatUnit,
+  RewindTone,
+} from "./rewind-branches.types.js";
 import { rwbBar, rwbChipBtn, rwbClock, rwbIconBtn, TONE_HEX } from "./rewind-branches.variants.js";
 
 export const FORK_ARM_PX = 16;
@@ -68,12 +73,15 @@ function StatusSummary(props: {
   targetCpLabel: string | null;
   rewindCount: number;
   finalOk: boolean;
+  labels: RewindBranchesLabels;
 }) {
   if (props.mode === "rewind") {
     return (
       <span className="hidden min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-medium text-warning @min-[35rem]/rewind:inline-flex">
         <RotateCcw size={12} aria-hidden="true" className="shrink-0" />
-        <span className="truncate">正在回退至 {props.targetCpLabel ?? "检查点"}</span>
+        <span className="truncate">
+          {props.labels.rewindingTo(props.targetCpLabel ?? props.labels.checkpointFallback)}
+        </span>
       </span>
     );
   }
@@ -81,13 +89,13 @@ function StatusSummary(props: {
     return (
       <span className="hidden min-w-0 flex-1 items-center gap-1.5 truncate text-xs text-muted-foreground @min-[35rem]/rewind:inline-flex">
         <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rounded-full bg-trail" />
-        <span className="truncate">{props.activeName} 执行中</span>
+        <span className="truncate">{props.labels.branchRunning(props.activeName)}</span>
       </span>
     );
   }
   const text = props.finalOk
-    ? `经 ${props.rewindCount} 次回退后通过`
-    : `已结束 · ${props.rewindCount} 次回退`;
+    ? props.labels.passedAfterRewinds(props.rewindCount)
+    : props.labels.endedWithRewinds(props.rewindCount);
   return (
     <span className="hidden min-w-0 flex-1 items-center gap-1.5 truncate text-xs text-muted-foreground @min-[35rem]/rewind:inline-flex">
       <span
@@ -102,19 +110,22 @@ function StatusSummary(props: {
   );
 }
 
-function HeaderControls(props: {
+interface HeaderControlsProps {
   speed: number;
   playing: boolean;
+  labels: RewindBranchesLabels;
   onCycleSpeed: () => void;
   onStep: (dir: -1 | 1) => void;
   onTogglePlay: () => void;
-}) {
+}
+
+function HeaderControls(props: HeaderControlsProps) {
   return (
     <>
       <div className="hidden items-center gap-1 @min-[35rem]/rewind:inline-flex">
         <button
           type="button"
-          aria-label={`切换倍速，当前 ${props.speed}x`}
+          aria-label={props.labels.cycleSpeedAriaLabel(props.speed)}
           onClick={props.onCycleSpeed}
           className={cn(rwbChipBtn, "h-7 px-1.5 font-medium tabular-nums")}
         >
@@ -122,7 +133,7 @@ function HeaderControls(props: {
         </button>
         <button
           type="button"
-          aria-label="上一回退节点"
+          aria-label={props.labels.prevRewindAriaLabel}
           onClick={() => props.onStep(-1)}
           className={rwbIconBtn}
         >
@@ -130,7 +141,7 @@ function HeaderControls(props: {
         </button>
         <button
           type="button"
-          aria-label="下一回退节点"
+          aria-label={props.labels.nextRewindAriaLabel}
           onClick={() => props.onStep(1)}
           className={rwbIconBtn}
         >
@@ -139,7 +150,7 @@ function HeaderControls(props: {
       </div>
       <button
         type="button"
-        aria-label={props.playing ? "暂停回放" : "播放回放"}
+        aria-label={props.playing ? props.labels.pausePlayback : props.labels.playPlayback}
         onClick={props.onTogglePlay}
         className={rwbIconBtn}
       >
@@ -153,8 +164,19 @@ function HeaderControls(props: {
   );
 }
 
+export function RunHeaderFrame({ title }: { title: ReactNode }) {
+  return (
+    <header data-slot="rewind-branches-header" className={rwbBar}>
+      <History size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      <span className="max-w-[70%] truncate text-[0.8125rem] leading-5 font-medium text-card-foreground group-data-[surface=classic]/rewind:font-semibold">
+        {title}
+      </span>
+    </header>
+  );
+}
+
 export function RunHeader(props: {
-  title: string;
+  title: ReactNode;
   mode: PlaybackMode;
   activeName: string;
   targetCpLabel: string | null;
@@ -164,19 +186,22 @@ export function RunHeader(props: {
   totalSec: number;
   speed: number;
   playing: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onCycleSpeed: () => void;
   onStep: (dir: -1 | 1) => void;
   onTogglePlay: () => void;
 }) {
   return (
-    <header className={rwbBar}>
+    <header data-slot="rewind-branches-header" className={rwbBar}>
       <History size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
       <span className="max-w-[44%] truncate text-[0.8125rem] leading-5 font-medium text-card-foreground group-data-[surface=classic]/rewind:font-semibold">
         {props.title}
       </span>
       <StatusSummary {...props} />
       <span className={cn(rwbClock, "ms-auto")}>
-        {formatClock(props.displayTime)} / {formatClock(props.totalSec)}
+        {props.formatValue(props.displayTime, "seconds")} /{" "}
+        {props.formatValue(props.totalSec, "seconds")}
       </span>
       <HeaderControls {...props} />
     </header>
@@ -228,7 +253,12 @@ export function ForkLines(props: {
   );
 }
 
-export function Playhead(props: { time: number; axisSec: number; mode: PlaybackMode }) {
+export function Playhead(props: {
+  time: number;
+  axisSec: number;
+  mode: PlaybackMode;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+}) {
   if (props.mode === "done") return null;
   const left = Math.max(0, Math.min(100, (props.time / props.axisSec) * 100));
   const rewinding = props.mode === "rewind";
@@ -254,7 +284,7 @@ export function Playhead(props: { time: number; axisSec: number; mode: PlaybackM
             <RotateCcw size={9} />
           </span>
         ) : (
-          formatClock(props.time)
+          props.formatValue(props.time, "seconds")
         )}
       </span>
     </div>

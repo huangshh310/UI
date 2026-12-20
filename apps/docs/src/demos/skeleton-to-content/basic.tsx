@@ -3,4 +3,6 @@
  */
 import { SkeletonToContent } from "@matt-ui/ui/catalog";
 
-export const SkeletonToContentBasic = () => <SkeletonToContent fit />;
+const SkeletonToContentBasic = () => <SkeletonToContent fit />;
+
+export default SkeletonToContentBasic;

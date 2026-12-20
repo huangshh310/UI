@@ -1,5 +1,5 @@
 /** ContextMenu 组件目录的出口。 */
-export { ContextMenu } from "./context-menu.js";
+export { ContextMenu, DEFAULT_CONTEXT_MENU_LABELS } from "./context-menu.js";
 export type {
   ContextMenuActionItem,
   ContextMenuCheckboxItem,
@@ -7,6 +7,7 @@ export type {
   ContextMenuItemBase,
   ContextMenuItemNode,
   ContextMenuItemsResolver,
+  ContextMenuLabels,
   ContextMenuProps,
   ContextMenuRadioGroupItem,
   ContextMenuRadioItem,

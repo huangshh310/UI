@@ -3,11 +3,13 @@
 import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { AgentCard } from "./agent-handoff.agent.js";
 import { HandoffConnector } from "./agent-handoff.connector.js";
+import type { HandoffView } from "./agent-handoff.model.js";
 import { HandoffCard } from "./agent-handoff.parts.js";
 import type {
   AgentHandoffAgent,
+  AgentHandoffBaseProps,
+  AgentHandoffData,
   AgentHandoffGroup,
-  AgentHandoffProps,
 } from "./agent-handoff.types.js";
 
 interface Transfer {
@@ -21,6 +23,7 @@ const TransferDetails = ({
   index,
   count,
   active,
+  view,
   onHighlight,
   onRestore,
 }: {
@@ -28,8 +31,9 @@ const TransferDetails = ({
   index: number;
   count: number;
   active: boolean;
+  view: HandoffView;
   onHighlight: (group: AgentHandoffGroup | null) => void;
-  onRestore: AgentHandoffProps["onRestore"];
+  onRestore: AgentHandoffBaseProps["onRestore"];
 }) => (
   <div
     data-handoff-leg={transfer.group.id}
@@ -48,6 +52,7 @@ const TransferDetails = ({
       group={transfer.group}
       fromAgent={transfer.from}
       toAgent={transfer.to}
+      labels={view.labels}
       highlighted={active}
       onRestore={onRestore}
     />
@@ -72,9 +77,11 @@ const groupTransfers = (agents: AgentHandoffAgent[], handoffs: AgentHandoffGroup
 export const HandoffStage = ({
   agents,
   handoffs,
+  view,
   onAssign,
   onRestore,
-}: Pick<AgentHandoffProps, "agents" | "handoffs" | "onAssign" | "onRestore">) => {
+}: AgentHandoffData &
+  Pick<AgentHandoffBaseProps, "onAssign" | "onRestore"> & { view: HandoffView }) => {
   const [highlight, setHighlight] = useState<AgentHandoffGroup | null>(null);
   const outgoing = useMemo(() => groupTransfers(agents, handoffs), [agents, handoffs]);
   const chain =
@@ -89,6 +96,7 @@ export const HandoffStage = ({
           <div data-handoff-agent={agent.id} className="min-w-0">
             <AgentCard
               agent={agent}
+              view={view}
               highlighted={highlight?.from === agent.id || highlight?.to === agent.id}
               onAssign={onAssign}
             />
@@ -100,6 +108,7 @@ export const HandoffStage = ({
               index={index}
               count={handoffs.length}
               active={highlight?.id === transfer.group.id}
+              view={view}
               onHighlight={setHighlight}
               onRestore={onRestore}
             />

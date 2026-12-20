@@ -1,6 +1,8 @@
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
 import type { AwayItem, AwayItemKind, AwaySummaryLabels } from "./away-summary.types.js";
 
 export const DEFAULT_AWAY_LABELS: AwaySummaryLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
   title: "离开期间",
   needsYou: (n) => `${n} 项待决定`,
   failed: (n) => `${n} 项失败`,
@@ -31,13 +33,27 @@ export function toTimestamp(value: Date | number | string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function formatDurationText(diffMin: number): string {
+  if (diffMin < 1) return "刚刚";
+  if (diffMin < 60) return `${diffMin} 分钟`;
+  const hours = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  if (hours < 24) return mins > 0 ? `${hours} 小时 ${mins} 分` : `${hours} 小时`;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return remHours > 0 ? `${days} 天 ${remHours} 小时` : `${days} 天`;
+}
+
 export function formatAwayTime(
-  since: Date | number | string,
+  since: Date | number | string | undefined,
   nowMs: number,
   timeStyle: "duration" | "clock",
   labels: AwaySummaryLabels,
+  formatDate?: (since: Date, now: Date) => string,
 ): string {
+  if (since === undefined) return "";
   const sinceMs = toTimestamp(since);
+  if (formatDate) return formatDate(new Date(sinceMs), new Date(nowMs));
   if (timeStyle === "clock") {
     const d = new Date(sinceMs);
     const hh = String(d.getHours()).padStart(2, "0");
@@ -45,16 +61,7 @@ export function formatAwayTime(
     return labels.sinceClock(`${hh}:${mm}`);
   }
   const diffMin = Math.max(0, Math.floor((nowMs - sinceMs) / 60_000));
-  if (diffMin < 1) return "刚刚";
-  if (diffMin < 60) return `${diffMin} 分钟`;
-  const hours = Math.floor(diffMin / 60);
-  const mins = diffMin % 60;
-  if (hours < 24) {
-    return mins > 0 ? `${hours} 小时 ${mins} 分` : `${hours} 小时`;
-  }
-  const days = Math.floor(hours / 24);
-  const remHours = hours % 24;
-  return remHours > 0 ? `${days} 天 ${remHours} 小时` : `${days} 天`;
+  return formatDurationText(diffMin);
 }
 
 export function sortAwayItems(items: readonly AwayItem[]): AwayItem[] {

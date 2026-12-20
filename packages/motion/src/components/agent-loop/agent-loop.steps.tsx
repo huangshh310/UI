@@ -3,7 +3,7 @@ import { cn } from "@matt-ui/utils";
 import { PixelMark, StepArrow, StepStatusIcon, ToolTiles } from "./agent-loop.art.js";
 import { loopStepExtra, loopTokens } from "./agent-loop.model.js";
 import { loopStates } from "./agent-loop.variants.js";
-import type { LoopStep } from "./agent-loop.types.js";
+import type { AgentLoopLabels, LoopStep } from "./agent-loop.types.js";
 
 const cardStates: Record<LoopStep["status"], string> = {
   queued: loopStates.cardQueued,
@@ -22,15 +22,27 @@ interface StepsProps {
   runs: Map<string, number>;
   stacked: boolean;
   selectedId?: string;
+  labels: AgentLoopLabels;
+  formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
   onOpen: (step: LoopStep, element: HTMLElement) => void;
 }
 
-function StepMeta({ step }: { step: LoopStep }) {
-  const tokens = loopTokens(step.tokens);
+function StepMeta({
+  step,
+  labels,
+  formatValue,
+}: {
+  step: LoopStep;
+  labels: AgentLoopLabels;
+  formatValue?: (value: number) => string;
+}) {
+  const tokens =
+    step.tokens !== undefined && formatValue ? formatValue(step.tokens) : loopTokens(step.tokens);
   return (
     <span className={loopStates.meta}>
       {tokens ? (
-        <span className="truncate">{tokens} tokens</span>
+        <span className="truncate">{labels.tokens(tokens)}</span>
       ) : (
         <span aria-hidden="true">–</span>
       )}
@@ -68,13 +80,13 @@ function StepTop({ step, index }: { step: LoopStep; index: number }) {
   );
 }
 
-function Progress({ step }: { step: LoopStep }) {
+function Progress({ step, labels }: { step: LoopStep; labels: AgentLoopLabels }) {
   const percent = step.progress === undefined ? undefined : Math.round(step.progress * 100);
   return (
     <span
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role="progressbar"
-      aria-label={step.label + " 进度"}
+      aria-label={labels.stepProgress(step.label)}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
@@ -82,7 +94,7 @@ function Progress({ step }: { step: LoopStep }) {
     >
       <span
         className={cn(loopStates.progressBar, percent === undefined && "w-1/3 animate-pulse")}
-        style={percent === undefined ? undefined : { width: percent + "%" }}
+        style={percent === undefined ? undefined : { width: `${percent}%` }}
       />
     </span>
   );
@@ -96,9 +108,12 @@ function StepCard(props: {
   stacked: boolean;
   selected: boolean;
   last: boolean;
+  labels: AgentLoopLabels;
+  formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
   onOpen: (step: LoopStep, element: HTMLElement) => void;
 }) {
-  const { step, stacked } = props;
+  const { step, stacked, labels } = props;
   const active = step.status === "done" || step.status === "running";
   return (
     <span
@@ -109,6 +124,7 @@ function StepCard(props: {
     >
       <button
         type="button"
+        data-slot="agent-loop-step"
         aria-expanded={props.selected}
         data-loop-step={step.id}
         style={step.status === "running" ? runningWash : undefined}
@@ -121,12 +137,12 @@ function StepCard(props: {
         onClick={(event) => props.onOpen(step, event.currentTarget)}
       >
         <StepTop step={step} index={props.index} />
-        <span className={loopStates.summary}>{step.summary ?? "等待轮次"}</span>
-        <StepMeta step={step} />
+        <span className={loopStates.summary}>{step.summary ?? labels.waitingSummary}</span>
+        <StepMeta step={step} labels={labels} formatValue={props.formatValue} />
         <span className="sr-only">
-          ，{loopStepExtra(step, props.index, props.total, props.runs)}
+          ，{loopStepExtra(step, props.index, props.total, props.runs, labels, props.formatTime)}
         </span>
-        {step.status === "running" ? <Progress step={step} /> : null}
+        {step.status === "running" ? <Progress step={step} labels={labels} /> : null}
       </button>
       {props.last ? null : <StepArrow active={active} vertical={stacked} />}
     </span>
@@ -153,12 +169,14 @@ function moveFocus(event: ReactKeyboardEvent<HTMLDivElement>, total: number) {
   buttons[Math.max(0, Math.min(total - 1, next))]?.focus();
 }
 
-export function LoopSteps({ steps, runs, stacked, selectedId, onOpen }: StepsProps) {
+export function LoopSteps(props: StepsProps) {
+  const { steps, runs, stacked, selectedId, labels, formatTime, formatValue, onOpen } = props;
   return (
     <div
+      data-slot="agent-loop-steps"
       role="toolbar"
       tabIndex={-1}
-      aria-label="循环步骤"
+      aria-label={labels.stepsRegion}
       className={cn("flex min-w-0 flex-1 items-stretch", stacked ? "flex-col gap-1.5" : "gap-1.5")}
       onKeyDown={(event) => moveFocus(event, steps.length)}
     >
@@ -172,6 +190,9 @@ export function LoopSteps({ steps, runs, stacked, selectedId, onOpen }: StepsPro
           stacked={stacked}
           selected={selectedId === step.id}
           last={index === steps.length - 1}
+          labels={labels}
+          formatTime={formatTime}
+          formatValue={formatValue}
           onOpen={onOpen}
         />
       ))}

@@ -1,131 +1,113 @@
 "use client";
 
 /**
- * DataTable：支持排序、全局搜索、分页、行选择与骨架态的声明式数据表格。
- * 支持点击排序（aria-sort）、全局搜索、客户端分页、行选择（复用 DrawCheckbox）、外观与密度变体、斑马纹、骨架加载与空状态。
+ * DataTable：支持排序、全局搜索、分页、行选择、可展开子行与统一数据状态的声明式数据表格。
  */
 import { cn } from "@matt-ui/utils";
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type RowSelectionState,
-  type SortingState,
-} from "@tanstack/react-table";
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  DATA_TABLE_FEATURES,
-  DataTableBody,
-  DataTableHead,
-  type DataTableFeatures,
-} from "./data-table-body.js";
+import { useMemo } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
+import { DataTableBody, DataTableHead } from "./data-table-body.js";
 import { TablePagination, TableToolbar } from "./data-table-parts.js";
-import type { DataTableColumn, DataTableProps } from "./data-table.types.js";
+import { DEFAULT_DATA_TABLE_LABELS } from "./data-table.model.js";
+import type { DataTableBaseProps, DataTableLabels, DataTableProps } from "./data-table.types.js";
 import { dataTableShellVariants } from "./data-table.variants.js";
+import { useDataTable } from "./use-data-table.js";
 
-const toColumnDefs = <TData extends object>(
-  columns: DataTableColumn<TData>[],
-): ColumnDef<DataTableFeatures, TData, unknown>[] =>
-  columns.map((col) => ({
-    id: col.id,
-    accessorFn: (row) => col.accessor?.(row),
-    enableSorting: Boolean(col.sortable),
-    sortDescFirst: false,
-    cell: ({ row }) =>
-      col.cell ? col.cell(row.original) : String(col.accessor?.(row.original) ?? ""),
-  }));
+const EMPTY_ROWS: never[] = [];
 
-const useTableState = <TData extends object>(props: DataTableProps<TData>) => {
-  const pageSize = props.pageSize ?? 5;
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
-  const selectionRef = useRef(rowSelection);
-  useEffect(() => {
-    selectionRef.current = rowSelection;
-  }, [rowSelection]);
-  const effectivePagination =
-    pagination.pageSize === pageSize ? pagination : { pageIndex: 0, pageSize };
-  const columnDefs = useMemo(() => toColumnDefs(props.columns), [props.columns]);
-
-  const table = useTable<DataTableFeatures, TData>({
-    features: DATA_TABLE_FEATURES,
-    data: props.data,
-    columns: columnDefs,
-    getRowId: props.getRowId ? (row, idx) => props.getRowId!(row, idx) : undefined,
-    state: { sorting, globalFilter, rowSelection, pagination: effectivePagination },
-    onSortingChange: setSorting,
-    onGlobalFilterChange: setGlobalFilter,
-    onPaginationChange: setPagination,
-    onRowSelectionChange: (updater) => {
-      const next = typeof updater === "function" ? updater(selectionRef.current) : updater;
-      selectionRef.current = next;
-      setRowSelection(next);
-      if (props.onSelectionChange) {
-        const picked = props.data.filter(
-          (row, idx) => next[props.getRowId ? props.getRowId(row, idx) : String(idx)],
-        );
-        props.onSelectionChange(picked);
-      }
-    },
-  });
-
-  return { table, globalFilter, setGlobalFilter };
-};
-
-const useExpandedRows = () => {
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
-  const toggleExpand = (rowId: string) =>
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(rowId)) next.delete(rowId);
-      else next.add(rowId);
-      return next;
-    });
-  return { expandedIds, toggleExpand };
-};
+function nativeDivProps<TData, TSource>(props: DataTableProps<TData, TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    columns: _columns,
+    getRowId: _getRowId,
+    title: _title,
+    description: _description,
+    variant: _variant,
+    density: _density,
+    striped: _striped,
+    stickyHeader: _stickyHeader,
+    toolbarActions: _toolbarActions,
+    onRowClick: _onRowClick,
+    searchable: _searchable,
+    searchPlaceholder: _searchPlaceholder,
+    selectable: _selectable,
+    onSelectionChange: _onSelectionChange,
+    pageSize: _pageSize,
+    renderSubRow: _renderSubRow,
+    emptyMessage: _emptyMessage,
+    query: _query,
+    defaultQuery: _defaultQuery,
+    onQueryChange: _onQueryChange,
+    sorting: _sorting,
+    defaultSorting: _defaultSorting,
+    onSortingChange: _onSortingChange,
+    selectedRowIds: _selectedRowIds,
+    defaultSelectedRowIds: _defaultSelectedRowIds,
+    onSelectedRowIdsChange: _onSelectedRowIdsChange,
+    expandedRowIds: _expandedRowIds,
+    defaultExpandedRowIds: _defaultExpandedRowIds,
+    onExpandedRowIdsChange: _onExpandedRowIdsChange,
+    pageIndex: _pageIndex,
+    defaultPageIndex: _defaultPageIndex,
+    onPageIndexChange: _onPageIndexChange,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
 const ScrollableTable = <TData extends object>({
   props,
-  table,
+  state,
+  labels,
 }: {
-  props: DataTableProps<TData>;
-  table: ReturnType<typeof useTableState<TData>>["table"];
+  props: DataTableBaseProps<TData>;
+  state: ReturnType<typeof useDataTable<TData>>;
+  labels: DataTableLabels;
 }) => {
   const density = props.density ?? "normal";
-  const { expandedIds, toggleExpand } = useExpandedRows();
+  const ariaLabel = typeof props.title === "string" ? props.title : labels.table;
 
   return (
     <div
+      data-slot="data-table-scroll"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      aria-label={props.title ?? "数据表格"}
+      aria-label={ariaLabel}
       className="w-full overflow-x-auto outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
     >
       <table className="w-full border-collapse">
         <DataTableHead
-          headers={table.getFlatHeaders()}
+          headers={state.table.getFlatHeaders()}
           columns={props.columns}
           density={density}
           stickyHeader={Boolean(props.stickyHeader)}
           expandable={Boolean(props.renderSubRow)}
           selectable={Boolean(props.selectable)}
-          allSelected={table.getIsAllPageRowsSelected()}
-          someSelected={table.getIsSomePageRowsSelected()}
-          onToggleAll={(checked) => table.toggleAllPageRowsSelected(checked)}
+          allSelected={state.table.getIsAllPageRowsSelected()}
+          someSelected={state.table.getIsSomePageRowsSelected()}
+          labels={labels}
+          onToggleAll={(checked) => state.table.toggleAllPageRowsSelected(checked)}
         />
         <tbody className="divide-y divide-border/70 dark:divide-white/7">
           <DataTableBody
-            rows={table.getRowModel().rows}
+            rows={state.table.getRowModel().rows}
             columns={props.columns}
             density={density}
             striped={Boolean(props.striped)}
             selectable={Boolean(props.selectable)}
-            loading={Boolean(props.loading)}
-            emptyMessage={props.emptyMessage ?? "暂无数据"}
-            expandedIds={expandedIds}
-            onToggleExpand={toggleExpand}
+            expandedIds={state.expandedSet}
+            labels={labels}
+            onToggleExpand={state.toggleExpand}
+            onClearSearch={state.query ? () => state.setQuery("") : undefined}
             renderSubRow={props.renderSubRow}
             onRowClick={props.onRowClick}
           />
@@ -135,10 +117,48 @@ const ScrollableTable = <TData extends object>({
   );
 };
 
-export const DataTable = <TData extends object>(props: DataTableProps<TData>) => {
-  const { table, globalFilter, setGlobalFilter } = useTableState(props);
-  const totalCount = table.getFilteredRowModel().rows.length;
-  const selectedCount = table.getSelectedRowModel().rows.length;
+const DataTableFooter = <TData extends object>({
+  state,
+  totalCount,
+  labels,
+}: {
+  state: ReturnType<typeof useDataTable<TData>>;
+  totalCount: number;
+  labels: DataTableLabels;
+}) => (
+  <TablePagination
+    pageIndex={state.table.state.pagination.pageIndex}
+    pageCount={state.table.getPageCount()}
+    pageSize={state.table.state.pagination.pageSize}
+    totalCount={totalCount}
+    selectedCount={state.table.getSelectedRowModel().rows.length}
+    canPrev={state.table.getCanPreviousPage()}
+    canNext={state.table.getCanNextPage()}
+    labels={labels}
+    onPrev={() => state.table.previousPage()}
+    onNext={() => state.table.nextPage()}
+  />
+);
+
+function useDataTableLabels(emptyMessage?: string, labels?: Partial<DataTableLabels>) {
+  return useMemo(
+    () => ({
+      ...DEFAULT_DATA_TABLE_LABELS,
+      ...(emptyMessage !== undefined ? { empty: emptyMessage } : null),
+      ...labels,
+    }),
+    [emptyMessage, labels],
+  );
+}
+
+export function DataTable<TData extends object, TSource = TData[]>(
+  props: DataTableProps<TData, TSource>,
+) {
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !adapted?.length);
+  const labels = useDataTableLabels(props.emptyMessage, props.labels);
+  const state = useDataTable(props, adapted ?? EMPTY_ROWS);
+  const totalCount = state.table.getFilteredRowModel().rows.length;
   const variant = props.variant ?? "default";
   const density = props.density ?? "normal";
 
@@ -147,30 +167,36 @@ export const DataTable = <TData extends object>(props: DataTableProps<TData>) =>
       data-slot="data-table"
       data-variant={variant}
       data-density={density}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
       className={cn(dataTableShellVariants({ variant }), props.className)}
+      {...nativeDivProps(props)}
     >
       <TableToolbar
         title={props.title}
         description={props.description}
         searchable={Boolean(props.searchable)}
-        searchPlaceholder={props.searchPlaceholder ?? "搜索记录…"}
-        query={globalFilter}
-        onQueryChange={setGlobalFilter}
+        searchPlaceholder={props.searchPlaceholder ?? labels.searchPlaceholder}
+        query={state.query}
+        onQueryChange={state.setQuery}
         totalCount={totalCount}
+        settled={status === "success"}
         toolbarActions={props.toolbarActions}
+        labels={labels}
       />
-      <ScrollableTable props={props} table={table} />
-      <TablePagination
-        pageIndex={table.state.pagination.pageIndex}
-        pageCount={table.getPageCount()}
-        pageSize={table.state.pagination.pageSize}
-        totalCount={totalCount}
-        selectedCount={selectedCount}
-        canPrev={table.getCanPreviousPage()}
-        canNext={table.getCanNextPage()}
-        onPrev={() => table.previousPage()}
-        onNext={() => table.nextPage()}
-      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
+      >
+        <ScrollableTable props={props} state={state} labels={labels} />
+        <DataTableFooter state={state} totalCount={totalCount} labels={labels} />
+      </DataState>
     </div>
   );
-};
+}

@@ -64,7 +64,7 @@ export default function MenuSettingsDemo() {
 
   return (
     <Menu
-      triggerLabel="偏好设置"
+      labels={{ trigger: "偏好设置" }}
       items={buildItems({
         theme,
         setTheme,

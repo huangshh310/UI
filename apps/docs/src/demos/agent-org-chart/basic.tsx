@@ -4,7 +4,7 @@ import { AgentOrgChart, type OrgEscalation } from "@matt-ui/motion";
 import { useState } from "react";
 import { INITIAL_ESCALATIONS, ORG_NODES } from "./data";
 
-export function AgentOrgChartBasic() {
+export default function AgentOrgChartBasic() {
   const [escalations, setEscalations] = useState<OrgEscalation[]>(INITIAL_ESCALATIONS);
   const [log, setLog] = useState("点击「周诺」或任意节点卡片查看汇报链与升级审批。");
 
@@ -22,8 +22,7 @@ export function AgentOrgChartBasic() {
     <div className="flex w-full flex-col gap-3 rounded-2xl bg-muted/35 p-3 sm:p-5">
       <AgentOrgChart
         title="运营与研发团队"
-        nodes={ORG_NODES}
-        escalations={escalations}
+        data={{ nodes: ORG_NODES, escalations }}
         onApprove={handleApprove}
         onReply={handleReply}
       />

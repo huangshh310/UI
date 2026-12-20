@@ -1,8 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
-/** InferenceTrace：将本地模型单次推理请求的权重加载、分词、预填充、KV 缓存、解码与流式输出绘制在同一时间轴瀑布图中。 */
+/**
+ * InferenceTrace：将本地模型单次推理请求的权重加载、分词、预填充、KV 缓存、解码与流式输出绘制在同一时间轴瀑布图中。
+ * 数据由使用者提供（data，可经 adapter 转换），组件负责时间轴推导、加载 / 空 / 错误状态与渲染。
+ */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   Activity,
@@ -108,39 +120,54 @@ export interface InferenceTraceStep {
   icon?: ReactNode;
 }
 
-export interface InferenceTraceLabels {
-  /** 完成态徽章前缀，默认「已完成」 */
-  donePrefix?: string;
-  /** 生成态徽章前缀，默认「生成中」 */
-  runningPrefix?: string;
-  /** 底部首字延迟标签，默认「首字延迟」 */
-  firstTokenLabel?: string;
-  /** 底部生成 token 数标签，默认「输出 Token」 */
-  tokensLabel?: string;
-  /** 吞吐速率单位，默认「tok/s」 */
-  speedUnit?: string;
-}
-
-export interface InferenceTraceProps extends Omit<ComponentProps<"article">, "title"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface InferenceTraceData {
+  /** 执行推理的模型 */
   model: InferenceTraceModel;
+  /** 推理阶段 */
   steps: InferenceTraceStep[];
-  /** 请求自开始以来的当前时刻（毫秒）；省略时默认展示全部阶段完成态 */
-  now?: number;
-  /** 固定时间轴总长度（毫秒）；省略时自动向上取整至整洁刻度 */
-  span?: number;
   /** 首字延迟时间（毫秒），绘制纵向首字参考虚线并填充底部首字指标 */
   firstToken?: number;
   /** 当前已生成的输出 token 数量 */
   tokens?: number;
   /** 当前生成速率（tokens/s） */
   speed?: number;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface InferenceTraceLabels extends DataStateLabels {
+  /** 区域无障碍名称，无数据时也作为标题展示 */
+  title: string;
+  /** 完成态徽章前缀 */
+  done: string;
+  /** 生成态徽章前缀 */
+  running: string;
+  /** 底部首字延迟标签 */
+  firstToken: string;
+  /** 底部生成 token 数标签 */
+  tokens: string;
+  /** 吞吐速率，参数为已格式化的数值 */
+  speed: (value: string) => string;
+}
+
+export interface InferenceTraceBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  /** 请求自开始以来的当前时刻（毫秒）；省略时展示全部阶段完成态 */
+  now?: number;
+  /** 固定时间轴总长度（毫秒）；省略时自动向上取整至整洁刻度 */
+  span?: number;
   /** 视觉表面：clean 为轻量精致圆角条，classic 为胶囊徽章与圆润条带 */
   surface?: InferenceTraceSurface;
-  /** 区域无障碍名称，默认「推理轨迹」 */
-  title?: string;
-  /** 可选文案定制 */
-  labels?: InferenceTraceLabels;
+  /** 覆盖时长格式化（徽章、阶段耗时、首字延迟） */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖数值格式化（输出 token 数、吞吐速率） */
+  formatValue?: (value: number, decimals: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<InferenceTraceLabels>;
 }
+
+export type InferenceTraceProps<TSource = InferenceTraceData> = InferenceTraceBaseProps &
+  DataSourceProps<InferenceTraceData, TSource>;
 const DEFAULT_KIND_ICONS: Record<InferenceTraceStepKind, ReactNode> = {
   load: <Cpu className="size-3.5" aria-hidden="true" />,
   tokenize: <Type className="size-3.5" aria-hidden="true" />,
@@ -272,11 +299,13 @@ const TraceStepRow = ({
   ticks,
   firstTokenPct,
   reducedMotion,
+  formatDuration,
 }: {
   item: ComputedStep;
   ticks: AxisTick[];
   firstTokenPct: number | null;
   reducedMotion: boolean;
+  formatDuration: (ms: number) => string;
 }) => (
   <li
     data-slot="inference-trace-step"
@@ -291,7 +320,7 @@ const TraceStepRow = ({
         item.state === "running" ? "font-medium text-foreground" : "text-muted-foreground",
       )}
     >
-      {item.state === "waiting" ? "–" : formatTraceDuration(item.elapsedMs)}
+      {item.state === "waiting" ? "–" : formatDuration(item.elapsedMs)}
     </span>
     <StepTrackCell
       item={item}
@@ -305,11 +334,13 @@ const TraceStepRow = ({
 const TraceChart = ({
   computed,
   reducedMotion,
+  formatDuration,
 }: {
   computed: InferenceTraceComputed;
   reducedMotion: boolean;
+  formatDuration: (ms: number) => string;
 }) => (
-  <div className="grid grid-cols-1 min-w-0">
+  <div data-slot="inference-trace-chart" className="grid grid-cols-1 min-w-0">
     <TraceAxisHeader ticks={computed.ticks} />
     <ul className="m-0 grid grid-cols-1 min-w-0 list-none p-0">
       {computed.steps.map((item) => (
@@ -319,6 +350,7 @@ const TraceChart = ({
           ticks={computed.ticks}
           firstTokenPct={computed.firstTokenPct}
           reducedMotion={reducedMotion}
+          formatDuration={formatDuration}
         />
       ))}
     </ul>
@@ -366,8 +398,23 @@ export function formatAxisTick(ms: number): string {
   return Number.isInteger(sec) ? `${sec} s` : `${sec.toFixed(1)} s`;
 }
 
-export function formatTokenCount(count: number): string {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.max(0, count));
+export const DEFAULT_INFERENCE_TRACE_LABELS: InferenceTraceLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无推理轨迹",
+  title: "推理轨迹",
+  done: "已完成",
+  running: "生成中",
+  firstToken: "首字延迟",
+  tokens: "输出 Token",
+  speed: (value) => `${value} tok/s`,
+};
+
+/** 默认数值格式：千分位分组并固定小数位，可经 formatValue 覆盖 */
+export function formatTraceValue(value: number, decimals = 0): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(Math.max(0, value));
 }
 
 function pickTickInterval(targetMax: number): number {
@@ -451,14 +498,20 @@ export function buildInferenceTraceModel(params: {
     firstTokenReached,
   };
 }
+/** 渲染所需的文案与格式化 */
+interface TraceView {
+  labels: InferenceTraceLabels;
+  formatDuration: (ms: number) => string;
+  formatValue: (value: number, decimals: number) => string;
+  reducedMotion: boolean;
+}
+
 const TraceStatusBadge = ({
   computed,
-  labels,
-  reducedMotion,
+  view: { labels, reducedMotion, formatDuration },
 }: {
   computed: InferenceTraceComputed;
-  labels: Required<InferenceTraceLabels>;
-  reducedMotion: boolean;
+  view: TraceView;
 }) => (
   <span
     data-slot="inference-trace-status"
@@ -484,36 +537,35 @@ const TraceStatusBadge = ({
       />
     )}
     <span>
-      {computed.done ? labels.donePrefix : labels.runningPrefix}{" "}
-      {formatTraceDuration(computed.badgeMs)}
+      {computed.done ? labels.done : labels.running} {formatDuration(computed.badgeMs)}
     </span>
   </span>
 );
 
 const TraceHeader = ({
   model,
+  fallbackName,
   computed,
-  labels,
-  reducedMotion,
+  view,
 }: {
-  model: InferenceTraceModel;
-  computed: InferenceTraceComputed;
-  labels: Required<InferenceTraceLabels>;
-  reducedMotion: boolean;
+  model?: InferenceTraceModel;
+  fallbackName: string;
+  computed: InferenceTraceComputed | null;
+  view: TraceView;
 }) => (
-  <div className={itrcHeader}>
+  <div data-slot="inference-trace-header" className={itrcHeader}>
     <div className="flex min-w-0 items-center gap-2.5">
       <div className={itrcIconBox} aria-hidden="true">
-        {model.icon ?? <Cpu className="size-4 text-(--ui-trail)" />}
+        {model?.icon ?? <Cpu className="size-4 text-(--ui-trail)" />}
       </div>
       <div className="min-w-0">
         <p className="truncate font-semibold text-foreground group-data-[surface=clean]/itrc:font-medium">
-          {model.name}
+          {model?.name ?? fallbackName}
         </p>
-        {model.detail && <p className="truncate text-xs text-muted-foreground">{model.detail}</p>}
+        {model?.detail && <p className="truncate text-xs text-muted-foreground">{model.detail}</p>}
       </div>
     </div>
-    <TraceStatusBadge computed={computed} labels={labels} reducedMotion={reducedMotion} />
+    {computed && <TraceStatusBadge computed={computed} view={view} />}
   </div>
 );
 
@@ -522,13 +574,13 @@ const TraceSummaryBar = ({
   firstToken,
   tokens,
   speed,
-  labels,
+  view: { labels, formatDuration, formatValue },
 }: {
   computed: InferenceTraceComputed;
-  firstToken?: number;
-  tokens?: number;
-  speed?: number;
-  labels: Required<InferenceTraceLabels>;
+  firstToken?: number | undefined;
+  tokens?: number | undefined;
+  speed?: number | undefined;
+  view: TraceView;
 }) => {
   const showFt = computed.firstTokenReached && firstToken !== undefined;
   const showSpeed = computed.firstTokenReached && speed !== undefined && speed > 0;
@@ -541,9 +593,9 @@ const TraceSummaryBar = ({
           aria-hidden="true"
           className="inline-block h-3.5 w-px border-l border-dashed border-(--ui-trail)"
         />
-        <span className="text-muted-foreground">{labels.firstTokenLabel}</span>
+        <span className="text-muted-foreground">{labels.firstToken}</span>
         <span className="font-semibold text-foreground">
-          {showFt ? formatTraceDuration(firstToken) : "–"}
+          {showFt ? formatDuration(firstToken) : "–"}
         </span>
       </div>
 
@@ -551,75 +603,129 @@ const TraceSummaryBar = ({
         <div className="flex items-center gap-1.5">
           <Gauge className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <span className="font-semibold text-foreground">
-            {showSpeed ? `${speed.toFixed(1)} ${labels.speedUnit}` : "–"}
+            {showSpeed ? labels.speed(formatValue(speed, 1)) : "–"}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-muted-foreground">{labels.tokensLabel}</span>
+          <span className="text-muted-foreground">{labels.tokens}</span>
           <span className="font-semibold text-foreground">
-            {showTokens ? formatTokenCount(tokens) : "–"}
+            {showTokens ? formatValue(tokens, 0) : "–"}
           </span>
         </div>
       </div>
     </div>
   );
 };
-const DEFAULT_LABELS: Required<InferenceTraceLabels> = {
-  donePrefix: "已完成",
-  runningPrefix: "生成中",
-  firstTokenLabel: "首字延迟",
-  tokensLabel: "输出 Token",
-  speedUnit: "tok/s",
-};
-
-export function InferenceTrace(props: InferenceTraceProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeArticleProps<TSource>(props: InferenceTraceProps<TSource>) {
   const {
-    model,
-    steps,
-    now,
-    span,
-    firstToken,
-    tokens,
-    speed,
-    surface = "clean",
-    title = "推理轨迹",
-    labels,
-    className,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    now: _now,
+    span: _span,
+    surface: _surface,
+    formatDuration: _formatDuration,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
     ...rest
   } = props;
+  return rest;
+}
+
+function useTraceView({ labels, formatDuration, formatValue }: InferenceTraceBaseProps): TraceView {
   const reducedMotion = Boolean(useReducedMotion());
-  const mergedLabels = useMemo<Required<InferenceTraceLabels>>(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
-    [labels],
+  const merged = useMemo(() => ({ ...DEFAULT_INFERENCE_TRACE_LABELS, ...labels }), [labels]);
+  return {
+    labels: merged,
+    formatDuration: formatDuration ?? formatTraceDuration,
+    formatValue: formatValue ?? formatTraceValue,
+    reducedMotion,
+  };
+}
+
+function TraceBody({
+  props,
+  status,
+  data,
+  settled,
+  view,
+}: {
+  props: InferenceTraceBaseProps;
+  status: ReturnType<typeof resolveDataStatus>;
+  data: InferenceTraceData | undefined;
+  settled: ReturnType<typeof buildInferenceTraceModel> | null;
+  view: TraceView;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={5}
+    >
+      {settled && data && (
+        <>
+          <TraceChart
+            computed={settled}
+            reducedMotion={view.reducedMotion}
+            formatDuration={view.formatDuration}
+          />
+          <TraceSummaryBar
+            computed={settled}
+            firstToken={data.firstToken}
+            tokens={data.tokens}
+            speed={data.speed}
+            view={view}
+          />
+        </>
+      )}
+    </DataState>
   );
+}
+
+export function InferenceTrace<TSource = InferenceTraceData>(props: InferenceTraceProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.steps.length === 0);
+  const view = useTraceView(props);
+  const { now, span } = props;
+  const surface = props.surface ?? "clean";
   const computed = useMemo(
-    () => buildInferenceTraceModel({ steps, now, span, firstToken }),
-    [steps, now, span, firstToken],
+    () =>
+      data &&
+      buildInferenceTraceModel({ steps: data.steps, now, span, firstToken: data.firstToken }),
+    [data, now, span],
   );
+  const settled = status === "success" && computed ? computed : null;
 
   return (
     <article
-      aria-label={title}
+      aria-label={view.labels.title}
+      aria-busy={status === "loading" || undefined}
       data-slot="inference-trace"
       data-surface={surface}
-      data-done={computed.done ? "true" : "false"}
-      className={cn(itrcRoot, className)}
-      {...rest}
+      data-status={status}
+      data-done={settled ? String(settled.done) : undefined}
+      className={cn(itrcRoot, props.className)}
+      {...nativeArticleProps(props)}
     >
       <TraceHeader
-        model={model}
-        computed={computed}
-        labels={mergedLabels}
-        reducedMotion={reducedMotion}
+        model={data?.model}
+        fallbackName={view.labels.title}
+        computed={settled}
+        view={view}
       />
-      <TraceChart computed={computed} reducedMotion={reducedMotion} />
-      <TraceSummaryBar
-        computed={computed}
-        firstToken={firstToken}
-        tokens={tokens}
-        speed={speed}
-        labels={mergedLabels}
-      />
+      <TraceBody props={props} status={status} data={data} settled={settled} view={view} />
     </article>
   );
 }

@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * ContextWindow：上下文窗口占用分布、文件明细移除与对话压缩面板。
+ * 数据由使用者通过 data 提供（可经 adapter 转换），支持 loading / empty / error / success 状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, ChevronDown, FoldVertical, LoaderCircle, X } from "lucide-react";
 import {
@@ -38,37 +53,120 @@ export interface ContextWindowItem {
   label: string;
   tokens: number;
 }
+
 export interface ContextPart {
   id: string;
   label: string;
   tokens?: number;
   items?: ContextWindowItem[];
   locked?: boolean;
-  compact?: boolean | number;
+  /** 标记该分组是否支持压缩（需配合 onCompact 回调渲染压缩按钮） */
+  compact?: boolean;
   color?: string;
 }
-export interface ContextWindowProps extends Omit<ComponentProps<"div">, "children"> {
+
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口转换 */
+export interface ContextWindowData {
+  /** 按顺序展示的上下文分类列表 */
   parts: ContextPart[];
+  /** 上下文总容量（token 数） */
   limit: number;
+  /** 可选当前模型名称 */
   model?: string;
-  modelIcon?: ReactNode;
-  expanded?: string[];
-  onExpandedChange?: (ids: string[]) => void;
-  compacting?: string;
-  onRemoveItem?: (partId: string, itemId: string) => void;
-  onCompact?: (partId: string) => void | Promise<void>;
-  action?: { label: string; onClick: () => void };
-  warnAt?: number;
-  cells?: number;
-  columns?: number;
 }
-function windowTokens(value: number) {
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ContextWindowLabels extends DataStateLabels {
+  /** 默认面板标题 */
+  title: string;
+  /** 读数右侧总量文案 */
+  ofLimit: (limit: string) => string;
+  /** 读屏汇总读数 */
+  usageSummary: (used: string, limit: string, percent: number) => string;
+  /** 压缩按钮文案 */
+  compact: string;
+  /** 已压缩按钮文案 */
+  compacted: string;
+  /** 压缩按钮无障碍名称 */
+  compactAria: (actionLabel: string, partLabel: string) => string;
+  /** 移除文件按钮无障碍名称 */
+  removeItemAria: (itemLabel: string) => string;
+  /** 正在压缩状态文案 */
+  compactingStatus: string;
+  /** 压缩失败状态文案 */
+  compactFailedStatus: string;
+  /** 压缩后释放量播报文案 */
+  savedStatus: (saved: string) => string;
+  /** 悬停某分类时的占比文案 */
+  partShareStatus: (percent: number) => string;
+  /** 窗口已满状态文案 */
+  windowFullStatus: (left: string) => string;
+  /** 预警态剩余容量文案 */
+  leftStatus: (left: string) => string;
+  /** 正常态可用容量文案 */
+  freeStatus: (left: string) => string;
+  /** 底部行动按钮默认文案 */
+  action: string;
+}
+
+export interface ContextWindowBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 面板标题，省略时取 labels.title */
+  title?: ReactNode;
+  /** 覆盖右上角展示的模型名称（缺省时取 data.model） */
+  model?: string;
+  /** 模型名称左侧图标 */
+  modelIcon?: ReactNode;
+  /** 受控展开的分类 ID 列表 */
+  expanded?: string[];
+  /** 非受控初始展开的分类 ID 列表 */
+  defaultExpanded?: string[];
+  /** 展开或收起分类时触发 */
+  onExpandedChange?: (ids: string[]) => void;
+  /** 外部控制的正在压缩分类 ID */
+  compacting?: string;
+  /** 移除子项回调；未提供时不渲染移除按钮 */
+  onRemoveItem?: (partId: string, itemId: string) => void;
+  /** 压缩分类回调；未提供时不渲染压缩按钮 */
+  onCompact?: (partId: string) => void | Promise<void>;
+  /** 底部行动按钮文案，省略时取 labels.action */
+  actionLabel?: ReactNode;
+  /** 底部行动按钮回调；未提供时不渲染该按钮 */
+  onAction?: () => void;
+  /** 进入预警态的用量比例，默认 0.8 */
+  warnAt?: number;
+  /** 格子总数，默认 216 */
+  cells?: number;
+  /** 格子每行列数，默认 36 */
+  columns?: number;
+  /** 覆盖默认分类色板（支持 CSS 色值或 text-* 工具类） */
+  palette?: readonly string[];
+  /** 覆盖 token 数值格式化 */
+  formatValue?: (tokens: number) => string;
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<ContextWindowLabels>;
+}
+
+export type ContextWindowProps<TSource = ContextWindowData> = ContextWindowBaseProps &
+  DataSourceProps<ContextWindowData, TSource>;
+export function windowTokens(value: number) {
   if (value < 1000) return String(Math.round(value));
   const unit = value >= 1_000_000 ? 1_000_000 : 1000;
   return `${Number((value / unit).toFixed(1))}${unit === 1000 ? "K" : "M"}`;
 }
 
-function WindowReading({ value }: { value: number }) {
+function resolvePaletteSwatch(
+  color: string | undefined,
+  index: number,
+  palette: readonly string[],
+): { className?: string; style?: CSSProperties } {
+  if (color) return { style: { color } };
+  const entry = palette[index % palette.length];
+  if (!entry) return {};
+  return entry.startsWith("text-") ? { className: entry } : { style: { color: entry } };
+}
+
+function WindowReading({ value, format }: { value: number; format: (tokens: number) => string }) {
   const node = useRef<HTMLSpanElement>(null);
   const previous = useRef(value);
   useEffect(() => {
@@ -79,7 +177,7 @@ function WindowReading({ value }: { value: number }) {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
       !window.requestAnimationFrame
     ) {
-      target.textContent = windowTokens(value);
+      target.textContent = format(value);
       previous.current = value;
       return;
     }
@@ -93,15 +191,16 @@ function WindowReading({ value }: { value: number }) {
     const tick = (now: number) => {
       const t = Math.min(1, (now - begin) / duration);
       previous.current = value + (start - value) * (1 - t) ** 3;
-      target.textContent = windowTokens(previous.current);
+      target.textContent = format(previous.current);
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     tick(begin);
     return () => cancelAnimationFrame(frame);
-  }, [value]);
+  }, [value, format]);
+
   return (
-    <span ref={node} className="text-[24px] font-medium leading-8 tracking-tight">
-      {windowTokens(value)}
+    <span ref={node} className="text-[24px] leading-8 font-medium tracking-tight">
+      {format(value)}
     </span>
   );
 }
@@ -111,81 +210,335 @@ interface FieldProps {
   limit: number;
   cells: number;
   columns: number;
+  palette?: readonly string[];
   hovered?: string;
   pending?: string;
 }
-function WindowField({ rows, limit, cells, columns, hovered, pending }: FieldProps) {
+
+interface FieldCellProps {
+  index: number;
+  width: number;
+  rowId?: string;
+  swatch?: { className?: string; style?: CSSProperties };
+  hovered?: string;
+  pending?: string;
+}
+
+const FieldCell = ({ index, width, rowId, swatch, hovered, pending }: FieldCellProps) => {
+  const active = Boolean(rowId && rowId === pending);
+  const style: CSSProperties | undefined = active
+    ? { ...swatch?.style, animationDelay: `calc(var(--ui-duration-fast) * ${index % width} / 5)` }
+    : swatch?.style;
+  return (
+    <span
+      className={cn(
+        "aspect-square rounded-[2px] transition-[color,opacity] duration-(--ui-duration-normal) motion-reduce:transition-none",
+        rowId ? ["bg-current", swatch?.className] : "bg-foreground/6",
+        hovered && hovered !== rowId && "opacity-25",
+        active &&
+          "motion-safe:animate-[matt-window-cell_calc(var(--ui-duration-slow)*2)_ease-in-out_infinite]",
+      )}
+      style={style}
+    />
+  );
+};
+
+function WindowField({
+  rows,
+  limit,
+  cells,
+  columns,
+  palette = windowPalette,
+  hovered,
+  pending,
+}: FieldProps) {
   // 按累计边界取整，避免每一类的舍入误差挤占尾部空格。
   const count = Math.max(1, Math.floor(cells));
   const width = Math.max(1, Math.floor(columns));
-  const styles = rows.map((row) => (row.color ? { color: row.color } : undefined));
+  const swatches = rows.map((row, index) => resolvePaletteSwatch(row.color, index, palette));
   const ends: number[] = [];
   let sum = 0;
   for (const row of rows) {
     sum += row.tokens;
     ends.push(Math.round((sum * count) / limit));
   }
+
   return (
     <div
+      data-slot="context-window-field"
       aria-hidden="true"
       className="mt-2.5 grid gap-[2px] [grid-template-columns:repeat(var(--cols),minmax(0,1fr))] @max-[310px]:[grid-template-columns:repeat(var(--narrow),minmax(0,1fr))]"
       style={{ "--cols": width, "--narrow": Math.min(27, width) } as CSSProperties}
     >
       {Array.from({ length: count }, (_, i) => {
-        const index = ends.findIndex((end) => end > i);
-        const row = rows[index];
-        const active = row && row.id === pending;
+        const idx = ends.findIndex((end) => end > i);
+        const row = rows[idx];
         return (
-          <span
+          <FieldCell
             key={i}
-            className={cn(
-              "aspect-square rounded-[2px] transition-[color,opacity] duration-(--ui-duration-normal) motion-reduce:transition-none",
-              row ? ["bg-current", windowPalette[index % windowPalette.length]] : "bg-foreground/6",
-              hovered && hovered !== row?.id && "opacity-25",
-              active &&
-                "motion-safe:animate-[matt-window-cell_calc(var(--ui-duration-slow)*2)_ease-in-out_infinite]",
-            )}
-            style={
-              active
-                ? {
-                    color: row.color,
-                    animationDelay: `calc(var(--ui-duration-fast) * ${i % width} / 5)`,
-                  }
-                : styles[index]
-            }
+            index={i}
+            width={width}
+            rowId={row?.id}
+            swatch={idx >= 0 ? swatches[idx] : undefined}
+            hovered={hovered}
+            pending={pending}
           />
         );
       })}
     </div>
   );
 }
+const WindowHeaderBar = ({
+  heading,
+  title,
+  model,
+  modelIcon,
+}: {
+  heading: string;
+  title: ReactNode;
+  model?: string;
+  modelIcon?: ReactNode;
+}) => (
+  <div data-slot="context-window-header" className="flex h-5 items-center justify-between gap-2">
+    <span id={heading} className="truncate font-medium">
+      {title}
+    </span>
+    {model && (
+      <span className="inline-flex max-w-[55%] items-center gap-1 rounded-md bg-foreground/6 px-1.5 text-[11px] font-medium text-muted-foreground @max-[310px]:max-w-[45%] [&_svg]:size-3 [&_svg]:shrink-0">
+        {modelIcon}
+        <span className="truncate">{model}</span>
+      </span>
+    )}
+  </div>
+);
+
+const WindowReadingBar = ({
+  state,
+  limit,
+  format,
+  labels,
+}: {
+  state: WindowState;
+  limit: number;
+  format: (tokens: number) => string;
+  labels: ContextWindowLabels;
+}) => (
+  <>
+    <div
+      data-slot="context-window-reading"
+      aria-hidden="true"
+      className="mt-2.5 flex h-8 items-center gap-2"
+    >
+      <WindowReading value={state.selected?.tokens ?? state.used} format={format} />
+      <span className="min-w-0 truncate text-[12px] text-muted-foreground">
+        {state.selected?.label ?? labels.ofLimit(format(limit))}
+      </span>
+      <span
+        className={cn(
+          "ml-auto rounded-md px-1.5 text-[12px] font-medium",
+          state.tone,
+          state.full ? "bg-destructive/10" : state.warn ? "bg-warning/10" : "bg-foreground/6",
+        )}
+      >
+        {state.percent}%
+      </span>
+    </div>
+    <span className="sr-only">
+      {labels.usageSummary(format(state.used), format(limit), state.percent)}
+    </span>
+  </>
+);
+
+function WindowStatus({
+  state,
+  format,
+  labels,
+}: {
+  state: WindowState;
+  format: (tokens: number) => string;
+  labels: ContextWindowLabels;
+}) {
+  const { pending, notice, tone, selected, capacity, full, left, warn } = state;
+  if (pending) return <output className="text-muted-foreground">{labels.compactingStatus}</output>;
+  if (notice === "failed") {
+    return <output className="text-destructive">{labels.compactFailedStatus}</output>;
+  }
+  if (notice) {
+    return <output className="text-success">{labels.savedStatus(format(notice.saved))}</output>;
+  }
+  if (selected) {
+    const sharePct = Math.round((selected.tokens / capacity) * 100);
+    return (
+      <output className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
+        <span className="text-foreground">{selected.label}</span> ·{" "}
+        {labels.partShareStatus(sharePct)}
+      </output>
+    );
+  }
+  return (
+    <output className={tone}>
+      {full
+        ? labels.windowFullStatus(left)
+        : warn
+          ? labels.leftStatus(left)
+          : labels.freeStatus(left)}
+    </output>
+  );
+}
+
+const WindowFooterBar = ({
+  state,
+  format,
+  labels,
+  actionLabel,
+  onAction,
+}: {
+  state: WindowState;
+  format: (tokens: number) => string;
+  labels: ContextWindowLabels;
+  actionLabel?: ReactNode;
+  onAction?: () => void;
+}) => (
+  <div
+    data-slot="context-window-footer"
+    className="flex min-h-11 items-center justify-between gap-2 border-0 border-t border-solid border-border py-1.5 pr-2 pl-4 text-[12px]"
+  >
+    <div data-slot="context-window-status">
+      <WindowStatus state={state} format={format} labels={labels} />
+    </div>
+    {onAction && (
+      <button
+        type="button"
+        data-slot="context-window-action"
+        onClick={onAction}
+        className={cn(
+          windowButton,
+          "min-h-7 shrink-0 gap-2 bg-card px-2.5 text-[13px] shadow-xs ring-1 ring-border",
+        )}
+      >
+        {actionLabel ?? labels.action}
+        <ArrowRight aria-hidden="true" size={13} className="text-muted-foreground" />
+      </button>
+    )}
+  </div>
+);
+
+const WindowPartsList = ({
+  props,
+  state,
+  palette,
+  format,
+  labels,
+}: {
+  props: ContextWindowBaseProps;
+  state: WindowState;
+  palette: readonly string[];
+  format: (tokens: number) => string;
+  labels: ContextWindowLabels;
+}) => (
+  <div data-slot="context-window-list" className="mx-2 mt-2.5 mb-2">
+    {state.rows.map((row, index) => (
+      <WindowPartRow
+        key={row.id}
+        row={row}
+        index={index}
+        open={state.open.includes(row.id)}
+        hovered={state.selected?.id}
+        pending={state.pending}
+        saved={Boolean(state.notice && state.notice !== "failed" && state.notice.id === row.id)}
+        canRemove={Boolean(props.onRemoveItem)}
+        canTriggerCompact={Boolean(props.onCompact)}
+        palette={palette}
+        format={format}
+        labels={labels}
+        onHover={state.setHover}
+        toggle={() => state.toggle(row.id)}
+        remove={(item) => state.remove(row.id, item)}
+        compact={() => void state.compact(row)}
+      />
+    ))}
+  </div>
+);
+
+const WindowSuccessContent = ({
+  props,
+  data,
+  state,
+  format,
+  labels,
+}: {
+  props: ContextWindowBaseProps;
+  data: ContextWindowData;
+  state: WindowState;
+  format: (tokens: number) => string;
+  labels: ContextWindowLabels;
+}) => {
+  const palette = props.palette ?? windowPalette;
+  return (
+    <>
+      <div className="px-4">
+        <WindowReadingBar state={state} limit={data.limit} format={format} labels={labels} />
+        <WindowField
+          rows={state.rows}
+          limit={state.capacity}
+          cells={props.cells ?? 216}
+          columns={props.columns ?? 36}
+          palette={palette}
+          hovered={state.selected?.id}
+          pending={state.pending}
+        />
+      </div>
+      <WindowPartsList
+        props={props}
+        state={state}
+        palette={palette}
+        format={format}
+        labels={labels}
+      />
+      <WindowFooterBar
+        state={state}
+        format={format}
+        labels={labels}
+        actionLabel={props.actionLabel}
+        onAction={props.onAction}
+      />
+    </>
+  );
+};
 interface PartRowProps {
-  row: ContextPart & { tokens: number };
+  row: WindowRow;
   index: number;
   open: boolean;
   hovered?: string;
   pending?: string;
   saved: boolean;
+  canRemove: boolean;
+  canTriggerCompact: boolean;
+  palette: readonly string[];
+  format: (tokens: number) => string;
+  labels: ContextWindowLabels;
   onHover: (id?: string) => void;
   toggle: () => void;
   remove: (itemId: string) => void;
   compact: () => void;
 }
 
-function canCompact(row: ContextPart & { tokens: number }) {
-  return !row.locked && row.compact !== undefined && row.compact !== false && row.tokens > 0;
+function canCompactRow(row: WindowRow, canTriggerCompact: boolean) {
+  return canTriggerCompact && !row.locked && Boolean(row.compact) && row.tokens > 0;
 }
-function CompactButton({ row, pending, saved, compact }: PartRowProps) {
+
+function CompactButton({ row, pending, saved, canTriggerCompact, labels, compact }: PartRowProps) {
   const working = pending === row.id;
-  if (!(saved || working || canCompact(row))) return null;
-  const label = saved ? "Compacted" : "Compact";
+  if (!(saved || working || canCompactRow(row, canTriggerCompact))) return null;
+  const label = saved ? labels.compacted : labels.compact;
   const Icon = working ? LoaderCircle : saved ? Check : FoldVertical;
   return (
     <button
       type="button"
-      aria-label={`${label} ${row.label}`}
+      data-slot="context-window-compact"
+      aria-label={labels.compactAria(label, row.label)}
       aria-busy={working}
-      disabled={!!pending || saved}
+      disabled={Boolean(pending) || saved}
       onClick={compact}
       className={cn(
         windowButton,
@@ -194,7 +547,7 @@ function CompactButton({ row, pending, saved, compact }: PartRowProps) {
       )}
     >
       <Icon
-        aria-hidden
+        aria-hidden="true"
         size={12}
         className={working ? "animate-spin motion-reduce:animate-none" : undefined}
       />
@@ -202,10 +555,16 @@ function CompactButton({ row, pending, saved, compact }: PartRowProps) {
     </button>
   );
 }
-function WindowItems({ row, remove }: Pick<PartRowProps, "row" | "remove">) {
+
+function WindowItems({
+  row,
+  canRemove,
+  format,
+  labels,
+  remove,
+}: Pick<PartRowProps, "row" | "canRemove" | "format" | "labels" | "remove">) {
   return (
-    <>
-      {" "}
+    <div data-slot="context-window-items">
       {row.items?.map((item) => (
         <div
           key={item.id}
@@ -214,34 +573,37 @@ function WindowItems({ row, remove }: Pick<PartRowProps, "row" | "remove">) {
           <span className="min-w-0 flex-1 truncate" title={item.label}>
             {item.label}
           </span>
-          <span>{windowTokens(item.tokens)}</span>
-          {!row.locked && (
+          <span>{format(item.tokens)}</span>
+          {canRemove && !row.locked && (
             <button
               type="button"
-              aria-label={`Remove ${item.label}`}
+              data-slot="context-window-remove"
+              aria-label={labels.removeItemAria(item.label)}
               className={cn(
                 windowButton,
                 "size-5 shrink-0 hover:bg-destructive/10 hover:text-destructive pointer-coarse:min-w-11",
               )}
-              onClick={() => {
-                remove(item.id);
-              }}
+              onClick={() => remove(item.id)}
             >
-              <X aria-hidden size={12} />
+              <X aria-hidden="true" size={12} />
             </button>
           )}
         </div>
       ))}
-    </>
+    </div>
   );
 }
+
 function FileGroup({
   row,
   open,
+  canRemove,
+  format,
+  labels,
   toggle,
   remove,
   children,
-}: PartRowProps & { children: React.ReactNode }) {
+}: PartRowProps & { children: ReactNode }) {
   const group = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -266,6 +628,9 @@ function FileGroup({
       >
         <WindowItems
           row={row}
+          canRemove={canRemove}
+          format={format}
+          labels={labels}
           remove={(id) => {
             trigger.current?.focus();
             remove(id);
@@ -275,36 +640,39 @@ function FileGroup({
     </>
   );
 }
-function PartLabel({ row, index }: PartRowProps) {
+
+function PartLabel({ row, index, palette }: Pick<PartRowProps, "row" | "index" | "palette">) {
+  const swatch = resolvePaletteSwatch(row.color, index, palette);
   return (
     <>
       <span
-        aria-hidden
-        className={cn(
-          "size-2 shrink-0 rounded-[2px] bg-current",
-          windowPalette[index % windowPalette.length],
-        )}
-        style={row.color ? { color: row.color } : undefined}
+        aria-hidden="true"
+        className={cn("size-2 shrink-0 rounded-[2px] bg-current", swatch.className)}
+        style={swatch.style}
       />
       <span className="truncate">{row.label}</span>
     </>
   );
 }
+
+const RowTokenCount = ({ text, active }: { text: string; active: boolean }) => (
+  <span
+    className={cn(
+      "min-w-11 shrink-0 text-right text-muted-foreground",
+      active && "text-foreground",
+    )}
+  >
+    {text}
+  </span>
+);
+
 function WindowPartRow(props: PartRowProps) {
-  const { row, open, hovered, onHover } = props;
+  const { row, open, hovered, format, onHover } = props;
   const current = hovered === row.id;
-  const count = (
-    <span
-      className={cn(
-        "min-w-11 text-right shrink-0 text-muted-foreground",
-        current && "text-foreground",
-      )}
-    >
-      {windowTokens(row.tokens)}
-    </span>
-  );
+  const count = <RowTokenCount text={format(row.tokens)} active={current} />;
   return (
     <div
+      data-slot="context-window-row"
       onPointerEnter={(e) => {
         if (e.pointerType !== "touch") onHover(row.id);
       }}
@@ -317,9 +685,9 @@ function WindowPartRow(props: PartRowProps) {
     >
       {row.items ? (
         <FileGroup {...props}>
-          <PartLabel {...props} />{" "}
+          <PartLabel row={row} index={props.index} palette={props.palette ?? windowPalette} />
           <ChevronDown
-            aria-hidden
+            aria-hidden="true"
             size={12}
             className={cn(
               "-ml-1.5 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast)",
@@ -330,7 +698,7 @@ function WindowPartRow(props: PartRowProps) {
         </FileGroup>
       ) : (
         <div className="flex h-8 items-center gap-2.5 px-2 pointer-coarse:h-11">
-          <PartLabel {...props} />
+          <PartLabel row={row} index={props.index} palette={props.palette ?? windowPalette} />
           <span className="ml-auto flex items-center gap-3">
             <CompactButton {...props} />
             {count}
@@ -340,6 +708,26 @@ function WindowPartRow(props: PartRowProps) {
     </div>
   );
 }
+export const DEFAULT_CONTEXT_WINDOW_LABELS: ContextWindowLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无上下文占用数据",
+  title: "上下文窗口",
+  ofLimit: (limit) => `/ ${limit} tokens`,
+  usageSummary: (used, limit, percent) => `已用 ${used} / ${limit} tokens，占比 ${percent}%`,
+  compact: "压缩",
+  compacted: "已压缩",
+  compactAria: (actionLabel, partLabel) => `${actionLabel} ${partLabel}`,
+  removeItemAria: (itemLabel) => `移除 ${itemLabel}`,
+  compactingStatus: "正在压缩…",
+  compactFailedStatus: "压缩失败，请重试",
+  savedStatus: (saved) => `已释放 ${saved} tokens`,
+  partShareStatus: (percent) => `占窗口 ${percent}%`,
+  windowFullStatus: (left) => `窗口已满 · 剩余 ${left}`,
+  leftStatus: (left) => `剩余 ${left}`,
+  freeStatus: (left) => `可用 ${left}`,
+  action: "新建会话",
+};
+
 interface Compression {
   id: string;
   before: number;
@@ -350,6 +738,7 @@ type WindowRow = ContextPart & { tokens: number };
 function useCompressionNotice(rows: WindowRow[], pending?: string) {
   const [notice, setNotice] = useState<{ id: string; saved: number } | "failed">();
   const start = useRef<Compression | null>(null);
+
   useEffect(() => {
     const last = start.current;
     if (last && pending !== last.id) {
@@ -361,6 +750,7 @@ function useCompressionNotice(rows: WindowRow[], pending?: string) {
       start.current = { id: pending, before: rows.find((row) => row.id === pending)?.tokens ?? 0 };
     }
   }, [pending, rows]);
+
   useEffect(() => {
     if (!notice) return;
     const clear = window.setTimeout(() => setNotice(undefined), 3000);
@@ -373,94 +763,73 @@ function useCompressionNotice(rows: WindowRow[], pending?: string) {
   }
   return { notice, setNotice, fail };
 }
+
 function useWindowCompression(
   rows: WindowRow[],
   compacting: string | undefined,
-  onCompact: ContextWindowProps["onCompact"],
-  save: (id: string, tokens: number) => void,
+  onCompact: ContextWindowBaseProps["onCompact"],
 ) {
   const [busy, setBusy] = useState<string>();
   const pending = compacting ?? busy;
-
   const { notice, setNotice, fail } = useCompressionNotice(rows, pending);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
 
-  async function compact(row: (typeof rows)[number]) {
+  async function compact(row: WindowRow) {
+    if (!onCompact) return;
     setNotice(undefined);
-
     setBusy(row.id);
-    if (onCompact) {
-      try {
-        await onCompact(row.id);
-      } catch {
-        fail();
-      } finally {
-        setBusy(undefined);
-      }
-      return;
+    try {
+      await onCompact(row.id);
+    } catch {
+      fail();
+    } finally {
+      setBusy(undefined);
     }
-    const ratio = typeof row.compact === "number" ? Math.min(1, Math.max(0, row.compact)) : 0.28;
-    timer.current = window.setTimeout(
-      () => {
-        save(row.id, Math.round(row.tokens * ratio));
-        setBusy(undefined);
-      },
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 1400,
-    );
   }
 
   return { pending, notice, compact };
 }
 
-function prepareRows(
-  parts: ContextPart[],
-  removed: Map<string, Set<string>>,
-  reduced: Map<string, number>,
-) {
+function prepareRows(parts: ContextPart[]): WindowRow[] {
   return parts.map((part) => {
-    const ignored = removed.get(part.id);
-    const items = ignored ? part.items?.filter((item) => !ignored.has(item.id)) : part.items;
-    const local = reduced.get(part.id);
-    const tokens =
-      local ?? items?.reduce((total, item) => total + item.tokens, 0) ?? part.tokens ?? 0;
-    return {
-      ...part,
-      items,
-      tokens: Math.max(0, tokens),
-      compact: local === undefined ? part.compact : false,
-    };
+    const tokens = part.items?.reduce((total, item) => total + item.tokens, 0) ?? part.tokens ?? 0;
+    return { ...part, tokens: Math.max(0, tokens) };
   });
 }
+
+interface WindowRowOptions {
+  parts: ContextPart[];
+  expanded?: string[];
+  defaultExpanded?: string[];
+  onExpandedChange?: (ids: string[]) => void;
+  compacting?: string;
+  onRemoveItem?: (partId: string, itemId: string) => void;
+  onCompact?: (partId: string) => void | Promise<void>;
+}
+
 function useWindowRows({
   parts,
   expanded,
+  defaultExpanded,
   onExpandedChange,
   compacting,
   onRemoveItem,
   onCompact,
-}: ContextWindowProps) {
-  const [opened, setOpened] = useState<string[]>([]);
+}: WindowRowOptions) {
+  const [opened, setOpened] = useState<string[]>(defaultExpanded ?? []);
   const open = expanded ?? opened;
   const [hover, setHover] = useState<string>();
-  const [removed, setRemoved] = useState<Map<string, Set<string>>>(() => new Map());
-  const [reduced, setReduced] = useState<Map<string, number>>(() => new Map());
 
-  const rows = useMemo(() => prepareRows(parts, removed, reduced), [parts, removed, reduced]);
-  const { pending, notice, compact } = useWindowCompression(
-    rows,
-    compacting,
-    onCompact,
-    (id, tokens) => setReduced((current) => new Map(current).set(id, tokens)),
-  );
+  const rows = useMemo(() => prepareRows(parts), [parts]);
+  const { pending, notice, compact } = useWindowCompression(rows, compacting, onCompact);
+
   function remove(id: string, item: string) {
     setHover(undefined);
-    if (onRemoveItem) onRemoveItem(id, item);
-    else setRemoved((current) => new Map(current).set(id, new Set(current.get(id)).add(item)));
+    onRemoveItem?.(id, item);
   }
+
   function toggle(id: string) {
     const next = open.includes(id) ? open.filter((key) => key !== id) : [...open, id];
-    if (!expanded) setOpened(next);
+    if (expanded === undefined) setOpened(next);
     onExpandedChange?.(next);
   }
 
@@ -481,179 +850,122 @@ function useWindowRows({
   };
 }
 
-function windowUsage(rows: WindowRow[], limit: number, warnAt: number) {
+function windowUsage(
+  rows: WindowRow[],
+  limit: number,
+  warnAt: number,
+  format: (tokens: number) => string,
+) {
   const used = rows.reduce((total, row) => total + row.tokens, 0);
   const capacity = Math.max(1, limit);
   const share = used / capacity;
   const percent = Math.round(share * 100);
-  const left = windowTokens(Math.max(0, limit - used));
+  const left = format(Math.max(0, limit - used));
   const warn = share >= warnAt;
   const full = share >= 0.95;
-
   const tone = full ? "text-destructive" : warn ? "text-warning" : "text-muted-foreground";
 
   return { used, capacity, percent, left, warn, full, tone };
 }
+
 type WindowState = ReturnType<typeof useWindowRows> & ReturnType<typeof windowUsage>;
-function WindowHead({
-  state,
-  heading,
-  props,
-}: {
-  state: WindowState;
-  heading: string;
-  props: ContextWindowProps;
-}) {
-  const { used, selected, tone, full, warn, percent } = state;
-  const { title = "Context window", model, modelIcon, limit } = props;
-  return (
-    <>
-      {" "}
-      <div className="flex h-5 items-center justify-between gap-2">
-        <span id={heading} className="truncate font-medium">
-          {title}
-        </span>
-        {model && (
-          <span className="inline-flex max-w-[55%] items-center gap-1 rounded-md bg-foreground/6 px-1.5 text-[11px] font-medium text-muted-foreground @max-[310px]:max-w-[45%] [&_svg]:size-3 [&_svg]:shrink-0">
-            {modelIcon}
-            <span className="truncate">{model}</span>
-          </span>
-        )}
-      </div>
-      <div aria-hidden className="mt-2.5 flex h-8 items-center gap-2">
-        <WindowReading value={selected?.tokens ?? used} />
-        <span className="min-w-0 truncate text-[12px] text-muted-foreground">
-          {selected?.label ?? `of ${windowTokens(limit)} tokens`}
-        </span>
-        <span
-          className={cn(
-            "ml-auto rounded-md px-1.5 text-[12px] font-medium",
-            tone,
-            full ? "bg-destructive/10" : warn ? "bg-warning/10" : "bg-foreground/6",
-          )}
-        >
-          {percent}%
-        </span>
-      </div>
-      <span className="sr-only">
-        {windowTokens(used)} of {windowTokens(limit)} tokens used, {percent} percent
-      </span>
-    </>
-  );
-}
-function WindowList({ state }: { state: WindowState }) {
-  const { rows, open, selected, pending, notice, setHover, toggle, remove, compact } = state;
-  return (
-    <div className="mx-2 mt-2.5 mb-2">
-      {rows.map((row, index) => (
-        <WindowPartRow
-          key={row.id}
-          row={row}
-          index={index}
-          open={open.includes(row.id)}
-          hovered={selected?.id}
-          pending={pending}
-          saved={!!notice && notice !== "failed" && notice.id === row.id}
-          onHover={setHover}
-          toggle={() => toggle(row.id)}
-          remove={(item) => remove(row.id, item)}
-          compact={() => void compact(row)}
-        />
-      ))}
-    </div>
-  );
+function nativeDivProps<TSource>(props: ContextWindowProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    model: _model,
+    modelIcon: _modelIcon,
+    expanded: _expanded,
+    defaultExpanded: _defaultExpanded,
+    onExpandedChange: _onExpandedChange,
+    compacting: _compacting,
+    onRemoveItem: _onRemoveItem,
+    onCompact: _onCompact,
+    actionLabel: _actionLabel,
+    onAction: _onAction,
+    warnAt: _warnAt,
+    cells: _cells,
+    columns: _columns,
+    palette: _palette,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-function WindowStatus({ state }: { state: WindowState }) {
-  const { pending, notice, tone, selected, capacity, full, left, warn } = state;
-  if (pending) return <output className="text-muted-foreground">Compacting…</output>;
-  if (notice === "failed")
-    return <output className="text-destructive">Compaction failed. Try again.</output>;
-  if (notice)
-    return <output className="text-success">Saved {windowTokens(notice.saved)} tokens</output>;
-  if (selected)
-    return (
-      <output className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">
-        <span className="text-foreground">{selected.label}</span> ·{" "}
-        {Math.round((selected.tokens / capacity) * 100)}% of the window
-      </output>
-    );
-  return (
-    <output className={tone}>
-      {full ? `Window full · ${left} left` : `${left} ${warn ? "left" : "free"}`}
-    </output>
+function useContextWindowModel<TSource>(props: ContextWindowProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status: DataStatus = resolveDataStatus(props.status, !data || data.parts.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_CONTEXT_WINDOW_LABELS, ...props.labels }),
+    [props.labels],
   );
+  const format = props.formatValue ?? windowTokens;
+  const rowState = useWindowRows({
+    parts: data?.parts ?? [],
+    expanded: props.expanded,
+    defaultExpanded: props.defaultExpanded,
+    onExpandedChange: props.onExpandedChange,
+    compacting: props.compacting,
+    onRemoveItem: props.onRemoveItem,
+    onCompact: props.onCompact,
+  });
+  const usage = windowUsage(rowState.rows, data?.limit ?? 1, props.warnAt ?? 0.8, format);
+  return { data, status, labels, format, view: { ...rowState, ...usage } as WindowState };
 }
-function WindowFooter({
-  state,
-  action,
-}: {
-  state: WindowState;
-  action: ContextWindowProps["action"];
-}) {
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-2 border-0 border-t border-solid border-border py-1.5 pr-2 pl-4 text-[12px]">
-      <WindowStatus state={state} />
-      {action && (
-        <button
-          type="button"
-          onClick={action.onClick}
-          className={cn(
-            windowButton,
-            "min-h-7 shrink-0 gap-2 bg-card px-2.5 text-[13px] shadow-xs ring-1 ring-border",
-          )}
-        >
-          {action.label}
-          <ArrowRight aria-hidden size={13} className="text-muted-foreground" />
-        </button>
-      )}
-    </div>
-  );
-}
-export function ContextWindow({
-  parts,
-  limit,
-  title,
-  model,
-  modelIcon,
-  expanded,
-  onExpandedChange,
-  compacting,
-  onRemoveItem,
-  onCompact,
-  action,
-  warnAt = 0.8,
-  cells = 216,
-  columns = 36,
-  className,
-  ...props
-}: ContextWindowProps) {
+
+export function ContextWindow<TSource = ContextWindowData>(props: ContextWindowProps<TSource>) {
   const heading = useId();
-  const controls = { expanded, onExpandedChange, compacting, onRemoveItem, onCompact };
-  const state = useWindowRows({ parts, limit, ...controls });
-  const usage = windowUsage(state.rows, limit, warnAt);
-  const view = { ...state, ...usage };
+  const { data, status, labels, format, view } = useContextWindowModel(props);
+
   return (
-    <div data-slot="context-window" className={cn(windowShell, className)} {...props}>
+    <div
+      {...nativeDivProps(props)}
+      data-slot="context-window"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(windowShell, props.className)}
+    >
       <style>{windowMotion}</style>
       <fieldset className="m-0 min-w-0 border-0 p-0" aria-labelledby={heading}>
         <div className="px-4 pt-3.5">
-          <WindowHead
-            state={view}
+          <WindowHeaderBar
             heading={heading}
-            props={{ parts, limit, title, model, modelIcon }}
-          />
-          <WindowField
-            rows={state.rows}
-            limit={usage.capacity}
-            cells={cells}
-            columns={columns}
-            hovered={state.selected?.id}
-            pending={state.pending}
+            title={props.title ?? labels.title}
+            model={props.model ?? data?.model}
+            modelIcon={props.modelIcon}
           />
         </div>
-        <WindowList state={view} />
-        <WindowFooter state={view} action={action} />
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
+          skeletonRows={4}
+          className="px-4 py-5"
+        >
+          {data && (
+            <WindowSuccessContent
+              props={props}
+              data={data}
+              state={view}
+              format={format}
+              labels={labels}
+            />
+          )}
+        </DataState>
       </fieldset>
     </div>
   );

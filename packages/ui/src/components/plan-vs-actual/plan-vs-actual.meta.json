@@ -1,6 +1,7 @@
 {
   "name": "plan-vs-actual",
   "title": "Plan vs Actual",
-  "description": "将步骤的计划时段与实际进度叠放在同一时间轴上，按依赖更新预计完成时间，突出超时和费用偏差。",
-  "categories": ["ai"]
+  "description": "将步骤的计划时段与实际进度叠放在同一时间轴上：步骤数据由使用者提供并可经 adapter 转换，按依赖更新预计完成时间，突出超时和费用偏差，支持加载/空/错误状态与文案覆盖。",
+  "categories": ["ai"],
+  "kind": "data"
 }

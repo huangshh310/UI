@@ -18,10 +18,23 @@
 
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+} from "react";
 
 /** 默认输入态判定窗口（毫秒）：停笔超过此时长即视为输入结束 */
 export const TYPING_GUARD_IDLE_MS = 1500;
+
+/** 默认文案 */
+export const DEFAULT_TYPING_GUARD_LABELS: TypingGuardOutletLabels = {
+  heldHint: (count) => `正在输入，${count} 条请求将在停笔后显示`,
+};
 
 /** 扣留提示行：与单行状态条一致的克制呈现 */
 export const typingGuardOutletVariants = cva(
@@ -59,6 +72,8 @@ export interface UseTypingGuardOptions {
   requestIds: readonly string[];
   /** 停笔多少毫秒后视为输入结束并释放扣留，默认 1500 */
   idleMs?: number;
+  /** 被扣住的请求列表变化时触发 */
+  onHeldChange?: (heldIds: string[]) => void;
 }
 
 /** 展开到输入元素上的事件绑定（兼容 input 与 textarea） */
@@ -79,14 +94,21 @@ export interface UseTypingGuardResult {
   notifySend: () => void;
 }
 
-export interface TypingGuardOutletProps {
+/** TypingGuardOutlet 内部生成的文案 */
+export interface TypingGuardOutletLabels {
+  /** 扣留提示文案；参数为当前被扣请求条数 */
+  heldHint: (count: number) => ReactNode;
+}
+
+export interface TypingGuardOutletProps extends Omit<ComponentProps<"div">, "children"> {
   /** 当前被扣住的请求 id 列表（通常来自 useTypingGuard） */
   heldIds: readonly string[];
   /** 正常内容（如审批面板）；有扣留时被收起不渲染 */
   children: ReactNode;
-  /** 扣留提示文案，默认「正在输入，N 条请求将在停笔后显示」 */
+  /** 扣留提示文案，默认读取 labels.heldHint */
   heldHint?: (count: number) => ReactNode;
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TypingGuardOutletLabels>;
 }
 /** 初始状态：未聚焦、未敲键、无扣留 */
 export function createTypingGuardState(): TypingGuardState {
@@ -186,9 +208,33 @@ function useIdleTimer(idleMs: number, onIdle: () => void) {
   return { restart, cancel };
 }
 
+/** 比较两份 id 快照是否逐项一致 */
+const sameIdList = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id, index) => id === b[index]);
+
+/** heldIds 发生变化时回调外部监听器 */
+function useHeldChangeEffect(
+  heldIds: string[],
+  onHeldChange: ((heldIds: string[]) => void) | undefined,
+) {
+  const onHeldChangeRef = useRef(onHeldChange);
+  const prevHeldRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    onHeldChangeRef.current = onHeldChange;
+  });
+
+  useEffect(() => {
+    if (sameIdList(prevHeldRef.current, heldIds)) return;
+    prevHeldRef.current = heldIds;
+    onHeldChangeRef.current?.(heldIds);
+  }, [heldIds]);
+}
+
 export function useTypingGuard({
   requestIds,
   idleMs = TYPING_GUARD_IDLE_MS,
+  onHeldChange,
 }: UseTypingGuardOptions): UseTypingGuardResult {
   const [state, dispatch] = useReducer(updateTypingGuard, undefined, createTypingGuardState);
   const idle = useIdleTimer(idleMs, () => dispatch({ type: "idle" }));
@@ -199,6 +245,9 @@ export function useTypingGuard({
     dispatch({ type: "requests", requestIds, now: Date.now(), idleMs });
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- 见上方注释：状态变化后需重估扣留
   }, [requestIds, idleMs, state]);
+
+  const heldIds = useMemo(() => [...state.held], [state.held]);
+  useHeldChangeEffect(heldIds, onHeldChange);
 
   const bind = useMemo(
     () => ({
@@ -224,11 +273,11 @@ export function useTypingGuard({
     () => ({
       // lastTypedAt 为有限值即处于输入态：闲置超时后 idle 事件会将其重置为 -Infinity
       isTypingActive: state.focused && state.lastTypedAt !== -Infinity,
-      heldIds: [...state.held],
+      heldIds,
       bind,
       notifySend,
     }),
-    [state, bind, notifySend],
+    [state.focused, state.lastTypedAt, heldIds, bind, notifySend],
   );
 }
 
@@ -236,16 +285,21 @@ export const TypingGuardOutlet = ({
   heldIds,
   children,
   heldHint,
+  labels,
   className,
+  ...props
 }: TypingGuardOutletProps) => {
   if (heldIds.length === 0) return <>{children}</>;
+  const renderHint = heldHint ?? labels?.heldHint ?? DEFAULT_TYPING_GUARD_LABELS.heldHint;
   return (
     <div
       data-slot="typing-guard-outlet"
+      data-held-count={heldIds.length}
       data-testid="typing-guard-hint"
       className={cn(typingGuardOutletVariants(), className)}
+      {...props}
     >
-      {heldHint ? heldHint(heldIds.length) : `正在输入，${heldIds.length} 条请求将在停笔后显示`}
+      {renderHint(heldIds.length)}
     </div>
   );
 };

@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { countAwayKinds, kindLabelText, sortAwayItems } from "./away-summary.model.js";
-import type { AwayItem, AwayItemKind, AwaySummaryLabels } from "./away-summary.types.js";
+import {
+  countAwayKinds,
+  formatAwayTime,
+  kindLabelText,
+  mergeAwayLabels,
+  sortAwayItems,
+} from "./away-summary.model.js";
+import type {
+  AwayItem,
+  AwayItemKind,
+  AwaySummaryBaseProps,
+  AwaySummaryData,
+  AwaySummaryLabels,
+} from "./away-summary.types.js";
 
 export function useAwayClock(explicitNow?: Date | number): number {
   const [tick, setTick] = useState(() =>
@@ -182,4 +194,88 @@ export function useAwayFocusManager(
   }, [collapsed, dividerRef, focusFirstAvailable]);
 
   return { registerAction, rememberFocus, focusAction };
+}
+
+function useAwayModel(props: AwaySummaryBaseProps, data: AwaySummaryData | undefined) {
+  const labels = useMemo(() => mergeAwayLabels(props.labels), [props.labels]);
+  const nowMs = useAwayClock(props.now);
+  const when = formatAwayTime(
+    props.since ?? data?.since,
+    nowMs,
+    props.timeStyle ?? "duration",
+    labels,
+    props.formatDate,
+  );
+  const ordered = useStableAwayOrder(useMemo(() => data?.items ?? [], [data?.items]));
+  const counts = useMemo(() => countAwayKinds(ordered), [ordered]);
+  const { announcement, changedIds } = useAwayChanges(ordered, labels);
+  const safeLimit = Math.max(1, props.limit ?? 5);
+  const urgentKind: AwayItemKind =
+    counts.needsYou > 0 ? "needs-you" : counts.failed > 0 ? "failed" : "done";
+
+  return {
+    labels,
+    when,
+    ordered,
+    counts,
+    announcement,
+    changedIds,
+    visible: ordered.slice(0, safeLimit),
+    extra: ordered.slice(safeLimit),
+    urgentKind,
+  };
+}
+
+export function useAwayController(
+  allProps: AwaySummaryBaseProps,
+  data: AwaySummaryData | undefined,
+  dividerRef: RefObject<HTMLButtonElement | null>,
+  cardRef: RefObject<HTMLElement | null>,
+) {
+  const [expanded, setExpanded] = useState(false);
+  const model = useAwayModel(allProps, data);
+  const { pendingIds, runAction } = useAwayPending(allProps.onAction);
+  const { collapsed, setCollapsed } = useAwayCollapse(
+    allProps.collapsed,
+    allProps.defaultCollapsed ?? false,
+    allProps.onCollapsedChange,
+  );
+  const { registerAction, rememberFocus, focusAction } = useAwayFocusManager(
+    collapsed,
+    model.ordered,
+    dividerRef,
+  );
+  useAwayEscape(
+    collapsed,
+    cardRef,
+    useCallback(() => setCollapsed(true), [setCollapsed]),
+  );
+
+  function toggleMore() {
+    const next = !expanded;
+    setExpanded(next);
+    if (next && model.extra[0]) {
+      const targetId = model.extra[0].id;
+      queueMicrotask(() => focusAction(targetId));
+    }
+  }
+
+  function dismiss() {
+    allProps.onDismiss?.();
+    setCollapsed(true);
+  }
+
+  return {
+    model,
+    expanded,
+    collapsed,
+    setCollapsed,
+    pendingIds,
+    runAction,
+    canAct: Boolean(allProps.onAction),
+    registerAction,
+    rememberFocus,
+    toggleMore,
+    dismiss,
+  };
 }

@@ -3,18 +3,34 @@ import { cn } from "@matt-ui/utils";
 import { Layers, Plus } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import { AgentPixels, ArtifactMark, ToolMark } from "./memory-graph.icons.js";
-import { toolTime, type GraphNode, type GraphPulse, type GraphSide } from "./memory-graph.model.js";
+import {
+  toolTime,
+  type GraphNode,
+  type GraphPulse,
+  type GraphRuntime,
+  type GraphSide,
+} from "./memory-graph.model.js";
 import { spotStyle } from "./memory-graph.paths.js";
-import type { Memory, MemoryGraphProps, MemoryTool } from "./memory-graph.types.js";
+import type { Memory, MemoryGraphLabels, MemoryTool } from "./memory-graph.types.js";
 import { graphStyle } from "./memory-graph.variants.js";
 
-function MemoryLabel({ node, memory }: { node: GraphNode; memory: Memory }) {
-  const state = node.disabled ? "已停用" : node.active ? "回忆中" : null;
+function MemoryLabel({
+  node,
+  memory,
+  labels,
+}: {
+  node: GraphNode;
+  memory: Memory;
+  labels: MemoryGraphLabels;
+}) {
+  const state = node.disabled ? labels.disabled : node.active ? labels.recalling : null;
   return (
     <>
       <span className="flex w-full min-w-0 items-center gap-1 font-medium">
         <span className={cn("truncate", node.outdated && "line-through")}>{memory.text}</span>
-        {node.outdated && <span className="shrink-0 text-[11px] font-normal">已过时</span>}
+        {node.outdated && (
+          <span className="shrink-0 text-[11px] font-normal">{labels.outdated}</span>
+        )}
         {state && <span className="shrink-0 text-[11px] font-normal">{state}</span>}
       </span>
       {memory.source && <span className={cn(graphStyle.hint, "max-w-full")}>{memory.source}</span>}
@@ -28,8 +44,22 @@ function MemoryLabel({ node, memory }: { node: GraphNode; memory: Memory }) {
   );
 }
 
-function ToolLabel({ node, tool, now }: { node: GraphNode; tool: MemoryTool; now?: number }) {
-  const status = node.disabled ? "已停用" : node.active ? "使用中" : toolTime(tool.used, now);
+function ToolLabel({
+  node,
+  tool,
+  now,
+  labels,
+}: {
+  node: GraphNode;
+  tool: MemoryTool;
+  now?: number;
+  labels: MemoryGraphLabels;
+}) {
+  const status = node.disabled
+    ? labels.disabled
+    : node.active
+      ? labels.using
+      : toolTime(tool.used, now, labels);
   const access = [tool.access, tool.scope].filter(Boolean).join(" · ");
   return (
     <>
@@ -89,17 +119,26 @@ interface ColumnProps {
   now?: number;
   total: number;
   flash: GraphPulse;
+  labels: MemoryGraphLabels;
   inspect: (memory?: Memory) => void;
 }
 
-function CardBody({ node, now }: { node: GraphNode; now?: number }) {
-  if (node.memory) return <MemoryLabel node={node} memory={node.memory} />;
-  if (node.tool) return <ToolLabel node={node} tool={node.tool} now={now} />;
+function CardBody({
+  node,
+  now,
+  labels,
+}: {
+  node: GraphNode;
+  now?: number;
+  labels: MemoryGraphLabels;
+}) {
+  if (node.memory) return <MemoryLabel node={node} memory={node.memory} labels={labels} />;
+  if (node.tool) return <ToolLabel node={node} tool={node.tool} now={now} labels={labels} />;
   return (
     <span className="flex items-center gap-2 font-medium">
       <Layers size={15} aria-hidden />
       {node.more}
-      {node.active && " · 活动中"}
+      {node.active && ` · ${labels.active}`}
     </span>
   );
 }
@@ -123,7 +162,7 @@ interface ColumnItemProps extends Omit<ColumnProps, "nodes" | "total"> {
 }
 
 function ColumnItem(props: ColumnItemProps) {
-  const { prefix, side, node, now, flash, inspect, focusSlot, tabStop } = props;
+  const { prefix, side, node, now, flash, labels, inspect, focusSlot, tabStop } = props;
   const anchor = `${side}-${node.slot}`;
   const direction = flash.targets.get(anchor);
   return (
@@ -150,7 +189,7 @@ function ColumnItem(props: ColumnItemProps) {
         onPointerEnter={() => inspect(node.memory)}
         onPointerLeave={() => inspect()}
       >
-        <CardBody node={node} now={now} />
+        <CardBody node={node} now={now} labels={labels} />
         {direction && direction !== "incoming" && (
           <span
             key={flash.version}
@@ -171,7 +210,7 @@ export function GraphColumn({ nodes, total, ...props }: ColumnProps) {
   const [slot, setSlot] = useState<number>();
   if (!nodes.length) return null;
   const active = nodes.some((n) => n.slot === slot) ? slot : nodes[0]!.slot;
-  const name = props.side === "memory" ? "记忆" : "工具";
+  const name = props.side === "memory" ? props.labels.memoriesHeading : props.labels.toolsHeading;
   return (
     <ul aria-label={name} data-mg-list={props.side} className={cn(graphStyle.list, "text-trail")}>
       <li aria-hidden className="text-xs text-muted-foreground @min-[640px]/mg:hidden">
@@ -191,7 +230,7 @@ export function GraphColumn({ nodes, total, ...props }: ColumnProps) {
 }
 
 interface AgentCardProps {
-  graph: MemoryGraphProps;
+  graph: GraphRuntime;
   prefix: string;
   using: Set<string>;
   status?: string;
@@ -221,9 +260,9 @@ function ConnectedTools({ graph, using }: Pick<AgentCardProps, "graph" | "using"
 }
 
 export function AgentCard({ graph, prefix, using, status }: AgentCardProps) {
-  const { agent } = graph;
+  const { agent, labels } = graph;
   const add = Boolean(graph.onAddTool || graph.onAddFiles);
-  const hint = status ?? agent.subtitle ?? `${graph.memories.length} 条记忆`;
+  const hint = status ?? agent.subtitle ?? labels.memoryCount(graph.memories.length);
   return (
     <Popover.Trigger
       id={prefix + "agent"}
@@ -250,7 +289,7 @@ export function AgentCard({ graph, prefix, using, status }: AgentCardProps) {
         {add && (
           <>
             <Plus aria-hidden size={14} className="shrink-0 text-muted-foreground" />
-            <span className="sr-only">添加文件或工具</span>
+            <span className="sr-only">{labels.addResourceHint}</span>
           </>
         )}
       </span>

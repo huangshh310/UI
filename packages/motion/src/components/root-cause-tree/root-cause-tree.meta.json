@@ -1,6 +1,7 @@
 {
   "name": "root-cause-tree",
   "title": "Root Cause Tree",
-  "description": "以故障树（OR/AND 门控）呈现 AI Agent 逐项排查假设、排除干扰并自底向上点亮根因路径的全过程，配套可交互的证据面板与修复动作。",
-  "categories": ["ai"]
+  "description": "以故障树（OR/AND 门控）呈现 AI Agent 逐项排查假设、排除干扰并自底向上点亮根因路径的过程：数据由使用者提供并可经 adapter 转换，配套证据面板、加载/空/错误状态与修复回调。",
+  "categories": ["ai"],
+  "kind": "data"
 }

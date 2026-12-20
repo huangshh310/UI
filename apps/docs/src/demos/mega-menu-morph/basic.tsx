@@ -3,4 +3,6 @@
  */
 import { MegaMenuMorph } from "@matt-ui/ui/catalog";
 
-export const MegaMenuMorphBasic = () => <MegaMenuMorph fit />;
+const MegaMenuMorphBasic = () => <MegaMenuMorph fit />;
+
+export default MegaMenuMorphBasic;

@@ -3,4 +3,6 @@
  */
 import { Gantt } from "@matt-ui/ui/catalog";
 
-export const GanttBasic = () => <Gantt fit />;
+const GanttBasic = () => <Gantt fit />;
+
+export default GanttBasic;

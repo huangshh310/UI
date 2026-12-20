@@ -22,6 +22,7 @@ import {
   stepSpring,
 } from "./reasoning-effort-core-spring.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
+import { useEffortLabels } from "./reasoning-effort.labels.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
 
 const useDialSpring = (targetIdx: number, dragPos: number | null) => {
@@ -211,7 +212,7 @@ const DialHiddenRange = ({
 }) => (
   <input
     type="range"
-    aria-label="推理深度旋钮"
+    aria-label={useEffortLabels().dial}
     aria-valuetext={`${opt.label} ${opt.tokenBudget ?? ""}`.trim()}
     min={0}
     max={Math.max(0, options.length - 1)}

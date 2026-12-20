@@ -3,4 +3,6 @@
  */
 import { SchemaRelationships } from "@matt-ui/ui/catalog";
 
-export const SchemaRelationshipsBasic = () => <SchemaRelationships fit />;
+const SchemaRelationshipsBasic = () => <SchemaRelationships fit />;
+
+export default SchemaRelationshipsBasic;

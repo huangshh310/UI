@@ -1,6 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * Kanban：可组合看板。数据由使用者提供（data 受控、defaultData 非受控，可经 adapter 从自有接口数据转换），
+ * 组件负责渲染列与卡片、拖放与键盘流转、整列重排、列底快速新建入口，以及加载 / 空 / 错误状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { GripVertical, Plus } from "lucide-react";
@@ -10,7 +24,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
-  useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -53,11 +67,21 @@ export const kanbanDotToneMap: Record<KanbanColumnTone, string> = {
   warning: "bg-warning",
 };
 
-export const kanbanPriorityLabelMap: Record<KanbanPriority, string> = {
-  low: "低",
-  medium: "中",
-  high: "高",
-  urgent: "加急",
+/** 默认文案：可经 labels 逐项覆盖 */
+export const DEFAULT_KANBAN_LABELS: KanbanLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无看板列",
+  board: "看板",
+  addCard: "添加卡片",
+  addCardIn: (column) => `在「${column}」添加卡片`,
+  newCardPlaceholder: "输入标题后回车…",
+  newCardTitle: (column) => `${column} 新卡片标题`,
+  cancel: "取消",
+  submitAdd: "添加",
+  reorderColumn: (column) => `拖拽调整「${column}」列顺序`,
+  card: (title) => `${title}（按左右方向键或拖拽切换列）`,
+  emptyColumn: "暂无卡片",
+  priority: { low: "低", medium: "中", high: "高", urgent: "加急" },
 };
 
 export const kanbanPrioritySoftMap: Record<KanbanPriority, string> = {
@@ -147,21 +171,61 @@ export interface KanbanMovePayload {
   toIndex: number;
 }
 
-export interface KanbanProps extends Omit<ComponentProps<"section">, "defaultValue"> {
-  /** 列配置列表 */
+/** 看板数据模型：列配置与卡片列表，由使用者直接提供或经 adapter 从自有接口数据转换 */
+export interface KanbanData {
+  /** 列配置，按数组顺序从左到右排列 */
   columns: KanbanColumnItem[];
-  /** 列顺序变化回调（拖拽列头手柄重排整列时触发） */
-  onColumnsChange?: (columns: KanbanColumnItem[]) => void;
-  /** 受控卡片数组 */
-  items?: KanbanCardItem[];
-  /** 非受控初始卡片数组 */
-  defaultItems?: KanbanCardItem[];
-  /** 卡片数组变化回调（拖拽、键盘流转或新增后触发） */
-  onItemsChange?: (items: KanbanCardItem[]) => void;
+  /** 全部卡片，按 columnId 归入各列并保持数组内顺序 */
+  items: KanbanCardItem[];
+}
+
+/** 列底快速新建提交的草稿 */
+export interface KanbanAddPayload {
+  columnId: string;
+  title: string;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface KanbanLabels extends DataStateLabels {
+  /** 未提供 aria-label 时看板地标的名称 */
+  board: string;
+  /** 快速新建按钮的可见文字 */
+  addCard: string;
+  /** 快速新建按钮的无障碍名称 */
+  addCardIn: (column: string) => string;
+  /** 新建输入框占位文字 */
+  newCardPlaceholder: string;
+  /** 新建输入框的无障碍名称 */
+  newCardTitle: (column: string) => string;
+  /** 取消新建 */
+  cancel: string;
+  /** 提交新建 */
+  submitAdd: string;
+  /** 列重排手柄的无障碍名称 */
+  reorderColumn: (column: string) => string;
+  /** 卡片的无障碍名称（含操作提示） */
+  card: (title: string) => string;
+  /** 列内没有卡片时的占位文字 */
+  emptyColumn: string;
+  /** 优先级徽章文字 */
+  priority: Record<KanbanPriority, string>;
+}
+
+export interface KanbanBaseProps
+  extends Omit<ComponentProps<"article">, "defaultValue">, DataStatusProps {
+  /** 非受控的初始看板数据（未传 data 时生效） */
+  defaultData?: KanbanData;
+  /** 拖拽、键盘流转、列重排或新建后的完整看板数据；受控时据此写回 data */
+  onDataChange?: (data: KanbanData) => void;
   /** 卡片跨列或同列重排时的结构化回调 */
   onMoveItem?: (payload: KanbanMovePayload) => void;
-  /** 点击某张卡片时的回调 */
+  /** 点击或按 Enter / 空格激活卡片时的回调 */
   onCardClick?: (card: KanbanCardItem) => void;
+  /**
+   * 列底快速新建提交时调用；提供时各列渲染「添加卡片」入口。
+   * 返回新卡片时由组件插入对应列并经 onDataChange 回传；返回 void 时由使用者自行写入 data。
+   */
+  onAddItem?: (draft: KanbanAddPayload) => KanbanCardItem | void;
   /**
    * 看板容器视觉风格：
    * - "default"：纯白自适应高度列卡，紧贴卡片堆叠
@@ -176,15 +240,17 @@ export interface KanbanProps extends Omit<ComponentProps<"section">, "defaultVal
   draggableColumns?: boolean;
   /** 列计数徽章位置："inline" 紧跟标题（默认）或 "end" 推至列头最右 */
   countAlign?: "inline" | "end";
-  /** 是否允许在列底快速新建卡片 */
-  allowQuickAdd?: boolean;
-  /** 新增卡片时的回调 */
-  onAddItem?: (card: KanbanCardItem) => void;
   /** 自定义卡片内容渲染器（用于分类标签卡、进度条卡、路线图投票卡等业务场景） */
   renderCard?: (card: KanbanCardItem) => ReactNode;
   /** 紧凑密度 */
   size?: "default" | "compact";
+  /** 覆盖组件内部文案 */
+  labels?: Partial<KanbanLabels>;
 }
+
+/** data 为受控看板数据（可经 adapter 转换）；与 defaultData 二选一 */
+export type KanbanProps<TSource = KanbanData> = KanbanBaseProps &
+  DataSourceProps<KanbanData, TSource>;
 function KanbanCardFooterRow({ card }: { card: KanbanCardItem }) {
   const avatarSrc = kbSafeAvatarUrl(card.avatarUrl);
   const initial = card.assignee ? card.assignee.slice(0, 1) : null;
@@ -216,9 +282,11 @@ function KanbanCardFooterRow({ card }: { card: KanbanCardItem }) {
 function DefaultKanbanCardContent({
   card,
   badgeStyle,
+  priorityLabels,
 }: {
   card: KanbanCardItem;
   badgeStyle: KanbanBadgeStyle;
+  priorityLabels: KanbanLabels["priority"];
 }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -233,7 +301,7 @@ function DefaultKanbanCardContent({
               kbPriorityBadgeClass(card.priority, badgeStyle),
             )}
           >
-            {kanbanPriorityLabelMap[card.priority]}
+            {priorityLabels[card.priority]}
           </span>
         ) : null}
       </div>
@@ -247,6 +315,7 @@ interface KanbanCardViewProps {
   prevColumn?: KanbanColumnItem;
   nextColumn?: KanbanColumnItem;
   badgeStyle: KanbanBadgeStyle;
+  labels: KanbanLabels;
   showPlaceholder: boolean;
   compact: boolean;
   dragging: boolean;
@@ -295,7 +364,7 @@ function KanbanCardView(p: KanbanCardViewProps) {
         data-dragging={p.dragging || undefined}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG 2.1.1：卡片支持键盘聚焦与方向键流转
         tabIndex={0}
-        aria-label={`${p.card.title}（按左右方向键或拖拽切换列）`}
+        aria-label={p.labels.card(p.card.title)}
         draggable
         onClick={() => p.onCardClick?.(p.card)}
         onKeyDown={(ev) => handleCardKey(ev, p)}
@@ -312,7 +381,11 @@ function KanbanCardView(p: KanbanCardViewProps) {
         {p.renderCard ? (
           p.renderCard(p.card)
         ) : (
-          <DefaultKanbanCardContent card={p.card} badgeStyle={p.badgeStyle} />
+          <DefaultKanbanCardContent
+            card={p.card}
+            badgeStyle={p.badgeStyle}
+            priorityLabels={p.labels.priority}
+          />
         )}
       </article>
     </div>
@@ -402,26 +475,35 @@ function useKanbanDragHandlers(onMoveCard: MoveCardFn, onReorderCol: ReorderColF
     },
   };
 }
-function QuickAddTrigger({ title, onOpen }: { title: string; onOpen: () => void }) {
+function QuickAddTrigger({
+  title,
+  labels,
+  onOpen,
+}: {
+  title: string;
+  labels: KanbanLabels;
+  onOpen: () => void;
+}) {
   return (
     <button
       type="button"
-      aria-label={`在「${title}」添加卡片`}
+      aria-label={labels.addCardIn(title)}
       onClick={onOpen}
       className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Plus className="size-3.5" aria-hidden="true" />
-      <span>添加卡片</span>
+      <span>{labels.addCard}</span>
     </button>
   );
 }
 
 interface QuickAddProps {
   column: KanbanColumnItem;
+  labels: KanbanLabels;
   onAdd: (columnId: string, title: string) => void;
 }
 
-function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
+function KanbanQuickAddForm({ column, labels, onAdd }: QuickAddProps) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const submit = (event: FormEvent) => {
@@ -432,7 +514,9 @@ function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
     setTitle("");
     setOpen(false);
   };
-  if (!open) return <QuickAddTrigger title={column.title} onOpen={() => setOpen(true)} />;
+  if (!open) {
+    return <QuickAddTrigger title={column.title} labels={labels} onOpen={() => setOpen(true)} />;
+  }
   return (
     <form
       onSubmit={submit}
@@ -443,8 +527,8 @@ function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
         value={title}
         onChange={(ev) => setTitle(ev.target.value)}
         onKeyDown={(ev) => ev.key === "Escape" && setOpen(false)}
-        placeholder="输入标题后回车…"
-        aria-label={`${column.title} 新卡片标题`}
+        placeholder={labels.newCardPlaceholder}
+        aria-label={labels.newCardTitle(column.title)}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- 展开新建输入时自动聚焦
         autoFocus
         className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
@@ -455,13 +539,13 @@ function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
           onClick={() => setOpen(false)}
           className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
         >
-          取消
+          {labels.cancel}
         </button>
         <button
           type="submit"
           className="rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background hover:bg-foreground/90"
         >
-          添加
+          {labels.submitAdd}
         </button>
       </div>
     </form>
@@ -508,6 +592,7 @@ interface LaneHeaderProps {
   count: number;
   countAlign: "inline" | "end";
   draggableColumns: boolean;
+  reorderLabel: string;
   onDragStartCol: (colId: string, ev: DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
 }
@@ -529,7 +614,7 @@ function KanbanColumnHeader(p: LaneHeaderProps) {
             <button
               type="button"
               draggable
-              aria-label={`拖拽调整「${p.column.title}」列顺序`}
+              aria-label={p.reorderLabel}
               onDragStart={(ev) => p.onDragStartCol(p.column.id, ev)}
               onDragEnd={p.onDragEnd}
               className="inline-flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/col:opacity-100 active:cursor-grabbing"
@@ -561,11 +646,11 @@ interface KanbanLaneProps {
   draggingColumn: boolean;
   draggingCardId: string | null;
   dropBeforeCardId: string | null;
-  allowQuickAdd: boolean;
+  labels: KanbanLabels;
   renderCard?: (card: KanbanCardItem) => ReactNode;
   onMove: (cardId: string, toColumnId: string, beforeCardId?: string) => void;
   onCardClick?: (card: KanbanCardItem) => void;
-  onAddCard: (columnId: string, title: string) => void;
+  onAddCard?: (columnId: string, title: string) => void;
   onDragStartCard: (cardId: string, ev: DragEvent<HTMLElement>) => void;
   onDragStartCol: (colId: string, ev: DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
@@ -574,6 +659,42 @@ interface KanbanLaneProps {
   onDropCol: (colId: string, ev: DragEvent<HTMLElement>) => void;
   onDropCard: (colId: string, beforeId: string, ev: DragEvent<HTMLElement>) => void;
   onDragLeaveCol: (ev: DragEvent<HTMLElement>) => void;
+}
+
+function KanbanLaneBody(p: KanbanLaneProps) {
+  return (
+    <div data-slot="kanban-column-body" className="flex flex-1 flex-col gap-2.5">
+      {p.cards.length === 0 ? (
+        <p
+          data-slot="kanban-column-empty"
+          className="m-0 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground"
+        >
+          {p.labels.emptyColumn}
+        </p>
+      ) : null}
+      {p.cards.map((card) => (
+        <KanbanCardView
+          key={card.id}
+          card={card}
+          prevColumn={p.prevColumn}
+          nextColumn={p.nextColumn}
+          badgeStyle={p.badgeStyle}
+          labels={p.labels}
+          showPlaceholder={p.showPlaceholder}
+          compact={p.size === "compact"}
+          dragging={p.draggingCardId === card.id}
+          dropBefore={p.dropBeforeCardId === card.id}
+          renderCard={p.renderCard}
+          onMove={p.onMove}
+          onCardClick={p.onCardClick}
+          onDragStartCard={p.onDragStartCard}
+          onDragEnd={p.onDragEnd}
+          onDragOverCard={p.onDragOverCard}
+          onDropCard={p.onDropCard}
+        />
+      ))}
+    </div>
+  );
 }
 
 function KanbanLane(p: KanbanLaneProps) {
@@ -594,32 +715,14 @@ function KanbanLane(p: KanbanLaneProps) {
         count={p.cards.length}
         countAlign={p.countAlign}
         draggableColumns={p.draggableColumns}
+        reorderLabel={p.labels.reorderColumn(p.column.title)}
         onDragStartCol={p.onDragStartCol}
         onDragEnd={p.onDragEnd}
       />
-      <div className="flex flex-1 flex-col gap-2.5">
-        {p.cards.map((card) => (
-          <KanbanCardView
-            key={card.id}
-            card={card}
-            prevColumn={p.prevColumn}
-            nextColumn={p.nextColumn}
-            badgeStyle={p.badgeStyle}
-            showPlaceholder={p.showPlaceholder}
-            compact={p.size === "compact"}
-            dragging={p.draggingCardId === card.id}
-            dropBefore={p.dropBeforeCardId === card.id}
-            renderCard={p.renderCard}
-            onMove={p.onMove}
-            onCardClick={p.onCardClick}
-            onDragStartCard={p.onDragStartCard}
-            onDragEnd={p.onDragEnd}
-            onDragOverCard={p.onDragOverCard}
-            onDropCard={p.onDropCard}
-          />
-        ))}
-      </div>
-      {p.allowQuickAdd ? <KanbanQuickAddForm column={p.column} onAdd={p.onAddCard} /> : null}
+      <KanbanLaneBody {...p} />
+      {p.onAddCard ? (
+        <KanbanQuickAddForm column={p.column} labels={p.labels} onAdd={p.onAddCard} />
+      ) : null}
     </div>
   );
 }
@@ -692,154 +795,183 @@ function kbReorderColumns(
   next.splice(toIdx, 0, moved);
   return next;
 }
-function splitKanbanProps(props: KanbanProps) {
+const EMPTY_BOARD: KanbanData = { columns: [], items: [] };
+
+/** 看板交互：拖放状态与各列共用的回调 */
+type KanbanActions = KanbanDragState &
+  Pick<
+    KanbanLaneProps,
+    | "onMove"
+    | "onAddCard"
+    | "onDragStartCard"
+    | "onDragStartCol"
+    | "onDragEnd"
+    | "onDragOverCol"
+    | "onDragOverCard"
+    | "onDropCol"
+    | "onDropCard"
+    | "onDragLeaveCol"
+  >;
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: KanbanProps<TSource>) {
   const {
-    columns: _c,
-    onColumnsChange: _oc,
-    items: _i,
-    defaultItems: _di,
-    onItemsChange: _oi,
-    onMoveItem: _om,
-    onCardClick: _ocl,
-    variant = "default",
-    badgeStyle = "soft",
-    showPlaceholder = true,
-    draggableColumns = true,
-    countAlign = "inline",
-    allowQuickAdd = false,
-    onAddItem: _oa,
-    renderCard: _rc,
-    size = "default",
-    className,
-    "aria-label": ariaLabel,
+    data: _data,
+    adapter: _adapter,
+    defaultData: _defaultData,
+    onDataChange: _onDataChange,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    onMoveItem: _onMoveItem,
+    onCardClick: _onCardClick,
+    onAddItem: _onAddItem,
+    variant: _variant,
+    badgeStyle: _badgeStyle,
+    showPlaceholder: _showPlaceholder,
+    draggableColumns: _draggableColumns,
+    countAlign: _countAlign,
+    renderCard: _renderCard,
+    size: _size,
+    labels: _labels,
+    className: _className,
+    "aria-label": _ariaLabel,
     ...rest
   } = props;
-  return {
-    variant,
-    badgeStyle,
-    showPlaceholder,
-    draggableColumns,
-    countAlign,
-    allowQuickAdd,
-    size,
-    className,
-    ariaLabel,
-    rest,
-  };
+  return rest;
 }
 
-function useKanbanState(props: KanbanProps) {
-  const [internalItems, setInternalItems] = useState<KanbanCardItem[]>(props.defaultItems ?? []);
-  const [internalCols, setInternalCols] = useState<KanbanColumnItem[]>(props.columns);
-  const addSeqRef = useRef(0);
-
-  const items = props.items ?? internalItems;
-  const cols = props.onColumnsChange ? props.columns : internalCols;
-
-  const commitItems = (next: KanbanCardItem[]) => {
-    if (props.items === undefined) setInternalItems(next);
-    props.onItemsChange?.(next);
+/** 看板数据的受控 / 非受控合并：传入 data 即受控，变更只经 onDataChange 回传 */
+function useBoard<TSource>(props: KanbanProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const [inner, setInner] = useState<KanbanData>(props.defaultData ?? EMPTY_BOARD);
+  const controlled = props.data !== undefined;
+  const board = controlled ? (adapted ?? EMPTY_BOARD) : inner;
+  const commit = (next: KanbanData) => {
+    if (!controlled) setInner(next);
+    props.onDataChange?.(next);
   };
+  return { board, commit };
+}
+
+function useKanbanActions(
+  props: KanbanBaseProps,
+  board: KanbanData,
+  commit: (next: KanbanData) => void,
+): KanbanActions {
   const handleMove = (cardId: string, toColId: string, beforeId?: string) => {
-    const res = kbMoveCard(items, cardId, toColId, beforeId);
+    const res = kbMoveCard(board.items, cardId, toColId, beforeId);
     if (!res) return;
-    commitItems(res.nextItems);
+    commit({ ...board, items: res.nextItems });
     props.onMoveItem?.(res.payload);
   };
   const handleReorderCol = (fromId: string, toId: string) => {
-    const next = kbReorderColumns(cols, fromId, toId);
-    if (!next) return;
-    if (props.onColumnsChange) props.onColumnsChange(next);
-    else setInternalCols(next);
+    const next = kbReorderColumns(board.columns, fromId, toId);
+    if (next) commit({ ...board, columns: next });
   };
-  const handleAddCard = (columnId: string, title: string) => {
-    addSeqRef.current += 1;
-    const created: KanbanCardItem = {
-      id: `kb-${columnId}-${addSeqRef.current}`,
-      columnId,
-      title,
-      priority: "medium",
-    };
-    commitItems([...items, created]);
-    props.onAddItem?.(created);
-  };
+  const { onAddItem } = props;
+  const handleAddCard = onAddItem
+    ? (columnId: string, title: string) => {
+        const created = onAddItem({ columnId, title });
+        if (created) commit({ ...board, items: [...board.items, created] });
+      }
+    : undefined;
   return {
-    items,
-    cols,
-    handleMove,
-    handleAddCard,
+    onMove: handleMove,
+    onAddCard: handleAddCard,
     ...useKanbanDragHandlers(handleMove, handleReorderCol),
   };
 }
 
-function buildLaneSharedProps(
-  props: KanbanProps,
-  cfg: ReturnType<typeof splitKanbanProps>,
-  state: ReturnType<typeof useKanbanState>,
-) {
-  return {
-    variant: cfg.variant,
-    badgeStyle: cfg.badgeStyle,
-    showPlaceholder: cfg.showPlaceholder,
-    draggableColumns: cfg.draggableColumns,
-    countAlign: cfg.countAlign,
-    size: cfg.size,
-    draggingCardId: state.draggingCardId,
-    dropBeforeCardId: state.dropBeforeCardId,
-    allowQuickAdd: cfg.allowQuickAdd,
-    renderCard: props.renderCard,
-    onMove: state.handleMove,
-    onCardClick: props.onCardClick,
-    onAddCard: state.handleAddCard,
-    onDragStartCard: state.onDragStartCard,
-    onDragStartCol: state.onDragStartCol,
-    onDragEnd: state.onDragEnd,
-    onDragOverCol: state.onDragOverCol,
-    onDragOverCard: state.onDragOverCard,
-    onDropCol: state.onDropCol,
-    onDropCard: state.onDropCard,
-    onDragLeaveCol: state.onDragLeaveCol,
-  };
+function gridColsClass(count: number) {
+  if (count === 2) return "md:grid-cols-2";
+  if (count === 4) return "md:grid-cols-2 lg:grid-cols-4";
+  return "md:grid-cols-3";
 }
 
-export function Kanban(props: KanbanProps) {
-  const cfg = splitKanbanProps(props);
-  const landmarkId = useId();
-  const state = useKanbanState(props);
-  const grouped = kbGroupByColumn(state.cols, state.items);
-  const shared = buildLaneSharedProps(props, cfg, state);
-  const gridColsClass =
-    state.cols.length === 2
-      ? "md:grid-cols-2"
-      : state.cols.length === 4
-        ? "md:grid-cols-2 lg:grid-cols-4"
-        : "md:grid-cols-3";
+interface KanbanLanesProps {
+  props: KanbanBaseProps;
+  board: KanbanData;
+  labels: KanbanLabels;
+  actions: KanbanActions;
+}
+
+function KanbanLanes({ props, board, labels, actions }: KanbanLanesProps) {
+  const grouped = useMemo(() => kbGroupByColumn(board.columns, board.items), [board]);
+  const cols = board.columns;
+  const shared = {
+    variant: props.variant ?? "default",
+    badgeStyle: props.badgeStyle ?? "soft",
+    showPlaceholder: props.showPlaceholder ?? true,
+    draggableColumns: props.draggableColumns ?? true,
+    countAlign: props.countAlign ?? "inline",
+    size: props.size ?? "default",
+    labels,
+    renderCard: props.renderCard,
+    onCardClick: props.onCardClick,
+    onMove: actions.onMove,
+    onAddCard: actions.onAddCard,
+    draggingCardId: actions.draggingCardId,
+    dropBeforeCardId: actions.dropBeforeCardId,
+    onDragStartCard: actions.onDragStartCard,
+    onDragStartCol: actions.onDragStartCol,
+    onDragEnd: actions.onDragEnd,
+    onDragOverCol: actions.onDragOverCol,
+    onDragOverCard: actions.onDragOverCard,
+    onDropCol: actions.onDropCol,
+    onDropCard: actions.onDropCard,
+    onDragLeaveCol: actions.onDragLeaveCol,
+  } as const;
+  return cols.map((column, index) => (
+    <KanbanLane
+      key={column.id}
+      column={column}
+      cards={grouped[column.id] ?? []}
+      prevColumn={cols[index - 1]}
+      nextColumn={cols[index + 1]}
+      dragOver={actions.dragOverColumnId === column.id}
+      draggingColumn={actions.draggingColumnId === column.id}
+      {...shared}
+    />
+  ));
+}
+
+export function Kanban<TSource = KanbanData>(props: KanbanProps<TSource>) {
+  const { board, commit } = useBoard(props);
+  const actions = useKanbanActions(props, board, commit);
+  const labels = useMemo(() => ({ ...DEFAULT_KANBAN_LABELS, ...props.labels }), [props.labels]);
+  const status = resolveDataStatus(props.status, board.columns.length === 0);
+  const variant = props.variant ?? "default";
 
   return (
-    <section
+    <article
       data-slot="kanban"
-      data-variant={cfg.variant}
-      aria-label={cfg.ariaLabel ?? `看板 ${landmarkId}`}
+      data-variant={variant}
+      data-status={status}
+      aria-label={props["aria-label"] ?? labels.board}
+      aria-busy={status === "loading" || undefined}
       className={cn(
         "grid w-full grid-cols-1 gap-3.5",
-        gridColsClass,
-        cfg.variant === "frame" ? "items-stretch" : "items-start",
-        cfg.className,
+        status === "success" && gridColsClass(board.columns.length),
+        variant === "frame" ? "items-stretch" : "items-start",
+        props.className,
       )}
-      {...cfg.rest}
+      {...nativeSectionProps(props)}
     >
-      {state.cols.map((column, index) => (
-        <KanbanLane
-          key={column.id}
-          column={column}
-          cards={grouped[column.id] ?? []}
-          prevColumn={state.cols[index - 1]}
-          nextColumn={state.cols[index + 1]}
-          dragOver={state.dragOverColumnId === column.id}
-          draggingColumn={state.draggingColumnId === column.id}
-          {...shared}
-        />
-      ))}
-    </section>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        <KanbanLanes props={props} board={board} labels={labels} actions={actions} />
+      </DataState>
+    </article>
   );
 }

@@ -7,16 +7,18 @@ import { cn } from "@matt-ui/utils";
 import { ChevronDown } from "lucide-react";
 import { Menu } from "../menu/index.js";
 import type { MenuItemNode } from "../menu/index.js";
-import type { CommitTrailBranch } from "./commit-trail.types.js";
+import type { CommitTrailBranch, CommitTrailLabels } from "./commit-trail.types.js";
 import { COMMIT_TRAIL_FOCUS } from "./commit-trail.variants.js";
 
 const BranchMenu = ({
   branches,
   selected,
+  labels,
   onSelect,
 }: {
   branches: CommitTrailBranch[];
   selected: string;
+  labels: CommitTrailLabels;
   onSelect: (name: string) => void;
 }) => {
   const items: MenuItemNode[] = [
@@ -41,8 +43,8 @@ const BranchMenu = ({
       trigger={
         <button
           type="button"
-          aria-label={`切换分支：${selected}`}
-          title="切换分支"
+          aria-label={labels.switchBranch(selected)}
+          title={labels.switchBranchHint}
           className={cn(
             "-ml-2 inline-flex h-7 max-w-[60%] cursor-pointer items-center gap-1 rounded-md px-2 font-medium text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) hover:bg-secondary",
             COMMIT_TRAIL_FOCUS,
@@ -64,21 +66,29 @@ export const CommitTrailHeader = ({
   branches,
   selected,
   count,
+  labels,
   onSelect,
 }: {
   branches: CommitTrailBranch[];
   selected: string;
-  count: number;
+  /** 非成功态不展示提交数 */
+  count: number | null;
+  labels: CommitTrailLabels;
   onSelect: (name: string) => void;
 }) => (
-  <div className="flex h-9 shrink-0 items-center justify-between gap-2 px-2">
+  <div
+    data-slot="commit-trail-header"
+    className="flex h-9 shrink-0 items-center justify-between gap-2 px-2"
+  >
     {branches.length > 0 ? (
-      <BranchMenu branches={branches} selected={selected} onSelect={onSelect} />
+      <BranchMenu branches={branches} selected={selected} labels={labels} onSelect={onSelect} />
     ) : (
-      <span className="pl-1 text-[13px] text-muted-foreground">No branch</span>
+      <span className="pl-1 text-[13px] text-muted-foreground">{labels.noBranch}</span>
     )}
-    <span className="shrink-0 pr-1 text-[12px] text-muted-foreground/85 tabular-nums">
-      {count} commits
-    </span>
+    {count !== null && (
+      <span className="shrink-0 pr-1 text-[12px] text-muted-foreground/85 tabular-nums">
+        {labels.commitCount(count)}
+      </span>
+    )}
   </div>
 );

@@ -2,6 +2,7 @@
  * HoldToConfirm 的样式映射表（不依赖 class-variance-authority）。
  */
 import type {
+  HoldToConfirmLabels,
   HoldToConfirmRadius,
   HoldToConfirmSize,
   HoldToConfirmTone,
@@ -51,10 +52,10 @@ export const HOLD_TONE_CONFIG: Record<HoldToConfirmTone, HoldToneTokens> = {
       "border-transparent bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,0,0,0.08)]",
   },
   emerald: {
-    fill: "bg-emerald-600/20 dark:bg-emerald-500/26",
-    activeBorder: "border-emerald-600/60 dark:border-emerald-500/60",
+    fill: "bg-success/20 dark:bg-success/26",
+    activeBorder: "border-success/60",
     confirmed:
-      "border-transparent bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_-2px_rgba(4,120,87,0.34)] dark:bg-emerald-500 dark:text-neutral-950",
+      "border-transparent bg-success text-success-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_-2px_color-mix(in_oklab,var(--ui-success)_34%,transparent)]",
   },
 };
 
@@ -62,3 +63,10 @@ export const HOLD_SOLID_FILL_CLASS = "bg-primary-foreground/22";
 
 export const RESET_BUTTON_CLASSES =
   "inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-solid border-border bg-card text-muted-foreground shadow-xs transition-colors hover:border-foreground/22 hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
+
+/** 组件内部生成的默认文案 */
+export const DEFAULT_HOLD_TO_CONFIRM_LABELS: HoldToConfirmLabels = {
+  hold: "长按以确认执行",
+  confirmed: "已确认执行",
+  reset: "重置确认状态",
+};

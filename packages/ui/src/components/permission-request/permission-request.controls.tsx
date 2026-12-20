@@ -2,7 +2,11 @@
 
 import { type KeyboardEvent, useRef } from "react";
 import { formatAllowButtonLabel, formatScopeLabel } from "./permission-request.logic.js";
-import type { PermissionRisk, PermissionScope } from "./permission-request.types.js";
+import type {
+  PermissionRequestLabels,
+  PermissionRisk,
+  PermissionScope,
+} from "./permission-request.types.js";
 
 function stepScopeRadio(
   event: KeyboardEvent<HTMLButtonElement>,
@@ -30,14 +34,16 @@ function ScopeRadioStrip(props: {
   scopes: readonly PermissionScope[];
   activeScope: PermissionScope;
   duration: number;
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
   onScopeChange: (scope: PermissionScope) => void;
 }) {
-  const { scopes, activeScope, duration, onScopeChange } = props;
+  const { scopes, activeScope, duration, disabled, labels, onScopeChange } = props;
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   if (scopes.length <= 1) return null;
 
   return (
-    <div data-slot="permission-request-scopes" role="radiogroup" aria-label="授权时长">
+    <div data-slot="permission-request-scopes" role="radiogroup" aria-label={labels.scopeGroup}>
       {scopes.map((item, idx) => {
         const checked = item === activeScope;
         return (
@@ -47,6 +53,7 @@ function ScopeRadioStrip(props: {
               btnRefs.current[idx] = node;
             }}
             type="button"
+            disabled={disabled}
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 授权时长分段控件采用自定义按钮单选组
             role="radio"
             aria-checked={checked}
@@ -56,7 +63,7 @@ function ScopeRadioStrip(props: {
             onClick={() => onScopeChange(item)}
             onKeyDown={(e) => stepScopeRadio(e, idx, scopes, onScopeChange, btnRefs)}
           >
-            {formatScopeLabel(item, duration)}
+            {formatScopeLabel(item, duration, labels)}
           </button>
         );
       })}
@@ -64,38 +71,38 @@ function ScopeRadioStrip(props: {
   );
 }
 
-export function PermissionAnswerControls(props: {
-  scopes: readonly PermissionScope[];
+function AnswerActionButtons({
+  activeScope,
+  allowText,
+  denyText,
+  disabled,
+  onDeny,
+  onAllow,
+}: {
   activeScope: PermissionScope;
-  duration: number;
-  risk: PermissionRisk;
-  onScopeChange: (scope: PermissionScope) => void;
-  onDeny: () => void;
-  onAllow: () => void;
+  allowText: string;
+  denyText: string;
+  disabled?: boolean;
+  onDeny?: () => void;
+  onAllow?: () => void;
 }) {
-  const { scopes, activeScope, duration, risk, onScopeChange, onDeny, onAllow } = props;
-  const allowText = formatAllowButtonLabel(activeScope, duration);
-
   return (
-    <div data-slot="permission-request-answer">
-      <ScopeRadioStrip
-        scopes={scopes}
-        activeScope={activeScope}
-        duration={duration}
-        onScopeChange={onScopeChange}
-      />
-      {risk === "destructive" && (
-        <p className="-mt-1.5 m-0 text-[11px] leading-4" style={{ color: "var(--pr-muted)" }}>
-          破坏性操作不支持永久允许
-        </p>
-      )}
-      <div data-slot="permission-request-buttons">
-        <button type="button" data-slot="permission-request-btn" onClick={onDeny}>
-          <span>拒绝</span>
-          <kbd data-slot="permission-request-kbd">Esc</kbd>
-        </button>
+    <div data-slot="permission-request-buttons">
+      {onDeny && (
         <button
           type="button"
+          disabled={disabled}
+          data-slot="permission-request-btn"
+          onClick={onDeny}
+        >
+          <span>{denyText}</span>
+          <kbd data-slot="permission-request-kbd">Esc</kbd>
+        </button>
+      )}
+      {onAllow && (
+        <button
+          type="button"
+          disabled={disabled}
           data-slot="permission-request-btn"
           data-primary="true"
           onClick={onAllow}
@@ -105,7 +112,51 @@ export function PermissionAnswerControls(props: {
           </span>
           <kbd data-slot="permission-request-kbd">↵</kbd>
         </button>
-      </div>
+      )}
+    </div>
+  );
+}
+
+interface PermissionAnswerControlsProps {
+  scopes: readonly PermissionScope[];
+  activeScope: PermissionScope;
+  duration: number;
+  risk: PermissionRisk;
+  disabled?: boolean;
+  labels: PermissionRequestLabels;
+  onScopeChange: (scope: PermissionScope) => void;
+  onDeny?: () => void;
+  onAllow?: () => void;
+}
+
+export function PermissionAnswerControls(props: PermissionAnswerControlsProps) {
+  const { scopes, activeScope, duration, risk, disabled, labels, onScopeChange, onDeny, onAllow } =
+    props;
+  if (!onDeny && !onAllow) return null;
+
+  return (
+    <div data-slot="permission-request-answer">
+      <ScopeRadioStrip
+        scopes={scopes}
+        activeScope={activeScope}
+        duration={duration}
+        disabled={disabled}
+        labels={labels}
+        onScopeChange={onScopeChange}
+      />
+      {risk === "destructive" && (
+        <p className="-mt-1.5 m-0 text-[11px] leading-4" style={{ color: "var(--pr-muted)" }}>
+          {labels.destructiveHint}
+        </p>
+      )}
+      <AnswerActionButtons
+        activeScope={activeScope}
+        allowText={formatAllowButtonLabel(activeScope, duration, labels)}
+        denyText={labels.deny}
+        disabled={disabled}
+        onDeny={onDeny}
+        onAllow={onAllow}
+      />
     </div>
   );
 }

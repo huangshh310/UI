@@ -3,4 +3,6 @@
  */
 import { CheckboxInk } from "@matt-ui/ui/catalog";
 
-export const CheckboxInkBasic = () => <CheckboxInk fit />;
+const CheckboxInkBasic = () => <CheckboxInk fit />;
+
+export default CheckboxInkBasic;

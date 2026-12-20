@@ -34,7 +34,7 @@ function measureBox(host: DOMRect, node: Element | null): Box | undefined {
 }
 
 function useMailroomBoxes(
-  root: RefObject<HTMLDivElement | null>,
+  root: RefObject<HTMLElement | null>,
   teams: MailroomTeam[],
   narrow: boolean,
 ): LayoutBoxes {
@@ -189,7 +189,7 @@ function TopConnectors(props: {
 }
 
 export function MailroomLines(props: {
-  root: RefObject<HTMLDivElement | null>;
+  root: RefObject<HTMLElement | null>;
   teams: MailroomTeam[];
   active?: MailroomMail;
   narrow: boolean;

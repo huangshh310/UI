@@ -2,89 +2,8 @@
  * AI 与智能体组件详情页的双主题无障碍与横向溢出检查。
  */
 import { AxeBuilder } from "@axe-core/playwright";
+import { AI_AGENT_SLUGS as SLUGS } from "./support/ai-agent-slugs";
 import { expect, test } from "./support/test";
-
-const SLUGS = [
-  "agent-activity-log",
-  "agent-board",
-  "agent-branches",
-  "agent-checkpoints",
-  "agent-consensus",
-  "agent-crew",
-  "agent-cursors",
-  "agent-finder",
-  "agent-findings",
-  "agent-flame-graph",
-  "agent-fleet",
-  "agent-graph",
-  "agent-handoff",
-  "agent-inbox",
-  "agent-issue-stack",
-  "agent-lanes",
-  "agent-ledger",
-  "agent-loop",
-  "agent-mailroom",
-  "agent-metro-map",
-  "agent-org-chart",
-  "agent-overlap-map",
-  "agent-plan",
-  "agent-queue",
-  "agent-recap",
-  "agent-roadmap",
-  "agent-sequence",
-  "agent-state-machine",
-  "agent-steering",
-  "agent-time-split",
-  "agent-timing",
-  "agent-tree",
-  "agent-workbench",
-  "approval-card",
-  "approval-gates",
-  "autonomy-dial",
-  "away-summary",
-  "belief-trail",
-  "blocked-on-you",
-  "case-model",
-  "chat-composer",
-  "cited-answer",
-  "collaboration-stream",
-  "change-summary",
-  "comment-thread",
-  "comments-panel",
-  "commit-trail",
-  "conflict-radar",
-  "context-compaction",
-  "context-map",
-  "context-window",
-  "cost-waterfall",
-  "critical-path",
-  "decision-card",
-  "decision-inbox",
-  "decision-loop",
-  "decision-pipeline",
-  "decision-table",
-  "decision-tree",
-  "deep-research-progress",
-  "delegate-board",
-  "diff-timeline",
-  "email-draft",
-  "extraction-review",
-  "fallback-chain",
-  "fan-out-grid",
-  "feedback-memory",
-  "flow-builder",
-  "notification-stack",
-  "progress-tracker",
-  "reaction-bar",
-  "rerank-list",
-  "response-stream",
-  "review-center",
-  "rewind-branches",
-  "root-cause-tree",
-  "run-controls",
-  "tips-panel",
-  "trace-waterfall",
-] as const;
 
 test("agent-handoff 两次交接在代理和明细之间分别显示，窄屏按交接顺序排列", async ({ page }) => {
   await page.setViewportSize({ width: 1361, height: 1100 });
@@ -156,13 +75,15 @@ test("context-window 移除文件后压缩对话，新会话恢复原始内容",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/components/context-window");
   const panel = page.locator('[data-slot="context-window"]').first();
-  const files = panel.getByRole("button", { name: /Files/ });
-  await files.click();
-  await panel.getByRole("button", { name: "Remove billing.ts" }).click();
+  const files = panel.getByRole("button", { name: /引用文件/ });
+  if ((await files.getAttribute("aria-expanded")) !== "true") {
+    await files.click();
+  }
+  await panel.getByRole("button", { name: "移除 billing.ts" }).click();
   await expect(files).toContainText("24.8K");
-  await panel.getByRole("button", { name: "Compact Conversation" }).click();
+  await panel.getByRole("button", { name: "压缩 对话历史" }).click();
   await expect(panel.getByText("30.4K", { exact: true }).first()).toBeVisible();
-  await panel.getByRole("button", { name: "New chat" }).click();
+  await panel.getByRole("button", { name: "重置会话" }).click();
   await expect(files).toContainText("46.1K");
   await expect(panel.getByText("108.6K", { exact: true })).toBeVisible();
   expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
@@ -191,7 +112,7 @@ test("cost-waterfall 切换计量、定位最高费用并用键盘浏览子树",
   await page.setViewportSize({ width: 375, height: 850 });
   await panel.getByRole("treeitem", { name: /check_links/ }).click();
   await expect(panel.getByText(/One source timed out/)).toBeVisible();
-  await panel.getByRole("button", { name: "Cost", exact: true }).click();
+  await panel.getByRole("button", { name: "费用", exact: true }).click();
   await expect(panel.getByText(/One source timed out/)).toBeVisible();
   expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });

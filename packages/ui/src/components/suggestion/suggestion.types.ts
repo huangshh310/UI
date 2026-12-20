@@ -1,7 +1,9 @@
 /**
  * Suggestion 的类型定义：空态场景灵感卡片组、垂直追问列表与回合末流式追问胶囊条。
+ * 建议数据由使用者经 data 提供（可经 adapter 从自有结构转换），组件不内置任何建议词。
  */
 import type { ComponentProps, ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "../data-state/index.js";
 
 export type SuggestionsVariant = "pills" | "cards" | "list";
 export type SuggestionSize = "sm" | "md";
@@ -25,9 +27,19 @@ export interface SuggestionItem {
   icon?: ReactNode;
 }
 
-export interface SuggestionsProps extends Omit<ComponentProps<"div">, "onSelect"> {
-  /** 结构化建议项列表（也可直接传 Suggestion 子元素进行复合拼装） */
-  items?: SuggestionItem[];
+/** Suggestions 的数据模型：建议条目列表 */
+export type SuggestionsData = SuggestionItem[];
+
+/** Suggestions 内部生成的全部文案 */
+export interface SuggestionsLabels extends DataStateLabels {
+  /** 分类筛选中「全部」选项的文字 */
+  allCategory: string;
+  /** 分类筛选组的无障碍名称 */
+  categoryGroup: string;
+}
+
+export interface SuggestionsBaseProps
+  extends Omit<ComponentProps<"div">, "onSelect">, DataStatusProps {
   /** 视觉形态：pills 紧凑追问胶囊条，cards 空态灵感卡片网格，list 简洁追问列表 */
   variant?: SuggestionsVariant;
   /** 尺寸密度，默认 md */
@@ -42,7 +54,18 @@ export interface SuggestionsProps extends Omit<ComponentProps<"div">, "onSelect"
   onSelect?: (prompt: string, item?: SuggestionItem) => void;
   /** 是否在卡片形态顶部展示分类筛选胶囊，默认 true */
   showCategoryFilter?: boolean;
+  /** 受控的当前分类；null 表示全部 */
+  category?: string | null;
+  /** 非受控的初始分类；默认 null（全部） */
+  defaultCategory?: string | null;
+  /** 切换分类筛选时触发；null 表示全部 */
+  onCategoryChange?: (category: string | null) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SuggestionsLabels>;
 }
+
+export type SuggestionsProps<TSource = SuggestionsData> = SuggestionsBaseProps &
+  DataSourceProps<SuggestionsData, TSource>;
 
 export interface SuggestionProps extends Omit<ComponentProps<"button">, "onSelect"> {
   /** 该建议对应的提示词文本 */

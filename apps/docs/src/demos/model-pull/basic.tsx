@@ -2,7 +2,7 @@
 
 import { ModelPull, type ModelPullPhase } from "@matt-ui/motion";
 import { useEffect, useState } from "react";
-import { buildPullLayers, PULL_MODEL } from "./data";
+import { buildPullData } from "./data";
 
 const PHASES: { id: ModelPullPhase; label: string }[] = [
   { id: "pulling", label: "拉取中" },
@@ -85,14 +85,8 @@ export default function ModelPullBasicDemo() {
         </button>
       </div>
       <ModelPull
-        model={PULL_MODEL}
-        layers={buildPullLayers(s.phase, s.prog)}
-        phase={s.phase}
-        speed={s.phase === "pulling" ? 164 * 1024 * 1024 : undefined}
-        eta={s.phase === "pulling" ? Math.max(2, Math.round((1 - s.prog) * 32)) : undefined}
-        loaded={s.phase === "loading" ? s.loaded : undefined}
-        error={s.phase === "failed" ? "分片 2/3 摘要不匹配" : undefined}
-        onRun={() => setNotice("已启动本地推理会话：Qwen 2.5 14B Instruct")}
+        data={buildPullData(s.phase, s.prog, s.loaded)}
+        onRun={(model) => setNotice(`已启动本地推理会话：${model.name}`)}
         onRetry={s.replay}
         surface="clean"
       />

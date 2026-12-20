@@ -1,14 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+/** MessageActions 的控制器：版本切换、复制、重新生成与朗读状态，汇总投票反馈状态。 */
+import { useCallback, useMemo, useState } from "react";
+import { useFeedbackState } from "./message-actions.feedback-state.js";
+import { useResettableTimer } from "./message-actions.timer.js";
 import type {
+  MessageActionsLabels,
   MessageActionsProps,
   MessageFeedbackReason,
   MessageFeedbackVote,
 } from "./message-actions.types.js";
-import { DEFAULT_FEEDBACK_REASONS } from "./message-actions.variants.js";
+import {
+  DEFAULT_FEEDBACK_REASONS,
+  DEFAULT_MESSAGE_ACTIONS_LABELS,
+} from "./message-actions.variants.js";
 
 export interface MessageActionsController {
+  labels: MessageActionsLabels;
   activeText: string;
   versionCount: number;
   versionIndex: number;
@@ -35,26 +43,9 @@ export interface MessageActionsController {
   onSpeakClick: () => void;
 }
 
-function useResettableTimer() {
-  const ref = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clear = useCallback(() => {
-    if (ref.current) clearTimeout(ref.current);
-    ref.current = null;
-  }, []);
-  const schedule = useCallback(
-    (fn: () => void, ms: number) => {
-      clear();
-      ref.current = setTimeout(fn, ms);
-    },
-    [clear],
-  );
-  useEffect(() => clear, [clear]);
-  return { schedule, clear };
-}
-
-function estimateSpeakMs(text: string, override?: number): number {
-  if (override !== undefined && override > 0) return override;
-  return Math.max(2600, Math.min(18000, text.length * 75));
+interface AnnounceApi {
+  set: (msg: string) => void;
+  labels: MessageActionsLabels;
 }
 
 function resolveVersionMeta(props: MessageActionsProps) {
@@ -71,212 +62,70 @@ function resolveVersionMeta(props: MessageActionsProps) {
   return { versionTexts, versionCount, initialIndex };
 }
 
-function useCopyAndRegen(
-  activeText: string,
-  props: MessageActionsProps,
-  setAnnounce: (msg: string) => void,
-) {
+function useCopyAndRegen(activeText: string, props: MessageActionsProps, announce: AnnounceApi) {
   const [copied, setCopied] = useState(false);
   const [pulseSpin, setPulseSpin] = useState(false);
   const copyTimer = useResettableTimer();
   const spinTimer = useResettableTimer();
+  const { onCopy, onRegenerate, regenerating } = props;
 
   const onCopyClick = useCallback(() => {
     navigator.clipboard?.writeText(activeText).catch(() => {});
-    props.onCopy?.(activeText);
+    onCopy?.(activeText);
     setCopied(true);
-    setAnnounce("已复制到剪贴板");
+    announce.set(announce.labels.announceCopied);
     copyTimer.schedule(() => setCopied(false), 1600);
-  }, [activeText, copyTimer, props, setAnnounce]);
+  }, [activeText, announce, copyTimer, onCopy]);
 
   const onRegenerateClick = useCallback(() => {
-    props.onRegenerate?.();
-    if (props.regenerating === undefined) {
+    onRegenerate?.();
+    if (regenerating === undefined) {
       setPulseSpin(true);
       spinTimer.schedule(() => setPulseSpin(false), 650);
     }
-    setAnnounce("正在重新生成回复");
-  }, [props, setAnnounce, spinTimer]);
+    announce.set(announce.labels.announceRegenerating);
+  }, [announce, onRegenerate, regenerating, spinTimer]);
 
   return {
     copied,
-    spinning: Boolean(props.regenerating || pulseSpin),
+    spinning: Boolean(regenerating || pulseSpin),
     onCopyClick,
     onRegenerateClick,
   };
 }
 
-function useSpeakState(
-  activeText: string,
-  props: MessageActionsProps,
-  setAnnounce: (msg: string) => void,
-) {
-  const [innerSpeaking, setInnerSpeaking] = useState(false);
-  const speakTimer = useResettableTimer();
+function useSpeakState(activeText: string, props: MessageActionsProps, announce: AnnounceApi) {
+  const [innerSpeaking, setInnerSpeaking] = useState(props.defaultSpeaking ?? false);
   const speaking = props.speaking ?? innerSpeaking;
+  const { speaking: controlled, onSpeak } = props;
 
   const onSpeakClick = useCallback(() => {
     const next = !speaking;
-    speakTimer.clear();
-    if (props.speaking === undefined) {
-      setInnerSpeaking(next);
-      if (next) {
-        speakTimer.schedule(
-          () => setInnerSpeaking(false),
-          estimateSpeakMs(activeText, props.speakDuration),
-        );
-      }
-    }
-    props.onSpeak?.(next, activeText);
-    setAnnounce(next ? "正在朗读回复" : "已停止朗读");
-  }, [activeText, props, setAnnounce, speakTimer, speaking]);
+    if (controlled === undefined) setInnerSpeaking(next);
+    onSpeak?.(next, activeText);
+    announce.set(next ? announce.labels.announceSpeaking : announce.labels.announceSpeakingStopped);
+  }, [activeText, announce, controlled, onSpeak, speaking]);
 
   return { speaking, onSpeakClick };
-}
-
-function useVersionVotes(versionIndex: number) {
-  const [votes, setVotes] = useState<Record<number, MessageFeedbackVote>>({});
-  const [popVote, setPopVote] = useState<"up" | "down" | null>(null);
-  const popTimer = useResettableTimer();
-  const vote = votes[versionIndex] ?? null;
-
-  const toggleVote = useCallback(
-    (target: "up" | "down"): MessageFeedbackVote => {
-      const next: MessageFeedbackVote = vote === target ? null : target;
-      setVotes((prev) => ({ ...prev, [versionIndex]: next }));
-      if (next) {
-        setPopVote(next);
-        popTimer.schedule(() => setPopVote(null), 320);
-      }
-      return next;
-    },
-    [popTimer, versionIndex, vote],
-  );
-
-  return { vote, popVote, toggleVote };
-}
-
-function resolveFeedbackSubmission(
-  reasons: readonly MessageFeedbackReason[],
-  selectedReasonId: string | null,
-  customText: string,
-  versionIndex: number,
-) {
-  const reason = reasons.find((item) => item.id === selectedReasonId);
-  const trimmed = customText.trim();
-  if (!reason || (reason.requiresInput && trimmed.length === 0)) return null;
-  return {
-    version: versionIndex,
-    reasonId: reason.id,
-    reasonLabel: reason.label,
-    customText: reason.requiresInput ? trimmed : undefined,
-  };
-}
-
-const EMPTY_FEEDBACK_DRAFT = {
-  open: false,
-  reasonId: null as string | null,
-  customText: "",
-  thanks: false,
-};
-
-function useFeedbackDrawerForm(
-  versionIndex: number,
-  reasons: readonly MessageFeedbackReason[],
-  onFeedback: MessageActionsProps["onFeedback"],
-  setAnnounce: (msg: string) => void,
-) {
-  const [draft, setDraft] = useState(EMPTY_FEEDBACK_DRAFT);
-  const thanksTimer = useResettableTimer();
-
-  const openDrawer = useCallback((open: boolean) => {
-    setDraft({ ...EMPTY_FEEDBACK_DRAFT, open });
-  }, []);
-
-  const onSelectReason = useCallback((id: string) => {
-    setDraft((prev) => ({ ...prev, reasonId: prev.reasonId === id ? null : id }));
-  }, []);
-
-  const onCustomTextChange = useCallback((value: string) => {
-    setDraft((prev) => ({ ...prev, customText: value }));
-  }, []);
-
-  const onSubmitFeedback = useCallback(() => {
-    const payload = resolveFeedbackSubmission(
-      reasons,
-      draft.reasonId,
-      draft.customText,
-      versionIndex,
-    );
-    if (!payload) return;
-    onFeedback?.("down", payload);
-    setDraft((prev) => ({ ...prev, thanks: true }));
-    setAnnounce("感谢反馈");
-    thanksTimer.schedule(() => setDraft(EMPTY_FEEDBACK_DRAFT), 950);
-  }, [
-    draft.customText,
-    draft.reasonId,
-    onFeedback,
-    reasons,
-    setAnnounce,
-    thanksTimer,
-    versionIndex,
-  ]);
-
-  const onCloseDrawer = useCallback(() => {
-    setDraft((prev) => ({ ...prev, open: false }));
-  }, []);
-
-  return { draft, openDrawer, onSelectReason, onCustomTextChange, onSubmitFeedback, onCloseDrawer };
-}
-
-function useFeedbackState(
-  versionIndex: number,
-  reasons: readonly MessageFeedbackReason[],
-  onFeedback: MessageActionsProps["onFeedback"],
-  setAnnounce: (msg: string) => void,
-) {
-  const { vote, popVote, toggleVote } = useVersionVotes(versionIndex);
-  const form = useFeedbackDrawerForm(versionIndex, reasons, onFeedback, setAnnounce);
-  const { openDrawer } = form;
-
-  const onVoteClick = useCallback(
-    (target: "up" | "down") => {
-      const next = toggleVote(target);
-      openDrawer(next === "down");
-      onFeedback?.(next, { version: versionIndex });
-      setAnnounce(next === "up" ? "已赞同回复" : next === "down" ? "已标记不满意" : "已取消评价");
-    },
-    [onFeedback, openDrawer, setAnnounce, toggleVote, versionIndex],
-  );
-
-  return {
-    vote,
-    popVote,
-    drawerOpen: form.draft.open,
-    selectedReasonId: form.draft.reasonId,
-    customText: form.draft.customText,
-    thanksVisible: form.draft.thanks,
-    onVoteClick,
-    onSelectReason: form.onSelectReason,
-    onCustomTextChange: form.onCustomTextChange,
-    onSubmitFeedback: form.onSubmitFeedback,
-    onCloseDrawer: form.onCloseDrawer,
-  };
 }
 
 export function useMessageActionsController(props: MessageActionsProps): MessageActionsController {
   const { versionTexts, versionCount, initialIndex } = resolveVersionMeta(props);
   const [innerVersion, setInnerVersion] = useState(initialIndex);
-  const [announce, setAnnounce] = useState("");
+  const [announceText, setAnnounce] = useState("");
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MESSAGE_ACTIONS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const announce = useMemo<AnnounceApi>(() => ({ set: setAnnounce, labels }), [labels]);
   const rawVersion = props.version ?? innerVersion;
   const versionIndex = Math.max(0, Math.min(versionCount - 1, rawVersion));
   const activeText = props.text ?? versionTexts?.[versionIndex] ?? "";
   const reasons = props.reasons ?? DEFAULT_FEEDBACK_REASONS;
 
-  const copyRegen = useCopyAndRegen(activeText, props, setAnnounce);
-  const speakState = useSpeakState(activeText, props, setAnnounce);
-  const feedbackState = useFeedbackState(versionIndex, reasons, props.onFeedback, setAnnounce);
+  const copyRegen = useCopyAndRegen(activeText, props, announce);
+  const speakState = useSpeakState(activeText, props, announce);
+  const feedbackState = useFeedbackState(versionIndex, initialIndex, reasons, props, announce);
 
   const onStepVersion = useCallback(
     (delta: number) => {
@@ -285,15 +134,16 @@ export function useMessageActionsController(props: MessageActionsProps): Message
       if (props.version === undefined) setInnerVersion(next);
       feedbackState.onCloseDrawer();
       props.onVersionChange?.(next);
-      setAnnounce(`版本 ${next + 1} / ${versionCount}`);
+      setAnnounce(labels.versionStatus(next + 1, versionCount));
     },
-    [feedbackState, props, versionCount, versionIndex],
+    [feedbackState, labels, props, versionCount, versionIndex],
   );
 
   const engaged =
     copyRegen.copied || copyRegen.spinning || feedbackState.drawerOpen || speakState.speaking;
 
   return {
+    labels,
     activeText,
     versionCount,
     versionIndex,
@@ -301,7 +151,7 @@ export function useMessageActionsController(props: MessageActionsProps): Message
     ...feedbackState,
     ...speakState,
     engaged,
-    announce,
+    announce: announceText,
     reasons,
     onStepVersion,
   };

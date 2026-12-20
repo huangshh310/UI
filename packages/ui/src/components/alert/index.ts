@@ -1,3 +1,3 @@
 export { Alert } from "./alert.js";
-export type { AlertAppearance, AlertProps, AlertVariant } from "./alert.types.js";
-export { alertVariants } from "./alert.variants.js";
+export type { AlertAppearance, AlertLabels, AlertProps, AlertVariant } from "./alert.types.js";
+export { alertVariants, DEFAULT_ALERT_LABELS } from "./alert.variants.js";

@@ -3,4 +3,6 @@
  */
 import { ResponsivePreview } from "@matt-ui/ui/catalog";
 
-export const ResponsivePreviewBasic = () => <ResponsivePreview fit />;
+const ResponsivePreviewBasic = () => <ResponsivePreview fit />;
+
+export default ResponsivePreviewBasic;

@@ -12,6 +12,12 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Zap } from "lucide-react";
+import { type CSSProperties } from "react";
+
+/** 默认文案 */
+export const DEFAULT_EFFORT_GLYPH_LABELS: EffortGlyphLabels = {
+  level: (level) => `推理强度 ${level}`,
+};
 
 export const effortGlyphVariants = cva("shrink-0", {
   variants: {
@@ -33,6 +39,12 @@ export const EFFORT_GLYPH_BOLT_SIZES = { xs: 10, sm: 12, md: 14 } as const;
 export type EffortGlyphLevel =
   "off" | "none" | "low" | "medium" | "high" | "xhigh" | "ultra" | "max" | (string & {});
 
+/** 组件内部生成的文案 */
+export interface EffortGlyphLabels {
+  /** 默认可访问名称模板 */
+  level: (level: EffortGlyphLevel) => string;
+}
+
 export interface EffortGlyphProps {
   /**
    * 当前推理强度档位。
@@ -48,9 +60,12 @@ export interface EffortGlyphProps {
   size?: "xs" | "sm" | "md";
   /** 着色语义：inherit 跟随当前文字色（默认）、muted 弱化、signal 信号色 */
   tone?: "inherit" | "muted" | "signal";
-  /** 覆盖可访问名称；默认读取「推理强度 {level}」 */
-  label?: string;
+  /** 覆盖默认文案（可访问名称模板） */
+  labels?: Partial<EffortGlyphLabels>;
+  /** 单个实例的可访问名称，优先于 labels.level */
+  "aria-label"?: string;
   className?: string;
+  style?: CSSProperties;
 }
 /** 关闭档：所有竖条保持未点亮 */
 const OFF_LEVELS = new Set(["off", "none"]);
@@ -160,6 +175,7 @@ const EffortBars = ({
   tone,
   ariaLabel,
   className,
+  style,
 }: {
   level: EffortGlyphLevel;
   count: number;
@@ -167,6 +183,7 @@ const EffortBars = ({
   tone: "inherit" | "muted" | "signal";
   ariaLabel: string;
   className?: string;
+  style?: CSSProperties;
 }) => {
   const clampedCount = Math.min(MAX_BARS, Math.max(MIN_BARS, Math.round(count)));
   const height = EFFORT_GLYPH_HEIGHTS[size];
@@ -190,6 +207,7 @@ const EffortBars = ({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       className={cn(effortGlyphVariants({ tone }), className)}
+      style={style}
     >
       {ultra && <EffortGhostBars heights={heights} maxBar={maxBar} />}
       {heights.map((barHeight, index) => (
@@ -211,10 +229,12 @@ export const EffortGlyph = ({
   fast = false,
   size = "sm",
   tone = "inherit",
-  label,
+  labels,
+  "aria-label": ariaLabelProp,
   className,
+  style,
 }: EffortGlyphProps) => {
-  const ariaLabel = label ?? `推理强度 ${level}`;
+  const ariaLabel = ariaLabelProp ?? (labels?.level ?? DEFAULT_EFFORT_GLYPH_LABELS.level)(level);
 
   // fast 模式：闪电替代竖条，语义同样由 role=img 暴露
   if (fast) {
@@ -225,6 +245,7 @@ export const EffortGlyph = ({
         aria-label={ariaLabel}
         data-slot="effort-glyph"
         className={cn("inline-flex", effortGlyphVariants({ tone }), className)}
+        style={style}
       >
         <EffortBolt ultra={level === "ultra"} size={EFFORT_GLYPH_BOLT_SIZES[size]} />
       </span>
@@ -239,6 +260,7 @@ export const EffortGlyph = ({
       tone={tone}
       ariaLabel={ariaLabel}
       className={className}
+      style={style}
     />
   );
 };

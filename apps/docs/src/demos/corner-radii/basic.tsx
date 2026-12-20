@@ -3,4 +3,6 @@
  */
 import { CornerRadii } from "@matt-ui/ui/catalog";
 
-export const CornerRadiiBasic = () => <CornerRadii fit />;
+const CornerRadiiBasic = () => <CornerRadii fit />;
+
+export default CornerRadiiBasic;

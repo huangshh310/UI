@@ -3,4 +3,6 @@
  */
 import { EmailTypoFix } from "@matt-ui/ui/catalog";
 
-export const EmailTypoFixBasic = () => <EmailTypoFix fit />;
+const EmailTypoFixBasic = () => <EmailTypoFix fit />;
+
+export default EmailTypoFixBasic;

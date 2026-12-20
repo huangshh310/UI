@@ -3,4 +3,6 @@
  */
 import { HoldToDelete } from "@matt-ui/ui/catalog";
 
-export const HoldToDeleteBasic = () => <HoldToDelete fit />;
+const HoldToDeleteBasic = () => <HoldToDelete fit />;
+
+export default HoldToDeleteBasic;

@@ -3,4 +3,6 @@
  */
 import { TextOnWavePath } from "@matt-ui/ui/catalog";
 
-export const TextOnWavePathBasic = () => <TextOnWavePath fit />;
+const TextOnWavePathBasic = () => <TextOnWavePath fit />;
+
+export default TextOnWavePathBasic;

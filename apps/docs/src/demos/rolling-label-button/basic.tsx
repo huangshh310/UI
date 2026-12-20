@@ -3,4 +3,6 @@
  */
 import { RollingLabelButton } from "@matt-ui/ui/catalog";
 
-export const RollingLabelButtonBasic = () => <RollingLabelButton fit />;
+const RollingLabelButtonBasic = () => <RollingLabelButton fit />;
+
+export default RollingLabelButtonBasic;

@@ -3,4 +3,6 @@
  */
 import { AvatarCropUpload } from "@matt-ui/ui/catalog";
 
-export const AvatarCropUploadBasic = () => <AvatarCropUpload fit />;
+const AvatarCropUploadBasic = () => <AvatarCropUpload fit />;
+
+export default AvatarCropUploadBasic;

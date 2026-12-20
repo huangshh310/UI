@@ -1,4 +1,42 @@
-import type { CauseGate, CauseNode, CauseStatus, FailureRoot } from "./root-cause-tree.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  CauseGate,
+  CauseNode,
+  CauseStatus,
+  FailureRoot,
+  RootCauseTreeLabels,
+} from "./root-cause-tree.types.js";
+
+export const DEFAULT_ROOT_CAUSE_LABELS: RootCauseTreeLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "根因定位",
+  treeAriaLabel: (rootTitle) => `故障分析：${rootTitle}`,
+  checking: "排查中",
+  hideRuledOut: "隐藏已排除",
+  filter: "筛选",
+  summaryDesktop: (total, ruledOut) => `${total} 项假设 · 已排除 ${ruledOut} 项`,
+  summaryCompact: (total, ruledOut) => `${ruledOut}/${total} 已排除`,
+  rootCause: "根因",
+  confirmed: "已确认",
+  ruledOut: "已排除",
+  open: "待排查",
+  failure: "失败",
+  locatedRootCause: "已定位根因",
+  pendingLocation: "待定位",
+  gateHint: (gate, count) => `，${gate === "and" ? "需同时满足" : "满足任意一项"}下方 ${count} 项`,
+  copyEvidence: "复制证据内容",
+  copiedEvidence: "已复制证据内容",
+  copy: "复制",
+  copied: "已复制",
+  retryAction: "从此重试",
+  fixAction: "立即修复",
+  verdictResolved: (rootCount, ruledCount) =>
+    `已定位 ${rootCount} 项根因，共排除 ${ruledCount} 项干扰假设。`,
+  verdictPending: (total) => `共 ${total} 项假设待排查。`,
+  verdictChecking: "正在验证该假设并采集诊断日志…",
+  verdictOpen: "尚未执行该分支排查。",
+  verdictDefault: "已记录排查结果。",
+};
 
 export interface ResolvedCause {
   node: CauseNode;

@@ -4,7 +4,7 @@ import { cn } from "@matt-ui/utils";
 import { Folder, Layers, MessageCircleWarning } from "lucide-react";
 import { RollingNumber } from "../rolling-number/index.js";
 import { BOARD_HISTORY, type OutputActivity, type ProjectActivity } from "./agent-board.model.js";
-import type { AgentBoardProps, BoardAgent } from "./agent-board.types.js";
+import type { AgentBoardBaseProps, AgentBoardLabels, BoardAgent } from "./agent-board.types.js";
 import { BOARD_COLORS, BOARD_META, BOARD_NAME } from "./agent-board.variants.js";
 
 const Mark = ({ agent }: { agent: BoardAgent }) => (
@@ -24,13 +24,39 @@ const Mark = ({ agent }: { agent: BoardAgent }) => (
   </span>
 );
 
-const Count = ({ value }: { value: number }) => (
-  <span className={BOARD_META}>
-    <RollingNumber value={value} /> 次更新
-  </span>
-);
+const UpdateCount = ({
+  value,
+  formatValue,
+  labels,
+}: {
+  value: number;
+  formatValue: AgentBoardBaseProps["formatValue"];
+  labels: AgentBoardLabels;
+}) => {
+  if (formatValue) {
+    return <span className={BOARD_META}>{labels.updateCount(formatValue(value))}</span>;
+  }
+  const suffix = labels.updateCount("__N__").split("__N__");
+  return (
+    <span className={BOARD_META}>
+      {suffix[0]}
+      <RollingNumber value={value} />
+      {suffix[1]}
+    </span>
+  );
+};
 
-export const AgentTile = ({ agent, count }: { agent: BoardAgent; count: number }) => (
+export const AgentTile = ({
+  agent,
+  count,
+  formatValue,
+  labels,
+}: {
+  agent: BoardAgent;
+  count: number;
+  formatValue: AgentBoardBaseProps["formatValue"];
+  labels: AgentBoardLabels;
+}) => (
   <>
     <Mark agent={agent} />
     <div className="min-w-0 flex-1">
@@ -38,12 +64,12 @@ export const AgentTile = ({ agent, count }: { agent: BoardAgent; count: number }
         {agent.name}
       </p>
       <div className="hidden leading-none @min-[40rem]:block">
-        <Count value={count} />
+        <UpdateCount value={count} formatValue={formatValue} labels={labels} />
       </div>
     </div>
     <span
       aria-hidden="true"
-      title={agent.status === "working" ? "工作中" : "空闲"}
+      title={agent.status === "working" ? labels.working : labels.idle}
       className={cn(
         "size-1.5 shrink-0 rounded-full",
         agent.status === "working"
@@ -54,24 +80,44 @@ export const AgentTile = ({ agent, count }: { agent: BoardAgent; count: number }
   </>
 );
 
-export const OutputTile = ({ activity: { item, count, latest } }: { activity: OutputActivity }) => (
-  <>
-    <span
-      aria-hidden="true"
-      className="inline-flex size-5 shrink-0 items-center justify-center text-primary [&>svg]:size-full"
-    >
-      {item.icon ?? <Folder className="fill-current" />}
-    </span>
-    <div className="min-w-0">
-      <p className={BOARD_NAME} title={item.name}>
-        {item.name}
-      </p>
-      <p title={latest?.ref} className={BOARD_META}>
-        <RollingNumber value={count} /> 项{latest?.ref && <> · {latest.ref}</>}
-      </p>
-    </div>
-  </>
-);
+export const OutputTile = ({
+  activity: { item, count, latest },
+  formatValue,
+  labels,
+}: {
+  activity: OutputActivity;
+  formatValue: AgentBoardBaseProps["formatValue"];
+  labels: AgentBoardLabels;
+}) => {
+  const parts = labels.outputCount("__N__").split("__N__");
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="inline-flex size-5 shrink-0 items-center justify-center text-primary [&>svg]:size-full"
+      >
+        {item.icon ?? <Folder className="fill-current" />}
+      </span>
+      <div className="min-w-0">
+        <p className={BOARD_NAME} title={item.name}>
+          {item.name}
+        </p>
+        <p title={latest?.ref} className={BOARD_META}>
+          {formatValue ? (
+            labels.outputCount(formatValue(count))
+          ) : (
+            <>
+              {parts[0]}
+              <RollingNumber value={count} />
+              {parts[1]}
+            </>
+          )}
+          {latest?.ref && <> · {latest.ref}</>}
+        </p>
+      </div>
+    </>
+  );
+};
 
 const History = ({ activity }: { activity: ProjectActivity }) => (
   <div aria-hidden="true" className="flex h-4 items-stretch gap-0.5 px-1">
@@ -93,7 +139,15 @@ const History = ({ activity }: { activity: ProjectActivity }) => (
   </div>
 );
 
-const Contributors = ({ activity }: { activity: ProjectActivity }) => (
+const Contributors = ({
+  activity,
+  formatValue,
+  labels,
+}: {
+  activity: ProjectActivity;
+  formatValue: AgentBoardBaseProps["formatValue"];
+  labels: AgentBoardLabels;
+}) => (
   <div className="flex min-h-6 items-center justify-between gap-1 px-1">
     <div className="flex min-w-0 -space-x-1 overflow-hidden py-0.5">
       {[...activity.people.values()].map((agent) => (
@@ -105,26 +159,32 @@ const Contributors = ({ activity }: { activity: ProjectActivity }) => (
         </span>
       ))}
     </div>
-    <Count value={activity.count} />
+    <UpdateCount value={activity.count} formatValue={formatValue} labels={labels} />
   </div>
 );
 
 interface ProjectProps {
   activity: ProjectActivity;
   author: BoardAgent | undefined;
-  onReview: AgentBoardProps["onReview"];
+  onReview: AgentBoardBaseProps["onReview"];
+  formatValue: AgentBoardBaseProps["formatValue"];
+  labels: AgentBoardLabels;
 }
 
-const Review = ({ activity: { item }, onReview }: Pick<ProjectProps, "activity" | "onReview">) => (
+const Review = ({
+  activity: { item },
+  onReview,
+  labels,
+}: Pick<ProjectProps, "activity" | "onReview" | "labels">) => (
   <div className="flex min-h-6 items-center justify-between gap-1 px-1 text-xs">
     <span className="inline-flex items-center gap-1 font-medium text-destructive">
       <MessageCircleWarning aria-hidden="true" className="size-3.5" />
-      待审核
+      {labels.pendingReview}
     </span>
     {onReview && (
       <button
         type="button"
-        aria-label={`审核${item.name}`}
+        aria-label={labels.reviewAction(item.name)}
         className="inline-flex h-6 cursor-pointer items-center rounded-lg border-0 bg-foreground px-2.5 font-medium text-background outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
         onClick={(event) => {
           event.currentTarget
@@ -133,13 +193,21 @@ const Review = ({ activity: { item }, onReview }: Pick<ProjectProps, "activity" 
           onReview(item);
         }}
       >
-        审核
+        {labels.review}
       </button>
     )}
   </div>
 );
 
-const Author = ({ author, pending }: { author: BoardAgent; pending: boolean }) => (
+const Author = ({
+  author,
+  pending,
+  labels,
+}: {
+  author: BoardAgent;
+  pending: boolean;
+  labels: AgentBoardLabels;
+}) => (
   <p
     className={cn(
       "m-0 truncate text-[11px] leading-4 font-medium",
@@ -148,12 +216,16 @@ const Author = ({ author, pending }: { author: BoardAgent; pending: boolean }) =
     title={author.name}
   >
     {author.name}
-    {pending && " 请求确认"}
+    {pending && ` ${labels.requestedConfirm}`}
   </p>
 );
 
-const Summary = ({ activity: { item, latest }, author }: Omit<ProjectProps, "onReview">) => {
-  const text = item.needs?.text ?? latest?.text ?? "暂无更新";
+const Summary = ({
+  activity: { item, latest },
+  author,
+  labels,
+}: Pick<ProjectProps, "activity" | "author" | "labels">) => {
+  const text = item.needs?.text ?? latest?.text ?? labels.noUpdates;
   return (
     <div
       className={cn(
@@ -164,7 +236,7 @@ const Summary = ({ activity: { item, latest }, author }: Omit<ProjectProps, "onR
       )}
     >
       <div key={item.needs ? "pending" : latest?.id} data-board-change="">
-        {author && <Author author={author} pending={Boolean(item.needs)} />}
+        {author && <Author author={author} pending={Boolean(item.needs)} labels={labels} />}
         <p
           title={text}
           className="m-0 mt-0.5 line-clamp-2 text-xs leading-[18px] [overflow-wrap:anywhere]"
@@ -176,7 +248,7 @@ const Summary = ({ activity: { item, latest }, author }: Omit<ProjectProps, "onR
   );
 };
 
-export const ProjectTile = ({ activity, author, onReview }: ProjectProps) => {
+export const ProjectTile = ({ activity, author, onReview, formatValue, labels }: ProjectProps) => {
   const { item } = activity;
   return (
     <>
@@ -204,12 +276,12 @@ export const ProjectTile = ({ activity, author, onReview }: ProjectProps) => {
           />
         )}
       </div>
-      <Summary activity={activity} author={author} />
+      <Summary activity={activity} author={author} labels={labels} />
       <History activity={activity} />
       {item.needs ? (
-        <Review activity={activity} onReview={onReview} />
+        <Review activity={activity} onReview={onReview} labels={labels} />
       ) : (
-        <Contributors activity={activity} />
+        <Contributors activity={activity} formatValue={formatValue} labels={labels} />
       )}
     </>
   );

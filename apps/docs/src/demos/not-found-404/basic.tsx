@@ -3,4 +3,6 @@
  */
 import { NotFound404 } from "@matt-ui/ui/catalog";
 
-export const NotFound404Basic = () => <NotFound404 fit />;
+const NotFound404Basic = () => <NotFound404 fit />;
+
+export default NotFound404Basic;

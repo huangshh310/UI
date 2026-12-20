@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -21,6 +30,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   type ComponentProps,
   type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -106,6 +116,7 @@ export const DEFAULT_TONES: readonly RewindTone[] = [
 ];
 export type RewindTone = "blue" | "purple" | "teal" | "orange" | "pink" | "green";
 export type RewindSurface = "clean" | "classic";
+export type RewindFormatUnit = "tokens" | "cost" | "seconds";
 
 export interface RewindTask {
   id: string;
@@ -145,17 +156,281 @@ export interface RewindBranch {
   result?: RewindResult;
 }
 
-export interface RewindBranchesProps extends Omit<ComponentProps<"div">, "children"> {
+export type RewindBranchesData = readonly RewindBranch[];
+
+export interface RewindBranchesLabels extends DataStateLabels {
   title: string;
-  branches: readonly RewindBranch[];
+  scrubAriaLabel: string;
+  rewindingTo: (cpLabel: string) => string;
+  checkpointFallback: string;
+  branchRunning: (name: string) => string;
+  passedAfterRewinds: (count: number) => string;
+  endedWithRewinds: (count: number) => string;
+  cycleSpeedAriaLabel: (speed: number) => string;
+  prevRewindAriaLabel: string;
+  nextRewindAriaLabel: string;
+  pausePlayback: string;
+  playPlayback: string;
+  discardedBadge: string;
+  closeDetail: string;
+  rerunFromCheckpoint: string;
+  checkpointPrefix: (label: string) => string;
+  checkpointAriaLabel: (label: string, time: string) => string;
+  filesChanged: (count: number) => string;
+  checkpointForked: string;
+  checkpointUnused: string;
+  notStarted: string;
+  restoredTokens: (formatted: string) => string;
+  ownTokens: (formatted: string) => string;
+  droppedTokens: (formatted: string) => string;
+  rewindDropped: (formatted: string) => string;
+  totalDropped: (formatted: string) => string;
+  limitLabel: (formatted: string) => string;
+  contextWindowTitle: string;
+  onlyWinning: string;
+  announcedRewind: (cpLabel: string) => string;
+  announcedDone: (count: number) => string;
+}
+
+export interface RewindBranchesBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 顶栏展示的运行标题 */
+  title?: ReactNode;
+  /** 兼容旧用法的分支列表；推荐使用 data + adapter */
+  branches?: readonly RewindBranch[];
   agentId?: string;
   contextLimit?: number;
+  /** 受控播放倍速 */
   speed?: number;
+  /** 非受控初始播放倍速 */
+  defaultSpeed?: number;
+  /** 倍速变化回调 */
+  onSpeedChange?: (speed: number) => void;
   speeds?: readonly number[];
+  /** 受控仅看生效路径开关 */
+  onlyWinning?: boolean;
+  /** 非受控初始仅看生效路径开关 */
+  defaultOnlyWinning?: boolean;
+  /** 仅看生效路径变化回调 */
+  onOnlyWinningChange?: (onlyWinning: boolean) => void;
+  /** 受控锁定的分支 ID */
+  lockedBranchId?: string | null;
+  /** 非受控初始锁定的分支 ID */
+  defaultLockedBranchId?: string | null;
+  /** 锁定分支变化回调 */
+  onLockedBranchIdChange?: (branchId: string | null) => void;
   autoPlay?: boolean;
   showCost?: boolean;
+  /** 覆盖 token、费用与时长数值的格式化 */
+  formatValue?: (value: number, unit: RewindFormatUnit) => string;
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<RewindBranchesLabels>;
+  /** 点击检查点详情内「从此检查点重新运行」回调；未提供时不渲染该按钮 */
   onRewind?: (branchId: string, checkpointId: string) => void;
   surface?: RewindSurface;
+}
+
+export type RewindBranchesProps<TSource = RewindBranchesData> = RewindBranchesBaseProps &
+  DataSourceProps<RewindBranchesData, TSource>;
+const LANE_HEIGHT = 58;
+
+function ScrubTrack({
+  clock,
+  duration,
+  displayTime,
+  labels,
+  formatValue,
+  onScrub,
+}: {
+  clock: number;
+  duration: number;
+  displayTime: number;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+  onScrub: (next: number) => void;
+}) {
+  if (duration <= 0) return null;
+  const pct = Math.max(0, Math.min(100, (clock / duration) * 100));
+  return (
+    <div className="relative -mt-6 mb-2 flex h-4 items-center">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none h-[3px] w-full overflow-hidden rounded-full bg-border"
+      >
+        <span className="block h-full bg-trail/55" style={{ width: `${pct}%` }} />
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={duration}
+        step={0.05}
+        value={Math.min(duration, Math.max(0, clock))}
+        aria-label={labels.scrubAriaLabel}
+        aria-valuetext={formatValue(displayTime, "seconds")}
+        onChange={(e) => onScrub(Number(e.currentTarget.value))}
+        className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
+      />
+    </div>
+  );
+}
+
+function TimeTicks({
+  totalSec,
+  axisSec,
+  formatValue,
+}: {
+  totalSec: number;
+  axisSec: number;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+}) {
+  const ticks = useMemo(() => buildTicks(totalSec), [totalSec]);
+  return (
+    <>
+      <div aria-hidden="true" className="pointer-events-none relative h-0">
+        {ticks.map((t, i) => (
+          <span
+            key={t}
+            style={{ left: `${(t / axisSec) * 100}%` }}
+            className={cn(
+              "absolute -top-4 text-[11px] leading-3 text-muted-foreground tabular-nums",
+              i > 0 && "-translate-x-1/2",
+            )}
+          >
+            {formatValue(t, "seconds")}
+          </span>
+        ))}
+      </div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {ticks.slice(1).map((t) => (
+          <span
+            key={t}
+            style={{ left: `${(t / axisSec) * 100}%` }}
+            className="absolute inset-y-0 border-0 border-l border-dashed border-border"
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function LaneGuides({ count }: { count: number }) {
+  if (count <= 1) return null;
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {Array.from({ length: count - 1 }, (_, i) => (
+        <span
+          key={i}
+          style={{ top: (i + 1) * LANE_HEIGHT - 1 }}
+          className="absolute inset-x-0 border-0 border-b border-solid border-border/80"
+        />
+      ))}
+    </div>
+  );
+}
+
+function useLaneKeyNav(
+  rootRef: React.RefObject<HTMLDivElement | null>,
+  st: ReturnType<typeof useRewindState>,
+) {
+  return useCallback(
+    (e: KeyboardEvent<HTMLButtonElement>, branchId: string) => {
+      if (e.key === "Escape") return st.clearLocks();
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const list = st.visibleLanes;
+      const idx = list.findIndex((l) => l.branch.id === branchId);
+      const next = list[(idx + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length];
+      if (!next) return;
+      rootRef.current
+        ?.querySelector<HTMLButtonElement>(`[data-branch-btn="${next.branch.id}"]`)
+        ?.focus();
+    },
+    [rootRef, st],
+  );
+}
+
+interface TimelineCanvasProps {
+  st: ReturnType<typeof useRewindState>;
+  agentId: string;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+}
+
+function CanvasLanes({
+  st,
+  agentId,
+  labels,
+  formatValue,
+  onKeyNav,
+}: TimelineCanvasProps & {
+  onKeyNav: (e: KeyboardEvent<HTMLButtonElement>, branchId: string) => void;
+}) {
+  return st.visibleLanes.map((lane: ResolvedBranch, rowIndex: number) => (
+    <LaneRow
+      key={lane.branch.id}
+      lane={lane}
+      rowIndex={rowIndex}
+      agentId={agentId}
+      axisSec={st.model.axisSec}
+      laneHeight={LANE_HEIGHT}
+      snap={st.snap}
+      lineage={st.lineage}
+      lockedId={st.lockedId}
+      inspector={st.inspector}
+      reduced={st.reduced}
+      labels={labels}
+      formatValue={formatValue}
+      onHoverBranch={st.setHoveredId}
+      onToggleLock={st.toggleLock}
+      onInspect={st.setInspector}
+      onKeyNav={onKeyNav}
+    />
+  ));
+}
+
+function TimelineCanvas({ st, agentId, labels, formatValue }: TimelineCanvasProps) {
+  const { model, snap, visibleLanes, rowMap } = st;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const handleKeyNav = useLaneKeyNav(rootRef, st);
+  return (
+    <div ref={rootRef} data-slot="rewind-branches-canvas" className={rwbBody}>
+      <ScrubTrack
+        clock={st.pb.clock}
+        duration={model.playbackDuration}
+        displayTime={snap.time}
+        labels={labels}
+        formatValue={formatValue}
+        onScrub={st.pb.scrub}
+      />
+      <div className="relative mt-4" style={{ height: visibleLanes.length * LANE_HEIGHT }}>
+        <TimeTicks totalSec={model.totalSec} axisSec={model.axisSec} formatValue={formatValue} />
+        <LaneGuides count={visibleLanes.length} />
+        <ForkLines
+          lanes={model.lanes}
+          rowMap={rowMap}
+          axisSec={model.axisSec}
+          laneHeight={LANE_HEIGHT}
+          lineage={st.lineage}
+          activeIndex={snap.activeIndex}
+          mode={snap.mode}
+          reduced={st.reduced}
+        />
+        <CanvasLanes
+          st={st}
+          agentId={agentId}
+          labels={labels}
+          formatValue={formatValue}
+          onKeyNav={handleKeyNav}
+        />
+        <Playhead
+          time={snap.time}
+          axisSec={model.axisSec}
+          mode={snap.mode}
+          formatValue={formatValue}
+        />
+      </div>
+    </div>
+  );
 }
 const DEFAULT_SPEEDS = [1, 2, 4] as const;
 
@@ -175,18 +450,13 @@ function useReducedMotionPref() {
   return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
 }
 
-function usePlaybackState(
-  model: RunModel,
-  initialSpeed: number,
-  autoPlay: boolean,
-  reduced: boolean,
+function useRafClock(
+  playing: boolean,
+  duration: number,
+  speed: number,
+  setClock: React.Dispatch<React.SetStateAction<number>>,
+  onFinish: () => void,
 ) {
-  const duration = model.playbackDuration;
-  const [manualPlay, setManualPlay] = useState<boolean | null>(null);
-  const [clock, setClock] = useState(() => (autoPlay ? 0 : duration));
-  const [speed, setSpeed] = useState(initialSpeed);
-  const playing = manualPlay ?? (autoPlay && !reduced);
-
   useEffect(() => {
     if (!playing || duration <= 0) return;
     let raf = 0;
@@ -196,7 +466,7 @@ function usePlaybackState(
       last = now;
       setClock((prev) => {
         if (prev + dt >= duration) {
-          setManualPlay(false);
+          onFinish();
           return duration;
         }
         return prev + dt;
@@ -205,7 +475,34 @@ function usePlaybackState(
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [playing, duration, speed]);
+  }, [playing, duration, speed, setClock, onFinish]);
+}
+
+function usePlaybackState(
+  model: RunModel,
+  controlledSpeed: number | undefined,
+  initialSpeed: number,
+  onSpeedChange: ((speed: number) => void) | undefined,
+  autoPlay: boolean,
+  reduced: boolean,
+) {
+  const duration = model.playbackDuration;
+  const [manualPlay, setManualPlay] = useState<boolean | null>(null);
+  const [clock, setClock] = useState(() => (autoPlay ? 0 : duration));
+  const [innerSpeed, setInnerSpeed] = useState(initialSpeed);
+  const speed = controlledSpeed ?? innerSpeed;
+  const playing = manualPlay ?? (autoPlay && !reduced);
+  const stopPlaying = useCallback(() => setManualPlay(false), []);
+
+  useRafClock(playing, duration, speed, setClock, stopPlaying);
+
+  const setSpeed = useCallback(
+    (next: number) => {
+      if (controlledSpeed === undefined) setInnerSpeed(next);
+      onSpeedChange?.(next);
+    },
+    [controlledSpeed, onSpeedChange],
+  );
 
   const togglePlay = useCallback(() => {
     if (playing) return setManualPlay(false);
@@ -233,17 +530,44 @@ function buildLaneView(model: RunModel, onlyWinning: boolean) {
   return { visibleLanes, rowMap };
 }
 
-function useInteractionState() {
+function useInteractionState(raw: RewindBranchesBaseProps) {
+  const {
+    lockedBranchId,
+    defaultLockedBranchId,
+    onLockedBranchIdChange,
+    onlyWinning: controlledWinning,
+    defaultOnlyWinning,
+    onOnlyWinningChange,
+  } = raw;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [lockedId, setLockedId] = useState<string | null>(null);
+  const [innerLockedId, setInnerLockedId] = useState<string | null>(defaultLockedBranchId ?? null);
   const [inspector, setInspector] = useState<InspectorTarget>(null);
-  const [onlyWinning, setOnlyWinning] = useState(false);
-  const toggleLock = useCallback((id: string) => setLockedId((p) => (p === id ? null : id)), []);
-  const toggleWinning = useCallback(() => setOnlyWinning((p) => !p), []);
+  const [innerOnlyWinning, setInnerOnlyWinning] = useState(defaultOnlyWinning ?? false);
+
+  const lockedId = lockedBranchId !== undefined ? lockedBranchId : innerLockedId;
+  const onlyWinning = controlledWinning ?? innerOnlyWinning;
+
+  const toggleLock = useCallback(
+    (id: string) => {
+      const next = lockedId === id ? null : id;
+      if (lockedBranchId === undefined) setInnerLockedId(next);
+      onLockedBranchIdChange?.(next);
+    },
+    [lockedId, lockedBranchId, onLockedBranchIdChange],
+  );
+
+  const toggleWinning = useCallback(() => {
+    const next = !onlyWinning;
+    if (controlledWinning === undefined) setInnerOnlyWinning(next);
+    onOnlyWinningChange?.(next);
+  }, [onlyWinning, controlledWinning, onOnlyWinningChange]);
+
   const clearLocks = useCallback(() => {
-    setLockedId(null);
+    if (lockedBranchId === undefined) setInnerLockedId(null);
+    onLockedBranchIdChange?.(null);
     setInspector(null);
-  }, []);
+  }, [lockedBranchId, onLockedBranchIdChange]);
+
   return {
     hoveredId,
     lockedId,
@@ -257,14 +581,16 @@ function useInteractionState() {
   };
 }
 
-function useRewindState(raw: RewindBranchesProps) {
+function useRewindState(branches: readonly RewindBranch[], raw: RewindBranchesBaseProps) {
   const reduced = useReducedMotionPref();
-  const ui = useInteractionState();
-  const model = useMemo(() => buildRunModel(raw.branches), [raw.branches]);
+  const ui = useInteractionState(raw);
+  const model = useMemo(() => buildRunModel(branches), [branches]);
   const speeds = raw.speeds?.length ? raw.speeds : DEFAULT_SPEEDS;
   const pb = usePlaybackState(
     model,
-    raw.speed ?? speeds[speeds.length - 1]!,
+    raw.speed,
+    raw.defaultSpeed ?? speeds[speeds.length - 1]!,
+    raw.onSpeedChange,
     raw.autoPlay ?? true,
     reduced,
   );
@@ -316,15 +642,15 @@ function resolveTarget(lanes: readonly ResolvedBranch[], target: InspectorTarget
   return cp ? { kind: "checkpoint" as const, lane, cp } : null;
 }
 
-function TaskDetail({
-  lane,
-  task,
-  onClose,
-}: {
+interface TaskDetailProps {
   lane: ResolvedBranch;
   task: RewindTask;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onClose: () => void;
-}) {
+}
+
+function TaskDetail({ lane, task, labels, formatValue, onClose }: TaskDetailProps) {
   const gone = lane.cutoffAt !== null && task.start >= lane.cutoffAt;
   return (
     <div className="flex flex-col gap-1.5">
@@ -339,20 +665,25 @@ function TaskDetail({
             {lane.branch.name} · {task.label}
           </span>
           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-            {formatClock(task.start)}–{formatClock(task.end)}
+            {formatValue(task.start, "seconds")}–{formatValue(task.end, "seconds")}
           </span>
           {task.tokens ? (
             <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-              · {formatTokens(task.tokens)}
+              · {formatValue(task.tokens, "tokens")}
             </span>
           ) : null}
           {gone && (
             <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-              已回退丢弃
+              {labels.discardedBadge}
             </span>
           )}
         </div>
-        <button type="button" aria-label="关闭详情" onClick={onClose} className={rwbChipBtn}>
+        <button
+          type="button"
+          aria-label={labels.closeDetail}
+          onClick={onClose}
+          className={rwbChipBtn}
+        >
           <X size={11} aria-hidden="true" />
         </button>
       </div>
@@ -369,11 +700,13 @@ function TaskDetail({
 function CheckpointActions({
   branchId,
   cpId,
+  labels,
   onRewind,
   onClose,
 }: {
   branchId: string;
   cpId: string;
+  labels: RewindBranchesLabels;
   onRewind?: (branchId: string, checkpointId: string) => void;
   onClose: () => void;
 }) {
@@ -386,50 +719,64 @@ function CheckpointActions({
           className="m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-warning/14 px-2 font-sans text-[11px] leading-4 font-medium text-warning ring-1 ring-warning/35 transition-colors hover:bg-warning/20 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full"
         >
           <RotateCcw size={11} aria-hidden="true" />
-          从此检查点重新运行
+          {labels.rerunFromCheckpoint}
         </button>
       )}
-      <button type="button" aria-label="关闭详情" onClick={onClose} className={rwbChipBtn}>
+      <button
+        type="button"
+        aria-label={labels.closeDetail}
+        onClick={onClose}
+        className={rwbChipBtn}
+      >
         <X size={11} aria-hidden="true" />
       </button>
     </div>
   );
 }
 
+interface CheckpointDetailProps {
+  lane: ResolvedBranch;
+  cp: RewindCheckpoint;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+  onRewind?: (branchId: string, checkpointId: string) => void;
+  onClose: () => void;
+}
+
 function CheckpointDetail({
   lane,
   cp,
+  labels,
+  formatValue,
   onRewind,
   onClose,
-}: {
-  lane: ResolvedBranch;
-  cp: RewindCheckpoint;
-  onRewind?: (branchId: string, checkpointId: string) => void;
-  onClose: () => void;
-}) {
+}: CheckpointDetailProps) {
   const used = lane.usedCpIds.has(cp.id);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Bookmark size={13} aria-hidden="true" className="shrink-0 text-warning" />
-          <span className="truncate font-medium text-card-foreground">检查点 · {cp.label}</span>
+          <span className="truncate font-medium text-card-foreground">
+            {labels.checkpointPrefix(cp.label)}
+          </span>
           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-            {lane.branch.name} · {formatClock(cp.at)}
+            {lane.branch.name} · {formatValue(cp.at, "seconds")}
           </span>
           {cp.filesChanged !== undefined && (
             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
               <FileCode2 size={11} aria-hidden="true" />
-              {cp.filesChanged} 个文件
+              {labels.filesChanged(cp.filesChanged)}
             </span>
           )}
           <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {used ? "已触发分叉" : "未触发回退"}
+            {used ? labels.checkpointForked : labels.checkpointUnused}
           </span>
         </div>
         <CheckpointActions
           branchId={lane.branch.id}
           cpId={cp.id}
+          labels={labels}
           onRewind={onRewind}
           onClose={onClose}
         />
@@ -445,13 +792,17 @@ function CheckpointDetail({
   );
 }
 
-function DetailInspector(props: {
+interface DetailInspectorProps {
   lanes: readonly ResolvedBranch[];
   target: InspectorTarget;
   reduced: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onRewind?: (branchId: string, checkpointId: string) => void;
   onClose: () => void;
-}) {
+}
+
+function DetailInspector(props: DetailInspectorProps) {
   const resolved = resolveTarget(props.lanes, props.target);
   return (
     <AnimatePresence initial={false}>
@@ -462,6 +813,7 @@ function DetailInspector(props: {
               ? `t-${resolved.task.id}`
               : `c-${resolved.lane.branch.id}-${resolved.cp.id}`
           }
+          data-slot="rewind-branches-inspector"
           initial={props.reduced ? false : { height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           exit={props.reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
@@ -470,11 +822,19 @@ function DetailInspector(props: {
         >
           <div className={rwbInspector}>
             {resolved.kind === "task" ? (
-              <TaskDetail lane={resolved.lane} task={resolved.task} onClose={props.onClose} />
+              <TaskDetail
+                lane={resolved.lane}
+                task={resolved.task}
+                labels={props.labels}
+                formatValue={props.formatValue}
+                onClose={props.onClose}
+              />
             ) : (
               <CheckpointDetail
                 lane={resolved.lane}
                 cp={resolved.cp}
+                labels={props.labels}
+                formatValue={props.formatValue}
                 onRewind={props.onRewind}
                 onClose={props.onClose}
               />
@@ -486,11 +846,16 @@ function DetailInspector(props: {
   );
 }
 
-function formatDelta(delta: SiblingDelta) {
+function formatDelta(
+  delta: SiblingDelta,
+  formatValue: (value: number, unit: RewindFormatUnit) => string,
+) {
   const parts: string[] = [];
   if (delta.deltaSec !== 0) parts.push(`${delta.deltaSec > 0 ? "+" : ""}${delta.deltaSec}s`);
   if (delta.deltaTokens !== 0) {
-    parts.push(`${delta.deltaTokens > 0 ? "+" : "-"}${formatTokens(Math.abs(delta.deltaTokens))}`);
+    parts.push(
+      `${delta.deltaTokens > 0 ? "+" : "-"}${formatValue(Math.abs(delta.deltaTokens), "tokens")}`,
+    );
   }
   return parts.join(" · ");
 }
@@ -500,13 +865,15 @@ function ResultPill({
   leftPct,
   delta,
   reduced,
+  formatValue,
 }: {
   result: RewindResult;
   leftPct: number;
   delta: SiblingDelta | null;
   reduced: boolean;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
-  const deltaText = delta ? formatDelta(delta) : "";
+  const deltaText = delta ? formatDelta(delta, formatValue) : "";
   return (
     <motion.span
       initial={reduced ? false : { opacity: 0, x: -4 }}
@@ -585,6 +952,7 @@ function LaneTasks(props: {
   axisSec: number;
   snap: PlaybackSample;
   inspector: InspectorTarget;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onInspect: (next: InspectorTarget) => void;
 }) {
   const { lane, snap, inspector } = props;
@@ -605,6 +973,7 @@ function LaneTasks(props: {
         axisSec={props.axisSec}
         snap={snap}
         selected={selected}
+        formatValue={props.formatValue}
         onSelect={() =>
           props.onInspect(
             selected ? null : { kind: "task", branchId: lane.branch.id, taskId: task.id },
@@ -620,6 +989,8 @@ function LaneCheckpoints(props: {
   axisSec: number;
   snap: PlaybackSample;
   inspector: InspectorTarget;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onInspect: (next: InspectorTarget) => void;
 }) {
   const { lane, snap, inspector } = props;
@@ -641,6 +1012,8 @@ function LaneCheckpoints(props: {
           lane.index === snap.targetBranchIndex
         }
         selected={selected}
+        labels={props.labels}
+        formatValue={props.formatValue}
         onSelect={() =>
           props.onInspect(
             selected ? null : { kind: "checkpoint", branchId: lane.branch.id, checkpointId: cp.id },
@@ -680,6 +1053,8 @@ interface LaneRowProps {
   lockedId: string | null;
   inspector: InspectorTarget;
   reduced: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onHoverBranch: (id: string | null) => void;
   onToggleLock: (id: string) => void;
   onInspect: (next: InspectorTarget) => void;
@@ -699,36 +1074,20 @@ function LaneRow(props: LaneRowProps) {
       className="absolute inset-x-0 z-[2]"
     >
       <AttemptButton
-        lane={lane}
-        agentId={props.agentId}
+        {...props}
         leftExpr={view.leftExpr}
         busy={view.busy}
         locked={props.lockedId === lane.branch.id}
-        reduced={props.reduced}
-        onHoverBranch={props.onHoverBranch}
-        onToggleLock={props.onToggleLock}
-        onKeyNav={props.onKeyNav}
       />
-      <LaneTasks
-        lane={lane}
-        axisSec={axisSec}
-        snap={snap}
-        inspector={props.inspector}
-        onInspect={props.onInspect}
-      />
-      <LaneCheckpoints
-        lane={lane}
-        axisSec={axisSec}
-        snap={snap}
-        inspector={props.inspector}
-        onInspect={props.onInspect}
-      />
+      <LaneTasks {...props} />
+      <LaneCheckpoints {...props} />
       {view.showRes && lane.branch.result && (
         <ResultPill
           result={lane.branch.result}
           leftPct={(lane.endAt / axisSec) * 100}
           delta={lane.siblingDelta}
           reduced={props.reduced}
+          formatValue={props.formatValue}
         />
       )}
     </motion.div>
@@ -1016,6 +1375,7 @@ function TaskBlock(props: {
   axisSec: number;
   snap: PlaybackSample;
   selected: boolean;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onSelect: () => void;
 }) {
   const { task, lane, axisSec, snap } = props;
@@ -1028,7 +1388,7 @@ function TaskBlock(props: {
     <button
       type="button"
       aria-expanded={props.selected}
-      title={`${task.label} · ${formatClock(task.start)}–${formatClock(task.end)}`}
+      title={`${task.label} · ${props.formatValue(task.start, "seconds")}–${props.formatValue(task.end, "seconds")}`}
       onClick={props.onSelect}
       style={{
         left: `calc(${leftPct}% + ${padLeft}px)`,
@@ -1069,11 +1429,14 @@ function CheckpointNode(props: {
   snap: PlaybackSample;
   isTarget: boolean;
   selected: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onSelect: () => void;
 }) {
-  const { cp, lane, axisSec, isTarget, selected } = props;
+  const { cp, lane, axisSec, isTarget, selected, labels, formatValue } = props;
   const vis = resolveCheckpointVisual(cp, lane, props.snap);
   if (!vis.reached) return null;
+  const clockText = formatValue(cp.at, "seconds");
   return (
     <div
       style={{ left: `${(cp.at / axisSec) * 100}%`, top: LANE_CENTER_Y }}
@@ -1081,9 +1444,9 @@ function CheckpointNode(props: {
     >
       <button
         type="button"
-        aria-label={`检查点 ${cp.label}，${formatClock(cp.at)}`}
+        aria-label={labels.checkpointAriaLabel(cp.label, clockText)}
         aria-expanded={selected}
-        title={`检查点 · ${cp.label} · ${formatClock(cp.at)}`}
+        title={`${labels.checkpointPrefix(cp.label)} · ${clockText}`}
         onClick={props.onSelect}
         className="m-0 inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-ring"
       >
@@ -1169,12 +1532,15 @@ function StatusSummary(props: {
   targetCpLabel: string | null;
   rewindCount: number;
   finalOk: boolean;
+  labels: RewindBranchesLabels;
 }) {
   if (props.mode === "rewind") {
     return (
       <span className="hidden min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-medium text-warning @min-[35rem]/rewind:inline-flex">
         <RotateCcw size={12} aria-hidden="true" className="shrink-0" />
-        <span className="truncate">正在回退至 {props.targetCpLabel ?? "检查点"}</span>
+        <span className="truncate">
+          {props.labels.rewindingTo(props.targetCpLabel ?? props.labels.checkpointFallback)}
+        </span>
       </span>
     );
   }
@@ -1182,13 +1548,13 @@ function StatusSummary(props: {
     return (
       <span className="hidden min-w-0 flex-1 items-center gap-1.5 truncate text-xs text-muted-foreground @min-[35rem]/rewind:inline-flex">
         <span aria-hidden="true" className="inline-block size-1.5 shrink-0 rounded-full bg-trail" />
-        <span className="truncate">{props.activeName} 执行中</span>
+        <span className="truncate">{props.labels.branchRunning(props.activeName)}</span>
       </span>
     );
   }
   const text = props.finalOk
-    ? `经 ${props.rewindCount} 次回退后通过`
-    : `已结束 · ${props.rewindCount} 次回退`;
+    ? props.labels.passedAfterRewinds(props.rewindCount)
+    : props.labels.endedWithRewinds(props.rewindCount);
   return (
     <span className="hidden min-w-0 flex-1 items-center gap-1.5 truncate text-xs text-muted-foreground @min-[35rem]/rewind:inline-flex">
       <span
@@ -1203,19 +1569,22 @@ function StatusSummary(props: {
   );
 }
 
-function HeaderControls(props: {
+interface HeaderControlsProps {
   speed: number;
   playing: boolean;
+  labels: RewindBranchesLabels;
   onCycleSpeed: () => void;
   onStep: (dir: -1 | 1) => void;
   onTogglePlay: () => void;
-}) {
+}
+
+function HeaderControls(props: HeaderControlsProps) {
   return (
     <>
       <div className="hidden items-center gap-1 @min-[35rem]/rewind:inline-flex">
         <button
           type="button"
-          aria-label={`切换倍速，当前 ${props.speed}x`}
+          aria-label={props.labels.cycleSpeedAriaLabel(props.speed)}
           onClick={props.onCycleSpeed}
           className={cn(rwbChipBtn, "h-7 px-1.5 font-medium tabular-nums")}
         >
@@ -1223,7 +1592,7 @@ function HeaderControls(props: {
         </button>
         <button
           type="button"
-          aria-label="上一回退节点"
+          aria-label={props.labels.prevRewindAriaLabel}
           onClick={() => props.onStep(-1)}
           className={rwbIconBtn}
         >
@@ -1231,7 +1600,7 @@ function HeaderControls(props: {
         </button>
         <button
           type="button"
-          aria-label="下一回退节点"
+          aria-label={props.labels.nextRewindAriaLabel}
           onClick={() => props.onStep(1)}
           className={rwbIconBtn}
         >
@@ -1240,7 +1609,7 @@ function HeaderControls(props: {
       </div>
       <button
         type="button"
-        aria-label={props.playing ? "暂停回放" : "播放回放"}
+        aria-label={props.playing ? props.labels.pausePlayback : props.labels.playPlayback}
         onClick={props.onTogglePlay}
         className={rwbIconBtn}
       >
@@ -1254,8 +1623,19 @@ function HeaderControls(props: {
   );
 }
 
+function RunHeaderFrame({ title }: { title: ReactNode }) {
+  return (
+    <header data-slot="rewind-branches-header" className={rwbBar}>
+      <History size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      <span className="max-w-[70%] truncate text-[0.8125rem] leading-5 font-medium text-card-foreground group-data-[surface=classic]/rewind:font-semibold">
+        {title}
+      </span>
+    </header>
+  );
+}
+
 function RunHeader(props: {
-  title: string;
+  title: ReactNode;
   mode: PlaybackMode;
   activeName: string;
   targetCpLabel: string | null;
@@ -1265,19 +1645,22 @@ function RunHeader(props: {
   totalSec: number;
   speed: number;
   playing: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onCycleSpeed: () => void;
   onStep: (dir: -1 | 1) => void;
   onTogglePlay: () => void;
 }) {
   return (
-    <header className={rwbBar}>
+    <header data-slot="rewind-branches-header" className={rwbBar}>
       <History size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
       <span className="max-w-[44%] truncate text-[0.8125rem] leading-5 font-medium text-card-foreground group-data-[surface=classic]/rewind:font-semibold">
         {props.title}
       </span>
       <StatusSummary {...props} />
       <span className={cn(rwbClock, "ms-auto")}>
-        {formatClock(props.displayTime)} / {formatClock(props.totalSec)}
+        {props.formatValue(props.displayTime, "seconds")} /{" "}
+        {props.formatValue(props.totalSec, "seconds")}
       </span>
       <HeaderControls {...props} />
     </header>
@@ -1329,7 +1712,12 @@ function ForkLines(props: {
   );
 }
 
-function Playhead(props: { time: number; axisSec: number; mode: PlaybackMode }) {
+function Playhead(props: {
+  time: number;
+  axisSec: number;
+  mode: PlaybackMode;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+}) {
   if (props.mode === "done") return null;
   const left = Math.max(0, Math.min(100, (props.time / props.axisSec) * 100));
   const rewinding = props.mode === "rewind";
@@ -1355,12 +1743,48 @@ function Playhead(props: { time: number; axisSec: number; mode: PlaybackMode }) 
             <RotateCcw size={9} />
           </span>
         ) : (
-          formatClock(props.time)
+          props.formatValue(props.time, "seconds")
         )}
       </span>
     </div>
   );
 }
+const DEFAULT_REWIND_BRANCHES_LABELS: RewindBranchesLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无运行分支记录",
+  title: "分支回放",
+  scrubAriaLabel: "回放时间轴",
+  rewindingTo: (cpLabel) => `正在回退至 ${cpLabel}`,
+  checkpointFallback: "检查点",
+  branchRunning: (name) => `${name} 执行中`,
+  passedAfterRewinds: (count) => `经 ${count} 次回退后通过`,
+  endedWithRewinds: (count) => `已结束 · ${count} 次回退`,
+  cycleSpeedAriaLabel: (speed) => `切换倍速，当前 ${speed}x`,
+  prevRewindAriaLabel: "上一回退节点",
+  nextRewindAriaLabel: "下一回退节点",
+  pausePlayback: "暂停回放",
+  playPlayback: "播放回放",
+  discardedBadge: "已回退丢弃",
+  closeDetail: "关闭详情",
+  rerunFromCheckpoint: "从此检查点重新运行",
+  checkpointPrefix: (label) => `检查点 · ${label}`,
+  checkpointAriaLabel: (label, time) => `检查点 ${label}，${time}`,
+  filesChanged: (count) => `${count} 个文件`,
+  checkpointForked: "已触发分叉",
+  checkpointUnused: "未触发回退",
+  notStarted: "尚未开始",
+  restoredTokens: (formatted) => `恢复 ${formatted}`,
+  ownTokens: (formatted) => `新增 ${formatted}`,
+  droppedTokens: (formatted) => `丢弃 ${formatted}`,
+  rewindDropped: (formatted) => `回退丢弃 ${formatted}`,
+  totalDropped: (formatted) => `累计丢弃 ${formatted}`,
+  limitLabel: (formatted) => `${formatted} 上限`,
+  contextWindowTitle: "上下文窗口",
+  onlyWinning: "仅看生效路径",
+  announcedRewind: (cpLabel) => `正在回退至 ${cpLabel}`,
+  announcedDone: (count) => `运行已结束，共回退 ${count} 次`,
+};
+
 function sumTasksUpTo(branch: RewindBranch, time: number) {
   let sum = 0;
   for (const task of branch.tasks) {
@@ -1468,6 +1892,12 @@ function formatTokens(tokens: number): string {
   return String(rounded);
 }
 
+function defaultFormatRewindValue(value: number, unit: RewindFormatUnit): string {
+  if (unit === "tokens") return formatTokens(value);
+  if (unit === "cost") return `$${value.toFixed(2)}`;
+  return formatClock(value);
+}
+
 function buildTicks(totalSec: number): number[] {
   const step = totalSec <= 20 ? 5 : totalSec <= 60 ? 10 : 15;
   const ticks: number[] = [];
@@ -1475,9 +1905,14 @@ function buildTicks(totalSec: number): number[] {
   return ticks;
 }
 
-function getAnnouncement(mode: PlaybackMode, cpLabel: string | null, rewindCount: number) {
-  if (mode === "rewind") return `正在回退至 ${cpLabel ?? "检查点"}`;
-  if (mode === "done") return `运行已结束，共回退 ${rewindCount} 次`;
+function getAnnouncement(
+  mode: PlaybackMode,
+  cpLabel: string | null,
+  rewindCount: number,
+  labels: RewindBranchesLabels = DEFAULT_REWIND_BRANCHES_LABELS,
+) {
+  if (mode === "rewind") return labels.announcedRewind(cpLabel ?? labels.checkpointFallback);
+  if (mode === "done") return labels.announcedDone(rewindCount);
   return "";
 }
 function ContextBar({
@@ -1517,11 +1952,19 @@ function ContextBar({
   );
 }
 
-function formatBreakdown(live: ReturnType<typeof computeLiveContext>, costUsd?: number) {
-  if (!live.started) return "尚未开始";
-  const parts = [`恢复 ${formatTokens(live.restored)}`, `新增 ${formatTokens(live.own)}`];
-  if (live.dropped > 0) parts.push(`丢弃 ${formatTokens(live.dropped)}`);
-  if (costUsd !== undefined) parts.push(`$${costUsd.toFixed(2)}`);
+function formatBreakdown(
+  live: ReturnType<typeof computeLiveContext>,
+  labels: RewindBranchesLabels,
+  formatValue: (value: number, unit: RewindFormatUnit) => string,
+  costUsd?: number,
+) {
+  if (!live.started) return labels.notStarted;
+  const parts = [
+    labels.restoredTokens(formatValue(live.restored, "tokens")),
+    labels.ownTokens(formatValue(live.own, "tokens")),
+  ];
+  if (live.dropped > 0) parts.push(labels.droppedTokens(formatValue(live.dropped, "tokens")));
+  if (costUsd !== undefined) parts.push(formatValue(costUsd, "cost"));
   return parts.join(" · ");
 }
 
@@ -1529,10 +1972,12 @@ function ContextValue({
   started,
   over,
   total,
+  formatValue,
 }: {
   started: boolean;
   over: boolean;
   total: number;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
   return (
     <span
@@ -1542,23 +1987,27 @@ function ContextValue({
         !started ? "text-muted-foreground" : over ? "text-destructive" : "text-card-foreground",
       )}
     >
-      {started ? formatTokens(total) : "–"}
+      {started ? formatValue(total, "tokens") : "–"}
     </span>
   );
 }
 
-function ContextRow(props: {
+interface ContextRowProps {
   lane: ResolvedBranch;
   agentId: string;
   limit: number;
   snap: PlaybackSample;
   faded: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onInspectRow: (text: string | null) => void;
   onToggleLock: (id: string) => void;
-}) {
+}
+
+function ContextRow(props: ContextRowProps) {
   const { lane, snap } = props;
   const live = computeLiveContext(lane, snap);
-  const breakdown = formatBreakdown(live, lane.branch.costUsd);
+  const breakdown = formatBreakdown(live, props.labels, props.formatValue, lane.branch.costUsd);
   const detail = live.started ? `${lane.branch.name}：${breakdown}` : null;
   return (
     <li
@@ -1585,7 +2034,12 @@ function ContextRow(props: {
           {lane.branch.name}
         </span>
         <ContextBar lane={lane} limit={props.limit} live={live} />
-        <ContextValue started={live.started} over={live.total > props.limit} total={live.total} />
+        <ContextValue
+          started={live.started}
+          over={live.total > props.limit}
+          total={live.total}
+          formatValue={props.formatValue}
+        />
         <span className="sr-only">，{breakdown}</span>
       </button>
     </li>
@@ -1598,11 +2052,15 @@ function TrayMeta(props: {
   snap: PlaybackSample;
   hoverText: string | null;
   showCost: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
-  const { model, snap, hoverText } = props;
+  const { model, snap, hoverText, labels, formatValue } = props;
   if (snap.mode === "rewind" && snap.droppedTokens > 0) {
     return (
-      <span className="font-medium text-warning">回退丢弃 {formatTokens(snap.droppedTokens)}</span>
+      <span className="font-medium text-warning">
+        {labels.rewindDropped(formatValue(snap.droppedTokens, "tokens"))}
+      </span>
     );
   }
   if (hoverText) {
@@ -1617,15 +2075,15 @@ function TrayMeta(props: {
     <span className="flex flex-wrap items-center justify-end gap-2 text-muted-foreground">
       {hasWaste && (
         <span className="hidden text-[11px] @min-[35rem]/rewind:inline">
-          累计丢弃 {formatTokens(model.totalDroppedTokens)}
+          {labels.totalDropped(formatValue(model.totalDroppedTokens, "tokens"))}
         </span>
       )}
       {props.showCost && model.totalCostUsd !== null && snap.mode === "done" && (
         <span className="hidden text-[11px] tabular-nums @min-[35rem]/rewind:inline">
-          ${model.totalCostUsd.toFixed(2)}
+          {formatValue(model.totalCostUsd, "cost")}
         </span>
       )}
-      <span>{formatTokens(props.limit)} 上限</span>
+      <span>{labels.limitLabel(formatValue(props.limit, "tokens"))}</span>
     </span>
   );
 }
@@ -1639,12 +2097,14 @@ function TrayHeader(props: {
   snap: PlaybackSample;
   hoverText: string | null;
   showCost: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
   return (
     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs leading-4">
       <div className="flex items-center gap-2">
         <span className="font-medium text-card-foreground group-data-[surface=classic]/rewind:font-semibold">
-          上下文窗口
+          {props.labels.contextWindowTitle}
         </span>
         {props.canFilter && (
           <button
@@ -1658,7 +2118,7 @@ function TrayHeader(props: {
             )}
           >
             <Filter size={10} aria-hidden="true" />
-            仅看生效路径
+            {props.labels.onlyWinning}
           </button>
         )}
       </div>
@@ -1676,12 +2136,14 @@ function ContextTray(props: {
   snap: PlaybackSample;
   onlyWinning: boolean;
   showCost: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onToggleWinning: () => void;
   onToggleLock: (id: string) => void;
 }) {
   const [hoverText, setHoverText] = useState<string | null>(null);
   return (
-    <div className={rwbTray}>
+    <div data-slot="rewind-branches-tray" className={rwbTray}>
       <TrayHeader
         canFilter={props.model.lanes.length > props.model.winningIds.size}
         onlyWinning={props.onlyWinning}
@@ -1691,6 +2153,8 @@ function ContextTray(props: {
         snap={props.snap}
         hoverText={hoverText}
         showCost={props.showCost}
+        labels={props.labels}
+        formatValue={props.formatValue}
       />
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {props.visibleLanes.map((lane) => (
@@ -1701,6 +2165,8 @@ function ContextTray(props: {
             limit={props.limit}
             snap={props.snap}
             faded={props.lineage.size > 0 && !props.lineage.has(lane.branch.id)}
+            labels={props.labels}
+            formatValue={props.formatValue}
             onInspectRow={setHoverText}
             onToggleLock={props.onToggleLock}
           />
@@ -1709,189 +2175,34 @@ function ContextTray(props: {
     </div>
   );
 }
-const LANE_HEIGHT = 58;
-
-function ScrubTrack({
-  clock,
-  duration,
-  displayTime,
-  onScrub,
-}: {
-  clock: number;
-  duration: number;
-  displayTime: number;
-  onScrub: (next: number) => void;
-}) {
-  if (duration <= 0) return null;
-  const pct = Math.max(0, Math.min(100, (clock / duration) * 100));
-  return (
-    <div className="relative -mt-6 mb-2 flex h-4 items-center">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none h-[3px] w-full overflow-hidden rounded-full bg-border"
-      >
-        <span className="block h-full bg-trail/55" style={{ width: `${pct}%` }} />
-      </div>
-      <input
-        type="range"
-        min={0}
-        max={duration}
-        step={0.05}
-        value={Math.min(duration, Math.max(0, clock))}
-        aria-label="回放时间轴"
-        aria-valuetext={formatClock(displayTime)}
-        onChange={(e) => onScrub(Number(e.currentTarget.value))}
-        className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
-      />
-    </div>
-  );
-}
-
-function TimeTicks({ totalSec, axisSec }: { totalSec: number; axisSec: number }) {
-  const ticks = useMemo(() => buildTicks(totalSec), [totalSec]);
-  return (
-    <>
-      <div aria-hidden="true" className="pointer-events-none relative h-0">
-        {ticks.map((t, i) => (
-          <span
-            key={t}
-            style={{ left: `${(t / axisSec) * 100}%` }}
-            className={cn(
-              "absolute -top-4 text-[11px] leading-3 text-muted-foreground tabular-nums",
-              i > 0 && "-translate-x-1/2",
-            )}
-          >
-            {formatClock(t)}
-          </span>
-        ))}
-      </div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        {ticks.slice(1).map((t) => (
-          <span
-            key={t}
-            style={{ left: `${(t / axisSec) * 100}%` }}
-            className="absolute inset-y-0 border-0 border-l border-dashed border-border"
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function LaneGuides({ count }: { count: number }) {
-  if (count <= 1) return null;
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      {Array.from({ length: count - 1 }, (_, i) => (
-        <span
-          key={i}
-          style={{ top: (i + 1) * LANE_HEIGHT - 1 }}
-          className="absolute inset-x-0 border-0 border-b border-solid border-border/80"
-        />
-      ))}
-    </div>
-  );
-}
-
-function useLaneKeyNav(
-  rootRef: React.RefObject<HTMLDivElement | null>,
-  st: ReturnType<typeof useRewindState>,
-) {
-  return useCallback(
-    (e: KeyboardEvent<HTMLButtonElement>, branchId: string) => {
-      if (e.key === "Escape") return st.clearLocks();
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      e.preventDefault();
-      const list = st.visibleLanes;
-      const idx = list.findIndex((l) => l.branch.id === branchId);
-      const next = list[(idx + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length];
-      if (!next) return;
-      rootRef.current
-        ?.querySelector<HTMLButtonElement>(`[data-branch-btn="${next.branch.id}"]`)
-        ?.focus();
-    },
-    [rootRef, st],
-  );
-}
-
-function LaneList({
-  st,
-  agentId,
-  onKeyNav,
-}: {
-  st: ReturnType<typeof useRewindState>;
-  agentId: string;
-  onKeyNav: (e: KeyboardEvent<HTMLButtonElement>, branchId: string) => void;
-}) {
-  return st.visibleLanes.map((lane: ResolvedBranch, rowIndex: number) => (
-    <LaneRow
-      key={lane.branch.id}
-      lane={lane}
-      rowIndex={rowIndex}
-      agentId={agentId}
-      axisSec={st.model.axisSec}
-      laneHeight={LANE_HEIGHT}
-      snap={st.snap}
-      lineage={st.lineage}
-      lockedId={st.lockedId}
-      inspector={st.inspector}
-      reduced={st.reduced}
-      onHoverBranch={st.setHoveredId}
-      onToggleLock={st.toggleLock}
-      onInspect={st.setInspector}
-      onKeyNav={onKeyNav}
-    />
-  ));
-}
-
-function TimelineCanvas({
-  st,
-  agentId,
-}: {
-  st: ReturnType<typeof useRewindState>;
-  agentId: string;
-}) {
-  const { model, snap, visibleLanes, rowMap } = st;
-  const rootRef = useRef<HTMLDivElement>(null);
-  const handleKeyNav = useLaneKeyNav(rootRef, st);
-  return (
-    <div ref={rootRef} className={rwbBody}>
-      <ScrubTrack
-        clock={st.pb.clock}
-        duration={model.playbackDuration}
-        displayTime={snap.time}
-        onScrub={st.pb.scrub}
-      />
-      <div className="relative mt-4" style={{ height: visibleLanes.length * LANE_HEIGHT }}>
-        <TimeTicks totalSec={model.totalSec} axisSec={model.axisSec} />
-        <LaneGuides count={visibleLanes.length} />
-        <ForkLines
-          lanes={model.lanes}
-          rowMap={rowMap}
-          axisSec={model.axisSec}
-          laneHeight={LANE_HEIGHT}
-          lineage={st.lineage}
-          activeIndex={snap.activeIndex}
-          mode={snap.mode}
-          reduced={st.reduced}
-        />
-        <LaneList st={st} agentId={agentId} onKeyNav={handleKeyNav} />
-        <Playhead time={snap.time} axisSec={model.axisSec} mode={snap.mode} />
-      </div>
-    </div>
-  );
-}
-
-function stripRewindProps(raw: RewindBranchesProps) {
+function stripRewindProps<TSource>(raw: RewindBranchesProps<TSource>) {
   const {
-    title: _t,
+    data: _data,
+    adapter: _adapter,
     branches: _b,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _t,
     agentId: _ag,
     contextLimit: _c,
     speed: _s,
+    defaultSpeed: _ds,
+    onSpeedChange: _osc,
     speeds: _sp,
+    onlyWinning: _ow,
+    defaultOnlyWinning: _dow,
+    onOnlyWinningChange: _oowc,
+    lockedBranchId: _lbi,
+    defaultLockedBranchId: _dlbi,
+    onLockedBranchIdChange: _olbic,
     autoPlay: _a,
     showCost: _sc,
+    formatValue: _fv,
+    labels: _lb,
     onRewind: _or,
     surface: _sf,
     className: _cn,
@@ -1900,20 +2211,21 @@ function stripRewindProps(raw: RewindBranchesProps) {
   return rest;
 }
 
-function RewindCard({
-  raw,
-  st,
-  agentId,
-}: {
-  raw: RewindBranchesProps;
+interface RewindFrameProps {
+  title: ReactNode;
+  raw: RewindBranchesBaseProps;
   st: ReturnType<typeof useRewindState>;
-  agentId: string;
-}) {
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+}
+
+function RewindCard({ title, raw, st, labels, formatValue }: RewindFrameProps) {
+  const agentId = raw.agentId ?? "agent";
   const { model, snap } = st;
   return (
-    <div className={rwbCard}>
+    <div data-slot="rewind-branches-card" className={rwbCard}>
       <RunHeader
-        title={raw.title}
+        title={title}
         mode={snap.mode}
         activeName={st.activeName}
         targetCpLabel={snap.targetCpLabel}
@@ -1923,15 +2235,19 @@ function RewindCard({
         totalSec={model.totalSec}
         speed={st.pb.speed}
         playing={st.pb.playing}
+        labels={labels}
+        formatValue={formatValue}
         onCycleSpeed={st.cycleSpeed}
         onStep={st.step}
         onTogglePlay={st.pb.togglePlay}
       />
-      <TimelineCanvas st={st} agentId={agentId} />
+      <TimelineCanvas st={st} agentId={agentId} labels={labels} formatValue={formatValue} />
       <DetailInspector
         lanes={model.lanes}
         target={st.inspector}
         reduced={st.reduced}
+        labels={labels}
+        formatValue={formatValue}
         onRewind={raw.onRewind}
         onClose={() => st.setInspector(null)}
       />
@@ -1939,26 +2255,22 @@ function RewindCard({
   );
 }
 
-function RewindFrame({
-  raw,
-  st,
-}: {
-  raw: RewindBranchesProps;
-  st: ReturnType<typeof useRewindState>;
-}) {
-  const agentId = raw.agentId ?? "agent";
+function RewindFrame(props: RewindFrameProps) {
+  const { raw, st, labels, formatValue } = props;
   return (
-    <div className={rwbFrame}>
-      <RewindCard raw={raw} st={st} agentId={agentId} />
+    <div data-slot="rewind-branches-frame" className={rwbFrame}>
+      <RewindCard {...props} />
       <ContextTray
         model={st.model}
         visibleLanes={st.visibleLanes}
-        agentId={agentId}
+        agentId={raw.agentId ?? "agent"}
         limit={raw.contextLimit ?? 200_000}
         lineage={st.lineage}
         snap={st.snap}
         onlyWinning={st.onlyWinning}
         showCost={raw.showCost ?? true}
+        labels={labels}
+        formatValue={formatValue}
         onToggleWinning={st.toggleWinning}
         onToggleLock={st.toggleLock}
       />
@@ -1966,19 +2278,51 @@ function RewindFrame({
   );
 }
 
-export function RewindBranches(raw: RewindBranchesProps) {
-  const st = useRewindState(raw);
-  const divProps = stripRewindProps(raw);
+export function RewindBranches<TSource = RewindBranchesData>(raw: RewindBranchesProps<TSource>) {
+  const adapted = useAdaptedData(raw);
+  const branches = adapted ?? raw.branches ?? [];
+  const status = resolveDataStatus(raw.status, branches.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_REWIND_BRANCHES_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  const formatValue = raw.formatValue ?? defaultFormatRewindValue;
+  const title = raw.title ?? labels.title;
+  const st = useRewindState(branches, raw);
+
   return (
     <div
-      {...divProps}
+      {...stripRewindProps(raw)}
+      aria-busy={status === "loading" || undefined}
       data-slot="rewind-branches"
       data-surface={raw.surface ?? "clean"}
+      data-status={status}
       className={cn(rwbRoot, raw.className)}
     >
-      <RewindFrame raw={raw} st={st} />
+      {status === "success" ? (
+        <RewindFrame title={title} raw={raw} st={st} labels={labels} formatValue={formatValue} />
+      ) : (
+        <div data-slot="rewind-branches-frame" className={rwbFrame}>
+          <div data-slot="rewind-branches-card" className={rwbCard}>
+            <RunHeaderFrame title={title} />
+            <DataState
+              status={status}
+              error={raw.error}
+              onRetry={raw.onRetry}
+              loadingState={raw.loadingState}
+              emptyState={raw.emptyState}
+              errorState={raw.errorState}
+              labels={labels}
+              skeletonRows={4}
+              className="p-6"
+            />
+          </div>
+        </div>
+      )}
       <output className="sr-only" aria-live="polite" aria-atomic="true">
-        {getAnnouncement(st.snap.mode, st.snap.targetCpLabel, st.model.rewindCount)}
+        {status === "success"
+          ? getAnnouncement(st.snap.mode, st.snap.targetCpLabel, st.model.rewindCount, labels)
+          : ""}
       </output>
     </div>
   );

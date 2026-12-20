@@ -3,4 +3,6 @@
  */
 import { StackedAreaIsolate } from "@matt-ui/ui/catalog";
 
-export const StackedAreaIsolateBasic = () => <StackedAreaIsolate fit />;
+const StackedAreaIsolateBasic = () => <StackedAreaIsolate fit />;
+
+export default StackedAreaIsolateBasic;

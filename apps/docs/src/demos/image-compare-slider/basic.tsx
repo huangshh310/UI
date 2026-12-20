@@ -3,4 +3,6 @@
  */
 import { ImageCompareSlider } from "@matt-ui/ui/catalog";
 
-export const ImageCompareSliderBasic = () => <ImageCompareSlider fit />;
+const ImageCompareSliderBasic = () => <ImageCompareSlider fit />;
+
+export default ImageCompareSliderBasic;

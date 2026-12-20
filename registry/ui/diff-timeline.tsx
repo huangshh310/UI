@@ -3,10 +3,18 @@
 
 /**
  * DiffTimeline：用叠加面积曲线与逐文件差异条展示一次智能体运行的编辑轨迹。
- * 新增/删除曲线与净值虚线共用来自全部编辑的固定比例尺；悬停图表或文件行查看差异与基线标记，
- * 键盘方向键/Home/End/Esc 浏览编辑，live 模式播报当前文件并点亮端点与像素标记。
+ * 业务数据由使用者通过 data 与可选 adapter 提供，非成功态保持顶栏框架可见。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { File, FileCode2, FileImage } from "lucide-react";
@@ -147,18 +155,52 @@ export interface DiffTimelineAgent {
   name: string;
 }
 
-export interface DiffTimelineProps extends Omit<ComponentProps<"section">, "title"> {
-  /** 代理身份与显示名 */
-  agent: DiffTimelineAgent;
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface DiffTimelineData {
+  /** 全部编辑；时间轴比例尺由全部编辑推导，播放过程中不会回缩 */
+  edits: readonly DiffEdit[];
+  /** 可选代理信息，可被顶层 agent 属性覆盖 */
+  agent?: DiffTimelineAgent;
+  /** 可选上下文文本，可被顶层 context 属性覆盖 */
+  context?: string;
+  /** 可选已进行秒数，可被顶层 elapsed 属性覆盖 */
+  elapsed?: number;
+  /** 可选时间轴总长度（秒），可被顶层 duration 属性覆盖 */
+  duration?: number;
+  /** 可选实时写入状态，可被顶层 live 属性覆盖 */
+  live?: boolean;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface DiffTimelineLabels extends DataStateLabels {
+  defaultAgent: string;
+  editingPrefix: string;
+  waitingForFirstEdit: string;
+  noEditsYet: string;
+  doneSummary: (count: number, clock: string) => string;
+  acrossFiles: (count: number) => string;
+  added: string;
+  removed: string;
+  net: string;
+  changedLines: string;
+  filesLabel: string;
+  binary: string;
+  waitingForChanges: string;
+  noFileChanges: string;
+  chartAria: (agentName: string) => string;
+}
+
+export interface DiffTimelineBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
+  /** 代理身份与显示名；省略时取 data.agent 或 labels.defaultAgent */
+  agent?: DiffTimelineAgent;
   /** 名称后的安静上下文文本，例如 PR 编号 */
   context?: string;
-  /** 全部编辑；时间轴比例尺由全部编辑推导，播放过程中不会回缩 */
-  edits: DiffEdit[];
-  /** 运行已进行的秒数；缺省为最后一次编辑的时间，之后的编辑保持隐藏 */
+  /** 运行已进行的秒数；缺省为 data.elapsed 或最后一次编辑的时间 */
   elapsed?: number;
   /** 仍在写入：像素标记闪烁、曲线端点呼吸、状态行播报当前文件 */
   live?: boolean;
-  /** 时间轴总长度（秒）；缺省为运行时长向上取整到整分钟 */
+  /** 时间轴总长度（秒）；缺省为 data.duration 或运行时长向上取整到整分钟 */
   duration?: number;
   /** 文件列表滚动前显示的行数，卡片高度保持不变 */
   maxRows?: number;
@@ -168,8 +210,23 @@ export interface DiffTimelineProps extends Omit<ComponentProps<"section">, "titl
   defaultOpenEdit?: number | null;
   /** 打开或关闭编辑时触发；关闭时为 null */
   onOpenEditChange?: (index: number | null) => void;
+  /** 覆盖行数/刻度数值格式化 */
+  formatValue?: (value: number) => string;
+  /** 覆盖时长（秒）格式化 */
+  formatDuration?: (seconds: number) => string;
+  /** 覆盖组件内部文案与状态文案 */
+  labels?: Partial<DiffTimelineLabels>;
 }
-const DiffYAxis = ({ timeline }: { timeline: PreparedTimeline }) => (
+
+export type DiffTimelineProps<TSource = DiffTimelineData> = DiffTimelineBaseProps &
+  DataSourceProps<DiffTimelineData, TSource>;
+const DiffYAxis = ({
+  timeline,
+  formatValue,
+}: {
+  timeline: PreparedTimeline;
+  formatValue?: (value: number) => string;
+}) => (
   <div className="relative h-[156px] text-right text-[11px] leading-4 text-muted-foreground tabular-nums">
     {timeline.yScale.ticks.map((value) => (
       <span
@@ -177,7 +234,7 @@ const DiffYAxis = ({ timeline }: { timeline: PreparedTimeline }) => (
         className="absolute right-2.5 -translate-y-1/2"
         style={{ top: `${(1 - value / timeline.yScale.max) * 100}%` }}
       >
-        {formatAxisValue(value)}
+        {formatValue ? formatValue(value) : formatAxisValue(value)}
       </span>
     ))}
   </div>
@@ -207,7 +264,13 @@ const DiffGridLines = ({ timeline }: { timeline: PreparedTimeline }) => (
   </>
 );
 
-const DiffXTicks = ({ timeline }: { timeline: PreparedTimeline }) => (
+const DiffXTicks = ({
+  timeline,
+  formatDuration,
+}: {
+  timeline: PreparedTimeline;
+  formatDuration?: (seconds: number) => string;
+}) => (
   <div className="relative mt-1.5 h-4 text-[11px] leading-4 text-muted-foreground tabular-nums">
     {timeline.xTicks.map((tick, index) => {
       const first = index === 0;
@@ -222,7 +285,7 @@ const DiffXTicks = ({ timeline }: { timeline: PreparedTimeline }) => (
           )}
           style={first || last ? undefined : { left: `${percent}%` }}
         >
-          {formatClock(tick)}
+          {formatDuration ? formatDuration(tick) : formatClock(tick)}
         </span>
       );
     })}
@@ -389,19 +452,19 @@ const useChartGeometry = (timeline: PreparedTimeline): DiffChartGeometry =>
     [timeline],
   );
 
-const DiffPlotStage = ({
-  timeline,
-  live,
-  geometry,
-  gradientId,
-  interaction,
-}: {
+interface DiffPlotStageProps {
   timeline: PreparedTimeline;
   live: boolean;
   geometry: DiffChartGeometry;
   gradientId: string;
   interaction: TimelineInteraction;
-}) => {
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
+}
+
+const DiffPlotStage = (props: DiffPlotStageProps) => {
+  const { timeline, live, geometry, gradientId, interaction, labels } = props;
   const openEdit = interaction.openEdit;
   const guidePercent = openEdit ? Math.min(100, (openEdit.at / timeline.duration) * 100) : 0;
   return (
@@ -425,27 +488,34 @@ const DiffPlotStage = ({
       ) : null}
       <DiffBaselineMarks timeline={timeline} hoveredFile={interaction.hoveredFile} />
       <DiffEndpoints geometry={geometry} live={live} />
-      <DiffTimelinePopover edit={openEdit} duration={timeline.duration} />
+      <DiffTimelinePopover
+        edit={openEdit}
+        duration={timeline.duration}
+        labels={labels}
+        formatValue={props.formatValue}
+        formatDuration={props.formatDuration}
+      />
       {timeline.all.length === 0 ? (
         <p className="pointer-events-none absolute inset-0 m-0 grid place-items-center text-xs text-muted-foreground">
-          Waiting for changes
+          {labels.waitingForChanges}
         </p>
       ) : null}
     </div>
   );
 };
 
-const DiffTimelineChart = ({
-  timeline,
-  live,
-  agentName,
-  interaction,
-}: {
+interface DiffTimelineChartProps {
   timeline: PreparedTimeline;
   live: boolean;
   agentName: string;
   interaction: TimelineInteraction;
-}) => {
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
+}
+
+const DiffTimelineChart = (props: DiffTimelineChartProps) => {
+  const { timeline, live, agentName, interaction, labels } = props;
   const gradientId = `dt-${useId().replaceAll(":", "")}`;
   const geometry = useChartGeometry(timeline);
   const leaveChart = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -458,7 +528,7 @@ const DiffTimelineChart = ({
   };
   return (
     <div className="grid grid-cols-[40px_minmax(0,1fr)] pr-4 pt-[22px] pb-1.5">
-      <DiffYAxis timeline={timeline} />
+      <DiffYAxis timeline={timeline} formatValue={props.formatValue} />
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 图表分组是单一键盘与指针浏览控件，方向键逐条切换编辑 */}
       <div
         data-slot="diff-timeline-chart"
@@ -466,7 +536,7 @@ const DiffTimelineChart = ({
         role="group"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tab 聚焦图表后用方向键逐条浏览编辑
         tabIndex={0}
-        aria-label={`${agentName} – lines added and removed over time; use the arrow keys to step through the edits`}
+        aria-label={labels.chartAria(agentName)}
         className={cn("relative rounded-sm", DIFF_TIMELINE_FOCUS_RING)}
         onKeyDown={interaction.handleKeyDown}
         onPointerMove={interaction.handlePointer}
@@ -480,8 +550,11 @@ const DiffTimelineChart = ({
           geometry={geometry}
           gradientId={gradientId}
           interaction={interaction}
+          labels={labels}
+          formatValue={props.formatValue}
+          formatDuration={props.formatDuration}
         />
-        <DiffXTicks timeline={timeline} />
+        <DiffXTicks timeline={timeline} formatDuration={props.formatDuration} />
       </div>
     </div>
   );
@@ -632,12 +705,43 @@ function prepareDiffTimeline(
 }
 type DiffCountSign = "+" | "−" | "net" | "none";
 
+const DEFAULT_DIFF_TIMELINE_LABELS: DiffTimelineLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultAgent: "Agent",
+  editingPrefix: "Editing",
+  waitingForFirstEdit: "Waiting for first edit",
+  noEditsYet: "No edits yet",
+  doneSummary: (count, clock) => `Done · ${count} ${count === 1 ? "edit" : "edits"} in ${clock}`,
+  acrossFiles: (count) => `across ${count} ${count === 1 ? "file" : "files"}`,
+  added: "Added",
+  removed: "Removed",
+  net: "Net",
+  changedLines: "Changed lines",
+  filesLabel: "Files",
+  binary: "binary",
+  waitingForChanges: "Waiting for changes",
+  noFileChanges: "No file changes yet",
+  chartAria: (agentName) =>
+    `${agentName} – lines added and removed over time; use the arrow keys to step through the edits`,
+};
+
 /** 计数文本：达到四位数后在 440px 以下容器切换为 4.8k，屏幕阅读器始终读完整值 */
-const DiffCount = ({ value, sign }: { value: number; sign: DiffCountSign }) => {
-  const full = sign === "none" ? String(value) : formatSigned(value, sign === "net" ? "net" : sign);
-  if (Math.abs(value) < 1000) return <>{full}</>;
+const DiffCount = ({
+  value,
+  sign,
+  formatValue,
+}: {
+  value: number;
+  sign: DiffCountSign;
+  formatValue?: (value: number) => string;
+}) => {
   const prefix =
     sign === "+" ? "+" : sign === "−" ? "−" : sign === "net" ? (value < 0 ? "−" : "+") : "";
+  if (formatValue) {
+    return <>{`${prefix}${formatValue(Math.abs(value))}`}</>;
+  }
+  const full = sign === "none" ? String(value) : formatSigned(value, sign === "net" ? "net" : sign);
+  if (Math.abs(value) < 1000) return <>{full}</>;
   const compact = `${prefix}${formatCompactCount(Math.abs(value))}`;
   return (
     <span>
@@ -717,11 +821,17 @@ const DiffPixelMark = ({ agentId, live }: { agentId: string; live: boolean }) =>
   );
 };
 
-const statusLabel = (timeline: PreparedTimeline, live: boolean): string => {
-  if (live) return timeline.currentFile ? "Editing" : "Waiting for first edit";
+const statusLabel = (
+  timeline: PreparedTimeline,
+  live: boolean,
+  labels: DiffTimelineLabels,
+  formatDuration?: (seconds: number) => string,
+): string => {
+  if (live) return timeline.currentFile ? labels.editingPrefix : labels.waitingForFirstEdit;
   const count = timeline.visible.length;
-  if (count === 0) return "No edits yet";
-  return `Done · ${count} ${count === 1 ? "edit" : "edits"} in ${formatClock(timeline.elapsed)}`;
+  if (count === 0) return labels.noEditsYet;
+  const clock = formatDuration ? formatDuration(timeline.elapsed) : formatClock(timeline.elapsed);
+  return labels.doneSummary(count, clock);
 };
 
 const DiffHeaderIdentity = ({
@@ -729,11 +839,15 @@ const DiffHeaderIdentity = ({
   context,
   timeline,
   live,
+  labels,
+  formatDuration,
 }: {
   agent: DiffTimelineAgent;
   context?: string;
   timeline: PreparedTimeline;
   live: boolean;
+  labels: DiffTimelineLabels;
+  formatDuration?: (seconds: number) => string;
 }) => {
   const current = timeline.currentFile;
   const currentPath = current ? splitFilePath(current) : null;
@@ -757,11 +871,11 @@ const DiffHeaderIdentity = ({
         >
           {live && current && currentPath ? (
             <>
-              Editing{" "}
+              {labels.editingPrefix}{" "}
               <DiffPath file={current} folder={currentPath.folder} base={currentPath.base} />
             </>
           ) : (
-            statusLabel(timeline, live)
+            statusLabel(timeline, live, labels, formatDuration)
           )}
         </output>
       </div>
@@ -769,17 +883,23 @@ const DiffHeaderIdentity = ({
   );
 };
 
-const DiffHeaderTotals = ({ timeline }: { timeline: PreparedTimeline }) => (
+const DiffHeaderTotals = ({
+  timeline,
+  labels,
+  formatValue,
+}: {
+  timeline: PreparedTimeline;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+}) => (
   <p className="m-0 flex shrink-0 items-center justify-end gap-1 text-xs leading-4 text-muted-foreground tabular-nums @max-[440px]:justify-start @max-[440px]:pl-[26px]">
     <span className={cn(DIFF_TIMELINE_BADGE, "bg-success/12 text-success")}>
-      <DiffCount value={timeline.totals.added} sign="+" />
+      <DiffCount value={timeline.totals.added} sign="+" formatValue={formatValue} />
     </span>
     <span className={cn(DIFF_TIMELINE_BADGE, "bg-destructive/10 text-destructive")}>
-      <DiffCount value={timeline.totals.removed} sign="−" />
+      <DiffCount value={timeline.totals.removed} sign="−" formatValue={formatValue} />
     </span>
-    <span className="ml-1 @max-[440px]:ml-0">
-      across {timeline.totals.files} {timeline.totals.files === 1 ? "file" : "files"}
-    </span>
+    <span className="ml-1 @max-[440px]:ml-0">{labels.acrossFiles(timeline.totals.files)}</span>
   </p>
 );
 
@@ -789,35 +909,66 @@ const DiffTimelineHeader = ({
   context,
   timeline,
   live,
+  showTotals = true,
+  labels,
+  formatValue,
+  formatDuration,
 }: {
   agent: DiffTimelineAgent;
   context?: string;
   timeline: PreparedTimeline;
   live: boolean;
+  showTotals?: boolean;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
 }) => (
-  <header className="flex items-start justify-between gap-3 px-4 pt-3.5 @max-[440px]:flex-col @max-[440px]:items-stretch @max-[440px]:gap-2">
-    <DiffHeaderIdentity agent={agent} context={context} timeline={timeline} live={live} />
-    <DiffHeaderTotals timeline={timeline} />
+  <header
+    data-slot="diff-timeline-header"
+    className="flex items-start justify-between gap-3 px-4 pt-3.5 @max-[440px]:flex-col @max-[440px]:items-stretch @max-[440px]:gap-2"
+  >
+    <DiffHeaderIdentity
+      agent={agent}
+      context={context}
+      timeline={timeline}
+      live={live}
+      labels={labels}
+      formatDuration={formatDuration}
+    />
+    {showTotals ? (
+      <DiffHeaderTotals timeline={timeline} labels={labels} formatValue={formatValue} />
+    ) : null}
   </header>
 );
 
 /** 底部图例：新增、删除线段与净变化值 */
-const DiffTimelineFooter = ({ net }: { net: number }) => (
-  <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-1.5 pb-3.5 text-xs leading-4 text-muted-foreground">
+const DiffTimelineFooter = ({
+  net,
+  labels,
+  formatValue,
+}: {
+  net: number;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+}) => (
+  <footer
+    data-slot="diff-timeline-footer"
+    className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-1.5 pb-3.5 text-xs leading-4 text-muted-foreground"
+  >
     <span className="inline-flex items-center gap-1.5">
       <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-(--dt-add)" />
-      Added
+      {labels.added}
     </span>
     <span className="inline-flex items-center gap-1.5">
       <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-(--dt-del)" />
-      Removed
+      {labels.removed}
     </span>
     <span className="inline-flex items-center gap-1.5">
       <span aria-hidden="true" className="w-3 border-t border-dashed border-muted-foreground/70" />
       <span>
-        Net{" "}
+        {labels.net}{" "}
         <b className="font-medium text-foreground tabular-nums">
-          <DiffCount value={net} sign="net" />
+          <DiffCount value={net} sign="net" formatValue={formatValue} />
         </b>
       </span>
     </span>
@@ -850,12 +1001,14 @@ const PopoverStat = ({
   delta,
   sign,
   tone,
+  formatValue,
 }: {
   label: string;
   total: number;
   delta: number;
   sign: "+" | "−";
   tone: "add" | "remove";
+  formatValue?: (value: number) => string;
 }) => (
   <div
     className={cn(
@@ -868,18 +1021,25 @@ const PopoverStat = ({
     <dt className="m-0 text-xs leading-[18px] text-muted-foreground">{label}</dt>
     <dd className="m-0 flex items-baseline justify-between gap-2 leading-[18px] tabular-nums">
       <b className="text-[13px] font-medium text-foreground">
-        <DiffCount value={total} sign="none" />
+        <DiffCount value={total} sign="none" formatValue={formatValue} />
       </b>
       <span
         className={cn("text-xs font-medium", tone === "add" ? "text-success" : "text-destructive")}
       >
-        <DiffCount value={delta} sign={sign} />
+        <DiffCount value={delta} sign={sign} formatValue={formatValue} />
       </span>
     </dd>
   </div>
 );
 
-const DiffPopoverBody = ({ edit }: { edit: PreparedEdit }) => {
+interface DiffPopoverBodyProps {
+  edit: PreparedEdit;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
+}
+
+const DiffPopoverBody = ({ edit, labels, formatValue, formatDuration }: DiffPopoverBodyProps) => {
   const path = splitFilePath(edit.file);
   return (
     <div
@@ -894,28 +1054,30 @@ const DiffPopoverBody = ({ edit }: { edit: PreparedEdit }) => {
           className="min-w-0 truncate"
         />
         <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
-          {formatClock(edit.at)}
+          {formatDuration ? formatDuration(edit.at) : formatClock(edit.at)}
         </span>
       </p>
       <dl className="m-0 mt-1.5 flex flex-col gap-1 border-t border-solid border-border/70 pt-1.5">
         <PopoverStat
-          label="Added"
+          label={labels.added}
           total={edit.cumulativeAdded}
           delta={edit.added}
           sign="+"
           tone="add"
+          formatValue={formatValue}
         />
         <PopoverStat
-          label="Removed"
+          label={labels.removed}
           total={edit.cumulativeRemoved}
           delta={edit.removed}
           sign="−"
           tone="remove"
+          formatValue={formatValue}
         />
       </dl>
       {edit.diff.length > 0 ? (
         <pre
-          aria-label="Changed lines"
+          aria-label={labels.changedLines}
           className="m-0 mt-2 max-h-[72px] overflow-hidden rounded-[5px] bg-foreground/[0.035] py-0 font-mono text-[10.5px] leading-[18px] text-foreground whitespace-pre ring-1 ring-border/70 ring-inset dark:bg-white/[0.04]"
         >
           {edit.diff.map((line, index) => (
@@ -939,9 +1101,15 @@ const resolvePopoverLeft = (percent: number): string => {
 const DiffTimelinePopover = ({
   edit,
   duration,
+  labels,
+  formatValue,
+  formatDuration,
 }: {
   edit: PreparedEdit | null;
   duration: number;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
 }) => {
   const open = edit !== null;
   const percent = edit ? Math.max(0, Math.min(100, (edit.at / Math.max(duration, 1)) * 100)) : 0;
@@ -959,7 +1127,15 @@ const DiffTimelinePopover = ({
           : "sr-only"
       }
     >
-      {edit ? <DiffPopoverBody key={edit.index} edit={edit} /> : null}
+      {edit ? (
+        <DiffPopoverBody
+          key={edit.index}
+          edit={edit}
+          labels={labels}
+          formatValue={formatValue}
+          formatDuration={formatDuration}
+        />
+      ) : null}
     </output>
   );
 };
@@ -973,6 +1149,8 @@ interface FileRowProps {
   maxTotal: number;
   active: boolean;
   hasActive: boolean;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
   onHoverFile: (file: string | null) => void;
 }
 
@@ -1045,24 +1223,40 @@ const FileBar = ({
   );
 };
 
-const FileRowCounts = ({ item }: { item: FileAggregate }) => (
+const FileRowCounts = ({
+  item,
+  labels,
+  formatValue,
+}: {
+  item: FileAggregate;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+}) => (
   <span className="flex items-center justify-end gap-1.5 text-xs leading-4 font-medium tabular-nums">
     {item.binary ? (
-      <span className="font-normal text-muted-foreground">binary</span>
+      <span className="font-normal text-muted-foreground">{labels.binary}</span>
     ) : (
       <>
         <span className="min-w-6 text-right text-[color-mix(in_oklab,var(--ui-success)_80%,var(--ui-card-foreground))]">
-          <DiffCount value={item.added} sign="+" />
+          <DiffCount value={item.added} sign="+" formatValue={formatValue} />
         </span>
         <span className="min-w-6 text-right text-[color-mix(in_oklab,var(--ui-destructive)_80%,var(--ui-card-foreground))]">
-          <DiffCount value={item.removed} sign="−" />
+          <DiffCount value={item.removed} sign="−" formatValue={formatValue} />
         </span>
       </>
     )}
   </span>
 );
 
-const FileRow = ({ item, maxTotal, active, hasActive, onHoverFile }: FileRowProps) => (
+const FileRow = ({
+  item,
+  maxTotal,
+  active,
+  hasActive,
+  labels,
+  formatValue,
+  onHoverFile,
+}: FileRowProps) => (
   <li
     data-slot="diff-timeline-file"
     data-file={item.file}
@@ -1083,23 +1277,22 @@ const FileRow = ({ item, maxTotal, active, hasActive, onHoverFile }: FileRowProp
       className="truncate text-[12.5px] leading-[18px]"
     />
     <FileBar item={item} maxTotal={maxTotal} active={active} />
-    <FileRowCounts item={item} />
+    <FileRowCounts item={item} labels={labels} formatValue={formatValue} />
   </li>
 );
 
-const FileListContent = ({
-  timeline,
-  height,
-  activeFile,
-  maxTotal,
-  onHoverFile,
-}: {
+interface FileListContentProps {
   timeline: PreparedTimeline;
   height: number;
   activeFile: string | undefined;
   maxTotal: number;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
   onHoverFile: (file: string | null) => void;
-}) => {
+}
+
+const FileListContent = (props: FileListContentProps) => {
+  const { timeline, height, activeFile, maxTotal, labels, formatValue, onHoverFile } = props;
   const activeIndex = activeFile
     ? timeline.files.findIndex((item) => item.file === activeFile)
     : -1;
@@ -1114,7 +1307,7 @@ const FileListContent = ({
         />
       ) : null}
       {timeline.files.length > 0 ? (
-        <ul aria-label="Files" className="relative m-0 grid list-none p-0">
+        <ul aria-label={labels.filesLabel} className="relative m-0 grid list-none p-0">
           {timeline.files.map((item) => (
             <FileRow
               key={item.file}
@@ -1122,6 +1315,8 @@ const FileListContent = ({
               maxTotal={maxTotal}
               active={item.file === activeFile}
               hasActive={Boolean(activeFile)}
+              labels={labels}
+              formatValue={formatValue}
               onHoverFile={onHoverFile}
             />
           ))}
@@ -1131,7 +1326,7 @@ const FileListContent = ({
           className="m-0 flex items-center justify-center px-4 text-center text-xs text-muted-foreground"
           style={{ minHeight: height }}
         >
-          No file changes yet
+          {labels.noFileChanges}
         </p>
       )}
     </div>
@@ -1142,11 +1337,15 @@ const DiffTimelineFiles = ({
   timeline,
   maxRows,
   activeFile,
+  labels,
+  formatValue,
   onHoverFile,
 }: {
   timeline: PreparedTimeline;
   maxRows: number;
   activeFile: string | undefined;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
   onHoverFile: (file: string | null) => void;
 }) => {
   const height = maxRows * DIFF_TIMELINE_CHART.rowHeight;
@@ -1171,6 +1370,8 @@ const DiffTimelineFiles = ({
         height={height}
         activeFile={activeFile}
         maxTotal={maxTotal}
+        labels={labels}
+        formatValue={formatValue}
         onHoverFile={onHoverFile}
       />
     </div>
@@ -1577,49 +1778,158 @@ function buildDiffChartGeometry(
     hasSeries: true,
   };
 }
-export const DiffTimeline = ({
-  agent,
-  context,
-  edits,
-  elapsed,
-  live = false,
-  duration,
-  maxRows = 7,
-  openEdit,
-  defaultOpenEdit,
-  onOpenEditChange,
-  className,
-  ...props
-}: DiffTimelineProps) => {
-  const timeline = useMemo(
-    () => prepareDiffTimeline(edits, elapsed, duration),
-    [edits, elapsed, duration],
+const EMPTY_EDITS: readonly DiffEdit[] = [];
+
+function nativeSectionProps<TSource>(props: DiffTimelineProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    agent: _agent,
+    context: _context,
+    elapsed: _elapsed,
+    live: _live,
+    duration: _duration,
+    maxRows: _maxRows,
+    openEdit: _openEdit,
+    defaultOpenEdit: _defaultOpenEdit,
+    onOpenEditChange: _onOpenEditChange,
+    formatValue: _formatValue,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function resolveRowLimit(maxRows: number | undefined): number {
+  const raw = maxRows ?? 7;
+  return Number.isFinite(raw) ? Math.min(50, Math.max(1, Math.floor(raw))) : 7;
+}
+
+function resolveRunConfig(
+  props: Pick<DiffTimelineProps<unknown>, "agent" | "context" | "elapsed" | "duration" | "live">,
+  adapted: DiffTimelineData | undefined,
+  defaultAgentName: string,
+) {
+  const base = adapted ?? { edits: EMPTY_EDITS };
+  return {
+    edits: base.edits,
+    elapsed: props.elapsed ?? base.elapsed,
+    duration: props.duration ?? base.duration,
+    live: props.live ?? base.live ?? false,
+    agent: props.agent ?? base.agent ?? { id: "agent", name: defaultAgentName },
+    context: props.context ?? base.context,
+  };
+}
+
+function useDiffTimelineController<TSource>(props: DiffTimelineProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_DIFF_TIMELINE_LABELS, ...props.labels }),
+    [props.labels],
   );
-  const rowLimit = Number.isFinite(maxRows) ? Math.min(50, Math.max(1, Math.floor(maxRows))) : 7;
+  const run = resolveRunConfig(props, adapted, labels.defaultAgent);
+  const status = resolveDataStatus(props.status, adapted === undefined || run.edits.length === 0);
+  const timeline = useMemo(
+    () => prepareDiffTimeline(run.edits, run.elapsed, run.duration),
+    [run.edits, run.elapsed, run.duration],
+  );
   const interaction = useDiffTimelineInteraction({
     timeline,
-    live,
-    openEdit,
-    defaultOpenEdit,
-    onOpenEditChange,
+    live: run.live,
+    openEdit: props.openEdit,
+    defaultOpenEdit: props.defaultOpenEdit,
+    onOpenEditChange: props.onOpenEditChange,
   });
+  return {
+    labels,
+    agent: run.agent,
+    context: run.context,
+    live: run.live,
+    status,
+    timeline,
+    rowLimit: resolveRowLimit(props.maxRows),
+    interaction,
+  };
+}
+
+type DiffController = ReturnType<typeof useDiffTimelineController>;
+
+const DiffTimelineBody = ({
+  c,
+  formatValue,
+  formatDuration,
+}: {
+  c: DiffController;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
+}) => (
+  <>
+    <DiffTimelineChart
+      timeline={c.timeline}
+      live={c.live}
+      agentName={c.agent.name}
+      interaction={c.interaction}
+      labels={c.labels}
+      formatValue={formatValue}
+      formatDuration={formatDuration}
+    />
+    <DiffTimelineFiles
+      timeline={c.timeline}
+      maxRows={c.rowLimit}
+      activeFile={c.interaction.activeFile}
+      labels={c.labels}
+      formatValue={formatValue}
+      onHoverFile={c.interaction.setHoveredFile}
+    />
+    <DiffTimelineFooter net={c.timeline.totals.net} labels={c.labels} formatValue={formatValue} />
+  </>
+);
+
+export function DiffTimeline<TSource = DiffTimelineData>(props: DiffTimelineProps<TSource>) {
+  const c = useDiffTimelineController(props);
   return (
-    <section data-slot="diff-timeline" className={cn(diffTimelineVariants(), className)} {...props}>
+    <section
+      data-slot="diff-timeline"
+      data-status={c.status}
+      aria-busy={c.status === "loading" || undefined}
+      className={cn(diffTimelineVariants(), props.className)}
+      {...nativeSectionProps(props)}
+    >
       <style>{DIFF_TIMELINE_MOTION}</style>
-      <DiffTimelineHeader agent={agent} context={context} timeline={timeline} live={live} />
-      <DiffTimelineChart
-        timeline={timeline}
-        live={live}
-        agentName={agent.name}
-        interaction={interaction}
+      <DiffTimelineHeader
+        agent={c.agent}
+        context={c.context}
+        timeline={c.timeline}
+        live={c.status === "success" && c.live}
+        showTotals={c.status === "success"}
+        labels={c.labels}
+        formatValue={props.formatValue}
+        formatDuration={props.formatDuration}
       />
-      <DiffTimelineFiles
-        timeline={timeline}
-        maxRows={rowLimit}
-        activeFile={interaction.activeFile}
-        onHoverFile={interaction.setHoveredFile}
-      />
-      <DiffTimelineFooter net={timeline.totals.net} />
+      <DataState
+        status={c.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={c.labels}
+        className="m-4"
+      >
+        <DiffTimelineBody
+          c={c}
+          formatValue={props.formatValue}
+          formatDuration={props.formatDuration}
+        />
+      </DataState>
     </section>
   );
-};
+}

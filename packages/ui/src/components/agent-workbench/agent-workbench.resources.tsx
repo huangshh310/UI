@@ -6,11 +6,27 @@ import {
   BenchLogo,
   BenchMore,
   BenchPopup,
+  useBench,
 } from "./agent-workbench.detail.js";
-import type { WorkbenchFile, WorkbenchStep, WorkbenchTool } from "./agent-workbench.types.js";
+import type {
+  AgentWorkbenchBaseProps,
+  AgentWorkbenchLabels,
+  WorkbenchFile,
+  WorkbenchStep,
+  WorkbenchTool,
+} from "./agent-workbench.types.js";
 import { benchCard } from "./agent-workbench.variants.js";
 
-function BenchFileRow({ file, active }: { file: WorkbenchFile; active: boolean }) {
+type OpenFile = AgentWorkbenchBaseProps["onOpenFile"];
+type OpenTool = AgentWorkbenchBaseProps["onOpenTool"];
+
+interface BenchFileRowProps {
+  file: WorkbenchFile;
+  active: boolean;
+  onOpenFile: OpenFile;
+}
+function BenchFileRow({ file, active, onOpenFile }: BenchFileRowProps) {
+  const { labels } = useBench();
   const logo = file.logo ?? <File />;
   return (
     <div
@@ -31,7 +47,8 @@ function BenchFileRow({ file, active }: { file: WorkbenchFile; active: boolean }
         subtitle={file.meta}
         logo={logo}
         details={file.details}
-        badge={active ? <BenchBadge text="读取中" /> : null}
+        badge={active ? <BenchBadge text={labels.reading} /> : null}
+        action={onOpenFile && { label: labels.openFile, onAction: () => onOpenFile(file) }}
       />
     </div>
   );
@@ -39,25 +56,33 @@ function BenchFileRow({ file, active }: { file: WorkbenchFile; active: boolean }
 export function BenchFiles({
   files,
   reading,
+  onOpenFile,
 }: {
   files: readonly WorkbenchFile[];
   reading?: string;
+  onOpenFile: OpenFile;
 }) {
+  const { labels } = useBench();
   return (
     <div data-slot="workbench-files" data-bench-node="" className={cn(benchCard, "p-2.5")}>
       <div className="mb-2 flex h-[34px] items-center gap-2 px-1">
         <BenchLogo logo={<BenchFolder />} />
         <div className="leading-4">
-          <div className="font-medium">已上传文件</div>
-          <div className="text-xs text-muted-foreground">{files.length} 个文件</div>
+          <div className="font-medium">{labels.uploadedFiles}</div>
+          <div className="text-xs text-muted-foreground">{labels.fileCount(files.length)}</div>
         </div>
       </div>
       {files.slice(0, 4).map((file) => (
-        <BenchFileRow key={file.id} file={file} active={reading === file.id} />
+        <BenchFileRow
+          key={file.id}
+          file={file}
+          active={reading === file.id}
+          onOpenFile={onOpenFile}
+        />
       ))}
       {files.length > 4 && (
         <div className="relative flex h-7 items-center rounded-md px-1">
-          <BenchMore kind="文件" items={files.slice(4)} />
+          <BenchMore kind="files" items={files.slice(4)} />
         </div>
       )}
     </div>
@@ -67,30 +92,32 @@ interface BenchToolProps {
   tool: WorkbenchTool;
   calls: readonly WorkbenchStep[];
   current?: WorkbenchStep;
+  onOpenTool: OpenTool;
 }
 function BenchCalls({ calls, current }: Pick<BenchToolProps, "calls" | "current">) {
-  if (!calls.length) return <span>尚未调用</span>;
+  const { labels } = useBench();
+  if (!calls.length) return <span>{labels.notCalled}</span>;
   return (
     <ul className="m-0 grid list-none gap-1.5 p-0">
       {calls.map((step) => (
         <li className="wrap-anywhere" key={step.id}>
-          {step.text || (step === current ? "处理中…" : "已完成")}
+          {step.text || (step === current ? labels.processing : labels.completed)}
         </li>
       ))}
     </ul>
   );
 }
-function toolActivity({ tool, current, calls }: BenchToolProps) {
+function toolActivity({ tool, current, calls }: BenchToolProps, labels: AgentWorkbenchLabels) {
   const running = current?.at === tool.id;
-  const text = running ? current.text || "处理中…" : tool.last || "暂无记录";
-  const badge = (
-    <BenchBadge busy={running} text={running ? "调用中" : calls.length ? "已使用" : "就绪"} />
-  );
+  const text = running ? current.text || labels.processing : tool.last || labels.noRecord;
+  const idle = calls.length ? labels.used : labels.ready;
+  const badge = <BenchBadge busy={running} text={running ? labels.calling : idle} />;
   return { running, text, badge };
 }
 function BenchTool(props: BenchToolProps) {
-  const { tool, calls, current } = props;
-  const { running, text, badge } = toolActivity(props);
+  const { tool, calls, current, onOpenTool } = props;
+  const { labels } = useBench();
+  const { running, text, badge } = toolActivity(props, labels);
   return (
     <div
       data-bench-node=""
@@ -117,8 +144,9 @@ function BenchTool(props: BenchToolProps) {
         logo={tool.logo}
         badge={badge}
         details={tool.details}
+        action={onOpenTool && { label: labels.openTool, onAction: () => onOpenTool(tool) }}
       >
-        <div className="mt-2.5 mb-1 text-muted-foreground">本次请求</div>
+        <div className="mt-2.5 mb-1 text-muted-foreground">{labels.thisRequest}</div>
         <BenchCalls calls={calls} current={current} />
       </BenchPopup>
     </div>
@@ -128,10 +156,12 @@ export function BenchTools({
   tools,
   steps,
   current,
+  onOpenTool,
 }: {
   tools: readonly WorkbenchTool[];
   steps: readonly WorkbenchStep[];
   current?: WorkbenchStep;
+  onOpenTool: OpenTool;
 }) {
   const extra = tools.length > 4;
   const layout = [
@@ -154,6 +184,7 @@ export function BenchTools({
           tool={tool}
           calls={steps.filter((s) => s.at === tool.id)}
           current={current}
+          onOpenTool={onOpenTool}
         />
       ))}
       {extra && (
@@ -162,7 +193,7 @@ export function BenchTools({
           data-bench-tool="more:tools"
           className={cn(benchCard, "grid min-h-[86px] place-items-center")}
         >
-          <BenchMore kind="工具" items={tools.slice(3)} />
+          <BenchMore kind="tools" items={tools.slice(3)} />
         </div>
       )}
     </div>

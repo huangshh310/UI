@@ -2,10 +2,17 @@
 
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { computeNiceAxis, formatBreakdownNum, type SliceRowData } from "./breakdown-chart.model.js";
-import type { BreakdownChartSurface } from "./breakdown-chart.types.js";
+import { type BreakdownView, computeNiceAxis, type SliceRowData } from "./breakdown-chart.model.js";
 
-function TooltipBreakdownList({ row, unit }: { row: SliceRowData; unit: string }) {
+function TooltipBreakdownList({
+  row,
+  unit,
+  view,
+}: {
+  row: SliceRowData;
+  unit: string;
+  view: BreakdownView;
+}) {
   const visibleSegs = row.allSegments
     .filter((s) => !s.hidden && s.value > 0)
     .slice()
@@ -15,7 +22,7 @@ function TooltipBreakdownList({ row, unit }: { row: SliceRowData; unit: string }
   if (visibleSegs.length === 0) {
     return (
       <p className="m-0 mt-1.5 text-[11px] text-muted-foreground">
-        共 {formatBreakdownNum(row.visibleTotal)} {unit}
+        {view.labels.tooltipTotal(view.formatValue(row.visibleTotal), unit)}
       </p>
     );
   }
@@ -32,7 +39,7 @@ function TooltipBreakdownList({ row, unit }: { row: SliceRowData; unit: string }
             <span className="truncate">{s.seg.label}</span>
           </span>
           <span className="font-medium tabular-nums text-popover-foreground">
-            {formatBreakdownNum(s.value)}
+            {view.formatValue(s.value)}
           </span>
         </li>
       ))}
@@ -44,12 +51,12 @@ function BarTooltip({
   row,
   placeLeft,
   unit,
-  reduced,
+  view,
 }: {
   row: SliceRowData;
   placeLeft: boolean;
   unit: string;
-  reduced: boolean;
+  view: BreakdownView;
 }) {
   return (
     <motion.output
@@ -58,18 +65,18 @@ function BarTooltip({
         "pointer-events-none absolute top-2 z-20 w-40 rounded-xl border border-border/85 bg-popover p-2.5 text-xs text-popover-foreground shadow-[var(--ui-shadow-md)]",
         placeLeft ? "right-full mr-1" : "left-full ml-1",
       )}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, y: 2 }}
-      initial={reduced ? false : { opacity: 0, y: 4 }}
-      transition={reduced ? { duration: 0 } : { duration: 0.14 }}
+      exit={view.reduced ? { opacity: 0 } : { opacity: 0, y: 2 }}
+      initial={view.reduced ? false : { opacity: 0, y: 4 }}
+      transition={view.reduced ? { duration: 0 } : { duration: 0.14 }}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1.5 font-semibold">
         <span className="flex min-w-0 items-center gap-1.5">
           {row.slice.icon ? <span className="shrink-0">{row.slice.icon}</span> : null}
           <span className="truncate">{row.slice.label}</span>
         </span>
-        <span className="shrink-0 tabular-nums">{formatBreakdownNum(row.visibleTotal)}</span>
+        <span className="shrink-0 tabular-nums">{view.formatValue(row.visibleTotal)}</span>
       </div>
-      <TooltipBreakdownList row={row} unit={unit} />
+      <TooltipBreakdownList row={row} unit={unit} view={view} />
     </motion.output>
   );
 }
@@ -152,53 +159,60 @@ interface BarColumnProps {
   unit: string;
   active: boolean;
   dimmed: boolean;
-  classic: boolean;
-  reduced: boolean;
+  view: BreakdownView;
   onActivate: () => void;
   onDeactivate: () => void;
+  onSelect?: () => void;
 }
 
-function BarColumnButton(p: BarColumnProps) {
-  const ariaLabel = p.unit
-    ? `${p.row.slice.label}：${formatBreakdownNum(p.row.visibleTotal)} ${p.unit}`
-    : `${p.row.slice.label}：${formatBreakdownNum(p.row.visibleTotal)}`;
+const BAR_BTN_BASE =
+  "m-0 relative flex h-[11.5rem] w-full cursor-pointer appearance-none items-end justify-center border-0 bg-transparent p-0 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 
+function BarColumnButton(p: BarColumnProps) {
+  const ariaLabel = p.view.labels.barAria(
+    p.row.slice.label,
+    p.view.formatValue(p.row.visibleTotal),
+    p.unit,
+  );
   return (
     <div className="relative flex min-w-0 flex-1 flex-col items-center">
       <button
         aria-label={ariaLabel}
-        className={cn(
-          "m-0 relative flex h-[11.5rem] w-full cursor-pointer appearance-none items-end justify-center border-0 bg-transparent p-0 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-          p.dimmed ? "opacity-25" : "opacity-100",
-        )}
+        className={cn(BAR_BTN_BASE, p.dimmed ? "opacity-25" : "opacity-100")}
         onBlur={p.onDeactivate}
+        onClick={p.onSelect}
         onFocus={p.onActivate}
         onMouseEnter={p.onActivate}
         onMouseLeave={p.onDeactivate}
         type="button"
       >
-        {p.active ? (
+        {p.active && (
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 w-7 rounded-t-md bg-muted/55"
           />
-        ) : null}
+        )}
         <span className="relative z-[1] flex h-full w-full items-end justify-center">
-          <BarStackVisual classic={p.classic} maxTick={p.maxTick} reduced={p.reduced} row={p.row} />
+          <BarStackVisual
+            classic={p.view.surface === "classic"}
+            maxTick={p.maxTick}
+            reduced={p.view.reduced}
+            row={p.row}
+          />
         </span>
       </button>
       <div className="relative mt-2 flex h-6 items-center justify-center">
         <SliceAxisLabel active={p.active} row={p.row} />
       </div>
       <AnimatePresence>
-        {p.active ? (
+        {p.active && (
           <BarTooltip
             placeLeft={p.idx >= Math.ceil(p.totalCols / 2)}
-            reduced={p.reduced}
             row={p.row}
             unit={p.unit}
+            view={p.view}
           />
-        ) : null}
+        )}
       </AnimatePresence>
     </div>
   );
@@ -207,12 +221,13 @@ function BarColumnButton(p: BarColumnProps) {
 function PlotGridLines({
   ticks,
   maxTick,
-  classic,
+  view,
 }: {
   ticks: readonly number[];
   maxTick: number;
-  classic: boolean;
+  view: BreakdownView;
 }) {
+  const classic = view.surface === "classic";
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[11.5rem]">
       {ticks.map((tick) => (
@@ -232,7 +247,7 @@ function PlotGridLines({
             )}
           />
           <span className="w-7 shrink-0 text-right text-[10.5px] leading-none tabular-nums text-muted-foreground">
-            {formatBreakdownNum(tick)}
+            {view.formatValue(tick)}
           </span>
         </div>
       ))}
@@ -245,40 +260,39 @@ export function BreakdownPlot({
   maxVisible,
   unit,
   activeSlice,
-  surface,
-  reduced,
+  view,
   onHoverSlice,
+  onSelectRow,
 }: {
   rows: readonly SliceRowData[];
   maxVisible: number;
   unit: string;
   activeSlice: string | null;
-  surface: BreakdownChartSurface;
-  reduced: boolean;
+  view: BreakdownView;
   onHoverSlice: (sliceVal: string | null) => void;
+  onSelectRow?: (row: SliceRowData) => void;
 }) {
   const { maxTick, ticks } = computeNiceAxis(maxVisible);
-  const classic = surface === "classic";
 
   return (
-    <div className="relative px-4 pt-3 pb-2">
+    <div data-slot="breakdown-plot" className="relative px-4 pt-3 pb-2">
       <div className="relative pr-9">
-        <PlotGridLines classic={classic} maxTick={maxTick} ticks={ticks} />
+        <PlotGridLines maxTick={maxTick} ticks={ticks} view={view} />
         <div className="relative z-[1] flex items-end justify-between gap-1">
           {rows.map((row, idx) => (
             <BarColumnButton
               active={activeSlice === row.slice.value}
-              classic={classic}
               dimmed={activeSlice !== null && activeSlice !== row.slice.value}
               idx={idx}
               key={row.slice.value}
               maxTick={maxTick}
               onActivate={() => onHoverSlice(row.slice.value)}
               onDeactivate={() => onHoverSlice(null)}
-              reduced={reduced}
+              onSelect={onSelectRow ? () => onSelectRow(row) : undefined}
               row={row}
               totalCols={rows.length}
               unit={unit}
+              view={view}
             />
           ))}
         </div>

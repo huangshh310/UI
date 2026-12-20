@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SourceMap, type SourceDoc } from "../../index.js";
+import { SourceMap, type SourceMapItem } from "../../index.js";
 
-const DOCS: SourceDoc[] = [
+const DOCS: SourceMapItem[] = [
   {
     id: "d1",
     source: "邮件收件箱",
@@ -40,7 +40,7 @@ afterEach(cleanup);
 describe("SourceMap", () => {
   it("统计原文匹配字段数，支持字段选中回调与文档翻页", () => {
     const onSelect = vi.fn<() => void>();
-    render(<SourceMap docs={DOCS} onSelect={onSelect} />);
+    render(<SourceMap data={DOCS} onSelect={onSelect} />);
 
     expect(screen.getByText("1/3 来自原文")).toBeDefined();
     expect(screen.getByText("账务系统")).toBeDefined();

@@ -1,50 +1,62 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Clock, ListTodo, Play, Plus, RotateCw, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { PlanSpokeSpinner } from "./agent-plan.art.js";
-import { formatTotalSeconds } from "./agent-plan.model.js";
+import { formatPlanCount, formatTotalSeconds } from "./agent-plan.model.js";
 import { useElapsedClock } from "./agent-plan.state.js";
-import type { AgentPlanStatus, PlanStep } from "./agent-plan.types.js";
+import type { AgentPlanLabels, AgentPlanStatus, PlanStep } from "./agent-plan.types.js";
 import { planStyles } from "./agent-plan.variants.js";
 
 export function PlanHeader({
+  titleId,
   title,
   count,
   estimate,
   isDraft,
+  showMeta,
+  labels,
+  formatValue,
 }: {
-  title: string;
+  titleId: string;
+  title: ReactNode;
   count: number;
-  estimate?: string;
+  estimate?: ReactNode;
   isDraft: boolean;
+  showMeta: boolean;
+  labels: AgentPlanLabels;
+  formatValue?: (value: number) => string;
 }) {
   return (
-    <header>
-      <div className={planStyles.meta}>
-        <span className="inline-flex items-center gap-1.5">
-          <ListTodo className="size-3.5" aria-hidden="true" />
-          <span>计划 · {count} 个步骤</span>
-        </span>
-        {isDraft && estimate ? (
-          <span className="inline-flex items-center gap-1 tabular-nums">
-            <Clock className="size-3.5" aria-hidden="true" />
-            <span>{estimate}</span>
+    <header data-slot="agent-plan-header">
+      {showMeta ? (
+        <div className={planStyles.meta}>
+          <span className="inline-flex items-center gap-1.5">
+            <ListTodo className="size-3.5" aria-hidden="true" />
+            <span>{labels.stepCount(formatPlanCount(count, formatValue))}</span>
           </span>
-        ) : null}
-      </div>
-      <h2 className={planStyles.title}>{title}</h2>
+          {isDraft && estimate ? (
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Clock className="size-3.5" aria-hidden="true" />
+              <span>{estimate}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      <h2 id={titleId} className={planStyles.title}>
+        {title}
+      </h2>
     </header>
   );
 }
 
-export function PlanAddRow({
-  isDraft,
-  onAdd,
-}: {
+interface PlanAddRowProps {
   isDraft: boolean;
+  labels: AgentPlanLabels;
   onAdd: (title: string) => boolean;
-}) {
+}
+
+export function PlanAddRow({ isDraft, labels, onAdd }: PlanAddRowProps) {
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const reduced = useReducedMotion();
@@ -57,6 +69,7 @@ export function PlanAddRow({
 
   return (
     <motion.div
+      data-slot="agent-plan-add"
       initial={false}
       animate={isDraft ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
       transition={reduced ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
@@ -74,14 +87,13 @@ export function PlanAddRow({
           ref={inputRef}
           type="text"
           value={value}
-          placeholder="添加步骤"
-          aria-label="添加步骤"
+          placeholder={labels.addStepPlaceholder}
+          aria-label={labels.addStepAriaLabel}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              submit();
-            }
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            submit();
           }}
           className={planStyles.addInput}
         />
@@ -92,22 +104,22 @@ export function PlanAddRow({
 
 function DraftFooter({
   steps,
+  labels,
   onRun,
   onCancel,
 }: {
   steps: readonly PlanStep[];
+  labels: AgentPlanLabels;
   onRun?: (steps: PlanStep[]) => void;
   onCancel?: () => void;
 }) {
   return (
-    <footer className={planStyles.footer}>
-      <span className="text-xs text-muted-foreground @max-[400px]:hidden">
-        拖动排序 · 双击重命名
-      </span>
+    <footer data-slot="agent-plan-footer" className={planStyles.footer}>
+      <span className="text-xs text-muted-foreground @max-[400px]:hidden">{labels.draftHint}</span>
       <div className="ml-auto flex items-center gap-1.5">
         {onCancel ? (
           <button type="button" onClick={onCancel} className={planStyles.cancelBtn}>
-            取消
+            {labels.cancel}
           </button>
         ) : null}
         {onRun ? (
@@ -117,7 +129,7 @@ function DraftFooter({
             onClick={() => onRun([...steps])}
             className={planStyles.runBtn}
           >
-            <span>运行计划</span>
+            <span>{labels.run}</span>
             <Play className="size-3 fill-current" aria-hidden="true" />
           </button>
         ) : null}
@@ -129,14 +141,16 @@ function DraftFooter({
 function DoneFooter({
   steps,
   failedIndex,
+  labels,
   onRun,
 }: {
   steps: readonly PlanStep[];
   failedIndex: number;
+  labels: AgentPlanLabels;
   onRun?: (steps: PlanStep[]) => void;
 }) {
   return (
-    <footer className={planStyles.footer}>
+    <footer data-slot="agent-plan-footer" className={planStyles.footer}>
       {failedIndex >= 0 ? (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
           <span
@@ -145,7 +159,7 @@ function DoneFooter({
           >
             <X className="size-2.5 stroke-[2.5]" />
           </span>
-          <span>第 {failedIndex + 1} 步失败</span>
+          <span>{labels.failedStep(failedIndex + 1)}</span>
         </span>
       ) : (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
@@ -155,7 +169,7 @@ function DoneFooter({
           >
             <Check className="size-2.5 stroke-[2.5]" />
           </span>
-          <span>已完成 · 共 {steps.length} 步</span>
+          <span>{labels.completedSummary(steps.length)}</span>
         </span>
       )}
       {onRun ? (
@@ -165,7 +179,7 @@ function DoneFooter({
           className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-muted px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <RotateCw className="size-3" aria-hidden="true" />
-          <span>重新运行</span>
+          <span>{labels.rerun}</span>
         </button>
       ) : null}
     </footer>
@@ -173,35 +187,39 @@ function DoneFooter({
 }
 
 export function PlanFooter({
-  status,
+  phase,
   steps,
   activePos,
   failedIndex,
+  labels,
+  formatDuration,
   onRun,
   onCancel,
 }: {
-  status: AgentPlanStatus;
+  phase: AgentPlanStatus;
   steps: readonly PlanStep[];
   activePos: number;
   failedIndex: number;
+  labels: AgentPlanLabels;
+  formatDuration?: (ms: number) => string;
   onRun?: (steps: PlanStep[]) => void;
   onCancel?: () => void;
 }) {
-  const totalMs = useElapsedClock(status === "running");
-  if (status === "draft") return <DraftFooter steps={steps} onRun={onRun} onCancel={onCancel} />;
-  if (status === "done")
-    return <DoneFooter steps={steps} failedIndex={failedIndex} onRun={onRun} />;
+  const totalMs = useElapsedClock(phase === "running");
+  if (phase === "draft") {
+    return <DraftFooter steps={steps} labels={labels} onRun={onRun} onCancel={onCancel} />;
+  }
+  if (phase === "done") {
+    return <DoneFooter steps={steps} failedIndex={failedIndex} labels={labels} onRun={onRun} />;
+  }
+  const elapsedText = formatDuration ? formatDuration(totalMs) : formatTotalSeconds(totalMs);
   return (
-    <footer className={planStyles.footer}>
+    <footer data-slot="agent-plan-footer" className={planStyles.footer}>
       <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
         <PlanSpokeSpinner className="size-3.5" />
-        <span>
-          运行中 · 第 {activePos} / {steps.length} 步
-        </span>
+        <span>{labels.runningProgress(activePos, steps.length)}</span>
       </span>
-      <span className="text-xs tabular-nums text-muted-foreground">
-        {formatTotalSeconds(totalMs)}
-      </span>
+      <span className="text-xs tabular-nums text-muted-foreground">{elapsedText}</span>
     </footer>
   );
 }

@@ -1,31 +1,56 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { useCallback, useId, useMemo, useRef, useState, type RefObject } from "react";
-import { countAwayKinds, formatAwayTime, mergeAwayLabels } from "./away-summary.model.js";
-import { AwayDivider, AwayFooter, AwayHeader, AwayRow } from "./away-summary.parts.js";
+import { useId, useRef, type RefObject } from "react";
 import {
-  useAwayChanges,
-  useAwayClock,
-  useAwayCollapse,
-  useAwayEscape,
-  useAwayFocusManager,
-  useAwayPending,
-  useStableAwayOrder,
-} from "./away-summary.state.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import { AwayDivider, AwayFooter, AwayHeader, AwayRow } from "./away-summary.parts.js";
+import { useAwayController } from "./away-summary.state.js";
 import type {
   AwayItem,
-  AwayItemKind,
+  AwaySummaryBaseProps,
+  AwaySummaryData,
   AwaySummaryLabels,
   AwaySummaryProps,
 } from "./away-summary.types.js";
 import { awayCardClass, awayFoldClass, awayMotion } from "./away-summary.variants.js";
+
+function nativeDivProps<TSource>({
+  data: _d,
+  adapter: _a,
+  status: _st,
+  error: _e,
+  onRetry: _r,
+  loadingState: _ls,
+  emptyState: _es,
+  errorState: _ers,
+  since: _s,
+  onAction: _act,
+  onDismiss: _dis,
+  collapsed: _c,
+  defaultCollapsed: _dc,
+  onCollapsedChange: _cc,
+  limit: _l,
+  timeStyle: _t,
+  now: _n,
+  formatDate: _fd,
+  labels: _lb,
+  className: _cn,
+  ...rest
+}: AwaySummaryProps<TSource>) {
+  return rest;
+}
 
 interface AwayListProps {
   items: readonly AwayItem[];
   labels: AwaySummaryLabels;
   pendingIds: ReadonlySet<string>;
   changedIds: ReadonlySet<string>;
+  canAct: boolean;
   registerAction: (id: string, node: HTMLButtonElement | null) => void;
   onFocusAction: (id: string) => void;
   onRunAction: (item: AwayItem) => void;
@@ -36,9 +61,8 @@ function AwayRowList({
   labels,
   pendingIds,
   changedIds,
-  registerAction,
-  onFocusAction,
-  onRunAction,
+  canAct,
+  ...handlers
 }: AwayListProps) {
   return (
     <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] p-0">
@@ -49,9 +73,8 @@ function AwayRowList({
           labels={labels}
           working={pendingIds.has(item.id)}
           pop={changedIds.has(item.id)}
-          registerAction={registerAction}
-          onFocusAction={onFocusAction}
-          onRunAction={onRunAction}
+          canAct={canAct}
+          {...handlers}
         />
       ))}
     </ul>
@@ -68,13 +91,6 @@ function AwayRowsSection({
   extra: readonly AwayItem[];
   expanded: boolean;
 }) {
-  if (visible.length === 0) {
-    return (
-      <div className="px-3.5 py-3.5 text-center text-xs text-muted-foreground">
-        {rest.labels.empty}
-      </div>
-    );
-  }
   return (
     <div className="p-1">
       <AwayRowList items={visible} {...rest} />
@@ -89,82 +105,56 @@ function AwayRowsSection({
   );
 }
 
-function useAwayModel(props: AwaySummaryProps) {
-  const labels = useMemo(() => mergeAwayLabels(props.labels), [props.labels]);
-  const nowMs = useAwayClock(props.now);
-  const when = formatAwayTime(props.since, nowMs, props.timeStyle ?? "duration", labels);
-  const ordered = useStableAwayOrder(props.items);
-  const counts = useMemo(() => countAwayKinds(ordered), [ordered]);
-  const { announcement, changedIds } = useAwayChanges(ordered, labels);
-  const safeLimit = Math.max(1, props.limit ?? 5);
-  const visible = ordered.slice(0, safeLimit);
-  const extra = ordered.slice(safeLimit);
-  const urgentKind: AwayItemKind =
-    counts.needsYou > 0 ? "needs-you" : counts.failed > 0 ? "failed" : "done";
-
-  return { labels, when, ordered, counts, announcement, changedIds, visible, extra, urgentKind };
-}
-
-function useAwayController(
-  allProps: AwaySummaryProps,
-  dividerRef: RefObject<HTMLButtonElement | null>,
-  cardRef: RefObject<HTMLElement | null>,
-) {
-  const [expanded, setExpanded] = useState(false);
-  const model = useAwayModel(allProps);
-  const { pendingIds, runAction } = useAwayPending(allProps.onAction);
-  const { collapsed, setCollapsed } = useAwayCollapse(
-    allProps.collapsed,
-    allProps.defaultCollapsed ?? false,
-    allProps.onCollapsedChange,
-  );
-  const { registerAction, rememberFocus, focusAction } = useAwayFocusManager(
-    collapsed,
-    model.ordered,
-    dividerRef,
-  );
-  useAwayEscape(
-    collapsed,
-    cardRef,
-    useCallback(() => setCollapsed(true), [setCollapsed]),
-  );
-
-  function toggleMore() {
-    const next = !expanded;
-    setExpanded(next);
-    if (next && model.extra[0]) {
-      const targetId = model.extra[0].id;
-      queueMicrotask(() => focusAction(targetId));
-    }
-  }
-
-  function dismiss() {
-    allProps.onDismiss?.();
-    setCollapsed(true);
-  }
-
-  return {
-    model,
-    expanded,
-    collapsed,
-    setCollapsed,
-    pendingIds,
-    runAction,
-    registerAction,
-    rememberFocus,
-    toggleMore,
-    dismiss,
-  };
-}
-
 interface AwayCardFrameProps {
   headingId: string;
+  status: DataStatus;
+  statusProps: AwaySummaryBaseProps;
   cardRef: RefObject<HTMLElement | null>;
   moreRef: RefObject<HTMLButtonElement | null>;
   ctrl: ReturnType<typeof useAwayController>;
 }
 
-function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps) {
+function AwayDataRegion({
+  status,
+  statusProps,
+  ctrl,
+}: Pick<AwayCardFrameProps, "status" | "statusProps" | "ctrl">) {
+  const { model } = ctrl;
+  return (
+    <DataState
+      status={status}
+      error={statusProps.error}
+      onRetry={statusProps.onRetry}
+      loadingState={statusProps.loadingState}
+      emptyState={statusProps.emptyState}
+      errorState={statusProps.errorState}
+      labels={model.labels}
+      className="p-3.5"
+    >
+      <AwayRowsSection
+        visible={model.visible}
+        extra={model.extra}
+        expanded={ctrl.expanded}
+        labels={model.labels}
+        pendingIds={ctrl.pendingIds}
+        changedIds={model.changedIds}
+        canAct={ctrl.canAct}
+        registerAction={ctrl.registerAction}
+        onFocusAction={ctrl.rememberFocus}
+        onRunAction={ctrl.runAction}
+      />
+    </DataState>
+  );
+}
+
+function AwayCardFrame({
+  headingId,
+  status,
+  statusProps,
+  cardRef,
+  moreRef,
+  ctrl,
+}: AwayCardFrameProps) {
   const { model } = ctrl;
   return (
     <div className={awayFoldClass(!ctrl.collapsed)} inert={ctrl.collapsed || undefined}>
@@ -172,6 +162,7 @@ function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps
         <article
           ref={cardRef}
           aria-labelledby={headingId}
+          aria-busy={status === "loading" || undefined}
           data-slot="away-card"
           className={awayCardClass()}
         >
@@ -179,21 +170,12 @@ function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps
             headingId={headingId}
             when={model.when}
             counts={model.counts}
+            showCounts={status === "success"}
             labels={model.labels}
           />
-          <AwayRowsSection
-            visible={model.visible}
-            extra={model.extra}
-            expanded={ctrl.expanded}
-            labels={model.labels}
-            pendingIds={ctrl.pendingIds}
-            changedIds={model.changedIds}
-            registerAction={ctrl.registerAction}
-            onFocusAction={ctrl.rememberFocus}
-            onRunAction={ctrl.runAction}
-          />
+          <AwayDataRegion status={status} statusProps={statusProps} ctrl={ctrl} />
           <AwayFooter
-            extraCount={model.extra.length}
+            extraCount={status === "success" ? model.extra.length : 0}
             expanded={ctrl.expanded}
             labels={model.labels}
             moreRef={moreRef}
@@ -206,30 +188,23 @@ function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps
   );
 }
 
-export function AwaySummary(allProps: AwaySummaryProps) {
-  const {
-    since: _s,
-    items: _i,
-    onAction: _a,
-    onDismiss: _d,
-    collapsed: _c,
-    defaultCollapsed: _dc,
-    onCollapsedChange: _cc,
-    limit: _l,
-    timeStyle: _t,
-    now: _n,
-    labels: _lb,
-    className,
-    ...rest
-  } = allProps;
+export function AwaySummary<TSource = AwaySummaryData>(allProps: AwaySummaryProps<TSource>) {
   const headingId = useId();
   const dividerRef = useRef<HTMLButtonElement | null>(null);
   const moreRef = useRef<HTMLButtonElement | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
-  const ctrl = useAwayController(allProps, dividerRef, cardRef);
+  const adapted = useAdaptedData(allProps);
+  const status = resolveDataStatus(allProps.status, !adapted || adapted.items.length === 0);
+  const ctrl = useAwayController(allProps, adapted, dividerRef, cardRef);
 
   return (
-    <div data-slot="away-summary" className={cn("@container w-full", className)} {...rest}>
+    <div
+      data-slot="away-summary"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn("@container w-full", allProps.className)}
+      {...nativeDivProps(allProps)}
+    >
       <style>{awayMotion}</style>
       <div className={awayFoldClass(ctrl.collapsed)} inert={!ctrl.collapsed || undefined}>
         <div className="min-h-0 overflow-hidden">
@@ -244,7 +219,14 @@ export function AwaySummary(allProps: AwaySummaryProps) {
           />
         </div>
       </div>
-      <AwayCardFrame headingId={headingId} cardRef={cardRef} moreRef={moreRef} ctrl={ctrl} />
+      <AwayCardFrame
+        headingId={headingId}
+        status={status}
+        statusProps={allProps}
+        cardRef={cardRef}
+        moreRef={moreRef}
+        ctrl={ctrl}
+      />
       <output aria-live="polite" aria-atomic="true" className="sr-only">
         {ctrl.model.announcement}
       </output>

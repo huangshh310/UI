@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
@@ -27,6 +36,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -110,27 +120,109 @@ export interface MemoryTool {
   disabled?: boolean;
 }
 
-export interface MemoryGraphProps extends Omit<
-  ComponentProps<"section">,
-  "onSelect" | "onToggle" | "children"
-> {
+/** 组件数据模型：中心智能体、记忆列表与已连接工具 */
+export interface MemoryGraphData {
   agent: MemoryAgent;
   memories: readonly Memory[];
   tools: readonly MemoryTool[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface MemoryGraphLabels extends DataStateLabels {
+  /** 无数据且未传 title 时的默认标题 */
+  title: string;
+  /** 有数据且未传 title 时的默认标题 */
+  agentTitle: (agentName: string) => string;
+  memoryCount: (count: number) => string;
+  toolCount: (count: number) => string;
+  moreMemories: (count: number) => string;
+  moreTools: (count: number) => string;
+  memoriesHeading: string;
+  toolsHeading: string;
+  learning: string;
+  usingTools: (names: string) => string;
+  recallingCount: (count: number) => string;
+  connectedTool: (name: string) => string;
+  usingTool: (name: string) => string;
+  learnedMemory: (text: string) => string;
+  recallingMemory: (text: string) => string;
+  justNow: string;
+  minutesAgo: (minutes: number) => string;
+  hoursAgo: (hours: number) => string;
+  daysAgo: (days: number) => string;
+  disabled: string;
+  recalling: string;
+  outdated: string;
+  using: string;
+  active: string;
+  addResourceHint: string;
+  addResourceTitle: (agentName: string) => string;
+  memoryBadge: string;
+  relationFromTool: string;
+  relationUpdatedTo: string;
+  relationReplaces: string;
+  relationRelated: string;
+  relationSourceTool: string;
+  learnedAt: (date: string) => string;
+  lastUsedAt: (date: string) => string;
+  memoryUses: (count: number) => string;
+  toolCalls: (count: number) => string;
+  forget: string;
+  enableMemory: string;
+  allowToolAccess: string;
+  moreMemoriesTitle: string;
+  moreToolsTitle: string;
+  noMoreItems: string;
+  entryRemoved: string;
+  close: string;
+  addFilesLabel: string;
+  dropFiles: string;
+  or: string;
+  chooseFiles: string;
+  connect: string;
+  connectTools: string;
+  allToolsConnected: string;
+  noToolsAvailable: string;
+}
+
+export interface MemoryGraphBaseProps
+  extends
+    Omit<ComponentProps<"section">, "onSelect" | "onToggle" | "children" | "title">,
+    DataStatusProps {
+  /** 正在调用的工具 id 列表 */
   using?: readonly string[];
+  /** 正在回忆的记忆 id 列表 */
   recalling?: readonly string[];
+  /** 顶部标题，非成功态保持可见 */
   title?: string;
+  /** 计算相对时间的基准时间戳（毫秒） */
   now?: number;
+  /** 覆盖详情中的绝对日期格式 */
   formatDate?: (ms: number) => string;
+  /** 可连接的工具目录，与 onAddTool 配合使用 */
   catalog?: readonly MemoryTool[];
+  /** 受控的当前选中记忆 id；传 null 表示未选中记忆 */
+  selectedMemoryId?: string | null;
+  /** 非受控模式的初始选中记忆 id */
+  defaultSelectedMemoryId?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<MemoryGraphLabels>;
+  /** 选中或取消选中记忆时触发 */
   onSelect?: (memory: Memory | null) => void;
+  /** 切换记忆或工具启用状态时触发 */
   onToggle?: (kind: "memory" | "tool", id: string, enabled: boolean) => void;
+  /** 点击遗忘记忆时触发 */
   onForget?: (memory: Memory) => void;
+  /** 连接目录工具时触发 */
   onAddTool?: (tool: MemoryTool) => void;
+  /** 拖放或选择文件时触发 */
   onAddFiles?: (files: File[]) => void;
 }
+
+export type MemoryGraphProps<TSource = MemoryGraphData> = MemoryGraphBaseProps &
+  DataSourceProps<MemoryGraphData, TSource>;
 interface GraphAgentProps {
-  graph: MemoryGraphProps;
+  graph: GraphRuntime;
   open: (view: GraphView) => void;
   close: () => void;
 }
@@ -138,10 +230,11 @@ interface GraphAgentProps {
 interface EntryLinkProps {
   entry: Memory | MemoryTool;
   open: GraphAgentProps["open"];
+  disabledLabel: string;
   label?: string;
 }
 
-function EntryLink({ entry, open, label }: EntryLinkProps) {
+function EntryLink({ entry, open, disabledLabel, label }: EntryLinkProps) {
   const memory = "text" in entry;
   return (
     <button
@@ -156,7 +249,7 @@ function EntryLink({ entry, open, label }: EntryLinkProps) {
         </span>
       )}
       <span className="line-clamp-2 min-w-0 flex-1">{memory ? entry.text : entry.name}</span>
-      {entry.disabled && <span className="shrink-0 text-muted-foreground">已停用</span>}
+      {entry.disabled && <span className="shrink-0 text-muted-foreground">{disabledLabel}</span>}
       <ChevronRight
         aria-hidden="true"
         className="size-3 shrink-0 text-muted-foreground rtl:rotate-180"
@@ -165,7 +258,7 @@ function EntryLink({ entry, open, label }: EntryLinkProps) {
   );
 }
 
-function FileDrop({ add }: { add: (files: File[]) => void }) {
+function FileDrop({ add, labels }: { add: (files: File[]) => void; labels: MemoryGraphLabels }) {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   function accept(files: FileList | null) {
@@ -178,7 +271,7 @@ function FileDrop({ add }: { add: (files: File[]) => void }) {
         hidden
         multiple
         type="file"
-        aria-label="添加文件"
+        aria-label={labels.addFilesLabel}
         onChange={(event) => {
           accept(event.currentTarget.files);
           event.currentTarget.value = "";
@@ -201,14 +294,23 @@ function FileDrop({ add }: { add: (files: File[]) => void }) {
         }}
       >
         <FolderOpen className="me-1 size-4 shrink-0 text-trail-strong" aria-hidden="true" />
-        拖放文件<span className="text-muted-foreground">或</span>
-        <span className="font-medium text-trail-strong">选择文件</span>
+        {labels.dropFiles}
+        <span className="text-muted-foreground">{labels.or}</span>
+        <span className="font-medium text-trail-strong">{labels.chooseFiles}</span>
       </button>
     </>
   );
 }
 
-function CatalogTool({ tool, connect }: { tool: MemoryTool; connect: () => void }) {
+function CatalogTool({
+  tool,
+  connectLabel,
+  connect,
+}: {
+  tool: MemoryTool;
+  connectLabel: string;
+  connect: () => void;
+}) {
   const access = [tool.access, tool.scope].filter(Boolean).join(" · ");
   return (
     <button type="button" className={graphPanelStyle.connect} onClick={connect}>
@@ -216,7 +318,7 @@ function CatalogTool({ tool, connect }: { tool: MemoryTool; connect: () => void 
         <ToolMark tool={tool} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="sr-only">连接</span>
+        <span className="sr-only">{connectLabel}</span>
         <span className="block text-[13px] leading-[18px] font-medium">{tool.name}</span>
         {access && <span className="block text-muted-foreground">{access}</span>}
       </span>
@@ -228,8 +330,9 @@ function CatalogTool({ tool, connect }: { tool: MemoryTool; connect: () => void 
 function ToolCatalog({
   tools,
   catalog,
+  labels,
   onAddTool,
-}: Required<Pick<MemoryGraphProps, "tools" | "catalog" | "onAddTool">>) {
+}: Required<Pick<GraphRuntime, "tools" | "catalog" | "onAddTool" | "labels">>) {
   const seen = new Set<string>();
   for (const tool of tools) seen.add(tool.id);
   const available = catalog.filter((tool) => {
@@ -239,25 +342,31 @@ function ToolCatalog({
   });
   return (
     <div>
-      <div className="mb-1 font-medium text-muted-foreground">连接工具</div>
+      <div className="mb-1 font-medium text-muted-foreground">{labels.connectTools}</div>
       {available.length === 0 && (
         <span className="text-muted-foreground">
-          {catalog.length ? "目录中的工具均已连接" : "暂无可连接的工具"}
+          {catalog.length ? labels.allToolsConnected : labels.noToolsAvailable}
         </span>
       )}
       {available.map((tool) => (
-        <CatalogTool key={tool.id} tool={tool} connect={() => onAddTool(tool)} />
+        <CatalogTool
+          key={tool.id}
+          tool={tool}
+          connectLabel={labels.connect}
+          connect={() => onAddTool(tool)}
+        />
       ))}
     </div>
   );
 }
 
 function GraphAdd({ graph, close }: Omit<GraphAgentProps, "open">) {
-  const { onAddTool, onAddFiles, catalog, tools } = graph;
+  const { onAddTool, onAddFiles, catalog, tools, labels } = graph;
   return (
     <>
       {onAddFiles && (
         <FileDrop
+          labels={labels}
           add={(files) => {
             onAddFiles(files);
             close();
@@ -268,6 +377,7 @@ function GraphAdd({ graph, close }: Omit<GraphAgentProps, "open">) {
         <ToolCatalog
           tools={tools}
           catalog={catalog}
+          labels={labels}
           onAddTool={(tool) => {
             onAddTool(tool);
             close();
@@ -279,12 +389,12 @@ function GraphAdd({ graph, close }: Omit<GraphAgentProps, "open">) {
 }
 
 function AgentPanel({ graph, open, close }: GraphAgentProps) {
-  const { agent, tools, memories } = graph;
+  const { agent, tools, memories, labels } = graph;
   const canAdd = graph.onAddFiles || (graph.onAddTool && graph.catalog);
   return (
     <>
       <Popover.Title className={graphPanelStyle.title}>
-        {canAdd ? `为${agent.name}添加资源` : agent.name}
+        {canAdd ? labels.addResourceTitle(agent.name) : agent.name}
       </Popover.Title>
       {canAdd ? (
         <GraphAdd graph={graph} close={close} />
@@ -292,14 +402,24 @@ function AgentPanel({ graph, open, close }: GraphAgentProps) {
         <>
           {agent.subtitle && <div className="text-muted-foreground">{agent.subtitle}</div>}
           <div className="text-muted-foreground">
-            {memories.length} 条记忆 · {tools.length} 个工具
+            {labels.memoryCount(memories.length)} · {labels.toolCount(tools.length)}
           </div>
           <div className="-mx-1">
             {memories.map((entry) => (
-              <EntryLink key={`memory-${entry.id}`} entry={entry} open={open} />
+              <EntryLink
+                key={`memory-${entry.id}`}
+                entry={entry}
+                disabledLabel={labels.disabled}
+                open={open}
+              />
             ))}
             {tools.map((entry) => (
-              <EntryLink key={`tool-${entry.id}`} entry={entry} open={open} />
+              <EntryLink
+                key={`tool-${entry.id}`}
+                entry={entry}
+                disabledLabel={labels.disabled}
+                open={open}
+              />
             ))}
           </div>
         </>
@@ -307,13 +427,23 @@ function AgentPanel({ graph, open, close }: GraphAgentProps) {
     </>
   );
 }
-function MemoryLabel({ node, memory }: { node: GraphNode; memory: Memory }) {
-  const state = node.disabled ? "已停用" : node.active ? "回忆中" : null;
+function MemoryLabel({
+  node,
+  memory,
+  labels,
+}: {
+  node: GraphNode;
+  memory: Memory;
+  labels: MemoryGraphLabels;
+}) {
+  const state = node.disabled ? labels.disabled : node.active ? labels.recalling : null;
   return (
     <>
       <span className="flex w-full min-w-0 items-center gap-1 font-medium">
         <span className={cn("truncate", node.outdated && "line-through")}>{memory.text}</span>
-        {node.outdated && <span className="shrink-0 text-[11px] font-normal">已过时</span>}
+        {node.outdated && (
+          <span className="shrink-0 text-[11px] font-normal">{labels.outdated}</span>
+        )}
         {state && <span className="shrink-0 text-[11px] font-normal">{state}</span>}
       </span>
       {memory.source && <span className={cn(graphStyle.hint, "max-w-full")}>{memory.source}</span>}
@@ -327,8 +457,22 @@ function MemoryLabel({ node, memory }: { node: GraphNode; memory: Memory }) {
   );
 }
 
-function ToolLabel({ node, tool, now }: { node: GraphNode; tool: MemoryTool; now?: number }) {
-  const status = node.disabled ? "已停用" : node.active ? "使用中" : toolTime(tool.used, now);
+function ToolLabel({
+  node,
+  tool,
+  now,
+  labels,
+}: {
+  node: GraphNode;
+  tool: MemoryTool;
+  now?: number;
+  labels: MemoryGraphLabels;
+}) {
+  const status = node.disabled
+    ? labels.disabled
+    : node.active
+      ? labels.using
+      : toolTime(tool.used, now, labels);
   const access = [tool.access, tool.scope].filter(Boolean).join(" · ");
   return (
     <>
@@ -388,17 +532,26 @@ interface ColumnProps {
   now?: number;
   total: number;
   flash: GraphPulse;
+  labels: MemoryGraphLabels;
   inspect: (memory?: Memory) => void;
 }
 
-function CardBody({ node, now }: { node: GraphNode; now?: number }) {
-  if (node.memory) return <MemoryLabel node={node} memory={node.memory} />;
-  if (node.tool) return <ToolLabel node={node} tool={node.tool} now={now} />;
+function CardBody({
+  node,
+  now,
+  labels,
+}: {
+  node: GraphNode;
+  now?: number;
+  labels: MemoryGraphLabels;
+}) {
+  if (node.memory) return <MemoryLabel node={node} memory={node.memory} labels={labels} />;
+  if (node.tool) return <ToolLabel node={node} tool={node.tool} now={now} labels={labels} />;
   return (
     <span className="flex items-center gap-2 font-medium">
       <Layers size={15} aria-hidden />
       {node.more}
-      {node.active && " · 活动中"}
+      {node.active && ` · ${labels.active}`}
     </span>
   );
 }
@@ -422,7 +575,7 @@ interface ColumnItemProps extends Omit<ColumnProps, "nodes" | "total"> {
 }
 
 function ColumnItem(props: ColumnItemProps) {
-  const { prefix, side, node, now, flash, inspect, focusSlot, tabStop } = props;
+  const { prefix, side, node, now, flash, labels, inspect, focusSlot, tabStop } = props;
   const anchor = `${side}-${node.slot}`;
   const direction = flash.targets.get(anchor);
   return (
@@ -449,7 +602,7 @@ function ColumnItem(props: ColumnItemProps) {
         onPointerEnter={() => inspect(node.memory)}
         onPointerLeave={() => inspect()}
       >
-        <CardBody node={node} now={now} />
+        <CardBody node={node} now={now} labels={labels} />
         {direction && direction !== "incoming" && (
           <span
             key={flash.version}
@@ -470,7 +623,7 @@ function GraphColumn({ nodes, total, ...props }: ColumnProps) {
   const [slot, setSlot] = useState<number>();
   if (!nodes.length) return null;
   const active = nodes.some((n) => n.slot === slot) ? slot : nodes[0]!.slot;
-  const name = props.side === "memory" ? "记忆" : "工具";
+  const name = props.side === "memory" ? props.labels.memoriesHeading : props.labels.toolsHeading;
   return (
     <ul aria-label={name} data-mg-list={props.side} className={cn(graphStyle.list, "text-trail")}>
       <li aria-hidden className="text-xs text-muted-foreground @min-[640px]/mg:hidden">
@@ -490,7 +643,7 @@ function GraphColumn({ nodes, total, ...props }: ColumnProps) {
 }
 
 interface AgentCardProps {
-  graph: MemoryGraphProps;
+  graph: GraphRuntime;
   prefix: string;
   using: Set<string>;
   status?: string;
@@ -520,9 +673,9 @@ function ConnectedTools({ graph, using }: Pick<AgentCardProps, "graph" | "using"
 }
 
 function AgentCard({ graph, prefix, using, status }: AgentCardProps) {
-  const { agent } = graph;
+  const { agent, labels } = graph;
   const add = Boolean(graph.onAddTool || graph.onAddFiles);
-  const hint = status ?? agent.subtitle ?? `${graph.memories.length} 条记忆`;
+  const hint = status ?? agent.subtitle ?? labels.memoryCount(graph.memories.length);
   return (
     <Popover.Trigger
       id={prefix + "agent"}
@@ -549,7 +702,7 @@ function AgentCard({ graph, prefix, using, status }: AgentCardProps) {
         {add && (
           <>
             <Plus aria-hidden size={14} className="shrink-0 text-muted-foreground" />
-            <span className="sr-only">添加文件或工具</span>
+            <span className="sr-only">{labels.addResourceHint}</span>
           </>
         )}
       </span>
@@ -620,6 +773,7 @@ function AgentPixels({ working }: { working: boolean }) {
 type GraphSide = "memory" | "tool";
 type GraphView =
   { kind: GraphSide; id: string } | { kind: "more"; side: GraphSide } | { kind: "agent" };
+
 interface GraphNode {
   view: GraphView;
   side: GraphSide;
@@ -632,18 +786,101 @@ interface GraphNode {
   outdated: boolean;
 }
 
+/** 已解析数据与文案后的运行时图谱配置 */
+interface GraphRuntime
+  extends
+    MemoryGraphData,
+    Pick<
+      MemoryGraphBaseProps,
+      | "using"
+      | "recalling"
+      | "title"
+      | "now"
+      | "formatDate"
+      | "catalog"
+      | "selectedMemoryId"
+      | "defaultSelectedMemoryId"
+      | "onSelect"
+      | "onToggle"
+      | "onForget"
+      | "onAddTool"
+      | "onAddFiles"
+    > {
+  labels: MemoryGraphLabels;
+}
+
+const DEFAULT_MEMORY_GRAPH_LABELS: MemoryGraphLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "记忆与工具",
+  agentTitle: (agentName) => `${agentName}的记忆与工具`,
+  memoryCount: (count) => `${count} 条记忆`,
+  toolCount: (count) => `${count} 个工具`,
+  moreMemories: (count) => `另有 ${count} 条记忆`,
+  moreTools: (count) => `另有 ${count} 个工具`,
+  memoriesHeading: "记忆",
+  toolsHeading: "工具",
+  learning: "正在学习新记忆",
+  usingTools: (names) => `正在使用${names}`,
+  recallingCount: (count) => `正在回忆 ${count} 条记忆`,
+  connectedTool: (name) => `已连接${name}`,
+  usingTool: (name) => `正在使用${name}`,
+  learnedMemory: (text) => `已记住${text}`,
+  recallingMemory: (text) => `正在回忆${text}`,
+  justNow: "刚刚",
+  minutesAgo: (minutes) => `${minutes} 分钟前`,
+  hoursAgo: (hours) => `${hours} 小时前`,
+  daysAgo: (days) => `${days} 天前`,
+  disabled: "已停用",
+  recalling: "回忆中",
+  outdated: "已过时",
+  using: "使用中",
+  active: "活动中",
+  addResourceHint: "添加文件或工具",
+  addResourceTitle: (agentName) => `为${agentName}添加资源`,
+  memoryBadge: "记忆",
+  relationFromTool: "来自此工具",
+  relationUpdatedTo: "更新为",
+  relationReplaces: "替代了",
+  relationRelated: "关联记忆",
+  relationSourceTool: "来源工具",
+  learnedAt: (date) => `记录于 ${date}`,
+  lastUsedAt: (date) => `上次使用 ${date}`,
+  memoryUses: (count) => `使用 ${count} 次`,
+  toolCalls: (count) => `调用 ${count} 次`,
+  forget: "遗忘",
+  enableMemory: "使用这条记忆",
+  allowToolAccess: "允许访问",
+  moreMemoriesTitle: "更多记忆",
+  moreToolsTitle: "更多工具",
+  noMoreItems: "暂无更多内容",
+  entryRemoved: "该条目已移除",
+  close: "关闭",
+  addFilesLabel: "添加文件",
+  dropFiles: "拖放文件",
+  or: "或",
+  chooseFiles: "选择文件",
+  connect: "连接",
+  connectTools: "连接工具",
+  allToolsConnected: "目录中的工具均已连接",
+  noToolsAvailable: "暂无可连接的工具",
+};
+
+function mergeMemoryGraphLabels(custom?: Partial<MemoryGraphLabels>): MemoryGraphLabels {
+  return custom ? { ...DEFAULT_MEMORY_GRAPH_LABELS, ...custom } : DEFAULT_MEMORY_GRAPH_LABELS;
+}
+
 function isOutdated(memory: Memory, memories: readonly Memory[]) {
   return Boolean(memory.outdated || memories.some((item) => item.replaces === memory.id));
 }
 
-function toolTime(used: number | undefined, now: number | undefined) {
+function toolTime(used: number | undefined, now: number | undefined, labels: MemoryGraphLabels) {
   if (used === undefined || !Number.isFinite(used) || now === undefined || !Number.isFinite(now))
     return "";
   const minutes = Math.floor((now - used) / 60000);
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} 小时前`;
-  return `${Math.floor(minutes / 1440)} 天前`;
+  if (minutes < 1) return labels.justNow;
+  if (minutes < 60) return labels.minutesAgo(minutes);
+  if (minutes < 1440) return labels.hoursAgo(Math.floor(minutes / 60));
+  return labels.daysAgo(Math.floor(minutes / 1440));
 }
 
 function nodeSlot(index: number, total: number) {
@@ -652,7 +889,7 @@ function nodeSlot(index: number, total: number) {
 
 const visualOrder = [4, 2, 0, 1, 3, 5];
 
-function graphNodes(graph: MemoryGraphProps, side: GraphSide, activeIds: Set<string>) {
+function graphNodes(graph: GraphRuntime, side: GraphSide, activeIds: Set<string>) {
   const items = side === "memory" ? graph.memories : graph.tools;
   const nodes: GraphNode[] = [];
   for (const slot of visualOrder) {
@@ -661,7 +898,8 @@ function graphNodes(graph: MemoryGraphProps, side: GraphSide, activeIds: Set<str
     const base = { slot, side, active: false, disabled: false, outdated: false };
     if (slot === 5 && items.length > 6) {
       const count = items.length - 5;
-      const more = side === "memory" ? `另有 ${count} 条记忆` : `另有 ${count} 个工具`;
+      const more =
+        side === "memory" ? graph.labels.moreMemories(count) : graph.labels.moreTools(count);
       nodes.push({
         ...base,
         view: { kind: "more", side },
@@ -684,7 +922,7 @@ function graphNodes(graph: MemoryGraphProps, side: GraphSide, activeIds: Set<str
   return nodes;
 }
 
-function graphAnchor(graph: MemoryGraphProps, view: GraphView) {
+function graphAnchor(graph: GraphRuntime, view: GraphView) {
   if (view.kind === "agent") return "agent";
   if (view.kind === "more") {
     const items = view.side === "memory" ? graph.memories : graph.tools;
@@ -709,7 +947,7 @@ interface GraphPulse {
   version: number;
 }
 
-function graphActivity(graph: MemoryGraphProps): Activity {
+function graphActivity(graph: GraphRuntime): Activity {
   const using = new Set(graph.using);
   const recalling = new Set(graph.recalling);
   const memories = new Set<string>();
@@ -728,7 +966,7 @@ function graphActivity(graph: MemoryGraphProps): Activity {
 }
 
 function graphPulse(
-  graph: MemoryGraphProps,
+  graph: GraphRuntime,
   previous: Activity,
   current: Activity,
   version: number,
@@ -736,13 +974,14 @@ function graphPulse(
   const targets: GraphPulse["targets"] = new Map();
   const messages: string[] = [];
   const sources = new Map<string, string>();
+  const { labels } = graph;
   graph.tools.forEach((tool, index) => {
     const anchor = `tool-${nodeSlot(index, graph.tools.length)}`;
     if (!tool.disabled) sources.set(tool.id, anchor);
     const connected = !previous.tools.has(tool.id);
     const started = current.using.has(tool.id) && !previous.using.has(tool.id);
-    if (connected) messages.push(`已连接${tool.name}`);
-    if (started) messages.push(`正在使用${tool.name}`);
+    if (connected) messages.push(labels.connectedTool(tool.name));
+    if (started) messages.push(labels.usingTool(tool.name));
     if (connected || started) targets.set(anchor, "outgoing");
   });
   let learning = false;
@@ -751,7 +990,9 @@ function graphPulse(
     const recalled = current.recalling.has(memory.id) && !previous.recalling.has(memory.id);
     if (!learned && !recalled) return;
     if (learned) learning = true;
-    messages.push(`${learned ? "已记住" : "正在回忆"}${memory.text}`);
+    messages.push(
+      learned ? labels.learnedMemory(memory.text) : labels.recallingMemory(memory.text),
+    );
     const via = learned && memory.via && sources.get(memory.via);
     if (via) targets.set(via, "incoming");
     targets.set(`memory-${nodeSlot(index, graph.memories.length)}`, via ? "delayed" : "outgoing");
@@ -767,7 +1008,7 @@ function sameActivity(a: Activity, b: Activity) {
   return true;
 }
 
-function useGraphActivity(graph: MemoryGraphProps) {
+function useGraphActivity(graph: GraphRuntime) {
   const activity = graphActivity(graph);
   const [state, setState] = useState<{ activity: Activity; pulse: GraphPulse }>({
     activity,
@@ -826,13 +1067,15 @@ function PanelArtifact({ artifact }: { artifact: MemoryArtifact }) {
   );
 }
 
-function MemoryHeading({ memory, graph }: { memory: Memory; graph: MemoryGraphProps }) {
+function MemoryHeading({ memory, graph }: { memory: Memory; graph: GraphRuntime }) {
   return (
     <>
       <div className="flex min-h-5 flex-wrap items-center gap-1 pe-7 pointer-coarse:min-h-8 pointer-coarse:pe-9">
-        <span className={graphPanelStyle.badge}>{memory.tag || "记忆"}</span>
+        <span className={graphPanelStyle.badge}>{memory.tag || graph.labels.memoryBadge}</span>
         {isOutdated(memory, graph.memories) && (
-          <span className={cn(graphPanelStyle.badge, "bg-warning/10 text-warning")}>已过时</span>
+          <span className={cn(graphPanelStyle.badge, "bg-warning/10 text-warning")}>
+            {graph.labels.outdated}
+          </span>
         )}
       </div>
       <Popover.Title className="m-0 text-[13px] leading-[18px] font-medium whitespace-pre-wrap">
@@ -864,47 +1107,72 @@ function ToolHeading({ tool }: { tool: MemoryTool }) {
   );
 }
 
-function relationLabel(entry: GraphEntry, item: Memory, related?: Set<string>) {
-  if (!("text" in entry)) return item.via === entry.id ? "来自此工具" : undefined;
+function relationLabel(
+  entry: GraphEntry,
+  item: Memory,
+  labels: MemoryGraphLabels,
+  related?: Set<string>,
+) {
+  if (!("text" in entry)) return item.via === entry.id ? labels.relationFromTool : undefined;
   if (item.id === entry.id) return;
-  if (item.replaces === entry.id) return "更新为";
-  if (entry.replaces === item.id) return "替代了";
-  if (related?.has(item.id) || item.related?.includes(entry.id)) return "关联记忆";
+  if (item.replaces === entry.id) return labels.relationUpdatedTo;
+  if (entry.replaces === item.id) return labels.relationReplaces;
+  if (related?.has(item.id) || item.related?.includes(entry.id)) return labels.relationRelated;
 }
 
 function PanelRelations({ entry, graph, open }: Omit<DetailProps, "close">) {
+  const { labels } = graph;
   const links = [];
   const memory = "text" in entry;
   const via = memory && entry.via && graph.tools.find((tool) => tool.id === entry.via);
-  if (via) links.push(<EntryLink key="via" entry={via} label="来源工具" open={open} />);
+  if (via) {
+    links.push(
+      <EntryLink
+        key="via"
+        entry={via}
+        label={labels.relationSourceTool}
+        disabledLabel={labels.disabled}
+        open={open}
+      />,
+    );
+  }
   const related = memory && entry.related ? new Set(entry.related) : undefined;
   for (const item of graph.memories) {
-    const label = relationLabel(entry, item, related);
-    if (label)
-      links.push(<EntryLink key={`m-${item.id}`} entry={item} label={label} open={open} />);
+    const label = relationLabel(entry, item, labels, related);
+    if (label) {
+      links.push(
+        <EntryLink
+          key={`m-${item.id}`}
+          entry={item}
+          label={label}
+          disabledLabel={labels.disabled}
+          open={open}
+        />,
+      );
+    }
   }
   return links.length ? <div className="-mx-1">{links}</div> : null;
 }
 
-function entryTime(entry: GraphEntry, graph: MemoryGraphProps) {
+function entryTime(entry: GraphEntry, graph: GraphRuntime) {
   const memory = "text" in entry;
   const ms = memory ? entry.learned : entry.used;
   if (ms === undefined || !Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return;
-  const relative = !memory && toolTime(ms, graph.now);
-  const date = relative || graph.formatDate?.(ms) || new Date(ms).toLocaleDateString("zh-CN");
-  return memory ? `记录于 ${date}` : `上次使用 ${date}`;
+  const relative = !memory && toolTime(ms, graph.now, graph.labels);
+  const date = relative || graph.formatDate?.(ms) || new Date(ms).toLocaleDateString();
+  return memory ? graph.labels.learnedAt(date) : graph.labels.lastUsedAt(date);
 }
 
-function entryCount(entry: GraphEntry) {
+function entryCount(entry: GraphEntry, labels: MemoryGraphLabels) {
   const memory = "text" in entry;
   const count = memory ? entry.uses : entry.calls;
   if (count === undefined || !Number.isSafeInteger(count) || count < 0) return;
-  return `${memory ? "使用" : "调用"} ${count} 次`;
+  return memory ? labels.memoryUses(count) : labels.toolCalls(count);
 }
 
 function PanelStats({ entry, graph, close }: Omit<DetailProps, "open">) {
   const time = entryTime(entry, graph);
-  const count = entryCount(entry);
+  const count = entryCount(entry, graph.labels);
   const { onForget } = graph;
   const forget =
     "text" in entry && onForget
@@ -923,7 +1191,7 @@ function PanelStats({ entry, graph, close }: Omit<DetailProps, "open">) {
       {forget && (
         <button type="button" className={graphPanelStyle.forget} onClick={forget}>
           <Trash2 aria-hidden="true" className="size-3" />
-          遗忘
+          {graph.labels.forget}
         </button>
       )}
     </div>
@@ -932,7 +1200,7 @@ function PanelStats({ entry, graph, close }: Omit<DetailProps, "open">) {
 
 function EntryDetail({ entry, graph, open, close }: DetailProps) {
   const memory = "text" in entry;
-  const { onToggle } = graph;
+  const { onToggle, labels } = graph;
   return (
     <>
       {memory ? <MemoryHeading graph={graph} memory={entry} /> : <ToolHeading tool={entry} />}
@@ -940,13 +1208,13 @@ function EntryDetail({ entry, graph, open, close }: DetailProps) {
       {onToggle ? (
         <Switch
           size="sm"
-          label={memory ? "使用这条记忆" : "允许访问"}
+          label={memory ? labels.enableMemory : labels.allowToolAccess}
           checked={!entry.disabled}
           onCheckedChange={(value) => onToggle(memory ? "memory" : "tool", entry.id, value)}
           className={graphPanelStyle.toggle}
         />
       ) : (
-        entry.disabled && <span className="text-muted-foreground">已停用</span>
+        entry.disabled && <span className="text-muted-foreground">{labels.disabled}</span>
       )}
       <PanelStats entry={entry} graph={graph} close={close} />
     </>
@@ -954,6 +1222,7 @@ function EntryDetail({ entry, graph, open, close }: DetailProps) {
 }
 
 function PanelContent({ graph, view, open, close }: GraphPanelProps) {
+  const { labels } = graph;
   if (view.kind === "agent") return <AgentPanel graph={graph} open={open} close={close} />;
   if (view.kind === "more") {
     const memory = view.side === "memory";
@@ -961,20 +1230,23 @@ function PanelContent({ graph, view, open, close }: GraphPanelProps) {
     return (
       <>
         <Popover.Title className={graphPanelStyle.title}>
-          {memory ? "更多记忆" : "更多工具"}
+          {memory ? labels.moreMemoriesTitle : labels.moreToolsTitle}
         </Popover.Title>
         <div className="-mx-1">
           {items.map((entry) => (
-            <EntryLink key={entry.id} entry={entry} open={open} />
+            <EntryLink key={entry.id} entry={entry} disabledLabel={labels.disabled} open={open} />
           ))}
-          {items.length === 0 && <span className="px-1 text-muted-foreground">暂无更多内容</span>}
+          {items.length === 0 && (
+            <span className="px-1 text-muted-foreground">{labels.noMoreItems}</span>
+          )}
         </div>
       </>
     );
   }
   const items = view.kind === "memory" ? graph.memories : graph.tools;
   const entry = items.find((item) => item.id === view.id);
-  if (!entry) return <Popover.Title className={graphPanelStyle.title}>该条目已移除</Popover.Title>;
+  if (!entry)
+    return <Popover.Title className={graphPanelStyle.title}>{labels.entryRemoved}</Popover.Title>;
   return <EntryDetail entry={entry} graph={graph} open={open} close={close} />;
 }
 
@@ -983,7 +1255,7 @@ function GraphPanel(props: GraphPanelProps) {
     <div className={graphPanelStyle.body}>
       <button
         type="button"
-        aria-label="关闭"
+        aria-label={props.graph.labels.close}
         className={graphPanelStyle.close}
         onClick={props.close}
       >
@@ -1178,24 +1450,91 @@ function GraphPaths({ left, right, flash, inspect }: GraphPathsProps) {
     </svg>
   );
 }
-function useSelection(graph: MemoryGraphProps) {
-  const [view, setView] = useState<GraphView | null>(null);
+function nativeSectionProps<TSource>(props: MemoryGraphProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    using: _using,
+    recalling: _recalling,
+    title: _title,
+    now: _now,
+    formatDate: _formatDate,
+    catalog: _catalog,
+    selectedMemoryId: _selectedMemoryId,
+    defaultSelectedMemoryId: _defaultSelectedMemoryId,
+    labels: _labels,
+    onSelect: _onSelect,
+    onToggle: _onToggle,
+    onForget: _onForget,
+    onAddTool: _onAddTool,
+    onAddFiles: _onAddFiles,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function resolveView(
+  selectedMemoryId: string | null | undefined,
+  innerView: GraphView | null,
+): GraphView | null {
+  if (selectedMemoryId === undefined) return innerView;
+  if (selectedMemoryId !== null) return { kind: "memory", id: selectedMemoryId };
+  return innerView?.kind === "memory" ? null : innerView;
+}
+
+function notifyControlledSelect(
+  next: GraphView | null,
+  memories: readonly Memory[],
+  currentMemory: Memory | undefined,
+  setInnerView: (view: GraphView | null) => void,
+  onSelect: GraphRuntime["onSelect"],
+) {
+  if (next?.kind === "memory") {
+    setInnerView(null);
+    const target = memories.find((item) => item.id === next.id) ?? null;
+    if (target?.id !== currentMemory?.id) onSelect?.(target);
+    return;
+  }
+  setInnerView(next);
+  if (currentMemory) onSelect?.(null);
+}
+
+function useSelection(graph: GraphRuntime) {
+  const isControlled = graph.selectedMemoryId !== undefined;
+  const [innerView, setInnerView] = useState<GraphView | null>(() =>
+    graph.defaultSelectedMemoryId ? { kind: "memory", id: graph.defaultSelectedMemoryId } : null,
+  );
+  const view = resolveView(graph.selectedMemoryId, innerView);
   const anchor = view && graphAnchor(graph, view);
   const memory =
     view?.kind === "memory" ? graph.memories.find((item) => item.id === view.id) : undefined;
-  if (view && !anchor) setView(null);
+  if (!isControlled && view && !anchor) setInnerView(null);
   const { onSelect } = graph;
-  const previous = useRef<string | undefined>(undefined);
+  const previous = useRef<string | undefined>(memory?.id);
+
   useEffect(() => {
-    if (previous.current === memory?.id) return;
+    if (isControlled || previous.current === memory?.id) return;
     previous.current = memory?.id;
     onSelect?.(memory ?? null);
-  }, [memory, onSelect]);
-  return { view, anchor, memory, select: setView };
+  }, [isControlled, memory, onSelect]);
+
+  const select = (next: GraphView | null) => {
+    if (!isControlled) setInnerView(next);
+    else notifyControlledSelect(next, graph.memories, memory, setInnerView, onSelect);
+  };
+
+  return { view, anchor, memory, select };
 }
 
 function useAgentStatus(
-  graph: MemoryGraphProps,
+  graph: GraphRuntime,
   using: Set<string>,
   recalling: Set<string>,
   pulse: GraphPulse,
@@ -1207,19 +1546,21 @@ function useAgentStatus(
     const timer = setTimeout(() => setFinished(pulse.version), 1800);
     return () => clearTimeout(timer);
   }, [learning, pulse.version]);
-  if (learning) return "正在学习新记忆";
-  if (using.size)
-    return `正在使用${graph.tools
+  if (learning) return graph.labels.learning;
+  if (using.size) {
+    const names = graph.tools
       .filter((t) => using.has(t.id))
       .map((t) => t.name)
-      .join("、")}`;
-  if (recalling.size) return `正在回忆 ${recalling.size} 条记忆`;
+      .join("、");
+    return graph.labels.usingTools(names);
+  }
+  if (recalling.size) return graph.labels.recallingCount(recalling.size);
   return undefined;
 }
 
 interface GraphScene {
   prefix: string;
-  graph: MemoryGraphProps;
+  graph: GraphRuntime;
   left: GraphNode[];
   right: GraphNode[];
   selected?: Memory;
@@ -1230,7 +1571,7 @@ interface GraphScene {
 
 function GraphStage({ prefix, graph, left, right, selected, flash, status, using }: GraphScene) {
   const [hover, inspect] = useState<Memory>();
-  const common = { prefix, now: graph.now, flash, inspect };
+  const common = { prefix, now: graph.now, flash, labels: graph.labels, inspect };
   return (
     <div data-mg-stage="" className={graphStyle.stage}>
       <GraphColumn {...common} nodes={left} side="memory" total={graph.memories.length} />
@@ -1241,7 +1582,7 @@ function GraphStage({ prefix, graph, left, right, selected, flash, status, using
   );
 }
 
-function GraphSurface({ graph }: { graph: MemoryGraphProps }) {
+function GraphSurface({ graph }: { graph: GraphRuntime }) {
   const prefix = useId();
   const { activity, pulse } = useGraphActivity(graph);
   const status = useAgentStatus(graph, activity.using, activity.recalling, pulse);
@@ -1288,48 +1629,7 @@ function GraphSurface({ graph }: { graph: MemoryGraphProps }) {
   );
 }
 
-function separateGraph({
-  agent,
-  memories,
-  tools,
-  title,
-  now,
-  formatDate,
-  catalog,
-  onAddTool,
-  onAddFiles,
-  onToggle,
-  onSelect,
-  onForget,
-  using,
-  recalling,
-  ...props
-}: MemoryGraphProps) {
-  return {
-    graph: {
-      agent,
-      memories,
-      tools,
-      title,
-      now,
-      formatDate,
-      catalog,
-      onAddTool,
-      onAddFiles,
-      onToggle,
-      onSelect,
-      onForget,
-      using,
-      recalling,
-    },
-    props,
-  };
-}
-
-export function MemoryGraph(input: MemoryGraphProps) {
-  const instance = useId();
-  const { graph, props } = separateGraph(input);
-  const { agent, memories, tools, title, now } = graph;
+function useLiveNow(now: number | undefined) {
   const [clock, setClock] = useState(now);
   useEffect(() => {
     if (now !== undefined) return;
@@ -1338,26 +1638,77 @@ export function MemoryGraph(input: MemoryGraphProps) {
     const timer = setInterval(update, 60000);
     return () => clearInterval(timer);
   }, [now]);
-  const heading = title ?? `${agent.name}的记忆与工具`;
-  graph.now = now ?? clock;
+  return now ?? clock;
+}
+
+function buildGraphRuntime<TSource>(
+  input: MemoryGraphProps<TSource>,
+  adapted: MemoryGraphData | undefined,
+  liveNow: number | undefined,
+  labels: GraphRuntime["labels"],
+): GraphRuntime | undefined {
+  if (!adapted) return undefined;
+  return {
+    ...adapted,
+    using: input.using,
+    recalling: input.recalling,
+    title: input.title,
+    now: liveNow,
+    formatDate: input.formatDate,
+    catalog: input.catalog,
+    selectedMemoryId: input.selectedMemoryId,
+    defaultSelectedMemoryId: input.defaultSelectedMemoryId,
+    onSelect: input.onSelect,
+    onToggle: input.onToggle,
+    onForget: input.onForget,
+    onAddTool: input.onAddTool,
+    onAddFiles: input.onAddFiles,
+    labels,
+  };
+}
+
+export function MemoryGraph<TSource = MemoryGraphData>(input: MemoryGraphProps<TSource>) {
+  const instance = useId();
+  const adapted = useAdaptedData(input);
+  const status = resolveDataStatus(input.status, adapted === undefined);
+  const labels = useMemo(() => mergeMemoryGraphLabels(input.labels), [input.labels]);
+  const liveNow = useLiveNow(input.now);
+  const heading = input.title ?? (adapted ? labels.agentTitle(adapted.agent.name) : labels.title);
+  const runtime = buildGraphRuntime(input, adapted, liveNow, labels);
+
   return (
     <section
       aria-label={`${heading} ${instance}`}
-      {...props}
+      aria-busy={status === "loading" || undefined}
+      {...nativeSectionProps(input)}
       data-slot="memory-graph"
-      className={cn(graphStyle.root, props.className)}
+      data-status={status}
+      className={cn(graphStyle.root, input.className)}
     >
       <style>{graphCss}</style>
       <div className="flex min-h-8 flex-wrap items-start justify-between gap-x-3 gap-y-1 pb-3">
         <span className="min-w-0 truncate font-medium" title={heading}>
           {heading}
         </span>
-        <span className="flex gap-3 text-xs leading-[18px] text-muted-foreground">
-          <span>{memories.length} 条记忆</span>
-          <span>{tools.length} 个工具</span>
-        </span>
+        {status === "success" && adapted && (
+          <span className="flex gap-3 text-xs leading-[18px] text-muted-foreground">
+            <span>{labels.memoryCount(adapted.memories.length)}</span>
+            <span>{labels.toolCount(adapted.tools.length)}</span>
+          </span>
+        )}
       </div>
-      <GraphSurface key={agent.id} graph={graph} />
+      <DataState
+        status={status}
+        error={input.error}
+        onRetry={input.onRetry}
+        loadingState={input.loadingState}
+        emptyState={input.emptyState}
+        errorState={input.errorState}
+        labels={labels}
+        skeletonRows={4}
+      >
+        {runtime && <GraphSurface key={runtime.agent.id} graph={runtime} />}
+      </DataState>
     </section>
   );
 }

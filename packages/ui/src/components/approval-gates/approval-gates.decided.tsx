@@ -1,32 +1,49 @@
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, X } from "lucide-react";
 import { GateDiffBlock } from "./approval-gates.card.js";
-import type { ApprovalGate } from "./approval-gates.types.js";
-import { gateStatusName } from "./approval-gates.variants.js";
+import type { ApprovalGate, ApprovalGatesLabels } from "./approval-gates.types.js";
 
-function DecidedDetail({ gate }: { gate: ApprovalGate }) {
-  if (gate.note)
+function DecidedDetail({ gate, labels }: { gate: ApprovalGate; labels: ApprovalGatesLabels }) {
+  if (gate.note) {
     return (
       <p className="m-0 px-2 py-1.5 text-[12.5px] text-muted-foreground wrap-anywhere">
-        备注：{gate.note}
+        {labels.notePrefix(gate.note)}
       </p>
     );
+  }
   if (!gate.diff?.length) return null;
   return (
     <div className="px-1 pb-1.5">
       {gate.diff.map((file) => (
-        <GateDiffBlock key={file.file} {...file} />
+        <GateDiffBlock key={file.file} {...file} labels={labels} />
       ))}
     </div>
   );
 }
+
+function DecidedIcon({ rejected }: { rejected: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-4 shrink-0 place-items-center rounded-full",
+        rejected ? "bg-muted text-muted-foreground" : "bg-success/15 text-success",
+      )}
+    >
+      {rejected ? <X size={10} /> : <Check size={10} />}
+    </span>
+  );
+}
+
 function DecidedRow({
   gate,
   expanded,
+  labels,
   onToggle,
 }: {
   gate: ApprovalGate;
   expanded: boolean;
+  labels: ApprovalGatesLabels;
   onToggle: () => void;
 }) {
   return (
@@ -37,23 +54,13 @@ function DecidedRow({
         onClick={onToggle}
         className="flex w-full cursor-pointer items-center gap-2 rounded-[9px] border-0 bg-transparent px-2 py-1.5 text-left font-sans text-[13px] outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span
-          aria-hidden
-          className={cn(
-            "grid size-4 shrink-0 place-items-center rounded-full",
-            gate.status === "rejected"
-              ? "bg-muted text-muted-foreground"
-              : "bg-success/15 text-success",
-          )}
-        >
-          {gate.status === "rejected" ? <X size={10} /> : <Check size={10} />}
-        </span>
+        <DecidedIcon rejected={gate.status === "rejected"} />
         <span className="min-w-0 flex-1 truncate font-medium">{gate.action}</span>
         <span className="hidden shrink-0 text-muted-foreground @min-[420px]:inline">
           {gate.agent}
         </span>
         <span className="shrink-0 text-muted-foreground">
-          {gateStatusName[gate.status]}
+          {labels.statusName(gate.status)}
           {gate.at ? <span className="hidden @min-[340px]:inline"> · {gate.at}</span> : null}
         </span>
         <ChevronDown
@@ -65,31 +72,35 @@ function DecidedRow({
           )}
         />
       </button>
-      {expanded && <DecidedDetail gate={gate} />}
+      {expanded && <DecidedDetail gate={gate} labels={labels} />}
     </>
   );
 }
+
 export function DecidedList({
   gates,
   open,
+  labels,
   onToggle,
 }: {
   gates: readonly ApprovalGate[];
   open: ReadonlySet<string>;
+  labels: ApprovalGatesLabels;
   onToggle: (id: string) => void;
 }) {
   if (!gates.length) return null;
   return (
-    <div className="mt-1">
+    <div data-slot="gate-decided-list" className="mt-1">
       <div className="px-1 text-[10.5px] leading-4 font-medium tracking-wide text-muted-foreground uppercase">
-        已决定
+        {labels.decidedHeading}
       </div>
       <ul className="m-0 mt-1 grid list-none gap-1 p-0">
         {gates.map((gate) => (
-          <li key={gate.id}>
+          <li key={gate.id} data-slot="gate-decided">
             <DecidedRow
               gate={gate}
               expanded={open.has(gate.id)}
+              labels={labels}
               onToggle={() => onToggle(gate.id)}
             />
           </li>

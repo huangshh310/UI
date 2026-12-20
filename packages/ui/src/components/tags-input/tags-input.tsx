@@ -32,6 +32,7 @@ const stripCustomProps = (props: TagsInputProps) => {
     variant: _var,
     size: _sz,
     radius: _rad,
+    labels: _labels,
     className: _cn,
     id: _id,
     "aria-label": _al,
@@ -56,7 +57,8 @@ export const TagsInput = (props: TagsInputProps) => {
       onFocusInput={controller.focusInput}
       ariaDescribedBy={props["aria-describedby"]}
       state={controller.state}
-      placeholder={props.placeholder ?? "输入后按 Enter 添加"}
+      placeholder={props.placeholder ?? controller.labels.placeholder}
+      labels={controller.labels}
       disabled={props.disabled}
       readOnly={props.readOnly}
       required={props.required}

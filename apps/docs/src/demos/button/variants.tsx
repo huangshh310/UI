@@ -4,7 +4,7 @@
  */
 import { Button } from "@matt-ui/ui";
 
-export const ButtonVariants = () => (
+const ButtonVariants = () => (
   <div className="flex flex-wrap items-center justify-center gap-3">
     <Button>Primary</Button>
     <Button variant="secondary">Secondary</Button>
@@ -14,3 +14,5 @@ export const ButtonVariants = () => (
     <Button variant="link">Link</Button>
   </div>
 );
+
+export default ButtonVariants;

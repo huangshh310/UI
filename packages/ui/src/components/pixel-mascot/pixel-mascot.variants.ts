@@ -6,6 +6,7 @@
  * 动画刻意使用 step-end（硬切换）而不是平滑过渡：像素画的运动感来自
  * 逐帧跳变本身，插值会破坏像素的利落边缘并产生亚像素模糊。
  */
+import type { PixelMascotLabels } from "./pixel-mascot.types.js";
 
 /** 像素网格边长：SVG viewBox 永远是 16×16 */
 export const PIXEL_MASCOT_GRID = 16;
@@ -22,13 +23,13 @@ export const PIXEL_MASCOT_GLINT = "#ffffff";
 export const PIXEL_MASCOT_TOP_LIGHT = "rgba(255,253,242,0.38)";
 export const PIXEL_MASCOT_LEFT_LIGHT = "rgba(255,253,242,0.16)";
 
-/** 各情绪的默认可访问名称 */
-export const PIXEL_MASCOT_MOOD_LABELS = {
+/** 各情绪的默认可访问名称，可经 labels 覆盖 */
+export const DEFAULT_PIXEL_MASCOT_LABELS: PixelMascotLabels = {
   idle: "空闲的吉祥物",
   working: "工作中的吉祥物",
   happy: "开心的吉祥物",
   error: "出错的吉祥物",
-} as const;
+};
 
 /** 眨眼循环周期（毫秒）：周期内约 4% 的时间眼睛闭合 */
 export const PIXEL_MASCOT_BLINK_MS = 5400;

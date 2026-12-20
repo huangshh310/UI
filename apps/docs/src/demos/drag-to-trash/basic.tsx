@@ -3,4 +3,6 @@
  */
 import { DragToTrash } from "@matt-ui/ui/catalog";
 
-export const DragToTrashBasic = () => <DragToTrash fit />;
+const DragToTrashBasic = () => <DragToTrash fit />;
+
+export default DragToTrashBasic;

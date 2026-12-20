@@ -1,26 +1,46 @@
-import type { LoopBack, LoopStep, LoopStatus } from "./agent-loop.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type { AgentLoopLabels, LoopBack, LoopStatus, LoopStep } from "./agent-loop.types.js";
 
 const statusOrder: LoopStatus[] = ["failed", "running", "done", "queued"];
-const exactTokens = new Intl.NumberFormat("en-US");
+const exactNumber = new Intl.NumberFormat();
+
+export const DEFAULT_AGENT_LOOP_LABELS: AgentLoopLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "Agent loop",
+  iteration: (count) => `Iteration ${count}`,
+  tokens: (value) => `${value} tokens`,
+  statusQueued: "排队中",
+  statusRunning: "运行中",
+  statusDone: "已完成",
+  statusFailed: "失败",
+  stepsRegion: "循环步骤",
+  waitingSummary: "等待轮次",
+  stepProgress: (label) => `${label} 进度`,
+  stepPosition: (index, total) => `第 ${index} / ${total} 步`,
+  stepRuns: (count) => `执行 ${count} 次`,
+  loopRoute: (from, to) => `${from} 回到 ${to}`,
+  loopCount: (count) => (count === 0 ? "未触发" : `${count} 次`),
+  loopBadge: "回退",
+  loopFallbackTitle: "回环",
+  artifactsTitle: "产物",
+  artifactScreenshot: "截图",
+  artifactLog: "日志",
+  artifactPending: "待处理",
+  artifactPass: "通过",
+  artifactFail: "失败",
+  detailClose: "关闭详情",
+  detailTitle: (name) => `${name} 详情`,
+  metricTime: "耗时",
+  metricTokens: "Token",
+  metricRuns: "执行",
+};
 
 export function loopTime(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return "";
-  if (ms < 60_000) return Math.round(ms / 1000) + "s";
+  if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
   const minutes = Math.floor(ms / 60_000);
   const seconds = Math.round((ms % 60_000) / 1000);
-  return minutes + "m " + String(seconds).padStart(2, "0") + "s";
-}
-
-export function loopTokens(tokens: number | undefined): string {
-  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
-  if (tokens < 1000) return String(Math.round(tokens));
-  if (tokens < 1_000_000) return trim(tokens / 1000) + "K";
-  return trim(tokens / 1_000_000) + "M";
-}
-
-export function loopTokensExact(tokens: number | undefined): string {
-  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
-  return exactTokens.format(Math.round(tokens));
+  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
 }
 
 function trim(value: number): string {
@@ -28,9 +48,28 @@ function trim(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
+export function loopTokens(tokens: number | undefined): string {
+  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
+  if (tokens < 1000) return String(Math.round(tokens));
+  if (tokens < 1_000_000) return `${trim(tokens / 1000)}K`;
+  return `${trim(tokens / 1_000_000)}M`;
+}
+
+export function loopTokensExact(
+  tokens: number | undefined,
+  formatValue?: (value: number) => string,
+): string {
+  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
+  const rounded = Math.round(tokens);
+  return formatValue ? formatValue(rounded) : exactNumber.format(rounded);
+}
+
 export function loopTotals(steps: LoopStep[]): { time: number; tokens: number } {
   return steps.reduce(
-    (sum, step) => ({ time: sum.time + (step.time ?? 0), tokens: sum.tokens + (step.tokens ?? 0) }),
+    (sum, step) => ({
+      time: sum.time + (step.time ?? 0),
+      tokens: sum.tokens + (step.tokens ?? 0),
+    }),
     { time: 0, tokens: 0 },
   );
 }
@@ -53,7 +92,7 @@ export function loopSummary(steps: LoopStep[]) {
 }
 
 export function loopId(loop: LoopBack): string {
-  return loop.id ?? loop.from + ">" + loop.to;
+  return loop.id ?? `${loop.from}>${loop.to}`;
 }
 
 export function loopCount(loop: LoopBack): number {
@@ -78,29 +117,48 @@ export function loopIteration(loops: LoopBack[]): number {
   return 1 + loops.reduce((sum, loop) => sum + loopCount(loop), 0);
 }
 
-export function loopRoute(steps: LoopStep[], loop: LoopBack): string {
+export function loopRoute(
+  steps: LoopStep[],
+  loop: LoopBack,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+): string {
   const from = steps.find((step) => step.id === loop.from)?.label ?? loop.from;
   const to = steps.find((step) => step.id === loop.to)?.label ?? loop.to;
-  return from + " 回到 " + to;
+  return labels.loopRoute(from, to);
 }
 
 export function loopArrowRoute(steps: LoopStep[], loop: LoopBack): string {
   const from = steps.find((step) => step.id === loop.from)?.label ?? loop.from;
   const to = steps.find((step) => step.id === loop.to)?.label ?? loop.to;
-  return from + " → " + to;
+  return `${from} → ${to}`;
 }
 
-export function loopStatusText(status: LoopStatus): string {
-  return { queued: "排队中", running: "运行中", done: "已完成", failed: "失败" }[status];
+export function loopStatusText(
+  status: LoopStatus,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+): string {
+  return {
+    queued: labels.statusQueued,
+    running: labels.statusRunning,
+    done: labels.statusDone,
+    failed: labels.statusFailed,
+  }[status];
 }
 
-export function loopStepExtra(step: LoopStep, at: number, total: number, runs: number): string {
+export function loopStepExtra(
+  step: LoopStep,
+  at: number,
+  total: number,
+  runs: number,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+  formatTime: (ms: number) => string = loopTime,
+): string {
   return [
-    "第 " + (at + 1) + " / " + total + " 步",
-    loopStatusText(step.status),
+    labels.stepPosition(at + 1, total),
+    loopStatusText(step.status, labels),
     step.model,
-    step.time ? loopTime(step.time) : undefined,
-    runs > 0 ? "执行 " + runs + " 次" : undefined,
+    step.time ? formatTime(step.time) : undefined,
+    runs > 0 ? labels.stepRuns(runs) : undefined,
   ]
     .filter(Boolean)
     .join("，");

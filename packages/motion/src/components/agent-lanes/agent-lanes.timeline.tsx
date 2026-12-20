@@ -2,7 +2,9 @@ import { cn } from "@matt-ui/utils";
 import { motion, useReducedMotion } from "motion/react";
 import type { LaneModel, LaneRow } from "./agent-lanes.model.js";
 import { LaneTaskButton, type LaneActions } from "./agent-lanes.task.js";
-function LaneIdentity({ row }: { row: LaneRow }) {
+import type { AgentLanesLabels } from "./agent-lanes.types.js";
+
+function LaneIdentity({ row, labels }: { row: LaneRow; labels: AgentLanesLabels }) {
   const { agent, waiting, running } = row;
   return (
     <div className="flex h-12 min-w-0 items-center gap-2 pr-1.5" title={agent.name}>
@@ -17,12 +19,12 @@ function LaneIdentity({ row }: { row: LaneRow }) {
           <span className="truncate text-[13px] font-medium">{agent.name}</span>
           {waiting ? (
             <span className="shrink-0 rounded-sm bg-warning/10 px-1 text-[10px] text-warning">
-              待确认
+              {labels.statusWaiting}
             </span>
           ) : (
             !running && (
               <span className="shrink-0 rounded-sm bg-muted px-1 text-[10px] text-muted-foreground">
-                空闲
+                {labels.agentIdle}
               </span>
             )
           )}
@@ -34,7 +36,8 @@ function LaneIdentity({ row }: { row: LaneRow }) {
     </div>
   );
 }
-function LaneGrid({ span }: { span: number }) {
+
+function LaneGrid({ span, nowLabel }: { span: number; nowLabel: string }) {
   const unit = span >= 3600000 ? "h" : span >= 60000 ? "m" : "s";
   const step = span / 6 / (unit === "h" ? 3600000 : unit === "m" ? 60000 : 1000);
   return (
@@ -49,7 +52,7 @@ function LaneGrid({ span }: { span: number }) {
             "absolute inset-y-0 flex flex-col items-center",
             n % 2 === 1 && "@max-[350px]/lanes:hidden",
           )}
-          style={{ left: ((6 - n) / 6) * 100 + "%" }}
+          style={{ left: `${((6 - n) / 6) * 100}%` }}
         >
           <span className="absolute top-0 whitespace-nowrap">
             −{Number((step * n).toFixed(1))}
@@ -59,25 +62,26 @@ function LaneGrid({ span }: { span: number }) {
         </div>
       ))}
       <span className="absolute top-0 right-0 rounded-sm bg-(--lane-blue)/5 px-1 text-(--lane-blue)">
-        现在
+        {nowLabel}
       </span>
     </div>
   );
 }
+
 function LaneHandoffs({ links, height }: { links: LaneModel["links"]; height: number }) {
   return (
     <svg
       aria-hidden
-      viewBox={"0 0 600 " + height}
+      viewBox={`0 0 600 ${height}`}
       preserveAspectRatio="none"
       fill="none"
       className="pointer-events-none absolute inset-0 size-full overflow-visible"
     >
       {links.map(({ source, target }) => {
-        const start = source.right * 600,
-          end = target.left * 600;
-        const y = source.row * 48 + 24,
-          to = target.row * 48 + 24;
+        const start = source.right * 600;
+        const end = target.left * 600;
+        const y = source.row * 48 + 24;
+        const to = target.row * 48 + 24;
         const offset = Math.min(36, Math.max(10, (end - start) * 0.6));
         return (
           <path
@@ -98,6 +102,7 @@ function LaneHandoffs({ links, height }: { links: LaneModel["links"]; height: nu
     </svg>
   );
 }
+
 function TaskRow({ row, actions }: { row: LaneRow; actions: LaneActions }) {
   const reduced = useReducedMotion();
   return (
@@ -115,8 +120,8 @@ function TaskRow({ row, actions }: { row: LaneRow; actions: LaneActions }) {
             layout={!reduced}
             initial={false}
             style={{
-              left: "min(" + left * 100 + "%, calc(100% - 4px))",
-              width: "max(4px, " + width + "%)",
+              left: `min(${left * 100}%, calc(100% - 4px))`,
+              width: `max(4px, ${width}%)`,
             }}
             transition={{ duration: reduced ? 0 : 0.32, ease: "linear" }}
           >
@@ -127,6 +132,7 @@ function TaskRow({ row, actions }: { row: LaneRow; actions: LaneActions }) {
     </ul>
   );
 }
+
 export function LaneTimeline({
   model,
   span,
@@ -138,14 +144,17 @@ export function LaneTimeline({
 }) {
   const { rows, links } = model;
   return (
-    <div className="grid grid-cols-[2rem_minmax(0,1fr)] px-3 pt-1 pb-3 @min-[520px]/lanes:grid-cols-[154px_minmax(0,1fr)] @min-[520px]/lanes:px-4">
+    <div
+      data-slot="agent-lanes-timeline"
+      className="grid grid-cols-[2rem_minmax(0,1fr)] px-3 pt-1 pb-3 @min-[520px]/lanes:grid-cols-[154px_minmax(0,1fr)] @min-[520px]/lanes:px-4"
+    >
       <div className="pt-5">
         {rows.map((row) => (
-          <LaneIdentity key={row.agent.id} row={row} />
+          <LaneIdentity key={row.agent.id} row={row} labels={actions.labels} />
         ))}
       </div>
       <div className="relative min-w-0 pt-5">
-        <LaneGrid span={span} />
+        <LaneGrid span={span} nowLabel={actions.labels.nowTick} />
         <div className="relative">
           {links.length > 0 && <LaneHandoffs links={links} height={rows.length * 48} />}
           {rows.map((row) => (

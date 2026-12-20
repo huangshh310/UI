@@ -4,7 +4,7 @@ import { ApprovalCard } from "@matt-ui/ui";
 import { Rocket } from "lucide-react";
 import { useState } from "react";
 
-export function ApprovalCardDeploy() {
+export default function ApprovalCardDeploy() {
   const [round, setRound] = useState(0);
   const [note, setNote] = useState("等待审批");
   return (

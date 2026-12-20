@@ -3,4 +3,6 @@
  */
 import { HistoryUndoRedo } from "@matt-ui/ui/catalog";
 
-export const HistoryUndoRedoBasic = () => <HistoryUndoRedo fit />;
+const HistoryUndoRedoBasic = () => <HistoryUndoRedo fit />;
+
+export default HistoryUndoRedoBasic;

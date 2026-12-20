@@ -3,4 +3,6 @@
  */
 import { ResourceAllocation } from "@matt-ui/ui/catalog";
 
-export const ResourceAllocationBasic = () => <ResourceAllocation fit />;
+const ResourceAllocationBasic = () => <ResourceAllocation fit />;
+
+export default ResourceAllocationBasic;

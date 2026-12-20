@@ -1,6 +1,3 @@
-import HoldToConfirmBasicDemo from "@/demos/hold-to-confirm/basic";
-import HoldToConfirmDestructiveDemo from "@/demos/hold-to-confirm/destructive";
-import HoldToConfirmVariantsDemo from "@/demos/hold-to-confirm/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const HOLD_TO_CONFIRM_DOC: ComponentDoc = {
@@ -9,17 +6,19 @@ export const HOLD_TO_CONFIRM_DOC: ComponentDoc = {
   description: "C 端触感长按蓄力确认按钮，按住期间平滑填充进度，中途松手自动回弹防误触。",
   category: "buttons",
   registryName: "hold-to-confirm",
-  dependencies: ["motion", "lucide-react", "clsx", "tailwind-merge"],
   createdAt: "2026-11-22",
   usage: `import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 
 export function Example() {
+  const [deployed, setDeployed] = useState(false);
   return (
     <HoldToConfirm
       variant="solid"
       tone="emerald"
-      label="长按部署"
-      confirmedLabel="已部署"
+      labels={{ hold: "长按部署", confirmed: "已部署" }}
+      confirmed={deployed}
+      onConfirmedChange={setDeployed}
+      onConfirm={() => deployToProduction()}
     />
   );
 }`,
@@ -29,14 +28,12 @@ export function Example() {
       name: "长按蓄力填充确认",
       description: "按住按钮（或聚焦后按住空格/回车）达到设定时长后触发确认，松手即刻回弹。",
       file: "hold-to-confirm/basic.tsx",
-      Demo: HoldToConfirmBasicDemo,
     },
     {
       slug: "destructive",
       name: "高危操作色调与自定义蓄力时长",
       description: "对比 destructive 警示色调与不同 holdDurationMs 蓄力阈值。",
       file: "hold-to-confirm/destructive.tsx",
-      Demo: HoldToConfirmDestructiveDemo,
       directory: false,
     },
     {
@@ -44,22 +41,28 @@ export function Example() {
       name: "实底、描边变体与多色调",
       description: "提供 solid / surface / outline 三种材质、emerald 成功色调与标准圆角组合。",
       file: "hold-to-confirm/variants.tsx",
-      Demo: HoldToConfirmVariantsDemo,
       directory: false,
     },
   ],
   api: [
     {
-      name: "label",
-      type: "string",
-      defaultValue: '"长按以确认执行"',
-      description: "默认提示文字。",
+      name: "labels",
+      type: "Partial<HoldToConfirmLabels>",
+      defaultValue: "中文默认文案",
+      description:
+        "覆盖内部文案：hold（按住提示）、confirmed（确认后文字）、reset（重置按钮名称）。",
     },
     {
-      name: "confirmedLabel",
-      type: "string",
-      defaultValue: '"已确认执行"',
-      description: "完成确认后的文字。",
+      name: "confirmed",
+      type: "boolean",
+      defaultValue: "—",
+      description: "受控的确认状态。",
+    },
+    {
+      name: "defaultConfirmed",
+      type: "boolean",
+      defaultValue: "false",
+      description: "非受控时的初始确认状态。",
     },
     {
       name: "holdDurationMs",
@@ -104,6 +107,12 @@ export function Example() {
       description: "确认后是否显示右侧重置按钮。",
     },
     { name: "onConfirm", type: "() => void", defaultValue: "—", description: "蓄力完成回调。" },
+    {
+      name: "onConfirmedChange",
+      type: "(confirmed: boolean) => void",
+      defaultValue: "—",
+      description: "确认状态变化时调用：蓄力完成为 true，点击重置为 false。",
+    },
     {
       name: "onReset",
       type: "() => void",

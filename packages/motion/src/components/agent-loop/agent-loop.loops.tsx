@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 import { cn } from "@matt-ui/utils";
 import { loopCount, loopId, loopRoute } from "./agent-loop.model.js";
 import { loopStates } from "./agent-loop.variants.js";
-import type { LoopBack, LoopStep } from "./agent-loop.types.js";
+import type { AgentLoopLabels, LoopBack, LoopStep } from "./agent-loop.types.js";
 
 interface StepMetric {
   cx: number;
@@ -16,6 +16,7 @@ interface LoopsProps {
   stacked: boolean;
   activeLoop?: string;
   selectedId?: string;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }
 
@@ -29,13 +30,8 @@ interface ArcItem {
   active: boolean;
 }
 
-function arcDepth(index: number): number {
-  return 26 + index * 28;
-}
-
-function arcLane(index: number): number {
-  return 15 + index * 21;
-}
+const arcDepth = (index: number) => 26 + index * 28;
+const arcLane = (index: number) => 15 + index * 21;
 
 function useStepMetrics(
   board: RefObject<HTMLDivElement | null>,
@@ -50,7 +46,7 @@ function useStepMetrics(
       const box = host.getBoundingClientRect();
       setMetrics(
         steps.map((step) => {
-          const node = host.querySelector<HTMLElement>('[data-loop-step="' + step.id + '"]');
+          const node = host.querySelector<HTMLElement>(`[data-loop-step="${step.id}"]`);
           if (!node) return { cx: 0, cy: 0 };
           const rect = node.getBoundingClientRect();
           return {
@@ -91,13 +87,11 @@ function landingOffsets(loops: LoopBack[], gap: number): number[] {
   return offsets;
 }
 
-function horizontalArc(from: number, to: number, depth: number): string {
-  return `M ${from} 2 V ${depth - 5} Q ${from} ${depth} ${from - 5} ${depth} H ${to + 5} Q ${to} ${depth} ${to} ${depth - 5} V 8`;
-}
+const horizontalArc = (from: number, to: number, depth: number) =>
+  `M ${from} 2 V ${depth - 5} Q ${from} ${depth} ${from - 5} ${depth} H ${to + 5} Q ${to} ${depth} ${to} ${depth - 5} V 8`;
 
-function verticalArc(fromY: number, toY: number, laneX: number): string {
-  return `M 2 ${fromY} H ${laneX - 5} Q ${laneX} ${fromY} ${laneX} ${fromY - 5} V ${toY + 5} Q ${laneX} ${toY} ${laneX - 5} ${toY} H 8`;
-}
+const verticalArc = (fromY: number, toY: number, laneX: number) =>
+  `M 2 ${fromY} H ${laneX - 5} Q ${laneX} ${fromY} ${laneX} ${fromY - 5} V ${toY + 5} Q ${laneX} ${toY} ${laneX - 5} ${toY} H 8`;
 
 function arcTone(active: boolean, count: number): string {
   if (active) return "text-(--loop-blue)";
@@ -132,12 +126,17 @@ function buildItems(
   });
 }
 
-function pillExtra(steps: LoopStep[], item: ArcItem, compact?: boolean): string {
-  const times = item.count === 0 ? "未触发" : item.count + " 次";
-  const route = loopRoute(steps, item.loop);
+function pillExtra(
+  steps: LoopStep[],
+  item: ArcItem,
+  labels: AgentLoopLabels,
+  compact?: boolean,
+): string {
+  const times = labels.loopCount(item.count);
+  const route = loopRoute(steps, item.loop, labels);
   return compact
     ? [item.loop.label, route, times].filter(Boolean).join("，")
-    : route + "，" + times;
+    : `${route}，${times}`;
 }
 
 function LoopPill(props: {
@@ -145,16 +144,18 @@ function LoopPill(props: {
   item: ArcItem;
   selected: boolean;
   compact?: boolean;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }) {
-  const { item, compact } = props;
-  const extra = pillExtra(props.steps, item, compact);
+  const { item, compact, labels } = props;
+  const extra = pillExtra(props.steps, item, labels, compact);
   const pos = compact
     ? { left: item.lane, top: (item.from + item.to) / 2 }
     : { left: (item.from + item.to) / 2, top: item.lane };
   return (
     <button
       type="button"
+      data-slot="agent-loop-arc"
       aria-expanded={props.selected}
       className={cn(
         loopStates.loopButton,
@@ -179,11 +180,12 @@ function LoopDesktop(props: {
   steps: LoopStep[];
   items: ArcItem[];
   selectedId?: string;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }) {
   const height = arcDepth(props.items.length - 1) + 18;
   return (
-    <div className="relative w-full" style={{ height }}>
+    <div data-slot="agent-loop-arcs" className="relative w-full" style={{ height }}>
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 size-full overflow-visible"
@@ -209,6 +211,7 @@ function LoopDesktop(props: {
           steps={props.steps}
           item={item}
           selected={props.selectedId === item.id}
+          labels={props.labels}
           onOpen={props.onOpen}
         />
       ))}
@@ -220,11 +223,12 @@ function LoopVertical(props: {
   steps: LoopStep[];
   items: ArcItem[];
   selectedId?: string;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }) {
   const width = arcLane(props.items.length - 1) + 15;
   return (
-    <div className="relative shrink-0" style={{ width }}>
+    <div data-slot="agent-loop-arcs" className="relative shrink-0" style={{ width }}>
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 size-full overflow-visible"
@@ -251,6 +255,7 @@ function LoopVertical(props: {
           steps={props.steps}
           item={item}
           selected={props.selectedId === item.id}
+          labels={props.labels}
           onOpen={props.onOpen}
         />
       ))}
@@ -265,14 +270,27 @@ export function LoopArcs({
   stacked,
   activeLoop,
   selectedId,
+  labels,
   onOpen,
 }: LoopsProps) {
   const metrics = useStepMetrics(board, steps, stacked);
   if (loops.length === 0) return null;
   const items = buildItems(steps, loops, metrics, stacked, activeLoop);
   return stacked ? (
-    <LoopVertical steps={steps} items={items} selectedId={selectedId} onOpen={onOpen} />
+    <LoopVertical
+      steps={steps}
+      items={items}
+      selectedId={selectedId}
+      labels={labels}
+      onOpen={onOpen}
+    />
   ) : (
-    <LoopDesktop steps={steps} items={items} selectedId={selectedId} onOpen={onOpen} />
+    <LoopDesktop
+      steps={steps}
+      items={items}
+      selectedId={selectedId}
+      labels={labels}
+      onOpen={onOpen}
+    />
   );
 }

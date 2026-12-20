@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Menu } from "@base-ui/react/menu";
 import { cva } from "class-variance-authority";
 import { Check, ChevronDown } from "lucide-react";
-import { type ReactElement, type ReactNode } from "react";
+import { type CSSProperties, type ReactElement, type ReactNode, useMemo } from "react";
 
 export const originDropdownTriggerVariants = cva(
   [
@@ -99,6 +99,7 @@ export type OriginDropdownActionEntry = {
   shortcut?: string;
   tone?: OriginDropdownActionTone;
   disabled?: boolean;
+  /** 选中动作项时触发；未提供时不渲染该动作项 */
   onSelect?: () => void;
 };
 
@@ -129,6 +130,14 @@ export type OriginDropdownEntry =
   | OriginDropdownSeparatorEntry
   | OriginDropdownGroupEntry;
 
+/** 组件内部生成的文案 */
+export interface OriginDropdownLabels {
+  /** 默认触发按钮文案 */
+  trigger: string;
+  /** 没有可渲染的菜单项时的提示 */
+  empty: string;
+}
+
 export interface OriginDropdownProps {
   /** 受控打开状态 */
   open?: boolean;
@@ -136,10 +145,8 @@ export interface OriginDropdownProps {
   defaultOpen?: boolean;
   /** 开关状态变更回调 */
   onOpenChange?: (open: boolean) => void;
-  /** 自定义触发元素；省略时使用默认按钮与 label */
+  /** 自定义触发元素；省略时使用默认按钮与 labels.trigger */
   trigger?: ReactElement;
-  /** 默认触发按钮文案 */
-  label?: string;
   /** 默认触发按钮视觉风格 */
   triggerVariant?: OriginDropdownTriggerVariant;
   /** 菜单密度尺寸 */
@@ -152,9 +159,30 @@ export interface OriginDropdownProps {
   align?: "start" | "center" | "end";
   /** 菜单与触发器的间距（像素） */
   sideOffset?: number;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<OriginDropdownLabels>;
   /** 菜单面板自定义类名 */
   className?: string;
+  /** 菜单面板内联样式 */
+  style?: CSSProperties;
 }
+export const DEFAULT_ORIGIN_DROPDOWN_LABELS: OriginDropdownLabels = {
+  trigger: "操作菜单",
+  empty: "暂无可用操作",
+};
+
+/** 去掉没有 onSelect 出口的动作项，以及因此变空的分组 */
+const pruneEntries = (entries: OriginDropdownEntry[]): OriginDropdownEntry[] =>
+  entries.flatMap((entry): OriginDropdownEntry[] => {
+    if (entry.kind === "action") return entry.onSelect ? [entry] : [];
+    if (entry.kind !== "group") return [entry];
+    const items = entry.items.filter((child) => child.kind === "checkbox" || child.onSelect);
+    return items.length > 0 ? [{ ...entry, items }] : [];
+  });
+
+/** 是否存在可交互的条目（分隔线不算） */
+const hasSelectableEntry = (entries: OriginDropdownEntry[]) =>
+  entries.some((entry) => entry.kind !== "separator");
 const KBD_CLASS =
   "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-solid border-border/85 bg-secondary/75 px-1.5 font-mono text-[10px] font-medium leading-none text-muted-foreground shadow-[0_1px_0_rgba(0,0,0,0.04)] dark:border-white/12 dark:bg-white/7 dark:shadow-[0_1px_0_rgba(0,0,0,0.35)]";
 
@@ -272,47 +300,109 @@ const renderEntry = (entry: OriginDropdownEntry, index: number, size: OriginDrop
   );
 };
 
+const OriginDropdownTrigger = ({
+  trigger,
+  label,
+  variant,
+  size,
+}: {
+  trigger: OriginDropdownProps["trigger"];
+  label: string;
+  variant: NonNullable<OriginDropdownProps["triggerVariant"]>;
+  size: OriginDropdownSize;
+}) =>
+  trigger ? (
+    <Menu.Trigger render={trigger} />
+  ) : (
+    <Menu.Trigger
+      data-slot="origin-dropdown-trigger"
+      className={originDropdownTriggerVariants({ variant, size })}
+    >
+      <span>{label}</span>
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3.5 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
+      />
+    </Menu.Trigger>
+  );
+
+const OriginDropdownPopup = ({
+  entries,
+  size,
+  side,
+  align,
+  sideOffset,
+  emptyLabel,
+  className,
+  style,
+}: Pick<OriginDropdownProps, "side" | "align" | "sideOffset" | "className" | "style"> & {
+  entries: OriginDropdownProps["items"];
+  size: NonNullable<OriginDropdownProps["size"]>;
+  emptyLabel: string;
+}) => (
+  <Menu.Portal>
+    <Menu.Positioner
+      side={side}
+      align={align}
+      sideOffset={sideOffset}
+      className="z-(--ui-z-popover)"
+    >
+      <Menu.Popup
+        data-slot="origin-dropdown"
+        data-size={size}
+        className={cn(originDropdownPopupVariants({ size }), className)}
+        style={style}
+      >
+        {hasSelectableEntry(entries) ? (
+          entries.map((entry, index) => renderEntry(entry, index, size))
+        ) : (
+          <p
+            data-slot="origin-dropdown-empty"
+            className="m-0 px-2.5 py-2 text-center text-xs text-muted-foreground"
+          >
+            {emptyLabel}
+          </p>
+        )}
+      </Menu.Popup>
+    </Menu.Positioner>
+  </Menu.Portal>
+);
+
 export const OriginDropdown = ({
   open,
   defaultOpen,
   onOpenChange,
   trigger,
-  label = "操作菜单",
   triggerVariant = "default",
   size = "md",
   items,
   side = "bottom",
   align = "start",
   sideOffset = 6,
+  labels,
   className,
-}: OriginDropdownProps) => (
-  <Menu.Root open={open} defaultOpen={defaultOpen} onOpenChange={(next) => onOpenChange?.(next)}>
-    {trigger ? (
-      <Menu.Trigger render={trigger} />
-    ) : (
-      <Menu.Trigger className={originDropdownTriggerVariants({ variant: triggerVariant, size })}>
-        <span>{label}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className="size-3.5 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-popup-open:rotate-180"
-        />
-      </Menu.Trigger>
-    )}
-    <Menu.Portal>
-      <Menu.Positioner
+  style,
+}: OriginDropdownProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_ORIGIN_DROPDOWN_LABELS, ...labels }), [labels]);
+  const entries = useMemo(() => pruneEntries(items), [items]);
+  return (
+    <Menu.Root open={open} defaultOpen={defaultOpen} onOpenChange={(next) => onOpenChange?.(next)}>
+      <OriginDropdownTrigger
+        trigger={trigger}
+        label={text.trigger}
+        variant={triggerVariant}
+        size={size}
+      />
+      <OriginDropdownPopup
+        entries={entries}
+        size={size}
         side={side}
         align={align}
         sideOffset={sideOffset}
-        className="z-(--ui-z-popover)"
-      >
-        <Menu.Popup
-          data-slot="origin-dropdown"
-          data-size={size}
-          className={cn(originDropdownPopupVariants({ size }), className)}
-        >
-          {items.map((entry, index) => renderEntry(entry, index, size))}
-        </Menu.Popup>
-      </Menu.Positioner>
-    </Menu.Portal>
-  </Menu.Root>
-);
+        emptyLabel={text.empty}
+        className={className}
+        style={style}
+      />
+    </Menu.Root>
+  );
+};

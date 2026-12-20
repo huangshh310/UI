@@ -1,53 +1,56 @@
 "use client";
 
-import { CommentThread } from "@matt-ui/ui";
-import type { CommentThreadMessage } from "@matt-ui/ui";
+import { CommentThread, type CommentThreadMessage } from "@matt-ui/ui";
 import { useState } from "react";
+import { DISCUSSION, ME } from "./data";
 
-const MESSAGES: CommentThreadMessage[] = [
-  {
-    id: "request",
-    author: { name: "林若晴", role: "产品", avatarUrl: "/demos/comment-thread/lena.jpg" },
-    time: "3 分钟前",
-    body: "@Atlas 页脚里的「客户支持」也需要改吗？",
-  },
-  {
-    id: "answer",
-    author: {
-      name: "Atlas",
-      role: "助理",
-      kind: "agent",
-      avatarUrl: "/demos/comment-thread/atlas.svg",
-    },
-    time: "2 分钟前",
-    body: "建议保留。这里指的是帮助中心的栏目名称。",
-    reactions: [
-      { emoji: "👍", count: 2, mine: true },
-      { emoji: "🎉", count: 1 },
-    ],
-  },
-  {
-    id: "approval",
-    author: { name: "陈安", role: "设计" },
-    time: "刚刚",
-    quote: {
-      messageId: "answer",
-      author: "Atlas",
-      excerpt: "建议保留。这里指的是帮助中心的栏目名称。",
-    },
-    body: "同意，这样也和导航里的名称一致。",
-  },
-];
+/** 切换当前用户的表情回应：计数随之增减 */
+const toggleReaction = (
+  messages: CommentThreadMessage[],
+  messageId: string,
+  emoji: string,
+  active: boolean,
+) =>
+  messages.map((message) =>
+    message.id !== messageId
+      ? message
+      : {
+          ...message,
+          reactions: message.reactions?.map((reaction) =>
+            reaction.emoji === emoji
+              ? { ...reaction, mine: active, count: reaction.count + (active ? 1 : -1) }
+              : reaction,
+          ),
+        },
+  );
 
 export default function CommentThreadCollaborationDemo() {
+  const [messages, setMessages] = useState<CommentThreadMessage[]>(DISCUSSION);
   const [resolved, setResolved] = useState(false);
+
   return (
     <CommentThread
       className="max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:shrink-0"
       title="定价页文案"
-      initialMessages={MESSAGES}
+      data={messages}
+      resolved={resolved}
       onResolveChange={setResolved}
-      replyPlaceholder={resolved ? "补充一条评论…" : "参与讨论…"}
+      labels={{ replyPlaceholder: () => (resolved ? "补充一条评论…" : "参与讨论…") }}
+      onReact={(messageId, emoji, active) =>
+        setMessages((previous) => toggleReaction(previous, messageId, emoji, active))
+      }
+      onReply={(body, quote) =>
+        setMessages((previous) => [
+          ...previous,
+          {
+            id: `me-${Date.now()}`,
+            author: ME,
+            createdAt: Date.now(),
+            body,
+            quote: quote ?? undefined,
+          },
+        ])
+      }
     />
   );
 }

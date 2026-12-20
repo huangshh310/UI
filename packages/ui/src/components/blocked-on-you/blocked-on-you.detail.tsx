@@ -2,8 +2,8 @@ import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { Check } from "lucide-react";
 import { useRef } from "react";
-import { blockedDuration, type BlockedLane, type BlockedItem } from "./blocked-on-you.model.js";
-import type { BlockedOnYouProps } from "./blocked-on-you.types.js";
+import type { BlockedLane, BlockedItem } from "./blocked-on-you.model.js";
+import type { BlockedOnYouBaseProps, BlockedOnYouLabels } from "./blocked-on-you.types.js";
 import {
   blockedAction,
   blockedColor,
@@ -43,33 +43,33 @@ export interface BlockedView {
   compact: boolean;
   track: number;
   formatTime: (t: number) => string;
-  onResolve: BlockedOnYouProps["onResolve"];
+  formatDuration: (ms: number) => string;
+  labels: BlockedOnYouLabels;
+  onResolve: BlockedOnYouBaseProps["onResolve"];
 }
 interface DetailProps {
   lane: BlockedLane;
   item: BlockedItem;
   view: BlockedView;
 }
-function BlockedFacts({
-  item,
-  formatTime,
-}: {
-  item: BlockedItem;
-  formatTime: BlockedView["formatTime"];
-}) {
+function BlockedFacts({ item, view }: { item: BlockedItem; view: BlockedView }) {
+  const { formatTime, formatDuration, labels } = view;
   return (
-    <dl className="m-0 grid grid-cols-3 gap-1 border-0 border-t border-solid border-border pt-2 text-xs leading-[18px] [&_dd]:m-0 [&_dd]:font-medium [&_dt]:text-muted-foreground">
+    <dl
+      data-slot="blocked-facts"
+      className="m-0 grid grid-cols-3 gap-1 border-0 border-t border-solid border-border pt-2 text-xs leading-[18px] [&_dd]:m-0 [&_dd]:font-medium [&_dt]:text-muted-foreground"
+    >
       <div>
-        <dt>发起</dt>
+        <dt>{labels.requestedAt}</dt>
         <dd>{formatTime(item.start)}</dd>
       </div>
       <div>
-        <dt>{item.open ? "已等待" : "等待时长"}</dt>
-        <dd>{blockedDuration(item.stop - item.start)}</dd>
+        <dt>{item.open ? labels.waitedSoFar : labels.waitDuration}</dt>
+        <dd>{formatDuration(item.stop - item.start)}</dd>
       </div>
       {!item.open && (
         <div>
-          <dt>答复</dt>
+          <dt>{labels.answeredAt}</dt>
           <dd>{formatTime(item.stop)}</dd>
         </div>
       )}
@@ -97,13 +97,13 @@ function BlockedBody({ lane, item, view }: DetailProps) {
           ) : (
             <Check aria-hidden size={12} />
           )}
-          {open ? "等待中" : "已答复"}
+          {open ? view.labels.waiting : view.labels.answered}
         </span>
       </div>
       <Popover.Description className="m-0 wrap-anywhere">
         {span.ask ?? span.title}
       </Popover.Description>
-      <BlockedFacts item={item} formatTime={view.formatTime} />
+      <BlockedFacts item={item} view={view} />
     </>
   );
 }
@@ -150,7 +150,7 @@ export function BlockedDetail({ lane, item, view }: DetailProps) {
                   "bg-card text-card-foreground ring-1 ring-border hover:bg-muted",
                 )}
               >
-                稍后
+                {view.labels.later}
               </Popover.Close>
               <Popover.Close
                 ref={approve}
@@ -160,7 +160,7 @@ export function BlockedDetail({ lane, item, view }: DetailProps) {
                 )}
                 onClick={() => onResolve(item.span)}
               >
-                批准
+                {view.labels.approve}
               </Popover.Close>
             </div>
           )}

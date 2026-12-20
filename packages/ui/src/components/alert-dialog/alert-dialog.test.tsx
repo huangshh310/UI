@@ -19,8 +19,7 @@ describe("AlertDialog", () => {
         trigger={<button type="button">删除项目</button>}
         title="永久删除项目？"
         description="删除后无法恢复。"
-        confirmText="永久删除"
-        cancelText="保留项目"
+        labels={{ confirm: "永久删除", cancel: "保留项目" }}
         onConfirm={onConfirm}
         onCancel={onCancel}
       />,
@@ -37,5 +36,22 @@ describe("AlertDialog", () => {
     await user.click(screen.getByRole("button", { name: "保留项目" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("受控 open：确认只经 onOpenChange 上报，confirmLoading 禁用确认按钮", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const onConfirm = vi.fn<() => void>();
+    const { rerender } = render(
+      <AlertDialog open onOpenChange={onOpenChange} title="发布到生产？" onConfirm={onConfirm} />,
+    );
+    expect(screen.getByRole("button", { name: "取消" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "确认" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+
+    rerender(<AlertDialog open confirmLoading title="发布到生产？" onConfirm={onConfirm} />);
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "确认" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

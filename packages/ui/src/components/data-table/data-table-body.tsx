@@ -22,11 +22,12 @@ import {
 } from "@tanstack/react-table";
 import { Inbox } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "../button/index.js";
 import { DrawCheckbox } from "../draw-checkbox/index.js";
-import { ALIGN_CLASS, SortHeaderButton, TableLoadingRows } from "./data-table-parts.js";
+import { ALIGN_CLASS, SortHeaderButton } from "./data-table-parts.js";
 import { DataTableRow } from "./data-table-row.js";
-import type { DataTableColumn, DataTableDensity } from "./data-table.types.js";
-import { dataTableCellVariants, dataTableHeadCellVariants } from "./data-table.variants.js";
+import type { DataTableColumn, DataTableDensity, DataTableLabels } from "./data-table.types.js";
+import { dataTableHeadCellVariants } from "./data-table.variants.js";
 
 export const DATA_TABLE_FEATURES = tableFeatures({
   columnFilteringFeature,
@@ -86,6 +87,7 @@ export interface DataTableHeadProps<TData extends object> {
   selectable: boolean;
   allSelected: boolean;
   someSelected: boolean;
+  labels: DataTableLabels;
   onToggleAll: (checked: boolean) => void;
 }
 
@@ -98,13 +100,14 @@ export const DataTableHead = <TData extends object>({
   selectable,
   allSelected,
   someSelected,
+  labels,
   onToggleAll,
 }: DataTableHeadProps<TData>) => (
   <thead className={cn(stickyHeader && "sticky top-0 z-(--ui-z-sticky) backdrop-blur-md")}>
     <tr className="border-b border-solid border-border/80 bg-muted/50 dark:border-white/10 dark:bg-white/[0.03]">
       {expandable && (
         <th scope="col" className={cn("w-10 pr-1 pl-4", dataTableHeadCellVariants({ density }))}>
-          <span className="sr-only">展开详情</span>
+          <span className="sr-only">{labels.expandColumn}</span>
         </th>
       )}
       {selectable && (
@@ -114,7 +117,7 @@ export const DataTableHead = <TData extends object>({
         >
           <DrawCheckbox
             tone="signal"
-            aria-label="选择当前页全部行"
+            aria-label={labels.selectAllRows}
             checked={allSelected}
             indeterminate={someSelected}
             onCheckedChange={onToggleAll}
@@ -128,12 +131,14 @@ export const DataTableHead = <TData extends object>({
   </thead>
 );
 
-const DataTableEmptyRow = ({
+const DataTableNoResultsRow = ({
   colSpan,
-  emptyMessage,
+  labels,
+  onClearSearch,
 }: {
   colSpan: number;
-  emptyMessage: string;
+  labels: DataTableLabels;
+  onClearSearch?: () => void;
 }) => (
   <tr>
     {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
@@ -142,7 +147,12 @@ const DataTableEmptyRow = ({
         <span className="inline-flex size-9 items-center justify-center rounded-full border border-solid border-border bg-muted/60 text-muted-foreground">
           <Inbox aria-hidden="true" className="size-4" />
         </span>
-        <p className="m-0 text-sm font-medium text-foreground">{emptyMessage}</p>
+        <p className="m-0 text-sm font-medium text-foreground">{labels.noResults}</p>
+        {onClearSearch && (
+          <Button variant="outline" size="sm" onClick={onClearSearch}>
+            {labels.clearSearchAction}
+          </Button>
+        )}
       </div>
     </td>
   </tr>
@@ -154,27 +164,24 @@ export interface DataTableBodyProps<TData extends object> {
   density: DataTableDensity;
   striped: boolean;
   selectable: boolean;
-  loading: boolean;
-  emptyMessage: string;
   expandedIds: Set<string>;
+  labels: DataTableLabels;
   onToggleExpand: (rowId: string) => void;
+  onClearSearch?: () => void;
   renderSubRow?: (row: TData) => ReactNode;
   onRowClick?: (row: TData) => void;
 }
 
 export const DataTableBody = <TData extends object>(props: DataTableBodyProps<TData>) => {
   const colSpan = props.columns.length + (props.selectable ? 1 : 0) + (props.renderSubRow ? 1 : 0);
-  if (props.loading) {
+  if (props.rows.length === 0) {
     return (
-      <TableLoadingRows
-        columns={props.columns}
-        selectable={props.selectable || Boolean(props.renderSubRow)}
-        cellClass={dataTableCellVariants({ density: props.density })}
+      <DataTableNoResultsRow
+        colSpan={colSpan}
+        labels={props.labels}
+        onClearSearch={props.onClearSearch}
       />
     );
-  }
-  if (props.rows.length === 0) {
-    return <DataTableEmptyRow colSpan={colSpan} emptyMessage={props.emptyMessage} />;
   }
   return (
     <>
@@ -189,6 +196,7 @@ export const DataTableBody = <TData extends object>(props: DataTableBodyProps<TD
           selectable={props.selectable}
           colSpan={colSpan}
           expanded={props.expandedIds.has(row.id)}
+          labels={props.labels}
           onToggleExpand={() => props.onToggleExpand(row.id)}
           renderSubRow={props.renderSubRow}
           onRowClick={props.onRowClick}

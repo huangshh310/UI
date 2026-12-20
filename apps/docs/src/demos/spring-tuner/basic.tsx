@@ -3,4 +3,6 @@
  */
 import { SpringTuner } from "@matt-ui/ui/catalog";
 
-export const SpringTunerBasic = () => <SpringTuner fit />;
+const SpringTunerBasic = () => <SpringTuner fit />;
+
+export default SpringTunerBasic;

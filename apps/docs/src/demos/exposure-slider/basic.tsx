@@ -3,4 +3,6 @@
  */
 import { ExposureSlider } from "@matt-ui/ui/catalog";
 
-export const ExposureSliderBasic = () => <ExposureSlider fit />;
+const ExposureSliderBasic = () => <ExposureSlider fit />;
+
+export default ExposureSliderBasic;

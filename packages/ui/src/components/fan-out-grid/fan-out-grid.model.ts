@@ -1,7 +1,8 @@
 /**
- * FanoutGrid 的纯计算：汇总统计、时间与费用格式、提示详情文本与键盘步进。
+ * FanoutGrid 的纯计算：汇总统计、默认文案、时间与费用格式、提示详情文本与键盘步进。
  */
-import type { FanoutTask } from "./fan-out-grid.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { FanoutGridLabels, FanoutTask } from "./fan-out-grid.types.js";
 
 export interface FanoutGridSummary {
   total: number;
@@ -24,6 +25,50 @@ export interface FanoutTipPlacement {
   side: "above" | "below";
 }
 
+export const DEFAULT_FANOUT_GRID_LABELS: FanoutGridLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "Fan-out",
+  showOnly: "Show only",
+  retryFailed: "Retry failed",
+  waitingForWorker: "Waiting for a worker",
+  attempts: (count) => `${count} attempts`,
+  etaLeft: (duration) => `~${duration} left`,
+  elapsedSoFar: (duration) => `${duration} so far`,
+  allDone: "all done",
+  finished: "finished",
+  gridAria: (count) => `${count} tasks – arrow keys move, Enter keeps the details`,
+  progressAnnouncement: (done, total, failed) => {
+    if (total === 0) return "";
+    if (done === total) return `${done} of ${total} done.`;
+    if (failed > 0) return `${done} of ${total} done, ${failed} failed.`;
+    return `${done} of ${total} done.`;
+  },
+  statuses: {
+    queued: "Queued",
+    running: "Running",
+    retrying: "Retrying",
+    done: "Done",
+    failed: "Failed",
+  },
+  legendStatuses: {
+    queued: "queued",
+    running: "running",
+    retrying: "retrying",
+    done: "done",
+    failed: "failed",
+  },
+};
+
+export function mergeFanoutLabels(overrides?: Partial<FanoutGridLabels>): FanoutGridLabels {
+  if (!overrides) return DEFAULT_FANOUT_GRID_LABELS;
+  return {
+    ...DEFAULT_FANOUT_GRID_LABELS,
+    ...overrides,
+    statuses: { ...DEFAULT_FANOUT_GRID_LABELS.statuses, ...overrides.statuses },
+    legendStatuses: { ...DEFAULT_FANOUT_GRID_LABELS.legendStatuses, ...overrides.legendStatuses },
+  };
+}
+
 export function fanoutDollars(amount: number): string {
   if (!Number.isFinite(amount) || amount <= 0) return "$0.00";
   if (amount < 0.001) return "<$0.001";
@@ -41,13 +86,13 @@ export function fanoutFormatDuration(ms: number): string {
   return `${minutes}m ${seconds}s`;
 }
 
-export function fanoutFormatEta(remainingMs: number): string {
+export function fanoutFormatEtaSpan(remainingMs: number): string {
   const seconds = Math.max(0, remainingMs) / 1000;
   if (seconds >= 60) {
-    return `~${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s left`;
+    return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
   }
-  if (seconds >= 10) return `~${Math.round(seconds)}s left`;
-  return `~${Math.max(0.1, seconds).toFixed(1)}s left`;
+  if (seconds >= 10) return `${Math.round(seconds)}s`;
+  return `${Math.max(0.1, seconds).toFixed(1)}s`;
 }
 
 function fanoutCompletedDuration(task: FanoutTask): number | null {
@@ -101,13 +146,23 @@ export function fanoutSummarize(
   };
 }
 
-export function fanoutTimeLabel(summary: FanoutGridSummary): string {
+export function fanoutTimeLabel(
+  summary: FanoutGridSummary,
+  labels: FanoutGridLabels,
+  formatDuration?: (ms: number) => string,
+): string {
   if (summary.total === 0) return "";
-  if (summary.remainingMs !== null) return fanoutFormatEta(summary.remainingMs);
-  if (summary.queued + summary.running + summary.retrying > 0) {
-    return `${fanoutFormatDuration(summary.elapsed)} so far`;
+  if (summary.remainingMs !== null) {
+    const span = formatDuration
+      ? formatDuration(summary.remainingMs)
+      : fanoutFormatEtaSpan(summary.remainingMs);
+    return labels.etaLeft(span);
   }
-  return summary.done === summary.total ? "all done" : "finished";
+  if (summary.queued + summary.running + summary.retrying > 0) {
+    const elapsedText = (formatDuration ?? fanoutFormatDuration)(summary.elapsed);
+    return labels.elapsedSoFar(elapsedText);
+  }
+  return summary.done === summary.total ? labels.allDone : labels.finished;
 }
 
 function fanoutTaskDuration(task: FanoutTask, now: number): number | null {
@@ -120,36 +175,34 @@ function fanoutTaskDuration(task: FanoutTask, now: number): number | null {
   return null;
 }
 
+function workerMeta(task: FanoutTask, labels: FanoutGridLabels): string | null {
+  if (task.status === "queued") return labels.waitingForWorker;
+  const trimmed = task.worker?.trim();
+  return trimmed || null;
+}
+
 export function fanoutTaskMeta(
   task: FanoutTask,
   now: number,
   formatCost: (amount: number) => string,
+  labels: FanoutGridLabels,
+  formatDuration?: (ms: number) => string,
 ): string {
   const parts: string[] = [];
-  if (task.status === "queued") parts.push("Waiting for a worker");
-  else if (task.worker?.trim()) parts.push(task.worker.trim());
+  const worker = workerMeta(task, labels);
+  if (worker) parts.push(worker);
   const duration = fanoutTaskDuration(task, now);
-  if (duration !== null) parts.push(fanoutFormatDuration(duration));
-  if (Number.isFinite(task.cost)) parts.push(formatCost(task.cost ?? 0));
-  if (Number.isFinite(task.attempts) && (task.attempts ?? 0) >= 2) {
-    parts.push(`${task.attempts} attempts`);
+  if (duration !== null) parts.push((formatDuration ?? fanoutFormatDuration)(duration));
+  if (typeof task.cost === "number" && Number.isFinite(task.cost))
+    parts.push(formatCost(task.cost));
+  if (typeof task.attempts === "number" && Number.isFinite(task.attempts) && task.attempts >= 2) {
+    parts.push(labels.attempts(task.attempts));
   }
   return parts.join(" · ");
 }
 
 export function fanoutProgressStep(tasks: readonly FanoutTask[], done: number): number {
   return tasks.length === 0 ? 0 : Math.floor((done / tasks.length) * 10);
-}
-
-export function fanoutAnnouncement(
-  tasks: readonly FanoutTask[],
-  done: number,
-  failed: number,
-): string {
-  if (tasks.length === 0) return "";
-  if (done === tasks.length) return `${done} of ${tasks.length} done.`;
-  if (failed > 0) return `${done} of ${tasks.length} done, ${failed} failed.`;
-  return `${done} of ${tasks.length} done.`;
 }
 
 export function fanoutNextIndex(

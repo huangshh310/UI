@@ -3,4 +3,6 @@
  */
 import { AiPromptBox } from "@matt-ui/ui/catalog";
 
-export const AiPromptBoxBasic = () => <AiPromptBox fit />;
+const AiPromptBoxBasic = () => <AiPromptBox fit />;
+
+export default AiPromptBoxBasic;

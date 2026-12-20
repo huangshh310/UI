@@ -1,6 +1,7 @@
 {
   "name": "ai-response",
   "title": "AI Response",
-  "description": "流式 AI 回复容器，内置安全 Markdown 渲染、工具调用折叠摘要、参考来源卡片与反馈操作栏。",
-  "categories": ["ai", "motion"]
+  "description": "流式 AI 回复容器，支持 data / adapter 接入、加载/空/错误态、零 innerHTML 安全 Markdown 渲染、工具调用折叠摘要、参考来源卡片与反馈操作栏。",
+  "categories": ["ai", "motion"],
+  "kind": "data"
 }

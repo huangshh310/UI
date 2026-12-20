@@ -103,7 +103,7 @@ export default function QuoteSelectionComposerDemo() {
           top={selection.bar.top}
           placement={selection.bar.placement}
           onQuote={selection.commit}
-          label="Add to Chat"
+          labels={{ quote: "Add to Chat" }}
         />
       )}
 

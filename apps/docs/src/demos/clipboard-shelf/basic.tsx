@@ -3,4 +3,6 @@
  */
 import { ClipboardShelf } from "@matt-ui/ui/catalog";
 
-export const ClipboardShelfBasic = () => <ClipboardShelf fit />;
+const ClipboardShelfBasic = () => <ClipboardShelf fit />;
+
+export default ClipboardShelfBasic;

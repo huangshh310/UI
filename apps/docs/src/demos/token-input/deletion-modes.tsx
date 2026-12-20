@@ -3,15 +3,9 @@
 /**
  * 示例：TokenInput 三种退格键胶囊删除策略（整块删除、先选中再删、退格还原纯文本）实时切换对比。
  */
-import { TokenInput, type TokenDeletionMode, type TokenInputSegment } from "@matt-ui/ui";
+import { TokenInput, type TokenDeletionMode } from "@matt-ui/ui";
 import { useState } from "react";
-
-const SEED_VALUE: TokenInputSegment[] = [
-  "检查 ",
-  { type: "file", value: "packages/ui/index.ts", label: "index.ts", tone: "signal" },
-  " 与 ",
-  { type: "file", value: "packages/tokens/light.css", label: "light.css", tone: "success" },
-];
+import { DELETION_SEED } from "./data";
 
 const MODES: { id: TokenDeletionMode; label: string }[] = [
   { id: "whole", label: "整块删除 (whole)" },
@@ -19,7 +13,7 @@ const MODES: { id: TokenDeletionMode; label: string }[] = [
   { id: "revert", label: "还原纯文本 (revert)" },
 ];
 
-export const TokenInputDeletionModes = () => {
+const TokenInputDeletionModes = () => {
   const [mode, setMode] = useState<TokenDeletionMode>("select");
 
   return (
@@ -42,11 +36,13 @@ export const TokenInputDeletionModes = () => {
       </div>
       <TokenInput
         key={mode}
-        ariaLabel="退格策略演练编辑器"
-        defaultValue={SEED_VALUE}
+        aria-label="退格策略演练编辑器"
+        defaultValue={DELETION_SEED}
         tokenDeletion={mode}
         variant="subtle"
       />
     </div>
   );
 };
+
+export default TokenInputDeletionModes;

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AgentMetroMap } from "@matt-ui/motion";
 import { buildMetroDemoLines, metroBaseStations } from "./data";
 
-export function AgentMetroMapBasic() {
+export default function AgentMetroMapBasic() {
   const [step, setStep] = useState(0);
   const [decision, setDecision] = useState<"waiting" | "approved" | "rejected">("waiting");
 
@@ -29,8 +29,7 @@ export function AgentMetroMapBasic() {
     <div className="flex w-full max-w-[900px] flex-col gap-3 rounded-3xl bg-muted/45 p-4 sm:p-6">
       <AgentMetroMap
         title="Ship v2.4"
-        stations={stations}
-        lines={buildMetroDemoLines(step, decision === "approved")}
+        data={{ stations, lines: buildMetroDemoLines(step, decision === "approved") }}
         onApprove={() => setDecision("approved")}
         onReject={() => setDecision("rejected")}
       />

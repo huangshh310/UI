@@ -3,4 +3,6 @@
  */
 import { AnnouncementBar } from "@matt-ui/ui/catalog";
 
-export const AnnouncementBarBasic = () => <AnnouncementBar fit />;
+const AnnouncementBarBasic = () => <AnnouncementBar fit />;
+
+export default AnnouncementBarBasic;

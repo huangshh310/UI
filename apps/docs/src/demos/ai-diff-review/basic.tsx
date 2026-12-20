@@ -1,14 +1,20 @@
 "use client";
 
 import { AiDiffReview } from "@matt-ui/ui";
+import { useState } from "react";
+import { SHADOWS_DIFF_DATA } from "./data";
 
 export default function AiDiffReviewBasicDemo() {
+  const [applied, setApplied] = useState(false);
   return (
     <AiDiffReview
       className="max-w-2xl"
-      summary="补充 1px 顶部内高光与微斜切阴影层次"
-      language="css"
       theme="obsidian"
+      data={SHADOWS_DIFF_DATA}
+      applied={applied}
+      onApply={() => setApplied(true)}
+      onRejectAll={() => setApplied(false)}
+      onReset={() => setApplied(false)}
     />
   );
 }

@@ -19,6 +19,12 @@ export type TypewriterButtonRadius = NonNullable<TypewriterVariantProps["radius"
 /** 光标形态：竖线或终端方块 */
 export type TypewriterCursorStyle = "line" | "block";
 
+/** TypewriterButton 内部生成的文案 */
+export interface TypewriterButtonLabels {
+  /** 加载态的读屏提示文案 */
+  loading: string;
+}
+
 export interface TypewriterButtonProps extends Omit<ComponentProps<"button">, "children"> {
   /** 按钮上的文字，逐字显示的就是它 */
   label: string;
@@ -38,6 +44,10 @@ export interface TypewriterButtonProps extends Omit<ComponentProps<"button">, "c
   autoStart?: boolean;
   /** 逐字显示时是否播放机械按键音效，默认是 */
   sound?: boolean;
+  /** 是否处于加载态；为真时展示旋转指示器并阻止重复触发，默认 false */
+  loading?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TypewriterButtonLabels>;
   /** 全部字符显示完后调用 */
   onComplete?: () => void;
 }

@@ -3,4 +3,6 @@
  */
 import { EmailVerificationCode } from "@matt-ui/ui/catalog";
 
-export const EmailVerificationCodeBasic = () => <EmailVerificationCode fit />;
+const EmailVerificationCodeBasic = () => <EmailVerificationCode fit />;
+
+export default EmailVerificationCodeBasic;

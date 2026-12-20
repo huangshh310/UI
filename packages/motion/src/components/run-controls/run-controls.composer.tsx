@@ -3,6 +3,20 @@ import { AnimatePresence, motion } from "motion/react";
 import type { KeyboardEvent } from "react";
 import { markSeed } from "./run-controls.helpers.js";
 import { ContextRing, ModeSwitch, PermissionMenu } from "./run-controls.permissions.js";
+import type {
+  RunControlsLabels,
+  RunMode,
+  RunPermission,
+  RunQueueItem,
+  RunStatus,
+} from "./run-controls.types.js";
+import {
+  rcCircleBtn,
+  rcComposer,
+  rcOutlineBtn,
+  rcPrimaryBtn,
+  rcQueueTray,
+} from "./run-controls.variants.js";
 
 export function AgentPixelMark({
   agentId,
@@ -51,24 +65,18 @@ export function AgentPixelMark({
     </span>
   );
 }
-import type { RunMode, RunPermission, RunQueueItem, RunStatus } from "./run-controls.types.js";
-import {
-  rcCircleBtn,
-  rcComposer,
-  rcOutlineBtn,
-  rcPrimaryBtn,
-  rcQueueTray,
-} from "./run-controls.variants.js";
 
 function QueueRow({
   item,
   isNext,
   reduced,
+  labels,
   onUnqueue,
 }: {
   item: RunQueueItem;
   isNext: boolean;
   reduced: boolean;
+  labels: RunControlsLabels;
   onUnqueue?: (id: string) => void;
 }) {
   return (
@@ -83,11 +91,13 @@ function QueueRow({
       <span title={item.text} className="min-w-0 flex-1 truncate text-card-foreground">
         {item.text}
       </span>
-      {isNext && <span className="shrink-0 text-[11px] text-muted-foreground">下一条</span>}
+      {isNext && (
+        <span className="shrink-0 text-[11px] text-muted-foreground">{labels.queueNext}</span>
+      )}
       {onUnqueue && (
         <button
           type="button"
-          aria-label={`从队列移除「${item.text}」`}
+          aria-label={labels.unqueue(item.text)}
           onClick={() => onUnqueue(item.id)}
           className="m-0 inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -101,17 +111,19 @@ function QueueRow({
 export function QueueTray({
   queue,
   reduced,
+  labels,
   onUnqueue,
 }: {
   queue?: readonly RunQueueItem[];
   reduced: boolean;
+  labels: RunControlsLabels;
   onUnqueue?: (id: string) => void;
 }) {
   if (!queue?.length) return null;
   return (
-    <div className={rcQueueTray}>
+    <div data-slot="run-controls-queue" className={rcQueueTray}>
       <ul
-        aria-label="待发队列"
+        aria-label={labels.queueList}
         className="m-0 flex max-h-32 list-none flex-col gap-1 overflow-y-auto p-0"
       >
         <AnimatePresence initial={false}>
@@ -121,6 +133,7 @@ export function QueueTray({
               item={item}
               isNext={idx === 0}
               reduced={reduced}
+              labels={labels}
               onUnqueue={onUnqueue}
             />
           ))}
@@ -130,53 +143,71 @@ export function QueueTray({
   );
 }
 
-function ActionSlot({
-  running,
-  hasText,
-  onSend,
-  onStop,
-  onSteer,
-  onQueue,
-}: {
+interface ActionSlotProps {
   running: boolean;
   hasText: boolean;
-  onSend: () => void;
+  disabled: boolean;
+  labels: RunControlsLabels;
+  onSend?: () => void;
   onStop?: () => void;
-  onSteer: () => void;
-  onQueue: () => void;
+  onSteer?: () => void;
+  onQueue?: () => void;
+}
+
+function RunningTextActions({
+  disabled,
+  labels,
+  onQueue,
+  onSteer,
+}: {
+  disabled: boolean;
+  labels: RunControlsLabels;
+  onQueue?: () => void;
+  onSteer?: () => void;
 }) {
-  if (running && hasText) {
-    return (
-      <div className="inline-flex items-center gap-1.5">
-        <button type="button" onClick={onQueue} className={rcOutlineBtn}>
+  return (
+    <div className="inline-flex items-center gap-1.5">
+      {onQueue && (
+        <button type="button" disabled={disabled} onClick={onQueue} className={rcOutlineBtn}>
           <ListOrdered size={12} aria-hidden="true" />
-          <span>排队</span>
+          <span>{labels.queue}</span>
         </button>
-        <button type="button" onClick={onSteer} className={rcPrimaryBtn}>
+      )}
+      {onSteer && (
+        <button type="button" disabled={disabled} onClick={onSteer} className={rcPrimaryBtn}>
           <CornerDownRight size={12} aria-hidden="true" />
-          <span>纠偏</span>
+          <span>{labels.steer}</span>
         </button>
-      </div>
+      )}
+    </div>
+  );
+}
+
+function ActionSlot(props: ActionSlotProps) {
+  const { running, hasText, disabled, labels, onSend, onStop, onSteer, onQueue } = props;
+  if (running && hasText && (onQueue || onSteer)) {
+    return (
+      <RunningTextActions disabled={disabled} labels={labels} onQueue={onQueue} onSteer={onSteer} />
     );
   }
   if (running) {
-    return (
-      <button type="button" aria-label="停止运行 (Esc)" onClick={onStop} className={rcCircleBtn}>
+    return onStop ? (
+      <button type="button" aria-label={labels.stop} onClick={onStop} className={rcCircleBtn}>
         <Square size={10} fill="currentColor" aria-hidden="true" />
       </button>
-    );
+    ) : null;
   }
-  return (
+  return onSend ? (
     <button
       type="button"
-      aria-label="发送消息 (Enter)"
-      disabled={!hasText}
+      aria-label={labels.send}
+      disabled={disabled || !hasText}
       onClick={onSend}
       className={rcCircleBtn}
     >
       <ArrowUp size={14} aria-hidden="true" />
     </button>
-  );
+  ) : null;
 }
 
 export interface ComposerBoxProps {
@@ -184,67 +215,79 @@ export interface ComposerBoxProps {
   hintId: string;
   status: RunStatus;
   placeholder?: string;
+  disabled: boolean;
   mode: RunMode;
   permission: RunPermission;
   menuOpen: boolean;
   context?: number;
   reduced: boolean;
+  labels: RunControlsLabels;
   onDraftChange: (next: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   onModeChange: (next: RunMode) => void;
   onPermissionChange: (next: RunPermission) => void;
   onMenuOpenChange: (next: boolean) => void;
-  onSend: () => void;
+  onSend?: () => void;
   onStop?: () => void;
-  onSteer: () => void;
-  onQueue: () => void;
+  onSteer?: () => void;
+  onQueue?: () => void;
+}
+
+function ComposerToolbar({ props, running }: { props: ComposerBoxProps; running: boolean }) {
+  const { labels } = props;
+  return (
+    <div className="flex items-center justify-between gap-2 pt-0.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <ModeSwitch mode={props.mode} labels={labels} onChange={props.onModeChange} />
+        <PermissionMenu
+          permission={props.permission}
+          disabled={props.disabled || props.mode === "chat"}
+          open={props.menuOpen}
+          reduced={props.reduced}
+          labels={labels}
+          onOpenChange={props.onMenuOpenChange}
+          onChange={props.onPermissionChange}
+        />
+      </div>
+      <div className="flex shrink-0 items-center gap-2.5">
+        <ContextRing value={props.context} labels={labels} />
+        <ActionSlot
+          running={running}
+          hasText={props.draft.trim().length > 0}
+          disabled={props.disabled}
+          labels={labels}
+          onSend={props.onSend}
+          onStop={props.onStop}
+          onSteer={props.onSteer}
+          onQueue={props.onQueue}
+        />
+      </div>
+    </div>
+  );
 }
 
 export function ComposerBox(props: ComposerBoxProps) {
+  const { labels } = props;
   const running = props.status === "running";
   const placeholder =
-    props.placeholder ?? (running ? "立即纠偏，或按 Alt+Enter 加入排队…" : "输入指令交给代理执行…");
+    props.placeholder ?? (running ? labels.placeholderRunning : labels.placeholderIdle);
   return (
-    <div className={rcComposer}>
+    <div data-slot="run-controls-composer" className={rcComposer}>
       <textarea
         rows={2}
         value={props.draft}
-        aria-label={running ? "纠偏或排队消息" : "发送消息"}
+        disabled={props.disabled}
+        aria-label={running ? labels.inputRunning : labels.inputIdle}
         aria-describedby={props.hintId}
         placeholder={placeholder}
         onChange={(e) => props.onDraftChange(e.currentTarget.value)}
         onKeyDown={props.onKeyDown}
-        className="m-0 w-full resize-none border-0 bg-transparent p-0 font-sans text-[13.5px] leading-5 text-card-foreground placeholder:text-muted-foreground focus:outline-none"
+        className="m-0 w-full resize-none border-0 bg-transparent p-0 font-sans text-[13.5px] leading-5 text-card-foreground placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
       />
       <span id={props.hintId} className="sr-only">
-        {running
-          ? "按 Enter 立即纠偏，按 Alt+Enter 加入待发队列，按 Shift+Enter 换行，按 Esc 停止运行。"
-          : "按 Enter 发送消息，按 Shift+Enter 换行。"}
+        {running ? labels.hintRunning : labels.hintIdle}
       </span>
-      <div className="flex items-center justify-between gap-2 pt-0.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <ModeSwitch mode={props.mode} onChange={props.onModeChange} />
-          <PermissionMenu
-            permission={props.permission}
-            disabled={props.mode === "chat"}
-            open={props.menuOpen}
-            reduced={props.reduced}
-            onOpenChange={props.onMenuOpenChange}
-            onChange={props.onPermissionChange}
-          />
-        </div>
-        <div className="flex shrink-0 items-center gap-2.5">
-          <ContextRing value={props.context} />
-          <ActionSlot
-            running={running}
-            hasText={props.draft.trim().length > 0}
-            onSend={props.onSend}
-            onStop={props.onStop}
-            onSteer={props.onSteer}
-            onQueue={props.onQueue}
-          />
-        </div>
-      </div>
+      <ComposerToolbar props={props} running={running} />
     </div>
   );
 }

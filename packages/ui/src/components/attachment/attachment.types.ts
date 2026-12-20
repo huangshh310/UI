@@ -12,6 +12,16 @@ export type AttachmentState = "idle" | "uploading" | "processing" | "error" | "d
 
 export type AttachmentTrayLayout = "ribbon" | "grid";
 
+/** Attachment 内部生成的用户可见与无障碍文案 */
+export interface AttachmentLabels {
+  /** 上传进度条的无障碍名称 */
+  uploadProgress: string;
+  /** 移除附件按钮的默认无障碍名称 */
+  remove: string;
+  /** 附件托盘的默认无障碍区域名称 */
+  tray: string;
+}
+
 export interface AttachmentProps extends ComponentProps<"div"> {
   /** 表面材质：雕塑感物理标本卡 / 通透磨砂浮舱 / 拍立得竖版样本卡 */
   variant?: AttachmentVariant;
@@ -21,6 +31,8 @@ export interface AttachmentProps extends ComponentProps<"div"> {
   state?: AttachmentState;
   /** 上传进度（0–100），在 state="uploading" 时驱动全卡液态填充背景 */
   progress?: number;
+  /** 覆盖组件内部默认文案 */
+  labels?: Partial<AttachmentLabels>;
 }
 
 export interface AttachmentMediaProps extends ComponentProps<"div"> {
@@ -48,4 +60,6 @@ export interface AttachmentTrayProps extends ComponentProps<"section"> {
   layout?: AttachmentTrayLayout;
   /** 托盘的可访问区域名称 */
   label?: string;
+  /** 覆盖组件内部默认文案 */
+  labels?: Partial<Pick<AttachmentLabels, "tray">>;
 }

@@ -1,9 +1,6 @@
 /**
  * Keycap 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { KeycapBasic } from "@/demos/keycap/basic";
-import { KeycapInteractive } from "@/demos/keycap/interactive";
-import { KeycapTeaching } from "@/demos/keycap/teaching";
 import type { ComponentDoc } from "./registry.types";
 
 export const KEYCAP_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const KEYCAP_DOC: ComponentDoc = {
     "3D 凸起的实体键帽：浅色顶面叠在深色裙边上，按压快进压下、松开以过冲缓动回弹。与静态的 Kbd 标签不同，Keycap 画的是「要按下去的那颗键」，可做教学展示也可真的点击。",
   category: "display",
   registryName: "keycap",
-  dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { Keycap } from "@/components/ui/keycap";
 
 export function Demo() {
@@ -26,21 +22,18 @@ export function Demo() {
       name: "静态展示",
       description: "符号键、字母键与词键混排，sm/md/lg 三个尺寸阶梯。",
       file: "keycap/basic.tsx",
-      Demo: KeycapBasic,
     },
     {
       slug: "keycap-interactive",
       name: "可按压键帽",
       description: "interactive 键帽渲染为语义按钮，鼠标与键盘都能按下，快进慢回。",
       file: "keycap/interactive.tsx",
-      Demo: KeycapInteractive,
     },
     {
       slug: "keycap-teaching",
       name: "教学序列",
       description: "受控按压 + pending 半透明待命，逐步引导完成组合快捷键的肌肉记忆。",
       file: "keycap/teaching.tsx",
-      Demo: KeycapTeaching,
     },
   ],
   api: [
@@ -76,10 +69,16 @@ export function Demo() {
       description: "键帽内容：符号字符、字母、词键文案或图标。",
     },
     {
-      name: "onClick / className / aria-*",
-      type: 'ComponentProps<"button">',
+      name: "className",
+      type: "string",
       defaultValue: "—",
-      description: "React 19 契约透传 ref 与原生属性。",
+      description: "合并到根节点的类名；其余原生属性与 ref 按 React 19 契约透传。",
+    },
+    {
+      name: "onClick",
+      type: "(event: MouseEvent<HTMLButtonElement>) => void",
+      defaultValue: "—",
+      description: "仅 interactive 模式可用：点击或按下空格/回车时触发。",
     },
   ],
   accessibility: [

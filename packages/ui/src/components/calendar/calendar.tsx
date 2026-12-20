@@ -16,8 +16,8 @@ import {
 } from "./calendar-date.js";
 import { CalendarGrid } from "./calendar-grid.js";
 import { CalendarHeader } from "./calendar-header.js";
-import type { CalendarProps, DateRange } from "./calendar.types.js";
-import { calendarRootVariants } from "./calendar.variants.js";
+import type { CalendarLabels, CalendarProps, DateRange } from "./calendar.types.js";
+import { calendarRootVariants, DEFAULT_CALENDAR_LABELS } from "./calendar.variants.js";
 import { EMPTY_RANGE, useCalendarState } from "./use-calendar-state.js";
 
 const computePreviewRange = (
@@ -37,23 +37,28 @@ const computePreviewRange = (
 
 const CalendarFooter = ({
   showTodayButton,
+  disabled,
+  label,
   onJumpToday,
   footer,
 }: {
   showTodayButton: boolean;
+  disabled: boolean;
+  label: string;
   onJumpToday: () => void;
   footer?: CalendarProps["footer"];
 }) => {
   if (!showTodayButton && !footer) return null;
   return (
-    <div className="mt-2 flex items-center justify-between gap-2 pt-1">
+    <div data-slot="calendar-footer" className="mt-2 flex items-center justify-between gap-2 pt-1">
       {showTodayButton ? (
         <button
           type="button"
+          disabled={disabled}
           onClick={onJumpToday}
-          className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-2 py-1 font-sans text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-2 py-1 font-sans text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
         >
-          回到今天
+          {label}
         </button>
       ) : (
         <span />
@@ -69,6 +74,7 @@ interface CalendarMonthsProps {
   locale: string;
   weekStartsOn: 0 | 1;
   highlightKeys: Set<string>;
+  labels: CalendarLabels;
   props: CalendarProps;
   state: ReturnType<typeof useCalendarState>;
 }
@@ -79,6 +85,7 @@ const CalendarMonths = ({
   locale,
   weekStartsOn,
   highlightKeys,
+  labels,
   props,
   state,
 }: CalendarMonthsProps) => {
@@ -108,6 +115,9 @@ const CalendarMonths = ({
           isDateDisabled={props.isDateDisabled}
           showOutsideDays={props.showOutsideDays ?? true}
           showWeekNumbers={Boolean(props.showWeekNumbers)}
+          disabled={Boolean(props.disabled)}
+          readOnly={Boolean(props.readOnly)}
+          weekNumberLabel={labels.weekNumber}
           renderDay={props.renderDay}
           onSelect={state.selectDate}
           onHoverDate={mode === "range" ? state.setHoveredDate : undefined}
@@ -157,6 +167,7 @@ const buildHeaderProps = (
   months: Date[],
   cfg: ReturnType<typeof resolveCalendarConfig>,
   state: ReturnType<typeof useCalendarState>,
+  labels: CalendarLabels,
 ) => ({
   months,
   locale: cfg.locale,
@@ -165,6 +176,8 @@ const buildHeaderProps = (
   toYear: props.toYear,
   minDate: props.minDate,
   maxDate: props.maxDate,
+  labels,
+  disabled: Boolean(props.disabled),
   onPrev: () => state.setMonth(addMonths(state.viewMonth, -1)),
   onNext: () => state.setMonth(addMonths(state.viewMonth, 1)),
   onSelectMonth: state.setMonth,
@@ -174,6 +187,7 @@ export const Calendar = (props: CalendarProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const state = useCalendarState(props);
   const cfg = resolveCalendarConfig(props);
+  const labels = useMemo(() => ({ ...DEFAULT_CALENDAR_LABELS, ...props.labels }), [props.labels]);
   const months = Array.from({ length: cfg.monthCount }, (_, i) => addMonths(state.viewMonth, i));
   const weekdays = getWeekdayLabels(cfg.locale, cfg.weekStartsOn);
   const highlightKeys = useMemo(
@@ -189,24 +203,31 @@ export const Calendar = (props: CalendarProps) => {
       data-variant={cfg.variant}
       data-size={cfg.size}
       data-accent={cfg.accent}
+      data-disabled={props.disabled ? "" : undefined}
+      data-readonly={props.readOnly ? "" : undefined}
       aria-label={props["aria-label"]}
       className={cn(
         calendarRootVariants({ variant: cfg.variant, size: cfg.size }),
+        props.disabled && "opacity-60",
         props.className,
       )}
+      style={props.style}
     >
-      <CalendarHeader {...buildHeaderProps(props, months, cfg, state)} />
+      <CalendarHeader {...buildHeaderProps(props, months, cfg, state, labels)} />
       <CalendarMonths
         months={months}
         weekdays={weekdays}
         locale={cfg.locale}
         weekStartsOn={cfg.weekStartsOn}
         highlightKeys={highlightKeys}
+        labels={labels}
         props={props}
         state={state}
       />
       <CalendarFooter
         showTodayButton={Boolean(props.showTodayButton)}
+        disabled={Boolean(props.disabled)}
+        label={labels.today}
         onJumpToday={() => jumpToToday(props, state)}
         footer={props.footer}
       />

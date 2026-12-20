@@ -1,4 +1,38 @@
-import type { DocBlock, DocSuggestion } from "./agent-cursors.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { AgentCursorsLabels, DocBlock, DocSuggestion } from "./agent-cursors.types.js";
+
+export const DEFAULT_AGENT_CURSORS_LABELS: AgentCursorsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  untitled: "未命名",
+  online: "在线",
+  away: "已离开",
+  follow: (label) => `跟随${label}`,
+  unfollow: (label) => `取消跟随${label}`,
+  suggestionsCount: (count) => `${count} 条建议`,
+  presentCount: (count) => `${count} 位在线`,
+  acceptAll: "全部接受",
+  accept: "接受",
+  reject: "拒绝",
+  suggestionTrigger: (name, removed, inserted) => `${name} 建议：${removed}${inserted}`,
+  suggestionTitle: (name) => `${name} 的建议`,
+  changeReplace: (removed, inserted) => `将「${removed}」改为「${inserted}」`,
+  changeDelete: (removed) => `删除「${removed}」`,
+  changeInsert: (inserted) => `添加「${inserted}」`,
+  pendingSuggestionsSr: (count, note) => `待处理建议 ${count} 条。${note ?? ""}`,
+  commentTrigger: (name) => `${name} 的评论`,
+  commentSuffixSr: "的评论",
+  resolveComment: "解决评论",
+  replyLabel: "回复评论",
+  replyPlaceholder: "回复…",
+  sendReply: "发送回复",
+};
+
+const costFormatter = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+export const defaultCursorCost = (amount: number) => `$${costFormatter.format(amount)}`;
 
 const applyText = (block: DocBlock, change: DocSuggestion) => {
   const value = block.text ?? "";
@@ -7,6 +41,7 @@ const applyText = (block: DocBlock, change: DocSuggestion) => {
   const text = value.slice(0, change.at) + (change.insert ?? "") + value.slice(end);
   return { ...block, text };
 };
+
 const replaceInDocument = (
   blocks: readonly DocBlock[],
   change: DocSuggestion,

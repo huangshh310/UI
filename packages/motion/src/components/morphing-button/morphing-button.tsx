@@ -10,21 +10,15 @@
 import { cn } from "@matt-ui/utils";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import type { MouseEvent, ReactNode } from "react";
+import { useMemo, type MouseEvent, type ReactNode } from "react";
 import {
+  DEFAULT_MORPHING_BUTTON_LABELS,
   MORPHING_BASE_CLASSES,
   MORPHING_RADIUS_CLASSES,
   MORPHING_SIZE_CLASSES,
   resolveMorphingTone,
 } from "./morphing-button.variants.js";
 import type { MorphingButtonProps, MorphingButtonStatus } from "./morphing-button.types.js";
-
-const DEFAULT_LABELS: Record<MorphingButtonStatus, string> = {
-  idle: "Save changes",
-  loading: "Saving…",
-  success: "Saved",
-  error: "Failed",
-};
 
 const ICONS: Partial<Record<MorphingButtonStatus, typeof Check>> = {
   loading: LoaderCircle,
@@ -116,7 +110,8 @@ export const MorphingButton = (inputProps: MorphingButtonProps) => {
   const { status, labels, idleIcon, className, onClick } = inputProps;
   const cfg = resolveMorphingProps(inputProps);
   const reduceMotion = Boolean(useReducedMotion());
-  const label = labels?.[status] ?? DEFAULT_LABELS[status];
+  const merged = useMemo(() => ({ ...DEFAULT_MORPHING_BUTTON_LABELS, ...labels }), [labels]);
+  const label = merged[status];
   const loading = status === "loading";
 
   return (

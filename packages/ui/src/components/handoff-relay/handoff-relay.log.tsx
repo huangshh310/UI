@@ -2,7 +2,7 @@ import { cn } from "@matt-ui/utils";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { RelayPixelMark } from "./handoff-relay.glyph.js";
-import { formatRelaySeconds, type RelayAgentSnapshot } from "./handoff-relay.model.js";
+import type { RelayAgentSnapshot, RelayView } from "./handoff-relay.model.js";
 import type { RelayEvent } from "./handoff-relay.types.js";
 import { relayEndBadge } from "./handoff-relay.variants.js";
 
@@ -44,9 +44,11 @@ function RelayLogIcon({
 function RelayLogText({
   event,
   agentById,
+  view,
 }: {
   event: RelayEvent;
   agentById: Map<string, RelayAgentSnapshot>;
+  view: RelayView;
 }) {
   if (event.to) {
     const fromName = agentById.get(event.agent)?.agent.name ?? event.agent;
@@ -55,7 +57,7 @@ function RelayLogText({
       <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
         <span className="shrink-0 font-medium text-foreground">{fromName}</span>
         <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-        <span className="sr-only">移交至</span>
+        <span className="sr-only">{view.labels.handoffToSr}</span>
         <span className="shrink-0 font-medium text-foreground">{toName}</span>
         <span className="truncate text-muted-foreground">{event.text}</span>
       </span>
@@ -72,7 +74,7 @@ function RelayLogText({
             badge.cls,
           )}
         >
-          {badge.label}
+          {view.labels.endStatus[event.end]}
         </span>
         <span className="truncate text-foreground">{event.text}</span>
       </span>
@@ -85,9 +87,11 @@ function RelayLogText({
 export function RelayLogList({
   events,
   agentById,
+  view,
 }: {
   events: readonly RelayEvent[];
   agentById: Map<string, RelayAgentSnapshot>;
+  view: RelayView;
 }) {
   const scrollRef = useRef<HTMLElement | null>(null);
   const count = events.length;
@@ -102,7 +106,7 @@ export function RelayLogList({
       ref={scrollRef}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动日志区必须支持键盘聚焦滚动（无障碍规范）
       tabIndex={0}
-      aria-label="接力执行日志"
+      aria-label={view.labels.logLabel}
       data-slot="relay-log"
       className="h-[176px] overflow-y-auto border-t border-border/80 px-4 py-2 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
@@ -115,10 +119,10 @@ export function RelayLogList({
           >
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <RelayLogIcon event={ev} snap={agentById.get(ev.agent)} />
-              <RelayLogText event={ev} agentById={agentById} />
+              <RelayLogText event={ev} agentById={agentById} view={view} />
             </div>
             <span className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
-              {formatRelaySeconds(ev.at)}
+              {view.formatDuration(ev.at)}
             </span>
           </li>
         ))}

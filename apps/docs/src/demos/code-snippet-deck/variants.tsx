@@ -2,18 +2,7 @@
  * 示例：四种视觉风格（default / terminal / elevated / minimal）并排对比。
  */
 import { CodeSnippetDeck } from "@matt-ui/ui";
-
-const SHORT_SNIPPETS = [
-  { language: "curl", label: "cURL", code: "curl -s https://api.matt-ui.dev/v1/{{resource}}" },
-  { language: "ts", label: "TS", code: 'await sdk.get("/v1/{{resource}}");' },
-];
-
-const STATIC_SNIPPETS = [
-  { language: "pnpm", label: "pnpm", code: "pnpm dlx @matt-ui/cli add huangshh310/UI/button" },
-  { language: "npm", label: "npm", code: "npx @matt-ui/cli add huangshh310/UI/button" },
-];
-
-const SHARED_PARAMS = [{ name: "resource", label: "资源路径", defaultValue: "components" }];
+import { SHORT_SNIPPETS, STATIC_SNIPPETS, SHARED_PARAMS } from "./data";
 
 export default function CodeSnippetDeckVariantsDemo() {
   return (

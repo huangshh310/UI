@@ -1,8 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
-/** ModelPull：展示本地模型分片下载、摘要校验、载入显存与就绪/重试全生命周期的拉取进度卡片。 */
+/**
+ * ModelPull：展示本地模型分片下载、摘要校验、载入显存与就绪/重试全生命周期的拉取进度卡片。
+ * 数据由使用者通过 data / adapter 提供，支持加载 / 空 / 错误状态与运行、重试回调。
+ */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -17,7 +29,7 @@ import {
   Type,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ComponentProps, type ReactNode, useMemo } from "react";
+import { type ComponentProps, type ReactNode, useId, useMemo } from "react";
 
 export const mplRoot = [
   "group/mpl @container/mpl box-border grid grid-cols-1 min-w-0 w-full max-w-[33.75rem] gap-4 overflow-hidden rounded-[14px] bg-card p-4 font-sans text-[13px] text-card-foreground antialiased tabular-nums",
@@ -79,7 +91,8 @@ export interface PullLayer {
   status?: PullLayerStatus;
 }
 
-export interface ModelPullProps extends Omit<ComponentProps<"article">, "title"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface ModelPullData {
   model: PullModel;
   layers: PullLayer[];
   phase: ModelPullPhase;
@@ -89,20 +102,49 @@ export interface ModelPullProps extends Omit<ComponentProps<"article">, "title">
   eta?: number;
   /** 载入显存比例 0..1 */
   loaded?: number;
-  /** 失败原因文案 */
-  error?: string;
-  onRun?: () => void;
-  onRetry?: () => void;
-  surface?: ModelPullSurface;
-  title?: string;
+  /** 阶段失败时的原因文案 */
+  failureReason?: string;
 }
-const PHASE_STEPS: { id: ModelPullPhase; label: string }[] = [
-  { id: "pulling", label: "拉取" },
-  { id: "verifying", label: "校验" },
-  { id: "loading", label: "载入" },
-  { id: "ready", label: "就绪" },
-];
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ModelPullLabels extends DataStateLabels {
+  defaultTitle: string;
+  phasePulling: string;
+  phaseVerifying: string;
+  phaseLoading: string;
+  phaseReady: string;
+  badgePulling: (pct: number) => string;
+  badgeVerifying: string;
+  badgeLoading: (pct: number) => string;
+  badgeReady: string;
+  badgeFailed: string;
+  etaRemaining: (eta: string) => string;
+  verifiedProgress: (verified: number, total: number) => string;
+  loadingVram: string;
+  runModel: string;
+  retryPull: string;
+  interrupted: string;
+}
+
+export interface ModelPullBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  /** 卡片标题与可访问名称 */
+  title?: ReactNode;
+  surface?: ModelPullSurface;
+  /** 覆盖字节大小格式化 */
+  formatValue?: (bytes: number) => string;
+  /** 覆盖下载速率格式化 */
+  formatSpeed?: (bytesPerSec: number) => string;
+  /** 覆盖剩余时长格式化 */
+  formatEta?: (seconds: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ModelPullLabels>;
+  /** 就绪阶段点击运行按钮时触发；未提供时不渲染入口 */
+  onRun?: (model: PullModel) => void;
+}
+
+export type ModelPullProps<TSource = ModelPullData> = ModelPullBaseProps &
+  DataSourceProps<ModelPullData, TSource>;
 const PHASE_ORDER: Record<ModelPullPhase, number> = {
   pulling: 0,
   verifying: 1,
@@ -111,11 +153,21 @@ const PHASE_ORDER: Record<ModelPullPhase, number> = {
   failed: -1,
 };
 
-const PullPhaseTrail = ({ phase }: { phase: ModelPullPhase }) => {
+const PullPhaseTrail = ({ phase, view }: { phase: ModelPullPhase; view: ModelPullView }) => {
   const currentIdx = PHASE_ORDER[phase];
+  const steps: { id: ModelPullPhase; label: string }[] = [
+    { id: "pulling", label: view.labels.phasePulling },
+    { id: "verifying", label: view.labels.phaseVerifying },
+    { id: "loading", label: view.labels.phaseLoading },
+    { id: "ready", label: view.labels.phaseReady },
+  ];
+
   return (
-    <ol className="m-0 flex list-none flex-wrap items-center gap-2.5 p-0">
-      {PHASE_STEPS.map((step, idx) => {
+    <ol
+      data-slot="model-pull-phases"
+      className="m-0 flex list-none flex-wrap items-center gap-2.5 p-0"
+    >
+      {steps.map((step, idx) => {
         const isCurrent = phase !== "failed" && idx === currentIdx;
         const isPast = phase === "ready" || (phase !== "failed" && idx < currentIdx);
         return (
@@ -148,32 +200,29 @@ const PullPhaseTrail = ({ phase }: { phase: ModelPullPhase }) => {
 };
 
 interface PullFooterProps {
+  model: PullModel;
   phase: ModelPullPhase;
   speed?: number;
   eta?: number;
   loadPct: number;
   verifiedCount: number;
   totalLayers: number;
-  error: string;
-  reducedMotion: boolean;
-  onRun?: () => void;
+  failureReason: string;
+  view: ModelPullView;
+  onRun?: (model: PullModel) => void;
   onRetry?: () => void;
 }
 
-const PullLoadingMeter = ({
-  loadPct,
-  reducedMotion,
-}: {
-  loadPct: number;
-  reducedMotion: boolean;
-}) => (
+const PullLoadingMeter = ({ loadPct, view }: { loadPct: number; view: ModelPullView }) => (
   <span className="inline-flex items-center gap-2 text-muted-foreground">
-    <span>载入显存</span>
+    <span>{view.labels.loadingVram}</span>
     <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-border/80">
       <motion.span
         initial={false}
         animate={{ width: `${Math.min(100, Math.max(0, loadPct))}%` }}
-        transition={reducedMotion ? { duration: 0 } : { duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+        transition={
+          view.reducedMotion ? { duration: 0 } : { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
+        }
         className="absolute inset-y-0 left-0 rounded-full bg-(--ui-trail)"
       />
     </span>
@@ -182,40 +231,43 @@ const PullLoadingMeter = ({
 );
 
 const PullFooterRight = (p: PullFooterProps) => {
+  const { view } = p;
   if (p.phase === "pulling") {
     return (
       <span className="text-muted-foreground">
         {p.speed !== undefined && (
-          <strong className="font-medium text-foreground">{formatSpeed(p.speed)}</strong>
+          <strong className="font-medium text-foreground">{view.formatSpeed(p.speed)}</strong>
         )}
-        {p.eta !== undefined && <span className="ms-2">剩余 {formatEta(p.eta)}</span>}
+        {p.eta !== undefined && (
+          <span className="ms-2">{view.labels.etaRemaining(view.formatEta(p.eta))}</span>
+        )}
       </span>
     );
   }
-  if (p.phase === "verifying")
+  if (p.phase === "verifying") {
     return (
       <span className="text-muted-foreground">
-        已校验 {p.verifiedCount} / {p.totalLayers}
+        {view.labels.verifiedProgress(p.verifiedCount, p.totalLayers)}
       </span>
     );
-  if (p.phase === "loading")
-    return <PullLoadingMeter loadPct={p.loadPct} reducedMotion={p.reducedMotion} />;
+  }
+  if (p.phase === "loading") return <PullLoadingMeter loadPct={p.loadPct} view={view} />;
   if (p.phase === "ready" && p.onRun) {
     return (
-      <button type="button" onClick={p.onRun} className={mplPrimaryBtn}>
+      <button type="button" onClick={() => p.onRun?.(p.model)} className={mplPrimaryBtn}>
         <Play className="size-3" aria-hidden="true" />
-        <span>运行模型</span>
+        <span>{view.labels.runModel}</span>
       </button>
     );
   }
   if (p.phase === "failed") {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-destructive">{p.error}</span>
+        <span className="text-destructive">{p.failureReason}</span>
         {p.onRetry && (
           <button type="button" onClick={p.onRetry} className={mplPrimaryBtn}>
             <RotateCcw className="size-3" aria-hidden="true" />
-            <span>重试</span>
+            <span>{view.labels.retryPull}</span>
           </button>
         )}
       </div>
@@ -226,12 +278,41 @@ const PullFooterRight = (p: PullFooterProps) => {
 
 const PullFooterBar = (props: PullFooterProps) => (
   <div data-slot="model-pull-footer" className={mplFooter}>
-    <PullPhaseTrail phase={props.phase} />
+    <PullPhaseTrail phase={props.phase} view={props.view} />
     <div className="flex items-center gap-2 tabular-nums">
       <PullFooterRight {...props} />
     </div>
   </div>
 );
+export const DEFAULT_MODEL_PULL_LABELS: ModelPullLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无模型拉取任务",
+  defaultTitle: "模型拉取进度",
+  phasePulling: "拉取",
+  phaseVerifying: "校验",
+  phaseLoading: "载入",
+  phaseReady: "就绪",
+  badgePulling: (pct) => `拉取中 ${pct}%`,
+  badgeVerifying: "校验中",
+  badgeLoading: (pct) => `载入中 ${pct}%`,
+  badgeReady: "就绪",
+  badgeFailed: "失败",
+  etaRemaining: (eta) => `剩余 ${eta}`,
+  verifiedProgress: (verified, total) => `已校验 ${verified} / ${total}`,
+  loadingVram: "载入显存",
+  runModel: "运行模型",
+  retryPull: "重试",
+  interrupted: "下载已中断",
+};
+
+interface ModelPullView {
+  labels: ModelPullLabels;
+  formatBytes: (bytes: number) => string;
+  formatSpeed: (bytesPerSec: number) => string;
+  formatEta: (seconds: number) => string;
+  reducedMotion: boolean;
+}
+
 export function formatBytes(bytes: number): string {
   const safe = Math.max(0, bytes);
   if (safe < 1024) return `${Math.round(safe)} B`;
@@ -288,27 +369,32 @@ const BAR_COLORS: Record<PullLayerStatus, string> = {
   failed: "var(--ui-destructive)",
 };
 
-function resolveBadgeMeta(phase: ModelPullPhase, pullPct: number, loadPct: number) {
+function resolveBadgeMeta(
+  phase: ModelPullPhase,
+  pullPct: number,
+  loadPct: number,
+  labels: ModelPullLabels,
+) {
   if (phase === "ready") {
     return {
-      text: "就绪",
+      text: labels.badgeReady,
       cls: "bg-success/14 text-success dark:bg-success/18",
       icon: <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />,
     };
   }
   if (phase === "failed") {
     return {
-      text: "失败",
+      text: labels.badgeFailed,
       cls: "bg-destructive/14 text-destructive",
       icon: <AlertCircle className="size-3" aria-hidden="true" />,
     };
   }
   const text =
     phase === "pulling"
-      ? `拉取中 ${pullPct}%`
+      ? labels.badgePulling(pullPct)
       : phase === "verifying"
-        ? "校验中"
-        : `载入中 ${loadPct}%`;
+        ? labels.badgeVerifying
+        : labels.badgeLoading(loadPct);
   return {
     text,
     cls: "bg-(--ui-trail)/12 text-foreground",
@@ -321,31 +407,54 @@ function resolveBadgeMeta(phase: ModelPullPhase, pullPct: number, loadPct: numbe
   };
 }
 
+const PullFallbackHeader = ({ title, titleId }: { title: ReactNode; titleId: string }) => (
+  <div data-slot="model-pull-header" className="flex items-center gap-2.5">
+    <div className={mplIconBox} aria-hidden="true">
+      <Cpu className="size-4" />
+    </div>
+    <p
+      id={titleId}
+      className="truncate font-semibold text-foreground group-data-[surface=clean]/mpl:font-medium"
+    >
+      {title}
+    </p>
+  </div>
+);
+
 const PullHeader = ({
   model,
   totalBytes,
   phase,
   pullPct,
   loadPct,
+  titleId,
+  view,
 }: {
   model: PullModel;
   totalBytes: number;
   phase: ModelPullPhase;
   pullPct: number;
   loadPct: number;
+  titleId: string;
+  view: ModelPullView;
 }) => {
-  const badge = resolveBadgeMeta(phase, pullPct, loadPct);
-  const subtitle = model.detail
-    ? `${model.detail} · ${formatBytes(totalBytes)}`
-    : formatBytes(totalBytes);
+  const badge = resolveBadgeMeta(phase, pullPct, loadPct, view.labels);
+  const formattedTotal = view.formatBytes(totalBytes);
+  const subtitle = model.detail ? `${model.detail} · ${formattedTotal}` : formattedTotal;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <div
+      data-slot="model-pull-header"
+      className="flex flex-wrap items-center justify-between gap-2.5"
+    >
       <div className="flex min-w-0 items-center gap-2.5">
         <div className={mplIconBox} aria-hidden="true">
           {model.icon ?? <Cpu className="size-4" />}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-semibold text-foreground group-data-[surface=clean]/mpl:font-medium">
+          <p
+            id={titleId}
+            className="truncate font-semibold text-foreground group-data-[surface=clean]/mpl:font-medium"
+          >
             {model.name}
           </p>
           <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
@@ -409,18 +518,18 @@ const LayerBar = ({
 const PullLayerRow = ({
   layer,
   phase,
-  reducedMotion,
+  view,
 }: {
   layer: PullLayer;
   phase: ModelPullPhase;
-  reducedMotion: boolean;
+  view: ModelPullView;
 }) => {
   const status = resolveLayerStatus(layer, phase);
   const pct = calcLayerPct(layer, status);
   const sizeText =
     status === "done"
-      ? formatBytes(layer.size)
-      : `${formatBytes(layer.done)} / ${formatBytes(layer.size)}`;
+      ? view.formatBytes(layer.size)
+      : `${view.formatBytes(layer.done)} / ${view.formatBytes(layer.size)}`;
 
   return (
     <li data-slot="model-pull-layer" data-status={status} className={mplLayerRow}>
@@ -435,7 +544,7 @@ const PullLayerRow = ({
           </span>
         )}
       </div>
-      <LayerBar pct={pct} status={status} reducedMotion={reducedMotion} />
+      <LayerBar pct={pct} status={status} reducedMotion={view.reducedMotion} />
       <span className="justify-self-end text-xs text-muted-foreground tabular-nums">
         {sizeText}
       </span>
@@ -443,71 +552,152 @@ const PullLayerRow = ({
     </li>
   );
 };
-function stripModelPullProps(props: ModelPullProps) {
+function stripModelPullProps<TSource>(props: ModelPullProps<TSource>) {
   const {
-    model: _m,
-    layers: _l,
-    phase: _p,
-    speed: _sp,
-    eta: _e,
-    loaded: _ld,
-    error: _er,
-    onRun: _or,
-    onRetry: _rt,
-    surface: _sf,
-    title: _t,
-    className: _c,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    surface: _surface,
+    formatValue: _formatValue,
+    formatSpeed: _formatSpeed,
+    formatEta: _formatEta,
+    labels: _labels,
+    onRun: _onRun,
+    className: _className,
     ...rest
   } = props;
   return rest;
 }
 
-export function ModelPull(props: ModelPullProps) {
-  const surface = props.surface ?? "clean";
+function usePullView(props: ModelPullBaseProps): ModelPullView {
   const reducedMotion = Boolean(useReducedMotion());
-  const totals = useMemo(
-    () => computePullTotals(props.layers, props.phase, props.loaded ?? 0),
-    [props.layers, props.phase, props.loaded],
-  );
+  const labels = useMemo(() => ({ ...DEFAULT_MODEL_PULL_LABELS, ...props.labels }), [props.labels]);
+  return {
+    labels,
+    formatBytes: props.formatValue ?? formatBytes,
+    formatSpeed: props.formatSpeed ?? formatSpeed,
+    formatEta: props.formatEta ?? formatEta,
+    reducedMotion,
+  };
+}
 
+function ModelPullContent({
+  data,
+  view,
+  onRun,
+  onRetry,
+}: {
+  data: ModelPullData;
+  view: ModelPullView;
+  onRun?: ModelPullBaseProps["onRun"];
+  onRetry?: ModelPullBaseProps["onRetry"];
+}) {
+  const totals = useMemo(
+    () => computePullTotals(data.layers, data.phase, data.loaded ?? 0),
+    [data.layers, data.phase, data.loaded],
+  );
   return (
-    <article
-      aria-label={props.title ?? "模型拉取进度"}
-      data-slot="model-pull"
-      data-surface={surface}
-      data-phase={props.phase}
-      className={cn(mplRoot, props.className)}
-      {...stripModelPullProps(props)}
-    >
-      <PullHeader
-        model={props.model}
-        totalBytes={totals.totalBytes}
-        phase={props.phase}
-        pullPct={totals.pullPct}
-        loadPct={totals.loadPct}
-      />
-      <ul className="m-0 grid grid-cols-1 min-w-0 list-none gap-1.5 p-0">
-        {props.layers.map((layer) => (
-          <PullLayerRow
-            key={layer.id}
-            layer={layer}
-            phase={props.phase}
-            reducedMotion={reducedMotion}
-          />
+    <>
+      <ul
+        data-slot="model-pull-layers"
+        className="m-0 grid min-w-0 grid-cols-1 list-none gap-1.5 p-0"
+      >
+        {data.layers.map((layer) => (
+          <PullLayerRow key={layer.id} layer={layer} phase={data.phase} view={view} />
         ))}
       </ul>
       <PullFooterBar
-        phase={props.phase}
-        speed={props.speed}
-        eta={props.eta}
+        model={data.model}
+        phase={data.phase}
+        speed={data.speed}
+        eta={data.eta}
         loadPct={totals.loadPct}
         verifiedCount={totals.verifiedCount}
-        totalLayers={props.layers.length}
-        error={props.error ?? "下载已中断"}
-        reducedMotion={reducedMotion}
-        onRun={props.onRun}
-        onRetry={props.onRetry}
+        totalLayers={data.layers.length}
+        failureReason={data.failureReason ?? view.labels.interrupted}
+        view={view}
+        onRun={onRun}
+        onRetry={onRetry}
       />
+    </>
+  );
+}
+
+function PullHeaderRegion({
+  settled,
+  title,
+  titleId,
+  view,
+}: {
+  settled: ModelPullData | undefined;
+  title: ModelPullBaseProps["title"];
+  titleId: string;
+  view: ModelPullView;
+}) {
+  const totals = useMemo(
+    () => (settled ? computePullTotals(settled.layers, settled.phase, settled.loaded ?? 0) : null),
+    [settled],
+  );
+  if (!settled || !totals) {
+    return <PullFallbackHeader title={title ?? view.labels.defaultTitle} titleId={titleId} />;
+  }
+  return (
+    <PullHeader
+      model={settled.model}
+      totalBytes={totals.totalBytes}
+      phase={settled.phase}
+      pullPct={totals.pullPct}
+      loadPct={totals.loadPct}
+      titleId={titleId}
+      view={view}
+    />
+  );
+}
+
+export function ModelPull<TSource = ModelPullData>(props: ModelPullProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, data === undefined);
+  const view = usePullView(props);
+  const titleId = useId();
+  const settled = status === "success" ? data : undefined;
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      data-slot="model-pull"
+      data-surface={props.surface ?? "clean"}
+      data-status={status}
+      data-phase={settled?.phase}
+      className={cn(mplRoot, props.className)}
+      {...stripModelPullProps(props)}
+    >
+      <PullHeaderRegion settled={settled} title={props.title} titleId={titleId} view={view} />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={view.labels}
+        skeletonRows={4}
+      >
+        {settled && (
+          <ModelPullContent
+            data={settled}
+            view={view}
+            onRun={props.onRun}
+            onRetry={props.onRetry}
+          />
+        )}
+      </DataState>
     </article>
   );
 }

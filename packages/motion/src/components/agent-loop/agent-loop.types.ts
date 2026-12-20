@@ -1,3 +1,4 @@
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "@matt-ui/ui/data-state";
 import type { ComponentProps, ReactNode } from "react";
 
 export type LoopStatus = "queued" | "running" | "done" | "failed";
@@ -54,16 +55,58 @@ export interface LoopArtifact {
 export type LoopSelection =
   { step: LoopStep } | { loop: LoopBack } | { artifact: LoopArtifact } | null;
 
-export interface AgentLoopProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
+export interface AgentLoopData {
   steps: LoopStep[];
   loops?: LoopBack[];
   artifacts?: LoopArtifact[];
-  activeLoop?: string;
-  title?: string;
-  subtitle?: string;
-  logo?: ReactNode;
   iteration?: number;
+  activeLoop?: string;
+}
+
+export interface AgentLoopLabels extends DataStateLabels {
+  defaultTitle: string;
+  iteration: (count: number) => string;
+  tokens: (value: string) => string;
+  statusQueued: string;
+  statusRunning: string;
+  statusDone: string;
+  statusFailed: string;
+  stepsRegion: string;
+  waitingSummary: string;
+  stepProgress: (label: string) => string;
+  stepPosition: (index: number, total: number) => string;
+  stepRuns: (count: number) => string;
+  loopRoute: (from: string, to: string) => string;
+  loopCount: (count: number) => string;
+  loopBadge: string;
+  loopFallbackTitle: string;
+  artifactsTitle: string;
+  artifactScreenshot: string;
+  artifactLog: string;
+  artifactPending: string;
+  artifactPass: string;
+  artifactFail: string;
+  detailClose: string;
+  detailTitle: (name: string) => string;
+  metricTime: string;
+  metricTokens: string;
+  metricRuns: string;
+}
+
+export interface AgentLoopBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children" | "onSelect">, DataStatusProps {
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  logo?: ReactNode;
+  selected?: LoopSelection;
+  defaultSelected?: LoopSelection;
+  onSelectedChange?: (selection: LoopSelection) => void;
   onSelect?: (selection: LoopSelection) => void;
   children?: ReactNode;
   formatTime?: (ms: number) => string;
+  formatValue?: (value: number) => string;
+  labels?: Partial<AgentLoopLabels>;
 }
+
+export type AgentLoopProps<TSource = AgentLoopData> = AgentLoopBaseProps &
+  DataSourceProps<AgentLoopData, TSource>;

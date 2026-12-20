@@ -5,15 +5,7 @@
  */
 import { Combobox } from "@matt-ui/ui";
 import { useState } from "react";
-
-const SKILLS = [
-  { value: "react", label: "React", badge: "UI", dot: "signal" as const },
-  { value: "typescript", label: "TypeScript", badge: "类型", dot: "signal" as const },
-  { value: "tailwind", label: "Tailwind CSS", badge: "样式", dot: "success" as const },
-  { value: "nextjs", label: "Next.js", badge: "框架", dot: "muted" as const },
-  { value: "motion", label: "Motion", badge: "动效", dot: "warning" as const },
-  { value: "playwright", label: "Playwright", badge: "E2E", dot: "success" as const },
-];
+import { SKILLS } from "./data";
 
 export default function ComboboxMultiDemo() {
   const [selected, setSelected] = useState<string[]>(["react", "typescript"]);
@@ -21,10 +13,10 @@ export default function ComboboxMultiDemo() {
   return (
     <div className="w-full max-w-md">
       <Combobox
+        labels={{ empty: "没有匹配的技能标签" }}
         multiple
         label="擅长技能标签（多选搜索）"
         placeholder="输入关键词检索并添加标签…"
-        emptyText="没有匹配的技能标签"
         showSearchIcon
         hint={`已选 ${selected.length} 项；支持点选芯片 × 或按 Backspace 移除`}
         options={SKILLS}

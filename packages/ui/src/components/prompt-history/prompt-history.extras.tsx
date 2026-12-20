@@ -2,16 +2,23 @@
 
 import { GitCompare, Search, X } from "lucide-react";
 import { computePromptDiff } from "./prompt-history.graph.js";
-import type { PromptHistoryFilter, PromptTurn } from "./prompt-history.types.js";
+import type {
+  PromptHistoryFilter,
+  PromptHistoryLabels,
+  PromptTurn,
+} from "./prompt-history.types.js";
 
-const FILTER_OPTIONS: readonly { id: PromptHistoryFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "active", label: "当前分支" },
-  { id: "files", label: "含变更文件" },
-  { id: "pinned", label: "已收藏" },
+const FILTER_OPTIONS: readonly {
+  id: PromptHistoryFilter;
+  label: "filterAll" | "filterActive" | "filterFiles" | "filterPinned";
+}[] = [
+  { id: "all", label: "filterAll" },
+  { id: "active", label: "filterActive" },
+  { id: "files", label: "filterFiles" },
+  { id: "pinned", label: "filterPinned" },
 ];
 
-export function PromptHistoryToolbar(props: {
+interface PromptHistoryToolbarProps {
   searchable: boolean;
   filterable: boolean;
   showPinnedFilter: boolean;
@@ -19,9 +26,11 @@ export function PromptHistoryToolbar(props: {
   query: string;
   onFilterChange: (next: PromptHistoryFilter) => void;
   onQueryChange: (next: string) => void;
-}) {
-  const { searchable, filterable, showPinnedFilter, filter, query, onFilterChange, onQueryChange } =
-    props;
+  labels: PromptHistoryLabels;
+}
+
+export function PromptHistoryToolbar(props: PromptHistoryToolbarProps) {
+  const { searchable, filterable, showPinnedFilter, filter, query, labels } = props;
   if (!searchable && !filterable) return null;
   const visibleFilters = FILTER_OPTIONS.filter((opt) => opt.id !== "pinned" || showPinnedFilter);
 
@@ -29,7 +38,7 @@ export function PromptHistoryToolbar(props: {
     <div data-slot="prompt-history-toolbar">
       {filterable && (
         <fieldset
-          aria-label="分支筛选"
+          aria-label={labels.filterGroup}
           className="m-0 flex flex-wrap items-center gap-1 border-0 p-0"
         >
           {visibleFilters.map((opt) => (
@@ -38,9 +47,10 @@ export function PromptHistoryToolbar(props: {
               type="button"
               data-slot="prompt-history-filter-btn"
               data-active={filter === opt.id ? "true" : undefined}
-              onClick={() => onFilterChange(opt.id)}
+              aria-pressed={filter === opt.id}
+              onClick={() => props.onFilterChange(opt.id)}
             >
-              {opt.label}
+              {labels[opt.label]}
             </button>
           ))}
         </fieldset>
@@ -50,10 +60,10 @@ export function PromptHistoryToolbar(props: {
           <Search aria-hidden="true" className="size-3 shrink-0 opacity-55" />
           <input
             type="search"
-            aria-label="搜索提示词或文件"
-            placeholder="搜索提示词或文件"
+            aria-label={labels.search}
+            placeholder={labels.search}
             value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
+            onChange={(e) => props.onQueryChange(e.target.value)}
             className="w-full min-w-0 border-0 bg-transparent p-0 text-[12px] outline-none"
             style={{ color: "var(--ph-ink)" }}
           />
@@ -95,7 +105,9 @@ function DiffPanelHeader(props: {
   version: number | null;
   onClose: () => void;
   onOpenTarget?: () => void;
+  labels: PromptHistoryLabels;
 }) {
+  const { labels } = props;
   return (
     <div className="mb-1.5 flex items-center justify-between gap-2">
       <span
@@ -103,10 +115,8 @@ function DiffPanelHeader(props: {
         style={{ color: "var(--ph-strong)" }}
       >
         <GitCompare aria-hidden="true" className="size-3.5" />
-        <span>版本对比</span>
-        <span style={{ color: "var(--ph-muted)" }}>
-          原版本 → {props.version ? `v${props.version}` : "分支版本"}
-        </span>
+        <span>{labels.compareTitle}</span>
+        <span style={{ color: "var(--ph-muted)" }}>{labels.compareTarget(props.version)}</span>
       </span>
       <div className="flex items-center gap-2">
         {props.onOpenTarget && (
@@ -116,12 +126,12 @@ function DiffPanelHeader(props: {
             className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-medium hover:bg-[var(--ph-fill)]"
             style={{ color: "var(--ph-head)" }}
           >
-            切换到此分支
+            {labels.switchBranch}
           </button>
         )}
         <button
           type="button"
-          aria-label="关闭对比"
+          aria-label={labels.closeCompare}
           onClick={props.onClose}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded hover:bg-[var(--ph-fill)]"
           style={{ color: "var(--ph-muted)" }}
@@ -140,25 +150,28 @@ export function PromptDiffPanel(props: {
   formatCost: (amount: number) => string;
   onClose: () => void;
   onOpenTarget?: () => void;
+  labels: PromptHistoryLabels;
 }) {
-  const { baseTurn, targetTurn, version, formatCost, onClose, onOpenTarget } = props;
+  const { baseTurn, targetTurn, version, formatCost, onClose, onOpenTarget, labels } = props;
   const diff = computePromptDiff(baseTurn, targetTurn);
 
   return (
-    <section data-slot="prompt-history-diff" aria-label="版本对比">
-      <DiffPanelHeader version={version} onClose={onClose} onOpenTarget={onOpenTarget} />
+    <section data-slot="prompt-history-diff" aria-label={labels.compareTitle}>
+      <DiffPanelHeader
+        version={version}
+        onClose={onClose}
+        onOpenTarget={onOpenTarget}
+        labels={labels}
+      />
       <DiffTokensParagraph tokens={diff.tokens} />
       <div
         className="mt-2 flex flex-wrap items-center gap-3 text-[11px]"
         style={{ color: "var(--ph-muted)" }}
       >
-        {diff.addedFiles.length > 0 && <span>新增文件：{diff.addedFiles.join("、")}</span>}
-        {diff.removedFiles.length > 0 && <span>移除文件：{diff.removedFiles.join("、")}</span>}
+        {diff.addedFiles.length > 0 && <span>{labels.addedFiles(diff.addedFiles)}</span>}
+        {diff.removedFiles.length > 0 && <span>{labels.removedFiles(diff.removedFiles)}</span>}
         {diff.costDelta !== null && (
-          <span>
-            费用变化：{diff.costDelta >= 0 ? "+" : "-"}
-            {formatCost(Math.abs(diff.costDelta))}
-          </span>
+          <span>{labels.costDelta(formatCost(Math.abs(diff.costDelta)), diff.costDelta >= 0)}</span>
         )}
       </div>
     </section>

@@ -13,6 +13,7 @@ import type {
 } from "react";
 import { InputFeedback } from "../input/index.js";
 import { ClearTagsButton, TagChip } from "./tags-input-parts.js";
+import type { TagsInputLabels } from "./tags-input.types.js";
 import { tagsInputShellVariants } from "./tags-input.variants.js";
 import type { useTagsInput } from "./use-tags-input.js";
 
@@ -58,6 +59,7 @@ const TagsTextControl = ({ bindInput, ...props }: TagsControlProps) => (
 interface TagsShellProps extends TagsControlProps {
   name?: string;
   clearable: boolean;
+  labels: TagsInputLabels;
   tagTrailing?: (tag: string) => ReactNode;
   variant: "default" | "filled" | "ghost";
   size: "sm" | "md" | "lg";
@@ -75,6 +77,7 @@ export const TagsShell = (props: TagsShellProps) => {
   return (
     <div
       role="presentation"
+      data-slot="tags-input-control"
       data-disabled={props.disabled ? "" : undefined}
       data-invalid={props.invalid ? "" : undefined}
       onMouseDown={props.disabled ? undefined : handleShellMouseDown}
@@ -89,6 +92,7 @@ export const TagsShell = (props: TagsShellProps) => {
           key={`${tag}-${index}`}
           tag={tag}
           trailing={props.tagTrailing?.(tag)}
+          removeLabel={props.labels.removeTag(tag)}
           removable={props.state.editable}
           onRemove={() => {
             props.state.removeTagAt(index);
@@ -100,6 +104,7 @@ export const TagsShell = (props: TagsShellProps) => {
       {props.name && <input type="hidden" name={props.name} value={props.state.tags.join(",")} />}
       {props.clearable && props.state.editable && props.state.tags.length > 0 && (
         <ClearTagsButton
+          label={props.labels.clearAll}
           onClear={() => {
             props.state.clear();
             props.onFocusInput();

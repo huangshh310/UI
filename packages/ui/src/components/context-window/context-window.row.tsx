@@ -1,37 +1,45 @@
-import { useId, useRef } from "react";
-import { Check, ChevronDown, LoaderCircle, FoldVertical, X } from "lucide-react";
 import { cn } from "@matt-ui/utils";
-import type { ContextPart } from "./context-window.types.js";
+import { Check, ChevronDown, FoldVertical, LoaderCircle, X } from "lucide-react";
+import { useId, useRef, type ReactNode } from "react";
+import { resolvePaletteSwatch } from "./context-window.field.js";
+import type { WindowRow } from "./context-window.state.js";
+import type { ContextWindowLabels } from "./context-window.types.js";
 import { windowButton, windowPalette } from "./context-window.variants.js";
-import { windowTokens } from "./context-window.field.js";
 
-interface PartRowProps {
-  row: ContextPart & { tokens: number };
+export interface PartRowProps {
+  row: WindowRow;
   index: number;
   open: boolean;
   hovered?: string;
   pending?: string;
   saved: boolean;
+  canRemove: boolean;
+  canTriggerCompact: boolean;
+  palette: readonly string[];
+  format: (tokens: number) => string;
+  labels: ContextWindowLabels;
   onHover: (id?: string) => void;
   toggle: () => void;
   remove: (itemId: string) => void;
   compact: () => void;
 }
 
-function canCompact(row: ContextPart & { tokens: number }) {
-  return !row.locked && row.compact !== undefined && row.compact !== false && row.tokens > 0;
+function canCompactRow(row: WindowRow, canTriggerCompact: boolean) {
+  return canTriggerCompact && !row.locked && Boolean(row.compact) && row.tokens > 0;
 }
-function CompactButton({ row, pending, saved, compact }: PartRowProps) {
+
+function CompactButton({ row, pending, saved, canTriggerCompact, labels, compact }: PartRowProps) {
   const working = pending === row.id;
-  if (!(saved || working || canCompact(row))) return null;
-  const label = saved ? "Compacted" : "Compact";
+  if (!(saved || working || canCompactRow(row, canTriggerCompact))) return null;
+  const label = saved ? labels.compacted : labels.compact;
   const Icon = working ? LoaderCircle : saved ? Check : FoldVertical;
   return (
     <button
       type="button"
-      aria-label={`${label} ${row.label}`}
+      data-slot="context-window-compact"
+      aria-label={labels.compactAria(label, row.label)}
       aria-busy={working}
-      disabled={!!pending || saved}
+      disabled={Boolean(pending) || saved}
       onClick={compact}
       className={cn(
         windowButton,
@@ -40,7 +48,7 @@ function CompactButton({ row, pending, saved, compact }: PartRowProps) {
       )}
     >
       <Icon
-        aria-hidden
+        aria-hidden="true"
         size={12}
         className={working ? "animate-spin motion-reduce:animate-none" : undefined}
       />
@@ -48,10 +56,16 @@ function CompactButton({ row, pending, saved, compact }: PartRowProps) {
     </button>
   );
 }
-function WindowItems({ row, remove }: Pick<PartRowProps, "row" | "remove">) {
+
+function WindowItems({
+  row,
+  canRemove,
+  format,
+  labels,
+  remove,
+}: Pick<PartRowProps, "row" | "canRemove" | "format" | "labels" | "remove">) {
   return (
-    <>
-      {" "}
+    <div data-slot="context-window-items">
       {row.items?.map((item) => (
         <div
           key={item.id}
@@ -60,34 +74,37 @@ function WindowItems({ row, remove }: Pick<PartRowProps, "row" | "remove">) {
           <span className="min-w-0 flex-1 truncate" title={item.label}>
             {item.label}
           </span>
-          <span>{windowTokens(item.tokens)}</span>
-          {!row.locked && (
+          <span>{format(item.tokens)}</span>
+          {canRemove && !row.locked && (
             <button
               type="button"
-              aria-label={`Remove ${item.label}`}
+              data-slot="context-window-remove"
+              aria-label={labels.removeItemAria(item.label)}
               className={cn(
                 windowButton,
                 "size-5 shrink-0 hover:bg-destructive/10 hover:text-destructive pointer-coarse:min-w-11",
               )}
-              onClick={() => {
-                remove(item.id);
-              }}
+              onClick={() => remove(item.id)}
             >
-              <X aria-hidden size={12} />
+              <X aria-hidden="true" size={12} />
             </button>
           )}
         </div>
       ))}
-    </>
+    </div>
   );
 }
+
 function FileGroup({
   row,
   open,
+  canRemove,
+  format,
+  labels,
   toggle,
   remove,
   children,
-}: PartRowProps & { children: React.ReactNode }) {
+}: PartRowProps & { children: ReactNode }) {
   const group = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -112,6 +129,9 @@ function FileGroup({
       >
         <WindowItems
           row={row}
+          canRemove={canRemove}
+          format={format}
+          labels={labels}
           remove={(id) => {
             trigger.current?.focus();
             remove(id);
@@ -121,36 +141,39 @@ function FileGroup({
     </>
   );
 }
-function PartLabel({ row, index }: PartRowProps) {
+
+function PartLabel({ row, index, palette }: Pick<PartRowProps, "row" | "index" | "palette">) {
+  const swatch = resolvePaletteSwatch(row.color, index, palette);
   return (
     <>
       <span
-        aria-hidden
-        className={cn(
-          "size-2 shrink-0 rounded-[2px] bg-current",
-          windowPalette[index % windowPalette.length],
-        )}
-        style={row.color ? { color: row.color } : undefined}
+        aria-hidden="true"
+        className={cn("size-2 shrink-0 rounded-[2px] bg-current", swatch.className)}
+        style={swatch.style}
       />
       <span className="truncate">{row.label}</span>
     </>
   );
 }
+
+const RowTokenCount = ({ text, active }: { text: string; active: boolean }) => (
+  <span
+    className={cn(
+      "min-w-11 shrink-0 text-right text-muted-foreground",
+      active && "text-foreground",
+    )}
+  >
+    {text}
+  </span>
+);
+
 export function WindowPartRow(props: PartRowProps) {
-  const { row, open, hovered, onHover } = props;
+  const { row, open, hovered, format, onHover } = props;
   const current = hovered === row.id;
-  const count = (
-    <span
-      className={cn(
-        "min-w-11 text-right shrink-0 text-muted-foreground",
-        current && "text-foreground",
-      )}
-    >
-      {windowTokens(row.tokens)}
-    </span>
-  );
+  const count = <RowTokenCount text={format(row.tokens)} active={current} />;
   return (
     <div
+      data-slot="context-window-row"
       onPointerEnter={(e) => {
         if (e.pointerType !== "touch") onHover(row.id);
       }}
@@ -163,9 +186,9 @@ export function WindowPartRow(props: PartRowProps) {
     >
       {row.items ? (
         <FileGroup {...props}>
-          <PartLabel {...props} />{" "}
+          <PartLabel row={row} index={props.index} palette={props.palette ?? windowPalette} />
           <ChevronDown
-            aria-hidden
+            aria-hidden="true"
             size={12}
             className={cn(
               "-ml-1.5 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast)",
@@ -176,7 +199,7 @@ export function WindowPartRow(props: PartRowProps) {
         </FileGroup>
       ) : (
         <div className="flex h-8 items-center gap-2.5 px-2 pointer-coarse:h-11">
-          <PartLabel {...props} />
+          <PartLabel row={row} index={props.index} palette={props.palette ?? windowPalette} />
           <span className="ml-auto flex items-center gap-3">
             <CompactButton {...props} />
             {count}

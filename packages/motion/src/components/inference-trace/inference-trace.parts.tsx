@@ -3,12 +3,16 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Cpu, Gauge, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
-import {
-  formatTokenCount,
-  formatTraceDuration,
-  type InferenceTraceComputed,
-} from "./inference-trace.model.js";
+import type { InferenceTraceComputed } from "./inference-trace.model.js";
 import type { InferenceTraceLabels, InferenceTraceModel } from "./inference-trace.types.js";
+
+/** 渲染所需的文案与格式化 */
+export interface TraceView {
+  labels: InferenceTraceLabels;
+  formatDuration: (ms: number) => string;
+  formatValue: (value: number, decimals: number) => string;
+  reducedMotion: boolean;
+}
 import {
   itrcBadge,
   itrcBadgeDone,
@@ -20,12 +24,10 @@ import {
 
 const TraceStatusBadge = ({
   computed,
-  labels,
-  reducedMotion,
+  view: { labels, reducedMotion, formatDuration },
 }: {
   computed: InferenceTraceComputed;
-  labels: Required<InferenceTraceLabels>;
-  reducedMotion: boolean;
+  view: TraceView;
 }) => (
   <span
     data-slot="inference-trace-status"
@@ -51,36 +53,35 @@ const TraceStatusBadge = ({
       />
     )}
     <span>
-      {computed.done ? labels.donePrefix : labels.runningPrefix}{" "}
-      {formatTraceDuration(computed.badgeMs)}
+      {computed.done ? labels.done : labels.running} {formatDuration(computed.badgeMs)}
     </span>
   </span>
 );
 
 export const TraceHeader = ({
   model,
+  fallbackName,
   computed,
-  labels,
-  reducedMotion,
+  view,
 }: {
-  model: InferenceTraceModel;
-  computed: InferenceTraceComputed;
-  labels: Required<InferenceTraceLabels>;
-  reducedMotion: boolean;
+  model?: InferenceTraceModel;
+  fallbackName: string;
+  computed: InferenceTraceComputed | null;
+  view: TraceView;
 }) => (
-  <div className={itrcHeader}>
+  <div data-slot="inference-trace-header" className={itrcHeader}>
     <div className="flex min-w-0 items-center gap-2.5">
       <div className={itrcIconBox} aria-hidden="true">
-        {model.icon ?? <Cpu className="size-4 text-(--ui-trail)" />}
+        {model?.icon ?? <Cpu className="size-4 text-(--ui-trail)" />}
       </div>
       <div className="min-w-0">
         <p className="truncate font-semibold text-foreground group-data-[surface=clean]/itrc:font-medium">
-          {model.name}
+          {model?.name ?? fallbackName}
         </p>
-        {model.detail && <p className="truncate text-xs text-muted-foreground">{model.detail}</p>}
+        {model?.detail && <p className="truncate text-xs text-muted-foreground">{model.detail}</p>}
       </div>
     </div>
-    <TraceStatusBadge computed={computed} labels={labels} reducedMotion={reducedMotion} />
+    {computed && <TraceStatusBadge computed={computed} view={view} />}
   </div>
 );
 
@@ -89,13 +90,13 @@ export const TraceSummaryBar = ({
   firstToken,
   tokens,
   speed,
-  labels,
+  view: { labels, formatDuration, formatValue },
 }: {
   computed: InferenceTraceComputed;
-  firstToken?: number;
-  tokens?: number;
-  speed?: number;
-  labels: Required<InferenceTraceLabels>;
+  firstToken?: number | undefined;
+  tokens?: number | undefined;
+  speed?: number | undefined;
+  view: TraceView;
 }) => {
   const showFt = computed.firstTokenReached && firstToken !== undefined;
   const showSpeed = computed.firstTokenReached && speed !== undefined && speed > 0;
@@ -108,9 +109,9 @@ export const TraceSummaryBar = ({
           aria-hidden="true"
           className="inline-block h-3.5 w-px border-l border-dashed border-(--ui-trail)"
         />
-        <span className="text-muted-foreground">{labels.firstTokenLabel}</span>
+        <span className="text-muted-foreground">{labels.firstToken}</span>
         <span className="font-semibold text-foreground">
-          {showFt ? formatTraceDuration(firstToken) : "–"}
+          {showFt ? formatDuration(firstToken) : "–"}
         </span>
       </div>
 
@@ -118,13 +119,13 @@ export const TraceSummaryBar = ({
         <div className="flex items-center gap-1.5">
           <Gauge className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <span className="font-semibold text-foreground">
-            {showSpeed ? `${speed.toFixed(1)} ${labels.speedUnit}` : "–"}
+            {showSpeed ? labels.speed(formatValue(speed, 1)) : "–"}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-muted-foreground">{labels.tokensLabel}</span>
+          <span className="text-muted-foreground">{labels.tokens}</span>
           <span className="font-semibold text-foreground">
-            {showTokens ? formatTokenCount(tokens) : "–"}
+            {showTokens ? formatValue(tokens, 0) : "–"}
           </span>
         </div>
       </div>

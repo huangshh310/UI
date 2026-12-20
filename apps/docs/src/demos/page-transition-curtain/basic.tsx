@@ -3,4 +3,6 @@
  */
 import { PageTransitionCurtain } from "@matt-ui/ui/catalog";
 
-export const PageTransitionCurtainBasic = () => <PageTransitionCurtain fit />;
+const PageTransitionCurtainBasic = () => <PageTransitionCurtain fit />;
+
+export default PageTransitionCurtainBasic;

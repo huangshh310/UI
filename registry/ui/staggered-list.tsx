@@ -18,9 +18,11 @@ import {
 import {
   Children,
   isValidElement,
+  type ComponentProps,
   type ReactNode,
   type Ref,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from "react";
@@ -63,9 +65,9 @@ export const resolveStaggeredHiddenState = (
 /** 列表项入场与退场动效风格 */
 export type StaggeredListVariant = "fade-up" | "scale" | "slide-left";
 
-export interface StaggeredListProps {
+export interface StaggeredListProps extends Omit<ComponentProps<"div">, "children"> {
   /** 要错峰显现与布局过渡的子元素列表 */
-  children: ReactNode;
+  children?: ReactNode;
   /** 动效编排风格：上浮淡入 / 缩放聚焦 / 左侧滑入，默认 fade-up */
   variant?: StaggeredListVariant;
   /** 相邻条目错峰间隔（毫秒），默认 45 */
@@ -80,8 +82,6 @@ export interface StaggeredListProps {
   revealOnScroll?: boolean;
   /** 非滚入模式下是否在首次挂载时立即执行入场动画，默认 false */
   animateOnMount?: boolean;
-  /** 自定义列表容器类名 */
-  className?: string;
 }
 const STAGGERED_LIST_DEFAULTS = {
   variant: "fade-up" as const,
@@ -144,6 +144,7 @@ const StaggeredRow = ({
 }: StaggeredRowProps) => (
   <motion.div
     ref={ref}
+    data-slot="staggered-list-item"
     layout={layout && !reduced ? "position" : false}
     initial={hiddenState}
     animate={visible || reduced ? STAGGERED_VISIBLE_STATE : hiddenState}
@@ -158,7 +159,23 @@ const StaggeredRow = ({
   </motion.div>
 );
 
-const resolveStaggeredOpts = (p: StaggeredListProps) => ({
+const stripStaggeredProps = (props: Omit<StaggeredListProps, "ref">) => {
+  const {
+    children: _children,
+    variant: _variant,
+    staggerMs: _staggerMs,
+    distance: _distance,
+    maxDelayMs: _maxDelayMs,
+    layout: _layout,
+    revealOnScroll: _revealOnScroll,
+    animateOnMount: _animateOnMount,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+};
+
+const resolveStaggeredOpts = (p: Omit<StaggeredListProps, "ref">) => ({
   variant: p.variant ?? STAGGERED_LIST_DEFAULTS.variant,
   staggerMs: p.staggerMs ?? STAGGERED_LIST_DEFAULTS.staggerMs,
   distance: p.distance ?? STAGGERED_LIST_DEFAULTS.distance,
@@ -168,10 +185,11 @@ const resolveStaggeredOpts = (p: StaggeredListProps) => ({
   animateOnMount: p.animateOnMount ?? STAGGERED_LIST_DEFAULTS.animateOnMount,
 });
 
-export const StaggeredList = (inputProps: StaggeredListProps) => {
+export const StaggeredList = ({ ref: externalRef, ...inputProps }: StaggeredListProps) => {
   const p = resolveStaggeredOpts(inputProps);
   const reduced = Boolean(useReducedMotion());
   const { ref, visible } = useScrollReveal(p.revealOnScroll);
+  useImperativeHandle(externalRef, () => ref.current as HTMLDivElement);
   const items = Children.toArray(inputProps.children);
   const hiddenState = resolveStaggeredHiddenState(p.variant, p.distance, reduced);
   const shouldAnimateInitial = (p.revealOnScroll || p.animateOnMount) && !reduced;
@@ -179,6 +197,7 @@ export const StaggeredList = (inputProps: StaggeredListProps) => {
   return (
     <MotionConfig reducedMotion="user">
       <div
+        {...stripStaggeredProps(inputProps)}
         ref={ref}
         data-slot="staggered-list"
         data-variant={p.variant}

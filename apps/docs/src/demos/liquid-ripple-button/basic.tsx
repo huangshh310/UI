@@ -3,4 +3,6 @@
  */
 import { LiquidRippleButton } from "@matt-ui/ui";
 
-export const LiquidRippleButtonBasic = () => <LiquidRippleButton>点击任意位置</LiquidRippleButton>;
+const LiquidRippleButtonBasic = () => <LiquidRippleButton>点击任意位置</LiquidRippleButton>;
+
+export default LiquidRippleButtonBasic;

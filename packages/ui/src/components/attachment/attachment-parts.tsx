@@ -13,6 +13,7 @@ import type {
   AttachmentActionsProps,
   AttachmentBodyProps,
   AttachmentDescriptionProps,
+  AttachmentLabels,
   AttachmentMediaProps,
   AttachmentRemoveProps,
   AttachmentSize,
@@ -24,17 +25,25 @@ import type {
 } from "./attachment.types.js";
 import { attachmentMediaVariants, attachmentRemoveVariants } from "./attachment.variants.js";
 
+export const DEFAULT_ATTACHMENT_LABELS: AttachmentLabels = {
+  uploadProgress: "上传进度",
+  remove: "移除附件",
+  tray: "附件列表",
+};
+
 export interface AttachmentContextValue {
   variant: AttachmentVariant;
   size: AttachmentSize;
   state: AttachmentState;
   progress?: number;
+  labels: AttachmentLabels;
 }
 
 export const AttachmentContext = createContext<AttachmentContextValue>({
   variant: "artifact",
   size: "default",
   state: "done",
+  labels: DEFAULT_ATTACHMENT_LABELS,
 });
 
 const useAttachmentContext = () => useContext(AttachmentContext);
@@ -175,16 +184,16 @@ export const AttachmentActions = ({ className, ...props }: AttachmentActionsProp
 };
 
 export const AttachmentRemove = ({
-  "aria-label": ariaLabel = "移除附件",
+  "aria-label": ariaLabel,
   className,
   type = "button",
   ...props
 }: AttachmentRemoveProps) => {
-  const { size } = useAttachmentContext();
+  const { size, labels } = useAttachmentContext();
   return (
     <button
       type={type}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? labels.remove}
       data-slot="attachment-remove"
       className={cn(attachmentRemoveVariants({ size }), className)}
       {...props}
@@ -212,15 +221,17 @@ export const AttachmentTrigger = ({
 
 export const AttachmentTray = ({
   layout = "ribbon",
-  label = "附件列表",
+  label,
+  labels,
   className,
   children,
   ...props
 }: AttachmentTrayProps) => {
+  const trayLabel = label ?? labels?.tray ?? DEFAULT_ATTACHMENT_LABELS.tray;
   if (layout === "ribbon") {
     return (
       <section
-        aria-label={label}
+        aria-label={trayLabel}
         data-slot="attachment-tray"
         data-layout="ribbon"
         className={cn("min-w-0", className)}
@@ -238,7 +249,7 @@ export const AttachmentTray = ({
 
   return (
     <section
-      aria-label={label}
+      aria-label={trayLabel}
       data-slot="attachment-tray"
       data-layout="grid"
       className={cn("flex flex-wrap items-start gap-3", className)}

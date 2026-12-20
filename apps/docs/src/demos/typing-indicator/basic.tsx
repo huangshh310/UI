@@ -3,4 +3,6 @@
  */
 import { TypingIndicator } from "@matt-ui/ui/catalog";
 
-export const TypingIndicatorBasic = () => <TypingIndicator fit />;
+const TypingIndicatorBasic = () => <TypingIndicator fit />;
+
+export default TypingIndicatorBasic;

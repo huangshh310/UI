@@ -3,57 +3,57 @@
 /**
  * TraceWaterfall 的跨度详情：错误、模型 / 成本 / Token 字段与输入输出预览。
  */
+import type { TraceView } from "./trace-waterfall.model.js";
 import type { TraceWaterfallSpan } from "./trace-waterfall.types.js";
 
-const SpanFacts = ({
-  span,
-  formatCost,
-}: {
-  span: TraceWaterfallSpan;
-  formatCost: (cost: number) => string;
-}) => (
-  <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[10px]">
-    {span.model && (
-      <>
-        <dt className="m-0 text-muted-foreground">模型</dt>
-        <dd className="m-0 truncate font-mono text-foreground">{span.model}</dd>
-      </>
-    )}
-    {span.cost !== undefined && (
-      <>
-        <dt className="m-0 text-muted-foreground">成本</dt>
-        <dd className="m-0 font-mono text-foreground tabular-nums">{formatCost(span.cost)}</dd>
-      </>
-    )}
-    {(span.tokensIn !== undefined || span.tokensOut !== undefined) && (
-      <>
-        <dt className="m-0 text-muted-foreground">Token</dt>
-        <dd className="m-0 font-mono text-foreground tabular-nums">
-          {span.tokensIn ?? 0} 入 / {span.tokensOut ?? 0} 出
-        </dd>
-      </>
-    )}
-    {span.detail && (
-      <>
-        <dt className="m-0 text-muted-foreground">说明</dt>
-        <dd className="m-0 text-foreground">{span.detail}</dd>
-      </>
-    )}
-  </dl>
-);
+const SpanFacts = ({ span, view }: { span: TraceWaterfallSpan; view: TraceView }) => {
+  const { labels } = view;
+  return (
+    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[10px]">
+      {span.model && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailModel}</dt>
+          <dd className="m-0 truncate font-mono text-foreground">{span.model}</dd>
+        </>
+      )}
+      {span.cost !== undefined && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailCost}</dt>
+          <dd className="m-0 font-mono text-foreground tabular-nums">
+            {view.formatCost(span.cost)}
+          </dd>
+        </>
+      )}
+      {(span.tokensIn !== undefined || span.tokensOut !== undefined) && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailTokens}</dt>
+          <dd className="m-0 font-mono text-foreground tabular-nums">
+            {labels.tokensInOut(span.tokensIn ?? 0, span.tokensOut ?? 0)}
+          </dd>
+        </>
+      )}
+      {span.detail && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailNote}</dt>
+          <dd className="m-0 text-foreground">{span.detail}</dd>
+        </>
+      )}
+    </dl>
+  );
+};
 
-const SpanIO = ({ input, output }: { input?: string; output?: string }) => (
+const SpanIO = ({ span, view }: { span: TraceWaterfallSpan; view: TraceView }) => (
   <div className="overflow-hidden rounded-md bg-zinc-950 text-zinc-100">
-    {input && (
+    {span.input && (
       <pre className="m-0 overflow-x-auto px-2 py-1.5 font-mono text-[9px] leading-relaxed whitespace-pre-wrap">
-        <span className="text-zinc-500">input · </span>
-        {input}
+        <span className="text-zinc-500">{view.labels.input} · </span>
+        {span.input}
       </pre>
     )}
-    {output && (
+    {span.output && (
       <pre className="m-0 overflow-x-auto border-t border-solid border-white/10 px-2 py-1.5 font-mono text-[9px] leading-relaxed whitespace-pre-wrap">
-        <span className="text-zinc-500">output · </span>
-        {output}
+        <span className="text-zinc-500">{view.labels.output} · </span>
+        {span.output}
       </pre>
     )}
   </div>
@@ -63,12 +63,12 @@ export const SpanDetails = ({
   span,
   open,
   id,
-  formatCost,
+  view,
 }: {
   span: TraceWaterfallSpan;
   open: boolean;
   id: string;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => (
   <div
     id={id}
@@ -83,8 +83,8 @@ export const SpanDetails = ({
             {span.error}
           </p>
         )}
-        <SpanFacts span={span} formatCost={formatCost} />
-        {(span.input || span.output) && <SpanIO input={span.input} output={span.output} />}
+        <SpanFacts span={span} view={view} />
+        {(span.input || span.output) && <SpanIO span={span} view={view} />}
       </div>
     </div>
   </div>

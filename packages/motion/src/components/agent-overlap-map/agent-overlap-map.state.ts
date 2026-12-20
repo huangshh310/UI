@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { OverlapAnchor } from "./agent-overlap-map.detail.js";
 import type { OverlapAgentNode, OverlapModel } from "./agent-overlap-map.model.js";
-import type { AgentOverlapMapProps } from "./agent-overlap-map.types.js";
+import type { AgentOverlapMapBaseProps } from "./agent-overlap-map.types.js";
 
 export function useNarrowContainer(ref: RefObject<HTMLElement | null>): boolean {
   const [narrow, setNarrow] = useState(false);
@@ -66,10 +66,21 @@ function resolveAgentKey(
   return model.allAgents.find((a) => a.person.id === controlledPerson)?.key ?? null;
 }
 
-function useOverlapSelection(props: AgentOverlapMapProps, model: OverlapModel) {
-  const [innerConflict, setInnerConflict] = useState<string | null>(null);
-  const [innerAgent, setInnerAgent] = useState<string | null>(null);
-  const [innerHover, setInnerHover] = useState<string | null>(null);
+function initialAgentKey(defaultPersonId: string | null | undefined, model: OverlapModel) {
+  if (!defaultPersonId) return null;
+  return model.allAgents.find((a) => a.person.id === defaultPersonId)?.key ?? null;
+}
+
+function useOverlapSelection(props: AgentOverlapMapBaseProps, model: OverlapModel) {
+  const [innerConflict, setInnerConflict] = useState<string | null>(
+    props.defaultSelectedConflictId ?? null,
+  );
+  const [innerAgent, setInnerAgent] = useState<string | null>(() =>
+    initialAgentKey(props.defaultSelectedPersonId, model),
+  );
+  const [innerHover, setInnerHover] = useState<string | null>(
+    props.defaultHighlightedConflictId ?? null,
+  );
   const selectedConflictId =
     props.selectedConflictId !== undefined ? props.selectedConflictId : innerConflict;
   const selectedAgentKey = useMemo(
@@ -89,7 +100,7 @@ function useOverlapSelection(props: AgentOverlapMapProps, model: OverlapModel) {
 }
 
 function useOverlapActions(
-  props: AgentOverlapMapProps,
+  props: AgentOverlapMapBaseProps,
   sel: ReturnType<typeof useOverlapSelection>,
   openTrigger: (el: HTMLButtonElement, root: HTMLElement | null) => void,
 ) {
@@ -130,7 +141,11 @@ function useOverlapActions(
   return { setHighlight, closeAll, toggleConflict, toggleAgent };
 }
 
-export function useOverlapState(props: AgentOverlapMapProps, model: OverlapModel, narrow: boolean) {
+export function useOverlapState(
+  props: AgentOverlapMapBaseProps,
+  model: OverlapModel,
+  narrow: boolean,
+) {
   const sel = useOverlapSelection(props, model);
   const [hoverAgent, setHoverAgent] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<OverlapAnchor & { narrow: boolean }>({

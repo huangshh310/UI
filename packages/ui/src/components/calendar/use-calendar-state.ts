@@ -80,6 +80,7 @@ export const useCalendarState = (props: CalendarProps) => {
     const day = startOfDay(date);
     d.setFocusedDate(day);
     d.setHoveredDate(null);
+    if (props.disabled || props.readOnly) return;
     if (props.mode === "range") {
       const nextRange = applyRangePick(selectedRange, day);
       if (props.range === undefined) d.setInnerRange(nextRange);

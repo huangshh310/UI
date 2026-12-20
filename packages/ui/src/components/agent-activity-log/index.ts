@@ -3,8 +3,12 @@
  */
 export { AgentActivityLog } from "./agent-activity-log.js";
 export type {
-  AgentActivityLogProps,
   AgentActivityAgent,
-  AgentActivityEntry,
   AgentActivityAnswer,
+  AgentActivityEntry,
+  AgentActivityKind,
+  AgentActivityLogBaseProps,
+  AgentActivityLogData,
+  AgentActivityLogLabels,
+  AgentActivityLogProps,
 } from "./agent-activity-log.types.js";

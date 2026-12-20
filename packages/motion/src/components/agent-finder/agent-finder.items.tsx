@@ -4,6 +4,7 @@ import { motion, useMotionValue } from "motion/react";
 import type { HTMLAttributes } from "react";
 import { FinderIcon, FolderProgress } from "./agent-finder.art.js";
 import { entryKey, type ExplorerKeys } from "./agent-finder.keys.js";
+import { useFinderText } from "./agent-finder.context.js";
 import { EntryMenu } from "./agent-finder.menu.js";
 import {
   entryLabel,
@@ -13,6 +14,7 @@ import {
   hasItems,
   type FinderEntry,
 } from "./agent-finder.model.js";
+import type { AgentFinderLabels } from "./agent-finder.types.js";
 import { finderColumns, finderDot, finderFocus } from "./agent-finder.variants.js";
 
 const dotStyle = ({ agent, file }: FinderEntry) =>
@@ -25,14 +27,6 @@ const Dot = ({ entry }: { entry: FinderEntry }) => {
       className={cn("size-1.5 shrink-0 rounded-full ring-1 ring-card/80", color)}
     />
   ) : null;
-};
-const compactCount = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-const formatTokens = (n: number | undefined) => {
-  if (n === undefined) return "";
-  return n < 1000000 ? n.toLocaleString("en-US") : compactCount.format(n);
 };
 interface EntryProps {
   entry: FinderEntry;
@@ -68,10 +62,13 @@ const LabelRow = ({ entry, ctx }: { entry: FinderEntry; ctx: ExplorerKeys }) => 
 const RowCells = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
   const { agent, file } = entry;
   const logo = file ? file.logo : agent.logo;
+  const { labels, format } = useFinderText();
   return (
     <>
       <LabelRow entry={entry} ctx={ctx} />
-      <td className="truncate">{file ? finderFileType(file) : finderStatus(agent)}</td>
+      <td className="truncate">
+        {file ? finderFileType(file, labels) : finderStatus(agent, labels)}
+      </td>
       <td className="hidden min-w-0 items-center gap-1 @min-[496px]/files:flex">
         {logo && (
           <span aria-hidden="true" className="flex shrink-0 [&_svg]:size-3.5">
@@ -81,7 +78,7 @@ const RowCells = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
         <span className="truncate">{file ? file.tool : agent.model}</span>
       </td>
       <td className="hidden truncate text-right tabular-nums @min-[340px]/files:block">
-        {file ? file.size : formatTokens(agent.tokens)}
+        {file ? file.size : agent.tokens === undefined ? "" : format(agent.tokens, "tokens")}
       </td>
     </>
   );
@@ -114,12 +111,11 @@ const IconLabel = ({ entry, selected }: { entry: FinderEntry; selected: boolean 
   );
 };
 
-const entryEvents = (entry: FinderEntry, ctx: ExplorerKeys) => {
+const entryEvents = (entry: FinderEntry, ctx: ExplorerKeys, labels: AgentFinderLabels) => {
   const { state } = ctx;
   const props: HTMLAttributes<HTMLElement> = {
     title: entryName(entry),
-    "aria-label": entryLabel(entry),
-
+    "aria-label": entryLabel(entry, labels),
     tabIndex: (state.current ?? state.rows[0]) === entry ? 0 : -1,
     onFocus: (e) => {
       state.returnTo.current = e.currentTarget;
@@ -167,11 +163,15 @@ const MovableIcon = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
   );
 };
 
-const renderEntry = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
+const renderEntry = ({
+  entry,
+  ctx,
+  labels,
+}: Pick<EntryProps, "entry" | "ctx"> & { labels: AgentFinderLabels }) => {
   const { state, layout } = ctx;
   const selected = state.current === entry;
   const position = layout.positions.get(entry.key)!;
-  const events = entryEvents(entry, ctx);
+  const events = entryEvents(entry, ctx, labels);
   if (!ctx.icons)
     return (
       <tr
@@ -206,6 +206,7 @@ const renderEntry = ({ entry, ctx }: Pick<EntryProps, "entry" | "ctx">) => {
 };
 export const FinderItem = ({ entry, ctx, mutable }: EntryProps) => {
   const { state } = ctx;
+  const { labels } = useFinderText();
   return (
     <EntryMenu
       entry={entry}
@@ -213,21 +214,24 @@ export const FinderItem = ({ entry, ctx, mutable }: EntryProps) => {
       action={(id) => state.perform(id, entry)}
       select={() => state.select(entry)}
     >
-      {renderEntry({ entry, ctx })}
+      {renderEntry({ entry, ctx, labels })}
     </EntryMenu>
   );
 };
 
-export const ColumnNames = () => (
-  <tr
-    className={cn(
-      finderColumns,
-      "text-left [&_th]:font-normal sticky top-0 z-(--ui-z-sticky) h-7 gap-1 bg-card pr-2 pl-1 text-[11px] text-muted-foreground",
-    )}
-  >
-    <th className="pl-6">名称</th>
-    <th>状态</th>
-    <th className="hidden @min-[496px]/files:block">模型 / 工具</th>
-    <th className="hidden text-right @min-[340px]/files:block">Token / 大小</th>
-  </tr>
-);
+export const ColumnNames = () => {
+  const { labels } = useFinderText();
+  return (
+    <tr
+      className={cn(
+        finderColumns,
+        "text-left [&_th]:font-normal sticky top-0 z-(--ui-z-sticky) h-7 gap-1 bg-card pr-2 pl-1 text-[11px] text-muted-foreground",
+      )}
+    >
+      <th className="pl-6">{labels.columnName}</th>
+      <th>{labels.columnStatus}</th>
+      <th className="hidden @min-[496px]/files:block">{labels.columnModel}</th>
+      <th className="hidden text-right @min-[340px]/files:block">{labels.columnSize}</th>
+    </tr>
+  );
+};

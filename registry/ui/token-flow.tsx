@@ -1,11 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   Bot,
   Brain,
   CheckCircle2,
+  Cpu,
   FileText,
   RefreshCw,
   Settings2,
@@ -17,6 +27,7 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import {
   type ComponentProps,
+  type ReactNode,
   type RefObject,
   useEffect,
   useId,
@@ -65,19 +76,223 @@ export interface TokenLink {
   cost?: number;
 }
 
-export interface TokenFlowProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface TokenFlowData {
   sources: readonly TokenSource[];
   models: readonly TokenModel[];
   outcomes: readonly TokenOutcome[];
   links: readonly TokenLink[];
   previous?: { tokens?: number; cost?: number };
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface TokenFlowLabels extends DataStateLabels {
+  defaultTitle: string;
+  unitGroup: string;
+  unitTokens: string;
+  unitCost: string;
+  tokensSuffix: string;
+  columnSources: string;
+  columnModels: string;
+  columnOutcomes: string;
+  deltaCompare: (signedPct: string) => string;
+  nodeDetailTitle: (label: string) => string;
+  nodeShare: (share: number) => string;
+  closeDetail: string;
+  inboundHeading: string;
+  outboundHeading: string;
+  pricePerThousand: (price: number) => string;
+}
+
+export interface TokenFlowBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "title">, DataStatusProps {
+  /** 面板标题，非成功态下保持可见 */
+  title?: ReactNode;
+  /** 受控统计口径 */
   unit?: TokenFlowUnit;
+  /** 非受控初始统计口径 */
   defaultUnit?: TokenFlowUnit;
+  /** 切换统计口径时触发 */
   onUnitChange?: (unit: TokenFlowUnit) => void;
+  /** 受控当前选中节点 ID */
+  selectedNodeId?: string | null;
+  /** 非受控初始选中节点 ID */
+  defaultSelectedNodeId?: string | null;
+  /** 点击节点切换选中状态时触发 */
+  onSelectedNodeIdChange?: (nodeId: string | null) => void;
+  /** 是否开启流式动效光带 */
   streaming?: boolean;
-  title?: string;
-  height?: number;
+  /** 外观风格 */
   surface?: TokenFlowSurface;
+  /** 覆盖 Token 数量与费用的格式化展示 */
+  formatValue?: (value: number, unit: TokenFlowUnit) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TokenFlowLabels>;
+}
+
+export type TokenFlowProps<TSource = TokenFlowData> = TokenFlowBaseProps &
+  DataSourceProps<TokenFlowData, TSource>;
+function FlowColumn(props: {
+  heading: string;
+  showHeading: boolean;
+  nodes: readonly NodeSummary[];
+  unit: TokenFlowUnit;
+  classicAccent: boolean;
+  selectedId: string | null;
+  connectedIds: Set<string>;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: Pick<TokenFlowLabels, "pricePerThousand">;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      {props.showHeading && (
+        <span className="text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
+          {props.heading}
+        </span>
+      )}
+      {props.nodes.map((node) => (
+        <FlowNodeCard
+          key={node.id}
+          node={node}
+          unit={props.unit}
+          classicAccent={props.classicAccent}
+          selected={props.selectedId === node.id}
+          dimmed={props.selectedId !== null && !props.connectedIds.has(node.id)}
+          formatValue={props.formatValue}
+          labels={props.labels}
+          onSelect={() => props.onToggle(node.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function FlowHeader(props: {
+  titleId: string;
+  title: ReactNode;
+  classic: boolean;
+  unit: TokenFlowUnit;
+  summary: { totalTokens: number; totalCost: number; deltaBadge: string | null } | null;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
+  onUnitChange: (next: TokenFlowUnit) => void;
+}) {
+  const { titleId, title, classic, unit, summary, formatValue, labels, onUnitChange } = props;
+  const primary = summary
+    ? unit === "tokens"
+      ? `${formatValue(summary.totalTokens, "tokens")} ${labels.tokensSuffix}`
+      : formatValue(summary.totalCost, "cost")
+    : null;
+  const secondary = summary
+    ? unit === "tokens"
+      ? formatValue(summary.totalCost, "cost")
+      : `${formatValue(summary.totalTokens, "tokens")} ${labels.tokensSuffix}`
+    : null;
+
+  return (
+    <div
+      data-slot="token-flow-header"
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-2 pb-2.5",
+        classic && "border-b border-border",
+      )}
+    >
+      <div>
+        <p id={titleId} className="m-0 text-sm font-semibold text-card-foreground">
+          {title}
+        </p>
+        {summary && (
+          <p className="m-0 mt-0.5 flex flex-wrap items-baseline gap-2 text-xs text-muted-foreground tabular-nums">
+            <span className="text-lg font-semibold text-card-foreground">{primary}</span>
+            <span>{secondary}</span>
+            {summary.deltaBadge && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-card-foreground">
+                {summary.deltaBadge}
+              </span>
+            )}
+          </p>
+        )}
+      </div>
+      <UnitToggle unit={unit} labels={labels} onChange={onUnitChange} />
+    </div>
+  );
+}
+
+interface FlowColumnsGridProps {
+  data: ReturnType<typeof aggregateFlowData>;
+  links: readonly TokenLink[];
+  colorMap: Map<string, string>;
+  unit: TokenFlowUnit;
+  classic: boolean;
+  selectedId: string | null;
+  connectedIds: Set<string>;
+  streaming: boolean;
+  reduced: boolean;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
+  onToggle: (id: string) => void;
+}
+
+function buildColumnDefs(p: FlowColumnsGridProps) {
+  return [
+    {
+      key: "sources",
+      heading: p.labels.columnSources,
+      nodes: p.data.sourceNodes,
+      classicAccent: p.classic,
+    },
+    {
+      key: "models",
+      heading: p.labels.columnModels,
+      nodes: p.data.modelNodes,
+      classicAccent: false,
+    },
+    {
+      key: "outcomes",
+      heading: p.labels.columnOutcomes,
+      nodes: p.data.outcomeNodes,
+      classicAccent: p.classic,
+    },
+  ] as const;
+}
+
+function FlowColumnsGrid(p: FlowColumnsGridProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const cols = buildColumnDefs(p);
+
+  return (
+    <div
+      data-slot="token-flow-grid"
+      ref={gridRef}
+      className="relative mt-3 grid grid-cols-1 gap-3 @min-[38rem]/tfl:grid-cols-3 @min-[38rem]/tfl:items-center @min-[38rem]/tfl:gap-12"
+    >
+      <SankeyRibbonLayer
+        colorMap={p.colorMap}
+        containerRef={gridRef}
+        links={p.links}
+        reduced={p.reduced}
+        selectedId={p.selectedId}
+        streaming={p.streaming}
+        unit={p.unit}
+      />
+      {cols.map((col) => (
+        <FlowColumn
+          classicAccent={col.classicAccent}
+          connectedIds={p.connectedIds}
+          formatValue={p.formatValue}
+          heading={col.heading}
+          key={col.key}
+          labels={p.labels}
+          nodes={col.nodes}
+          onToggle={p.onToggle}
+          selectedId={p.selectedId}
+          showHeading={p.classic}
+          unit={p.unit}
+        />
+      ))}
+    </div>
+  );
 }
 const SOURCE_COLOR: Record<string, string> = {
   system: "var(--ui-context-file)",
@@ -94,6 +309,26 @@ const OUTCOME_COLOR: Record<string, string> = {
   wasted: "var(--ui-destructive)",
 };
 
+export const DEFAULT_TOKEN_FLOW_LABELS: TokenFlowLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无 Token 流向数据",
+  defaultTitle: "Token 流向",
+  unitGroup: "计量单位",
+  unitTokens: "Tokens",
+  unitCost: "$",
+  tokensSuffix: "tokens",
+  columnSources: "来源",
+  columnModels: "模型",
+  columnOutcomes: "结果",
+  deltaCompare: (signedPct) => `${signedPct}% 较上次`,
+  nodeDetailTitle: (label) => `${label} 详情`,
+  nodeShare: (share) => `占比 ${share}%`,
+  closeDetail: "关闭节点详情",
+  inboundHeading: "来源",
+  outboundHeading: "去向",
+  pricePerThousand: (price) => `$${(price / 1000).toFixed(4)}/1K`,
+};
+
 function sourceColor(s: TokenSource): string {
   return s.color ?? SOURCE_COLOR[s.kind ?? "agent"] ?? "var(--ui-trail-strong)";
 }
@@ -102,14 +337,23 @@ function outcomeColor(o: TokenOutcome): string {
   return o.color ?? OUTCOME_COLOR[o.tone ?? "delivered"] ?? "var(--ui-kept)";
 }
 
-function formatFlowTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}K`;
-  return String(Math.round(n));
+export function formatFlowTokens(n: number): string {
+  const safe = Math.max(0, Number.isFinite(n) ? n : 0);
+  if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(1)}M`;
+  if (safe >= 1_000) return `${(safe / 1_000).toFixed(safe >= 100_000 ? 0 : 1)}K`;
+  return String(Math.round(safe));
 }
 
-function formatFlowCost(n: number): string {
-  return `$${n.toFixed(2)}`;
+export function formatFlowCost(n: number): string {
+  const safe = Math.max(0, Number.isFinite(n) ? n : 0);
+  return `$${new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safe)}`;
+}
+
+export function defaultFormatFlowValue(value: number, unit: TokenFlowUnit): string {
+  return unit === "cost" ? formatFlowCost(value) : formatFlowTokens(value);
 }
 
 interface OutcomeSlice {
@@ -177,7 +421,7 @@ function buildModelSlices(
   }));
 }
 
-function aggregateFlowData(
+export function aggregateFlowData(
   sources: readonly TokenSource[],
   models: readonly TokenModel[],
   outcomes: readonly TokenOutcome[],
@@ -219,34 +463,40 @@ function aggregateFlowData(
   };
 }
 
-function formatDeltaBadge(
+export function formatDeltaBadge(
   unit: TokenFlowUnit,
   totalTokens: number,
   totalCost: number,
+  labels: Pick<TokenFlowLabels, "deltaCompare">,
   previous?: { tokens?: number; cost?: number },
 ): string | null {
   const prev = unit === "tokens" ? previous?.tokens : previous?.cost;
   if (!prev || prev <= 0) return null;
   const curr = unit === "tokens" ? totalTokens : totalCost;
   const pct = Math.round(((curr - prev) / prev) * 100);
-  const sign = pct > 0 ? "+" : "";
-  return `${sign}${pct}% 较上次`;
+  const signed = `${pct > 0 ? "+" : ""}${pct}`;
+  return labels.deltaCompare(signed);
 }
 function UnitToggle({
   unit,
+  labels,
   onChange,
 }: {
   unit: TokenFlowUnit;
+  labels: Pick<TokenFlowLabels, "unitGroup" | "unitTokens" | "unitCost">;
   onChange: (next: TokenFlowUnit) => void;
 }) {
   const name = useId();
   const opts: { value: TokenFlowUnit; label: string }[] = [
-    { value: "tokens", label: "Tokens" },
-    { value: "cost", label: "$" },
+    { value: "tokens", label: labels.unitTokens },
+    { value: "cost", label: labels.unitCost },
   ];
   return (
-    <fieldset className="m-0 inline-flex items-center rounded-lg bg-muted p-0.5 border-0 group-data-[surface=classic]/tfl:ring-1 group-data-[surface=classic]/tfl:ring-border">
-      <legend className="sr-only">计量单位</legend>
+    <fieldset
+      data-slot="token-flow-unit-toggle"
+      className="m-0 inline-flex items-center rounded-lg border-0 bg-muted p-0.5 group-data-[surface=classic]/tfl:ring-1 group-data-[surface=classic]/tfl:ring-border"
+    >
+      <legend className="sr-only">{labels.unitGroup}</legend>
       {opts.map((opt) => {
         const active = unit === opt.value;
         return (
@@ -275,48 +525,6 @@ function UnitToggle({
   );
 }
 
-function ModelFamilyIcon({ label }: { label: string }) {
-  const key = label.toLowerCase();
-  if (key.includes("claude") || key.includes("sonnet") || key.includes("opus")) {
-    return (
-      <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-          <line
-            key={deg}
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="1.7"
-            transform={`rotate(${deg} 8 8)`}
-            x1="8"
-            x2="8"
-            y1="2.2"
-            y2="5.4"
-          />
-        ))}
-      </svg>
-    );
-  }
-  if (key.includes("gemini") || key.includes("flash")) {
-    return (
-      <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
-        <path d="M8 1.5L9.9 6.1L14.5 8L9.9 9.9L8 14.5L6.1 9.9L1.5 8L6.1 6.1Z" fill="currentColor" />
-      </svg>
-    );
-  }
-  return (
-    <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
-      <polygon
-        fill="none"
-        points="8,2 13.2,5 13.2,11 8,14 2.8,11 2.8,5"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-      />
-      <circle cx="8" cy="8" fill="currentColor" r="2" />
-    </svg>
-  );
-}
-
 function resolveFlowIcon(node: NodeSummary) {
   if (node.tone === "delivered") return <CheckCircle2 size={13} />;
   if (node.tone === "retried") return <RefreshCw size={13} />;
@@ -327,7 +535,7 @@ function resolveFlowIcon(node: NodeSummary) {
   if (node.kind === "file") return <FileText size={13} />;
   if (node.kind === "memory") return <Brain size={13} />;
   if (node.kind === "agent") return <Bot size={13} />;
-  return <ModelFamilyIcon label={node.label} />;
+  return <Cpu size={13} />;
 }
 
 function FlowNodeGlyph({ node }: { node: NodeSummary }) {
@@ -345,7 +553,13 @@ function FlowNodeGlyph({ node }: { node: NodeSummary }) {
   );
 }
 
-function NodeShareMeter({ node }: { node: NodeSummary }) {
+function NodeShareMeter({
+  node,
+  labels,
+}: {
+  node: NodeSummary;
+  labels: Pick<TokenFlowLabels, "pricePerThousand">;
+}) {
   return (
     <span className="mt-1 flex items-center gap-2">
       <span
@@ -368,7 +582,7 @@ function NodeShareMeter({ node }: { node: NodeSummary }) {
         )}
       </span>
       <span className="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">
-        {node.price !== undefined ? `$${(node.price / 1000).toFixed(4)}/1K` : `${node.share}%`}
+        {node.price !== undefined ? labels.pricePerThousand(node.price) : `${node.share}%`}
       </span>
     </span>
   );
@@ -380,15 +594,20 @@ function FlowNodeCard(props: {
   classicAccent: boolean;
   selected: boolean;
   dimmed: boolean;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: Pick<TokenFlowLabels, "pricePerThousand">;
   onSelect: () => void;
 }) {
-  const { node, unit, classicAccent, selected, dimmed, onSelect } = props;
-  const primary = unit === "tokens" ? formatFlowTokens(node.tokens) : formatFlowCost(node.cost);
-  const secondary = unit === "tokens" ? formatFlowCost(node.cost) : formatFlowTokens(node.tokens);
+  const { node, unit, classicAccent, selected, dimmed, formatValue, labels, onSelect } = props;
+  const primary =
+    unit === "tokens" ? formatValue(node.tokens, "tokens") : formatValue(node.cost, "cost");
+  const secondary =
+    unit === "tokens" ? formatValue(node.cost, "cost") : formatValue(node.tokens, "tokens");
 
   return (
     <button
       type="button"
+      data-slot="token-flow-node"
       data-tf-node={node.id}
       aria-pressed={selected}
       onClick={onSelect}
@@ -409,7 +628,7 @@ function FlowNodeCard(props: {
           </span>
         </span>
       </span>
-      <NodeShareMeter node={node} />
+      <NodeShareMeter node={node} labels={labels} />
     </button>
   );
 }
@@ -419,11 +638,13 @@ function FlowLinkList({
   items,
   nameMap,
   pickId,
+  formatValue,
 }: {
   title: string;
   items: readonly TokenLink[];
   nameMap: Map<string, string>;
   pickId: (l: TokenLink) => string;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
 }) {
   if (items.length === 0) return null;
   return (
@@ -437,10 +658,44 @@ function FlowLinkList({
             className="m-0 flex justify-between text-[11.5px] tabular-nums"
           >
             <span className="truncate">{nameMap.get(peer) ?? peer}</span>
-            <span>{formatFlowTokens(l.tokens)}</span>
+            <span>{formatValue(l.tokens, "tokens")}</span>
           </p>
         );
       })}
+    </div>
+  );
+}
+
+function FlowDetailHeader({
+  node,
+  formatValue,
+  labels,
+  onClose,
+}: {
+  node: NodeSummary;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        <p className="m-0 font-semibold text-card-foreground">
+          {labels.nodeDetailTitle(node.label)}
+        </p>
+        <p className="m-0 text-[11.5px] text-muted-foreground tabular-nums">
+          {formatValue(node.tokens, "tokens")} {labels.tokensSuffix} ·{" "}
+          {formatValue(node.cost, "cost")} · {labels.nodeShare(node.share)}
+        </p>
+      </div>
+      <button
+        type="button"
+        aria-label={labels.closeDetail}
+        onClick={onClose}
+        className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <X size={13} />
+      </button>
     </div>
   );
 }
@@ -449,44 +704,37 @@ function FlowNodeDetail({
   node,
   links,
   nameMap,
+  formatValue,
+  labels,
   onClose,
 }: {
   node: NodeSummary;
   links: readonly TokenLink[];
   nameMap: Map<string, string>;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
   onClose: () => void;
 }) {
   return (
-    <div className="mt-3 rounded-xl bg-card p-3.5 text-xs ring-1 ring-border shadow-xs">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="m-0 font-semibold text-card-foreground">{node.label} 详情</p>
-          <p className="m-0 text-[11.5px] text-muted-foreground tabular-nums">
-            {formatFlowTokens(node.tokens)} tokens · {formatFlowCost(node.cost)} · 占比 {node.share}
-            %
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="关闭节点详情"
-          onClick={onClose}
-          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted"
-        >
-          <X size={13} />
-        </button>
-      </div>
+    <div
+      data-slot="token-flow-detail"
+      className="mt-3 rounded-xl bg-card p-3.5 text-xs ring-1 ring-border shadow-xs"
+    >
+      <FlowDetailHeader node={node} formatValue={formatValue} labels={labels} onClose={onClose} />
       <div className="mt-2.5 grid grid-cols-1 gap-2 @min-[28rem]/tfl:grid-cols-2">
         <FlowLinkList
           items={links.filter((l) => l.to === node.id)}
           nameMap={nameMap}
           pickId={(l) => l.from}
-          title="来源"
+          title={labels.inboundHeading}
+          formatValue={formatValue}
         />
         <FlowLinkList
           items={links.filter((l) => l.from === node.id)}
           nameMap={nameMap}
           pickId={(l) => l.to}
-          title="去向"
+          title={labels.outboundHeading}
+          formatValue={formatValue}
         />
       </div>
     </div>
@@ -712,100 +960,34 @@ function SankeyRibbonLayer({
     </svg>
   );
 }
-function FlowColumn(props: {
-  heading: string;
-  showHeading: boolean;
-  nodes: readonly NodeSummary[];
-  unit: TokenFlowUnit;
-  classicAccent: boolean;
-  selectedId: string | null;
-  connectedIds: Set<string>;
-  onToggle: (id: string) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      {props.showHeading && (
-        <span className="text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
-          {props.heading}
-        </span>
-      )}
-      {props.nodes.map((node) => (
-        <FlowNodeCard
-          key={node.id}
-          node={node}
-          unit={props.unit}
-          classicAccent={props.classicAccent}
-          selected={props.selectedId === node.id}
-          dimmed={props.selectedId !== null && !props.connectedIds.has(node.id)}
-          onSelect={() => props.onToggle(node.id)}
-        />
-      ))}
-    </div>
-  );
-}
-
-function stripFlowProps(raw: TokenFlowProps) {
+function stripFlowProps<TSource>(raw: TokenFlowProps<TSource>) {
   const {
-    sources: _s,
-    models: _m,
-    outcomes: _o,
-    links: _l,
-    previous: _p,
-    unit: _u,
-    defaultUnit: _du,
-    onUnitChange: _ou,
-    streaming: _st,
-    title: _t,
-    height: _h,
-    surface: _sf,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    unit: _unit,
+    defaultUnit: _defaultUnit,
+    onUnitChange: _onUnitChange,
+    selectedNodeId: _selectedNodeId,
+    defaultSelectedNodeId: _defaultSelectedNodeId,
+    onSelectedNodeIdChange: _onSelectedNodeIdChange,
+    streaming: _streaming,
+    surface: _surface,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
     ...rest
   } = raw;
   return rest;
 }
 
-function FlowHeader(props: {
-  title: string;
-  classic: boolean;
-  unit: TokenFlowUnit;
-  totalTokens: number;
-  totalCost: number;
-  deltaBadge: string | null;
-  onUnitChange: (next: TokenFlowUnit) => void;
-}) {
-  const { title, classic, unit, totalTokens, totalCost, deltaBadge, onUnitChange } = props;
-  const primary =
-    unit === "tokens" ? `${formatFlowTokens(totalTokens)} tokens` : formatFlowCost(totalCost);
-  const secondary =
-    unit === "tokens" ? formatFlowCost(totalCost) : `${formatFlowTokens(totalTokens)} tokens`;
-  return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-2 pb-2.5",
-        classic && "border-b border-border",
-      )}
-    >
-      <div>
-        <p className="m-0 text-sm font-semibold text-card-foreground">{title}</p>
-        <p className="m-0 mt-0.5 flex flex-wrap items-baseline gap-2 text-xs text-muted-foreground tabular-nums">
-          <span className="text-lg font-semibold text-card-foreground">{primary}</span>
-          <span>{secondary}</span>
-          {deltaBadge && (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-card-foreground">
-              {deltaBadge}
-            </span>
-          )}
-        </p>
-      </div>
-      <UnitToggle unit={unit} onChange={onUnitChange} />
-    </div>
-  );
-}
-
-function collectConnected(
-  selectedId: string | null,
-  links: readonly TokenFlowProps["links"][number][],
-) {
+function collectConnected(selectedId: string | null, links: readonly TokenLink[]) {
   const set = new Set<string>();
   if (!selectedId) return set;
   set.add(selectedId);
@@ -816,125 +998,205 @@ function collectConnected(
   return set;
 }
 
-interface FlowColumnsGridProps {
-  data: ReturnType<typeof aggregateFlowData>;
-  links: TokenFlowProps["links"];
-  colorMap: Map<string, string>;
-  unit: TokenFlowUnit;
-  classic: boolean;
-  selectedId: string | null;
-  connectedIds: Set<string>;
-  streaming: boolean;
-  reduced: boolean;
-  onToggle: (id: string) => void;
+function isTokenFlowEmpty(data: TokenFlowData | undefined): boolean {
+  if (!data) return true;
+  return data.sources.length === 0 && data.models.length === 0 && data.outcomes.length === 0;
 }
 
-function FlowColumnsGrid(p: FlowColumnsGridProps) {
-  const gridRef = useRef<HTMLDivElement>(null);
-  const cols = [
-    { heading: "来源", nodes: p.data.sourceNodes, classicAccent: p.classic },
-    { heading: "模型", nodes: p.data.modelNodes, classicAccent: false },
-    { heading: "结果", nodes: p.data.outcomeNodes, classicAccent: p.classic },
-  ] as const;
+function useTokenFlowModel(data: TokenFlowData | undefined, selectedId: string | null) {
+  const aggregated = useMemo(
+    () =>
+      data ? aggregateFlowData(data.sources, data.models, data.outcomes, data.links) : undefined,
+    [data],
+  );
+  const allNodes = useMemo(
+    () =>
+      aggregated
+        ? [...aggregated.sourceNodes, ...aggregated.modelNodes, ...aggregated.outcomeNodes]
+        : [],
+    [aggregated],
+  );
+  const nameMap = useMemo(() => new Map(allNodes.map((n) => [n.id, n.label])), [allNodes]);
+  const colorMap = useMemo(() => new Map(allNodes.map((n) => [n.id, n.color])), [allNodes]);
+  const connectedIds = useMemo(
+    () => collectConnected(selectedId, data?.links ?? []),
+    [selectedId, data?.links],
+  );
+  const selectedNode = allNodes.find((n) => n.id === selectedId) ?? null;
+  return { aggregated, nameMap, colorMap, connectedIds, selectedNode };
+}
 
+function useFlowControls(raw: TokenFlowBaseProps) {
+  const [internalUnit, setInternalUnit] = useState<TokenFlowUnit>(raw.defaultUnit ?? "tokens");
+  const [internalSelected, setInternalSelected] = useState<string | null>(
+    raw.defaultSelectedNodeId ?? null,
+  );
+  const unit = raw.unit ?? internalUnit;
+  const selectedId = raw.selectedNodeId !== undefined ? raw.selectedNodeId : internalSelected;
+
+  const setUnit = (next: TokenFlowUnit) => {
+    if (raw.unit === undefined) setInternalUnit(next);
+    raw.onUnitChange?.(next);
+  };
+  const setSelectedId = (next: string | null) => {
+    if (raw.selectedNodeId === undefined) setInternalSelected(next);
+    raw.onSelectedNodeIdChange?.(next);
+  };
+  return { unit, setUnit, selectedId, setSelectedId };
+}
+
+function buildHeaderSummary(
+  status: string,
+  aggregated: ReturnType<typeof aggregateFlowData> | undefined,
+  unit: TokenFlowUnit,
+  labels: TokenFlowLabels,
+  previous: TokenFlowData["previous"],
+) {
+  if (status !== "success" || !aggregated) return null;
+  return {
+    totalTokens: aggregated.totalTokens,
+    totalCost: aggregated.totalCost,
+    deltaBadge: formatDeltaBadge(
+      unit,
+      aggregated.totalTokens,
+      aggregated.totalCost,
+      labels,
+      previous,
+    ),
+  };
+}
+
+function TokenFlowContent(p: {
+  adapted: TokenFlowData;
+  model: ReturnType<typeof useTokenFlowModel>;
+  classic: boolean;
+  unit: TokenFlowUnit;
+  selectedId: string | null;
+  streaming: boolean;
+  reduced: boolean;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
+  onSelect: (id: string | null) => void;
+}) {
+  if (!p.model.aggregated) return null;
   return (
-    <div
-      ref={gridRef}
-      className="relative mt-3 grid grid-cols-1 gap-3 @min-[38rem]/tfl:grid-cols-3 @min-[38rem]/tfl:items-center @min-[38rem]/tfl:gap-12"
-    >
-      <SankeyRibbonLayer
-        colorMap={p.colorMap}
-        containerRef={gridRef}
-        links={p.links}
+    <>
+      <FlowColumnsGrid
+        classic={p.classic}
+        colorMap={p.model.colorMap}
+        connectedIds={p.model.connectedIds}
+        data={p.model.aggregated}
+        formatValue={p.formatValue}
+        labels={p.labels}
+        links={p.adapted.links}
+        onToggle={(id) => p.onSelect(p.selectedId === id ? null : id)}
         reduced={p.reduced}
         selectedId={p.selectedId}
         streaming={p.streaming}
         unit={p.unit}
       />
-      {cols.map((col) => (
-        <FlowColumn
-          classicAccent={col.classicAccent}
-          connectedIds={p.connectedIds}
-          heading={col.heading}
-          key={col.heading}
-          nodes={col.nodes}
-          onToggle={p.onToggle}
-          selectedId={p.selectedId}
-          showHeading={p.classic}
-          unit={p.unit}
+      {p.model.selectedNode && (
+        <FlowNodeDetail
+          formatValue={p.formatValue}
+          labels={p.labels}
+          links={p.adapted.links}
+          nameMap={p.model.nameMap}
+          node={p.model.selectedNode}
+          onClose={() => p.onSelect(null)}
         />
-      ))}
-    </div>
+      )}
+    </>
   );
 }
 
-function useTokenFlowModel(raw: TokenFlowProps, selectedId: string | null) {
-  const data = useMemo(
-    () => aggregateFlowData(raw.sources, raw.models, raw.outcomes, raw.links),
-    [raw.sources, raw.models, raw.outcomes, raw.links],
+function TokenFlowDataRegion(p: {
+  raw: TokenFlowBaseProps;
+  adapted: TokenFlowData | undefined;
+  status: ReturnType<typeof resolveDataStatus>;
+  model: ReturnType<typeof useTokenFlowModel>;
+  classic: boolean;
+  unit: TokenFlowUnit;
+  selectedId: string | null;
+  reduced: boolean;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
+  onSelect: (id: string | null) => void;
+}) {
+  return (
+    <DataState
+      status={p.status}
+      error={p.raw.error}
+      onRetry={p.raw.onRetry}
+      loadingState={p.raw.loadingState}
+      emptyState={p.raw.emptyState}
+      errorState={p.raw.errorState}
+      labels={p.labels}
+      skeletonRows={4}
+    >
+      {p.adapted && (
+        <TokenFlowContent
+          adapted={p.adapted}
+          model={p.model}
+          classic={p.classic}
+          unit={p.unit}
+          selectedId={p.selectedId}
+          streaming={Boolean(p.raw.streaming)}
+          reduced={p.reduced}
+          formatValue={p.formatValue}
+          labels={p.labels}
+          onSelect={p.onSelect}
+        />
+      )}
+    </DataState>
   );
-  const allNodes = useMemo(
-    () => [...data.sourceNodes, ...data.modelNodes, ...data.outcomeNodes],
-    [data],
-  );
-  const nameMap = useMemo(() => new Map(allNodes.map((n) => [n.id, n.label])), [allNodes]);
-  const colorMap = useMemo(() => new Map(allNodes.map((n) => [n.id, n.color])), [allNodes]);
-  const connectedIds = useMemo(
-    () => collectConnected(selectedId, raw.links),
-    [selectedId, raw.links],
-  );
-  const selectedNode = allNodes.find((n) => n.id === selectedId) ?? null;
-  return { data, nameMap, colorMap, connectedIds, selectedNode };
 }
 
-export function TokenFlow(raw: TokenFlowProps) {
+export function TokenFlow<TSource = TokenFlowData>(raw: TokenFlowProps<TSource>) {
+  const adapted = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, isTokenFlowEmpty(adapted));
+  const titleId = useId();
   const reduced = Boolean(useReducedMotion());
-  const [internalUnit, setInternalUnit] = useState<TokenFlowUnit>(raw.defaultUnit ?? "tokens");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const unit = raw.unit ?? internalUnit;
+  const labels = useMemo(() => ({ ...DEFAULT_TOKEN_FLOW_LABELS, ...raw.labels }), [raw.labels]);
+  const formatValue = raw.formatValue ?? defaultFormatFlowValue;
+  const { unit, setUnit, selectedId, setSelectedId } = useFlowControls(raw);
   const surface = raw.surface ?? "clean";
   const classic = surface === "classic";
-  const m = useTokenFlowModel(raw, selectedId);
+  const model = useTokenFlowModel(adapted, selectedId);
+  const summary = buildHeaderSummary(status, model.aggregated, unit, labels, adapted?.previous);
 
   return (
-    <div
+    <article
       {...stripFlowProps(raw)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="token-flow"
       data-surface={surface}
+      data-status={status}
       className={cn(tflRoot, raw.className)}
     >
       <FlowHeader
+        titleId={titleId}
         classic={classic}
-        deltaBadge={formatDeltaBadge(unit, m.data.totalTokens, m.data.totalCost, raw.previous)}
-        onUnitChange={(next) => {
-          if (raw.unit === undefined) setInternalUnit(next);
-          raw.onUnitChange?.(next);
-        }}
-        title={raw.title ?? "Token 流向"}
-        totalCost={m.data.totalCost}
-        totalTokens={m.data.totalTokens}
+        summary={summary}
+        formatValue={formatValue}
+        labels={labels}
+        onUnitChange={setUnit}
+        title={raw.title ?? labels.defaultTitle}
         unit={unit}
       />
-      <FlowColumnsGrid
+      <TokenFlowDataRegion
+        raw={raw}
+        adapted={adapted}
+        status={status}
+        model={model}
         classic={classic}
-        colorMap={m.colorMap}
-        connectedIds={m.connectedIds}
-        data={m.data}
-        links={raw.links}
-        onToggle={(id) => setSelectedId((cur) => (cur === id ? null : id))}
-        reduced={reduced}
+        unit={unit}
         selectedId={selectedId}
-        streaming={Boolean(raw.streaming)}
-        unit={unit}
+        reduced={reduced}
+        formatValue={formatValue}
+        labels={labels}
+        onSelect={setSelectedId}
       />
-      {m.selectedNode && (
-        <FlowNodeDetail
-          links={raw.links}
-          nameMap={m.nameMap}
-          node={m.selectedNode}
-          onClose={() => setSelectedId(null)}
-        />
-      )}
-    </div>
+    </article>
   );
 }

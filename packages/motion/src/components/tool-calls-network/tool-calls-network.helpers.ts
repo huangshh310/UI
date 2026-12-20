@@ -1,6 +1,5 @@
-import type { NetworkCall } from "./tool-calls-network.types.js";
+import type { NetworkCall, NetworkFilterKey } from "./tool-calls-network.types.js";
 
-export type NetworkFilterKey = "all" | "llm" | "tool" | "errors" | "retries";
 export type NetworkSortKey = "start" | "name" | "size" | "duration";
 export type DetailTabKey = "request" | "response" | "timing" | "retries";
 
@@ -15,7 +14,8 @@ export function callSizeScore(call: NetworkCall): number {
   return call.bytes ?? 0;
 }
 
-export function formatDuration(ms: number): string {
+/** 默认耗时格式：1 秒以上保留两位小数的秒，其余为毫秒 */
+export function formatNetworkDuration(ms: number): string {
   if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
   return `${Math.round(ms)}ms`;
 }
@@ -84,8 +84,8 @@ export function computeBounds(
   return { minStart, maxEnd, span: Math.max(1, maxEnd - minStart) };
 }
 
-export function formatJsonPayload(payload: unknown): string {
-  if (payload === undefined) return "无数据";
+export function formatJsonPayload(payload: unknown, fallback: string): string {
+  if (payload === undefined) return fallback;
   if (typeof payload === "string") return payload;
   try {
     return JSON.stringify(payload, null, 2);

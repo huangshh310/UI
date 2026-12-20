@@ -9,6 +9,7 @@ import { SwimLaneMark } from "./handoff-swimlanes.glyph.js";
 import type { ResolvedSwimLane, SwimGraphModel } from "./handoff-swimlanes.model.js";
 import { SwimNodeButton } from "./handoff-swimlanes.nodes.js";
 import type { SwimTask, SwimlanesSurface } from "./handoff-swimlanes.types.js";
+import type { SwimView } from "./handoff-swimlanes.variants.js";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -80,11 +81,13 @@ function SwimLaneButton({
   laneHeight,
   compact,
   surface,
+  view,
 }: {
   laneInfo: ResolvedSwimLane;
   laneHeight: number;
   compact: boolean;
   surface: SwimlanesSurface;
+  view: SwimView;
 }) {
   const ariaLabel = [laneInfo.lane.name, laneInfo.lane.role].filter(Boolean).join("，");
   return (
@@ -112,7 +115,7 @@ function SwimLaneButton({
           </span>
         )}
       </BasePopover.Trigger>
-      <SwimLanePopoverCard laneInfo={laneInfo} surface={surface} />
+      <SwimLanePopoverCard laneInfo={laneInfo} surface={surface} view={view} />
     </BasePopover.Root>
   );
 }
@@ -123,13 +126,15 @@ interface SwimGraphLayerProps {
   scale: number;
   allowScroll: boolean;
   surface: SwimlanesSurface;
-  onSelect?: (task: SwimTask | null) => void;
+  view: SwimView;
+  selectedTaskId: string | null;
+  onTaskOpenChange: (task: SwimTask, open: boolean) => void;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }
 
 function SwimGraphLayer(p: SwimGraphLayerProps) {
-  const { model, metrics, scale, allowScroll, surface } = p;
+  const { model, metrics, scale, allowScroll, surface, view, selectedTaskId } = p;
   return (
     <div
       className={cn("relative min-w-0 flex-1", allowScroll ? "overflow-x-auto" : "overflow-hidden")}
@@ -160,7 +165,9 @@ function SwimGraphLayer(p: SwimGraphLayerProps) {
             model={model}
             metrics={metrics}
             surface={surface}
-            onSelect={p.onSelect}
+            view={view}
+            open={selectedTaskId === node.task.id}
+            onOpenChange={(open) => p.onTaskOpenChange(node.task, open)}
             onApprove={p.onApprove}
             onReject={p.onReject}
           />
@@ -173,9 +180,11 @@ function SwimGraphLayer(p: SwimGraphLayerProps) {
 export interface SwimlanesBoardProps {
   model: SwimGraphModel;
   surface: SwimlanesSurface;
+  view: SwimView;
   laneHeight: number;
   fitHeight?: number;
-  onSelect?: (task: SwimTask | null) => void;
+  selectedTaskId: string | null;
+  onTaskOpenChange: (task: SwimTask, open: boolean) => void;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }
@@ -186,12 +195,14 @@ function SwimLaneColumn({
   rowHeight,
   compact,
   surface,
+  view,
 }: {
   lanes: readonly ResolvedSwimLane[];
   width: number;
   rowHeight: number;
   compact: boolean;
   surface: SwimlanesSurface;
+  view: SwimView;
 }) {
   return (
     <div style={{ width }} className="sticky left-0 z-2 shrink-0 border-r border-border/75 bg-card">
@@ -202,6 +213,7 @@ function SwimLaneColumn({
           laneHeight={rowHeight}
           compact={compact}
           surface={surface}
+          view={view}
         />
       ))}
     </div>
@@ -209,7 +221,7 @@ function SwimLaneColumn({
 }
 
 export function SwimlanesBoard(p: SwimlanesBoardProps) {
-  const { model, surface, laneHeight, fitHeight } = p;
+  const { model, surface, view, laneHeight, fitHeight } = p;
   const { ref, width } = useBoardWidth();
   const compact = width < 520;
   const labelColWidth = compact ? 38 : 122;
@@ -227,11 +239,13 @@ export function SwimlanesBoard(p: SwimlanesBoardProps) {
   return (
     <div
       ref={ref}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 限高滚动容器需支持键盘聚焦滚动（无障碍规范）
+      tabIndex={allowScroll ? 0 : undefined}
       data-slot="swim-board"
       data-compact={compact ? "true" : undefined}
       style={fitHeight ? { maxHeight: fitHeight } : { minHeight: scaledHeight }}
       className={cn(
-        "relative flex min-w-0 border-t border-border/80",
+        "relative flex min-w-0 border-t border-border/80 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         allowScroll ? "overflow-auto" : "overflow-hidden",
       )}
     >
@@ -241,6 +255,7 @@ export function SwimlanesBoard(p: SwimlanesBoardProps) {
         rowHeight={laneHeight * scale}
         compact={compact}
         surface={surface}
+        view={view}
       />
       <SwimGraphLayer
         model={model}
@@ -248,7 +263,9 @@ export function SwimlanesBoard(p: SwimlanesBoardProps) {
         scale={scale}
         allowScroll={allowScroll}
         surface={surface}
-        onSelect={p.onSelect}
+        view={view}
+        selectedTaskId={p.selectedTaskId}
+        onTaskOpenChange={p.onTaskOpenChange}
         onApprove={p.onApprove}
         onReject={p.onReject}
       />

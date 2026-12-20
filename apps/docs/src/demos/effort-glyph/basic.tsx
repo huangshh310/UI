@@ -7,7 +7,7 @@ import { EffortGlyph } from "@matt-ui/ui";
 
 const LEVELS = ["off", "low", "medium", "high", "ultra"] as const;
 
-export const EffortGlyphBasic = () => (
+const EffortGlyphBasic = () => (
   <div className="flex flex-wrap items-end justify-center gap-6">
     {LEVELS.map((level) => (
       <span key={level} className="flex flex-col items-center gap-1.5">
@@ -17,3 +17,5 @@ export const EffortGlyphBasic = () => (
     ))}
   </div>
 );
+
+export default EffortGlyphBasic;

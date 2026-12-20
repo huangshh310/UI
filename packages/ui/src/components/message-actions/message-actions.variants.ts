@@ -1,4 +1,42 @@
-import type { MessageActionsSurface, MessageFeedbackReason } from "./message-actions.types.js";
+import type {
+  MessageActionsLabels,
+  MessageActionsSurface,
+  MessageFeedbackReason,
+} from "./message-actions.types.js";
+
+/** MessageActions 的默认文案 */
+export const DEFAULT_MESSAGE_ACTIONS_LABELS: MessageActionsLabels = {
+  group: "消息操作",
+  copy: "复制回复",
+  copied: "已复制",
+  copyTip: "复制",
+  regenerate: "重新生成",
+  regenerating: "正在重新生成",
+  previousVersion: "上一版本",
+  nextVersion: "下一版本",
+  versionStatus: (current, total) => `版本 ${current} / ${total}`,
+  like: "赞同回复",
+  likeTip: "有帮助",
+  dislike: "不满意回复",
+  dislikeTip: "不满意",
+  speak: "朗读回复",
+  stopSpeaking: "停止朗读",
+  speakTip: "朗读",
+  stopTip: "停止",
+  feedbackTitle: "哪里不够理想？",
+  closeFeedback: "关闭反馈",
+  customReason: "补充原因",
+  customReasonPlaceholder: "补充具体问题，回车提交",
+  send: "发送",
+  thanks: "感谢反馈",
+  announceCopied: "已复制到剪贴板",
+  announceRegenerating: "正在重新生成回复",
+  announceLiked: "已赞同回复",
+  announceDisliked: "已标记不满意",
+  announceVoteCleared: "已取消评价",
+  announceSpeaking: "正在朗读回复",
+  announceSpeakingStopped: "已停止朗读",
+};
 
 export const DEFAULT_FEEDBACK_REASONS: readonly MessageFeedbackReason[] = [
   { id: "inaccurate", label: "不准确" },

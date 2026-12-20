@@ -42,7 +42,8 @@ const extractControlMeta = (node: SurfaceControlNode, p: SurfaceRendererProps) =
     required: isFieldRequired(node, field, p),
     rawValue,
     textValue: toTextValue(rawValue),
-    locked: p.disabled || Boolean(node.readOnly),
+    readOnly: Boolean(p.readOnly || node.readOnly),
+    locked: p.disabled || Boolean(p.readOnly || node.readOnly),
   };
 };
 
@@ -142,7 +143,7 @@ export const SurfaceSelectControl = (p: SurfaceRendererProps) => {
     <div data-slot="surface-control-select">
       <SpringSelect
         label={m.label}
-        placeholder={p.node.placeholder ?? "请选择"}
+        placeholder={p.node.placeholder ?? p.labels?.selectPlaceholder ?? "请选择"}
         options={resolveEnumList(p.propertySchema)}
         value={m.textValue === "" ? null : m.textValue}
         hint={m.description}
@@ -176,8 +177,9 @@ export const SurfaceTextareaControl = (p: SurfaceRendererProps) => {
         id={inputId}
         rows={3}
         placeholder={p.node.placeholder}
-        readOnly={p.node.readOnly}
+        readOnly={m.readOnly}
         disabled={p.disabled}
+        required={m.required}
         aria-invalid={Boolean(m.error) || undefined}
         aria-describedby={describedBy}
         value={m.textValue}
@@ -213,8 +215,9 @@ export const SurfaceNumberControl = (p: SurfaceRendererProps) => {
         max={p.propertySchema?.maximum}
         step={step}
         placeholder={p.node.placeholder}
-        readOnly={p.node.readOnly}
+        readOnly={m.readOnly}
         disabled={p.disabled}
+        required={m.required}
         aria-invalid={Boolean(m.error) || undefined}
         aria-describedby={describedBy}
         value={m.textValue}
@@ -251,8 +254,9 @@ export const SurfaceTextControl = (p: SurfaceRendererProps) => {
         id={inputId}
         type={resolveTextInputType(p.propertySchema?.format)}
         placeholder={p.node.placeholder}
-        readOnly={p.node.readOnly}
+        readOnly={m.readOnly}
         disabled={p.disabled}
+        required={m.required}
         aria-invalid={Boolean(m.error) || undefined}
         aria-describedby={describedBy}
         value={m.textValue}

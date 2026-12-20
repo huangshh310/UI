@@ -150,4 +150,49 @@ describe("TypewriterButton", () => {
     expect(prefixNode?.textContent).toBe("$");
     expect(prefixNode?.getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("loading 为真时展示加载指示器、支持 labels 覆盖并阻止点击触发", async () => {
+    const onClick = vi.fn<() => void>();
+    render(
+      <TypewriterButton
+        label="Deploy"
+        loading
+        labels={{ loading: "部署中" }}
+        sound={false}
+        onClick={onClick}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Deploy (部署中)" });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.hasAttribute("data-loading")).toBe(true);
+    expect(button.querySelector('[data-slot="typewriter-spinner"]')).toBeTruthy();
+
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(visibleText()).toBe("Deploy");
+  });
+
+  it("disabled 为真时禁用按钮且透传 className / style 不泄漏自定义属性", async () => {
+    const onClick = vi.fn<() => void>();
+    render(
+      <TypewriterButton
+        label="Deploy"
+        disabled
+        sound={false}
+        className="custom-btn"
+        style={{ letterSpacing: "0.02em" }}
+        onClick={onClick}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Deploy" });
+    expect(button).toHaveProperty("disabled", true);
+    expect(button.className).toContain("custom-btn");
+    expect(button.style.letterSpacing).toBe("0.02em");
+    expect(button.hasAttribute("charDuration")).toBe(false);
+    expect(button.hasAttribute("labels")).toBe(false);
+
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });

@@ -8,6 +8,7 @@
 import { VoiceRecorder, type VoiceRecorderState } from "@matt-ui/ui";
 import { Mic, Play } from "lucide-react";
 import { useState } from "react";
+import { VOICE_RECORDER_DEMO_DATA } from "./data";
 import { useSimulatedLevels } from "./use-simulated-levels";
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
@@ -78,7 +79,7 @@ const RecorderPanel = ({
         <VoiceRecorder
           state={state}
           levels={levels}
-          errorMessage="麦克风被系统占用"
+          errorMessage={VOICE_RECORDER_DEMO_DATA.systemErrorMessage}
           onCancel={onCancel}
           onConfirm={onConfirm}
         />

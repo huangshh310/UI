@@ -3,4 +3,6 @@
  */
 import { QuoteShareTooltip } from "@matt-ui/ui/catalog";
 
-export const QuoteShareTooltipBasic = () => <QuoteShareTooltip fit />;
+const QuoteShareTooltipBasic = () => <QuoteShareTooltip fit />;
+
+export default QuoteShareTooltipBasic;

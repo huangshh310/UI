@@ -3,4 +3,6 @@
  */
 import { WaitlistPosition } from "@matt-ui/ui/catalog";
 
-export const WaitlistPositionBasic = () => <WaitlistPosition fit />;
+const WaitlistPositionBasic = () => <WaitlistPosition fit />;
+
+export default WaitlistPositionBasic;

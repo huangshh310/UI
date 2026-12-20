@@ -12,7 +12,7 @@ const PRESETS = [
   { label: "本月末", value: new Date(2026, 10, 30) },
 ];
 
-export const DatePickerBasic = () => {
+const DatePickerBasic = () => {
   const [date, setDate] = useState<Date | null>(new Date(2026, 10, 22));
 
   return (
@@ -34,3 +34,5 @@ export const DatePickerBasic = () => {
     </div>
   );
 };
+
+export default DatePickerBasic;

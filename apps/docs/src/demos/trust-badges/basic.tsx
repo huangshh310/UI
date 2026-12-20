@@ -3,4 +3,6 @@
  */
 import { TrustBadges } from "@matt-ui/ui/catalog";
 
-export const TrustBadgesBasic = () => <TrustBadges fit />;
+const TrustBadgesBasic = () => <TrustBadges fit />;
+
+export default TrustBadgesBasic;

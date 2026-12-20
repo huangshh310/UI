@@ -3,4 +3,6 @@
  */
 import { CharacterLimit } from "@matt-ui/ui/catalog";
 
-export const CharacterLimitBasic = () => <CharacterLimit fit />;
+const CharacterLimitBasic = () => <CharacterLimit fit />;
+
+export default CharacterLimitBasic;

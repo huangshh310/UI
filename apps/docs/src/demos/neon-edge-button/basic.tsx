@@ -3,4 +3,6 @@
  */
 import { NeonEdgeButton } from "@matt-ui/ui";
 
-export const NeonEdgeButtonBasic = () => <NeonEdgeButton>部署预览</NeonEdgeButton>;
+const NeonEdgeButtonBasic = () => <NeonEdgeButton>部署预览</NeonEdgeButton>;
+
+export default NeonEdgeButtonBasic;

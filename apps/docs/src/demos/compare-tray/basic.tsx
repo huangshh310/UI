@@ -3,4 +3,6 @@
  */
 import { CompareTray } from "@matt-ui/ui/catalog";
 
-export const CompareTrayBasic = () => <CompareTray fit />;
+const CompareTrayBasic = () => <CompareTray fit />;
+
+export default CompareTrayBasic;

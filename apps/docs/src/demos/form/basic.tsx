@@ -21,7 +21,7 @@ import { useState } from "react";
 const validateProjectName = (value: unknown) =>
   String(value ?? "").trim().length < 2 ? "项目名至少 2 个字符" : null;
 
-export const FormBasic = () => {
+const FormBasic = () => {
   const [submitted, setSubmitted] = useState<string | null>(null);
 
   return (
@@ -75,3 +75,5 @@ export const FormBasic = () => {
     </Form>
   );
 };
+
+export default FormBasic;

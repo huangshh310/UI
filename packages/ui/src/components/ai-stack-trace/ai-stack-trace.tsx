@@ -1,201 +1,76 @@
 "use client";
 
 /**
- * AI 错误堆栈与源码上下文排查面板：
- * 支持终端退出码条、一键「请求修复」、红线高亮出错源码上下文、框架帧折叠与 Caused by 根因链。
+ * AiStackTrace：错误堆栈与源码上下文排查面板。
+ * 数据由使用者经 data 提供（可经 adapter 从自有日志或异常结构转换），
+ * 支持终端退出码条、可选一键请求修复、源码高亮、框架帧折叠与加载 / 空 / 错误状态。
  */
 import { cn } from "@matt-ui/utils";
-import { AlertCircle, Check, ChevronDown, Copy, Terminal, Wrench } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  FrameworkFramesToggle,
-  StackCauseFooter,
-  StackCodeSnippet,
-} from "./ai-stack-trace.snippet.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import {
+  DEFAULT_AI_STACK_TRACE_LABELS,
+  defaultFormatStackNumber,
+  formatRawTrace,
+} from "./ai-stack-trace.model.js";
+import { CommandHeader, FrameRow, TraceCardHeader } from "./ai-stack-trace.parts.js";
+import { FrameworkFramesToggle, StackCauseFooter } from "./ai-stack-trace.snippet.js";
 import type {
-  AiStackCause,
-  AiStackCommand,
   AiStackFrame,
+  AiStackTraceBaseProps,
+  AiStackTraceData,
+  AiStackTraceLabels,
   AiStackTraceProps,
 } from "./ai-stack-trace.types.js";
-import {
-  STACK_DEFAULT_CAUSE,
-  STACK_DEFAULT_COMMAND,
-  STACK_DEFAULT_FRAMES,
-  STACK_FOCUS_RING,
-  aiStackTraceContainerVariants,
-} from "./ai-stack-trace.variants.js";
+import { aiStackTraceContainerVariants } from "./ai-stack-trace.variants.js";
 
-function CommandExitBadge({ exitCode }: { exitCode?: number }) {
-  if (typeof exitCode !== "number") return null;
-  return (
-    <span
-      className={cn(
-        "rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-medium",
-        exitCode === 0
-          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-          : "bg-rose-500/12 text-rose-700 dark:text-rose-300",
-      )}
-    >
-      exit {exitCode}
-    </span>
-  );
+function nativeDivProps<TSource>(props: AiStackTraceProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    frameworkFramesOpen: _fwOpen,
+    defaultFrameworkFramesOpen: _defaultFwOpen,
+    onFrameworkFramesOpenChange: _onFwOpenChange,
+    variant: _variant,
+    formatValue: _formatValue,
+    labels: _labels,
+    onAskFix: _onAskFix,
+    onCopy: _onCopy,
+    onCopySnippet: _onCopySnippet,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-function CommandHeader({
-  command,
-  open,
-  onToggle,
-}: {
-  command: AiStackCommand;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <div className="mb-2.5 flex items-center justify-between gap-3 rounded-xl border border-solid border-border/80 bg-muted/40 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/[0.03]">
-      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
-        <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="shrink-0">已执行</span>
-        <code className="truncate font-mono text-[11.5px] font-medium text-foreground/90">
-          {command.command}
-        </code>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <CommandExitBadge exitCode={command.exitCode} />
-        {command.duration ? (
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-            {command.duration}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-label={open ? "折叠错误堆栈" : "展开错误堆栈"}
-          className={cn(
-            "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
-            STACK_FOCUS_RING,
-          )}
-        >
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "size-3.5 transition-transform duration-(--ui-duration-normal)",
-              open && "rotate-180",
-            )}
-          />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function FrameRow({ frame }: { frame: AiStackFrame }) {
-  return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11.5px] leading-relaxed">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "inline-block size-1.5 shrink-0 -translate-y-0.5 rounded-full",
-            frame.snippet ? "bg-rose-500" : "bg-muted-foreground/45",
-          )}
-        />
-        {frame.fn ? <span className="font-semibold text-foreground">{frame.fn}</span> : null}
-        <span className="break-all text-muted-foreground">{frame.location}</span>
-      </div>
-      {frame.snippet ? <StackCodeSnippet snippet={frame.snippet} /> : null}
-    </div>
-  );
-}
-
-function TraceCardHeader(p: {
-  errorName: string;
-  errorMessage: string;
-  copied: boolean;
-  onAskFix: () => void;
-  onCopy: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-solid border-border/75 bg-rose-500/[0.04] px-4 py-3 dark:border-white/10 dark:bg-rose-500/[0.07]">
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2 text-xs">
-          <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-          <span className="rounded bg-rose-500/12 px-1.5 py-0.5 text-[10.5px] font-medium text-rose-700 dark:text-rose-300">
-            失败
-          </span>
-          <span className="font-mono font-semibold text-foreground">{p.errorName}</span>
-        </div>
-        <p className="m-0 pl-6 text-[13.5px] font-medium text-foreground">{p.errorMessage}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
-          onClick={p.onAskFix}
-          className={cn(
-            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90",
-            STACK_FOCUS_RING,
-          )}
-        >
-          <Wrench className="size-3" aria-hidden="true" />
-          请求修复
-        </button>
-        <button
-          type="button"
-          onClick={p.onCopy}
-          aria-label="复制错误堆栈"
-          className={cn(
-            "inline-flex size-7 cursor-pointer items-center justify-center rounded-full border border-solid border-border/80 bg-background text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground dark:border-white/12 dark:bg-white/[0.05]",
-            STACK_FOCUS_RING,
-          )}
-        >
-          {p.copied ? (
-            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <Copy className="size-3.5" />
-          )}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function formatRawTrace(
-  name: string,
-  message: string,
-  frames: AiStackFrame[],
-  cause?: AiStackCause | null,
+function useControlledBoolean(
+  value: boolean | undefined,
+  defaultValue: boolean,
+  onChange?: (next: boolean) => void,
 ) {
-  const causeLine = cause
-    ? [`Caused by ${cause.name}${cause.code ? ` ${cause.code}` : ""}: ${cause.message}`]
-    : [];
-  return [
-    `${name}: ${message}`,
-    ...frames.map((f) => `  at ${f.fn ? `${f.fn} ` : ""}${f.location}`),
-    ...causeLine,
-  ].join("\n");
-}
-
-const resolveOptionalDefault = <T,>(
-  provided: T | null | undefined,
-  previewDefault: T,
-  isPreview: boolean,
-) => (provided !== undefined ? provided : isPreview ? previewDefault : null);
-
-const resolveStackConfig = (props: AiStackTraceProps) => {
-  const isPreview =
-    props.errorName === undefined && props.errorMessage === undefined && props.frames === undefined;
-  return {
-    command: resolveOptionalDefault(props.command, STACK_DEFAULT_COMMAND, isPreview),
-    errorName: props.errorName ?? "TypeError",
-    errorMessage: props.errorMessage ?? "fetch failed",
-    frames: props.frames ?? (isPreview ? STACK_DEFAULT_FRAMES : []),
-    frameworkGroupLabel: props.frameworkGroupLabel ?? "next",
-    cause: resolveOptionalDefault(props.cause, STACK_DEFAULT_CAUSE, isPreview),
-    defaultOpen: props.defaultOpen ?? true,
-    variant: props.variant ?? ("card" as const),
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? inner;
+  const set = (next: boolean) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
   };
-};
+  return [current, set] as const;
+}
 
 const useCopyStatus = () => {
   const [copied, setCopied] = useState(false);
@@ -217,53 +92,164 @@ const useCopyStatus = () => {
   return { copied, trigger };
 };
 
-export function AiStackTrace(props: AiStackTraceProps) {
-  const cfg = resolveStackConfig(props);
-  const [open, setOpen] = useState(cfg.defaultOpen);
+interface TraceCardProps {
+  props: AiStackTraceBaseProps;
+  data: AiStackTraceData;
+  appFrames: readonly AiStackFrame[];
+  fwFrames: readonly AiStackFrame[];
+  copied: boolean;
+  fwOpen: boolean;
+  labels: AiStackTraceLabels;
+  formatValue: (value: number) => string;
+  onCopyTrace: () => void;
+  onToggleFw: () => void;
+}
+
+function TraceCard(p: TraceCardProps) {
+  const { props, data, appFrames, fwFrames, copied, fwOpen, labels, formatValue } = p;
+  const fwCount = data.frameworkFrameCount ?? fwFrames.length;
+  const fwGroupLabel =
+    data.frameworkGroupLabel ?? fwFrames[0]?.frameworkLabel ?? labels.frameworkDefault;
+  const onAskFix = props.onAskFix
+    ? () => props.onAskFix?.({ name: data.errorName, message: data.errorMessage })
+    : undefined;
+
+  return (
+    <div
+      data-slot="ai-stack-trace-card"
+      className="overflow-hidden rounded-2xl border border-solid border-border/85 bg-card shadow-xs dark:border-white/10"
+    >
+      <TraceCardHeader
+        errorName={data.errorName}
+        errorMessage={data.errorMessage}
+        copied={copied}
+        labels={labels}
+        onAskFix={onAskFix}
+        onCopy={p.onCopyTrace}
+      />
+      <div data-slot="ai-stack-trace-frames" className="space-y-2.5 px-4 py-3.5">
+        {appFrames.map((frame) => (
+          <FrameRow
+            key={frame.id}
+            frame={frame}
+            labels={labels}
+            formatValue={formatValue}
+            onCopySnippet={props.onCopySnippet}
+          />
+        ))}
+        <FrameworkFramesToggle
+          frames={fwFrames}
+          count={fwCount}
+          groupLabel={fwGroupLabel}
+          open={fwOpen}
+          labels={labels}
+          formatValue={formatValue}
+          onToggle={p.onToggleFw}
+        />
+      </div>
+      {data.cause ? <StackCauseFooter cause={data.cause} labels={labels} /> : null}
+    </div>
+  );
+}
+
+interface TraceContentProps {
+  props: AiStackTraceBaseProps;
+  data: AiStackTraceData;
+  labels: AiStackTraceLabels;
+  formatValue: (value: number) => string;
+}
+
+function StackTraceContent({ props, data, labels, formatValue }: TraceContentProps) {
+  const [open, setOpen] = useControlledBoolean(
+    props.open,
+    props.defaultOpen ?? true,
+    props.onOpenChange,
+  );
+  const [fwOpen, setFwOpen] = useControlledBoolean(
+    props.frameworkFramesOpen,
+    props.defaultFrameworkFramesOpen ?? false,
+    props.onFrameworkFramesOpenChange,
+  );
   const { copied, trigger } = useCopyStatus();
-  const appFrames = cfg.frames.filter((f) => !f.framework);
-  const fwFrames = cfg.frames.filter((f) => f.framework);
-  const fwCount =
-    props.frameworkFrameCount ?? (cfg.frames === STACK_DEFAULT_FRAMES ? 8 : fwFrames.length);
+  const appFrames = useMemo(() => data.frames.filter((frame) => !frame.framework), [data.frames]);
+  const fwFrames = useMemo(() => data.frames.filter((frame) => frame.framework), [data.frames]);
 
   const handleCopyTrace = () => {
-    const text = formatRawTrace(cfg.errorName, cfg.errorMessage, cfg.frames, cfg.cause);
+    const text = formatRawTrace(data.errorName, data.errorMessage, data.frames, data.cause);
     props.onCopy?.(text);
     navigator.clipboard?.writeText(text).catch(() => undefined);
     trigger();
   };
 
   return (
-    <div
-      data-slot="ai-stack-trace"
-      data-variant={cfg.variant}
-      className={cn(aiStackTraceContainerVariants({ variant: cfg.variant }), props.className)}
-    >
-      {cfg.command ? (
-        <CommandHeader command={cfg.command} open={open} onToggle={() => setOpen((v) => !v)} />
+    <>
+      {data.command ? (
+        <CommandHeader
+          command={data.command}
+          open={open}
+          labels={labels}
+          formatValue={formatValue}
+          onToggle={() => setOpen(!open)}
+        />
       ) : null}
       {open ? (
-        <div className="overflow-hidden rounded-2xl border border-solid border-border/85 bg-card shadow-xs dark:border-white/10">
-          <TraceCardHeader
-            errorName={cfg.errorName}
-            errorMessage={cfg.errorMessage}
-            copied={copied}
-            onAskFix={() => props.onAskFix?.({ name: cfg.errorName, message: cfg.errorMessage })}
-            onCopy={handleCopyTrace}
-          />
-          <div className="space-y-2.5 px-4 py-3.5">
-            {appFrames.map((frame) => (
-              <FrameRow key={frame.id} frame={frame} />
-            ))}
-            <FrameworkFramesToggle
-              frames={fwFrames}
-              count={fwCount}
-              label={cfg.frameworkGroupLabel}
-            />
-          </div>
-          {cfg.cause ? <StackCauseFooter cause={cfg.cause} /> : null}
+        <TraceCard
+          props={props}
+          data={data}
+          appFrames={appFrames}
+          fwFrames={fwFrames}
+          copied={copied}
+          fwOpen={fwOpen}
+          labels={labels}
+          formatValue={formatValue}
+          onCopyTrace={handleCopyTrace}
+          onToggleFw={() => setFwOpen(!fwOpen)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function AiStackTrace<TSource = AiStackTraceData>(props: AiStackTraceProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status: DataStatus = resolveDataStatus(props.status, data === undefined);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_STACK_TRACE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const variant = props.variant ?? "card";
+  const formatValue = props.formatValue ?? defaultFormatStackNumber;
+
+  return (
+    <div
+      data-slot="ai-stack-trace"
+      data-variant={variant}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(aiStackTraceContainerVariants({ variant }), props.className)}
+      {...nativeDivProps(props)}
+    >
+      {props.title ? (
+        <div
+          data-slot="ai-stack-trace-header"
+          className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-foreground"
+        >
+          {props.title}
         </div>
       ) : null}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {data ? (
+          <StackTraceContent props={props} data={data} labels={labels} formatValue={formatValue} />
+        ) : null}
+      </DataState>
     </div>
   );
 }

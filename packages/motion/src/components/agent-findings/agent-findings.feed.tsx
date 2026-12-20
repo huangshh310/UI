@@ -2,10 +2,14 @@
 import { cn } from "@matt-ui/utils";
 import { motion, useReducedMotion } from "motion/react";
 import { useState, useEffect } from "react";
-import type { AgentFindingsProps, Finding } from "./agent-findings.types.js";
+import type {
+  AgentFindingsBaseProps,
+  AgentFindingsLabels,
+  Finding,
+  FindingAgent,
+} from "./agent-findings.types.js";
 import { findingButton, findingColors } from "./agent-findings.variants.js";
 
-export const severityNames = { critical: "严重", warning: "警告", note: "提示" };
 export function FindingMark({ severity }: { severity: Finding["severity"] }) {
   return (
     <span aria-hidden="true" className="grid size-2.5 shrink-0 grid-cols-2 gap-px">
@@ -15,15 +19,6 @@ export function FindingMark({ severity }: { severity: Finding["severity"] }) {
       <span className="rounded-[20%] bg-current opacity-30" />
     </span>
   );
-}
-
-function relativeTime(now: number, at: number) {
-  const seconds = Math.floor((now - at) / 1000);
-  if (seconds < 5) return "刚刚";
-  if (seconds < 60) return `${seconds}秒`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}分钟`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}小时`;
-  return `${Math.floor(seconds / 86400)}天`;
 }
 
 function useFindingClock(now: number | undefined) {
@@ -42,16 +37,17 @@ interface FindingEntryProps {
   finding: Finding;
   name: string;
   now: number | undefined;
-  onOpen: AgentFindingsProps["onOpen"];
+  onOpen: AgentFindingsBaseProps["onOpen"];
+  labels: AgentFindingsLabels;
 }
-function FindingEntry({ finding, name, now, onOpen }: FindingEntryProps) {
+function FindingEntry({ finding, name, now, onOpen, labels }: FindingEntryProps) {
   const { title, location, severity, at } = finding;
   const content = (
     <>
       <span className={findingColors[severity]}>
         <FindingMark severity={severity} />
       </span>
-      <span className="sr-only">{severityNames[severity]}，</span>
+      <span className="sr-only">{labels.severity[severity]}，</span>
       <span className="truncate text-[13px] leading-5">{title}</span>
       <span className="hidden min-w-0 flex-1 items-center gap-1.5 text-xs leading-4 text-muted-foreground @min-[480px]/findings:flex">
         <span className="truncate">{name}</span>
@@ -63,7 +59,7 @@ function FindingEntry({ finding, name, now, onOpen }: FindingEntryProps) {
         )}
       </span>
       <span className="ml-auto shrink-0 text-xs leading-4 text-muted-foreground">
-        {now === undefined ? null : relativeTime(now, at)}
+        {now === undefined ? null : labels.relativeTime(Math.floor((now - at) / 1000))}
       </span>
     </>
   );
@@ -87,21 +83,23 @@ function FindingEntry({ finding, name, now, onOpen }: FindingEntryProps) {
   );
 }
 
-type FeedProps = Pick<AgentFindingsProps, "findings" | "agents"> &
-  Pick<FindingEntryProps, "now" | "onOpen">;
-export function FindingFeed({ findings, agents, now, onOpen }: FeedProps) {
+interface FeedProps extends Pick<FindingEntryProps, "now" | "onOpen" | "labels"> {
+  findings: readonly Finding[];
+  agents: readonly FindingAgent[];
+}
+export function FindingFeed({ findings, agents, now, onOpen, labels }: FeedProps) {
   const reduced = useReducedMotion();
   const clock = useFindingClock(now);
   return (
     <ol
-      aria-label="最新发现"
+      aria-label={labels.latest}
       aria-live="polite"
       aria-relevant="additions"
       className="relative m-0 list-none overflow-hidden p-0"
       style={{ height: Math.max(1, findings.length) * 40 + 8 }}
     >
       {findings.length === 0 && (
-        <li className="flex h-10 items-center px-4 text-muted-foreground">暂无发现</li>
+        <li className="flex h-10 items-center px-4 text-muted-foreground">{labels.noFindings}</li>
       )}
       {findings.map((finding) => (
         <motion.li
@@ -116,6 +114,7 @@ export function FindingFeed({ findings, agents, now, onOpen }: FeedProps) {
             name={agents.find((agent) => agent.id === finding.agentId)?.name ?? finding.agentId}
             now={clock}
             onOpen={onOpen}
+            labels={labels}
           />
         </motion.li>
       ))}

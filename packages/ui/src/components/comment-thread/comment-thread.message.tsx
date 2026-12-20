@@ -10,16 +10,16 @@ import {
   CommentThreadBody,
   CommentThreadQuoteBlock,
   CommentThreadReactions,
-  formatCommentTime,
 } from "./comment-thread.body.js";
 import { CommentThreadDetails, CommentThreadStatusRow } from "./comment-thread.details.js";
+import { formatCommentTime, type CommentThreadView } from "./comment-thread.model.js";
 import type { CommentThreadMessage, CommentThreadReaction } from "./comment-thread.types.js";
 import { COMMENT_THREAD_FOCUS } from "./comment-thread.variants.js";
 
-const ReplyButton = ({ name, onClick }: { name: string; onClick: () => void }) => (
+const ReplyButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
   <button
     type="button"
-    aria-label={`引用回复 ${name} 的消息`}
+    aria-label={label}
     onClick={onClick}
     className={cn(
       "order-first -my-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-opacity duration-(--ui-duration-fast) hover:bg-secondary hover:text-foreground pointer-fine:opacity-0 group-hover/message:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none pointer-coarse:-my-3 pointer-coarse:size-11",
@@ -37,9 +37,10 @@ interface MessageContentProps {
   open: boolean;
   detailsId: string;
   reactions: CommentThreadReaction[];
+  view: CommentThreadView;
   onToggleDetails: () => void;
-  onQuote: () => void;
-  onReact: (reaction: CommentThreadReaction) => void;
+  onQuote?: () => void;
+  onReact?: (reaction: CommentThreadReaction) => void;
 }
 
 const MessageContent = ({
@@ -49,6 +50,7 @@ const MessageContent = ({
   open,
   detailsId,
   reactions,
+  view,
   onToggleDetails,
   onQuote,
   onReact,
@@ -57,9 +59,11 @@ const MessageContent = ({
   return (
     <div className="min-w-0 flex-1">
       <CommentThreadAuthorLine author={message.author} time={time} dateTime={dateTime}>
-        <ReplyButton name={message.author.name} onClick={onQuote} />
+        {onQuote && (
+          <ReplyButton label={view.labels.quoteMessage(message.author.name)} onClick={onQuote} />
+        )}
       </CommentThreadAuthorLine>
-      {message.quote && <CommentThreadQuoteBlock quote={message.quote} />}
+      {message.quote && <CommentThreadQuoteBlock quote={message.quote} labels={view.labels} />}
       {message.body != null && (
         <div className="mt-1 whitespace-pre-line text-foreground/90 [overflow-wrap:anywhere]">
           <CommentThreadBody body={message.body} />
@@ -72,13 +76,16 @@ const MessageContent = ({
           hasDetails={hasDetails}
           open={open}
           controlsId={detailsId}
+          labels={view.labels}
           onToggle={onToggleDetails}
         />
       )}
       {hasDetails && message.details && (
         <CommentThreadDetails details={message.details} open={open} id={detailsId} />
       )}
-      {reactions.length > 0 && <CommentThreadReactions reactions={reactions} onReact={onReact} />}
+      {reactions.length > 0 && (
+        <CommentThreadReactions reactions={reactions} labels={view.labels} onReact={onReact} />
+      )}
     </div>
   );
 };
@@ -89,7 +96,7 @@ export const CommentThreadMessageRow = ({
   entering,
   open,
   detailsId,
-  reactions,
+  view,
   onToggleDetails,
   onQuote,
   onReact,
@@ -99,12 +106,12 @@ export const CommentThreadMessageRow = ({
   entering: boolean;
   open: boolean;
   detailsId: string;
-  reactions: CommentThreadReaction[];
+  view: CommentThreadView;
   onToggleDetails: () => void;
-  onQuote: (message: CommentThreadMessage) => void;
-  onReact: (reaction: CommentThreadReaction) => void;
+  onQuote?: (message: CommentThreadMessage) => void;
+  onReact?: (reaction: CommentThreadReaction) => void;
 }) => {
-  const timestamp = formatCommentTime(message, now);
+  const timestamp = formatCommentTime(message, now, view);
   return (
     <article
       data-slot="comment-thread-message"
@@ -121,9 +128,10 @@ export const CommentThreadMessageRow = ({
         dateTime={timestamp?.dateTime}
         open={open}
         detailsId={detailsId}
-        reactions={reactions}
+        reactions={message.reactions ?? []}
+        view={view}
         onToggleDetails={onToggleDetails}
-        onQuote={() => onQuote(message)}
+        onQuote={onQuote && (() => onQuote(message))}
         onReact={onReact}
       />
     </article>

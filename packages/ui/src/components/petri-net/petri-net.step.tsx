@@ -7,10 +7,10 @@ import {
   petriReadyCount,
   petriStatus,
   type PetriState,
-  type PetriStatus,
   type PetriStepModel,
   type PetriSurface,
 } from "./petri-net.model.js";
+import type { PetriNetLabels, PetriStatus } from "./petri-net.types.js";
 import { petriStates, petriSurfaces } from "./petri-net.variants.js";
 
 interface PetriStepProps {
@@ -18,7 +18,8 @@ interface PetriStepProps {
   layout: PetriLayout;
   state: PetriState;
   surface: PetriSurface;
-  onStart: () => void;
+  labels: PetriNetLabels;
+  onStart?: () => void;
 }
 
 function PetriPixels({ id }: { id: string }) {
@@ -37,30 +38,32 @@ function PetriPixels({ id }: { id: string }) {
   );
 }
 
+function PetriActorGlyph({ step }: { step: PetriStepModel }) {
+  if (step.person?.photo) {
+    return <img alt="" src={step.person.photo} className="block size-full object-cover" />;
+  }
+  if (step.person) return <>{Array.from(step.person.name)[0]}</>;
+  return <PetriPixels id={step.agent?.id ?? step.id} />;
+}
+
 function PetriActor({ step, large }: { step: PetriStepModel; large: boolean }) {
-  const { person, agent } = step;
+  const actorColor = step.person ? undefined : (step.agent?.color ?? step.paletteColor);
   return (
     <span
       aria-hidden="true"
-      style={{ color: person ? undefined : agent?.color }}
+      style={{ color: actorColor }}
       className={cn(
         "inline-flex shrink-0 items-center justify-center overflow-hidden bg-current/10 font-medium",
         large ? "size-7 rounded-lg" : "size-5 rounded-md",
-        person ? "rounded-full text-warning" : step.colorClass,
+        step.person ? "rounded-full text-warning" : step.colorClass,
       )}
     >
-      {person?.photo ? (
-        <img alt="" src={person.photo} className="block size-full object-cover" />
-      ) : person ? (
-        Array.from(person.name)[0]
-      ) : (
-        <PetriPixels id={agent?.id ?? step.id} />
-      )}
+      <PetriActorGlyph step={step} />
     </span>
   );
 }
 
-function PetriProgress({ ready, total }: { ready: number; total: number }) {
+function PetriProgress({ ready, total, label }: { ready: number; total: number; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-muted-foreground tabular-nums">
       <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 -rotate-90 fill-none">
@@ -76,17 +79,17 @@ function PetriProgress({ ready, total }: { ready: number; total: number }) {
           strokeDashoffset={total ? 1 - ready / total : 0}
         />
       </svg>
-      {ready}/{total} 输入
+      {label}
     </span>
   );
 }
 
-function PetriStepInfo({ step, layout, state }: PetriStepProps) {
+function PetriStepInfo({ step, layout, state, labels }: PetriStepProps) {
   return (
     <dl className="m-0 grid grid-cols-[44px_minmax(0,1fr)] gap-2 rounded-lg bg-muted/65 p-2.5 text-[12px] leading-4 ring-1 ring-border ring-inset">
-      <dt className="text-muted-foreground">输入</dt>
+      <dt className="text-muted-foreground">{labels.inputsLabel}</dt>
       <dd className="m-0 flex min-w-0 flex-col gap-1">
-        {step.inputs.length === 0 && "无"}
+        {step.inputs.length === 0 && labels.none}
         {step.inputs.map((id, index) => {
           const ready = petriInputReady(step, index, state);
           const Icon = ready ? CircleDot : CircleDashed;
@@ -96,15 +99,15 @@ function PetriStepInfo({ step, layout, state }: PetriStepProps) {
               className={cn("flex items-start gap-1.5", !ready && "text-muted-foreground")}
             >
               <Icon aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
-              <span className="sr-only">{ready ? "已就绪" : "未就绪"}</span>
+              <span className="sr-only">{ready ? labels.inputReady : labels.inputPending}</span>
               <span>{layout.byId.get(id)?.label ?? id}</span>
             </span>
           );
         })}
       </dd>
-      <dt className="text-muted-foreground">输出</dt>
+      <dt className="text-muted-foreground">{labels.outputsLabel}</dt>
       <dd className="m-0 flex min-w-0 flex-col gap-1">
-        {step.outputs.length === 0 && "无"}
+        {step.outputs.length === 0 && labels.none}
         {step.outputs.map((id, index) => (
           <span key={`${index}-${id}`}>{layout.byId.get(id)?.label ?? id}</span>
         ))}
@@ -114,8 +117,9 @@ function PetriStepInfo({ step, layout, state }: PetriStepProps) {
 }
 
 function PetriDetails(props: PetriStepProps & { status: PetriStatus; actor: string }) {
-  const { step, actor, status, onStart, surface } = props;
-  const badge = petriStates[status];
+  const { step, actor, status, onStart, surface, labels } = props;
+  const badgeTone = petriStates[status].tone;
+  const badgeLabel = labels.status[status];
   return (
     <BasePopover.Portal>
       <BasePopover.Positioner sideOffset={9} collisionPadding={12} className="z-(--ui-z-popover)">
@@ -134,14 +138,14 @@ function PetriDetails(props: PetriStepProps & { status: PetriStatus; actor: stri
             <span
               className={cn(
                 "shrink-0 rounded-md bg-current/10 px-1.5 py-0.5 text-[11px]",
-                badge.tone,
+                badgeTone,
               )}
             >
-              {badge.label}
+              {badgeLabel}
             </span>
           </div>
           <PetriStepInfo {...props} />
-          {(status === "approval" || status === "ready") && (
+          {onStart && (status === "approval" || status === "ready") && (
             <BasePopover.Close
               onClick={onStart}
               className={cn(
@@ -149,7 +153,7 @@ function PetriDetails(props: PetriStepProps & { status: PetriStatus; actor: stri
                 petriSurfaces[surface].action,
               )}
             >
-              {step.person ? "批准" : "触发"}
+              {step.person ? labels.approve : labels.trigger}
             </BasePopover.Close>
           )}
         </BasePopover.Popup>
@@ -164,10 +168,12 @@ interface PetriFaceProps {
   status: PetriStatus;
   actor: string;
   ready: number;
+  labels: PetriNetLabels;
 }
 
-function PetriFace({ step, surface, status, actor, ready }: PetriFaceProps) {
-  const badge = petriStates[status];
+function PetriFace({ step, surface, status, actor, ready, labels }: PetriFaceProps) {
+  const badgeTone = petriStates[status].tone;
+  const badgeLabel = labels.status[status];
   const styles = petriSurfaces[surface];
   return (
     <>
@@ -184,13 +190,17 @@ function PetriFace({ step, surface, status, actor, ready }: PetriFaceProps) {
       </span>
       <span className={cn("truncate text-[14px] leading-5", styles.label)}>{step.label}</span>
       <span className="flex items-center justify-between text-[11.5px] leading-[17px]">
-        <PetriProgress ready={ready} total={step.inputs.length} />
+        <PetriProgress
+          ready={ready}
+          total={step.inputs.length}
+          label={labels.inputsProgress(ready, step.inputs.length)}
+        />
         {status === "waiting" ? (
-          <span className="sr-only">{badge.label}</span>
+          <span className="sr-only">{badgeLabel}</span>
         ) : (
-          <span className={cn("inline-flex items-center gap-1", styles.badge, badge.tone)}>
+          <span className={cn("inline-flex items-center gap-1", styles.badge, badgeTone)}>
             {status === "done" && <Check aria-hidden="true" className="size-2.5" />}
-            {badge.label}
+            {badgeLabel}
           </span>
         )}
       </span>
@@ -199,9 +209,9 @@ function PetriFace({ step, surface, status, actor, ready }: PetriFaceProps) {
 }
 
 export function PetriStep(props: PetriStepProps) {
-  const { layout, state, step, surface } = props;
+  const { layout, state, step, surface, labels } = props;
   const { x, y } = layout.center(step);
-  const actor = step.person?.name ?? step.agent?.name ?? "自动任务";
+  const actor = step.person?.name ?? step.agent?.name ?? labels.defaultActor;
   const ready = petriReadyCount(step, state);
   const status = petriStatus(step, state, ready);
   return (
@@ -224,6 +234,7 @@ export function PetriStep(props: PetriStepProps) {
           actor={actor}
           status={status}
           ready={state.active.has(step.id) ? step.inputs.length : ready}
+          labels={labels}
         />
       </BasePopover.Trigger>
       <PetriDetails {...props} actor={actor} status={status} />

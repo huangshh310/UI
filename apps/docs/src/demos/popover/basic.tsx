@@ -5,7 +5,7 @@
  */
 import { Button, Popover } from "@matt-ui/ui";
 
-export const PopoverBasic = () => (
+const PopoverBasic = () => (
   <Popover
     trigger={<Button variant="outline">查看部署详情</Button>}
     label="部署详情"
@@ -18,3 +18,5 @@ export const PopoverBasic = () => (
     </div>
   </Popover>
 );
+
+export default PopoverBasic;

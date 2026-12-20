@@ -1,25 +1,31 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Diamond } from "lucide-react";
 import { cn } from "@matt-ui/utils";
-import {
-  gcFormatShortDate,
-  gcGetBarGeometry,
-  type GanttRange,
-  type GanttTimelineTick,
-} from "./gantt-chart-scale.js";
-import type { GanttGroup, GanttTask } from "./gantt-chart.types.js";
+import { ChevronDown, ChevronRight, Diamond } from "lucide-react";
+import { gcGetBarGeometry, type GanttRange, type GanttTimelineTick } from "./gantt-chart-scale.js";
+import type {
+  GanttChartLabels,
+  GanttDateFormat,
+  GanttGroup,
+  GanttTask,
+} from "./gantt-chart.types.js";
 import {
   ganttBarProgressMap,
   ganttBarSurfaceMap,
   ganttDotToneMap,
 } from "./gantt-chart.variants.js";
 
-export function GanttScaleHeader({ ticks }: { ticks: GanttTimelineTick[] }) {
+export function GanttScaleHeader({
+  ticks,
+  taskColumnLabel,
+}: {
+  ticks: GanttTimelineTick[];
+  taskColumnLabel: string;
+}) {
   return (
-    <div className="flex border-b border-border/75 bg-muted/35">
+    <div data-slot="gantt-scale-header" className="flex border-b border-border/75 bg-muted/35">
       <div className="w-44 shrink-0 border-r border-border/70 px-3 py-2 text-xs font-medium text-muted-foreground sm:w-52">
-        任务与阶段
+        {taskColumnLabel}
       </div>
       <div className="relative h-9 flex-1">
         {ticks.map((tick) => (
@@ -46,7 +52,7 @@ export function GanttGroupHeaderRow(props: {
   onToggle: () => void;
 }) {
   return (
-    <div className="flex border-b border-border/70 bg-muted/30">
+    <div data-slot="gantt-group-header" className="flex border-b border-border/70 bg-muted/30">
       <button
         type="button"
         onClick={props.onToggle}
@@ -74,11 +80,13 @@ function GanttMilestonePin({
   task,
   leftPercent,
   selected,
+  ariaText,
   onSelect,
 }: {
   task: GanttTask;
   leftPercent: number;
   selected: boolean;
+  ariaText: string;
   onSelect: (task: GanttTask) => void;
 }) {
   const anchorAlign = leftPercent > 78 ? "-translate-x-full" : "-translate-x-1/2";
@@ -97,31 +105,39 @@ function GanttMilestonePin({
     >
       <Diamond className="size-3 shrink-0 text-foreground" aria-hidden="true" />
       <span className="whitespace-nowrap">{task.title}</span>
-      <span className="sr-only">（里程碑，{gcFormatShortDate(task.start)}）</span>
+      <span className="sr-only">{ariaText}</span>
     </button>
   );
 }
 
-function GanttTaskBar(props: {
+interface GanttTaskBarProps {
   task: GanttTask;
   range: GanttRange;
   selected: boolean;
   compact: boolean;
+  labels: GanttChartLabels;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+  formatValue: (progress: number) => string;
   onSelect: (task: GanttTask) => void;
-}) {
+}
+
+function GanttTaskBar(props: GanttTaskBarProps) {
   const tone = props.task.tone ?? "signal";
   const progress = Math.max(0, Math.min(100, props.task.progress ?? 0));
   const geo = gcGetBarGeometry(props.task, props.range);
+  const startText = props.formatDate(props.task.start, "short");
   if (props.task.milestone) {
     return (
       <GanttMilestonePin
         task={props.task}
         leftPercent={geo.leftPercent}
         selected={props.selected}
+        ariaText={props.labels.milestoneAria(startText)}
         onSelect={props.onSelect}
       />
     );
   }
+  const endText = props.formatDate(props.task.end, "short");
   return (
     <button
       type="button"
@@ -143,12 +159,10 @@ function GanttTaskBar(props: {
       <span className="relative z-10 truncate font-medium text-foreground">{props.task.title}</span>
       {!props.compact && progress > 0 ? (
         <span className="relative z-10 ml-auto pl-2 font-mono text-[10px] font-semibold text-foreground tabular-nums">
-          {progress}%
+          {props.formatValue(progress)}
         </span>
       ) : null}
-      <span className="sr-only">
-        （{gcFormatShortDate(props.task.start)} 至 {gcFormatShortDate(props.task.end)}）
-      </span>
+      <span className="sr-only">{props.labels.taskRangeAria(startText, endText)}</span>
     </button>
   );
 }
@@ -160,6 +174,9 @@ interface GanttTaskRowProps {
   todayPercent: number | null;
   selected: boolean;
   compact: boolean;
+  labels: GanttChartLabels;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+  formatValue: (progress: number) => string;
   onSelect: (task: GanttTask) => void;
 }
 
@@ -200,35 +217,34 @@ export function GanttTaskRow(p: GanttTaskRowProps) {
             className="pointer-events-none absolute inset-y-0 z-10 w-px bg-signal"
           />
         ) : null}
-        <GanttTaskBar
-          task={p.task}
-          range={p.range}
-          selected={p.selected}
-          compact={p.compact}
-          onSelect={p.onSelect}
-        />
+        <GanttTaskBar {...p} />
       </div>
     </div>
   );
 }
 
-export function GanttViewportBody(props: {
+export interface GanttViewportBodyProps {
   buckets: Array<{ group: GanttGroup | null; items: GanttTask[] }>;
   ticks: GanttTimelineTick[];
   range: GanttRange;
   todayPercent: number | null;
-  collapsedIds: Record<string, boolean>;
+  collapsedSet: ReadonlySet<string>;
   activeTaskId: string | null;
   compact: boolean;
+  labels: GanttChartLabels;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+  formatValue: (progress: number) => string;
   onToggleGroup: (groupId: string) => void;
   onSelectTask: (task: GanttTask) => void;
-}) {
+}
+
+export function GanttViewportBody(props: GanttViewportBodyProps) {
   return (
     <>
-      <GanttScaleHeader ticks={props.ticks} />
+      <GanttScaleHeader ticks={props.ticks} taskColumnLabel={props.labels.taskColumn} />
       {props.buckets.map((bucket) => {
         const gid = bucket.group?.id ?? "__all";
-        const collapsed = Boolean(bucket.group && props.collapsedIds[gid]);
+        const collapsed = Boolean(bucket.group && props.collapsedSet.has(gid));
         return (
           <div key={gid}>
             {bucket.group ? (
@@ -249,6 +265,9 @@ export function GanttViewportBody(props: {
                     todayPercent={props.todayPercent}
                     selected={props.activeTaskId === task.id}
                     compact={props.compact}
+                    labels={props.labels}
+                    formatDate={props.formatDate}
+                    formatValue={props.formatValue}
                     onSelect={props.onSelectTask}
                   />
                 ))

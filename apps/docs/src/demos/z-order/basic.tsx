@@ -3,4 +3,6 @@
  */
 import { ZOrder } from "@matt-ui/ui/catalog";
 
-export const ZOrderBasic = () => <ZOrder fit />;
+const ZOrderBasic = () => <ZOrder fit />;
+
+export default ZOrderBasic;

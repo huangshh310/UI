@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { finderPath } from "./agent-finder.model.js";
-import type { FinderAgent } from "./agent-finder.types.js";
+import { useControllable } from "./agent-finder.state.js";
+import type { AgentFinderBaseProps, AgentFinderData, FinderAgent } from "./agent-finder.types.js";
 
 type Trail = { items: string[][]; index: number };
 export const useFinderNavigation = (agents: readonly FinderAgent[]) => {
@@ -30,3 +31,36 @@ export const useFinderNavigation = (agents: readonly FinderAgent[]) => {
   };
 };
 export type FinderNav = ReturnType<typeof useFinderNavigation>;
+
+export const useFolderNav = (
+  agents: AgentFinderData,
+  onSelect: AgentFinderBaseProps["onSelect"],
+  { query, defaultQuery = "", onQueryChange }: AgentFinderBaseProps,
+) => {
+  const pendingFocus = useRef(false);
+  const restore = () => {
+    const pending = pendingFocus.current;
+    pendingFocus.current = false;
+    return pending;
+  };
+  const [currentQuery, search] = useControllable(query, defaultQuery, onQueryChange);
+  const navigation = useFinderNavigation(agents);
+  const folderId = JSON.stringify(navigation.path.map((agent) => agent.id));
+  const clear = () => {
+    pendingFocus.current = true;
+    if (currentQuery) search("");
+    onSelect?.(null);
+  };
+  const nav = {
+    ...navigation,
+    enter: (ids: string[]) => {
+      clear();
+      navigation.enter(ids);
+    },
+    navigate: (target: Parameters<FinderNav["navigate"]>[0]) => {
+      clear();
+      navigation.navigate(target);
+    },
+  };
+  return { nav, query: currentQuery, search, folderId, restore };
+};

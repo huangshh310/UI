@@ -110,4 +110,47 @@ describe("CommandMenu", () => {
     await user.click(askOpt);
     expect(calls[1]).toEqual(["ask", "zzzzzz"]);
   });
+
+  it("支持受控 query / pages 与 labels 覆盖，以及原生属性透传", async () => {
+    const user = userEvent.setup();
+    const onQueryChange = vi.fn<(q: string) => void>();
+    const onPagesChange = vi.fn<(pages: string[]) => void>();
+
+    const { rerender } = render(
+      <CommandMenu
+        inline
+        data-testid="cmd-root"
+        groups={GROUPS}
+        onQueryChange={onQueryChange}
+        labels={{
+          placeholder: "Search commands...",
+          empty: "No commands found",
+          back: "Go back",
+          selectHint: "Navigate",
+          executeHint: "Run",
+          backHint: "Back",
+          closeHint: "Close",
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("cmd-root")).toBeTruthy();
+    const input = screen.getByPlaceholderText("Search commands...");
+    expect(screen.getByText("Navigate")).toBeTruthy();
+    await user.type(input, "xyz-not-found");
+    expect(onQueryChange).toHaveBeenCalled();
+    expect(await screen.findByText("No commands found")).toBeTruthy();
+
+    rerender(
+      <CommandMenu
+        inline
+        groups={GROUPS}
+        pages={["theme"]}
+        onPagesChange={onPagesChange}
+        labels={{ back: "Go back" }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Go back" }));
+    expect(onPagesChange).toHaveBeenCalledWith([]);
+  });
 });

@@ -1,6 +1,7 @@
 {
   "name": "advanced-data-table",
   "title": "Advanced Data Table",
-  "description": "支持分面筛选、列显隐、行密度切换、批量操作栏与 CSV 导出的高级数据表格。",
-  "categories": ["charts"]
+  "description": "支持分面筛选、列显隐、行密度切换、批量操作栏与 CSV 导出的高级数据表格：行数据由使用者提供并可经 adapter 转换，视图状态受控与非受控，内置加载/空/错误状态。",
+  "categories": ["charts"],
+  "kind": "data"
 }

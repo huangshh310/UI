@@ -47,4 +47,43 @@ describe("AiToolCall", () => {
     await user.click(screen.getByRole("button", { name: "重试工具调用" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it("受控展开只经 onExpandedChange 上报，labels 覆盖状态、载荷与重试文案", async () => {
+    const user = userEvent.setup();
+    const onExpandedChange = vi.fn<(expanded: boolean) => void>();
+    const { rerender } = render(
+      <AiToolCall
+        toolName="run_e2e"
+        status="error"
+        inputJson="{}"
+        expanded={false}
+        onExpandedChange={onExpandedChange}
+        onRetry={() => {}}
+        labels={{ error: "Failed", input: "Input", retry: "Retry call" }}
+      />,
+    );
+    expect(screen.getByText("Failed")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /run_e2e/ }));
+    expect(onExpandedChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByText("Input")).toBeNull();
+
+    rerender(
+      <AiToolCall
+        toolName="run_e2e"
+        status="error"
+        inputJson="{}"
+        expanded
+        onRetry={() => {}}
+        labels={{ input: "Input", retry: "Retry call", copyPayload: (l) => `Copy ${l}` }}
+      />,
+    );
+    expect(screen.getByText("Input")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy Input" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry call" })).toBeTruthy();
+  });
+
+  it("未提供 onRetry 时失败态不渲染重试按钮", () => {
+    render(<AiToolCall toolName="x" status="error" inputJson="{}" defaultExpanded />);
+    expect(screen.queryByRole("button", { name: "重试工具调用" })).toBeNull();
+  });
 });

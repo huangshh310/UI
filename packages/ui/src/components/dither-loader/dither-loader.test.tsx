@@ -22,8 +22,14 @@ describe("DitherLoader", () => {
     expect(status.getAttribute("aria-label")).toBe("加载中");
   });
 
-  it("label 覆盖默认可访问名称", () => {
-    render(<DitherLoader label="正在生成图片" />);
+  it("labels.loading 覆盖默认文案，原生 aria-label 覆盖单个实例名称", () => {
+    render(
+      <>
+        <DitherLoader labels={{ loading: "Loading" }} />
+        <DitherLoader labels={{ loading: "Loading" }} aria-label="正在生成图片" />
+      </>,
+    );
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(screen.getByRole("status", { name: "正在生成图片" })).toBeTruthy();
   });
 

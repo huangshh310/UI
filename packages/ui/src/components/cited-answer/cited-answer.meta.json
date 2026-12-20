@@ -3,5 +3,6 @@
   "title": "Cited Answer",
   "description": "将回答中的句子与资料逐条关联，展开来源即可核对或复制带有重点标记的原文。",
   "categories": ["ai"],
+  "kind": "data",
   "dependencies": ["@matt-ui/utils", "lucide-react"]
 }

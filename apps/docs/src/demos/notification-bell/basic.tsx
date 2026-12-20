@@ -3,4 +3,6 @@
  */
 import { NotificationBell } from "@matt-ui/ui/catalog";
 
-export const NotificationBellBasic = () => <NotificationBell fit />;
+const NotificationBellBasic = () => <NotificationBell fit />;
+
+export default NotificationBellBasic;

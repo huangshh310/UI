@@ -3,4 +3,6 @@
  */
 import { LineMaskReveal } from "@matt-ui/ui/catalog";
 
-export const LineMaskRevealBasic = () => <LineMaskReveal fit />;
+const LineMaskRevealBasic = () => <LineMaskReveal fit />;
+
+export default LineMaskRevealBasic;

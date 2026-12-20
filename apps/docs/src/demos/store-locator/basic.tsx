@@ -3,4 +3,6 @@
  */
 import { StoreLocator } from "@matt-ui/ui/catalog";
 
-export const StoreLocatorBasic = () => <StoreLocator fit />;
+const StoreLocatorBasic = () => <StoreLocator fit />;
+
+export default StoreLocatorBasic;

@@ -39,6 +39,7 @@ export const DirectionalTooltip = ({
   sideOffset = 8,
   delay = 220,
   open,
+  defaultOpen,
   onOpenChange,
   showArrow = true,
   className,
@@ -52,6 +53,7 @@ export const DirectionalTooltip = ({
       </>
     }
     open={open}
+    defaultOpen={defaultOpen}
     onOpenChange={onOpenChange}
     side={side}
     align={align}

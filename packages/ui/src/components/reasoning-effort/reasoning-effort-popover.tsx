@@ -8,6 +8,7 @@ import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
+import { useEffortLabels } from "./reasoning-effort.labels.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
 
 const BAR_HEIGHTS = ["h-1.5", "h-2", "h-2.5", "h-3"] as const;
@@ -97,7 +98,7 @@ const PopoverTriggerButton = ({
   <button
     type="button"
     disabled={disabled}
-    aria-label={`推理深度：${activeOpt.label}`}
+    aria-label={useEffortLabels().popoverTrigger(activeOpt.label)}
     className={cn(
       "inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-solid border-border/90 bg-card px-3 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary/65 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/12 dark:hover:bg-white/[0.06]",
       REASONING_EFFORT_FOCUS_RING,
@@ -125,6 +126,7 @@ export interface ReasoningPopoverProps {
 }
 
 export const ReasoningEffortPopover = (p: ReasoningPopoverProps) => {
+  const labels = useEffortLabels();
   const [open, setOpen] = useState(false);
   const activeOpt = p.options.find((item) => item.value === p.current) ?? p.options[0]!;
 
@@ -148,8 +150,12 @@ export const ReasoningEffortPopover = (p: ReasoningPopoverProps) => {
             className="w-72 overflow-hidden rounded-xl border border-solid border-border/90 bg-popover/98 p-1.5 text-popover-foreground shadow-[0_14px_36px_-12px_rgba(15,23,42,0.24)] backdrop-blur-xl outline-none dark:border-white/12 dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.82)]"
           >
             <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
-              <span className="text-[11px] font-medium text-muted-foreground">推理深度预算</span>
-              <span className="font-mono text-[10px] text-muted-foreground">速度 ↔ 深度</span>
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {labels.popoverTitle}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {labels.popoverScale}
+              </span>
             </div>
             <div className="flex flex-col gap-0.5">
               {p.options.map((opt) => (

@@ -1,66 +1,19 @@
 "use client";
 
-import { AgentSequence, type SeqMessage, type SeqParticipant } from "@matt-ui/ui";
+import { AgentSequence } from "@matt-ui/ui";
 import { useState } from "react";
+import { APPROVAL_DONE_MESSAGES, APPROVAL_PARTICIPANTS, APPROVAL_PENDING_MESSAGES } from "./data";
 
-const people: SeqParticipant[] = [
-  { id: "owner", name: "负责人", kind: "person" },
-  {
-    id: "review",
-    name: "审查助手",
-    model: "Claude Sonnet",
-    description: "检查发布条件并请求人工批准。",
-  },
-];
-const pending: SeqMessage[] = [
-  { id: "review", from: "owner", to: "review", label: "检查发布条件", at: 0 },
-  {
-    id: "note",
-    from: "review",
-    to: "review",
-    label: "核对回归结果",
-    at: 3600000,
-    detail: "所有浏览器回归测试已通过。",
-  },
-  {
-    id: "approval",
-    from: "review",
-    to: "owner",
-    label: "确认发布窗口",
-    at: 3725000,
-    status: "waiting",
-    detail: "请确认是否按计划在今晚发布。",
-  },
-];
-const approved: SeqMessage[] = [
-  ...pending,
-  {
-    id: "ok",
-    from: "owner",
-    to: "review",
-    label: "已确认",
-    kind: "reply",
-    replyTo: "approval",
-    at: 3740000,
-  },
-  {
-    id: "complete",
-    from: "review",
-    to: "owner",
-    label: "已安排发布",
-    kind: "reply",
-    replyTo: "review",
-    at: 3742000,
-  },
-];
-export function AgentSequenceApproval() {
+export default function AgentSequenceApproval() {
   const [done, setDone] = useState(false);
   return (
     <div className="mx-auto w-full max-w-[540px]">
       <AgentSequence
         title="发布审批"
-        participants={people}
-        messages={done ? approved : pending}
+        data={{
+          participants: APPROVAL_PARTICIPANTS,
+          messages: done ? APPROVAL_DONE_MESSAGES : APPROVAL_PENDING_MESSAGES,
+        }}
         running={!done}
       />
       <button

@@ -6,6 +6,7 @@
  */
 import { useTypingGuard } from "@matt-ui/ui";
 import { useState } from "react";
+import { createBatchRequestIds } from "./data";
 
 const BUTTON_CLASS =
   "cursor-pointer rounded-full border border-solid border-border/85 bg-card px-3 py-1 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary/70 dark:border-white/12";
@@ -58,13 +59,7 @@ export default function TypingGuardInspectorDemo() {
   const [text, setText] = useState("");
   const guard = useTypingGuard({ requestIds });
 
-  const pushBatch = () =>
-    setRequestIds((prev) => [
-      ...prev,
-      `req-${prev.length + 1}`,
-      `req-${prev.length + 2}`,
-      `req-${prev.length + 3}`,
-    ]);
+  const pushBatch = () => setRequestIds((prev) => [...prev, ...createBatchRequestIds(prev.length)]);
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-3.5">

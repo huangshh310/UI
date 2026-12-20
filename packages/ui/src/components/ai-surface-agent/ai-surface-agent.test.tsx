@@ -226,4 +226,60 @@ describe("AiSurfaceAgent 产物、溯源、树与高阶数据控件升级", () =
     await user.click(screen.getByText("欧洲西一区"));
     expect(onDataChange).toHaveBeenCalledWith({ region: "eu-west-1" }, "region");
   });
+
+  it("支持 labels 覆盖领域文案与表单错误/只读/禁用/必填契约", async () => {
+    const user = userEvent.setup();
+    const onDataChange = vi.fn<(data: Record<string, unknown>, field: string) => void>();
+    const onAction = vi.fn<(event: SurfaceActionEvent) => void>();
+
+    const view: SurfaceView = {
+      main: [
+        {
+          kind: "citation",
+          index: 1,
+          title: "离线文档",
+          snippet: "本地知识片段",
+        },
+        {
+          kind: "tree",
+          selectActionId: "pick",
+          items: [{ id: "root", label: "根目录" }],
+        },
+        {
+          kind: "control",
+          scope: "#/properties/region",
+          controlType: "combobox",
+        },
+      ],
+    };
+
+    const { container } = render(
+      <AiSurfaceAgent
+        schema={UPGRADE_SCHEMA}
+        uischema={view}
+        data={{ region: "ap-east-1" }}
+        readOnly
+        required
+        error="提交前请检查权限配置"
+        labels={{
+          treeAriaLabel: "拓扑导航树",
+          comboboxPlaceholder: "请选择目标区域",
+          localKnowledgeDomain: "internal-wiki",
+        }}
+        onDataChange={onDataChange}
+        onAction={onAction}
+      />,
+    );
+
+    const root = container.querySelector('[data-slot="ai-surface"]');
+    expect(root?.getAttribute("aria-invalid")).toBe("true");
+    expect(root?.getAttribute("aria-required")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toContain("提交前请检查权限配置");
+    expect(screen.getByRole("tree", { name: "拓扑导航树" })).toBeTruthy();
+    expect(screen.getByPlaceholderText("请选择目标区域")).toBeTruthy();
+    expect(screen.getAllByText("internal-wiki").length).toBeGreaterThanOrEqual(1);
+
+    await user.click(screen.getByText("根目录"));
+    expect(onAction).not.toHaveBeenCalled();
+  });
 });

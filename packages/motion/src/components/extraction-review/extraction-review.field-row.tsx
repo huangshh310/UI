@@ -5,14 +5,8 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@matt-ui/utils";
 import type { RefObject } from "react";
 import { ExrLogo } from "./extraction-review.parts.js";
-import {
-  exrFieldKind,
-  exrFieldLogo,
-  exrFieldTitle,
-  exrTone,
-  type ExrFieldState,
-} from "./extraction-review.model.js";
-import type { ReviewDoc, ReviewField } from "./extraction-review.types.js";
+import { exrFieldKind, exrFieldLogo, exrFieldTitle, exrTone } from "./extraction-review.model.js";
+import type { ExtractionReviewLabels, ReviewDoc, ReviewField } from "./extraction-review.types.js";
 import {
   exrField,
   exrFrom,
@@ -28,24 +22,25 @@ interface FieldProps {
   doc: ReviewDoc;
   revealed: boolean;
   selected: boolean;
-  state?: ExrFieldState;
+  labels: ExtractionReviewLabels;
   onSelect: (fieldId: string) => void;
   registerRef: (fieldId: string, node: HTMLButtonElement | null) => void;
   fieldRefs: RefObject<Map<string, HTMLButtonElement>>;
 }
+
 export const ExrFieldRow = ({
   field,
   index,
   doc,
   revealed,
   selected,
-  state,
+  labels,
   onSelect,
   registerRef,
   fieldRefs,
 }: FieldProps) => {
   const kind = exrFieldKind(field);
-  const markedWrong = state?.status === "wrong";
+  const markedWrong = field.reviewState?.status === "wrong";
   const attrs = fieldAttributes(field, kind, markedWrong, selected, revealed);
 
   return (
@@ -67,9 +62,9 @@ export const ExrFieldRow = ({
           {field.label}
         </code>{" "}
         <span className={exrType}>{field.type}</span>
-        <FieldValue {...{ field, state, doc, revealed }} />{" "}
+        <FieldValue field={field} doc={doc} revealed={revealed} labels={labels} />{" "}
         <span className="sr-only">
-          {!revealed ? "reading" : markedWrong ? "marked wrong" : null}
+          {!revealed ? labels.readingSr : markedWrong ? labels.markedWrongSr : null}
         </span>
       </button>
     </li>
@@ -93,57 +88,73 @@ function fieldAttributes(
     title: revealed ? exrFieldTitle(field) : undefined,
   };
 }
+
+function WrongFieldValue({ value, right }: { value: string; right?: string }) {
+  return (
+    <span className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1">
+      <s
+        className="min-w-0 truncate text-[11px] leading-4 font-normal text-muted-foreground line-through"
+        title={value}
+      >
+        {value}
+      </s>{" "}
+      {right ? (
+        <>
+          <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+          <span
+            className="min-w-0 truncate text-xs leading-4 font-semibold text-foreground"
+            title={right}
+          >
+            {right}
+          </span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 function FieldValue({
   field,
-  state,
   doc,
   revealed,
-}: Pick<FieldProps, "field" | "state" | "doc" | "revealed">) {
-  const markedWrong = state?.status === "wrong";
+  labels,
+}: Pick<FieldProps, "field" | "doc" | "revealed" | "labels">) {
+  const state = field.reviewState;
   const kind = exrFieldKind(field);
-  const right = markedWrong ? state.right : undefined;
   return (
     <>
       {" "}
       {!revealed ? (
         <i className="exr-skel ml-auto h-3 w-12" aria-hidden="true" />
-      ) : markedWrong ? (
-        <span className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1">
-          <s
-            className="min-w-0 truncate text-[11px] leading-4 font-normal text-muted-foreground line-through"
-            title={field.value}
-          >
-            {field.value}
-          </s>{" "}
-          {right ? (
-            <>
-              <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-              <span
-                className="min-w-0 truncate text-xs leading-4 font-semibold text-foreground"
-                title={right}
-              >
-                {right}
-              </span>
-            </>
-          ) : null}
-        </span>
+      ) : state?.status === "wrong" ? (
+        <WrongFieldValue value={field.value} right={state.right} />
       ) : kind === "empty" ? (
-        <span className={cn(exrValue, "font-normal text-muted-foreground")} title="Not in input">
-          Not in input
+        <span
+          className={cn(exrValue, "font-normal text-muted-foreground")}
+          title={labels.notInInput}
+        >
+          {labels.notInInput}
         </span>
       ) : (
         <span className={exrValue} title={field.value}>
           {field.value}
         </span>
       )}{" "}
-      {revealed && kind !== "empty" ? <FieldOriginTag field={field} doc={doc} /> : null}
+      {revealed && kind !== "empty" ? (
+        <FieldOriginTag field={field} doc={doc} inputLabel={labels.inputLabel} />
+      ) : null}
     </>
   );
 }
-function FieldOriginTag({ field, doc }: Pick<FieldProps, "field" | "doc">) {
+
+function FieldOriginTag({
+  field,
+  doc,
+  inputLabel,
+}: Pick<FieldProps, "field" | "doc"> & { inputLabel: string }) {
   const kind = exrFieldKind(field);
   const logo = kind === "empty" ? undefined : exrFieldLogo(field, doc);
-  const originLabel = kind === "input" ? "Input" : field.from?.source;
+  const originLabel = kind === "input" ? inputLabel : field.from?.source;
   return (
     <span className={exrFrom}>
       <ExrLogo logo={logo} className={exrMiniLogo} />

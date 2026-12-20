@@ -3,4 +3,6 @@
  */
 import { AiTldr } from "@matt-ui/ui/catalog";
 
-export const AiTldrBasic = () => <AiTldr fit />;
+const AiTldrBasic = () => <AiTldr fit />;
+
+export default AiTldrBasic;

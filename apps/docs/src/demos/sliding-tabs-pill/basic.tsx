@@ -3,4 +3,6 @@
  */
 import { SlidingTabsPill } from "@matt-ui/ui/catalog";
 
-export const SlidingTabsPillBasic = () => <SlidingTabsPill fit />;
+const SlidingTabsPillBasic = () => <SlidingTabsPill fit />;
+
+export default SlidingTabsPillBasic;

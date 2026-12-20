@@ -3,4 +3,6 @@
  */
 import { PeriodSegmentedControl } from "@matt-ui/ui/catalog";
 
-export const PeriodSegmentedControlBasic = () => <PeriodSegmentedControl fit />;
+const PeriodSegmentedControlBasic = () => <PeriodSegmentedControl fit />;
+
+export default PeriodSegmentedControlBasic;

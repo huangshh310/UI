@@ -4,7 +4,7 @@ import { cn } from "@matt-ui/utils";
 import { AlertTriangle, Lock } from "lucide-react";
 import { motion } from "motion/react";
 import { NODE_H, NODE_W, nodeOrigin, type Point } from "./threat-model.graph.js";
-import type { ThreatFlow, ThreatNode } from "./threat-model.types.js";
+import type { ThreatFlow, ThreatModelLabels, ThreatNode } from "./threat-model.types.js";
 
 function flowEndpoints(from: ThreatNode, to: ThreatNode): { start: Point; end: Point; mid: Point } {
   const a = nodeOrigin(from);
@@ -28,10 +28,12 @@ function FlowBadgeButton(props: {
   mid: Point;
   riskLevel: "high" | "medium" | null;
   selected: boolean;
+  labels: ThreatModelLabels;
   onSelect: () => void;
 }) {
-  const { flow, fromName, toName, mid, riskLevel, selected, onSelect } = props;
-  const riskText = riskLevel ? `，${riskLevel === "high" ? "高风险" : "中风险"}` : "";
+  const { flow, fromName, toName, mid, riskLevel, selected, labels, onSelect } = props;
+  const riskLabel =
+    riskLevel === "high" ? labels.riskHigh : riskLevel === "medium" ? labels.riskMedium : null;
   const tone =
     riskLevel === "high"
       ? "bg-card text-destructive ring-1 ring-destructive/45"
@@ -42,8 +44,9 @@ function FlowBadgeButton(props: {
   return (
     <button
       type="button"
+      data-slot="threat-model-flow"
       title={`${fromName} → ${toName}：${flow.label}`}
-      aria-label={`${fromName} 到 ${toName}，${flow.label}${riskText}`}
+      aria-label={labels.flowAriaLabel(fromName, toName, flow.label, riskLabel)}
       aria-pressed={selected}
       onClick={onSelect}
       style={{ left: mid.x - 12, top: mid.y - 12 }}
@@ -92,10 +95,12 @@ function FlowEdgeSvgItem({
   geo,
   riskLevel,
   isActive,
+  reduced,
 }: {
   geo: ReturnType<typeof flowEndpoints>;
   riskLevel: "high" | "medium" | null;
   isActive: boolean;
+  reduced: boolean;
 }) {
   const stroke = resolveEdgeStroke(riskLevel, isActive);
   const d = orthogonalFlowPath(geo.start, geo.end, geo.mid);
@@ -109,7 +114,7 @@ function FlowEdgeSvgItem({
         opacity={isActive ? 0.95 : 0.42}
         className="transition-[stroke-width,opacity] duration-200"
       />
-      {isActive && (
+      {isActive && !reduced && (
         <motion.path
           d={d}
           fill="none"
@@ -131,16 +136,21 @@ function FlowEdgeSvgItem({
 interface FlowEdgeLayerProps {
   flows: readonly ThreatFlow[];
   nodeMap: Map<string, ThreatNode>;
-  resolvedIds: Set<string>;
+  resolvedIds: ReadonlySet<string>;
   activeFlowId: string | null;
   selectedFlowId: string | null;
   canvas: { width: number; height: number };
+  reduced: boolean;
+  labels: ThreatModelLabels;
   onSelectFlow: (id: string) => void;
 }
 
-export function FlowEdgeLayer(props: FlowEdgeLayerProps) {
-  const { flows, nodeMap, resolvedIds, activeFlowId, selectedFlowId, canvas, onSelectFlow } = props;
-  const items = flows
+function buildEdgeItems(
+  flows: readonly ThreatFlow[],
+  nodeMap: Map<string, ThreatNode>,
+  resolvedIds: ReadonlySet<string>,
+) {
+  return flows
     .map((flow) => {
       const from = nodeMap.get(flow.from);
       const to = nodeMap.get(flow.to);
@@ -149,6 +159,12 @@ export function FlowEdgeLayer(props: FlowEdgeLayerProps) {
       return { flow, from, to, geo: flowEndpoints(from, to), riskLevel };
     })
     .filter((v): v is NonNullable<typeof v> => v !== null);
+}
+
+export function FlowEdgeLayer(props: FlowEdgeLayerProps) {
+  const { flows, nodeMap, resolvedIds, activeFlowId, selectedFlowId, canvas, reduced, labels } =
+    props;
+  const items = buildEdgeItems(flows, nodeMap, resolvedIds);
 
   return (
     <>
@@ -164,6 +180,7 @@ export function FlowEdgeLayer(props: FlowEdgeLayerProps) {
             geo={geo}
             isActive={activeFlowId === flow.id || selectedFlowId === flow.id}
             riskLevel={riskLevel}
+            reduced={reduced}
           />
         ))}
       </svg>
@@ -176,7 +193,8 @@ export function FlowEdgeLayer(props: FlowEdgeLayerProps) {
           mid={geo.mid}
           riskLevel={riskLevel}
           selected={selectedFlowId === flow.id}
-          onSelect={() => onSelectFlow(flow.id)}
+          labels={labels}
+          onSelect={() => props.onSelectFlow(flow.id)}
         />
       ))}
     </>

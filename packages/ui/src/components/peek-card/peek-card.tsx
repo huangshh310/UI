@@ -4,9 +4,14 @@
  * PeekCard：支持悬停防抖与键盘聚焦触发的磨砂富内容链接预览卡片。
  */
 import { cn } from "@matt-ui/utils";
+import { useMemo } from "react";
 import { PreviewCard } from "../preview-card/index.js";
 import type { PeekCardProps, PeekCardStatusTone } from "./peek-card.types.js";
-import { peekCardPopupVariants, peekCardStatusDotVariants } from "./peek-card.variants.js";
+import {
+  DEFAULT_PEEK_CARD_LABELS,
+  peekCardPopupVariants,
+  peekCardStatusDotVariants,
+} from "./peek-card.variants.js";
 
 const TRIGGER_LINK_CLASS = cn(
   "inline-flex items-center gap-1 rounded-md font-medium text-foreground underline decoration-foreground/25 decoration-1 underline-offset-4 outline-none",
@@ -138,7 +143,6 @@ const resolvePeekTrigger = (
 export const PeekCard = (props: PeekCardProps) => {
   const {
     trigger,
-    triggerLabel = "查看预览",
     href,
     statusTone = "signal",
     size = "md",
@@ -146,13 +150,17 @@ export const PeekCard = (props: PeekCardProps) => {
     align = "center",
     delay = 200,
     open,
+    defaultOpen,
     onOpenChange,
+    labels,
   } = props;
+  const text = useMemo(() => ({ ...DEFAULT_PEEK_CARD_LABELS, ...labels }), [labels]);
 
   return (
     <PreviewCard
-      trigger={resolvePeekTrigger(trigger, href, triggerLabel)}
+      trigger={resolvePeekTrigger(trigger, href, text.trigger)}
       open={open}
+      defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
       side={side}
       align={align}
@@ -160,6 +168,7 @@ export const PeekCard = (props: PeekCardProps) => {
       delay={delay}
       popupDataAttributes={{ "data-slot": "peek-card", "data-size": size }}
       className={cn(peekCardPopupVariants({ size }), props.className)}
+      style={props.style}
     >
       <PeekCardBody
         title={props.title}

@@ -1,5 +1,5 @@
 /**
- * CommitTrail 的公开入口行为：分支计数、提交详情、合并子提交、复制哈希与分支切换。
+ * CommitTrail 的公开入口行为：分支计数、提交详情、合并子提交、复制哈希、分支切换、adapter 与状态视图。
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -150,7 +150,7 @@ afterEach(cleanup);
 
 describe("CommitTrail", () => {
   it("渲染分支、提交计数与折叠的合并子提交", () => {
-    render(<CommitTrail branches={BRANCHES} />);
+    render(<CommitTrail data={BRANCHES} />);
 
     expect(screen.getByRole("button", { name: "切换分支：main" })).toBeTruthy();
     expect(screen.getByText("11 commits")).toBeTruthy();
@@ -163,7 +163,7 @@ describe("CommitTrail", () => {
   it("展开普通提交显示作者、哈希、文件与增删行，并复制完整哈希", async () => {
     const user = userEvent.setup();
     const onCopyHash = vi.fn<(hash: string) => void>();
-    render(<CommitTrail branches={BRANCHES} onCopyHash={onCopyHash} />);
+    render(<CommitTrail data={BRANCHES} onCopyHash={onCopyHash} />);
 
     const row = screen.getByRole("button", { name: /Add idempotency keys/ });
     await user.click(row);
@@ -183,7 +183,7 @@ describe("CommitTrail", () => {
 
   it("展开合并提交后子提交进入列表与可访问树，再次点击收起", async () => {
     const user = userEvent.setup();
-    render(<CommitTrail branches={BRANCHES} />);
+    render(<CommitTrail data={BRANCHES} />);
 
     const merge = screen.getByRole("button", { name: /Merge invoice-pdf into main/ });
     await user.click(merge);
@@ -207,7 +207,7 @@ describe("CommitTrail", () => {
         commits: [{ ...BRANCHES[0]!.commits[0]!, status: "running" }],
       },
     ];
-    render(<CommitTrail branches={running} />);
+    render(<CommitTrail data={running} />);
 
     expect(screen.getByText("Committing")).toBeTruthy();
     expect(screen.queryByText("11m")).toBeNull();
@@ -217,7 +217,7 @@ describe("CommitTrail", () => {
   it("从菜单切换分支并回调，计数和行随分支更新", async () => {
     const user = userEvent.setup();
     const onBranchChange = vi.fn<(branch: string) => void>();
-    render(<CommitTrail branches={BRANCHES} onBranchChange={onBranchChange} />);
+    render(<CommitTrail data={BRANCHES} onBranchChange={onBranchChange} />);
 
     await user.click(screen.getByRole("button", { name: "切换分支：main" }));
     await user.click(await screen.findByRole("menuitemradio", { name: "invoice-pdf" }));
@@ -227,5 +227,76 @@ describe("CommitTrail", () => {
     expect(screen.getByText("3 commits")).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByText("Embed fonts in invoice exports")).toBeTruthy();
+  });
+
+  it("支持受控 branch 与 adapter、labels 覆盖", async () => {
+    const user = userEvent.setup();
+    interface RawRef {
+      ref: string;
+      log: { sha: string; subject: string; committer: string; rel: string; iso: string }[];
+    }
+    const raw: RawRef[] = [
+      {
+        ref: "release",
+        log: [
+          {
+            sha: "abcdef1234567890abcdef1234567890abcdef12",
+            subject: "Cut v2.0",
+            committer: "Lin",
+            rel: "2m",
+            iso: "2026-12-20",
+          },
+        ],
+      },
+      { ref: "staging", log: [] },
+    ];
+    const onBranchChange = vi.fn<(branch: string) => void>();
+
+    render(
+      <CommitTrail
+        data={raw}
+        adapter={(refs) =>
+          refs.map((item) => ({
+            name: item.ref,
+            commits: item.log.map((entry) => ({
+              hash: entry.sha,
+              message: entry.subject,
+              author: { name: entry.committer },
+              time: entry.rel,
+              date: entry.iso,
+              files: 1,
+              additions: 5,
+              deletions: 1,
+            })),
+          }))
+        }
+        branch="release"
+        onBranchChange={onBranchChange}
+        labels={{ commitCount: (n) => `${n} 条提交`, switchBranch: (b) => `分支 ${b}` }}
+      />,
+    );
+
+    expect(screen.getByText("1 条提交")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "分支 release" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "staging" }));
+    expect(onBranchChange).toHaveBeenCalledWith("staging");
+    expect(screen.getByRole("button", { name: "分支 release" })).toBeTruthy();
+  });
+
+  it("支持空态、加载态、错误态与重试回调", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+
+    const view = render(<CommitTrail data={[]} />);
+    expect(screen.getByText("这个分支还没有提交")).toBeTruthy();
+
+    view.rerender(<CommitTrail status="loading" labels={{ loading: "正在读取提交记录" }} />);
+    expect(screen.getByText("正在读取提交记录")).toBeTruthy();
+    expect(view.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+
+    view.rerender(<CommitTrail status="error" error="仓库连接超时" onRetry={onRetry} />);
+    expect(screen.getByRole("alert").textContent).toContain("仓库连接超时");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,7 @@
 {
   "name": "waterfall",
   "title": "Waterfall",
-  "description": "智能体多步调用耗时火焰图与嵌套追踪瀑布流，支持树表键盘导航、里程碑标记与时间窗口缩放。",
-  "categories": ["ai", "data-display"]
+  "description": "智能体多步调用耗时火焰图与嵌套追踪瀑布流：数据由使用者提供并可经 adapter 转换，支持树表键盘导航、里程碑标记、时间窗口缩放、受控选中与展开、加载/空/错误状态与文案覆盖。",
+  "categories": ["ai", "data-display"],
+  "kind": "data"
 }

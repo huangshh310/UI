@@ -3,4 +3,6 @@
  */
 import { ChecksumVerifier } from "@matt-ui/ui/catalog";
 
-export const ChecksumVerifierBasic = () => <ChecksumVerifier fit />;
+const ChecksumVerifierBasic = () => <ChecksumVerifier fit />;
+
+export default ChecksumVerifierBasic;

@@ -7,6 +7,7 @@ import { buildSlotKey, isPastSlot } from "./scheduled-runs.model.js";
 import type {
   ScheduledDay,
   ScheduledPart,
+  ScheduledRunsLabels,
   ScheduledRunsMode,
   ScheduledSlot,
 } from "./scheduled-runs.types.js";
@@ -14,16 +15,20 @@ import { srTaskCard } from "./scheduled-runs.variants.js";
 
 export function ModeSwitch(props: {
   mode: ScheduledRunsMode;
+  labels: ScheduledRunsLabels;
   onChange: (next: ScheduledRunsMode) => void;
 }) {
   const groupName = useId();
   const options: { value: ScheduledRunsMode; label: string }[] = [
-    { value: "auto", label: "自动" },
-    { value: "manual", label: "手动" },
+    { value: "auto", label: props.labels.auto },
+    { value: "manual", label: props.labels.manual },
   ];
   return (
-    <fieldset className="m-0 inline-flex items-center rounded-lg bg-muted p-0.5 border-0">
-      <legend className="sr-only">排期模式</legend>
+    <fieldset
+      data-slot="scheduled-runs-mode"
+      className="m-0 inline-flex items-center rounded-lg bg-muted p-0.5 border-0"
+    >
+      <legend className="sr-only">{props.labels.modeGroup}</legend>
       {options.map((opt) => {
         const active = props.mode === opt.value;
         return (
@@ -56,11 +61,16 @@ export function ModeSwitch(props: {
 export function AgentFilterGroup(props: {
   agents: readonly string[];
   activeAgent: string | null;
+  label: string;
   onToggle: (name: string) => void;
 }) {
   if (props.agents.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <fieldset
+      aria-label={props.label}
+      data-slot="scheduled-runs-agents"
+      className="m-0 flex min-w-0 flex-wrap items-center gap-1 border-0 p-0"
+    >
       {props.agents.map((name) => {
         const active = props.activeAgent === name;
         return (
@@ -82,11 +92,15 @@ export function AgentFilterGroup(props: {
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }
 
 interface SessionGridProps {
+  labels: ScheduledRunsLabels;
+  /** 手动模式下正在移动的片段（仅提供 onMove 时） */
+  movingPart: ScheduledPart | null;
+  onMoveSlot: (slot: ScheduledSlot) => void;
   days: readonly ScheduledDay[];
   sessions: readonly string[];
   now: ScheduledSlot;
@@ -101,6 +115,9 @@ interface SessionGridProps {
 }
 
 interface SessionCellProps {
+  labels: ScheduledRunsLabels;
+  movingPart: ScheduledPart | null;
+  onMoveSlot: (slot: ScheduledSlot) => void;
   dayIdx: number;
   sessionIdx: number;
   past: boolean;
@@ -119,9 +136,11 @@ function SessionPartButton({
   part,
   dim,
   selected,
+  agentFallback,
   onSelect,
 }: {
   part: ScheduledPart;
+  agentFallback: string;
   dim: boolean;
   selected: boolean;
   onSelect: () => void;
@@ -142,9 +161,33 @@ function SessionPartButton({
         )}
       </span>
       <span className="flex items-center justify-between gap-1 text-[10.5px] text-muted-foreground">
-        <span className="truncate">{part.agent ?? "代理"}</span>
+        <span className="truncate">{part.agent ?? agentFallback}</span>
         <span className="shrink-0 tabular-nums">{part.usage}%</span>
       </span>
+    </button>
+  );
+}
+
+const slotActionCls =
+  "m-0 cursor-pointer appearance-none rounded-md border border-dashed border-trail-strong/50 bg-trail-strong/10 px-2 py-1 text-[11px] font-medium text-trail-strong hover:bg-trail-strong/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+
+/** 时段内的放置 / 移动入口 */
+function SlotActions(p: SessionCellProps) {
+  if (p.past) return null;
+  const slot = { day: p.dayIdx, session: p.sessionIdx };
+  if (p.pendingTaskSelected && p.used < p.limit) {
+    return (
+      <button type="button" onClick={() => p.onPickSlot(slot)} className={slotActionCls}>
+        {p.labels.placeHere(p.limit - p.used)}
+      </button>
+    );
+  }
+  const moving = p.movingPart;
+  if (!moving || (moving.day === p.dayIdx && moving.session === p.sessionIdx)) return null;
+  if (p.used + moving.usage > p.limit) return null;
+  return (
+    <button type="button" onClick={() => p.onMoveSlot(slot)} className={slotActionCls}>
+      {p.labels.moveHere}
     </button>
   );
 }
@@ -174,18 +217,11 @@ function SessionCell(p: SessionCellProps) {
             dim={p.activeAgent !== null && part.agent !== p.activeAgent}
             onSelect={() => p.onSelectPart(part)}
             part={part}
+            agentFallback={p.labels.agentFallback}
             selected={p.selectedPartKey === part.key}
           />
         ))}
-        {p.pendingTaskSelected && !p.past && p.used < p.limit && (
-          <button
-            type="button"
-            onClick={() => p.onPickSlot({ day: p.dayIdx, session: p.sessionIdx })}
-            className="m-0 cursor-pointer appearance-none rounded-md border border-dashed border-trail-strong/50 bg-trail-strong/10 px-2 py-1 text-[11px] font-medium text-trail-strong hover:bg-trail-strong/15"
-          >
-            排入此时段（余 {p.limit - p.used}%）
-          </button>
-        )}
+        <SlotActions {...p} />
       </div>
       <div aria-hidden="true" className="h-1 w-full overflow-hidden rounded-full bg-border/70">
         <span
@@ -223,6 +259,7 @@ export function SessionCalendarGrid(props: SessionGridProps) {
 
   return (
     <div
+      data-slot="scheduled-runs-grid"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏支持键盘横向滚动浏览多日排期网格
       tabIndex={0}
       className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -238,6 +275,9 @@ export function SessionCalendarGrid(props: SessionGridProps) {
               {days.map((d, dIdx) => (
                 <SessionCell
                   key={`${d.name}-${timeLabel}`}
+                  labels={props.labels}
+                  movingPart={props.movingPart}
+                  onMoveSlot={props.onMoveSlot}
                   activeAgent={props.activeAgent}
                   cellParts={parts.filter((p) => p.day === dIdx && p.session === sIdx)}
                   dayIdx={dIdx}

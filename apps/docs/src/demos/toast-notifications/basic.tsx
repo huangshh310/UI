@@ -3,4 +3,6 @@
  */
 import { ToastNotifications } from "@matt-ui/ui/catalog";
 
-export const ToastNotificationsBasic = () => <ToastNotifications fit />;
+const ToastNotificationsBasic = () => <ToastNotifications fit />;
+
+export default ToastNotificationsBasic;

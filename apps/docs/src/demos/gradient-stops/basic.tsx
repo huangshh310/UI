@@ -3,4 +3,6 @@
  */
 import { GradientStops } from "@matt-ui/ui/catalog";
 
-export const GradientStopsBasic = () => <GradientStops fit />;
+const GradientStopsBasic = () => <GradientStops fit />;
+
+export default GradientStopsBasic;

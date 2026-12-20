@@ -3,4 +3,6 @@
  */
 import { AutocompleteCombobox } from "@matt-ui/ui/catalog";
 
-export const AutocompleteComboboxBasic = () => <AutocompleteCombobox fit />;
+const AutocompleteComboboxBasic = () => <AutocompleteCombobox fit />;
+
+export default AutocompleteComboboxBasic;

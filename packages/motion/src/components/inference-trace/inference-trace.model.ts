@@ -1,4 +1,6 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
+  InferenceTraceLabels,
   InferenceTraceStep,
   InferenceTraceStepKind,
   InferenceTraceStepState,
@@ -46,8 +48,23 @@ export function formatAxisTick(ms: number): string {
   return Number.isInteger(sec) ? `${sec} s` : `${sec.toFixed(1)} s`;
 }
 
-export function formatTokenCount(count: number): string {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.max(0, count));
+export const DEFAULT_INFERENCE_TRACE_LABELS: InferenceTraceLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无推理轨迹",
+  title: "推理轨迹",
+  done: "已完成",
+  running: "生成中",
+  firstToken: "首字延迟",
+  tokens: "输出 Token",
+  speed: (value) => `${value} tok/s`,
+};
+
+/** 默认数值格式：千分位分组并固定小数位，可经 formatValue 覆盖 */
+export function formatTraceValue(value: number, decimals = 0): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(Math.max(0, value));
 }
 
 function pickTickInterval(targetMax: number): number {

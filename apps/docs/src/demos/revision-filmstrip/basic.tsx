@@ -3,4 +3,6 @@
  */
 import { RevisionFilmstrip } from "@matt-ui/ui/catalog";
 
-export const RevisionFilmstripBasic = () => <RevisionFilmstrip fit />;
+const RevisionFilmstripBasic = () => <RevisionFilmstrip fit />;
+
+export default RevisionFilmstripBasic;

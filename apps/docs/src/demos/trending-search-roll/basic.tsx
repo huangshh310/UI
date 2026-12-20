@@ -3,4 +3,6 @@
  */
 import { TrendingSearchRoll } from "@matt-ui/ui/catalog";
 
-export const TrendingSearchRollBasic = () => <TrendingSearchRoll fit />;
+const TrendingSearchRollBasic = () => <TrendingSearchRoll fit />;
+
+export default TrendingSearchRollBasic;

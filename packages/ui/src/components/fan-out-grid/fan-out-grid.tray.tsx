@@ -1,10 +1,10 @@
 /**
- * FanoutGrid 的底部状态图例与重试按钮。
+ * FanoutGrid 的底部状态图例与重试失败任务按钮。
  */
 import { cn } from "@matt-ui/utils";
 import { RefreshCw } from "lucide-react";
 import type { FanoutGridSummary } from "./fan-out-grid.model.js";
-import type { FanoutTaskStatus } from "./fan-out-grid.types.js";
+import type { FanoutGridLabels, FanoutTaskStatus } from "./fan-out-grid.types.js";
 import {
   FANOUT_GRID_LEGEND_STATUSES,
   FANOUT_GRID_STATUS_META,
@@ -19,19 +19,20 @@ import {
 interface FanoutGridTrayProps {
   summary: FanoutGridSummary;
   filter: FanoutTaskStatus | null;
+  labels: FanoutGridLabels;
   onToggleFilter: (status: FanoutTaskStatus) => void;
   failedIds: string[];
-  onRetry?: (ids: string[]) => void;
+  onRetryFailed?: (ids: string[]) => void;
 }
 
 export function FanoutGridTray(props: FanoutGridTrayProps) {
-  const { summary, filter, onToggleFilter, failedIds, onRetry } = props;
+  const { summary, filter, labels, onToggleFilter, failedIds, onRetryFailed } = props;
   return (
     <div data-slot="fan-out-grid-foot" className={fanoutGridFoot}>
       <div
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 状态计数分组是 WAI-ARIA group；fieldset 会引入表单联想
         role="group"
-        aria-label="Show only"
+        aria-label={labels.showOnly}
         className={fanoutGridLegend}
       >
         {FANOUT_GRID_LEGEND_STATUSES.map((status) => {
@@ -49,20 +50,20 @@ export function FanoutGridTray(props: FanoutGridTrayProps) {
               onClick={() => onToggleFilter(status)}
             >
               <span aria-hidden="true" className={cn(fanoutGridSwatch, meta.swatch)} />
-              <span className={fanoutGridKeyCount}>{count}</span> {status}
+              <span className={fanoutGridKeyCount}>{count}</span> {labels.legendStatuses[status]}
             </button>
           );
         })}
       </div>
-      {onRetry && failedIds.length > 0 && (
+      {onRetryFailed && failedIds.length > 0 && (
         <button
           type="button"
           data-slot="fan-out-grid-retry"
           className={fanoutGridRetry}
-          onClick={() => onRetry(failedIds)}
+          onClick={() => onRetryFailed(failedIds)}
         >
           <RefreshCw aria-hidden="true" />
-          Retry failed
+          {labels.retryFailed}
         </button>
       )}
     </div>

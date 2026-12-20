@@ -18,7 +18,7 @@ const TOPICS = [
   { id: "tokens", label: "Design Tokens", icon: <Sliders className="size-3.5" /> },
 ];
 
-export const DrawCheckboxPills = () => {
+const DrawCheckboxPills = () => {
   const [selected, setSelected] = useState<string[]>(["motion", "system", "ai"]);
 
   const toggle = (id: string, next: boolean) =>
@@ -53,3 +53,5 @@ export const DrawCheckboxPills = () => {
     </div>
   );
 };
+
+export default DrawCheckboxPills;

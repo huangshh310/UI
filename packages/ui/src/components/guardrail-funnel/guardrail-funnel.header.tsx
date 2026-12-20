@@ -42,11 +42,13 @@ function GuardrailAgentBadge({ agent, live }: { agent: string; live: boolean }) 
 
 function GuardrailRangeSwitch({
   ranges,
+  rangeGroupLabel,
   selectedRangeId,
   surface,
   onSelectRange,
 }: {
   ranges: readonly GuardrailRangeOption[];
+  rangeGroupLabel: string;
   selectedRangeId?: string;
   surface: GuardrailSurface;
   onSelectRange: (rangeId: string) => void;
@@ -55,7 +57,7 @@ function GuardrailRangeSwitch({
   return (
     <div
       role="radiogroup"
-      aria-label="统计时间范围"
+      aria-label={rangeGroupLabel}
       data-slot="guardrail-ranges"
       className={surfaceStyle.rangeTrack}
     >
@@ -88,6 +90,7 @@ export interface GuardrailHeaderProps {
   agent?: string;
   live: boolean;
   liveLabel: string;
+  rangeGroupLabel: string;
   surface: GuardrailSurface;
   ranges?: readonly GuardrailRangeOption[];
   selectedRangeId?: string;
@@ -111,7 +114,17 @@ function GuardrailLiveBadge({ liveLabel }: { liveLabel: string }) {
 }
 
 export function GuardrailHeader(props: GuardrailHeaderProps) {
-  const { headingId, title, agent, live, liveLabel, surface, ranges, selectedRangeId } = props;
+  const {
+    headingId,
+    title,
+    agent,
+    live,
+    liveLabel,
+    rangeGroupLabel,
+    surface,
+    ranges,
+    selectedRangeId,
+  } = props;
 
   return (
     <header
@@ -133,6 +146,7 @@ export function GuardrailHeader(props: GuardrailHeaderProps) {
         {ranges && ranges.length > 0 && (
           <GuardrailRangeSwitch
             ranges={ranges}
+            rangeGroupLabel={rangeGroupLabel}
             selectedRangeId={selectedRangeId}
             surface={surface}
             onSelectRange={props.onSelectRange}

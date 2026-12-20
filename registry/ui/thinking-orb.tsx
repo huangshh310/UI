@@ -7,9 +7,9 @@
 
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
-export const THINKING_ORB_STATE_LABELS: Record<ThinkingOrbState, string> = {
+export const DEFAULT_THINKING_ORB_LABELS: ThinkingOrbLabels = {
   working: "处理中",
   searching: "检索中",
   solving: "求解中",
@@ -19,6 +19,7 @@ export const THINKING_ORB_STATE_LABELS: Record<ThinkingOrbState, string> = {
   composing: "组织回答",
   breathing: "静候待命",
   shaping: "构思塑形",
+  ariaLabel: (label) => `智能体状态球：${label}`,
 };
 
 export interface OrbThemeAccent {
@@ -116,6 +117,12 @@ export type ThinkingOrbVariant = "minimal" | "framed" | "halo";
 /** 认知状态文字标签相对球体的位置 */
 export type ThinkingOrbLabelPlacement = "bottom" | "right";
 
+/** 组件内部文案：9 种认知状态的说明与默认无障碍名称模板 */
+export interface ThinkingOrbLabels extends Record<ThinkingOrbState, string> {
+  /** 由当前状态文案生成默认 aria-label */
+  ariaLabel: (label: string) => string;
+}
+
 export interface ThinkingOrbProps {
   /** 智能体当前认知状态预设，默认 "working" */
   state?: ThinkingOrbState;
@@ -131,8 +138,10 @@ export interface ThinkingOrbProps {
   paused?: boolean;
   /** 是否显示当前认知状态说明胶囊，默认 false */
   showLabel?: boolean;
-  /** 自定义状态展示文案；传入时会自动展示状态说明 */
+  /** 自定义当前状态的展示文案；传入时会自动展示状态说明 */
   label?: string;
+  /** 覆盖各状态的默认文案与无障碍名称模板 */
+  labels?: Partial<ThinkingOrbLabels>;
   /** 状态说明的排布方位，默认 "bottom" */
   labelPlacement?: ThinkingOrbLabelPlacement;
   /** 是否启用轻微悬浮反馈（适合语音/助手触发器），默认 false */
@@ -1112,6 +1121,10 @@ export const ThinkingOrb = (props: ThinkingOrbProps) => {
   const opts = resolveOrbDefaults(props);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDark = useAutoDarkTheme(props.dark, canvasRef);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_THINKING_ORB_LABELS, ...props.labels }),
+    [props.labels],
+  );
 
   useOrbFluidLoop(canvasRef, {
     state: opts.state,
@@ -1122,7 +1135,7 @@ export const ThinkingOrb = (props: ThinkingOrbProps) => {
     interactive: opts.interactive,
   });
 
-  const resolvedLabel = props.label ?? THINKING_ORB_STATE_LABELS[opts.state];
+  const resolvedLabel = props.label ?? labels[opts.state];
   const frameSize = resolveFrameSize(opts.size, opts.variant);
   return (
     <ThinkingOrbView
@@ -1132,7 +1145,7 @@ export const ThinkingOrb = (props: ThinkingOrbProps) => {
         interactive: opts.interactive,
       })}
       frameSize={frameSize}
-      aria={props["aria-label"] ?? `智能体状态球：${resolvedLabel}`}
+      aria={props["aria-label"] ?? labels.ariaLabel(resolvedLabel)}
       resolvedLabel={resolvedLabel}
       hasVisibleLabel={Boolean(props.label) || opts.showLabel}
       className={props.className}

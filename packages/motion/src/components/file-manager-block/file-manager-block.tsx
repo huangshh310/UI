@@ -2,151 +2,269 @@
 
 /**
  * FileManagerBlock：由 AnimatedFileUpload 与 SelectionBasket 组合的文件资产管理区块。
+ * 文件数据由使用者提供（data，可经 adapter 转换）；上传与删除只通过回调交给使用者，组件不改写数据。
  */
+import { DataState, resolveDataStatus, useAdaptedData } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useId, useMemo } from "react";
 import { AnimatedFileUpload } from "../animated-file-upload/index.js";
 import { SelectionBasket } from "../selection-basket/index.js";
-import { buildFolderSummaries, FileRows, FolderCards, UploadHeader } from "./file-manager-parts.js";
-import type { FileManagerBlockProps, ManagedFileEntry } from "./file-manager-block.types.js";
 import {
-  DEFAULT_MANAGED_FILES,
-  FILE_MANAGER_CONTAINER_STYLES,
-} from "./file-manager-block.variants.js";
+  buildFolderSummaries,
+  DEFAULT_FILE_MANAGER_BLOCK_LABELS,
+  formatFileDate,
+  formatFileSize,
+  useControllable,
+} from "./file-manager-block.model.js";
+import type {
+  FileManagerBlockBaseProps,
+  FileManagerBlockItem,
+  FileManagerBlockProps,
+} from "./file-manager-block.types.js";
+import { FILE_MANAGER_CONTAINER_STYLES } from "./file-manager-block.variants.js";
+import { FileRows, FolderCards, UploadHeader, type FileRowView } from "./file-manager-parts.js";
 
-const mapUploaded = (uploaded: { id: string; name: string; size: number }[]): ManagedFileEntry[] =>
-  uploaded.map((item) => ({
-    id: item.id,
-    name: item.name,
-    folder: "新上传",
-    sizeLabel: `${Math.max(1, Math.round(item.size / 1024))} KB`,
-    updatedAt: "刚刚",
-  }));
+const NO_FILES: FileManagerBlockItem[] = [];
+const NO_IDS: string[] = [];
 
-const mergeUploaded = (
-  prev: ManagedFileEntry[],
-  uploaded: { id: string; name: string; size: number }[],
-): ManagedFileEntry[] => {
-  const added = mapUploaded(uploaded);
-  return [...added.filter((a) => !prev.some((p) => p.id === a.id)), ...prev];
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: FileManagerBlockProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    description: _description,
+    variant: _variant,
+    basketVariant: _basketVariant,
+    compact: _compact,
+    selectedIds: _selectedIds,
+    defaultSelectedIds: _defaultSelectedIds,
+    onSelectedIdsChange: _onSelectedIdsChange,
+    activeFolder: _activeFolder,
+    defaultActiveFolder: _defaultActiveFolder,
+    onActiveFolderChange: _onActiveFolderChange,
+    uploadOpen: _uploadOpen,
+    defaultUploadOpen: _defaultUploadOpen,
+    onUploadOpenChange: _onUploadOpenChange,
+    maxUploadFiles: _maxUploadFiles,
+    uploadAdapter: _uploadAdapter,
+    onUploadFilesChange: _onUploadFilesChange,
+    onDeleteFiles: _onDeleteFiles,
+    formatSize: _formatSize,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const useFileView = ({
+  labels,
+  formatSize,
+  formatDate,
+}: FileManagerBlockBaseProps): FileRowView => {
+  const merged = useMemo(() => ({ ...DEFAULT_FILE_MANAGER_BLOCK_LABELS, ...labels }), [labels]);
+  return {
+    labels: merged,
+    formatSize: formatSize ?? formatFileSize,
+    formatDate: formatDate ?? formatFileDate,
+  };
 };
 
-const createDeleteAction = (onDelete: () => void) => [
-  {
-    id: "delete",
-    label: "删除",
-    tone: "destructive" as const,
-    icon: <Trash2 className="size-3.5" />,
-    onClick: onDelete,
-  },
-];
-
-const useFileManagerState = (props: FileManagerBlockProps) => {
-  const [files, setFiles] = useState(props.initialFiles ?? DEFAULT_MANAGED_FILES);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [activeFolder, setActiveFolder] = useState<string | null>(null);
-  const [showUpload, setShowUpload] = useState(false);
-
+const useFileSelection = (props: FileManagerBlockBaseProps, files: FileManagerBlockItem[]) => {
+  const [selected, setSelected] = useControllable(
+    props.selectedIds,
+    props.defaultSelectedIds ?? NO_IDS,
+    props.onSelectedIdsChange,
+  );
+  const [activeFolder, setActiveFolder] = useControllable(
+    props.activeFolder,
+    props.defaultActiveFolder ?? null,
+    props.onActiveFolderChange,
+  );
   const visibleFiles = activeFolder ? files.filter((f) => f.folder === activeFolder) : files;
-  const visibleIdSet = new Set(visibleFiles.map((f) => f.id));
-  const visibleSelectedIds = selectedIds.filter((id) => visibleIdSet.has(id));
+  const visibleIds = new Set(visibleFiles.map((f) => f.id));
+  const visibleSelected = selected.filter((id) => visibleIds.has(id));
+
   const selectFolder = (next: string | null) => {
     setActiveFolder(next);
-    const nextVisible = next ? files.filter((f) => f.folder === next) : files;
-    const allowed = new Set(nextVisible.map((f) => f.id));
-    setSelectedIds((prev) => prev.filter((id) => allowed.has(id)));
+    const allowed = new Set(files.filter((f) => !next || f.folder === next).map((f) => f.id));
+    const kept = selected.filter((id) => allowed.has(id));
+    if (kept.length !== selected.length) setSelected(kept);
   };
   const toggle = (id: string) =>
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  const handleDelete = () => {
-    const removed = [...visibleSelectedIds];
-    setFiles((prev) => prev.filter((f) => !removed.includes(f.id)));
-    setSelectedIds((prev) => prev.filter((id) => !removed.includes(id)));
+    setSelected(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  const deleteSelected = () => {
+    const removed = visibleSelected;
+    setSelected(selected.filter((id) => !removed.includes(id)));
     props.onDeleteFiles?.(removed);
   };
-
   return {
-    files,
     visibleFiles,
-    selectedIds: visibleSelectedIds,
+    visibleSelected,
     activeFolder,
-    showUpload,
-    setFiles,
-    setSelectedIds,
-    setActiveFolder: selectFolder,
-    setShowUpload,
+    selectFolder,
     toggle,
-    handleDelete,
+    setSelected,
+    deleteSelected,
   };
 };
 
-const FileManagerBasket = ({
-  state,
-  basketVariant,
-}: {
-  state: ReturnType<typeof useFileManagerState>;
-  basketVariant: FileManagerBlockProps["basketVariant"];
+type Selection = ReturnType<typeof useFileSelection>;
+
+interface FileListRegionProps {
+  props: FileManagerBlockBaseProps;
+  files: FileManagerBlockItem[];
+  selection: Selection;
+  view: FileRowView;
+}
+
+const FileListContent = ({ props, files, selection, view }: FileListRegionProps) => {
+  const compact = props.compact ?? false;
+  const folders = useMemo(() => buildFolderSummaries(files), [files]);
+  const actions = props.onDeleteFiles
+    ? [
+        {
+          id: "delete",
+          label: view.labels.delete,
+          tone: "destructive" as const,
+          icon: <Trash2 className="size-3.5" />,
+          onClick: selection.deleteSelected,
+        },
+      ]
+    : [];
+  return (
+    <>
+      <FolderCards
+        folders={folders}
+        activeFolder={selection.activeFolder}
+        compact={compact}
+        labels={view.labels}
+        onSelectFolder={selection.selectFolder}
+      />
+      <FileRows
+        files={selection.visibleFiles}
+        selectedIds={selection.visibleSelected}
+        activeFolder={selection.activeFolder}
+        compact={compact}
+        view={view}
+        onToggle={selection.toggle}
+        onClearFolder={() => selection.selectFolder(null)}
+      />
+      <div data-slot="file-manager-basket" className="flex justify-center">
+        <SelectionBasket
+          count={selection.visibleSelected.length}
+          totalCount={selection.visibleFiles.length}
+          variant={props.basketVariant ?? "default"}
+          floating={false}
+          onSelectAll={() => selection.setSelected(selection.visibleFiles.map((f) => f.id))}
+          onClear={() => selection.setSelected([])}
+          actions={actions}
+        />
+      </div>
+    </>
+  );
+};
+
+const useUploadOpen = (props: FileManagerBlockBaseProps) => {
+  const [open, setOpen] = useControllable(
+    props.uploadOpen,
+    props.defaultUploadOpen ?? false,
+    props.onUploadOpenChange,
+  );
+  return { open, toggle: () => setOpen(!open) };
+};
+
+const FileManagerBody = ({
+  props,
+  status,
+  files,
+  selection,
+  view,
+  uploadOpen,
+  compact,
+}: FileListRegionProps & {
+  status: ReturnType<typeof resolveDataStatus>;
+  uploadOpen: boolean;
+  compact: boolean;
 }) => (
-  <div className="flex justify-center">
-    <SelectionBasket
-      count={state.selectedIds.length}
-      totalCount={state.visibleFiles.length}
-      variant={basketVariant ?? "default"}
-      floating={false}
-      onSelectAll={() => state.setSelectedIds(state.visibleFiles.map((f) => f.id))}
-      onClear={() => state.setSelectedIds([])}
-      actions={createDeleteAction(state.handleDelete)}
-    />
-  </div>
+  <>
+    {props.onUploadFilesChange && uploadOpen && (
+      <AnimatedFileUpload
+        compact={compact}
+        maxFiles={props.maxUploadFiles ?? 4}
+        uploadAdapter={props.uploadAdapter}
+        onFilesChange={props.onUploadFilesChange}
+      />
+    )}
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+    >
+      <FileListContent props={props} files={files} selection={selection} view={view} />
+    </DataState>
+  </>
 );
 
-export const FileManagerBlock = (props: FileManagerBlockProps) => {
+export function FileManagerBlock<TSource = FileManagerBlockItem[]>(
+  props: FileManagerBlockProps<TSource>,
+) {
+  const files = useAdaptedData(props) ?? NO_FILES;
+  const status = resolveDataStatus(props.status, files.length === 0);
+  const view = useFileView(props);
+  const selection = useFileSelection(props, files);
+  const upload = useUploadOpen(props);
+  const titleId = useId();
   const variant = props.variant ?? "default";
   const compact = props.compact ?? false;
-  const state = useFileManagerState(props);
 
   return (
-    <div
+    <article
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="file-manager-block"
       data-variant={variant}
+      data-status={status}
       className={cn(
         "@container flex w-full max-w-4xl flex-col rounded-[24px] border border-solid",
         compact ? "gap-3.5 p-4 sm:p-5" : "gap-4 p-5 sm:p-6",
         FILE_MANAGER_CONTAINER_STYLES[variant],
         props.className,
       )}
+      {...nativeDivProps(props)}
     >
       <UploadHeader
-        title={props.title ?? "组件资产库"}
-        description={props.description ?? "管理样式源码、清单与静态资源。"}
-        fileCount={state.files.length}
-        open={state.showUpload}
-        onToggle={() => state.setShowUpload((open) => !open)}
+        titleId={titleId}
+        title={props.title ?? view.labels.title}
+        description={props.description}
+        fileCount={status === "success" ? files.length : null}
+        open={upload.open}
+        labels={view.labels}
+        onToggle={props.onUploadFilesChange ? upload.toggle : undefined}
       />
-      {state.showUpload && (
-        <AnimatedFileUpload
-          label="拖拽资源文件到这里上传"
-          compact={compact}
-          maxFiles={4}
-          onFilesChange={(uploaded) => state.setFiles((prev) => mergeUploaded(prev, uploaded))}
-        />
-      )}
-      <FolderCards
-        folders={buildFolderSummaries(state.files)}
-        activeFolder={state.activeFolder}
+      <FileManagerBody
+        props={props}
+        status={status}
+        files={files}
+        selection={selection}
+        view={view}
+        uploadOpen={upload.open}
         compact={compact}
-        onSelectFolder={state.setActiveFolder}
       />
-      <FileRows
-        files={state.visibleFiles}
-        selectedIds={state.selectedIds}
-        activeFolder={state.activeFolder}
-        compact={compact}
-        onToggle={state.toggle}
-        onClearFolder={() => state.setActiveFolder(null)}
-      />
-      <FileManagerBasket state={state} basketVariant={props.basketVariant} />
-    </div>
+    </article>
   );
-};
+}

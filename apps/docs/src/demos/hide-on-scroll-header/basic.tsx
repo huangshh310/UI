@@ -3,4 +3,6 @@
  */
 import { HideOnScrollHeader } from "@matt-ui/ui/catalog";
 
-export const HideOnScrollHeaderBasic = () => <HideOnScrollHeader fit />;
+const HideOnScrollHeaderBasic = () => <HideOnScrollHeader fit />;
+
+export default HideOnScrollHeaderBasic;

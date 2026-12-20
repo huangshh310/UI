@@ -2,9 +2,9 @@ import { Clock } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@matt-ui/utils";
 import { MailPixelMark, SourceGlyph, teamColor } from "./agent-mailroom.art.js";
-import type { OpenMail } from "./agent-mailroom.model.js";
+import { formatMailCount, type OpenMail } from "./agent-mailroom.model.js";
 import { mailroomStates } from "./agent-mailroom.variants.js";
-import type { MailroomMail, MailroomTeam } from "./agent-mailroom.types.js";
+import type { AgentMailroomLabels, MailroomMail, MailroomTeam } from "./agent-mailroom.types.js";
 
 function TeamMailCard(props: {
   item: MailroomMail;
@@ -22,6 +22,7 @@ function TeamMailCard(props: {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
       type="button"
+      data-slot="agent-mailroom-card"
       className={mailroomStates.mailCard}
       onClick={(event) => props.onOpen(item, event.currentTarget)}
     >
@@ -56,13 +57,15 @@ function TeamColumn(props: {
   index: number;
   items: MailroomMail[];
   reduced: boolean;
+  labels: AgentMailroomLabels;
+  formatValue?: (value: number) => string;
   onOpen: OpenMail;
 }) {
-  const { team, items } = props;
+  const { team, items, labels } = props;
   const color = teamColor(team, props.index);
   const total = (team.count ?? 0) + items.length;
   return (
-    <div data-mr-team={team.id} className={mailroomStates.column}>
+    <div data-slot="agent-mailroom-team" data-mr-team={team.id} className={mailroomStates.column}>
       <div className="flex items-center justify-between gap-2 px-1 pb-0.5">
         <span className="inline-flex shrink-0 items-center gap-1" aria-hidden="true">
           {team.agents.slice(0, 3).map((agent) => (
@@ -73,13 +76,13 @@ function TeamColumn(props: {
           {team.name}
         </span>
         <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
-          {total}
+          {formatMailCount(total, props.formatValue)}
         </span>
       </div>
       <div className="flex flex-col gap-2">
         {items.length === 0 ? (
           <div className="flex h-[88px] items-center justify-center rounded-xl border border-dashed border-border text-[11px] text-muted-foreground">
-            等待分配请求
+            {labels.teamEmpty}
           </div>
         ) : (
           items.map((item) => (
@@ -102,6 +105,8 @@ export function MailroomBoard(props: {
   teams: MailroomTeam[];
   byTeam: Map<string, MailroomMail[]>;
   narrow: boolean;
+  labels: AgentMailroomLabels;
+  formatValue?: (value: number) => string;
   onOpen: OpenMail;
 }) {
   const reduced = Boolean(useReducedMotion());
@@ -111,7 +116,7 @@ export function MailroomBoard(props: {
       ? "grid-cols-2"
       : "grid-cols-3";
   return (
-    <div className={cn("grid gap-3.5", cols)}>
+    <div data-slot="agent-mailroom-board" className={cn("grid gap-3.5", cols)}>
       {props.teams.map((team, index) => (
         <TeamColumn
           key={team.id}
@@ -119,6 +124,8 @@ export function MailroomBoard(props: {
           index={index}
           items={props.byTeam.get(team.id) ?? []}
           reduced={reduced}
+          labels={props.labels}
+          formatValue={props.formatValue}
           onOpen={props.onOpen}
         />
       ))}

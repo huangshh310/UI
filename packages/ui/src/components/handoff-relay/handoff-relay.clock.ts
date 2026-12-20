@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HandoffRelayProps, RelayEndStatus } from "./handoff-relay.types.js";
+import type {
+  HandoffRelayBaseProps,
+  HandoffRelayLabels,
+  RelayEndStatus,
+} from "./handoff-relay.types.js";
 
 export interface RelayClockState {
   currentTime: number;
@@ -18,6 +22,7 @@ export function useRelayProgressEffects(
   totalDurationMs: number,
   activeAgentId: string | undefined,
   endStatus: RelayEndStatus | undefined,
+  labels: Pick<HandoffRelayLabels, "announceHandoff" | "announceFinish">,
   onHandoff?: (from: string, to: string) => void,
   onFinish?: (status?: RelayEndStatus) => void,
 ) {
@@ -29,24 +34,26 @@ export function useRelayProgressEffects(
     const prev = prevAgentRef.current;
     if (prev && activeAgentId && prev !== activeAgentId) {
       onHandoff?.(prev, activeAgentId);
-      setAnnounce(`任务已交接至 ${activeAgentId}`);
+      setAnnounce(labels.announceHandoff(activeAgentId));
     }
     prevAgentRef.current = activeAgentId;
-  }, [activeAgentId, onHandoff]);
+  }, [activeAgentId, labels, onHandoff]);
 
   useEffect(() => {
     const isDone = totalDurationMs > 0 && currentTime >= totalDurationMs;
     if (isDone && !finishedRef.current) {
       finishedRef.current = true;
       onFinish?.(endStatus);
-      setAnnounce(`接力运行${endStatus === "failed" ? "已失败" : "已完成"}`);
+      setAnnounce(labels.announceFinish(endStatus));
     } else if (!isDone) {
       finishedRef.current = false;
     }
-  }, [currentTime, endStatus, onFinish, totalDurationMs]);
+  }, [currentTime, endStatus, labels, onFinish, totalDurationMs]);
 
   return announce;
 }
+
+const TICK_INTERVAL_MS = 100;
 
 function usePlaybackLoop(
   active: boolean,
@@ -58,9 +65,9 @@ function usePlaybackLoop(
   useEffect(() => {
     if (!active || totalDurationMs <= 0) return;
     let last = performance.now();
-    let rafId = 0;
-
-    const step = (now: number) => {
+    // 以 100ms 步长驱动时钟，与 0.1s 展示精度对齐，避免逐帧 setState
+    const timerId = window.setInterval(() => {
+      const now = performance.now();
       const delta = (now - last) * speed;
       last = now;
       setTime((prev) => {
@@ -71,45 +78,59 @@ function usePlaybackLoop(
         }
         return next;
       });
-      rafId = requestAnimationFrame(step);
-    };
+    }, TICK_INTERVAL_MS);
 
-    rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
+    return () => window.clearInterval(timerId);
   }, [active, setTime, speed, stop, totalDurationMs]);
 }
 
-export function useRelayClock(props: HandoffRelayProps, totalDurationMs: number): RelayClockState {
-  const controlled = props.time !== undefined;
-  const speed = Math.max(0.1, props.speed ?? 1);
-  const [internalTime, setInternalTime] = useState<number>(() => props.initialTime ?? 0);
+type RelayClockProps = Pick<
+  HandoffRelayBaseProps,
+  "time" | "defaultTime" | "onTimeChange" | "autoPlay" | "speed"
+>;
+
+export function useRelayClock(
+  props: RelayClockProps,
+  totalDurationMs: number,
+  enabled: boolean,
+): RelayClockState {
+  const { time, defaultTime, onTimeChange, autoPlay, speed: rawSpeed } = props;
+  const controlled = time !== undefined;
+  const [internalTime, setInternalTime] = useState<number>(() => defaultTime ?? 0);
   const [playing, setPlaying] = useState<boolean>(
-    () => !controlled && (props.autoPlay ?? true) && (props.initialTime ?? 0) < totalDurationMs,
+    () => !controlled && (autoPlay ?? true) && (defaultTime ?? 0) < totalDurationMs,
   );
-
   const pause = useCallback(() => setPlaying(false), []);
-  usePlaybackLoop(!controlled && playing, speed, totalDurationMs, setInternalTime, pause);
-
+  usePlaybackLoop(
+    enabled && !controlled && playing,
+    Math.max(0.1, rawSpeed ?? 1),
+    totalDurationMs,
+    setInternalTime,
+    pause,
+  );
   const resume = useCallback(() => {
     if (totalDurationMs <= 0) return;
     setInternalTime((prev) => (prev >= totalDurationMs ? 0 : prev));
     setPlaying(true);
   }, [totalDurationMs]);
-
   const restart = useCallback(() => {
     setInternalTime(0);
+    onTimeChange?.(0);
     setPlaying(totalDurationMs > 0);
-  }, [totalDurationMs]);
-
-  const jumpTo = useCallback((ms: number) => {
-    setPlaying(false);
-    setInternalTime(Math.max(0, ms));
-  }, []);
-
+  }, [onTimeChange, totalDurationMs]);
+  const jumpTo = useCallback(
+    (ms: number) => {
+      const clamped = Math.max(0, ms);
+      setPlaying(false);
+      setInternalTime(clamped);
+      onTimeChange?.(clamped);
+    },
+    [onTimeChange],
+  );
   return {
-    currentTime: controlled ? (props.time ?? 0) : internalTime,
+    currentTime: controlled ? (time ?? 0) : internalTime,
     controlled,
-    playing: !controlled && playing,
+    playing: enabled && !controlled && playing,
     pause,
     resume,
     restart,

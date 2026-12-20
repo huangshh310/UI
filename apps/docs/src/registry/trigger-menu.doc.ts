@@ -1,9 +1,6 @@
 /**
  * TriggerMenu 的文档数据：多触发符光标锚定检索菜单与 PromptInput 挂载说明。
  */
-import { TriggerMenuBasic } from "@/demos/trigger-menu/basic";
-import { TriggerMenuPromptComposer } from "@/demos/trigger-menu/prompt-composer";
-import { TriggerMenuSlashNotes } from "@/demos/trigger-menu/slash-notes";
 import type { ComponentDoc } from "./registry.types";
 
 export const TRIGGER_MENU_DOC: ComponentDoc = {
@@ -13,13 +10,6 @@ export const TRIGGER_MENU_DOC: ComponentDoc = {
     "光标锚定多触发符检索浮层，支持 @ 文件引用、/ 斜杠指令补全，并可直接包裹 PromptInput 实现零侵入挂载。",
   category: "ai",
   registryName: "trigger-menu",
-  dependencies: [
-    "@ui-sdk/react@0.1.0-beta.13",
-    "class-variance-authority",
-    "lucide-react",
-    "clsx",
-    "tailwind-merge",
-  ],
   usage: `import { PromptInput } from "@/components/ui/prompt-input";
 import { TriggerMenu } from "@/components/ui/trigger-menu";
 
@@ -38,14 +28,12 @@ export function Example() {
       description:
         "零侵入包裹 PromptInput，实时追踪光标弹出 @文件 与 /指令 候选菜单，回车优先补全指令。",
       file: "trigger-menu/prompt-composer.tsx",
-      Demo: TriggerMenuPromptComposer,
     },
     {
       slug: "basic",
       name: "内置多触发符文本框",
       description: "省略子元素时渲染内置输入区，同时监听 @ 文件与 # 标签触发规则。",
       file: "trigger-menu/basic.tsx",
-      Demo: TriggerMenuBasic,
       directory: false,
     },
     {
@@ -53,7 +41,6 @@ export function Example() {
       name: "灵感笔记斜杠写作指令（/ 与 @）",
       description: "在长文笔记中键入 / 呼出 AI 润色/摘要/翻译命令，或键入 @ 插入本地行程资料。",
       file: "trigger-menu/slash-notes.tsx",
-      Demo: TriggerMenuSlashNotes,
       directory: false,
     },
   ],

@@ -94,7 +94,7 @@ export const WORKSPACE_STEPS: StepperStepConfig<WorkspaceFormValues>[] = [
           onChange={(members) => setValues({ members })}
           validate={(item) => (item.includes("@") ? null : "请输入有效邮箱地址")}
           placeholder="输入邮箱后按回车添加"
-          ariaLabel="添加成员邮箱"
+          labels={{ input: "添加成员邮箱" }}
         />
       </StepperField>
     ),

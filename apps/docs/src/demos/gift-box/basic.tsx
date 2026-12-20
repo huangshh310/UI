@@ -3,4 +3,6 @@
  */
 import { GiftBox } from "@matt-ui/ui/catalog";
 
-export const GiftBoxBasic = () => <GiftBox fit />;
+const GiftBoxBasic = () => <GiftBox fit />;
+
+export default GiftBoxBasic;

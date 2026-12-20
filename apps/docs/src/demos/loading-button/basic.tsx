@@ -3,4 +3,6 @@
  */
 import { LoadingButton } from "@matt-ui/ui/catalog";
 
-export const LoadingButtonBasic = () => <LoadingButton fit />;
+const LoadingButtonBasic = () => <LoadingButton fit />;
+
+export default LoadingButtonBasic;

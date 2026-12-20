@@ -2,5 +2,6 @@
   "name": "latency-range",
   "title": "Latency Range",
   "description": "按时段展示智能体响应延迟的 p50 至 p95 范围，标出超过目标的部分，支持逐时查看实际延迟与运行次数。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

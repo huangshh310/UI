@@ -7,7 +7,7 @@
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/registry/helpers";
-import type { ComponentDoc } from "@/registry/registry.types";
+import type { EntrySummary } from "@/registry/registry.types";
 
 const LINK_CLASSES =
   "inline-flex shrink-0 scroll-mx-10 items-center rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-(--site-surface) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
@@ -74,7 +74,7 @@ const EdgeButton = ({ side, onClick }: { side: "left" | "right"; onClick: () => 
   </div>
 );
 
-export const CategoryJumpNav = ({ groups }: { groups: [string, ComponentDoc[]][] }) => {
+export const CategoryJumpNav = ({ groups }: { groups: [string, EntrySummary[]][] }) => {
   const { listRef, overflow, sync, scrollByStep } = useHorizontalOverflow();
 
   return (

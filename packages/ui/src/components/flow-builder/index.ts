@@ -1,8 +1,9 @@
 /**
  * FlowBuilder 组件目录的出口。
  */
-export { FlowBuilder, FLOW_DEFAULT_TEMPLATES, FLOW_DEFAULT_TRIGGERS } from "./flow-builder.js";
+export { FlowBuilder } from "./flow-builder.js";
 export type {
+  FlowBuilderLabels,
   FlowBuilderProps,
   FlowPath,
   FlowStatus,

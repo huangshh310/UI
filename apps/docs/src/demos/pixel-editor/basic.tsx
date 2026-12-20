@@ -3,4 +3,6 @@
  */
 import { PixelEditor } from "@matt-ui/ui/catalog";
 
-export const PixelEditorBasic = () => <PixelEditor fit />;
+const PixelEditorBasic = () => <PixelEditor fit />;
+
+export default PixelEditorBasic;

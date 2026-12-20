@@ -3,4 +3,6 @@
  */
 import { HandAnnotations } from "@matt-ui/ui/catalog";
 
-export const HandAnnotationsBasic = () => <HandAnnotations fit />;
+const HandAnnotationsBasic = () => <HandAnnotations fit />;
+
+export default HandAnnotationsBasic;

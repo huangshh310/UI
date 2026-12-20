@@ -6,7 +6,7 @@
 import { LockInput } from "@matt-ui/ui";
 import { Globe, Search } from "lucide-react";
 
-export const LockInputSizes = () => (
+const LockInputSizes = () => (
   <div className="flex w-full max-w-md flex-col gap-4">
     <LockInput
       label="紧凑 · sm"
@@ -34,3 +34,5 @@ export const LockInputSizes = () => (
     />
   </div>
 );
+
+export default LockInputSizes;

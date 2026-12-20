@@ -1,4 +1,4 @@
-import type { RoadmapHealth, RoadmapLane } from "./agent-roadmap.types.js";
+import type { AgentRoadmapHealth, AgentRoadmapItem } from "./agent-roadmap.types.js";
 
 const dayMs = 86400000;
 export const roadDay = (date: string) => Date.parse(date) / dayMs;
@@ -6,15 +6,14 @@ export const localToday = () => {
   const now = new Date();
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / dayMs;
 };
-export function roadDate(day: number) {
-  const date = new Date(day * dayMs);
-  return `${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
-}
+/** 默认日期格式：按 UTC 日历取月日 */
+export const formatRoadDate = (date: Date) => `${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
+export const roadDayDate = (day: number) => new Date(day * dayMs);
 export const roadRatio = (value: number) => Math.max(0, Math.min(1, value));
 export const roadRow = 62;
 export const roadTop = 104;
 
-function roadHealth(lane: RoadmapLane, late: number): RoadmapHealth {
+function roadHealth(lane: AgentRoadmapItem, late: number): AgentRoadmapHealth {
   if (lane.health) return lane.health;
   if (lane.progress >= 1) return "done";
   if (lane.needs) return "waiting";
@@ -22,12 +21,11 @@ function roadHealth(lane: RoadmapLane, late: number): RoadmapHealth {
   return late > 0 ? "at-risk" : "on-track";
 }
 
-function roadTask(lane: RoadmapLane) {
+function roadTask(lane: AgentRoadmapItem) {
   const start = roadDay(lane.start);
   const target = roadDay(lane.target);
   const projected = lane.projected ? roadDay(lane.projected) : target;
   const late = Math.max(0, projected - target);
-  const delay = late >= 14 && late % 7 === 0 ? `${late / 7} 周` : `${late} 天`;
   const progress = roadRatio(lane.progress);
   const health = roadHealth(lane, late);
   return {
@@ -36,7 +34,6 @@ function roadTask(lane: RoadmapLane) {
     target,
     projected,
     late,
-    delay,
     progress,
     health,
     end: Math.max(target, projected),
@@ -59,7 +56,8 @@ function roadTicks(first: number, last: number, daily: boolean) {
     const next = Date.UTC(year, month, 1) / dayMs;
     months.push({
       day,
-      label: `${month === 1 ? `${year}年` : ""}${month}月`,
+      year,
+      month,
       days: Math.min(next, last + 1) - day,
     });
     day = next;
@@ -68,7 +66,7 @@ function roadTicks(first: number, last: number, daily: boolean) {
 }
 
 export function roadCalendar(
-  lanes: readonly RoadmapLane[],
+  lanes: readonly AgentRoadmapItem[],
   from: string | undefined,
   to: string | undefined,
   today: number,

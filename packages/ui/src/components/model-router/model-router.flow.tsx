@@ -12,6 +12,7 @@ import type { RouterModel } from "./model-router.types.js";
 interface RouterFlowProps {
   models: readonly RouterModel[];
   exactShares: Record<string, number>;
+  palette: readonly string[];
   hoveredId: string | null;
   onHoverChange: (id: string | null) => void;
 }
@@ -77,6 +78,7 @@ function measureTrackLength(pathEl: SVGPathElement | undefined, fallback: number
 function FlowRoutePaths(props: {
   model: RouterModel;
   index: number;
+  palette: readonly string[];
   share: number;
   path: string;
   endX: number;
@@ -86,8 +88,20 @@ function FlowRoutePaths(props: {
   onEnter: () => void;
   onLeave: () => void;
 }) {
-  const { model, index, share, path, endX, targetY, active, onLineNode, onEnter, onLeave } = props;
-  const color = resolveModelColor(model, index);
+  const {
+    model,
+    index,
+    palette,
+    share,
+    path,
+    endX,
+    targetY,
+    active,
+    onLineNode,
+    onEnter,
+    onLeave,
+  } = props;
+  const color = resolveModelColor(model, index, palette);
   const bandWidth = Number(Math.max(2, 2 + (share / 100) * 16).toFixed(2));
   const routeStyle = { "--mr-c": color } as CSSProperties;
 
@@ -110,16 +124,17 @@ function FlowRoutePaths(props: {
 
 function FlowModelLabels(props: {
   models: readonly RouterModel[];
+  palette: readonly string[];
   metrics: ReturnType<typeof computeFlowMetrics>;
   hoveredId: string | null;
   onHoverChange: (id: string | null) => void;
 }) {
-  const { models, metrics, hoveredId, onHoverChange } = props;
+  const { models, palette, metrics, hoveredId, onHoverChange } = props;
   return (
     <>
       {models.map((model, index) => {
         const targetY = models.length === 1 ? metrics.midY : metrics.padY + index * metrics.rowStep;
-        const color = resolveModelColor(model, index);
+        const color = resolveModelColor(model, index, palette);
         return (
           <div
             key={model.id}
@@ -149,6 +164,7 @@ function FlowModelLabels(props: {
 function buildFlowTracks(
   models: readonly RouterModel[],
   exactShares: Record<string, number>,
+  palette: readonly string[],
   m: ReturnType<typeof computeFlowMetrics>,
   lineNodes: Record<string, SVGPathElement | undefined>,
 ): FlowTrackDescriptor[] {
@@ -159,7 +175,7 @@ function buildFlowTracks(
     return {
       id: model.id,
       d,
-      color: resolveModelColor(model, index),
+      color: resolveModelColor(model, index, palette),
       share: exactShares[model.id] ?? 0,
       length: measureTrackLength(lineNodes[model.id], fallback),
     };
@@ -171,6 +187,7 @@ function useFlowStreakEngine(
   lineRefs: React.RefObject<Record<string, SVGPathElement | undefined>>,
   models: readonly RouterModel[],
   exactShares: Record<string, number>,
+  palette: readonly string[],
   width: number,
   hoveredId: string | null,
 ) {
@@ -180,13 +197,13 @@ function useFlowStreakEngine(
     const layer = streakLayerRef.current;
     if (!layer) return;
     const metrics = computeFlowMetrics(width, models.length);
-    const tracks = buildFlowTracks(models, exactShares, metrics, lineRefs.current);
+    const tracks = buildFlowTracks(models, exactShares, palette, metrics, lineRefs.current);
     if (!engineRef.current) {
       engineRef.current = createStreakEngine(layer, tracks);
     } else {
       engineRef.current.updateTracks(tracks);
     }
-  }, [streakLayerRef, lineRefs, models, exactShares, width]);
+  }, [streakLayerRef, lineRefs, models, exactShares, palette, width]);
 
   useEffect(() => {
     engineRef.current?.setHovered(hoveredId);
@@ -201,14 +218,14 @@ function useFlowStreakEngine(
 }
 
 export function RouterFlowDiagram(props: RouterFlowProps) {
-  const { models, exactShares, hoveredId, onHoverChange } = props;
+  const { models, exactShares, palette, hoveredId, onHoverChange } = props;
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const streakLayerRef = useRef<SVGGElement | null>(null);
   const lineRefs = useRef<Record<string, SVGPathElement | undefined>>({});
   const width = useContainerWidth(wrapRef);
   const m = computeFlowMetrics(width, models.length);
 
-  useFlowStreakEngine(streakLayerRef, lineRefs, models, exactShares, width, hoveredId);
+  useFlowStreakEngine(streakLayerRef, lineRefs, models, exactShares, palette, width, hoveredId);
 
   return (
     <div
@@ -225,6 +242,7 @@ export function RouterFlowDiagram(props: RouterFlowProps) {
               key={model.id}
               model={model}
               index={index}
+              palette={palette}
               share={exactShares[model.id] ?? 0}
               path={buildRoutePath(m.startX, m.midY, m.splitX, m.endX, targetY)}
               endX={m.endX}
@@ -243,6 +261,7 @@ export function RouterFlowDiagram(props: RouterFlowProps) {
       </svg>
       <FlowModelLabels
         models={models}
+        palette={palette}
         metrics={m}
         hoveredId={hoveredId}
         onHoverChange={onHoverChange}

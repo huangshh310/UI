@@ -54,6 +54,7 @@ export function BoundaryBox(props: { boundary: ThreatBoundary; nodeMap: Map<stri
   return (
     <div
       aria-hidden="true"
+      data-slot="threat-model-boundary"
       style={{ left: minX, top: minY, width: maxX - minX, height: maxY - minY }}
       className={tmBoundary}
     >
@@ -66,18 +67,19 @@ export function BoundaryBox(props: { boundary: ThreatBoundary; nodeMap: Map<stri
 
 function NodeMetaBar(props: {
   hasPii: boolean;
+  piiTag: string;
   tags: readonly string[];
   riskCount: number;
   riskLevel: "high" | "medium" | null;
   flowCount: number;
 }) {
-  const { hasPii, tags, riskCount, riskLevel, flowCount } = props;
+  const { hasPii, piiTag, tags, riskCount, riskLevel, flowCount } = props;
   return (
     <span className="flex w-full items-center justify-between gap-1 rounded-lg group-data-[surface=classic]/tm:bg-card group-data-[surface=classic]/tm:px-1.5 group-data-[surface=classic]/tm:py-1">
       <span className="flex min-w-0 items-center gap-1 overflow-hidden">
         {hasPii && (
           <span className="shrink-0 rounded bg-card px-1 py-0.5 text-[10px] font-semibold text-trail-strong ring-1 ring-trail-strong/40">
-            PII
+            {piiTag}
           </span>
         )}
         {tags.map((t) => (
@@ -115,6 +117,7 @@ interface ThreatNodeCardProps {
   selected: boolean;
   active: boolean;
   hasPii: boolean;
+  piiTag: string;
   flowCount: number;
   riskCount: number;
   riskLevel: "high" | "medium" | null;
@@ -122,11 +125,13 @@ interface ThreatNodeCardProps {
 }
 
 export function ThreatNodeCard(props: ThreatNodeCardProps) {
-  const { node, selected, active, hasPii, flowCount, riskCount, riskLevel, onSelect } = props;
+  const { node, selected, active, hasPii, piiTag, flowCount, riskCount, riskLevel, onSelect } =
+    props;
   const origin = nodeOrigin(node);
   return (
     <button
       type="button"
+      data-slot="threat-model-node"
       onClick={onSelect}
       aria-pressed={selected}
       style={{ left: origin.x, top: origin.y, width: NODE_W, height: NODE_H }}
@@ -156,6 +161,7 @@ export function ThreatNodeCard(props: ThreatNodeCardProps) {
       </span>
       <NodeMetaBar
         hasPii={hasPii}
+        piiTag={piiTag}
         tags={(node.tags ?? []).slice(0, 2)}
         riskCount={riskCount}
         riskLevel={riskLevel}

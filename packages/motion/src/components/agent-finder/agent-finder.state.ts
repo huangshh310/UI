@@ -1,10 +1,19 @@
 import { useState, useRef } from "react";
+import { useFinderText } from "./agent-finder.context.js";
 import { finderEntries, pathToEntry, type FinderEntry } from "./agent-finder.model.js";
 import type { FinderNav } from "./agent-finder.navigation.js";
-import type { AgentFinderProps, FinderAction } from "./agent-finder.types.js";
+import type { AgentFinderBaseProps, FinderAction, FinderAgent } from "./agent-finder.types.js";
+
+/** 窗口内部各部件用到的数据与回调 */
+export interface FinderInputs extends Pick<
+  AgentFinderBaseProps,
+  "subtitle" | "onSelect" | "onOpen" | "onOpenFile" | "onAction" | "onArrange"
+> {
+  agents: readonly FinderAgent[];
+}
 
 export interface BrowserInputs {
-  props: AgentFinderProps;
+  props: FinderInputs;
   nav: FinderNav;
   icons: boolean;
   query: string;
@@ -25,12 +34,13 @@ const useInspection = ({ props, nav }: BrowserInputs, rows: FinderEntry[]) => {
   const [inspection, inspect] = useState<Inspection>();
   const [notice, notify] = useState("");
   const returnTo = useRef<HTMLElement>(null);
+  const { labels } = useFinderText();
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      notify("已复制");
+      notify(labels.copied);
     } catch {
-      notify("复制失败，请检查剪贴板权限");
+      notify(labels.copyFailed);
     }
   };
   const open = (agent: FinderEntry, action: FinderAction) => {
@@ -74,3 +84,17 @@ export const useEntries = (inputs: BrowserInputs) => {
   return { rows, current, select, expanded, toggle, ...panel };
 };
 export type EntryState = ReturnType<typeof useEntries>;
+
+/** 受控与非受控通用状态：传入 value 时以其为准，变更始终回调 onChange */
+export const useControllable = <T>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange: ((next: T) => void) | undefined,
+) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value ?? inner, set] as const;
+};

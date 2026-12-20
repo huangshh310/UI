@@ -28,15 +28,7 @@ export default function InferenceTraceColdVsWarmDemo() {
           热缓存（权重常驻显存）
         </button>
       </div>
-      <InferenceTrace
-        surface="clean"
-        model={current.model}
-        steps={current.steps}
-        span={7000}
-        firstToken={current.firstToken}
-        tokens={current.tokens}
-        speed={current.speed}
-      />
+      <InferenceTrace surface="clean" data={current} span={7000} />
     </div>
   );
 }

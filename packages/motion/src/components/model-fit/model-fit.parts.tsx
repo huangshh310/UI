@@ -1,17 +1,21 @@
 "use client";
 
-import { Cpu, Layers, Laptop } from "lucide-react";
-import { animate, motion } from "motion/react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { formatGbValue, FREE_LINE_PCT, type EvaluatedFitModel } from "./model-fit.model.js";
-import type { FitMachine, FitQuant, ModelFitTier } from "./model-fit.types.js";
-import {
-  mfitFooter,
-  mfitIconBox,
-  mfitSwitchBtn,
-  mfitSwitchWrap,
-  TIER_COLOR_VAR,
-} from "./model-fit.variants.js";
+import { Cpu, Layers } from "lucide-react";
+import { animate, motion, useMotionValue, useTransform, type MotionValue } from "motion/react";
+import { useEffect } from "react";
+import { FREE_LINE_PCT, type EvaluatedFitModel } from "./model-fit.model.js";
+import type { ModelFitLabels, ModelFitTier } from "./model-fit.types.js";
+import { mfitFooter, TIER_COLOR_VAR } from "./model-fit.variants.js";
+
+/** 渲染所需的文案、格式化与动效偏好 */
+export interface FitView {
+  labels: ModelFitLabels;
+  /** 模型内存占用格式化 */
+  formatSize: (gb: number) => string;
+  /** 机器内存容量格式化 */
+  formatCapacity: (gb: number) => string;
+  reducedMotion: boolean;
+}
 
 export const SignalMeter = ({ bars, tier }: { bars: number; tier: ModelFitTier }) => {
   const heights = [4, 6, 8, 10];
@@ -31,119 +35,22 @@ export const SignalMeter = ({ bars, tier }: { bars: number; tier: ModelFitTier }
   );
 };
 
-function nextQuantIndex(key: string, index: number, total: number): number {
-  if (key === "ArrowRight") return (index + 1) % total;
-  if (key === "ArrowLeft") return (index - 1 + total) % total;
-  if (key === "Home") return 0;
-  if (key === "End") return total - 1;
-  return -1;
-}
-
-export const QuantSwitcher = (props: {
-  quants: readonly FitQuant[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  layoutId: string;
-  reducedMotion: boolean;
-}) => {
-  const { quants, activeId, onSelect, layoutId, reducedMotion } = props;
-  const spring = reducedMotion
-    ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 520, damping: 36 };
-  const handleKeyDown = (event: KeyboardEvent, index: number) => {
-    const next = nextQuantIndex(event.key, index, quants.length);
-    if (next < 0) return;
-    event.preventDefault();
-    const target = quants[next];
-    if (target) onSelect(target.id);
-  };
-
-  return (
-    <fieldset aria-label="量化精度" className={`m-0 border-0 ${mfitSwitchWrap}`}>
-      {quants.map((item, index) => {
-        const active = item.id === activeId;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={active}
-            data-active={active}
-            onClick={() => onSelect(item.id)}
-            onKeyDown={(e) => handleKeyDown(e, index)}
-            className={mfitSwitchBtn}
-          >
-            {active && (
-              <motion.span
-                layoutId={reducedMotion ? undefined : layoutId}
-                transition={spring}
-                className="absolute inset-0 rounded-md bg-card shadow-2xs group-data-[surface=classic]/mfit:rounded-full"
-              />
-            )}
-            <span className="relative z-10">{item.label}</span>
-          </button>
-        );
-      })}
-    </fieldset>
-  );
-};
-
-export const FitMachineHeader = ({
-  machine,
-  quants,
-  activeId,
-  onSelect,
-  layoutId,
-  reducedMotion,
-}: {
-  machine: FitMachine;
-  quants: readonly FitQuant[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  layoutId: string;
-  reducedMotion: boolean;
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2.5">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className={mfitIconBox} aria-hidden="true">
-        {machine.icon ?? <Laptop className="size-4" />}
-      </div>
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-foreground group-data-[surface=clean]/mfit:font-medium">
-          {machine.name}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {machine.detail ?? `${machine.total} GB 内存`}
-        </p>
-      </div>
-    </div>
-    <QuantSwitcher
-      quants={quants}
-      activeId={activeId}
-      onSelect={onSelect}
-      layoutId={layoutId}
-      reducedMotion={reducedMotion}
-    />
-  </div>
-);
-
-function useTweenNumber(target: number, reducedMotion: boolean): number {
-  const [val, setVal] = useState(target);
-  const prevRef = useRef(target);
+/** 数值补间只驱动 MotionValue，不在每帧 setState */
+function useTweenText(
+  target: number,
+  reducedMotion: boolean,
+  format: (value: number) => string,
+): MotionValue<string> {
+  const value = useMotionValue(target);
   useEffect(() => {
-    const from = prevRef.current;
-    prevRef.current = target;
-    if (reducedMotion || Math.abs(target - from) < 1e-4) {
-      setVal(target);
+    if (reducedMotion) {
+      value.set(target);
       return;
     }
-    const ctrl = animate(from, target, {
-      duration: 0.45,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (latest) => setVal(latest),
-    });
+    const ctrl = animate(value, target, { duration: 0.45, ease: [0.22, 1, 0.36, 1] });
     return () => ctrl.stop();
-  }, [target, reducedMotion]);
-  return val;
+  }, [value, target, reducedMotion]);
+  return useTransform(value, format);
 }
 
 const FitProgressTrack = ({
@@ -189,13 +96,14 @@ const FitProgressTrack = ({
 export const FitModelRow = ({
   item,
   freeGb,
-  reducedMotion,
+  view,
 }: {
   item: EvaluatedFitModel;
   freeGb: number;
-  reducedMotion: boolean;
+  view: FitView;
 }) => {
-  const shownGb = useTweenNumber(item.sizeGb, reducedMotion);
+  const { reducedMotion, labels } = view;
+  const shownGb = useTweenText(item.sizeGb, reducedMotion, view.formatSize);
   return (
     <div
       data-slot="model-fit-item"
@@ -211,10 +119,13 @@ export const FitModelRow = ({
             {item.model.name}
           </span>
           <SignalMeter bars={item.bars} tier={item.tier} />
+          <span className="sr-only">{labels.tiers[item.tier]}</span>
         </div>
         <span className="shrink-0 text-xs tabular-nums">
-          <strong className="font-semibold text-foreground">{formatGbValue(shownGb)}</strong>
-          <span className="text-muted-foreground"> / {freeGb} GB</span>
+          <motion.strong className="font-semibold text-foreground">{shownGb}</motion.strong>
+          <span className="text-muted-foreground">
+            {labels.ofFree(view.formatCapacity(freeGb))}
+          </span>
         </span>
       </div>
       <FitProgressTrack item={item} reducedMotion={reducedMotion} />
@@ -227,22 +138,22 @@ export const FitFooterBar = ({
   totalCount,
   quantLabel,
   freeGb,
+  view,
 }: {
   fitCount: number;
   totalCount: number;
   quantLabel: string;
   freeGb: number;
+  view: FitView;
 }) => (
   <div data-slot="model-fit-summary" className={mfitFooter}>
     <span className="inline-flex items-center gap-1.5 text-foreground">
       <Layers className="size-3.5 text-muted-foreground" aria-hidden="true" />
-      <span>
-        {quantLabel} 下 {fitCount} / {totalCount} 款可运行
-      </span>
+      <span>{view.labels.summary(quantLabel, fitCount, totalCount)}</span>
     </span>
     <span className="inline-flex items-center gap-1.5 tabular-nums">
       <Cpu className="size-3.5" aria-hidden="true" />
-      <span>{freeGb} GB 可用</span>
+      <span>{view.labels.available(view.formatCapacity(freeGb))}</span>
     </span>
   </div>
 );

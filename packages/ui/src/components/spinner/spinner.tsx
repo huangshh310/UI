@@ -82,17 +82,24 @@ export const Spinner = ({
   label = "加载中",
   showLabel = false,
   className,
+  style,
 }: SpinnerProps) => (
   <output
     aria-label={label}
     data-slot="spinner"
     data-size={size}
     data-variant={variant}
+    style={style}
     className={cn("inline-flex items-center justify-center gap-2 text-signal", className)}
   >
     {renderIndicator(variant, size)}
     {showLabel && (
-      <span className="font-sans text-xs font-medium text-muted-foreground">{label}</span>
+      <span
+        data-slot="spinner-label"
+        className="font-sans text-xs font-medium text-muted-foreground"
+      >
+        {label}
+      </span>
     )}
   </output>
 );

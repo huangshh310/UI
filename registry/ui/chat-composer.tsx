@@ -8,25 +8,17 @@ import {
   Check,
   ChevronDown,
   CircleCheck,
-  FileText,
-  Files,
   Folder,
-  Goal,
   Hand,
   ListChecks,
   LoaderCircle,
   Mic,
-  Paperclip,
-  PencilLine,
   Plus,
   ShieldAlert,
-  Sparkles,
-  Video,
   X,
 } from "lucide-react";
 import {
   type ComponentProps,
-  type ComponentType,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -64,70 +56,245 @@ export interface ChatComposerApp {
 export interface ChatComposerModel extends ChatComposerApp {
   description?: string;
 }
+/** 添加菜单中的自定义工具；点击时以 id 调用 onAttach */
+export interface ChatComposerTool extends ChatComposerModel {
+  /** 分组标题，显示在该项上方 */
+  group?: string;
+}
 export type ChatApprovalMode = "ask" | "auto" | "full";
-export type ChatAttachment =
-  "files" | "claude" | "folder" | "goal" | "plan" | "skill" | "draw" | "documents" | "pdf";
 export interface ChatComposerSendDetails {
-  model: string;
+  /** 当前模型 id；未提供 models 时为 null */
+  model: string | null;
   folder: string | null;
   apps: string[];
   source: "typed" | "voice";
   approval: ChatApprovalMode;
   plan: boolean;
 }
-export type ChatComposerProps = Omit<ComponentProps<"div">, "children"> & {
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ChatComposerLabels {
+  /** 输入框的可访问名称 */
+  message: string;
+  /** 未传 placeholder 时的占位文字 */
+  placeholder: string;
+  add: string;
+  voice: string;
+  send: string;
+  discardVoice: string;
+  useVoice: string;
+  listening: string;
+  sent: string;
+  modelSelected: (name: string) => string;
+  folder: string;
+  folderShort: string;
+  folderDescription: string;
+  folderSelected: (name: string) => string;
+  folderLeft: string;
+  apps: string;
+  appsGroup: string;
+  appConnected: (name: string) => string;
+  appDisconnected: (name: string) => string;
+  plan: string;
+  planEnable: string;
+  planDisable: string;
+  planOn: string;
+  planOff: string;
+  approvalTitle: string;
+  learnMore: string;
+  approvalHint: string;
+  approvalAsk: string;
+  approvalAskDescription: string;
+  approvalAuto: string;
+  approvalAutoDescription: string;
+  approvalFull: string;
+  approvalFullDescription: string;
+}
+
+export type ChatComposerProps = Omit<
+  ComponentProps<"div">,
+  "children" | "defaultValue" | "onChange"
+> & {
+  /** 受控的输入内容 */
+  value?: string;
+  /** 非受控的初始输入内容 */
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
   placeholder?: string;
+  /** 禁用输入、菜单与发送 */
+  disabled?: boolean;
+  /** 只读：可查看内容，不能编辑或发送 */
+  readOnly?: boolean;
+  /** 发送前必须有内容，同时标记 aria-required */
+  required?: boolean;
+  /** 错误提示，提供时输入框标记 aria-invalid */
+  error?: ReactNode;
+  /** 模型选项；为空时不渲染模型选择器 */
   models?: readonly ChatComposerModel[];
-  loadMs?: number;
+  /** 受控的当前模型 id */
+  model?: string;
+  /** 非受控的初始模型 id，默认首项 */
+  defaultModel?: string;
+  onModelChange?: (model: ChatComposerModel) => void;
+  /** 语音识别得到的文本，提供时渲染语音输入按钮并逐词呈现 */
   dictation?: string;
   onSend?: (message: string, details: ChatComposerSendDetails) => void;
-  onModelChange?: (model: ChatComposerModel) => void;
-  onAttach?: (item: ChatAttachment) => void;
+  /** 添加菜单中的自定义工具；需同时提供 onAttach */
+  tools?: readonly ChatComposerTool[];
+  /** 选择自定义工具时触发；未提供时不渲染自定义工具 */
+  onAttach?: (toolId: string) => void;
+  /** 受控的审批策略 */
   approval?: ChatApprovalMode;
+  /** 非受控的初始审批策略 */
+  defaultApproval?: ChatApprovalMode;
   onApprovalChange?: (mode: ChatApprovalMode) => void;
-  onLearnMore?: () => void;
+  /** 打开审批菜单时触发，可用于拉取最新策略 */
   onRequestApproval?: () => void;
+  /** 审批策略加载中：按钮显示加载并标记 aria-busy */
+  approvalLoading?: boolean;
+  /** 提供时「了解更多」调用它，否则展开内置说明 */
+  onLearnMore?: () => void;
+  /** 受控的计划模式 */
+  plan?: boolean;
+  /** 非受控的初始计划模式 */
+  defaultPlan?: boolean;
+  onPlanChange?: (plan: boolean) => void;
+  /** 文件夹选项；为空时不渲染文件夹入口 */
   folders?: readonly string[];
+  /** 受控的当前文件夹，null 表示未选择 */
   folder?: string | null;
+  /** 非受控的初始文件夹 */
+  defaultFolder?: string | null;
   onFolderChange?: (folder: string | null) => void;
+  /** 可连接的应用；为空时不渲染应用入口 */
   apps?: readonly ChatComposerApp[];
+  /** 受控的已连接应用 id */
   connectedApps?: readonly string[];
-  onAppsChange?: (connected: string[]) => void;
+  /** 非受控的初始已连接应用 id */
+  defaultConnectedApps?: readonly string[];
+  onConnectedAppsChange?: (connected: string[]) => void;
+  /** 是否显示底栏（文件夹与应用）；关闭时应用移入添加菜单 */
   tray?: boolean;
   foot?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ChatComposerLabels>;
 };
-const policies = {
-  ask: {
-    name: "请求批准",
-    description: "编辑工作区外的文件或访问网络前，始终先询问。",
-    Icon: Hand,
-  },
-  auto: { name: "代我批准", description: "仅在操作可能带来风险时询问。", Icon: CircleCheck },
-  full: { name: "完全访问", description: "允许访问网络和计算机上的所有文件。", Icon: ShieldAlert },
+type ComposerOptions = ChatComposerProps & {
+  models: readonly ChatComposerModel[];
+  apps: readonly ChatComposerApp[];
+  folders: readonly string[];
+  tools: readonly ChatComposerTool[];
+  tray: boolean;
+  labels: ChatComposerLabels;
 };
+
+/** 受控值优先；非受控时写入内部状态，两种模式都回调新值 */
+function useControllable<T>(value: T | undefined, defaultValue: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(defaultValue);
+  const current = value === undefined ? inner : value;
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [current, set] as const;
+}
+
+const NO_APPS: readonly string[] = [];
+
+function useChoices(options: ComposerOptions) {
+  const { labels } = options;
+  const [notice, say] = useState("");
+  const [modelId, setModelId] = useControllable(options.model, options.defaultModel);
+  const model = options.models.find((m) => m.id === modelId) ?? options.models[0];
+  const [folder, setFolder] = useControllable(
+    options.folder,
+    options.defaultFolder ?? null,
+    options.onFolderChange,
+  );
+  const [ids, setIds] = useControllable<readonly string[]>(
+    options.connectedApps,
+    options.defaultConnectedApps ?? NO_APPS,
+  );
+  const connected = ids.filter((id) => options.apps.some((app) => app.id === id));
+  function pickModel(next: ChatComposerModel) {
+    setModelId(next.id);
+    options.onModelChange?.(next);
+    say(labels.modelSelected(next.name));
+  }
+  function pickFolder(name: string) {
+    const next = folder === name ? null : name;
+    setFolder(next);
+    say(next ? labels.folderSelected(next) : labels.folderLeft);
+  }
+  function toggleApp(app: ChatComposerApp) {
+    const removing = connected.includes(app.id);
+    const next = removing ? connected.filter((id) => id !== app.id) : [...connected, app.id];
+    setIds(next);
+    options.onConnectedAppsChange?.(next);
+    say((removing ? labels.appDisconnected : labels.appConnected)(app.name));
+  }
+  return { model, folder, connected, pickModel, pickFolder, toggleApp, notice, say };
+}
+
+function usePermissions(options: ComposerOptions) {
+  const [approval, approve] = useControllable<ChatApprovalMode>(
+    options.approval,
+    options.defaultApproval ?? "ask",
+    options.onApprovalChange,
+  );
+  const [plan, setPlan] = useControllable(
+    options.plan,
+    options.defaultPlan ?? false,
+    options.onPlanChange,
+  );
+  const busy = Boolean(options.approvalLoading);
+  function request() {
+    if (!busy) options.onRequestApproval?.();
+  }
+  return { approval, approve, plan, setPlan, busy, request };
+}
+const POLICY_ICONS = {
+  ask: Hand,
+  auto: CircleCheck,
+  full: ShieldAlert,
+} as const;
+
+const POLICY_IDS: readonly ChatApprovalMode[] = ["ask", "auto", "full"];
+
+function policyCopy(id: ChatApprovalMode, labels: ChatComposerLabels) {
+  if (id === "auto") {
+    return { name: labels.approvalAuto, description: labels.approvalAutoDescription };
+  }
+  if (id === "full") {
+    return { name: labels.approvalFull, description: labels.approvalFullDescription };
+  }
+  return { name: labels.approvalAsk, description: labels.approvalAskDescription };
+}
+
 function ApprovalHeader({ state }: { state: ComposerState }) {
   const [expanded, setExpanded] = useState(false);
+  const { labels } = state;
   return (
     <div className="px-[10px] py-[5px] text-[14px] leading-5 text-muted-foreground">
       <div className="flex items-center justify-between gap-1">
-        如何批准操作？
+        {labels.approvalTitle}
         <button
           type="button"
           className={cn(chatButton, "h-auto text-inherit hover:underline")}
           aria-expanded={state.options.onLearnMore ? undefined : expanded}
           onClick={state.options.onLearnMore ?? (() => setExpanded(!expanded))}
         >
-          了解更多
+          {labels.learnMore}
         </button>
       </div>
-      {expanded && (
-        <p>发送消息时，助手会收到选中的审批策略。请仅对可信的工作区开放完全访问权限。</p>
-      )}
+      {expanded && <p>{labels.approvalHint}</p>}
     </div>
   );
 }
+
 function ComposerApproval({ state }: { state: ComposerState }) {
-  const { name, Icon } = policies[state.approval];
+  const { name } = policyCopy(state.approval, state.labels);
+  const Icon = POLICY_ICONS[state.approval];
   return (
     <ComposerMenu
       kind="approval"
@@ -141,23 +308,27 @@ function ComposerApproval({ state }: { state: ComposerState }) {
       )}
       header={<ApprovalHeader state={state} />}
       choices={() =>
-        Object.entries(policies).map(([id, policy]) => ({
-          id,
-          name: policy.name,
-          description: policy.description,
-          logo: (
-            <policy.Icon
-              className={id === "full" ? "text-destructive" : undefined}
-              strokeWidth={1.5}
-            />
-          ),
-          danger: id === "full",
-          checked: state.approval === id,
-          choose: () => {
-            state.approve(id as keyof typeof policies);
-            state.setMenu(null);
-          },
-        }))
+        POLICY_IDS.map((id) => {
+          const copy = policyCopy(id, state.labels);
+          const PolicyIcon = POLICY_ICONS[id];
+          return {
+            id,
+            name: copy.name,
+            description: copy.description,
+            logo: (
+              <PolicyIcon
+                className={id === "full" ? "text-destructive" : undefined}
+                strokeWidth={1.5}
+              />
+            ),
+            danger: id === "full",
+            checked: state.approval === id,
+            choose: () => {
+              state.approve(id);
+              state.setMenu(null);
+            },
+          };
+        })
       }
     >
       {state.busy ? (
@@ -169,6 +340,7 @@ function ComposerApproval({ state }: { state: ComposerState }) {
     </ComposerMenu>
   );
 }
+
 function ComposerModel({ state }: { state: ComposerState }) {
   if (!state.model) return null;
   const name = state.model.name;
@@ -198,13 +370,16 @@ function ComposerModel({ state }: { state: ComposerState }) {
     </ComposerMenu>
   );
 }
+
 function ComposerActions({ state }: { state: ComposerState }) {
+  const { labels, options } = state;
+  const locked = Boolean(options.disabled || options.readOnly);
   return (
     <>
       <ComposerMenu
         kind="add"
         state={state}
-        label="添加附件"
+        label={labels.add}
         className={chatIconButton}
         choices={() => toolChoices(state)}
       >
@@ -217,17 +392,20 @@ function ComposerActions({ state }: { state: ComposerState }) {
       ) : (
         <>
           <ComposerModel state={state} />
+          {options.dictation && (
+            <button
+              type="button"
+              aria-label={labels.voice}
+              disabled={locked}
+              onClick={state.record}
+              className={cn(chatButton, chatIconButton)}
+            >
+              <Mic size={19} />
+            </button>
+          )}
           <button
             type="button"
-            aria-label="语音输入"
-            onClick={state.record}
-            className={cn(chatButton, chatIconButton)}
-          >
-            <Mic size={19} />
-          </button>
-          <button
-            type="button"
-            aria-label="发送消息"
+            aria-label={labels.send}
             disabled={!state.canSend}
             onClick={state.send}
             className={cn(chatButton, chatSendButton, "ml-[2px]")}
@@ -242,16 +420,17 @@ function ComposerActions({ state }: { state: ComposerState }) {
 function appChoices(state: ComposerState) {
   return state.options.apps.map((app, index) => ({
     ...app,
-    group: index === 0 ? "应用" : undefined,
+    group: index === 0 ? state.labels.appsGroup : undefined,
     checked: state.connected.includes(app.id),
     choose: () => state.toggleApp(app),
   }));
 }
+
 function folderChoices(state: ComposerState) {
   return state.options.folders.map((name, index) => ({
     id: name,
     name,
-    group: index === 0 ? "在文件夹中工作" : undefined,
+    group: index === 0 ? state.labels.folder : undefined,
     logo: <ComposerFolderMark />,
     checked: name === state.folder,
     choose: () => {
@@ -260,61 +439,72 @@ function folderChoices(state: ComposerState) {
     },
   }));
 }
-const folderLabel = (
-  <>
-    <span className="@max-[300px]:hidden">在文件夹中工作</span>
-    <span className="hidden @max-[300px]:inline">文件夹</span>
-  </>
-);
+
+function FolderFootMenu({ state }: { state: ComposerState }) {
+  const { labels } = state;
+  const folder = state.folder ?? labels.folder;
+  return (
+    <ComposerMenu
+      state={state}
+      kind="folder"
+      label={folder}
+      title={folder}
+      choices={() => folderChoices(state)}
+      className="h-8 px-[9px] text-inherit"
+    >
+      <ComposerFolderMark />
+      <bdi className="truncate">
+        {state.folder ?? (
+          <>
+            <span className="@max-[300px]:hidden">{labels.folder}</span>
+            <span className="hidden @max-[300px]:inline">{labels.folderShort}</span>
+          </>
+        )}
+      </bdi>
+    </ComposerMenu>
+  );
+}
+
+function AppsFootMenu({ state }: { state: ComposerState }) {
+  const { apps } = state.options;
+  const { labels } = state;
+  return (
+    <ComposerMenu
+      state={state}
+      kind="apps"
+      label={labels.apps}
+      choices={() => appChoices(state)}
+      className="ml-auto h-8 shrink-0 gap-3 px-[9px] text-inherit @max-[300px]:gap-2 @max-[300px]:px-1"
+    >
+      <span>{labels.apps}</span>
+      <span aria-hidden className="flex items-center gap-[7px] empty:hidden @max-[230px]:hidden">
+        {apps.slice(0, 3).map(
+          (app) =>
+            app.logo && (
+              <span key={app.id} className="grid size-4 place-items-center [&>svg]:size-full">
+                {app.logo}
+              </span>
+            ),
+        )}
+      </span>
+    </ComposerMenu>
+  );
+}
 
 function ComposerFoot({ state }: { state: ComposerState }) {
   const { folders, apps } = state.options;
-  const folder = state.folder ?? "在文件夹中工作";
   return (
     <div
       data-slot="composer-foot"
       className="flex h-[43px] min-w-0 items-center gap-2 px-[7px] text-[14.5px] leading-5 text-muted-foreground @max-[360px]:text-[13px]"
     >
-      {folders.length > 0 && (
-        <ComposerMenu
-          state={state}
-          kind="folder"
-          label={folder}
-          title={folder}
-          choices={() => folderChoices(state)}
-          className="h-8 px-[9px] text-inherit"
-        >
-          <ComposerFolderMark />
-          <bdi className="truncate">{state.folder ?? folderLabel}</bdi>
-        </ComposerMenu>
-      )}
-      {apps.length > 0 && (
-        <ComposerMenu
-          state={state}
-          kind="apps"
-          label="连接应用"
-          choices={() => appChoices(state)}
-          className="ml-auto h-8 shrink-0 gap-3 px-[9px] text-inherit @max-[300px]:gap-2 @max-[300px]:px-1"
-        >
-          <span>连接应用</span>
-          <span
-            aria-hidden
-            className="flex items-center gap-[7px] empty:hidden @max-[230px]:hidden"
-          >
-            {apps.slice(0, 3).map(
-              (app) =>
-                app.logo && (
-                  <span key={app.id} className="grid size-4 place-items-center [&>svg]:size-full">
-                    {app.logo}
-                  </span>
-                ),
-            )}
-          </span>
-        </ComposerMenu>
-      )}
+      {folders.length > 0 && <FolderFootMenu state={state} />}
+      {apps.length > 0 && <AppsFootMenu state={state} />}
     </div>
   );
 }
+const blue = "oklch(from var(--ui-info,var(--primary)) 0.7 0.17 250)";
+
 function ComposerFolderMark() {
   return (
     <svg aria-hidden viewBox="0 0 20 20" width="20" height="20" fill={blue}>
@@ -326,74 +516,6 @@ function ComposerFolderMark() {
     </svg>
   );
 }
-const red = "oklch(from var(--ui-destructive,var(--destructive)) 0.65 0.23 28)";
-const blue = "oklch(from var(--ui-info,var(--primary)) 0.7 0.17 250)";
-const green = "oklch(from var(--ui-success,var(--primary)) 0.7 0.15 155)";
-const gold = "oklch(from var(--ui-warning,var(--primary)) 0.8 0.16 78)";
-function MailMark() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden>
-      <path fill={blue} d="M0 5l4 3v10H1l-1-1Z" />
-      <path fill={green} d="M16 8l4-3v12l-1 1h-3Z" />
-      <path fill={red} d="M0 5q0-4 3-2l7 5.2L17 3q3-2 3 2v2l-10 7L0 7Z" />
-      <path fill={gold} d="M16 3.8 17 3q3-2 3 2v2l-4 3Z" />
-    </svg>
-  );
-}
-function TeamMark() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden>
-      {[green, red, gold, blue].map((color, i) => (
-        <g key={color} fill={color} transform={`rotate(${90 * i} 10 10)`}>
-          <rect x="10.6" y="0.4" width="4" height="9" rx="2" />
-          <path d="M15.6 9.4v-2a2 2 0 1 1 2 2Z" />
-        </g>
-      ))}
-    </svg>
-  );
-}
-function TaskMark() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" strokeWidth="4" aria-hidden>
-      <path d="m3 8 7-5 7 5" stroke={red} />
-      <path d="M2 12q8 10 16 0" stroke="var(--ui-primary,var(--primary))" />
-    </svg>
-  );
-}
-// 品牌标识取自 Simple Icons（CC0），随组件源码分发。
-function ComposerClaudeMark() {
-  return (
-    <svg
-      aria-hidden
-      width="19"
-      height="19"
-      viewBox="0 0 24 24"
-      fill="oklch(from var(--ui-warning,var(--primary)) 0.68 0.13 40)"
-    >
-      <path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" />
-    </svg>
-  );
-}
-const claudeMark = <ComposerClaudeMark />;
-const gptMark = (
-  <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" />
-  </svg>
-);
-export const defaultModels: readonly ChatComposerModel[] = [
-  { id: "auto", name: "Auto", logo: <Sparkles size={18} /> },
-  { id: "fable", name: "Claude Fable 5.1", logo: claudeMark },
-  { id: "opus", name: "Claude Opus 5.5", logo: claudeMark },
-  { id: "sonnet", name: "Claude Sonnet 5.5", logo: claudeMark },
-  { id: "haiku", name: "Claude Haiku 5.5", logo: claudeMark },
-  { id: "gpt5", name: "GPT-5", logo: gptMark },
-  { id: "gpt5-mini", name: "GPT-5 mini", logo: gptMark },
-];
-export const defaultApps: readonly ChatComposerApp[] = [
-  { id: "gmail", name: "Gmail", logo: <MailMark /> },
-  { id: "slack", name: "Slack", logo: <TeamMark /> },
-  { id: "clickup", name: "ClickUp", logo: <TaskMark /> },
-];
 interface ComposerPopupProps {
   state: ComposerState;
   kind: NonNullable<ComposerState["menu"]>;
@@ -449,22 +571,26 @@ function ComposerPopupBody(props: ComposerPopupProps) {
 }
 function ComposerMenu(props: ComposerPopupProps) {
   const { kind, state, title, busy, label, className, children } = props;
-  const open = state.menu === kind;
+  const disabled = Boolean(state.options.disabled);
+  const open = !disabled && state.menu === kind;
   return (
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
+        if (disabled) return;
         if (next && kind === "approval") state.request();
         state.setMenu((old) => (next ? kind : old === kind ? null : old));
       }}
     >
       <Popover.Trigger
+        disabled={disabled}
         aria-label={label}
         title={title}
         aria-busy={busy || undefined}
         aria-haspopup={kind === "apps" || kind === "add" ? "menu" : "listbox"}
         className={cn(chatButton, className)}
         onKeyDown={(e) => {
+          if (disabled) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             if (kind === "approval") state.request();
@@ -478,6 +604,41 @@ function ComposerMenu(props: ComposerPopupProps) {
     </Popover.Root>
   );
 }
+const DEFAULT_CHAT_COMPOSER_LABELS: ChatComposerLabels = {
+  message: "消息",
+  placeholder: "输入消息…",
+  add: "添加附件",
+  voice: "语音输入",
+  send: "发送消息",
+  discardVoice: "放弃录音",
+  useVoice: "使用录音",
+  listening: "正在听写",
+  sent: "已发送消息",
+  modelSelected: (name) => `已选择 ${name}`,
+  folder: "在文件夹中工作",
+  folderShort: "文件夹",
+  folderDescription: "为当前对话选择文件夹",
+  folderSelected: (name) => `已选择 ${name}`,
+  folderLeft: "已离开文件夹",
+  apps: "连接应用",
+  appsGroup: "应用",
+  appConnected: (name) => `已连接 ${name}`,
+  appDisconnected: (name) => `已断开 ${name}`,
+  plan: "计划模式",
+  planEnable: "开启计划模式",
+  planDisable: "关闭计划模式",
+  planOn: "计划模式已开启",
+  planOff: "计划模式已关闭",
+  approvalTitle: "如何批准操作？",
+  learnMore: "了解更多",
+  approvalHint: "发送消息时，助手会收到选中的审批策略。请仅对可信的工作区开放完全访问权限。",
+  approvalAsk: "请求批准",
+  approvalAskDescription: "编辑工作区外的文件或访问网络前，始终先询问。",
+  approvalAuto: "代我批准",
+  approvalAutoDescription: "仅在操作可能带来风险时询问。",
+  approvalFull: "完全访问",
+  approvalFullDescription: "允许访问网络和计算机上的所有文件。",
+};
 interface ComposerChoice {
   id: string;
   name: string;
@@ -637,20 +798,19 @@ function ComposerPanel({ label, choices, menu, focusRef, stacked }: ComposerList
   );
 }
 type ComposerMenuKind = "model" | "approval" | "apps" | "folder" | "add" | null;
-type ComposerOptions = ChatComposerProps &
-  Required<
-    Pick<
-      ChatComposerProps,
-      "models" | "apps" | "folders" | "dictation" | "loadMs" | "tray" | "approval"
-    >
-  >;
-function useDraft(dictation: string) {
+const NO_WORDS: readonly string[] = [];
+function useDraft(options: ComposerOptions) {
+  const { dictation } = options;
   const field = useRef<HTMLTextAreaElement>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useControllable(
+    options.value,
+    options.defaultValue ?? "",
+    options.onValueChange,
+  );
   const [voice, setVoice] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const words = useMemo(
-    () => dictation.match(/[\p{Script=Han}]|[^\p{Script=Han}\s]+\s*|\s+/gu) ?? [],
+    () => dictation?.match(/[\p{Script=Han}]|[^\p{Script=Han}\s]+\s*|\s+/gu) ?? NO_WORDS,
     [dictation],
   );
   const recording = progress !== null;
@@ -679,61 +839,11 @@ function useDraft(dictation: string) {
   }
   return { message, edit, voice, field, recording, heard, tokens, record, finish };
 }
-function usePermissions(options: ComposerOptions) {
-  const [approval, setApproval] = useState<ChatApprovalMode>(options.approval);
-  const [busy, setBusy] = useState(false);
-  const [plan, setPlan] = useState(false);
-  useEffect(() => {
-    if (!busy) return;
-    const timer = window.setTimeout(() => setBusy(false), options.loadMs);
-    return () => window.clearTimeout(timer);
-  }, [busy, options.loadMs]);
-  function request() {
-    if (!options.onRequestApproval || busy) return;
-    setBusy(true);
-    options.onRequestApproval();
-  }
-  function approve(next: ChatApprovalMode) {
-    setApproval(next);
-    options.onApprovalChange?.(next);
-  }
-  function attach(item: ChatAttachment) {
-    if (item === "plan") setPlan((previous) => !previous);
-    options.onAttach?.(item);
-  }
-  return { approval, approve, plan, attach, busy, request };
-}
-function useChoices(options: ComposerOptions) {
-  const [modelId, setModelId] = useState(options.models[0]?.id);
-  const model = options.models.find((m) => m.id === modelId) ?? options.models[0];
-  const [folder, setFolder] = useState(options.folder ?? null);
-  const [ids, setIds] = useState<readonly string[]>(options.connectedApps ?? ["gmail"]);
-  const connected = ids.filter((id) => options.apps.some((app) => app.id === id));
-  const [notice, say] = useState("");
-  function pickModel(next: ComposerOptions["models"][number]) {
-    setModelId(next.id);
-    options.onModelChange?.(next);
-    say(`已选择 ${next.name}`);
-  }
-  function pickFolder(name: string) {
-    const next = folder === name ? null : name;
-    setFolder(next);
-    options.onFolderChange?.(next);
-    say(next ? `已选择 ${next}` : "已离开文件夹");
-  }
-  function toggleApp(app: ComposerOptions["apps"][number]) {
-    const removing = connected.includes(app.id);
-    const next = removing ? connected.filter((id) => id !== app.id) : [...connected, app.id];
-    setIds(next);
-    options.onAppsChange?.(next);
-    say(`${removing ? "已断开" : "已连接"} ${app.name}`);
-  }
-  return { model, folder, connected, pickModel, pickFolder, toggleApp, notice, say };
-}
-function useComposerState(options: ComposerOptions) {
-  const anchor = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<ComposerMenuKind>(null);
-  const draft = useDraft(options.dictation);
+function useEscapeCancel(
+  anchor: React.RefObject<HTMLDivElement | null>,
+  draft: ReturnType<typeof useDraft>,
+  menu: ComposerMenuKind,
+) {
   useEffect(() => {
     if (!draft.recording || menu) return;
     const element = anchor.current!;
@@ -744,14 +854,22 @@ function useComposerState(options: ComposerOptions) {
     }
     element.addEventListener("keydown", cancel);
     return () => element.removeEventListener("keydown", cancel);
-  }, [draft, menu]);
+  }, [anchor, draft, menu]);
+}
+function useComposerState(options: ComposerOptions) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<ComposerMenuKind>(null);
+  const draft = useDraft(options);
+  useEscapeCancel(anchor, draft, menu);
   const settings = useChoices(options);
   const permissions = usePermissions(options);
   const text = draft.message.trim();
+  const locked = Boolean(options.disabled || options.readOnly);
+  const canSend = !!text && !draft.recording && !locked;
   function send() {
-    if (!text || draft.recording) return;
+    if (!canSend) return;
     options.onSend?.(text, {
-      model: settings.model?.id ?? "",
+      model: settings.model?.id ?? null,
       folder: settings.folder,
       apps: settings.connected,
       approval: permissions.approval,
@@ -759,11 +877,12 @@ function useComposerState(options: ComposerOptions) {
       source: draft.voice ? "voice" : "typed",
     });
     draft.edit("");
-    settings.say("已发送消息");
+    settings.say(options.labels.sent);
     draft.field.current?.focus();
   }
   return {
     options,
+    labels: options.labels,
     anchor,
     menu,
     setMenu,
@@ -771,46 +890,51 @@ function useComposerState(options: ComposerOptions) {
     ...settings,
     ...permissions,
     send,
-    canSend: !!text && !draft.recording,
+    canSend,
   };
 }
 type ComposerState = ReturnType<typeof useComposerState>;
-const tools: readonly [
-  ChatAttachment,
-  string,
-  ComponentType<{ strokeWidth: number }>,
-  string?,
-  string?,
-][] = [
-  ["files", "文件和文件夹", Paperclip, undefined, "添加"],
-  ["claude", "添加 Claude", ComposerClaudeMark],
-  ["folder", "在文件夹中工作", Folder, "为当前对话选择文件夹"],
-  ["goal", "目标", Goal, "设置持续执行的目标"],
-  ["plan", "计划模式", ListChecks, "开启计划模式"],
-  ["skill", "录制技能", Video],
-  ["draw", "绘图", PencilLine, "绘制草图"],
-  ["documents", "文档", Files, "创建和编辑文档", "插件"],
-  ["pdf", "PDF", FileText, "阅读、创建和验证 PDF"],
-];
-function toolChoices(state: ComposerState) {
+function toolChoices(state: ComposerState): ComposerChoice[] {
+  const { labels, options } = state;
   const choices: ComposerChoice[] = [];
-  for (const [id, name, Icon, description, group] of tools) {
-    if (id === "folder" && (!state.options.tray || !state.options.folders.length)) continue;
+  if (options.onAttach) {
+    for (const tool of options.tools) {
+      choices.push({
+        id: tool.id,
+        name: tool.name,
+        logo: tool.logo,
+        description: tool.description,
+        group: tool.group,
+        choose: () => {
+          options.onAttach?.(tool.id);
+          state.setMenu(null);
+        },
+      });
+    }
+  }
+  if (options.tray && options.folders.length > 0) {
     choices.push({
-      id,
-      name,
-      logo: <Icon strokeWidth={1.5} />,
-      group,
-      description: id === "plan" && state.plan ? "关闭计划模式" : description,
-      checked: id === "plan" ? state.plan : undefined,
-      choose: () => {
-        state.attach(id);
-        state.setMenu(id === "folder" ? "folder" : null);
-        if (id === "plan") state.say(state.plan ? "计划模式已关闭" : "计划模式已开启");
-      },
+      id: "folder",
+      name: labels.folder,
+      logo: <Folder strokeWidth={1.5} />,
+      description: labels.folderDescription,
+      choose: () => state.setMenu("folder"),
     });
   }
-  if (!state.options.tray) choices.push(...appChoices(state));
+  choices.push({
+    id: "plan",
+    name: labels.plan,
+    logo: <ListChecks strokeWidth={1.5} />,
+    description: state.plan ? labels.planDisable : labels.planEnable,
+    checked: state.plan,
+    choose: () => {
+      const next = !state.plan;
+      state.setPlan(next);
+      state.setMenu(null);
+      state.say(next ? labels.planOn : labels.planOff);
+    },
+  });
+  if (!options.tray && options.apps.length > 0) choices.push(...appChoices(state));
   return choices;
 }
 const bars = Array.from({ length: 16 }, (_, i) => (
@@ -823,7 +947,9 @@ const bars = Array.from({ length: 16 }, (_, i) => (
     }}
   />
 ));
+
 function ComposerVoice({ state }: { state: ComposerState }) {
+  const { labels } = state;
   return (
     <>
       <span
@@ -835,7 +961,7 @@ function ComposerVoice({ state }: { state: ComposerState }) {
       </span>
       <button
         type="button"
-        aria-label="放弃录音"
+        aria-label={labels.discardVoice}
         className={cn(chatButton, chatIconButton, "ring-1 ring-border")}
         onClick={() => state.finish(false)}
       >
@@ -843,7 +969,7 @@ function ComposerVoice({ state }: { state: ComposerState }) {
       </button>
       <button
         type="button"
-        aria-label="使用录音"
+        aria-label={labels.useVoice}
         className={cn(chatButton, chatSendButton, "ml-[2px]")}
         onClick={() => state.finish(true)}
       >
@@ -875,16 +1001,52 @@ function ComposerHeard({ state }: { state: ComposerState }) {
     </div>
   );
 }
-function ComposerField({
-  state,
-  placeholder,
-  id,
-}: {
+
+interface FieldProps {
   state: ComposerState;
   placeholder: string;
   id: string;
-}) {
-  const { field, recording, message, heard } = state;
+  errorId?: string;
+}
+
+function ComposerTextarea({ state, placeholder, id, errorId }: FieldProps) {
+  const { field, recording, message, heard, options, labels } = state;
+  const value = recording ? [message, heard].filter(Boolean).join(" ") : message;
+  const isReadOnly = recording || Boolean(options.readOnly);
+  return (
+    <textarea
+      id={id}
+      ref={field}
+      rows={1}
+      data-slot="composer-message"
+      aria-label={labels.message}
+      placeholder={recording ? "" : placeholder}
+      dir="auto"
+      disabled={options.disabled}
+      readOnly={isReadOnly}
+      required={options.required}
+      aria-required={options.required || undefined}
+      aria-invalid={options.error ? true : undefined}
+      aria-describedby={errorId}
+      value={value}
+      onChange={(e) => {
+        if (!isReadOnly) state.edit(e.target.value);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || recording) return;
+        e.preventDefault();
+        state.send();
+      }}
+      className={cn(
+        "absolute inset-0 m-0 block h-full w-full resize-none appearance-none overflow-y-auto rounded-none border-0 bg-transparent p-0 font-sans text-[length:inherit] leading-[inherit] text-card-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60",
+        recording && "overflow-hidden text-transparent caret-transparent",
+      )}
+    />
+  );
+}
+
+function ComposerField(props: FieldProps) {
+  const { recording, message, heard } = props.state;
   const value = recording ? [message, heard].filter(Boolean).join(" ") : message;
   return (
     <div
@@ -899,44 +1061,36 @@ function ComposerField({
         {value}
         {"\u200b"}
       </div>
-      <textarea
-        id={id}
-        ref={field}
-        rows={1}
-        data-slot="composer-message"
-        aria-label="消息"
-        placeholder={recording ? "" : placeholder}
-        dir="auto"
-        readOnly={recording}
-        value={value}
-        onChange={(e) => state.edit(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || recording) return;
-          e.preventDefault();
-          state.send();
-        }}
-        className={cn(
-          "absolute inset-0 m-0 block h-full w-full resize-none appearance-none overflow-y-auto rounded-none border-0 bg-transparent p-0 font-sans text-[length:inherit] leading-[inherit] text-card-foreground shadow-none outline-none placeholder:text-muted-foreground",
-          recording && "overflow-hidden text-transparent caret-transparent",
-        )}
-      />
-      {recording && <ComposerHeard state={state} />}
+      <ComposerTextarea {...props} />
+      {recording && <ComposerHeard state={props.state} />}
     </div>
   );
 }
-function ComposerWrite({ state, placeholder }: { state: ComposerState; placeholder: string }) {
+
+function ComposerWrite({
+  state,
+  placeholder,
+  errorId,
+}: {
+  state: ComposerState;
+  placeholder: string;
+  errorId?: string;
+}) {
   const id = useId();
-  const { anchor } = state;
+  const { anchor, labels } = state;
   return (
     <div
       ref={anchor}
       data-slot="composer-write"
-      className="relative rounded-4xl bg-card px-[12px] pt-[17px] pb-[12px] shadow-xs has-[textarea:focus-visible]:ring-1 has-[textarea:focus-visible]:ring-ring"
+      className={cn(
+        "relative rounded-4xl bg-card px-[12px] pt-[17px] pb-[12px] shadow-xs has-[textarea:focus-visible]:ring-1 has-[textarea:focus-visible]:ring-ring",
+        state.options.error && "ring-1 ring-destructive",
+      )}
     >
       <label htmlFor={id} className="absolute inset-0 cursor-text rounded-[inherit]">
-        <span className="sr-only">消息</span>
+        <span className="sr-only">{labels.message}</span>
       </label>
-      <ComposerField state={state} placeholder={placeholder} id={id} />
+      <ComposerField state={state} placeholder={placeholder} id={id} errorId={errorId} />
       <div
         data-slot="composer-tools"
         className="pointer-events-none relative mt-[17px] flex min-w-0 items-center gap-[5px] @max-[340px]:text-[14px] [&_button:enabled]:pointer-events-auto"
@@ -946,86 +1100,118 @@ function ComposerWrite({ state, placeholder }: { state: ComposerState; placehold
     </div>
   );
 }
-export const defaultFolders: readonly string[] = [
-  "Q3 Campaign",
-  "Brand assets",
-  "Hiring",
-  "Research",
-];
-const defaultDictation = "Draft a short update for the team about this week's progress";
+const EMPTY_MODELS: readonly ChatComposerModel[] = [];
+const EMPTY_APPS: readonly ChatComposerApp[] = [];
+const EMPTY_FOLDERS: readonly string[] = [];
+const EMPTY_TOOLS: readonly ChatComposerTool[] = [];
 
-function composerProps({
-  className,
-  placeholder = "Start by typing...",
-  models = defaultModels,
-  apps = defaultApps,
-  folders = defaultFolders,
-  dictation = defaultDictation,
-  loadMs = 1300,
-  approval = "ask",
-  tray = true,
-  foot,
-  folder,
-  connectedApps,
-  onAttach,
-  onRequestApproval,
-  onApprovalChange,
-  onLearnMore,
-  onModelChange,
-  onAppsChange,
-  onFolderChange,
-  onSend,
-  ...rest
-}: ChatComposerProps) {
+const COMPOSER_ROOT_CLS =
+  "bg-[color-mix(in_srgb,var(--ui-card,var(--card))_96%,var(--ui-foreground,var(--foreground)))] dark:bg-background";
+
+function nativeComposerDivProps(props: ChatComposerProps) {
+  const {
+    className: _c,
+    foot: _ft,
+    value: _v,
+    defaultValue: _dv,
+    onValueChange: _ovc,
+    placeholder: _ph,
+    disabled: _dis,
+    readOnly: _ro,
+    required: _req,
+    error: _err,
+    models: _ms,
+    model: _m,
+    defaultModel: _dm,
+    onModelChange: _omc,
+    dictation: _dic,
+    onSend: _os,
+    tools: _ts,
+    onAttach: _oa,
+    approval: _ap,
+    defaultApproval: _dap,
+    onApprovalChange: _oac,
+    onRequestApproval: _ora,
+    approvalLoading: _al,
+    onLearnMore: _olm,
+    plan: _p,
+    defaultPlan: _dp,
+    onPlanChange: _opc,
+    folders: _fs,
+    folder: _f,
+    defaultFolder: _df,
+    onFolderChange: _ofc,
+    apps: _as,
+    connectedApps: _ca,
+    defaultConnectedApps: _dca,
+    onConnectedAppsChange: _ocac,
+    tray: _tr,
+    labels: _lb,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function toComposerOptions(props: ChatComposerProps, labels: ChatComposerLabels): ComposerOptions {
   return {
-    className,
-    placeholder,
-    foot,
-    rest,
-    options: {
-      models,
-      apps,
-      folders,
-      dictation,
-      loadMs,
-      approval,
-      tray,
-      folder,
-      connectedApps,
-      onAttach,
-      onRequestApproval,
-      onApprovalChange,
-      onLearnMore,
-      onModelChange,
-      onAppsChange,
-      onFolderChange,
-      onSend,
-    },
+    ...props,
+    models: props.models ?? EMPTY_MODELS,
+    apps: props.apps ?? EMPTY_APPS,
+    folders: props.folders ?? EMPTY_FOLDERS,
+    tools: props.tools ?? EMPTY_TOOLS,
+    tray: props.tray ?? true,
+    labels,
   };
 }
+
+function composerDataAttrs(props: ChatComposerProps, recording: boolean) {
+  return {
+    "data-slot": "chat-composer",
+    "data-recording": recording || undefined,
+    "data-disabled": props.disabled || undefined,
+    "data-readonly": props.readOnly || undefined,
+    "data-invalid": props.error ? "" : undefined,
+  };
+}
+
 export function ChatComposer(props: ChatComposerProps) {
-  const { className, placeholder, foot, rest, options } = composerProps(props);
-  const showTray = options.tray && (options.apps.length > 0 || options.folders.length > 0);
+  const errorId = useId();
+  const labels = useMemo(
+    () => ({ ...DEFAULT_CHAT_COMPOSER_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const options = toComposerOptions(props, labels);
   const state = useComposerState(options);
+  const showTray = options.tray && (options.apps.length > 0 || options.folders.length > 0);
+  const liveText = state.recording ? labels.listening : state.notice;
+
   return (
     <div
-      {...rest}
-      data-slot="chat-composer"
-      data-recording={state.recording || undefined}
-      className={cn(
-        chatComposerVariants,
-        chatCard,
-        "bg-[color-mix(in_srgb,var(--ui-card,var(--card))_96%,var(--ui-foreground,var(--foreground)))] dark:bg-background",
-        className,
-      )}
+      {...nativeComposerDivProps(props)}
+      {...composerDataAttrs(props, state.recording)}
+      className={cn(chatComposerVariants, chatCard, COMPOSER_ROOT_CLS, props.className)}
     >
       <style>{chatMotion}</style>
       <span aria-live="polite" className="sr-only">
-        {state.recording ? "正在听写" : state.notice}
+        {liveText}
       </span>
-      <ComposerWrite state={state} placeholder={placeholder} />
+      <ComposerWrite
+        state={state}
+        placeholder={props.placeholder ?? labels.placeholder}
+        errorId={props.error ? errorId : undefined}
+      />
+      {props.error && (
+        <p
+          id={errorId}
+          role="alert"
+          data-slot="composer-error"
+          className="m-0 px-3 pt-1.5 pb-1 text-xs text-destructive"
+        >
+          {props.error}
+        </p>
+      )}
       {showTray && <ComposerFoot state={state} />}
-      {foot}
+      {props.foot}
     </div>
   );
 }

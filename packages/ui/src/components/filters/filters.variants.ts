@@ -2,6 +2,23 @@
  * Filters 的样式定义：三段式雕塑风筛选胶囊、毛玻璃编辑弹层与快捷操作按钮。
  */
 import { cva } from "class-variance-authority";
+import type { FiltersLabels } from "./filters.types.js";
+
+export const DEFAULT_FILTERS_LABELS: FiltersLabels = {
+  add: "添加筛选",
+  clear: "清空筛选",
+  operatorIs: "是",
+  operatorIsNot: "不是",
+  operatorContains: "包含",
+  operatorGt: "大于",
+  operatorLt: "小于",
+  operatorTrigger: (field, operator) => `${field} 运算符：${operator}`,
+  editValue: (field) => `编辑 ${field} 筛选值`,
+  valuePlaceholder: "输入筛选值…",
+  selectValue: "选择值",
+  inputValue: "输入值",
+  remove: (field) => `移除 ${field} 筛选`,
+};
 
 export const filterPillVariants = cva(
   "inline-flex items-stretch overflow-hidden rounded-full border border-solid border-border/90 bg-card font-sans text-foreground shadow-[inset_0_1px_0_var(--ui-specular),0_1px_3px_color-mix(in_oklab,var(--ui-shadow-color)_6%,transparent)]",

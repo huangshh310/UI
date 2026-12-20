@@ -3,4 +3,6 @@
  */
 import { MorphingButtonForm } from "@matt-ui/ui/catalog";
 
-export const MorphingButtonFormBasic = () => <MorphingButtonForm fit />;
+const MorphingButtonFormBasic = () => <MorphingButtonForm fit />;
+
+export default MorphingButtonFormBasic;

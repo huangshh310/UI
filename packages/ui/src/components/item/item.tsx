@@ -3,7 +3,7 @@
  *
  * 复刻自 shadcn/ui 的 Item。媒体、标题/描述内容与操作区三段式行，
  * 通过 flex-wrap + basis-full 支持头部/尾部整行扩展；
- * ItemGroup 用 role="list" 承载行集合，ItemSeparator 复用 Separator 画行分隔线。
+ * ItemGroup 为语义中性的行集合容器（作为列表时由使用方声明 role=list/listitem），ItemSeparator 复用 Separator 画行分隔线。
  * 行本身保持无交互：可点击行用 render 组合渲染为 a/button，
  * 可访问名称与焦点行为由该元素承担。
  */

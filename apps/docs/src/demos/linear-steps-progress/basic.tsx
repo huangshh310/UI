@@ -3,4 +3,6 @@
  */
 import { LinearStepsProgress } from "@matt-ui/ui/catalog";
 
-export const LinearStepsProgressBasic = () => <LinearStepsProgress fit />;
+const LinearStepsProgressBasic = () => <LinearStepsProgress fit />;
+
+export default LinearStepsProgressBasic;

@@ -2,12 +2,12 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { AgentRecap, type RecapEvent } from "../../index.js";
+import { AgentRecap, type AgentRecapItem } from "../../index.js";
 
 afterEach(cleanup);
 
-const period = { since: new Date(0), until: 3600000, replay: 0 };
-const events: RecapEvent[] = [
+const period = { since: new Date(0), until: 3600000, replay: 0, locale: "zh-CN" };
+const events: AgentRecapItem[] = [
   { id: "late", kind: "needs", title: "上线支付页", at: 3400000 },
   { id: "sync", kind: "failed", title: "同步联系人", at: 2200000 },
   {
@@ -30,7 +30,7 @@ describe("AgentRecap", () => {
     render(
       <AgentRecap
         {...period}
-        events={events}
+        data={events}
         limit={1}
         onAction={(event, action) => {
           actions.push(`${event.id}-${action}`);
@@ -63,8 +63,10 @@ describe("AgentRecap", () => {
     render(
       <AgentRecap
         {...period}
-        events={events}
+        data={events}
         onAction={() => (++attempts === 1 ? job : undefined)}
+        onUndo={() => {}}
+        onRedo={() => {}}
       />,
     );
     await user.click(button("重试：同步联系人"));
@@ -88,7 +90,8 @@ describe("AgentRecap", () => {
     render(
       <AgentRecap
         {...period}
-        events={events.slice(3)}
+        data={events.slice(3)}
+        onUndo={() => {}}
         onRedo={(event) => {
           redone.push(event.id);
         }}
@@ -101,5 +104,58 @@ describe("AgentRecap", () => {
     await user.click(button("重做：回复工单"));
     expect(redone).toEqual(["reply"]);
     expect(heading("已完成 1")).toBeTruthy();
+  });
+
+  it("未提供对应回调时不渲染操作按钮，也不改变卡片状态", () => {
+    render(<AgentRecap {...period} data={events} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(heading("待处理 2")).toBeTruthy();
+  });
+
+  it("通过 adapter 转换自有事件结构，labels 与 formatDate 覆盖文案和时间", () => {
+    interface LogRow {
+      ref: string;
+      ts: number;
+      outcome: "ok" | "error";
+      text: string;
+    }
+    render(
+      <AgentRecap
+        {...period}
+        data={[{ ref: "a", ts: 1200000, outcome: "error", text: "Sync CRM" }] satisfies LogRow[]}
+        adapter={(rows: LogRow[]) =>
+          rows.map((row) => ({
+            id: row.ref,
+            at: row.ts,
+            kind: row.outcome === "error" ? ("failed" as const) : ("done" as const),
+            title: row.text,
+          }))
+        }
+        onAction={() => {}}
+        formatDate={(date) => `T+${date.getTime() / 60000}m`}
+        labels={{ kind: { needs: "Needs", failed: "Failed", done: "Done" }, retryItem: "Rerun" }}
+      />,
+    );
+    expect(heading("Failed 1")).toBeTruthy();
+    expect(button("Rerun：Sync CRM")).toBeTruthy();
+    expect(screen.getByText("T+20m")).toBeTruthy();
+  });
+
+  it("空、加载与错误态保留标题，错误态可重试", async () => {
+    const user = userEvent.setup();
+    let retried = 0;
+    const { rerender } = render(<AgentRecap {...period} data={[]} />);
+    expect(screen.getByText("离开期间没有智能体活动")).toBeTruthy();
+    expect(heading("你离开期间")).toBeTruthy();
+
+    rerender(<AgentRecap {...period} status="loading" />);
+    expect(screen.getByRole("article").getAttribute("aria-busy")).toBe("true");
+
+    rerender(
+      <AgentRecap {...period} status="error" error="回顾服务不可用" onRetry={() => retried++} />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("回顾服务不可用");
+    await user.click(button("重试"));
+    expect(retried).toBe(1);
   });
 });

@@ -3,4 +3,6 @@
  */
 import { AchievementBadges } from "@matt-ui/ui/catalog";
 
-export const AchievementBadgesBasic = () => <AchievementBadges fit />;
+const AchievementBadgesBasic = () => <AchievementBadges fit />;
+
+export default AchievementBadgesBasic;

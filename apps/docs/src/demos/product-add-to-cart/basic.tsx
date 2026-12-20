@@ -3,4 +3,6 @@
  */
 import { ProductAddToCart } from "@matt-ui/ui/catalog";
 
-export const ProductAddToCartBasic = () => <ProductAddToCart fit />;
+const ProductAddToCartBasic = () => <ProductAddToCart fit />;
+
+export default ProductAddToCartBasic;

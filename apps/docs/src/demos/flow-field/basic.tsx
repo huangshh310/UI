@@ -3,4 +3,6 @@
  */
 import { FlowField } from "@matt-ui/ui/catalog";
 
-export const FlowFieldBasic = () => <FlowField fit />;
+const FlowFieldBasic = () => <FlowField fit />;
+
+export default FlowFieldBasic;

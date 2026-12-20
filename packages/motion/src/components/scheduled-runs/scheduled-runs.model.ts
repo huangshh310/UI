@@ -1,21 +1,55 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
   ScheduledDay,
   ScheduledPart,
+  ScheduledRunsLabels,
   ScheduledSlot,
   ScheduledTask,
 } from "./scheduled-runs.types.js";
 
-export const DEFAULT_DAYS: readonly ScheduledDay[] = [
-  { name: "周二", date: "27" },
-  { name: "周三", date: "28" },
-  { name: "周四", date: "29" },
-];
+export const DEFAULT_SCHEDULED_RUNS_LABELS: ScheduledRunsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无待排程任务",
+  title: "本周排期",
+  modeGroup: "排期模式",
+  auto: "自动",
+  manual: "手动",
+  agentFallback: "代理",
+  agentFilter: "按代理筛选",
+  taskCount: (count) => `${count} 项任务`,
+  pendingQueue: "待排队列",
+  allScheduled: "全部任务已排期",
+  placeHere: (free) => `排入此时段（余 ${free}%）`,
+  moveHere: "移到此时段",
+  unschedule: "移出排期",
+  usageDetail: (usage) => `占用 ${usage}% 配额`,
+};
 
-export const DEFAULT_SESSIONS = ["07:00", "12:00", "17:00"] as const;
+export function normalizeDays(raw: readonly (string | ScheduledDay)[]): ScheduledDay[] {
+  return raw.map((item) => (typeof item === "string" ? { name: item } : item));
+}
 
-export function normalizeDays(raw?: readonly (string | ScheduledDay)[]): ScheduledDay[] {
-  const list = raw?.length ? raw : DEFAULT_DAYS;
-  return list.map((item) => (typeof item === "string" ? { name: item } : item));
+/** 任务 at 字段对应的固定片段 */
+export function extractPinned(tasks: readonly ScheduledTask[]): ScheduledPart[] {
+  const parts: ScheduledPart[] = [];
+  for (const t of tasks) {
+    if (!t.at) continue;
+    parts.push({
+      key: `${t.id}#0`,
+      taskId: t.id,
+      title: t.title,
+      usage: t.usage,
+      agent: t.agent,
+      detail: t.detail,
+      stats: t.stats,
+      day: t.at.day,
+      session: t.at.session,
+      partIndex: 0,
+      partCount: 1,
+      pinned: true,
+    });
+  }
+  return parts;
 }
 
 export function isPastSlot(day: number, session: number, now: ScheduledSlot): boolean {
@@ -108,29 +142,8 @@ export function buildAutoSchedule(params: {
   limit: number;
   minPiece: number;
 }): { parts: ScheduledPart[]; unscheduled: ScheduledTask[] } {
-  const parts: ScheduledPart[] = [];
-  const pending: ScheduledTask[] = [];
-
-  for (const t of params.tasks) {
-    if (t.at) {
-      parts.push({
-        key: `${t.id}#0`,
-        taskId: t.id,
-        title: t.title,
-        usage: t.usage,
-        agent: t.agent,
-        detail: t.detail,
-        stats: t.stats,
-        day: t.at.day,
-        session: t.at.session,
-        partIndex: 0,
-        partCount: 1,
-        pinned: true,
-      });
-    } else {
-      pending.push(t);
-    }
-  }
+  const parts = extractPinned(params.tasks);
+  const pending = params.tasks.filter((t) => !t.at);
 
   const unscheduled: ScheduledTask[] = [];
   for (const task of pending) {

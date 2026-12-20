@@ -2,6 +2,12 @@
  * PeekCard 的样式定义：磨砂悬停预览卡、多档宽度与状态圆点色调。
  */
 import { cva } from "class-variance-authority";
+import type { PeekCardLabels } from "./peek-card.types.js";
+
+/** 默认文案 */
+export const DEFAULT_PEEK_CARD_LABELS: PeekCardLabels = {
+  trigger: "查看预览",
+};
 
 export const peekCardPopupVariants = cva(
   [

@@ -10,12 +10,7 @@ import {
 } from "@matt-ui/ui";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-
-const RELEASE_VERSIONS = [
-  "2.4 版本新增共享工作区、同步耗时减半，并修复了 Windows 下批量导出异常。完整变更说明与升级指引已同步至发行日志。",
-  "共享工作区已随 2.4 正式开放。核心同步链路耗时缩短约 50%，Windows 批量导出中断问题一并修复，原有项目配置无需迁移。",
-  "本次 2.4 聚焦协作与稳定性：开放团队共享工作区，增量同步耗时压低一半，并解决了 Windows 环境大文件导出失败的问题。",
-] as const;
+import { RELEASE_VERSIONS } from "./data";
 
 function formatEventText(vote: MessageFeedbackVote, detail?: MessageFeedbackDetail): string {
   const ver = (detail?.version ?? 0) + 1;
@@ -29,11 +24,36 @@ function formatEventText(vote: MessageFeedbackVote, detail?: MessageFeedbackDeta
   return `已取消版本 ${ver} 评价`;
 }
 
-function useBasicDemoState() {
-  const [count, setCount] = useState(1);
-  const [version, setVersion] = useState(0);
+function useSpeakDemo(setLastEvent: (msg: string) => void) {
+  const [speaking, setSpeaking] = useState(false);
+  const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+    },
+    [],
+  );
+
+  // 示例中以定时器模拟语音合成播放结束；真实场景在 TTS 的 onend 中置回 false
+  const handleSpeak = (playing: boolean) => {
+    if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+    setSpeaking(playing);
+    setLastEvent(playing ? "正在朗读当前回复" : "已停止朗读");
+    if (playing) speakTimerRef.current = setTimeout(() => setSpeaking(false), 8000);
+  };
+
+  return { speaking, handleSpeak };
+}
+
+function useRegenerateTimer(
+  count: number,
+  version: number,
+  setCount: (n: number) => void,
+  setVersion: (n: number) => void,
+  setLastEvent: (msg: string) => void,
+) {
   const [regenerating, setRegenerating] = useState(false);
-  const [lastEvent, setLastEvent] = useState("悬停在回复区域或聚焦按钮以交互");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -42,9 +62,6 @@ function useBasicDemoState() {
     },
     [],
   );
-
-  const visibleVersions = RELEASE_VERSIONS.slice(0, count);
-  const currentText = visibleVersions[version] ?? RELEASE_VERSIONS[0];
 
   const handleRegenerate = () => {
     if (regenerating) return;
@@ -72,6 +89,24 @@ function useBasicDemoState() {
     setLastEvent("已重置为初始回复");
   };
 
+  return { regenerating, handleRegenerate, handleReset };
+}
+
+function useBasicDemoState() {
+  const [count, setCount] = useState(1);
+  const [version, setVersion] = useState(0);
+  const [lastEvent, setLastEvent] = useState("悬停在回复区域或聚焦按钮以交互");
+  const { speaking, handleSpeak } = useSpeakDemo(setLastEvent);
+  const { regenerating, handleRegenerate, handleReset } = useRegenerateTimer(
+    count,
+    version,
+    setCount,
+    setVersion,
+    setLastEvent,
+  );
+  const visibleVersions = RELEASE_VERSIONS.slice(0, count);
+  const currentText = visibleVersions[version] ?? RELEASE_VERSIONS[0];
+
   return {
     visibleVersions,
     currentText,
@@ -82,10 +117,12 @@ function useBasicDemoState() {
     setLastEvent,
     handleRegenerate,
     handleReset,
+    speaking,
+    handleSpeak,
   };
 }
 
-export function MessageActionsBasic() {
+export default function MessageActionsBasic() {
   const demo = useBasicDemoState();
 
   return (
@@ -107,7 +144,8 @@ export function MessageActionsBasic() {
           onCopy={() => demo.setLastEvent(`已复制版本 ${demo.version + 1} 内容`)}
           onRegenerate={demo.handleRegenerate}
           onFeedback={(vote, detail) => demo.setLastEvent(formatEventText(vote, detail))}
-          onSpeak={(playing) => demo.setLastEvent(playing ? "正在朗读当前回复" : "已停止朗读")}
+          speaking={demo.speaking}
+          onSpeak={demo.handleSpeak}
         />
       </div>
 

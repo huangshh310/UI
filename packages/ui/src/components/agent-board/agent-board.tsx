@@ -1,200 +1,135 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { AgentTile, OutputTile, ProjectTile } from "./agent-board.cards.js";
-import { BoardLinks } from "./agent-board.links.js";
+import { useId, useMemo, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
+import { DEFAULT_AGENT_BOARD_LABELS } from "./agent-board.labels.js";
 import { summarizeBoard } from "./agent-board.model.js";
-import type { AgentBoardProps } from "./agent-board.types.js";
-import {
-  agentBoardVariants,
-  BOARD_CARD,
-  BOARD_COLORS,
-  BOARD_ROW,
-  BOARD_STYLES,
-} from "./agent-board.variants.js";
+import { BoardCanvas, type BoardSummary } from "./agent-board.rows.js";
+import type {
+  AgentBoardBaseProps,
+  AgentBoardData,
+  AgentBoardLabels,
+  AgentBoardProps,
+  BoardSelection,
+} from "./agent-board.types.js";
+import { agentBoardVariants, BOARD_STYLES } from "./agent-board.variants.js";
 
-type Row = "agents" | "projects" | "outputs";
-type Selection = { row: Row; index: number } | null;
-type BoardData = ReturnType<typeof summarizeBoard>;
-const labels = { agents: "智能体", projects: "项目", outputs: "产出" };
-
-const BoardRow = ({ row, count, children }: { row: Row; count: number; children: ReactNode }) => (
-  <ul
-    aria-label={labels[row]}
-    className={cn(
-      BOARD_ROW,
-      row === "projects" ? "grid-cols-1" : "grid-cols-2",
-      "@min-[40rem]:grid-cols-[repeat(var(--board-columns),minmax(0,1fr))]",
-    )}
-    style={{ "--board-columns": Math.max(1, count) } as CSSProperties}
-  >
-    {children}
-  </ul>
-);
-
-interface CardProps {
-  row: Row;
-  index: number;
-  label: string;
-  select: (value: Selection) => void;
-  children: ReactNode;
-  top?: string;
-  bottom?: string;
+function nativeSectionProps<TSource>(props: AgentBoardProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    formatValue: _formatValue,
+    labels: _labels,
+    onReview: _onReview,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-const Card = ({ row, index, label, select, children, top, bottom }: CardProps) => {
-  const highlight = () => select({ row, index });
+const mergeLabels = (custom?: Partial<AgentBoardLabels>): AgentBoardLabels => ({
+  ...DEFAULT_AGENT_BOARD_LABELS,
+  ...custom,
+  rows: { ...DEFAULT_AGENT_BOARD_LABELS.rows, ...custom?.rows },
+});
+
+const useBoardSelection = ({
+  selected,
+  defaultSelected = null,
+  onSelectedChange,
+}: Pick<AgentBoardBaseProps, "selected" | "defaultSelected" | "onSelectedChange">) => {
+  const [inner, setInner] = useState<BoardSelection | null>(defaultSelected);
+  const current = selected !== undefined ? selected : inner;
+  const select = (next: BoardSelection | null) => {
+    if (selected === undefined) setInner(next);
+    onSelectedChange?.(next);
+  };
+  return { selected: current, select };
+};
+
+const announcementText = (summary: BoardSummary | undefined, labels: AgentBoardLabels) => {
+  const latest = summary?.latest;
+  if (!latest || !summary) return "";
+  const agentName = summary.people.get(latest.agent)?.item.name ?? "";
+  const projectName = summary.work.get(latest.project)?.item.name ?? "";
+  return labels.announcement(agentName, projectName, latest.text);
+};
+
+const isBoardEmpty = (data: AgentBoardData | undefined) =>
+  !data ||
+  (data.agents.length === 0 && data.projects.length === 0 && (data.outputs?.length ?? 0) === 0);
+
+const BoardHeader = ({
+  title,
+  headingId,
+}: {
+  title: AgentBoardBaseProps["title"];
+  headingId: string;
+}) => {
+  if (!title) return null;
   return (
-    <li
-      aria-label={label}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      onFocusCapture={highlight}
-      onBlurCapture={() => select(null)}
-      onPointerEnter={highlight}
-      onPointerLeave={() => select(null)}
-      className={cn(
-        BOARD_CARD,
-        "relative h-full",
-        row === "projects"
-          ? "flex-col gap-2.5 px-1.5 pt-2.5 pb-2"
-          : "items-center gap-2 px-2.5 py-1.5",
-      )}
-    >
-      {top && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute top-0 left-1/2 hidden size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-solid border-current bg-card @min-[40rem]:block",
-            top,
-          )}
-        />
-      )}
-      {children}
-      {bottom && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute bottom-0 left-1/2 hidden size-2 -translate-x-1/2 translate-y-1/2 rounded-full border-[1.5px] border-solid border-current bg-card @min-[40rem]:block",
-            bottom,
-          )}
-        />
-      )}
-    </li>
+    <header data-slot="board-header" className="mb-3 flex items-center justify-between gap-2">
+      <h2 id={headingId} className="m-0 text-sm font-semibold text-foreground">
+        {title}
+      </h2>
+    </header>
   );
 };
 
-interface RowProps {
-  data: BoardData;
-  select: CardProps["select"];
-}
-const Agents = ({ data, select }: RowProps) => (
-  <BoardRow row="agents" count={data.people.size}>
-    {Array.from(data.people.values(), ({ item, count, index }) => (
-      <Card
-        key={item.id}
-        row="agents"
-        index={index}
-        label={`${item.name}，${item.status === "working" ? "工作中" : "空闲"}，${count} 次更新`}
-        bottom={data.work.size ? BOARD_COLORS[item.tone ?? "blue"] : undefined}
-        select={select}
-      >
-        <AgentTile agent={item} count={count} />
-      </Card>
-    ))}
-  </BoardRow>
-);
+export function AgentBoard<TSource = AgentBoardData>(props: AgentBoardProps<TSource>) {
+  const headingId = useId();
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, isBoardEmpty(data));
+  const labels = useMemo(() => mergeLabels(props.labels), [props.labels]);
+  const { selected, select } = useBoardSelection(props);
+  const summary = useMemo(() => (data ? summarizeBoard(data) : undefined), [data]);
 
-const projectLabel = (project: AgentBoardProps["projects"][number], text?: string) =>
-  `${project.name}，${project.needs ? `待审核，${project.needs.text}` : (text ?? "暂无更新")}`;
-
-const Projects = ({ data, select, onReview }: RowProps & Pick<AgentBoardProps, "onReview">) => (
-  <BoardRow row="projects" count={data.work.size}>
-    {Array.from(data.work.values(), (activity) => {
-      const { item, index, latest } = activity;
-      const author = item.needs ? item.needs.agent : latest?.agent;
-      return (
-        <Card
-          key={item.id}
-          row="projects"
-          label={projectLabel(item, latest?.text)}
-          index={index}
-          select={select}
-          top={data.people.size ? (item.needs ? "text-destructive" : "text-input") : undefined}
-          bottom={data.results.size ? "text-input" : undefined}
-        >
-          <ProjectTile
-            activity={activity}
-            author={author ? data.people.get(author)?.item : undefined}
-            onReview={onReview}
-          />
-        </Card>
-      );
-    })}
-  </BoardRow>
-);
-
-const Outputs = ({ data, select }: RowProps) => (
-  <BoardRow row="outputs" count={data.results.size}>
-    {Array.from(data.results.values(), (activity) => {
-      const { item, index, count, latest } = activity;
-      return (
-        <Card
-          key={item.id}
-          row="outputs"
-          index={index}
-          select={select}
-          top={data.work.size ? "text-input" : undefined}
-          label={`${item.name}，${count} 项${latest?.ref ? `，最新 ${latest.ref}` : ""}`}
-        >
-          <OutputTile activity={activity} />
-        </Card>
-      );
-    })}
-  </BoardRow>
-);
-
-const announcement = ({ latest, people, work }: BoardData) =>
-  latest
-    ? `${people.get(latest.agent)?.item.name} 在${work.get(latest.project)?.item.name}更新了进度，${latest.text}`
-    : "";
-
-export const AgentBoard = ({
-  agents,
-  projects,
-  outputs,
-  updates,
-  onReview,
-  title = "智能体看板",
-  className,
-  ...props
-}: AgentBoardProps) => {
-  const id = useId();
-  const [selected, select] = useState<Selection>(null);
-  const data = useMemo(
-    () => summarizeBoard({ agents, projects, outputs, updates }),
-    [agents, projects, outputs, updates],
-  );
-  const links = { selected, latest: data.latest?.id, data };
   return (
     <section
       data-slot="agent-board"
-      aria-label={`${title} ${id}`}
-      className={cn(agentBoardVariants, className)}
-      {...props}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      aria-labelledby={props.title ? headingId : undefined}
+      aria-label={props.title ? undefined : `${labels.defaultTitle} ${headingId}`}
+      className={cn(agentBoardVariants, props.className)}
+      {...nativeSectionProps(props)}
     >
-      <div className="flex flex-col gap-4 @min-[40rem]:gap-0">
-        {data.people.size > 0 && <Agents data={data} select={select} />}
-        <BoardLinks direction="in" {...links} />
-        {data.work.size > 0 && <Projects data={data} select={select} onReview={onReview} />}
-        <BoardLinks direction="out" {...links} />
-        {data.results.size > 0 && <Outputs data={data} select={select} />}
-      </div>
+      <BoardHeader title={props.title} headingId={headingId} />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {summary && (
+          <BoardCanvas
+            summary={summary}
+            selected={selected}
+            select={select}
+            formatValue={props.formatValue}
+            labels={labels}
+            onReview={props.onReview}
+          />
+        )}
+      </DataState>
       <output aria-live="polite" className="sr-only">
-        {announcement(data)}
+        {status === "success" ? announcementText(summary, labels) : ""}
       </output>
       <style>{BOARD_STYLES}</style>
     </section>
   );
-};
+}

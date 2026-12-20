@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -10,6 +20,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -60,22 +71,97 @@ export interface BreakdownMeasure {
   field?: string;
 }
 
-export interface BreakdownChartProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface BreakdownChartData {
   records: readonly BreakdownRecord[];
   dimensions: readonly BreakdownDimension[];
   measures: readonly BreakdownMeasure[];
-  title?: string;
-  defaultMeasure?: string;
-  defaultSlice?: string;
-  defaultSegment?: string;
-  surface?: BreakdownChartSurface;
 }
+
+export interface BreakdownSliceSelection {
+  sliceKey: string;
+  value: string;
+  label: string;
+  total: number;
+}
+
+export interface BreakdownChartLabels extends DataStateLabels {
+  title: string;
+  measure: string;
+  slice: string;
+  segment: string;
+  none: string;
+  showAll: string;
+  noSegmentHint: string;
+  pickerOptions: (label: string) => string;
+  pickerAria: (label: string, current: string) => string;
+  barAria: (label: string, value: string, unit: string) => string;
+  tooltipTotal: (value: string, unit: string) => string;
+  tableAria: (sliceLabel: string) => string;
+  legendAria: (segmentLabel: string) => string;
+  legendFallback: string;
+  measureFallback: string;
+  sliceFallback: string;
+}
+
+export interface BreakdownChartBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  title?: ReactNode;
+  measure?: string;
+  defaultMeasure?: string;
+  onMeasureChange?: (key: string) => void;
+  slice?: string;
+  defaultSlice?: string;
+  onSliceChange?: (key: string) => void;
+  segment?: string;
+  defaultSegment?: string;
+  onSegmentChange?: (key: string) => void;
+  hiddenSegments?: readonly string[];
+  defaultHiddenSegments?: readonly string[];
+  onHiddenSegmentsChange?: (segments: string[]) => void;
+  onSliceSelect?: (selection: BreakdownSliceSelection) => void;
+  surface?: BreakdownChartSurface;
+  palette?: readonly string[];
+  formatValue?: (value: number) => string;
+  labels?: Partial<BreakdownChartLabels>;
+}
+
+export type BreakdownChartProps<TSource = BreakdownChartData> = BreakdownChartBaseProps &
+  DataSourceProps<BreakdownChartData, TSource>;
 interface NormalizedDimVal {
   value: string;
   label: string;
   color: string;
   icon?: ReactNode;
 }
+
+interface BreakdownView {
+  surface: BreakdownChartSurface;
+  reduced: boolean;
+  labels: BreakdownChartLabels;
+  formatValue: (value: number) => string;
+}
+
+export const DEFAULT_BREAKDOWN_CHART_LABELS: BreakdownChartLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无分布数据",
+  title: "工作量分布",
+  measure: "指标",
+  slice: "分组",
+  segment: "堆叠",
+  none: "无",
+  showAll: "显示全部",
+  noSegmentHint: "选择堆叠维度以拆分柱状图",
+  pickerOptions: (label) => `${label}选项`,
+  pickerAria: (label, current) => `${label}：${current}`,
+  barAria: (label, value, unit) => (unit ? `${label}：${value} ${unit}` : `${label}：${value}`),
+  tooltipTotal: (value, unit) => (unit ? `共 ${value} ${unit}` : `共 ${value}`),
+  tableAria: (sliceLabel) => `${sliceLabel}分布明细`,
+  legendAria: (segmentLabel) => `${segmentLabel}——点击显示或隐藏`,
+  legendFallback: "图例",
+  measureFallback: "数值",
+  sliceFallback: "分类",
+};
 
 const CLEAN_PALETTE = [
   "var(--ui-destructive)",
@@ -102,9 +188,11 @@ const CLASSIC_PALETTE = [
 function normalizeDimValues(
   dim: BreakdownDimension | undefined,
   surface: BreakdownChartSurface,
+  customPalette?: readonly string[],
 ): NormalizedDimVal[] {
   if (!dim) return [];
-  const palette = surface === "classic" ? CLASSIC_PALETTE : CLEAN_PALETTE;
+  const basePalette = surface === "classic" ? CLASSIC_PALETTE : CLEAN_PALETTE;
+  const palette = customPalette?.length ? customPalette : basePalette;
   return dim.values.map((entry, idx) => {
     const fallbackColor = palette[idx % palette.length] ?? "var(--ui-trail-strong)";
     if (typeof entry === "string") {
@@ -162,10 +250,11 @@ function computeBreakdownData(params: {
   measure: BreakdownMeasure | undefined;
   hiddenSegments: ReadonlySet<string>;
   surface: BreakdownChartSurface;
+  palette?: readonly string[];
 }) {
-  const { records, sliceDim, segmentDim, measure, hiddenSegments, surface } = params;
-  const sliceVals = normalizeDimValues(sliceDim, surface);
-  const segVals = normalizeDimValues(segmentDim, surface);
+  const { records, sliceDim, segmentDim, measure, hiddenSegments, surface, palette } = params;
+  const sliceVals = normalizeDimValues(sliceDim, surface, palette);
+  const segVals = normalizeDimValues(segmentDim, surface, palette);
   if (!sliceDim || !measure) {
     return { rows: [] as SliceRowData[], segVals, grandTotal: 0, maxVisible: 10 };
   }
@@ -207,9 +296,14 @@ function computeNiceAxis(maxValue: number): { maxTick: number; ticks: number[] }
   return { maxTick, ticks };
 }
 
-function formatBreakdownNum(n: number): string {
+export function formatBreakdownNum(n: number): string {
   const safe = Number.isFinite(n) ? n : 0;
-  return Number.isInteger(safe) ? safe.toLocaleString("en-US") : safe.toFixed(1);
+  return Number.isInteger(safe)
+    ? new Intl.NumberFormat(undefined).format(safe)
+    : new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(safe);
 }
 interface PickerOption {
   value: string;
@@ -297,7 +391,7 @@ function PickerOptionRow({
 }
 
 interface PickerMenuProps {
-  label: string;
+  ariaLabel: string;
   options: readonly PickerOption[];
   value: string;
   onSelect: (val: string) => void;
@@ -326,7 +420,7 @@ function PickerMenuContent(p: PickerMenuProps) {
   return (
     <motion.div
       ref={panelRef}
-      aria-label={`${p.label}选项`}
+      aria-label={p.ariaLabel}
       tabIndex={-1}
       initial={reduced ? false : { opacity: 0, scale: 0.96, y: -4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -353,11 +447,13 @@ function DimensionPicker({
   label,
   value,
   options,
+  labels,
   onChange,
 }: {
   label: string;
   value: string;
   options: readonly PickerOption[];
+  labels: BreakdownChartLabels;
   onChange: (next: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -370,7 +466,7 @@ function DimensionPicker({
       <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
       <button
         aria-expanded={open}
-        aria-label={`${label}：${current}`}
+        aria-label={labels.pickerAria(label, current)}
         className={bcPickerBtn}
         onClick={() => setOpen((v) => !v)}
         type="button"
@@ -381,7 +477,7 @@ function DimensionPicker({
       <AnimatePresence>
         {open ? (
           <PickerMenuContent
-            label={label}
+            ariaLabel={labels.pickerOptions(label)}
             onClose={() => setOpen(false)}
             onSelect={onChange}
             options={options}
@@ -392,7 +488,15 @@ function DimensionPicker({
     </div>
   );
 }
-function TooltipBreakdownList({ row, unit }: { row: SliceRowData; unit: string }) {
+function TooltipBreakdownList({
+  row,
+  unit,
+  view,
+}: {
+  row: SliceRowData;
+  unit: string;
+  view: BreakdownView;
+}) {
   const visibleSegs = row.allSegments
     .filter((s) => !s.hidden && s.value > 0)
     .slice()
@@ -402,7 +506,7 @@ function TooltipBreakdownList({ row, unit }: { row: SliceRowData; unit: string }
   if (visibleSegs.length === 0) {
     return (
       <p className="m-0 mt-1.5 text-[11px] text-muted-foreground">
-        共 {formatBreakdownNum(row.visibleTotal)} {unit}
+        {view.labels.tooltipTotal(view.formatValue(row.visibleTotal), unit)}
       </p>
     );
   }
@@ -419,7 +523,7 @@ function TooltipBreakdownList({ row, unit }: { row: SliceRowData; unit: string }
             <span className="truncate">{s.seg.label}</span>
           </span>
           <span className="font-medium tabular-nums text-popover-foreground">
-            {formatBreakdownNum(s.value)}
+            {view.formatValue(s.value)}
           </span>
         </li>
       ))}
@@ -431,12 +535,12 @@ function BarTooltip({
   row,
   placeLeft,
   unit,
-  reduced,
+  view,
 }: {
   row: SliceRowData;
   placeLeft: boolean;
   unit: string;
-  reduced: boolean;
+  view: BreakdownView;
 }) {
   return (
     <motion.output
@@ -445,18 +549,18 @@ function BarTooltip({
         "pointer-events-none absolute top-2 z-20 w-40 rounded-xl border border-border/85 bg-popover p-2.5 text-xs text-popover-foreground shadow-[var(--ui-shadow-md)]",
         placeLeft ? "right-full mr-1" : "left-full ml-1",
       )}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, y: 2 }}
-      initial={reduced ? false : { opacity: 0, y: 4 }}
-      transition={reduced ? { duration: 0 } : { duration: 0.14 }}
+      exit={view.reduced ? { opacity: 0 } : { opacity: 0, y: 2 }}
+      initial={view.reduced ? false : { opacity: 0, y: 4 }}
+      transition={view.reduced ? { duration: 0 } : { duration: 0.14 }}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1.5 font-semibold">
         <span className="flex min-w-0 items-center gap-1.5">
           {row.slice.icon ? <span className="shrink-0">{row.slice.icon}</span> : null}
           <span className="truncate">{row.slice.label}</span>
         </span>
-        <span className="shrink-0 tabular-nums">{formatBreakdownNum(row.visibleTotal)}</span>
+        <span className="shrink-0 tabular-nums">{view.formatValue(row.visibleTotal)}</span>
       </div>
-      <TooltipBreakdownList row={row} unit={unit} />
+      <TooltipBreakdownList row={row} unit={unit} view={view} />
     </motion.output>
   );
 }
@@ -539,53 +643,60 @@ interface BarColumnProps {
   unit: string;
   active: boolean;
   dimmed: boolean;
-  classic: boolean;
-  reduced: boolean;
+  view: BreakdownView;
   onActivate: () => void;
   onDeactivate: () => void;
+  onSelect?: () => void;
 }
 
-function BarColumnButton(p: BarColumnProps) {
-  const ariaLabel = p.unit
-    ? `${p.row.slice.label}：${formatBreakdownNum(p.row.visibleTotal)} ${p.unit}`
-    : `${p.row.slice.label}：${formatBreakdownNum(p.row.visibleTotal)}`;
+const BAR_BTN_BASE =
+  "m-0 relative flex h-[11.5rem] w-full cursor-pointer appearance-none items-end justify-center border-0 bg-transparent p-0 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 
+function BarColumnButton(p: BarColumnProps) {
+  const ariaLabel = p.view.labels.barAria(
+    p.row.slice.label,
+    p.view.formatValue(p.row.visibleTotal),
+    p.unit,
+  );
   return (
     <div className="relative flex min-w-0 flex-1 flex-col items-center">
       <button
         aria-label={ariaLabel}
-        className={cn(
-          "m-0 relative flex h-[11.5rem] w-full cursor-pointer appearance-none items-end justify-center border-0 bg-transparent p-0 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-          p.dimmed ? "opacity-25" : "opacity-100",
-        )}
+        className={cn(BAR_BTN_BASE, p.dimmed ? "opacity-25" : "opacity-100")}
         onBlur={p.onDeactivate}
+        onClick={p.onSelect}
         onFocus={p.onActivate}
         onMouseEnter={p.onActivate}
         onMouseLeave={p.onDeactivate}
         type="button"
       >
-        {p.active ? (
+        {p.active && (
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 w-7 rounded-t-md bg-muted/55"
           />
-        ) : null}
+        )}
         <span className="relative z-[1] flex h-full w-full items-end justify-center">
-          <BarStackVisual classic={p.classic} maxTick={p.maxTick} reduced={p.reduced} row={p.row} />
+          <BarStackVisual
+            classic={p.view.surface === "classic"}
+            maxTick={p.maxTick}
+            reduced={p.view.reduced}
+            row={p.row}
+          />
         </span>
       </button>
       <div className="relative mt-2 flex h-6 items-center justify-center">
         <SliceAxisLabel active={p.active} row={p.row} />
       </div>
       <AnimatePresence>
-        {p.active ? (
+        {p.active && (
           <BarTooltip
             placeLeft={p.idx >= Math.ceil(p.totalCols / 2)}
-            reduced={p.reduced}
             row={p.row}
             unit={p.unit}
+            view={p.view}
           />
-        ) : null}
+        )}
       </AnimatePresence>
     </div>
   );
@@ -594,12 +705,13 @@ function BarColumnButton(p: BarColumnProps) {
 function PlotGridLines({
   ticks,
   maxTick,
-  classic,
+  view,
 }: {
   ticks: readonly number[];
   maxTick: number;
-  classic: boolean;
+  view: BreakdownView;
 }) {
+  const classic = view.surface === "classic";
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[11.5rem]">
       {ticks.map((tick) => (
@@ -619,7 +731,7 @@ function PlotGridLines({
             )}
           />
           <span className="w-7 shrink-0 text-right text-[10.5px] leading-none tabular-nums text-muted-foreground">
-            {formatBreakdownNum(tick)}
+            {view.formatValue(tick)}
           </span>
         </div>
       ))}
@@ -632,46 +744,207 @@ function BreakdownPlot({
   maxVisible,
   unit,
   activeSlice,
-  surface,
-  reduced,
+  view,
   onHoverSlice,
+  onSelectRow,
 }: {
   rows: readonly SliceRowData[];
   maxVisible: number;
   unit: string;
   activeSlice: string | null;
-  surface: BreakdownChartSurface;
-  reduced: boolean;
+  view: BreakdownView;
   onHoverSlice: (sliceVal: string | null) => void;
+  onSelectRow?: (row: SliceRowData) => void;
 }) {
   const { maxTick, ticks } = computeNiceAxis(maxVisible);
-  const classic = surface === "classic";
 
   return (
-    <div className="relative px-4 pt-3 pb-2">
+    <div data-slot="breakdown-plot" className="relative px-4 pt-3 pb-2">
       <div className="relative pr-9">
-        <PlotGridLines classic={classic} maxTick={maxTick} ticks={ticks} />
+        <PlotGridLines maxTick={maxTick} ticks={ticks} view={view} />
         <div className="relative z-[1] flex items-end justify-between gap-1">
           {rows.map((row, idx) => (
             <BarColumnButton
               active={activeSlice === row.slice.value}
-              classic={classic}
               dimmed={activeSlice !== null && activeSlice !== row.slice.value}
               idx={idx}
               key={row.slice.value}
               maxTick={maxTick}
               onActivate={() => onHoverSlice(row.slice.value)}
               onDeactivate={() => onHoverSlice(null)}
-              reduced={reduced}
+              onSelect={onSelectRow ? () => onSelectRow(row) : undefined}
               row={row}
               totalCols={rows.length}
               unit={unit}
+              view={view}
             />
           ))}
         </div>
       </div>
     </div>
   );
+}
+const EMPTY_BREAKDOWN_DATA: BreakdownChartData = {
+  records: [],
+  dimensions: [],
+  measures: [],
+};
+
+function isBreakdownEmpty(adapted: BreakdownChartData | undefined): boolean {
+  return (
+    !adapted ||
+    adapted.records.length === 0 ||
+    adapted.dimensions.length === 0 ||
+    adapted.measures.length === 0
+  );
+}
+
+function stripChartProps<TSource>(raw: BreakdownChartProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _t,
+    measure: _m,
+    defaultMeasure: _dm,
+    onMeasureChange: _omc,
+    slice: _sl,
+    defaultSlice: _ds,
+    onSliceChange: _osc,
+    segment: _sg,
+    defaultSegment: _dg,
+    onSegmentChange: _ogc,
+    hiddenSegments: _hs,
+    defaultHiddenSegments: _dhs,
+    onHiddenSegmentsChange: _ohsc,
+    onSliceSelect: _oss,
+    surface: _sf,
+    palette: _pl,
+    formatValue: _fv,
+    labels: _lb,
+    className: _cn,
+    ...rest
+  } = raw;
+  return rest;
+}
+
+function useControllableKey(
+  controlled: string | undefined,
+  initial: string,
+  fallback: string,
+  onChange?: (next: string) => void,
+) {
+  const [inner, setInner] = useState(initial);
+  const value = controlled ?? (inner || fallback);
+  const set = (next: string) => {
+    if (controlled === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value, set] as const;
+}
+
+function useHiddenSegmentsState(raw: BreakdownChartBaseProps) {
+  const [innerHidden, setInnerHidden] = useState<string[]>(() => [
+    ...(raw.defaultHiddenSegments ?? []),
+  ]);
+  const hiddenList = raw.hiddenSegments ?? innerHidden;
+  const hiddenSegments = useMemo(() => new Set(hiddenList), [hiddenList]);
+  const commitHidden = (next: string[]) => {
+    if (raw.hiddenSegments === undefined) setInnerHidden(next);
+    raw.onHiddenSegmentsChange?.(next);
+  };
+  const toggleSegment = (val: string) => {
+    const next = hiddenSegments.has(val)
+      ? hiddenList.filter((item) => item !== val)
+      : [...hiddenList, val];
+    commitHidden(next);
+  };
+  return { hiddenSegments, commitHidden, toggleSegment, showAll: () => commitHidden([]) };
+}
+
+function useBreakdownState(raw: BreakdownChartBaseProps, dataset: BreakdownChartData) {
+  const firstMeasure = dataset.measures[0]?.key ?? "";
+  const firstSlice = dataset.dimensions[0]?.key ?? "";
+  const secondDim = dataset.dimensions[1]?.key ?? "none";
+
+  const [measureKey, changeMeasure] = useControllableKey(
+    raw.measure,
+    raw.defaultMeasure ?? firstMeasure,
+    firstMeasure,
+    raw.onMeasureChange,
+  );
+  const [sliceKey, setSliceKey] = useControllableKey(
+    raw.slice,
+    raw.defaultSlice ?? firstSlice,
+    firstSlice,
+    raw.onSliceChange,
+  );
+  const [segmentKey, setSegmentKey] = useControllableKey(
+    raw.segment,
+    raw.defaultSegment ?? secondDim,
+    secondDim,
+    raw.onSegmentChange,
+  );
+  const [activeSlice, setActiveSlice] = useState<string | null>(null);
+  const { hiddenSegments, commitHidden, toggleSegment, showAll } = useHiddenSegmentsState(raw);
+
+  const changeSegment = (next: string) => {
+    setSegmentKey(next);
+    commitHidden([]);
+  };
+  const changeSlice = (next: string) => {
+    setSliceKey(next);
+    setActiveSlice(null);
+    if (next === segmentKey) changeSegment("none");
+  };
+
+  return {
+    measureKey,
+    changeMeasure,
+    sliceKey,
+    changeSlice,
+    segmentKey,
+    changeSegment,
+    hiddenSegments,
+    toggleSegment,
+    showAll,
+    activeSlice,
+    setActiveSlice,
+  };
+}
+
+function useBreakdownComputed(
+  dataset: BreakdownChartData,
+  state: ReturnType<typeof useBreakdownState>,
+  view: BreakdownView,
+  palette?: readonly string[],
+) {
+  const measure = dataset.measures.find((m) => m.key === state.measureKey) ?? dataset.measures[0];
+  const sliceDim =
+    dataset.dimensions.find((d) => d.key === state.sliceKey) ?? dataset.dimensions[0];
+  const segmentDim =
+    state.segmentKey === "none"
+      ? undefined
+      : dataset.dimensions.find((d) => d.key === state.segmentKey);
+  const data = useMemo(
+    () =>
+      computeBreakdownData({
+        records: dataset.records,
+        sliceDim,
+        segmentDim,
+        measure,
+        hiddenSegments: state.hiddenSegments,
+        surface: view.surface,
+        palette,
+      }),
+    [dataset.records, sliceDim, segmentDim, measure, state.hiddenSegments, view.surface, palette],
+  );
+  return { measure, sliceDim, segmentDim, data };
 }
 function BreakdownTableHead({
   sliceLabel,
@@ -722,11 +995,13 @@ function BreakdownTableHead({
 function TableSliceRow({
   row,
   active,
+  formatValue,
   onEnter,
   onLeave,
 }: {
   row: SliceRowData;
   active: boolean;
+  formatValue: (value: number) => string;
   onEnter: () => void;
   onLeave: () => void;
 }) {
@@ -748,7 +1023,7 @@ function TableSliceRow({
         {row.slice.label}
       </td>
       <td className="px-2 py-2 text-right font-semibold tabular-nums text-card-foreground">
-        {formatBreakdownNum(row.visibleTotal)}
+        {formatValue(row.visibleTotal)}
       </td>
       {row.allSegments.map((s) => (
         <td
@@ -758,53 +1033,51 @@ function TableSliceRow({
           )}
           key={s.seg.value}
         >
-          {formatBreakdownNum(s.value)}
+          {formatValue(s.value)}
         </td>
       ))}
     </tr>
   );
 }
 
-function BreakdownLinkedTable({
-  sliceLabel,
-  measureLabel,
-  rows,
-  segVals,
-  hiddenSegments,
-  activeSlice,
-  surface,
-  onHoverSlice,
-}: {
+interface BreakdownLinkedTableProps {
   sliceLabel: string;
   measureLabel: string;
   rows: readonly SliceRowData[];
   segVals: readonly NormalizedDimVal[];
   hiddenSegments: ReadonlySet<string>;
   activeSlice: string | null;
-  surface: BreakdownChartSurface;
+  view: BreakdownView;
   onHoverSlice: (val: string | null) => void;
-}) {
+}
+
+function BreakdownLinkedTable(p: BreakdownLinkedTableProps) {
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏下支持键盘横向滚动浏览完整明细列
       tabIndex={0}
+      data-slot="breakdown-table"
       className="overflow-x-auto border-t border-border/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      <table aria-label={`${sliceLabel}分布明细`} className="w-full border-collapse text-xs">
+      <table
+        aria-label={p.view.labels.tableAria(p.sliceLabel)}
+        className="w-full border-collapse text-xs"
+      >
         <BreakdownTableHead
-          classic={surface === "classic"}
-          hiddenSegments={hiddenSegments}
-          measureLabel={measureLabel}
-          segVals={segVals}
-          sliceLabel={sliceLabel}
+          classic={p.view.surface === "classic"}
+          hiddenSegments={p.hiddenSegments}
+          measureLabel={p.measureLabel}
+          segVals={p.segVals}
+          sliceLabel={p.sliceLabel}
         />
         <tbody>
-          {rows.map((row) => (
+          {p.rows.map((row) => (
             <TableSliceRow
-              active={activeSlice === row.slice.value}
+              active={p.activeSlice === row.slice.value}
+              formatValue={p.view.formatValue}
               key={row.slice.value}
-              onEnter={() => onHoverSlice(row.slice.value)}
-              onLeave={() => onHoverSlice(null)}
+              onEnter={() => p.onHoverSlice(row.slice.value)}
+              onLeave={() => p.onHoverSlice(null)}
               row={row}
             />
           ))}
@@ -850,6 +1123,7 @@ interface LegendFooterProps {
   segVals: readonly NormalizedDimVal[];
   hiddenSegments: ReadonlySet<string>;
   classic: boolean;
+  labels: BreakdownChartLabels;
   onToggleSegment: (val: string) => void;
   onShowAll: () => void;
 }
@@ -861,15 +1135,15 @@ function BreakdownLegendFooter(p: LegendFooterProps) {
   );
   if (p.segVals.length === 0) {
     return (
-      <div className={wrapCls}>
-        <span className="text-muted-foreground">选择堆叠维度以拆分柱状图</span>
+      <div data-slot="breakdown-legend" className={wrapCls}>
+        <span className="text-muted-foreground">{p.labels.noSegmentHint}</span>
       </div>
     );
   }
   return (
-    <div className={wrapCls}>
+    <div data-slot="breakdown-legend" className={wrapCls}>
       <div
-        aria-label={`${p.segmentLabel ?? "图例"}——点击显示或隐藏`}
+        aria-label={p.labels.legendAria(p.segmentLabel ?? p.labels.legendFallback)}
         className="flex flex-wrap items-center gap-2"
       >
         {p.segVals.map((seg) => (
@@ -887,165 +1161,94 @@ function BreakdownLegendFooter(p: LegendFooterProps) {
           onClick={p.onShowAll}
           type="button"
         >
-          显示全部
+          {p.labels.showAll}
         </button>
       ) : null}
     </div>
   );
 }
-function stripChartProps(raw: BreakdownChartProps) {
-  const {
-    records: _r,
-    dimensions: _d,
-    measures: _m,
-    title: _t,
-    defaultMeasure: _dm,
-    defaultSlice: _ds,
-    defaultSegment: _dg,
-    surface: _sf,
-    className: _cn,
-    ...rest
-  } = raw;
-  return rest;
-}
-
-function useBreakdownState(raw: BreakdownChartProps) {
-  const firstMeasure = raw.measures[0]?.key ?? "";
-  const firstSlice = raw.dimensions[0]?.key ?? "";
-  const secondDim = raw.dimensions[1]?.key ?? "none";
-
-  const [measureKey, setMeasureKey] = useState(raw.defaultMeasure ?? firstMeasure);
-  const [sliceKey, setSliceKey] = useState(raw.defaultSlice ?? firstSlice);
-  const [segmentKey, setSegmentKey] = useState(raw.defaultSegment ?? secondDim);
-  const [hiddenSegments, setHiddenSegments] = useState<Set<string>>(() => new Set());
-  const [activeSlice, setActiveSlice] = useState<string | null>(null);
-
-  const changeSlice = (next: string) => {
-    setSliceKey(next);
-    setActiveSlice(null);
-    if (next === segmentKey) {
-      setSegmentKey("none");
-      setHiddenSegments(new Set());
-    }
-  };
-  const changeSegment = (next: string) => {
-    setSegmentKey(next);
-    setHiddenSegments(new Set());
-  };
-  const toggleSegment = (val: string) => {
-    setHiddenSegments((prev) => {
-      const next = new Set(prev);
-      if (next.has(val)) next.delete(val);
-      else next.add(val);
-      return next;
-    });
-  };
-  const showAll = () => setHiddenSegments(new Set());
-
-  return {
-    measureKey,
-    setMeasureKey,
-    sliceKey,
-    changeSlice,
-    segmentKey,
-    changeSegment,
-    hiddenSegments,
-    toggleSegment,
-    showAll,
-    activeSlice,
-    setActiveSlice,
-  };
-}
-
-function useBreakdownComputed(
-  raw: BreakdownChartProps,
-  state: ReturnType<typeof useBreakdownState>,
-  surface: BreakdownChartSurface,
-) {
-  const measure = raw.measures.find((m) => m.key === state.measureKey) ?? raw.measures[0];
-  const sliceDim = raw.dimensions.find((d) => d.key === state.sliceKey) ?? raw.dimensions[0];
-  const segmentDim =
-    state.segmentKey === "none"
-      ? undefined
-      : raw.dimensions.find((d) => d.key === state.segmentKey);
-  const data = useMemo(
-    () =>
-      computeBreakdownData({
-        records: raw.records,
-        sliceDim,
-        segmentDim,
-        measure,
-        hiddenSegments: state.hiddenSegments,
-        surface,
-      }),
-    [raw.records, sliceDim, segmentDim, measure, state.hiddenSegments, surface],
-  );
-  return { measure, sliceDim, segmentDim, data };
-}
-
 function ChartHeaderBar({
+  titleId,
   title,
   grandTotal,
   unit,
-  classic,
+  showTotal,
+  view,
 }: {
-  title: string;
+  titleId: string;
+  title: ReactNode;
   grandTotal: number;
   unit?: string;
-  classic: boolean;
+  showTotal: boolean;
+  view: BreakdownView;
 }) {
+  const classic = view.surface === "classic";
   return (
     <div
+      data-slot="breakdown-header"
       className={cn(
         "flex items-baseline justify-between gap-2",
         classic ? "px-2.5 pt-1 pb-2" : "px-4 pt-4 pb-1",
       )}
     >
-      <p className="m-0 text-[15px] leading-6 font-semibold tracking-tight text-card-foreground">
+      <p
+        id={titleId}
+        className="m-0 text-[15px] leading-6 font-semibold tracking-tight text-card-foreground"
+      >
         {title}
       </p>
-      <div className="flex items-baseline gap-1.5 tabular-nums">
-        <strong className="text-sm font-semibold text-card-foreground">
-          {formatBreakdownNum(grandTotal)}
-        </strong>
-        {unit ? <span className="text-xs text-muted-foreground">{unit}</span> : null}
-      </div>
+      {showTotal ? (
+        <div className="flex items-baseline gap-1.5 tabular-nums">
+          <strong className="text-sm font-semibold text-card-foreground">
+            {view.formatValue(grandTotal)}
+          </strong>
+          {unit ? <span className="text-xs text-muted-foreground">{unit}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function PickerToolbar({
-  raw,
+  dataset,
   state,
+  view,
 }: {
-  raw: BreakdownChartProps;
+  dataset: BreakdownChartData;
   state: ReturnType<typeof useBreakdownState>;
+  view: BreakdownView;
 }) {
-  const measureOpts = raw.measures.map((m) => ({ value: m.key, label: m.label }));
-  const sliceOpts = raw.dimensions.map((d) => ({ value: d.key, label: d.label }));
+  const measureOpts = dataset.measures.map((m) => ({ value: m.key, label: m.label }));
+  const sliceOpts = dataset.dimensions.map((d) => ({ value: d.key, label: d.label }));
   const segmentOpts = [
-    { value: "none", label: "无" },
-    ...raw.dimensions
+    { value: "none", label: view.labels.none },
+    ...dataset.dimensions
       .filter((d) => d.key !== state.sliceKey)
       .map((d) => ({ value: d.key, label: d.label })),
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-2.5 px-4 pt-2.5 pb-1 @min-[24rem]/bc:grid-cols-3">
+    <div
+      data-slot="breakdown-toolbar"
+      className="grid grid-cols-1 gap-2.5 px-4 pt-2.5 pb-1 @min-[24rem]/bc:grid-cols-3"
+    >
       <DimensionPicker
-        label="指标"
-        onChange={state.setMeasureKey}
+        label={view.labels.measure}
+        labels={view.labels}
+        onChange={state.changeMeasure}
         options={measureOpts}
         value={state.measureKey}
       />
       <DimensionPicker
-        label="分组"
+        label={view.labels.slice}
+        labels={view.labels}
         onChange={state.changeSlice}
         options={sliceOpts}
         value={state.sliceKey}
       />
       <DimensionPicker
-        label="堆叠"
+        label={view.labels.segment}
+        labels={view.labels}
         onChange={state.changeSegment}
         options={segmentOpts}
         value={state.segmentKey}
@@ -1055,93 +1258,165 @@ function PickerToolbar({
 }
 
 function BreakdownChartBody({
-  raw,
+  dataset,
   state,
   computed,
-  surface,
-  reduced,
+  view,
+  onSliceSelect,
 }: {
-  raw: BreakdownChartProps;
+  dataset: BreakdownChartData;
   state: ReturnType<typeof useBreakdownState>;
   computed: ReturnType<typeof useBreakdownComputed>;
-  surface: BreakdownChartSurface;
-  reduced: boolean;
+  view: BreakdownView;
+  onSliceSelect?: (selection: BreakdownSliceSelection) => void;
 }) {
   const { measure, sliceDim, data } = computed;
+  const handleSelectRow = onSliceSelect
+    ? (row: SliceRowData) =>
+        onSliceSelect({
+          sliceKey: sliceDim?.key ?? state.sliceKey,
+          value: row.slice.value,
+          label: row.slice.label,
+          total: row.visibleTotal,
+        })
+    : undefined;
   return (
     <>
-      <PickerToolbar raw={raw} state={state} />
+      <PickerToolbar dataset={dataset} state={state} view={view} />
       <BreakdownPlot
         activeSlice={state.activeSlice}
         maxVisible={data.maxVisible}
         onHoverSlice={state.setActiveSlice}
-        reduced={reduced}
+        onSelectRow={handleSelectRow}
         rows={data.rows}
-        surface={surface}
         unit={measure?.unit ?? ""}
+        view={view}
       />
       <BreakdownLinkedTable
         activeSlice={state.activeSlice}
         hiddenSegments={state.hiddenSegments}
-        measureLabel={measure?.label ?? "数值"}
+        measureLabel={measure?.label ?? view.labels.measureFallback}
         onHoverSlice={state.setActiveSlice}
         rows={data.rows}
         segVals={data.segVals}
-        sliceLabel={sliceDim?.label ?? "分类"}
-        surface={surface}
+        sliceLabel={sliceDim?.label ?? view.labels.sliceFallback}
+        view={view}
       />
     </>
   );
 }
 
-export function BreakdownChart(raw: BreakdownChartProps) {
+function useBreakdownView(raw: BreakdownChartBaseProps): BreakdownView {
   const reduced = Boolean(useReducedMotion());
   const surface = raw.surface ?? "clean";
-  const classic = surface === "classic";
-  const title = raw.title ?? "工作量分布";
-  const state = useBreakdownState(raw);
-  const computed = useBreakdownComputed(raw, state, surface);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_BREAKDOWN_CHART_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  return { surface, reduced, labels, formatValue: raw.formatValue ?? formatBreakdownNum };
+}
+
+interface BreakdownFrameProps {
+  raw: BreakdownChartBaseProps;
+  dataset: BreakdownChartData;
+  status: DataStatus;
+  titleId: string;
+  view: BreakdownView;
+  state: ReturnType<typeof useBreakdownState>;
+  computed: ReturnType<typeof useBreakdownComputed>;
+}
+
+function BreakdownDataRegion(p: BreakdownFrameProps) {
+  return (
+    <div className={cn(p.status !== "success" && "px-4 py-4")}>
+      <DataState
+        status={p.status}
+        error={p.raw.error}
+        onRetry={p.raw.onRetry}
+        loadingState={p.raw.loadingState}
+        emptyState={p.raw.emptyState}
+        errorState={p.raw.errorState}
+        labels={p.view.labels}
+        skeletonRows={5}
+      >
+        <BreakdownChartBody
+          computed={p.computed}
+          dataset={p.dataset}
+          onSliceSelect={p.raw.onSliceSelect}
+          state={p.state}
+          view={p.view}
+        />
+      </DataState>
+    </div>
+  );
+}
+
+function BreakdownFrame(p: BreakdownFrameProps) {
+  const classic = p.view.surface === "classic";
+  const settled = p.status === "success";
   const header = (
     <ChartHeaderBar
-      classic={classic}
-      grandTotal={computed.data.grandTotal}
-      title={title}
-      unit={computed.measure?.unit}
+      grandTotal={p.computed.data.grandTotal}
+      showTotal={settled}
+      title={p.raw.title ?? p.view.labels.title}
+      titleId={p.titleId}
+      unit={p.computed.measure?.unit}
+      view={p.view}
     />
   );
-  const legend = (
+  const legend = settled ? (
     <BreakdownLegendFooter
       classic={classic}
-      hiddenSegments={state.hiddenSegments}
-      onShowAll={state.showAll}
-      onToggleSegment={state.toggleSegment}
-      segVals={computed.data.segVals}
-      segmentLabel={computed.segmentDim?.label}
+      hiddenSegments={p.state.hiddenSegments}
+      labels={p.view.labels}
+      onShowAll={p.state.showAll}
+      onToggleSegment={p.state.toggleSegment}
+      segVals={p.computed.data.segVals}
+      segmentLabel={p.computed.segmentDim?.label}
     />
+  ) : null;
+
+  return (
+    <div className={bcFrame}>
+      {classic ? header : null}
+      <div className={bcInner}>
+        {!classic ? header : null}
+        <BreakdownDataRegion {...p} />
+        {!classic ? legend : null}
+      </div>
+      {classic ? legend : null}
+    </div>
   );
+}
+
+export function BreakdownChart<TSource = BreakdownChartData>(raw: BreakdownChartProps<TSource>) {
+  const adapted = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, isBreakdownEmpty(adapted));
+  const dataset = adapted ?? EMPTY_BREAKDOWN_DATA;
+  const titleId = useId();
+  const view = useBreakdownView(raw);
+  const state = useBreakdownState(raw, dataset);
+  const computed = useBreakdownComputed(dataset, state, view, raw.palette);
 
   return (
     <div
       {...stripChartProps(raw)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       className={cn(bcRoot, raw.className)}
       data-slot="breakdown-chart"
-      data-surface={surface}
+      data-surface={view.surface}
+      data-status={status}
     >
-      <div className={bcFrame}>
-        {classic ? header : null}
-        <div className={bcInner}>
-          {!classic ? header : null}
-          <BreakdownChartBody
-            computed={computed}
-            raw={raw}
-            reduced={reduced}
-            state={state}
-            surface={surface}
-          />
-          {!classic ? legend : null}
-        </div>
-        {classic ? legend : null}
-      </div>
+      <BreakdownFrame
+        computed={computed}
+        dataset={dataset}
+        raw={raw}
+        state={state}
+        status={status}
+        titleId={titleId}
+        view={view}
+      />
     </div>
   );
 }

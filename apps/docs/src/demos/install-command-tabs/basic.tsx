@@ -3,4 +3,6 @@
  */
 import { InstallCommandTabs } from "@matt-ui/ui/catalog";
 
-export const InstallCommandTabsBasic = () => <InstallCommandTabs fit />;
+const InstallCommandTabsBasic = () => <InstallCommandTabs fit />;
+
+export default InstallCommandTabsBasic;

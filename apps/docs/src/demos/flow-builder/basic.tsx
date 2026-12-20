@@ -5,85 +5,7 @@
  */
 import { FlowBuilder, type FlowStatusMap, type FlowStep } from "@matt-ui/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-const STEPS: FlowStep[] = [
-  {
-    id: "signup",
-    kind: "trigger",
-    title: "New signup",
-    detail: "Signup form",
-    icon: "form",
-    note: "Someone signs up on the website",
-  },
-  {
-    id: "research",
-    kind: "agent",
-    title: "Research the company",
-    detail: "Claude · web search",
-    note: "Reads their site, finds size and industry",
-  },
-  {
-    id: "size",
-    kind: "branch",
-    title: "Company size",
-    detail: "employees > 200",
-    note: "Goes on as Enterprise or Self-serve",
-    paths: [
-      {
-        id: "enterprise",
-        label: "Enterprise",
-        steps: [
-          {
-            id: "ping",
-            kind: "action",
-            title: "Tell sales",
-            detail: "Slack · #new-accounts",
-            icon: "slack",
-            note: "Posts the company brief for sales",
-          },
-          {
-            id: "deal",
-            kind: "action",
-            title: "Create deal",
-            detail: "CRM · Inbound pipeline",
-            icon: "database",
-            note: "Adds a deal with the research attached",
-          },
-        ],
-      },
-      {
-        id: "self",
-        label: "Self-serve",
-        steps: [
-          {
-            id: "welcome",
-            kind: "action",
-            title: "Send welcome email",
-            detail: "Gmail · from Flo",
-            icon: "mail",
-            note: "A personal welcome, written from the research",
-          },
-          {
-            id: "wait",
-            kind: "wait",
-            title: "Wait",
-            detail: "2 days",
-            icon: "wait",
-            note: "Gives them time to look around",
-          },
-          {
-            id: "tips",
-            kind: "action",
-            title: "Send tips email",
-            detail: "Gmail · 3 quick wins",
-            icon: "mail",
-            note: "Three things worth trying first",
-          },
-        ],
-      },
-    ],
-  },
-];
+import { ONBOARD_STEPS, ONBOARD_TEMPLATES, ONBOARD_TRIGGERS } from "./data";
 
 /** 演示只在首次进入视口时自动播放；手动操作或减少动态效果优先。 */
 function usePreviewRun(run: () => void) {
@@ -142,8 +64,8 @@ function* previewSteps(steps: FlowStep[], state: FlowStatusMap): Generator<FlowS
   }
 }
 
-export function FlowBuilderBasic() {
-  const [steps, setSteps] = useState<FlowStep[]>(STEPS);
+export default function FlowBuilderBasic() {
+  const [steps, setSteps] = useState<FlowStep[]>(ONBOARD_STEPS);
   const [status, setStatus] = useState<FlowStatusMap>();
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -177,6 +99,8 @@ export function FlowBuilderBasic() {
       <FlowBuilder
         name="Onboard new signups"
         steps={steps}
+        templates={ONBOARD_TEMPLATES}
+        triggers={ONBOARD_TRIGGERS}
         onStepsChange={(next) => {
           stop();
           setSteps(next);

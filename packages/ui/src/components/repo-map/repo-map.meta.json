@@ -2,5 +2,6 @@
   "name": "repo-map",
   "title": "Repo Map",
   "description": "多智能体协作代码仓库矩形树图：按代码行数、改动量或 Token 权重布局目录与文件，直观呈现各 Agent 的实时编辑扫光、虚线读取、变更统计与多方写入冲突警示，支持 Agent 筛选、路径搜索、目录深度下钻与文件详情检视。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

@@ -1,10 +1,29 @@
+"use client";
+
+/**
+ * BeliefTrail：按阅读顺序展示每份资料如何改变智能体的判断。
+ * 资料由使用者经 data 提供（可经 adapter 转换），状态视图复用 DataState。
+ */
 import { cn } from "@matt-ui/utils";
-import { useId } from "react";
+import { useId, useMemo } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { TrailBadge, TrailEntries } from "./belief-trail.entries.js";
-import { beliefPlan, type TrailPlan } from "./belief-trail.model.js";
+import {
+  beliefPlan,
+  DEFAULT_BELIEF_TRAIL_LABELS,
+  type TrailAgent,
+  type TrailPlan,
+} from "./belief-trail.model.js";
 import { TrailRail } from "./belief-trail.rail.js";
-import type { BeliefTrailProps } from "./belief-trail.types.js";
+import type {
+  BeliefTrailData,
+  BeliefTrailItem,
+  BeliefTrailLabels,
+  BeliefTrailProps,
+} from "./belief-trail.types.js";
 import { beliefTrailVariants, trailMotion } from "./belief-trail.variants.js";
+
+const EMPTY_ITEMS: BeliefTrailItem[] = [];
 
 function TrailStatus({ plan }: { plan: TrailPlan }) {
   const { read, count, status, verdict } = plan;
@@ -45,51 +64,98 @@ function TrailStatus({ plan }: { plan: TrailPlan }) {
   );
 }
 
-export function BeliefTrail({
-  sources,
-  expected = sources.length,
-  prior = 50,
-  labels = { no: "否", yes: "是" },
-  agent = { id: "researcher", name: "研究员" },
-  title = "判断轨迹",
-  question,
-  className,
-  ...props
-}: BeliefTrailProps) {
+function TrailBody({
+  plan,
+  agent,
+  labels,
+}: {
+  plan: TrailPlan;
+  agent: TrailAgent;
+  labels: BeliefTrailLabels;
+}) {
+  return (
+    <div className="px-4 py-3 [--trail-width:clamp(52px,20cqi,80px)] @[480px]:[--trail-width:112px]">
+      <div
+        aria-hidden="true"
+        className="mb-0.5 flex h-[18px] w-(--trail-width) justify-between gap-1 px-0.5 text-[11px] leading-[18px]"
+      >
+        <span className="truncate">{labels.no}</span>
+        <span className="truncate">{labels.yes}</span>
+      </div>
+      <div className="relative">
+        <TrailRail plan={plan} />
+        <TrailEntries plan={plan} agent={agent} labels={labels} />
+      </div>
+    </div>
+  );
+}
+
+function nativeSectionProps<TSource>(props: BeliefTrailProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    expected: _expected,
+    prior: _prior,
+    labels: _labels,
+    agent: _agent,
+    title: _title,
+    question: _question,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+export function BeliefTrail<TSource = BeliefTrailData>(props: BeliefTrailProps<TSource>) {
   const instance = useId();
-  const plan = beliefPlan(sources, expected, prior, labels);
+  const sources = useAdaptedData(props) ?? EMPTY_ITEMS;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_BELIEF_TRAIL_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const expected = props.expected ?? sources.length;
+  const status = resolveDataStatus(props.status, sources.length === 0 && expected <= 0);
+  const plan = useMemo(
+    () => beliefPlan(sources, expected, props.prior ?? 50, labels),
+    [sources, expected, props.prior, labels],
+  );
+  const title = props.title ?? labels.title;
+
   return (
     <section
-      aria-label={`${question ? `${title}：${question}` : title} ${instance}`}
+      aria-label={`${props.question ? `${title}：${props.question}` : title} ${instance}`}
       data-slot="belief-trail"
-      className={cn(beliefTrailVariants, className)}
-      {...props}
+      className={cn(beliefTrailVariants, props.className)}
+      {...nativeSectionProps(props)}
     >
       <style>{trailMotion}</style>
       <div className="flex h-9 items-center gap-2 px-4 pt-3">
         <span className="max-w-1/2 truncate font-medium text-card-foreground">{title}</span>
-        {question && (
-          <span className="hidden min-w-0 flex-1 truncate @[480px]:block" title={question}>
-            {question}
+        {props.question && (
+          <span className="hidden min-w-0 flex-1 truncate @[480px]:block" title={props.question}>
+            {props.question}
           </span>
         )}
-        <TrailStatus plan={plan} />
+        {(status === "success" || status === "empty") && <TrailStatus plan={plan} />}
       </div>
-      {plan.count > 0 && (
-        <div className="px-4 py-3 [--trail-width:clamp(52px,20cqi,80px)] @[480px]:[--trail-width:112px]">
-          <div
-            aria-hidden="true"
-            className="mb-0.5 flex h-[18px] w-(--trail-width) justify-between gap-1 px-0.5 text-[11px] leading-[18px]"
-          >
-            <span className="truncate">{labels.no}</span>
-            <span className="truncate">{labels.yes}</span>
-          </div>
-          <div className="relative">
-            <TrailRail plan={plan} />
-            <TrailEntries plan={plan} agent={agent} yes={labels.yes} />
-          </div>
-        </div>
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="m-4 mt-2"
+      >
+        <TrailBody plan={plan} agent={props.agent} labels={labels} />
+      </DataState>
     </section>
   );
 }

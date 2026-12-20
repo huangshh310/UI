@@ -1,7 +1,9 @@
 {
   "name": "autonomy-dial",
   "title": "Autonomy Dial",
-  "description": "三档自主度控制面板，展示智能体自主执行与需确认的操作列表，支持逐项锁定始终询问。",
+  "description": "三档自主度控制面板，展示智能体自主执行与需确认的操作列表，支持逐项锁定始终询问、adapter 数据适配与加载/空/错误状态。",
   "category": "ai",
+  "categories": ["ai"],
+  "kind": "data",
   "dependencies": ["@matt-ui/utils", "lucide-react", "motion"]
 }

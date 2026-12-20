@@ -3,4 +3,6 @@
  */
 import { PasswordResetFlow } from "@matt-ui/ui/catalog";
 
-export const PasswordResetFlowBasic = () => <PasswordResetFlow fit />;
+const PasswordResetFlowBasic = () => <PasswordResetFlow fit />;
+
+export default PasswordResetFlowBasic;

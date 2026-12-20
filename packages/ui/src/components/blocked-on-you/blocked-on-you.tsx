@@ -1,7 +1,16 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import type { BlockedView } from "./blocked-on-you.detail.js";
 import { BlockedRow } from "./blocked-on-you.lane.js";
 import {
@@ -9,12 +18,20 @@ import {
   blockedPlan,
   blockedTicks,
   blockedTime,
+  DEFAULT_BLOCKED_ON_YOU_LABELS,
   type BlockedPlan,
 } from "./blocked-on-you.model.js";
-import type { BlockedOnYouProps } from "./blocked-on-you.types.js";
+import type {
+  BlockedOnYouBaseProps,
+  BlockedOnYouData,
+  BlockedOnYouProps,
+} from "./blocked-on-you.types.js";
 import { blockedMotion, blockedOnYouVariants, blockedPink } from "./blocked-on-you.variants.js";
 
-function useBlockedClock(now: BlockedOnYouProps["now"]) {
+/** 与测量无关的展示配置：文案、格式化与批准回调 */
+type BlockedBaseView = Omit<BlockedView, "width" | "compact" | "track">;
+
+function useBlockedClock(now: BlockedOnYouBaseProps["now"]) {
   const [clock, setClock] = useState<number | null>(null);
   const live = now === undefined;
   useEffect(() => {
@@ -71,90 +88,165 @@ function BlockedAxis({ plan, view }: { plan: BlockedPlan; view: BlockedView }) {
           style={{ left: nowX }}
         >
           <span className="absolute left-0 -translate-x-1/2 rounded-md bg-foreground px-1.5 whitespace-nowrap text-background">
-            现在
+            {view.labels.now}
           </span>
         </div>
       )}
     </div>
   );
 }
-function BlockedHead({ title, plan }: { title: string; plan: BlockedPlan }) {
+function BlockedHead({
+  titleId,
+  title,
+  plan,
+  view,
+}: {
+  titleId: string;
+  title: ReactNode;
+  plan: BlockedPlan | null;
+  view: BlockedBaseView;
+}) {
+  const { labels } = view;
   return (
     <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">{title}</h2>
+      <h2 id={titleId} className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">
+        {title}
+      </h2>
       <output
         aria-live="polite"
+        data-slot="blocked-summary"
         className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-5 text-muted-foreground"
       >
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-md px-1.5 font-medium",
-            plan.pending ? "bg-(--blocked-pink)/10 text-(--blocked-pink)" : "bg-muted",
-          )}
-        >
-          {plan.pending > 0 && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
-          {plan.pending ? `${plan.pending} 项待处理` : "暂无待处理"}
-        </span>
-        <span>累计等待 {blockedDuration(plan.total)}</span>
+        {plan && (
+          <>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-1.5 font-medium",
+                plan.pending ? "bg-(--blocked-pink)/10 text-(--blocked-pink)" : "bg-muted",
+              )}
+            >
+              {plan.pending > 0 && (
+                <span aria-hidden className="size-1.5 rounded-full bg-current" />
+              )}
+              {plan.pending ? labels.pending(plan.pending) : labels.nonePending}
+            </span>
+            <span>{labels.totalWaited(view.formatDuration(plan.total))}</span>
+          </>
+        )}
       </output>
     </div>
   );
 }
-function BlockedRows({ plan, view }: { plan: BlockedPlan; view: BlockedView }) {
-  if (!plan.lanes.length)
-    return <p className="m-0 py-4 text-center text-muted-foreground">暂无智能体</p>;
+function BlockedBoard({
+  plan,
+  base,
+  clock,
+}: {
+  plan: BlockedPlan;
+  base: BlockedBaseView;
+  clock: number | null;
+}) {
+  const { board, ...size } = useBlockedBoard();
+  const view: BlockedView = { ...size, ...base };
   return (
-    <ul className="m-0 list-none p-0 shadow-[inset_0_1px_var(--ui-border,var(--border))]">
-      {plan.lanes.map((lane) => (
-        <BlockedRow key={lane.agent.id} lane={lane} view={view} from={plan.from} />
-      ))}
-    </ul>
+    <div
+      data-slot="blocked-board"
+      className="relative mt-3 [--blocked-columns:24px_minmax(0,1fr)_58px] @min-[560px]:[--blocked-columns:150px_minmax(0,1fr)_58px]"
+      ref={board}
+    >
+      <div
+        aria-hidden
+        className="h-6 pt-0.5 text-right text-[11px] leading-4 text-muted-foreground"
+      >
+        {view.labels.waitColumn}
+      </div>
+      {clock !== null && <BlockedAxis plan={plan} view={view} />}
+      <ul className="m-0 list-none p-0 shadow-[inset_0_1px_var(--ui-border,var(--border))]">
+        {plan.lanes.map((lane) => (
+          <BlockedRow key={lane.agent.id} lane={lane} view={view} from={plan.from} />
+        ))}
+      </ul>
+    </div>
   );
 }
-export function BlockedOnYou({
-  agents,
-  spans,
-  from,
-  to,
-  now,
-  formatTime = blockedTime,
-  title = "等待你确认",
-  onResolve,
-  className,
-  ...rest
-}: BlockedOnYouProps) {
-  const id = useId();
-  const clock = useBlockedClock(now);
-  const { board, ...size } = useBlockedBoard();
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: BlockedOnYouProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    now: _now,
+    from: _from,
+    to: _to,
+    formatTime: _formatTime,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    onResolve: _onResolve,
+    title: _title,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+function useBlockedPlan<TSource>(props: BlockedOnYouProps<TSource>, clock: number | null) {
+  const data = useAdaptedData(props);
+  const { from, to } = props;
   const plan = useMemo(
-    () => blockedPlan(agents, spans, clock ?? -Infinity, from, to),
-    [agents, spans, clock, from, to],
+    () => (data ? blockedPlan(data.agents, data.spans, clock ?? -Infinity, from, to) : null),
+    [data, clock, from, to],
   );
-  const view = { ...size, formatTime, onResolve };
+  const status = resolveDataStatus(props.status, !data || data.agents.length === 0);
+  return { plan: status === "success" ? plan : null, status };
+}
+export function BlockedOnYou<TSource = BlockedOnYouData>(props: BlockedOnYouProps<TSource>) {
+  const titleId = useId();
+  const clock = useBlockedClock(props.now);
+  const { plan, status } = useBlockedPlan(props, clock);
+  const { labels: customLabels } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_BLOCKED_ON_YOU_LABELS, ...customLabels }),
+    [customLabels],
+  );
+  const base: BlockedBaseView = {
+    labels,
+    formatTime: props.formatTime ?? blockedTime,
+    formatDuration: props.formatDuration ?? blockedDuration,
+    onResolve: props.onResolve,
+  };
   return (
-    <section
-      aria-label={`${title} ${id}`}
+    <article
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="blocked-on-you"
-      className={cn(blockedOnYouVariants, blockedPink, className)}
-      {...rest}
+      data-status={status}
+      className={cn(blockedOnYouVariants, blockedPink, props.className)}
+      {...nativeSectionProps(props)}
     >
       <style>{blockedMotion}</style>
       <div className="px-4 pt-3 pb-3.5">
-        <BlockedHead title={title} plan={plan} />
-        <div
-          className="relative mt-3 [--blocked-columns:24px_minmax(0,1fr)_58px] @min-[560px]:[--blocked-columns:150px_minmax(0,1fr)_58px]"
-          ref={board}
+        <BlockedHead
+          titleId={titleId}
+          title={props.title ?? labels.title}
+          plan={plan}
+          view={base}
+        />
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
         >
-          <div
-            aria-hidden
-            className="h-6 pt-0.5 text-right text-[11px] leading-4 text-muted-foreground"
-          >
-            等待
-          </div>
-          {clock !== null && <BlockedAxis plan={plan} view={view} />}
-          <BlockedRows plan={plan} view={view} />
-        </div>
+          {plan && <BlockedBoard plan={plan} base={base} clock={clock} />}
+        </DataState>
       </div>
-    </section>
+    </article>
   );
 }

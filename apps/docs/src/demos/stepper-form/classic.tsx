@@ -13,9 +13,9 @@ export default function StepperFormClassicDemo() {
       <StepperForm
         title="工作区向导（Classic）"
         steps={WORKSPACE_STEPS}
-        initialValues={INITIAL_FORM_VALUES}
-        initialStep={2}
-        submitLabel="完成配置"
+        defaultValues={INITIAL_FORM_VALUES}
+        defaultStep={2}
+        labels={{ submit: "完成配置" }}
         success={renderClassicSuccess}
         surface="classic"
       />

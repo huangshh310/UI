@@ -6,7 +6,7 @@
 import { DrawCheckbox } from "@matt-ui/ui";
 import { useState } from "react";
 
-export const DrawCheckboxBasic = () => {
+const DrawCheckboxBasic = () => {
   const [agreed, setAgreed] = useState(true);
 
   return (
@@ -27,3 +27,5 @@ export const DrawCheckboxBasic = () => {
     </div>
   );
 };
+
+export default DrawCheckboxBasic;

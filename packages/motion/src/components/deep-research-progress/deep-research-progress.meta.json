@@ -1,8 +1,9 @@
 {
   "name": "deep-research-progress",
   "title": "Deep Research Progress",
-  "description": "跟踪来源阅读、报告撰写和引用关系，支持按章节深入研究。",
+  "description": "深度研究进度与引用视图：来源与报告章节由使用者提供并可经 adapter 转换，支持来源聚焦与受控选中、按章节深入研究、加载/空/错误状态与文案覆盖。",
   "category": "ai",
   "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

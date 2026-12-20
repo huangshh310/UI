@@ -3,4 +3,6 @@
  */
 import { ToolCallApproval } from "@matt-ui/ui/catalog";
 
-export const ToolCallApprovalBasic = () => <ToolCallApproval fit />;
+const ToolCallApprovalBasic = () => <ToolCallApproval fit />;
+
+export default ToolCallApprovalBasic;

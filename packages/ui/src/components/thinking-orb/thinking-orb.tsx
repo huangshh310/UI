@@ -4,7 +4,7 @@
  * ThinkingOrb：零依赖 WebGL 液态丝绸思考球，支持 9 种 AI 认知态流体色温平滑形变、柔和凹槽托盘、呼吸光环与状态胶囊。
  */
 import { cn } from "@matt-ui/utils";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useAutoDarkTheme, useOrbFluidLoop } from "./thinking-orb-runtime.js";
 import type {
   ThinkingOrbLabelPlacement,
@@ -13,8 +13,8 @@ import type {
   ThinkingOrbVariant,
 } from "./thinking-orb.types.js";
 import {
+  DEFAULT_THINKING_ORB_LABELS,
   ORB_STATE_ACCENTS,
-  THINKING_ORB_STATE_LABELS,
   thinkingOrbFrameVariants,
   thinkingOrbLabelVariants,
   thinkingOrbRootVariants,
@@ -166,6 +166,10 @@ export const ThinkingOrb = (props: ThinkingOrbProps) => {
   const opts = resolveOrbDefaults(props);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDark = useAutoDarkTheme(props.dark, canvasRef);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_THINKING_ORB_LABELS, ...props.labels }),
+    [props.labels],
+  );
 
   useOrbFluidLoop(canvasRef, {
     state: opts.state,
@@ -176,7 +180,7 @@ export const ThinkingOrb = (props: ThinkingOrbProps) => {
     interactive: opts.interactive,
   });
 
-  const resolvedLabel = props.label ?? THINKING_ORB_STATE_LABELS[opts.state];
+  const resolvedLabel = props.label ?? labels[opts.state];
   const frameSize = resolveFrameSize(opts.size, opts.variant);
   return (
     <ThinkingOrbView
@@ -186,7 +190,7 @@ export const ThinkingOrb = (props: ThinkingOrbProps) => {
         interactive: opts.interactive,
       })}
       frameSize={frameSize}
-      aria={props["aria-label"] ?? `智能体状态球：${resolvedLabel}`}
+      aria={props["aria-label"] ?? labels.ariaLabel(resolvedLabel)}
       resolvedLabel={resolvedLabel}
       hasVisibleLabel={Boolean(props.label) || opts.showLabel}
       className={props.className}

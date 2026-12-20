@@ -1,76 +1,85 @@
+/**
+ * InlineDiff 的审阅状态：决定数组支持受控与非受控，撤销历史、读屏播报、焦点与高亮由组件内部维护。
+ */
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { DiffSegment, InlineDiffHandle, InlineDiffProps } from "./inline-diff.types.js";
+import { normalizeChoices, pendingOf, readDraft } from "./inline-diff.model.js";
+import type {
+  DiffSegment,
+  InlineDiffChoice,
+  InlineDiffHandle,
+  InlineDiffLabels,
+  InlineDiffProps,
+} from "./inline-diff.types.js";
 
-type Revision = { indices: number[]; accepted: boolean };
-type Decision = boolean | undefined;
-type ReviewOptions = Pick<InlineDiffProps, "onChange" | "onDone" | "ref">;
-interface ReviewState {
-  choices: Decision[];
+type ReviewOptions = Pick<
+  InlineDiffProps,
+  "onChange" | "onDone" | "ref" | "choices" | "defaultChoices" | "onChoicesChange"
+> & { labels: InlineDiffLabels; locked: boolean };
+
+export interface Review extends InlineDiffHandle {
+  choices: InlineDiffChoice[];
   pending: number[];
   message: string;
-}
-export interface Review extends ReviewState, InlineDiffHandle {
-  root: RefObject<HTMLDivElement | null>;
+  labels: InlineDiffLabels;
+  locked: boolean;
   active: number | null;
   setActive: (index: number | null) => void;
 }
 
-function readDraft(segments: readonly DiffSegment[], choices: Decision[]) {
-  let i = 0;
-  return segments
-    .map((s) => {
-      if (s.type === "equal") return s.text;
-      return choices[i++] ? s.insert : s.remove;
-    })
-    .join("");
+type Commit = (next: InlineDiffChoice[], action: string, from: number) => void;
+
+function useChoices(count: number, options: ReviewOptions) {
+  const [inner, setInner] = useState(() => normalizeChoices(options.defaultChoices, count));
+  const choices = options.choices ? normalizeChoices(options.choices, count) : inner;
+  // 同一事件内连续调用句柄时以最新决定为准，不等待重新渲染
+  const latest = useRef(choices);
+  useLayoutEffect(() => {
+    latest.current = choices;
+  });
+  const set = (next: InlineDiffChoice[]) => {
+    latest.current = next;
+    if (options.choices === undefined) setInner(next);
+    options.onChoicesChange?.(next);
+  };
+  return { choices, latest, set };
 }
 
-function snapshot(count: number, history: Revision[], action: string) {
-  const choices: Decision[] = Array.from({ length: count });
-  for (const entry of history) {
-    for (const i of entry.indices) choices[i] = entry.accepted;
-  }
-  const pending: number[] = [];
-  for (let i = 0; i < count; i++) {
-    if (choices[i] === undefined) pending.push(i);
-  }
-  const summary = pending.length ? `还剩 ${pending.length} 条建议` : "已审阅全部修改";
-  return { choices, pending, message: action && `${action}，${summary}` };
-}
-
-function useCommands(count: number, apply: (state: ReviewState, next: number) => void) {
-  const history = useRef<Revision[]>([]);
-  const pending = useRef<number[] | null>(null);
-  function update(message: string, from: number) {
-    const value = snapshot(count, history.current, message);
-    pending.current = value.pending;
-    apply(value, value.pending.find((i) => i >= from) ?? value.pending[0] ?? -1);
-  }
-  function decide(accepted: boolean, index?: number) {
-    const remaining = pending.current ?? Array.from({ length: count }, (_, i) => i);
-    if (!remaining.length || (index !== undefined && !remaining.includes(index))) return;
+function useCommands(
+  count: number,
+  latest: RefObject<InlineDiffChoice[]>,
+  commit: Commit,
+  { labels, locked }: Pick<ReviewOptions, "labels" | "locked">,
+) {
+  const history = useRef<InlineDiffChoice[][]>([]);
+  function decide(choice: "accepted" | "rejected", index?: number) {
+    const current = latest.current;
+    const remaining = pendingOf(current);
+    if (locked || !remaining.length || (index !== undefined && !remaining.includes(index))) return;
     const indices = index === undefined ? remaining : [index];
-    history.current.push({ indices, accepted });
-    const subject = index === undefined ? `${indices.length} 条建议` : `第 ${index + 1} 条建议`;
-    update(`已${accepted ? "采纳" : "拒绝"}${subject}`, indices[0]!);
+    history.current.push(current);
+    const next = current.map((value, i) => (indices.includes(i) ? choice : value));
+    commit(next, labels.announceDecision(choice, indices.length, index ?? null), indices[0]!);
   }
   return {
-    accept: (i: number) => decide(true, i),
-    reject: (i: number) => decide(false, i),
-    acceptAll: () => decide(true),
-    rejectAll: () => decide(false),
+    accept: (i: number) => decide("accepted", i),
+    reject: (i: number) => decide("rejected", i),
+    acceptAll: () => decide("accepted"),
+    rejectAll: () => decide("rejected"),
     undo() {
-      const last = history.current.pop();
-      if (last) update("已撤销", last.indices[0]!);
+      const previous = history.current.pop();
+      if (locked || !previous) return;
+      const changed = previous.findIndex((value, i) => value !== latest.current[i]);
+      commit(previous, labels.announceUndo, Math.max(0, changed));
     },
     reset() {
+      if (locked) return;
       history.current.length = 0;
-      update("已重置", 0);
+      commit(normalizeChoices(undefined, count), labels.announceReset, 0);
     },
   };
 }
 
-function revealSuggestion(root: HTMLDivElement | null, index: number) {
+function revealSuggestion(root: HTMLElement | null, index: number) {
   const el = root?.querySelector<HTMLElement>(`[data-suggestion="${index}"]`);
   if (!el) return;
   const rect = el.getBoundingClientRect();
@@ -79,14 +88,8 @@ function revealSuggestion(root: HTMLDivElement | null, index: number) {
   el.scrollIntoView({ block: "nearest", behavior: reduced ? "instant" : "smooth" });
 }
 
-export function useReview(
-  segments: readonly DiffSegment[],
-  { ref, onChange, onDone }: ReviewOptions,
-): Review {
-  const count = segments.reduce((sum, s) => sum + Number(s.type === "change"), 0);
-  const [state, setState] = useState(() => snapshot(count, [], ""));
-  const [active, setActive] = useState<number | null>(null);
-  const root = useRef<HTMLDivElement>(null);
+/** 操作后把焦点移到下一条待审建议；全部处理完时移到撤销按钮 */
+function useFocusAfterCommit(root: RefObject<HTMLElement | null>) {
   const focus = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (focus.current === null) return;
@@ -95,20 +98,51 @@ export function useReview(
     root.current?.querySelector<HTMLElement>(selector)?.focus();
     focus.current = null;
   });
-  const actions = useCommands(count, (value, next) => {
-    setState(value);
-    focus.current = next;
-    setActive(next < 0 ? null : next);
+  return (target: number) => {
+    focus.current = target;
+  };
+}
+
+export function useReview(
+  segments: readonly DiffSegment[],
+  root: RefObject<HTMLElement | null>,
+  options: ReviewOptions,
+): Review {
+  const { ref, onChange, onDone, labels, locked } = options;
+  const count = segments.reduce((sum, s) => sum + Number(s.type === "change"), 0);
+  const { choices, latest, set } = useChoices(count, options);
+  const [message, setMessage] = useState("");
+  const [active, setActive] = useState<number | null>(null);
+  const scheduleFocus = useFocusAfterCommit(root);
+  const commit: Commit = (next, action, from) => {
+    set(next);
+    const pending = pendingOf(next);
+    const target = pending.find((i) => i >= from) ?? pending[0] ?? -1;
+    setMessage(labels.announce(action, labels.announceRemaining(pending.length)));
+    scheduleFocus(target);
+    setActive(target < 0 ? null : target);
     if (!onChange && !onDone) return;
-    const text = readDraft(segments, value.choices);
+    const text = readDraft(segments, next);
     onChange?.(text);
-    if (!value.pending.length && count) onDone?.(text);
-  });
+    if (!pending.length && count) onDone?.(text);
+  };
+  const actions = useCommands(count, latest, commit, options);
+  const pending = pendingOf(choices);
   const highlight = (index: number | null) => {
-    if (index !== null && !state.pending.includes(index)) return;
+    if (locked || (index !== null && !pending.includes(index))) return;
     setActive(index);
     if (index !== null) revealSuggestion(root.current, index);
   };
   useImperativeHandle<InlineDiffHandle, InlineDiffHandle>(ref, () => ({ ...actions, highlight }));
-  return { root, ...state, active, setActive, highlight, ...actions };
+  return {
+    choices,
+    pending,
+    message,
+    labels,
+    locked,
+    active,
+    setActive,
+    highlight,
+    ...actions,
+  };
 }

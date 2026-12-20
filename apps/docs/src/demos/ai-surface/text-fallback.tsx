@@ -3,53 +3,15 @@
 /**
  * 示例：图形化视图与 renderSurfaceText 纯文本降级实时对照，附带可复制的模型系统提示词规范。
  */
-import {
-  AiSurface,
-  renderSurfaceText,
-  type SurfaceDataSchema,
-  type SurfaceView,
-} from "@matt-ui/ui";
+import { AiSurface, renderSurfaceText } from "@matt-ui/ui";
 import { useState } from "react";
-
-const PROMPT_CONTRACT = `你是结构化界面生成助手。请仅输出符合 SurfaceView 契约的 JSON（禁止输出 HTML、className 或内联样式）：
-1. 顶层分区：{ "title"?: string, "main": SurfaceNode | SurfaceNode[], "dock"?: SurfaceNode | SurfaceNode[], "layer"?: SurfaceNode | SurfaceNode[] }
-2. 容器节点：stack | grid | card (含 head/end/foot/children) | group | tabs
-3. 展示节点：text | kv | stats | badge | progress | table | code | alert | empty
-4. 交互节点：control (通过 scope: "#/properties/<field>" 绑定 schema) | button (intent: "submit"|"cancel"|"primary"|"outline") | actions
-5. 智能体扩展：approval | diff | tool-call | artifact | citation | tree
-6. 语义信号：使用 tone ("neutral"|"signal"|"success"|"warning"|"danger"|"info") 与 status ("idle"|"pending"|"running"|"done"|"error"|"cancelled") 表达状态。
-7. 流式增量更新时输出 SurfacePatch[]：支持 replace / mergeProps / appendItems / remove，targetId 取自路径派生 ID（如 "main.rollout.traffic"）。`;
+import { FALLBACK_SCHEMA, FALLBACK_VIEW, SURFACE_PROMPT_CONTRACT } from "./data";
 
 const TAB_ACTIVE =
   "cursor-pointer rounded-md border border-solid border-border bg-card px-2.5 py-1 font-sans text-xs font-medium text-foreground shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const TAB_IDLE =
   "cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-2.5 py-1 font-sans text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
-
-const SCHEMA: SurfaceDataSchema = {
-  properties: {
-    note: { type: "string", title: "巡检备注", default: "核心链路延迟平稳" },
-  },
-};
-
-const VIEW: SurfaceView = {
-  title: "每日稳定性摘要",
-  main: {
-    kind: "card",
-    key: "digest",
-    head: { title: "网关健康巡检", status: "done" },
-    children: [
-      {
-        kind: "kv",
-        items: [
-          { label: "可用率", value: "99.99%" },
-          { label: "错误预算剩余", value: "94.2%" },
-        ],
-      },
-      { kind: "control", scope: "#/properties/note", label: "巡检备注" },
-    ],
-  },
-};
 
 const FallbackToolbar = ({
   mode,
@@ -91,15 +53,16 @@ const FallbackToolbar = ({
   </div>
 );
 
-export const AiSurfaceTextFallback = () => {
+const AiSurfaceTextFallback = () => {
   const [data, setData] = useState<Record<string, unknown>>({ note: "核心链路延迟平稳" });
   const [mode, setMode] = useState<"text" | "prompt">("text");
   const [copied, setCopied] = useState(false);
 
-  const rightOutput = mode === "text" ? renderSurfaceText(VIEW, data) : PROMPT_CONTRACT;
+  const rightOutput =
+    mode === "text" ? renderSurfaceText(FALLBACK_VIEW, data) : SURFACE_PROMPT_CONTRACT;
 
   const copyPrompt = () => {
-    navigator.clipboard?.writeText(PROMPT_CONTRACT).catch(() => {});
+    navigator.clipboard?.writeText(SURFACE_PROMPT_CONTRACT).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -107,8 +70,8 @@ export const AiSurfaceTextFallback = () => {
   return (
     <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-2">
       <AiSurface
-        schema={SCHEMA}
-        uischema={VIEW}
+        schema={FALLBACK_SCHEMA}
+        uischema={FALLBACK_VIEW}
         data={data}
         onDataChange={(next) => setData(next)}
       />

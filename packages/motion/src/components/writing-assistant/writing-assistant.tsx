@@ -1,70 +1,48 @@
 "use client";
 
-import { cn } from "@matt-ui/utils";
-import { useEffect, useRef, useState } from "react";
 import {
-  AmbientGlow,
-  AssistantHeader,
-  type ChatEntry,
-  ChatTimeline,
-  ComposerBar,
-  EmptySuggestions,
-} from "./writing-assistant.parts.js";
-import type { WritingAssistantProps } from "./writing-assistant.types.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
+import { cn } from "@matt-ui/utils";
+import { useId, useMemo, useState } from "react";
+import { AmbientGlow, AssistantHeader } from "./writing-assistant.chrome.js";
+import { DEFAULT_WRITING_ASSISTANT_LABELS } from "./writing-assistant.model.js";
+import { ChatTimeline, ComposerBar, EmptySuggestions } from "./writing-assistant.parts.js";
+import type {
+  WritingAssistantBaseProps,
+  WritingAssistantData,
+  WritingAssistantLabels,
+  WritingAssistantProps,
+} from "./writing-assistant.types.js";
 import { waFrame, waInner, waRoot } from "./writing-assistant.variants.js";
 
-const DEFAULT_SUGGESTIONS = [
-  "润色这封邮件",
-  "精简内容篇幅",
-  "调整专业语气",
-  "起草一封回复",
-] as const;
-const DEFAULT_DICTATION = "请帮我写一封友好且简洁的跟进邮件，确认下周二的产品演示时间。";
-
-function defaultRespond(input: string): string {
-  if (input.includes("润色") || input.includes("邮件")) {
-    return "已修正两处措辞并拆分长段落，开头直奔主题，结尾补充了明确的下一步确认时间。";
-  }
-  if (input.includes("精简")) {
-    return "已将原文压缩约 40%，保留核心结论与行动项，去除重复铺垫。";
-  }
-  if (input.includes("语气")) {
-    return "已调整为客观平稳的商务沟通语气，既保持礼貌又突出关键截止节点。";
-  }
-  return `已根据「${input.slice(0, 20)}」完成草稿：您好，感谢您的反馈，我们已同步最新方案，期待您确认后续排期。`;
-}
-
-function useDictationTicker(
-  active: boolean,
-  sample: string,
-  onChunk: (text: string) => void,
-  onEnd: () => void,
-) {
-  useEffect(() => {
-    if (!active) return;
-    let idx = 0;
-    const timer = window.setInterval(() => {
-      idx += 3;
-      onChunk(sample.slice(0, idx));
-      if (idx >= sample.length) {
-        window.clearInterval(timer);
-        onEnd();
-      }
-    }, 80);
-    return () => window.clearInterval(timer);
-  }, [active, sample, onChunk, onEnd]);
-}
-
-function stripWritingProps(raw: WritingAssistantProps) {
+function stripWritingProps<TSource>(raw: WritingAssistantProps<TSource>) {
   const {
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _or,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     name: _n,
     tagline: _tg,
     greeting: _g,
-    suggestions: _sg,
     placeholder: _p,
-    respond: _r,
-    speech: _sp,
-    dictation: _d,
+    writing: _w,
+    value: _v,
+    defaultValue: _dv,
+    onValueChange: _ov,
+    dictating: _dt,
+    defaultDictating: _ddt,
+    onDictatingChange: _odt,
+    onSend: _os,
+    onReset: _ors,
+    labels: _lb,
     surface: _sf,
     className: _cn,
     ...rest
@@ -72,80 +50,160 @@ function stripWritingProps(raw: WritingAssistantProps) {
   return rest;
 }
 
-function useAssistantChat(raw: WritingAssistantProps) {
-  const [entries, setEntries] = useState<ChatEntry[]>([]);
-  const [input, setInput] = useState("");
-  const [writing, setWriting] = useState(false);
-  const [dictating, setDictating] = useState(false);
-  const seqRef = useRef(0);
+function useComposerControls(raw: WritingAssistantBaseProps) {
+  const [innerValue, setInnerValue] = useState(raw.defaultValue ?? "");
+  const [innerDictating, setInnerDictating] = useState(raw.defaultDictating ?? false);
+  const value = raw.value !== undefined ? raw.value : innerValue;
+  const dictating = raw.dictating !== undefined ? raw.dictating : innerDictating;
 
-  useDictationTicker(dictating, raw.dictation ?? DEFAULT_DICTATION, setInput, () =>
-    setDictating(false),
-  );
-
-  const submitMessage = async (text: string) => {
-    const clean = text.trim();
-    if (!clean || writing) return;
-    setDictating(false);
-    setInput("");
-    setEntries((prev) => [...prev, { id: `u-${++seqRef.current}`, role: "user", text: clean }]);
-    setWriting(true);
-    const reply = await (raw.respond ? raw.respond(clean) : defaultRespond(clean));
-    setEntries((prev) => [
-      ...prev,
-      { id: `a-${++seqRef.current}`, role: "assistant", text: reply },
-    ]);
-    setWriting(false);
+  const setValue = (next: string) => {
+    if (raw.value === undefined) setInnerValue(next);
+    raw.onValueChange?.(next);
   };
 
-  const reset = () => {
-    setEntries([]);
-    setInput("");
-    setDictating(false);
+  const setDictating = (next: boolean) => {
+    if (raw.dictating === undefined) setInnerDictating(next);
+    raw.onDictatingChange?.(next);
   };
 
-  return { entries, input, setInput, writing, dictating, setDictating, submitMessage, reset };
+  const toggleDictate = raw.onDictatingChange ? () => setDictating(!dictating) : undefined;
+  const submit = raw.onSend
+    ? (text: string) => {
+        const clean = text.trim();
+        if (!clean || raw.writing) return;
+        if (dictating && raw.onDictatingChange) setDictating(false);
+        setValue("");
+        raw.onSend?.(clean);
+      }
+    : undefined;
+
+  return { value, setValue, dictating, toggleDictate, submit };
 }
 
-export function WritingAssistant(raw: WritingAssistantProps) {
-  const chat = useAssistantChat(raw);
-  const suggestions = raw.suggestions?.length ? raw.suggestions : DEFAULT_SUGGESTIONS;
+function isAssistantDataEmpty(data: WritingAssistantData | undefined): boolean {
+  if (!data) return true;
+  return data.messages.length === 0 && (data.suggestions?.length ?? 0) === 0;
+}
+
+function AssistantBody({
+  raw,
+  data,
+  status,
+  labels,
+  onPickSuggestion,
+}: {
+  raw: WritingAssistantBaseProps;
+  data: WritingAssistantData | undefined;
+  status: DataStatus;
+  labels: WritingAssistantLabels;
+  onPickSuggestion?: (text: string) => void;
+}) {
+  const messages = data?.messages ?? [];
+  const suggestions = data?.suggestions ?? [];
+  return (
+    <div data-slot="writing-assistant-body" className="relative z-[1] flex flex-1 flex-col">
+      <DataState
+        status={status}
+        error={raw.error}
+        onRetry={raw.onRetry}
+        loadingState={raw.loadingState}
+        emptyState={raw.emptyState}
+        errorState={raw.errorState}
+        labels={labels}
+        skeletonRows={3}
+        className="flex-1"
+      >
+        {messages.length > 0 ? (
+          <ChatTimeline
+            messages={messages}
+            writing={Boolean(raw.writing)}
+            writingLabel={labels.writing}
+          />
+        ) : (
+          <EmptySuggestions
+            greeting={raw.greeting ?? labels.greeting}
+            suggestions={suggestions}
+            onPick={onPickSuggestion}
+          />
+        )}
+      </DataState>
+    </div>
+  );
+}
+
+function AssistantShell({
+  raw,
+  data,
+  status,
+  labels,
+  titleId,
+}: {
+  raw: WritingAssistantBaseProps;
+  data: WritingAssistantData | undefined;
+  status: DataStatus;
+  labels: WritingAssistantLabels;
+  titleId: string;
+}) {
+  const controls = useComposerControls(raw);
+  const hasEntries = status === "success" && (data?.messages.length ?? 0) > 0;
+  const sendDraft = controls.submit ? () => controls.submit?.(controls.value) : undefined;
 
   return (
-    <div
-      {...stripWritingProps(raw)}
-      data-slot="writing-assistant"
-      data-surface={raw.surface ?? "clean"}
-      className={cn(waRoot, raw.className)}
-    >
-      <div className={waFrame}>
-        <div className={waInner}>
-          <AmbientGlow calm={chat.entries.length > 0} />
-          <AssistantHeader
-            hasEntries={chat.entries.length > 0}
-            name={raw.name ?? "墨羽助手"}
-            onReset={chat.reset}
-            tagline={raw.tagline ?? "你的嵌入式写作搭档"}
-          />
-          {chat.entries.length === 0 ? (
-            <EmptySuggestions
-              greeting={raw.greeting ?? "今天想写点什么？"}
-              onPick={(sg) => void chat.submitMessage(sg)}
-              suggestions={suggestions}
-            />
-          ) : (
-            <ChatTimeline entries={chat.entries} writing={chat.writing} />
-          )}
-          <ComposerBar
-            dictating={chat.dictating}
-            onChange={chat.setInput}
-            onSend={() => void chat.submitMessage(chat.input)}
-            onToggleDictate={() => chat.setDictating((v) => !v)}
-            placeholder={raw.placeholder ?? "输入任何写作需求…"}
-            value={chat.input}
-          />
-        </div>
+    <div className={waFrame}>
+      <div className={waInner}>
+        <AmbientGlow calm={hasEntries} />
+        <AssistantHeader
+          titleId={titleId}
+          name={raw.name ?? labels.name}
+          tagline={raw.tagline}
+          resetLabel={labels.reset}
+          showReset={hasEntries}
+          onReset={raw.onReset}
+        />
+        <AssistantBody
+          data={data}
+          labels={labels}
+          onPickSuggestion={controls.submit}
+          raw={raw}
+          status={status}
+        />
+        <ComposerBar
+          dictating={controls.dictating}
+          disabled={status === "loading" || Boolean(raw.writing)}
+          labels={labels}
+          onChange={controls.setValue}
+          onSend={sendDraft}
+          onToggleDictate={controls.toggleDictate}
+          placeholder={raw.placeholder ?? labels.placeholder}
+          value={controls.value}
+        />
       </div>
     </div>
+  );
+}
+
+export function WritingAssistant<TSource = WritingAssistantData>(
+  raw: WritingAssistantProps<TSource>,
+) {
+  const data = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, isAssistantDataEmpty(data));
+  const labels = useMemo(
+    () => ({ ...DEFAULT_WRITING_ASSISTANT_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  const titleId = useId();
+
+  return (
+    <article
+      {...stripWritingProps(raw)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      data-slot="writing-assistant"
+      data-surface={raw.surface ?? "clean"}
+      data-status={status}
+      className={cn(waRoot, raw.className)}
+    >
+      <AssistantShell data={data} labels={labels} raw={raw} status={status} titleId={titleId} />
+    </article>
   );
 }

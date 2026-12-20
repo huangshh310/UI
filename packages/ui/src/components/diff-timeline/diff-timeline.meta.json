@@ -1,8 +1,9 @@
 {
   "name": "diff-timeline",
   "title": "Diff Timeline",
-  "description": "以叠加面积曲线与逐文件差异条回放智能体运行：新增与删除随时间累积、净值虚线贯穿其间，悬停或键盘浏览每条编辑的差异，实时模式播报当前文件并点亮端点。",
+  "description": "以叠加面积曲线与逐文件差异条回放智能体运行：新增与删除随时间累积、净值虚线贯穿其间，悬停或键盘浏览每条编辑的差异，支持数据适配与加载/空/错误状态。",
   "category": "ai",
   "dependencies": ["@matt-ui/utils", "class-variance-authority", "lucide-react"],
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

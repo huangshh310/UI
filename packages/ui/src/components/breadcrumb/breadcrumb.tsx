@@ -5,7 +5,8 @@
  */
 import { cn } from "@matt-ui/utils";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { DEFAULT_BREADCRUMB_LABELS } from "./breadcrumb.model.js";
 import type { BreadcrumbItem, BreadcrumbProps, BreadcrumbVariant } from "./breadcrumb.types.js";
 import {
   breadcrumbCurrentVariants,
@@ -96,8 +97,14 @@ const CrumbSeparator = ({
   return <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground/65" />;
 };
 
-const useExpandedFocus = () => {
-  const [expanded, setExpanded] = useState(false);
+/** 展开状态支持受控与非受控；由省略号展开时把焦点移到第一个被展开的节点 */
+const useExpandedFocus = ({
+  expanded: controlled,
+  defaultExpanded = false,
+  onExpandedChange,
+}: Pick<BreadcrumbProps, "expanded" | "defaultExpanded" | "onExpandedChange">) => {
+  const [inner, setInner] = useState(defaultExpanded);
+  const expanded = controlled ?? inner;
   const listRef = useRef<HTMLOListElement>(null);
   const restoreFocusRef = useRef(false);
 
@@ -109,52 +116,58 @@ const useExpandedFocus = () => {
 
   const expand = () => {
     restoreFocusRef.current = true;
-    setExpanded(true);
+    if (controlled === undefined) setInner(true);
+    onExpandedChange?.(true);
   };
   return { expanded, expand, listRef };
 };
 
-export const Breadcrumb = ({
-  items,
-  variant = "chevron",
-  size = "md",
-  separator,
-  maxItems,
-  ariaLabel = "面包屑导航",
-  className,
-}: BreadcrumbProps) => {
-  const { expanded, expand, listRef } = useExpandedFocus();
+const ExpandButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button
+    type="button"
+    aria-label={label}
+    data-slot="breadcrumb-expand"
+    onClick={onClick}
+    className="inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    <MoreHorizontal aria-hidden="true" className="size-3.5" />
+  </button>
+);
+
+export const Breadcrumb = (props: BreadcrumbProps) => {
+  const { items, variant = "chevron", size = "md", separator, maxItems } = props;
+  const { expanded, expand, listRef } = useExpandedFocus(props);
+  const text = useMemo(() => ({ ...DEFAULT_BREADCRUMB_LABELS, ...props.labels }), [props.labels]);
   const shouldCollapse =
     !expanded && maxItems !== undefined && maxItems >= 3 && items.length > maxItems;
   const visible = shouldCollapse ? [items[0], null, ...items.slice(-(maxItems - 1))] : items;
 
   return (
     <nav
-      aria-label={ariaLabel}
+      aria-label={props.ariaLabel ?? text.navigation}
       data-slot="breadcrumb"
       data-variant={variant}
       data-size={size}
-      className={cn(breadcrumbNavVariants({ variant, size }), className)}
+      className={cn(breadcrumbNavVariants({ variant, size }), props.className)}
+      style={props.style}
     >
-      <ol ref={listRef} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
+      <ol
+        ref={listRef}
+        data-slot="breadcrumb-list"
+        className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"
+      >
         {visible.map((item, idx) => {
           const isLast = idx === visible.length - 1;
           return (
             <li
               key={item ? `${item.label}-${idx}` : "ellipsis"}
+              data-slot="breadcrumb-item"
               className="inline-flex items-center gap-1.5"
             >
               {item ? (
                 <CrumbNode item={item} isLast={isLast} variant={variant} />
               ) : (
-                <button
-                  type="button"
-                  aria-label="展开省略路径"
-                  onClick={expand}
-                  className="inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <MoreHorizontal aria-hidden="true" className="size-3.5" />
-                </button>
+                <ExpandButton label={text.expand} onClick={expand} />
               )}
               {!isLast && <CrumbSeparator variant={variant} separator={separator} />}
             </li>

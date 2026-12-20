@@ -1,18 +1,12 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { animate, motion } from "motion/react";
+import { animate } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { formatMeterInt, type NormalizedUsageCategory } from "./plan-usage-meter.model.js";
+import type { MeterView, NormalizedUsageCategory } from "./plan-usage-meter.model.js";
 import { StackedBarTrack } from "./plan-usage-meter.track.js";
-import type { PlanUsagePeriod, PlanUsageState } from "./plan-usage-meter.types.js";
-import {
-  pumCtaOk,
-  pumCtaUrgent,
-  pumFooter,
-  pumSwitchBtn,
-  pumSwitchWrap,
-} from "./plan-usage-meter.variants.js";
+import type { PlanUsageCategory, PlanUsageState } from "./plan-usage-meter.types.js";
+import { pumCtaOk, pumCtaUrgent, pumFooter, pumUsedValue } from "./plan-usage-meter.variants.js";
 
 const PCT_BADGE_CLASSES: Record<PlanUsageState, string> = {
   ok: "bg-muted text-foreground group-data-[surface=classic]/pum:bg-transparent group-data-[surface=classic]/pum:px-0",
@@ -40,106 +34,30 @@ function useTweenMeterNumber(target: number, reducedMotion: boolean): number {
   return val;
 }
 
-const PeriodSwitchGroup = ({
-  periods,
-  activePeriod,
-  layoutId,
-  reducedMotion,
-  onSelectPeriod,
-}: {
-  periods: readonly PlanUsagePeriod[];
-  activePeriod: string;
-  layoutId: string;
-  reducedMotion: boolean;
-  onSelectPeriod: (id: string) => void;
-}) => (
-  <fieldset aria-label="统计周期" className={pumSwitchWrap}>
-    {periods.map((p) => {
-      const active = p.id === activePeriod;
-      return (
-        <button
-          key={p.id}
-          type="button"
-          aria-pressed={active}
-          data-active={active}
-          onClick={() => onSelectPeriod(p.id)}
-          className={pumSwitchBtn}
-        >
-          {active && (
-            <motion.span
-              layoutId={reducedMotion ? undefined : layoutId}
-              transition={
-                reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 36 }
-              }
-              className="absolute inset-0 rounded-md bg-card shadow-2xs group-data-[surface=classic]/pum:rounded-full"
-            />
-          )}
-          <span className="relative z-10">{p.label}</span>
-        </button>
-      );
-    })}
-  </fieldset>
-);
-
-export const UsageMeterHeader = ({
-  title,
-  plan,
-  resetInfo,
-  periods,
-  activePeriod,
-  layoutId,
-  reducedMotion,
-  onSelectPeriod,
-}: {
-  title: string;
-  plan?: string;
-  resetInfo: { short: string; full: string } | null;
-  periods?: readonly PlanUsagePeriod[];
-  activePeriod: string;
-  layoutId: string;
-  reducedMotion: boolean;
-  onSelectPeriod: (id: string) => void;
-}) => (
-  <div className="flex flex-wrap items-start justify-between gap-2">
-    <div className="min-w-0">
-      <p className="m-0 truncate text-sm font-semibold text-foreground">{title}</p>
-      {(plan || resetInfo) && (
-        <p title={resetInfo?.full} className="m-0 mt-0.5 truncate text-xs text-muted-foreground">
-          {[plan, resetInfo?.short].filter(Boolean).join(" · ")}
-        </p>
-      )}
-    </div>
-    {periods && periods.length > 0 && (
-      <PeriodSwitchGroup
-        periods={periods}
-        activePeriod={activePeriod}
-        layoutId={layoutId}
-        reducedMotion={reducedMotion}
-        onSelectPeriod={onSelectPeriod}
-      />
-    )}
-  </div>
-);
-
 const CategoryLegendList = ({
   items,
   activeCat,
+  view,
   onHoverCat,
+  onSelect,
 }: {
   items: readonly NormalizedUsageCategory[];
   activeCat: string | null;
-  onHoverCat: (label: string | null) => void;
+  view: MeterView;
+  onHoverCat: (key: string | null) => void;
+  onSelect?: (category: PlanUsageCategory) => void;
 }) => (
-  <ul className="m-0 grid list-none gap-1 p-0">
+  <ul data-slot="usage-meter-legend" className="m-0 grid list-none gap-1 p-0">
     {items.map((item) => (
-      <li key={item.label}>
+      <li key={item.key}>
         <button
           type="button"
-          onMouseEnter={() => onHoverCat(item.label)}
-          onFocus={() => onHoverCat(item.label)}
+          onMouseEnter={() => onHoverCat(item.key)}
+          onFocus={() => onHoverCat(item.key)}
+          onClick={() => onSelect?.(item.source)}
           className={cn(
             "flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border-0 bg-transparent px-1 py-0.5 text-xs transition-opacity",
-            activeCat && activeCat !== item.label && "opacity-40",
+            activeCat && activeCat !== item.key && "opacity-40",
           )}
         >
           <span className="flex min-w-0 items-center gap-2">
@@ -151,7 +69,7 @@ const CategoryLegendList = ({
             <span className="truncate text-foreground">{item.label}</span>
           </span>{" "}
           <span className="flex shrink-0 items-center gap-3 tabular-nums">
-            <strong className="font-medium text-foreground">{formatMeterInt(item.value)}</strong>{" "}
+            <strong className="font-medium text-foreground">{view.format(item.value, 0)}</strong>{" "}
             <span className="w-8 text-right text-muted-foreground">{item.shareOfUsed}%</span>
           </span>
         </button>
@@ -165,25 +83,23 @@ interface StackedMeterProps {
   usedSum: number;
   total: number;
   pct: number;
-  unit: string;
   state: PlanUsageState;
   activeCat: string | null;
-  onHoverCat: (label: string | null) => void;
-  reducedMotion: boolean;
+  view: MeterView;
+  onHoverCat: (key: string | null) => void;
+  onSelectCategory?: (category: PlanUsageCategory) => void;
 }
 
 export const UsageStackedMeter = (p: StackedMeterProps) => {
-  const shownUsed = useTweenMeterNumber(p.usedSum, p.reducedMotion);
-  const shownPct = useTweenMeterNumber(p.pct, p.reducedMotion);
+  const shownUsed = useTweenMeterNumber(p.usedSum, p.view.reducedMotion);
+  const shownPct = useTweenMeterNumber(p.pct, p.view.reducedMotion);
   return (
     <div className="grid grid-cols-1 min-w-0 gap-2.5" onMouseLeave={() => p.onHoverCat(null)}>
       <div className="flex items-baseline justify-between gap-2">
         <p className="m-0 flex flex-wrap items-baseline gap-1.5">
-          <strong className="text-2xl leading-none font-semibold tracking-tight text-foreground">
-            {formatMeterInt(Math.round(shownUsed))}
-          </strong>
+          <strong className={pumUsedValue}>{p.view.format(Math.round(shownUsed), 0)}</strong>
           <span className="text-xs text-muted-foreground">
-            / {formatMeterInt(p.total)} {p.unit}
+            / {p.view.format(p.total, 0)} {p.view.unit}
           </span>
         </p>
         <span
@@ -208,36 +124,36 @@ export const UsageStackedMeter = (p: StackedMeterProps) => {
       </div>
       <StackedBarTrack
         items={p.items}
-        unit={p.unit}
         activeCat={p.activeCat}
+        view={p.view}
         onHoverCat={p.onHoverCat}
-        reducedMotion={p.reducedMotion}
+        onSelect={p.onSelectCategory}
       />
-      <CategoryLegendList items={p.items} activeCat={p.activeCat} onHoverCat={p.onHoverCat} />
+      <CategoryLegendList
+        items={p.items}
+        activeCat={p.activeCat}
+        view={p.view}
+        onHoverCat={p.onHoverCat}
+        onSelect={p.onSelectCategory}
+      />
     </div>
   );
 };
 
 export const UsageMeterFooter = ({
   remaining,
-  unit,
   state,
-  upgradeLabel,
-  topUpLabel,
-  reducedMotion,
+  view,
   onUpgrade,
 }: {
   remaining: number;
-  unit: string;
   state: PlanUsageState;
-  upgradeLabel: string;
-  topUpLabel: string;
-  reducedMotion: boolean;
+  view: MeterView;
   onUpgrade?: (state: PlanUsageState) => void;
 }) => {
-  const shownRemaining = useTweenMeterNumber(remaining, reducedMotion);
+  const shownRemaining = useTweenMeterNumber(remaining, view.reducedMotion);
   return (
-    <div className={pumFooter}>
+    <div data-slot="usage-meter-footer" className={pumFooter}>
       <span
         className={cn(
           "inline-flex items-center gap-1.5",
@@ -249,8 +165,8 @@ export const UsageMeterFooter = ({
         )}
         <span>
           {state === "limit"
-            ? "已达上限"
-            : `剩余 ${formatMeterInt(Math.round(shownRemaining))} ${unit}`}
+            ? view.labels.limitReached
+            : view.labels.remaining(view.format(Math.round(shownRemaining), 0), view.unit)}
         </span>
       </span>
       {onUpgrade && (
@@ -259,7 +175,7 @@ export const UsageMeterFooter = ({
           onClick={() => onUpgrade(state)}
           className={state === "ok" ? pumCtaOk : pumCtaUrgent}
         >
-          {state === "ok" ? upgradeLabel : topUpLabel}
+          {state === "ok" ? view.labels.upgrade : view.labels.topUp}
         </button>
       )}
     </div>

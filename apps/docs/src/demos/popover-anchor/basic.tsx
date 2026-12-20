@@ -3,4 +3,6 @@
  */
 import { PopoverAnchor } from "@matt-ui/ui/catalog";
 
-export const PopoverAnchorBasic = () => <PopoverAnchor fit />;
+const PopoverAnchorBasic = () => <PopoverAnchor fit />;
+
+export default PopoverAnchorBasic;

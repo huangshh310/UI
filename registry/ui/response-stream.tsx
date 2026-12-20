@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   Check,
@@ -72,6 +81,8 @@ export type ResponseSteerKind = "steer" | "queued";
 
 export type ResponseFeedback = "up" | "down" | null;
 
+export type ResponseStreamFormatUnit = "seconds" | "tokens" | "rate";
+
 export interface ResponseSteer {
   id: string;
   text: string;
@@ -94,38 +105,97 @@ export interface ResponseMeta {
   ms?: number;
 }
 
-export interface ResponseStreamProps extends Omit<
-  ComponentProps<"article">,
-  "children" | "onCopy"
-> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface ResponseStreamData {
   text: string;
-  status: ResponseStreamStatus;
+  streamStatus?: ResponseStreamStatus;
   error?: string;
   steer?: readonly ResponseSteer[];
   bends?: readonly ResponseBend[];
   agent?: ResponseAgent;
   meta?: ResponseMeta;
+}
+
+export interface ResponseStreamLabels extends DataStateLabels {
+  generating: string;
+  articleAriaLabel: (agentName: string) => string;
+  announcedStopped: string;
+  announcedFailed: (error?: string) => string;
+  announcedDone: string;
+  steerListAriaLabel: string;
+  steerBadge: string;
+  nextQueuedBadge: string;
+  queuedBadge: string;
+  removeSteer: (text: string) => string;
+  collapseSteers: string;
+  moreSteers: (count: number) => string;
+  bendDefault: string;
+  bendPrefix: (text: string) => string;
+  bendAriaLabel: (text: string) => string;
+  copyCode: string;
+  codeCopied: string;
+  steerInputPlaceholder: string;
+  steerInputAriaLabel: string;
+  sendSteer: string;
+  addToQueue: string;
+  closeSteerInput: string;
+  stop: string;
+  addInstruction: string;
+  stopped: string;
+  continue: string;
+  dismiss: string;
+  helpful: string;
+  unhelpful: string;
+  copyResponse: string;
+  responseCopied: string;
+  regenerate: string;
+  tokensUnit: string;
+  rateUnit: string;
+}
+
+export interface ResponseStreamBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "onCopy">, DataStatusProps {
+  /** 覆盖回答生成生命周期状态（优先于 data.streamStatus） */
+  streamStatus?: ResponseStreamStatus;
+  /** 覆盖回答者信息（优先于 data.agent；在加载/空/错误态也保持标题可见） */
+  agent?: ResponseAgent;
+  /** 是否在完成态/流式态显示 tok/s 速率 */
   showRate?: boolean;
   surface?: ResponseStreamSurface;
+  /** 焦点不在输入框内时是否允许按 Esc 停止生成 */
   escToStop?: boolean;
+  /** 受控反馈值 */
   feedback?: ResponseFeedback;
+  /** 非受控初始反馈值 */
+  defaultFeedback?: ResponseFeedback;
+  /** 反馈变化回调 */
+  onFeedbackChange?: (value: ResponseFeedback) => void;
+  /** 反馈回调（与 onFeedbackChange 等价，提供任一时渲染反馈按钮） */
+  onFeedback?: (value: ResponseFeedback) => void;
+  /** 覆盖耗时、token 数与速率的数值格式 */
+  formatValue?: (value: number, unit: ResponseStreamFormatUnit) => string;
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<ResponseStreamLabels>;
   onStop?: () => void;
   onContinue?: () => void;
-  onRetry?: () => void;
   onDismiss?: () => void;
   onRemoveSteer?: (id: string) => void;
   onSteer?: (text: string, kind: ResponseSteerKind) => void;
   onCopy?: (text: string) => void;
   onRegenerate?: () => void;
-  onFeedback?: (value: ResponseFeedback) => void;
 }
+
+export type ResponseStreamProps<TSource = ResponseStreamData> = ResponseStreamBaseProps &
+  DataSourceProps<ResponseStreamData, TSource>;
 interface StreamFooterProps {
-  status: ResponseStreamStatus;
+  streamStatus: ResponseStreamStatus;
   text: string;
   meta?: ResponseMeta;
   showRate: boolean;
   escToStop: boolean;
-  feedback?: ResponseFeedback;
+  feedback: ResponseFeedback;
+  labels: ResponseStreamLabels;
+  formatValue: (value: number, unit: ResponseStreamFormatUnit) => string;
   onStop?: () => void;
   onContinue?: () => void;
   onRetry?: () => void;
@@ -133,72 +203,30 @@ interface StreamFooterProps {
   onSteer?: (text: string, kind: ResponseSteerKind) => void;
   onCopy?: (text: string) => void;
   onRegenerate?: () => void;
-  onFeedback?: (value: ResponseFeedback) => void;
-}
-
-function QuickSteerBar({
-  onSubmit,
-  onClose,
-}: {
-  onSubmit: (text: string, kind: ResponseSteerKind) => void;
-  onClose: () => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const send = (kind: ResponseSteerKind) => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    onSubmit(trimmed, kind);
-    setDraft("");
-    onClose();
-  };
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    send("steer");
-  };
-  return (
-    <form onSubmit={handleSubmit} className="mt-2 flex flex-wrap items-center gap-1.5">
-      <input
-        type="text"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        placeholder="输入纠偏或排队指令…"
-        aria-label="输入纠偏或排队指令"
-        className="h-7 min-w-40 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs leading-4 text-card-foreground shadow-xs ring-1 ring-border outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/stream:rounded-full dark:bg-muted/60"
-      />
-      <button type="submit" disabled={!draft.trim()} className={streamActionBtn}>
-        发送纠偏
-      </button>
-      <button
-        type="button"
-        disabled={!draft.trim()}
-        onClick={() => send("queued")}
-        className={streamActionBtn}
-      >
-        加入排队
-      </button>
-      <button type="button" aria-label="收起补充指令" onClick={onClose} className={streamIconBtn}>
-        <X size={13} aria-hidden="true" />
-      </button>
-    </form>
-  );
+  onFeedbackSelect?: (value: ResponseFeedback) => void;
 }
 
 function StreamingFooter({
   meta,
   showRate,
   escToStop,
+  labels,
+  formatValue,
   onStop,
   onSteer,
-}: Pick<StreamFooterProps, "meta" | "showRate" | "escToStop" | "onStop" | "onSteer">) {
+}: Pick<
+  StreamFooterProps,
+  "meta" | "showRate" | "escToStop" | "labels" | "formatValue" | "onStop" | "onSteer"
+>) {
   const [composerOpen, setComposerOpen] = useState(false);
-  const liveMeta = showRate ? formatStreamMeta(meta, true) : "";
+  const liveMeta = showRate ? formatStreamMeta(meta, true, labels, formatValue) : "";
   return (
-    <footer className="mt-2.5">
+    <footer data-slot="response-stream-footer" className="mt-2.5">
       <div className="flex min-h-7 flex-wrap items-center gap-1.5">
         {onStop && (
           <button type="button" onClick={onStop} className={streamActionBtn}>
             <Square size={10} aria-hidden="true" />
-            <span>停止</span>
+            <span>{labels.stop}</span>
             {escToStop && <kbd className={streamKeycap}>Esc</kbd>}
           </button>
         )}
@@ -209,7 +237,7 @@ function StreamingFooter({
             className={streamActionBtn}
           >
             <CornerDownRight size={12} aria-hidden="true" />
-            <span>补充指令</span>
+            <span>{labels.addInstruction}</span>
           </button>
         )}
         {liveMeta && (
@@ -219,33 +247,34 @@ function StreamingFooter({
         )}
       </div>
       {onSteer && composerOpen && (
-        <QuickSteerBar onSubmit={onSteer} onClose={() => setComposerOpen(false)} />
+        <QuickSteerBar labels={labels} onSubmit={onSteer} onClose={() => setComposerOpen(false)} />
       )}
     </footer>
   );
 }
 
 function StoppedFooter({
+  labels,
   onContinue,
   onDismissStart,
-}: Pick<StreamFooterProps, "onContinue" | "onDismissStart">) {
+}: Pick<StreamFooterProps, "labels" | "onContinue" | "onDismissStart">) {
   return (
-    <footer className="mt-2.5 flex flex-col gap-2">
+    <footer data-slot="response-stream-footer" className="mt-2.5 flex flex-col gap-2">
       <div className="flex items-center gap-2 text-xs leading-4 text-muted-foreground">
-        <span>已停止</span>
+        <span>{labels.stopped}</span>
         <span aria-hidden="true" className={streamDividerLine} />
       </div>
       <div className="flex min-h-7 flex-wrap items-center gap-1.5">
         {onContinue && (
           <button type="button" onClick={onContinue} className={streamActionBtn}>
             <Play size={11} aria-hidden="true" />
-            <span>继续</span>
+            <span>{labels.continue}</span>
           </button>
         )}
         {onDismissStart && (
           <button type="button" onClick={onDismissStart} className={streamActionBtn}>
             <X size={12} aria-hidden="true" />
-            <span>移除</span>
+            <span>{labels.dismiss}</span>
           </button>
         )}
       </div>
@@ -254,21 +283,25 @@ function StoppedFooter({
 }
 
 function FailedFooter({
+  labels,
   onRetry,
   onDismissStart,
-}: Pick<StreamFooterProps, "onRetry" | "onDismissStart">) {
+}: Pick<StreamFooterProps, "labels" | "onRetry" | "onDismissStart">) {
   return (
-    <footer className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5">
+    <footer
+      data-slot="response-stream-footer"
+      className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5"
+    >
       {onRetry && (
         <button type="button" onClick={onRetry} className={streamActionBtn}>
           <RotateCcw size={12} aria-hidden="true" />
-          <span>重试</span>
+          <span>{labels.retry}</span>
         </button>
       )}
       {onDismissStart && (
         <button type="button" onClick={onDismissStart} className={streamActionBtn}>
           <X size={12} aria-hidden="true" />
-          <span>移除</span>
+          <span>{labels.dismiss}</span>
         </button>
       )}
     </footer>
@@ -276,19 +309,21 @@ function FailedFooter({
 }
 
 function FeedbackButtons({
-  feedback = null,
-  onFeedback,
+  feedback,
+  labels,
+  onFeedbackSelect,
 }: {
-  feedback?: ResponseFeedback;
-  onFeedback: (value: ResponseFeedback) => void;
+  feedback: ResponseFeedback;
+  labels: ResponseStreamLabels;
+  onFeedbackSelect: (value: ResponseFeedback) => void;
 }) {
   return (
     <>
       <button
         type="button"
-        aria-label="有帮助"
+        aria-label={labels.helpful}
         aria-pressed={feedback === "up"}
-        onClick={() => onFeedback(feedback === "up" ? null : "up")}
+        onClick={() => onFeedbackSelect(feedback === "up" ? null : "up")}
         className={cn(
           streamIconBtn,
           feedback === "up" && "bg-trail/10 text-trail-strong hover:bg-trail/15",
@@ -298,9 +333,9 @@ function FeedbackButtons({
       </button>
       <button
         type="button"
-        aria-label="无帮助"
+        aria-label={labels.unhelpful}
         aria-pressed={feedback === "down"}
-        onClick={() => onFeedback(feedback === "down" ? null : "down")}
+        onClick={() => onFeedbackSelect(feedback === "down" ? null : "down")}
         className={cn(
           streamIconBtn,
           feedback === "down" && "bg-destructive/10 text-destructive hover:bg-destructive/15",
@@ -312,47 +347,59 @@ function FeedbackButtons({
   );
 }
 
-function DoneFooter({
+function CopyButton({
   text,
-  meta,
-  showRate,
-  feedback,
+  labels,
   onCopy,
-  onRegenerate,
-  onFeedback,
-}: Pick<
-  StreamFooterProps,
-  "text" | "meta" | "showRate" | "feedback" | "onCopy" | "onRegenerate" | "onFeedback"
->) {
+}: {
+  text: string;
+  labels: ResponseStreamLabels;
+  onCopy: (text: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
-  const metaLine = formatStreamMeta(meta, showRate);
   const handleCopy = () => {
     void navigator.clipboard?.writeText(text).catch(() => {});
-    onCopy?.(text);
+    onCopy(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <footer className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5">
-      <button
-        type="button"
-        aria-label={copied ? "已复制回答" : "复制回答"}
-        onClick={handleCopy}
-        className={cn(streamIconBtn, copied && "text-trail-strong")}
-      >
-        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-      </button>
-      {onRegenerate && (
+    <button
+      type="button"
+      aria-label={copied ? labels.responseCopied : labels.copyResponse}
+      onClick={handleCopy}
+      className={cn(streamIconBtn, copied && "text-trail-strong")}
+    >
+      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+    </button>
+  );
+}
+
+function DoneFooter(p: StreamFooterProps) {
+  const metaLine = formatStreamMeta(p.meta, p.showRate, p.labels, p.formatValue);
+  return (
+    <footer
+      data-slot="response-stream-footer"
+      className="mt-2.5 flex min-h-7 flex-wrap items-center gap-1.5"
+    >
+      {p.onCopy && <CopyButton text={p.text} labels={p.labels} onCopy={p.onCopy} />}
+      {p.onRegenerate && (
         <button
           type="button"
-          aria-label="重新生成"
-          onClick={onRegenerate}
+          aria-label={p.labels.regenerate}
+          onClick={p.onRegenerate}
           className={streamIconBtn}
         >
           <RotateCcw size={14} aria-hidden="true" />
         </button>
       )}
-      {onFeedback && <FeedbackButtons feedback={feedback} onFeedback={onFeedback} />}
+      {p.onFeedbackSelect && (
+        <FeedbackButtons
+          feedback={p.feedback}
+          labels={p.labels}
+          onFeedbackSelect={p.onFeedbackSelect}
+        />
+      )}
       {metaLine && (
         <span className="ms-1 text-xs leading-4 text-muted-foreground tabular-nums">
           {metaLine}
@@ -363,11 +410,50 @@ function DoneFooter({
 }
 
 function StreamFooter(props: StreamFooterProps) {
-  if (props.status === "streaming") return <StreamingFooter {...props} />;
-  if (props.status === "stopped") return <StoppedFooter {...props} />;
-  if (props.status === "failed") return <FailedFooter {...props} />;
+  if (props.streamStatus === "streaming") return <StreamingFooter {...props} />;
+  if (props.streamStatus === "stopped") return <StoppedFooter {...props} />;
+  if (props.streamStatus === "failed") return <FailedFooter {...props} />;
   return <DoneFooter {...props} />;
 }
+const DEFAULT_RESPONSE_STREAM_LABELS: ResponseStreamLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无回答内容",
+  generating: "生成中",
+  articleAriaLabel: (agentName) => `${agentName} 回答`,
+  announcedStopped: "回答已停止。",
+  announcedFailed: (error) => (error ? `回答失败：${error}` : "回答生成失败。"),
+  announcedDone: "回答生成完成。",
+  steerListAriaLabel: "生成期间发送的指令",
+  steerBadge: "纠偏",
+  nextQueuedBadge: "下一条",
+  queuedBadge: "排队",
+  removeSteer: (text) => `移除：${text}`,
+  collapseSteers: "收起多余指令",
+  moreSteers: (count) => `+ ${count} 条`,
+  bendDefault: "已调整回答方向",
+  bendPrefix: (text) => `已转向 · ${text}`,
+  bendAriaLabel: (text) => `已转向：${text}`,
+  copyCode: "复制代码",
+  codeCopied: "代码已复制",
+  steerInputPlaceholder: "输入纠偏或排队指令…",
+  steerInputAriaLabel: "输入纠偏或排队指令",
+  sendSteer: "发送纠偏",
+  addToQueue: "加入排队",
+  closeSteerInput: "收起补充指令",
+  stop: "停止",
+  addInstruction: "补充指令",
+  stopped: "已停止",
+  continue: "继续",
+  dismiss: "移除",
+  helpful: "有帮助",
+  unhelpful: "无帮助",
+  copyResponse: "复制回答",
+  responseCopied: "已复制回答",
+  regenerate: "重新生成",
+  tokensUnit: "tokens",
+  rateUnit: "tok/s",
+};
+
 type StreamBlock =
   | { kind: "paragraph"; text: string; key: string }
   | { kind: "code"; lang: string; code: string; key: string }
@@ -452,7 +538,11 @@ function parseMarkdownSegment(segment: string, prefix: string): StreamBlock[] {
   return blocks;
 }
 
-function parseStreamBlocks(text: string, bends?: readonly ResponseBend[]): StreamBlock[] {
+function parseStreamBlocks(
+  text: string,
+  bends?: readonly ResponseBend[],
+  bendFallback = DEFAULT_RESPONSE_STREAM_LABELS.bendDefault,
+): StreamBlock[] {
   if (!text) return [];
   const sorted = (bends ?? []).filter((bend) => bend.at > 0 && bend.at < text.length);
   // oxlint-disable-next-line unicorn/no-array-sort -- tsconfig 目标库早于 es2023，已通过 filter 生成新数组
@@ -468,7 +558,7 @@ function parseStreamBlocks(text: string, bends?: readonly ResponseBend[]): Strea
     }
     blocks.push({
       kind: "bend",
-      text: bend.text?.trim() || "已调整回答方向",
+      text: bend.text?.trim() || bendFallback,
       key: `bend-${bend.at}-${index}`,
     });
     cursor = bend.at;
@@ -531,14 +621,26 @@ function normalizeTokens(value?: number): number | null {
   return typeof value === "number" && value >= 0 ? value : null;
 }
 
-function formatStreamMeta(meta?: ResponseMeta, showRate = false): string {
+function defaultFormatStreamValue(value: number, unit: ResponseStreamFormatUnit): string {
+  if (unit === "tokens") return String(Math.round(value));
+  return value.toFixed(1);
+}
+
+function formatStreamMeta(
+  meta: ResponseMeta | undefined,
+  showRate: boolean,
+  labels: ResponseStreamLabels,
+  formatValue: (value: number, unit: ResponseStreamFormatUnit) => string,
+): string {
   if (!meta) return "";
   const ms = meta.ms && meta.ms > 0 ? meta.ms : 0;
   const tokens = normalizeTokens(meta.tokens);
   const parts: string[] = [];
-  if (ms > 0) parts.push(`${(ms / 1000).toFixed(1)}s`);
-  if (tokens !== null) parts.push(`${tokens} tokens`);
-  if (showRate && ms > 0 && tokens) parts.push(`${((tokens * 1000) / ms).toFixed(1)} tok/s`);
+  if (ms > 0) parts.push(`${formatValue(ms / 1000, "seconds")}s`);
+  if (tokens !== null) parts.push(`${formatValue(tokens, "tokens")} ${labels.tokensUnit}`);
+  if (showRate && ms > 0 && tokens) {
+    parts.push(`${formatValue((tokens * 1000) / ms, "rate")} ${labels.rateUnit}`);
+  }
   return parts.join(" · ");
 }
 function markSeed(id: string) {
@@ -597,98 +699,30 @@ function AgentMark({
   );
 }
 
-function SteerChip({
-  item,
-  badge,
-  onRemove,
-}: {
-  item: ResponseSteer;
-  badge: string;
-  onRemove?: (id: string) => void;
-}) {
-  const isSteer = item.kind === "steer";
-  const Icon = isSteer ? CornerDownRight : Clock;
+function BendDivider({ text, labels }: { text: string; labels: ResponseStreamLabels }) {
   return (
-    <li className={streamChip}>
-      <Icon size={13} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      {isSteer ? (
-        <span className={streamTagSteerWrap}>
-          <span className={cn(streamTagBase, streamTagSteer)}>{badge}</span>
-        </span>
-      ) : (
-        <span className={cn(streamTagBase, streamTagQueued)}>{badge}</span>
-      )}
-      <bdi className="min-w-0 flex-1 truncate text-card-foreground" title={item.text}>
-        {item.text}
-      </bdi>
-      {onRemove && (
-        <button
-          type="button"
-          aria-label={`移除：${item.text}`}
-          onClick={() => onRemove(item.id)}
-          className={streamChipRemove}
-        >
-          <X size={12} aria-hidden="true" />
-        </button>
-      )}
-    </li>
-  );
-}
-
-function SteerStrip({
-  items,
-  onRemove,
-}: {
-  items: readonly ResponseSteer[];
-  onRemove?: (id: string) => void;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  if (!items.length) return null;
-  const firstQueuedId = items.find((item) => item.kind === "queued")?.id;
-  const overflow = Math.max(0, items.length - 3);
-  const visible = expanded || overflow === 0 ? items : items.slice(0, 3);
-
-  return (
-    <ul
-      aria-label="生成期间发送的指令"
-      className={cn("m-0 mb-2.5 flex list-none flex-col gap-1.5 p-0", streamIndent)}
+    <div
+      data-slot="response-stream-bend"
+      className="my-2.5 flex items-center gap-2 text-xs leading-4 text-muted-foreground"
     >
-      {visible.map((item) => (
-        <SteerChip
-          key={item.id}
-          item={item}
-          badge={item.kind === "steer" ? "纠偏" : item.id === firstQueuedId ? "下一条" : "排队"}
-          onRemove={onRemove}
-        />
-      ))}
-      {overflow > 0 && (
-        <li>
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="m-0 inline-flex cursor-pointer appearance-none items-center rounded-sm border-0 bg-transparent px-1 py-0.5 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
-          >
-            {expanded ? "收起多余指令" : `+ ${overflow} 条`}
-          </button>
-        </li>
-      )}
-    </ul>
-  );
-}
-
-function BendDivider({ text }: { text: string }) {
-  return (
-    <div className="my-2.5 flex items-center gap-2 text-xs leading-4 text-muted-foreground">
       <span className="inline-flex min-w-0 items-center gap-1.5">
         <CornerDownRight size={12} aria-hidden="true" className="shrink-0" />
-        <bdi className="truncate">已转向 · {text}</bdi>
+        <bdi className="truncate">{labels.bendPrefix(text)}</bdi>
       </span>
-      <hr aria-label={`已转向：${text}`} className={streamDashedLine} />
+      <hr aria-label={labels.bendAriaLabel(text)} className={streamDashedLine} />
     </div>
   );
 }
 
-function CodeBlock({ lang, code }: { lang: string; code: string }) {
+function CodeBlock({
+  lang,
+  code,
+  labels,
+}: {
+  lang: string;
+  code: string;
+  labels: ResponseStreamLabels;
+}) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     void navigator.clipboard?.writeText(code).catch(() => {});
@@ -696,12 +730,12 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
     window.setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <div className={streamCodeFrame}>
+    <div data-slot="response-stream-code" className={streamCodeFrame}>
       <div className="flex h-8 items-center justify-between gap-2 border-0 border-b border-solid border-border px-3 text-xs leading-4 text-muted-foreground">
         <span className="truncate font-mono">{lang || "text"}</span>
         <button
           type="button"
-          aria-label={copied ? "代码已复制" : "复制代码"}
+          aria-label={copied ? labels.codeCopied : labels.copyCode}
           onClick={copy}
           className={cn(streamIconBtn, "size-6", copied && "text-trail-strong")}
         >
@@ -779,10 +813,12 @@ function StreamBody({
   blocks,
   streaming,
   reduced,
+  labels,
 }: {
   blocks: readonly StreamBlock[];
   streaming: boolean;
   reduced: boolean;
+  labels: ResponseStreamLabels;
 }) {
   let lastParagraphIndex = -1;
   for (let i = blocks.length - 1; i >= 0; i--) {
@@ -793,17 +829,22 @@ function StreamBody({
   }
   if (!blocks.length && streaming) {
     return (
-      <p className="m-0 text-sm leading-6 text-card-foreground">
+      <p data-slot="response-stream-body" className="m-0 text-sm leading-6 text-card-foreground">
         <StreamCaret reduced={reduced} />
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-2 text-sm leading-6 text-card-foreground [overflow-wrap:anywhere]">
+    <div
+      data-slot="response-stream-body"
+      className="flex flex-col gap-2 text-sm leading-6 text-card-foreground [overflow-wrap:anywhere]"
+    >
       {blocks.map((block, index) => {
-        if (block.kind === "bend") return <BendDivider key={block.key} text={block.text} />;
+        if (block.kind === "bend") {
+          return <BendDivider key={block.key} text={block.text} labels={labels} />;
+        }
         if (block.kind === "code") {
-          return <CodeBlock key={block.key} lang={block.lang} code={block.code} />;
+          return <CodeBlock key={block.key} lang={block.lang} code={block.code} labels={labels} />;
         }
         const isTail = streaming && index === lastParagraphIndex;
         return (
@@ -816,6 +857,153 @@ function StreamBody({
     </div>
   );
 }
+function SteerChip({
+  item,
+  badge,
+  labels,
+  onRemove,
+}: {
+  item: ResponseSteer;
+  badge: string;
+  labels: ResponseStreamLabels;
+  onRemove?: (id: string) => void;
+}) {
+  const isSteer = item.kind === "steer";
+  const Icon = isSteer ? CornerDownRight : Clock;
+  return (
+    <li className={streamChip}>
+      <Icon size={13} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      {isSteer ? (
+        <span className={streamTagSteerWrap}>
+          <span className={cn(streamTagBase, streamTagSteer)}>{badge}</span>
+        </span>
+      ) : (
+        <span className={cn(streamTagBase, streamTagQueued)}>{badge}</span>
+      )}
+      <bdi className="min-w-0 flex-1 truncate text-card-foreground" title={item.text}>
+        {item.text}
+      </bdi>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={labels.removeSteer(item.text)}
+          onClick={() => onRemove(item.id)}
+          className={streamChipRemove}
+        >
+          <X size={12} aria-hidden="true" />
+        </button>
+      )}
+    </li>
+  );
+}
+
+function SteerStrip({
+  items,
+  labels,
+  onRemove,
+}: {
+  items: readonly ResponseSteer[];
+  labels: ResponseStreamLabels;
+  onRemove?: (id: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  if (!items.length) return null;
+  const firstQueuedId = items.find((item) => item.kind === "queued")?.id;
+  const overflow = Math.max(0, items.length - 3);
+  const visible = expanded || overflow === 0 ? items : items.slice(0, 3);
+
+  return (
+    <ul
+      data-slot="response-stream-steers"
+      aria-label={labels.steerListAriaLabel}
+      className={cn("m-0 mb-2.5 flex list-none flex-col gap-1.5 p-0", streamIndent)}
+    >
+      {visible.map((item) => (
+        <SteerChip
+          key={item.id}
+          item={item}
+          badge={
+            item.kind === "steer"
+              ? labels.steerBadge
+              : item.id === firstQueuedId
+                ? labels.nextQueuedBadge
+                : labels.queuedBadge
+          }
+          labels={labels}
+          onRemove={onRemove}
+        />
+      ))}
+      {overflow > 0 && (
+        <li>
+          <button
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            className="m-0 inline-flex cursor-pointer appearance-none items-center rounded-sm border-0 bg-transparent px-1 py-0.5 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
+          >
+            {expanded ? labels.collapseSteers : labels.moreSteers(overflow)}
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+interface QuickSteerBarProps {
+  labels: ResponseStreamLabels;
+  onSubmit: (text: string, kind: ResponseSteerKind) => void;
+  onClose: () => void;
+}
+
+function QuickSteerBar({ labels, onSubmit, onClose }: QuickSteerBarProps) {
+  const [draft, setDraft] = useState("");
+  const send = (kind: ResponseSteerKind) => {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    onSubmit(trimmed, kind);
+    setDraft("");
+    onClose();
+  };
+  const disabled = !draft.trim();
+  return (
+    <form
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        send("steer");
+      }}
+      className="mt-2 flex flex-wrap items-center gap-1.5"
+    >
+      <input
+        type="text"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder={labels.steerInputPlaceholder}
+        aria-label={labels.steerInputAriaLabel}
+        className="h-7 min-w-40 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs leading-4 text-card-foreground shadow-xs ring-1 ring-border outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/stream:rounded-full dark:bg-muted/60"
+      />
+      <button type="submit" disabled={disabled} className={streamActionBtn}>
+        {labels.sendSteer}
+      </button>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => send("queued")}
+        className={streamActionBtn}
+      >
+        {labels.addToQueue}
+      </button>
+      <button
+        type="button"
+        aria-label={labels.closeSteerInput}
+        onClick={onClose}
+        className={streamIconBtn}
+      >
+        <X size={13} aria-hidden="true" />
+      </button>
+    </form>
+  );
+}
+const DEFAULT_AGENT: ResponseAgent = { id: "assistant", name: "Assistant" };
+
 const motionQuery =
   typeof window === "undefined" ? null : window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -862,10 +1050,29 @@ function useDismissAnimation(reduced: boolean, onDismiss?: () => void) {
   return { dismissing, startDismiss: onDismiss ? () => setDismissing(true) : undefined };
 }
 
-function getAnnouncement(status: ResponseStreamStatus, text: string, error?: string) {
-  if (status === "stopped") return "回答已停止。";
-  if (status === "failed") return error ? `回答失败：${error}` : "回答生成失败。";
-  if (status === "done") return "回答生成完成。";
+function useFeedbackState(props: ResponseStreamBaseProps) {
+  const [inner, setInner] = useState<ResponseFeedback>(props.defaultFeedback ?? null);
+  const value = props.feedback !== undefined ? props.feedback : inner;
+  const hasHandler = Boolean(props.onFeedbackChange || props.onFeedback);
+  const select = hasHandler
+    ? (next: ResponseFeedback) => {
+        if (props.feedback === undefined) setInner(next);
+        props.onFeedbackChange?.(next);
+        props.onFeedback?.(next);
+      }
+    : undefined;
+  return { feedback: value, onFeedbackSelect: select };
+}
+
+function getAnnouncement(
+  streamStatus: ResponseStreamStatus,
+  text: string,
+  labels: ResponseStreamLabels,
+  error?: string,
+) {
+  if (streamStatus === "stopped") return labels.announcedStopped;
+  if (streamStatus === "failed") return labels.announcedFailed(error);
+  if (streamStatus === "done") return labels.announcedDone;
   return latestCompletedSentence(text);
 }
 
@@ -873,113 +1080,216 @@ function StreamHeader({
   agent,
   streaming,
   reduced,
+  labels,
 }: {
   agent: ResponseAgent;
   streaming: boolean;
   reduced: boolean;
+  labels: ResponseStreamLabels;
 }) {
   return (
-    <header className="mb-1 flex min-h-5 items-center gap-2">
+    <header data-slot="response-stream-header" className="mb-1 flex min-h-5 items-center gap-2">
       <AgentMark agent={agent} streaming={streaming} reduced={reduced} />
       <span className="truncate text-[0.8125rem] leading-5 font-semibold text-card-foreground">
         {agent.name}
       </span>
-      {streaming && <span className="text-xs leading-4 text-muted-foreground">生成中</span>}
+      {streaming && (
+        <span className="text-xs leading-4 text-muted-foreground">{labels.generating}</span>
+      )}
     </header>
   );
 }
 
-const defaultAgent: ResponseAgent = { id: "assistant", name: "Assistant" };
+function nativeArticleProps<TSource>(props: ResponseStreamProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    streamStatus: _streamStatus,
+    agent: _agent,
+    showRate: _showRate,
+    surface: _surface,
+    escToStop: _escToStop,
+    feedback: _feedback,
+    defaultFeedback: _defaultFeedback,
+    onFeedbackChange: _onFeedbackChange,
+    onFeedback: _onFeedback,
+    formatValue: _formatValue,
+    labels: _labels,
+    onStop: _onStop,
+    onContinue: _onContinue,
+    onDismiss: _onDismiss,
+    onRemoveSteer: _onRemoveSteer,
+    onSteer: _onSteer,
+    onCopy: _onCopy,
+    onRegenerate: _onRegenerate,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
-const customKeys = new Set([
-  "text",
-  "status",
-  "error",
-  "steer",
-  "bends",
-  "agent",
-  "meta",
-  "showRate",
-  "surface",
-  "escToStop",
-  "feedback",
-  "onStop",
-  "onContinue",
-  "onRetry",
-  "onDismiss",
-  "onRemoveSteer",
-  "onSteer",
-  "onCopy",
-  "onRegenerate",
-  "onFeedback",
-  "className",
-]);
+function useStreamDerived(
+  data: ResponseStreamData | undefined,
+  status: "loading" | "empty" | "error" | "success",
+  streamStatus: ResponseStreamStatus,
+  streaming: boolean,
+  labels: ResponseStreamLabels,
+) {
+  const text = data?.text ?? "";
+  const shown = useMemo(() => bufferStreamingText(text, streaming), [text, streaming]);
+  const blocks = useMemo(
+    () => parseStreamBlocks(shown, data?.bends, labels.bendDefault),
+    [shown, data?.bends, labels.bendDefault],
+  );
+  const note = useMemo(
+    () => (status === "success" ? getAnnouncement(streamStatus, shown, labels, data?.error) : ""),
+    [status, streamStatus, shown, labels, data?.error],
+  );
+  return { text, blocks, note };
+}
 
-function splitStreamProps(raw: ResponseStreamProps) {
-  const articleProps: Record<string, unknown> = Object.create(null);
-  for (const [key, value] of Object.entries(raw)) {
-    if (!customKeys.has(key)) articleProps[key] = value;
-  }
+function resolveAgentAndFormat(
+  props: ResponseStreamBaseProps,
+  data: ResponseStreamData | undefined,
+) {
   return {
-    articleProps,
-    agent: raw.agent ?? defaultAgent,
-    surface: raw.surface ?? "clean",
-    footerProps: {
-      status: raw.status,
-      text: raw.text,
-      meta: raw.meta,
-      showRate: raw.showRate ?? false,
-      escToStop: raw.escToStop ?? true,
-      feedback: raw.feedback,
-      onStop: raw.onStop,
-      onContinue: raw.onContinue,
-      onRetry: raw.onRetry,
-      onSteer: raw.onSteer,
-      onCopy: raw.onCopy,
-      onRegenerate: raw.onRegenerate,
-      onFeedback: raw.onFeedback,
-    },
+    agent: props.agent ?? data?.agent ?? DEFAULT_AGENT,
+    formatValue: props.formatValue ?? defaultFormatStreamValue,
+    escToStop: props.escToStop ?? true,
   };
 }
 
-export function ResponseStream(raw: ResponseStreamProps) {
-  const { articleProps, agent, surface, footerProps } = splitStreamProps(raw);
-  const reduced = useReducedMotionPref();
-  const streaming = raw.status === "streaming";
-  useEscToStop(streaming && footerProps.escToStop, raw.onStop);
-  const { dismissing, startDismiss } = useDismissAnimation(reduced, raw.onDismiss);
-  const shown = useMemo(() => bufferStreamingText(raw.text, streaming), [raw.text, streaming]);
-  const blocks = useMemo(() => parseStreamBlocks(shown, raw.bends), [shown, raw.bends]);
-  const note = useMemo(
-    () => getAnnouncement(raw.status, shown, raw.error),
-    [raw.status, shown, raw.error],
+function resolveStreamFlags(
+  props: ResponseStreamBaseProps,
+  data: ResponseStreamData | undefined,
+  status: "loading" | "empty" | "error" | "success",
+) {
+  const streamStatus: ResponseStreamStatus = props.streamStatus ?? data?.streamStatus ?? "done";
+  const streaming = status === "success" && streamStatus === "streaming";
+  const steers = status === "success" ? (data?.steer ?? []) : [];
+  return { streamStatus, streaming, busy: status === "loading" || streaming, steers };
+}
+
+function useStreamModel<TSource>(props: ResponseStreamProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, data === undefined);
+  const flags = resolveStreamFlags(props, data, status);
+  const meta = resolveAgentAndFormat(props, data);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_RESPONSE_STREAM_LABELS, ...props.labels }),
+    [props.labels],
   );
-  const label = (articleProps["aria-label"] as string | undefined) ?? `${agent.name} 回答`;
+  const reduced = useReducedMotionPref();
+  useEscToStop(flags.streaming && meta.escToStop, props.onStop);
+  const dismiss = useDismissAnimation(reduced, props.onDismiss);
+  const feedbackState = useFeedbackState(props);
+  const derived = useStreamDerived(data, status, flags.streamStatus, flags.streaming, labels);
+  return {
+    data,
+    status,
+    labels,
+    reduced,
+    ...flags,
+    ...meta,
+    ...dismiss,
+    ...feedbackState,
+    ...derived,
+  };
+}
+
+function StreamDataRegion({
+  m,
+  props,
+}: {
+  m: ReturnType<typeof useStreamModel>;
+  props: ResponseStreamBaseProps;
+}) {
+  return (
+    <div className={streamIndent}>
+      <DataState
+        status={m.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={m.labels}
+        skeletonRows={3}
+      >
+        <StreamBody
+          blocks={m.blocks}
+          streaming={m.streaming}
+          reduced={m.reduced}
+          labels={m.labels}
+        />
+        {m.streamStatus === "failed" && m.data?.error && (
+          <p className="m-0 mt-2 text-xs leading-5 text-destructive">{m.data.error}</p>
+        )}
+        <StreamFooter
+          streamStatus={m.streamStatus}
+          text={m.text}
+          meta={m.data?.meta}
+          showRate={props.showRate ?? false}
+          escToStop={m.escToStop}
+          feedback={m.feedback}
+          labels={m.labels}
+          formatValue={m.formatValue}
+          onStop={props.onStop}
+          onContinue={props.onContinue}
+          onRetry={props.onRetry}
+          onDismissStart={m.startDismiss}
+          onSteer={props.onSteer}
+          onCopy={props.onCopy}
+          onRegenerate={props.onRegenerate}
+          onFeedbackSelect={m.onFeedbackSelect}
+        />
+      </DataState>
+    </div>
+  );
+}
+
+function dismissMotion(dismissing: boolean, reduced: boolean) {
+  return {
+    animate: dismissing ? { opacity: 0, y: reduced ? 0 : -4 } : { opacity: 1, y: 0 },
+    transition: { duration: reduced ? 0 : 0.18, ease: "easeOut" as const },
+  };
+}
+
+export function ResponseStream<TSource = ResponseStreamData>(props: ResponseStreamProps<TSource>) {
+  const m = useStreamModel(props);
+  const articleProps = nativeArticleProps(props);
+  const motionProps = dismissMotion(m.dismissing, m.reduced);
 
   return (
-    <motion.article
+    <article
       {...articleProps}
       data-slot="response-stream"
-      data-surface={surface}
-      data-status={raw.status}
-      aria-label={label}
-      aria-busy={streaming ? "true" : "false"}
-      animate={dismissing ? { opacity: 0, y: reduced ? 0 : -4 } : { opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}
-      className={cn(streamRoot, raw.className)}
+      data-surface={props.surface ?? "clean"}
+      data-status={m.status}
+      data-stream-status={m.streamStatus}
+      aria-label={articleProps["aria-label"] ?? m.labels.articleAriaLabel(m.agent.name)}
+      aria-busy={m.busy ? "true" : "false"}
+      className={cn(streamRoot, props.className)}
     >
-      <SteerStrip items={raw.steer ?? []} onRemove={raw.onRemoveSteer} />
-      <StreamHeader agent={agent} streaming={streaming} reduced={reduced} />
-      <div className={streamIndent}>
-        <StreamBody blocks={blocks} streaming={streaming} reduced={reduced} />
-        {raw.status === "failed" && raw.error && (
-          <p className="m-0 mt-2 text-xs leading-5 text-destructive">{raw.error}</p>
-        )}
-        <StreamFooter {...footerProps} onDismissStart={startDismiss} />
-      </div>
-      <output className="sr-only" aria-live="polite" aria-atomic="true">
-        {note}
-      </output>
-    </motion.article>
+      <motion.div animate={motionProps.animate} transition={motionProps.transition}>
+        <SteerStrip items={m.steers} labels={m.labels} onRemove={props.onRemoveSteer} />
+        <StreamHeader
+          agent={m.agent}
+          streaming={m.streaming}
+          reduced={m.reduced}
+          labels={m.labels}
+        />
+        <StreamDataRegion m={m} props={props} />
+        <output className="sr-only" aria-live="polite" aria-atomic="true">
+          {m.note}
+        </output>
+      </motion.div>
+    </article>
   );
 }

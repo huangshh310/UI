@@ -1,6 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * ThinkingState：AI 思考过程面板。思考步骤由使用者提供（data，可经 adapter 转换），组件负责逐条展开动画、
+ * 计时标题、来源芯片、时间线展开状态（受控 / 非受控）与加载 / 空 / 错误状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, ChevronRight, Globe } from "lucide-react";
 import { motion } from "motion/react";
@@ -8,6 +22,7 @@ import {
   type ComponentProps,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -50,15 +65,52 @@ export interface ThinkingStep {
   moreSources?: readonly ThinkingSource[];
 }
 
-export interface ThinkingStateProps extends Omit<ComponentProps<"div">, "children"> {
-  steps: readonly ThinkingStep[];
-  doneLabel?: string;
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ThinkingStateLabels extends DataStateLabels {
+  /** 思考进行中的标题 */
+  thinking: (seconds: number) => string;
+  /** 思考结束后的标题 */
+  thought: (seconds: number) => string;
+  /** 时间线末尾的完成行 */
+  done: string;
+  /** 展开更多来源按钮 */
+  moreSources: (count: number) => string;
+  /** 收起更多来源按钮 */
+  lessSources: string;
+}
+
+export interface ThinkingStateBaseProps
+  extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  /** 每条步骤逐条出现的间隔（毫秒）；0 表示一次性展示全部并直接进入完成态 */
   stepMs?: number;
+  /** 完成后是否在 2.8 秒后从头重播 */
   loop?: boolean;
+  /** 完成时自动收起时间线（经 onExpandedChange 上报） */
   collapseOnDone?: boolean;
+  /** 受控的时间线展开状态 */
+  expanded?: boolean;
+  /** 非受控的初始展开状态 */
+  defaultExpanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  /** 全部步骤展示完成时触发，参数为思考耗时（秒） */
   onDone?: (seconds: number) => void;
   surface?: ThinkingStateSurface;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ThinkingStateLabels>;
 }
+
+/** data 为思考步骤列表，可经 adapter 从自有结构转换 */
+export type ThinkingStateProps<TSource = ThinkingStep[]> = ThinkingStateBaseProps &
+  DataSourceProps<ThinkingStep[], TSource>;
+export const DEFAULT_THINKING_STATE_LABELS: ThinkingStateLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无思考步骤",
+  thinking: (seconds) => `思考中 ${seconds} 秒`,
+  thought: (seconds) => `已思考 ${seconds} 秒`,
+  done: "思考完成",
+  moreSources: (count) => `+${count} 更多`,
+  lessSources: "收起",
+};
 const PIXELS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 function safeExternalHref(raw?: string): string | null {
@@ -127,7 +179,9 @@ function SourceBadge({ source }: { source: ThinkingSource }) {
   );
 }
 
-function StepSources({ step }: { step: ThinkingStep }) {
+type SourceLabels = Pick<ThinkingStateLabels, "moreSources" | "lessSources">;
+
+function StepSources({ step, labels }: { step: ThinkingStep; labels: SourceLabels }) {
   const [expanded, setExpanded] = useState(false);
   const base = step.sources ?? [];
   const extra = step.moreSources ?? [];
@@ -141,7 +195,7 @@ function StepSources({ step }: { step: ThinkingStep }) {
       ))}
       {extra.length > 0 && (
         <button type="button" onClick={() => setExpanded((v) => !v)} className={tsMoreBtn}>
-          {expanded ? "收起" : `+${extra.length} 更多`}
+          {expanded ? labels.lessSources : labels.moreSources(extra.length)}
         </button>
       )}
     </div>
@@ -178,8 +232,9 @@ function TimelineStepRow(props: {
   active: boolean;
   hasNext: boolean;
   reduced: boolean;
+  labels: SourceLabels;
 }) {
-  const { step, active, hasNext, reduced } = props;
+  const { step, active, hasNext, reduced, labels } = props;
   return (
     <motion.li
       initial={reduced ? false : { opacity: 0, y: 6 }}
@@ -210,7 +265,7 @@ function TimelineStepRow(props: {
             />
           ) : null}
         </p>
-        <StepSources step={step} />
+        <StepSources step={step} labels={labels} />
       </div>
     </motion.li>
   );
@@ -251,58 +306,67 @@ function useReducedMotionPref() {
   );
 }
 
+const elapsedSince = (started: number) => Math.max(1, Math.round((Date.now() - started) / 1000));
+
+/** 思考计时：未完成时每 500ms 刷新一次秒数 */
+function useThinkingClock(finished: boolean, startedRef: { current: number }) {
+  const [seconds, setSeconds] = useState(1);
+  useEffect(() => {
+    if (finished) return;
+    if (startedRef.current === 0) startedRef.current = Date.now();
+    const timer = window.setInterval(() => setSeconds(elapsedSince(startedRef.current)), 500);
+    return () => window.clearInterval(timer);
+  }, [finished, startedRef]);
+  return { seconds, setSeconds };
+}
+
+/**
+ * 步骤逐条出现。回调经 ref 读取最新值，避免计时器每次渲染被重置；
+ * 新步骤追加到已完成的时间线时继续逐条展开。
+ */
 function useStepProgression(
   total: number,
   stepMs: number,
   loop: boolean,
-  onDone: ((seconds: number) => void) | undefined,
-  onCompleteCollapse: () => void,
+  onFinish: (s: number) => void,
 ) {
-  const [visibleCount, setVisibleCount] = useState(stepMs <= 0 ? total : Math.min(1, total));
-  const [finished, setFinished] = useState(stepMs <= 0 || total === 0);
-  const [seconds, setSeconds] = useState(1);
+  const instant = stepMs <= 0;
+  const [visibleCount, setVisibleCount] = useState(instant ? total : Math.min(1, total));
+  const [completedTotal, setCompletedTotal] = useState(instant || total === 0 ? total : -1);
   const startedRef = useRef(0);
+  const finished = instant || total === 0 || (completedTotal >= total && visibleCount >= total);
+  const { seconds, setSeconds } = useThinkingClock(finished, startedRef);
+  const finishRef = useRef(onFinish);
+  useEffect(() => {
+    finishRef.current = onFinish;
+  });
 
   useEffect(() => {
-    if (finished || stepMs <= 0) return;
-    if (startedRef.current === 0) startedRef.current = Date.now();
-    const timer = window.setInterval(() => {
-      setSeconds(Math.max(1, Math.round((Date.now() - startedRef.current) / 1000)));
-    }, 500);
-    return () => window.clearInterval(timer);
-  }, [finished, stepMs]);
-
-  useEffect(() => {
-    if (stepMs <= 0 || total === 0) return;
-    if (startedRef.current === 0) startedRef.current = Date.now();
+    if (instant || total === 0) return;
     if (finished) {
       if (!loop) return;
       const restart = window.setTimeout(() => {
         startedRef.current = Date.now();
         setSeconds(1);
         setVisibleCount(1);
-        setFinished(false);
+        setCompletedTotal(-1);
       }, 2800);
       return () => window.clearTimeout(restart);
     }
     const timer = window.setTimeout(
       () => {
-        if (visibleCount < total) {
-          setVisibleCount((c) => c + 1);
-        } else {
-          const elapsed = Math.max(1, Math.round((Date.now() - startedRef.current) / 1000));
-          setSeconds(elapsed);
-          setFinished(true);
-          onDone?.(elapsed);
-          onCompleteCollapse();
-        }
+        if (visibleCount < total) return setVisibleCount((c) => c + 1);
+        const elapsed = elapsedSince(startedRef.current);
+        setSeconds(elapsed);
+        setCompletedTotal(total);
+        finishRef.current(elapsed);
       },
       Math.max(120, stepMs),
     );
     return () => window.clearTimeout(timer);
-  }, [visibleCount, finished, total, stepMs, loop, onDone, onCompleteCollapse]);
+  }, [visibleCount, finished, total, stepMs, loop, instant, setSeconds]);
 
-  return { visibleCount, finished, seconds };
+  return { visibleCount: instant ? total : Math.min(visibleCount, total), finished, seconds };
 }
 
 function StateHeaderButton(props: {
@@ -311,17 +375,19 @@ function StateHeaderButton(props: {
   finished: boolean;
   seconds: number;
   reduced: boolean;
-  listId: string;
+  labels: ThinkingStateLabels;
+  controlsId?: string;
   onToggle: () => void;
 }) {
-  const { surface, collapsed, finished, seconds, reduced, listId, onToggle } = props;
+  const { surface, collapsed, finished, seconds, reduced, labels, controlsId, onToggle } = props;
   const Chevron = collapsed ? ChevronRight : ChevronDown;
   return (
     <button
       type="button"
       aria-expanded={!collapsed}
-      aria-controls={listId}
+      aria-controls={controlsId}
       onClick={onToggle}
+      data-slot="thinking-state-header"
       className={tsHeaderBtn}
     >
       {surface === "clean" ? (
@@ -330,7 +396,7 @@ function StateHeaderButton(props: {
         <Chevron size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
       )}
       <span className="tabular-nums">
-        {finished ? `已思考 ${seconds} 秒` : `思考中 ${seconds} 秒`}
+        {finished ? labels.thought(seconds) : labels.thinking(seconds)}
       </span>
       {surface === "clean" && (
         <Chevron
@@ -346,69 +412,168 @@ function StateHeaderButton(props: {
   );
 }
 
-function stripStateProps(raw: ThinkingStateProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: ThinkingStateProps<TSource>) {
   const {
-    steps: _s,
-    doneLabel: _d,
-    stepMs: _ms,
-    loop: _l,
-    collapseOnDone: _c,
-    onDone: _od,
-    surface: _sf,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    stepMs: _stepMs,
+    loop: _loop,
+    collapseOnDone: _collapseOnDone,
+    expanded: _expanded,
+    defaultExpanded: _defaultExpanded,
+    onExpandedChange: _onExpandedChange,
+    onDone: _onDone,
+    surface: _surface,
+    labels: _labels,
+    className: _className,
     ...rest
-  } = raw;
+  } = props;
   return rest;
 }
 
-export function ThinkingState(raw: ThinkingStateProps) {
-  const reduced = useReducedMotionPref();
-  const [collapsed, setCollapsed] = useState(false);
-  const listId = useId();
-  const surface = raw.surface ?? "clean";
-  const collapseOnDone = raw.collapseOnDone ?? false;
+/** 时间线展开状态的受控 / 非受控合一 */
+function useExpanded(props: ThinkingStateBaseProps) {
+  const [inner, setInner] = useState(props.defaultExpanded ?? true);
+  const expanded = props.expanded ?? inner;
+  const setExpanded = (next: boolean) => {
+    if (props.expanded === undefined) setInner(next);
+    props.onExpandedChange?.(next);
+  };
+  return { expanded, setExpanded };
+}
 
-  const { visibleCount, finished, seconds } = useStepProgression(
-    raw.steps.length,
-    raw.stepMs ?? 1300,
-    raw.loop ?? false,
-    raw.onDone,
-    () => {
-      if (collapseOnDone) setCollapsed(true);
+interface TimelineProps {
+  listId: string;
+  steps: readonly ThinkingStep[];
+  finished: boolean;
+  reduced: boolean;
+  labels: ThinkingStateLabels;
+}
+
+const ThinkingTimeline = ({ listId, steps, finished, reduced, labels }: TimelineProps) => (
+  <ol
+    id={listId}
+    aria-live="polite"
+    data-slot="thinking-state-timeline"
+    className="m-0 mt-2 list-none pl-1"
+  >
+    {steps.map((step, idx) => (
+      <TimelineStepRow
+        key={step.id}
+        step={step}
+        active={!finished && idx === steps.length - 1}
+        hasNext={idx < steps.length - 1 || finished}
+        reduced={reduced}
+        labels={labels}
+      />
+    ))}
+    {finished && <TimelineDoneRow label={labels.done} reduced={reduced} />}
+  </ol>
+);
+
+function ThinkingStateBody({
+  props,
+  status,
+  labels,
+  listId,
+  steps,
+  finished,
+  reduced,
+}: {
+  props: ThinkingStateBaseProps;
+  status: ReturnType<typeof resolveDataStatus>;
+  labels: ThinkingStateLabels;
+  listId: string;
+  steps: readonly ThinkingStep[];
+  finished: boolean;
+  reduced: boolean;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={3}
+    >
+      <ThinkingTimeline
+        listId={listId}
+        steps={steps}
+        finished={finished}
+        reduced={reduced}
+        labels={labels}
+      />
+    </DataState>
+  );
+}
+
+function useThinkingStateModel<TSource>(props: ThinkingStateProps<TSource>) {
+  const steps = useAdaptedData(props) ?? [];
+  const status = resolveDataStatus(props.status, steps.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_THINKING_STATE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { expanded, setExpanded } = useExpanded(props);
+  const progress = useStepProgression(
+    status === "success" ? steps.length : 0,
+    props.stepMs ?? 1300,
+    props.loop ?? false,
+    (seconds) => {
+      props.onDone?.(seconds);
+      if (props.collapseOnDone) setExpanded(false);
     },
   );
-  const visibleSteps = raw.steps.slice(0, visibleCount);
+  const finished = status === "loading" ? false : progress.finished;
+  return { steps, status, labels, expanded, setExpanded, progress, finished };
+}
+
+export function ThinkingState<TSource = ThinkingStep[]>(props: ThinkingStateProps<TSource>) {
+  const reduced = useReducedMotionPref();
+  const listId = useId();
+  const surface = props.surface ?? "clean";
+  const m = useThinkingStateModel(props);
 
   return (
     <div
-      {...stripStateProps(raw)}
+      {...nativeDivProps(props)}
+      aria-busy={m.status === "loading" || undefined}
       data-slot="thinking-state"
       data-surface={surface}
-      data-finished={finished ? "true" : "false"}
-      className={cn(tsRoot, raw.className)}
+      data-status={m.status}
+      data-finished={m.finished ? "true" : "false"}
+      className={cn(tsRoot, props.className)}
     >
       <StateHeaderButton
         surface={surface}
-        collapsed={collapsed}
-        finished={finished}
-        seconds={seconds}
+        collapsed={!m.expanded}
+        finished={m.finished}
+        seconds={m.progress.seconds}
         reduced={reduced}
-        listId={listId}
-        onToggle={() => setCollapsed((v) => !v)}
+        labels={m.labels}
+        controlsId={m.expanded && m.status === "success" ? listId : undefined}
+        onToggle={() => m.setExpanded(!m.expanded)}
       />
-      {!collapsed && (
-        <ol id={listId} aria-live="polite" className="m-0 mt-2 list-none pl-1">
-          {visibleSteps.map((step, idx) => (
-            <TimelineStepRow
-              key={step.id}
-              step={step}
-              active={!finished && idx === visibleSteps.length - 1}
-              hasNext={idx < visibleSteps.length - 1 || finished}
-              reduced={reduced}
-            />
-          ))}
-          {finished && <TimelineDoneRow label={raw.doneLabel ?? "思考完成"} reduced={reduced} />}
-        </ol>
+      {m.expanded && (
+        <ThinkingStateBody
+          props={props}
+          status={m.status}
+          labels={m.labels}
+          listId={listId}
+          steps={m.steps.slice(0, m.progress.visibleCount)}
+          finished={m.finished}
+          reduced={reduced}
+        />
       )}
     </div>
   );

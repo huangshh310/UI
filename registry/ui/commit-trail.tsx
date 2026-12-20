@@ -2,14 +2,24 @@
 "use client";
 
 /**
- * CommitTrail：一条蓝色轨迹串起分支上的提交。每行显示提交信息、变更类型与相对时间，
- * 点击展开作者、哈希、文件与增删行；合并提交展开后显示它带进来的子提交分支。
+ * CommitTrail：一条蓝色轨迹串起分支上的提交。分支与提交由使用者经 data 提供（可经 adapter 转换），
+ * 每行显示提交信息、变更类型与相对时间，点击展开作者、哈希、文件与增删行；
+ * 合并提交展开后显示它带进来的子提交分支。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { Menu, type MenuItemNode } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { Check, ChevronDown, Copy, FileText, GitBranch, GitCommitHorizontal } from "lucide-react";
+import { Check, ChevronDown, Copy, FileText, GitBranch } from "lucide-react";
 import { Fragment, type ComponentProps, useEffect, useId, useMemo, useRef, useState } from "react";
 
 export const commitTrailVariants = cva(
@@ -87,9 +97,37 @@ export interface CommitTrailBranch {
   commits: CommitTrailCommit[];
 }
 
-export interface CommitTrailProps extends Omit<ComponentProps<"article">, "title"> {
-  /** 分支列表，第一项作为默认分支 */
-  branches: CommitTrailBranch[];
+/** 组件数据模型：分支列表，第一项作为默认分支 */
+export type CommitTrailData = CommitTrailBranch[];
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface CommitTrailLabels extends DataStateLabels {
+  /** 根节点默认无障碍名称；branch 为当前分支名 */
+  trail: (branch: string | undefined) => string;
+  /** 提交列表的无障碍名称 */
+  log: string;
+  /** 没有分支时头部的占位文案 */
+  noBranch: string;
+  commitCount: (count: number) => string;
+  /** 分支菜单按钮的无障碍名称 */
+  switchBranch: (branch: string) => string;
+  switchBranchHint: string;
+  /** 进行中提交替代相对时间的文案 */
+  committing: string;
+  /** 协作署名连接词 */
+  coauthorWith: string;
+  files: (count: number) => string;
+  /** 合并提交可访问名称中的子提交数 */
+  mergedCommits: (count: number) => string;
+  copyHash: string;
+  hashCopied: string;
+  copyHashHint: string;
+  hashCopiedHint: string;
+  kinds: Record<CommitTrailKind, string>;
+}
+
+export interface CommitTrailBaseProps
+  extends Omit<ComponentProps<"article">, "title">, DataStatusProps {
   /** 受控当前分支名 */
   branch?: string;
   /** 非受控初始分支名，默认第一项 */
@@ -98,14 +136,21 @@ export interface CommitTrailProps extends Omit<ComponentProps<"article">, "title
   onBranchChange?: (branch: string) => void;
   /** 复制提交哈希后回调 */
   onCopyHash?: (hash: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CommitTrailLabels>;
 }
+
+export type CommitTrailProps<TSource = CommitTrailData> = CommitTrailBaseProps &
+  DataSourceProps<CommitTrailData, TSource>;
 const BranchMenu = ({
   branches,
   selected,
+  labels,
   onSelect,
 }: {
   branches: CommitTrailBranch[];
   selected: string;
+  labels: CommitTrailLabels;
   onSelect: (name: string) => void;
 }) => {
   const items: MenuItemNode[] = [
@@ -130,8 +175,8 @@ const BranchMenu = ({
       trigger={
         <button
           type="button"
-          aria-label={`切换分支：${selected}`}
-          title="切换分支"
+          aria-label={labels.switchBranch(selected)}
+          title={labels.switchBranchHint}
           className={cn(
             "-ml-2 inline-flex h-7 max-w-[60%] cursor-pointer items-center gap-1 rounded-md px-2 font-medium text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) hover:bg-secondary",
             COMMIT_TRAIL_FOCUS,
@@ -153,22 +198,30 @@ const CommitTrailHeader = ({
   branches,
   selected,
   count,
+  labels,
   onSelect,
 }: {
   branches: CommitTrailBranch[];
   selected: string;
-  count: number;
+  /** 非成功态不展示提交数 */
+  count: number | null;
+  labels: CommitTrailLabels;
   onSelect: (name: string) => void;
 }) => (
-  <div className="flex h-9 shrink-0 items-center justify-between gap-2 px-2">
+  <div
+    data-slot="commit-trail-header"
+    className="flex h-9 shrink-0 items-center justify-between gap-2 px-2"
+  >
     {branches.length > 0 ? (
-      <BranchMenu branches={branches} selected={selected} onSelect={onSelect} />
+      <BranchMenu branches={branches} selected={selected} labels={labels} onSelect={onSelect} />
     ) : (
-      <span className="pl-1 text-[13px] text-muted-foreground">No branch</span>
+      <span className="pl-1 text-[13px] text-muted-foreground">{labels.noBranch}</span>
     )}
-    <span className="shrink-0 pr-1 text-[12px] text-muted-foreground/85 tabular-nums">
-      {count} commits
-    </span>
+    {count !== null && (
+      <span className="shrink-0 pr-1 text-[12px] text-muted-foreground/85 tabular-nums">
+        {labels.commitCount(count)}
+      </span>
+    )}
   </div>
 );
 /** 像素风四芒星：智能体协作署名的轻量标记，和仓库内其他智能体组件一致 */
@@ -182,7 +235,15 @@ const AgentMark = () => (
   </svg>
 );
 
-const CopyHash = ({ hash, onCopy }: { hash: string; onCopy?: (hash: string) => void }) => {
+const CopyHash = ({
+  hash,
+  labels,
+  onCopy,
+}: {
+  hash: string;
+  labels: CommitTrailLabels;
+  onCopy?: (hash: string) => void;
+}) => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -208,8 +269,8 @@ const CopyHash = ({ hash, onCopy }: { hash: string; onCopy?: (hash: string) => v
     <button
       type="button"
       onClick={copy}
-      aria-label={copied ? "已复制哈希" : "复制提交哈希"}
-      title={copied ? "已复制" : "复制完整哈希"}
+      aria-label={copied ? labels.hashCopied : labels.copyHash}
+      title={copied ? labels.hashCopiedHint : labels.copyHashHint}
       className={cn(
         "relative grid size-5 shrink-0 cursor-pointer place-items-center rounded text-muted-foreground transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-secondary hover:text-foreground",
         COMMIT_TRAIL_FOCUS,
@@ -225,12 +286,18 @@ const CopyHash = ({ hash, onCopy }: { hash: string; onCopy?: (hash: string) => v
   );
 };
 
-const AuthorLine = ({ commit }: { commit: CommitTrailCommit }) => (
+const AuthorLine = ({
+  commit,
+  labels,
+}: {
+  commit: CommitTrailCommit;
+  labels: CommitTrailLabels;
+}) => (
   <p className="m-0 flex flex-wrap items-center gap-1.5">
     <span className="text-foreground/80">{commit.author.name}</span>
     {commit.author.coauthor && (
       <>
-        <span>with</span>
+        <span>{labels.coauthorWith}</span>
         <AgentMark />
         <span className="text-foreground/80">{commit.author.coauthor}</span>
       </>
@@ -244,22 +311,22 @@ const AuthorLine = ({ commit }: { commit: CommitTrailCommit }) => (
 
 const MetaLine = ({
   commit,
+  labels,
   onCopyHash,
 }: {
   commit: CommitTrailCommit;
+  labels: CommitTrailLabels;
   onCopyHash?: (hash: string) => void;
 }) => (
   <p className="m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1">
     <code className="font-mono text-xs text-muted-foreground" title={commit.hash}>
       {commit.hash.slice(0, 7)}
     </code>
-    <CopyHash hash={commit.hash} onCopy={onCopyHash} />
+    <CopyHash hash={commit.hash} labels={labels} onCopy={onCopyHash} />
     <span aria-hidden="true" className="text-muted-foreground/40">
       ·
     </span>
-    <span>
-      {commit.files} {commit.files === 1 ? "file" : "files"}
-    </span>
+    <span>{labels.files(commit.files)}</span>
     <span aria-hidden="true" className="text-muted-foreground/40">
       ·
     </span>
@@ -275,12 +342,14 @@ const CommitTrailInfo = ({
   open,
   nested = false,
   id,
+  labels,
   onCopyHash,
 }: {
   commit: CommitTrailCommit;
   open: boolean;
   nested?: boolean;
   id: string;
+  labels: CommitTrailLabels;
   onCopyHash?: (hash: string) => void;
 }) => (
   <div
@@ -299,8 +368,9 @@ const CommitTrailInfo = ({
           nested ? "pl-[46px]" : "pl-10",
         )}
       >
-        <AuthorLine commit={commit} />
-        <MetaLine commit={commit} onCopyHash={onCopyHash} />
+        <AuthorLine commit={commit} labels={labels} />
+        <MetaLine commit={commit} labels={labels} onCopyHash={onCopyHash} />
+
         {commit.body && (
           <p className="m-0 max-w-[52ch] text-pretty text-[12px] leading-[17px] text-muted-foreground">
             {commit.body}
@@ -310,10 +380,16 @@ const CommitTrailInfo = ({
     </div>
   </div>
 );
-const CommitTrailKindPill = ({ kind }: { kind?: CommitTrailKind }) =>
+const CommitTrailKindPill = ({
+  kind,
+  labels,
+}: {
+  kind?: CommitTrailKind;
+  labels: CommitTrailLabels;
+}) =>
   kind ? (
-    <span title={COMMIT_KIND_LABELS[kind]} className={commitTrailKindVariants({ kind })}>
-      {COMMIT_KIND_LABELS[kind]}
+    <span title={labels.kinds[kind]} className={commitTrailKindVariants({ kind })}>
+      {labels.kinds[kind]}
     </span>
   ) : null;
 
@@ -422,14 +498,16 @@ const Marker = ({ running }: { running: boolean }) => (
 
 const TimeOrStatus = ({
   commit,
+  labels,
   compact = false,
 }: {
   commit: CommitTrailCommit;
+  labels: CommitTrailLabels;
   compact?: boolean;
 }) =>
   commit.status === "running" ? (
     <span className={cn("ml-2 shrink-0 text-trail-strong", compact ? "text-[11px]" : "text-xs")}>
-      Committing
+      {labels.committing}
     </span>
   ) : (
     <time
@@ -442,17 +520,23 @@ const TimeOrStatus = ({
     </time>
   );
 
+interface CommitTrailRowContext {
+  branchNames: ReadonlySet<string>;
+  labels: CommitTrailLabels;
+  onCopyHash?: (hash: string) => void;
+}
+
 const SubRow = ({
   commit,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   commit: CommitTrailCommit;
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  context: CommitTrailRowContext;
 }) => {
   const [open, setOpen] = useState(Boolean(commit.defaultOpen));
   const detailsId = useId();
+  const { branchNames, labels, onCopyHash } = context;
+  const author = authorLabel(commit.author, labels);
 
   return (
     <li className="relative">
@@ -461,7 +545,7 @@ const SubRow = ({
         aria-expanded={open}
         aria-controls={detailsId}
         onClick={() => setOpen((value) => !value)}
-        title={authorLabel(commit.author)}
+        title={author}
         className={cn(commitTrailSubRowVariants(), COMMIT_TRAIL_FOCUS)}
       >
         <span
@@ -471,10 +555,17 @@ const SubRow = ({
         <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground/90">
           <CommitTrailMessage message={commit.message} branchNames={branchNames} nested />
         </span>
-        <TimeOrStatus commit={commit} compact />
-        <span className="sr-only"> – {authorLabel(commit.author)}</span>
+        <TimeOrStatus commit={commit} labels={labels} compact />
+        <span className="sr-only"> – {author}</span>
       </button>
-      <CommitTrailInfo commit={commit} open={open} nested id={detailsId} onCopyHash={onCopyHash} />
+      <CommitTrailInfo
+        commit={commit}
+        open={open}
+        nested
+        id={detailsId}
+        labels={labels}
+        onCopyHash={onCopyHash}
+      />
     </li>
   );
 };
@@ -483,14 +574,12 @@ const MergeGroup = ({
   id,
   open,
   commits,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   id: string;
   open: boolean;
   commits: CommitTrailCommit[];
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  context: CommitTrailRowContext;
 }) => (
   <div
     id={id}
@@ -512,12 +601,7 @@ const MergeGroup = ({
         </div>
         <ul className="relative m-0 list-none px-0 pt-0.5 pb-3.5">
           {commits.map((commit) => (
-            <SubRow
-              key={commit.hash}
-              commit={commit}
-              branchNames={branchNames}
-              onCopyHash={onCopyHash}
-            />
+            <SubRow key={commit.hash} commit={commit} context={context} />
           ))}
         </ul>
         <div className="absolute bottom-0 left-2">
@@ -547,16 +631,18 @@ const RowButton = ({
   commit,
   open,
   panelId,
-  branchNames,
+  context,
   onToggle,
 }: {
   commit: CommitTrailCommit;
   open: boolean;
   panelId: string;
-  branchNames: ReadonlySet<string>;
+  context: CommitTrailRowContext;
   onToggle: () => void;
 }) => {
   const isMerge = Boolean(commit.children?.length);
+  const { branchNames, labels } = context;
+  const author = authorLabel(commit.author, labels);
 
   return (
     <button
@@ -564,7 +650,7 @@ const RowButton = ({
       aria-expanded={open}
       aria-controls={panelId}
       onClick={onToggle}
-      title={authorLabel(commit.author)}
+      title={author}
       className={cn(commitTrailRowVariants(), COMMIT_TRAIL_FOCUS)}
     >
       <Marker running={commit.status === "running"} />
@@ -581,12 +667,12 @@ const RowButton = ({
           )}
         />
       )}
-      <CommitTrailKindPill kind={commit.kind} />
-      <TimeOrStatus commit={commit} />
+      <CommitTrailKindPill kind={commit.kind} labels={labels} />
+      <TimeOrStatus commit={commit} labels={labels} />
       <span className="sr-only">
         {" – "}
-        {authorLabel(commit.author)}
-        {isMerge ? ` · ${commit.children?.length ?? 0} commits` : ""}
+        {author}
+        {isMerge ? ` · ${labels.mergedCommits(commit.children?.length ?? 0)}` : ""}
       </span>
     </button>
   );
@@ -595,13 +681,11 @@ const RowButton = ({
 const CommitTrailRow = ({
   commit,
   isFirst,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   commit: CommitTrailCommit;
   isFirst: boolean;
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  context: CommitTrailRowContext;
 }) => {
   const [open, setOpen] = useState(Boolean(commit.defaultOpen));
   const panelId = useId();
@@ -615,19 +699,19 @@ const CommitTrailRow = ({
         commit={commit}
         open={open}
         panelId={panelId}
-        branchNames={branchNames}
+        context={context}
         onToggle={() => setOpen((value) => !value)}
       />
       {isMerge ? (
-        <MergeGroup
-          id={panelId}
-          open={open}
-          commits={children}
-          branchNames={branchNames}
-          onCopyHash={onCopyHash}
-        />
+        <MergeGroup id={panelId} open={open} commits={children} context={context} />
       ) : (
-        <CommitTrailInfo commit={commit} open={open} id={panelId} onCopyHash={onCopyHash} />
+        <CommitTrailInfo
+          commit={commit}
+          open={open}
+          id={panelId}
+          labels={context.labels}
+          onCopyHash={context.onCopyHash}
+        />
       )}
     </li>
   );
@@ -635,17 +719,10 @@ const CommitTrailRow = ({
 const resolveBranch = (branches: CommitTrailBranch[], name: string) =>
   branches.find((item) => item.name === name) ?? branches[0];
 
-const useCommitTrailState = ({
-  branches,
-  branch,
-  defaultBranch,
-  onBranchChange,
-}: {
-  branches: CommitTrailBranch[];
-  branch?: string;
-  defaultBranch?: string;
-  onBranchChange?: (branch: string) => void;
-}) => {
+const useCommitTrailState = (
+  branches: CommitTrailBranch[],
+  { branch, defaultBranch, onBranchChange }: CommitTrailBaseProps,
+) => {
   const [internalBranch, setInternalBranch] = useState(defaultBranch ?? branches[0]?.name ?? "");
   const selected = resolveBranch(branches, branch ?? internalBranch);
   const count = selected ? countCommits(selected) : 0;
@@ -658,12 +735,24 @@ const useCommitTrailState = ({
 
   return { selected, count, branchNames, selectBranch };
 };
-const COMMIT_KIND_LABELS: Record<CommitTrailKind, string> = {
-  feature: "Feature",
-  fix: "Fix",
-  refactor: "Refactor",
-  docs: "Docs",
-  release: "Release",
+const DEFAULT_COMMIT_TRAIL_LABELS: CommitTrailLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "这个分支还没有提交",
+  trail: (branch) => (branch ? `${branch} 提交轨迹` : "提交轨迹"),
+  log: "提交记录",
+  noBranch: "No branch",
+  commitCount: (count) => `${count} commits`,
+  switchBranch: (branch) => `切换分支：${branch}`,
+  switchBranchHint: "切换分支",
+  committing: "Committing",
+  coauthorWith: "with",
+  files: (count) => `${count} ${count === 1 ? "file" : "files"}`,
+  mergedCommits: (count) => `${count} commits`,
+  copyHash: "复制提交哈希",
+  hashCopied: "已复制哈希",
+  copyHashHint: "复制完整哈希",
+  hashCopiedHint: "已复制",
+  kinds: { feature: "Feature", fix: "Fix", refactor: "Refactor", docs: "Docs", release: "Release" },
 };
 
 /** 统计分支上的提交数，合并行的子提交一并计入 */
@@ -683,88 +772,101 @@ const parseCommitMessage = (message: string): CommitMessageSegment[] =>
         : { type: "text" as const, value: part },
     );
 
-const authorLabel = (author: CommitTrailAuthor): string =>
-  `${author.name}${author.coauthor ? ` with ${author.coauthor}` : ""}`;
+const authorLabel = (author: CommitTrailAuthor, labels: CommitTrailLabels): string =>
+  `${author.name}${author.coauthor ? ` ${labels.coauthorWith} ${author.coauthor}` : ""}`;
+const EMPTY_BRANCHES: CommitTrailBranch[] = [];
+const EMPTY_COMMITS: CommitTrailCommit[] = [];
+
 const TrailList = ({
   branchName,
   commits,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   branchName: string;
-  commits: CommitTrailBranch["commits"];
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  commits: CommitTrailCommit[];
+  context: CommitTrailRowContext;
 }) => (
   <ol
     key={branchName}
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动容器需要键盘聚焦
     tabIndex={0}
-    aria-label="提交记录"
+    aria-label={context.labels.log}
     className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     {commits.map((commit, index) => (
-      <CommitTrailRow
-        key={commit.hash}
-        commit={commit}
-        isFirst={index === 0}
-        branchNames={branchNames}
-        onCopyHash={onCopyHash}
-      />
+      <CommitTrailRow key={commit.hash} commit={commit} isFirst={index === 0} context={context} />
     ))}
   </ol>
 );
 
-const TrailEmpty = () => (
-  <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
-    <span className="grid size-8 place-items-center rounded-full bg-secondary text-muted-foreground">
-      <GitCommitHorizontal aria-hidden="true" className="size-4" />
-    </span>
-    <p className="m-0 text-[13px] text-muted-foreground">这个分支还没有提交</p>
-  </div>
-);
+function nativeArticleProps<TSource>(props: CommitTrailProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    branch: _branch,
+    defaultBranch: _defaultBranch,
+    onBranchChange: _onBranchChange,
+    onCopyHash: _onCopyHash,
+    labels: _labels,
+    className: _className,
+    "aria-label": _ariaLabel,
+    ...rest
+  } = props;
+  return rest;
+}
 
-export const CommitTrail = ({
-  branches,
-  branch,
-  defaultBranch,
-  onBranchChange,
-  onCopyHash,
-  className,
-  "aria-label": ariaLabel,
-  ...articleProps
-}: CommitTrailProps) => {
-  const { selected, count, branchNames, selectBranch } = useCommitTrailState({
-    branches,
-    branch,
-    defaultBranch,
-    onBranchChange,
-  });
-  const trailLabel = ariaLabel ?? (selected ? `${selected.name} 提交轨迹` : "提交轨迹");
+function mergeCommitLabels(overrides?: Partial<CommitTrailLabels>): CommitTrailLabels {
+  return {
+    ...DEFAULT_COMMIT_TRAIL_LABELS,
+    ...overrides,
+    kinds: { ...DEFAULT_COMMIT_TRAIL_LABELS.kinds, ...overrides?.kinds },
+  };
+}
+
+export function CommitTrail<TSource = CommitTrailData>(props: CommitTrailProps<TSource>) {
+  const branches = useAdaptedData(props) ?? EMPTY_BRANCHES;
+  const labels = useMemo(() => mergeCommitLabels(props.labels), [props.labels]);
+  const { selected, count, branchNames, selectBranch } = useCommitTrailState(branches, props);
+  const branchName = selected?.name ?? "";
+  const commits = selected?.commits ?? EMPTY_COMMITS;
+  const status = resolveDataStatus(props.status, commits.length === 0);
+  const rowContext = useMemo<CommitTrailRowContext>(
+    () => ({ branchNames, labels, onCopyHash: props.onCopyHash }),
+    [branchNames, labels, props.onCopyHash],
+  );
 
   return (
     <article
-      {...articleProps}
+      {...nativeArticleProps(props)}
       data-slot="commit-trail"
-      aria-label={trailLabel}
-      className={cn(commitTrailVariants(), className)}
+      aria-label={props["aria-label"] ?? labels.trail(branchName || undefined)}
+      className={cn(commitTrailVariants(), props.className)}
     >
       <CommitTrailHeader
         branches={branches}
-        selected={selected?.name ?? ""}
-        count={count}
+        selected={branchName}
+        count={status === "success" ? count : null}
+        labels={labels}
         onSelect={selectBranch}
       />
-      {selected?.commits.length ? (
-        <TrailList
-          branchName={selected.name}
-          commits={selected.commits}
-          branchNames={branchNames}
-          onCopyHash={onCopyHash}
-        />
-      ) : (
-        <TrailEmpty />
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="m-2 flex-1"
+      >
+        <TrailList branchName={branchName} commits={commits} context={rowContext} />
+      </DataState>
     </article>
   );
-};
+}

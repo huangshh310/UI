@@ -3,4 +3,6 @@
  */
 import { FieldStates } from "@matt-ui/ui/catalog";
 
-export const FieldStatesBasic = () => <FieldStates fit />;
+const FieldStatesBasic = () => <FieldStates fit />;
+
+export default FieldStatesBasic;

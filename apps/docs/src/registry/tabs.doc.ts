@@ -1,7 +1,3 @@
-import TabsBasicDemo from "@/demos/tabs/basic";
-import TabsCardDemo from "@/demos/tabs/card";
-import TabsEnclosedDemo from "@/demos/tabs/enclosed";
-import TabsUnderlineDemo from "@/demos/tabs/underline";
 import type { ComponentDoc } from "./registry.types";
 
 export const TABS_DOC: ComponentDoc = {
@@ -11,10 +7,23 @@ export const TABS_DOC: ComponentDoc = {
     "精密滑动指示器页签，支持 pill / line / card / enclosed 四种风格、三档尺寸与等宽分布。",
   category: "navigation",
   registryName: "tabs",
-  dependencies: ["@base-ui/react", "class-variance-authority"],
   usage: `import { Tabs } from "@/components/ui/tabs";
+import { useState } from "react";
 
-<Tabs variant="enclosed" size="md" items={[{ value: "a", label: "概览", content: "正文" }]} />`,
+export function Demo() {
+  const [tab, setTab] = useState("overview");
+  return (
+    <Tabs
+      variant="enclosed"
+      value={tab}
+      onValueChange={setTab}
+      items={[
+        { value: "overview", label: "概览", content: "正文" },
+        { value: "logs", label: "日志", badge: "3", content: "日志内容" },
+      ]}
+    />
+  );
+}`,
   createdAt: "2026-11-22",
   specimens: [
     {
@@ -22,7 +31,6 @@ export const TABS_DOC: ComponentDoc = {
       name: "胶囊与下划线页签",
       description: "平滑滑动激活指示器，支持图标与计数徽章。",
       file: "tabs/basic.tsx",
-      Demo: TabsBasicDemo,
     },
     {
       slug: "enclosed",
@@ -30,7 +38,6 @@ export const TABS_DOC: ComponentDoc = {
       description:
         '使用 variant="enclosed" 与 fullWidth 呈现紧凑内嵌等宽切换，并展示 sm 尺寸底线页签。',
       file: "tabs/enclosed.tsx",
-      Demo: TabsEnclosedDemo,
       directory: false,
     },
     {
@@ -39,7 +46,6 @@ export const TABS_DOC: ComponentDoc = {
       description:
         '使用 variant="underline"（与 line 等价）与右侧徽章标注，适合文档与设置页顶部导航。',
       file: "tabs/underline.tsx",
-      Demo: TabsUnderlineDemo,
       directory: false,
     },
     {
@@ -47,7 +53,6 @@ export const TABS_DOC: ComponentDoc = {
       name: "卡片边框页签组",
       description: '使用 variant="card" 呈现 npm 包与 Registry 两种安装命令切换。',
       file: "tabs/card.tsx",
-      Demo: TabsCardDemo,
       directory: false,
     },
   ],
@@ -77,6 +82,24 @@ export const TABS_DOC: ComponentDoc = {
       description: "是否撑满容器宽度并等分各页签",
     },
     { name: "value", type: "string", defaultValue: "—", description: "受控当前页签" },
+    {
+      name: "defaultValue",
+      type: "string",
+      defaultValue: "items[0].value",
+      description: "非受控初始页签",
+    },
+    {
+      name: "listClassName",
+      type: "string",
+      defaultValue: "—",
+      description: "页签列表容器附加类名",
+    },
+    {
+      name: "panelClassName",
+      type: "string",
+      defaultValue: "—",
+      description: "面板区域附加类名",
+    },
     {
       name: "onValueChange",
       type: "(value: string) => void",

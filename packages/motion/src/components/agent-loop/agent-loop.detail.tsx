@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { X } from "lucide-react";
 import { PixelMark, statusBadge, statusLabel } from "./agent-loop.art.js";
+import { ArtifactDetail } from "./agent-loop.artifacts.js";
 import {
   loopArrowRoute,
   loopCount,
@@ -11,10 +12,9 @@ import {
 } from "./agent-loop.model.js";
 import { loopStates } from "./agent-loop.variants.js";
 import type {
-  LoopArtifact,
+  AgentLoopLabels,
   LoopBack,
   LoopSelection,
-  LoopStatus,
   LoopStep,
   LoopTool,
 } from "./agent-loop.types.js";
@@ -30,30 +30,33 @@ interface DetailProps {
   steps: LoopStep[];
   loops: LoopBack[];
   runs: Map<string, number>;
+  labels: AgentLoopLabels;
   formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
   onClose: () => void;
 }
 
-function StepMetrics(props: { step: LoopStep; runs: number; formatTime: (ms: number) => string }) {
-  const { step } = props;
+function StepMetrics(props: {
+  step: LoopStep;
+  runs: number;
+  labels: AgentLoopLabels;
+  formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
+}) {
+  const { step, labels } = props;
+  const cells = [
+    [labels.metricTime, step.time ? props.formatTime(step.time) : "–"],
+    [labels.metricTokens, loopTokensExact(step.tokens, props.formatValue) || "–"],
+    [labels.metricRuns, `${props.runs}×`],
+  ] as const;
   return (
     <div className="grid grid-cols-3 gap-2 border-t border-border/75 pt-2.5">
-      <div className="flex flex-col gap-0.5">
-        <span className={loopStates.panelMuted}>耗时</span>
-        <span className="font-semibold tabular-nums text-foreground">
-          {step.time ? props.formatTime(step.time) : "–"}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className={loopStates.panelMuted}>Token</span>
-        <span className="font-semibold tabular-nums text-foreground">
-          {loopTokensExact(step.tokens) || "–"}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className={loopStates.panelMuted}>执行</span>
-        <span className="font-semibold tabular-nums text-foreground">{props.runs}×</span>
-      </div>
+      {cells.map(([label, value]) => (
+        <div key={label} className="flex flex-col gap-0.5">
+          <span className={loopStates.panelMuted}>{label}</span>
+          <span className="font-semibold tabular-nums text-foreground">{value}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -117,14 +120,25 @@ function StepAgentRow({ step, index }: { step: LoopStep; index: number }) {
   );
 }
 
-function StepDetail(props: {
+interface StepDetailProps {
   step: LoopStep;
   steps: LoopStep[];
   loops: LoopBack[];
   runs: Map<string, number>;
+  labels: AgentLoopLabels;
   formatTime: (ms: number) => string;
-}) {
-  const { step, steps } = props;
+  formatValue?: (value: number) => string;
+}
+
+function StepDetail({
+  step,
+  steps,
+  loops,
+  runs,
+  labels,
+  formatTime,
+  formatValue,
+}: StepDetailProps) {
   const index = Math.max(
     0,
     steps.findIndex((item) => item.id === step.id),
@@ -132,30 +146,44 @@ function StepDetail(props: {
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className={statusBadge(step.status)}>{statusLabel(step.status)}</span>
+        <span className={statusBadge(step.status)}>{statusLabel(step.status, labels)}</span>
         <span className={loopStates.panelMuted}>
-          第 {index + 1} / {steps.length} 步
+          {labels.stepPosition(index + 1, steps.length)}
         </span>
       </div>
       <span className={loopStates.panelTitle}>{step.label}</span>
       <StepAgentRow step={step} index={index} />
       {step.summary ? <p className="m-0 leading-4 text-foreground">{step.summary}</p> : null}
       <StepTools tools={step.tools} />
-      <StepMetrics step={step} runs={props.runs.get(step.id) ?? 1} formatTime={props.formatTime} />
-      <StepRelatedLoops step={step} steps={steps} loops={props.loops} />
+      <StepMetrics
+        step={step}
+        runs={runs.get(step.id) ?? 1}
+        labels={labels}
+        formatTime={formatTime}
+        formatValue={formatValue}
+      />
+      <StepRelatedLoops step={step} steps={steps} loops={loops} />
     </>
   );
 }
 
-function LoopBody({ loop, steps }: { loop: LoopBack; steps: LoopStep[] }) {
+function LoopBody({
+  loop,
+  steps,
+  labels,
+}: {
+  loop: LoopBack;
+  steps: LoopStep[];
+  labels: AgentLoopLabels;
+}) {
   const count = loopCount(loop);
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className={statusBadge(count > 0 ? "running" : "queued")}>回退</span>
-        <span className={loopStates.panelMuted}>{count === 0 ? "未触发" : count + " 次"}</span>
+        <span className={statusBadge(count > 0 ? "running" : "queued")}>{labels.loopBadge}</span>
+        <span className={loopStates.panelMuted}>{labels.loopCount(count)}</span>
       </div>
-      <span className={loopStates.panelTitle}>{loop.label ?? "回环"}</span>
+      <span className={loopStates.panelTitle}>{loop.label ?? labels.loopFallbackTitle}</span>
       <p className="m-0 text-xs font-medium text-foreground">{loopArrowRoute(steps, loop)}</p>
       {loop.reasons?.length ? (
         <div className="flex flex-col gap-1.5">
@@ -170,51 +198,8 @@ function LoopBody({ loop, steps }: { loop: LoopBack; steps: LoopStep[] }) {
   );
 }
 
-const artifactTones: Record<"pass" | "fail" | "pending", { status: LoopStatus; text: string }> = {
-  pass: { status: "done", text: "通过" },
-  fail: { status: "failed", text: "失败" },
-  pending: { status: "queued", text: "待处理" },
-};
-
-function ArtifactPreview({ artifact }: { artifact: LoopArtifact }) {
-  if (artifact.src)
-    return <img src={artifact.src} alt="" className="rounded-lg ring-1 ring-border" />;
-  if (artifact.preview) {
-    return (
-      <div className="flex aspect-[16/10] items-center justify-center rounded-lg bg-muted/50 p-3 ring-1 ring-border/70">
-        {artifact.preview}
-      </div>
-    );
-  }
-  if (!artifact.lines?.length) return null;
-  return (
-    <pre className="m-0 max-h-44 overflow-auto rounded-lg bg-muted/60 p-2.5 font-mono text-[10px] leading-4 text-foreground">
-      {artifact.lines.join("\n")}
-    </pre>
-  );
-}
-
-function ArtifactDetail({ artifact, steps }: { artifact: LoopArtifact; steps: LoopStep[] }) {
-  const tone = artifactTones[artifact.status ?? "pending"];
-  const stepLabel = steps.find((item) => item.id === artifact.step)?.label;
-  const subtitle = artifact.detail ?? [stepLabel, artifact.meta].filter(Boolean).join(" · ");
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <span className={statusBadge("queued")}>
-          {artifact.kind === "screenshot" ? "截图" : "日志"}
-        </span>
-        <span className={statusBadge(tone.status)}>{tone.text}</span>
-      </div>
-      <span className={loopStates.panelTitle}>{artifact.title}</span>
-      {subtitle ? <p className="m-0 text-[11px] text-muted-foreground">{subtitle}</p> : null}
-      <ArtifactPreview artifact={artifact} />
-    </>
-  );
-}
-
 function DetailBody(props: Omit<DetailProps, "anchor" | "onClose">) {
-  const { selection } = props;
+  const { selection, labels } = props;
   return (
     <div className="flex flex-col gap-2 pr-5">
       {"step" in selection ? (
@@ -223,15 +208,29 @@ function DetailBody(props: Omit<DetailProps, "anchor" | "onClose">) {
           steps={props.steps}
           loops={props.loops}
           runs={props.runs}
+          labels={labels}
           formatTime={props.formatTime ?? loopTime}
+          formatValue={props.formatValue}
         />
       ) : null}
-      {"loop" in selection ? <LoopBody loop={selection.loop} steps={props.steps} /> : null}
+      {"loop" in selection ? (
+        <LoopBody loop={selection.loop} steps={props.steps} labels={labels} />
+      ) : null}
       {"artifact" in selection ? (
-        <ArtifactDetail artifact={selection.artifact} steps={props.steps} />
+        <ArtifactDetail artifact={selection.artifact} steps={props.steps} labels={labels} />
       ) : null}
     </div>
   );
+}
+
+function panelLabel(
+  selection: Exclude<LoopSelection, null>,
+  steps: LoopStep[],
+  labels: AgentLoopLabels,
+): string {
+  if ("step" in selection) return labels.detailTitle(selection.step.label);
+  if ("loop" in selection) return loopRoute(steps, selection.loop, labels);
+  return labels.detailTitle(selection.artifact.title);
 }
 
 export function LoopDetail(props: DetailProps) {
@@ -248,15 +247,16 @@ export function LoopDetail(props: DetailProps) {
     <dialog
       open
       ref={panel}
+      data-slot="agent-loop-detail"
       tabIndex={-1}
-      aria-label={panelLabel(props.selection, props.steps)}
+      aria-label={panelLabel(props.selection, props.steps, props.labels)}
       style={{ top: props.anchor.top, left: props.anchor.left }}
       className={loopStates.panel}
       onKeyDown={keyDown}
     >
       <button
         type="button"
-        aria-label="关闭详情"
+        aria-label={props.labels.detailClose}
         className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         onClick={props.onClose}
       >
@@ -267,14 +267,10 @@ export function LoopDetail(props: DetailProps) {
         steps={props.steps}
         loops={props.loops}
         runs={props.runs}
+        labels={props.labels}
         formatTime={props.formatTime}
+        formatValue={props.formatValue}
       />
     </dialog>
   );
-}
-
-function panelLabel(selection: Exclude<LoopSelection, null>, steps: LoopStep[]): string {
-  if ("step" in selection) return selection.step.label + " 详情";
-  if ("loop" in selection) return loopRoute(steps, selection.loop);
-  return selection.artifact.title + " 详情";
 }

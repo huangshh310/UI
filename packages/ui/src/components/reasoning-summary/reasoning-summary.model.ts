@@ -4,6 +4,8 @@ import type {
   ReasonSource,
   ReasonStep,
   ReasonModelEffort,
+  ReasoningSummaryLabels,
+  ReasoningValueKind,
 } from "./reasoning-summary.types.js";
 
 export const BUILTIN_KINDS: Record<string, { label: string; color: string }> = {
@@ -80,13 +82,6 @@ export function effortLevelBars(effort?: ReasonModelEffort): number {
   if (effort === "high") return 3;
   if (effort === "medium") return 2;
   return 1;
-}
-
-export function effortLabel(effort?: ReasonModelEffort): string {
-  if (effort === "max") return "极限推理";
-  if (effort === "high") return "高推理强度";
-  if (effort === "medium") return "中等推理强度";
-  return "低推理强度";
 }
 
 export function resolveKindMeta(
@@ -196,34 +191,43 @@ export function aggregateModels(
   );
 }
 
-export function buildSummaryMarkdown(args: {
-  totalMs: number;
-  steps: readonly ReasonStep[];
-  models: readonly AggregatedModel[];
-  sources: readonly ReasonSource[];
-  customKinds?: Record<string, ReasonKindConfig>;
-  liveElapsedMs: number;
-}): string {
+export interface SummaryMarkdownText {
+  labels: Pick<
+    ReasoningSummaryLabels,
+    "markdownTitle" | "markdownModels" | "markdownSteps" | "markdownSources" | "defaultRole"
+  >;
+  format: (value: number, kind: ReasoningValueKind, compact?: boolean) => string;
+}
+
+export function buildSummaryMarkdown(
+  args: {
+    totalMs: number;
+    steps: readonly ReasonStep[];
+    models: readonly AggregatedModel[];
+    sources: readonly ReasonSource[];
+    customKinds?: Record<string, ReasonKindConfig>;
+    liveElapsedMs: number;
+  },
+  { labels, format }: SummaryMarkdownText,
+): string {
   const { totalMs, steps, models, sources, customKinds, liveElapsedMs } = args;
-  const lines = [`## 推理摘要（${formatDurationMs(totalMs, true)} · ${steps.length} 步）`];
+  const lines = [`## ${labels.markdownTitle(format(totalMs, "duration", true), steps.length)}`];
   if (models.length > 0) {
-    lines.push("", "### 参与模型");
+    lines.push("", `### ${labels.markdownModels}`);
     for (const m of models) {
-      const cost = m.model.cost !== undefined ? ` · ${formatUsd(m.model.cost)}` : "";
-      lines.push(
-        `- ${m.model.name}（${m.model.role ?? "推理"}）：${formatDurationMs(m.ms)}${cost}`,
-      );
+      const cost = m.model.cost !== undefined ? ` · ${format(m.model.cost, "cost")}` : "";
+      const role = m.model.role ?? labels.defaultRole;
+      lines.push(`- ${m.model.name}（${role}）：${format(m.ms, "duration")}${cost}`);
     }
   }
-  lines.push("", "### 推理步骤");
+  lines.push("", `### ${labels.markdownSteps}`);
   for (const s of steps) {
     const meta = resolveKindMeta(s.kind, customKinds);
-    lines.push(
-      `- [${meta.label}] ${s.label ?? meta.label} (${formatDurationMs(computeStepMs(s, liveElapsedMs))})`,
-    );
+    const ms = format(computeStepMs(s, liveElapsedMs), "duration");
+    lines.push(`- [${meta.label}] ${s.label ?? meta.label} (${ms})`);
   }
   if (sources.length > 0) {
-    lines.push("", "### 引用来源");
+    lines.push("", `### ${labels.markdownSources}`);
     for (const src of sources) lines.push(`- ${src.name}${src.detail ? `（${src.detail}）` : ""}`);
   }
   return lines.join("\n");

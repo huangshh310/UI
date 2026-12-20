@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Sparkles, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -38,6 +48,12 @@ export const findingStyles = `
   [data-finding-step] {animation:ui-findings-step var(--ui-duration-slow) var(--ui-ease-out)}
   [data-slot="agent-findings"] ol {transition:height calc(1.5 * var(--ui-duration-slow)) var(--ui-ease-standard)}
 }`;
+/** 智能体检查状态 */
+export type FindingAgentStatus = "running" | "done" | "failed" | "paused";
+
+/** 发现的严重程度 */
+export type FindingSeverity = "critical" | "warning" | "note";
+
 export interface FindingAgent {
   id: string;
   name: string;
@@ -46,26 +62,61 @@ export interface FindingAgent {
   step?: string;
   done: number;
   total: number;
-  status?: "running" | "done" | "failed" | "paused";
+  status?: FindingAgentStatus;
 }
 
 export interface Finding {
   id: string;
   agentId: string;
   title: string;
-  severity: "critical" | "warning" | "note";
+  severity: FindingSeverity;
   location?: string;
   at: number;
 }
 
-export interface AgentFindingsProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：参与检查的智能体与它们上报的发现 */
+export interface AgentFindingsData {
   agents: readonly FindingAgent[];
   findings: readonly Finding[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentFindingsLabels extends DataStateLabels {
+  /** 默认标题 */
+  title: string;
+  status: Record<FindingAgentStatus, string>;
+  severity: Record<FindingSeverity, string>;
+  /** 头部检查进度 */
+  checks: (done: number, total: number) => string;
+  agentList: string;
+  latest: string;
+  noFindings: string;
+  clearFilter: (agent: string) => string;
+  /** 发现距今的时间 */
+  relativeTime: (seconds: number) => string;
+}
+
+export interface AgentFindingsBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 标题；省略时使用 labels.title */
+  title?: ReactNode;
+  /** 最新发现最多展示的行数 */
   rows?: number;
+  /** 计算相对时间使用的当前时间戳；省略时每秒读取系统时钟 */
   now?: number;
+  /** 受控的筛选智能体 id，null 表示不筛选 */
+  filter?: string | null;
+  /** 非受控的初始筛选 */
+  defaultFilter?: string | null;
+  onFilterChange?: (agentId: string | null) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentFindingsLabels>;
+  /** 提供时发现条目可点击打开 */
   onOpen?: (finding: Finding) => void;
 }
-const severityNames = { critical: "严重", warning: "警告", note: "提示" };
+
+export type AgentFindingsProps<TSource = AgentFindingsData> = AgentFindingsBaseProps &
+  DataSourceProps<AgentFindingsData, TSource>;
 function FindingMark({ severity }: { severity: Finding["severity"] }) {
   return (
     <span aria-hidden="true" className="grid size-2.5 shrink-0 grid-cols-2 gap-px">
@@ -75,15 +126,6 @@ function FindingMark({ severity }: { severity: Finding["severity"] }) {
       <span className="rounded-[20%] bg-current opacity-30" />
     </span>
   );
-}
-
-function relativeTime(now: number, at: number) {
-  const seconds = Math.floor((now - at) / 1000);
-  if (seconds < 5) return "刚刚";
-  if (seconds < 60) return `${seconds}秒`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}分钟`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}小时`;
-  return `${Math.floor(seconds / 86400)}天`;
 }
 
 function useFindingClock(now: number | undefined) {
@@ -102,16 +144,17 @@ interface FindingEntryProps {
   finding: Finding;
   name: string;
   now: number | undefined;
-  onOpen: AgentFindingsProps["onOpen"];
+  onOpen: AgentFindingsBaseProps["onOpen"];
+  labels: AgentFindingsLabels;
 }
-function FindingEntry({ finding, name, now, onOpen }: FindingEntryProps) {
+function FindingEntry({ finding, name, now, onOpen, labels }: FindingEntryProps) {
   const { title, location, severity, at } = finding;
   const content = (
     <>
       <span className={findingColors[severity]}>
         <FindingMark severity={severity} />
       </span>
-      <span className="sr-only">{severityNames[severity]}，</span>
+      <span className="sr-only">{labels.severity[severity]}，</span>
       <span className="truncate text-[13px] leading-5">{title}</span>
       <span className="hidden min-w-0 flex-1 items-center gap-1.5 text-xs leading-4 text-muted-foreground @min-[480px]/findings:flex">
         <span className="truncate">{name}</span>
@@ -123,7 +166,7 @@ function FindingEntry({ finding, name, now, onOpen }: FindingEntryProps) {
         )}
       </span>
       <span className="ml-auto shrink-0 text-xs leading-4 text-muted-foreground">
-        {now === undefined ? null : relativeTime(now, at)}
+        {now === undefined ? null : labels.relativeTime(Math.floor((now - at) / 1000))}
       </span>
     </>
   );
@@ -147,21 +190,23 @@ function FindingEntry({ finding, name, now, onOpen }: FindingEntryProps) {
   );
 }
 
-type FeedProps = Pick<AgentFindingsProps, "findings" | "agents"> &
-  Pick<FindingEntryProps, "now" | "onOpen">;
-function FindingFeed({ findings, agents, now, onOpen }: FeedProps) {
+interface FeedProps extends Pick<FindingEntryProps, "now" | "onOpen" | "labels"> {
+  findings: readonly Finding[];
+  agents: readonly FindingAgent[];
+}
+function FindingFeed({ findings, agents, now, onOpen, labels }: FeedProps) {
   const reduced = useReducedMotion();
   const clock = useFindingClock(now);
   return (
     <ol
-      aria-label="最新发现"
+      aria-label={labels.latest}
       aria-live="polite"
       aria-relevant="additions"
       className="relative m-0 list-none overflow-hidden p-0"
       style={{ height: Math.max(1, findings.length) * 40 + 8 }}
     >
       {findings.length === 0 && (
-        <li className="flex h-10 items-center px-4 text-muted-foreground">暂无发现</li>
+        <li className="flex h-10 items-center px-4 text-muted-foreground">{labels.noFindings}</li>
       )}
       {findings.map((finding) => (
         <motion.li
@@ -176,13 +221,102 @@ function FindingFeed({ findings, agents, now, onOpen }: FeedProps) {
             name={agents.find((agent) => agent.id === finding.agentId)?.name ?? finding.agentId}
             now={clock}
             onOpen={onOpen}
+            labels={labels}
           />
         </motion.li>
       ))}
     </ol>
   );
 }
-const statusNames = { running: "检查中", done: "已完成", paused: "已暂停", failed: "检查失败" };
+function FindingCounts({
+  counts,
+  summary,
+  labels,
+}: {
+  counts: Counts;
+  summary: boolean;
+  labels: AgentFindingsLabels;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center whitespace-nowrap text-xs leading-4",
+        summary ? "gap-3" : "min-w-[60px] justify-end gap-2.5",
+      )}
+    >
+      {(["critical", "warning"] as const).map((kind) => (
+        <span
+          key={kind}
+          className={cn(
+            "inline-flex items-center",
+            summary ? "gap-1.5" : "gap-1",
+            counts[kind] ? findingColors[kind] : "text-muted-foreground",
+          )}
+        >
+          <span className={cn("inline-flex", !counts[kind] && "opacity-30")}>
+            {summary ? (
+              <span className="size-1.5 rounded-full bg-current" />
+            ) : (
+              <FindingMark severity={kind} />
+            )}
+          </span>
+          <span>{counts[kind]}</span>
+          <span className={summary ? undefined : "sr-only"}>{labels.severity[kind]}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function FindingHeader({
+  agents,
+  title,
+  counts,
+  labels,
+}: {
+  agents: readonly FindingAgent[];
+  title: ReactNode;
+  counts: Counts;
+  labels: AgentFindingsLabels;
+}) {
+  let done = 0;
+  let total = 0;
+  for (const agent of agents) {
+    done += agent.done;
+    total += agent.total;
+  }
+  return (
+    <div className="flex h-12 items-center gap-2.5 border-0 border-b border-solid border-border px-4">
+      <Sparkles size={15} className="shrink-0 text-(--finding-blue)" aria-hidden="true" />
+      <span className="truncate text-sm font-medium">{title}</span>
+      <span className="hidden shrink-0 text-muted-foreground @min-[480px]/findings:inline">
+        {labels.checks(done, total)}
+      </span>
+      <span className="flex-1" />
+      <FindingCounts counts={counts} summary labels={labels} />
+    </div>
+  );
+}
+export const DEFAULT_AGENT_FINDINGS_LABELS: AgentFindingsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无检查任务",
+  title: "并行检查",
+  status: { running: "检查中", done: "已完成", paused: "已暂停", failed: "检查失败" },
+  severity: { critical: "严重", warning: "警告", note: "提示" },
+  checks: (done, total) => `${done}/${total} 项检查`,
+  agentList: "智能体检查进度",
+  latest: "最新发现",
+  noFindings: "暂无发现",
+  clearFilter: (agent) => `清除筛选，当前仅显示${agent}`,
+  relativeTime: (seconds) => {
+    if (seconds < 5) return "刚刚";
+    if (seconds < 60) return `${seconds}秒`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}分钟`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}小时`;
+    return `${Math.floor(seconds / 86400)}天`;
+  },
+};
+
 type Counts = { critical: number; warning: number };
 const emptyCounts: Counts = { critical: 0, warning: 0 };
 
@@ -212,74 +346,7 @@ function latestFindings(findings: readonly Finding[], filter: string | undefined
   }
   return recent;
 }
-
-function FindingCounts({ counts, summary }: { counts: Counts; summary: boolean }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap text-xs leading-4",
-        summary ? "gap-3" : "min-w-[60px] justify-end gap-2.5",
-      )}
-    >
-      {(["critical", "warning"] as const).map((kind) => (
-        <span
-          key={kind}
-          className={cn(
-            "inline-flex items-center",
-            summary ? "gap-1.5" : "gap-1",
-            counts[kind] ? findingColors[kind] : "text-muted-foreground",
-          )}
-        >
-          <span className={cn("inline-flex", !counts[kind] && "opacity-30")}>
-            {summary ? (
-              <span className="size-1.5 rounded-full bg-current" />
-            ) : (
-              <FindingMark severity={kind} />
-            )}
-          </span>
-          <span>{counts[kind]}</span>
-          <span className={summary ? undefined : "sr-only"}>{severityNames[kind]}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function FindingHeader({
-  agents,
-  title,
-  counts,
-}: {
-  agents: readonly FindingAgent[];
-  title: string;
-  counts: Counts;
-}) {
-  let done = 0;
-  let total = 0;
-  for (const agent of agents) {
-    done += agent.done;
-    total += agent.total;
-  }
-  return (
-    <div className="flex h-12 items-center gap-2.5 border-0 border-b border-solid border-border px-4">
-      <Sparkles size={15} className="shrink-0 text-(--finding-blue)" aria-hidden="true" />
-      <span className="truncate text-sm font-medium">{title}</span>
-      <span className="hidden shrink-0 text-muted-foreground @min-[480px]/findings:inline">
-        {done}/{total} 项检查
-      </span>
-      <span className="flex-1" />
-      <FindingCounts counts={counts} summary />
-    </div>
-  );
-}
-
-function FindingProgress({
-  agent,
-  status,
-}: {
-  agent: FindingAgent;
-  status: keyof typeof statusNames;
-}) {
+function FindingProgress({ agent, status }: { agent: FindingAgent; status: FindingAgentStatus }) {
   const fraction = agent.total > 0 ? Math.min(1, Math.max(0, agent.done / agent.total)) : 0;
   return (
     <>
@@ -309,11 +376,12 @@ interface FindingRowProps {
   agent: FindingAgent;
   counts: Counts;
   filter: string | undefined;
-  select: (id: string | undefined) => void;
+  select: (id: string | null) => void;
+  labels: AgentFindingsLabels;
 }
-function FindingRow({ agent, counts, filter, select }: FindingRowProps) {
+function FindingRow({ agent, counts, filter, select, labels }: FindingRowProps) {
   const status = agent.status ?? (agent.done >= agent.total ? "done" : "running");
-  const step = status === "running" && agent.step ? agent.step : statusNames[status];
+  const step = status === "running" && agent.step ? agent.step : labels.status[status];
   const selected = filter === agent.id;
   return (
     <li>
@@ -321,7 +389,7 @@ function FindingRow({ agent, counts, filter, select }: FindingRowProps) {
         type="button"
         title={agent.model ? `${agent.name} · ${agent.model}` : agent.name}
         aria-pressed={selected}
-        onClick={() => select(selected ? undefined : agent.id)}
+        onClick={() => select(selected ? null : agent.id)}
         className={cn(
           findingButton,
           "group flex h-12 w-full items-center gap-2 px-2.5 @min-[480px]/findings:gap-3 aria-pressed:bg-foreground/5",
@@ -347,7 +415,7 @@ function FindingRow({ agent, counts, filter, select }: FindingRowProps) {
           </span>
         </span>
         <FindingProgress agent={agent} status={status} />
-        <FindingCounts counts={counts} summary={false} />
+        <FindingCounts counts={counts} summary={false} labels={labels} />
       </button>
     </li>
   );
@@ -356,22 +424,24 @@ function FindingRow({ agent, counts, filter, select }: FindingRowProps) {
 function FindingFilter({
   active,
   select,
+  labels,
 }: {
   active: FindingAgent | undefined;
   select: FindingRowProps["select"];
+  labels: AgentFindingsLabels;
 }) {
   return (
     <div className="mt-1 flex h-10 items-center gap-2 border-0 border-t border-solid border-border px-4 text-muted-foreground">
-      <span className="shrink-0 text-[11px] font-medium tracking-wide">最新发现</span>
+      <span className="shrink-0 text-[11px] font-medium tracking-wide">{labels.latest}</span>
       {active && (
         <button
           type="button"
-          aria-label={`清除筛选，当前仅显示${active.name}`}
+          aria-label={labels.clearFilter(active.name)}
           className={cn(
             findingButton,
             "inline-flex h-6 min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 text-xs text-foreground hover:bg-accent",
           )}
-          onClick={() => select(undefined)}
+          onClick={() => select(null)}
         >
           <span className="truncate">{active.name}</span>
           <X size={12} aria-hidden="true" />
@@ -381,28 +451,40 @@ function FindingFilter({
   );
 }
 
-export function AgentFindings({
-  agents,
-  findings,
-  title = "并行检查",
-  rows = 4,
-  now,
-  onOpen,
-  className,
-  ...props
-}: AgentFindingsProps) {
-  const [filter, select] = useState<string>();
+const EMPTY: AgentFindingsData = { agents: [], findings: [] };
+
+function useFilter({ filter, defaultFilter, onFilterChange }: AgentFindingsBaseProps) {
+  const [inner, setInner] = useState(defaultFilter ?? null);
+  const select = (next: string | null) => {
+    if (filter === undefined) setInner(next);
+    onFilterChange?.(next);
+  };
+  return [filter === undefined ? inner : filter, select] as const;
+}
+
+interface BodyProps {
+  data: AgentFindingsData;
+  props: AgentFindingsBaseProps;
+  labels: AgentFindingsLabels;
+  counts: Map<string, Counts>;
+}
+
+function FindingsBody({ data, props, labels, counts }: BodyProps) {
+  const { agents, findings } = data;
+  const rows = props.rows ?? 4;
+  const [filter, select] = useFilter(props);
   const active = agents.find((agent) => agent.id === filter);
-  const { counts, total } = useMemo(() => summarize(findings), [findings]);
   const visible = useMemo(
     () => latestFindings(findings, active?.id, rows),
     [findings, active?.id, rows],
   );
   return (
-    <div {...props} data-slot="agent-findings" className={cn(agentFindingsVariants, className)}>
-      <style>{findingStyles}</style>
-      <FindingHeader title={title} agents={agents} counts={total} />
-      <ul className="m-0 list-none p-0" aria-label="智能体检查进度">
+    <>
+      <ul
+        className="m-0 list-none p-0"
+        aria-label={labels.agentList}
+        data-slot="agent-findings-agents"
+      >
         {agents.map((agent) => (
           <FindingRow
             key={agent.id}
@@ -410,11 +492,98 @@ export function AgentFindings({
             counts={counts.get(agent.id) ?? emptyCounts}
             filter={active?.id}
             select={select}
+            labels={labels}
           />
         ))}
       </ul>
-      <FindingFilter active={active} select={select} />
-      <FindingFeed findings={visible} agents={agents} now={now} onOpen={onOpen} />
+      <FindingFilter active={active} select={select} labels={labels} />
+      <FindingFeed
+        findings={visible}
+        agents={agents}
+        now={props.now}
+        onOpen={props.onOpen}
+        labels={labels}
+      />
+    </>
+  );
+}
+
+const FindingsState = ({
+  status,
+  props,
+  labels,
+}: {
+  status: DataStatus;
+  props: AgentFindingsBaseProps;
+  labels: AgentFindingsLabels;
+}) => (
+  <DataState
+    className="p-4"
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+  />
+);
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: AgentFindingsProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    rows: _rows,
+    now: _now,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    onFilterChange: _onFilterChange,
+    labels: _labels,
+    onOpen: _onOpen,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+/**
+ * AgentFindings：并行检查面板。数据由使用者提供（data，可经 adapter 转换），
+ * 组件负责进度、按智能体筛选、最新发现滚动、加载 / 空 / 错误状态与打开回调。
+ */
+export function AgentFindings<TSource = AgentFindingsData>(props: AgentFindingsProps<TSource>) {
+  const data = useAdaptedData(props) ?? EMPTY;
+  const status = resolveDataStatus(props.status, data.agents.length === 0);
+  const { labels: custom } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_FINDINGS_LABELS, ...custom }), [custom]);
+  const { counts, total } = useMemo(() => summarize(data.findings), [data.findings]);
+  return (
+    <div
+      {...nativeDivProps(props)}
+      data-slot="agent-findings"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentFindingsVariants, props.className)}
+    >
+      <style>{findingStyles}</style>
+      <FindingHeader
+        title={props.title ?? labels.title}
+        agents={data.agents}
+        counts={total}
+        labels={labels}
+      />
+      {status === "success" ? (
+        <FindingsBody data={data} props={props} labels={labels} counts={counts} />
+      ) : (
+        <FindingsState status={status} props={props} labels={labels} />
+      )}
     </div>
   );
 }

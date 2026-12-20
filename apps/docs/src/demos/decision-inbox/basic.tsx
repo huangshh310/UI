@@ -2,48 +2,40 @@
 
 /**
  * 示例：DecisionInbox 集中处理两个等待拍板的智能体请求。
- * 点击快捷答案后原地闪现绿色确认，整行折叠收起，全部答完进入空态。
+ * 点击快捷答案后原地闪现绿色确认，整行折叠收起，全部答完进入空态；
+ * 回答集合受控，外部按钮可一键重置。
  */
-import { DecisionInbox } from "@matt-ui/ui";
-import type { DecisionInboxItem } from "@matt-ui/ui";
-
-const DECISIONS: DecisionInboxItem[] = [
-  {
-    id: "onboarding",
-    question: "把新新手引导推送给全部用户？",
-    agent: "增长助手",
-    ago: "2 分钟前",
-    context: "实验组激活率 +8% · 两周数据",
-    options: [
-      { id: "rollout", label: "全量上线", tone: "primary" },
-      { id: "keep", label: "继续观察" },
-    ],
-  },
-  {
-    id: "figma",
-    question: "为设计团队续费 Figma？",
-    agent: "财务助手",
-    ago: "12 分钟前",
-    context: "12 席 · $1,800 / 年 · 5 天后续费",
-    allowCustom: true,
-    options: [
-      { id: "renew", label: "续费", tone: "primary" },
-      { id: "adjust", label: "调整席位" },
-    ],
-  },
-  {
-    id: "deploy",
-    question: "将搜索服务部署到 us-east-2？",
-    agent: "部署助手",
-    ago: "26 分钟前",
-    context: "预发压测通过 · 月成本 +$186",
-    options: [
-      { id: "ship", label: "确认部署", tone: "primary" },
-      { id: "later", label: "排到今晚窗口" },
-    ],
-  },
-];
+import { DecisionInbox, type DecisionInboxAnswers } from "@matt-ui/ui";
+import { useState } from "react";
+import { DECISIONS } from "./data";
 
 export default function DecisionInboxBasicDemo() {
-  return <DecisionInbox className="max-w-xl" decisions={DECISIONS} />;
+  const [log, setLog] = useState("");
+  const [answers, setAnswers] = useState<DecisionInboxAnswers>({});
+
+  return (
+    <div className="grid w-full max-w-xl gap-2">
+      <DecisionInbox
+        data={DECISIONS}
+        answers={answers}
+        onAnswersChange={setAnswers}
+        onDecide={(id, optionId) => setLog(`${id} → ${optionId}`)}
+        onCustomAnswer={(id, text) => setLog(`${id} → 自定义「${text}」`)}
+        onUndo={(id) => setLog(`${id} → 已撤回`)}
+      />
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <output className="min-h-4">{log}</output>
+        <button
+          type="button"
+          className="cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+          onClick={() => {
+            setAnswers({});
+            setLog("");
+          }}
+        >
+          重置全部回答
+        </button>
+      </div>
+    </div>
+  );
 }

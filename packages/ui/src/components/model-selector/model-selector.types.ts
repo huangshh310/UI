@@ -2,6 +2,9 @@
  * ModelSelector 的类型定义：支持多供应商筛选、1-9 键帽快捷键、
  * 离散推理深度滑块与深度思考 / 联网开关的紧凑浮层选择器。
  */
+import type { ComponentProps } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "../data-state/index.js";
+
 export type ReasoningEffort = "fast" | "balanced" | "deep" | "xhigh" | "max";
 
 export interface EffortLevelOption {
@@ -37,7 +40,7 @@ export interface ModelOption {
   id: string;
   /** 模型显示名 */
   name: string;
-  /** 模型供应商显示名（如 Anthropic / OpenAI / Google / DeepSeek） */
+  /** 模型供应商显示名 */
   provider?: string;
   /** 供应商图标键，省略时自动依据 provider 名称匹配 */
   providerId?: ModelProviderId;
@@ -55,6 +58,12 @@ export interface ModelOption {
   supportsReasoning?: boolean;
 }
 
+/** 列表条目别名 */
+export type ModelSelectorItem = ModelOption;
+
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export type ModelSelectorData = readonly ModelOption[];
+
 export interface ModelSelectorValue {
   modelId: string;
   provider?: string;
@@ -63,9 +72,40 @@ export interface ModelSelectorValue {
   webSearch: boolean;
 }
 
-export interface ModelSelectorProps {
-  /** 可选模型集合（内置 Anthropic / OpenAI / Google / DeepSeek 四大供应商） */
-  models?: ModelOption[];
+/** 组件内部生成的全部文案 */
+export interface ModelSelectorLabels extends DataStateLabels {
+  triggerPrefix: string;
+  placeholder: string;
+  searchAria: string;
+  searchPlaceholder: string;
+  clearSearch: string;
+  providerFilter: string;
+  allProviders: string;
+  otherProvider: string;
+  modelList: string;
+  groupedModelList: string;
+  noMatches: string;
+  effortTitle: string;
+  effortHelpAria: string;
+  effortHelpText: string;
+  effortFaster: string;
+  effortStronger: string;
+  effortFixed: string;
+  effortRecommended: string;
+  thinking: string;
+  webSearch: string;
+}
+
+export interface ModelSelectorBaseProps
+  extends
+    Omit<ComponentProps<"button">, "children" | "value" | "defaultValue" | "onChange">,
+    DataStatusProps {
+  /** 受控浮层开关 */
+  open?: boolean;
+  /** 非受控初始浮层开关，默认 false */
+  defaultOpen?: boolean;
+  /** 浮层开关变化回调 */
+  onOpenChange?: (open: boolean) => void;
   /** 受控模型 ID */
   modelId?: string;
   /** 非受控默认模型 ID */
@@ -76,9 +116,9 @@ export interface ModelSelectorProps {
   defaultEffort?: ReasoningEffort;
   /** 自定义离散推理深度档位列表 */
   effortLevels?: EffortLevelOption[];
-  /** 在滑块下方标注「推荐」的目标档位，默认 balanced */
+  /** 在滑块下方标注推荐的目标档位，默认 balanced */
   recommendedEffort?: ReasoningEffort;
-  /** 推理深度问号气泡说明文本 */
+  /** 推理深度问号气泡说明文本（覆盖 labels.effortHelpText） */
   effortHelpText?: string;
   /** 受控深度思考开关 */
   extendedThinking?: boolean;
@@ -86,7 +126,7 @@ export interface ModelSelectorProps {
   defaultExtendedThinking?: boolean;
   /** 是否展示深度思考开关，默认 true */
   showThinkingToggle?: boolean;
-  /** 深度思考开关文案，默认「深度思考」 */
+  /** 深度思考开关文案（覆盖 labels.thinking） */
   thinkingLabel?: string;
   /** 触发器视觉变体：pill 发丝胶囊、ghost 无框输入栏触发器、glass 毛玻璃胶囊 */
   variant?: ModelSelectorVariant;
@@ -116,8 +156,9 @@ export interface ModelSelectorProps {
   enableShortcuts?: boolean;
   /** 任意配置项变更回调 */
   onValueChange?: (next: ModelSelectorValue) => void;
-  /** 禁用触发器 */
-  disabled?: boolean;
-  className?: string;
-  "aria-label"?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ModelSelectorLabels>;
 }
+
+export type ModelSelectorProps<TSource = ModelSelectorData> = ModelSelectorBaseProps &
+  DataSourceProps<ModelSelectorData, TSource>;

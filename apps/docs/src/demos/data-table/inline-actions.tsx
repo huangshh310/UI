@@ -2,20 +2,7 @@
 
 import { Badge, Button, DataTable, type DataTableColumn } from "@matt-ui/ui";
 import { useState } from "react";
-
-interface Piece {
-  id: string;
-  name: string;
-  edition: string;
-  price: number;
-  featured: boolean;
-}
-
-const INITIAL_PIECES: Piece[] = [
-  { id: "p1", name: "青灰茶则", edition: "1/12", price: 320, featured: true },
-  { id: "p2", name: "磨砂玻璃闻香杯", edition: "4/20", price: 260, featured: false },
-  { id: "p3", name: "白蜡木器托", edition: "2/8", price: 480, featured: true },
-];
+import { INITIAL_PIECES, type Piece } from "./data";
 
 type TableViewMode = "normal" | "empty" | "loading";
 
@@ -80,8 +67,8 @@ export default function DataTableInlineActionsDemo() {
       data={mode === "empty" ? [] : pieces}
       columns={buildColumns(toggleFeatured)}
       getRowId={(r) => r.id}
-      loading={mode === "loading"}
-      emptyMessage="当前展柜暂无登记器物"
+      status={mode === "loading" ? "loading" : undefined}
+      labels={{ empty: "当前展柜暂无登记器物" }}
       toolbarActions={<ModeSwitcher mode={mode} onChange={setMode} />}
     />
   );

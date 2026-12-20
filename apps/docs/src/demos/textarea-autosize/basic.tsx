@@ -5,7 +5,7 @@
  */
 import { TextareaAutosize } from "@matt-ui/ui";
 
-export const TextareaAutosizeBasic = () => (
+const TextareaAutosizeBasic = () => (
   <TextareaAutosize
     minRows={2}
     maxRows={6}
@@ -14,3 +14,5 @@ export const TextareaAutosizeBasic = () => (
     className="w-full max-w-md"
   />
 );
+
+export default TextareaAutosizeBasic;

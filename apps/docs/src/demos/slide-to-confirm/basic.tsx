@@ -3,4 +3,6 @@
  */
 import { SlideToConfirm } from "@matt-ui/ui/catalog";
 
-export const SlideToConfirmBasic = () => <SlideToConfirm fit />;
+const SlideToConfirmBasic = () => <SlideToConfirm fit />;
+
+export default SlideToConfirmBasic;

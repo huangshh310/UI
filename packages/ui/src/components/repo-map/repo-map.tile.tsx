@@ -2,6 +2,7 @@
 
 import type { CSSProperties, KeyboardEvent } from "react";
 import { hashString, type LayoutTile } from "./repo-map.layout.js";
+import type { RepoMapLabels } from "./repo-map.types.js";
 
 const TWINKLE_DELAYS = [0, 120, 240, 120, 240, 360, 240, 360, 480];
 
@@ -35,23 +36,37 @@ export function AgentPixelMark({
   );
 }
 
-function buildTileAriaLabel(tile: LayoutTile): string {
-  const parts = [tile.file.path, `${tile.file.lines} 行`];
+function buildTileAriaLabel(
+  tile: LayoutTile,
+  labels: RepoMapLabels,
+  formatValue: (value: number) => string,
+): string {
+  const parts = [tile.file.path, labels.linesUnit(formatValue(tile.file.lines))];
   if (tile.conflict) {
-    parts.push(`冲突，${tile.editingAgents.map((a) => a.name).join(" 与 ")} 正在同时编辑`);
+    parts.push(labels.tileAriaConflict(tile.editingAgents.map((a) => a.name).join(" / ")));
   } else if (tile.editingAgents.length > 0) {
-    parts.push(`${tile.editingAgents[0]!.name} 正在编辑`);
+    parts.push(labels.tileAriaEditing(tile.editingAgents[0]!.name));
   } else if (tile.readingAgents.length > 0) {
-    parts.push(`${tile.readingAgents[0]!.name} 正在读取`);
+    parts.push(labels.tileAriaReading(tile.readingAgents[0]!.name));
   }
   if (tile.changed) {
-    const by = tile.lastEditor ? `由 ${tile.lastEditor.name} 修改` : "已修改";
-    parts.push(`${by}，+${tile.totalAdded} -${tile.totalRemoved}`);
+    const by = tile.lastEditor
+      ? labels.tileAriaModifiedBy(tile.lastEditor.name)
+      : labels.tileAriaModified;
+    parts.push(`${by}，+${formatValue(tile.totalAdded)} -${formatValue(tile.totalRemoved)}`);
   }
   return parts.join("，");
 }
 
-function TileSubtitle({ tile }: { tile: LayoutTile }) {
+function TileSubtitle({
+  tile,
+  labels,
+  formatValue,
+}: {
+  tile: LayoutTile;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}) {
   if (tile.box.h < 42 || tile.box.w < 56) return null;
   if (tile.conflict) {
     return (
@@ -59,26 +74,34 @@ function TileSubtitle({ tile }: { tile: LayoutTile }) {
         className="relative z-[1] text-[11px] font-medium"
         style={{ color: "var(--rpm-conflict-ink)" }}
       >
-        冲突
+        {labels.conflictShort}
       </span>
     );
   }
   if (tile.changed) {
     return (
       <span className="relative z-[1] inline-flex items-center gap-1.5 text-[11px]">
-        <span style={{ color: "var(--rpm-add)" }}>+{tile.totalAdded}</span>
-        <span style={{ color: "var(--rpm-del)" }}>−{tile.totalRemoved}</span>
+        <span style={{ color: "var(--rpm-add)" }}>+{formatValue(tile.totalAdded)}</span>
+        <span style={{ color: "var(--rpm-del)" }}>−{formatValue(tile.totalRemoved)}</span>
       </span>
     );
   }
   return (
     <span className="relative z-[1] text-[11px]" style={{ color: "var(--rpm-muted)" }}>
-      {tile.file.lines} 行
+      {labels.linesUnit(formatValue(tile.file.lines))}
     </span>
   );
 }
 
-function TileInnerContent({ tile }: { tile: LayoutTile }) {
+function TileInnerContent({
+  tile,
+  labels,
+  formatValue,
+}: {
+  tile: LayoutTile;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}) {
   const showName = tile.box.w >= 42 && tile.box.h >= 24;
   const showPins = tile.activeAgents.length > 0 && tile.box.w >= 34 && tile.box.h >= 34;
   return (
@@ -94,7 +117,7 @@ function TileInnerContent({ tile }: { tile: LayoutTile }) {
           {tile.name}
         </span>
       )}
-      <TileSubtitle tile={tile} />
+      <TileSubtitle tile={tile} labels={labels} formatValue={formatValue} />
       {showPins && (
         <span data-slot="repo-map-pins">
           {tile.activeAgents.map((agent) => (
@@ -121,6 +144,8 @@ interface RepoTileProps {
   dimmed: boolean;
   selected: boolean;
   tabIndex: number;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
   registerRef: (el: HTMLButtonElement | null) => void;
   onFocus: (keyboard: boolean) => void;
   onHover: (active: boolean) => void;
@@ -133,6 +158,8 @@ export function RepoTile({
   dimmed,
   selected,
   tabIndex,
+  labels,
+  formatValue,
   registerRef,
   onFocus,
   onHover,
@@ -157,7 +184,7 @@ export function RepoTile({
       data-dim={dimmed ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       tabIndex={tabIndex}
-      aria-label={buildTileAriaLabel(tile)}
+      aria-label={buildTileAriaLabel(tile, labels, formatValue)}
       title={tile.file.path}
       style={style}
       onFocus={(e) => onFocus(e.currentTarget.matches(":focus-visible"))}
@@ -166,12 +193,18 @@ export function RepoTile({
       onClick={onClick}
       onKeyDown={onKeyDown}
     >
-      <TileInnerContent tile={tile} />
+      <TileInnerContent tile={tile} labels={labels} formatValue={formatValue} />
     </button>
   );
 }
 
-function TooltipEditFooter({ tile }: { tile: LayoutTile }) {
+function TooltipEditFooter({
+  tile,
+  formatValue,
+}: {
+  tile: LayoutTile;
+  formatValue: (value: number) => string;
+}) {
   if (!tile.changed || !tile.lastEditor) return null;
   return (
     <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/15 pt-1 text-[11px]">
@@ -180,8 +213,8 @@ function TooltipEditFooter({ tile }: { tile: LayoutTile }) {
         <span>{tile.lastEditor.name}</span>
       </span>
       <span className="shrink-0">
-        <span style={{ color: "#5fc88a" }}>+{tile.totalAdded}</span>{" "}
-        <span style={{ color: "#ff8a7a" }}>−{tile.totalRemoved}</span>
+        <span style={{ color: "var(--ui-success)" }}>+{formatValue(tile.totalAdded)}</span>{" "}
+        <span style={{ color: "var(--ui-destructive)" }}>−{formatValue(tile.totalRemoved)}</span>
       </span>
     </div>
   );
@@ -192,6 +225,8 @@ interface RepoTileTooltipProps {
   folderBox: { x: number; y: number };
   stageWidth: number;
   stageHeight: number;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
 }
 
 export function RepoTileTooltip({
@@ -199,6 +234,8 @@ export function RepoTileTooltip({
   folderBox,
   stageWidth,
   stageHeight,
+  labels,
+  formatValue,
 }: RepoTileTooltipProps) {
   const absX = folderBox.x + tile.box.x + tile.box.w / 2;
   const absY = folderBox.y + tile.box.y;
@@ -211,8 +248,9 @@ export function RepoTileTooltip({
     <div role="tooltip" data-slot="repo-map-tip" style={{ left: `${left}px`, top: `${top}px` }}>
       <div className="truncate font-medium">{tile.file.path}</div>
       <div className="mt-0.5 text-[11px] opacity-70">
-        {tile.file.lines} 行{tile.file.tokens ? ` · ${tile.file.tokens} tokens` : ""}
-        {tile.conflict ? " · 多智能体写入冲突" : ""}
+        {labels.linesUnit(formatValue(tile.file.lines))}
+        {tile.file.tokens ? ` · ${labels.tokensUnit(formatValue(tile.file.tokens))}` : ""}
+        {tile.conflict ? ` · ${labels.conflictLong}` : ""}
       </div>
       {tile.activeAgents.map((agent) => (
         <div
@@ -228,11 +266,11 @@ export function RepoTileTooltip({
             <span>{agent.name}</span>
           </span>
           <span className="shrink-0 opacity-80">
-            {agent.actionType === "edit" ? "编辑中" : "读取中"}
+            {agent.actionType === "edit" ? labels.editing : labels.reading}
           </span>
         </div>
       ))}
-      <TooltipEditFooter tile={tile} />
+      <TooltipEditFooter tile={tile} formatValue={formatValue} />
     </div>
   );
 }

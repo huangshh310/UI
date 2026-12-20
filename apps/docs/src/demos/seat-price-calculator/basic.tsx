@@ -3,4 +3,6 @@
  */
 import { SeatPriceCalculator } from "@matt-ui/ui/catalog";
 
-export const SeatPriceCalculatorBasic = () => <SeatPriceCalculator fit />;
+const SeatPriceCalculatorBasic = () => <SeatPriceCalculator fit />;
+
+export default SeatPriceCalculatorBasic;

@@ -20,8 +20,8 @@ export default function StepperFormBasicDemo() {
       <StepperForm
         title="新建工作区流程"
         steps={WORKSPACE_STEPS}
-        initialValues={INITIAL_FORM_VALUES}
-        submitLabel="创建工作区"
+        defaultValues={INITIAL_FORM_VALUES}
+        labels={{ submit: "创建工作区" }}
         success={renderBasicSuccess}
         surface="clean"
       />

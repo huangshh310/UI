@@ -2,13 +2,16 @@
 
 /**
  * AvatarStack：支持在线状态指示、溢出计数与方向感知悬停提示的叠放头像组。
+ * 成员数据与点击后的业务行为都由使用者提供，组件只负责叠放、折叠与提示。
  */
 import { cn } from "@matt-ui/utils";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { Avatar } from "../avatar/index.js";
 import { DirectionalTooltip, DirectionalTooltipProvider } from "../directional-tooltip/index.js";
+import { DEFAULT_AVATAR_STACK_LABELS } from "./avatar-stack.model.js";
 import type {
   AvatarStackItem,
+  AvatarStackLabels,
   AvatarStackProps,
   AvatarStackRing,
   AvatarStackSize,
@@ -27,100 +30,106 @@ const AVATAR_TONES = [
   "bg-violet-500/14 text-violet-900 dark:bg-violet-400/20 dark:text-violet-100",
 ];
 
-const getInitials = (item: AvatarStackItem) =>
-  item.initials ?? item.name.trim().slice(0, 2).toUpperCase();
-
-const AvatarGraphic = ({ item, tone }: { item: AvatarStackItem; tone?: string }) => (
-  <Avatar
-    name={item.name}
-    src={item.src}
-    fallback={getInitials(item)}
-    className={cn("size-full border-foreground/10 dark:border-white/15", tone)}
-  />
-);
-
-const STATUS_LABELS: Record<NonNullable<AvatarStackItem["status"]>, string> = {
-  online: "在线",
-  busy: "忙碌",
-  away: "离开",
-  offline: "离线",
-};
-
-const AvatarCell = ({
-  item,
-  index,
-  size,
-  ring,
-  interactive,
-  tooltipDelay,
-  onItemClick,
-}: {
-  item: AvatarStackItem;
-  index: number;
+interface CellShared {
   size: AvatarStackSize;
   ring: AvatarStackRing;
   interactive: boolean;
   tooltipDelay: number;
+  labels: AvatarStackLabels;
+}
+
+const AvatarStatusDot = ({
+  status,
+  size,
+  ring,
+}: {
+  status: NonNullable<AvatarStackItem["status"]>;
+  size: AvatarStackSize;
+  ring: AvatarStackRing;
+}) => (
+  <span
+    aria-hidden="true"
+    data-slot="avatar-stack-status"
+    className={avatarStackStatusVariants({ status, size, ring })}
+  />
+);
+
+interface AvatarCellProps {
+  item: AvatarStackItem;
+  index: number;
+  shared: CellShared;
   onItemClick?: (item: AvatarStackItem) => void;
-}) => {
+}
+
+const AvatarCell = ({ item, index, shared, onItemClick }: AvatarCellProps) => {
   const statusId = useId();
-  const tone = AVATAR_TONES[index % AVATAR_TONES.length];
-  const statusText = item.status ? STATUS_LABELS[item.status] : undefined;
-  const tip = item.role ? `${item.name} · ${item.role}` : item.name;
+  const { size, ring, interactive, labels } = shared;
+  const statusText = item.status ? labels.status[item.status] : undefined;
   return (
-    <DirectionalTooltip content={tip} side="top" delay={tooltipDelay}>
-      <button
-        type="button"
-        aria-label={item.name}
-        aria-describedby={statusText ? statusId : undefined}
-        onClick={() => onItemClick?.(item)}
-        className={avatarStackItemVariants({ size, ring, interactive })}
+    <>
+      <DirectionalTooltip
+        content={labels.tooltip(item.name, item.role)}
+        side="top"
+        delay={shared.tooltipDelay}
       >
-        <AvatarGraphic item={item} tone={tone} />
-        {item.status && (
-          <>
-            <span id={statusId} className="sr-only">
-              {statusText}
-            </span>
-            <span
-              aria-hidden="true"
-              className={avatarStackStatusVariants({ status: item.status, size, ring })}
+        <button
+          type="button"
+          aria-describedby={statusText ? statusId : undefined}
+          data-slot="avatar-stack-item"
+          onClick={() => onItemClick?.(item)}
+          className={avatarStackItemVariants({ size, ring, interactive })}
+        >
+          <span className="sr-only">{item.name}</span>
+          <span aria-hidden="true" className="contents">
+            <Avatar
+              name={item.name}
+              src={item.src}
+              fallback={item.initials ?? item.name.trim().slice(0, 2).toUpperCase()}
+              className={cn(
+                "size-full border-foreground/10 dark:border-white/15",
+                AVATAR_TONES[index % AVATAR_TONES.length],
+              )}
             />
-          </>
-        )}
-      </button>
-    </DirectionalTooltip>
+          </span>
+          {item.status && <AvatarStatusDot status={item.status} size={size} ring={ring} />}
+        </button>
+      </DirectionalTooltip>
+      {statusText && (
+        <span id={statusId} className="sr-only">
+          {statusText}
+        </span>
+      )}
+    </>
   );
 };
 
 const OverflowPill = ({
   hiddenItems,
-  size,
-  ring,
-  interactive,
-  tooltipDelay,
+  shared,
   onOverflowClick,
 }: {
   hiddenItems: AvatarStackItem[];
-  size: AvatarStackSize;
-  ring: AvatarStackRing;
-  interactive: boolean;
-  tooltipDelay: number;
-  onOverflowClick?: () => void;
+  shared: CellShared;
+  onOverflowClick?: (hiddenItems: AvatarStackItem[]) => void;
 }) => {
-  const names = hiddenItems.map((m) => m.name).join("、");
+  const { size, ring, interactive, labels } = shared;
   return (
-    <DirectionalTooltip content={names} side="top" delay={tooltipDelay}>
+    <DirectionalTooltip
+      content={labels.overflowNames(hiddenItems.map((m) => m.name))}
+      side="top"
+      delay={shared.tooltipDelay}
+    >
       <button
         type="button"
-        aria-label={`还有 ${hiddenItems.length} 位成员`}
-        onClick={onOverflowClick}
+        data-slot="avatar-stack-overflow"
+        onClick={() => onOverflowClick?.(hiddenItems)}
         className={cn(
           avatarStackItemVariants({ size, ring, interactive }),
           "z-10 border border-solid border-border/85 bg-secondary font-mono font-semibold text-foreground tabular-nums dark:border-white/12 dark:bg-popover",
         )}
       >
-        +{hiddenItems.length}
+        <span className="sr-only">{labels.overflow(hiddenItems.length)}</span>
+        <span aria-hidden="true">+{hiddenItems.length}</span>
       </button>
     </DirectionalTooltip>
   );
@@ -136,9 +145,12 @@ export const AvatarStack = ({
   onItemClick,
   onOverflowClick,
   tooltipDelay = 160,
+  labels,
   className,
+  ...props
 }: AvatarStackProps) => {
-  const visible = items.slice(0, max);
+  const text = useMemo(() => ({ ...DEFAULT_AVATAR_STACK_LABELS, ...labels }), [labels]);
+  const shared: CellShared = { size, ring, interactive, tooltipDelay, labels: text };
   const hidden = items.slice(max);
 
   return (
@@ -147,28 +159,19 @@ export const AvatarStack = ({
         data-slot="avatar-stack"
         data-size={size}
         className={cn(avatarStackGroupVariants({ size, spacing }), className)}
+        {...props}
       >
-        {visible.map((item, index) => (
+        {items.slice(0, max).map((item, index) => (
           <AvatarCell
             key={item.id}
             item={item}
             index={index}
-            size={size}
-            ring={ring}
-            interactive={interactive}
-            tooltipDelay={tooltipDelay}
+            shared={shared}
             onItemClick={onItemClick}
           />
         ))}
         {hidden.length > 0 && (
-          <OverflowPill
-            hiddenItems={hidden}
-            size={size}
-            ring={ring}
-            interactive={interactive}
-            tooltipDelay={tooltipDelay}
-            onOverflowClick={onOverflowClick}
-          />
+          <OverflowPill hiddenItems={hidden} shared={shared} onOverflowClick={onOverflowClick} />
         )}
       </div>
     </DirectionalTooltipProvider>

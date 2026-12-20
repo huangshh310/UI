@@ -3,14 +3,8 @@ import { RotateCw } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
 import { FlameIcon } from "./agent-flame-graph.icon.js";
-import {
-  flameKinds,
-  flameSelf,
-  flameStates,
-  type FlameFormats,
-  type FlameFrame,
-} from "./agent-flame-graph.model.js";
-import type { AgentFlameGraphProps } from "./agent-flame-graph.types.js";
+import { flameSelf, type FlameFormats, type FlameFrame } from "./agent-flame-graph.model.js";
+import type { AgentFlameGraphBaseProps, AgentFlameGraphLabels } from "./agent-flame-graph.types.js";
 import { flameButton } from "./agent-flame-graph.variants.js";
 
 export interface FlameAnchor {
@@ -21,17 +15,18 @@ interface CardProps {
   frame: FlameFrame;
   formats: FlameFormats;
   anchor: FlameAnchor;
-  retry: AgentFlameGraphProps["onRetry"];
+  retry: AgentFlameGraphBaseProps["onRetryNode"];
   back: () => void;
+  labels: AgentFlameGraphLabels;
 }
-function CallStats({ frame, formats }: Pick<CardProps, "frame" | "formats">) {
+function CallStats({ frame, formats, labels }: Pick<CardProps, "frame" | "formats" | "labels">) {
   const self = flameSelf(frame);
   const share = frame.time ? Math.round((100 * self) / frame.time) : 0;
   const fields = [
-    ["总耗时", formats.time(frame.time)],
-    ["自身耗时", `${formats.time(self)} · ${share}%`],
-    ["Token", frame.tokens ? formats.tokens(frame.tokens) : "–"],
-    ["费用", frame.cost ? formats.cost(frame.cost) : "–"],
+    [labels.totalTime, formats.time(frame.time)],
+    [labels.selfTime, `${formats.time(self)} · ${share}%`],
+    [labels.metrics.tokens, frame.tokens ? formats.tokens(frame.tokens) : "–"],
+    [labels.cost, frame.cost ? formats.cost(frame.cost) : "–"],
   ];
   return (
     <dl className="m-0 grid grid-cols-2 gap-x-2 gap-y-1.5">
@@ -44,7 +39,12 @@ function CallStats({ frame, formats }: Pick<CardProps, "frame" | "formats">) {
     </dl>
   );
 }
-function RetryAction({ frame, back, retry }: Pick<CardProps, "frame" | "back" | "retry">) {
+function RetryAction({
+  frame,
+  back,
+  retry,
+  labels,
+}: Pick<CardProps, "frame" | "back" | "retry" | "labels">) {
   const { node, status } = frame;
   return (
     <>
@@ -67,10 +67,10 @@ function RetryAction({ frame, back, retry }: Pick<CardProps, "frame" | "back" | 
             }}
           >
             <RotateCw size={12} aria-hidden="true" />
-            重试
+            {labels.retry}
           </button>
           <span className="text-muted-foreground">
-            或按 <kbd className="rounded-sm bg-muted px-1 font-mono">R</kbd>
+            {labels.retryShortcut} <kbd className="rounded-sm bg-muted px-1 font-mono">R</kbd>
           </span>
         </div>
       )}
@@ -108,11 +108,11 @@ function useCardPosition(anchor: FlameAnchor) {
   }, [anchor]);
   return ref;
 }
-export function FlameCard({ frame, formats, anchor, retry, back }: CardProps) {
+export function FlameCard({ frame, formats, anchor, retry, back, labels }: CardProps) {
   const { node, status } = frame;
   const reduced = useReducedMotion();
   const ref = useCardPosition(anchor);
-  const subtitle = [flameKinds[node.kind], node.model ?? node.tool].filter(Boolean).join(" · ");
+  const subtitle = [labels.kinds[node.kind], node.model ?? node.tool].filter(Boolean).join(" · ");
   return (
     <div
       data-flame-card=""
@@ -139,18 +139,18 @@ export function FlameCard({ frame, formats, anchor, retry, back }: CardProps) {
           </div>
           {status !== "done" && (
             <span className={status === "failed" ? "text-destructive" : "text-(--fg-blue)"}>
-              {flameStates[status]}
+              {labels.states[status]}
             </span>
           )}
         </div>
-        <CallStats frame={frame} formats={formats} />
+        <CallStats frame={frame} formats={formats} labels={labels} />
         {node.error && (
           <div className="rounded-md bg-destructive/10 px-2 py-1.5 text-destructive">
             {node.error}
           </div>
         )}
         {node.detail && <div className="text-muted-foreground">{node.detail}</div>}
-        <RetryAction frame={frame} back={back} retry={retry} />
+        <RetryAction frame={frame} back={back} retry={retry} labels={labels} />
       </motion.div>
     </div>
   );

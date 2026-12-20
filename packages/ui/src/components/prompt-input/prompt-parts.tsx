@@ -9,6 +9,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type {
   PromptInputFooterProps,
   PromptInputHeaderProps,
+  PromptInputLabels,
   PromptInputSize,
   PromptInputStatus,
   PromptInputSubmitProps,
@@ -18,17 +19,35 @@ import type {
 } from "./prompt-input.types.js";
 import { PROMPT_FOCUS_RING } from "./prompt-input.variants.js";
 
+export const DEFAULT_PROMPT_INPUT_LABELS: PromptInputLabels = {
+  inputAria: "指令输入框",
+  placeholder: "输入你的问题，或键入 / 呼出快捷指令…",
+  attach: "添加附件",
+  send: "发送",
+  submitting: "提交中",
+  queue: "加入待发队列",
+  stop: "停止生成",
+  slashMenu: "快捷指令菜单",
+  removeContext: (label) => `移除上下文 ${label}`,
+  removeAttachment: (name) => `移除附件 ${name}`,
+};
+
 export interface PromptContextValue {
   text: string;
   status: PromptInputStatus;
   size: PromptInputSize;
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
   canSubmit: boolean;
   canQueue: boolean;
+  hasSubmitAction: boolean;
   invalid: boolean;
   describedBy?: string;
   maxLength?: number;
   placeholder: string;
   ariaLabel: string;
+  labels: PromptInputLabels;
   registerTextarea: (el: HTMLTextAreaElement | null) => void;
   updateText: (next: string) => void;
   submitOrQueue: () => void;
@@ -40,11 +59,16 @@ export const PromptCtx = createContext<PromptContextValue>({
   text: "",
   status: "idle",
   size: "md",
+  disabled: false,
+  readOnly: false,
+  required: false,
   canSubmit: false,
   canQueue: false,
+  hasSubmitAction: false,
   invalid: false,
-  placeholder: "输入你的问题…",
-  ariaLabel: "指令输入框",
+  placeholder: DEFAULT_PROMPT_INPUT_LABELS.placeholder,
+  ariaLabel: DEFAULT_PROMPT_INPUT_LABELS.inputAria,
+  labels: DEFAULT_PROMPT_INPUT_LABELS,
   registerTextarea: () => {},
   updateText: () => {},
   submitOrQueue: () => {},
@@ -54,10 +78,12 @@ export const PromptCtx = createContext<PromptContextValue>({
 const ModelPills = ({
   models,
   selectedModel,
+  disabled,
   onSelect,
 }: {
   models: PromptModelOption[];
   selectedModel?: string;
+  disabled?: boolean;
   onSelect?: (id: string) => void;
 }) => (
   <div className="inline-flex items-center gap-0.5 rounded-full border border-solid border-border/75 bg-secondary/75 p-0.5 dark:border-white/10 dark:bg-white/7">
@@ -67,10 +93,11 @@ const ModelPills = ({
         <button
           key={id}
           type="button"
+          disabled={disabled}
           aria-pressed={active}
           onClick={() => onSelect?.(id)}
           className={cn(
-            "h-7 cursor-pointer rounded-full border border-solid border-transparent px-2.5 font-sans text-xs font-medium transition-all duration-(--ui-duration-fast)",
+            "h-7 cursor-pointer rounded-full border border-solid border-transparent px-2.5 font-sans text-xs font-medium transition-all duration-(--ui-duration-fast) disabled:pointer-events-none disabled:opacity-45",
             PROMPT_FOCUS_RING,
             active
               ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:bg-card"
@@ -108,50 +135,59 @@ export const PromptInputTools = ({ className, ...props }: PromptInputToolsProps)
   />
 );
 
-const resolveSubmitMeta = (status: PromptInputStatus, canSubmit: boolean, canQueue: boolean) => {
-  const isQueue = status === "streaming" && canQueue;
-  const isSubmitting = status === "submitting";
-  const enabled = (canSubmit || isQueue) && status !== "disabled" && !isSubmitting;
-  const label = isQueue ? "加入待发队列" : isSubmitting ? "提交中" : "发送";
+const resolveSubmitMeta = (ctx: PromptContextValue) => {
+  const isQueue = ctx.status === "streaming" && ctx.canQueue;
+  const isSubmitting = ctx.status === "submitting";
+  const enabled = (ctx.canSubmit || isQueue) && !ctx.disabled && !ctx.readOnly && !isSubmitting;
+  const label = isQueue ? ctx.labels.queue : isSubmitting ? ctx.labels.submitting : ctx.labels.send;
   return { isQueue, isSubmitting, enabled, label };
 };
 
-const SubmitGlyph = ({ isSubmitting, isQueue }: { isSubmitting: boolean; isQueue: boolean }) => {
-  if (isSubmitting) {
-    return (
-      <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
-    );
-  }
-  if (isQueue) return <ListPlus aria-hidden="true" className="size-4" />;
-  return <ArrowUp aria-hidden="true" className="size-4" />;
-};
+const SubmitGlyph = ({ isSubmitting, isQueue }: { isSubmitting: boolean; isQueue: boolean }) =>
+  isSubmitting ? (
+    <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
+  ) : isQueue ? (
+    <ListPlus aria-hidden="true" className="size-4" />
+  ) : (
+    <ArrowUp aria-hidden="true" className="size-4" />
+  );
+
+const StopButton = ({
+  ctx,
+  className,
+  onClick,
+  ...props
+}: PromptInputSubmitProps & { ctx: PromptContextValue }) => (
+  <button
+    type="button"
+    aria-label={ctx.labels.stop}
+    disabled={ctx.disabled}
+    data-slot="prompt-input-submit"
+    onClick={(e) => {
+      ctx.onStop?.();
+      onClick?.(e);
+    }}
+    className={cn(
+      "inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-solid border-transparent bg-primary text-primary-foreground shadow-xs transition-transform duration-(--ui-duration-fast) hover:opacity-90 active:scale-95 disabled:pointer-events-none disabled:opacity-45",
+      PROMPT_FOCUS_RING,
+      className,
+    )}
+    {...props}
+  >
+    <Square aria-hidden="true" className="size-3 fill-current" />
+  </button>
+);
 
 export const PromptInputSubmit = ({ className, onClick, ...props }: PromptInputSubmitProps) => {
   const ctx = useContext(PromptCtx);
 
   if (ctx.status === "streaming" && !ctx.canQueue) {
-    return (
-      <button
-        type="button"
-        aria-label="停止生成"
-        data-slot="prompt-input-submit"
-        onClick={(e) => {
-          ctx.onStop?.();
-          onClick?.(e);
-        }}
-        className={cn(
-          "inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-solid border-transparent bg-primary text-primary-foreground shadow-xs transition-transform duration-(--ui-duration-fast) hover:opacity-90 active:scale-95",
-          PROMPT_FOCUS_RING,
-          className,
-        )}
-        {...props}
-      >
-        <Square aria-hidden="true" className="size-3 fill-current" />
-      </button>
-    );
+    if (!ctx.onStop && !onClick) return null;
+    return <StopButton ctx={ctx} className={className} onClick={onClick} {...props} />;
   }
 
-  const meta = resolveSubmitMeta(ctx.status, ctx.canSubmit, ctx.canQueue);
+  if (!ctx.hasSubmitAction && !onClick) return null;
+  const meta = resolveSubmitMeta(ctx);
 
   return (
     <button
@@ -185,7 +221,7 @@ const counterToneClass = (length: number, maxLength: number) => {
   return "text-muted-foreground";
 };
 
-export const DefaultToolbar = (p: {
+interface DefaultToolbarProps {
   onAttach?: () => void;
   models: PromptModelOption[];
   selectedModel?: string;
@@ -195,13 +231,16 @@ export const DefaultToolbar = (p: {
   maxLength?: number;
   length: number;
   disabled: boolean;
-}) => (
+  labels: PromptInputLabels;
+}
+
+export const DefaultToolbar = (p: DefaultToolbarProps) => (
   <PromptInputFooter>
     <PromptInputTools>
       {p.onAttach && (
         <button
           type="button"
-          aria-label="添加附件"
+          aria-label={p.labels.attach}
           disabled={p.disabled}
           onClick={p.onAttach}
           className={cn(
@@ -213,7 +252,12 @@ export const DefaultToolbar = (p: {
         </button>
       )}
       {p.models.length > 0 && (
-        <ModelPills models={p.models} selectedModel={p.selectedModel} onSelect={p.onModelChange} />
+        <ModelPills
+          models={p.models}
+          selectedModel={p.selectedModel}
+          disabled={p.disabled}
+          onSelect={p.onModelChange}
+        />
       )}
       {p.toolbarLeft}
     </PromptInputTools>

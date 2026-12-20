@@ -3,4 +3,6 @@
  */
 import { ParallelCoords } from "@matt-ui/ui/catalog";
 
-export const ParallelCoordsBasic = () => <ParallelCoords fit />;
+const ParallelCoordsBasic = () => <ParallelCoords fit />;
+
+export default ParallelCoordsBasic;

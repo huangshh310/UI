@@ -3,4 +3,6 @@
  */
 import { LikeHeartBurst } from "@matt-ui/ui/catalog";
 
-export const LikeHeartBurstBasic = () => <LikeHeartBurst fit />;
+const LikeHeartBurstBasic = () => <LikeHeartBurst fit />;
+
+export default LikeHeartBurstBasic;

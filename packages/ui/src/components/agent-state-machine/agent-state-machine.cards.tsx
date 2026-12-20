@@ -1,7 +1,12 @@
 import { cn } from "@matt-ui/utils";
 import { Circle, CircleX, Clock3, Target, Wrench } from "lucide-react";
+import type { ReactNode } from "react";
 import { machineCount, type MachineNode } from "./agent-state-machine.model.js";
-import type { MachineState, AgentStateMachineProps } from "./agent-state-machine.types.js";
+import type {
+  AgentStateMachineBaseProps,
+  AgentStateMachineLabels,
+  MachineState,
+} from "./agent-state-machine.types.js";
 import { machineTone } from "./agent-state-machine.variants.js";
 
 function MachinePixels({ seed, working }: { seed: string; working: boolean }) {
@@ -22,6 +27,7 @@ function MachinePixels({ seed, working }: { seed: string; working: boolean }) {
     </svg>
   );
 }
+
 function MachineTools({ tools }: { tools: NonNullable<MachineState["tools"]> }) {
   const clipped = tools.length > 3;
   const tile =
@@ -37,6 +43,7 @@ function MachineTools({ tools }: { tools: NonNullable<MachineState["tools"]> }) 
     </span>
   );
 }
+
 function MachineIcon({ state, now }: { state: MachineState; now: boolean }) {
   const kind = state.kind ?? "normal";
   const Icon = { normal: Circle, waiting: Clock3, error: CircleX, final: Target }[kind];
@@ -50,7 +57,18 @@ function MachineIcon({ state, now }: { state: MachineState; now: boolean }) {
     />
   );
 }
-export function MachineCard({ node, now }: { node: MachineNode; now: boolean }) {
+
+export function MachineCard({
+  node,
+  now,
+  labels,
+  formatValue,
+}: {
+  node: MachineNode;
+  now: boolean;
+  labels: AgentStateMachineLabels;
+  formatValue: (value: number, compact?: boolean) => string;
+}) {
   const { state, visits, time } = node;
   const reached = !!visits || now || !!time;
   return (
@@ -68,29 +86,38 @@ export function MachineCard({ node, now }: { node: MachineNode; now: boolean }) 
       >
         <span className="shrink-0 whitespace-nowrap">
           {reached
-            ? [time, visits ? machineCount(visits, true) : ""].filter(Boolean).join(" · ") ||
-              "当前状态"
-            : "未到达"}
+            ? [time, visits ? machineCount(visits, formatValue, true) : ""]
+                .filter(Boolean)
+                .join(" · ") || labels.currentState
+            : labels.unreached}
         </span>
         {!!state.tools?.length && <MachineTools tools={state.tools} />}
       </span>
     </span>
   );
 }
+
 export function MachineHeading({
   agent,
   title,
   active,
   total,
+  labels,
+  formatValue,
 }: {
-  agent: AgentStateMachineProps["agent"];
-  title?: string;
+  agent: AgentStateMachineBaseProps["agent"];
+  title?: ReactNode;
   active?: MachineNode;
-  total: number;
+  total: number | null;
+  labels: AgentStateMachineLabels;
+  formatValue: (value: number, compact?: boolean) => string;
 }) {
   const name = title ?? agent?.name;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-5 pt-5 text-xs leading-4 text-muted-foreground">
+    <div
+      data-slot="agent-state-machine-header"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-5 pt-5 text-xs leading-4 text-muted-foreground"
+    >
       {agent && <MachinePixels seed={agent.id ?? agent.name} working={false} />}
       {name && (
         <bdi className="max-w-full truncate text-[13px] font-medium text-foreground">{name}</bdi>
@@ -103,16 +130,25 @@ export function MachineHeading({
           <bdi className="truncate">{agent.model}</bdi>
         </span>
       )}
-      <span className="ml-auto whitespace-nowrap tabular-nums">
-        {total.toLocaleString("en-US")} 次转换
-      </span>
-      <MachineStatus state={active?.state} />
+      {total !== null && (
+        <span className="ml-auto whitespace-nowrap tabular-nums">
+          {labels.totalTransitions(formatValue(total, false))}
+        </span>
+      )}
+      <MachineStatus state={active?.state} labels={labels} />
     </div>
   );
 }
-function MachineStatus({ state }: { state?: MachineState }) {
+
+function MachineStatus({
+  state,
+  labels,
+}: {
+  state?: MachineState;
+  labels: AgentStateMachineLabels;
+}) {
   const kind = state?.kind ?? "normal";
-  const status = kind === "normal" ? `运行中 · ${state?.label}` : state?.label;
+  const status = state ? (kind === "normal" ? labels.runningState(state.label) : state.label) : "";
   return (
     <output
       aria-live="polite"
@@ -125,7 +161,7 @@ function MachineStatus({ state }: { state?: MachineState }) {
       {kind === "normal" && (
         <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
       )}
-      <bdi className="truncate">{state && status}</bdi>
+      <bdi className="truncate">{status}</bdi>
     </output>
   );
 }

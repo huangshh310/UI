@@ -186,4 +186,28 @@ describe("Rating 交互精度契约", () => {
     const track = container.querySelector('[data-slot="rating-track"]') as HTMLElement;
     expect(track.getAttribute("aria-labelledby")).toBe("lbl");
   });
+
+  it("labels 覆盖默认无障碍名称与读数模板，formatValue 覆盖数值文本", () => {
+    const { container } = render(
+      <Rating
+        defaultValue={4}
+        showValue
+        formatValue={(value) => `${value} pts`}
+        labels={{ label: "Score", valueText: (value, max) => `${value} of ${max}` }}
+      />,
+    );
+    const track = container.querySelector('[data-slot="rating-track"]') as HTMLElement;
+    expect(track.getAttribute("aria-label")).toBe("Score");
+    expect(track.getAttribute("aria-valuetext")).toBe("4 of 5");
+    expect(container.querySelector('[data-slot="rating-value"]')?.textContent).toBe("4 pts");
+  });
+
+  it("required 标记 aria-required，error 渲染 alert 并关联到轨道", () => {
+    const { container, getByRole } = render(<Rating required error="请给出评分" />);
+    const track = container.querySelector('[data-slot="rating-track"]') as HTMLElement;
+    const alert = getByRole("alert");
+    expect(alert.textContent).toBe("请给出评分");
+    expect(track.getAttribute("aria-required")).toBe("true");
+    expect(track.getAttribute("aria-describedby")).toBe(alert.id);
+  });
 });

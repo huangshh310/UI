@@ -3,4 +3,6 @@
  */
 import { RepoStarButton } from "@matt-ui/ui/catalog";
 
-export const RepoStarButtonBasic = () => <RepoStarButton fit />;
+const RepoStarButtonBasic = () => <RepoStarButton fit />;
+
+export default RepoStarButtonBasic;

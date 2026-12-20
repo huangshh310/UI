@@ -3,4 +3,6 @@
  */
 import { Metro } from "@matt-ui/ui/catalog";
 
-export const MetroBasic = () => <Metro fit />;
+const MetroBasic = () => <Metro fit />;
+
+export default MetroBasic;

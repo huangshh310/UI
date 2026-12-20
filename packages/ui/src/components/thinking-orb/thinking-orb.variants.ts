@@ -2,9 +2,9 @@
  * ThinkingOrb 的样式定义：无框悬浮、柔和凹槽托盘、轻盈呼吸光环与极简状态胶囊。
  */
 import { cva } from "class-variance-authority";
-import type { ThinkingOrbState } from "./thinking-orb.types.js";
+import type { ThinkingOrbLabels, ThinkingOrbState } from "./thinking-orb.types.js";
 
-export const THINKING_ORB_STATE_LABELS: Record<ThinkingOrbState, string> = {
+export const DEFAULT_THINKING_ORB_LABELS: ThinkingOrbLabels = {
   working: "处理中",
   searching: "检索中",
   solving: "求解中",
@@ -14,6 +14,7 @@ export const THINKING_ORB_STATE_LABELS: Record<ThinkingOrbState, string> = {
   composing: "组织回答",
   breathing: "静候待命",
   shaping: "构思塑形",
+  ariaLabel: (label) => `智能体状态球：${label}`,
 };
 
 export interface OrbThemeAccent {

@@ -15,7 +15,9 @@ import {
   type ComponentProps,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -61,6 +63,14 @@ export const ratingValueVariants = cva("text-muted-foreground tabular-nums", {
 });
 export type RatingSize = VariantProps<typeof ratingVariants>["size"];
 
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface RatingLabels {
+  /** 未提供 aria-label / aria-labelledby 时轨道的无障碍名称 */
+  label: string;
+  /** 读屏播报的分值文本，同时用于只读态图片名称 */
+  valueText: (value: number, max: number) => string;
+}
+
 export interface RatingProps extends Omit<ComponentProps<"div">, "onChange" | "defaultValue"> {
   /** 受控值；传入后组件不维护内部状态 */
   value?: number;
@@ -78,13 +88,28 @@ export interface RatingProps extends Omit<ComponentProps<"div">, "onChange" | "d
   name?: string;
   /** 在尾部显示数值文本 */
   showValue?: boolean;
+  /** 必填：轨道标记 aria-required */
+  required?: boolean;
+  /** 错误提示；存在时渲染 role=alert 文案并经 aria-describedby 关联到轨道 */
+  error?: ReactNode;
+  /** 覆盖尾部数值文本格式，默认一位小数 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<RatingLabels>;
   /** 尺寸规格 */
   size?: RatingSize;
   /** 自定义星形图标；默认五角星 */
-  icon?: React.ReactNode;
+  icon?: ReactNode;
   /** 值变更回调（用户交互触发，精度按 step 对齐） */
   onValueChange?: (value: number) => void;
 }
+export const DEFAULT_RATING_LABELS: RatingLabels = {
+  label: "评分",
+  valueText: (value, max) => `${value} / ${max}`,
+};
+
+/** 尾部数值文本的默认格式：一位小数 */
+const formatRatingValue = (value: number) => value.toFixed(1);
 /** step 的小数位数决定对齐精度:0.1 步进不会产出 0.30000000000000004 这类浮点噪声 */
 const decimalPlaces = (step: number): number => {
   const text = String(step);
@@ -322,7 +347,7 @@ const RatingStar = ({
   index: number;
   displayValue: number;
   size: NonNullable<RatingProps["size"]>;
-  icon: React.ReactNode;
+  icon: ReactNode;
 }) => {
   const fillPercent = Math.min(Math.max(displayValue - index, 0), 1) * 100;
   const iconSize = STAR_ICON_SIZE[size ?? "default"];
@@ -342,40 +367,53 @@ const RatingStar = ({
   );
 };
 
+/** 轨道、数值文本与错误提示共享的展示配置 */
+interface RatingView {
+  labels: RatingLabels;
+  format: (value: number) => string;
+  max: number;
+  size: NonNullable<RatingProps["size"]>;
+  interactive: boolean;
+  disabled: boolean;
+  required: boolean;
+  ariaLabel: string | undefined;
+  ariaLabelledby: string | undefined;
+  ariaDescribedby: string | undefined;
+}
+
 /** slider 态的 ARIA 属性集;img 态在外层单独组装 */
-const sliderAria = (committed: number, max: number) =>
+const sliderAria = (committed: number, view: RatingView) =>
   ({
     tabIndex: 0,
     "aria-valuemin": 0,
-    "aria-valuemax": max,
+    "aria-valuemax": view.max,
     "aria-valuenow": committed,
-    "aria-valuetext": `${committed} / ${max}`,
+    "aria-valuetext": view.labels.valueText(committed, view.max),
+    "aria-required": view.required || undefined,
   }) as const;
+
+/** 未显式命名时的默认无障碍名称：交互态为通用名称，只读态附带分值 */
+const trackLabel = (view: RatingView, committed: number) => {
+  if (view.ariaLabel !== undefined) return view.ariaLabel;
+  if (view.ariaLabelledby) return undefined;
+  if (view.interactive) return view.labels.label;
+  return `${view.labels.label} ${view.labels.valueText(committed, view.max)}`;
+};
 
 /** 星轨：交互态是滑杆控件,只读/禁用态是图片语义 */
 const RatingTrack = ({
   controller,
-  interactive,
-  disabled,
-  ariaLabel,
-  ariaLabelledby,
-  ariaDescribedby,
-  max,
+  view,
   children,
 }: {
   controller: ReturnType<typeof useRating>;
-  interactive: boolean;
-  disabled: boolean;
-  ariaLabel: string | undefined;
-  ariaLabelledby: string | undefined;
-  ariaDescribedby: string | undefined;
-  max: number;
-  children: React.ReactNode;
+  view: RatingView;
+  children: ReactNode;
 }) => {
   const trackClass = cn(
     "inline-flex items-center gap-0.5 rounded-sm outline-none",
-    interactive && "cursor-pointer focus-visible:ring-1 focus-visible:ring-ring",
-    disabled && "cursor-not-allowed opacity-50",
+    view.interactive && "cursor-pointer focus-visible:ring-1 focus-visible:ring-ring",
+    view.disabled && "cursor-not-allowed opacity-50",
   );
   return (
     // 复合滑杆控件:星位渲染/半星精度/悬停预览无法用原生 input[type=range] 承载,
@@ -383,20 +421,13 @@ const RatingTrack = ({
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/prefer-tag-over-role, jsx-a11y/role-has-required-aria-props, jsx-a11y/role-supports-aria-props
     <div
       data-slot="rating-track"
-      role={interactive ? "slider" : "img"}
+      role={view.interactive ? "slider" : "img"}
       className={trackClass}
-      aria-label={
-        ariaLabel ??
-        (ariaLabelledby
-          ? undefined
-          : interactive
-            ? "评分"
-            : `评分 ${controller.committed} / ${max}`)
-      }
-      aria-labelledby={ariaLabelledby}
-      aria-describedby={ariaDescribedby}
-      {...(interactive ? sliderAria(controller.committed, max) : {})}
-      aria-disabled={disabled || undefined}
+      aria-label={trackLabel(view, controller.committed)}
+      aria-labelledby={view.ariaLabelledby}
+      aria-describedby={view.ariaDescribedby}
+      {...(view.interactive ? sliderAria(controller.committed, view) : {})}
+      aria-disabled={view.disabled || undefined}
       onKeyDown={controller.handleKeyDown}
       onClick={controller.handleClick}
       onMouseMove={controller.handleMouseMove}
@@ -421,118 +452,128 @@ const RatingFormInput = ({
   return <input type="hidden" data-form-value="" name={name} value={value} />;
 };
 
-/** 尾部的一位小数数值标签 */
-const RatingValueText = ({
-  visible,
-  displayValue,
-  size,
-}: {
-  visible: boolean;
-  displayValue: number;
-  size: NonNullable<RatingProps["size"]>;
-}) => {
-  if (!visible) return null;
-  return (
-    <span data-slot="rating-value" className={cn(ratingValueVariants({ size }))}>
-      {displayValue.toFixed(1)}
-    </span>
-  );
-};
-
 /** 星轨、表单输入与数值标签的组装;从 Rating 拆出控制扁平化后的函数行数 */
 const RatingContent = ({
   controller,
-  interactive,
-  disabled,
-  ariaLabel,
-  ariaLabelledby,
-  ariaDescribedby,
-  max,
-  size,
+  view,
   icon,
   name,
   showValue,
 }: {
   controller: ReturnType<typeof useRating>;
-  interactive: boolean;
-  disabled: boolean;
-  ariaLabel: string | undefined;
-  ariaLabelledby: string | undefined;
-  ariaDescribedby: string | undefined;
-  max: number;
-  size: NonNullable<RatingProps["size"]>;
-  icon: React.ReactNode;
+  view: RatingView;
+  icon: ReactNode;
   name: string | undefined;
   showValue: boolean;
 }) => (
   <>
-    <RatingTrack
-      controller={controller}
-      interactive={interactive}
-      disabled={disabled}
-      ariaLabel={ariaLabel}
-      ariaLabelledby={ariaLabelledby}
-      ariaDescribedby={ariaDescribedby}
-      max={max}
-    >
-      {Array.from({ length: max }, (_, index) => (
+    <RatingTrack controller={controller} view={view}>
+      {Array.from({ length: view.max }, (_, index) => (
         <RatingStar
           key={index}
           index={index}
           displayValue={controller.displayValue}
-          size={size}
+          size={view.size}
           icon={icon}
         />
       ))}
     </RatingTrack>
-    <RatingFormInput name={name} interactive={interactive} value={controller.committed} />
-    <RatingValueText visible={showValue} displayValue={controller.displayValue} size={size} />
+    <RatingFormInput name={name} interactive={view.interactive} value={controller.committed} />
+    {showValue && (
+      <span data-slot="rating-value" className={cn(ratingValueVariants({ size: view.size }))}>
+        {view.format(controller.displayValue)}
+      </span>
+    )}
   </>
 );
 
-const Rating = ({
-  value,
-  defaultValue = 0,
-  max = 5,
-  step = 1,
-  disabled = false,
-  readOnly = false,
-  name,
-  showValue = false,
-  size: sizeProp,
-  icon,
-  onValueChange,
-  className,
-  "aria-label": ariaLabel,
-  "aria-labelledby": ariaLabelledby,
-  "aria-describedby": ariaDescribedby,
-  ...props
-}: RatingProps) => {
-  const size = sizeProp ?? "default";
-  const interactive = !disabled && !readOnly;
-  const controller = useRating({ value, defaultValue, max, step, interactive, onValueChange });
-  const rootRef = useRatingFormReset(value !== undefined, controller.reset);
+const hasContent = (node: ReactNode) =>
+  node !== undefined && node !== null && node !== false && node !== "";
+
+const resolveDescribedBy = (external: string | undefined, errorId: string, invalid: boolean) => {
+  const merged = [external, invalid ? errorId : undefined].filter(Boolean).join(" ");
+  return merged || undefined;
+};
+
+/** 去掉组件自身属性，剩余原生 div 属性透传到根节点 */
+const nativeDivProps = ({
+  value: _value,
+  defaultValue: _defaultValue,
+  max: _max,
+  step: _step,
+  disabled: _disabled,
+  readOnly: _readOnly,
+  required: _required,
+  error: _error,
+  name: _name,
+  showValue: _showValue,
+  size: _size,
+  icon: _icon,
+  formatValue: _formatValue,
+  labels: _labels,
+  onValueChange: _onValueChange,
+  className: _className,
+  "aria-label": _ariaLabel,
+  "aria-labelledby": _ariaLabelledby,
+  "aria-describedby": _ariaDescribedby,
+  ...rest
+}: RatingProps) => rest;
+
+const RatingError = ({ id, error }: { id: string; error: ReactNode }) => (
+  <p id={id} role="alert" data-slot="rating-error" className="m-0 w-full text-xs text-destructive">
+    {error}
+  </p>
+);
+
+/** 合并默认文案与格式化函数，组装展示配置 */
+const useRatingView = (props: RatingProps, errorId: string, invalid: boolean): RatingView => {
+  const labels = useMemo(() => ({ ...DEFAULT_RATING_LABELS, ...props.labels }), [props.labels]);
+  const disabled = Boolean(props.disabled);
+  const readOnly = Boolean(props.readOnly);
+  return {
+    labels,
+    format: props.formatValue ?? formatRatingValue,
+    max: props.max ?? 5,
+    size: props.size ?? "default",
+    interactive: !disabled && !readOnly,
+    disabled,
+    required: Boolean(props.required),
+    ariaLabel: props["aria-label"],
+    ariaLabelledby: props["aria-labelledby"],
+    ariaDescribedby: resolveDescribedBy(props["aria-describedby"], errorId, invalid),
+  };
+};
+
+const Rating = (props: RatingProps) => {
+  const errorId = useId();
+  const invalid = hasContent(props.error);
+  const view = useRatingView(props, errorId, invalid);
+  const controller = useRating({
+    value: props.value,
+    defaultValue: props.defaultValue ?? 0,
+    max: view.max,
+    step: props.step ?? 1,
+    interactive: view.interactive,
+    onValueChange: props.onValueChange,
+  });
+  const rootRef = useRatingFormReset(props.value !== undefined, controller.reset);
 
   return (
     <div
       data-slot="rating"
+      data-invalid={invalid ? "" : undefined}
       ref={rootRef}
-      className={cn(ratingVariants({ size }), className)}
-      {...props}
+      className={cn(ratingVariants({ size: view.size }), invalid && "flex-wrap", props.className)}
+      {...nativeDivProps(props)}
     >
       <RatingContent
         controller={controller}
-        interactive={interactive}
-        disabled={disabled}
-        ariaLabel={ariaLabel}
-        ariaLabelledby={ariaLabelledby}
-        ariaDescribedby={ariaDescribedby}
-        max={max}
-        size={size}
-        icon={icon ?? null}
-        name={name}
-        showValue={showValue}
+        view={view}
+        icon={props.icon ?? null}
+        name={props.name}
+        showValue={Boolean(props.showValue)}
       />
+      {invalid && <RatingError id={errorId} error={props.error} />}
     </div>
   );
 };

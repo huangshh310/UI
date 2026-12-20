@@ -2,5 +2,6 @@
   "name": "otp-input",
   "title": "OTP Input",
   "description": "一次性验证码输入框，支持四种槽位形态、自动推进、整段粘贴与弹簧落位反馈。",
-  "categories": ["forms"]
+  "categories": ["forms"],
+  "kind": "form"
 }

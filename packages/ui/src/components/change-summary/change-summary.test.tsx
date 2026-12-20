@@ -1,12 +1,17 @@
+/**
+ * ChangeSummary 单元测试：用户数据渲染、adapter 转换、数据状态、事件载荷、labels 与格式化覆盖。
+ */
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChangeSummary } from "../../index.js";
-import type { ChangeSummaryMetric } from "../../index.js";
+import type { ChangeSummaryItem } from "../../index.js";
 
 afterEach(cleanup);
 
-const METRICS: ChangeSummaryMetric[] = [
+const baselines = () => document.querySelectorAll('[data-slot="change-summary-baseline"]');
+
+const METRICS: ChangeSummaryItem[] = [
   {
     id: "sessions",
     label: "活跃会话",
@@ -35,9 +40,9 @@ const METRICS: ChangeSummaryMetric[] = [
 
 describe("ChangeSummary", () => {
   it("渲染标题、周期、指标值与自动推导的趋势百分比", () => {
-    render(<ChangeSummary title="本周运行变化" period="近 7 天" metrics={METRICS} />);
+    render(<ChangeSummary title="本周运行变化" period="近 7 天" data={METRICS} />);
 
-    expect(screen.getByRole("region", { name: /本周运行变化/ })).toBeTruthy();
+    expect(screen.getByRole("article", { name: "本周运行变化" })).toBeTruthy();
     expect(screen.getByText("近 7 天")).toBeTruthy();
     expect(screen.getByText("+5.8%")).toBeTruthy();
     expect(screen.getByText("−17.9%")).toBeTruthy();
@@ -46,28 +51,37 @@ describe("ChangeSummary", () => {
     expect(document.querySelectorAll('[data-slot="change-summary-metric"]')).toHaveLength(3);
   });
 
-  it("按好坏语义而非方向着色：上升是坏事的指标染红", () => {
-    render(<ChangeSummary metrics={METRICS} />);
+  it("按好坏语义而非方向着色：上升是坏事的指标标记为 negative", () => {
+    render(<ChangeSummary data={METRICS} />);
 
-    const deltas = document.querySelectorAll('[data-slot="change-summary-delta"]');
-    const tickets = Array.from(deltas).find((el) => el.textContent === "+14.3%");
-    expect(tickets?.className).toContain("text-rose-700");
-    const latency = Array.from(deltas).find((el) => el.textContent === "−17.9%");
-    expect(latency?.className).toContain("text-emerald-700");
+    const deltas = Array.from(document.querySelectorAll('[data-slot="change-summary-delta"]'));
+    const tickets = deltas.find((el) => el.textContent === "+14.3%");
+    expect(tickets?.getAttribute("data-intent")).toBe("negative");
+    const latency = deltas.find((el) => el.textContent === "−17.9%");
+    expect(latency?.getAttribute("data-intent")).toBe("positive");
   });
 
-  it("提供 previousValue 时渲染基期值供 hover 浮现", () => {
-    render(<ChangeSummary metrics={METRICS} />);
+  it("提供 previousValue 时渲染基期值，labels 与 formatValue 可覆盖", () => {
+    const { rerender } = render(<ChangeSummary data={METRICS} />);
+    expect(baselines()).toHaveLength(3);
+    expect(baselines()[0]?.textContent).toContain("上期为");
 
-    const baselines = document.querySelectorAll('[data-slot="change-summary-baseline"]');
-    expect(baselines.length).toBe(3);
-    expect(baselines[0]?.textContent).toContain("上期为 17,200");
+    rerender(
+      <ChangeSummary
+        data={METRICS}
+        formatValue={(value) => `#${value}`}
+        labels={{ title: "Since last visit", baseline: (value) => `Was ${value}` }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Since last visit" })).toBeTruthy();
+    expect(baselines()[0]?.textContent).toBe("Was #17200");
+    expect(baselines()[1]?.textContent).toBe("Was #585ms");
   });
 
   it("显式 change/direction/intent 优先于自动推导", () => {
     render(
       <ChangeSummary
-        metrics={[
+        data={[
           {
             id: "x",
             label: "持平项",
@@ -84,11 +98,48 @@ describe("ChangeSummary", () => {
     expect(screen.getByText("72.8%")).toBeTruthy();
   });
 
+  it("adapter 把自有接口结构转换为指标行", () => {
+    const response = { rows: [{ key: "mau", name: "月活", now: 120, before: 100 }] };
+    render(
+      <ChangeSummary
+        data={response}
+        adapter={(res) =>
+          res.rows.map((row) => ({
+            id: row.key,
+            label: row.name,
+            value: row.now,
+            previousValue: row.before,
+            goodWhen: "up" as const,
+          }))
+        }
+      />,
+    );
+
+    expect(screen.getByText("月活")).toBeTruthy();
+    expect(screen.getByText("+20%")).toBeTruthy();
+  });
+
+  it("空、加载、错误态保持标题可见，错误态可重试", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<ChangeSummary title="变化" data={[]} />);
+    expect(screen.getByText("暂无指标变化")).toBeTruthy();
+
+    rerender(<ChangeSummary title="变化" status="loading" labels={{ loading: "读取中" }} />);
+    expect(screen.getByText("读取中")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "变化" })).toBeTruthy();
+
+    rerender(<ChangeSummary title="变化" status="error" error="服务不可用" onRetry={onRetry} />);
+    expect(screen.getByRole("alert").textContent).toContain("服务不可用");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it("提供 onMetricSelect 时整行按钮可聚焦并回传指标", async () => {
     const user = userEvent.setup();
-    const onMetricSelect = vi.fn<(metric: ChangeSummaryMetric) => void>();
+    const onMetricSelect = vi.fn<(item: ChangeSummaryItem) => void>();
 
-    render(<ChangeSummary metrics={METRICS} onMetricSelect={onMetricSelect} />);
+    render(<ChangeSummary data={METRICS} onMetricSelect={onMetricSelect} />);
     await user.click(screen.getByRole("button", { name: /活跃会话/ }));
 
     expect(onMetricSelect).toHaveBeenCalledTimes(1);

@@ -1,63 +1,11 @@
 "use client";
 
-import { Claude, DeepSeek, Gemini, OpenAI } from "@lobehub/icons";
-import { ModelPicker, type ModelPickerEffort, type PickerModel } from "@matt-ui/ui";
+import { ModelPicker, type ModelPickerEffort } from "@matt-ui/ui";
 import { ArrowUp } from "lucide-react";
 import { useState } from "react";
+import { COMPOSER_MODELS } from "./data";
 
-const COMPOSER_MODELS: readonly PickerModel[] = [
-  {
-    id: "claude-opus",
-    name: "Claude Opus",
-    description: "复杂推理",
-    icon: <Claude.Color size={14} />,
-    speed: 2,
-    quality: 5,
-    cost: 5,
-    latencyMs: 2100,
-    pricePerM: 25,
-  },
-  {
-    id: "gpt-5",
-    name: "GPT-5",
-    description: "日常主力",
-    icon: <OpenAI size={14} />,
-    speed: 4,
-    quality: 4,
-    cost: 3,
-    latencyMs: 900,
-    pricePerM: 15,
-  },
-  {
-    id: "deepseek-r1",
-    name: "DeepSeek R1",
-    description: "开源高性价比",
-    icon: <DeepSeek.Color size={14} />,
-    speed: 4,
-    quality: 4,
-    cost: 1,
-    latencyMs: 700,
-    pricePerM: 2,
-  },
-  {
-    id: "gemini-flash",
-    name: "Gemini Flash",
-    description: "轻量极速",
-    icon: <Gemini.Color size={14} />,
-    speed: 5,
-    quality: 3,
-    cost: 1,
-    latencyMs: 400,
-    pricePerM: 4,
-  },
-  {
-    id: "auto",
-    name: "Auto",
-    description: "按消息自动分配",
-  },
-];
-
-export function ModelPickerClassic() {
+export default function ModelPickerClassic() {
   const [modelId, setModelId] = useState("gpt-5");
   const [thinking, setThinking] = useState(false);
   const [effort, setEffort] = useState<ModelPickerEffort>("medium");

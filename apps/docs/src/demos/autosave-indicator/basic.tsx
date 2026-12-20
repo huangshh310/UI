@@ -3,4 +3,6 @@
  */
 import { AutosaveIndicator } from "@matt-ui/ui/catalog";
 
-export const AutosaveIndicatorBasic = () => <AutosaveIndicator fit />;
+const AutosaveIndicatorBasic = () => <AutosaveIndicator fit />;
+
+export default AutosaveIndicatorBasic;

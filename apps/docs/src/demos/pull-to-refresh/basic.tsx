@@ -3,4 +3,6 @@
  */
 import { PullToRefresh } from "@matt-ui/ui/catalog";
 
-export const PullToRefreshBasic = () => <PullToRefresh fit />;
+const PullToRefreshBasic = () => <PullToRefresh fit />;
+
+export default PullToRefreshBasic;

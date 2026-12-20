@@ -3,7 +3,14 @@
  * 增删配色与 AiDiffReview 一致（emerald/rose 调色板色，浅深双主题各自保证对比度）。
  */
 import { cva } from "class-variance-authority";
-import type { DiffLineType } from "./diff-stat.types.js";
+import type { DiffLineType, DiffStatLabels } from "./diff-stat.types.js";
+
+/** 默认文案 */
+export const DEFAULT_DIFF_STAT_LABELS: DiffStatLabels = {
+  summary: (added, removed) => `新增 ${added} 行，删除 ${removed} 行`,
+  more: (hidden) => `其余 ${hidden} 行省略，打开完整 diff 查看`,
+  empty: "暂无变更内容",
+};
 
 /** 悬浮预览的默认打开意图延迟（毫秒） */
 export const DIFF_STAT_PREVIEW_DELAY_MS = 300;

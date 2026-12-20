@@ -2,7 +2,7 @@
  * SplitButton 的类型定义。
  */
 import type { VariantProps } from "class-variance-authority";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { splitSegmentVariants } from "./split-button.variants.js";
 
 type SplitVariantProps = VariantProps<typeof splitSegmentVariants>;
@@ -33,6 +33,12 @@ export interface SplitButtonAction {
   disabled?: boolean;
 }
 
+/** SplitButton 内部生成的文案 */
+export interface SplitButtonLabels {
+  /** 箭头按钮（打开菜单）的无障碍名称 */
+  menu: string;
+}
+
 export interface SplitButtonProps {
   /** 主操作上显示的内容 */
   children: ReactNode;
@@ -48,9 +54,16 @@ export interface SplitButtonProps {
   radius?: SplitButtonRadius;
   /** 主操作是否处于加载中 */
   loading?: boolean;
-  /** 打开菜单的按钮的可访问名称，默认「More actions」 */
-  menuLabel?: string;
+  /** 受控的菜单展开状态 */
+  open?: boolean;
+  /** 非受控的初始菜单展开状态，默认 false */
+  defaultOpen?: boolean;
+  /** 菜单展开状态变化时触发 */
+  onOpenChange?: (open: boolean) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SplitButtonLabels>;
   /** 禁用整个控件 */
   disabled?: boolean;
   className?: string;
+  style?: CSSProperties;
 }

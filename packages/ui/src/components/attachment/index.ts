@@ -16,6 +16,7 @@ export type {
   AttachmentActionsProps,
   AttachmentBodyProps,
   AttachmentDescriptionProps,
+  AttachmentLabels,
   AttachmentMediaProps,
   AttachmentProps,
   AttachmentRemoveProps,

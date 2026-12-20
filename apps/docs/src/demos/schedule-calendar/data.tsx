@@ -153,3 +153,61 @@ export const DEMO_SCHEDULE_EVENTS: readonly ScheduleCalendarEvent[] = SEEDS.map(
     link,
   }),
 );
+
+export interface CalendarFeedResponse {
+  entries: {
+    uid: string;
+    subject: string;
+    startsAt: string;
+    endsAt: string;
+    category: "engineering" | "design" | "release";
+    attendees?: string[];
+  }[];
+}
+
+export const CALENDAR_FEED_RESPONSE: CalendarFeedResponse = {
+  entries: [
+    {
+      uid: "feed-1",
+      subject: "Platform Standup",
+      startsAt: "2026-02-04T09:00",
+      endsAt: "2026-02-04T09:30",
+      category: "engineering",
+    },
+    {
+      uid: "feed-2",
+      subject: "Design Critique",
+      startsAt: "2026-02-04T10:30",
+      endsAt: "2026-02-04T12:00",
+      category: "design",
+      attendees: ["Lena Lindqvist", "Mara Okafor"],
+    },
+    {
+      uid: "feed-3",
+      subject: "v2.4 Cut & Smoke Test",
+      startsAt: "2026-02-05T14:00",
+      endsAt: "2026-02-05T15:30",
+      category: "release",
+      attendees: ["Noah Becker", "Priya Rao"],
+    },
+  ],
+};
+
+const CATEGORY_TONE: Record<
+  CalendarFeedResponse["entries"][number]["category"],
+  ScheduleCalendarTone
+> = {
+  engineering: "blue",
+  design: "violet",
+  release: "red",
+};
+
+export const toScheduleData = (res: CalendarFeedResponse): readonly ScheduleCalendarEvent[] =>
+  res.entries.map((entry) => ({
+    id: entry.uid,
+    title: entry.subject,
+    start: entry.startsAt,
+    end: entry.endsAt,
+    tone: CATEGORY_TONE[entry.category],
+    people: entry.attendees?.map((name) => ({ name })),
+  }));

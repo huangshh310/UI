@@ -3,4 +3,6 @@
  */
 import { ConditionalContact } from "@matt-ui/ui/catalog";
 
-export const ConditionalContactBasic = () => <ConditionalContact fit />;
+const ConditionalContactBasic = () => <ConditionalContact fit />;
+
+export default ConditionalContactBasic;

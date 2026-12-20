@@ -3,4 +3,6 @@
  */
 import { CitedAiAnswer } from "@matt-ui/ui/catalog";
 
-export const CitedAiAnswerBasic = () => <CitedAiAnswer fit />;
+const CitedAiAnswerBasic = () => <CitedAiAnswer fit />;
+
+export default CitedAiAnswerBasic;

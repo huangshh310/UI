@@ -3,4 +3,6 @@
  */
 import { AvatarAccountMenu } from "@matt-ui/ui/catalog";
 
-export const AvatarAccountMenuBasic = () => <AvatarAccountMenu fit />;
+const AvatarAccountMenuBasic = () => <AvatarAccountMenu fit />;
+
+export default AvatarAccountMenuBasic;

@@ -11,6 +11,7 @@ import {
   Children,
   isValidElement,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   type ReactNode,
@@ -85,6 +86,7 @@ const StaggeredRow = ({
 }: StaggeredRowProps) => (
   <motion.div
     ref={ref}
+    data-slot="staggered-list-item"
     layout={layout && !reduced ? "position" : false}
     initial={hiddenState}
     animate={visible || reduced ? STAGGERED_VISIBLE_STATE : hiddenState}
@@ -99,7 +101,23 @@ const StaggeredRow = ({
   </motion.div>
 );
 
-const resolveStaggeredOpts = (p: StaggeredListProps) => ({
+const stripStaggeredProps = (props: Omit<StaggeredListProps, "ref">) => {
+  const {
+    children: _children,
+    variant: _variant,
+    staggerMs: _staggerMs,
+    distance: _distance,
+    maxDelayMs: _maxDelayMs,
+    layout: _layout,
+    revealOnScroll: _revealOnScroll,
+    animateOnMount: _animateOnMount,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+};
+
+const resolveStaggeredOpts = (p: Omit<StaggeredListProps, "ref">) => ({
   variant: p.variant ?? STAGGERED_LIST_DEFAULTS.variant,
   staggerMs: p.staggerMs ?? STAGGERED_LIST_DEFAULTS.staggerMs,
   distance: p.distance ?? STAGGERED_LIST_DEFAULTS.distance,
@@ -109,10 +127,11 @@ const resolveStaggeredOpts = (p: StaggeredListProps) => ({
   animateOnMount: p.animateOnMount ?? STAGGERED_LIST_DEFAULTS.animateOnMount,
 });
 
-export const StaggeredList = (inputProps: StaggeredListProps) => {
+export const StaggeredList = ({ ref: externalRef, ...inputProps }: StaggeredListProps) => {
   const p = resolveStaggeredOpts(inputProps);
   const reduced = Boolean(useReducedMotion());
   const { ref, visible } = useScrollReveal(p.revealOnScroll);
+  useImperativeHandle(externalRef, () => ref.current as HTMLDivElement);
   const items = Children.toArray(inputProps.children);
   const hiddenState = resolveStaggeredHiddenState(p.variant, p.distance, reduced);
   const shouldAnimateInitial = (p.revealOnScroll || p.animateOnMount) && !reduced;
@@ -120,6 +139,7 @@ export const StaggeredList = (inputProps: StaggeredListProps) => {
   return (
     <MotionConfig reducedMotion="user">
       <div
+        {...stripStaggeredProps(inputProps)}
         ref={ref}
         data-slot="staggered-list"
         data-variant={p.variant}

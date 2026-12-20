@@ -2,27 +2,55 @@
 
 /**
  * TipsPanel：大卡片中的三列短提示网格，格间靠留白分隔。
- * 每条提示带一个动作按钮，点击后原地转为完成态：按钮变为绿色对勾「已完成」、
- * 文字变淡、标题区计数逐位滚动 +1；全部完成时出现绿色徽章。可选择整体不再显示。
+ * 数据由使用者提供（data，可经 adapter 从自有接口转换），支持加载 / 空 / 错误状态、
+ * 受控与非受控完成态、动作回调与整体关闭。
  */
 import { cn } from "@matt-ui/utils";
 import { Check, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { RollingNumber } from "../rolling-number/index.js";
-import type { TipsPanelItem, TipsPanelProps } from "./tips-panel.types.js";
+import { mergeTipsLabels, resolveDoneSet } from "./tips-panel.model.js";
+import type { TipsPanelItem, TipsPanelLabels, TipsPanelProps } from "./tips-panel.types.js";
 import {
   TIPS_PANEL_FOCUS_RING,
   tipsPanelActionVariants,
   tipsPanelVariants,
 } from "./tips-panel.variants.js";
 
+function nativeArticleProps<TSource>(props: TipsPanelProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    description: _description,
+    doneIds: _doneIds,
+    defaultDoneIds: _defaultDoneIds,
+    onDoneIdsChange: _onDoneIdsChange,
+    onAction: _onAction,
+    onClose: _onClose,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 const TipCell = ({
   tip,
   done,
+  labels,
   onAction,
 }: {
   tip: TipsPanelItem;
   done: boolean;
+  labels: TipsPanelLabels;
   onAction: () => void;
 }) => (
   <div
@@ -32,20 +60,13 @@ const TipCell = ({
   >
     <p
       className={cn(
-        "m-0 text-[13px] font-semibold leading-snug text-foreground transition-opacity duration-(--ui-duration-normal) motion-reduce:transition-none",
-        done && "opacity-45",
+        "m-0 text-[13px] font-semibold leading-snug text-foreground transition-colors duration-(--ui-duration-normal) motion-reduce:transition-none",
+        done && "text-muted-foreground line-through",
       )}
     >
       {tip.title}
     </p>
-    <p
-      className={cn(
-        "m-0 min-h-10 text-xs leading-relaxed text-muted-foreground transition-opacity duration-(--ui-duration-normal) motion-reduce:transition-none",
-        done && "opacity-45",
-      )}
-    >
-      {tip.description}
-    </p>
+    <p className="m-0 min-h-10 text-xs leading-relaxed text-muted-foreground">{tip.description}</p>
     <button
       type="button"
       disabled={done}
@@ -55,36 +76,46 @@ const TipCell = ({
       {done ? (
         <>
           <Check aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
-          已完成
+          {labels.done}
         </>
       ) : (
-        (tip.actionLabel ?? "试一下")
+        (tip.actionLabel ?? labels.defaultAction)
       )}
     </button>
   </div>
 );
 
+interface TipsHeaderProps {
+  titleId: string;
+  title: ReactNode;
+  description?: ReactNode;
+  doneCount: number;
+  total: number;
+  showCount: boolean;
+  labels: TipsPanelLabels;
+}
+
 const TipsHeader = ({
+  titleId,
   title,
   description,
   doneCount,
   total,
-}: {
-  title: string;
-  description?: string;
-  doneCount: number;
-  total: number;
-}) => {
-  const allDone = total > 0 && doneCount >= total;
+  showCount,
+  labels,
+}: TipsHeaderProps) => {
+  const allDone = showCount && total > 0 && doneCount >= total;
   return (
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <h2 className="m-0 text-sm font-semibold tracking-tight text-foreground">{title}</h2>
+          <h2 id={titleId} className="m-0 text-sm font-semibold tracking-tight text-foreground">
+            {title}
+          </h2>
           {allDone && (
             <span className="inline-flex items-center gap-1 rounded-full border border-solid border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success dark:border-success/25 dark:bg-success/12">
               <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
-              全部完成
+              {labels.allDone}
             </span>
           )}
         </div>
@@ -92,21 +123,23 @@ const TipsHeader = ({
           <p className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
         )}
       </div>
-      <span
-        data-slot="tips-panel-count"
-        className="shrink-0 text-xs text-muted-foreground tabular-nums"
-      >
-        <RollingNumber value={doneCount} />
-        <span aria-hidden="true">/{total} 已完成</span>
-        <span className="sr-only">
-          {doneCount} / {total} 已完成
+      {showCount && (
+        <span
+          data-slot="tips-panel-count"
+          className="shrink-0 text-xs text-muted-foreground tabular-nums"
+        >
+          <RollingNumber value={doneCount} />
+          <span aria-hidden="true">
+            /{total} {labels.done}
+          </span>
+          <span className="sr-only">{labels.progress(doneCount, total)}</span>
         </span>
-      </span>
+      )}
     </header>
   );
 };
 
-const TipsFooter = ({ onClose }: { onClose: () => void }) => (
+const TipsFooter = ({ label, onClose }: { label: string; onClose: () => void }) => (
   <footer className="mt-5 flex items-center justify-end border-t border-solid border-border/60 pt-3 dark:border-white/8">
     <button
       type="button"
@@ -117,63 +150,26 @@ const TipsFooter = ({ onClose }: { onClose: () => void }) => (
       )}
     >
       <X aria-hidden="true" className="size-3" />
-      不再显示
+      {label}
     </button>
   </footer>
 );
 
-export const TipsPanel = ({
-  tips,
-  title = "小提示",
-  description,
-  onAction,
-  onClose,
-  className,
-  ...props
-}: TipsPanelProps) => {
-  const landmarkId = useId();
-  const [doneIds, setDoneIds] = useState<string[]>(() =>
-    tips.filter((tip) => tip.done).map((tip) => tip.id),
-  );
-
-  const act = (id: string) => {
-    if (doneIds.includes(id)) return;
-    setDoneIds((prev) => [...prev, id]);
-    onAction?.(id);
-  };
-
-  return (
-    <section
-      data-slot="tips-panel"
-      aria-label={`${title} ${landmarkId}`}
-      className={cn(tipsPanelVariants(), className)}
-      {...props}
-    >
-      <TipsHeader
-        title={title}
-        description={description}
-        doneCount={doneIds.length}
-        total={tips.length}
-      />
-      <TipsGrid tips={tips} doneIds={doneIds} onAction={act} />
-      {onClose && <TipsFooter onClose={onClose} />}
-    </section>
-  );
-};
-
 const TipsGrid = ({
   tips,
-  doneIds,
+  doneSet,
+  labels,
   onAction,
 }: {
-  tips: TipsPanelItem[];
-  doneIds: string[];
-  onAction: (id: string) => void;
+  tips: readonly TipsPanelItem[];
+  doneSet: ReadonlySet<string>;
+  labels: TipsPanelLabels;
+  onAction: (item: TipsPanelItem) => void;
 }) => (
   <div
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 提示网格需要 group 语义承载名称；fieldset 会引入错误的表单联想
     role="group"
-    aria-label="提示列表"
+    aria-label={labels.list}
     className="@container mt-5"
   >
     <div className="grid grid-cols-1 gap-x-8 gap-y-6 @sm:grid-cols-2 @lg:grid-cols-3">
@@ -181,10 +177,84 @@ const TipsGrid = ({
         <TipCell
           key={tip.id}
           tip={tip}
-          done={doneIds.includes(tip.id)}
-          onAction={() => onAction(tip.id)}
+          done={doneSet.has(tip.id)}
+          labels={labels}
+          onAction={() => onAction(tip)}
         />
       ))}
     </div>
   </div>
 );
+
+function useTipsDone(
+  items: readonly TipsPanelItem[],
+  {
+    doneIds,
+    defaultDoneIds,
+    onDoneIdsChange,
+    onAction,
+  }: Pick<TipsPanelProps, "doneIds" | "defaultDoneIds" | "onDoneIdsChange" | "onAction">,
+) {
+  const [innerDoneIds, setInnerDoneIds] = useState<string[]>(() =>
+    defaultDoneIds ? [...defaultDoneIds] : [],
+  );
+  const doneSet = useMemo(
+    () => resolveDoneSet(items, doneIds, defaultDoneIds, innerDoneIds),
+    [items, doneIds, defaultDoneIds, innerDoneIds],
+  );
+  const doneCount = useMemo(
+    () => items.filter((tip) => doneSet.has(tip.id)).length,
+    [items, doneSet],
+  );
+  const act = (item: TipsPanelItem) => {
+    if (doneSet.has(item.id)) return;
+    const next = [...doneSet, item.id];
+    if (doneIds === undefined) setInnerDoneIds(next);
+    onDoneIdsChange?.(next);
+    onAction?.(item.id, item);
+  };
+  return { doneSet, doneCount, act };
+}
+
+export function TipsPanel<TSource = TipsPanelItem[]>(props: TipsPanelProps<TSource>) {
+  const titleId = useId();
+  const adapted = useAdaptedData(props);
+  const items = useMemo(() => adapted ?? [], [adapted]);
+  const status = resolveDataStatus(props.status, items.length === 0);
+  const labels = useMemo(() => mergeTipsLabels(props.labels), [props.labels]);
+  const { doneSet, doneCount, act } = useTipsDone(items, props);
+
+  return (
+    <article
+      data-slot="tips-panel"
+      data-status={status}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      className={cn(tipsPanelVariants(), props.className)}
+      {...nativeArticleProps(props)}
+    >
+      <TipsHeader
+        titleId={titleId}
+        title={props.title ?? labels.title}
+        description={props.description}
+        doneCount={doneCount}
+        total={items.length}
+        showCount={status === "success"}
+        labels={labels}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="mt-5"
+      >
+        <TipsGrid tips={items} doneSet={doneSet} labels={labels} onAction={act} />
+      </DataState>
+      {props.onClose && <TipsFooter label={labels.dismiss} onClose={props.onClose} />}
+    </article>
+  );
+}

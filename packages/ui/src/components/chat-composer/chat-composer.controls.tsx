@@ -10,44 +10,55 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useState } from "react";
-import { toolChoices } from "./chat-composer.tools.js";
 import { ComposerMenu } from "./chat-composer.menu.js";
 import type { ComposerState } from "./chat-composer.state.js";
+import { toolChoices } from "./chat-composer.tools.js";
+import type { ChatApprovalMode, ChatComposerLabels } from "./chat-composer.types.js";
 import { chatButton, chatIconButton, chatSendButton } from "./chat-composer.variants.js";
 import { ComposerVoice } from "./chat-composer.voice.js";
 
-const policies = {
-  ask: {
-    name: "请求批准",
-    description: "编辑工作区外的文件或访问网络前，始终先询问。",
-    Icon: Hand,
-  },
-  auto: { name: "代我批准", description: "仅在操作可能带来风险时询问。", Icon: CircleCheck },
-  full: { name: "完全访问", description: "允许访问网络和计算机上的所有文件。", Icon: ShieldAlert },
-};
+const POLICY_ICONS = {
+  ask: Hand,
+  auto: CircleCheck,
+  full: ShieldAlert,
+} as const;
+
+const POLICY_IDS: readonly ChatApprovalMode[] = ["ask", "auto", "full"];
+
+function policyCopy(id: ChatApprovalMode, labels: ChatComposerLabels) {
+  if (id === "auto") {
+    return { name: labels.approvalAuto, description: labels.approvalAutoDescription };
+  }
+  if (id === "full") {
+    return { name: labels.approvalFull, description: labels.approvalFullDescription };
+  }
+  return { name: labels.approvalAsk, description: labels.approvalAskDescription };
+}
+
 function ApprovalHeader({ state }: { state: ComposerState }) {
   const [expanded, setExpanded] = useState(false);
+  const { labels } = state;
   return (
     <div className="px-[10px] py-[5px] text-[14px] leading-5 text-muted-foreground">
       <div className="flex items-center justify-between gap-1">
-        如何批准操作？
+        {labels.approvalTitle}
         <button
           type="button"
           className={cn(chatButton, "h-auto text-inherit hover:underline")}
           aria-expanded={state.options.onLearnMore ? undefined : expanded}
           onClick={state.options.onLearnMore ?? (() => setExpanded(!expanded))}
         >
-          了解更多
+          {labels.learnMore}
         </button>
       </div>
-      {expanded && (
-        <p>发送消息时，助手会收到选中的审批策略。请仅对可信的工作区开放完全访问权限。</p>
-      )}
+      {expanded && <p>{labels.approvalHint}</p>}
     </div>
   );
 }
+
 function ComposerApproval({ state }: { state: ComposerState }) {
-  const { name, Icon } = policies[state.approval];
+  const { name } = policyCopy(state.approval, state.labels);
+  const Icon = POLICY_ICONS[state.approval];
   return (
     <ComposerMenu
       kind="approval"
@@ -61,23 +72,27 @@ function ComposerApproval({ state }: { state: ComposerState }) {
       )}
       header={<ApprovalHeader state={state} />}
       choices={() =>
-        Object.entries(policies).map(([id, policy]) => ({
-          id,
-          name: policy.name,
-          description: policy.description,
-          logo: (
-            <policy.Icon
-              className={id === "full" ? "text-destructive" : undefined}
-              strokeWidth={1.5}
-            />
-          ),
-          danger: id === "full",
-          checked: state.approval === id,
-          choose: () => {
-            state.approve(id as keyof typeof policies);
-            state.setMenu(null);
-          },
-        }))
+        POLICY_IDS.map((id) => {
+          const copy = policyCopy(id, state.labels);
+          const PolicyIcon = POLICY_ICONS[id];
+          return {
+            id,
+            name: copy.name,
+            description: copy.description,
+            logo: (
+              <PolicyIcon
+                className={id === "full" ? "text-destructive" : undefined}
+                strokeWidth={1.5}
+              />
+            ),
+            danger: id === "full",
+            checked: state.approval === id,
+            choose: () => {
+              state.approve(id);
+              state.setMenu(null);
+            },
+          };
+        })
       }
     >
       {state.busy ? (
@@ -89,6 +104,7 @@ function ComposerApproval({ state }: { state: ComposerState }) {
     </ComposerMenu>
   );
 }
+
 function ComposerModel({ state }: { state: ComposerState }) {
   if (!state.model) return null;
   const name = state.model.name;
@@ -118,13 +134,16 @@ function ComposerModel({ state }: { state: ComposerState }) {
     </ComposerMenu>
   );
 }
+
 export function ComposerActions({ state }: { state: ComposerState }) {
+  const { labels, options } = state;
+  const locked = Boolean(options.disabled || options.readOnly);
   return (
     <>
       <ComposerMenu
         kind="add"
         state={state}
-        label="添加附件"
+        label={labels.add}
         className={chatIconButton}
         choices={() => toolChoices(state)}
       >
@@ -137,17 +156,20 @@ export function ComposerActions({ state }: { state: ComposerState }) {
       ) : (
         <>
           <ComposerModel state={state} />
+          {options.dictation && (
+            <button
+              type="button"
+              aria-label={labels.voice}
+              disabled={locked}
+              onClick={state.record}
+              className={cn(chatButton, chatIconButton)}
+            >
+              <Mic size={19} />
+            </button>
+          )}
           <button
             type="button"
-            aria-label="语音输入"
-            onClick={state.record}
-            className={cn(chatButton, chatIconButton)}
-          >
-            <Mic size={19} />
-          </button>
-          <button
-            type="button"
-            aria-label="发送消息"
+            aria-label={labels.send}
             disabled={!state.canSend}
             onClick={state.send}
             className={cn(chatButton, chatSendButton, "ml-[2px]")}

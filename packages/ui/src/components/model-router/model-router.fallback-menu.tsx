@@ -5,7 +5,8 @@ import { Check } from "lucide-react";
 import type { KeyboardEvent, RefObject } from "react";
 import { RouterModelLogo } from "./model-router.flow.js";
 import { formatTokenPrice, resolveModelColor } from "./model-router.logic.js";
-import type { ModelRouterSurface, RouterModel } from "./model-router.types.js";
+import type { RouterViewConfig } from "./model-router.state.js";
+import type { RouterModel } from "./model-router.types.js";
 import { modelRouterSurfaceStyles } from "./model-router.variants.js";
 
 interface FallbackMenuOptionProps {
@@ -14,8 +15,7 @@ interface FallbackMenuOptionProps {
   index: number;
   selected: boolean;
   active: boolean;
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   onHover: () => void;
   onPick: () => void;
 }
@@ -26,8 +26,7 @@ export interface FallbackMenuListProps {
   value: string;
   activeIndex: number;
   models: readonly RouterModel[];
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   alignRight?: boolean;
   listRef: RefObject<HTMLDivElement | null>;
   onHover: (index: number) => void;
@@ -36,9 +35,9 @@ export interface FallbackMenuListProps {
 }
 
 function FallbackMenuOption(props: FallbackMenuOptionProps) {
-  const { id, model, index, selected, active, surface, currencySymbol, onHover, onPick } = props;
-  const styles = modelRouterSurfaceStyles[surface];
-  const color = resolveModelColor(model, index);
+  const { id, model, index, selected, active, view, onHover, onPick } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
+  const color = resolveModelColor(model, index, view.palette);
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- 键盘由父级 listbox 与 aria-activedescendant 管理
@@ -60,7 +59,7 @@ function FallbackMenuOption(props: FallbackMenuOptionProps) {
         <span className="truncate">{model.name}</span>
       </span>
       <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span>{formatTokenPrice(model.cost, currencySymbol)}</span>
+        <span>{formatTokenPrice(model.cost, view.currencySymbol, view.formatValue)}</span>
         {selected && <Check aria-hidden="true" className="size-3.5 text-trail-strong" />}
       </span>
     </div>
@@ -73,15 +72,14 @@ export function FallbackMenuList({
   value,
   activeIndex,
   models,
-  surface,
-  currencySymbol,
+  view,
   alignRight,
   listRef,
   onHover,
   onPick,
   onKeyDown,
 }: FallbackMenuListProps) {
-  const styles = modelRouterSurfaceStyles[surface];
+  const styles = modelRouterSurfaceStyles[view.surface];
 
   return (
     <div
@@ -107,8 +105,7 @@ export function FallbackMenuList({
             index={index}
             selected={model.id === value}
             active={index === activeIndex}
-            surface={surface}
-            currencySymbol={currencySymbol}
+            view={view}
             onHover={() => onHover(index)}
             onPick={() => onPick(model.id)}
           />

@@ -1,9 +1,15 @@
-import type { ReactElement, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 export type DialogSize = "sm" | "md" | "lg" | "xl";
 export type DialogTone = "default" | "signal" | "destructive";
 export type DialogBackdrop = "blur" | "dim" | "transparent";
 export type DialogAlign = "center" | "top";
+
+/** Dialog 内部生成的文案 */
+export interface DialogLabels {
+  /** 右上角关闭按钮的无障碍名称 */
+  close: string;
+}
 
 export interface DialogProps {
   /** 受控打开状态 */
@@ -34,8 +40,12 @@ export interface DialogProps {
   size?: DialogSize;
   /** 是否显示右上角关闭按钮 */
   showCloseButton?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<DialogLabels>;
   /** 自定义弹窗面板类名 */
   className?: string;
+  /** 自定义弹窗面板内联样式 */
+  style?: CSSProperties;
   /** 内部动效模式：standard 为平稳落位，settle 供 SettleModal 使用 */
   motion?: "standard" | "settle";
   /** 内部 data-slot 标识，默认 dialog，供视觉变体包装覆写 */

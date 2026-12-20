@@ -1,117 +1,9 @@
 "use client";
 
-import { Claude, DeepSeek, Gemini, OpenAI } from "@lobehub/icons";
-import {
-  ModelPicker,
-  type ModelPickerEffort,
-  type ModelPickerGroupLayout,
-  type PickerGroup,
-  type PickerModel,
-} from "@matt-ui/ui";
+import { ModelPicker, type ModelPickerEffort, type ModelPickerGroupLayout } from "@matt-ui/ui";
 import { ArrowUp } from "lucide-react";
 import { useState } from "react";
-
-const PROVIDER_GROUPS: readonly PickerGroup[] = [
-  { id: "anthropic", label: "Anthropic", icon: <Claude.Color size={13} />, meta: "200K 上下文" },
-  { id: "openai", label: "OpenAI", icon: <OpenAI size={13} />, meta: "400K 上下文" },
-  { id: "google", label: "Google", icon: <Gemini.Color size={13} />, meta: "1M 上下文" },
-  { id: "deepseek", label: "DeepSeek", icon: <DeepSeek.Color size={13} />, meta: "开源推理" },
-];
-
-const PROVIDER_MODELS: readonly PickerModel[] = [
-  {
-    id: "claude-opus",
-    name: "Claude Opus",
-    description: "复杂架构推理",
-    group: "anthropic",
-    badge: "主力",
-    icon: <Claude.Color size={13} />,
-    speed: 2,
-    quality: 5,
-    cost: 5,
-    latencyMs: 2100,
-    pricePerM: 25,
-  },
-  {
-    id: "claude-sonnet",
-    name: "Claude Sonnet",
-    description: "日常工程编码",
-    group: "anthropic",
-    icon: <Claude.Color size={13} />,
-    speed: 4,
-    quality: 4,
-    cost: 3,
-    latencyMs: 900,
-    pricePerM: 15,
-  },
-  {
-    id: "gpt-5",
-    name: "GPT-5",
-    description: "全能通用编排",
-    group: "openai",
-    badge: "推荐",
-    icon: <OpenAI size={13} />,
-    speed: 4,
-    quality: 5,
-    cost: 3,
-    latencyMs: 1000,
-    pricePerM: 15,
-  },
-  {
-    id: "gpt-5-mini",
-    name: "GPT-5 Mini",
-    description: "高频低延迟",
-    group: "openai",
-    icon: <OpenAI size={13} />,
-    speed: 5,
-    quality: 3,
-    cost: 1,
-    latencyMs: 380,
-    pricePerM: 3,
-  },
-  {
-    id: "gemini-pro",
-    name: "Gemini 2.5 Pro",
-    description: "长仓库检索",
-    group: "google",
-    icon: <Gemini.Color size={13} />,
-    speed: 3,
-    quality: 5,
-    cost: 2,
-    latencyMs: 1300,
-    pricePerM: 10,
-  },
-  {
-    id: "gemini-flash",
-    name: "Gemini Flash",
-    description: "百万级极速",
-    group: "google",
-    icon: <Gemini.Color size={13} />,
-    speed: 5,
-    quality: 3,
-    cost: 1,
-    latencyMs: 350,
-    pricePerM: 2,
-  },
-  {
-    id: "deepseek-r1",
-    name: "DeepSeek R1",
-    description: "深度推理验证",
-    group: "deepseek",
-    badge: "开源",
-    icon: <DeepSeek.Color size={13} />,
-    speed: 3,
-    quality: 4,
-    cost: 1,
-    latencyMs: 1200,
-    pricePerM: 2,
-  },
-  {
-    id: "auto",
-    name: "Auto",
-    description: "跨供应商按消息自动路由",
-  },
-];
+import { PROVIDER_GROUPS, PROVIDER_MODELS } from "./data";
 
 function useProvidersDemo() {
   const [layout, setLayout] = useState<ModelPickerGroupLayout>("tabs");
@@ -176,7 +68,7 @@ function LayoutSwitcher({
   );
 }
 
-export function ModelPickerProviders() {
+export default function ModelPickerProviders() {
   const demo = useProvidersDemo();
 
   return (

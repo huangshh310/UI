@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { crewRoute, type CrewLayout, type CrewNode } from "./agent-crew.model.js";
-import type { CrewHandoff } from "./agent-crew.types.js";
-import { crewPalette } from "./agent-crew.variants.js";
+import type { AgentCrewLabels, CrewHandoff } from "./agent-crew.types.js";
 
 const branchPath = (parent: CrewNode, node: CrewNode, wide: boolean) => {
   const y = parent.y + parent.height;
@@ -27,6 +26,7 @@ export const useJourneys = (
   layout: CrewLayout,
   handoffs: readonly CrewHandoff[],
   announce: (text: string) => void,
+  labels: AgentCrewLabels,
 ) => {
   const [trips, setTrips] = useState<Journey[]>([]);
   const seen = useRef<Set<string>>(null);
@@ -52,9 +52,7 @@ export const useJourneys = (
       if (!from || !to) continue;
       seen.current.add(item.id);
       fresh.push({ id: item.id, ...crewRoute(from, to), to });
-      messages.push(
-        `${from.agent.name} 交给 ${to.agent.name}${item.label ? `：${item.label}` : ""}`,
-      );
+      messages.push(labels.announcedHandoff(from.agent.name, to.agent.name, item.label));
     }
     if (!fresh.length) return;
     announce(messages.join("；"));
@@ -64,12 +62,20 @@ export const useJourneys = (
       setTrips((prev) => [...prev, ...fresh]);
     });
     frames.current.add(frame);
-  }, [layout, handoffs, announce]);
+  }, [layout, handoffs, announce, labels]);
   const finish = (id: string) => setTrips((prev) => prev.filter((trip) => trip.id !== id));
   return { trips, finish };
 };
 
-const Transfer = ({ layout, trip }: { layout: CrewLayout; trip: Journey }) => {
+const Transfer = ({
+  layout,
+  trip,
+  palette,
+}: {
+  layout: CrewLayout;
+  trip: Journey;
+  palette: readonly string[];
+}) => {
   const steps = [...trip.up, ...trip.down];
   return (
     <>
@@ -81,7 +87,7 @@ const Transfer = ({ layout, trip }: { layout: CrewLayout; trip: Journey }) => {
             key={node.agent.id}
             data-crew-light=""
             d={branchPath(node.parent, node, layout.wide)}
-            stroke={crewPalette[node.branch % crewPalette.length]}
+            stroke={palette[node.branch % palette.length]}
             strokeWidth={2.5}
             strokeDasharray=".24 1.5"
             strokeDashoffset={0.24}
@@ -97,7 +103,39 @@ const Transfer = ({ layout, trip }: { layout: CrewLayout; trip: Journey }) => {
   );
 };
 
-export const CrewLinks = ({ layout, trips }: { layout: CrewLayout; trips: Journey[] }) => (
+const BranchJoint = ({
+  node,
+  wide,
+  palette,
+}: {
+  node: CrewNode;
+  wide: boolean;
+  palette: readonly string[];
+}) => {
+  const offset =
+    wide && !node.depth ? node.width / 2 : Math.min(28, Math.max(0, node.width - 176)) - 7;
+  return (
+    <circle
+      cx={node.x + offset}
+      cy={node.y + node.height}
+      r={3}
+      stroke={palette[node.branch % palette.length]}
+      strokeOpacity={0.6}
+      strokeWidth={1.5}
+      className="fill-card"
+    />
+  );
+};
+
+export const CrewLinks = ({
+  layout,
+  trips,
+  palette,
+}: {
+  layout: CrewLayout;
+  trips: Journey[];
+  palette: readonly string[];
+}) => (
   <svg
     aria-hidden="true"
     className="pointer-events-none absolute inset-0 size-full overflow-visible"
@@ -112,7 +150,7 @@ export const CrewLinks = ({ layout, trips }: { layout: CrewLayout; trips: Journe
             data-crew-link=""
             pathLength={1}
             d={branchPath(node.parent, node, layout.wide)}
-            stroke={crewPalette[node.branch % crewPalette.length]}
+            stroke={palette[node.branch % palette.length]}
             strokeWidth={1.3}
             opacity=".34"
           />
@@ -120,25 +158,11 @@ export const CrewLinks = ({ layout, trips }: { layout: CrewLayout; trips: Journe
     )}
     {layout.nodes.map((node) =>
       node.agent.children?.length ? (
-        <circle
-          key={node.agent.id}
-          cx={
-            node.x +
-            (layout.wide && !node.depth
-              ? node.width / 2
-              : Math.min(28, Math.max(0, node.width - 176)) - 7)
-          }
-          cy={node.y + node.height}
-          r={3}
-          stroke={crewPalette[node.branch % crewPalette.length]}
-          strokeOpacity={0.6}
-          strokeWidth={1.5}
-          className="fill-card"
-        />
+        <BranchJoint key={node.agent.id} node={node} wide={layout.wide} palette={palette} />
       ) : null,
     )}
     {trips.map((trip) => (
-      <Transfer key={trip.id} layout={layout} trip={trip} />
+      <Transfer key={trip.id} layout={layout} trip={trip} palette={palette} />
     ))}
   </svg>
 );

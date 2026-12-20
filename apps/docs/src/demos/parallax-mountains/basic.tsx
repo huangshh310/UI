@@ -3,4 +3,6 @@
  */
 import { ParallaxMountains } from "@matt-ui/ui/catalog";
 
-export const ParallaxMountainsBasic = () => <ParallaxMountains fit />;
+const ParallaxMountainsBasic = () => <ParallaxMountains fit />;
+
+export default ParallaxMountainsBasic;

@@ -3,4 +3,6 @@
  */
 import { SiteFooter } from "@matt-ui/ui/catalog";
 
-export const SiteFooterBasic = () => <SiteFooter fit />;
+const SiteFooterBasic = () => <SiteFooter fit />;
+
+export default SiteFooterBasic;

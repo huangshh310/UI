@@ -1,5 +1,3 @@
-import { ThinkingLoaderBasic } from "@/demos/thinking-loader/basic";
-import { ThinkingLoaderClassic } from "@/demos/thinking-loader/classic";
 import type { ComponentDoc } from "./registry.types";
 
 export const THINKING_LOADER_DOC: ComponentDoc = {
@@ -8,60 +6,116 @@ export const THINKING_LOADER_DOC: ComponentDoc = {
   category: "ai",
   registryName: "thinking-loader",
   createdAt: "2026-12-20",
-  dependencies: ["lucide-react", "motion", "clsx", "tailwind-merge"],
   description:
     "轻量化智能体思考加载指示器，按阶段循环切换思考提示文案并在完成时切换为耗时胶囊，支持 pill 与 plain 两种形态。",
   usage: `import { ThinkingLoader } from "@/components/ui/thinking-loader";
 
-export function Demo() {
+export function AnswerStatus({ phase, onPhaseChange, done, seconds }: {
+  phase: number;
+  onPhaseChange: (phase: number) => void;
+  done: boolean;
+  seconds?: number;
+}) {
   return (
     <ThinkingLoader
       phases={["正在分析上下文…", "正在检索文档…", "正在生成回复…"]}
-      variant="pill"
+      phase={phase}
+      onPhaseChange={onPhaseChange}
+      done={done}
+      elapsedSeconds={seconds}
+      labels={{ done: (sec) => \`已思考 \${sec} 秒\` }}
     />
   );
 }`,
   specimens: [
     {
       slug: "basic",
-      name: "Clean · 阶段轮播与完成切换",
-      description: "自动轮播多阶段思考提示，点击按钮可实时切换至完成态并保留思考用时。",
+      name: "Clean · 阶段推进与完成切换",
+      description:
+        "使用者按业务进度受控推进 phase，最后一步切换至完成态并通过 elapsedSeconds 显示服务端返回的思考用时。",
       file: "thinking-loader/basic.tsx",
-      Demo: ThinkingLoaderBasic,
     },
     {
       slug: "classic",
       name: "Classic · 尺寸与形态组合",
-      description: "同时展示 sm/md 尺寸、pill/plain 变体与 Classic 外观。",
+      description: "同时展示 sm/md 尺寸、pill/plain 变体、循环轮播与 labels.done 自定义完成文案。",
       file: "thinking-loader/classic.tsx",
-      Demo: ThinkingLoaderClassic,
       directory: false,
     },
   ],
   api: [
     {
-      name: "phases / interval",
-      type: "readonly string[] / number",
-      defaultValue: "内置阶段 / 2000",
-      description: "循环切换的阶段提示词及间隔毫秒数。",
+      name: "phases",
+      type: "readonly string[]",
+      defaultValue: "labels.phases",
+      description: "轮播的阶段文案。",
     },
     {
-      name: "phase / loop",
-      type: "number / boolean",
-      defaultValue: "undefined / true",
-      description: "受控阶段索引与是否循环播放。",
+      name: "interval",
+      type: "number",
+      defaultValue: "2200",
+      description: "自动轮播间隔（毫秒），最小 200。",
     },
     {
-      name: "done / doneLabel",
-      type: "boolean / string | ((s: number) => string)",
-      defaultValue: "false / 默认文案",
-      description: "是否已结束思考及完成态显示文本。",
+      name: "phase",
+      type: "number",
+      defaultValue: "—",
+      description: "受控的当前阶段索引。",
     },
     {
-      name: "size / variant / surface",
-      type: '"sm" | "md" / "pill" | "plain" / "clean" | "classic"',
-      defaultValue: '"md" / "pill" / "clean"',
-      description: "尺寸、形态与外观风格。",
+      name: "defaultPhase",
+      type: "number",
+      defaultValue: "0",
+      description: "非受控的初始阶段索引。",
+    },
+    {
+      name: "loop",
+      type: "boolean",
+      defaultValue: "false",
+      description: "轮播到最后一个阶段后是否回到第一个。",
+    },
+    {
+      name: "done",
+      type: "boolean",
+      defaultValue: "false",
+      description: "进入完成态：停止计时与轮播，显示完成文案。",
+    },
+    {
+      name: "elapsedSeconds",
+      type: "number",
+      defaultValue: "内部计时",
+      description:
+        "思考耗时（秒）；省略时从组件挂载起计时直到 done，传入后以使用者提供的耗时为准。",
+    },
+    {
+      name: "size",
+      type: '"sm" | "md"',
+      defaultValue: '"md"',
+      description: "尺寸。",
+    },
+    {
+      name: "variant",
+      type: '"pill" | "plain"',
+      defaultValue: '"pill"',
+      description: "形态：胶囊或无底色。",
+    },
+    {
+      name: "surface",
+      type: '"clean" | "classic"',
+      defaultValue: '"clean"',
+      description: "外观风格。",
+    },
+    {
+      name: "labels",
+      type: "Partial<ThinkingLoaderLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖默认阶段文案 phases 与完成文案 done(seconds)。",
+    },
+    {
+      name: "onPhaseChange",
+      type: "(phase: number) => void",
+      defaultValue: "—",
+      description: "自动轮播推进阶段时触发；受控时由使用者回写 phase。",
     },
   ],
   accessibility: [

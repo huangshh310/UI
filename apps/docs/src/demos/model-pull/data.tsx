@@ -1,4 +1,10 @@
-import type { ModelPullPhase, PullLayer, PullLayerStatus, PullModel } from "@matt-ui/motion";
+import type {
+  ModelPullData,
+  ModelPullPhase,
+  PullLayer,
+  PullLayerStatus,
+  PullModel,
+} from "@matt-ui/motion";
 import { QwenIcon } from "../_shared/ai-brand-icons";
 
 export const PULL_MODEL: PullModel = {
@@ -84,4 +90,76 @@ export function buildPullLayers(phase: ModelPullPhase, progress = 0.62): PullLay
     },
     ...STATIC_LAYERS,
   ];
+}
+
+export function buildPullData(
+  phase: ModelPullPhase,
+  progress = 0.62,
+  loaded = 0.68,
+): ModelPullData {
+  return {
+    model: PULL_MODEL,
+    layers: buildPullLayers(phase, progress),
+    phase,
+    speed: phase === "pulling" ? 164 * 1024 * 1024 : undefined,
+    eta: phase === "pulling" ? Math.max(2, Math.round((1 - progress) * 32)) : undefined,
+    loaded: phase === "loading" ? loaded : undefined,
+    failureReason: phase === "failed" ? "分片 2/3 摘要不匹配" : undefined,
+  };
+}
+
+export interface LocalDaemonJob {
+  repo: string;
+  quantization: string;
+  state: ModelPullPhase;
+  bytesPerSecond: number;
+  etaSeconds: number;
+  files: { sha: string; name: string; kind: PullLayer["kind"]; total: number; written: number }[];
+}
+
+export const DAEMON_PULL_JOB: LocalDaemonJob = {
+  repo: "deepseek-r1:14b",
+  quantization: "Q4_K_M · GGUF",
+  state: "pulling",
+  bytesPerSecond: 192 * 1024 * 1024,
+  etaSeconds: 14,
+  files: [
+    {
+      sha: "sha256:01",
+      name: "Model Weights (1/2)",
+      kind: "weights",
+      total: 4.5 * GB,
+      written: 4.5 * GB,
+    },
+    {
+      sha: "sha256:02",
+      name: "Model Weights (2/2)",
+      kind: "weights",
+      total: 4.1 * GB,
+      written: 2.7 * GB,
+    },
+    {
+      sha: "sha256:03",
+      name: "Tokenizer",
+      kind: "tokenizer",
+      total: 14 * MB,
+      written: 14 * MB,
+    },
+  ],
+};
+
+export function toModelPullData(job: LocalDaemonJob): ModelPullData {
+  return {
+    model: { name: job.repo, detail: job.quantization },
+    phase: job.state,
+    speed: job.bytesPerSecond,
+    eta: job.etaSeconds,
+    layers: job.files.map((file) => ({
+      id: file.sha,
+      label: file.name,
+      kind: file.kind,
+      size: file.total,
+      done: file.written,
+    })),
+  };
 }

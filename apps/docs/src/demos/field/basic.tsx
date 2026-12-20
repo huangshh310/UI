@@ -5,7 +5,7 @@
  */
 import { Button, Field, Form, Input } from "@matt-ui/ui";
 
-export const FieldBasic = () => (
+const FieldBasic = () => (
   <Form onFormSubmit={(values) => console.log(values)} className="max-w-sm">
     <Field
       name="username"
@@ -18,3 +18,5 @@ export const FieldBasic = () => (
     <Button type="submit">保存</Button>
   </Form>
 );
+
+export default FieldBasic;

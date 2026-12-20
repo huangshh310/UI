@@ -276,13 +276,25 @@ ${Array.from({ length: 9 }, (_, i) => writeKeyframe(i)).join("\n")}
  */
 export type TurnDotsPhase = "thinking" | "execute" | "read" | "search" | "write" | "compacting";
 
+/** 组件内部生成的全部文案（各相位的默认无障碍名称） */
+export interface TurnDotsLabels {
+  thinking: string;
+  execute: string;
+  read: string;
+  search: string;
+  write: string;
+  compacting: string;
+}
+
 export interface TurnDotsProps extends Omit<ComponentProps<"output">, "children"> {
   /** 当前智能体相位，决定点阵动画编排与语义色 */
   phase: TurnDotsPhase;
   /** 点阵边长（像素），默认 15，适合行内排版 */
   size?: number;
-  /** 面向屏幕阅读器的状态描述；省略时使用相位对应的中文默认文案 */
+  /** 面向屏幕阅读器的单实例状态描述；省略时使用 labels[phase] 或相位默认文案 */
   label?: string;
+  /** 覆盖各相位的默认无障碍文案 */
+  labels?: Partial<TurnDotsLabels>;
 }
 /** 页面不可见时为 true；组件据此暂停 CSS 动画，避免后台空转 */
 const useDocumentHidden = (): boolean => {
@@ -334,12 +346,14 @@ export const TurnDots = ({
   phase,
   size = 15,
   label,
+  labels,
   className,
   style,
+  "aria-label": ariaLabelProp,
   ...props
 }: TurnDotsProps) => {
   const hidden = useDocumentHidden();
-  const ariaLabel = label ?? TURN_DOTS_PHASE_LABELS[phase];
+  const ariaLabel = ariaLabelProp ?? label ?? labels?.[phase] ?? TURN_DOTS_PHASE_LABELS[phase];
   const gap = size * 0.133;
 
   return (

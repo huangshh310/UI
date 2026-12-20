@@ -3,4 +3,6 @@
  */
 import { MarkdownPreview } from "@matt-ui/ui/catalog";
 
-export const MarkdownPreviewBasic = () => <MarkdownPreview fit />;
+const MarkdownPreviewBasic = () => <MarkdownPreview fit />;
+
+export default MarkdownPreviewBasic;

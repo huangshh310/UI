@@ -1,9 +1,23 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * FeedbackMemory：把使用者提供的反馈连到智能体学到的规则（data，可经 adapter 转换），
+ * 组件负责渲染证据连线、读屏摘要、加载 / 空 / 错误状态，并把保留与忘记交给 onKeep / onForget。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Repeat } from "lucide-react";
-import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useMemo } from "react";
 
 export const feedbackMemoryVariants =
   "@container/memory mx-auto box-border w-full max-w-[680px] min-w-0 rounded-xl bg-card font-sans text-[13px] leading-5 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border";
@@ -42,6 +56,7 @@ export interface MemoryFeedback {
   author?: string;
   source?: { label: string; icon?: ReactNode };
   at?: string;
+  /** 促成的规则 id；省略表示仍在学习 */
   rule?: string;
 }
 
@@ -51,17 +66,68 @@ export interface MemoryRule {
   topic?: string;
   color?: string;
   used?: number;
+  /** new 表示待审核，kept 或省略表示已保留 */
   state?: "new" | "kept";
 }
 
-export interface FeedbackMemoryProps extends Omit<ComponentProps<"section">, "children"> {
-  feedback: readonly MemoryFeedback[];
-  rules: readonly MemoryRule[];
-  agent?: { id: string; name: string; color?: string };
-  onKeep?: (id: string) => void;
-  onForget?: (id: string) => void;
-  limit?: number;
+/** 学习规则的智能体身份 */
+export interface FeedbackMemoryAgent {
+  id: string;
+  name: string;
+  color?: string;
 }
+
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface FeedbackMemoryData {
+  /** 按时间从早到晚排列的反馈 */
+  feedback: readonly MemoryFeedback[];
+  /** 已学到或待审核的规则 */
+  rules: readonly MemoryRule[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface FeedbackMemoryLabels extends DataStateLabels {
+  /** 区域的默认可访问名称 */
+  title: string;
+  feedbackHeading: string;
+  earlier: (count: number) => string;
+  noFeedback: string;
+  /** 规则列标题；未提供 agent 时 name 为 undefined */
+  learnedHeading: (agentName: string | undefined) => string;
+  learningHeading: (agentName: string | undefined) => string;
+  newCount: (count: number) => string;
+  learningPlaceholder: string;
+  noRules: string;
+  becameRule: (rule: string) => string;
+  stillLearning: string;
+  notKept: string;
+  corrections: (count: number) => string;
+  newRule: string;
+  keep: string;
+  forget: string;
+  used: (count: number) => string;
+  notUsed: string;
+  summaryKept: (count: number) => string;
+  summaryLearning: (count: number) => string;
+  summaryPending: (count: number) => string;
+}
+
+export interface FeedbackMemoryBaseProps
+  extends Omit<ComponentProps<"section">, "children">, DataStatusProps {
+  /** 智能体名称和像素标记，id 决定标记形状 */
+  agent?: FeedbackMemoryAgent;
+  /** 展示最近几条反馈；更早的只显示数量，仍计入规则证据 */
+  limit?: number;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<FeedbackMemoryLabels>;
+  /** 保留待审核规则；未提供时不渲染 Keep 按钮 */
+  onKeep?: (id: string) => void;
+  /** 忘记待审核规则；未提供时不渲染 Forget 按钮 */
+  onForget?: (id: string) => void;
+}
+
+export type FeedbackMemoryProps<TSource = FeedbackMemoryData> = FeedbackMemoryBaseProps &
+  DataSourceProps<FeedbackMemoryData, TSource>;
 function PixelMark({ seed, learning = false }: { seed: string; learning?: boolean }) {
   let hash = 7;
   for (let i = 0; i < seed.length; i++) hash = (Math.imul(hash, 31) + seed.charCodeAt(i)) | 0;
@@ -127,7 +193,37 @@ function MemoryLinks({ notes, rows }: Pick<MemoryModel, "notes" | "rows">) {
     </svg>
   );
 }
-type MemoryChoice = "kept" | "forgotten";
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export const DEFAULT_FEEDBACK_MEMORY_LABELS: FeedbackMemoryLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  loading: "Loading feedback memory",
+  empty: "No feedback or rules yet",
+  error: "Couldn't load feedback memory",
+  retry: "Retry",
+  title: "Feedback memory",
+  feedbackHeading: "Your feedback",
+  earlier: (count) => `+${count} earlier`,
+  noFeedback: "No feedback yet",
+  learnedHeading: (name) => (name ? `What ${name} learned` : "What was learned"),
+  learningHeading: (name) => (name ? `${name} is learning` : "Learning"),
+  newCount: (count) => `${count} new`,
+  learningPlaceholder: "Learning from your feedback…",
+  noRules: "No rules kept yet",
+  becameRule: (rule) => `became the rule: ${rule}`,
+  stillLearning: "still learning from it",
+  notKept: "not kept",
+  corrections: (count) => plural(count, "correction", "corrections"),
+  newRule: "New",
+  keep: "Keep",
+  forget: "Forget",
+  used: (count) => `Used ${count}×`,
+  notUsed: "Not used yet",
+  summaryKept: (count) => `${plural(count, "rule", "rules")} kept`,
+  summaryLearning: (count) => `Learning from ${plural(count, "correction", "corrections")}`,
+  summaryPending: (count) => `${count} new to review`,
+};
+
 interface RuleRow {
   rule: MemoryRule;
   index: number;
@@ -136,27 +232,27 @@ interface RuleRow {
   pending: boolean;
 }
 
+function ruleRows(rules: readonly MemoryRule[]) {
+  const lookup = new Map<string, RuleRow>();
+  rules.forEach((rule, index) => {
+    lookup.set(rule.id, {
+      rule,
+      index,
+      tone: memoryColors[index % memoryColors.length]!,
+      count: 0,
+      pending: rule.state === "new",
+    });
+  });
+  return lookup;
+}
+
 function memoryModel(
   feedback: readonly MemoryFeedback[],
   rules: readonly MemoryRule[],
   limit: number,
-  choices: ReadonlyMap<string, MemoryChoice>,
+  labels: FeedbackMemoryLabels,
 ) {
-  const lookup = new Map<string, RuleRow>();
-  let pending = 0;
-  rules.forEach((rule, index) => {
-    const choice = choices.get(rule.id);
-    if (choice === "forgotten") return;
-    const review = rule.state === "new" && choice !== "kept";
-    if (review) pending++;
-    lookup.set(rule.id, {
-      rule,
-      index: lookup.size,
-      tone: memoryColors[index % memoryColors.length]!,
-      count: 0,
-      pending: review,
-    });
-  });
+  const lookup = ruleRows(rules);
   let learning = 0;
   for (const item of feedback) {
     if (item.rule === undefined) {
@@ -166,23 +262,16 @@ function memoryModel(
     const row = lookup.get(item.rule);
     if (row) row.count++;
   }
+  const rows = Array.from(lookup.values());
+  const pending = rows.filter((row) => row.pending).length;
   const earlier = Math.max(0, feedback.length - Math.max(0, Math.floor(limit)));
   const notes = feedback
     .slice(earlier)
     .map((item) => ({ item, row: item.rule === undefined ? undefined : lookup.get(item.rule) }));
-  const kept = lookup.size - pending;
-  const summary = [`${kept} ${kept === 1 ? "rule" : "rules"} kept`];
-  if (learning)
-    summary.unshift(`Learning from ${learning} ${learning === 1 ? "correction" : "corrections"}`);
-  if (pending) summary.push(`${pending} new to review`);
-  return {
-    notes,
-    rows: Array.from(lookup.values()),
-    earlier,
-    learning,
-    pending,
-    summary: summary.join(", "),
-  };
+  const summary = [labels.summaryKept(rows.length - pending)];
+  if (learning) summary.unshift(labels.summaryLearning(learning));
+  if (pending) summary.push(labels.summaryPending(pending));
+  return { notes, rows, earlier, learning, pending, summary: summary.join(", ") };
 }
 type MemoryModel = ReturnType<typeof memoryModel>;
 function NoteByline({ author, source, at }: MemoryFeedback) {
@@ -221,16 +310,21 @@ function NoteByline({ author, source, at }: MemoryFeedback) {
   );
 }
 
-function FeedbackNote({ item, row }: MemoryModel["notes"][number]) {
+type NoteProps = MemoryModel["notes"][number] & { labels: FeedbackMemoryLabels };
+
+function FeedbackNote({ item, row, labels }: NoteProps) {
   const learning = item.rule === undefined;
   const forgotten = !row && !learning;
   const relation = row
-    ? `became the rule: ${row.rule.text}`
+    ? labels.becameRule(row.rule.text)
     : learning
-      ? "still learning from it"
-      : "not kept";
+      ? labels.stillLearning
+      : labels.notKept;
   return (
-    <li className={cn(memoryCard, "gap-0.5 bg-foreground/[0.035]")}>
+    <li
+      data-slot="feedback-memory-note"
+      className={cn(memoryCard, "gap-0.5 bg-foreground/[0.035]")}
+    >
       <NoteByline {...item} />
       <span
         className={cn("truncate", forgotten && "text-muted-foreground line-through")}
@@ -258,7 +352,11 @@ function FeedbackNote({ item, row }: MemoryModel["notes"][number]) {
   );
 }
 
-function FeedbackNotes({ notes, earlier }: Pick<MemoryModel, "notes" | "earlier">) {
+function FeedbackNotes({
+  notes,
+  earlier,
+  labels,
+}: Pick<MemoryModel, "notes" | "earlier"> & { labels: FeedbackMemoryLabels }) {
   return (
     <>
       <div
@@ -267,22 +365,23 @@ function FeedbackNotes({ notes, earlier }: Pick<MemoryModel, "notes" | "earlier"
           "row-start-3 mt-2.5 @min-[560px]/memory:col-start-1 @min-[560px]/memory:row-start-1 @min-[560px]/memory:mt-0",
         )}
       >
-        Your feedback
-        {earlier > 0 && <span className="ml-auto font-normal">+{earlier} earlier</span>}
+        {labels.feedbackHeading}
+        {earlier > 0 && <span className="ml-auto font-normal">{labels.earlier(earlier)}</span>}
       </div>
       <ul
-        aria-label="Your feedback"
+        aria-label={labels.feedbackHeading}
+        data-slot="feedback-memory-notes"
         className={cn(
           memoryList,
           "row-start-4 @min-[560px]/memory:col-start-1 @min-[560px]/memory:row-start-2",
         )}
       >
         {notes.map((note) => (
-          <FeedbackNote key={note.item.id} {...note} />
+          <FeedbackNote key={note.item.id} {...note} labels={labels} />
         ))}
         {!notes.length && !earlier && (
           <li className={cn(memoryCard, "bg-foreground/[0.035] text-muted-foreground")}>
-            No feedback yet
+            {labels.noFeedback}
           </li>
         )}
       </ul>
@@ -314,12 +413,16 @@ function Topic({ label }: { label: string }) {
   );
 }
 
+/** 规则卡片的审核出口：未提供的回调不渲染对应按钮 */
+type RuleReview = Pick<FeedbackMemoryBaseProps, "onKeep" | "onForget">;
+
 interface RuleCardProps {
   row: RuleRow;
-  review: (id: string, choice: MemoryChoice) => void;
+  review: RuleReview;
+  labels: FeedbackMemoryLabels;
 }
-function RuleUsage({ used }: { used?: number }) {
-  const usage = used ? `Used ${used}×` : "Not used yet";
+function RuleUsage({ used, labels }: { used?: number; labels: FeedbackMemoryLabels }) {
+  const usage = used ? labels.used(used) : labels.notUsed;
   return (
     <span className="ml-auto flex min-w-0 items-center gap-1 text-muted-foreground" title={usage}>
       {!!used && (
@@ -335,49 +438,66 @@ function RuleUsage({ used }: { used?: number }) {
   );
 }
 
-function RuleDetails({ row, review }: RuleCardProps) {
+function ReviewActions({ id, review, labels }: { id: string } & Omit<RuleCardProps, "row">) {
+  const { onKeep, onForget } = review;
+  return (
+    <>
+      {onKeep && (
+        <button
+          type="button"
+          data-slot="feedback-memory-keep"
+          className={cn(
+            memoryButton,
+            "ml-auto bg-foreground text-background hover:bg-foreground/85 active:bg-foreground/80",
+          )}
+          onClick={() => onKeep(id)}
+        >
+          {labels.keep}
+        </button>
+      )}
+      {onForget && (
+        <button
+          type="button"
+          data-slot="feedback-memory-forget"
+          className={cn(memoryButton, !onKeep && "ml-auto")}
+          onClick={() => onForget(id)}
+        >
+          {labels.forget}
+        </button>
+      )}
+    </>
+  );
+}
+
+function RuleDetails({ row, review, labels }: RuleCardProps) {
   const { rule, count, pending } = row;
-  const corrections = `${count} ${count === 1 ? "correction" : "corrections"}`;
+  const corrections = labels.corrections(count);
   return (
     <div className="flex min-w-0 items-center gap-1.5 text-xs leading-[18px]">
       {rule.topic && <Topic label={rule.topic} />}
       {pending ? (
         <>
           <span className="sr-only">{corrections}</span>
-          <span className="truncate text-muted-foreground">New</span>
-          <button
-            type="button"
-            className={cn(
-              memoryButton,
-              "ml-auto bg-foreground text-background hover:bg-foreground/85 active:bg-foreground/80",
-            )}
-            onClick={() => review(rule.id, "kept")}
-          >
-            Keep
-          </button>
-          <button
-            type="button"
-            className={memoryButton}
-            onClick={() => review(rule.id, "forgotten")}
-          >
-            Forget
-          </button>
+          <span className="truncate text-muted-foreground">{labels.newRule}</span>
+          <ReviewActions id={rule.id} review={review} labels={labels} />
         </>
       ) : (
         <>
           <span className="min-w-0 truncate text-muted-foreground" title={corrections}>
             {corrections}
           </span>
-          <RuleUsage used={rule.used} />
+          <RuleUsage used={rule.used} labels={labels} />
         </>
       )}
     </div>
   );
 }
-function RuleCard({ row, review }: RuleCardProps) {
+function RuleCard({ row, review, labels }: RuleCardProps) {
   const { rule, tone, count, pending } = row;
   return (
     <li
+      data-slot="feedback-memory-rule"
+      data-state={pending ? "new" : "kept"}
       style={{ color: rule.color }}
       className={cn(
         memoryCard,
@@ -394,42 +514,43 @@ function RuleCard({ row, review }: RuleCardProps) {
         </span>
         <Strength count={count} />
       </div>
-      <RuleDetails row={row} review={review} />
+      <RuleDetails row={row} review={review} labels={labels} />
     </li>
   );
 }
-const writer = { id: "writer", name: "Writer" };
 interface LearnedProps {
-  agent: NonNullable<FeedbackMemoryProps["agent"]>;
+  agent?: FeedbackMemoryAgent;
   model: MemoryModel;
-  review: (rule: string, choice: MemoryChoice) => void;
+  review: RuleReview;
+  labels: FeedbackMemoryLabels;
 }
-function LearnedRules({ agent, model, review }: LearnedProps) {
+function LearnedRules({ agent, model, review, labels }: LearnedProps) {
   const { learning, pending, rows } = model;
-  const heading = `What ${agent.name} learned`;
+  const heading = labels.learnedHeading(agent?.name);
   return (
     <>
       <div className={cn(memoryHeading, "row-start-1 @min-[560px]/memory:col-start-3")}>
-        <span className="size-4 shrink-0 p-0.5 text-window-system" style={{ color: agent.color }}>
-          <PixelMark seed={agent.id} learning={learning > 0} />
+        <span className="size-4 shrink-0 p-0.5 text-window-system" style={{ color: agent?.color }}>
+          <PixelMark seed={agent?.id ?? "agent"} learning={learning > 0} />
         </span>
-        <span className="truncate">{learning ? `${agent.name} is learning` : heading}</span>
+        <span className="truncate">{learning ? labels.learningHeading(agent?.name) : heading}</span>
         {pending > 0 && (
           <span className={cn(memoryBadge, "ml-auto shrink-0 bg-trail/10 text-trail-strong")}>
-            {pending} new
+            {labels.newCount(pending)}
           </span>
         )}
       </div>
       <ul
         aria-label={heading}
+        data-slot="feedback-memory-rules"
         className={cn(memoryList, "row-start-2 @min-[560px]/memory:col-start-3")}
       >
         {rows.map((row) => (
-          <RuleCard key={row.rule.id} row={row} review={review} />
+          <RuleCard key={row.rule.id} row={row} review={review} labels={labels} />
         ))}
         {!rows.length && (
           <li className="px-3 py-5 text-muted-foreground">
-            {learning ? "Learning from your feedback…" : "No rules kept yet"}
+            {learning ? labels.learningPlaceholder : labels.noRules}
           </li>
         )}
       </ul>
@@ -437,41 +558,89 @@ function LearnedRules({ agent, model, review }: LearnedProps) {
   );
 }
 
-export function FeedbackMemory({
-  feedback,
-  rules,
-  agent = writer,
-  limit = 8,
-  onKeep,
-  onForget,
-  title = "Feedback memory",
-  className,
-  ...props
-}: FeedbackMemoryProps) {
-  const [choices, setChoices] = useState(() => new Map<string, MemoryChoice>());
+interface MemoryBoardProps extends Omit<LearnedProps, "model"> {
+  data: FeedbackMemoryData;
+  limit: number;
+}
+function MemoryBoard({ data, limit, labels, ...rest }: MemoryBoardProps) {
   const model = useMemo(
-    () => memoryModel(feedback, rules, limit, choices),
-    [feedback, rules, limit, choices],
+    () => memoryModel(data.feedback, data.rules, limit, labels),
+    [data.feedback, data.rules, limit, labels],
   );
-  function review(id: string, choice: MemoryChoice) {
-    const handle = choice === "kept" ? onKeep : onForget;
-    if (handle) handle(id);
-    else setChoices((previous) => new Map(previous).set(id, choice));
-  }
+  return (
+    <>
+      <output className="sr-only">{model.summary}</output>
+      <div data-slot="feedback-memory-board" className={memoryBoard}>
+        <FeedbackNotes notes={model.notes} earlier={model.earlier} labels={labels} />
+        <MemoryLinks notes={model.notes} rows={model.rows} />
+        <LearnedRules model={model} labels={labels} {...rest} />
+      </div>
+    </>
+  );
+}
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: FeedbackMemoryProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    agent: _agent,
+    limit: _limit,
+    labels: _labels,
+    onKeep: _onKeep,
+    onForget: _onForget,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const isEmptyMemory = (data: FeedbackMemoryData | undefined) =>
+  !data || (data.feedback.length === 0 && data.rules.length === 0);
+
+export function FeedbackMemory<TSource = FeedbackMemoryData>(props: FeedbackMemoryProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, isEmptyMemory(data));
+  const labels = useMemo(
+    () => ({ ...DEFAULT_FEEDBACK_MEMORY_LABELS, ...props.labels }),
+    [props.labels],
+  );
   return (
     <section
-      aria-label={title}
+      aria-label={labels.title}
+      aria-busy={status === "loading" || undefined}
       data-slot="feedback-memory"
-      className={cn(feedbackMemoryVariants, className)}
-      {...props}
+      data-status={status}
+      className={cn(feedbackMemoryVariants, props.className)}
+      {...nativeSectionProps(props)}
     >
       <style>{memoryMotion}</style>
-      <output className="sr-only">{model.summary}</output>
-      <div className={memoryBoard}>
-        <FeedbackNotes notes={model.notes} earlier={model.earlier} />
-        <MemoryLinks notes={model.notes} rows={model.rows} />
-        <LearnedRules agent={agent} model={model} review={review} />
-      </div>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="p-4"
+      >
+        {data && (
+          <MemoryBoard
+            data={data}
+            limit={props.limit ?? 8}
+            agent={props.agent}
+            review={{ onKeep: props.onKeep, onForget: props.onForget }}
+            labels={labels}
+          />
+        )}
+      </DataState>
     </section>
   );
 }

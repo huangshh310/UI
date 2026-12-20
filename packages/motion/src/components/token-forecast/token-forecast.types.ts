@@ -1,3 +1,4 @@
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "@matt-ui/ui/data-state";
 import type { ComponentProps, ReactNode } from "react";
 
 export type TokenForecastSurface = "clean" | "classic";
@@ -28,18 +29,34 @@ export interface ForecastPeriodOption {
   label: string;
 }
 
-export interface TokenForecastProps extends Omit<ComponentProps<"article">, "title"> {
+export interface TokenForecastData {
+  points: readonly ForecastPoint[];
+  events?: readonly ForecastEvent[];
+}
+
+export interface TokenForecastLabels extends DataStateLabels {
   title: string;
-  points: ForecastPoint[];
-  events?: ForecastEvent[];
-  periods?: ForecastPeriodOption[];
+  periodGroup: string;
+  used: string;
+  forecast: string;
+  likely: string;
+  possible: string;
+  sinceEvent: (eventLabel: string) => string;
+}
+
+export interface TokenForecastBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  title?: ReactNode;
+  periods?: readonly ForecastPeriodOption[];
   period?: string;
+  defaultPeriod?: string;
   onPeriodChange?: (id: string) => void;
-  usedLabel?: string;
-  forecastLabel?: string;
-  likelyLabel?: string;
-  possibleLabel?: string;
+  onEventSelect?: (event: ForecastEvent) => void;
   unit?: string;
-  format?: (n: number) => string;
+  formatValue?: (value: number) => string;
+  labels?: Partial<TokenForecastLabels>;
   surface?: TokenForecastSurface;
 }
+
+export type TokenForecastProps<TSource = TokenForecastData> = TokenForecastBaseProps &
+  DataSourceProps<TokenForecastData, TSource>;

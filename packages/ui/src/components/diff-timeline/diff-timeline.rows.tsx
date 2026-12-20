@@ -5,6 +5,7 @@
 import { cn } from "@matt-ui/utils";
 import type { FileAggregate, PreparedTimeline } from "./diff-timeline.model.js";
 import { DiffCount, DiffFileIcon, DiffPath } from "./diff-timeline.parts.js";
+import type { DiffTimelineLabels } from "./diff-timeline.types.js";
 import { DIFF_TIMELINE_CHART, DIFF_TIMELINE_SCROLL_FOCUS } from "./diff-timeline.variants.js";
 
 const PIECE_TONE = {
@@ -17,6 +18,8 @@ interface FileRowProps {
   maxTotal: number;
   active: boolean;
   hasActive: boolean;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
   onHoverFile: (file: string | null) => void;
 }
 
@@ -89,24 +92,40 @@ const FileBar = ({
   );
 };
 
-const FileRowCounts = ({ item }: { item: FileAggregate }) => (
+const FileRowCounts = ({
+  item,
+  labels,
+  formatValue,
+}: {
+  item: FileAggregate;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+}) => (
   <span className="flex items-center justify-end gap-1.5 text-xs leading-4 font-medium tabular-nums">
     {item.binary ? (
-      <span className="font-normal text-muted-foreground">binary</span>
+      <span className="font-normal text-muted-foreground">{labels.binary}</span>
     ) : (
       <>
         <span className="min-w-6 text-right text-[color-mix(in_oklab,var(--ui-success)_80%,var(--ui-card-foreground))]">
-          <DiffCount value={item.added} sign="+" />
+          <DiffCount value={item.added} sign="+" formatValue={formatValue} />
         </span>
         <span className="min-w-6 text-right text-[color-mix(in_oklab,var(--ui-destructive)_80%,var(--ui-card-foreground))]">
-          <DiffCount value={item.removed} sign="−" />
+          <DiffCount value={item.removed} sign="−" formatValue={formatValue} />
         </span>
       </>
     )}
   </span>
 );
 
-const FileRow = ({ item, maxTotal, active, hasActive, onHoverFile }: FileRowProps) => (
+const FileRow = ({
+  item,
+  maxTotal,
+  active,
+  hasActive,
+  labels,
+  formatValue,
+  onHoverFile,
+}: FileRowProps) => (
   <li
     data-slot="diff-timeline-file"
     data-file={item.file}
@@ -127,23 +146,22 @@ const FileRow = ({ item, maxTotal, active, hasActive, onHoverFile }: FileRowProp
       className="truncate text-[12.5px] leading-[18px]"
     />
     <FileBar item={item} maxTotal={maxTotal} active={active} />
-    <FileRowCounts item={item} />
+    <FileRowCounts item={item} labels={labels} formatValue={formatValue} />
   </li>
 );
 
-const FileListContent = ({
-  timeline,
-  height,
-  activeFile,
-  maxTotal,
-  onHoverFile,
-}: {
+interface FileListContentProps {
   timeline: PreparedTimeline;
   height: number;
   activeFile: string | undefined;
   maxTotal: number;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
   onHoverFile: (file: string | null) => void;
-}) => {
+}
+
+const FileListContent = (props: FileListContentProps) => {
+  const { timeline, height, activeFile, maxTotal, labels, formatValue, onHoverFile } = props;
   const activeIndex = activeFile
     ? timeline.files.findIndex((item) => item.file === activeFile)
     : -1;
@@ -158,7 +176,7 @@ const FileListContent = ({
         />
       ) : null}
       {timeline.files.length > 0 ? (
-        <ul aria-label="Files" className="relative m-0 grid list-none p-0">
+        <ul aria-label={labels.filesLabel} className="relative m-0 grid list-none p-0">
           {timeline.files.map((item) => (
             <FileRow
               key={item.file}
@@ -166,6 +184,8 @@ const FileListContent = ({
               maxTotal={maxTotal}
               active={item.file === activeFile}
               hasActive={Boolean(activeFile)}
+              labels={labels}
+              formatValue={formatValue}
               onHoverFile={onHoverFile}
             />
           ))}
@@ -175,7 +195,7 @@ const FileListContent = ({
           className="m-0 flex items-center justify-center px-4 text-center text-xs text-muted-foreground"
           style={{ minHeight: height }}
         >
-          No file changes yet
+          {labels.noFileChanges}
         </p>
       )}
     </div>
@@ -186,11 +206,15 @@ export const DiffTimelineFiles = ({
   timeline,
   maxRows,
   activeFile,
+  labels,
+  formatValue,
   onHoverFile,
 }: {
   timeline: PreparedTimeline;
   maxRows: number;
   activeFile: string | undefined;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
   onHoverFile: (file: string | null) => void;
 }) => {
   const height = maxRows * DIFF_TIMELINE_CHART.rowHeight;
@@ -215,6 +239,8 @@ export const DiffTimelineFiles = ({
         height={height}
         activeFile={activeFile}
         maxTotal={maxTotal}
+        labels={labels}
+        formatValue={formatValue}
         onHoverFile={onHoverFile}
       />
     </div>

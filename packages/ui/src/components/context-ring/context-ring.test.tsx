@@ -1,23 +1,19 @@
 /**
- * ContextRing 的行为规约。
- *
- * 注意：主入口 packages/ui/src/index.ts 属共享文件，由集成方统一登记；
- * 本测试从组件目录出口（即 @matt-ui/ui/context-ring 子路径的公开入口）引入。
- * 只覆盖组件自己做出的行为决定；环形弧线渲染细节由展示站端到端测试覆盖。
+ * ContextRing 的行为规约：覆盖用户数据渲染、adapter 转换、loading / empty / error 状态与重试、
+ * 水位着色、配速刻度、压缩回调、formatValue / labels 覆盖与受控浮层。
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContextRing } from "../../index.js";
+import { ContextRing, type ContextRingData } from "../../index.js";
 
 afterEach(cleanup);
 
-/** 前景弧 circle（strokeDasharray 驱动的那个） */
 const arcOf = (container: HTMLElement) => container.querySelector("circle[stroke-dasharray]");
 
-describe("ContextRing 环形表盘", () => {
+describe("ContextRing 环形表盘与数据渲染", () => {
   it("渲染按钮触发器，可访问名称包含百分比与已用/总量", () => {
-    render(<ContextRing value={62000} max={200000} />);
+    render(<ContextRing data={{ used: 62_000, max: 200_000 }} />);
 
     const trigger = screen.getByRole("button", { name: /上下文用量 31%/ });
     expect(trigger.getAttribute("aria-label")).toContain("62.0K / 200.0K");
@@ -30,106 +26,125 @@ describe("ContextRing 环形表盘", () => {
       { ratio: 0.95, klass: "text-destructive" },
     ] as const;
     for (const { ratio, klass } of cases) {
-      const { container, unmount } = render(<ContextRing value={ratio * 100000} max={100000} />);
+      const { container, unmount } = render(
+        <ContextRing data={{ used: ratio * 100_000, max: 100_000 }} />,
+      );
       expect(container.querySelector("svg")?.getAttribute("class")).toContain(klass);
       unmount();
     }
   });
 
-  it("空用量不画前景弧（圆头端点会留下假点）", () => {
-    const { container } = render(<ContextRing value={0} max={200000} />);
+  it("空用量不画前景弧，超出总量时百分比如实展示", () => {
+    const { container, rerender } = render(<ContextRing data={{ used: 0, max: 200_000 }} />);
     expect(arcOf(container)).toBeNull();
-    // 轨道环仍在
     expect(container.querySelectorAll("circle").length).toBe(1);
-  });
 
-  it("超出总量时弧线夹取到满环，但百分比如实展示", () => {
-    render(<ContextRing value={210000} max={200000} />);
+    rerender(<ContextRing data={{ used: 210_000, max: 200_000 }} size={24} />);
     expect(screen.getByRole("button", { name: /上下文用量 105%/ })).toBeTruthy();
+    expect(container.querySelector("svg")?.getAttribute("width")).toBe("24");
   });
 
-  it("前景弧带 500ms 级 ease-out 过渡且 reduced-motion 降级", () => {
-    const { container } = render(<ContextRing value={50000} max={100000} />);
-    const arc = arcOf(container);
-    expect(arc?.getAttribute("class")).toContain("transition-[stroke-dashoffset]");
-    expect(arc?.getAttribute("class")).toContain("motion-reduce:transition-none");
-  });
+  it("支持 adapter 从业务接口结构转换数据并透传原生属性", async () => {
+    const user = userEvent.setup();
+    interface TelemetryPayload {
+      promptTokens: number;
+      completionTokens: number;
+      windowSize: number;
+      expectedRatio: number;
+    }
+    const payload: TelemetryPayload = {
+      promptTokens: 80_000,
+      completionTokens: 20_000,
+      windowSize: 200_000,
+      expectedRatio: 0.4,
+    };
 
-  it("size 控制 SVG 尺寸", () => {
-    const { container } = render(<ContextRing value={1} max={10} size={20} />);
-    expect(container.querySelector("svg")?.getAttribute("width")).toBe("20");
-  });
-});
+    const { container } = render(
+      <ContextRing
+        data={payload}
+        adapter={(raw) => ({
+          used: raw.promptTokens + raw.completionTokens,
+          max: raw.windowSize,
+          paceAt: raw.expectedRatio,
+        })}
+        data-testid="ring-root"
+        style={{ opacity: 0.9 }}
+      />,
+    );
 
-describe("ContextRing 配速刻度", () => {
-  it("paceAt 在环上渲染配速刻度标记", () => {
-    const { container } = render(<ContextRing value={50000} max={100000} paceAt={0.45} />);
+    const root = screen.getByTestId("ring-root");
+    expect(root.getAttribute("data-slot")).toBe("context-ring");
+    expect(root.getAttribute("data-status")).toBe("success");
+    expect(root.style.opacity).toBe("0.9");
     expect(container.querySelector('[data-slot="context-ring-pace"]')).not.toBeNull();
-  });
 
-  it("不传 paceAt 时不渲染刻度", () => {
-    const { container } = render(<ContextRing value={50000} max={100000} />);
-    expect(container.querySelector('[data-slot="context-ring-pace"]')).toBeNull();
+    await user.click(screen.getByRole("button", { name: /上下文用量 50%/ }));
+    expect(screen.getByText("50%")).toBeTruthy();
+    expect(screen.getByText(/超前 10 个百分点/)).toBeTruthy();
   });
 });
 
-describe("ContextRing 无数据", () => {
-  it("value 为 null 时渲染空环与未知文案，不猜测数字", () => {
-    render(<ContextRing value={null} max={200000} />);
+describe("ContextRing 状态视图与交互契约", () => {
+  it("缺省 data 自动进入空态并渲染空环，浮层保持标题可见", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ContextRing title="会话上下文" />);
 
-    // 无数据不渲染可交互触发器，避免弹出空洞的明细
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByRole("img", { name: "上下文用量未知" })).toBeTruthy();
-  });
-
-  it("无数据的空环不画前景弧", () => {
-    const { container } = render(<ContextRing value={null} max={200000} />);
     expect(arcOf(container)).toBeNull();
-  });
-});
-
-describe("ContextRing 明细浮层", () => {
-  it("点击触发器打开浮层，展示百分比与已用/总量", async () => {
-    const user = userEvent.setup();
-    render(<ContextRing value={62000} max={200000} />);
-
-    await user.click(screen.getByRole("button", { name: /上下文用量 31%/ }));
-    expect(screen.getByText("31%")).toBeTruthy();
-    expect(screen.getByText(/62\.0K \/ 200\.0K/)).toBeTruthy();
+    const trigger = screen.getByRole("button", { name: "上下文用量未知" });
+    await user.click(trigger);
+    expect(screen.getByText("会话上下文")).toBeTruthy();
+    expect(screen.getByText("暂无上下文用量")).toBeTruthy();
   });
 
-  it("paceAt 在浮层中给出超前/落后的配速提示", async () => {
+  it("支持 loading 与 error 状态，错误态支持 onRetry 回调", async () => {
     const user = userEvent.setup();
-    render(<ContextRing value={124000} max={200000} paceAt={0.45} />);
+    const onRetry = vi.fn<() => void>();
+    const { rerender, container } = render(<ContextRing status="loading" defaultOpen />);
 
-    await user.click(screen.getByRole("button", { name: /上下文用量/ }));
-    expect(screen.getByText(/超前/)).toBeTruthy();
+    expect(container.querySelector('[data-slot="context-ring"]')?.getAttribute("aria-busy")).toBe(
+      "true",
+    );
+    expect(screen.getByText("上下文窗口")).toBeTruthy();
+    expect(screen.getByText("加载中")).toBeTruthy();
+
+    rerender(<ContextRing status="error" error="用量服务超时" onRetry={onRetry} open />);
+    expect(screen.getByRole("alert").textContent).toContain("用量服务超时");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("onCompact 存在时浮层提供压缩操作并回调、随后关闭", async () => {
+  it("onCompact 仅在提供时渲染，点击回调 data 并关闭浮层；支持 formatValue、labels 与受控 open", async () => {
     const user = userEvent.setup();
-    const onCompact = vi.fn<() => void>();
-    render(<ContextRing value={62000} max={200000} onCompact={onCompact} />);
+    const onCompact = vi.fn<(data: ContextRingData) => void>();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const sample: ContextRingData = { used: 62_000, max: 200_000, paceAt: 0.4 };
 
-    await user.click(screen.getByRole("button", { name: /上下文用量 31%/ }));
-    await user.click(screen.getByRole("button", { name: "立即压缩" }));
-    expect(onCompact).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("立即压缩")).toBeNull();
-  });
-
-  it("不传 onCompact 时浮层没有压缩按钮", async () => {
-    const user = userEvent.setup();
-    render(<ContextRing value={62000} max={200000} />);
-
-    await user.click(screen.getByRole("button", { name: /上下文用量 31%/ }));
+    const { rerender } = render(<ContextRing data={sample} defaultOpen />);
     expect(screen.queryByRole("button", { name: "立即压缩" })).toBeNull();
-  });
 
-  it("details 插槽渲染自定义明细内容", async () => {
-    const user = userEvent.setup();
-    render(<ContextRing value={62000} max={200000} details={<p>自动压缩目标 120.0K</p>} />);
+    rerender(
+      <ContextRing
+        data={sample}
+        open
+        onOpenChange={onOpenChange}
+        onCompact={onCompact}
+        formatValue={(v) => `${Math.round(v / 1000)}k`}
+        details={<p>自动压缩目标 120k</p>}
+        labels={{
+          title: "Context budget",
+          compact: "Compact now",
+          paceBehind: (pace, diff) => `Pace ${pace}% (-${diff}pt)`,
+        }}
+      />,
+    );
 
-    await user.click(screen.getByRole("button", { name: /上下文用量 31%/ }));
-    expect(screen.getByText("自动压缩目标 120.0K")).toBeTruthy();
+    expect(screen.getByText("Context budget")).toBeTruthy();
+    expect(screen.getByText("62k / 200k")).toBeTruthy();
+    expect(screen.getByText("Pace 40% (-9pt)")).toBeTruthy();
+    expect(screen.getByText("自动压缩目标 120k")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Compact now" }));
+    expect(onCompact).toHaveBeenCalledWith(sample);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -2,6 +2,7 @@
   "name": "team-members-block",
   "type": "registry:block",
   "title": "Team Members Block",
-  "description": "由 Card、AvatarStack、SpringSelect、SettleModal 与 EmptyState 组合的团队成员与角色权限管理区块。",
-  "categories": ["blocks"]
+  "description": "团队成员与角色权限管理区块：成员数据由使用者提供并可经 adapter 转换，支持搜索与角色筛选、加载/空/错误状态以及邀请、改角色、移除回调。",
+  "categories": ["blocks"],
+  "kind": "data"
 }

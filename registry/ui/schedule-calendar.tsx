@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * ScheduleCalendar：日 / 周 / 月 / 年四视图交互日程日历。
+ * 数据由使用者提供（data，可经 adapter 从自有接口转换），支持加载 / 空 / 错误状态视图。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Video } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -74,8 +89,53 @@ export interface ScheduleCalendarEvent {
   link?: ScheduleCalendarLink;
 }
 
-export interface ScheduleCalendarProps extends Omit<ComponentProps<"div">, "onChange"> {
-  events: readonly ScheduleCalendarEvent[];
+/** 组件数据模型：日程事件列表 */
+export type ScheduleCalendarData = readonly ScheduleCalendarEvent[];
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ScheduleCalendarLabels extends DataStateLabels {
+  views: Record<ScheduleCalendarView, string>;
+  viewSwitcher: string;
+  dateNavigation: string;
+  today: string;
+  prevStep: Record<ScheduleCalendarView, string>;
+  nextStep: Record<ScheduleCalendarView, string>;
+  weekdaysShort: readonly [string, string, string, string, string, string, string];
+  weekdaysNarrow: readonly [string, string, string, string, string, string, string];
+  miniMonthPrev: string;
+  miniMonthNext: string;
+  joinMeeting: string;
+  joinShort: string;
+  noEventsDay: string;
+  moreEvents: (count: number) => string;
+  moreAttendees: (count: number) => string;
+  monthTitle: (year: number, month: number) => string;
+  yearTitle: (year: number) => string;
+  monthShort: (month: number) => string;
+  dayHeader: (year: number, month: number, day: number, weekday: string) => string;
+  weekRangeSameMonth: (year: number, month: number, startDay: number, endDay: number) => string;
+  weekRangeSameYear: (
+    year: number,
+    startMonth: number,
+    startDay: number,
+    endMonth: number,
+    endDay: number,
+  ) => string;
+  weekRangeCrossYear: (
+    startYear: number,
+    startMonth: number,
+    startDay: number,
+    endYear: number,
+    endMonth: number,
+    endDay: number,
+  ) => string;
+  dayAriaLabel: (year: number, month: number, day: number, count?: number) => string;
+  monthOutsideFirstDay: (month: number) => string;
+  detailDateLine: (weekday: string, month: number, day: number, timeRange: string) => string;
+}
+
+export interface ScheduleCalendarBaseProps
+  extends Omit<ComponentProps<"div">, "onChange" | "children">, DataStatusProps {
   /** 受控当前锚点日期（YYYY-MM-DD） */
   date?: string;
   /** 非受控初始日期（YYYY-MM-DD） */
@@ -86,6 +146,11 @@ export interface ScheduleCalendarProps extends Omit<ComponentProps<"div">, "onCh
   /** 非受控初始视图模式，默认 week */
   defaultView?: ScheduleCalendarView;
   onViewChange?: (view: ScheduleCalendarView) => void;
+  /** 受控当前选中事件 ID（日视图详情侧栏） */
+  selectedEventId?: string | null;
+  /** 非受控初始选中事件 ID */
+  defaultSelectedEventId?: string | null;
+  onSelectedEventIdChange?: (id: string | null) => void;
   /** 周视图展示天数：5（工作日）或 7（整周），默认 7 */
   days?: 5 | 7;
   /** 时间轴起始小时，默认 8 */
@@ -100,17 +165,35 @@ export interface ScheduleCalendarProps extends Omit<ComponentProps<"div">, "onCh
   bar?: boolean;
   /** 视觉表面风格：clean（极简卡片）或 classic（灰底托盘与胶囊控件），默认 clean */
   surface?: ScheduleCalendarSurface;
+  /** 按 tone 覆盖事件配色 */
+  palette?: Partial<Record<ScheduleCalendarTone, string>>;
+  /** 覆盖工具栏日期标题格式化 */
+  formatDate?: (isoDate: string, view: ScheduleCalendarView) => string;
+  /** 覆盖事件与时间轴时间格式化（输入为自 00:00 起的分钟数） */
+  formatTime?: (minutes: number) => string;
+  /** 覆盖组件内部文案与状态文案 */
+  labels?: Partial<ScheduleCalendarLabels>;
   /** 点击事件标题回调；传入后周视图事件标题也会作为交互按钮渲染 */
   onEventClick?: (event: ScheduleCalendarEvent) => void;
 }
-function MonthEventRow({ ev, outside }: { ev: ParsedEvent; outside: boolean }) {
+
+export type ScheduleCalendarProps<TSource = ScheduleCalendarData> = ScheduleCalendarBaseProps &
+  DataSourceProps<ScheduleCalendarData, TSource>;
+interface MonthEventRowProps {
+  ev: ParsedEvent;
+  outside: boolean;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  formatTime?: (minutes: number) => string;
+}
+
+function MonthEventRow({ ev, outside, toneColors, formatTime }: MonthEventRowProps) {
   return (
     <span className="flex min-w-0 items-center justify-between gap-1 text-[10.5px]">
       <span className="flex min-w-0 items-center gap-1">
         <span
           aria-hidden="true"
           className="h-2.5 w-[2.5px] shrink-0 rounded-full"
-          style={{ backgroundColor: TONE_VARS[ev.toneKey] }}
+          style={{ backgroundColor: toneColors[ev.toneKey] }}
         />
         <span
           className={cn(
@@ -122,23 +205,39 @@ function MonthEventRow({ ev, outside }: { ev: ParsedEvent; outside: boolean }) {
         </span>
       </span>
       <span className="shrink-0 tabular-nums text-muted-foreground">
-        {formatMinuteTime(ev.startMin)}
+        {(formatTime ?? formatMinuteTime)(ev.startMin)}
       </span>
     </span>
   );
 }
 
-function MonthDayEvents({ events, outside }: { events: readonly ParsedEvent[]; outside: boolean }) {
+interface MonthDayEventsProps {
+  events: readonly ParsedEvent[];
+  outside: boolean;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
+}
+
+function MonthDayEvents({ events, outside, toneColors, labels, formatTime }: MonthDayEventsProps) {
   const visible = events.slice(0, 3);
   const extra = events.length - visible.length;
   return (
     <>
       <span className="hidden flex-col gap-0.5 @min-[36rem]/sc:flex">
         {visible.map((ev) => (
-          <MonthEventRow ev={ev} key={ev.id} outside={outside} />
+          <MonthEventRow
+            ev={ev}
+            formatTime={formatTime}
+            key={ev.id}
+            outside={outside}
+            toneColors={toneColors}
+          />
         ))}
         {extra > 0 ? (
-          <span className="pl-2 text-[10px] font-medium text-muted-foreground">+{extra} 项</span>
+          <span className="pl-2 text-[10px] font-medium text-muted-foreground">
+            {labels.moreEvents(extra)}
+          </span>
         ) : null}
       </span>
       {events.length > 0 ? (
@@ -147,7 +246,7 @@ function MonthDayEvents({ events, outside }: { events: readonly ParsedEvent[]; o
             <span
               className="size-1.5 rounded-full"
               key={ev.id}
-              style={{ backgroundColor: TONE_VARS[ev.toneKey] }}
+              style={{ backgroundColor: toneColors[ev.toneKey] }}
             />
           ))}
         </span>
@@ -156,33 +255,31 @@ function MonthDayEvents({ events, outside }: { events: readonly ParsedEvent[]; o
   );
 }
 
-function MonthDayCell({
-  iso,
-  currentMonth,
-  today,
-  events,
-  onOpenDay,
-}: {
+interface MonthDayCellProps {
   iso: string;
   currentMonth: number;
   today: string;
   events: readonly ParsedEvent[];
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
   onOpenDay: (iso: string) => void;
-}) {
-  const cell = parseIsoDate(iso);
-  const outside = cell.m !== currentMonth;
-  const isToday = iso === today;
-  const countText = events.length > 0 ? `，${events.length} 项日程` : "，无日程";
+}
+
+function MonthDayCell(p: MonthDayCellProps) {
+  const cell = parseIsoDate(p.iso);
+  const outside = cell.m !== p.currentMonth;
+  const isToday = p.iso === p.today;
 
   return (
     <button
       aria-current={isToday ? "date" : undefined}
-      aria-label={`${cell.y}年${cell.m}月${cell.d}日${countText}`}
+      aria-label={p.labels.dayAriaLabel(cell.y, cell.m, cell.d, p.events.length)}
       className={cn(
         "m-0 flex min-h-[6.5rem] w-full cursor-pointer appearance-none flex-col items-stretch border-r border-b border-border/60 bg-card p-1.5 text-left transition-colors last:border-r-0 hover:bg-muted/35 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         outside && "bg-muted/20",
       )}
-      onClick={() => onOpenDay(iso)}
+      onClick={() => p.onOpenDay(p.iso)}
       type="button"
     >
       <span
@@ -195,32 +292,38 @@ function MonthDayCell({
               : "font-medium text-card-foreground",
         )}
       >
-        {cell.d === 1 && outside ? `${cell.m}月1日` : cell.d}
+        {cell.d === 1 && outside ? p.labels.monthOutsideFirstDay(cell.m) : cell.d}
       </span>
-      <MonthDayEvents events={events} outside={outside} />
+      <MonthDayEvents
+        events={p.events}
+        formatTime={p.formatTime}
+        labels={p.labels}
+        outside={outside}
+        toneColors={p.toneColors}
+      />
     </button>
   );
 }
 
-function MonthCalendarView({
-  date,
-  today,
-  eventsByDate,
-  onOpenDay,
-}: {
+interface MonthCalendarViewProps {
   date: string;
   today: string;
   eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
   onOpenDay: (iso: string) => void;
-}) {
-  const { y, m } = parseIsoDate(date);
+}
+
+function MonthCalendarView(p: MonthCalendarViewProps) {
+  const { y, m } = parseIsoDate(p.date);
   const cells = getMonthGridDates(y, m);
   const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 
   return (
-    <div className="w-full">
+    <div data-slot="schedule-calendar-month" className="w-full">
       <div className="grid grid-cols-7 border-b border-border/70 bg-card">
-        {WEEKDAYS_SHORT.map((wd) => (
+        {p.labels.weekdaysShort.map((wd) => (
           <div
             className="py-2 pr-2 text-right text-[11px] font-medium text-muted-foreground"
             key={wd}
@@ -235,141 +338,19 @@ function MonthCalendarView({
             {week.map((iso) => (
               <MonthDayCell
                 currentMonth={m}
-                events={eventsByDate.get(iso) ?? []}
+                events={p.eventsByDate.get(iso) ?? []}
+                formatTime={p.formatTime}
                 iso={iso}
                 key={iso}
-                onOpenDay={onOpenDay}
-                today={today}
+                labels={p.labels}
+                onOpenDay={p.onOpenDay}
+                today={p.today}
+                toneColors={p.toneColors}
               />
             ))}
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function YearDayButton({
-  iso,
-  year,
-  month,
-  today,
-  count,
-  onOpenDay,
-}: {
-  iso: string;
-  year: number;
-  month: number;
-  today: string;
-  count: number;
-  onOpenDay: (iso: string) => void;
-}) {
-  const cell = parseIsoDate(iso);
-  if (cell.m !== month) return <span />;
-  const isToday = iso === today;
-  const suffix = count > 0 ? `，${count} 项日程` : "";
-
-  return (
-    <button
-      aria-current={isToday ? "date" : undefined}
-      aria-label={`${year}年${month}月${cell.d}日${suffix}`}
-      className={cn(
-        "m-0 relative mx-auto inline-flex size-6 cursor-pointer appearance-none flex-col items-center justify-center rounded-md border-0 bg-transparent text-[11px] tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-        isToday ? "font-semibold text-commit-release" : "text-card-foreground",
-      )}
-      onClick={() => onOpenDay(iso)}
-      type="button"
-    >
-      <span>{cell.d}</span>
-      {count > 0 ? (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "mt-0.5 size-1 rounded-full",
-            isToday ? "bg-context-user" : "bg-muted-foreground",
-          )}
-        />
-      ) : null}
-    </button>
-  );
-}
-
-interface YearMiniMonthProps {
-  year: number;
-  month: number;
-  today: string;
-  eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
-  onOpenMonth: (iso: string) => void;
-  onOpenDay: (iso: string) => void;
-}
-
-function YearMiniMonth(p: YearMiniMonthProps) {
-  const todayParts = parseIsoDate(p.today);
-  const isCur = todayParts.y === p.year && todayParts.m === p.month;
-  const cells = getMonthGridDates(p.year, p.month);
-  return (
-    <div>
-      <button
-        className={cn(
-          "m-0 mb-2 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-          isCur ? "text-commit-release" : "text-card-foreground",
-        )}
-        onClick={() => p.onOpenMonth(formatIsoDate(p.year, p.month, 1))}
-        type="button"
-      >
-        {p.month} 月
-      </button>
-      <div className="grid grid-cols-7 gap-y-0.5 text-center text-[10px]">
-        {WEEKDAYS_NARROW.map((wd) => (
-          <span className="py-0.5 font-medium text-muted-foreground" key={wd}>
-            {wd}
-          </span>
-        ))}
-        {cells.map((iso) => (
-          <YearDayButton
-            count={p.eventsByDate.get(iso)?.length ?? 0}
-            iso={iso}
-            key={iso}
-            month={p.month}
-            onOpenDay={p.onOpenDay}
-            today={p.today}
-            year={p.year}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function YearCalendarView({
-  date,
-  today,
-  eventsByDate,
-  onOpenMonth,
-  onOpenDay,
-}: {
-  date: string;
-  today: string;
-  eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
-  onOpenMonth: (iso: string) => void;
-  onOpenDay: (iso: string) => void;
-}) {
-  const { y } = parseIsoDate(date);
-  const months = Array.from({ length: 12 }, (_, i) => i + 1);
-
-  return (
-    <div className="grid grid-cols-1 gap-6 p-4 @min-[28rem]/sc:grid-cols-2 @min-[48rem]/sc:grid-cols-4">
-      {months.map((m) => (
-        <YearMiniMonth
-          eventsByDate={eventsByDate}
-          key={m}
-          month={m}
-          onOpenDay={onOpenDay}
-          onOpenMonth={onOpenMonth}
-          today={today}
-          year={y}
-        />
-      ))}
     </div>
   );
 }
@@ -463,14 +444,16 @@ function EventJoinLink({
   event,
   toneColor,
   wide,
+  labels,
 }: {
   event: ParsedEvent;
   toneColor: string;
   wide: boolean;
+  labels: ScheduleCalendarLabels;
 }) {
   const safeHref = getSafeHref(event.link?.href);
   if (!safeHref) return null;
-  const label = wide ? (event.link?.label ?? "加入会议") : "加入";
+  const label = wide ? (event.link?.label ?? labels.joinMeeting) : labels.joinShort;
 
   return (
     <a
@@ -500,6 +483,9 @@ interface ScheduleEventCardProps {
   interactive: boolean;
   selected: boolean;
   reduced: boolean;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
   onSelect?: () => void;
 }
 
@@ -543,7 +529,7 @@ function ShortCardContent({ p, accentText }: { p: ScheduleEventCardProps; accent
       />
       {p.wide ? (
         <span className="shrink-0 text-[11px] tabular-nums" style={{ color: accentText }}>
-          {formatTimeRange(p.event.startMin, p.event.endMin)}
+          {formatCalendarTimeRange(p.event.startMin, p.event.endMin, p.formatTime)}
         </span>
       ) : null}
     </div>
@@ -561,20 +547,20 @@ function RoomyCardContent({ p, toneColor }: { p: ScheduleEventCardProps; toneCol
         selected={p.selected}
       />
       <span className="mt-0.5 truncate text-[10.5px] leading-tight whitespace-nowrap tabular-nums text-muted-foreground">
-        {formatTimeRange(p.event.startMin, p.event.endMin)}
+        {formatCalendarTimeRange(p.event.startMin, p.event.endMin, p.formatTime)}
       </span>
       {p.event.people && p.heightPx >= 76 ? (
         <AvatarStack people={p.event.people} toneColor={toneColor} />
       ) : null}
       {p.event.link && p.heightPx >= 64 ? (
-        <EventJoinLink event={p.event} toneColor={toneColor} wide={p.wide} />
+        <EventJoinLink event={p.event} labels={p.labels} toneColor={toneColor} wide={p.wide} />
       ) : null}
     </div>
   );
 }
 
 function ScheduleEventCard(p: ScheduleEventCardProps) {
-  const toneColor = TONE_VARS[p.event.toneKey];
+  const toneColor = p.toneColors[p.event.toneKey];
   const isShort = p.event.durationMin <= 30;
   const accentText = `color-mix(in oklab, ${toneColor} 58%, var(--ui-card-foreground))`;
   const trans = p.reduced
@@ -592,6 +578,7 @@ function ScheduleEventCard(p: ScheduleEventCardProps) {
         p.surface === "classic" && !isShort && "shadow-[var(--ui-shadow-xs)]",
       )}
       data-short={isShort ? "true" : undefined}
+      data-slot="schedule-calendar-event"
       initial={p.reduced ? false : { opacity: 0, y: 3 }}
       style={buildCardStyle(p, toneColor, isShort)}
       transition={trans}
@@ -641,18 +628,20 @@ const TONE_VARS: Record<ScheduleCalendarTone, string> = {
   gray: "var(--ui-commit-docs)",
 };
 
-const WEEKDAYS_SHORT = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
-const WEEKDAYS_NARROW = ["一", "二", "三", "四", "五", "六", "日"] as const;
-
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 function formatIsoDate(y: number, m: number, d: number): string {
   return `${y}-${pad2(m)}-${pad2(d)}`;
 }
 
+function getTodayIso(): string {
+  const now = new Date();
+  return formatIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
 function parseIsoDate(iso: string): ParsedIsoDate {
   const [yStr, mStr, dStr] = iso.slice(0, 10).split("-");
-  const y = Number(yStr) || 2026;
+  const y = Number(yStr) || new Date().getFullYear();
   const m = Math.min(12, Math.max(1, Number(mStr) || 1));
   const d = Math.min(31, Math.max(1, Number(dStr) || 1));
   return { y, m, d };
@@ -716,7 +705,7 @@ function parseTimeMinutes(timePart: string): number {
 }
 
 function parseEvent(raw: ScheduleCalendarEvent): ParsedEvent {
-  const [datePart = "2026-02-04", startTime = "09:00"] = raw.start.split("T");
+  const [datePart = "", startTime = "09:00"] = raw.start.split("T");
   const [, endTime = "10:00"] = raw.end.split("T");
   const startMin = parseTimeMinutes(startTime);
   const endMin = Math.max(startMin + 15, parseTimeMinutes(endTime));
@@ -738,28 +727,6 @@ function formatMinuteTime(totalMin: number): string {
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   return `${pad2(h)}:${pad2(m)}`;
-}
-
-function formatTimeRange(startMin: number, endMin: number): string {
-  return `${formatMinuteTime(startMin)} – ${formatMinuteTime(endMin)}`;
-}
-
-function formatToolbarTitle(
-  view: "day" | "week" | "month" | "year",
-  dateIso: string,
-  days: 5 | 7,
-): string {
-  const { y, m, d } = parseIsoDate(dateIso);
-  if (view === "year") return `${y} 年`;
-  if (view === "month") return `${y} 年 ${m} 月`;
-  if (view === "day") return `${y} 年 ${m} 月 ${d} 日 ${WEEKDAYS_SHORT[weekdayMon0(dateIso)]}`;
-  const start = startOfWeekIso(dateIso);
-  const end = addDaysIso(start, days - 1);
-  const s = parseIsoDate(start);
-  const e = parseIsoDate(end);
-  if (s.y === e.y && s.m === e.m) return `${s.y} 年 ${s.m} 月 ${s.d} – ${e.d} 日`;
-  if (s.y === e.y) return `${s.y} 年 ${s.m} 月 ${s.d} 日 – ${e.m} 月 ${e.d} 日`;
-  return `${s.y}/${s.m}/${s.d} – ${e.y}/${e.m}/${e.d}`;
 }
 
 function isSamePeriod(
@@ -838,34 +805,105 @@ function assignClusterCols(cluster: readonly ParsedEvent[]): PositionedEvent[] {
   const colCount = Math.max(1, colEnds.length);
   return placed.map((item) => ({ ...item, colCount }));
 }
-function MiniMonthHeader({
-  year,
-  month,
-  onPrev,
-  onNext,
-}: {
+export const DEFAULT_SCHEDULE_CALENDAR_LABELS: ScheduleCalendarLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  views: { day: "日", week: "周", month: "月", year: "年" },
+  viewSwitcher: "视图切换",
+  dateNavigation: "日期导航",
+  today: "今天",
+  prevStep: { day: "上一日", week: "上一周", month: "上一月", year: "上一年" },
+  nextStep: { day: "下一日", week: "下一周", month: "下一月", year: "下一年" },
+  weekdaysShort: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+  weekdaysNarrow: ["一", "二", "三", "四", "五", "六", "日"],
+  miniMonthPrev: "迷你月历上一月",
+  miniMonthNext: "迷你月历下一月",
+  joinMeeting: "加入会议",
+  joinShort: "加入",
+  noEventsDay: "当日暂无日程安排",
+  moreEvents: (count) => `+${count} 项`,
+  moreAttendees: (count) => `+${count} 位参会人`,
+  monthTitle: (year, month) => `${year} 年 ${month} 月`,
+  yearTitle: (year) => `${year} 年`,
+  monthShort: (month) => `${month} 月`,
+  dayHeader: (year, month, day, weekday) => `${year} 年 ${month} 月 ${day} 日 ${weekday}`,
+  weekRangeSameMonth: (year, month, startDay, endDay) =>
+    `${year} 年 ${month} 月 ${startDay} – ${endDay} 日`,
+  weekRangeSameYear: (year, sm, sd, em, ed) => `${year} 年 ${sm} 月 ${sd} 日 – ${em} 月 ${ed} 日`,
+  weekRangeCrossYear: (sy, sm, sd, ey, em, ed) => `${sy}/${sm}/${sd} – ${ey}/${em}/${ed}`,
+  dayAriaLabel: (year, month, day, count) => {
+    const base = `${year}年${month}月${day}日`;
+    if (count === undefined) return base;
+    return count > 0 ? `${base}，${count} 项日程` : `${base}，无日程`;
+  },
+  monthOutsideFirstDay: (month) => `${month}月1日`,
+  detailDateLine: (weekday, month, day, timeRange) =>
+    `${weekday} · ${month} 月 ${day} 日 · ${timeRange}`,
+};
+
+function formatCalendarToolbarTitle(
+  view: ScheduleCalendarView,
+  dateIso: string,
+  days: 5 | 7,
+  labels: ScheduleCalendarLabels,
+  formatDate?: (isoDate: string, view: ScheduleCalendarView) => string,
+): string {
+  if (formatDate) return formatDate(dateIso, view);
+  const { y, m, d } = parseIsoDate(dateIso);
+  if (view === "year") return labels.yearTitle(y);
+  if (view === "month") return labels.monthTitle(y, m);
+  if (view === "day") return labels.dayHeader(y, m, d, labels.weekdaysShort[weekdayMon0(dateIso)]!);
+  const start = startOfWeekIso(dateIso);
+  const end = addDaysIso(start, days - 1);
+  const s = parseIsoDate(start);
+  const e = parseIsoDate(end);
+  if (s.y === e.y && s.m === e.m) return labels.weekRangeSameMonth(s.y, s.m, s.d, e.d);
+  if (s.y === e.y) return labels.weekRangeSameYear(s.y, s.m, s.d, e.m, e.d);
+  return labels.weekRangeCrossYear(s.y, s.m, s.d, e.y, e.m, e.d);
+}
+
+function formatCalendarTimeRange(
+  startMin: number,
+  endMin: number,
+  formatTime?: (minutes: number) => string,
+): string {
+  const fmt = formatTime ?? formatMinuteTime;
+  return `${fmt(startMin)} – ${fmt(endMin)}`;
+}
+
+function resolveToneColors(
+  palette?: Partial<Record<ScheduleCalendarTone, string>>,
+): Record<ScheduleCalendarTone, string> {
+  return palette ? { ...TONE_VARS, ...palette } : TONE_VARS;
+}
+const MINI_NAV_BTN =
+  "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring";
+
+interface MiniMonthHeaderProps {
   year: number;
   month: number;
+  labels: ScheduleCalendarLabels;
   onPrev: () => void;
   onNext: () => void;
-}) {
+}
+
+function MiniMonthHeader({ year, month, labels, onPrev, onNext }: MiniMonthHeaderProps) {
   return (
     <div className="mb-2 flex items-center justify-between">
       <span className="text-xs font-semibold text-card-foreground">
-        {year} 年 {month} 月
+        {labels.monthTitle(year, month)}
       </span>
       <div className="flex items-center gap-0.5">
         <button
-          aria-label="迷你月历上一月"
-          className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={labels.miniMonthPrev}
+          className={MINI_NAV_BTN}
           onClick={onPrev}
           type="button"
         >
           <ChevronLeft aria-hidden="true" className="size-3.5" />
         </button>
         <button
-          aria-label="迷你月历下一月"
-          className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={labels.miniMonthNext}
+          className={MINI_NAV_BTN}
           onClick={onNext}
           type="button"
         >
@@ -876,28 +914,24 @@ function MiniMonthHeader({
   );
 }
 
-function MiniMonthDayBtn({
-  iso,
-  currentMonth,
-  date,
-  today,
-  onPick,
-}: {
+interface MiniMonthDayBtnProps {
   iso: string;
   currentMonth: number;
   date: string;
   today: string;
+  labels: ScheduleCalendarLabels;
   onPick: (iso: string) => void;
-}) {
+}
+
+function MiniMonthDayBtn({ iso, currentMonth, date, today, labels, onPick }: MiniMonthDayBtnProps) {
   const cell = parseIsoDate(iso);
   const outside = cell.m !== currentMonth;
   const isToday = iso === today;
   const isSelected = iso === date;
-
   return (
     <button
       aria-current={isToday ? "date" : undefined}
-      aria-label={`${cell.y}年${cell.m}月${cell.d}日`}
+      aria-label={labels.dayAriaLabel(cell.y, cell.m, cell.d)}
       aria-pressed={isSelected}
       className={cn(
         "m-0 mx-auto inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-ring",
@@ -917,33 +951,30 @@ function MiniMonthDayBtn({
   );
 }
 
-function MiniMonthPicker({
-  date,
-  today,
-  onSelectDate,
-}: {
+function MiniMonthPicker(p: {
   date: string;
   today: string;
+  labels: ScheduleCalendarLabels;
   onSelectDate: (iso: string) => void;
 }) {
   const [monthOffset, setMonthOffset] = useState(0);
-  const { y, m } = parseIsoDate(addMonthsIso(date, monthOffset));
+  const { y, m } = parseIsoDate(addMonthsIso(p.date, monthOffset));
   const cells = getMonthGridDates(y, m);
   const pick = (iso: string) => {
     setMonthOffset(0);
-    onSelectDate(iso);
+    p.onSelectDate(iso);
   };
-
   return (
     <div>
       <MiniMonthHeader
+        labels={p.labels}
         month={m}
         onNext={() => setMonthOffset((n) => n + 1)}
         onPrev={() => setMonthOffset((n) => n - 1)}
         year={y}
       />
       <div className="grid grid-cols-7 gap-y-0.5 text-center text-[10.5px]">
-        {WEEKDAYS_NARROW.map((wd) => (
+        {p.labels.weekdaysNarrow.map((wd) => (
           <span className="py-1 font-medium text-muted-foreground" key={wd}>
             {wd}
           </span>
@@ -951,11 +982,12 @@ function MiniMonthPicker({
         {cells.map((iso) => (
           <MiniMonthDayBtn
             currentMonth={m}
-            date={date}
+            date={p.date}
             iso={iso}
             key={iso}
+            labels={p.labels}
             onPick={pick}
-            today={today}
+            today={p.today}
           />
         ))}
       </div>
@@ -991,74 +1023,73 @@ function AttendeeRow({ person, toneColor }: { person: ScheduleCalendarPerson; to
   );
 }
 
-function DetailAttendeesList({
-  people,
-  toneColor,
-}: {
+function DetailAttendeesList(p: {
   people: readonly ScheduleCalendarPerson[];
   toneColor: string;
+  labels: ScheduleCalendarLabels;
 }) {
-  if (people.length === 0) return null;
-  const visible = people.slice(0, 4);
-  const extra = people.length - visible.length;
+  if (p.people.length === 0) return null;
+  const visible = p.people.slice(0, 4);
+  const extra = p.people.length - visible.length;
   return (
     <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
       {visible.map((person) => (
-        <AttendeeRow key={person.name} person={person} toneColor={toneColor} />
+        <AttendeeRow key={person.name} person={person} toneColor={p.toneColor} />
       ))}
       {extra > 0 ? (
-        <li className="pl-7 text-[11px] text-muted-foreground">+{extra} 位参会人</li>
+        <li className="pl-7 text-[11px] text-muted-foreground">{p.labels.moreAttendees(extra)}</li>
       ) : null}
     </ul>
   );
 }
 
-function DetailJoinLink({
-  event,
-  surface,
-}: {
+function DetailJoinLink(p: {
   event: ParsedEvent;
   surface: ScheduleCalendarSurface;
+  labels: ScheduleCalendarLabels;
 }) {
-  const safeHref = getSafeHref(event.link?.href);
+  const safeHref = getSafeHref(p.event.link?.href);
   if (!safeHref) return null;
   return (
     <a
       className={cn(
         "mt-3 inline-flex w-full items-center justify-center gap-1.5 border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-card-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-        surface === "classic" ? "rounded-full shadow-2xs" : "rounded-lg",
+        p.surface === "classic" ? "rounded-full shadow-2xs" : "rounded-lg",
       )}
       href={safeHref}
       rel="noopener noreferrer"
       target="_blank"
     >
       <span aria-hidden="true" className="inline-flex shrink-0 items-center">
-        {event.link?.icon ?? <Video className="size-3.5" />}
+        {p.event.link?.icon ?? <Video className="size-3.5" />}
       </span>
-      <span className="truncate">{event.link?.label ?? "加入会议"}</span>
+      <span className="truncate">{p.event.link?.label ?? p.labels.joinMeeting}</span>
     </a>
   );
 }
 
-function EventDetailCard({
-  event,
-  surface,
-}: {
+interface EventDetailCardProps {
   event: ParsedEvent | null;
   surface: ScheduleCalendarSurface;
-}) {
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
+}
+
+function EventDetailCard({ event, surface, toneColors, labels, formatTime }: EventDetailCardProps) {
   if (!event) {
     return (
       <div className="rounded-xl border border-dashed border-border/80 bg-muted/30 p-3.5 text-xs text-muted-foreground">
-        当日暂无日程安排
+        {labels.noEventsDay}
       </div>
     );
   }
-  const toneColor = TONE_VARS[event.toneKey];
+  const toneColor = toneColors[event.toneKey];
   const dt = parseIsoDate(event.dateKey);
-
+  const timeRange = formatCalendarTimeRange(event.startMin, event.endMin, formatTime);
   return (
     <div
+      data-slot="schedule-calendar-detail"
       className="relative overflow-hidden rounded-xl p-3.5 pl-4"
       style={{ backgroundColor: `color-mix(in oklab, ${toneColor} 12%, var(--ui-card))` }}
     >
@@ -1071,36 +1102,212 @@ function EventDetailCard({
         <bdi>{event.title}</bdi>
       </p>
       <p className="m-0 mt-1 text-[11px] tabular-nums text-muted-foreground">
-        {WEEKDAYS_SHORT[weekdayMon0(event.dateKey)]} · {dt.m} 月 {dt.d} 日 ·{" "}
-        {formatTimeRange(event.startMin, event.endMin)}
+        {labels.detailDateLine(
+          labels.weekdaysShort[weekdayMon0(event.dateKey)]!,
+          dt.m,
+          dt.d,
+          timeRange,
+        )}
       </p>
-      <DetailAttendeesList people={event.people ?? []} toneColor={toneColor} />
-      <DetailJoinLink event={event} surface={surface} />
+      <DetailAttendeesList labels={labels} people={event.people ?? []} toneColor={toneColor} />
+      <DetailJoinLink event={event} labels={labels} surface={surface} />
     </div>
   );
 }
 
-function DayDetailsSidebar({
-  date,
-  today,
-  selectedEvent,
-  surface,
-  onSelectDate,
-}: {
+interface DayDetailsSidebarProps {
   date: string;
   today: string;
   selectedEvent: ParsedEvent | null;
   surface: ScheduleCalendarSurface;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
   onSelectDate: (iso: string) => void;
-}) {
+}
+
+function DayDetailsSidebar(p: DayDetailsSidebarProps) {
   return (
-    <div className="flex w-full shrink-0 flex-col gap-4 border-t border-border/70 bg-card p-3.5 @min-[42rem]/sc:w-[16rem] @min-[42rem]/sc:border-t-0 @min-[42rem]/sc:border-l">
-      <MiniMonthPicker date={date} onSelectDate={onSelectDate} today={today} />
-      <EventDetailCard event={selectedEvent} surface={surface} />
+    <div
+      data-slot="schedule-calendar-sidebar"
+      className="flex w-full shrink-0 flex-col gap-4 border-t border-border/70 bg-card p-3.5 @min-[42rem]/sc:w-[16rem] @min-[42rem]/sc:border-t-0 @min-[42rem]/sc:border-l"
+    >
+      <MiniMonthPicker
+        date={p.date}
+        labels={p.labels}
+        onSelectDate={p.onSelectDate}
+        today={p.today}
+      />
+      <EventDetailCard
+        event={p.selectedEvent}
+        formatTime={p.formatTime}
+        labels={p.labels}
+        surface={p.surface}
+        toneColors={p.toneColors}
+      />
     </div>
   );
 }
+interface ViewportConfig {
+  days: 5 | 7;
+  startHour: number;
+  endHour: number;
+  currentTime: string;
+  bar: boolean;
+  surface: ScheduleCalendarSurface;
+  reduced: boolean;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
+}
+
+function stripCalendarProps<TSource>(raw: ScheduleCalendarProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    date: _d,
+    defaultDate: _dd,
+    onDateChange: _od,
+    view: _v,
+    defaultView: _dv,
+    onViewChange: _ov,
+    selectedEventId: _sei,
+    defaultSelectedEventId: _dsei,
+    onSelectedEventIdChange: _osei,
+    days: _dy,
+    startHour: _sh,
+    endHour: _eh,
+    today: _t,
+    currentTime: _ct,
+    bar: _b,
+    surface: _sf,
+    palette: _pl,
+    formatDate: _fd,
+    formatTime: _ft,
+    labels: _lb,
+    onEventClick: _oe,
+    className: _cn,
+    ...rest
+  } = raw;
+  return rest;
+}
+
+function resolveViewportConfig(
+  raw: ScheduleCalendarBaseProps,
+  reduced: boolean,
+  toneColors: Record<ScheduleCalendarTone, string>,
+  labels: ScheduleCalendarLabels,
+): ViewportConfig {
+  return {
+    days: raw.days ?? 7,
+    startHour: raw.startHour ?? 8,
+    endHour: raw.endHour ?? 18,
+    currentTime: raw.currentTime ?? "11:20",
+    bar: raw.bar ?? true,
+    surface: raw.surface ?? "clean",
+    reduced,
+    toneColors,
+    labels,
+    formatTime: raw.formatTime,
+  };
+}
+
+function resolveDefaultToday(
+  raw: ScheduleCalendarBaseProps,
+  events: readonly ScheduleCalendarEvent[],
+): string {
+  if (raw.today) return raw.today;
+  if (raw.defaultDate) return raw.defaultDate;
+  if (events[0]?.start) return events[0].start.slice(0, 10);
+  return getTodayIso();
+}
+
+function stepDateByView(view: ScheduleCalendarView, date: string, dir: -1 | 1): string {
+  if (view === "day") return addDaysIso(date, dir);
+  if (view === "week") return addDaysIso(date, dir * 7);
+  if (view === "month") return addMonthsIso(date, dir);
+  return addYearsIso(date, dir);
+}
+
+function useScheduleCalendarState(
+  raw: ScheduleCalendarBaseProps,
+  events: readonly ScheduleCalendarEvent[],
+) {
+  const today = resolveDefaultToday(raw, events);
+  const [innerDate, setInnerDate] = useState(raw.defaultDate ?? today);
+  const [innerView, setInnerView] = useState<ScheduleCalendarView>(raw.defaultView ?? "week");
+  const [slideDir, setSlideDir] = useState<-1 | 0 | 1>(0);
+  const [innerPickedId, setInnerPickedId] = useState<string | null>(
+    raw.defaultSelectedEventId ?? null,
+  );
+  const date = raw.date ?? innerDate;
+  const view = raw.view ?? innerView;
+  const pickedId = raw.selectedEventId !== undefined ? raw.selectedEventId : innerPickedId;
+
+  const commitSelected = (next: string | null) => {
+    if (raw.selectedEventId === undefined) setInnerPickedId(next);
+    raw.onSelectedEventIdChange?.(next);
+  };
+  const commitDate = (next: string, dir: -1 | 0 | 1) => {
+    setSlideDir(dir);
+    commitSelected(null);
+    if (raw.date === undefined) setInnerDate(next);
+    raw.onDateChange?.(next);
+  };
+  const commitView = (next: ScheduleCalendarView) => {
+    setSlideDir(0);
+    if (raw.view === undefined) setInnerView(next);
+    raw.onViewChange?.(next);
+  };
+
+  return {
+    today,
+    date,
+    view,
+    slideDir,
+    pickedId,
+    setPickedId: commitSelected,
+    commitView,
+    onPrev: () => commitDate(stepDateByView(view, date, -1), -1),
+    onNext: () => commitDate(stepDateByView(view, date, 1), 1),
+    onToday: () => commitDate(today, 0),
+    onSelectDate: (iso: string) => commitDate(iso, 0),
+    openDay: (iso: string) => (commitDate(iso, 0), commitView("day")),
+    openMonth: (iso: string) => (commitDate(iso, 0), commitView("month")),
+  };
+}
+
+function groupEventsByDate(events: readonly ScheduleCalendarEvent[]) {
+  const map = new Map<string, ParsedEvent[]>();
+  for (const raw of events) {
+    const parsed = parseEvent(raw);
+    const list = map.get(parsed.dateKey);
+    if (list) list.push(parsed);
+    else map.set(parsed.dateKey, [parsed]);
+  }
+  for (const list of map.values()) {
+    // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 目标不含 toSorted
+    list.sort((a, b) => a.startMin - b.startMin);
+  }
+  return map;
+}
 const HOUR_PX = 116;
+
+interface SharedGridConfig {
+  startHour: number;
+  endHour: number;
+  surface: ScheduleCalendarSurface;
+  reduced: boolean;
+  toneColors: Record<ScheduleCalendarTone, string>;
+  labels: ScheduleCalendarLabels;
+  formatTime?: (minutes: number) => string;
+}
 
 function CurrentTimeLine({ topPx }: { topPx: number }) {
   return (
@@ -1115,40 +1322,79 @@ function CurrentTimeLine({ topPx }: { topPx: number }) {
   );
 }
 
-function TimeAxisGutter({ hours, totalHeight }: { hours: readonly number[]; totalHeight: number }) {
+function TimeAxisGutter(p: {
+  hours: readonly number[];
+  totalHeight: number;
+  formatTime?: (minutes: number) => string;
+}) {
   return (
     <div
       aria-hidden="true"
       className="sticky left-0 z-[5] w-14 shrink-0 border-r border-border/65 bg-card"
-      style={{ height: `${totalHeight}px` }}
+      style={{ height: `${p.totalHeight}px` }}
     >
-      {hours.map((h, i) => (
+      {p.hours.map((h, i) => (
         <span
           className="absolute right-2 -translate-y-1/2 text-[10.5px] leading-none tabular-nums text-muted-foreground"
           key={h}
           style={{ top: `${i * HOUR_PX + (i === 0 ? 12 : 0)}px` }}
         >
-          {formatHourLabel(h)}
+          {p.formatTime ? p.formatTime(h * 60) : formatHourLabel(h)}
         </span>
       ))}
     </div>
   );
 }
 
-interface DayColumnProps {
+interface DayColumnProps extends SharedGridConfig {
   dateIso: string;
   hours: readonly number[];
-  startHour: number;
-  endHour: number;
   events: readonly ParsedEvent[];
   isToday: boolean;
   nowMin: number;
   wide: boolean;
-  surface: ScheduleCalendarSurface;
   interactive: boolean;
   selectedId: string | null;
-  reduced: boolean;
   onSelectEvent?: (ev: ParsedEvent) => void;
+}
+
+function computeCardBox(event: ParsedEvent, startBound: number, endBound: number) {
+  const clampedStart = Math.max(event.startMin, startBound);
+  const clampedEnd = Math.min(event.endMin, endBound);
+  const topPx = ((clampedStart - startBound) / 60) * HOUR_PX + 2;
+  const rawH = ((clampedEnd - clampedStart) / 60) * HOUR_PX - 4;
+  return { topPx, heightPx: Math.max(event.durationMin <= 30 ? 28 : 44, rawH) };
+}
+
+function renderPlacedEvent(
+  item: PositionedEvent,
+  idx: number,
+  p: DayColumnProps,
+  startBound: number,
+  endBound: number,
+) {
+  const { event, col, colCount } = item;
+  const { topPx, heightPx } = computeCardBox(event, startBound, endBound);
+  return (
+    <ScheduleEventCard
+      col={col}
+      colCount={colCount}
+      event={event}
+      formatTime={p.formatTime}
+      heightPx={heightPx}
+      index={idx}
+      interactive={p.interactive}
+      key={event.id}
+      labels={p.labels}
+      onSelect={p.onSelectEvent ? () => p.onSelectEvent?.(event) : undefined}
+      reduced={p.reduced}
+      selected={p.selectedId === event.id}
+      surface={p.surface}
+      toneColors={p.toneColors}
+      topPx={topPx}
+      wide={p.wide}
+    />
+  );
 }
 
 function TimeGridDayColumn(p: DayColumnProps) {
@@ -1175,73 +1421,42 @@ function TimeGridDayColumn(p: DayColumnProps) {
         />
       ))}
       {showNow ? <CurrentTimeLine topPx={nowTop} /> : null}
-      {placed.map(({ event, col, colCount }, idx) => {
-        const clampedStart = Math.max(event.startMin, startBound);
-        const clampedEnd = Math.min(event.endMin, endBound);
-        const topPx = ((clampedStart - startBound) / 60) * HOUR_PX + 2;
-        const rawH = ((clampedEnd - clampedStart) / 60) * HOUR_PX - 4;
-        const heightPx = Math.max(event.durationMin <= 30 ? 28 : 44, rawH);
-
-        return (
-          <ScheduleEventCard
-            col={col}
-            colCount={colCount}
-            event={event}
-            heightPx={heightPx}
-            index={idx}
-            interactive={p.interactive}
-            key={event.id}
-            onSelect={p.onSelectEvent ? () => p.onSelectEvent?.(event) : undefined}
-            reduced={p.reduced}
-            selected={p.selectedId === event.id}
-            surface={p.surface}
-            topPx={topPx}
-            wide={p.wide}
-          />
-        );
-      })}
+      {placed.map((item, idx) => renderPlacedEvent(item, idx, p, startBound, endBound))}
     </div>
   );
 }
 
-interface WeekTimeGridProps {
+interface WeekTimeGridProps extends SharedGridConfig {
   date: string;
   today: string;
   currentTime: string;
   days: 5 | 7;
-  startHour: number;
-  endHour: number;
   eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
   bar: boolean;
-  surface: ScheduleCalendarSurface;
   interactive: boolean;
-  reduced: boolean;
   onPrev: () => void;
   onNext: () => void;
   onSelectEvent?: (ev: ParsedEvent) => void;
 }
 
-function WeekHeaderRow({
-  colDates,
-  today,
-  bar,
-  onPrev,
-  onNext,
-}: {
+function WeekHeaderRow(p: {
   colDates: readonly string[];
   today: string;
   bar: boolean;
+  labels: ScheduleCalendarLabels;
   onPrev: () => void;
   onNext: () => void;
 }) {
   return (
     <div className="sticky top-0 z-10 flex border-b border-border/70 bg-card/95 backdrop-blur-xs">
       <div className="sticky left-0 z-[6] flex w-14 shrink-0 items-center justify-center border-r border-border/65 bg-card py-2">
-        {!bar ? <CornerStepControls onNext={onNext} onPrev={onPrev} view="week" /> : null}
+        {!p.bar ? (
+          <CornerStepControls labels={p.labels} onNext={p.onNext} onPrev={p.onPrev} view="week" />
+        ) : null}
       </div>
-      {colDates.map((iso) => {
+      {p.colDates.map((iso) => {
         const { d } = parseIsoDate(iso);
-        const isToday = iso === today;
+        const isToday = iso === p.today;
         return (
           <div
             className={cn(
@@ -1251,10 +1466,43 @@ function WeekHeaderRow({
             key={iso}
           >
             <span>{String(d).padStart(2, "0")}</span>
-            <span>{WEEKDAYS_SHORT[weekdayMon0(iso)]}</span>
+            <span>{p.labels.weekdaysShort[weekdayMon0(iso)]}</span>
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function WeekGridBody(a: {
+  p: WeekTimeGridProps;
+  colDates: readonly string[];
+  hours: readonly number[];
+}) {
+  const { p, colDates, hours } = a;
+  const nowMin = parseTimeMinutes(p.currentTime);
+  return (
+    <div className="flex">
+      <TimeAxisGutter
+        formatTime={p.formatTime}
+        hours={hours}
+        totalHeight={hours.length * HOUR_PX}
+      />
+      <div className="flex min-w-0 flex-1">
+        {colDates.map((iso) => (
+          <TimeGridDayColumn
+            {...p}
+            dateIso={iso}
+            events={p.eventsByDate.get(iso) ?? []}
+            hours={hours}
+            isToday={iso === p.today}
+            key={iso}
+            nowMin={nowMin}
+            selectedId={null}
+            wide={false}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -1263,116 +1511,75 @@ function WeekTimeGrid(p: WeekTimeGridProps) {
   const weekStart = startOfWeekIso(p.date);
   const colDates = Array.from({ length: p.days }, (_, i) => addDaysIso(weekStart, i));
   const hours = Array.from({ length: p.endHour - p.startHour }, (_, i) => p.startHour + i);
-  const totalHeight = hours.length * HOUR_PX;
-  const nowMin = parseTimeMinutes(p.currentTime);
-  const minW = p.days === 5 ? "min-w-[38rem]" : "min-w-[46rem]";
-
   return (
     <div
+      data-slot="schedule-calendar-week"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 周时间轴允许键盘滚动浏览完整时段
       tabIndex={0}
       className="max-h-[32rem] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      <div className={minW}>
+      <div className={p.days === 5 ? "min-w-[38rem]" : "min-w-[46rem]"}>
         <WeekHeaderRow
           bar={p.bar}
           colDates={colDates}
+          labels={p.labels}
           onNext={p.onNext}
           onPrev={p.onPrev}
           today={p.today}
         />
-        <div className="flex">
-          <TimeAxisGutter hours={hours} totalHeight={totalHeight} />
-          <div className="flex min-w-0 flex-1">
-            {colDates.map((iso) => (
-              <TimeGridDayColumn
-                dateIso={iso}
-                endHour={p.endHour}
-                events={p.eventsByDate.get(iso) ?? []}
-                hours={hours}
-                interactive={p.interactive}
-                isToday={iso === p.today}
-                key={iso}
-                nowMin={nowMin}
-                onSelectEvent={p.onSelectEvent}
-                reduced={p.reduced}
-                selectedId={null}
-                startHour={p.startHour}
-                surface={p.surface}
-                wide={false}
-              />
-            ))}
-          </div>
-        </div>
+        <WeekGridBody colDates={colDates} hours={hours} p={p} />
       </div>
     </div>
   );
 }
 
-interface DayTimeGridProps {
+interface DayTimeGridProps extends SharedGridConfig {
   date: string;
   today: string;
   currentTime: string;
-  startHour: number;
-  endHour: number;
   events: readonly ParsedEvent[];
   selectedId: string | null;
-  surface: ScheduleCalendarSurface;
-  reduced: boolean;
   onSelectEvent: (ev: ParsedEvent) => void;
 }
 
 function DayTimeGrid(p: DayTimeGridProps) {
   const hours = Array.from({ length: p.endHour - p.startHour }, (_, i) => p.startHour + i);
-  const totalHeight = hours.length * HOUR_PX;
   const nowMin = parseTimeMinutes(p.currentTime);
-
   return (
     <div
+      data-slot="schedule-calendar-day"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 日时间轴允许键盘滚动浏览完整时段
       tabIndex={0}
       className="max-h-[32rem] min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex">
-        <TimeAxisGutter hours={hours} totalHeight={totalHeight} />
+        <TimeAxisGutter
+          formatTime={p.formatTime}
+          hours={hours}
+          totalHeight={hours.length * HOUR_PX}
+        />
         <TimeGridDayColumn
+          {...p}
           dateIso={p.date}
-          endHour={p.endHour}
-          events={p.events}
           hours={hours}
           interactive
           isToday={p.date === p.today}
           nowMin={nowMin}
-          onSelectEvent={p.onSelectEvent}
-          reduced={p.reduced}
-          selectedId={p.selectedId}
-          startHour={p.startHour}
-          surface={p.surface}
           wide
         />
       </div>
     </div>
   );
 }
-const VIEW_OPTIONS: readonly { value: ScheduleCalendarView; label: string }[] = [
-  { value: "day", label: "日" },
-  { value: "week", label: "周" },
-  { value: "month", label: "月" },
-  { value: "year", label: "年" },
-];
-
-const STEP_LABELS: Record<ScheduleCalendarView, { prev: string; next: string }> = {
-  day: { prev: "上一日", next: "下一日" },
-  week: { prev: "上一周", next: "下一周" },
-  month: { prev: "上一月", next: "下一月" },
-  year: { prev: "上一年", next: "下一年" },
-};
+const VIEW_VALUES: readonly ScheduleCalendarView[] = ["day", "week", "month", "year"];
 
 interface ScheduleCalendarToolbarProps {
   view: ScheduleCalendarView;
   date: string;
   today: string;
   days: 5 | 7;
+  labels: ScheduleCalendarLabels;
+  formatDate?: (isoDate: string, view: ScheduleCalendarView) => string;
   onViewChange: (view: ScheduleCalendarView) => void;
   onPrev: () => void;
   onNext: () => void;
@@ -1381,26 +1588,28 @@ interface ScheduleCalendarToolbarProps {
 
 function ViewSwitcher({
   view,
+  labels,
   onViewChange,
 }: {
   view: ScheduleCalendarView;
+  labels: ScheduleCalendarLabels;
   onViewChange: (view: ScheduleCalendarView) => void;
 }) {
   return (
     <fieldset className={`m-0 border-0 ${scSegGroup}`}>
-      <legend className="sr-only">视图切换</legend>
-      {VIEW_OPTIONS.map((opt) => {
-        const active = view === opt.value;
+      <legend className="sr-only">{labels.viewSwitcher}</legend>
+      {VIEW_VALUES.map((value) => {
+        const active = view === value;
         return (
           <button
             aria-pressed={active}
             className={scSegBtn}
             data-active={active}
-            key={opt.value}
-            onClick={() => onViewChange(opt.value)}
+            key={value}
+            onClick={() => onViewChange(value)}
             type="button"
           >
-            {opt.label}
+            {labels.views[value]}
           </button>
         );
       })}
@@ -1410,12 +1619,14 @@ function ViewSwitcher({
 
 function StepNavigator({
   labels,
+  view,
   atToday,
   onPrev,
   onToday,
   onNext,
 }: {
-  labels: { prev: string; next: string };
+  labels: ScheduleCalendarLabels;
+  view: ScheduleCalendarView;
   atToday: boolean;
   onPrev: () => void;
   onToday: () => void;
@@ -1423,8 +1634,13 @@ function StepNavigator({
 }) {
   return (
     <fieldset className={`m-0 p-0 ${scNavGroup}`}>
-      <legend className="sr-only">日期导航</legend>
-      <button aria-label={labels.prev} className={scNavBtn} onClick={onPrev} type="button">
+      <legend className="sr-only">{labels.dateNavigation}</legend>
+      <button
+        aria-label={labels.prevStep[view]}
+        className={scNavBtn}
+        onClick={onPrev}
+        type="button"
+      >
         <ChevronLeft aria-hidden="true" className="size-3.5" />
       </button>
       <button
@@ -1433,9 +1649,14 @@ function StepNavigator({
         onClick={onToday}
         type="button"
       >
-        今天
+        {labels.today}
       </button>
-      <button aria-label={labels.next} className={scNavBtn} onClick={onNext} type="button">
+      <button
+        aria-label={labels.nextStep[view]}
+        className={scNavBtn}
+        onClick={onNext}
+        type="button"
+      >
         <ChevronRight aria-hidden="true" className="size-3.5" />
       </button>
     </fieldset>
@@ -1443,11 +1664,11 @@ function StepNavigator({
 }
 
 function ScheduleCalendarToolbar(p: ScheduleCalendarToolbarProps) {
-  const title = formatToolbarTitle(p.view, p.date, p.days);
+  const title = formatCalendarToolbarTitle(p.view, p.date, p.days, p.labels, p.formatDate);
   const atToday = isSamePeriod(p.view, p.date, p.today);
 
   return (
-    <div className={scBar}>
+    <div data-slot="schedule-calendar-toolbar" className={scBar}>
       <p
         aria-live="polite"
         className="m-0 text-sm leading-6 font-semibold tracking-tight text-card-foreground"
@@ -1455,13 +1676,14 @@ function ScheduleCalendarToolbar(p: ScheduleCalendarToolbarProps) {
         {title}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <ViewSwitcher onViewChange={p.onViewChange} view={p.view} />
+        <ViewSwitcher labels={p.labels} onViewChange={p.onViewChange} view={p.view} />
         <StepNavigator
           atToday={atToday}
-          labels={STEP_LABELS[p.view]}
+          labels={p.labels}
           onNext={p.onNext}
           onPrev={p.onPrev}
           onToday={p.onToday}
+          view={p.view}
         />
       </div>
     </div>
@@ -1470,18 +1692,19 @@ function ScheduleCalendarToolbar(p: ScheduleCalendarToolbarProps) {
 
 function CornerStepControls({
   view,
+  labels,
   onPrev,
   onNext,
 }: {
   view: ScheduleCalendarView;
+  labels: ScheduleCalendarLabels;
   onPrev: () => void;
   onNext: () => void;
 }) {
-  const labels = STEP_LABELS[view];
   return (
     <div className="flex items-center justify-center gap-0.5 px-1">
       <button
-        aria-label={labels.prev}
+        aria-label={labels.prevStep[view]}
         className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
         onClick={onPrev}
         type="button"
@@ -1489,7 +1712,7 @@ function CornerStepControls({
         <ChevronLeft aria-hidden="true" className="size-3.5" />
       </button>
       <button
-        aria-label={labels.next}
+        aria-label={labels.nextStep[view]}
         className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
         onClick={onNext}
         type="button"
@@ -1499,117 +1722,138 @@ function CornerStepControls({
     </div>
   );
 }
-function stripCalendarProps(raw: ScheduleCalendarProps) {
-  const {
-    events: _e,
-    date: _d,
-    defaultDate: _dd,
-    onDateChange: _od,
-    view: _v,
-    defaultView: _dv,
-    onViewChange: _ov,
-    days: _dy,
-    startHour: _sh,
-    endHour: _eh,
-    today: _t,
-    currentTime: _ct,
-    bar: _b,
-    surface: _sf,
-    onEventClick: _oe,
-    className: _cn,
-    ...rest
-  } = raw;
-  return rest;
+interface YearDayButtonProps {
+  iso: string;
+  year: number;
+  month: number;
+  today: string;
+  count: number;
+  labels: ScheduleCalendarLabels;
+  onOpenDay: (iso: string) => void;
 }
 
-function resolveDefaultToday(raw: ScheduleCalendarProps): string {
-  if (raw.today) return raw.today;
-  if (raw.defaultDate) return raw.defaultDate;
-  if (raw.events[0]?.start) return raw.events[0].start.slice(0, 10);
-  return "2026-02-04";
+function YearDayButton({ iso, year, month, today, count, labels, onOpenDay }: YearDayButtonProps) {
+  const cell = parseIsoDate(iso);
+  if (cell.m !== month) return <span />;
+  const isToday = iso === today;
+
+  return (
+    <button
+      aria-current={isToday ? "date" : undefined}
+      aria-label={labels.dayAriaLabel(year, month, cell.d, count > 0 ? count : undefined)}
+      className={cn(
+        "m-0 relative mx-auto inline-flex size-6 cursor-pointer appearance-none flex-col items-center justify-center rounded-md border-0 bg-transparent text-[11px] tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+        isToday ? "font-semibold text-commit-release" : "text-card-foreground",
+      )}
+      onClick={() => onOpenDay(iso)}
+      type="button"
+    >
+      <span>{cell.d}</span>
+      {count > 0 ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mt-0.5 size-1 rounded-full",
+            isToday ? "bg-context-user" : "bg-muted-foreground",
+          )}
+        />
+      ) : null}
+    </button>
+  );
 }
 
-function stepDateByView(view: ScheduleCalendarView, date: string, dir: -1 | 1): string {
-  if (view === "day") return addDaysIso(date, dir);
-  if (view === "week") return addDaysIso(date, dir * 7);
-  if (view === "month") return addMonthsIso(date, dir);
-  return addYearsIso(date, dir);
+interface YearMiniMonthProps {
+  year: number;
+  month: number;
+  today: string;
+  eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
+  labels: ScheduleCalendarLabels;
+  onOpenMonth: (iso: string) => void;
+  onOpenDay: (iso: string) => void;
 }
 
-function useScheduleCalendarState(raw: ScheduleCalendarProps) {
-  const today = resolveDefaultToday(raw);
-  const [innerDate, setInnerDate] = useState(raw.defaultDate ?? today);
-  const [innerView, setInnerView] = useState<ScheduleCalendarView>(raw.defaultView ?? "week");
-  const [slideDir, setSlideDir] = useState<-1 | 0 | 1>(0);
-  const [pickedId, setPickedId] = useState<string | null>(null);
-
-  const date = raw.date ?? innerDate;
-  const view = raw.view ?? innerView;
-
-  const commitDate = (next: string, dir: -1 | 0 | 1) => {
-    setSlideDir(dir);
-    setPickedId(null);
-    if (raw.date === undefined) setInnerDate(next);
-    raw.onDateChange?.(next);
-  };
-
-  const commitView = (next: ScheduleCalendarView) => {
-    setSlideDir(0);
-    if (raw.view === undefined) setInnerView(next);
-    raw.onViewChange?.(next);
-  };
-
-  const openDay = (iso: string) => {
-    commitDate(iso, 0);
-    commitView("day");
-  };
-
-  const openMonth = (iso: string) => {
-    commitDate(iso, 0);
-    commitView("month");
-  };
-
-  return {
-    today,
-    date,
-    view,
-    slideDir,
-    pickedId,
-    setPickedId,
-    commitView,
-    onPrev: () => commitDate(stepDateByView(view, date, -1), -1),
-    onNext: () => commitDate(stepDateByView(view, date, 1), 1),
-    onToday: () => commitDate(today, 0),
-    onSelectDate: (iso: string) => commitDate(iso, 0),
-    openDay,
-    openMonth,
-  };
+function YearMiniMonth(p: YearMiniMonthProps) {
+  const todayParts = parseIsoDate(p.today);
+  const isCur = todayParts.y === p.year && todayParts.m === p.month;
+  const cells = getMonthGridDates(p.year, p.month);
+  return (
+    <div>
+      <button
+        className={cn(
+          "m-0 mb-2 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+          isCur ? "text-commit-release" : "text-card-foreground",
+        )}
+        onClick={() => p.onOpenMonth(formatIsoDate(p.year, p.month, 1))}
+        type="button"
+      >
+        {p.labels.monthShort(p.month)}
+      </button>
+      <div className="grid grid-cols-7 gap-y-0.5 text-center text-[10px]">
+        {p.labels.weekdaysNarrow.map((wd) => (
+          <span className="py-0.5 font-medium text-muted-foreground" key={wd}>
+            {wd}
+          </span>
+        ))}
+        {cells.map((iso) => (
+          <YearDayButton
+            count={p.eventsByDate.get(iso)?.length ?? 0}
+            iso={iso}
+            key={iso}
+            labels={p.labels}
+            month={p.month}
+            onOpenDay={p.onOpenDay}
+            today={p.today}
+            year={p.year}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
-function groupEventsByDate(events: readonly ScheduleCalendarProps["events"][number][]) {
-  const map = new Map<string, ParsedEvent[]>();
-  for (const raw of events) {
-    const parsed = parseEvent(raw);
-    const list = map.get(parsed.dateKey);
-    if (list) list.push(parsed);
-    else map.set(parsed.dateKey, [parsed]);
-  }
-  for (const list of map.values()) {
-    // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 目标不含 toSorted
-    list.sort((a, b) => a.startMin - b.startMin);
-  }
-  return map;
+interface YearCalendarViewProps {
+  date: string;
+  today: string;
+  eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
+  labels: ScheduleCalendarLabels;
+  onOpenMonth: (iso: string) => void;
+  onOpenDay: (iso: string) => void;
 }
 
-interface ViewportConfig {
-  days: 5 | 7;
-  startHour: number;
-  endHour: number;
-  currentTime: string;
-  bar: boolean;
-  surface: ScheduleCalendarSurface;
-  reduced: boolean;
+function YearCalendarView({
+  date,
+  today,
+  eventsByDate,
+  labels,
+  onOpenMonth,
+  onOpenDay,
+}: YearCalendarViewProps) {
+  const { y } = parseIsoDate(date);
+  const months = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  return (
+    <div
+      data-slot="schedule-calendar-year"
+      className="grid grid-cols-1 gap-6 p-4 @min-[28rem]/sc:grid-cols-2 @min-[48rem]/sc:grid-cols-4"
+    >
+      {months.map((m) => (
+        <YearMiniMonth
+          eventsByDate={eventsByDate}
+          key={m}
+          labels={labels}
+          month={m}
+          onOpenDay={onOpenDay}
+          onOpenMonth={onOpenMonth}
+          today={today}
+          year={y}
+        />
+      ))}
+    </div>
+  );
 }
+const EMPTY_EVENTS: readonly ScheduleCalendarEvent[] = [];
+
+type CalendarState = ReturnType<typeof useScheduleCalendarState>;
 
 function DayViewPane({
   cfg,
@@ -1618,7 +1862,7 @@ function DayViewPane({
   onSelectEvent,
 }: {
   cfg: ViewportConfig;
-  state: ReturnType<typeof useScheduleCalendarState>;
+  state: CalendarState;
   dayEvents: readonly ParsedEvent[];
   onSelectEvent: (ev: ParsedEvent) => void;
 }) {
@@ -1630,19 +1874,25 @@ function DayViewPane({
         date={state.date}
         endHour={cfg.endHour}
         events={dayEvents}
+        formatTime={cfg.formatTime}
+        labels={cfg.labels}
         onSelectEvent={onSelectEvent}
         reduced={cfg.reduced}
         selectedId={selectedEvent?.id ?? null}
         startHour={cfg.startHour}
         surface={cfg.surface}
         today={state.today}
+        toneColors={cfg.toneColors}
       />
       <DayDetailsSidebar
         date={state.date}
+        formatTime={cfg.formatTime}
+        labels={cfg.labels}
         onSelectDate={state.onSelectDate}
         selectedEvent={selectedEvent}
         surface={cfg.surface}
         today={state.today}
+        toneColors={cfg.toneColors}
       />
     </div>
   );
@@ -1650,9 +1900,9 @@ function DayViewPane({
 
 interface CalendarViewportProps {
   cfg: ViewportConfig;
-  state: ReturnType<typeof useScheduleCalendarState>;
+  state: CalendarState;
   eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
-  onEventClick?: ScheduleCalendarProps["onEventClick"];
+  onEventClick?: ScheduleCalendarBaseProps["onEventClick"];
 }
 
 function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarViewportProps) {
@@ -1661,13 +1911,9 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
     onEventClick?.(ev);
   };
   if (state.view === "day") {
+    const dayEvents = eventsByDate.get(state.date) ?? [];
     return (
-      <DayViewPane
-        cfg={cfg}
-        dayEvents={eventsByDate.get(state.date) ?? []}
-        onSelectEvent={handleSelect}
-        state={state}
-      />
+      <DayViewPane cfg={cfg} dayEvents={dayEvents} onSelectEvent={handleSelect} state={state} />
     );
   }
   if (state.view === "month") {
@@ -1675,8 +1921,11 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
       <MonthCalendarView
         date={state.date}
         eventsByDate={eventsByDate}
+        formatTime={cfg.formatTime}
+        labels={cfg.labels}
         onOpenDay={state.openDay}
         today={state.today}
+        toneColors={cfg.toneColors}
       />
     );
   }
@@ -1685,6 +1934,7 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
       <YearCalendarView
         date={state.date}
         eventsByDate={eventsByDate}
+        labels={cfg.labels}
         onOpenDay={state.openDay}
         onOpenMonth={state.openMonth}
         today={state.today}
@@ -1705,28 +1955,61 @@ function CalendarViewport({ cfg, state, eventsByDate, onEventClick }: CalendarVi
   );
 }
 
-function resolveViewportConfig(raw: ScheduleCalendarProps, reduced: boolean): ViewportConfig {
-  return {
-    days: raw.days ?? 7,
-    startHour: raw.startHour ?? 8,
-    endHour: raw.endHour ?? 18,
-    currentTime: raw.currentTime ?? "11:20",
-    bar: raw.bar ?? true,
-    surface: raw.surface ?? "clean",
-    reduced,
-  };
+function CalendarBody({
+  raw,
+  status,
+  cfg,
+  state,
+  eventsByDate,
+}: {
+  raw: ScheduleCalendarBaseProps;
+  status: DataStatus;
+  cfg: ViewportConfig;
+  state: CalendarState;
+  eventsByDate: ReadonlyMap<string, readonly ParsedEvent[]>;
+}) {
+  const enterX = cfg.reduced || state.slideDir === 0 ? 0 : state.slideDir * 16;
+  return (
+    <DataState
+      emptyState={raw.emptyState}
+      error={raw.error}
+      errorState={raw.errorState}
+      labels={cfg.labels}
+      loadingState={raw.loadingState}
+      onRetry={raw.onRetry}
+      skeletonRows={5}
+      status={status}
+    >
+      <motion.div
+        animate={{ opacity: 1, x: 0 }}
+        data-slot="schedule-calendar-viewport"
+        initial={cfg.reduced ? false : { opacity: 0, x: enterX }}
+        key={`${state.view}-${state.date}`}
+        transition={cfg.reduced ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
+      >
+        <CalendarViewport
+          cfg={cfg}
+          eventsByDate={eventsByDate}
+          onEventClick={raw.onEventClick}
+          state={state}
+        />
+      </motion.div>
+    </DataState>
+  );
 }
 
-export function ScheduleCalendar(raw: ScheduleCalendarProps) {
-  const cfg = resolveViewportConfig(raw, Boolean(useReducedMotion()));
-  const state = useScheduleCalendarState(raw);
-  const eventsByDate = useMemo(() => groupEventsByDate(raw.events), [raw.events]);
-  const classic = cfg.surface === "classic";
-  const enterX = cfg.reduced || state.slideDir === 0 ? 0 : state.slideDir * 16;
-  const toolbar = cfg.bar ? (
+function renderCalendarToolbar(
+  cfg: ViewportConfig,
+  state: CalendarState,
+  formatDate?: ScheduleCalendarBaseProps["formatDate"],
+) {
+  if (!cfg.bar) return null;
+  return (
     <ScheduleCalendarToolbar
       date={state.date}
       days={cfg.days}
+      formatDate={formatDate}
+      labels={cfg.labels}
       onNext={state.onNext}
       onPrev={state.onPrev}
       onToday={state.onToday}
@@ -1734,32 +2017,46 @@ export function ScheduleCalendar(raw: ScheduleCalendarProps) {
       today={state.today}
       view={state.view}
     />
-  ) : null;
+  );
+}
+
+export function ScheduleCalendar<TSource = ScheduleCalendarData>(
+  raw: ScheduleCalendarProps<TSource>,
+) {
+  const adapted = useAdaptedData(raw);
+  const events = adapted ?? EMPTY_EVENTS;
+  const status = resolveDataStatus(raw.status, adapted === undefined || adapted.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_SCHEDULE_CALENDAR_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  const toneColors = useMemo(() => resolveToneColors(raw.palette), [raw.palette]);
+  const cfg = resolveViewportConfig(raw, Boolean(useReducedMotion()), toneColors, labels);
+  const state = useScheduleCalendarState(raw, events);
+  const eventsByDate = useMemo(() => groupEventsByDate(events), [events]);
+  const classic = cfg.surface === "classic";
+  const toolbar = renderCalendarToolbar(cfg, state, raw.formatDate);
 
   return (
     <div
       {...stripCalendarProps(raw)}
+      aria-busy={status === "loading" || undefined}
       className={cn(scRoot, raw.className)}
       data-slot="schedule-calendar"
+      data-status={status}
       data-surface={cfg.surface}
     >
       <div className={scFrame}>
         {classic ? toolbar : null}
         <div className={scInner}>
           {!classic ? toolbar : null}
-          <motion.div
-            animate={{ opacity: 1, x: 0 }}
-            initial={cfg.reduced ? false : { opacity: 0, x: enterX }}
-            key={`${state.view}-${state.date}`}
-            transition={cfg.reduced ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
-          >
-            <CalendarViewport
-              cfg={cfg}
-              eventsByDate={eventsByDate}
-              onEventClick={raw.onEventClick}
-              state={state}
-            />
-          </motion.div>
+          <CalendarBody
+            cfg={cfg}
+            eventsByDate={eventsByDate}
+            raw={raw}
+            state={state}
+            status={status}
+          />
         </div>
       </div>
     </div>

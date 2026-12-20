@@ -14,6 +14,7 @@ import {
   type ReactNode,
   useContext,
   useId,
+  useMemo,
   useState,
 } from "react";
 
@@ -63,20 +64,51 @@ export interface StepperStepConfig<V> {
   validate?: (values: V) => Record<string, string> | undefined;
 }
 
+/** StepperForm 内部生成的全部文案；含变量的文案为函数 */
+export interface StepperFormLabels {
+  /** 未传 title 时表单的无障碍名称 */
+  form: string;
+  back: string;
+  continue: string;
+  /** 末步提交按钮 */
+  submit: string;
+  submitting: string;
+  /** onComplete 抛出非 Error 值时的提示 */
+  submitError: string;
+  /** 窄屏步骤提示 */
+  stepProgress: (current: number, total: number, title: string) => string;
+}
+
 export interface StepperFormProps<V> extends Omit<ComponentProps<"article">, "title"> {
+  /** 步骤配置：标题、校验函数与内容渲染器 */
   steps: StepperStepConfig<V>[];
-  initialValues: V;
+  /** 受控的表单值 */
+  values?: V;
+  /** 非受控的初始表单值；受控时作为 reset 的回退值 */
+  defaultValues: V;
+  /** 表单值变化时触发 */
+  onValuesChange?: (values: V) => void;
+  /** 末步提交；返回 Promise 时展示提交中状态，抛错时展示错误提示 */
   onComplete?: (values: V) => void | Promise<void>;
-  initialStep?: number;
+  /** 受控的当前步骤索引 */
   step?: number;
+  /** 非受控的初始步骤索引 */
+  defaultStep?: number;
   onStepChange?: (step: number) => void;
-  submitLabel?: string;
-  submittingLabel?: string;
-  backLabel?: string;
-  continueLabel?: string;
+  /** 禁用步骤跳转与全部导航按钮 */
+  disabled?: boolean;
+  /** 提交成功后的结果视图；未提供时提交后停留在末步 */
   success?: (values: V, reset: () => void) => ReactNode;
   surface?: StepperFormSurface;
+  /** 表单的无障碍名称 */
   title?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<StepperFormLabels>;
+}
+
+export interface StepperFieldLabels {
+  /** 选填字段的标记文字 */
+  optional: string;
 }
 
 export interface StepperFieldProps {
@@ -86,19 +118,35 @@ export interface StepperFieldProps {
   optional?: boolean;
   error?: string;
   children: ReactNode;
+  labels?: Partial<StepperFieldLabels>;
 }
 
 export interface StepperInputProps extends InputHTMLAttributes<HTMLInputElement> {
   prefix?: string;
 }
 
+export interface StepperTagsLabels {
+  /** 输入框的无障碍名称 */
+  input: string;
+  /** 移除按钮的无障碍名称 */
+  remove: (item: string) => string;
+  /** 达到上限时的提示 */
+  maxReached: (max: number) => string;
+  /** 默认邮箱校验：超长提示 */
+  tooLong: string;
+  /** 默认邮箱校验：格式错误提示 */
+  invalid: string;
+}
+
 export interface StepperTagsProps {
   value: string[];
   onChange: (next: string[]) => void;
+  /** 返回错误文案以阻止添加；默认按邮箱格式校验 */
   validate?: (item: string) => string | null;
   max?: number;
   placeholder?: string;
-  ariaLabel?: string;
+  disabled?: boolean;
+  labels?: Partial<StepperTagsLabels>;
 }
 
 export interface StepperChoiceOption {
@@ -122,9 +170,16 @@ export interface StepperReviewRow {
   step?: number;
 }
 
+export interface StepperReviewLabels {
+  /** 回跳修改按钮 */
+  edit: string;
+}
+
 export interface StepperReviewProps {
   rows: readonly StepperReviewRow[];
+  /** 提供时每行渲染回跳修改按钮 */
   onEdit?: (step: number) => void;
+  labels?: Partial<StepperReviewLabels>;
 }
 
 export interface StepperSuccessProps {
@@ -135,18 +190,30 @@ export interface StepperSuccessProps {
 }
 const FieldContext = createContext<{ id: string; invalid: boolean } | null>(null);
 
-export function StepperField({ name, label, hint, optional, error, children }: StepperFieldProps) {
+export function StepperField({
+  name,
+  label,
+  hint,
+  optional,
+  error,
+  children,
+  labels,
+}: StepperFieldProps) {
   const id = `sf-${name}-${useId()}`;
   const invalid = Boolean(error);
 
   return (
     <FieldContext.Provider value={{ id, invalid }}>
-      <div className="grid grid-cols-1 min-w-0 gap-1.5">
+      <div data-slot="stepper-field" className="grid grid-cols-1 min-w-0 gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor={id} className="text-xs font-medium text-foreground">
             {label}
           </label>
-          {optional && <span className="text-[11px] text-muted-foreground">选填</span>}
+          {optional && (
+            <span className="text-[11px] text-muted-foreground">
+              {labels?.optional ?? DEFAULT_STEPPER_FIELD_LABELS.optional}
+            </span>
+          )}
         </div>
         {children}
         {error ? (
@@ -165,7 +232,11 @@ export function StepperInput({ prefix, className, id, ...rest }: StepperInputPro
   const ctx = useContext(FieldContext);
   const inputId = id ?? ctx?.id;
   return (
-    <div data-invalid={ctx?.invalid ? "true" : "false"} className={sfInputShell}>
+    <div
+      data-slot="stepper-input"
+      data-invalid={ctx?.invalid ? "true" : "false"}
+      className={sfInputShell}
+    >
       {prefix && (
         <span className="shrink-0 select-none bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground border-r border-border/70">
           {prefix}
@@ -184,23 +255,20 @@ export function StepperInput({ prefix, className, id, ...rest }: StepperInputPro
   );
 }
 
-function defaultEmailValidate(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (trimmed.length > 120) return "邮箱地址过长";
-  const at = trimmed.indexOf("@");
-  const dot = at > 0 ? trimmed.indexOf(".", at + 2) : -1;
-  if (at <= 0 || dot <= at + 1 || dot >= trimmed.length - 1 || trimmed.includes(" ")) {
-    return "邮箱格式不正确";
-  }
-  return null;
+interface TagChipProps {
+  item: string;
+  removeLabel: string;
+  disabled?: boolean;
+  onRemove: () => void;
 }
 
-const TagChip = ({ item, onRemove }: { item: string; onRemove: () => void }) => (
+const TagChip = ({ item, removeLabel, disabled, onRemove }: TagChipProps) => (
   <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
     <span>{item}</span>
     <button
       type="button"
-      aria-label={`移除 ${item}`}
+      aria-label={removeLabel}
+      disabled={disabled}
       onClick={onRemove}
       className="inline-flex cursor-pointer border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground"
     >
@@ -210,10 +278,8 @@ const TagChip = ({ item, onRemove }: { item: string; onRemove: () => void }) => 
 );
 
 function useStepperTagsState(
-  value: string[],
-  onChange: (next: string[]) => void,
-  validate: (item: string) => string | null,
-  max: number,
+  { value, onChange, validate, max = 10 }: StepperTagsProps,
+  labels: StepperTagsLabels,
 ) {
   const [draft, setDraft] = useState("");
   const [tagError, setTagError] = useState<string | null>(null);
@@ -221,8 +287,8 @@ function useStepperTagsState(
   const commitItem = (raw: string) => {
     const clean = raw.trim();
     if (!clean) return;
-    if (value.length >= max) return setTagError(`最多添加 ${max} 项`);
-    const err = validate(clean);
+    if (value.length >= max) return setTagError(labels.maxReached(max));
+    const err = validate ? validate(clean) : validateEmail(clean, labels);
     if (err) return setTagError(err);
     if (!value.includes(clean)) onChange([...value, clean]);
     setDraft("");
@@ -241,19 +307,16 @@ function useStepperTagsState(
 }
 
 export function StepperTags(props: StepperTagsProps) {
-  const {
-    value,
-    onChange,
-    validate = defaultEmailValidate,
-    max = 10,
-    placeholder = "name@company.com",
-    ariaLabel = "添加邮箱标签",
-  } = props;
+  const { value, onChange, placeholder = "name@company.com", disabled } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_STEPPER_TAGS_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const ctx = useContext(FieldContext);
-  const s = useStepperTagsState(value, onChange, validate, max);
+  const s = useStepperTagsState(props, labels);
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-1">
+    <div data-slot="stepper-tags" className="grid grid-cols-1 min-w-0 gap-1">
       <div
         data-invalid={Boolean(s.tagError || ctx?.invalid)}
         className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background px-2 py-1.5 focus-within:border-(--ui-trail) focus-within:ring-2 focus-within:ring-(--ui-trail)/20"
@@ -262,6 +325,8 @@ export function StepperTags(props: StepperTagsProps) {
           <TagChip
             key={item}
             item={item}
+            removeLabel={labels.remove(item)}
+            disabled={disabled}
             onRemove={() => onChange(value.filter((v) => v !== item))}
           />
         ))}
@@ -269,7 +334,8 @@ export function StepperTags(props: StepperTagsProps) {
           id={ctx?.id}
           type="text"
           value={s.draft}
-          aria-label={ariaLabel}
+          aria-label={labels.input}
+          disabled={disabled}
           placeholder={value.length === 0 ? placeholder : ""}
           onChange={(e) => {
             s.setDraft(e.target.value);
@@ -352,6 +418,7 @@ export function StepperChoices({ value, onChange, options, label }: StepperChoic
   const reducedMotion = Boolean(useReducedMotion());
   return (
     <fieldset
+      data-slot="stepper-choices"
       aria-label={label}
       className="m-0 grid grid-cols-1 gap-2 border-0 p-0 @min-[28rem]/sf:grid-cols-3"
     >
@@ -369,9 +436,12 @@ export function StepperChoices({ value, onChange, options, label }: StepperChoic
   );
 }
 
-export function StepperReview({ rows, onEdit }: StepperReviewProps) {
+export function StepperReview({ rows, onEdit, labels }: StepperReviewProps) {
   return (
-    <dl className="m-0 divide-y divide-border/70 rounded-xl border border-border/80 bg-muted/25">
+    <dl
+      data-slot="stepper-review"
+      className="m-0 divide-y divide-border/70 rounded-xl border border-border/80 bg-muted/25"
+    >
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
           <div className="min-w-0">
@@ -386,7 +456,7 @@ export function StepperReview({ rows, onEdit }: StepperReviewProps) {
               onClick={() => onEdit(row.step!)}
               className="shrink-0 cursor-pointer border-0 bg-transparent text-xs font-medium text-foreground underline-offset-2 hover:underline"
             >
-              修改
+              {labels?.edit ?? DEFAULT_STEPPER_REVIEW_LABELS.edit}
             </button>
           )}
         </div>
@@ -394,15 +464,52 @@ export function StepperReview({ rows, onEdit }: StepperReviewProps) {
     </dl>
   );
 }
+export const DEFAULT_STEPPER_FORM_LABELS: StepperFormLabels = {
+  form: "多步骤表单",
+  back: "上一步",
+  continue: "继续",
+  submit: "完成创建",
+  submitting: "提交中…",
+  submitError: "提交失败，请重试",
+  stepProgress: (current, total, title) => `步骤 ${current} / ${total} · ${title}`,
+};
+
+export const DEFAULT_STEPPER_FIELD_LABELS: StepperFieldLabels = { optional: "选填" };
+
+export const DEFAULT_STEPPER_TAGS_LABELS: StepperTagsLabels = {
+  input: "添加邮箱标签",
+  remove: (item) => `移除 ${item}`,
+  maxReached: (max) => `最多添加 ${max} 项`,
+  tooLong: "邮箱地址过长",
+  invalid: "邮箱格式不正确",
+};
+
+export const DEFAULT_STEPPER_REVIEW_LABELS: StepperReviewLabels = { edit: "修改" };
+
+/** 默认邮箱格式校验：返回错误文案或 null */
+export function validateEmail(
+  raw: string,
+  labels: Pick<StepperTagsLabels, "tooLong" | "invalid">,
+): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length > 120) return labels.tooLong;
+  const at = trimmed.indexOf("@");
+  const dot = at > 0 ? trimmed.indexOf(".", at + 2) : -1;
+  if (at <= 0 || dot <= at + 1 || dot >= trimmed.length - 1 || trimmed.includes(" ")) {
+    return labels.invalid;
+  }
+  return null;
+}
 interface StepItemProps {
   title: string;
   idx: number;
   activeStep: number;
   allDone: boolean;
+  disabled?: boolean;
   onJump: (idx: number) => void;
 }
 
-const StepperStepItem = ({ title, idx, activeStep, allDone, onJump }: StepItemProps) => {
+const StepperStepItem = ({ title, idx, activeStep, allDone, disabled, onJump }: StepItemProps) => {
   const done = idx < activeStep;
   const current = idx === activeStep;
   const barTone = allDone ? "bg-success" : done || current ? "bg-(--ui-trail)" : "bg-border";
@@ -419,6 +526,7 @@ const StepperStepItem = ({ title, idx, activeStep, allDone, onJump }: StepItemPr
       {done ? (
         <button
           type="button"
+          disabled={disabled}
           onClick={() => onJump(idx)}
           className="flex min-w-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left text-[11px] font-medium text-foreground hover:text-(--ui-trail)"
         >
@@ -449,15 +557,19 @@ const StepperStepItem = ({ title, idx, activeStep, allDone, onJump }: StepItemPr
 const StepperHeaderBar = <V,>({
   steps,
   activeStep,
+  disabled,
+  stepProgress,
   onJump,
 }: {
   steps: readonly StepperStepConfig<V>[];
   activeStep: number;
+  disabled?: boolean;
+  stepProgress: StepperFormLabels["stepProgress"];
   onJump: (idx: number) => void;
 }) => {
   const allDone = activeStep >= steps.length;
   return (
-    <div className={sfStepBar}>
+    <div data-slot="stepper-form-steps" className={sfStepBar}>
       <ol
         style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
         className="m-0 hidden list-none gap-2.5 p-0 @min-[26rem]/sf:grid"
@@ -469,46 +581,68 @@ const StepperHeaderBar = <V,>({
             idx={idx}
             activeStep={activeStep}
             allDone={allDone}
+            disabled={disabled}
             onJump={onJump}
           />
         ))}
       </ol>
       <p className="m-0 text-xs font-medium text-foreground @min-[26rem]/sf:hidden">
-        步骤 {Math.min(activeStep + 1, steps.length)} / {steps.length} ·{" "}
-        {steps[Math.min(activeStep, steps.length - 1)]?.title}
+        {stepProgress(
+          Math.min(activeStep + 1, steps.length),
+          steps.length,
+          steps[Math.min(activeStep, steps.length - 1)]?.title ?? "",
+        )}
       </p>
     </div>
   );
 };
+
+interface StepperFooterProps {
+  canGoBack: boolean;
+  backLabel: string;
+  submitError: string | null;
+  submitting: boolean;
+  disabled?: boolean;
+  primaryLabel: string;
+  onBack: () => void;
+  onNext: () => void;
+}
+
+const StepperBackButton = ({
+  label,
+  disabled,
+  onBack,
+}: {
+  label: string;
+  disabled?: boolean;
+  onBack: () => void;
+}) => (
+  <button
+    type="button"
+    disabled={disabled}
+    onClick={onBack}
+    className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-45 group-data-[surface=classic]/sf:rounded-full"
+  >
+    {label}
+  </button>
+);
 
 const StepperFooter = ({
   canGoBack,
   backLabel,
   submitError,
   submitting,
+  disabled,
   primaryLabel,
   onBack,
   onNext,
-}: {
-  canGoBack: boolean;
-  backLabel: string;
-  submitError: string | null;
-  submitting: boolean;
-  primaryLabel: string;
-  onBack: () => void;
-  onNext: () => void;
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-3">
+}: StepperFooterProps) => (
+  <div
+    data-slot="stepper-form-footer"
+    className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-3"
+  >
     <div>
-      {canGoBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-accent group-data-[surface=classic]/sf:rounded-full"
-        >
-          {backLabel}
-        </button>
-      )}
+      {canGoBack && <StepperBackButton label={backLabel} disabled={disabled} onBack={onBack} />}
     </div>
     <div className="flex items-center gap-2">
       {submitError && (
@@ -516,7 +650,12 @@ const StepperFooter = ({
           {submitError}
         </span>
       )}
-      <button type="button" disabled={submitting} onClick={onNext} className={sfPrimaryBtn}>
+      <button
+        type="button"
+        disabled={submitting || disabled}
+        onClick={onNext}
+        className={sfPrimaryBtn}
+      >
         {submitting && (
           <LoaderCircle
             className="size-3.5 animate-spin motion-reduce:animate-none"
@@ -613,15 +752,15 @@ export function StepperSuccess({
 function stripStepperFormProps<V>(props: StepperFormProps<V>) {
   const {
     steps: _st,
-    initialValues: _iv,
+    values: _v,
+    defaultValues: _dv,
+    onValuesChange: _ovc,
     onComplete: _oc,
-    initialStep: _is,
+    defaultStep: _ds,
     step: _sp,
     onStepChange: _osc,
-    submitLabel: _sl,
-    submittingLabel: _sbl,
-    backLabel: _bl,
-    continueLabel: _cl,
+    disabled: _d,
+    labels: _l,
     success: _sc,
     surface: _sf,
     title: _t,
@@ -631,33 +770,43 @@ function stripStepperFormProps<V>(props: StepperFormProps<V>) {
   return rest;
 }
 
-async function runFormSubmit<V>(
-  props: StepperFormProps<V>,
-  values: V,
-  setSubmitting: (b: boolean) => void,
-  setSubmitError: (e: string | null) => void,
-  setCompleted: (b: boolean) => void,
-) {
-  setSubmitting(true);
-  setSubmitError(null);
-  try {
-    await props.onComplete?.(values);
-    if (props.success) setCompleted(true);
-  } catch (err) {
-    setSubmitError(err instanceof Error ? err.message : "提交失败，请重试");
-  } finally {
-    setSubmitting(false);
-  }
-}
-
-function useStepperFormState<V>(props: StepperFormProps<V>) {
-  const [innerStep, setInnerStep] = useState(props.initialStep ?? 0);
-  const [dir, setDir] = useState(1);
-  const [values, setValuesState] = useState<V>(props.initialValues);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+/** 末步提交：提交中、提交错误与完成态 */
+function useSubmission<V>(props: StepperFormProps<V>, fallbackError: string) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const submit = async (values: V) => {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await props.onComplete?.(values);
+      if (props.success) setCompleted(true);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : fallbackError);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  return { submitting, submitError, setSubmitError, completed, setCompleted, submit };
+}
+
+/** 表单值的受控 / 非受控合一：受控时只上报，非受控时同时写入内部状态 */
+function useFormValues<V>(props: StepperFormProps<V>) {
+  const [innerValues, setInnerValues] = useState<V>(props.defaultValues);
+  const values = props.values ?? innerValues;
+  const commit = (next: V) => {
+    if (props.values === undefined) setInnerValues(next);
+    props.onValuesChange?.(next);
+  };
+  return { values, commit };
+}
+
+function useStepperFormState<V>(props: StepperFormProps<V>, labels: StepperFormLabels) {
+  const [innerStep, setInnerStep] = useState(props.defaultStep ?? 0);
+  const [dir, setDir] = useState(1);
+  const { values, commit } = useFormValues(props);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const submission = useSubmission(props, labels.submitError);
   const activeStep = props.step ?? innerStep;
 
   const setStep = (next: number) => {
@@ -665,26 +814,25 @@ function useStepperFormState<V>(props: StepperFormProps<V>) {
     setDir(clamped >= activeStep ? 1 : -1);
     if (props.step === undefined) setInnerStep(clamped);
     setErrors({});
-    setSubmitError(null);
+    submission.setSubmitError(null);
     props.onStepChange?.(clamped);
   };
   const setValues = (updater: Partial<V> | ((prev: V) => V)) => {
-    setValuesState((prev) =>
-      typeof updater === "function" ? updater(prev) : { ...prev, ...updater },
-    );
+    commit(typeof updater === "function" ? updater(values) : { ...values, ...updater });
     setErrors({});
   };
   const handleNext = async () => {
     const validation = props.steps[activeStep]?.validate?.(values);
     if (validation && Object.keys(validation).length > 0) return setErrors(validation);
     if (activeStep < props.steps.length - 1) return setStep(activeStep + 1);
-    await runFormSubmit(props, values, setSubmitting, setSubmitError, setCompleted);
+    await submission.submit(values);
   };
   const reset = () => {
-    setValuesState(props.initialValues);
-    setCompleted(false);
-    setStep(props.initialStep ?? 0);
+    commit(props.defaultValues);
+    submission.setCompleted(false);
+    setStep(props.defaultStep ?? 0);
   };
+  const { submitting, submitError, completed } = submission;
   return {
     activeStep,
     dir,
@@ -700,13 +848,9 @@ function useStepperFormState<V>(props: StepperFormProps<V>) {
   };
 }
 
-function resolvePrimaryLabel<V>(
-  props: StepperFormProps<V>,
-  submitting: boolean,
-  isLast: boolean,
-): string {
-  if (submitting) return props.submittingLabel ?? "提交中…";
-  return isLast ? (props.submitLabel ?? "完成创建") : (props.continueLabel ?? "继续");
+function resolvePrimaryLabel(labels: StepperFormLabels, submitting: boolean, isLast: boolean) {
+  if (submitting) return labels.submitting;
+  return isLast ? labels.submit : labels.continue;
 }
 
 const StepperStepContent = <V,>({
@@ -733,15 +877,14 @@ const StepperStepContent = <V,>({
   </div>
 );
 
-function StepperCardBody<V>({
-  props,
-  s,
-  reducedMotion,
-}: {
+interface CardBodyProps<V> {
   props: StepperFormProps<V>;
   s: ReturnType<typeof useStepperFormState<V>>;
+  labels: StepperFormLabels;
   reducedMotion: boolean;
-}) {
+}
+
+function StepperCardBody<V>({ props, s, labels, reducedMotion }: CardBodyProps<V>) {
   const current = props.steps[s.activeStep];
   const isLast = s.activeStep === props.steps.length - 1;
   const showSuccess = Boolean(s.completed && props.success);
@@ -770,10 +913,11 @@ function StepperCardBody<V>({
       {!showSuccess && (
         <StepperFooter
           canGoBack={s.activeStep > 0}
-          backLabel={props.backLabel ?? "上一步"}
+          backLabel={labels.back}
           submitError={s.submitError}
           submitting={s.submitting}
-          primaryLabel={resolvePrimaryLabel(props, s.submitting, isLast)}
+          disabled={props.disabled}
+          primaryLabel={resolvePrimaryLabel(labels, s.submitting, isLast)}
           onBack={() => s.setStep(s.activeStep - 1)}
           onNext={() => void s.handleNext()}
         />
@@ -783,13 +927,18 @@ function StepperCardBody<V>({
 }
 
 export function StepperForm<V>(props: StepperFormProps<V>) {
-  const s = useStepperFormState(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_STEPPER_FORM_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const s = useStepperFormState(props, labels);
   const reducedMotion = Boolean(useReducedMotion());
   const showSuccess = Boolean(s.completed && props.success);
 
   return (
     <article
-      aria-label={props.title ?? "多步骤表单"}
+      aria-label={props.title ?? labels.form}
+      data-disabled={props.disabled ? "" : undefined}
       data-slot="stepper-form"
       data-surface={props.surface ?? "clean"}
       className={cn(sfRoot, props.className)}
@@ -798,11 +947,13 @@ export function StepperForm<V>(props: StepperFormProps<V>) {
       <StepperHeaderBar
         steps={props.steps}
         activeStep={showSuccess ? props.steps.length : s.activeStep}
+        disabled={props.disabled}
+        stepProgress={labels.stepProgress}
         onJump={(idx) => {
           if (!showSuccess) s.setStep(idx);
         }}
       />
-      <StepperCardBody props={props} s={s} reducedMotion={reducedMotion} />
+      <StepperCardBody props={props} s={s} labels={labels} reducedMotion={reducedMotion} />
     </article>
   );
 }

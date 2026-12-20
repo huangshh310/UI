@@ -7,7 +7,7 @@
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import type { CommitTrailCommit } from "./commit-trail.types.js";
+import type { CommitTrailCommit, CommitTrailLabels } from "./commit-trail.types.js";
 import { CommitTrailInfo } from "./commit-trail.info.js";
 import { CommitTrailKindPill, CommitTrailMessage } from "./commit-trail.message.js";
 import { authorLabel } from "./commit-trail.utils.js";
@@ -70,14 +70,16 @@ const Marker = ({ running }: { running: boolean }) => (
 
 const TimeOrStatus = ({
   commit,
+  labels,
   compact = false,
 }: {
   commit: CommitTrailCommit;
+  labels: CommitTrailLabels;
   compact?: boolean;
 }) =>
   commit.status === "running" ? (
     <span className={cn("ml-2 shrink-0 text-trail-strong", compact ? "text-[11px]" : "text-xs")}>
-      Committing
+      {labels.committing}
     </span>
   ) : (
     <time
@@ -90,17 +92,23 @@ const TimeOrStatus = ({
     </time>
   );
 
+export interface CommitTrailRowContext {
+  branchNames: ReadonlySet<string>;
+  labels: CommitTrailLabels;
+  onCopyHash?: (hash: string) => void;
+}
+
 const SubRow = ({
   commit,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   commit: CommitTrailCommit;
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  context: CommitTrailRowContext;
 }) => {
   const [open, setOpen] = useState(Boolean(commit.defaultOpen));
   const detailsId = useId();
+  const { branchNames, labels, onCopyHash } = context;
+  const author = authorLabel(commit.author, labels);
 
   return (
     <li className="relative">
@@ -109,7 +117,7 @@ const SubRow = ({
         aria-expanded={open}
         aria-controls={detailsId}
         onClick={() => setOpen((value) => !value)}
-        title={authorLabel(commit.author)}
+        title={author}
         className={cn(commitTrailSubRowVariants(), COMMIT_TRAIL_FOCUS)}
       >
         <span
@@ -119,10 +127,17 @@ const SubRow = ({
         <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground/90">
           <CommitTrailMessage message={commit.message} branchNames={branchNames} nested />
         </span>
-        <TimeOrStatus commit={commit} compact />
-        <span className="sr-only"> – {authorLabel(commit.author)}</span>
+        <TimeOrStatus commit={commit} labels={labels} compact />
+        <span className="sr-only"> – {author}</span>
       </button>
-      <CommitTrailInfo commit={commit} open={open} nested id={detailsId} onCopyHash={onCopyHash} />
+      <CommitTrailInfo
+        commit={commit}
+        open={open}
+        nested
+        id={detailsId}
+        labels={labels}
+        onCopyHash={onCopyHash}
+      />
     </li>
   );
 };
@@ -131,14 +146,12 @@ const MergeGroup = ({
   id,
   open,
   commits,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   id: string;
   open: boolean;
   commits: CommitTrailCommit[];
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  context: CommitTrailRowContext;
 }) => (
   <div
     id={id}
@@ -160,12 +173,7 @@ const MergeGroup = ({
         </div>
         <ul className="relative m-0 list-none px-0 pt-0.5 pb-3.5">
           {commits.map((commit) => (
-            <SubRow
-              key={commit.hash}
-              commit={commit}
-              branchNames={branchNames}
-              onCopyHash={onCopyHash}
-            />
+            <SubRow key={commit.hash} commit={commit} context={context} />
           ))}
         </ul>
         <div className="absolute bottom-0 left-2">
@@ -195,16 +203,18 @@ const RowButton = ({
   commit,
   open,
   panelId,
-  branchNames,
+  context,
   onToggle,
 }: {
   commit: CommitTrailCommit;
   open: boolean;
   panelId: string;
-  branchNames: ReadonlySet<string>;
+  context: CommitTrailRowContext;
   onToggle: () => void;
 }) => {
   const isMerge = Boolean(commit.children?.length);
+  const { branchNames, labels } = context;
+  const author = authorLabel(commit.author, labels);
 
   return (
     <button
@@ -212,7 +222,7 @@ const RowButton = ({
       aria-expanded={open}
       aria-controls={panelId}
       onClick={onToggle}
-      title={authorLabel(commit.author)}
+      title={author}
       className={cn(commitTrailRowVariants(), COMMIT_TRAIL_FOCUS)}
     >
       <Marker running={commit.status === "running"} />
@@ -229,12 +239,12 @@ const RowButton = ({
           )}
         />
       )}
-      <CommitTrailKindPill kind={commit.kind} />
-      <TimeOrStatus commit={commit} />
+      <CommitTrailKindPill kind={commit.kind} labels={labels} />
+      <TimeOrStatus commit={commit} labels={labels} />
       <span className="sr-only">
         {" – "}
-        {authorLabel(commit.author)}
-        {isMerge ? ` · ${commit.children?.length ?? 0} commits` : ""}
+        {author}
+        {isMerge ? ` · ${labels.mergedCommits(commit.children?.length ?? 0)}` : ""}
       </span>
     </button>
   );
@@ -243,13 +253,11 @@ const RowButton = ({
 export const CommitTrailRow = ({
   commit,
   isFirst,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   commit: CommitTrailCommit;
   isFirst: boolean;
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  context: CommitTrailRowContext;
 }) => {
   const [open, setOpen] = useState(Boolean(commit.defaultOpen));
   const panelId = useId();
@@ -263,19 +271,19 @@ export const CommitTrailRow = ({
         commit={commit}
         open={open}
         panelId={panelId}
-        branchNames={branchNames}
+        context={context}
         onToggle={() => setOpen((value) => !value)}
       />
       {isMerge ? (
-        <MergeGroup
-          id={panelId}
-          open={open}
-          commits={children}
-          branchNames={branchNames}
-          onCopyHash={onCopyHash}
-        />
+        <MergeGroup id={panelId} open={open} commits={children} context={context} />
       ) : (
-        <CommitTrailInfo commit={commit} open={open} id={panelId} onCopyHash={onCopyHash} />
+        <CommitTrailInfo
+          commit={commit}
+          open={open}
+          id={panelId}
+          labels={context.labels}
+          onCopyHash={context.onCopyHash}
+        />
       )}
     </li>
   );

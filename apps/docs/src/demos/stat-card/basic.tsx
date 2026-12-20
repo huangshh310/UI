@@ -17,10 +17,8 @@ function TopStatRow({ d, label, hoverIdx, onHover }: RowProps) {
     <>
       <StatCard
         label="API 请求数"
-        value={d.requests}
-        format={(n) => Math.round(n).toLocaleString("zh-CN")}
-        change={d.requestsDelta}
-        changeLabel={label}
+        data={{ value: d.requests, change: d.requestsDelta, changeLabel: label }}
+        formatValue={(n) => Math.round(n).toLocaleString()}
         icon={<Activity className="size-3.5" />}
         chart={
           <StatSparkline
@@ -35,10 +33,8 @@ function TopStatRow({ d, label, hoverIdx, onHover }: RowProps) {
       />
       <StatCard
         label="Token 吞吐"
-        value={d.tokens}
-        format={(n) => `${n.toFixed(1)}M`}
-        change={d.tokensDelta}
-        changeLabel={label}
+        data={{ value: d.tokens, change: d.tokensDelta, changeLabel: label }}
+        formatValue={(n) => `${n.toFixed(1)}M`}
         icon={<Layers className="size-3.5" />}
         chart={
           <StatSparkline
@@ -61,10 +57,8 @@ function BottomStatRow({ d, label, hoverIdx, onHover }: RowProps) {
     <>
       <StatCard
         label="P95 首字延迟"
-        value={d.latency}
-        format={(n) => `${Math.round(n)} ms`}
-        change={d.latencyDelta}
-        changeLabel={label}
+        data={{ value: d.latency, change: d.latencyDelta, changeLabel: label }}
+        formatValue={(n) => `${Math.round(n)} ms`}
         lowerIsBetter
         icon={<Gauge className="size-3.5" />}
         chart={
@@ -81,10 +75,8 @@ function BottomStatRow({ d, label, hoverIdx, onHover }: RowProps) {
       />
       <StatCard
         label="预估费用"
-        value={d.cost}
-        format={(n) => `$${n.toFixed(1)}`}
-        change={d.costDelta}
-        changeLabel={label}
+        data={{ value: d.cost, change: d.costDelta, changeLabel: label }}
+        formatValue={(n) => `$${n.toFixed(1)}`}
         icon={<Coins className="size-3.5" />}
         chart={
           <StatSparkline

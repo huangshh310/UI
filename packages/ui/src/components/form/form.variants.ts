@@ -2,6 +2,11 @@
  * Form 模块化表单系统的样式定义：极简发丝边框、清晰单焦点环与柔和明暗层次。
  */
 import { cva } from "class-variance-authority";
+import type { FormLabels } from "./form.types.js";
+
+export const DEFAULT_FORM_LABELS: FormLabels = {
+  optional: "选填",
+};
 
 export const formVariants = cva("flex w-full max-w-md flex-col font-sans", {
   variants: {

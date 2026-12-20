@@ -3,5 +3,6 @@
   "title": "Agent Steering",
   "description": "在智能体运行时追加指令、调整执行时机并追踪每条指令对应的计划步骤。",
   "category": "ai",
+  "kind": "data",
   "dependencies": ["@matt-ui/utils", "lucide-react", "motion"]
 }

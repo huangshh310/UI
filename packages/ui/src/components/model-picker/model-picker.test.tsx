@@ -206,4 +206,66 @@ describe("ModelPicker", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: "外部区域" }));
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("支持空模型列表态、表单属性（disabled/required/readOnly/error）以及 labels 与格式化覆盖", async () => {
+    const onChange = vi.fn<(id: string) => void>();
+    const onThinkingChange = vi.fn<(on: boolean) => void>();
+
+    const { rerender } = render(
+      <ModelPicker
+        models={[]}
+        defaultOpen
+        required
+        error="请选择一个可用模型"
+        labels={{ placeholder: "Select model", empty: "No models configured" }}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Select model" });
+    const listbox = screen.getByRole("listbox", { name: "可用模型" });
+    expect(listbox.getAttribute("aria-required")).toBe("true");
+    expect(listbox.getAttribute("aria-invalid")).toBe("true");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe("请选择一个可用模型");
+    expect(trigger.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(screen.getByText("No models configured")).toBeTruthy();
+
+    rerender(
+      <ModelPicker
+        models={MODELS}
+        defaultOpen
+        readOnly
+        onChange={onChange}
+        onThinkingChange={onThinkingChange}
+        formatLatency={(ms) => `${ms}ms`}
+        formatPrice={(price) => `€${price}`}
+        labels={{ firstToken: "TTFT", perMillionTokens: "/ 1M tok" }}
+      />,
+    );
+
+    const footer = document.querySelector('[data-slot="model-picker-footer-summary"]');
+    expect(footer?.textContent).toContain("2100ms");
+    expect(footer?.textContent).toContain("TTFT");
+    expect(footer?.textContent).toContain("€25");
+    expect(footer?.textContent).toContain("/ 1M tok");
+
+    await userEvent.click(screen.getByRole("option", { name: /Sonnet 5\.5/ }));
+    expect(onChange).not.toHaveBeenCalled();
+
+    const thinkingSwitch = screen.getByRole("switch", { name: "深度思考" });
+    expect((thinkingSwitch as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(thinkingSwitch);
+    expect(onThinkingChange).not.toHaveBeenCalled();
+  });
+
+  it("disabled 状态下禁止展开且不可交互", async () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    render(<ModelPicker models={MODELS} disabled onOpenChange={onOpenChange} />);
+
+    const trigger = screen.getByRole("button", { name: /当前模型：Opus 5\.5/ });
+    expect((trigger as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(trigger);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
 });

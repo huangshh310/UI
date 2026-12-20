@@ -3,4 +3,6 @@
  */
 import { LogoWallCycle } from "@matt-ui/ui/catalog";
 
-export const LogoWallCycleBasic = () => <LogoWallCycle fit />;
+const LogoWallCycleBasic = () => <LogoWallCycle fit />;
+
+export default LogoWallCycleBasic;

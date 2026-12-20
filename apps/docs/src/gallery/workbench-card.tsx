@@ -6,22 +6,22 @@
  */
 import { ScrollArea } from "@matt-ui/ui";
 import { ArrowUpRightIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { type PreviewViewport, ViewportFrame, ViewportSwitcher } from "@/detail/viewport-preview";
 import { frameworkSupportLabel } from "@/registry/framework-support";
 import { cliCommand, SECTION_BLOCK_SLUGS } from "@/registry/helpers";
-import type { ComponentDoc } from "@/registry/registry.types";
+import type { WorkbenchEntry } from "@/registry/registry.types";
+import { IntentLink } from "@/site/intent-link";
+import { DemoRenderer } from "./demo-renderer";
 import { NewBadge } from "./new-badge";
 import { ViewportDemo } from "./viewport-demo";
 
 const COPY_FEEDBACK_MS = 1600;
 
 interface WorkbenchCardProps {
-  component: ComponentDoc;
+  entry: WorkbenchEntry;
   categoryLabel: string;
   index: number;
-  isNew: boolean;
   eager?: boolean;
   variant?: "block" | "template";
 }
@@ -108,9 +108,8 @@ const ModeSwitch = ({
 );
 
 interface WorkbenchHeaderProps {
-  component: ComponentDoc;
+  entry: WorkbenchEntry;
   categoryLabel: string;
-  isNew: boolean;
   mode: "preview" | "code";
   viewport: PreviewViewport;
   variant: "block" | "template";
@@ -119,14 +118,12 @@ interface WorkbenchHeaderProps {
 }
 
 const WorkbenchBreadcrumb = ({
-  component,
+  entry,
   categoryLabel,
-  isNew,
   variant,
 }: {
-  component: ComponentDoc;
+  entry: WorkbenchEntry;
   categoryLabel: string;
-  isNew: boolean;
   variant: "block" | "template";
 }) => {
   const Heading = variant === "template" ? "h2" : "h3";
@@ -137,69 +134,63 @@ const WorkbenchBreadcrumb = ({
         /
       </span>
       <Heading className="m-0 truncate text-[15px] font-semibold tracking-tight text-foreground">
-        <Link
-          href={`/components/${component.slug}`}
+        <IntentLink
+          href={`/components/${entry.slug}`}
           className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {component.name}
-        </Link>
+          {entry.name}
+        </IntentLink>
       </Heading>
-      {isNew && <NewBadge />}
+      {entry.isNew && <NewBadge />}
       <span className="rounded-full bg-(--site-stage) px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
-        {frameworkSupportLabel(component.slug)}
+        {frameworkSupportLabel(entry.slug)}
       </span>
     </div>
   );
 };
 
 const WorkbenchHeader = ({
-  component,
+  entry,
   categoryLabel,
-  isNew,
   mode,
   viewport,
   variant,
   onModeChange,
   onViewportChange,
 }: WorkbenchHeaderProps) => {
-  const cliDisplay = `@matt-ui/${component.registryName}`;
+  const cliDisplay = `@matt-ui/${entry.registryName}`;
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-2 pt-1 pb-3">
-      <WorkbenchBreadcrumb
-        component={component}
-        categoryLabel={categoryLabel}
-        isNew={isNew}
-        variant={variant}
-      />
+      <WorkbenchBreadcrumb entry={entry} categoryLabel={categoryLabel} variant={variant} />
       <div className="flex flex-wrap items-center gap-2">
         {mode === "preview" && <ViewportSwitcher value={viewport} onChange={onViewportChange} />}
         <ModeSwitch mode={mode} onChange={onModeChange} />
         <CopyPill
-          text={cliCommand(component)}
+          text={cliCommand(entry)}
           display={cliDisplay}
           label={`复制 ${cliDisplay} 安装命令`}
         />
-        <Link
-          href={`/components/${component.slug}`}
-          aria-label={`查看 ${component.name} 详情`}
+        <IntentLink
+          href={`/components/${entry.slug}`}
+          aria-label={`查看 ${entry.name} 详情`}
           className="inline-flex h-8 items-center gap-1 rounded-full bg-(--site-stage) px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span>详情</span>
           <ArrowUpRightIcon weight="bold" aria-hidden="true" className="size-3.5" />
-        </Link>
+        </IntentLink>
       </div>
     </header>
   );
 };
 
-const WorkbenchCode = ({ component }: { component: ComponentDoc }) => (
+const WorkbenchCode = ({ entry }: { entry: WorkbenchEntry }) => (
   <div className="relative overflow-hidden rounded-2xl bg-(--site-stage) p-4 sm:p-5">
     <div className="mb-3 flex items-center justify-between gap-3">
       <span className="font-mono text-[11px] font-medium text-muted-foreground">
-        {component.slug}.tsx
+        {entry.slug}.tsx
       </span>
-      <CopyPill text={component.usage} display="复制代码" label={`复制代码（${component.name}）`} />
+      <CopyPill text={entry.usage} display="复制代码" label={`复制代码（${entry.name}）`} />
     </div>
     <ScrollArea
       orientation="both"
@@ -207,20 +198,20 @@ const WorkbenchCode = ({ component }: { component: ComponentDoc }) => (
       viewportClassName="max-h-96 p-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <pre className="m-0 font-mono text-xs leading-relaxed text-foreground">
-        <code>{component.usage}</code>
+        <code>{entry.usage}</code>
       </pre>
     </ScrollArea>
   </div>
 );
 
-const WorkbenchFooter = ({ component }: { component: ComponentDoc }) => (
+const WorkbenchFooter = ({ entry }: { entry: WorkbenchEntry }) => (
   <footer className="flex flex-wrap items-center justify-between gap-2 px-2 pt-3 pb-0.5">
     <p className="m-0 line-clamp-1 text-xs leading-relaxed text-muted-foreground">
-      {component.description}
+      {entry.description}
     </p>
-    {component.specimens.length > 1 && (
+    {entry.specimenCount > 1 && (
       <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-        {component.specimens.length} 个场景
+        {entry.specimenCount} 个场景
       </span>
     )}
   </footer>
@@ -228,59 +219,54 @@ const WorkbenchFooter = ({ component }: { component: ComponentDoc }) => (
 
 /** 预览画布：视口框架内惰性挂载代表示例，模板与区块宽卡放大留白 */
 const WorkbenchPreview = ({
-  component,
+  entry,
   viewport,
   spacious,
   eager,
 }: {
-  component: ComponentDoc;
+  entry: WorkbenchEntry;
   viewport: PreviewViewport;
   spacious: boolean;
   eager: boolean;
-}) => {
-  const Demo = component.specimens[0]?.Demo;
-  return (
-    <div
-      className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-(--site-stage) ${
-        spacious ? "min-h-88 p-4 sm:p-8" : "min-h-64 p-4 sm:p-7"
-      }`}
-    >
-      <ViewportFrame viewport={viewport}>
-        <div className="flex w-full max-w-full min-w-0 justify-center">
-          {Demo ? (
-            <ViewportDemo eager={eager}>
-              <Demo />
-            </ViewportDemo>
-          ) : null}
-        </div>
-      </ViewportFrame>
-    </div>
-  );
-};
+}) => (
+  <div
+    className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-(--site-stage) ${
+      spacious ? "min-h-88 p-4 sm:p-8" : "min-h-64 p-4 sm:p-7"
+    }`}
+  >
+    <ViewportFrame viewport={viewport}>
+      <div className="flex w-full max-w-full min-w-0 justify-center">
+        {entry.hero ? (
+          <ViewportDemo eager={eager}>
+            <DemoRenderer file={entry.hero.file} />
+          </ViewportDemo>
+        ) : null}
+      </div>
+    </ViewportFrame>
+  </div>
+);
 
 export const WorkbenchCard = ({
-  component,
+  entry,
   categoryLabel,
   index,
-  isNew,
   eager = false,
   variant = "block",
 }: WorkbenchCardProps) => {
   const [viewport, setViewport] = useState<PreviewViewport>("full");
   const [mode, setMode] = useState<"preview" | "code">("preview");
-  const spacious = variant === "template" || SECTION_BLOCK_SLUGS.has(component.slug);
+  const spacious = variant === "template" || SECTION_BLOCK_SLUGS.has(entry.slug);
 
   return (
     <article
-      id={variant === "template" ? component.slug : undefined}
+      id={variant === "template" ? entry.slug : undefined}
       data-testid="workbench-card"
       style={{ "--i": Math.min(index, 5) } as CSSProperties}
       className="rise flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-3xl bg-(--site-surface) p-2.5 shadow-xs sm:p-3"
     >
       <WorkbenchHeader
-        component={component}
+        entry={entry}
         categoryLabel={categoryLabel}
-        isNew={isNew}
         mode={mode}
         viewport={viewport}
         variant={variant}
@@ -289,17 +275,12 @@ export const WorkbenchCard = ({
       />
 
       {mode === "preview" ? (
-        <WorkbenchPreview
-          component={component}
-          viewport={viewport}
-          spacious={spacious}
-          eager={eager}
-        />
+        <WorkbenchPreview entry={entry} viewport={viewport} spacious={spacious} eager={eager} />
       ) : (
-        <WorkbenchCode component={component} />
+        <WorkbenchCode entry={entry} />
       )}
 
-      <WorkbenchFooter component={component} />
+      <WorkbenchFooter entry={entry} />
     </article>
   );
 };

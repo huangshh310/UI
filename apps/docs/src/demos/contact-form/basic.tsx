@@ -3,4 +3,6 @@
  */
 import { ContactForm } from "@matt-ui/ui/catalog";
 
-export const ContactFormBasic = () => <ContactForm fit />;
+const ContactFormBasic = () => <ContactForm fit />;
+
+export default ContactFormBasic;

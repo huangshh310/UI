@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   computeBlendedCost,
   computeCostDeltaPercent,
@@ -10,9 +10,24 @@ import {
   sanitizeFallback,
   sanitizePolicy,
 } from "./model-router.logic.js";
-import type { ModelRouterProps, RouterPolicy } from "./model-router.types.js";
+import type {
+  ModelRouterData,
+  ModelRouterLabels,
+  ModelRouterSurface,
+  RouterModel,
+  RouterPolicy,
+  RouterStrategy,
+} from "./model-router.types.js";
 
 export type RouterDeployState = "live" | "dirty" | "deploying" | "deployed";
+
+export interface RouterViewConfig {
+  surface: ModelRouterSurface;
+  currencySymbol: string;
+  palette: readonly string[];
+  formatValue?: (cost: number, currencySymbol: string) => string;
+  labels: ModelRouterLabels;
+}
 
 export interface ModelRouterController {
   draft: RouterPolicy;
@@ -20,6 +35,7 @@ export interface ModelRouterController {
   version: number;
   deployState: RouterDeployState;
   isDirty: boolean;
+  canDeploy: boolean;
   exactShares: Record<string, number>;
   displayShares: Record<string, number>;
   draftCost: number;
@@ -35,169 +51,212 @@ export interface ModelRouterController {
   deploy: () => Promise<void>;
 }
 
-function useSyncedLivePolicy(props: ModelRouterProps) {
-  const initialLive = sanitizePolicy(props.live, props.models, props.strategies);
-  const [livePolicy, setLivePolicy] = useState<RouterPolicy>(initialLive);
-  const [draft, setDraft] = useState<RouterPolicy>(initialLive);
-  const [version, setVersion] = useState(props.version ?? 1);
+interface ControllerOptions {
+  data: ModelRouterData | undefined;
+  policy?: RouterPolicy;
+  defaultPolicy?: RouterPolicy;
+  onPolicyChange?: (policy: RouterPolicy) => void;
+  onDeploy?: (policy: RouterPolicy) => void | Promise<void>;
+  labels: ModelRouterLabels;
+  deployBtnRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+const EMPTY_MODELS: readonly RouterModel[] = [];
+const EMPTY_STRATEGIES: readonly RouterStrategy[] = [];
+const EMPTY_POLICY: RouterPolicy = {
+  strategy: "",
+  fallback: { enabled: false, from: "", to: "" },
+};
+
+function useDraftPolicyState(
+  options: ControllerOptions,
+  models: readonly RouterModel[],
+  strategies: readonly RouterStrategy[],
+  livePolicy: RouterPolicy,
+) {
+  const rawLive = options.data?.live;
+  const [innerState, setInnerState] = useState<{
+    baseLive: RouterPolicy | undefined;
+    value: RouterPolicy;
+  }>(() => ({
+    baseLive: rawLive,
+    value: sanitizePolicy(options.defaultPolicy ?? livePolicy, models, strategies),
+  }));
   const [deploying, setDeploying] = useState(false);
   const [justDeployed, setJustDeployed] = useState(false);
-  const prevLiveRef = useRef(props.live);
-  const prevVersionRef = useRef(props.version);
 
-  useEffect(() => {
-    if (props.live !== prevLiveRef.current) {
-      prevLiveRef.current = props.live;
-      const next = sanitizePolicy(props.live, props.models, props.strategies);
-      setLivePolicy(next);
-      setDraft(next);
-      setJustDeployed(false);
-    }
-  }, [props.live, props.models, props.strategies]);
+  const effectiveInner = innerState.baseLive === rawLive ? innerState.value : livePolicy;
+  const draft = useMemo(
+    () => sanitizePolicy(options.policy ?? effectiveInner, models, strategies),
+    [options.policy, effectiveInner, models, strategies],
+  );
+  const setInnerDraft = useCallback(
+    (next: RouterPolicy) => setInnerState({ baseLive: rawLive, value: next }),
+    [rawLive],
+  );
 
-  useEffect(() => {
-    if (props.version !== undefined && props.version !== prevVersionRef.current) {
-      prevVersionRef.current = props.version;
-      setVersion(props.version);
-    }
-  }, [props.version]);
+  return { draft, setInnerDraft, deploying, setDeploying, justDeployed, setJustDeployed };
+}
 
-  return {
-    livePolicy,
-    setLivePolicy,
-    draft,
-    setDraft,
-    version,
-    setVersion,
-    deploying,
-    setDeploying,
-    justDeployed,
-    setJustDeployed,
-  };
+function swapFallbackEndpoint(
+  prev: RouterPolicy["fallback"],
+  field: "from" | "to",
+  value: string,
+  models: readonly RouterModel[],
+) {
+  const next =
+    field === "from"
+      ? { ...prev, from: value, to: prev.to === value ? prev.from : prev.to }
+      : { ...prev, from: prev.from === value ? prev.to : prev.from, to: value };
+  return sanitizeFallback(next, models);
 }
 
 function useRouterDraftActions(
-  props: ModelRouterProps,
-  state: ReturnType<typeof useSyncedLivePolicy>,
+  options: ControllerOptions,
+  models: readonly RouterModel[],
+  strategies: readonly RouterStrategy[],
+  state: ReturnType<typeof useDraftPolicyState>,
   setAnnounce: (msg: string) => void,
 ) {
+  const { policy, onPolicyChange, labels } = options;
+
   const commitDraft = useCallback(
     (next: RouterPolicy, announcement: string) => {
-      const clean = sanitizePolicy(next, props.models, props.strategies);
-      state.setDraft(clean);
+      const clean = sanitizePolicy(next, models, strategies);
+      if (policy === undefined) state.setInnerDraft(clean);
       state.setJustDeployed(false);
-      props.onChange?.(clean);
+      onPolicyChange?.(clean);
       setAnnounce(announcement);
     },
-    [props, setAnnounce, state],
+    [models, onPolicyChange, policy, setAnnounce, state, strategies],
   );
 
   const selectStrategy = useCallback(
     (strategyId: string) => {
-      const label = props.strategies.find((s) => s.id === strategyId)?.label ?? strategyId;
-      commitDraft({ ...state.draft, strategy: strategyId }, `已切换策略为 ${label}`);
+      const label = strategies.find((s) => s.id === strategyId)?.label ?? strategyId;
+      commitDraft({ ...state.draft, strategy: strategyId }, labels.announceStrategy(label));
     },
-    [commitDraft, props.strategies, state.draft],
+    [commitDraft, labels, state.draft, strategies],
   );
 
   const toggleFallback = useCallback(() => {
     const nextEnabled = !state.draft.fallback.enabled;
+    const msg = nextEnabled ? labels.announceFallbackEnabled : labels.announceFallbackDisabled;
     commitDraft(
       { ...state.draft, fallback: { ...state.draft.fallback, enabled: nextEnabled } },
-      nextEnabled ? "已开启故障回退" : "已关闭故障回退",
+      msg,
     );
-  }, [commitDraft, state.draft]);
+  }, [commitDraft, labels, state.draft]);
 
-  const setFallbackFrom = useCallback(
-    (from: string) => {
-      const prev = state.draft.fallback;
-      const to = prev.to === from ? prev.from : prev.to;
-      const fallback = sanitizeFallback({ ...prev, from, to }, props.models);
-      commitDraft({ ...state.draft, fallback }, "已更新回退触发模型");
+  const updateEndpoint = useCallback(
+    (field: "from" | "to", value: string) => {
+      const fallback = swapFallbackEndpoint(state.draft.fallback, field, value, models);
+      const msg = field === "from" ? labels.announceFallbackFrom : labels.announceFallbackTo;
+      commitDraft({ ...state.draft, fallback }, msg);
     },
-    [commitDraft, props.models, state.draft],
+    [commitDraft, labels, models, state.draft],
   );
 
-  const setFallbackTo = useCallback(
-    (to: string) => {
-      const prev = state.draft.fallback;
-      const from = prev.from === to ? prev.to : prev.from;
-      const fallback = sanitizeFallback({ ...prev, from, to }, props.models);
-      commitDraft({ ...state.draft, fallback }, "已更新回退目标模型");
-    },
-    [commitDraft, props.models, state.draft],
-  );
-
-  return { selectStrategy, toggleFallback, setFallbackFrom, setFallbackTo };
+  return {
+    selectStrategy,
+    toggleFallback,
+    setFallbackFrom: (id: string) => updateEndpoint("from", id),
+    setFallbackTo: (id: string) => updateEndpoint("to", id),
+  };
 }
 
-function deriveRouterMetrics(
-  props: ModelRouterProps,
-  state: ReturnType<typeof useSyncedLivePolicy>,
+function useDerivedRouterMetrics(
+  models: readonly RouterModel[],
+  strategies: readonly RouterStrategy[],
+  livePolicy: RouterPolicy,
+  draft: RouterPolicy,
+  deploying: boolean,
+  justDeployed: boolean,
 ) {
-  const draftStrategy = props.strategies.find((s) => s.id === state.draft.strategy);
-  const liveStrategy = props.strategies.find((s) => s.id === state.livePolicy.strategy);
-  const exactShares = normalizeStrategyShares(props.models, draftStrategy);
-  const liveShares = normalizeStrategyShares(props.models, liveStrategy);
-  const displayShares = roundDisplayShares(props.models, exactShares);
-  const draftCost = computeBlendedCost(props.models, exactShares);
-  const liveCost = computeBlendedCost(props.models, liveShares);
-  const isDirty = !isPolicyEqual(state.draft, state.livePolicy);
-  const deltaPercent = isDirty ? computeCostDeltaPercent(draftCost, liveCost) : null;
-  const deployState: RouterDeployState = state.deploying
-    ? "deploying"
-    : isDirty
-      ? "dirty"
-      : state.justDeployed
-        ? "deployed"
-        : "live";
+  return useMemo(() => {
+    const draftStrategy = strategies.find((s) => s.id === draft.strategy);
+    const liveStrategy = strategies.find((s) => s.id === livePolicy.strategy);
+    const exactShares = normalizeStrategyShares(models, draftStrategy);
+    const liveShares = normalizeStrategyShares(models, liveStrategy);
+    const displayShares = roundDisplayShares(models, exactShares);
+    const draftCost = computeBlendedCost(models, exactShares);
+    const liveCost = computeBlendedCost(models, liveShares);
+    const isDirty = !isPolicyEqual(draft, livePolicy);
+    const deltaPercent = isDirty ? computeCostDeltaPercent(draftCost, liveCost) : null;
+    const deployState: RouterDeployState = deploying
+      ? "deploying"
+      : isDirty
+        ? "dirty"
+        : justDeployed
+          ? "deployed"
+          : "live";
 
-  return { exactShares, displayShares, draftCost, isDirty, deltaPercent, deployState };
+    return { exactShares, displayShares, draftCost, isDirty, deltaPercent, deployState };
+  }, [models, strategies, deploying, draft, justDeployed, livePolicy]);
 }
 
-export function useModelRouterController(
-  props: ModelRouterProps,
-  deployBtnRef: React.RefObject<HTMLButtonElement | null>,
-): ModelRouterController {
-  const state = useSyncedLivePolicy(props);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [announce, setAnnounce] = useState("");
-  const actions = useRouterDraftActions(props, state, setAnnounce);
-  const metrics = deriveRouterMetrics(props, state);
-
+function useDeployAndRevert(
+  options: ControllerOptions,
+  livePolicy: RouterPolicy,
+  state: ReturnType<typeof useDraftPolicyState>,
+  isDirty: boolean,
+  setAnnounce: (msg: string) => void,
+) {
   const revert = () => {
-    state.setDraft(state.livePolicy);
+    if (options.policy === undefined) state.setInnerDraft(livePolicy);
     state.setJustDeployed(false);
-    props.onChange?.(state.livePolicy);
-    setAnnounce("已撤销未保存变更");
-    deployBtnRef.current?.focus();
+    options.onPolicyChange?.(livePolicy);
+    setAnnounce(options.labels.announceReverted);
+    options.deployBtnRef.current?.focus();
   };
 
   const deploy = async () => {
-    if (!metrics.isDirty || state.deploying) return;
+    if (!options.onDeploy || !isDirty || state.deploying) return;
     state.setDeploying(true);
-    setAnnounce("正在部署路由策略");
+    setAnnounce(options.labels.announceDeploying);
     try {
-      await props.onDeploy?.(state.draft);
-      state.setLivePolicy(state.draft);
-      state.setVersion((prev) => prev + 1);
+      await options.onDeploy(state.draft);
       state.setJustDeployed(true);
-      setAnnounce("路由策略已部署");
+      setAnnounce(options.labels.announceDeployed);
     } finally {
       state.setDeploying(false);
     }
   };
 
+  return { revert, deploy };
+}
+
+export function useModelRouterController(options: ControllerOptions): ModelRouterController {
+  const models = options.data?.models ?? EMPTY_MODELS;
+  const strategies = options.data?.strategies ?? EMPTY_STRATEGIES;
+  const livePolicy = useMemo(
+    () => sanitizePolicy(options.data?.live ?? EMPTY_POLICY, models, strategies),
+    [models, options.data?.live, strategies],
+  );
+  const state = useDraftPolicyState(options, models, strategies, livePolicy);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const actions = useRouterDraftActions(options, models, strategies, state, setAnnounce);
+  const metrics = useDerivedRouterMetrics(
+    models,
+    strategies,
+    livePolicy,
+    state.draft,
+    state.deploying,
+    state.justDeployed,
+  );
+  const lifecycle = useDeployAndRevert(options, livePolicy, state, metrics.isDirty, setAnnounce);
+
   return {
     draft: state.draft,
-    livePolicy: state.livePolicy,
-    version: state.version,
+    livePolicy,
+    version: options.data?.version ?? 1,
+    canDeploy: Boolean(options.onDeploy),
     ...metrics,
     hoveredId,
     announce,
     setHoveredId,
     ...actions,
-    revert,
-    deploy,
+    ...lifecycle,
   };
 }

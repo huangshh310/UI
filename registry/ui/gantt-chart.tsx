@@ -1,10 +1,24 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * GanttChart：分组式项目甘特图。
+ * 业务数据由使用者通过 data 与可选 adapter 提供，非成功态保持顶栏框架可见。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ChevronDown, ChevronRight, Diamond, Flag, GanttChartSquare, User, X } from "lucide-react";
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useMemo, useState } from "react";
 
 export const ganttShellVariants = cva(
   [
@@ -52,6 +66,9 @@ export type GanttScale = "day" | "week" | "month";
 
 export type GanttTone = "signal" | "info" | "success" | "warning" | "destructive";
 
+/** 日期格式化场景：short 详情与无障碍读数、tick 日/周刻度标签、month 按月刻度标签 */
+export type GanttDateFormat = "short" | "tick" | "month";
+
 export interface GanttGroup {
   /** 分组唯一标识 */
   id: string;
@@ -84,11 +101,36 @@ export interface GanttTask {
   note?: string;
 }
 
-export interface GanttChartProps extends Omit<ComponentProps<"section">, "title"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface GanttChartData {
   /** 任务条目列表 */
-  tasks: GanttTask[];
+  tasks: readonly GanttTask[];
   /** 可选任务分组 */
-  groups?: GanttGroup[];
+  groups?: readonly GanttGroup[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface GanttChartLabels extends DataStateLabels {
+  heading: string;
+  region: string;
+  scrollRegion: string;
+  todayLine: string;
+  scaleLegend: string;
+  scaleDay: string;
+  scaleWeek: string;
+  scaleMonth: string;
+  taskColumn: string;
+  otherGroup: string;
+  milestone: string;
+  milestoneAria: (dateText: string) => string;
+  taskRangeAria: (startText: string, endText: string) => string;
+  progress: (formatted: string) => string;
+  closeInspector: string;
+  weekSublabel: (weekNumber: number) => string;
+}
+
+export interface GanttChartBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
   /** 受控时间刻度 */
   scale?: GanttScale;
   /** 非受控初始时间刻度（默认 "week"） */
@@ -97,22 +139,47 @@ export interface GanttChartProps extends Omit<ComponentProps<"section">, "title"
   onScaleChange?: (scale: GanttScale) => void;
   /** 参照“今日”的基准线日期 */
   today?: Date;
-  /** 受控选中任务 ID */
+  /** 受控选中任务 ID；null 表示未选中 */
   selectedTaskId?: string | null;
+  /** 非受控初始选中任务 ID */
+  defaultSelectedTaskId?: string | null;
+  /** 选中任务变化回调（点击任务条切换或关闭底部详情条时触发） */
+  onSelectedTaskChange?: (taskId: string | null) => void;
   /** 点击任务条或里程碑时的回调 */
   onTaskClick?: (task: GanttTask) => void;
-  /** 顶部标题 */
-  heading?: string;
+  /** 受控已折叠的分组 ID 列表 */
+  collapsedGroupIds?: readonly string[];
+  /** 非受控初始折叠的分组 ID 列表 */
+  defaultCollapsedGroupIds?: readonly string[];
+  /** 折叠分组列表变化回调 */
+  onCollapsedGroupsChange?: (groupIds: string[]) => void;
+  /** 顶部标题；省略时取 labels.heading */
+  heading?: ReactNode;
   /** 面板密度 */
   size?: "default" | "compact";
   /** 是否在底部展示选中任务详情条（默认 true） */
   showInspector?: boolean;
+  /** 覆盖日期格式化；默认实现不写死运行环境地区 */
+  formatDate?: (date: Date, format: GanttDateFormat) => string;
+  /** 覆盖任务进度数值格式化 */
+  formatValue?: (progress: number) => string;
+  /** 覆盖组件内部文案与状态文案 */
+  labels?: Partial<GanttChartLabels>;
 }
-function GanttScaleHeader({ ticks }: { ticks: GanttTimelineTick[] }) {
+
+export type GanttChartProps<TSource = GanttChartData> = GanttChartBaseProps &
+  DataSourceProps<GanttChartData, TSource>;
+function GanttScaleHeader({
+  ticks,
+  taskColumnLabel,
+}: {
+  ticks: GanttTimelineTick[];
+  taskColumnLabel: string;
+}) {
   return (
-    <div className="flex border-b border-border/75 bg-muted/35">
+    <div data-slot="gantt-scale-header" className="flex border-b border-border/75 bg-muted/35">
       <div className="w-44 shrink-0 border-r border-border/70 px-3 py-2 text-xs font-medium text-muted-foreground sm:w-52">
-        任务与阶段
+        {taskColumnLabel}
       </div>
       <div className="relative h-9 flex-1">
         {ticks.map((tick) => (
@@ -139,7 +206,7 @@ function GanttGroupHeaderRow(props: {
   onToggle: () => void;
 }) {
   return (
-    <div className="flex border-b border-border/70 bg-muted/30">
+    <div data-slot="gantt-group-header" className="flex border-b border-border/70 bg-muted/30">
       <button
         type="button"
         onClick={props.onToggle}
@@ -167,11 +234,13 @@ function GanttMilestonePin({
   task,
   leftPercent,
   selected,
+  ariaText,
   onSelect,
 }: {
   task: GanttTask;
   leftPercent: number;
   selected: boolean;
+  ariaText: string;
   onSelect: (task: GanttTask) => void;
 }) {
   const anchorAlign = leftPercent > 78 ? "-translate-x-full" : "-translate-x-1/2";
@@ -190,31 +259,39 @@ function GanttMilestonePin({
     >
       <Diamond className="size-3 shrink-0 text-foreground" aria-hidden="true" />
       <span className="whitespace-nowrap">{task.title}</span>
-      <span className="sr-only">（里程碑，{gcFormatShortDate(task.start)}）</span>
+      <span className="sr-only">{ariaText}</span>
     </button>
   );
 }
 
-function GanttTaskBar(props: {
+interface GanttTaskBarProps {
   task: GanttTask;
   range: GanttRange;
   selected: boolean;
   compact: boolean;
+  labels: GanttChartLabels;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+  formatValue: (progress: number) => string;
   onSelect: (task: GanttTask) => void;
-}) {
+}
+
+function GanttTaskBar(props: GanttTaskBarProps) {
   const tone = props.task.tone ?? "signal";
   const progress = Math.max(0, Math.min(100, props.task.progress ?? 0));
   const geo = gcGetBarGeometry(props.task, props.range);
+  const startText = props.formatDate(props.task.start, "short");
   if (props.task.milestone) {
     return (
       <GanttMilestonePin
         task={props.task}
         leftPercent={geo.leftPercent}
         selected={props.selected}
+        ariaText={props.labels.milestoneAria(startText)}
         onSelect={props.onSelect}
       />
     );
   }
+  const endText = props.formatDate(props.task.end, "short");
   return (
     <button
       type="button"
@@ -236,12 +313,10 @@ function GanttTaskBar(props: {
       <span className="relative z-10 truncate font-medium text-foreground">{props.task.title}</span>
       {!props.compact && progress > 0 ? (
         <span className="relative z-10 ml-auto pl-2 font-mono text-[10px] font-semibold text-foreground tabular-nums">
-          {progress}%
+          {props.formatValue(progress)}
         </span>
       ) : null}
-      <span className="sr-only">
-        （{gcFormatShortDate(props.task.start)} 至 {gcFormatShortDate(props.task.end)}）
-      </span>
+      <span className="sr-only">{props.labels.taskRangeAria(startText, endText)}</span>
     </button>
   );
 }
@@ -253,6 +328,9 @@ interface GanttTaskRowProps {
   todayPercent: number | null;
   selected: boolean;
   compact: boolean;
+  labels: GanttChartLabels;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+  formatValue: (progress: number) => string;
   onSelect: (task: GanttTask) => void;
 }
 
@@ -293,35 +371,34 @@ function GanttTaskRow(p: GanttTaskRowProps) {
             className="pointer-events-none absolute inset-y-0 z-10 w-px bg-signal"
           />
         ) : null}
-        <GanttTaskBar
-          task={p.task}
-          range={p.range}
-          selected={p.selected}
-          compact={p.compact}
-          onSelect={p.onSelect}
-        />
+        <GanttTaskBar {...p} />
       </div>
     </div>
   );
 }
 
-function GanttViewportBody(props: {
+interface GanttViewportBodyProps {
   buckets: Array<{ group: GanttGroup | null; items: GanttTask[] }>;
   ticks: GanttTimelineTick[];
   range: GanttRange;
   todayPercent: number | null;
-  collapsedIds: Record<string, boolean>;
+  collapsedSet: ReadonlySet<string>;
   activeTaskId: string | null;
   compact: boolean;
+  labels: GanttChartLabels;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+  formatValue: (progress: number) => string;
   onToggleGroup: (groupId: string) => void;
   onSelectTask: (task: GanttTask) => void;
-}) {
+}
+
+function GanttViewportBody(props: GanttViewportBodyProps) {
   return (
     <>
-      <GanttScaleHeader ticks={props.ticks} />
+      <GanttScaleHeader ticks={props.ticks} taskColumnLabel={props.labels.taskColumn} />
       {props.buckets.map((bucket) => {
         const gid = bucket.group?.id ?? "__all";
-        const collapsed = Boolean(bucket.group && props.collapsedIds[gid]);
+        const collapsed = Boolean(bucket.group && props.collapsedSet.has(gid));
         return (
           <div key={gid}>
             {bucket.group ? (
@@ -342,6 +419,9 @@ function GanttViewportBody(props: {
                     todayPercent={props.todayPercent}
                     selected={props.activeTaskId === task.id}
                     compact={props.compact}
+                    labels={props.labels}
+                    formatDate={props.formatDate}
+                    formatValue={props.formatValue}
                     onSelect={props.onSelectTask}
                   />
                 ))
@@ -366,11 +446,25 @@ interface GanttRange {
   totalDays: number;
 }
 
-const GANTT_SCALE_OPTIONS: ReadonlyArray<{ id: GanttScale; label: string }> = [
-  { id: "day", label: "按日" },
-  { id: "week", label: "按周" },
-  { id: "month", label: "按月" },
-];
+const DEFAULT_GANTT_LABELS: GanttChartLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  heading: "项目排期甘特图",
+  region: "甘特图",
+  scrollRegion: "时间轴滚动区域",
+  todayLine: "今日基准线",
+  scaleLegend: "切换甘特图时间刻度",
+  scaleDay: "按日",
+  scaleWeek: "按周",
+  scaleMonth: "按月",
+  taskColumn: "任务与阶段",
+  otherGroup: "其他任务",
+  milestone: "关键里程碑",
+  milestoneAria: (dateText) => `（里程碑，${dateText}）`,
+  taskRangeAria: (startText, endText) => `（${startText} 至 ${endText}）`,
+  progress: (formatted) => `进度 ${formatted}`,
+  closeInspector: "关闭任务详情",
+  weekSublabel: (weekNumber) => `W${weekNumber}`,
+};
 
 const MS_PER_DAY = 86_400_000;
 
@@ -382,16 +476,19 @@ function gcAddDays(date: Date, delta: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
 }
 
-function gcFormatShortDate(date: Date): string {
-  return `${date.getMonth() + 1}月${date.getDate()}日`;
-}
-
-function gcFormatSlashDate(date: Date): string {
+/** 无地区写死的默认日期格式 */
+function gcDefaultFormatDate(date: Date, format: GanttDateFormat): string {
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  if (format === "month") return `${date.getFullYear()}-${m}`;
   return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
-function gcComputeRange(tasks: GanttTask[], today?: Date): GanttRange {
-  const anchor = gcStartOfDay(today ?? tasks[0]?.start ?? new Date(2026, 4, 1));
+function gcDefaultFormatValue(progress: number): string {
+  return `${progress}%`;
+}
+
+function gcComputeRange(tasks: readonly GanttTask[], today?: Date): GanttRange {
+  const anchor = gcStartOfDay(today ?? tasks[0]?.start ?? new Date(2026, 0, 1));
   if (tasks.length === 0) {
     const start = gcAddDays(anchor, -2);
     const end = gcAddDays(anchor, 26);
@@ -405,14 +502,16 @@ function gcComputeRange(tasks: GanttTask[], today?: Date): GanttRange {
     if (s < minMs) minMs = s;
     if (e > maxMs) maxMs = e;
   }
-  // 末段预留 5 天余量，避免右侧里程碑胶囊贴边裁切
   const paddedStart = minMs - 2 * MS_PER_DAY;
   const paddedEnd = Math.max(maxMs + 5 * MS_PER_DAY, paddedStart + 16 * MS_PER_DAY);
   const totalDays = Math.max(16, Math.round((paddedEnd - paddedStart) / MS_PER_DAY));
   return { startMs: paddedStart, endMs: paddedStart + totalDays * MS_PER_DAY, totalDays };
 }
 
-function buildMonthTicks(range: GanttRange): GanttTimelineTick[] {
+function buildMonthTicks(
+  range: GanttRange,
+  formatDate: (date: Date, format: GanttDateFormat) => string,
+): GanttTimelineTick[] {
   const spanMs = Math.max(MS_PER_DAY, range.endMs - range.startMs);
   const startDate = new Date(range.startMs);
   const ticks: GanttTimelineTick[] = [];
@@ -424,8 +523,7 @@ function buildMonthTicks(range: GanttRange): GanttTimelineTick[] {
     const segEnd = Math.min(next.getTime(), range.endMs);
     const widthPercent = ((segEnd - segStart) / spanMs) * 100;
     if (widthPercent > 0) {
-      // 极窄跨月边缘碎片（< 10%）仅保留竖向网格线，不挤出被裁断的单字标签
-      const label = widthPercent < 10 ? "" : `${cursor.getFullYear()}年${cursor.getMonth() + 1}月`;
+      const label = widthPercent < 10 ? "" : formatDate(cursor, "month");
       ticks.push({
         key: `month-${cursor.getFullYear()}-${cursor.getMonth() + 1}`,
         label,
@@ -438,8 +536,13 @@ function buildMonthTicks(range: GanttRange): GanttTimelineTick[] {
   return ticks;
 }
 
-function gcBuildTicks(range: GanttRange, scale: GanttScale): GanttTimelineTick[] {
-  if (scale === "month") return buildMonthTicks(range);
+function gcBuildTicks(
+  range: GanttRange,
+  scale: GanttScale,
+  formatDate: (date: Date, format: GanttDateFormat) => string,
+  weekSublabel: (weekNumber: number) => string,
+): GanttTimelineTick[] {
+  if (scale === "month") return buildMonthTicks(range, formatDate);
   const stepDays = scale === "day" ? 2 : 7;
   const ticks: GanttTimelineTick[] = [];
   let cursor = 0;
@@ -449,9 +552,11 @@ function gcBuildTicks(range: GanttRange, scale: GanttScale): GanttTimelineTick[]
     const date = new Date(range.startMs + cursor * MS_PER_DAY);
     ticks.push({
       key: `${scale}-${cursor}`,
-      label: gcFormatSlashDate(date),
+      label: formatDate(date, "tick"),
       sublabel:
-        scale === "week" && widthPercent >= 16 ? `W${Math.floor(cursor / 7) + 1}` : undefined,
+        scale === "week" && widthPercent >= 16
+          ? weekSublabel(Math.floor(cursor / 7) + 1)
+          : undefined,
       leftPercent: (cursor / range.totalDays) * 100,
       widthPercent,
     });
@@ -484,42 +589,48 @@ function gcTrackMinWidth(scale: GanttScale, totalDays: number): number {
   const pxPerDay = scale === "day" ? 24 : scale === "week" ? 15 : 10;
   return Math.max(440, totalDays * pxPerDay);
 }
-function GanttToolbar({
-  heading,
-  activeScale,
-  hasToday,
-  onScaleSelect,
-}: {
-  heading: string;
+interface GanttToolbarProps {
+  heading: ReactNode;
   activeScale: GanttScale;
   hasToday: boolean;
+  labels: GanttChartLabels;
   onScaleSelect: (scale: GanttScale) => void;
-}) {
+}
+
+function GanttToolbar(props: GanttToolbarProps) {
+  const scaleOptions: ReadonlyArray<{ id: GanttScale; label: string }> = [
+    { id: "day", label: props.labels.scaleDay },
+    { id: "week", label: props.labels.scaleWeek },
+    { id: "month", label: props.labels.scaleMonth },
+  ];
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/75 bg-muted/20 px-4 py-3">
+    <header
+      data-slot="gantt-toolbar"
+      className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/75 bg-muted/20 px-4 py-3"
+    >
       <div className="flex items-center gap-2.5">
         <span className="inline-flex size-8 items-center justify-center rounded-xl border border-border/70 bg-background text-foreground shadow-2xs">
           <GanttChartSquare className="size-4" aria-hidden="true" />
         </span>
-        <p className="text-sm font-semibold tracking-tight text-foreground">{heading}</p>
-        {hasToday ? (
+        <p className="m-0 text-sm font-semibold tracking-tight text-foreground">{props.heading}</p>
+        {props.hasToday ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
             <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
-            今日基准线
+            {props.labels.todayLine}
           </span>
         ) : null}
       </div>
       <fieldset className="m-0 inline-flex items-center rounded-full border border-border/75 bg-background p-0.5 shadow-2xs">
-        <legend className="sr-only">切换甘特图时间刻度</legend>
-        {GANTT_SCALE_OPTIONS.map((opt) => (
+        <legend className="sr-only">{props.labels.scaleLegend}</legend>
+        {scaleOptions.map((opt) => (
           <button
             key={opt.id}
             type="button"
-            aria-pressed={opt.id === activeScale}
-            onClick={() => onScaleSelect(opt.id)}
+            aria-pressed={opt.id === props.activeScale}
+            onClick={() => props.onScaleSelect(opt.id)}
             className={cn(
               "rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              opt.id === activeScale
+              opt.id === props.activeScale
                 ? "bg-foreground text-background shadow-2xs"
                 : "text-muted-foreground hover:text-foreground",
             )}
@@ -532,7 +643,38 @@ function GanttToolbar({
   );
 }
 
-function GanttInspectorStrip({ task, onClose }: { task: GanttTask; onClose: () => void }) {
+interface GanttInspectorStripProps {
+  task: GanttTask;
+  labels: GanttChartLabels;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+  formatValue: (progress: number) => string;
+  onClose: () => void;
+}
+
+function GanttInspectorMeta({
+  task,
+  formatDate,
+}: {
+  task: GanttTask;
+  formatDate: (date: Date, format: GanttDateFormat) => string;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+      <span className="font-mono tabular-nums">
+        {formatDate(task.start, "short")} → {formatDate(task.end, "short")}
+      </span>
+      {task.assignee ? (
+        <span className="inline-flex items-center gap-1">
+          <User className="size-3.5" aria-hidden="true" />
+          {task.assignee}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function GanttInspectorStrip(p: GanttInspectorStripProps) {
+  const { task, labels, formatDate, formatValue, onClose } = p;
   const pct = Math.max(0, Math.min(100, task.progress ?? 0));
   return (
     <div
@@ -552,29 +694,19 @@ function GanttInspectorStrip({ task, onClose }: { task: GanttTask; onClose: () =
             <span className="font-semibold text-foreground">{task.title}</span>
             <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background px-2 py-0.5 font-mono text-[11px] text-foreground tabular-nums">
               {task.milestone ? <Flag className="size-3" aria-hidden="true" /> : null}
-              {task.milestone ? "关键里程碑" : `进度 ${pct}%`}
+              {task.milestone ? labels.milestone : labels.progress(formatValue(pct))}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <span className="font-mono tabular-nums">
-              {gcFormatShortDate(task.start)} → {gcFormatShortDate(task.end)}
-            </span>
-            {task.assignee ? (
-              <span className="inline-flex items-center gap-1">
-                <User className="size-3.5" aria-hidden="true" />
-                {task.assignee}
-              </span>
-            ) : null}
-          </div>
+          <GanttInspectorMeta task={task} formatDate={formatDate} />
           {task.note ? (
-            <p className="text-xs leading-relaxed text-muted-foreground">{task.note}</p>
+            <p className="m-0 text-xs leading-relaxed text-muted-foreground">{task.note}</p>
           ) : null}
         </div>
       </div>
       <button
         type="button"
         onClick={onClose}
-        aria-label="关闭任务详情"
+        aria-label={labels.closeInspector}
         className="inline-flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="size-3.5" aria-hidden="true" />
@@ -582,122 +714,217 @@ function GanttInspectorStrip({ task, onClose }: { task: GanttTask; onClose: () =
     </div>
   );
 }
-function splitGanttProps(props: GanttChartProps) {
+const EMPTY_TASKS: readonly GanttTask[] = [];
+
+function nativeSectionProps<TSource>(props: GanttChartProps<TSource>) {
   const {
-    tasks,
-    groups,
-    today,
-    heading = "项目排期甘特图",
-    size = "default",
-    showInspector = true,
-    className,
-    "aria-label": ariaLabel,
-    scale: _s,
-    defaultScale: _ds,
-    onScaleChange: _os,
-    selectedTaskId: _st,
-    onTaskClick: _ot,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    scale: _scale,
+    defaultScale: _defaultScale,
+    onScaleChange: _onScaleChange,
+    today: _today,
+    selectedTaskId: _selectedTaskId,
+    defaultSelectedTaskId: _defaultSelectedTaskId,
+    onSelectedTaskChange: _onSelectedTaskChange,
+    onTaskClick: _onTaskClick,
+    collapsedGroupIds: _collapsedGroupIds,
+    defaultCollapsedGroupIds: _defaultCollapsedGroupIds,
+    onCollapsedGroupsChange: _onCollapsedGroupsChange,
+    heading: _heading,
+    size: _size,
+    showInspector: _showInspector,
+    formatDate: _formatDate,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    "aria-label": _ariaLabel,
     ...rest
   } = props;
-  return { tasks, groups, today, heading, size, showInspector, className, ariaLabel, rest };
+  return rest;
 }
 
-function useGanttState(props: GanttChartProps) {
-  const [internalScale, setInternalScale] = useState<GanttScale>(props.defaultScale ?? "week");
-  const [internalSelected, setInternalSelected] = useState<string | null>(null);
-  const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
+function useGanttState(props: GanttChartBaseProps) {
+  const [innerScale, setInnerScale] = useState<GanttScale>(props.defaultScale ?? "week");
+  const [innerSelected, setInnerSelected] = useState<string | null>(
+    props.defaultSelectedTaskId ?? null,
+  );
+  const [innerCollapsed, setInnerCollapsed] = useState<string[]>(() => [
+    ...(props.defaultCollapsedGroupIds ?? []),
+  ]);
 
-  const activeScale = props.scale ?? internalScale;
-  const activeTaskId = props.selectedTaskId !== undefined ? props.selectedTaskId : internalSelected;
+  const activeScale = props.scale ?? innerScale;
+  const activeTaskId = props.selectedTaskId !== undefined ? props.selectedTaskId : innerSelected;
+  const collapsedList = props.collapsedGroupIds ?? innerCollapsed;
+  const collapsedSet = useMemo(() => new Set(collapsedList), [collapsedList]);
 
   const setScale = (next: GanttScale) => {
-    if (props.scale === undefined) setInternalScale(next);
+    if (props.scale === undefined) setInnerScale(next);
     props.onScaleChange?.(next);
   };
+  const updateSelected = (nextId: string | null) => {
+    if (props.selectedTaskId === undefined) setInnerSelected(nextId);
+    props.onSelectedTaskChange?.(nextId);
+  };
   const selectTask = (task: GanttTask) => {
-    if (props.selectedTaskId === undefined)
-      setInternalSelected((p) => (p === task.id ? null : task.id));
+    updateSelected(activeTaskId === task.id ? null : task.id);
     props.onTaskClick?.(task);
   };
   const toggleGroup = (groupId: string) => {
-    setCollapsedIds((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+    const next = collapsedSet.has(groupId)
+      ? collapsedList.filter((id) => id !== groupId)
+      : [...collapsedList, groupId];
+    if (props.collapsedGroupIds === undefined) setInnerCollapsed(next);
+    props.onCollapsedGroupsChange?.(next);
   };
   return {
     activeScale,
     activeTaskId,
-    collapsedIds,
+    collapsedSet,
     setScale,
     selectTask,
+    updateSelected,
     toggleGroup,
-    setInternalSelected,
   };
 }
 
-function buildGroupBuckets(tasks: GanttTask[], groups?: GanttGroup[]) {
-  if (!groups || groups.length === 0) return [{ group: null as GanttGroup | null, items: tasks }];
+function buildGroupBuckets(
+  tasks: readonly GanttTask[],
+  groups: readonly GanttGroup[] | undefined,
+  otherLabel: string,
+) {
+  if (!groups || groups.length === 0)
+    return [{ group: null as GanttGroup | null, items: [...tasks] }];
   const buckets = groups.map((group) => ({
     group: group as GanttGroup | null,
     items: tasks.filter((t) => t.groupId === group.id),
   }));
   const orphans = tasks.filter((t) => !t.groupId || !groups.some((g) => g.id === t.groupId));
   if (orphans.length > 0)
-    buckets.push({ group: { id: "__other", label: "其他任务" }, items: orphans });
+    buckets.push({ group: { id: "__other", label: otherLabel }, items: orphans });
   return buckets;
 }
 
-function buildGanttRenderData(props: GanttChartProps, activeScale: GanttScale) {
-  const range = gcComputeRange(props.tasks, props.today);
-  const ticks = gcBuildTicks(range, activeScale);
-  const todayPercent = gcGetTodayPercent(range, props.today);
-  const minTrackPx = gcTrackMinWidth(activeScale, range.totalDays);
-  const buckets = buildGroupBuckets(props.tasks, props.groups);
-  return { range, ticks, todayPercent, minTrackPx, buckets };
+function findSelectedTask(
+  status: string,
+  showInspector: boolean | undefined,
+  tasks: readonly GanttTask[],
+  activeTaskId: string | null,
+): GanttTask | null {
+  if (status !== "success" || showInspector === false || activeTaskId === null) return null;
+  return tasks.find((t) => t.id === activeTaskId) ?? null;
 }
 
-export function GanttChart(props: GanttChartProps) {
-  const { tasks, heading, size, showInspector, className, ariaLabel, rest } =
-    splitGanttProps(props);
+function useGanttController<TSource>(props: GanttChartProps<TSource>) {
   const landmarkId = useId();
+  const adapted = useAdaptedData(props);
+  const tasks = adapted?.tasks ?? EMPTY_TASKS;
+  const groups = adapted?.groups;
+  const labels = useMemo(() => ({ ...DEFAULT_GANTT_LABELS, ...props.labels }), [props.labels]);
+  const formatDate = props.formatDate ?? gcDefaultFormatDate;
+  const formatValue = props.formatValue ?? gcDefaultFormatValue;
+  const status = resolveDataStatus(props.status, adapted === undefined || tasks.length === 0);
   const state = useGanttState(props);
-  const renderData = buildGanttRenderData(props, state.activeScale);
-  const selectedTask = showInspector
-    ? (tasks.find((t) => t.id === state.activeTaskId) ?? null)
-    : null;
+  const renderData = useMemo(() => {
+    const range = gcComputeRange(tasks, props.today);
+    return {
+      range,
+      ticks: gcBuildTicks(range, state.activeScale, formatDate, labels.weekSublabel),
+      todayPercent: gcGetTodayPercent(range, props.today),
+      minTrackPx: gcTrackMinWidth(state.activeScale, range.totalDays),
+      buckets: buildGroupBuckets(tasks, groups, labels.otherGroup),
+    };
+  }, [
+    tasks,
+    groups,
+    props.today,
+    state.activeScale,
+    formatDate,
+    labels.weekSublabel,
+    labels.otherGroup,
+  ]);
+  const selectedTask = findSelectedTask(status, props.showInspector, tasks, state.activeTaskId);
+  return { landmarkId, labels, formatDate, formatValue, status, state, renderData, selectedTask };
+}
+
+type GanttController = ReturnType<typeof useGanttController>;
+
+function GanttChartContent({ c, size }: { c: GanttController; size: "default" | "compact" }) {
+  return (
+    <>
+      <section
+        data-slot="gantt-viewport"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG 2.1.1：水平滚动容器需可键盘聚焦
+        tabIndex={0}
+        aria-label={`${c.labels.scrollRegion} ${c.landmarkId}`}
+        className="w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <div style={{ minWidth: `${c.renderData.minTrackPx + 208}px` }}>
+          <GanttViewportBody
+            {...c.renderData}
+            collapsedSet={c.state.collapsedSet}
+            activeTaskId={c.state.activeTaskId}
+            compact={size === "compact"}
+            labels={c.labels}
+            formatDate={c.formatDate}
+            formatValue={c.formatValue}
+            onToggleGroup={c.state.toggleGroup}
+            onSelectTask={c.state.selectTask}
+          />
+        </div>
+      </section>
+      {c.selectedTask ? (
+        <GanttInspectorStrip
+          task={c.selectedTask}
+          labels={c.labels}
+          formatDate={c.formatDate}
+          formatValue={c.formatValue}
+          onClose={() => c.state.updateSelected(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function GanttChart<TSource = GanttChartData>(props: GanttChartProps<TSource>) {
+  const c = useGanttController(props);
+  const size = props.size ?? "default";
 
   return (
     <section
       data-slot="gantt-chart"
-      data-scale={state.activeScale}
-      aria-label={ariaLabel ?? `甘特图 ${landmarkId}`}
-      className={cn(ganttShellVariants({ size }), className)}
-      {...rest}
+      data-scale={c.state.activeScale}
+      data-status={c.status}
+      aria-busy={c.status === "loading" || undefined}
+      aria-label={props["aria-label"] ?? `${c.labels.region} ${c.landmarkId}`}
+      className={cn(ganttShellVariants({ size }), props.className)}
+      {...nativeSectionProps(props)}
     >
       <GanttToolbar
-        heading={heading}
-        activeScale={state.activeScale}
-        hasToday={renderData.todayPercent !== null}
-        onScaleSelect={state.setScale}
+        heading={props.heading ?? c.labels.heading}
+        activeScale={c.state.activeScale}
+        hasToday={c.status === "success" && c.renderData.todayPercent !== null}
+        labels={c.labels}
+        onScaleSelect={c.state.setScale}
       />
-      <section
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG 2.1.1：水平滚动容器需可键盘聚焦
-        tabIndex={0}
-        aria-label={`时间轴滚动区域 ${landmarkId}`}
-        className="w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      <DataState
+        status={c.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={c.labels}
+        className="m-4"
       >
-        <div style={{ minWidth: `${renderData.minTrackPx + 208}px` }}>
-          <GanttViewportBody
-            {...renderData}
-            collapsedIds={state.collapsedIds}
-            activeTaskId={state.activeTaskId}
-            compact={size === "compact"}
-            onToggleGroup={state.toggleGroup}
-            onSelectTask={state.selectTask}
-          />
-        </div>
-      </section>
-      {selectedTask ? (
-        <GanttInspectorStrip task={selectedTask} onClose={() => state.setInternalSelected(null)} />
-      ) : null}
+        <GanttChartContent c={c} size={size} />
+      </DataState>
     </section>
   );
 }

@@ -3,4 +3,6 @@
  */
 import { WaveLetters } from "@matt-ui/ui/catalog";
 
-export const WaveLettersBasic = () => <WaveLetters fit />;
+const WaveLettersBasic = () => <WaveLetters fit />;
+
+export default WaveLettersBasic;

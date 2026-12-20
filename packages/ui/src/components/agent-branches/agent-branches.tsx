@@ -1,133 +1,124 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { GitFork, Pause, Play } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
 import { useBranchClock } from "./agent-branches.clock.js";
 import { BranchGraph } from "./agent-branches.graph.js";
-import { arrangeBranches, compactTokens, type BranchRun } from "./agent-branches.model.js";
-import { BranchContext } from "./agent-branches.parts.js";
-import type { AgentBranchesProps } from "./agent-branches.types.js";
-import { agentBranchesVariants, branchFocus } from "./agent-branches.variants.js";
+import { BranchesHeader, ContextGrid } from "./agent-branches.header.js";
+import { DEFAULT_AGENT_BRANCHES_LABELS } from "./agent-branches.labels.js";
+import { arrangeBranches, type BranchRun } from "./agent-branches.model.js";
+import type {
+  AgentBranchesBaseProps,
+  AgentBranchesData,
+  AgentBranchesLabels,
+  AgentBranchesProps,
+} from "./agent-branches.types.js";
+import { agentBranchesVariants } from "./agent-branches.variants.js";
 
-const clockText = (t: number) =>
-  `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-
-const announcement = ({ forks, length }: BranchRun, time: number) => {
-  if (time >= length) return "本次运行已完成";
+const announcement = ({ forks, length }: BranchRun, time: number, labels: AgentBranchesLabels) => {
+  if (time >= length) return labels.runCompleted;
   let count = 0;
   for (const fork of forks) if (time >= fork.join) count++;
-  return count ? `已完成第 ${count} 次汇合` : "";
+  return count ? labels.joinCompleted(count) : "";
 };
 
-interface PlayerProps extends Pick<
-  AgentBranchesProps,
-  "title" | "speed" | "contextLimit" | "autoPlay" | "onTime"
-> {
+function nativeDivProps<TSource>(props: AgentBranchesProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    window: _window,
+    time: _time,
+    defaultTime: _defaultTime,
+    onTimeChange: _onTimeChange,
+    playing: _playing,
+    defaultPlaying: _defaultPlaying,
+    onPlayingChange: _onPlayingChange,
+    selectedAgentId: _selectedAgentId,
+    defaultSelectedAgentId: _defaultSelectedAgentId,
+    onSelectedAgentChange: _onSelectedAgentChange,
+    contextLimit: _contextLimit,
+    speed: _speed,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const usePinnedAgent = ({
+  selectedAgentId,
+  defaultSelectedAgentId = null,
+  onSelectedAgentChange,
+}: Pick<
+  AgentBranchesBaseProps,
+  "selectedAgentId" | "defaultSelectedAgentId" | "onSelectedAgentChange"
+>) => {
+  const [inner, setInner] = useState<string | null>(defaultSelectedAgentId);
+  const pinned = selectedAgentId !== undefined ? selectedAgentId : inner;
+  const pin = (next: string | null) => {
+    if (selectedAgentId === undefined) setInner(next);
+    onSelectedAgentChange?.(next);
+  };
+  return { pinned, pin };
+};
+
+interface PlayerProps {
   run: BranchRun;
   initial: number;
+  title: ReactNode;
+  props: AgentBranchesBaseProps;
+  labels: AgentBranchesLabels;
 }
-interface PlaybackProps {
-  run: BranchRun;
-  time: number;
-  playing: boolean;
-}
-const PlaybackHeader = ({
-  title,
-  run: { lanes, length },
-  time,
-  playing,
-  toggle,
-}: PlaybackProps & { title: string | undefined; toggle: () => void }) => {
-  let working = 0;
-  for (const lane of lanes) if (lane.row && time >= lane.start && time < lane.end) working++;
-  const Control = playing ? Pause : Play;
-  return (
-    <div className="flex h-12 items-center gap-2 border-0 border-b border-solid border-border pr-3 pl-4">
-      <GitFork aria-hidden="true" className="size-3.5 shrink-0 rotate-45 text-muted-foreground" />
-      <span className="truncate text-[13px] font-semibold" title={title}>
-        {title}
-      </span>
-      <span className="hidden items-center gap-1.5 truncate text-muted-foreground @min-[560px]:flex">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "size-2 rounded-full border border-solid border-primary/30 border-t-primary",
-            playing && "motion-safe:animate-spin",
-          )}
-          style={{ animationDuration: "calc(3 * var(--ui-duration-slow))" }}
-        />
-        {working ? `${working} 个子智能体工作中` : time === length ? "已完成" : "主智能体工作中"}
-      </span>
-      <time className="ml-auto shrink-0 rounded-md bg-muted/60 px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums">
-        {clockText(time)} / {clockText(length)}
-      </time>
-      <button
-        type="button"
-        aria-label={playing ? "暂停" : "播放"}
-        className={cn(
-          branchFocus,
-          "grid size-7 shrink-0 place-items-center rounded-lg bg-muted/60 text-foreground hover:bg-accent active:scale-95",
-        )}
-        onClick={toggle}
-      >
-        <Control aria-hidden="true" className="size-3 fill-current" />
-      </button>
-    </div>
-  );
-};
-const ContextGrid = ({
-  run: { lanes },
-  time,
-  playing,
-  limit,
-  active,
-}: PlaybackProps & { limit: number; active: string | undefined }) => (
-  <div className="px-3 py-3">
-    <div className="mb-1.5 flex justify-between px-1 text-[11px] text-muted-foreground">
-      <span className="font-medium">上下文</span>
-      <span>每个窗口 {compactTokens(limit)}</span>
-    </div>
-    <div className="grid grid-cols-1 gap-x-4 gap-y-0.5 @min-[560px]:grid-cols-2">
-      {lanes.map((lane) => (
-        <BranchContext
-          key={lane.agent.id}
-          lane={lane}
-          active={lane.agent.id === active}
-          now={time}
-          limit={limit}
-          playing={playing}
-        />
-      ))}
-    </div>
-  </div>
-);
-const BranchPlayer = ({
-  run,
-  initial,
-  title,
-  speed = 4,
-  contextLimit = 200000,
-  autoPlay = true,
-  onTime,
-}: PlayerProps) => {
-  const { length } = run;
-  const { time, track, playing, toggle } = useBranchClock(
-    length,
+
+const usePlayerState = (run: BranchRun, initial: number, props: AgentBranchesBaseProps) => {
+  const speed = props.speed && props.speed > 0 ? props.speed : 4;
+  const clock = useBranchClock({
+    length: run.length,
     initial,
-    speed > 0 ? speed : 4,
-    autoPlay,
-    onTime,
-  );
+    speed,
+    time: props.time,
+    onTimeChange: props.onTimeChange,
+    playing: props.playing,
+    defaultPlaying: props.defaultPlaying ?? true,
+    onPlayingChange: props.onPlayingChange,
+  });
   const [highlight, select] = useState<string>();
-  const [pinned, pin] = useState<string>();
-  const active = highlight ?? pinned;
-  const limit = Math.max(1, contextLimit);
-  const playback = { run, time, playing };
+  const { pinned, pin } = usePinnedAgent(props);
+  return { ...clock, active: highlight ?? pinned ?? undefined, pinned, select, pin };
+};
+
+const BranchPlayer = ({ run, initial, title, props, labels }: PlayerProps) => {
+  const { time, track, playing, toggle, active, pinned, select, pin } = usePlayerState(
+    run,
+    initial,
+    props,
+  );
+  const limit = Math.max(1, props.contextLimit ?? 200000);
   return (
     <>
       <div ref={track} className="overflow-hidden rounded-b-2xl bg-card shadow-sm">
-        <PlaybackHeader {...playback} title={title} toggle={toggle} />
+        <BranchesHeader
+          title={title}
+          run={run}
+          time={time}
+          playing={playing}
+          toggle={toggle}
+          labels={labels}
+        />
         <BranchGraph
           run={run}
           time={time}
@@ -136,51 +127,85 @@ const BranchPlayer = ({
           pinned={pinned}
           select={select}
           pin={pin}
+          labels={labels}
         />
       </div>
-      <ContextGrid {...playback} limit={limit} active={active} />
+      <ContextGrid
+        run={run}
+        time={time}
+        playing={playing}
+        limit={limit}
+        active={active}
+        formatValue={props.formatValue}
+        labels={labels}
+      />
       <output aria-live="polite" className="sr-only">
-        {announcement(run, time)}
+        {announcement(run, time, labels)}
       </output>
     </>
   );
 };
 
-export const AgentBranches = ({
-  agents,
-  tasks,
-  duration,
-  window: width,
-  startAt,
-  title = "智能体分支",
-  className,
-  contextLimit,
-  speed,
-  autoPlay,
-  onTime,
-  ...props
-}: AgentBranchesProps) => {
-  const run = useMemo(
-    () => arrangeBranches({ agents, tasks, duration, window: width }),
-    [agents, tasks, duration, width],
+const BranchesFallback = ({
+  title,
+  status,
+  props,
+  labels,
+}: {
+  title: ReactNode;
+  status: DataStatus;
+  props: AgentBranchesBaseProps;
+  labels: AgentBranchesLabels;
+}) => (
+  <>
+    <BranchesHeader title={title} labels={labels} />
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      className="bg-card"
+    />
+  </>
+);
+
+export function AgentBranches<TSource = AgentBranchesData>(props: AgentBranchesProps<TSource>) {
+  const data = useAdaptedData(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_BRANCHES_LABELS, ...props.labels }),
+    [props.labels],
   );
-  const initial = Math.min(run.length, Math.max(0, startAt ?? run.initial));
+  const title = props.title ?? labels.defaultTitle;
+  const run = useMemo(
+    () => (data ? arrangeBranches({ ...data, window: props.window }) : undefined),
+    [data, props.window],
+  );
+  const status = resolveDataStatus(props.status, !run || run.lanes.length === 0);
+  const initial = run ? Math.min(run.length, Math.max(0, props.defaultTime ?? run.initial)) : 0;
+
   return (
-    <div data-slot="agent-branches" className={cn(agentBranchesVariants, className)} {...props}>
-      {run.lanes.length ? (
+    <div
+      data-slot="agent-branches"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentBranchesVariants, props.className)}
+      {...nativeDivProps(props)}
+    >
+      {status === "success" && run ? (
         <BranchPlayer
           key={`${initial}:${run.length}`}
           run={run}
           initial={initial}
           title={title}
-          contextLimit={contextLimit}
-          speed={speed}
-          autoPlay={autoPlay}
-          onTime={onTime}
+          props={props}
+          labels={labels}
         />
       ) : (
-        <p className="m-0 p-5 text-muted-foreground">暂无运行记录</p>
+        <BranchesFallback title={title} status={status} props={props} labels={labels} />
       )}
     </div>
   );
-};
+}

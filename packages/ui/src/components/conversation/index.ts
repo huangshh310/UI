@@ -5,6 +5,7 @@ export {
   ConversationScrollButton,
   useConversation,
 } from "./conversation.js";
+export { DEFAULT_CONVERSATION_LABELS } from "./conversation.variants.js";
 export type {
   ConversationContentProps,
   ConversationContentSize,
@@ -12,6 +13,7 @@ export type {
   ConversationEmptyStateAlign,
   ConversationEmptyStateProps,
   ConversationEmptyStateSize,
+  ConversationLabels,
   ConversationProps,
   ConversationScrollButtonProps,
   ConversationScrollButtonVariant,

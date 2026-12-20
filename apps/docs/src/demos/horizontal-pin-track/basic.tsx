@@ -3,4 +3,6 @@
  */
 import { HorizontalPinTrack } from "@matt-ui/ui/catalog";
 
-export const HorizontalPinTrackBasic = () => <HorizontalPinTrack fit />;
+const HorizontalPinTrackBasic = () => <HorizontalPinTrack fit />;
+
+export default HorizontalPinTrackBasic;

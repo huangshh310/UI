@@ -5,7 +5,7 @@ import { cn } from "@matt-ui/utils";
 import { ChevronDown, Search, X } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { ComboboxAvatar, ComboboxDotIndicator } from "./combobox-items.js";
-import type { ComboboxOption, ComboboxSurface } from "./combobox.types.js";
+import type { ComboboxLabels, ComboboxOption, ComboboxSurface } from "./combobox.types.js";
 
 const ACTION_BTN_CLASSES =
   "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
@@ -73,10 +73,11 @@ export interface ControlCommonProps {
   showSearchIcon: boolean;
   clearable: boolean;
   invalid: boolean;
+  labels: ComboboxLabels;
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
 }
 
-export const SingleControl = (p: ControlCommonProps) => (
+export const SingleControl = ({ labels, ...p }: ControlCommonProps) => (
   <BaseCombobox.InputGroup className={p.groupClassName}>
     <LeadingIcon prefix={p.prefix} showSearchIcon={p.showSearchIcon} />
     <BaseCombobox.Input
@@ -89,11 +90,11 @@ export const SingleControl = (p: ControlCommonProps) => (
       className="h-full w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
     />
     {p.clearable ? (
-      <BaseCombobox.Clear aria-label="清除选项" className={ACTION_BTN_CLASSES}>
+      <BaseCombobox.Clear aria-label={labels.clear} className={ACTION_BTN_CLASSES}>
         <X aria-hidden="true" className="size-3.5" />
       </BaseCombobox.Clear>
     ) : null}
-    <BaseCombobox.Trigger aria-label="展开选项" className={ACTION_BTN_CLASSES}>
+    <BaseCombobox.Trigger aria-label={labels.toggle} className={ACTION_BTN_CLASSES}>
       <ChevronDown
         aria-hidden="true"
         className="size-3.5 transition-transform duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] group-data-popup-open:rotate-180"
@@ -102,7 +103,15 @@ export const SingleControl = (p: ControlCommonProps) => (
   </BaseCombobox.InputGroup>
 );
 
-const SelectedChip = ({ item, surface }: { item: ComboboxOption; surface: ComboboxSurface }) => (
+const SelectedChip = ({
+  item,
+  surface,
+  labels,
+}: {
+  item: ComboboxOption;
+  surface: ComboboxSurface;
+  labels: ComboboxLabels;
+}) => (
   <BaseCombobox.Chip
     className={cn(
       "inline-flex max-w-40 min-w-0 items-center gap-1.5 text-xs font-medium text-foreground",
@@ -120,7 +129,7 @@ const SelectedChip = ({ item, surface }: { item: ComboboxOption; surface: Combob
     )}
     <span className="truncate">{item.label}</span>
     <BaseCombobox.ChipRemove
-      aria-label={`移除 ${item.label}`}
+      aria-label={labels.removeTag(item.label)}
       className="inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     >
       <X aria-hidden="true" className="size-2.5" />
@@ -138,11 +147,13 @@ const ChipsValueList = ({
   selected,
   surface,
   maxVisibleTags,
+  labels,
   inputProps,
 }: {
   selected: ComboboxOption[];
   surface: ComboboxSurface;
   maxVisibleTags?: number;
+  labels: ComboboxLabels;
   inputProps: {
     id: string;
     ariaLabel?: string;
@@ -158,12 +169,12 @@ const ChipsValueList = ({
   return (
     <>
       {visible.map((item) => (
-        <SelectedChip item={item} key={item.value} surface={surface} />
+        <SelectedChip item={item} key={item.value} surface={surface} labels={labels} />
       ))}
       {hiddenCount > 0 ? (
         <span
           className="inline-flex h-6 shrink-0 items-center rounded-md bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground"
-          title={`另有 ${hiddenCount} 项已选`}
+          title={labels.hiddenTags(hiddenCount)}
         >
           +{hiddenCount}
         </span>
@@ -194,6 +205,7 @@ export const MultiChipsControl = ({
   invalid,
   surface,
   maxVisibleTags,
+  labels,
   onKeyDown,
   onAnchorMount,
 }: MultiChipsControlProps) => (
@@ -210,17 +222,18 @@ export const MultiChipsControl = ({
         <ChipsValueList
           inputProps={{ id, ariaLabel, describedBy, invalid, placeholder, onKeyDown }}
           maxVisibleTags={maxVisibleTags}
+          labels={labels}
           selected={selected}
           surface={surface}
         />
       )}
     </BaseCombobox.Value>
     {clearable ? (
-      <BaseCombobox.Clear aria-label="清除选项" className={ACTION_BTN_CLASSES}>
+      <BaseCombobox.Clear aria-label={labels.clear} className={ACTION_BTN_CLASSES}>
         <X aria-hidden="true" className="size-3.5" />
       </BaseCombobox.Clear>
     ) : null}
-    <BaseCombobox.Trigger aria-label="展开选项" className={ACTION_BTN_CLASSES}>
+    <BaseCombobox.Trigger aria-label={labels.toggle} className={ACTION_BTN_CLASSES}>
       <ChevronDown
         aria-hidden="true"
         className="size-3.5 transition-transform duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] group-data-popup-open:rotate-180"

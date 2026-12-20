@@ -31,4 +31,47 @@ describe("Popover", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
+
+  it("受控模式下打开状态只随 open 变化，交互只回调 onOpenChange", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const { rerender } = render(
+      <Popover
+        open={false}
+        onOpenChange={onOpenChange}
+        trigger={<button type="button">查看详情</button>}
+        label="部署详情"
+      >
+        内容
+      </Popover>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "查看详情" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    rerender(
+      <Popover
+        open
+        onOpenChange={onOpenChange}
+        trigger={<button type="button">查看详情</button>}
+        label="部署详情"
+      >
+        内容
+      </Popover>,
+    );
+    expect(screen.getByRole("dialog", { name: "部署详情" })).toBeTruthy();
+  });
+
+  it("defaultOpen 初始打开，并把 className 与 style 透传到弹层表面", () => {
+    render(
+      <Popover defaultOpen label="部署详情" className="custom-pop" style={{ maxWidth: 240 }}>
+        内容
+      </Popover>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "部署详情" });
+    expect(dialog.getAttribute("data-slot")).toBe("popover");
+    expect(dialog.className).toContain("custom-pop");
+    expect(dialog.style.maxWidth).toBe("240px");
+  });
 });

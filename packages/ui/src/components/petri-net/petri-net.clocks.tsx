@@ -36,14 +36,15 @@ interface PetriClocksProps {
   initial: PetriState;
   steps: Map<string, PetriStepModel>;
   dispatch: Dispatch<PetriAction>;
+  paused: boolean;
   pace: number;
   loop: boolean;
   onFire?: (id: string) => void;
 }
 
 export function PetriClocks(props: PetriClocksProps) {
-  const { state, initial, steps, dispatch, pace, loop, onFire } = props;
-  const { active, queue, paused } = state;
+  const { state, initial, steps, dispatch, paused, pace, loop, onFire } = props;
+  const { active, queue } = state;
   const previous = useRef(initial.active);
   useEffect(() => {
     for (const id of active.keys()) {

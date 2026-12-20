@@ -3,4 +3,6 @@
  */
 import { FeatureVoteBoard } from "@matt-ui/ui/catalog";
 
-export const FeatureVoteBoardBasic = () => <FeatureVoteBoard fit />;
+const FeatureVoteBoardBasic = () => <FeatureVoteBoard fit />;
+
+export default FeatureVoteBoardBasic;

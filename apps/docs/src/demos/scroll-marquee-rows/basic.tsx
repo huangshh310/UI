@@ -3,4 +3,6 @@
  */
 import { ScrollMarqueeRows } from "@matt-ui/ui/catalog";
 
-export const ScrollMarqueeRowsBasic = () => <ScrollMarqueeRows fit />;
+const ScrollMarqueeRowsBasic = () => <ScrollMarqueeRows fit />;
+
+export default ScrollMarqueeRowsBasic;

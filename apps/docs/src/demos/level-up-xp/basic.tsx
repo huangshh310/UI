@@ -3,4 +3,6 @@
  */
 import { LevelUpXp } from "@matt-ui/ui/catalog";
 
-export const LevelUpXpBasic = () => <LevelUpXp fit />;
+const LevelUpXpBasic = () => <LevelUpXp fit />;
+
+export default LevelUpXpBasic;

@@ -5,24 +5,7 @@ import { Check, Pause, Play } from "lucide-react";
 import type { RunningNowLabels, RunningTask } from "./running-now.types.js";
 import { rnIconAction, rnNeedsBadge, rnOpenBtn, rnRow, rnRowMain } from "./running-now.variants.js";
 
-export type ResolvedLabels = Required<RunningNowLabels>;
-
-const DEFAULT_LABELS: ResolvedLabels = {
-  heading: "后台任务",
-  running: "运行中",
-  needsYou: "待处理",
-  paused: "已暂停",
-  done: "已完成",
-  idle: "无运行任务",
-  open: "打开",
-  openAll: "查看全部任务",
-  pauseAction: "暂停",
-  resumeAction: "继续",
-};
-
-export function resolveLabels(labels?: RunningNowLabels): ResolvedLabels {
-  return labels ? { ...DEFAULT_LABELS, ...labels } : DEFAULT_LABELS;
-}
+export type ResolvedLabels = RunningNowLabels;
 
 function resolveRingColor(task: RunningTask, ratio: number): string {
   if (task.state === "done") return "var(--ui-trail-strong)";
@@ -139,11 +122,35 @@ function TaskTrailing(props: TaskTrailingProps) {
   return <ToggleTrailing {...props} />;
 }
 
-interface TaskRowProps extends TaskTrailingProps {
-  onSelect: (id: string) => void;
+function TaskRowMain({ task, subtitle }: { task: RunningTask; subtitle: string }) {
+  return (
+    <>
+      <TaskProgressRing task={task} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span
+          dir="auto"
+          title={task.title}
+          className={cn(
+            "truncate text-[13px] leading-4 font-medium",
+            task.state === "done" ? "text-muted-foreground" : "text-card-foreground",
+          )}
+        >
+          {task.title}
+        </span>
+        <span
+          dir="auto"
+          title={subtitle}
+          className="truncate text-[11.5px] leading-4 text-muted-foreground"
+        >
+          {subtitle}
+        </span>
+      </span>
+    </>
+  );
 }
 
-export function TaskRow({ task, labels, onPause, onResume, onOpen, onSelect }: TaskRowProps) {
+/** 任务行：提供 onOpen 时整行是可打开的按钮，否则为纯展示 */
+export function TaskRow({ task, labels, onPause, onResume, onOpen }: TaskTrailingProps) {
   const subtitle =
     task.state === "done"
       ? labels.done
@@ -153,33 +160,20 @@ export function TaskRow({ task, labels, onPause, onResume, onOpen, onSelect }: T
 
   return (
     <li data-task-id={task.id} data-state={task.state} className={rnRow}>
-      <button
-        type="button"
-        data-rn-row="true"
-        onClick={() => onSelect(task.id)}
-        className={rnRowMain}
-      >
-        <TaskProgressRing task={task} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span
-            dir="auto"
-            title={task.title}
-            className={cn(
-              "truncate text-[13px] leading-4 font-medium",
-              task.state === "done" ? "text-muted-foreground" : "text-card-foreground",
-            )}
-          >
-            {task.title}
-          </span>
-          <span
-            dir="auto"
-            title={subtitle}
-            className="truncate text-[11.5px] leading-4 text-muted-foreground"
-          >
-            {subtitle}
-          </span>
-        </span>
-      </button>
+      {onOpen ? (
+        <button
+          type="button"
+          data-rn-row="true"
+          onClick={() => onOpen(task.id)}
+          className={rnRowMain}
+        >
+          <TaskRowMain task={task} subtitle={subtitle} />
+        </button>
+      ) : (
+        <div className={cn(rnRowMain, "cursor-default")}>
+          <TaskRowMain task={task} subtitle={subtitle} />
+        </div>
+      )}
       <TaskTrailing
         task={task}
         labels={labels}

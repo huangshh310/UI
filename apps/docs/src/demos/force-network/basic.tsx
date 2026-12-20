@@ -3,4 +3,6 @@
  */
 import { ForceNetwork } from "@matt-ui/ui/catalog";
 
-export const ForceNetworkBasic = () => <ForceNetwork fit />;
+const ForceNetworkBasic = () => <ForceNetwork fit />;
+
+export default ForceNetworkBasic;

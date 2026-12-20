@@ -66,6 +66,26 @@ const RadioOption = ({
   );
 };
 
+const hasRadioError = (error: RadioGroupProps["error"]) =>
+  error !== undefined && error !== null && error !== false && error !== "";
+
+const joinDescribedBy = (ariaDescribedBy: string | undefined, errorId: string, hasError: boolean) =>
+  [ariaDescribedBy, hasError ? errorId : undefined].filter(Boolean).join(" ") || undefined;
+
+const RadioGroupError = ({ id, error }: { id: string; error: RadioGroupProps["error"] }) => {
+  if (!hasRadioError(error)) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      data-slot="radio-group-error"
+      className="m-0 w-full basis-full text-xs text-destructive"
+    >
+      {error}
+    </p>
+  );
+};
+
 export const RadioGroup = ({
   options,
   value,
@@ -78,26 +98,38 @@ export const RadioGroup = ({
   disabled,
   readOnly,
   required,
+  error,
   className,
+  style,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
-}: RadioGroupProps) => (
-  <BaseRadioGroup
-    value={value}
-    defaultValue={defaultValue}
-    name={name}
-    form={form}
-    disabled={disabled}
-    readOnly={readOnly}
-    required={required}
-    aria-label={ariaLabel}
-    aria-labelledby={ariaLabelledBy}
-    onValueChange={(next) => onValueChange?.(String(next))}
-    data-slot="radio-group"
-    className={cn(radioGroupVariants({ orientation }), className)}
-  >
-    {options.map((option) => (
-      <RadioOption key={option.value} option={option} variant={variant} disabled={disabled} />
-    ))}
-  </BaseRadioGroup>
-);
+  "aria-describedby": ariaDescribedBy,
+}: RadioGroupProps) => {
+  const errorId = useId();
+  const hasError = hasRadioError(error);
+  return (
+    <BaseRadioGroup
+      value={value}
+      defaultValue={defaultValue}
+      name={name}
+      form={form}
+      disabled={disabled}
+      readOnly={readOnly}
+      required={required}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={joinDescribedBy(ariaDescribedBy, errorId, hasError)}
+      aria-invalid={hasError || undefined}
+      data-invalid={hasError ? "" : undefined}
+      onValueChange={(next) => onValueChange?.(String(next))}
+      data-slot="radio-group"
+      className={cn(radioGroupVariants({ orientation }), className)}
+      style={style}
+    >
+      {options.map((option) => (
+        <RadioOption key={option.value} option={option} variant={variant} disabled={disabled} />
+      ))}
+      <RadioGroupError id={errorId} error={error} />
+    </BaseRadioGroup>
+  );
+};

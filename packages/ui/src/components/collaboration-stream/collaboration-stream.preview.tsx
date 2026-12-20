@@ -3,17 +3,31 @@ import { cn } from "@matt-ui/utils";
 import { X } from "lucide-react";
 import { type RefObject, useRef } from "react";
 import { StreamFileIcon, StreamMark, streamAgentName } from "./collaboration-stream.mark.js";
-import type { StreamAgent, StreamAttachment, StreamMessage } from "./collaboration-stream.types.js";
+import type {
+  CollaborationStreamLabels,
+  StreamAgent,
+  StreamAttachment,
+  StreamMessage,
+} from "./collaboration-stream.types.js";
 import { streamButton } from "./collaboration-stream.variants.js";
 
 type StreamPreviewProps = {
   agents: readonly StreamAgent[];
   message?: StreamMessage;
   attachment: StreamAttachment | null;
+  labels: CollaborationStreamLabels;
+  formatDate: (value: Date | string | number) => string;
   onClose: () => void;
 };
 
-export function StreamPreview({ agents, message, attachment, onClose }: StreamPreviewProps) {
+export function StreamPreview({
+  agents,
+  message,
+  attachment,
+  labels,
+  formatDate,
+  onClose,
+}: StreamPreviewProps) {
   const container = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   return (
@@ -36,9 +50,11 @@ export function StreamPreview({ agents, message, attachment, onClose }: StreamPr
                 agents={agents}
                 message={message}
                 attachment={attachment}
+                labels={labels}
+                formatDate={formatDate}
                 close={close}
               />
-              <FileContents attachment={attachment} />
+              <FileContents attachment={attachment} emptyLabel={labels.noPreviewContent} />
             </BaseDialog.Popup>
           </BaseDialog.Viewport>
         </BaseDialog.Portal>
@@ -47,13 +63,44 @@ export function StreamPreview({ agents, message, attachment, onClose }: StreamPr
   );
 }
 
+function PreviewDescription({
+  agents,
+  message,
+  meta,
+  labels,
+  formatDate,
+}: {
+  agents: readonly StreamAgent[];
+  message?: StreamMessage;
+  meta?: string;
+  labels: CollaborationStreamLabels;
+  formatDate: (value: Date | string | number) => string;
+}) {
+  if (!message && !meta) return null;
+  const formattedAt = message?.at !== undefined ? formatDate(message.at) : undefined;
+  return (
+    <BaseDialog.Description className="m-0 truncate text-xs leading-4 text-muted-foreground">
+      {message && (
+        <>
+          <StreamMark agents={agents} id={message.from} size={10} />{" "}
+          {streamAgentName(agents, message.from, labels)}
+          {formattedAt && ` · ${formattedAt}`}
+        </>
+      )}
+      {message && meta && " · "}
+      {meta}
+    </BaseDialog.Description>
+  );
+}
+
 function PreviewHeading({
   agents,
   message,
   attachment,
+  labels,
+  formatDate,
   close,
 }: Omit<StreamPreviewProps, "onClose"> & { close: RefObject<HTMLButtonElement | null> }) {
-  const meta = attachment?.meta;
   return (
     <div className="flex shrink-0 items-center gap-2.5 py-3 pr-3 pl-3.5">
       <span className="inline-grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
@@ -63,23 +110,17 @@ function PreviewHeading({
         <BaseDialog.Title className="m-0 truncate text-[13px] leading-5 font-medium">
           {attachment?.label}
         </BaseDialog.Title>
-        {(message || meta) && (
-          <BaseDialog.Description className="m-0 truncate text-xs leading-4 text-muted-foreground">
-            {message && (
-              <>
-                <StreamMark agents={agents} id={message.from} size={10} />{" "}
-                {streamAgentName(agents, message.from)}
-                {message.at && ` · ${message.at}`}
-              </>
-            )}
-            {message && meta && " · "}
-            {meta}
-          </BaseDialog.Description>
-        )}
+        <PreviewDescription
+          agents={agents}
+          message={message}
+          meta={attachment?.meta}
+          labels={labels}
+          formatDate={formatDate}
+        />
       </div>
       <BaseDialog.Close
         ref={close}
-        aria-label="关闭预览"
+        aria-label={labels.closePreviewAria}
         className={cn(
           streamButton,
           "size-7 shrink-0 justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -90,7 +131,11 @@ function PreviewHeading({
     </div>
   );
 }
-function FileContents({ attachment }: Pick<StreamPreviewProps, "attachment">) {
+
+function FileContents({
+  attachment,
+  emptyLabel,
+}: Pick<StreamPreviewProps, "attachment"> & { emptyLabel: string }) {
   return (
     <div
       {...{ tabIndex: 0 }}
@@ -100,7 +145,7 @@ function FileContents({ attachment }: Pick<StreamPreviewProps, "attachment">) {
         <div className="whitespace-pre-wrap">{attachment.preview}</div>
       ) : (
         (attachment?.preview ?? (
-          <div className="py-6 text-center text-muted-foreground">暂无预览内容</div>
+          <div className="py-6 text-center text-muted-foreground">{emptyLabel}</div>
         ))
       )}
     </div>

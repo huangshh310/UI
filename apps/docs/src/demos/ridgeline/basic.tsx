@@ -3,4 +3,6 @@
  */
 import { Ridgeline } from "@matt-ui/ui/catalog";
 
-export const RidgelineBasic = () => <Ridgeline fit />;
+const RidgelineBasic = () => <Ridgeline fit />;
+
+export default RidgelineBasic;

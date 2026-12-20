@@ -40,6 +40,24 @@ describe("LiveClock", () => {
     expect(container.textContent).toBe("");
   });
 
+  it("自定义格式化并把原生属性透传到根节点", () => {
+    const { container } = render(
+      <LiveClock
+        startedAt={0}
+        endedAt={65_000}
+        format={(ms) => `${ms / 1000} 秒`}
+        className="text-xs"
+        style={{ color: "red" }}
+        aria-live="off"
+      />,
+    );
+    const root = container.querySelector<HTMLElement>('[data-slot="live-clock"]');
+    expect(root?.textContent).toBe("65 秒");
+    expect(root?.className).toContain("text-xs");
+    expect(root?.style.color).toBe("red");
+    expect(root?.getAttribute("aria-live")).toBe("off");
+  });
+
   it("formatLiveDuration 不满一小时用分秒、更长用时分", () => {
     expect(formatLiveDuration(83_000)).toBe("1m 23s");
     expect(formatLiveDuration(500)).toBe("0m 00s");

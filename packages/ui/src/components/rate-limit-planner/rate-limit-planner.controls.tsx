@@ -1,6 +1,6 @@
 "use client";
 
-import type { RateLimitMetric } from "./rate-limit-planner.types.js";
+import type { RateLimitMetric, RateLimitPlannerLabels } from "./rate-limit-planner.types.js";
 
 export interface PoolTabSummary {
   id: string;
@@ -28,16 +28,22 @@ interface RateLimitControlsBarProps {
   capacityScales?: readonly number[];
   capacityScale: number;
   onSelectScale: (scale: number) => void;
+  labels: RateLimitPlannerLabels;
 }
 
 function PoolSegmented({
   poolTabs,
   activePoolId,
+  labels,
   onSelectPool,
-}: Pick<RateLimitControlsBarProps, "poolTabs" | "activePoolId" | "onSelectPool">) {
+}: Pick<RateLimitControlsBarProps, "poolTabs" | "activePoolId" | "labels" | "onSelectPool">) {
   if (poolTabs.length < 2) return null;
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="配额池" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.poolGroup}
+      className="m-0 border-0"
+    >
       {poolTabs.map((pool) => (
         <button
           key={pool.id}
@@ -50,7 +56,7 @@ function PoolSegmented({
           {pool.over && (
             <>
               <i data-slot="rate-limit-planner-dot" aria-hidden="true" />
-              <span className="sr-only">超限</span>
+              <span className="sr-only">{labels.overSrOnly}</span>
             </>
           )}
         </button>
@@ -62,11 +68,16 @@ function PoolSegmented({
 function MetricSegmented({
   metricTabs,
   activeMetric,
+  labels,
   onSelectMetric,
-}: Pick<RateLimitControlsBarProps, "metricTabs" | "activeMetric" | "onSelectMetric">) {
+}: Pick<RateLimitControlsBarProps, "metricTabs" | "activeMetric" | "labels" | "onSelectMetric">) {
   if (metricTabs.length < 2) return null;
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="限流维度" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.metricGroup}
+      className="m-0 border-0"
+    >
       {metricTabs.map((item) => (
         <button
           key={item.metric}
@@ -78,7 +89,7 @@ function MetricSegmented({
           {item.over && (
             <>
               <i data-slot="rate-limit-planner-dot" aria-hidden="true" />
-              <span className="sr-only">超限</span>
+              <span className="sr-only">{labels.overSrOnly}</span>
             </>
           )}
         </button>
@@ -89,26 +100,32 @@ function MetricSegmented({
 
 function DaySegmented({
   today,
+  labels,
   onSelectToday,
 }: {
   today: "weekdays" | "weekend";
+  labels: RateLimitPlannerLabels;
   onSelectToday: (day: "weekdays" | "weekend") => void;
 }) {
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="日历视角" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.dayGroup}
+      className="m-0 border-0"
+    >
       <button
         type="button"
         aria-pressed={today === "weekdays"}
         onClick={() => onSelectToday("weekdays")}
       >
-        工作日
+        {labels.weekdays}
       </button>
       <button
         type="button"
         aria-pressed={today === "weekend"}
         onClick={() => onSelectToday("weekend")}
       >
-        周末
+        {labels.weekend}
       </button>
     </fieldset>
   );
@@ -117,14 +134,20 @@ function DaySegmented({
 function ScaleSegmented({
   capacityScales,
   capacityScale,
+  labels,
   onSelectScale,
 }: {
   capacityScales: readonly number[];
   capacityScale: number;
+  labels: RateLimitPlannerLabels;
   onSelectScale: (scale: number) => void;
 }) {
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="限额倍率模拟" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.scaleGroup}
+      className="m-0 border-0"
+    >
       {capacityScales.map((scale) => (
         <button
           key={scale}
@@ -146,17 +169,27 @@ function DayAndScaleControls({
   capacityScales,
   capacityScale,
   onSelectScale,
+  labels,
 }: Pick<
   RateLimitControlsBarProps,
-  "showDayToggle" | "today" | "onSelectToday" | "capacityScales" | "capacityScale" | "onSelectScale"
+  | "showDayToggle"
+  | "today"
+  | "onSelectToday"
+  | "capacityScales"
+  | "capacityScale"
+  | "onSelectScale"
+  | "labels"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {showDayToggle && <DaySegmented today={today} onSelectToday={onSelectToday} />}
+      {showDayToggle && (
+        <DaySegmented today={today} labels={labels} onSelectToday={onSelectToday} />
+      )}
       {capacityScales && capacityScales.length > 1 && (
         <ScaleSegmented
           capacityScales={capacityScales}
           capacityScale={capacityScale}
+          labels={labels}
           onSelectScale={onSelectScale}
         />
       )}
@@ -178,11 +211,13 @@ export function RateLimitControlsBar(props: RateLimitControlsBarProps) {
         <PoolSegmented
           poolTabs={props.poolTabs}
           activePoolId={props.activePoolId}
+          labels={props.labels}
           onSelectPool={props.onSelectPool}
         />
         <MetricSegmented
           metricTabs={props.metricTabs}
           activeMetric={props.activeMetric}
+          labels={props.labels}
           onSelectMetric={props.onSelectMetric}
         />
       </div>
@@ -193,6 +228,7 @@ export function RateLimitControlsBar(props: RateLimitControlsBarProps) {
         capacityScales={props.capacityScales}
         capacityScale={props.capacityScale}
         onSelectScale={props.onSelectScale}
+        labels={props.labels}
       />
     </div>
   );

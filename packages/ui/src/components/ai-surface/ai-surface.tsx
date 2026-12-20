@@ -43,6 +43,7 @@ import type {
   SurfaceTreeNode,
 } from "./ai-surface-0-nodes.js";
 import {
+  DEFAULT_AI_SURFACE_LABELS,
   deriveDefaultData,
   deriveUiSchema,
   resolvePropertySchema,
@@ -76,6 +77,29 @@ import {
 import { defaultSurfaceRenderers } from "./ai-surface-9-defaults.js";
 import type { AiSurfaceProps } from "./ai-surface.types.js";
 import { surfaceRootVariants } from "./ai-surface.variants.js";
+
+function nativeDivProps(props: AiSurfaceProps) {
+  const {
+    uischema: _uischema,
+    schema: _schema,
+    data: _data,
+    defaultData: _defaultData,
+    onDataChange: _onDataChange,
+    errors: _errors,
+    error: _error,
+    renderers: _renderers,
+    streaming: _streaming,
+    disabled: _disabled,
+    readOnly: _readOnly,
+    required: _required,
+    labels: _labels,
+    onAction: _onAction,
+    onResolve: _onResolve,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
 const renderNodeList = (
   nodes: SurfaceNode[],
@@ -112,19 +136,23 @@ const SurfaceRegions = ({
 );
 
 export const AiSurface = (props: AiSurfaceProps) => {
-  const controller = useSurfaceController(props);
-  const rawView = resolveSurfaceRawView(props);
+  const labels = useMemo(() => ({ ...DEFAULT_AI_SURFACE_LABELS, ...props.labels }), [props.labels]);
+  const controller = useSurfaceController(props, labels);
+  const rawView = resolveSurfaceRawView(props, labels);
   const derivedView = useMemo(() => (rawView ? deriveSurfaceIds(rawView) : null), [rawView]);
   const layerNodes = normalizeSurfaceNodes(derivedView?.layer);
   useLayerEscape(layerNodes.length > 0, props.onResolve);
 
   if (!derivedView) return null;
   const streaming = Boolean(props.streaming);
+  const hasError = Boolean(props.error) || Object.keys(controller.activeErrors).length > 0;
   const renderNode = createNodeDispatcher({
     registry: [FALLBACK_RENDERER_ENTRY, ...defaultSurfaceRenderers, ...(props.renderers ?? [])],
     schema: props.schema,
     streaming,
     disabled: Boolean(props.disabled),
+    readOnly: Boolean(props.readOnly),
+    labels,
     ...controller,
   });
 
@@ -134,8 +162,21 @@ export const AiSurface = (props: AiSurfaceProps) => {
     <div
       data-slot="ai-surface"
       data-streaming={streaming ? "true" : undefined}
+      data-readonly={props.readOnly ? "true" : undefined}
+      aria-invalid={hasError || undefined}
+      aria-required={props.required || undefined}
       className={cn("@container w-full min-w-0", props.className)}
+      {...nativeDivProps(props)}
     >
+      {props.error ? (
+        <p
+          data-slot="ai-surface-error"
+          role="alert"
+          className="m-0 mb-3 rounded-xl border border-solid border-destructive/30 bg-destructive/10 px-3.5 py-2 text-xs text-destructive"
+        >
+          {props.error}
+        </p>
+      ) : null}
       <div className={surfaceRootVariants({ hasDock: dockNodes.length > 0 })}>
         <SurfaceRegions
           mainNodes={normalizeSurfaceNodes(derivedView.main)}
@@ -149,6 +190,7 @@ export const AiSurface = (props: AiSurfaceProps) => {
 };
 
 export {
+  DEFAULT_AI_SURFACE_LABELS,
   NOT_APPLICABLE,
   and,
   applySurfacePatch,

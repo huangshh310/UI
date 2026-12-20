@@ -1,5 +1,6 @@
 /**
  * 展示站的 Next.js 配置。全部页面在构建时静态生成。
+ * 各框架详情页是独立静态路由 /components/<slug>/<framework>；旧的 ?framework= 查询地址永久重定向过去。
  */
 import type { NextConfig } from "next";
 
@@ -13,6 +14,16 @@ const config: NextConfig = {
       "lucide-react",
     ],
   },
+  redirects: async () => [
+    {
+      source: "/components/:slug",
+      has: [
+        { type: "query", key: "framework", value: "(?<framework>vue|svelte|solid|angular|web)" },
+      ],
+      destination: "/components/:slug/:framework",
+      permanent: true,
+    },
+  ],
 };
 
 export default config;

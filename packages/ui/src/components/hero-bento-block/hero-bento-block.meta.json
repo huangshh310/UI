@@ -2,6 +2,7 @@
   "name": "hero-bento-block",
   "type": "registry:block",
   "title": "Hero Bento Block",
-  "description": "由 Badge、Button、AvatarStack、SpotlightCard 与 Progress 组合的落地页首屏与 Bento 特性网格区块。",
-  "categories": ["blocks"]
+  "description": "落地页首屏与 Bento 特性网格区块：首屏文案经内容槽传入，特性卡与背书成员由使用者经 data（可配合 adapter）提供，支持加载/空/错误状态与主次操作回调。",
+  "categories": ["blocks"],
+  "kind": "data"
 }

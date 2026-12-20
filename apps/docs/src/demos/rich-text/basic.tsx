@@ -3,4 +3,6 @@
  */
 import { RichText } from "@matt-ui/ui/catalog";
 
-export const RichTextBasic = () => <RichText fit />;
+const RichTextBasic = () => <RichText fit />;
+
+export default RichTextBasic;

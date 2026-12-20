@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Toggle as BaseToggle } from "@base-ui/react/toggle";
 import { ToggleGroup as BaseToggleGroup } from "@base-ui/react/toggle-group";
 import { cva } from "class-variance-authority";
-import { type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 
 export const toggleGroupVariants = cva(
   "inline-flex w-fit items-center gap-1 rounded-lg border border-solid border-border/70 bg-background p-1",
@@ -37,24 +37,42 @@ export const toggleGroupItemVariants = cva(
     defaultVariants: { size: "default" },
   },
 );
+/** 单个切换选项 */
 export interface ToggleGroupOption {
+  /** 选项值 */
   value: string;
+  /** 选项内容 */
   label: ReactNode;
+  /** 禁用该选项 */
   disabled?: boolean;
+  /** 仅图标时的无障碍名称 */
   ariaLabel?: string;
 }
 
 export interface ToggleGroupProps {
+  /** 选项列表 */
   options: ToggleGroupOption[];
+  /** 受控的按下值列表 */
   value?: string[];
+  /** 非受控的初始按下值列表 */
   defaultValue?: string[];
+  /** 按下值列表变化回调 */
   onValueChange?: (value: string[]) => void;
+  /** 允许多个选项同时按下 */
   multiple?: boolean;
+  /** 排列与方向键导航方向 */
   orientation?: "horizontal" | "vertical";
+  /** 禁用整组 */
   disabled?: boolean;
+  /** 尺寸 */
   size?: "sm" | "default" | "lg";
+  /** 根节点附加类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
+  /** 组的无障碍名称 */
   "aria-label"?: string;
+  /** 以外部元素作为组的无障碍名称 */
   "aria-labelledby"?: string;
 }
 export const ToggleGroup = ({
@@ -67,6 +85,7 @@ export const ToggleGroup = ({
   disabled,
   size = "default",
   className,
+  style,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
 }: ToggleGroupProps) => (
@@ -81,6 +100,7 @@ export const ToggleGroup = ({
     aria-labelledby={ariaLabelledBy}
     data-slot="toggle-group"
     className={cn(toggleGroupVariants({ orientation }), className)}
+    style={style}
   >
     {options.map((option) => (
       <BaseToggle
@@ -88,6 +108,7 @@ export const ToggleGroup = ({
         value={option.value}
         disabled={option.disabled}
         aria-label={option.ariaLabel}
+        data-slot="toggle-group-item"
         className={toggleGroupItemVariants({ size })}
       >
         {option.label}

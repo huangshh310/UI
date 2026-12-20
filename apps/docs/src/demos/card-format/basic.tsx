@@ -3,4 +3,6 @@
  */
 import { CardFormat } from "@matt-ui/ui/catalog";
 
-export const CardFormatBasic = () => <CardFormat fit />;
+const CardFormatBasic = () => <CardFormat fit />;
+
+export default CardFormatBasic;

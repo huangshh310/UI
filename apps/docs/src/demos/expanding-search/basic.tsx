@@ -3,4 +3,6 @@
  */
 import { ExpandingSearch } from "@matt-ui/ui/catalog";
 
-export const ExpandingSearchBasic = () => <ExpandingSearch fit />;
+const ExpandingSearchBasic = () => <ExpandingSearch fit />;
+
+export default ExpandingSearchBasic;

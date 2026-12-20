@@ -2,6 +2,7 @@
   "name": "file-manager-block",
   "type": "registry:block",
   "title": "File Manager Block",
-  "description": "由 AnimatedFileUpload 与 SelectionBasket 组合的文件资产管理区块，含目录卡与批量操作。",
-  "categories": ["blocks"]
+  "description": "文件资产管理区块：文件数据由使用者提供并可经 adapter 转换，含目录筛选卡、可受控勾选、SelectionBasket 批量删除回调、上传面板回调与加载/空/错误状态。",
+  "categories": ["blocks"],
+  "kind": "data"
 }

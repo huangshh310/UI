@@ -3,4 +3,6 @@
  */
 import { CheckoutStepper } from "@matt-ui/ui/catalog";
 
-export const CheckoutStepperBasic = () => <CheckoutStepper fit />;
+const CheckoutStepperBasic = () => <CheckoutStepper fit />;
+
+export default CheckoutStepperBasic;

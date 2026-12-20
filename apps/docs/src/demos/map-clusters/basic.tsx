@@ -3,4 +3,6 @@
  */
 import { MapClusters } from "@matt-ui/ui/catalog";
 
-export const MapClustersBasic = () => <MapClusters fit />;
+const MapClustersBasic = () => <MapClusters fit />;
+
+export default MapClustersBasic;

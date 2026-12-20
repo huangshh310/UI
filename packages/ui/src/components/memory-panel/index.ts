@@ -1,2 +1,7 @@
 export { MemoryPanel } from "./memory-panel.js";
-export type { MemoryPanelItem, MemoryPanelProps } from "./memory-panel.types.js";
+export type {
+  MemoryPanelBaseProps,
+  MemoryPanelItem,
+  MemoryPanelLabels,
+  MemoryPanelProps,
+} from "./memory-panel.types.js";

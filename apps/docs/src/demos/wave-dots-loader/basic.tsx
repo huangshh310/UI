@@ -3,4 +3,6 @@
  */
 import { WaveDotsLoader } from "@matt-ui/ui/catalog";
 
-export const WaveDotsLoaderBasic = () => <WaveDotsLoader fit />;
+const WaveDotsLoaderBasic = () => <WaveDotsLoader fit />;
+
+export default WaveDotsLoaderBasic;

@@ -167,19 +167,18 @@ function useReplay() {
     },
   };
 }
-export function BlockedOnYouBasic() {
+export default function BlockedOnYouBasic() {
   const { root, now, ended, paused, toggle, reset } = useReplay();
   const [answers, setAnswers] = useState<Answers>(() => new Map());
-  const spans = useMemo(() => timeline(answers), [answers]);
+  const data = useMemo(() => ({ agents, spans: timeline(answers) }), [answers]);
   const Icon = paused ? Play : Pause;
   return (
     <div ref={root} className="mx-auto w-full max-w-[760px]">
       <BlockedOnYou
-        agents={agents}
+        data={data}
         now={now}
         from={at(0)}
         to={at(180)}
-        spans={spans}
         formatTime={clock}
         onResolve={(span) => setAnswers((previous) => new Map(previous).set(span.id, now))}
       />

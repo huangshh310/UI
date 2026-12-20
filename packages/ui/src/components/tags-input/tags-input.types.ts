@@ -12,6 +12,22 @@ export interface TagsInputRejection {
   message?: string;
 }
 
+/** 组件内部生成的界面文案 */
+export interface TagsInputLabels {
+  /** 默认占位文字 */
+  placeholder: string;
+  /** 标签移除按钮的无障碍名称 */
+  removeTag: (tag: string) => string;
+  /** 清空按钮的无障碍名称 */
+  clearAll: string;
+  /** 超出数量上限的反馈 */
+  maxReached: (max: number) => string;
+  /** 重复标签的反馈 */
+  duplicate: string;
+  /** validateTag 拒绝且未返回消息时的反馈 */
+  invalid: string;
+}
+
 /** 普通字符串标签输入框的 Props。 */
 export interface TagsInputProps extends Omit<ComponentProps<"div">, "onChange" | "defaultValue"> {
   /** 受控标签数组 */
@@ -23,6 +39,7 @@ export interface TagsInputProps extends Omit<ComponentProps<"div">, "onChange" |
   label?: string;
   description?: string;
   error?: string;
+  /** 占位文字，默认 labels.placeholder */
   placeholder?: string;
   name?: string;
   disabled?: boolean;
@@ -42,6 +59,8 @@ export interface TagsInputProps extends Omit<ComponentProps<"div">, "onChange" |
   variant?: InputVariant;
   size?: InputSize;
   radius?: InputRadius;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TagsInputLabels>;
 }
 
 /** useTagsInput 需要的行为配置子集。 */

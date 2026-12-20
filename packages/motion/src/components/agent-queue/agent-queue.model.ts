@@ -1,4 +1,6 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
+  AgentQueueLabels,
   QueueJob,
   QueueJobKind,
   QueueJobPriority,
@@ -8,25 +10,95 @@ import type {
   QueueWorker,
 } from "./agent-queue.types.js";
 
-export const KIND_LABEL: Record<QueueJobKind, string> = {
-  llm: "模型调用",
-  tool: "工具调用",
-  agent: "子智能体",
-  human: "人工审核",
+const numberFormat = new Intl.NumberFormat();
+
+export const DEFAULT_AGENT_QUEUE_LABELS: AgentQueueLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "任务队列",
+  statusLive: "实时",
+  statusPaused: "已暂停",
+  statusRateLimited: "触发限流",
+  rateLimitCountdown: (label, seconds) => `${label} · ${seconds}s`,
+  pauseQueue: "暂停队列",
+  resumeQueue: "继续队列",
+  pause: "暂停",
+  resume: "继续",
+  decreaseWorker: "减少一个工作槽",
+  increaseWorker: "增加一个工作槽",
+  metricWaiting: "等待中",
+  metricRunning: "运行中",
+  metricThroughput: "吞吐量",
+  metricPerMin: "/分钟",
+  metricWaitP95: "等待 P95",
+  sectionQueued: "排队",
+  sectionWorkers: "工作槽",
+  queuedEmpty: "当前无排队任务",
+  workerIdle: "空闲",
+  workerPaused: "已暂停",
+  outcomeDone: "已完成",
+  outcomeFailed: "失败",
+  chartTitle: "队列深度",
+  chartAgo: (seconds) => `${seconds}s 前`,
+  chartNow: "现在",
+  chartSummary: (waiting, peak, avg, bands) =>
+    `队列深度：当前等待 ${waiting} 项，峰值 ${peak} 项，均值 ${avg} 项${bands > 0 ? `，包含 ${bands} 段限流窗口` : ""}`,
+  kindLlm: "模型调用",
+  kindTool: "工具调用",
+  kindAgent: "子智能体",
+  kindHuman: "人工审核",
+  jobStatusQueued: "排队中",
+  jobStatusRunning: "运行中",
+  jobStatusDone: "已完成",
+  jobStatusFailed: "失败",
+  priorityHigh: "高",
+  priorityNormal: "普通",
+  priorityLow: "低",
+  srRateLimited: "因限流已暂停",
+  srPosition: (pos, total) => `第 ${pos} / ${total} 位`,
+  srPriority: (label) => `优先级${label}`,
+  srRetryAttempt: (attempt) => `第 ${attempt} 次重试`,
+  detailClose: "关闭任务详情",
+  detailWaited: "已等待",
+  detailRan: "已运行",
+  detailWorker: "工作槽",
+  detailPriority: "优先级",
+  detailAttempts: "尝试次数",
+  detailAttemptValue: (attempt, max) => (max ? `第 ${attempt} / ${max} 次` : `第 ${attempt} 次`),
+  actionPromote: "移至队首",
+  actionCancel: "取消任务",
+  announceRateLimited: "已触发服务限流，运行中任务暂停",
+  announceRateLimitEnded: "限流已结束，队列恢复执行",
+  announceBackpressure: (count) => `排队数已达背压阈值 ${count}`,
+  announceFailed: (count) => `有任务执行失败，当前共 ${count} 项失败`,
+  announceRequeued: "失败任务已重新入队等待重试",
 };
 
-export const STATUS_LABEL: Record<QueueJobStatus, string> = {
-  queued: "排队中",
-  running: "运行中",
-  done: "已完成",
-  failed: "失败",
-};
+export const queueKindLabel = (kind: QueueJobKind, labels: AgentQueueLabels) =>
+  ({
+    llm: labels.kindLlm,
+    tool: labels.kindTool,
+    agent: labels.kindAgent,
+    human: labels.kindHuman,
+  })[kind];
 
-export const PRIORITY_LABEL: Record<QueueJobPriority, string> = {
-  high: "高",
-  normal: "普通",
-  low: "低",
-};
+export const queueStatusLabel = (status: QueueJobStatus, labels: AgentQueueLabels) =>
+  ({
+    queued: labels.jobStatusQueued,
+    running: labels.jobStatusRunning,
+    done: labels.jobStatusDone,
+    failed: labels.jobStatusFailed,
+  })[status];
+
+export const queuePriorityLabel = (priority: QueueJobPriority, labels: AgentQueueLabels) =>
+  ({
+    high: labels.priorityHigh,
+    normal: labels.priorityNormal,
+    low: labels.priorityLow,
+  })[priority];
+
+export function formatQueueCount(value: number, formatValue?: (value: number) => string): string {
+  return formatValue ? formatValue(value) : numberFormat.format(value);
+}
 
 const PRIORITY_RANK: Record<QueueJobPriority, number> = { high: 0, normal: 1, low: 2 };
 
@@ -188,7 +260,6 @@ export function buildQueueSnapshot(
     now,
     windowMs,
   );
-
   const queued = sortedJobs(queuedRaw, (a, b) => {
     const pDiff = PRIORITY_RANK[a.priority ?? "normal"] - PRIORITY_RANK[b.priority ?? "normal"];
     return pDiff !== 0 ? pDiff : a.enqueuedAt - b.enqueuedAt;

@@ -1,10 +1,17 @@
 "use client";
 
 /**
- * AiResponse：流式 AI 回复容器，内置零 innerHTML 的安全 Markdown 渲染、卡片/无框/毛玻璃变体、工具摘要、参考来源与反馈操作栏。
+ * AiResponse：流式 AI 回复容器，内置零 innerHTML 的安全 Markdown 渲染、
+ * data / adapter 接入、加载/空/错误态、工具摘要、参考来源与反馈操作栏。
  */
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { ResponseActionBar } from "./ai-response-actions.js";
 import { MarkdownStreamView } from "./ai-response-markdown.js";
 import {
@@ -12,40 +19,52 @@ import {
   ResponseSourcesPanel,
   ResponseStatusDot,
   ResponseToolsPanel,
+  type ResponseDotState,
 } from "./ai-response-parts.js";
 import { safeHref } from "./ai-response-safe.js";
 import type {
   AiResponseActionsProps,
+  AiResponseBaseProps,
   AiResponseContentProps,
+  AiResponseData,
+  AiResponseFeedback,
   AiResponseHeaderProps,
+  AiResponseLabels,
   AiResponseProps,
   AiResponseSource,
   AiResponseSourcesProps,
-  AiResponseStatus,
   AiResponseTool,
   AiResponseToolsSummaryProps,
 } from "./ai-response.types.js";
 import {
-  AI_RESPONSE_FOCUS_RING,
   AI_RESPONSE_SHELL_PADDING,
   AI_RESPONSE_SHELL_VARIANT,
+  DEFAULT_AI_RESPONSE_LABELS,
 } from "./ai-response.variants.js";
 
 interface AiResponseContextValue {
   content: string;
-  status: AiResponseStatus;
+  tools: AiResponseTool[];
+  sources: AiResponseSource[];
+  status: DataStatus;
+  streaming: boolean;
+  error?: ReactNode;
+  onRetry?: () => void;
+  loadingState?: ReactNode;
+  emptyState?: ReactNode;
+  errorState?: ReactNode;
   model: string;
   modelBadge?: string;
   timestamp?: string;
-  statusLabel?: string;
-  tools: AiResponseTool[];
-  defaultToolsOpen: boolean;
-  sources: AiResponseSource[];
-  defaultSourcesOpen: boolean;
-  errorMessage?: string;
+  toolsOpen: boolean;
+  onToolsOpenChange: (open: boolean) => void;
+  sourcesOpen: boolean;
+  onSourcesOpenChange: (open: boolean) => void;
+  feedback: AiResponseFeedback | null;
+  onFeedbackChange?: (type: AiResponseFeedback) => void;
   onRegenerate?: () => void;
-  onFeedback?: (type: "up" | "down") => void;
   onCopy?: (content: string) => void;
+  labels: AiResponseLabels;
 }
 
 const ResponseCtx = createContext<AiResponseContextValue | null>(null);
@@ -56,10 +75,34 @@ export const useAiResponse = () => {
   return ctx;
 };
 
-const defaultStatusLabel = (status: AiResponseStatus) => {
-  if (status === "generating") return "正在构思回复…";
-  if (status === "streaming") return "正在生成…";
-  if (status === "error") return "生成中断";
+const OWN_KEYS = new Set(
+  "data adapter status error onRetry loadingState emptyState errorState streaming variant size model modelBadge timestamp toolsOpen defaultToolsOpen onToolsOpenChange sourcesOpen defaultSourcesOpen onSourcesOpenChange feedback defaultFeedback onFeedbackChange onRegenerate onCopy labels className children".split(
+    " ",
+  ),
+);
+
+function stripAiResponseProps<TSource>(props: AiResponseProps<TSource>) {
+  const rest: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(props)) {
+    if (!OWN_KEYS.has(key)) rest[key] = val;
+  }
+  return rest;
+}
+
+const resolveDotState = (status: DataStatus, streaming: boolean): ResponseDotState => {
+  if (status === "error") return "error";
+  if (status === "loading" || (status === "success" && streaming)) return "busy";
+  return "idle";
+};
+
+const resolveHeaderStatusText = (
+  status: DataStatus,
+  streaming: boolean,
+  labels: AiResponseLabels,
+): string => {
+  if (status === "loading") return labels.generating;
+  if (status === "error") return labels.interrupted;
+  if (status === "success" && streaming) return labels.streaming;
   return "";
 };
 
@@ -67,18 +110,20 @@ export const AiResponseHeader = ({
   model,
   modelBadge,
   timestamp,
-  statusLabel,
   className,
 }: AiResponseHeaderProps) => {
   const ctx = useAiResponse();
-  const label = statusLabel ?? ctx.statusLabel ?? defaultStatusLabel(ctx.status);
+  const statusText = resolveHeaderStatusText(ctx.status, ctx.streaming, ctx.labels);
   const badge = modelBadge ?? ctx.modelBadge;
   const time = timestamp ?? ctx.timestamp;
 
   return (
-    <div className={cn("mb-3 flex items-center justify-between gap-2 select-none", className)}>
+    <div
+      data-slot="ai-response-header"
+      className={cn("mb-3 flex items-center justify-between gap-2 select-none", className)}
+    >
       <div className="flex min-w-0 items-center gap-2">
-        <ResponseStatusDot status={ctx.status} />
+        <ResponseStatusDot state={resolveDotState(ctx.status, ctx.streaming)} />
         <span className="truncate text-[13px] font-medium tracking-tight text-foreground">
           {model ?? ctx.model}
         </span>
@@ -89,7 +134,7 @@ export const AiResponseHeader = ({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-        {label && <span>{label}</span>}
+        {statusText && <span>{statusText}</span>}
         {time && <span className="font-mono text-[11px] tabular-nums">{time}</span>}
       </div>
     </div>
@@ -97,100 +142,163 @@ export const AiResponseHeader = ({
 };
 
 export const AiResponseContent = ({ className }: AiResponseContentProps) => {
-  const { content, status, statusLabel, errorMessage, onRegenerate } = useAiResponse();
-
-  if (status === "error") {
-    return (
-      <div
-        role="alert"
-        className={cn(
-          "flex flex-wrap items-center justify-between gap-3 rounded-lg border border-solid border-destructive/35 bg-destructive/[0.06] px-3.5 py-2.5 text-xs text-foreground dark:border-destructive/50 dark:bg-destructive/12",
-          className,
-        )}
-      >
-        <span className="text-destructive">{errorMessage ?? "回复生成失败，请稍后重试。"}</span>
-        {onRegenerate && (
-          <button
-            type="button"
-            onClick={onRegenerate}
-            className={cn(
-              "h-7 cursor-pointer rounded-lg border border-solid border-destructive/40 bg-transparent px-2.5 font-sans text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 dark:border-destructive/60",
-              AI_RESPONSE_FOCUS_RING,
-            )}
-          >
-            重试
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  if (status === "generating" && !content.trim()) {
-    return <ResponseGeneratingSkeleton label={statusLabel ?? defaultStatusLabel("generating")} />;
-  }
-
+  const ctx = useAiResponse();
   return (
-    <div className={className}>
-      <MarkdownStreamView content={content} streaming={status === "streaming"} />
-    </div>
+    <DataState
+      status={ctx.status}
+      error={ctx.error}
+      onRetry={ctx.onRetry}
+      loadingState={
+        ctx.loadingState ?? <ResponseGeneratingSkeleton label={ctx.labels.generating} />
+      }
+      emptyState={ctx.emptyState}
+      errorState={ctx.errorState}
+      labels={ctx.labels}
+      className={className}
+    >
+      <div data-slot="ai-response-content" aria-live="polite" className={className}>
+        <MarkdownStreamView
+          content={ctx.content}
+          streaming={ctx.streaming}
+          copyCodeLabel={ctx.labels.copyCode}
+        />
+      </div>
+    </DataState>
   );
 };
 
 export const AiResponseToolsSummary = ({ className }: AiResponseToolsSummaryProps) => {
-  const { tools, defaultToolsOpen } = useAiResponse();
-  return <ResponseToolsPanel tools={tools} defaultOpen={defaultToolsOpen} className={className} />;
+  const ctx = useAiResponse();
+  if (ctx.status !== "success") return null;
+  return (
+    <ResponseToolsPanel
+      tools={ctx.tools}
+      open={ctx.toolsOpen}
+      summary={ctx.labels.toolsSummary}
+      onOpenChange={ctx.onToolsOpenChange}
+      className={className}
+    />
+  );
 };
 
 export const AiResponseSources = ({ className }: AiResponseSourcesProps) => {
-  const { sources, defaultSourcesOpen } = useAiResponse();
+  const ctx = useAiResponse();
+  if (ctx.status !== "success") return null;
   return (
     <ResponseSourcesPanel
-      sources={sources}
-      defaultOpen={defaultSourcesOpen}
+      sources={ctx.sources}
+      open={ctx.sourcesOpen}
+      summary={ctx.labels.sourcesSummary}
+      onOpenChange={ctx.onSourcesOpenChange}
       className={className}
     />
   );
 };
 
 export const AiResponseActions = ({ className }: AiResponseActionsProps) => {
-  const { content, status, onRegenerate, onFeedback, onCopy } = useAiResponse();
-  if (status === "generating" || status === "streaming" || !content.trim()) return null;
+  const ctx = useAiResponse();
+  if (ctx.status !== "success" || ctx.streaming || !ctx.content.trim()) return null;
   return (
     <ResponseActionBar
-      content={content}
-      onRegenerate={onRegenerate}
-      onFeedback={onFeedback}
-      onCopy={onCopy}
+      content={ctx.content}
+      labels={ctx.labels}
+      feedback={ctx.feedback}
+      onFeedbackChange={ctx.onFeedbackChange}
+      onRegenerate={ctx.onRegenerate}
+      onCopy={ctx.onCopy}
       className={className}
     />
   );
 };
 
-const buildResponseContext = (props: AiResponseProps): AiResponseContextValue => ({
-  content: props.content,
-  status: props.status ?? "complete",
-  model: props.model ?? "Assistant",
-  modelBadge: props.modelBadge,
-  timestamp: props.timestamp,
-  statusLabel: props.statusLabel,
-  tools: props.tools ?? [],
-  defaultToolsOpen: props.defaultToolsOpen ?? false,
-  sources: props.sources ?? [],
-  defaultSourcesOpen: props.defaultSourcesOpen ?? false,
-  errorMessage: props.errorMessage,
-  onRegenerate: props.onRegenerate,
-  onFeedback: props.onFeedback,
-  onCopy: props.onCopy,
-});
+function useControlledToggle(
+  controlled: boolean | undefined,
+  defaultValue: boolean,
+  onChange?: (open: boolean) => void,
+) {
+  const [inner, setInner] = useState(defaultValue);
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (controlled === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [controlled, onChange],
+  );
+  return [controlled ?? inner, setOpen] as const;
+}
 
-export const AiResponse = (props: AiResponseProps) => {
+function useFeedbackControl(
+  props: Pick<AiResponseBaseProps, "feedback" | "defaultFeedback" | "onFeedbackChange">,
+) {
+  const [inner, setInner] = useState<AiResponseFeedback | null>(props.defaultFeedback ?? null);
+  const feedback = props.feedback !== undefined ? props.feedback : inner;
+  const onFeedbackChange = props.onFeedbackChange
+    ? (next: AiResponseFeedback) => {
+        if (props.feedback === undefined) setInner(next);
+        props.onFeedbackChange?.(next);
+      }
+    : undefined;
+  return { feedback, onFeedbackChange };
+}
+
+const isResponseEmpty = (data: AiResponseData | undefined) =>
+  !data || (!data.content.trim() && !data.tools?.length && !data.sources?.length);
+
+function useAiResponseController<TSource>(props: AiResponseProps<TSource>): AiResponseContextValue {
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, isResponseEmpty(adapted));
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_RESPONSE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const [toolsOpen, onToolsOpenChange] = useControlledToggle(
+    props.toolsOpen,
+    props.defaultToolsOpen ?? false,
+    props.onToolsOpenChange,
+  );
+  const [sourcesOpen, onSourcesOpenChange] = useControlledToggle(
+    props.sourcesOpen,
+    props.defaultSourcesOpen ?? false,
+    props.onSourcesOpenChange,
+  );
+  const { feedback, onFeedbackChange } = useFeedbackControl(props);
+
+  return {
+    content: adapted?.content ?? "",
+    tools: adapted?.tools ?? [],
+    sources: adapted?.sources ?? [],
+    status,
+    streaming: Boolean(props.streaming),
+    error: props.error,
+    onRetry: props.onRetry,
+    loadingState: props.loadingState,
+    emptyState: props.emptyState,
+    errorState: props.errorState,
+    model: props.model ?? labels.assistant,
+    modelBadge: props.modelBadge,
+    timestamp: props.timestamp,
+    toolsOpen,
+    onToolsOpenChange,
+    sourcesOpen,
+    onSourcesOpenChange,
+    feedback,
+    onFeedbackChange,
+    onRegenerate: props.onRegenerate,
+    onCopy: props.onCopy,
+    labels,
+  };
+}
+
+export function AiResponse<TSource = AiResponseData>(props: AiResponseProps<TSource>) {
   const variant = props.variant ?? "card";
   const size = props.size ?? "md";
-  const ctxValue = buildResponseContext(props);
+  const ctxValue = useAiResponseController(props);
 
   return (
     <ResponseCtx.Provider value={ctxValue}>
       <article
+        {...stripAiResponseProps(props)}
+        aria-busy={ctxValue.status === "loading" || undefined}
         data-slot="ai-response"
         data-status={ctxValue.status}
         data-variant={variant}
@@ -213,6 +321,6 @@ export const AiResponse = (props: AiResponseProps) => {
       </article>
     </ResponseCtx.Provider>
   );
-};
+}
 
 export { safeHref };

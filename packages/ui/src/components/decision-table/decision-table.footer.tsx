@@ -3,10 +3,14 @@
  */
 import { cn } from "@matt-ui/utils";
 import { RuleOutput } from "./decision-table.cells.js";
-import { Face } from "./decision-table.head.js";
 import type { RuleEvaluation } from "./decision-table.dmn.js";
+import { Face } from "./decision-table.head.js";
 import type { CheckSnapshot, RowState } from "./decision-table.state.js";
-import type { DecisionOutput, DecisionRequest } from "./decision-table.types.js";
+import type {
+  DecisionOutput,
+  DecisionRequest,
+  DecisionTableLabels,
+} from "./decision-table.types.js";
 import {
   dmnArrow,
   dmnDecided,
@@ -25,14 +29,15 @@ function statusMessage(
   phase: CheckSnapshot["phase"],
   active: number | null,
   total: number,
+  labels: DecisionTableLabels,
 ): string {
-  if (total === 0) return "No rules";
+  if (total === 0) return labels.noRules;
   if (phase === "checking") {
     const current = Math.min(Math.max((active ?? 0) + 1, 1), total);
-    return `Checking rule ${current} of ${total}…`;
+    return labels.checkingRule(current, total);
   }
-  if (phase === "idle") return "No request";
-  return "No rule matched";
+  if (phase === "idle") return labels.noRequest;
+  return labels.noRuleMatched;
 }
 
 interface DecisionStatusProps {
@@ -42,6 +47,7 @@ interface DecisionStatusProps {
   rows: readonly RowState[];
   evaluations: readonly RuleEvaluation[];
   outputs: readonly DecisionOutput[];
+  labels: DecisionTableLabels;
 }
 
 const DecisionStatus = ({
@@ -51,6 +57,7 @@ const DecisionStatus = ({
   rows,
   evaluations,
   outputs,
+  labels,
 }: DecisionStatusProps) => {
   const matched = evaluations
     .map((evaluation, index) => ({ evaluation, index }))
@@ -58,12 +65,13 @@ const DecisionStatus = ({
   if (phase !== "done" || matched.length === 0) {
     return (
       <output className={dmnResultArea} aria-live="polite" aria-atomic="true">
-        <span className={dmnQuiet}>{statusMessage(phase, active, total)}</span>
+        <span className={dmnQuiet}>{statusMessage(phase, active, total, labels)}</span>
       </output>
     );
   }
   const numbers = matched.map((item) => item.index + 1);
-  const ruleLabel = numbers.length === 1 ? `Rule ${numbers[0]}` : `Rules ${numbers.join(", ")}`;
+  const ruleLabel =
+    numbers.length === 1 ? labels.matchedSingle(numbers[0]!) : labels.matchedMultiple(numbers);
   return (
     <output className={dmnResultArea} aria-live="polite" aria-atomic="true">
       <span className={dmnDecided} aria-hidden="true">
@@ -83,7 +91,7 @@ const DecisionStatus = ({
           </span>
         ))}
       </span>
-      <span className={dmnSrOnly}>{ruleLabel} matched</span>
+      <span className={dmnSrOnly}>{labels.matchedAnnouncement(ruleLabel)}</span>
     </output>
   );
 };
@@ -91,16 +99,18 @@ const DecisionStatus = ({
 const HistoryFaces = ({
   history,
   currentRequestId,
+  labels,
   onPick,
 }: {
   history?: readonly DecisionRequest[];
   currentRequestId?: string;
+  labels: DecisionTableLabels;
   onPick?: (requestId: string) => void;
 }) => {
   if (!history || history.length === 0) return null;
   return (
     <div className={dmnHistory} data-slot="decision-history">
-      <span className={dmnQuiet}>Recent</span>
+      <span className={dmnQuiet}>{labels.recent}</span>
       {history.map((item) => {
         const current = item.id === currentRequestId;
         if (!onPick) {
@@ -119,7 +129,7 @@ const HistoryFaces = ({
             key={item.id}
             type="button"
             className={cn(dmnFaceButton, current && dmnFaceCurrent)}
-            aria-label={`Check ${item.name} again`}
+            aria-label={labels.checkAgainAria(item.name)}
             title={item.name}
             onClick={() => onPick(item.id)}
           >
@@ -140,11 +150,12 @@ export interface DecisionFooterProps {
   outputs: readonly DecisionOutput[];
   history?: readonly DecisionRequest[];
   currentRequestId?: string;
+  labels: DecisionTableLabels;
   onPick?: (requestId: string) => void;
 }
 
 export const DecisionFooter = (props: DecisionFooterProps) => (
-  <footer className={dmnFoot}>
+  <footer data-slot="decision-footer" className={dmnFoot}>
     <DecisionStatus
       phase={props.phase}
       active={props.active}
@@ -152,10 +163,12 @@ export const DecisionFooter = (props: DecisionFooterProps) => (
       rows={props.rows}
       evaluations={props.evaluations}
       outputs={props.outputs}
+      labels={props.labels}
     />
     <HistoryFaces
       history={props.history}
       currentRequestId={props.currentRequestId}
+      labels={props.labels}
       onPick={props.onPick}
     />
   </footer>

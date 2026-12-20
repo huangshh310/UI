@@ -21,12 +21,23 @@ import { cva } from "class-variance-authority";
 import { Check, X } from "lucide-react";
 import {
   type ComponentProps,
+  type ReactNode,
   type RefObject,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+
+/** VoiceRecorder 默认文案 */
+export const DEFAULT_VOICE_RECORDER_LABELS: VoiceRecorderLabels = {
+  idle: "待录音",
+  recording: (duration) => `正在录音 ${duration}`,
+  error: "录音失败，请重试",
+  cancel: "取消录音",
+  confirm: "确认录音",
+};
 
 /** 静默基线：无电平输入时竖条的 scaleY 高度 */
 export const VOICE_BAR_REST_SCALE = 0.14;
@@ -46,7 +57,7 @@ export const levelToOpacity = (level: number): number =>
 
 /** 根容器：composer 内嵌的胶囊条 */
 export const voiceRecorderRootVariants = cva(
-  "flex h-9 w-full min-w-0 items-center gap-2 rounded-full px-2 font-sans ring-1 ring-border ring-inset",
+  "flex h-9 w-full min-w-0 items-center gap-2 rounded-full px-2 font-sans ring-1 ring-border ring-inset data-disabled:opacity-50",
   {
     variants: {
       state: {
@@ -122,9 +133,27 @@ export interface VoiceLevelsRef {
   levelsRef: RefObject<number[]>;
 }
 
+/** VoiceRecorder 内部生成的全部文案 */
+export interface VoiceRecorderLabels {
+  /** 待录音状态文案 */
+  idle: string;
+  /** 录音中状态文案；参数为已格式化的时长文本 */
+  recording: (duration: string) => string;
+  /** error 态未提供 error / errorMessage 时的默认错误文案 */
+  error: string;
+  /** 取消按钮的无障碍标签 */
+  cancel: string;
+  /** 确认按钮的无障碍标签 */
+  confirm: string;
+}
+
 export interface VoiceRecorderProps extends Omit<ComponentProps<"div">, "children"> {
-  /** 录音流程状态：idle 待录音、recording 录音中、error 出错 */
-  state: VoiceRecorderState;
+  /** 受控录音流程状态：idle 待录音、recording 录音中、error 出错 */
+  state?: VoiceRecorderState;
+  /** 非受控初始录音状态，默认 idle */
+  defaultState?: VoiceRecorderState;
+  /** 录音状态变化时触发 */
+  onStateChange?: (state: VoiceRecorderState) => void;
   /**
    * 外部持有的麦克风流。提供时组件内部用 AnalyserNode 分析实时电平；
    * 组件永不自行调用 getUserMedia——权限请求是使用方的事。
@@ -140,17 +169,29 @@ export interface VoiceRecorderProps extends Omit<ComponentProps<"div">, "childre
    * 受控的已录音时长（毫秒）。缺省时组件在 recording 期间内部走字计时。
    */
   elapsedMs?: number;
-  /** 错误文案；error 状态缺省为「录音失败，请重试」 */
+  /** 表单禁用态：禁用全部操作按钮 */
+  disabled?: boolean;
+  /** 表单必填态：向辅助技术标记 aria-required */
+  required?: boolean;
+  /** 表单只读态：阻止取消与确认操作并标记 aria-readonly */
+  readOnly?: boolean;
+  /** 错误提示内容；提供时进入错误态，以 role="alert" 播报并标记 aria-invalid */
+  error?: ReactNode;
+  /** 错误文案（兼容属性，优先读取 error）；缺省为 labels.error */
   errorMessage?: string;
-  /** 取消按钮回调（idle 态按钮禁用不触发） */
+  /** 取消按钮回调；未提供时不渲染取消按钮 */
   onCancel?: () => void;
-  /** 确认按钮回调（idle/error 态按钮禁用不触发） */
+  /** 确认按钮回调；未提供时不渲染确认按钮 */
   onConfirm?: () => void;
   /** 波形竖条数量，默认 40 */
   barCount?: number;
-  /** 取消按钮的无障碍标签，默认「取消录音」 */
+  /** 覆盖时长格式化，默认 formatVoiceDuration */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<VoiceRecorderLabels>;
+  /** 取消按钮的无障碍标签（兼容属性，优先于 labels.cancel） */
   cancelLabel?: string;
-  /** 确认按钮的无障碍标签，默认「确认录音」 */
+  /** 确认按钮的无障碍标签（兼容属性，优先于 labels.confirm） */
   confirmLabel?: string;
 }
 export const formatVoiceDuration = (ms: number): string => {
@@ -326,6 +367,21 @@ const useElapsedTimer = (active: boolean): number => {
   return active ? elapsed : 0;
 };
 
+/** 受控与非受控状态管理 */
+const useRecorderState = (
+  state: VoiceRecorderState | undefined,
+  defaultState: VoiceRecorderState,
+  onStateChange: ((next: VoiceRecorderState) => void) | undefined,
+) => {
+  const [innerState, setInnerState] = useState<VoiceRecorderState>(defaultState);
+  const current = state ?? innerState;
+  const setState = (next: VoiceRecorderState) => {
+    if (state === undefined) setInnerState(next);
+    onStateChange?.(next);
+  };
+  return { current, setState };
+};
+
 /**
  * 电平来源汇入单一 ref：注入 levels 优先于 stream 内部分析，
  * 波形的 rAF 循环只认这一个入口。hook 始终调用，有注入时不读流。
@@ -342,103 +398,199 @@ const useMergedLevels = (
   return mergedLevelsRef;
 };
 
-/** 状态行：录音中以 output（role=status）播报「正在录音 m:ss」，错误态以 role=alert 播报 */
-const StatusLine = ({
-  state,
-  errorMessage,
-  elapsed,
-}: {
-  state: VoiceRecorderProps["state"];
-  errorMessage?: string;
-  elapsed: number;
-}) =>
+interface StatusLineProps {
+  state: VoiceRecorderState;
+  errorContent?: ReactNode;
+  elapsedText: string;
+  labels: VoiceRecorderLabels;
+}
+
+/** 状态行：录音中以 output（role=status）播报，错误态以 role=alert 播报 */
+const StatusLine = ({ state, errorContent, elapsedText, labels }: StatusLineProps) =>
   state === "error" ? (
     <span role="alert" data-slot="voice-recorder-error" className={voiceRecorderErrorVariants()}>
-      {errorMessage ?? "录音失败，请重试"}
+      {errorContent ?? labels.error}
     </span>
   ) : (
     <output data-slot="voice-recorder-status" className={voiceRecorderStatusVariants()}>
-      {state === "recording" && <span aria-hidden="true" className={voiceRecorderDotVariants()} />}
-      {state === "recording" ? `正在录音 ${formatVoiceDuration(elapsed)}` : "待录音"}
+      {state === "recording" && (
+        <span
+          aria-hidden="true"
+          data-slot="voice-recorder-dot"
+          className={voiceRecorderDotVariants()}
+        />
+      )}
+      {state === "recording" ? labels.recording(elapsedText) : labels.idle}
     </output>
   );
 
-/** 操作按钮组：idle 态双双禁用，error 态确认禁用、取消可用 */
-const ActionButtons = ({
-  state,
-  onCancel,
-  onConfirm,
-  cancelLabel,
-  confirmLabel,
-}: {
-  state: VoiceRecorderProps["state"];
+interface ActionButtonsProps {
+  state: VoiceRecorderState;
+  locked: boolean;
   onCancel?: () => void;
   onConfirm?: () => void;
   cancelLabel: string;
   confirmLabel: string;
-}) => (
+}
+
+/** 操作按钮组：未提供回调时不渲染对应入口；idle 态双双禁用，error 态确认禁用、取消可用 */
+const ActionButtons = ({
+  state,
+  locked,
+  onCancel,
+  onConfirm,
+  cancelLabel,
+  confirmLabel,
+}: ActionButtonsProps) => (
   <>
-    <button
-      type="button"
-      aria-label={cancelLabel}
-      disabled={state === "idle"}
-      onClick={onCancel}
-      className={voiceRecorderButtonVariants({ tone: "cancel" })}
-    >
-      <X aria-hidden="true" className="size-3.5" />
-    </button>
-    <button
-      type="button"
-      aria-label={confirmLabel}
-      disabled={state !== "recording"}
-      onClick={onConfirm}
-      className={voiceRecorderButtonVariants({ tone: "confirm" })}
-    >
-      <Check aria-hidden="true" className="size-3.5" />
-    </button>
+    {onCancel && (
+      <button
+        type="button"
+        data-slot="voice-recorder-cancel"
+        aria-label={cancelLabel}
+        disabled={locked || state === "idle"}
+        onClick={onCancel}
+        className={voiceRecorderButtonVariants({ tone: "cancel" })}
+      >
+        <X aria-hidden="true" className="size-3.5" />
+      </button>
+    )}
+    {onConfirm && (
+      <button
+        type="button"
+        data-slot="voice-recorder-confirm"
+        aria-label={confirmLabel}
+        disabled={locked || state !== "recording"}
+        onClick={onConfirm}
+        className={voiceRecorderButtonVariants({ tone: "confirm" })}
+      >
+        <Check aria-hidden="true" className="size-3.5" />
+      </button>
+    )}
   </>
 );
 
-export const VoiceRecorder = ({
-  state,
-  stream,
-  levels,
-  elapsedMs,
-  errorMessage,
-  onCancel,
-  onConfirm,
-  barCount = 40,
-  cancelLabel = "取消录音",
-  confirmLabel = "确认录音",
-  className,
-  ...props
-}: VoiceRecorderProps) => {
+/** 判定是否存在显式错误值 */
+const hasExplicitError = (error: ReactNode): boolean =>
+  error !== undefined && error !== null && error !== false && error !== "";
+
+/** 将状态标志映射为根节点 data-* 与 aria-* 属性 */
+const rootStateAttrs = (
+  state: VoiceRecorderState,
+  flags: { disabled: boolean; readOnly: boolean; required: boolean; invalid: boolean },
+) => ({
+  "data-slot": "voice-recorder",
+  "data-state": state,
+  "data-disabled": flags.disabled ? "" : undefined,
+  "data-readonly": flags.readOnly ? "" : undefined,
+  "data-required": flags.required ? "" : undefined,
+  "data-invalid": flags.invalid ? "" : undefined,
+  "aria-disabled": flags.disabled || undefined,
+  "aria-readonly": flags.readOnly || undefined,
+  "aria-required": flags.required || undefined,
+  "aria-invalid": flags.invalid || undefined,
+});
+
+const wrapAction = (
+  handler: (() => void) | undefined,
+  setState: (next: VoiceRecorderState) => void,
+): (() => void) | undefined =>
+  handler
+    ? () => {
+        setState("idle");
+        handler();
+      }
+    : undefined;
+
+const nativeDivProps = (props: VoiceRecorderProps) => {
+  const {
+    state: _state,
+    defaultState: _defaultState,
+    onStateChange: _onStateChange,
+    stream: _stream,
+    levels: _levels,
+    elapsedMs: _elapsedMs,
+    disabled: _disabled,
+    required: _required,
+    readOnly: _readOnly,
+    error: _error,
+    errorMessage: _errorMessage,
+    onCancel: _onCancel,
+    onConfirm: _onConfirm,
+    barCount: _barCount,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    cancelLabel: _cancelLabel,
+    confirmLabel: _confirmLabel,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+};
+
+const useVoiceRecorderModel = (props: VoiceRecorderProps) => {
+  const { current, setState } = useRecorderState(
+    props.state,
+    props.defaultState ?? "idle",
+    props.onStateChange,
+  );
+  const explicitError = hasExplicitError(props.error);
+  const invalid = current === "error" || explicitError;
+  const effectiveState: VoiceRecorderState = invalid ? "error" : current;
+  const internalElapsed = useElapsedTimer(effectiveState === "recording");
+  const format = props.formatDuration ?? formatVoiceDuration;
+  const mergedLabels = useMemo(
+    () => ({ ...DEFAULT_VOICE_RECORDER_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return {
+    effectiveState,
+    invalid,
+    errorContent: explicitError ? props.error : props.errorMessage,
+    elapsedText: format(props.elapsedMs ?? internalElapsed),
+    labels: mergedLabels,
+    setState,
+  };
+};
+
+export const VoiceRecorder = (props: VoiceRecorderProps) => {
   const reduced = useReducedMotion();
-  const internalElapsed = useElapsedTimer(state === "recording");
-  const elapsed = elapsedMs ?? internalElapsed;
-  const mergedLevelsRef = useMergedLevels(levels, stream);
+  const model = useVoiceRecorderModel(props);
+  const mergedLevelsRef = useMergedLevels(props.levels, props.stream);
+  const disabled = Boolean(props.disabled);
+  const readOnly = Boolean(props.readOnly);
+  const required = Boolean(props.required);
 
   return (
     <div
-      data-slot="voice-recorder"
-      data-state={state}
-      className={cn(voiceRecorderRootVariants({ state }), className)}
-      {...props}
+      {...rootStateAttrs(model.effectiveState, {
+        disabled,
+        readOnly,
+        required,
+        invalid: model.invalid,
+      })}
+      className={cn(voiceRecorderRootVariants({ state: model.effectiveState }), props.className)}
+      {...nativeDivProps(props)}
     >
       <VoiceWaveform
-        state={state}
+        state={model.effectiveState}
         levelsRef={mergedLevelsRef}
-        barCount={barCount}
+        barCount={props.barCount ?? 40}
         reduced={reduced}
       />
-      {/* 录音状态由文本承载，波形 aria-hidden 不重复播报 */}
-      <StatusLine state={state} errorMessage={errorMessage} elapsed={elapsed} />
+      <StatusLine
+        state={model.effectiveState}
+        errorContent={model.errorContent}
+        elapsedText={model.elapsedText}
+        labels={model.labels}
+      />
       <ActionButtons
-        state={state}
-        onCancel={onCancel}
-        onConfirm={onConfirm}
-        cancelLabel={cancelLabel}
-        confirmLabel={confirmLabel}
+        state={model.effectiveState}
+        locked={disabled || readOnly}
+        onCancel={wrapAction(props.onCancel, model.setState)}
+        onConfirm={wrapAction(props.onConfirm, model.setState)}
+        cancelLabel={props.cancelLabel ?? model.labels.cancel}
+        confirmLabel={props.confirmLabel ?? model.labels.confirm}
       />
     </div>
   );

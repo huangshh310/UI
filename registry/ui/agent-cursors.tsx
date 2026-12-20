@@ -1,10 +1,27 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { ArrowUp, Check, FileText, MousePointer2, X } from "lucide-react";
-import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const agentCursorsVariants =
   "@container box-border w-full min-w-0 font-sans text-[13px] text-foreground [&_*]:box-border";
@@ -38,6 +55,7 @@ export interface CursorAgent {
   tint?: string;
   cost?: number;
 }
+
 export interface DocBlock {
   id: string;
   kind?: "title" | "heading" | "paragraph" | "item" | "code" | "image" | "table";
@@ -51,6 +69,7 @@ export interface DocBlock {
   ratio?: number;
   float?: "left" | "right";
 }
+
 export interface AgentCursor {
   block: string;
   at?: number;
@@ -60,6 +79,7 @@ export interface AgentCursor {
   doing?: string;
   typing?: boolean;
 }
+
 export interface DocSuggestion {
   id: string;
   agent: string;
@@ -69,6 +89,7 @@ export interface DocSuggestion {
   insert?: string;
   note?: string;
 }
+
 export interface DocComment {
   id: string;
   agent: string;
@@ -79,26 +100,213 @@ export interface DocComment {
   text: string;
   open?: boolean;
 }
-export interface AgentCursorsProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
+
+export interface CursorTab {
+  id: string;
+  label: string;
+}
+
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface AgentCursorsData {
   agents: readonly CursorAgent[];
   blocks: readonly DocBlock[];
   cursors: Readonly<Record<string, AgentCursor | null>>;
-  comments?: readonly DocComment[];
-  onResolveComment?: (comment: DocComment) => void;
-  onReply?: (comment: DocComment, text: string) => void;
-  height?: number;
-  tabs?: readonly { id: string; label: string }[];
-  tab?: string;
-  onTabChange?: (id: string) => void;
-  formatCost?: (amount: number) => string;
   suggestions?: readonly DocSuggestion[];
-  onAccept?: (suggestion: DocSuggestion) => void;
-  onReject?: (suggestion: DocSuggestion) => void;
-  onAcceptAll?: () => void;
-  following?: string | null;
-  onFollowingChange?: (id: string | null) => void;
+  comments?: readonly DocComment[];
 }
-type ContentProps = Pick<AgentCursorsProps, "agents" | "onAccept" | "onReject" | "suggestions">;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentCursorsLabels extends DataStateLabels {
+  untitled: string;
+  online: string;
+  away: string;
+  follow: (label: string) => string;
+  unfollow: (label: string) => string;
+  suggestionsCount: (count: number) => string;
+  presentCount: (count: number) => string;
+  acceptAll: string;
+  accept: string;
+  reject: string;
+  suggestionTrigger: (name: string, removed: string, inserted: string) => string;
+  suggestionTitle: (name: string) => string;
+  changeReplace: (removed: string, inserted: string) => string;
+  changeDelete: (removed: string) => string;
+  changeInsert: (inserted: string) => string;
+  pendingSuggestionsSr: (count: number, note?: string) => string;
+  commentTrigger: (name: string) => string;
+  commentSuffixSr: string;
+  resolveComment: string;
+  replyLabel: string;
+  replyPlaceholder: string;
+  sendReply: string;
+}
+
+export interface AgentCursorsBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onSelect" | "title">, DataStatusProps {
+  /** 工具栏中展示的文档标题 */
+  title?: ReactNode;
+  /** 以像素指定协作区域高度 */
+  height?: number;
+  /** 顶部页签列表 */
+  tabs?: readonly CursorTab[];
+  /** 受控的当前页签 id */
+  tab?: string;
+  /** 非受控的初始页签 id */
+  defaultTab?: string;
+  /** 切换页签时触发 */
+  onTabChange?: (id: string) => void;
+  /** 受控的跟随智能体 id；null 表示不跟随 */
+  following?: string | null;
+  /** 非受控的初始跟随智能体 id */
+  defaultFollowing?: string | null;
+  /** 切换跟随状态时触发 */
+  onFollowingChange?: (id: string | null) => void;
+  /** 覆盖费用格式化 */
+  formatCost?: (amount: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentCursorsLabels>;
+  /** 接受单条修改建议 */
+  onAccept?: (suggestion: DocSuggestion) => void;
+  /** 拒绝单条修改建议 */
+  onReject?: (suggestion: DocSuggestion) => void;
+  /** 接受全部修改建议；未提供时不渲染按钮 */
+  onAcceptAll?: () => void;
+  /** 回复评论；未提供时不渲染回复框 */
+  onReply?: (comment: DocComment, text: string) => void;
+  /** 解决评论；未提供时不渲染解决按钮 */
+  onResolveComment?: (comment: DocComment) => void;
+}
+
+export type AgentCursorsProps<TSource = AgentCursorsData> = AgentCursorsBaseProps &
+  DataSourceProps<AgentCursorsData, TSource>;
+function useAnnotation(initiallyOpen: boolean) {
+  const [mode, setMode] = useState<"closed" | "preview" | "pinned">(
+    initiallyOpen ? "pinned" : "closed",
+  );
+  const triggerRef = useRef<HTMLElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const keepOpen = () =>
+    mode === "pinned" ||
+    triggerRef.current?.matches(":focus-visible") ||
+    popupRef.current?.matches(":focus-within");
+  const restoreFocus = (reason: string) => {
+    if (
+      (reason === "escape-key" || reason === "close-press") &&
+      popupRef.current?.matches(":focus-within")
+    )
+      triggerRef.current?.focus({ preventScroll: true });
+  };
+  const onOpenChange: NonNullable<React.ComponentProps<typeof Popover.Root>["onOpenChange"]> = (
+    next,
+    details,
+  ) => {
+    if (details.reason === "trigger-hover") {
+      if (keepOpen()) {
+        details.cancel();
+        return;
+      }
+      setMode(next ? "preview" : "closed");
+      return;
+    }
+    if (!next && details.reason === "trigger-press" && mode === "preview") {
+      details.cancel();
+      setMode("pinned");
+      return;
+    }
+    if (!next) restoreFocus(details.reason);
+    setMode(next ? "pinned" : "closed");
+  };
+  return { mode, setMode, triggerRef, popupRef, onOpenChange };
+}
+
+const AnnotationSurface = ({
+  popupRef,
+  children,
+}: {
+  popupRef: React.RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) => (
+  <Popover.Portal>
+    <Popover.Positioner
+      positionMethod="fixed"
+      align="start"
+      sideOffset={6}
+      collisionPadding={8}
+      collisionAvoidance={{ side: "flip", align: "shift" }}
+      className="z-(--ui-z-popover) outline-none"
+    >
+      <Popover.Popup
+        ref={popupRef}
+        initialFocus={false}
+        finalFocus={false}
+        tabIndex={0}
+        className="box-border flex max-h-(--available-height) w-72 max-w-(--available-width) flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-xl border border-solid border-border bg-popover p-3 font-sans text-sm leading-5 wrap-anywhere text-popover-foreground shadow-lg outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
+      >
+        {children}
+      </Popover.Popup>
+    </Popover.Positioner>
+  </Popover.Portal>
+);
+
+const PIN_CLASS =
+  "pointer-events-auto m-0 box-border grid size-[28px] cursor-pointer appearance-none place-items-center overflow-hidden rounded-full border-0 bg-foreground p-0 font-sans text-xs font-semibold text-background shadow-sm ring-2 ring-background outline-none hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring";
+const INLINE_CLASS =
+  "inline cursor-pointer text-foreground outline-none select-text hover:bg-current/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring";
+
+function AnnotationPopup({
+  label,
+  pinId,
+  initiallyOpen = false,
+  trigger,
+  children,
+}: {
+  label: string;
+  pinId?: string;
+  initiallyOpen?: boolean;
+  trigger: ReactNode;
+  children: ReactNode;
+}) {
+  const { mode, setMode, triggerRef, popupRef, onOpenChange } = useAnnotation(initiallyOpen);
+  const isPin = pinId !== undefined;
+  return (
+    <Popover.Root open={mode !== "closed"} onOpenChange={onOpenChange}>
+      <Popover.Trigger
+        ref={(el: HTMLElement | null) => {
+          triggerRef.current = el;
+        }}
+        data-comment-pin={pinId}
+        aria-label={label}
+        nativeButton={isPin}
+        render={isPin ? <button type="button" aria-label={label} /> : <span />}
+        openOnHover
+        delay={100}
+        closeDelay={140}
+        onFocus={() => mode === "closed" && setMode("preview")}
+        className={isPin ? PIN_CLASS : INLINE_CLASS}
+      >
+        {trigger}
+      </Popover.Trigger>
+      <AnnotationSurface popupRef={popupRef}>{children}</AnnotationSurface>
+    </Popover.Root>
+  );
+}
+
+const AnnotationFace = ({ agent, name }: { agent: CursorAgent | undefined; name: string }) => (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-foreground font-sans text-xs font-semibold text-background [&_img]:size-full [&_img]:object-cover [&_svg]:size-4"
+  >
+    {agent?.avatar ?? name[Symbol.iterator]().next().value}
+  </span>
+);
+interface ContentProps {
+  agents: readonly CursorAgent[];
+  suggestions?: readonly DocSuggestion[];
+  onAccept: AgentCursorsBaseProps["onAccept"];
+  onReject: AgentCursorsBaseProps["onReject"];
+  labels: AgentCursorsLabels;
+}
+
 interface BlockProps extends ContentProps {
   block: DocBlock;
 }
@@ -108,8 +316,9 @@ const sourcePart = (text: string, start: number, end: number) => (
     {text.slice(start, end)}
   </span>
 );
+
 const orderedEdits = (block: DocBlock, suggestions: ContentProps["suggestions"]) => {
-  const edits: NonNullable<ContentProps["suggestions"]>[number][] = [];
+  const edits: DocSuggestion[] = [];
   for (const edit of suggestions ?? []) {
     if (edit.block !== block.id) continue;
     const index = edits.findIndex((other) => other.at > edit.at);
@@ -118,7 +327,8 @@ const orderedEdits = (block: DocBlock, suggestions: ContentProps["suggestions"])
   }
   return edits;
 };
-const SourceText = ({ agents, block, suggestions, onAccept, onReject }: BlockProps) => {
+
+const SourceText = ({ agents, block, suggestions, onAccept, onReject, labels }: BlockProps) => {
   const text = block.text ?? "";
   const edits = orderedEdits(block, suggestions);
   if (!edits.length) return sourcePart(text, 0, text.length);
@@ -136,6 +346,7 @@ const SourceText = ({ agents, block, suggestions, onAccept, onReject }: BlockPro
         agent={agents.find((a) => a.id === edit.agent)}
         onAccept={onAccept}
         onReject={onReject}
+        labels={labels}
       />,
     );
     offset = end;
@@ -153,8 +364,10 @@ const imageUrl = (source: string | undefined) => {
     return;
   }
 };
+
 const imageWidth = (block: DocBlock) =>
   Math.min(1, Math.max(0, block.width ?? (block.float ? 0.5 : 1)));
+
 const DocumentImage = ({ block, ...props }: BlockProps) => {
   const src = imageUrl(block.src);
   const width = imageWidth(block);
@@ -449,6 +662,212 @@ const measureCursors = (
   }
   return { placements, pins };
 };
+interface FaceProps {
+  agent: CursorAgent;
+  cursors: Readonly<Record<string, AgentCursor | null>>;
+  following: string | null;
+  follow: (id: string) => void;
+  labels: AgentCursorsLabels;
+}
+
+const Face = ({ agent, cursors, following, follow, labels }: FaceProps) => {
+  const active = following === agent.id;
+  const cursor = Object.hasOwn(cursors, agent.id) ? cursors[agent.id] : null;
+  const label = `${agent.name} · ${cursor ? (cursor.doing ?? labels.online) : labels.away}`;
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={active ? labels.unfollow(label) : labels.follow(label)}
+      title={label}
+      onClick={() => follow(agent.id)}
+      className={cn(
+        cursorControl,
+        "inline-grid size-6 shrink-0 place-items-center rounded-full transition-colors duration-(--ui-duration-fast) hover:bg-accent [&_svg]:size-3.5",
+        cursor ? "ring-1 ring-border" : "opacity-50",
+      )}
+      style={{
+        color: agent.color,
+        backgroundColor: active
+          ? (agent.tint ?? "color-mix(in oklab,currentColor 15%,transparent)")
+          : undefined,
+      }}
+    >
+      <span aria-hidden="true" className="flex items-center justify-center">
+        {agent.avatar ?? agent.name.slice(0, 1)}
+      </span>
+    </button>
+  );
+};
+
+interface HeaderMetaProps {
+  data: AgentCursorsData;
+  following: string | null;
+  follow: (id: string) => void;
+  formatCost: (amount: number) => string;
+  onAcceptAll?: () => void;
+  labels: AgentCursorsLabels;
+}
+
+const HeaderStats = ({
+  suggestionsCount,
+  present,
+  cost,
+  formatCost,
+  onAcceptAll,
+  labels,
+}: {
+  suggestionsCount: number;
+  present: number;
+  cost: number;
+  formatCost: (amount: number) => string;
+  onAcceptAll?: () => void;
+  labels: AgentCursorsLabels;
+}) => (
+  <>
+    <span className="hidden tabular-nums @min-[520px]:inline">
+      {suggestionsCount ? labels.suggestionsCount(suggestionsCount) : labels.presentCount(present)}
+    </span>
+    {cost > 0 && (
+      <span className="hidden font-medium text-foreground tabular-nums @min-[400px]:inline">
+        {formatCost(cost)}
+      </span>
+    )}
+    {onAcceptAll && (
+      <button
+        type="button"
+        disabled={suggestionsCount < 2}
+        className={cn(
+          cursorControl,
+          "h-7 shrink-0 rounded-md bg-foreground px-2.5 font-medium text-background hover:bg-foreground/90 disabled:bg-muted disabled:text-muted-foreground",
+        )}
+        onClick={onAcceptAll}
+      >
+        {labels.acceptAll}
+      </button>
+    )}
+  </>
+);
+
+const CursorHeaderMeta = ({
+  data,
+  following,
+  follow,
+  formatCost,
+  onAcceptAll,
+  labels,
+}: HeaderMetaProps) => {
+  const present = data.agents.filter(
+    (a) => Object.hasOwn(data.cursors, a.id) && data.cursors[a.id],
+  ).length;
+  const cost = data.agents.reduce((sum, a) => sum + (a.cost ?? 0), 0);
+  return (
+    <>
+      <div className="flex max-w-full flex-wrap items-center gap-1 @max-[320px]:mr-auto">
+        {data.agents.map((agent) => (
+          <Face
+            key={agent.id}
+            agent={agent}
+            cursors={data.cursors}
+            follow={follow}
+            following={following}
+            labels={labels}
+          />
+        ))}
+      </div>
+      <HeaderStats
+        suggestionsCount={data.suggestions?.length ?? 0}
+        present={present}
+        cost={cost}
+        formatCost={formatCost}
+        onAcceptAll={onAcceptAll}
+        labels={labels}
+      />
+    </>
+  );
+};
+
+const CursorHeader = ({
+  title,
+  data,
+  ...rest
+}: Omit<HeaderMetaProps, "data"> & { title: ReactNode; data?: AgentCursorsData }) => (
+  <div
+    data-slot="agent-cursors-header"
+    className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-0 border-b border-solid border-border px-3 py-1.5 text-xs text-muted-foreground"
+  >
+    <div className="mr-auto hidden min-w-0 flex-1 items-center gap-2 @min-[320px]:flex">
+      <FileText aria-hidden="true" className="size-3.5 shrink-0" />
+      <span className="truncate" title={typeof title === "string" ? title : undefined}>
+        {title}
+      </span>
+    </div>
+    {data && <CursorHeaderMeta data={data} {...rest} />}
+  </div>
+);
+
+const ViewButtons = ({
+  tabs,
+  activeTab,
+  onSelectTab,
+}: {
+  tabs: AgentCursorsBaseProps["tabs"];
+  activeTab?: string;
+  onSelectTab: (id: string) => void;
+}) => {
+  if (!tabs?.length) return null;
+  return (
+    <div data-slot="agent-cursors-tabs" className="mb-1.5 flex flex-wrap gap-1.5">
+      {tabs.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          aria-pressed={item.id === activeTab}
+          onClick={() => onSelectTab(item.id)}
+          className={cn(
+            cursorControl,
+            "h-7 rounded-md bg-muted px-2.5 text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-border",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+};
+const DEFAULT_AGENT_CURSORS_LABELS: AgentCursorsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  untitled: "未命名",
+  online: "在线",
+  away: "已离开",
+  follow: (label) => `跟随${label}`,
+  unfollow: (label) => `取消跟随${label}`,
+  suggestionsCount: (count) => `${count} 条建议`,
+  presentCount: (count) => `${count} 位在线`,
+  acceptAll: "全部接受",
+  accept: "接受",
+  reject: "拒绝",
+  suggestionTrigger: (name, removed, inserted) => `${name} 建议：${removed}${inserted}`,
+  suggestionTitle: (name) => `${name} 的建议`,
+  changeReplace: (removed, inserted) => `将「${removed}」改为「${inserted}」`,
+  changeDelete: (removed) => `删除「${removed}」`,
+  changeInsert: (inserted) => `添加「${inserted}」`,
+  pendingSuggestionsSr: (count, note) => `待处理建议 ${count} 条。${note ?? ""}`,
+  commentTrigger: (name) => `${name} 的评论`,
+  commentSuffixSr: "的评论",
+  resolveComment: "解决评论",
+  replyLabel: "回复评论",
+  replyPlaceholder: "回复…",
+  sendReply: "发送回复",
+};
+
+const costFormatter = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const defaultCursorCost = (amount: number) => `$${costFormatter.format(amount)}`;
+
 const applyText = (block: DocBlock, change: DocSuggestion) => {
   const value = block.text ?? "";
   const end = change.at + (change.remove ?? 0);
@@ -456,6 +875,7 @@ const applyText = (block: DocBlock, change: DocSuggestion) => {
   const text = value.slice(0, change.at) + (change.insert ?? "") + value.slice(end);
   return { ...block, text };
 };
+
 const replaceInDocument = (
   blocks: readonly DocBlock[],
   change: DocSuggestion,
@@ -510,8 +930,8 @@ export const acceptSuggestion = (
   const delta = (change.insert?.length ?? 0) - (change.remove ?? 0);
   return { blocks: next, suggestions: shiftEdits(suggestions, change, end, delta) };
 };
-const usePositions = (props: AgentCursorsProps) => {
-  const { cursors, comments } = props;
+const usePositions = (data: AgentCursorsData) => {
+  const { cursors, comments } = data;
   const page = useRef<HTMLDivElement>(null);
   const [positions, setPositions] = useState<ReturnType<typeof measureCursors>>();
   useLayoutEffect(() => {
@@ -563,6 +983,7 @@ type PointerProps = {
   dim: boolean;
   formatCost: (amount: number) => string;
 };
+
 const CursorFlag = ({
   agent,
   cursor,
@@ -622,47 +1043,68 @@ const Pointer = ({ agent, cursor, spot, dim, formatCost }: PointerProps) => (
 );
 
 interface PageProps {
-  props: AgentCursorsProps;
+  data: AgentCursorsData;
+  height?: number;
   following: string | null;
   formatCost: (amount: number) => string;
+  onReply: AgentCursorsBaseProps["onReply"];
+  onResolveComment: AgentCursorsBaseProps["onResolveComment"];
+  labels: AgentCursorsLabels;
   children: React.ReactNode;
 }
-const CursorPage = ({ props, following, formatCost, children }: PageProps) => {
-  const { agents, cursors, height, comments, onReply, onResolveComment } = props;
-  const { page, positions } = usePositions(props);
+
+const CursorAnnotations = ({
+  data,
+  positions,
+  following,
+  formatCost,
+  onReply,
+  onResolveComment,
+  labels,
+}: Omit<PageProps, "height" | "children"> & {
+  positions?: ReturnType<typeof measureCursors>;
+}) => (
+  <>
+    {data.agents.map((agent) => {
+      const cursor = Object.hasOwn(data.cursors, agent.id) ? data.cursors[agent.id] : null;
+      const spot = positions?.placements.get(agent.id);
+      if (!cursor || !spot) return null;
+      return (
+        <Pointer
+          key={agent.id}
+          agent={agent}
+          cursor={cursor}
+          spot={spot}
+          dim={following !== null && following !== agent.id}
+          formatCost={formatCost}
+        />
+      );
+    })}
+    {data.comments?.map((comment) => {
+      const spot = positions?.pins.get(comment.id);
+      if (!spot) return null;
+      return (
+        <div key={comment.id} className="absolute" style={{ left: spot.x, top: spot.y }}>
+          <CommentPin
+            comment={comment}
+            agent={data.agents.find((a) => a.id === comment.agent)}
+            onReply={onReply}
+            onResolveComment={onResolveComment}
+            labels={labels}
+          />
+        </div>
+      );
+    })}
+  </>
+);
+
+const CursorPage = ({ height, children, ...rest }: PageProps) => {
+  const { page, positions } = usePositions(rest.data);
   return (
-    <div className="relative overflow-hidden" style={{ height }}>
+    <div data-slot="agent-cursors-page" className="relative overflow-hidden" style={{ height }}>
       <div ref={page} className="relative isolate">
         {children}
-        {agents.map((agent) => {
-          const cursor = Object.hasOwn(cursors, agent.id) ? cursors[agent.id] : null;
-          const spot = positions?.placements.get(agent.id);
-          return cursor && spot ? (
-            <Pointer
-              key={agent.id}
-              agent={agent}
-              cursor={cursor}
-              spot={spot}
-              dim={following !== null && following !== agent.id}
-              formatCost={formatCost}
-            />
-          ) : null;
-        })}
-        {comments?.map((comment) => {
-          const spot = positions?.pins.get(comment.id);
-          return (
-            spot && (
-              <div key={comment.id} className="absolute" style={{ left: spot.x, top: spot.y }}>
-                <CommentPin
-                  comment={comment}
-                  agent={agents.find((a) => a.id === comment.agent)}
-                  onReply={onReply}
-                  onResolveComment={onResolveComment}
-                />
-              </div>
-            )
-          );
-        })}
+        <CursorAnnotations {...rest} positions={positions} />
       </div>
       {height !== undefined && (
         <div
@@ -673,216 +1115,117 @@ const CursorPage = ({ props, following, formatCost, children }: PageProps) => {
     </div>
   );
 };
-const annotationAction =
+const actionBtn =
   "m-0 box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-full border-0 py-0 font-sans text-xs font-medium whitespace-nowrap outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
-const annotationPrimary = `${annotationAction} bg-foreground text-background hover:bg-foreground/90`;
-const annotationIcon = `${annotationPrimary} w-7 px-0`;
-
-function useAnnotation(initiallyOpen: boolean) {
-  const [mode, setMode] = useState<"closed" | "preview" | "pinned">(
-    initiallyOpen ? "pinned" : "closed",
-  );
-  const triggerRef = useRef<HTMLElement>(null);
-  const popupRef = useRef<HTMLDivElement>(null);
-  const keepOpen = () =>
-    mode === "pinned" ||
-    triggerRef.current?.matches(":focus-visible") ||
-    popupRef.current?.matches(":focus-within");
-  const restoreFocus = (reason: string) => {
-    if (
-      (reason === "escape-key" || reason === "close-press") &&
-      popupRef.current?.matches(":focus-within")
-    )
-      triggerRef.current?.focus({ preventScroll: true });
-  };
-  const onOpenChange: NonNullable<React.ComponentProps<typeof Popover.Root>["onOpenChange"]> = (
-    next,
-    details,
-  ) => {
-    if (details.reason === "trigger-hover") {
-      if (keepOpen()) {
-        details.cancel();
-        return;
-      }
-      setMode(next ? "preview" : "closed");
-      return;
-    }
-    // 指针按下时可能先触发 focus，随后的首次点击仍应展开。
-    if (!next && details.reason === "trigger-press" && mode === "preview") {
-      details.cancel();
-      setMode("pinned");
-      return;
-    }
-    if (!next) restoreFocus(details.reason);
-    setMode(next ? "pinned" : "closed");
-  };
-  return { mode, setMode, triggerRef, popupRef, onOpenChange };
-}
-
-function AnnotationPopup({
-  label,
-  pinId,
-  initiallyOpen = false,
-  trigger,
-  children,
-}: {
-  label: string;
-  pinId?: string;
-  initiallyOpen?: boolean;
-  trigger: ReactNode;
-  children: ReactNode;
-}) {
-  const { mode, setMode, triggerRef, popupRef, onOpenChange } = useAnnotation(initiallyOpen);
-  const isPin = pinId !== undefined;
-
-  return (
-    <Popover.Root open={mode !== "closed"} onOpenChange={onOpenChange}>
-      <Popover.Trigger
-        ref={(el: HTMLElement | null) => {
-          triggerRef.current = el;
-        }}
-        data-comment-pin={pinId}
-        aria-label={label}
-        nativeButton={isPin}
-        render={isPin ? <button type="button" aria-label={label} /> : <span />}
-        openOnHover
-        delay={100}
-        closeDelay={140}
-        onFocus={() => {
-          if (mode === "closed") setMode("preview");
-        }}
-        className={
-          isPin
-            ? "pointer-events-auto m-0 box-border grid size-[28px] cursor-pointer appearance-none place-items-center overflow-hidden rounded-full border-0 bg-foreground p-0 font-sans text-xs font-semibold text-background shadow-sm ring-2 ring-background outline-none hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
-            : "inline cursor-pointer text-foreground outline-none select-text hover:bg-current/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
-        }
-      >
-        {trigger}
-      </Popover.Trigger>
-      <AnnotationSurface popupRef={popupRef}>{children}</AnnotationSurface>
-    </Popover.Root>
-  );
-}
-
-function AnnotationSurface({
-  popupRef,
-  children,
-}: {
-  popupRef: React.RefObject<HTMLDivElement | null>;
-  children: ReactNode;
-}) {
-  return (
-    <Popover.Portal>
-      <Popover.Positioner
-        positionMethod="fixed"
-        align="start"
-        sideOffset={6}
-        collisionPadding={8}
-        collisionAvoidance={{ side: "flip", align: "shift" }}
-        className="z-(--ui-z-popover) outline-none"
-      >
-        <Popover.Popup
-          ref={popupRef}
-          initialFocus={false}
-          finalFocus={false}
-          tabIndex={0}
-          className="box-border flex max-h-(--available-height) w-72 max-w-(--available-width) flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-xl border border-solid border-border bg-popover p-3 font-sans text-sm leading-5 wrap-anywhere text-popover-foreground shadow-lg outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
-        >
-          {children}
-        </Popover.Popup>
-      </Popover.Positioner>
-    </Popover.Portal>
-  );
-}
-function AnnotationFace({ agent, name }: { agent: CursorAgent | undefined; name: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="pointer-events-none grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-foreground font-sans text-xs font-semibold text-background [&_img]:size-full [&_img]:object-cover [&_svg]:size-4"
-    >
-      {agent?.avatar ?? name[Symbol.iterator]().next().value}
-    </span>
-  );
-}
+const primaryBtn = `${actionBtn} bg-foreground text-background hover:bg-foreground/90`;
+const iconBtn = `${primaryBtn} w-7 px-0`;
 
 function SuggestionActions({
   onAccept,
   onReject,
   suggestion,
+  labels,
 }: {
   suggestion: DocSuggestion;
-  onAccept: AgentCursorsProps["onAccept"];
-  onReject: AgentCursorsProps["onReject"];
+  onAccept: AgentCursorsBaseProps["onAccept"];
+  onReject: AgentCursorsBaseProps["onReject"];
+  labels: AgentCursorsLabels;
 }) {
+  if (!onReject && !onAccept) return null;
   return (
     <div className="flex flex-wrap justify-end gap-1.5">
-      <Popover.Close
-        disabled={!onReject}
-        onClick={() => onReject?.(suggestion)}
-        className={`${annotationAction} bg-secondary px-3 text-secondary-foreground hover:bg-accent`}
-      >
-        <X aria-hidden="true" size={14} />
-        拒绝
-      </Popover.Close>
-      <Popover.Close
-        disabled={!onAccept}
-        onClick={() => onAccept?.(suggestion)}
-        className={`${annotationPrimary} px-3`}
-      >
-        <Check aria-hidden="true" size={14} />
-        接受
-      </Popover.Close>
+      {onReject && (
+        <Popover.Close
+          onClick={() => onReject(suggestion)}
+          className={`${actionBtn} bg-secondary px-3 text-secondary-foreground hover:bg-accent`}
+        >
+          <X aria-hidden="true" size={14} />
+          {labels.reject}
+        </Popover.Close>
+      )}
+      {onAccept && (
+        <Popover.Close onClick={() => onAccept(suggestion)} className={`${primaryBtn} px-3`}>
+          <Check aria-hidden="true" size={14} />
+          {labels.accept}
+        </Popover.Close>
+      )}
     </div>
   );
 }
-function SuggestionText({
+
+const SuggestionDiff = ({
   suggestion,
-  agent,
   removed,
-  onAccept,
-  onReject,
+  insert,
+  color,
 }: {
+  suggestion: DocSuggestion;
+  removed: string;
+  insert: string;
+  color?: string;
+}) => (
+  <span style={{ color }}>
+    {removed && (
+      <del data-source={suggestion.at} className="bg-current/5 line-through opacity-70">
+        {removed}
+      </del>
+    )}
+    {insert && (
+      <ins data-insert={suggestion.id} className="bg-current/10 underline underline-offset-4">
+        {insert}
+      </ins>
+    )}
+  </span>
+);
+
+const describeChange = (removed: string, insert: string, labels: AgentCursorsLabels) => {
+  if (!removed) return labels.changeInsert(insert);
+  return insert ? labels.changeReplace(removed, insert) : labels.changeDelete(removed);
+};
+
+interface SuggestionTextProps {
   suggestion: DocSuggestion;
   agent: CursorAgent | undefined;
   removed: string;
-  onAccept: AgentCursorsProps["onAccept"];
-  onReject: AgentCursorsProps["onReject"];
-}) {
-  const name = agent?.name ?? suggestion.agent;
-  const { insert = "", note } = suggestion;
-  const change = removed
-    ? insert
-      ? `将「${removed}」改为「${insert}」`
-      : `删除「${removed}」`
-    : `添加「${insert}」`;
+  onAccept: AgentCursorsBaseProps["onAccept"];
+  onReject: AgentCursorsBaseProps["onReject"];
+  labels: AgentCursorsLabels;
+}
 
+function SuggestionText(props: SuggestionTextProps) {
+  const { suggestion, agent, removed, onAccept, onReject, labels } = props;
+  const name = agent?.name ?? suggestion.agent;
+  const insert = suggestion.insert ?? "";
   return (
     <AnnotationPopup
-      label={name + " 建议：" + removed + insert}
+      label={labels.suggestionTrigger(name, removed, insert)}
       trigger={
-        <span style={{ color: agent?.color }}>
-          {removed && (
-            <del data-source={suggestion.at} className="bg-current/5 line-through opacity-70">
-              {removed}
-            </del>
-          )}
-          {insert && (
-            <ins data-insert={suggestion.id} className="bg-current/10 underline underline-offset-4">
-              {insert}
-            </ins>
-          )}
-        </span>
+        <SuggestionDiff
+          suggestion={suggestion}
+          removed={removed}
+          insert={insert}
+          color={agent?.color}
+        />
       }
     >
       <Popover.Title className="m-0 flex items-center gap-2 text-sm font-semibold">
         <AnnotationFace agent={agent} name={name} />
-        {name} 的建议
+        {labels.suggestionTitle(name)}
       </Popover.Title>
-      <Popover.Description className="m-0 whitespace-pre-wrap">{change}</Popover.Description>
-      {note && (
-        <p className="m-0 text-xs leading-5 whitespace-pre-wrap text-muted-foreground">{note}</p>
+      <Popover.Description className="m-0 whitespace-pre-wrap">
+        {describeChange(removed, insert, labels)}
+      </Popover.Description>
+      {suggestion.note && (
+        <p className="m-0 text-xs leading-5 whitespace-pre-wrap text-muted-foreground">
+          {suggestion.note}
+        </p>
       )}
-      <SuggestionActions suggestion={suggestion} onAccept={onAccept} onReject={onReject} />
+      <SuggestionActions
+        suggestion={suggestion}
+        onAccept={onAccept}
+        onReject={onReject}
+        labels={labels}
+      />
     </AnnotationPopup>
   );
 }
@@ -890,23 +1233,24 @@ function SuggestionText({
 function ReplyField({
   comment,
   onReply,
+  labels,
 }: {
   comment: DocComment;
-  onReply: NonNullable<AgentCursorsProps["onReply"]>;
+  onReply: NonNullable<AgentCursorsBaseProps["onReply"]>;
+  labels: AgentCursorsLabels;
 }) {
   const [draft, setDraft] = useState("");
   const reply = draft.trim();
   const send = () => {
-    if (!reply || !onReply) return;
+    if (!reply) return;
     onReply(comment, reply);
     setDraft("");
   };
-
   return (
     <div className="flex items-center gap-1.5">
       <input
-        aria-label="回复评论"
-        placeholder="回复…"
+        aria-label={labels.replyLabel}
+        placeholder={labels.replyPlaceholder}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -918,8 +1262,8 @@ function ReplyField({
       />
       <button
         type="button"
-        aria-label="发送回复"
-        className={annotationIcon}
+        aria-label={labels.sendReply}
+        className={iconBtn}
         disabled={!reply}
         onClick={send}
       >
@@ -928,16 +1272,19 @@ function ReplyField({
     </div>
   );
 }
+
 function CommentPin({
   comment,
   agent,
   onResolveComment,
   onReply,
+  labels,
 }: {
   comment: DocComment;
   agent: CursorAgent | undefined;
-  onResolveComment: AgentCursorsProps["onResolveComment"];
-  onReply: AgentCursorsProps["onReply"];
+  onResolveComment: AgentCursorsBaseProps["onResolveComment"];
+  onReply: AgentCursorsBaseProps["onReply"];
+  labels: AgentCursorsLabels;
 }) {
   const name = agent?.name ?? comment.agent;
   return (
@@ -945,19 +1292,19 @@ function CommentPin({
       key={comment.open ? "auto" : "manual"}
       initiallyOpen={!!comment.open}
       pinId={comment.id}
-      label={`${name} 的评论`}
+      label={labels.commentTrigger(name)}
       trigger={<AnnotationFace agent={agent} name={name} />}
     >
       <div className="flex items-center justify-between gap-2">
         <Popover.Title className="m-0 flex items-center gap-2 text-sm font-semibold">
           <AnnotationFace agent={agent} name={name} />
           {name}
-          <span className="sr-only">的评论</span>
+          <span className="sr-only">{labels.commentSuffixSr}</span>
         </Popover.Title>
         {onResolveComment && (
           <Popover.Close
-            aria-label="解决评论"
-            className={annotationIcon}
+            aria-label={labels.resolveComment}
+            className={iconBtn}
             onClick={() => onResolveComment(comment)}
           >
             <Check aria-hidden="true" size={16} />
@@ -967,212 +1314,169 @@ function CommentPin({
       <Popover.Description data-comment-text={comment.id} className="m-0 whitespace-pre-wrap">
         {comment.text}
       </Popover.Description>
-      {onReply && <ReplyField comment={comment} onReply={onReply} />}
+      {onReply && <ReplyField comment={comment} onReply={onReply} labels={labels} />}
     </AnnotationPopup>
   );
 }
-const defaultCost = (amount: number) => "$" + amount.toFixed(2);
-
-type HeaderProps = {
-  props: AgentCursorsProps;
-  follow: (id: string) => void;
-  following: string | null;
-};
-const Face = ({ agent, following, follow, props }: HeaderProps & { agent: CursorAgent }) => {
-  const active = following === agent.id;
-  const cursor = Object.hasOwn(props.cursors, agent.id) ? props.cursors[agent.id] : null;
-  const label = agent.name + " · " + (cursor ? (cursor.doing ?? "在线") : "已离开");
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      aria-label={(active ? "取消跟随" : "跟随") + label}
-      title={label}
-      onClick={() => follow(agent.id)}
-      className={cn(
-        cursorControl,
-        "inline-grid size-6 shrink-0 place-items-center rounded-full transition-colors duration-(--ui-duration-fast) hover:bg-accent [&_svg]:size-3.5",
-        cursor ? "ring-1 ring-border" : "opacity-50",
-      )}
-      style={{
-        color: agent.color,
-        backgroundColor: active
-          ? (agent.tint ?? "color-mix(in oklab,currentColor 15%,transparent)")
-          : undefined,
-      }}
-    >
-      <span aria-hidden="true" className="flex items-center justify-center">
-        {agent.avatar ?? agent.name.slice(0, 1)}
-      </span>
-    </button>
-  );
-};
-
-const CursorHeader = ({ props, follow, following }: HeaderProps) => {
+function nativeDivProps<TSource>(props: AgentCursorsProps<TSource>) {
   const {
-    agents,
-    title = "未命名",
-    formatCost = defaultCost,
-    suggestions = [],
-    onAcceptAll,
-    cursors,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    height: _height,
+    tabs: _tabs,
+    tab: _tab,
+    defaultTab: _defaultTab,
+    onTabChange: _onTabChange,
+    following: _following,
+    defaultFollowing: _defaultFollowing,
+    onFollowingChange: _onFollowingChange,
+    formatCost: _formatCost,
+    labels: _labels,
+    onAccept: _onAccept,
+    onReject: _onReject,
+    onAcceptAll: _onAcceptAll,
+    onReply: _onReply,
+    onResolveComment: _onResolveComment,
+    className: _className,
+    ...rest
   } = props;
-  const present = agents.filter((a) => Object.hasOwn(cursors, a.id) && cursors[a.id]).length;
-  const cost = agents.reduce((sum, a) => sum + (a.cost ?? 0), 0);
-  return (
-    <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-0 border-b border-solid border-border px-3 py-1.5 text-xs text-muted-foreground">
-      <div className="mr-auto hidden min-w-0 flex-1 items-center gap-2 @min-[320px]:flex">
-        <FileText aria-hidden="true" className="size-3.5 shrink-0" />
-        <span className="truncate" title={title}>
-          {title}
-        </span>
-      </div>
-      <div className="flex max-w-full flex-wrap items-center gap-1 @max-[320px]:mr-auto">
-        {agents.map((agent) => (
-          <Face key={agent.id} agent={agent} follow={follow} following={following} props={props} />
-        ))}
-      </div>
-      <span className="hidden tabular-nums @min-[520px]:inline">
-        {suggestions.length ? suggestions.length + " 条建议" : present + " 位在线"}
-      </span>
-      {cost > 0 && (
-        <span className="hidden font-medium text-foreground tabular-nums @min-[400px]:inline">
-          {formatCost(cost)}
-        </span>
-      )}
-      {onAcceptAll && (
-        <button
-          type="button"
-          disabled={suggestions.length < 2}
-          className={cn(
-            cursorControl,
-            "h-7 shrink-0 rounded-md bg-foreground px-2.5 font-medium text-background hover:bg-foreground/90 disabled:bg-muted disabled:text-muted-foreground",
-          )}
-          onClick={onAcceptAll}
-        >
-          全部接受
-        </button>
-      )}
-    </div>
-  );
-};
+  return rest;
+}
 
-const ViewButtons = ({
-  tabs,
-  tab,
-  onTabChange,
-}: Pick<AgentCursorsProps, "tabs" | "tab" | "onTabChange">) => {
-  if (!tabs?.length) return null;
-  return (
-    <div className="mb-1.5 flex flex-wrap gap-1.5">
-      {tabs.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={item.id === tab}
-          onClick={() => onTabChange?.(item.id)}
-          className={cn(
-            cursorControl,
-            "h-7 rounded-md bg-muted px-2.5 text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-border",
-          )}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
+function useCursorsControls(props: AgentCursorsBaseProps) {
+  const [innerTab, setInnerTab] = useState(props.defaultTab ?? props.tabs?.[0]?.id);
+  const [innerFollowing, setInnerFollowing] = useState<string | null>(
+    props.defaultFollowing ?? null,
   );
-};
+  const activeTab = props.tab ?? innerTab;
+  const activeFollowing = props.following === undefined ? innerFollowing : props.following;
 
-const CursorContent = ({ props }: { props: AgentCursorsProps }) => {
-  const {
-    agents,
-    blocks,
-    suggestions,
-    onAccept,
-    onReject,
-    following,
-    onFollowingChange,
-    formatCost = defaultCost,
-    tab,
-  } = props;
-  const [selected, setSelected] = useState<string | null>(null);
-  const current = following === undefined ? selected : following;
-  const follow = (id: string) => {
-    const next = current === id ? null : id;
-    if (following === undefined) setSelected(next);
-    onFollowingChange?.(next);
+  const selectTab = (id: string) => {
+    if (props.tab === undefined) setInnerTab(id);
+    props.onTabChange?.(id);
   };
+  const toggleFollow = (id: string) => {
+    const next = activeFollowing === id ? null : id;
+    if (props.following === undefined) setInnerFollowing(next);
+    props.onFollowingChange?.(next);
+  };
+  return { activeTab, activeFollowing, selectTab, toggleFollow };
+}
+
+interface CursorsBodyProps {
+  props: AgentCursorsBaseProps;
+  status: DataStatus;
+  settled?: AgentCursorsData;
+  activeTab?: string;
+  activeFollowing: string | null;
+  formatCost: (amount: number) => string;
+  labels: AgentCursorsLabels;
+}
+
+const CursorsBody = ({
+  props,
+  status,
+  settled,
+  activeTab,
+  activeFollowing,
+  formatCost,
+  labels,
+}: CursorsBodyProps) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+    skeletonRows={4}
+  >
+    {settled && (
+      <CursorPage
+        key={activeTab}
+        data={settled}
+        height={props.height}
+        following={activeFollowing}
+        formatCost={formatCost}
+        onReply={props.onReply}
+        onResolveComment={props.onResolveComment}
+        labels={labels}
+      >
+        <CursorDocument
+          agents={settled.agents}
+          blocks={settled.blocks}
+          suggestions={settled.suggestions}
+          onAccept={props.onAccept}
+          onReject={props.onReject}
+          labels={labels}
+        />
+      </CursorPage>
+    )}
+  </DataState>
+);
+
+const pendingAnnouncement = (settled: AgentCursorsData | undefined, labels: AgentCursorsLabels) => {
+  const suggestions = settled?.suggestions;
   const latest = suggestions?.at(-1);
+  return latest ? labels.pendingSuggestionsSr(suggestions!.length, latest.note) : null;
+};
+
+export function AgentCursors<TSource = AgentCursorsData>(props: AgentCursorsProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.blocks.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_CURSORS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const controls = useCursorsControls(props);
+  const formatCost = props.formatCost ?? defaultCursorCost;
+  const settled = status === "success" ? data : undefined;
+
   return (
-    <>
-      <ViewButtons tabs={props.tabs} tab={tab} onTabChange={props.onTabChange} />
-      <div className={cursorSurface}>
-        <CursorHeader props={props} follow={follow} following={current} />
-        <CursorPage key={tab} props={props} following={current} formatCost={formatCost}>
-          <CursorDocument
-            agents={agents}
-            blocks={blocks}
-            suggestions={suggestions}
-            onAccept={onAccept}
-            onReject={onReject}
-          />
-        </CursorPage>
+    <div
+      data-slot="agent-cursors"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentCursorsVariants, props.className)}
+      {...nativeDivProps(props)}
+    >
+      <ViewButtons
+        tabs={props.tabs}
+        activeTab={controls.activeTab}
+        onSelectTab={controls.selectTab}
+      />
+      <div data-slot="agent-cursors-surface" className={cursorSurface}>
+        <CursorHeader
+          title={props.title ?? labels.untitled}
+          data={settled}
+          following={controls.activeFollowing}
+          follow={controls.toggleFollow}
+          formatCost={formatCost}
+          onAcceptAll={props.onAcceptAll}
+          labels={labels}
+        />
+        <CursorsBody
+          props={props}
+          status={status}
+          settled={settled}
+          activeTab={controls.activeTab}
+          activeFollowing={controls.activeFollowing}
+          formatCost={formatCost}
+          labels={labels}
+        />
         <output aria-live="polite" className="sr-only">
-          {latest && "待处理建议 " + suggestions?.length + " 条。" + (latest.note ?? "")}
+          {pendingAnnouncement(settled, labels)}
         </output>
       </div>
       <style>{cursorAnimations}</style>
-    </>
-  );
-};
-
-export const AgentCursors = (props: AgentCursorsProps) => {
-  const {
-    agents,
-    blocks,
-    cursors,
-    suggestions,
-    comments,
-    onAccept,
-    onReject,
-    onAcceptAll,
-    onReply,
-    onResolveComment,
-    following,
-    onFollowingChange,
-    formatCost,
-    tabs,
-    tab,
-    onTabChange,
-    title,
-    className,
-    height,
-    ...rest
-  } = props;
-  return (
-    <div data-slot="agent-cursors" className={cn(agentCursorsVariants, className)} {...rest}>
-      <CursorContent
-        props={{
-          agents,
-          blocks,
-          cursors,
-          suggestions,
-          comments,
-          onAccept,
-          onReject,
-          onAcceptAll,
-          onReply,
-          onResolveComment,
-          following,
-          onFollowingChange,
-          formatCost,
-          tabs,
-          tab,
-          onTabChange,
-          title,
-          height,
-        }}
-      />
     </div>
   );
-};
+}

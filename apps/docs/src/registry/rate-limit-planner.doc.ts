@@ -1,6 +1,3 @@
-import { RateLimitPlannerBasicDemo } from "@/demos/rate-limit-planner/basic";
-import { RateLimitPlannerClassicDemo } from "@/demos/rate-limit-planner/classic";
-import { RateLimitPlannerExtensionsDemo } from "@/demos/rate-limit-planner/extensions";
 import type { ComponentDoc } from "./registry.types";
 
 export const RATE_LIMIT_PLANNER_DOC: ComponentDoc = {
@@ -9,28 +6,43 @@ export const RATE_LIMIT_PLANNER_DOC: ComponentDoc = {
   category: "ai",
   registryName: "rate-limit-planner",
   createdAt: "2026-12-18",
-  dependencies: ["lucide-react", "clsx", "tailwind-merge"],
   description:
-    "24 小时 AI 任务限流排期器：基于余弦爬坡与指数半衰期模型叠加负载曲线，以红色斜线标出超限窗口；默认提供拖拽/键盘微调、悬浮任务贡献拆解、排期前虚线预演与单步撤销，按需启用多维度限流（TPM/RPM/并发）、多配额池分流、阶梯限额与禁排时段、时间窗/锁钉优先级约束及倍率扩容模拟。",
-  usage: `import { RateLimitPlanner, type PlannedRun } from "@/components/ui/rate-limit-planner";
-import { useState } from "react";
+    "24 小时 AI 任务限流排期器：基于余弦爬坡与指数半衰期模型叠加负载曲线，支持 adapter 数据适配、加载 / 空 / 错误状态，以红色斜线标出超限窗口，并提供拖拽/键盘微调、悬浮任务贡献拆解、排期前虚线预演、单步撤销、多维度限流与多配额池分流。",
+  usage: `import { RateLimitPlanner, type RateLimitPlannerData } from "@/components/ui/rate-limit-planner";
 
-export function Demo() {
-  const [runs, setRuns] = useState<PlannedRun[]>([
-    { id: "triage", name: "收件箱分诊", start: 480, peak: 46_000, rise: 30, halfLife: 60 },
-    { id: "research", name: "线索调研", start: 890, peak: 82_000, rise: 60, halfLife: 90 },
-    { id: "report", name: "报告生成", start: 930, peak: 74_000, rise: 40, halfLife: 60 },
-  ]);
+interface QuotaPlanResponse {
+  maxTpm: number;
+  tasks: { id: string; title: string; startMin: number; peakTpm: number }[];
+}
 
+const toPlanData = (res: QuotaPlanResponse): RateLimitPlannerData => ({
+  limit: res.maxTpm,
+  buffer: 0.8,
+  startHour: 6,
+  runs: res.tasks.map((task) => ({
+    id: task.id,
+    name: task.title,
+    start: task.startMin,
+    peak: task.peakTpm,
+  })),
+});
+
+export function Demo({ response, isLoading, error, refetch, onSave }: {
+  response?: QuotaPlanResponse;
+  isLoading: boolean;
+  error?: string;
+  refetch: () => void;
+  onSave: (runs: RateLimitPlannerData["runs"]) => void;
+}) {
   return (
     <RateLimitPlanner
-      runs={runs}
-      onRunsChange={setRuns}
-      limit={120_000}
-      buffer={0.8}
-      startHour={6}
-      now={630}
-      checkpoint={{ at: 1380, label: "夜间批处理" }}
+      title="限流排期"
+      data={response}
+      adapter={toPlanData}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={refetch}
+      onRunsChange={onSave}
     />
   );
 }`,
@@ -41,7 +53,22 @@ export function Demo() {
       description:
         "默认 Clean 视觉预设：展示运行中锁定任务扫光、红色斜线超限区、图表悬浮多任务贡献拆解、悬停“错峰排期 / 移至”虚线预演与单步撤销。",
       file: "rate-limit-planner/basic.tsx",
-      Demo: RateLimitPlannerBasicDemo,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description:
+        "status 驱动数据区域的加载骨架、空态与带重试的错误态；标题栏在各状态下保持可见。",
+      file: "rate-limit-planner/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入自有配额接口结构",
+      description:
+        "data 直接传入后端原始响应，adapter 转换为 RateLimitPlannerData；同时演示 palette、formatValue 与 labels 覆盖。",
+      file: "rate-limit-planner/adapter.tsx",
+      directory: false,
     },
     {
       slug: "classic",
@@ -49,7 +76,6 @@ export function Demo() {
       description:
         '使用 surface="classic" 柔和圆角与胶囊徽标，并传入 actual 实测采样点：now 时刻前绘制平滑实测实线，之后绘制计划虚线，并在底部汇总实测与计划偏差。',
       file: "rate-limit-planner/classic.tsx",
-      Demo: RateLimitPlannerClassicDemo,
       directory: false,
     },
     {
@@ -58,48 +84,212 @@ export function Demo() {
       description:
         "按需启用多配额池切换与跨池分流建议（pools）、TPM/RPM/并发多维度联合校验（metrics）、分段动态限额（limitSchedule）与禁排时段（blackoutWindows）、任务执行时间窗/手动锁钉/优先级（window/pinned/priority）、工作日/周末切换与限额倍率扩容模拟（capacityScales）。",
       file: "rate-limit-planner/extensions.tsx",
-      Demo: RateLimitPlannerExtensionsDemo,
       directory: false,
     },
   ],
   api: [
     {
-      name: "runs / defaultRuns / onRunsChange",
-      type: "readonly PlannedRun[] / readonly PlannedRun[] / (runs) => void",
-      defaultValue: "无",
+      name: "data",
+      type: "RateLimitPlannerData | TSource",
+      defaultValue: "—",
       description:
-        "排期任务列表，支持 id、name、start、peak、rpm、concurrency、rise、halfLife、color、days、pool、pinned、priority 与 window 执行区间。",
+        "限流排期数据模型（runs、limit、buffer、startHour、now、actual、checkpoint、metrics、pools、blackoutWindows、limitSchedule、costPerMillionTokens）；缺省时进入空态。",
     },
     {
-      name: "limit / buffer / startHour / limitSchedule / blackoutWindows",
-      type: "number / number / number / RateLimitScheduleSegment[] / RateLimitBlackoutWindow[]",
-      defaultValue: "limit 必填 / 0.8 / 6 / 无 / 无",
-      description:
-        "基础限流上限、安全缓冲线比例、起始整点、按时段变化的阶梯限额及需避开的禁排窗口。",
+      name: "adapter",
+      type: "(source: TSource) => RateLimitPlannerData",
+      defaultValue: "—",
+      description: "把自有接口数据转换为 RateLimitPlannerData；提供时 data 可以是任意结构。",
     },
     {
-      name: "metrics / activeMetric / pools / activePool",
-      type: "RateLimitMetricsConfig / RateLimitMetric / RateLimitPool[] / string",
-      defaultValue: '仅 TPM / "tpm" / 无 / 首个配额池',
-      description:
-        "多维度限流（TPM/RPM/并发）联合优化配置，以及多供应商配额池切换与底栏跨池分流建议。",
+      name: "status",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时有 data 为 success，无 data 为 empty。",
     },
     {
-      name: "now / actual / checkpoint / pinnable",
-      type: "number / readonly number[] / { at, label } / boolean",
-      defaultValue: "无 / 无 / 无 / false",
-      description:
-        "当前时刻（早于 now 的任务自动锁定为运行中）、实测流量采样序列、检查点参考线与是否允许手动锁钉任务。",
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误态展示的错误信息。",
     },
     {
-      name: "today / showDayToggle / capacityScales / costPerMillionTokens / surface",
-      type: '"weekdays"|"weekend" / boolean / number[] / number / "clean"|"classic"',
-      defaultValue: '"weekdays" / 自动 / 无 / 无 / "clean"',
-      description:
-        "工作日/周末切换、What-if 限额倍率扩容模拟器、百万 Token 单价成本估算与 Clean/Classic 视觉表面。",
+      name: "onRetry",
+      type: "() => void",
+      defaultValue: "—",
+      description: "提供时错误态渲染重试按钮。",
+    },
+    {
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
+    },
+    {
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态卡片",
+      description: "替换默认空态。",
+    },
+    {
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
+    },
+    {
+      name: "runs",
+      type: "readonly PlannedRun[]",
+      defaultValue: "—",
+      description: "受控排期任务列表（优先于 data.runs）。",
+    },
+    {
+      name: "onRunsChange",
+      type: "(runs: PlannedRun[]) => void",
+      defaultValue: "—",
+      description: "拖拽、编辑、错峰、添加、移除或撤销导致任务变更时触发。",
+    },
+    {
+      name: "title",
+      type: "ReactNode",
+      defaultValue: '"限流排期"',
+      description: "面板标题，在非成功态保持可见。",
+    },
+    {
+      name: "surface",
+      type: '"clean" | "classic"',
+      defaultValue: '"clean"',
+      description: "视觉表面预设。",
+    },
+    {
+      name: "palette",
+      type: "readonly string[]",
+      defaultValue: "内置任务色板",
+      description: "任务未指定 color 时依次使用的颜色。",
+    },
+    {
+      name: "formatValue",
+      type: "(value: number) => string",
+      defaultValue: "紧凑速率格式",
+      description: "覆盖速率与峰值数值的展示格式。",
+    },
+    {
+      name: "labels",
+      type: "Partial<RateLimitPlannerLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖组件内部全部文案与数据状态提示。",
+    },
+    {
+      name: "selected",
+      type: "string",
+      defaultValue: "—",
+      description: "受控当前选中的任务 ID。",
+    },
+    {
+      name: "defaultSelected",
+      type: "string",
+      defaultValue: "首个任务 ID",
+      description: "非受控初始选中的任务 ID。",
+    },
+    {
+      name: "onSelectedChange",
+      type: "(id: string) => void",
+      defaultValue: "—",
+      description: "选中任务切换时触发。",
+    },
+    {
+      name: "today",
+      type: '"weekdays" | "weekend"',
+      defaultValue: "—",
+      description: "受控日历视角。",
+    },
+    {
+      name: "defaultToday",
+      type: '"weekdays" | "weekend"',
+      defaultValue: '"weekdays"',
+      description: "非受控初始日历视角。",
+    },
+    {
+      name: "onTodayChange",
+      type: '(today: "weekdays" | "weekend") => void',
+      defaultValue: "—",
+      description: "切换工作日/周末视角时触发。",
+    },
+    {
+      name: "showDayToggle",
+      type: "boolean",
+      defaultValue: "存在工作日/周末任务时自动显示",
+      description: "强制显示工作日/周末切换控件。",
+    },
+    {
+      name: "activeMetric",
+      type: '"tpm" | "rpm" | "concurrency"',
+      defaultValue: "—",
+      description: "受控当前限流维度。",
+    },
+    {
+      name: "defaultMetric",
+      type: '"tpm" | "rpm" | "concurrency"',
+      defaultValue: '"tpm"',
+      description: "非受控初始限流维度。",
+    },
+    {
+      name: "onActiveMetricChange",
+      type: "(metric: RateLimitMetric) => void",
+      defaultValue: "—",
+      description: "切换限流维度时触发。",
+    },
+    {
+      name: "activePool",
+      type: "string",
+      defaultValue: "—",
+      description: "受控当前配额池 ID。",
+    },
+    {
+      name: "defaultPool",
+      type: "string",
+      defaultValue: "首个配额池 ID",
+      description: "非受控初始配额池 ID。",
+    },
+    {
+      name: "onActivePoolChange",
+      type: "(poolId: string) => void",
+      defaultValue: "—",
+      description: "切换配额池时触发。",
+    },
+    {
+      name: "pinnable",
+      type: "boolean",
+      defaultValue: "false",
+      description: "允许手动锁钉任务开始时间。",
+    },
+    {
+      name: "capacityScales",
+      type: "readonly number[]",
+      defaultValue: "—",
+      description: "What-if 限额倍率扩容模拟选项列表。",
+    },
+    {
+      name: "capacityScale",
+      type: "number",
+      defaultValue: "—",
+      description: "受控当前限额倍率。",
+    },
+    {
+      name: "defaultCapacityScale",
+      type: "number",
+      defaultValue: "1",
+      description: "非受控初始限额倍率。",
+    },
+    {
+      name: "onCapacityScaleChange",
+      type: "(scale: number) => void",
+      defaultValue: "—",
+      description: "切换限额倍率时触发。",
     },
   ],
   accessibility: [
+    "根容器以标题关联 aria-labelledby，加载态标记 aria-busy，错误态以 role=alert 播报。",
     '每条任务轨采用 role="slider" 语义按钮，支持 ← / →（15 分钟）、Shift+← / → 与 PageUp / PageDown（1 小时）、Home / End（自动受任务 window 区间约束）、Enter 打开设置弹层与 Delete 移除任务。',
     '正在运行或手动锁钉的任务声明 aria-disabled="true" 阻止误拖；所有工具条切换组使用语义化 <fieldset> + aria-pressed，底栏摘要通过 aria-live="polite" 即时播报状态。',
     "超限状态、禁排时段与预演方案均同时通过纹理/虚线与文字标签传达；运行扫光、排期滑移与弹层过渡均遵循 prefers-reduced-motion。",

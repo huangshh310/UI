@@ -1,9 +1,6 @@
 /**
  * Timeline 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import TimelineBasicDemo from "@/demos/timeline/basic";
-import TimelineGitActivityDemo from "@/demos/timeline/git-activity";
-import TimelineHorizontalDemo from "@/demos/timeline/horizontal";
 import type { ComponentDoc } from "./registry.types";
 
 export const TIMELINE_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const TIMELINE_DOC: ComponentDoc = {
     "只读里程碑与活动流时间轴，步骤推进完全由外部 value 控制，支持竖向/横向排布、自定义节点指标与 completed/current/pending 三态高亮。",
   category: "display",
   registryName: "timeline",
-  dependencies: ["class-variance-authority", "lucide-react", "clsx", "tailwind-merge"],
   usage: `import { Timeline, TimelineItem, TimelineIndicator, TimelineSeparator, TimelineContent, TimelineTitle } from "@/components/ui/timeline";
 
 export function Demo() {
@@ -36,14 +32,12 @@ export function Demo() {
       name: "订单履约状态轴",
       description: "受控 value 驱动进度推进，当前步骤环形高亮，已完成步骤实心主色对勾。",
       file: "timeline/basic.tsx",
-      Demo: TimelineBasicDemo,
     },
     {
       slug: "git-activity",
       name: "仓库活动流",
       description: "每个节点覆盖自定义图标，进行中的部署以旋转 spinner 呈现，配相对时间戳。",
       file: "timeline/git-activity.tsx",
-      Demo: TimelineGitActivityDemo,
       directory: false,
     },
     {
@@ -51,7 +45,6 @@ export function Demo() {
       name: "版本里程碑横轴",
       description: '使用 orientation="horizontal"，连接线在节点上方、里程碑横向均匀排布。',
       file: "timeline/horizontal.tsx",
-      Demo: TimelineHorizontalDemo,
       directory: false,
     },
   ],

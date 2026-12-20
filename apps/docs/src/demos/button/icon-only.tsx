@@ -4,7 +4,7 @@
 import { Button } from "@matt-ui/ui";
 import { CopyIcon, GearSixIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
 
-export const ButtonIconOnly = () => (
+const ButtonIconOnly = () => (
   <div className="flex items-center justify-center gap-2">
     <Button size="icon" variant="outline" aria-label="搜索">
       <MagnifyingGlassIcon weight="bold" aria-hidden="true" />
@@ -17,3 +17,5 @@ export const ButtonIconOnly = () => (
     </Button>
   </div>
 );
+
+export default ButtonIconOnly;

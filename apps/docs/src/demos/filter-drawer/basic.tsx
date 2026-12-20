@@ -3,4 +3,6 @@
  */
 import { FilterDrawer } from "@matt-ui/ui/catalog";
 
-export const FilterDrawerBasic = () => <FilterDrawer fit />;
+const FilterDrawerBasic = () => <FilterDrawer fit />;
+
+export default FilterDrawerBasic;

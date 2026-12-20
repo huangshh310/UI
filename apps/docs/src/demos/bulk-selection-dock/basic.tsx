@@ -3,4 +3,6 @@
  */
 import { BulkSelectionDock } from "@matt-ui/ui/catalog";
 
-export const BulkSelectionDockBasic = () => <BulkSelectionDock fit />;
+const BulkSelectionDockBasic = () => <BulkSelectionDock fit />;
+
+export default BulkSelectionDockBasic;

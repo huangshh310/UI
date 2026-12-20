@@ -1,9 +1,6 @@
 /**
  * Kbd 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import KbdBasicDemo from "@/demos/kbd/basic";
-import KbdIconsDemo from "@/demos/kbd/icons";
-import KbdInContextDemo from "@/demos/kbd/in-context";
 import type { ComponentDoc } from "./registry.types";
 
 export const KBD_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const KBD_DOC: ComponentDoc = {
     "键盘按键提示的键帽芯片：语义 kbd 元素承载按键名，键帽质感由底部厚度边线与顶部高光叠出，KbdGroup 把组合快捷键排成一组。",
   category: "display",
   registryName: "kbd",
-  dependencies: ["class-variance-authority", "@base-ui/react"],
   usage: `import { Kbd, KbdGroup } from "@/components/ui/kbd";
 
 export function Demo() {
@@ -31,21 +27,18 @@ export function Demo() {
       name: "基本用法",
       description: "单个按键提示与组合键分组：读出来的顺序即按键顺序。",
       file: "kbd/basic.tsx",
-      Demo: KbdBasicDemo,
     },
     {
       slug: "icons",
       name: "图标修饰键",
       description: "方向键与功能键用 svg 图标表达，图标键帽用 sr-only 文本提供按键名称。",
       file: "kbd/icons.tsx",
-      Demo: KbdIconsDemo,
     },
     {
       slug: "in-context",
       name: "嵌入控件",
       description: "按钮操作后缀与输入框末尾的快捷键提示，与真实表单控件组合。",
       file: "kbd/in-context.tsx",
-      Demo: KbdInContextDemo,
     },
   ],
   api: [

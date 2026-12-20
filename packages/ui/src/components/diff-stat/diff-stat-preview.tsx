@@ -16,47 +16,78 @@ import {
   DIFF_STAT_PREVIEW_DELAY_MS,
 } from "./diff-stat.variants.js";
 
-export const DiffStatPreview = ({
+const renderDiffStatTrigger = ({
   added,
   removed,
-  hunks,
-  fileName,
   size,
-  delay = DIFF_STAT_PREVIEW_DELAY_MS,
-  closeDelay = DIFF_STAT_PREVIEW_CLOSE_DELAY_MS,
-  open,
-  defaultOpen,
-  onOpenChange,
-  maxLines,
-  className,
-  ...props
-}: DiffStatPreviewProps) => {
+  formatValue,
+  labels,
+}: Pick<DiffStatPreviewProps, "added" | "removed" | "size" | "formatValue" | "labels">) => (
+  <span
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 触发器必须可聚焦：键盘聚焦是浮层打开的无障碍硬性通道
+    tabIndex={0}
+    className="inline-flex cursor-default rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+  >
+    <DiffStat
+      added={added}
+      removed={removed}
+      size={size}
+      formatValue={formatValue}
+      labels={labels}
+    />
+  </span>
+);
+
+const nativeSpanProps = (props: DiffStatPreviewProps) => {
+  const {
+    added: _added,
+    removed: _removed,
+    hunks: _hunks,
+    fileName: _fileName,
+    size: _size,
+    delay: _delay,
+    closeDelay: _closeDelay,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    maxLines: _maxLines,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+};
+
+export const DiffStatPreview = (props: DiffStatPreviewProps) => {
   // 与 DiffStat 一致：没有变更时整体不渲染（预览无从谈起）
-  if (added <= 0 && removed <= 0) return null;
+  if (props.added <= 0 && props.removed <= 0) return null;
 
   return (
-    <span data-slot="diff-stat-preview" className={cn("inline-flex", className)} {...props}>
+    <span
+      data-slot="diff-stat-preview"
+      className={cn("inline-flex", props.className)}
+      {...nativeSpanProps(props)}
+    >
       <PreviewCard
-        open={open}
-        defaultOpen={defaultOpen}
-        onOpenChange={onOpenChange}
-        delay={delay}
-        closeDelay={closeDelay}
+        open={props.open}
+        defaultOpen={props.defaultOpen}
+        onOpenChange={props.onOpenChange}
+        delay={props.delay ?? DIFF_STAT_PREVIEW_DELAY_MS}
+        closeDelay={props.closeDelay ?? DIFF_STAT_PREVIEW_CLOSE_DELAY_MS}
         side="bottom"
         align="start"
         sideOffset={6}
         className="p-0"
-        trigger={
-          <span
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 触发器必须可聚焦：键盘聚焦是浮层打开的无障碍硬性通道
-            tabIndex={0}
-            className="inline-flex cursor-default rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <DiffStat added={added} removed={removed} size={size} />
-          </span>
-        }
+        trigger={renderDiffStatTrigger(props)}
       >
-        <DiffPreviewCard hunks={hunks} fileName={fileName} maxLines={maxLines} />
+        <DiffPreviewCard
+          hunks={props.hunks}
+          fileName={props.fileName}
+          maxLines={props.maxLines}
+          formatValue={props.formatValue}
+          labels={props.labels}
+        />
       </PreviewCard>
     </span>
   );

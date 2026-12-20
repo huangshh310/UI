@@ -35,9 +35,12 @@ const ContextGroupNode = ({
   depth: number;
   surface: MenuSurface;
 }) => (
-  <BaseContextMenu.Group>
+  <BaseContextMenu.Group data-slot="context-menu-group">
     {node.label && (
-      <BaseContextMenu.GroupLabel className={menuGroupLabelVariants({ surface })}>
+      <BaseContextMenu.GroupLabel
+        data-slot="context-menu-group-label"
+        className={menuGroupLabelVariants({ surface })}
+      >
         {node.label}
       </BaseContextMenu.GroupLabel>
     )}
@@ -53,6 +56,7 @@ const ContextSubmenuFallback = ({
   surface: MenuSurface;
 }) => (
   <BaseContextMenu.Item
+    data-slot="context-menu-item"
     disabled={item.disabled}
     className={menuItemVariants({ surface, destructive: item.destructive })}
   >
@@ -83,7 +87,10 @@ const ContextSubmenuNode = ({
   });
   return (
     <BaseContextMenu.SubmenuRoot disabled={item.disabled}>
-      <BaseContextMenu.SubmenuTrigger className={triggerClass}>
+      <BaseContextMenu.SubmenuTrigger
+        data-slot="context-menu-submenu-trigger"
+        className={triggerClass}
+      >
         <ContextItemBody item={item} surface={surface} />
         <ChevronRight aria-hidden="true" className="ms-auto size-3.5 text-muted-foreground" />
       </BaseContextMenu.SubmenuTrigger>
@@ -96,7 +103,7 @@ const ContextSubmenuNode = ({
           className={CONTEXT_MENU_POSITIONER_CLASS}
         >
           <BaseContextMenu.Popup
-            data-slot="context-menu"
+            data-slot="context-menu-submenu"
             data-surface={surface}
             className={menuPopupVariants({ surface })}
           >
@@ -115,7 +122,11 @@ const renderContextNode = (
 ): ReactNode => {
   if (item.type === "separator") {
     return (
-      <BaseContextMenu.Separator key={item.id} className={menuSeparatorVariants({ surface })} />
+      <BaseContextMenu.Separator
+        key={item.id}
+        data-slot="context-menu-separator"
+        className={menuSeparatorVariants({ surface })}
+      />
     );
   }
   if (item.type === "group") {

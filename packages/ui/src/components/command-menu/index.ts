@@ -3,6 +3,7 @@ export type {
   CommandMenuAssistantFallback,
   CommandMenuGroup,
   CommandMenuItem,
+  CommandMenuLabels,
   CommandMenuProps,
   CommandMenuSize,
   CommandMenuSubPage,

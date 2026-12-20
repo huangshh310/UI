@@ -3,4 +3,6 @@
  */
 import { CitationFormatter } from "@matt-ui/ui/catalog";
 
-export const CitationFormatterBasic = () => <CitationFormatter fit />;
+const CitationFormatterBasic = () => <CitationFormatter fit />;
+
+export default CitationFormatterBasic;

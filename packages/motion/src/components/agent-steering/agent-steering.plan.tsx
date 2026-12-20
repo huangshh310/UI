@@ -1,103 +1,165 @@
 import { cn } from "@matt-ui/utils";
 import { Check, CircleCheck, CornerDownRight, Pause, Play, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import type { AgentSteeringProps, SteerStep, SteerNote } from "./agent-steering.types.js";
+import { useEffect, useState, type ReactNode } from "react";
+import type {
+  AgentSteeringLabels,
+  AgentSteeringRunState,
+  SteerNote,
+  SteerStep,
+} from "./agent-steering.types.js";
 import { steerButton, steerSpring } from "./agent-steering.variants.js";
 
-type RunStatus = NonNullable<AgentSteeringProps["status"]>;
-function steerElapsed(ms: number, detail: boolean) {
-  const sec = Math.floor(ms / 1000);
-  if (sec < 60) return `${detail ? (ms / 1000).toFixed(1) : sec}s`;
-  return `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, "0")}s`;
-}
 function SteerClock({
   startedAt,
-  status,
+  runState,
   detail = false,
+  formatValue,
 }: {
   startedAt?: number | Date;
-  status: RunStatus;
+  runState: AgentSteeringRunState;
   detail?: boolean;
+  formatValue: (ms: number, detail: boolean) => string;
 }) {
   const start = Number(startedAt);
   const [text, setText] = useState("");
   useEffect(() => {
     if (!Number.isFinite(start)) return;
-    const update = () => setText(steerElapsed(Math.max(0, Date.now() - start), detail));
+    const update = () => setText(formatValue(Math.max(0, Date.now() - start), detail));
     update();
-    if (status !== "running") return;
+    if (runState !== "running") return;
     const timer = setInterval(update, detail ? 100 : 1000);
     return () => clearInterval(timer);
-  }, [start, status, detail]);
-  return Number.isFinite(start) && text ? (
+  }, [start, runState, detail, formatValue]);
+  if (!Number.isFinite(start) || !text) return null;
+  return (
     <>
       {!detail && " · "}
       {text}
     </>
-  ) : null;
+  );
 }
-function SteerRun({ status, startedAt }: { status: RunStatus; startedAt?: number | Date }) {
+
+function SteerRun({
+  runState,
+  startedAt,
+  labels,
+  formatValue,
+}: {
+  runState: AgentSteeringRunState;
+  startedAt?: number | Date;
+  labels: AgentSteeringLabels;
+  formatValue: (ms: number, detail: boolean) => string;
+}) {
+  const statusText = { running: labels.running, paused: labels.paused, done: labels.done }[
+    runState
+  ];
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
       <span
         aria-hidden
         className={cn(
           "relative size-1.5 rounded-full",
-          { paused: "bg-warning", done: "bg-success", running: "bg-(--steer-blue)" }[status],
+          { paused: "bg-warning", done: "bg-success", running: "bg-(--steer-blue)" }[runState],
         )}
       >
-        {status === "running" && (
+        {runState === "running" && (
           <span data-slot="steer-pulse" className="absolute inset-0 rounded-full bg-inherit" />
         )}
       </span>
       <span>
-        {{ running: "运行中", paused: "已暂停", done: "已完成" }[status]}
-        {status !== "paused" && <SteerClock status={status} startedAt={startedAt} />}
+        {statusText}
+        {runState !== "paused" && (
+          <SteerClock runState={runState} startedAt={startedAt} formatValue={formatValue} />
+        )}
       </span>
     </span>
   );
 }
-type SteerHeaderProps = Pick<
-  AgentSteeringProps,
-  "agent" | "title" | "startedAt" | "steps" | "onPause" | "onResume"
-> & { status: RunStatus };
+
+export interface SteerHeaderProps {
+  title: ReactNode;
+  agent?: string;
+  steps?: readonly SteerStep[];
+  runState: AgentSteeringRunState;
+  startedAt?: number | Date;
+  showRunMeta: boolean;
+  labels: AgentSteeringLabels;
+  formatValue: (ms: number, detail: boolean) => string;
+  onPause?: () => void;
+  onResume?: () => void;
+}
+
+function formatStepProgress(
+  steps: readonly SteerStep[],
+  runState: AgentSteeringRunState,
+  labels: AgentSteeringLabels,
+): string {
+  const active = steps.findIndex((s) => s.status === "active");
+  return active >= 0 && runState !== "done"
+    ? labels.stepProgress(active + 1, steps.length)
+    : labels.stepTotal(steps.length);
+}
+
+function SteerHeaderMeta({
+  agent,
+  steps,
+  runState,
+  showRunMeta,
+  labels,
+}: Pick<SteerHeaderProps, "agent" | "steps" | "runState" | "showRunMeta" | "labels">) {
+  const hasSteps = Boolean(showRunMeta && steps?.length);
+  if (!agent && !hasSteps) return null;
+  return (
+    <div className="flex flex-wrap gap-x-1.5 text-xs leading-5 text-muted-foreground">
+      {agent && <bdi className="truncate">{agent}</bdi>}
+      {agent && hasSteps && <span>·</span>}
+      {hasSteps && steps && (
+        <span className="tabular-nums">{formatStepProgress(steps, runState, labels)}</span>
+      )}
+    </div>
+  );
+}
+
 export function SteerHeader(props: SteerHeaderProps) {
-  const { title, agent, status, steps, startedAt, onPause, onResume } = props;
-  const paused = status === "paused",
-    active = steps.findIndex((s) => s.status === "active");
-  const change = paused ? onResume : onPause;
+  const { title, agent, runState, steps, startedAt, showRunMeta, labels, formatValue } = props;
+  const paused = runState === "paused";
+  const change = paused ? props.onResume : props.onPause;
   const Icon = paused ? Play : Pause;
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-0 border-b border-solid border-border px-(--steer-pad) py-[12px]">
+    <div
+      data-slot="steer-header"
+      className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-0 border-b border-solid border-border px-(--steer-pad) py-[12px]"
+    >
       <Sparkles
         aria-hidden
         size={16}
-        className={cn("shrink-0", paused ? "text-warning" : "text-(--steer-blue)")}
+        className={cn("shrink-0", showRunMeta && paused ? "text-warning" : "text-(--steer-blue)")}
         fill="currentColor"
         strokeWidth={1}
       />
       <div className="min-w-0 flex-1 basis-24">
         <h2 className="m-0 text-[13px] leading-5 font-medium wrap-anywhere">{title}</h2>
-        <div className="flex flex-wrap gap-x-1.5 text-xs leading-5 text-muted-foreground">
-          {agent && (
-            <>
-              <bdi className="truncate">{agent}</bdi>
-              <span>·</span>
-            </>
-          )}
-          <span className="tabular-nums">
-            {active >= 0 && status !== "done"
-              ? `第 ${active + 1}/${steps.length} 步`
-              : `共 ${steps.length} 步`}
-          </span>
-        </div>
+        <SteerHeaderMeta
+          agent={agent}
+          steps={steps}
+          runState={runState}
+          showRunMeta={showRunMeta}
+          labels={labels}
+        />
       </div>
-      <SteerRun status={status} startedAt={startedAt} />
-      {change && status !== "done" && (
+      {showRunMeta && (
+        <SteerRun
+          runState={runState}
+          startedAt={startedAt}
+          labels={labels}
+          formatValue={formatValue}
+        />
+      )}
+      {showRunMeta && change && runState !== "done" && (
         <button
           type="button"
-          aria-label={paused ? "继续运行" : "暂停运行"}
+          aria-label={paused ? labels.resume : labels.pause}
           className={cn(steerButton, "size-7 shadow-xs ring-1 ring-border")}
           onClick={change}
         >
@@ -107,6 +169,7 @@ export function SteerHeader(props: SteerHeaderProps) {
     </div>
   );
 }
+
 function SteerMarker({ status, running }: { status: SteerStep["status"]; running: boolean }) {
   if (status === "done")
     return (
@@ -127,7 +190,8 @@ function SteerMarker({ status, running }: { status: SteerStep["status"]; running
     );
   return <span aria-hidden className="size-3 rounded-full border border-dashed border-input" />;
 }
-function SteerPicked({ note }: { note: SteerNote }) {
+
+function SteerPicked({ note, labels }: { note: SteerNote; labels: AgentSteeringLabels }) {
   return (
     <motion.div
       data-slot="steer-picked"
@@ -139,59 +203,100 @@ function SteerPicked({ note }: { note: SteerNote }) {
       <span className="min-w-0 flex-1 basis-20 whitespace-pre-wrap wrap-anywhere">{note.text}</span>
       <span className="ml-auto inline-flex items-center gap-0.5 text-(--steer-blue)">
         <Check size={11} aria-hidden strokeWidth={2.5} />
-        {note.picked === "now" ? "已立即执行" : "已采纳"}
+        {note.picked === "now" ? labels.pickedNow : labels.pickedNext}
       </span>
     </motion.div>
   );
 }
-function SteerDuration({ step, status }: { step: SteerStep; status: RunStatus }) {
+
+function SteerDuration({
+  step,
+  runState,
+  formatValue,
+}: {
+  step: SteerStep;
+  runState: AgentSteeringRunState;
+  formatValue: (ms: number, detail: boolean) => string;
+}) {
   if (step.status === "active")
-    return status === "running" ? (
-      <SteerClock startedAt={step.startedAt} status={status} detail />
+    return runState === "running" ? (
+      <SteerClock startedAt={step.startedAt} runState={runState} detail formatValue={formatValue} />
     ) : null;
   if (typeof step.duration === "string") return step.duration;
   return step.duration !== undefined && Number.isFinite(step.duration)
-    ? steerElapsed(Math.max(0, step.duration), true)
+    ? formatValue(Math.max(0, step.duration), true)
     : null;
 }
-export function SteerPlan({ steps, status }: { steps: readonly SteerStep[]; status: RunStatus }) {
+
+function SteerPlanRow({
+  step,
+  runState,
+  labels,
+  formatValue,
+}: {
+  step: SteerStep;
+  runState: AgentSteeringRunState;
+  labels: AgentSteeringLabels;
+  formatValue: (ms: number, detail: boolean) => string;
+}) {
+  const active = step.status === "active";
+  const running = runState === "running";
   return (
-    <ol aria-label="执行计划" className="m-0 list-none px-(--steer-pad) pt-2.5 pb-3">
-      {steps.map((step) => {
-        const active = step.status === "active",
-          running = status === "running";
-        return (
-          <motion.li
-            layout="position"
-            transition={steerSpring}
-            key={step.id}
-            aria-current={active ? "step" : undefined}
-            className="relative grid grid-cols-[16px_minmax(0,1fr)] items-start gap-x-2.5 py-1.5 before:absolute before:top-[25px] before:bottom-0 before:left-[7.5px] before:w-px before:bg-border last:before:hidden"
+    <motion.li
+      layout="position"
+      transition={steerSpring}
+      aria-current={active ? "step" : undefined}
+      className="relative grid grid-cols-[16px_minmax(0,1fr)] items-start gap-x-2.5 py-1.5 before:absolute before:top-[25px] before:bottom-0 before:left-[7.5px] before:w-px before:bg-border last:before:hidden"
+    >
+      <span className="grid h-5 place-items-center">
+        <SteerMarker status={step.status} running={running} />
+      </span>
+      <div className="min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <bdi
+            data-slot={active && running ? "steer-current" : undefined}
+            className={active ? "font-medium wrap-anywhere" : "wrap-anywhere text-muted-foreground"}
           >
-            <span className="grid h-5 place-items-center">
-              <SteerMarker status={step.status} running={running} />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-start justify-between gap-2">
-                <bdi
-                  data-slot={active && running ? "steer-current" : undefined}
-                  className={
-                    active ? "font-medium wrap-anywhere" : "wrap-anywhere text-muted-foreground"
-                  }
-                >
-                  {step.title}
-                </bdi>
-                <span className="shrink-0 text-xs leading-5 text-muted-foreground tabular-nums">
-                  <SteerDuration step={step} status={status} />
-                </span>
-              </div>
-              {step.notes?.map((note) => (
-                <SteerPicked key={note.id} note={note} />
-              ))}
-            </div>
-          </motion.li>
-        );
-      })}
+            {step.title}
+          </bdi>
+          <span className="shrink-0 text-xs leading-5 text-muted-foreground tabular-nums">
+            <SteerDuration step={step} runState={runState} formatValue={formatValue} />
+          </span>
+        </div>
+        {step.notes?.map((note) => (
+          <SteerPicked key={note.id} note={note} labels={labels} />
+        ))}
+      </div>
+    </motion.li>
+  );
+}
+
+export function SteerPlan({
+  steps,
+  runState,
+  labels,
+  formatValue,
+}: {
+  steps: readonly SteerStep[];
+  runState: AgentSteeringRunState;
+  labels: AgentSteeringLabels;
+  formatValue: (ms: number, detail: boolean) => string;
+}) {
+  return (
+    <ol
+      data-slot="steer-plan"
+      aria-label={labels.planList}
+      className="m-0 list-none px-(--steer-pad) pt-2.5 pb-3"
+    >
+      {steps.map((step) => (
+        <SteerPlanRow
+          key={step.id}
+          step={step}
+          runState={runState}
+          labels={labels}
+          formatValue={formatValue}
+        />
+      ))}
     </ol>
   );
 }

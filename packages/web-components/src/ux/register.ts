@@ -1,4 +1,5 @@
 /** 注册全部跨框架交互自定义元素（<matt-<slug>>）。 */
+import { UX_ELEMENT_DEFINITIONS } from "../components/ux/index.js";
 import { createMattUxElementClass } from "../components/ux-element.js";
 import type { UxKernelSpec } from "../components/ux-runtime.js";
 import { defineElement } from "../utils/dom.js";
@@ -48,8 +49,14 @@ export const UX_KERNEL_SPECS: readonly UxKernelSpec[] = [
 
 export const registerMattUxElements = (): readonly string[] => {
   const tags: string[] = [];
+  // 已改写为数据驱动内核的元素优先注册，同名规格元素随后被 defineElement 守卫跳过
+  for (const [tag, element] of UX_ELEMENT_DEFINITIONS) {
+    defineElement(tag, element);
+    tags.push(tag);
+  }
   for (const spec of UX_KERNEL_SPECS) {
     const tag = `matt-${spec.slug}`;
+    if (tags.includes(tag)) continue;
     defineElement(tag, createMattUxElementClass(spec));
     tags.push(tag);
   }

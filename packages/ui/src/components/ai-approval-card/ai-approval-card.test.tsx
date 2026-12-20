@@ -1,20 +1,47 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AiApprovalCard } from "../../index.js";
+import { AiApprovalCard, type AiApprovalDecision } from "../../index.js";
 
 afterEach(cleanup);
+
+const OPTIONS = [
+  { id: "once", label: "单次授权并记录审计日志" },
+  { id: "session", label: "当前会话内自动放行同类命令" },
+];
+
+function ControlledApprovalCard() {
+  const [option, setOption] = useState("once");
+  return (
+    <AiApprovalCard
+      title="写入边缘配置"
+      options={OPTIONS}
+      option={option}
+      onOptionChange={setOption}
+    />
+  );
+}
 
 describe("AiApprovalCard", () => {
   it("选择执行策略后点击批准执行触发 onApprove 并进入已审计状态", async () => {
     const user = userEvent.setup();
-    const onApprove = vi.fn<(optionId: string) => void>();
+    const onApprove = vi.fn<(optionId: string | undefined) => void>();
+    const onOptionChange = vi.fn<(optionId: string) => void>();
 
-    render(<AiApprovalCard title="授权执行生产迁移脚本" onApprove={onApprove} />);
-    await user.click(screen.getByRole("button", { name: /单次授权并记录审计日志/ }));
+    render(
+      <AiApprovalCard
+        title="授权执行生产迁移脚本"
+        options={OPTIONS}
+        onOptionChange={onOptionChange}
+        onApprove={onApprove}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /当前会话内自动放行同类命令/ }));
+    expect(onOptionChange).toHaveBeenCalledWith("session");
     await user.click(screen.getByRole("button", { name: /^批准执行/ }));
 
-    expect(onApprove).toHaveBeenCalledWith("once");
+    expect(onApprove).toHaveBeenCalledWith("session");
     expect(screen.getByText(/已批准执行/)).toBeTruthy();
   });
 
@@ -75,7 +102,7 @@ describe("AiApprovalCard", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const onExpire = vi.fn<() => void>();
-      const onApprove = vi.fn<(id: string) => void>();
+      const onApprove = vi.fn<(id: string | undefined) => void>();
       render(
         <AiApprovalCard
           title="发送活动邮件"
@@ -105,10 +132,17 @@ describe("AiApprovalCard", () => {
 
   it("⌘A / ⌘D 快捷键触发批准与拒绝，决议后快捷键不再生效", async () => {
     const user = userEvent.setup();
-    const onApprove = vi.fn<(id: string) => void>();
+    const onApprove = vi.fn<(id: string | undefined) => void>();
     const onReject = vi.fn<() => void>();
 
-    render(<AiApprovalCard title="写入边缘配置" onApprove={onApprove} onReject={onReject} />);
+    render(
+      <AiApprovalCard
+        title="写入边缘配置"
+        options={OPTIONS}
+        onApprove={onApprove}
+        onReject={onReject}
+      />,
+    );
     await user.keyboard("{Meta>}a{/Meta}");
     expect(onApprove).toHaveBeenCalledWith("once");
     expect(screen.getByText(/已批准执行/)).toBeTruthy();
@@ -154,5 +188,71 @@ describe("AiApprovalCard", () => {
     // 撤销还原为待决卡片
     await user.click(screen.getByRole("button", { name: "重审" }));
     expect(screen.getByRole("button", { name: /^拒绝/ })).toBeTruthy();
+  });
+
+  it("不内置授权策略与说明文案：未提供 options 时批准回调 undefined", async () => {
+    const user = userEvent.setup();
+    const onApprove = vi.fn<(id: string | undefined) => void>();
+    render(<AiApprovalCard title="写入边缘配置" onApprove={onApprove} />);
+    expect(screen.queryByRole("button", { name: /授权/ })).toBeNull();
+    expect(screen.queryByText(/Agent 请求执行受保护指令/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^批准执行/ }));
+    expect(onApprove).toHaveBeenCalledWith(undefined);
+  });
+
+  it("labels 覆盖按钮、风险与结果文案", async () => {
+    const user = userEvent.setup();
+    render(
+      <AiApprovalCard
+        title="Send email"
+        riskLevel="high"
+        labels={{
+          approve: "Approve",
+          reject: "Deny",
+          approved: "Approved",
+          risk: (level) => (level === "high" ? "High risk" : level),
+        }}
+      />,
+    );
+    expect(screen.getByText("High risk")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Deny/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Approve/ }));
+    expect(screen.getByText(/Approved · 刚刚/)).toBeTruthy();
+  });
+
+  it("受控审批状态：只回调 onDecisionChange，由外部决定是否进入已决态", async () => {
+    const user = userEvent.setup();
+    const changes: AiApprovalDecision[] = [];
+    const { rerender } = render(
+      <AiApprovalCard
+        title="写入边缘配置"
+        decision="pending"
+        onDecisionChange={(next) => changes.push(next)}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /^批准执行/ }));
+    expect(changes).toEqual(["approved"]);
+    expect(screen.queryByText(/已批准执行/)).toBeNull();
+    rerender(<AiApprovalCard title="写入边缘配置" decision="rejected" />);
+    expect(screen.getByText(/已拒绝执行/)).toBeTruthy();
+  });
+
+  it("受控授权策略与非受控初始审批状态", async () => {
+    const user = userEvent.setup();
+    render(<ControlledApprovalCard />);
+    const session = screen.getByRole("button", { name: /当前会话内自动放行同类命令/ });
+    await user.click(session);
+    expect(session.getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    render(<AiApprovalCard title="写入边缘配置" defaultDecision="approved" />);
+    expect(screen.getByText(/已批准执行/)).toBeTruthy();
+  });
+
+  it("loading 时忽略批准操作", async () => {
+    const user = userEvent.setup();
+    const onApprove = vi.fn<(id: string | undefined) => void>();
+    render(<AiApprovalCard title="写入边缘配置" loading onApprove={onApprove} />);
+    await user.click(screen.getByRole("button", { name: /^批准执行/ }));
+    expect(onApprove).not.toHaveBeenCalled();
   });
 });

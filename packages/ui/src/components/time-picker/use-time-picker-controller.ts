@@ -3,7 +3,8 @@
 /**
  * TimePicker 控制器：受控/非受控值、浮层开合、输入会话（draft）与各部件 props 组装。
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { DEFAULT_TIME_PICKER_LABELS } from "./time-picker.model.js";
 import type { TimePickerInputProps } from "./time-picker-input.js";
 import type { TimePickerProps } from "./time-picker.types.js";
 import {
@@ -18,12 +19,19 @@ import {
 import type { TimeOptions, TimeParts } from "./time-utils.js";
 
 const useTimePickerState = (props: TimePickerProps, opts: TimeOptions) => {
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(props.defaultOpen ?? false);
   const [innerValue, setInnerValue] = useState<string | null>(props.defaultValue ?? null);
   const [parts, setParts] = useState<TimeParts>(() =>
     resolveInitialParts(props.value ?? props.defaultValue ?? null, opts),
   );
   const current = props.value !== undefined ? props.value : innerValue;
+  const open = props.open ?? innerOpen;
+
+  const setOpen = (next: boolean) => {
+    if (next === open) return;
+    if (props.open === undefined) setInnerOpen(next);
+    props.onOpenChange?.(next);
+  };
 
   const commit = (next: TimeParts | null) => {
     const serialized = next ? serializeTime(next, opts.granularity) : null;
@@ -52,15 +60,20 @@ const useTimePickerState = (props: TimePickerProps, opts: TimeOptions) => {
 
 type PickerState = ReturnType<typeof useTimePickerState>;
 
-/** 格式化展示文本：locale + 制式 + 精度 */
-const useDisplayText = (current: string | null, opts: TimeOptions) =>
-  current
-    ? formatTimeDisplay(current, {
-        locale: opts.locale,
-        hourCycle: opts.hourCycle,
-        granularity: opts.granularity,
-      })
-    : null;
+/** 格式化展示文本：formatValue 优先，否则按 locale + 制式 + 精度 */
+const useDisplayText = (
+  current: string | null,
+  opts: TimeOptions,
+  formatValue: TimePickerProps["formatValue"],
+) => {
+  if (!current) return null;
+  if (formatValue) return formatValue(current);
+  return formatTimeDisplay(current, {
+    locale: opts.locale,
+    hourCycle: opts.hourCycle,
+    granularity: opts.granularity,
+  });
+};
 
 const useDraftInput = (state: PickerState, opts: TimeOptions, display: string | null) => {
   const [draft, setDraft] = useState<string | null>(null);
@@ -96,7 +109,7 @@ const useDraftInput = (state: PickerState, opts: TimeOptions, display: string | 
       state.commit(valid);
       resetDraft();
     } else {
-      setInputError(parsed ? "该时间不在可选范围内" : "无法识别的时间格式");
+      setInputError(parsed ? opts.labels.outOfRange : opts.labels.invalidFormat);
     }
   };
 
@@ -126,11 +139,15 @@ const buildInputHandlers = (state: PickerState, input: DraftInput, display: stri
 });
 
 /** 解析 props 为运行时配置：默认值合并 */
-const resolveTimeOptions = (props: TimePickerProps): TimeOptions => ({
+const resolveTimeOptions = (
+  props: TimePickerProps,
+  labels: TimeOptions["labels"],
+): TimeOptions => ({
   granularity: props.granularity ?? "minute",
   hourCycle: props.hourCycle ?? 24,
   step: props.step ?? 5,
-  locale: props.locale ?? "zh-CN",
+  locale: props.locale,
+  labels,
   min: props.min,
   max: props.max,
   isTimeUnavailable: props.isTimeUnavailable,
@@ -145,6 +162,7 @@ interface InputAssembly {
   inactive: boolean;
   canClear: boolean;
   baseId: string;
+  labels: TimeOptions["labels"];
   bindRef: (node: HTMLInputElement | null) => void;
 }
 
@@ -156,17 +174,18 @@ const buildStaticInputProps = (a: InputAssembly) => ({
   messageId: a.error || a.props.hint ? `${a.baseId}-message` : undefined,
   open: a.state.open,
   value: a.input.draft ?? a.display ?? "",
-  placeholder: a.props.placeholder ?? "选择时间",
+  placeholder: a.props.placeholder ?? a.labels.placeholder,
+  clearLabel: a.labels.clear,
   invalid: Boolean(a.error),
   canClear: a.canClear,
   disabled: a.props.disabled,
   readOnly: a.props.readOnly,
   required: a.props.required,
-  ...resolveVariantProps(a.props),
+  ...resolveVariantProps(a.props, a.labels),
 });
 
-const resolveVariantProps = (props: TimePickerProps) => ({
-  ariaLabel: props["aria-label"] ?? props.label ?? "选择时间",
+const resolveVariantProps = (props: TimePickerProps, labels: TimeOptions["labels"]) => ({
+  ariaLabel: props["aria-label"] ?? props.label ?? labels.placeholder,
   variant: props.variant ?? "default",
   size: props.size ?? "md",
   radius: props.radius ?? "md",
@@ -193,9 +212,13 @@ const buildInputProps = (a: InputAssembly): TimePickerInputProps => ({
 export const useTimePickerController = (props: TimePickerProps) => {
   const baseId = useId();
   const [anchor, setAnchor] = useState<HTMLInputElement | null>(null);
-  const opts: TimeOptions = resolveTimeOptions(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TIME_PICKER_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const opts: TimeOptions = resolveTimeOptions(props, labels);
   const state = useTimePickerState(props, opts);
-  const display = useDisplayText(state.current, opts);
+  const display = useDisplayText(state.current, opts, props.formatValue);
   const input = useDraftInput(state, opts, display);
 
   const error = props.error ?? input.inputError ?? undefined;
@@ -211,6 +234,7 @@ export const useTimePickerController = (props: TimePickerProps) => {
     inactive,
     canClear,
     baseId,
+    labels,
     bindRef: setAnchor,
   });
 

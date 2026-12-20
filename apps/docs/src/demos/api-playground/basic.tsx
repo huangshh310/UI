@@ -3,4 +3,6 @@
  */
 import { ApiPlayground } from "@matt-ui/ui/catalog";
 
-export const ApiPlaygroundBasic = () => <ApiPlayground fit />;
+const ApiPlaygroundBasic = () => <ApiPlayground fit />;
+
+export default ApiPlaygroundBasic;

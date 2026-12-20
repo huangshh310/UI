@@ -6,14 +6,20 @@
 import { cn } from "@matt-ui/utils";
 import { FileText, GitBranch } from "lucide-react";
 import { Fragment } from "react";
-import type { CommitTrailKind } from "./commit-trail.types.js";
-import { COMMIT_KIND_LABELS, parseCommitMessage } from "./commit-trail.utils.js";
+import type { CommitTrailKind, CommitTrailLabels } from "./commit-trail.types.js";
+import { parseCommitMessage } from "./commit-trail.utils.js";
 import { commitTrailKindVariants } from "./commit-trail.variants.js";
 
-export const CommitTrailKindPill = ({ kind }: { kind?: CommitTrailKind }) =>
+export const CommitTrailKindPill = ({
+  kind,
+  labels,
+}: {
+  kind?: CommitTrailKind;
+  labels: CommitTrailLabels;
+}) =>
   kind ? (
-    <span title={COMMIT_KIND_LABELS[kind]} className={commitTrailKindVariants({ kind })}>
-      {COMMIT_KIND_LABELS[kind]}
+    <span title={labels.kinds[kind]} className={commitTrailKindVariants({ kind })}>
+      {labels.kinds[kind]}
     </span>
   ) : null;
 

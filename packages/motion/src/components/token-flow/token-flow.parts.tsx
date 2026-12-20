@@ -5,6 +5,7 @@ import {
   Bot,
   Brain,
   CheckCircle2,
+  Cpu,
   FileText,
   RefreshCw,
   Settings2,
@@ -14,25 +15,30 @@ import {
   XCircle,
 } from "lucide-react";
 import { useId } from "react";
-import { formatFlowCost, formatFlowTokens, type NodeSummary } from "./token-flow.model.js";
-import type { TokenFlowUnit, TokenLink } from "./token-flow.types.js";
+import type { NodeSummary } from "./token-flow.model.js";
+import type { TokenFlowLabels, TokenFlowUnit, TokenLink } from "./token-flow.types.js";
 import { tflNodeCard } from "./token-flow.variants.js";
 
 export function UnitToggle({
   unit,
+  labels,
   onChange,
 }: {
   unit: TokenFlowUnit;
+  labels: Pick<TokenFlowLabels, "unitGroup" | "unitTokens" | "unitCost">;
   onChange: (next: TokenFlowUnit) => void;
 }) {
   const name = useId();
   const opts: { value: TokenFlowUnit; label: string }[] = [
-    { value: "tokens", label: "Tokens" },
-    { value: "cost", label: "$" },
+    { value: "tokens", label: labels.unitTokens },
+    { value: "cost", label: labels.unitCost },
   ];
   return (
-    <fieldset className="m-0 inline-flex items-center rounded-lg bg-muted p-0.5 border-0 group-data-[surface=classic]/tfl:ring-1 group-data-[surface=classic]/tfl:ring-border">
-      <legend className="sr-only">计量单位</legend>
+    <fieldset
+      data-slot="token-flow-unit-toggle"
+      className="m-0 inline-flex items-center rounded-lg border-0 bg-muted p-0.5 group-data-[surface=classic]/tfl:ring-1 group-data-[surface=classic]/tfl:ring-border"
+    >
+      <legend className="sr-only">{labels.unitGroup}</legend>
       {opts.map((opt) => {
         const active = unit === opt.value;
         return (
@@ -61,48 +67,6 @@ export function UnitToggle({
   );
 }
 
-function ModelFamilyIcon({ label }: { label: string }) {
-  const key = label.toLowerCase();
-  if (key.includes("claude") || key.includes("sonnet") || key.includes("opus")) {
-    return (
-      <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-          <line
-            key={deg}
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="1.7"
-            transform={`rotate(${deg} 8 8)`}
-            x1="8"
-            x2="8"
-            y1="2.2"
-            y2="5.4"
-          />
-        ))}
-      </svg>
-    );
-  }
-  if (key.includes("gemini") || key.includes("flash")) {
-    return (
-      <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
-        <path d="M8 1.5L9.9 6.1L14.5 8L9.9 9.9L8 14.5L6.1 9.9L1.5 8L6.1 6.1Z" fill="currentColor" />
-      </svg>
-    );
-  }
-  return (
-    <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
-      <polygon
-        fill="none"
-        points="8,2 13.2,5 13.2,11 8,14 2.8,11 2.8,5"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-      />
-      <circle cx="8" cy="8" fill="currentColor" r="2" />
-    </svg>
-  );
-}
-
 function resolveFlowIcon(node: NodeSummary) {
   if (node.tone === "delivered") return <CheckCircle2 size={13} />;
   if (node.tone === "retried") return <RefreshCw size={13} />;
@@ -113,7 +77,7 @@ function resolveFlowIcon(node: NodeSummary) {
   if (node.kind === "file") return <FileText size={13} />;
   if (node.kind === "memory") return <Brain size={13} />;
   if (node.kind === "agent") return <Bot size={13} />;
-  return <ModelFamilyIcon label={node.label} />;
+  return <Cpu size={13} />;
 }
 
 function FlowNodeGlyph({ node }: { node: NodeSummary }) {
@@ -131,7 +95,13 @@ function FlowNodeGlyph({ node }: { node: NodeSummary }) {
   );
 }
 
-function NodeShareMeter({ node }: { node: NodeSummary }) {
+function NodeShareMeter({
+  node,
+  labels,
+}: {
+  node: NodeSummary;
+  labels: Pick<TokenFlowLabels, "pricePerThousand">;
+}) {
   return (
     <span className="mt-1 flex items-center gap-2">
       <span
@@ -154,7 +124,7 @@ function NodeShareMeter({ node }: { node: NodeSummary }) {
         )}
       </span>
       <span className="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">
-        {node.price !== undefined ? `$${(node.price / 1000).toFixed(4)}/1K` : `${node.share}%`}
+        {node.price !== undefined ? labels.pricePerThousand(node.price) : `${node.share}%`}
       </span>
     </span>
   );
@@ -166,15 +136,20 @@ export function FlowNodeCard(props: {
   classicAccent: boolean;
   selected: boolean;
   dimmed: boolean;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: Pick<TokenFlowLabels, "pricePerThousand">;
   onSelect: () => void;
 }) {
-  const { node, unit, classicAccent, selected, dimmed, onSelect } = props;
-  const primary = unit === "tokens" ? formatFlowTokens(node.tokens) : formatFlowCost(node.cost);
-  const secondary = unit === "tokens" ? formatFlowCost(node.cost) : formatFlowTokens(node.tokens);
+  const { node, unit, classicAccent, selected, dimmed, formatValue, labels, onSelect } = props;
+  const primary =
+    unit === "tokens" ? formatValue(node.tokens, "tokens") : formatValue(node.cost, "cost");
+  const secondary =
+    unit === "tokens" ? formatValue(node.cost, "cost") : formatValue(node.tokens, "tokens");
 
   return (
     <button
       type="button"
+      data-slot="token-flow-node"
       data-tf-node={node.id}
       aria-pressed={selected}
       onClick={onSelect}
@@ -195,7 +170,7 @@ export function FlowNodeCard(props: {
           </span>
         </span>
       </span>
-      <NodeShareMeter node={node} />
+      <NodeShareMeter node={node} labels={labels} />
     </button>
   );
 }
@@ -205,11 +180,13 @@ function FlowLinkList({
   items,
   nameMap,
   pickId,
+  formatValue,
 }: {
   title: string;
   items: readonly TokenLink[];
   nameMap: Map<string, string>;
   pickId: (l: TokenLink) => string;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
 }) {
   if (items.length === 0) return null;
   return (
@@ -223,10 +200,44 @@ function FlowLinkList({
             className="m-0 flex justify-between text-[11.5px] tabular-nums"
           >
             <span className="truncate">{nameMap.get(peer) ?? peer}</span>
-            <span>{formatFlowTokens(l.tokens)}</span>
+            <span>{formatValue(l.tokens, "tokens")}</span>
           </p>
         );
       })}
+    </div>
+  );
+}
+
+function FlowDetailHeader({
+  node,
+  formatValue,
+  labels,
+  onClose,
+}: {
+  node: NodeSummary;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        <p className="m-0 font-semibold text-card-foreground">
+          {labels.nodeDetailTitle(node.label)}
+        </p>
+        <p className="m-0 text-[11.5px] text-muted-foreground tabular-nums">
+          {formatValue(node.tokens, "tokens")} {labels.tokensSuffix} ·{" "}
+          {formatValue(node.cost, "cost")} · {labels.nodeShare(node.share)}
+        </p>
+      </div>
+      <button
+        type="button"
+        aria-label={labels.closeDetail}
+        onClick={onClose}
+        className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <X size={13} />
+      </button>
     </div>
   );
 }
@@ -235,44 +246,37 @@ export function FlowNodeDetail({
   node,
   links,
   nameMap,
+  formatValue,
+  labels,
   onClose,
 }: {
   node: NodeSummary;
   links: readonly TokenLink[];
   nameMap: Map<string, string>;
+  formatValue: (value: number, unit: TokenFlowUnit) => string;
+  labels: TokenFlowLabels;
   onClose: () => void;
 }) {
   return (
-    <div className="mt-3 rounded-xl bg-card p-3.5 text-xs ring-1 ring-border shadow-xs">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="m-0 font-semibold text-card-foreground">{node.label} 详情</p>
-          <p className="m-0 text-[11.5px] text-muted-foreground tabular-nums">
-            {formatFlowTokens(node.tokens)} tokens · {formatFlowCost(node.cost)} · 占比 {node.share}
-            %
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="关闭节点详情"
-          onClick={onClose}
-          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted"
-        >
-          <X size={13} />
-        </button>
-      </div>
+    <div
+      data-slot="token-flow-detail"
+      className="mt-3 rounded-xl bg-card p-3.5 text-xs ring-1 ring-border shadow-xs"
+    >
+      <FlowDetailHeader node={node} formatValue={formatValue} labels={labels} onClose={onClose} />
       <div className="mt-2.5 grid grid-cols-1 gap-2 @min-[28rem]/tfl:grid-cols-2">
         <FlowLinkList
           items={links.filter((l) => l.to === node.id)}
           nameMap={nameMap}
           pickId={(l) => l.from}
-          title="来源"
+          title={labels.inboundHeading}
+          formatValue={formatValue}
         />
         <FlowLinkList
           items={links.filter((l) => l.from === node.id)}
           nameMap={nameMap}
           pickId={(l) => l.to}
-          title="去向"
+          title={labels.outboundHeading}
+          formatValue={formatValue}
         />
       </div>
     </div>

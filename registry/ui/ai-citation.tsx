@@ -3,12 +3,22 @@
 
 /**
  * AiCitation：现代行内引用角标、来源胶囊条与分层溯源预览卡片。
+ * 数据由使用者提供（data，可经 adapter 转换），支持加载 / 空 / 错误状态与受控来源切换。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ArrowUpRight, BookOpen, FileText, Globe } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useMemo, useState } from "react";
 
 export const citationShellVariants = cva("flex w-full flex-col text-card-foreground", {
   variants: {
@@ -24,78 +34,103 @@ export const citationShellVariants = cva("flex w-full flex-col text-card-foregro
   },
 });
 
-export const CITATION_DEFAULT_ANSWER =
-  "组件平台遵循单交互底座规约，在浅色与深色下自动维持 WCAG AA 对比度，并通过扁平化生成器输出零冗余 Registry 单文件。";
-
-export const CITATION_DEFAULT_SOURCES: AiCitationSource[] = [
-  {
-    id: "adr",
-    index: 1,
-    title: "ADR-001 交互底座选型规约",
-    domain: "docs/architecture",
-    badge: "ADR",
-    score: "98% 匹配",
-    publishedAt: "2026-11",
-    snippet: "一个组件的交互行为只来自一个交互底座；对外统一暴露自有类型接口，保持底层实现可替换。",
-  },
-  {
-    id: "wcag",
-    index: 2,
-    title: "WCAG 1.4.11 双主题对比度门禁",
-    domain: "packages/tokens",
-    badge: "SPEC",
-    score: "95% 匹配",
-    publishedAt: "2026-11",
-    snippet: "所有前景与表面对比度不低于 4.5:1，输入框边线与焦点环对背景不低于 3:1。",
-  },
-  {
-    id: "reg",
-    index: 3,
-    title: "组件 Registry 源码扁平化器",
-    domain: "scripts/registry",
-    badge: "CODE",
-    score: "91% 匹配",
-    publishedAt: "2026-11",
-    snippet: "兄弟目录导入自动登记为 registryDependencies，使用者单条命令即可拉取完整依赖图。",
-  },
-];
+export const DEFAULT_AI_CITATION_LABELS: AiCitationLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无引用来源",
+  sourcesHeading: "参考来源",
+  citationBadge: (index) => `引用 ${index}`,
+  relevance: (score) => `相关度 ${score}`,
+  openSource: (domain) => `打开原文 ${domain}`,
+  updatedAt: (date) => `更新于 ${date}`,
+};
 export type AiCitationVariant = "card" | "popover" | "inline";
 
+/** 单条检索知识源 */
 export interface AiCitationSource {
   id: string;
   index: number;
   title: string;
   domain: string;
   snippet: string;
-  score?: string;
+  /** 匹配度评分：可传 0~100 数字或已格式化文本 */
+  score?: number | string;
   badge?: string;
-  /** 可选原文链接地址 */
+  /** 可选原文链接地址（仅允许 http / https） */
   url?: string;
   /** 可选文档更新或发布时间 */
-  publishedAt?: string;
+  publishedAt?: Date | string | number;
 }
 
-export interface AiCitationProps {
-  /** 视觉布局形态：标准溯源卡（card）、磨砂浮层预览（popover）或极简内联条（inline） */
-  variant?: AiCitationVariant;
+/** 组件数据模型：可选 AI 回答正文与检索来源列表 */
+export interface AiCitationData {
   /** 可选 AI 回答正文（展示行内角标与下方来源卡片的联动上下文） */
   answer?: string;
   /** 检索到的知识源列表 */
-  sources?: AiCitationSource[];
-  /** 初始激活的来源 ID */
-  defaultActiveId?: string;
-  /** 切换来源回调 */
-  onSelect?: (source: AiCitationSource) => void;
-  /** 自定义类名 */
-  className?: string;
+  sources: readonly AiCitationSource[];
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AiCitationLabels extends DataStateLabels {
+  /** 来源条标题 */
+  sourcesHeading: string;
+  /** 行内角标按钮的无障碍名称 */
+  citationBadge: (index: number) => string;
+  /** 匹配度标签模板 */
+  relevance: (score: string) => string;
+  /** 原文外链按钮的无障碍名称 */
+  openSource: (domain: string) => string;
+  /** 文档更新时间文案 */
+  updatedAt: (date: string) => string;
+}
+
+export interface AiCitationBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title" | "onSelect">, DataStatusProps {
+  /** 可选顶部标题；非成功态时保持可见 */
+  title?: ReactNode;
+  /** 视觉布局形态：标准溯源卡（card）、磨砂浮层预览（popover）或无框内联条（inline） */
+  variant?: AiCitationVariant;
+  /** 受控的当前激活来源 ID */
+  activeId?: string;
+  /** 非受控的初始激活来源 ID */
+  defaultActiveId?: string;
+  /** 当前激活来源 ID 变化时触发 */
+  onActiveIdChange?: (id: string) => void;
+  /** 点击切换来源时回调对应的来源数据 */
+  onSelect?: (source: AiCitationSource) => void;
+  /** 覆盖数字型 score 的格式化（入参为数值） */
+  formatValue?: (score: number) => string;
+  /** 覆盖 publishedAt 的日期格式化 */
+  formatDate?: (date: Date | string | number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiCitationLabels>;
+}
+
+export type AiCitationProps<TSource = AiCitationData> = AiCitationBaseProps &
+  DataSourceProps<AiCitationData, TSource>;
 const CITATION_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-const formatRelevanceLabel = (score?: string) => {
-  if (!score) return null;
-  const match = score.match(/(\d+)/);
-  return match ? `相关度 ${Math.min(100, Number(match[1]))}%` : score;
+const defaultFormatScore = (score: number): string => {
+  const clamped = Math.max(0, Math.min(100, score));
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(clamped)}%`;
+};
+
+const defaultFormatDate = (value: Date | string | number): string => {
+  if (typeof value === "string") return value;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+};
+
+const formatRelevanceLabel = (
+  score: number | string | undefined,
+  formatValue: (score: number) => string,
+  labels: AiCitationLabels,
+): string | null => {
+  if (score === undefined) return null;
+  if (typeof score === "number") return labels.relevance(formatValue(score));
+  const match = score.match(/(\d+(?:\.\d+)?)/);
+  return match ? labels.relevance(formatValue(Number(match[1]))) : score;
 };
 
 const gridColumnsClass = (count: number) => {
@@ -108,14 +143,16 @@ const CitationAnswerBlock = ({
   answer,
   sources,
   activeId,
+  labels,
   onPick,
 }: {
   answer: string;
-  sources: AiCitationSource[];
+  sources: readonly AiCitationSource[];
   activeId?: string;
+  labels: AiCitationLabels;
   onPick: (src: AiCitationSource) => void;
 }) => (
-  <p className="m-0 text-sm leading-relaxed text-foreground/95">
+  <p data-slot="citation-answer" className="m-0 text-sm leading-relaxed text-foreground/95">
     <span>{answer}</span>
     {sources.length > 0 && (
       <span className="ml-1.5 inline-flex flex-wrap items-center gap-1 align-middle">
@@ -125,7 +162,7 @@ const CitationAnswerBlock = ({
             <button
               key={src.id}
               type="button"
-              aria-label={`引用 ${src.index}`}
+              aria-label={labels.citationBadge(src.index)}
               aria-pressed={isSelected}
               onClick={() => onPick(src)}
               className={cn(
@@ -156,6 +193,7 @@ const CitationSourceCard = ({
 }) => (
   <button
     type="button"
+    data-slot="citation-source-card"
     aria-pressed={selected}
     onClick={() => onPick(source)}
     className={cn(
@@ -188,16 +226,18 @@ const CitationSourceCard = ({
 const CitationSourceStrip = ({
   sources,
   activeId,
+  labels,
   onPick,
 }: {
-  sources: AiCitationSource[];
+  sources: readonly AiCitationSource[];
   activeId?: string;
+  labels: AiCitationLabels;
   onPick: (src: AiCitationSource) => void;
 }) => (
-  <div className="flex flex-col gap-2">
+  <div data-slot="citation-sources" className="flex flex-col gap-2">
     <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
       <BookOpen aria-hidden="true" className="size-3 shrink-0" />
-      <span>参考来源</span>
+      <span>{labels.sourcesHeading}</span>
       <span className="font-mono tabular-nums">({sources.length})</span>
     </div>
     <div className={cn("grid gap-2", gridColumnsClass(sources.length))}>
@@ -223,8 +263,16 @@ const toSafeExternalUrl = (raw?: string): string | undefined => {
   }
 };
 
-const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
-  const relevance = formatRelevanceLabel(source.score);
+const CitationPreviewHeader = ({
+  source,
+  formatValue,
+  labels,
+}: {
+  source: AiCitationSource;
+  formatValue: (score: number) => string;
+  labels: AiCitationLabels;
+}) => {
+  const relevance = formatRelevanceLabel(source.score, formatValue, labels);
   const safeUrl = toSafeExternalUrl(source.url);
   const SourceIcon = safeUrl ? Globe : FileText;
   return (
@@ -246,12 +294,12 @@ const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
             {relevance}
           </span>
         )}
-        {safeUrl ? (
+        {safeUrl && (
           <a
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`打开原文 ${source.domain}`}
+            aria-label={labels.openSource(source.domain)}
             className={cn(
               "inline-flex size-6 items-center justify-center rounded-md border border-solid border-border/75 bg-card text-foreground transition-colors duration-(--ui-duration-fast) hover:border-foreground/30 hover:bg-accent dark:border-white/10 dark:bg-white/[0.05]",
               CITATION_FOCUS_RING,
@@ -259,13 +307,6 @@ const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
           >
             <ArrowUpRight aria-hidden="true" className="size-3.5" />
           </a>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground/70"
-          >
-            <ArrowUpRight className="size-3.5" />
-          </span>
         )}
       </div>
     </div>
@@ -275,72 +316,192 @@ const CitationPreviewHeader = ({ source }: { source: AiCitationSource }) => {
 const CitationSourcePreview = ({
   source,
   inline,
+  formatValue,
+  formatDate,
+  labels,
 }: {
   source: AiCitationSource;
   inline: boolean;
-}) => (
-  <div
-    className={cn(
-      "flex flex-col gap-2.5 rounded-lg border border-solid p-3.5",
-      inline
-        ? "border-border bg-card shadow-xs dark:border-white/10"
-        : "border-border/80 bg-muted/35 dark:border-white/10 dark:bg-white/[0.03]",
-    )}
-  >
-    <CitationPreviewHeader source={source} />
-    <blockquote className="m-0 border-l-2 border-solid border-foreground/20 pl-3 text-[13px] leading-relaxed text-foreground/90 dark:border-white/25">
-      “{source.snippet}”
-    </blockquote>
-    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
-      <div className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate">{source.domain}</span>
-        {source.publishedAt && <span className="shrink-0">· 更新于 {source.publishedAt}</span>}
-      </div>
-      {source.badge && (
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground dark:bg-white/[0.06]">
-          {source.badge}
-        </span>
+  formatValue: (score: number) => string;
+  formatDate: (date: Date | string | number) => string;
+  labels: AiCitationLabels;
+}) => {
+  const formattedDate =
+    source.publishedAt !== undefined ? formatDate(source.publishedAt) : undefined;
+  return (
+    <div
+      data-slot="citation-preview"
+      className={cn(
+        "flex flex-col gap-2.5 rounded-lg border border-solid p-3.5",
+        inline
+          ? "border-border bg-card shadow-xs dark:border-white/10"
+          : "border-border/80 bg-muted/35 dark:border-white/10 dark:bg-white/[0.03]",
       )}
+    >
+      <CitationPreviewHeader source={source} formatValue={formatValue} labels={labels} />
+      <blockquote className="m-0 border-l-2 border-solid border-foreground/20 pl-3 text-[13px] leading-relaxed text-foreground/90 dark:border-white/25">
+        “{source.snippet}”
+      </blockquote>
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{source.domain}</span>
+          {formattedDate && <span className="shrink-0">· {labels.updatedAt(formattedDate)}</span>}
+        </div>
+        {source.badge && (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground dark:bg-white/[0.06]">
+            {source.badge}
+          </span>
+        )}
+      </div>
     </div>
-  </div>
-);
-const resolveCitationDefaults = (props: AiCitationProps) => {
-  const sources = props.sources ?? CITATION_DEFAULT_SOURCES;
-  return {
-    variant: props.variant ?? "card",
-    answer: props.answer ?? CITATION_DEFAULT_ANSWER,
-    sources,
-    initialId: props.defaultActiveId ?? sources[0]?.id ?? "",
-  };
+  );
 };
+function nativeDivProps<TSource>(props: AiCitationProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    variant: _variant,
+    activeId: _activeId,
+    defaultActiveId: _defaultActiveId,
+    onActiveIdChange: _onActiveIdChange,
+    onSelect: _onSelect,
+    formatValue: _formatValue,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
-export const AiCitation = (props: AiCitationProps) => {
-  const cfg = resolveCitationDefaults(props);
-  const [activeId, setActiveId] = useState(cfg.initialId);
-  const active = cfg.sources.find((s) => s.id === activeId) ?? cfg.sources[0];
-  const isInline = cfg.variant === "inline";
+function CitationContent({
+  data,
+  active,
+  variant,
+  labels,
+  formatValue,
+  formatDate,
+  onPick,
+}: {
+  data: AiCitationData;
+  active?: AiCitationSource;
+  variant: AiCitationVariant;
+  labels: AiCitationLabels;
+  formatValue: (score: number) => string;
+  formatDate: (date: Date | string | number) => string;
+  onPick: (src: AiCitationSource) => void;
+}) {
+  return (
+    <>
+      {data.answer && (
+        <CitationAnswerBlock
+          answer={data.answer}
+          sources={data.sources}
+          activeId={active?.id}
+          labels={labels}
+          onPick={onPick}
+        />
+      )}
+      <CitationSourceStrip
+        sources={data.sources}
+        activeId={active?.id}
+        labels={labels}
+        onPick={onPick}
+      />
+      {active && (
+        <CitationSourcePreview
+          source={active}
+          inline={variant === "inline"}
+          formatValue={formatValue}
+          formatDate={formatDate}
+          labels={labels}
+        />
+      )}
+    </>
+  );
+}
+
+function useCitationState<TSource>(props: AiCitationProps<TSource>) {
+  const data = useAdaptedData(props);
+  const sources = data?.sources ?? [];
+  const status = resolveDataStatus(props.status, sources.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_CITATION_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const [innerActiveId, setInnerActiveId] = useState(props.defaultActiveId ?? "");
+  const currentId = props.activeId ?? innerActiveId;
+  const active = sources.find((src) => src.id === currentId) ?? sources[0];
 
   const handlePick = (src: AiCitationSource) => {
-    setActiveId(src.id);
+    if (props.activeId === undefined) setInnerActiveId(src.id);
+    props.onActiveIdChange?.(src.id);
     props.onSelect?.(src);
   };
+
+  return {
+    status,
+    settled: status === "success" ? data : undefined,
+    variant: props.variant ?? "card",
+    labels,
+    active,
+    formatValue: props.formatValue ?? defaultFormatScore,
+    formatDate: props.formatDate ?? defaultFormatDate,
+    handlePick,
+  };
+}
+
+export function AiCitation<TSource = AiCitationData>(props: AiCitationProps<TSource>) {
+  const s = useCitationState(props);
+  const titleId = useId();
 
   return (
     <div
       data-slot="ai-citation"
-      data-variant={cfg.variant}
-      className={cn(citationShellVariants({ variant: cfg.variant }), props.className)}
+      data-variant={s.variant}
+      data-status={s.status}
+      aria-labelledby={props.title ? titleId : undefined}
+      aria-busy={s.status === "loading" || undefined}
+      className={cn(citationShellVariants({ variant: s.variant }), props.className)}
+      {...nativeDivProps(props)}
     >
-      {cfg.answer && (
-        <CitationAnswerBlock
-          answer={cfg.answer}
-          sources={cfg.sources}
-          activeId={active?.id}
-          onPick={handlePick}
-        />
+      {props.title && (
+        <h2
+          id={titleId}
+          data-slot="citation-header"
+          className="m-0 text-sm leading-5 font-semibold text-foreground"
+        >
+          {props.title}
+        </h2>
       )}
-      <CitationSourceStrip sources={cfg.sources} activeId={active?.id} onPick={handlePick} />
-      {active && <CitationSourcePreview source={active} inline={isInline} />}
+      <DataState
+        status={s.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={s.labels}
+      >
+        {s.settled && (
+          <CitationContent
+            data={s.settled}
+            active={s.active}
+            variant={s.variant}
+            labels={s.labels}
+            formatValue={s.formatValue}
+            formatDate={s.formatDate}
+            onPick={s.handlePick}
+          />
+        )}
+      </DataState>
     </div>
   );
-};
+}

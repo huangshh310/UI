@@ -1,7 +1,9 @@
 "use client";
-import { AgentFleet, type FleetAgent, type FleetAction } from "@matt-ui/motion";
+
+import { AgentFleet, type FleetAction, type FleetAgent } from "@matt-ui/motion";
 import { useEffect, useState } from "react";
-import { initial } from "./agents";
+import { INITIAL_FLEET } from "./data";
+
 function finish(agent: FleetAgent, now: number): FleetAgent {
   return {
     ...agent,
@@ -10,6 +12,7 @@ function finish(agent: FleetAgent, now: number): FleetAgent {
     steps: agent.steps?.map((step) => ({ ...step, status: "done" })),
   };
 }
+
 function finishRelease(
   agent: FleetAgent,
   children: readonly FleetAgent[],
@@ -22,6 +25,7 @@ function finishRelease(
     ),
   };
 }
+
 function advance(agents: readonly FleetAgent[], now: number): FleetAgent[] {
   return agents.map((agent) => {
     if (agent.status !== "running") return agent;
@@ -37,8 +41,9 @@ function advance(agents: readonly FleetAgent[], now: number): FleetAgent[] {
     return { ...agent, children, cost };
   });
 }
-export function AgentFleetBasic() {
-  const [state, setState] = useState({ agents: initial, now: 0 });
+
+export default function AgentFleetBasic() {
+  const [state, setState] = useState({ agents: INITIAL_FLEET, now: 0 });
   useEffect(() => {
     const timer = window.setInterval(
       () =>
@@ -47,6 +52,7 @@ export function AgentFleetBasic() {
     );
     return () => window.clearInterval(timer);
   }, []);
+
   function resolve(target: FleetAgent, action: FleetAction) {
     setState(({ agents, now }) => {
       const status = action === "approve" ? "done" : action === "retry" ? "running" : "stopped";
@@ -70,7 +76,6 @@ export function AgentFleetBasic() {
       };
     });
   }
-  return (
-    <AgentFleet title="智能体分组" agents={state.agents} now={state.now} onResolve={resolve} />
-  );
+
+  return <AgentFleet title="智能体分组" data={state.agents} now={state.now} onResolve={resolve} />;
 }

@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import {
   computeDailyAverage,
   computeUsageState,
-  formatMeterInt,
+  type MeterView,
 } from "./plan-usage-meter.model.js";
 import type {
   PlanUsageDay,
@@ -25,32 +25,33 @@ interface DayBarProps {
   day: PlanUsageDay;
   idx: number;
   max: number;
-  unit: string;
   active: boolean;
   dimmed: boolean;
-  reducedMotion: boolean;
+  view: MeterView;
   onHover: (day: PlanUsageDay) => void;
+  onSelect?: (day: PlanUsageDay) => void;
 }
 
 const SparklineDayBar = ({
   day,
   idx,
   max,
-  unit,
   active,
   dimmed,
-  reducedMotion,
+  view,
   onHover,
+  onSelect,
 }: DayBarProps) => {
-  const isFuture = day.value === null;
-  const heightPct = isFuture ? 7 : Math.max(14, (day.value! / max) * 100);
-  const skipAnim = reducedMotion || isFuture;
+  const value = day.value;
+  const skipAnim = view.reducedMotion || value === null;
   return (
     <motion.button
       type="button"
-      disabled={isFuture}
+      disabled={value === null}
       aria-label={
-        isFuture ? `${day.label} 尚无数据` : `${day.label} ${formatMeterInt(day.value!)} ${unit}`
+        value === null
+          ? view.labels.dayNoData(day.label)
+          : view.labels.dayValue(day.label, view.format(value, 0), view.unit)
       }
       initial={skipAnim ? false : { scaleY: 0 }}
       animate={{ scaleY: 1 }}
@@ -59,12 +60,16 @@ const SparklineDayBar = ({
           ? { duration: 0 }
           : { duration: 0.48, delay: Math.min(0.4, idx * 0.016), ease: [0.22, 1, 0.36, 1] }
       }
-      onMouseEnter={() => !isFuture && onHover(day)}
-      onFocus={() => !isFuture && onHover(day)}
-      style={{ height: `${heightPct}%`, transformOrigin: "bottom" }}
+      onMouseEnter={() => value !== null && onHover(day)}
+      onFocus={() => value !== null && onHover(day)}
+      onClick={() => onSelect?.(day)}
+      style={{
+        height: `${value === null ? 7 : Math.max(14, (value / max) * 100)}%`,
+        transformOrigin: "bottom",
+      }}
       className={cn(
         "flex-1 rounded-[2px] border-0 p-0 transition-all",
-        dayBarStyleClass(isFuture, active, dimmed),
+        dayBarStyleClass(value === null, active, dimmed),
       )}
     />
   );
@@ -73,24 +78,24 @@ const SparklineDayBar = ({
 const SparklineCaption = ({
   hoveredDay,
   avg,
-  unit,
+  view,
 }: {
   hoveredDay: PlanUsageDay | null;
   avg: number;
-  unit: string;
+  view: MeterView;
 }) => (
   <div className="flex items-center justify-between gap-2 text-[11px]">
-    <span className="font-medium tracking-[0.04em] uppercase text-muted-foreground">每日趋势</span>
+    <span className="font-medium tracking-[0.04em] uppercase text-muted-foreground">
+      {view.labels.dailyTrend}
+    </span>
     <span className="text-muted-foreground">
       {hoveredDay && hoveredDay.value !== null ? (
         <>
           <strong className="font-medium text-foreground">{hoveredDay.label}</strong> ·{" "}
-          {formatMeterInt(hoveredDay.value)} {unit}
+          {view.format(hoveredDay.value, 0)} {view.unit}
         </>
       ) : (
-        <>
-          日均 <strong className="font-medium text-foreground">{formatMeterInt(avg)}</strong> / 天
-        </>
+        view.labels.dailyAverage(view.format(avg, 0))
       )}
     </span>
   </div>
@@ -98,28 +103,28 @@ const SparklineCaption = ({
 
 export const UsageDailySparkline = ({
   daily,
-  unit,
   hoveredDay,
-  reducedMotion,
+  view,
   onHoverDay,
+  onSelectDay,
 }: {
   daily?: readonly PlanUsageDay[];
-  unit: string;
   hoveredDay: PlanUsageDay | null;
-  reducedMotion: boolean;
+  view: MeterView;
   onHoverDay: (day: PlanUsageDay | null) => void;
+  onSelectDay?: (day: PlanUsageDay) => void;
 }) => {
   if (!daily || daily.length === 0) return null;
   const max = Math.max(1, ...daily.map((d) => d.value ?? 0));
-  const avg = computeDailyAverage(daily);
   const hasHover = Boolean(hoveredDay && hoveredDay.value !== null);
 
   return (
     <div
+      data-slot="usage-meter-daily"
       className="grid grid-cols-1 min-w-0 gap-2 border-t border-border/70 pt-3"
       onMouseLeave={() => onHoverDay(null)}
     >
-      <SparklineCaption hoveredDay={hoveredDay} avg={avg} unit={unit} />
+      <SparklineCaption hoveredDay={hoveredDay} avg={computeDailyAverage(daily)} view={view} />
       <div className="flex h-8 items-end gap-[2px]">
         {daily.map((day, idx) => (
           <SparklineDayBar
@@ -127,11 +132,11 @@ export const UsageDailySparkline = ({
             day={day}
             idx={idx}
             max={max}
-            unit={unit}
             active={hoveredDay?.label === day.label}
             dimmed={hasHover && hoveredDay?.label !== day.label}
-            reducedMotion={reducedMotion}
+            view={view}
             onHover={onHoverDay}
+            onSelect={onSelectDay}
           />
         ))}
       </div>
@@ -145,28 +150,17 @@ function resolveLimitBarColor(state: PlanUsageState, surface: PlanUsageMeterSurf
   return surface === "classic" ? "var(--ui-foreground)" : "var(--ui-trail)";
 }
 
-const LimitProgressBar = ({
-  infinite,
-  ratio,
-  barColor,
-}: {
-  infinite: boolean;
-  ratio: number;
-  barColor: string;
-}) => {
-  if (infinite) {
-    return (
-      <div
-        aria-hidden="true"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(-45deg, var(--ui-border) 0 3px, transparent 3px 7px)",
-        }}
-        className="h-1.5 w-full rounded-full bg-muted/40"
-      />
-    );
-  }
-  return (
+const LimitProgressBar = ({ ratio, barColor }: { ratio: number | null; barColor: string }) =>
+  ratio === null ? (
+    <div
+      aria-hidden="true"
+      style={{
+        backgroundImage:
+          "repeating-linear-gradient(-45deg, var(--ui-border) 0 3px, transparent 3px 7px)",
+      }}
+      className="h-1.5 w-full rounded-full bg-muted/40"
+    />
+  ) : (
     <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
       <span
         style={{ width: `${Math.min(100, ratio * 100)}%`, backgroundColor: barColor }}
@@ -174,61 +168,56 @@ const LimitProgressBar = ({
       />
     </div>
   );
-};
 
-const LimitCardItem = ({
-  lim,
-  warnAt,
-  surface,
-}: {
-  lim: PlanUsageLimit;
-  warnAt: number;
-  surface: PlanUsageMeterSurface;
-}) => {
-  const infinite = lim.total === undefined || lim.total === null;
-  const ratio = !infinite && lim.total! > 0 ? lim.used / lim.total! : 0;
-  const st = infinite ? "ok" : computeUsageState(ratio, warnAt);
-  const barColor = resolveLimitBarColor(st, surface);
-  const dec = lim.decimals ?? 0;
-  const totalText = infinite
-    ? "∞"
-    : `${formatMeterInt(lim.total!, dec)}${lim.unit ? ` ${lim.unit}` : ""}`;
+const LimitCardItem = ({ limit, view }: { limit: PlanUsageLimit; view: MeterView }) => {
+  const total = limit.total ?? null;
+  const ratio = total === null ? null : total > 0 ? limit.used / total : 0;
+  const state = ratio === null ? "ok" : computeUsageState(ratio, view.warnAt);
+  const barColor = resolveLimitBarColor(state, view.surface);
+  const decimals = limit.decimals ?? 0;
+  const totalText =
+    total === null
+      ? view.labels.unlimited
+      : `${view.format(total, decimals)}${limit.unit ? ` ${limit.unit}` : ""}`;
 
   return (
     <div className="grid min-w-0 gap-1">
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span className="truncate">{lim.label}</span>
-        {st !== "ok" && (
+        <span className="truncate">{limit.label}</span>
+        {state !== "ok" && (
           <span
-            title={st === "limit" ? "已达上限" : "接近上限"}
+            title={state === "limit" ? view.labels.limitReached : view.labels.nearLimit}
             style={{ backgroundColor: barColor }}
             className="size-1.5 shrink-0 rounded-full"
           />
         )}
       </div>
       <p className="m-0 text-xs tabular-nums">
-        <strong className="font-semibold text-foreground">{formatMeterInt(lim.used, dec)}</strong>
+        <strong className="font-semibold text-foreground">
+          {view.format(limit.used, decimals)}
+        </strong>
         <span className="text-muted-foreground"> / {totalText}</span>
       </p>
-      <LimitProgressBar infinite={infinite} ratio={ratio} barColor={barColor} />
+      <LimitProgressBar ratio={ratio} barColor={barColor} />
     </div>
   );
 };
 
 export const UsageLimitsGrid = ({
   limits,
-  warnAt,
-  surface,
+  view,
 }: {
   limits?: readonly PlanUsageLimit[];
-  warnAt: number;
-  surface: PlanUsageMeterSurface;
+  view: MeterView;
 }) => {
   if (!limits || limits.length === 0) return null;
   return (
-    <div className="grid grid-cols-1 gap-3 border-t border-border/70 pt-3 @min-[24rem]/pum:grid-cols-3">
-      {limits.map((lim) => (
-        <LimitCardItem key={lim.label} lim={lim} warnAt={warnAt} surface={surface} />
+    <div
+      data-slot="usage-meter-limits"
+      className="grid grid-cols-1 gap-3 border-t border-border/70 pt-3 @min-[24rem]/pum:grid-cols-3"
+    >
+      {limits.map((limit) => (
+        <LimitCardItem key={limit.id ?? limit.label} limit={limit} view={view} />
       ))}
     </div>
   );

@@ -3,4 +3,6 @@
  */
 import { TabsSlidingIndicator } from "@matt-ui/ui/catalog";
 
-export const TabsSlidingIndicatorBasic = () => <TabsSlidingIndicator fit />;
+const TabsSlidingIndicatorBasic = () => <TabsSlidingIndicator fit />;
+
+export default TabsSlidingIndicatorBasic;

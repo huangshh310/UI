@@ -2,6 +2,7 @@
  * SignaturePad 的样式定义：发丝边框画布、禁用/只读态与占位提示。
  */
 import { cva } from "class-variance-authority";
+import type { SignaturePadLabels } from "./signature-pad.types.js";
 
 export const signaturePadRootVariants = cva(
   "relative flex w-full flex-col overflow-hidden rounded-xl border border-solid border-border/80 bg-card font-sans transition-colors duration-(--ui-duration-fast) focus-within:border-ring dark:border-white/12",
@@ -36,3 +37,9 @@ export const signaturePadCanvasVariants = cva(
 export const signaturePadPlaceholderVariants = cva(
   "pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-sans text-sm text-muted-foreground/50 select-none",
 );
+
+/** SignaturePad 默认读屏文案 */
+export const DEFAULT_SIGNATURE_PAD_LABELS: SignaturePadLabels = {
+  canvas: "签名板",
+  description: "使用鼠标或触控笔书写签名；Command 或 Ctrl+Z 撤销，加 Shift 重做",
+};

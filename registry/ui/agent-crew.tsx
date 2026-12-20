@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { Select } from "@base-ui/react/select";
@@ -40,13 +50,13 @@ export const crewCardClass =
 export const crewPalette = [255, 295, 225, 160, 40, 345].map(
   (hue) => `oklch(from var(--ui-primary,var(--primary)) calc(l + 0.07) c ${hue})`,
 );
-export const crewStatus = {
-  active: { name: "工作中", style: "bg-primary/10 text-info" },
-  idle: { name: "空闲", style: "bg-muted text-muted-foreground" },
-  paused: { name: "已暂停", style: "bg-muted text-muted-foreground" },
-  waiting: { name: "待确认", style: "bg-warning/10 text-warning" },
-  done: { name: "已完成", style: "bg-success/10 text-success" },
-  failed: { name: "失败", style: "bg-destructive/10 text-destructive" },
+export const crewStatusStyle: Record<CrewAgentStatus, string> = {
+  active: "bg-primary/10 text-info",
+  idle: "bg-muted text-muted-foreground",
+  paused: "bg-muted text-muted-foreground",
+  waiting: "bg-warning/10 text-warning",
+  done: "bg-success/10 text-success",
+  failed: "bg-destructive/10 text-destructive",
 };
 
 export const crewMotion = `
@@ -66,10 +76,22 @@ export const crewMotion = `
    animation:ui-crew-shine calc(6 * var(--ui-duration-slow)) linear infinite;
  }
 }`;
+export type CrewAgentStatus = "active" | "idle" | "paused" | "waiting" | "done" | "failed";
+
+export interface CrewTool {
+  name: string;
+  logo: ReactNode;
+}
+
+export interface CrewLastMessage {
+  from: string;
+  text: string;
+}
+
 export interface CrewAgent {
   id: string;
   name: string;
-  status: "active" | "idle" | "paused" | "waiting" | "done" | "failed";
+  status: CrewAgentStatus;
   activity: string;
   context?: number;
   contextLimit?: number;
@@ -77,8 +99,8 @@ export interface CrewAgent {
   modelLogo?: ReactNode;
   logo?: ReactNode;
   task?: string;
-  tools?: readonly { name: string; logo: ReactNode }[];
-  last?: { from: string; text: string };
+  tools?: readonly CrewTool[];
+  last?: CrewLastMessage;
   started?: number;
   ended?: number;
   cost?: number;
@@ -86,12 +108,14 @@ export interface CrewAgent {
 }
 
 export type CrewAction = "message" | "pause" | "stop" | "resume" | "approve" | "decline" | "retry";
+
 export interface CrewHandoff {
   id: string;
   from: string;
   to: string;
   label?: string;
 }
+
 export interface CrewProject {
   id: string;
   name: string;
@@ -99,16 +123,80 @@ export interface CrewProject {
   needsYou?: number;
 }
 
-export interface AgentCrewProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface AgentCrewData {
+  /** 负责人节点（智能体树根节点） */
   root: CrewAgent;
-  projects?: readonly CrewProject[];
-  project?: string;
-  onProjectChange?: (id: string) => void;
+  /** 任务交接记录 */
   handoffs?: readonly CrewHandoff[];
-  onSteer?: (agent: CrewAgent, action: CrewAction, message?: string) => void;
-  onSelect?: (agent: CrewAgent) => void;
-  formatCost?: (amount: number) => string;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentCrewLabels extends DataStateLabels {
+  title: string;
+  statusActive: string;
+  statusIdle: string;
+  statusPaused: string;
+  statusWaiting: string;
+  statusDone: string;
+  statusFailed: string;
+  actionPause: string;
+  actionStop: string;
+  actionResume: string;
+  actionApprove: string;
+  actionDecline: string;
+  actionRetry: string;
+  announcedAction: (agentName: string, action: CrewAction) => string;
+  announcedHandoff: (from: string, to: string, label?: string) => string;
+  switchProject: (name: string) => string;
+  workingCount: (count: number) => string;
+  needsYouCount: (count: number) => string;
+  totalCount: (count: number) => string;
+  projectWorking: (count: number) => string;
+  projectNeedsYou: (count: number) => string;
+  contextSr: (percent: number, hasLimit: boolean) => string;
+  closeDetail: string;
+  assignedTaskSr: string;
+  elapsed: string;
+  cost: string;
+  tokens: string;
+  tools: string;
+  lastHandoff: string;
+  sendMessage: string;
+  messageLabel: string;
+  messagePlaceholder: string;
+  send: string;
+  emptyValue: string;
+}
+
+export interface AgentCrewBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onSelect" | "title">, DataStatusProps {
+  /** 单个项目的标题；使用项目切换器时展示当前项目名称 */
+  title?: ReactNode;
+  /** 可切换的项目列表 */
+  projects?: readonly CrewProject[];
+  /** 受控的当前项目 id */
+  project?: string;
+  /** 非受控的初始项目 id */
+  defaultProject?: string;
+  /** 切换项目时触发 */
+  onProjectChange?: (id: string) => void;
+  /** 提供后在详情中显示干预按钮与消息输入 */
+  onSteer?: (agent: CrewAgent, action: CrewAction, message?: string) => void;
+  /** 选中智能体卡片打开详情时触发 */
+  onSelect?: (agent: CrewAgent) => void;
+  /** 覆盖费用格式化 */
+  formatCost?: (amount: number) => string;
+  /** 覆盖 Token 数量格式化 */
+  formatValue?: (value: number) => string;
+  /** 覆盖各分支连线与图标色板 */
+  palette?: readonly string[];
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentCrewLabels>;
+}
+
+export type AgentCrewProps<TSource = AgentCrewData> = AgentCrewBaseProps &
+  DataSourceProps<AgentCrewData, TSource>;
 const stateIcons = {
   active: LoaderCircle,
   done: Check,
@@ -147,16 +235,24 @@ const AgentIcon = ({ node }: { node: CrewNode }) => {
   );
 };
 
-const StatusMark = ({ status, small }: { status: CrewAgent["status"]; small: boolean }) => {
+const StatusMark = ({
+  status,
+  small,
+  labels,
+}: {
+  status: CrewAgent["status"];
+  small: boolean;
+  labels: AgentCrewLabels;
+}) => {
   const Icon = stateIcons[status];
-  const { name, style } = crewStatus[status];
+  const name = crewStatusLabel(status, labels);
   return (
     <span
       title={name}
       className={cn(
         "inline-flex h-[17px] shrink-0 items-center justify-center gap-1 rounded-sm text-[11px] leading-none",
         small ? "w-[17px]" : "px-1",
-        style,
+        crewStatusStyle[status],
       )}
     >
       <Icon
@@ -169,12 +265,19 @@ const StatusMark = ({ status, small }: { status: CrewAgent["status"]; small: boo
   );
 };
 
-const ContextBar = ({ agent }: { agent: CrewAgent }) => {
+const ContextBar = ({
+  agent,
+  labels,
+  formatValue,
+}: {
+  agent: CrewAgent;
+  labels: AgentCrewLabels;
+  formatValue: (value: number) => string;
+}) => {
   const ratio = crewRatio(agent);
   const limit = crewLimit(agent);
-  const label = limit
-    ? `${compactCrewTokens(crewTokens(agent))} / ${compactCrewTokens(limit)}`
-    : `${Math.round(ratio * 100)}%`;
+  const percent = Math.round(ratio * 100);
+  const label = limit ? `${formatValue(crewTokens(agent))} / ${formatValue(limit)}` : `${percent}%`;
   return (
     <span className="flex h-4 w-full items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
       <span className="h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/10">
@@ -186,7 +289,7 @@ const ContextBar = ({ agent }: { agent: CrewAgent }) => {
           style={{ width: `${ratio * 100}%` }}
         />
       </span>
-      <span className="sr-only">上下文 {limit ? `${Math.round(ratio * 100)}%，` : ""}</span>
+      <span className="sr-only">{labels.contextSr(percent, limit > 0)}</span>
       <span className="truncate">{label}</span>
     </span>
   );
@@ -229,7 +332,15 @@ const AgentTray = ({ agent }: { agent: CrewAgent }) => {
   );
 };
 
-const CrewCard = ({ node }: { node: CrewNode }) => {
+const CrewCard = ({
+  node,
+  labels,
+  formatValue,
+}: {
+  node: CrewNode;
+  labels: AgentCrewLabels;
+  formatValue: (value: number) => string;
+}) => {
   const { agent } = node;
   const small = node.depth > 1;
   return (
@@ -249,7 +360,7 @@ const CrewCard = ({ node }: { node: CrewNode }) => {
             </span>
           )}
         </span>
-        <StatusMark status={agent.status} small={small} />
+        <StatusMark status={agent.status} small={small} labels={labels} />
       </span>
       <span
         data-crew-busy={agent.status === "active" || undefined}
@@ -265,15 +376,17 @@ const CrewCard = ({ node }: { node: CrewNode }) => {
       >
         {agent.activity}
       </span>
-      <ContextBar agent={agent} />
+      <ContextBar agent={agent} labels={labels} formatValue={formatValue} />
       {!small && <AgentTray agent={agent} />}
     </>
   );
 };
 interface CrewDetailsProps {
   agent: CrewAgent;
-  onSteer: AgentCrewProps["onSteer"];
+  onSteer: AgentCrewBaseProps["onSteer"];
   formatCost: (amount: number) => string;
+  formatValue: (value: number) => string;
+  labels: AgentCrewLabels;
 }
 
 const crewDetailFocus =
@@ -283,7 +396,7 @@ const crewDetailButton = cn(
   crewDetailFocus,
 );
 
-const CrewDetailHeader = ({ agent }: { agent: CrewAgent }) => (
+const CrewDetailHeader = ({ agent, labels }: { agent: CrewAgent; labels: AgentCrewLabels }) => (
   <div className="flex flex-col items-start gap-1.5">
     <div className="flex w-full items-center justify-between gap-2">
       <Popover.Title
@@ -293,7 +406,7 @@ const CrewDetailHeader = ({ agent }: { agent: CrewAgent }) => (
         {agent.name}
       </Popover.Title>
       <Popover.Close
-        aria-label="关闭详情"
+        aria-label={labels.closeDetail}
         className={cn(
           "-mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground [@media(pointer:coarse)]:size-9",
           crewDetailFocus,
@@ -304,7 +417,7 @@ const CrewDetailHeader = ({ agent }: { agent: CrewAgent }) => (
     </div>
     {agent.task && (
       <p title={agent.task} className="m-0 line-clamp-3 leading-relaxed">
-        <span className="sr-only">指派任务：</span>
+        <span className="sr-only">{labels.assignedTaskSr}</span>
         {agent.task}
       </p>
     )}
@@ -325,7 +438,7 @@ const validCrewMeasure = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
 
 // 只让耗时单元格随时钟刷新，后台标签页恢复时按时间戳校正。
-const CrewElapsed = ({ agent }: { agent: CrewAgent }) => {
+const CrewElapsed = ({ agent, emptyValue }: { agent: CrewAgent; emptyValue: string }) => {
   const { started, ended, status } = agent;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -338,7 +451,7 @@ const CrewElapsed = ({ agent }: { agent: CrewAgent }) => {
   }, [started, ended, status]);
 
   const end = ended ?? now;
-  if (!validCrewMeasure(started) || !validCrewMeasure(end)) return "—";
+  if (!validCrewMeasure(started) || !validCrewMeasure(end)) return emptyValue;
   const seconds = Math.max(0, Math.floor((end - started) / 1000));
   if (seconds >= 86400)
     return Math.floor(seconds / 86400) + "d " + Math.floor((seconds % 86400) / 3600) + "h";
@@ -348,8 +461,13 @@ const CrewElapsed = ({ agent }: { agent: CrewAgent }) => {
   return seconds + "s";
 };
 
-const CrewDetailUsage = ({ agent, formatCost }: Pick<CrewDetailsProps, "agent" | "formatCost">) => {
-  const cost = validCrewMeasure(agent.cost) ? formatCost(agent.cost) : "—";
+const CrewDetailUsage = ({
+  agent,
+  formatCost,
+  formatValue,
+  labels,
+}: Pick<CrewDetailsProps, "agent" | "formatCost" | "formatValue" | "labels">) => {
+  const cost = validCrewMeasure(agent.cost) ? formatCost(agent.cost) : labels.emptyValue;
   const hasTokens =
     validCrewMeasure(agent.context) &&
     validCrewMeasure(agent.contextLimit) &&
@@ -357,30 +475,30 @@ const CrewDetailUsage = ({ agent, formatCost }: Pick<CrewDetailsProps, "agent" |
   return (
     <dl className="m-0 grid grid-cols-3 gap-1 border-0 border-y border-solid border-border py-2 text-[11px] text-muted-foreground">
       <div>
-        <dt>耗时</dt>
+        <dt>{labels.elapsed}</dt>
         <dd className="m-0 mt-0.5 font-medium text-foreground tabular-nums">
-          <CrewElapsed agent={agent} />
+          <CrewElapsed agent={agent} emptyValue={labels.emptyValue} />
         </dd>
       </div>
       <div>
-        <dt>费用</dt>
+        <dt>{labels.cost}</dt>
         <dd className="m-0 mt-0.5 font-medium text-foreground tabular-nums">{cost}</dd>
       </div>
       <div>
-        <dt>Token</dt>
+        <dt>{labels.tokens}</dt>
         <dd className="m-0 mt-0.5 font-medium text-foreground tabular-nums">
-          {hasTokens ? compactCrewTokens(crewTokens(agent)) : "—"}
+          {hasTokens ? formatValue(crewTokens(agent)) : labels.emptyValue}
         </dd>
       </div>
     </dl>
   );
 };
 
-const CrewDetailContext = ({ agent }: { agent: CrewAgent }) => (
+const CrewDetailContext = ({ agent, labels }: { agent: CrewAgent; labels: AgentCrewLabels }) => (
   <>
     {agent.tools && agent.tools.length > 0 && (
       <div>
-        <span className="text-[11px] text-muted-foreground">工具</span>
+        <span className="text-[11px] text-muted-foreground">{labels.tools}</span>
         <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-2 gap-y-1 p-0">
           {agent.tools.map((tool, index) => (
             <li key={index} className="inline-flex min-w-0 items-center gap-1">
@@ -395,7 +513,7 @@ const CrewDetailContext = ({ agent }: { agent: CrewAgent }) => (
     )}
     {agent.last && (
       <div>
-        <span className="text-[11px] text-muted-foreground">上次交接</span>
+        <span className="text-[11px] text-muted-foreground">{labels.lastHandoff}</span>
         <p
           className="m-0 mt-0.5 line-clamp-3 leading-relaxed"
           title={agent.last.from + "：" + agent.last.text}
@@ -407,25 +525,22 @@ const CrewDetailContext = ({ agent }: { agent: CrewAgent }) => (
   </>
 );
 
-const crewDetailActions: Record<
-  CrewAgent["status"],
-  readonly [Exclude<CrewAction, "message">, string][]
-> = {
-  active: [
-    ["pause", "暂停"],
-    ["stop", "停止"],
-  ],
-  paused: [["resume", "继续"]],
-  waiting: [
-    ["approve", "批准"],
-    ["decline", "拒绝"],
-  ],
-  failed: [["retry", "重试"]],
+const crewDetailActions: Record<CrewAgent["status"], readonly Exclude<CrewAction, "message">[]> = {
+  active: ["pause", "stop"],
+  paused: ["resume"],
+  waiting: ["approve", "decline"],
+  failed: ["retry"],
   idle: [],
   done: [],
 };
 
-const CrewMessageForm = ({ onSend }: { onSend: (message: string) => void }) => {
+const CrewMessageForm = ({
+  onSend,
+  labels,
+}: {
+  onSend: (message: string) => void;
+  labels: AgentCrewLabels;
+}) => {
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const message = draft.trim();
@@ -441,8 +556,8 @@ const CrewMessageForm = ({ onSend }: { onSend: (message: string) => void }) => {
     >
       <input
         ref={input}
-        aria-label="消息"
-        placeholder="输入消息…"
+        aria-label={labels.messageLabel}
+        placeholder={labels.messagePlaceholder}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         className={cn(
@@ -452,7 +567,7 @@ const CrewMessageForm = ({ onSend }: { onSend: (message: string) => void }) => {
       />
       <button
         type="submit"
-        aria-label="发送"
+        aria-label={labels.send}
         disabled={!message}
         className={cn(
           crewDetailButton,
@@ -471,12 +586,14 @@ const CrewDetailControls = ({
   writing,
   toggle,
   trigger,
+  labels,
 }: {
   agent: CrewAgent;
   onSteer: NonNullable<CrewDetailsProps["onSteer"]>;
   writing: boolean;
   toggle: () => void;
   trigger: Ref<HTMLButtonElement>;
+  labels: AgentCrewLabels;
 }) => (
   <div className="flex flex-wrap gap-1.5">
     <button
@@ -487,22 +604,22 @@ const CrewDetailControls = ({
       onClick={toggle}
     >
       <MessageSquare aria-hidden="true" className="size-3" />
-      发消息
+      {labels.sendMessage}
     </button>
-    {crewDetailActions[agent.status].map(([action, label]) => (
+    {crewDetailActions[agent.status].map((action) => (
       <button
         key={action}
         type="button"
         className={crewDetailButton}
         onClick={() => onSteer(agent, action)}
       >
-        {label}
+        {crewActionLabel(action, labels)}
       </button>
     ))}
   </div>
 );
 
-const CrewDetailPanel = ({ agent, formatCost, onSteer }: CrewDetailsProps) => {
+const CrewDetailPanel = ({ agent, formatCost, formatValue, onSteer, labels }: CrewDetailsProps) => {
   const [writing, setWriting] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const closeMessage = () => {
@@ -519,9 +636,14 @@ const CrewDetailPanel = ({ agent, formatCost, onSteer }: CrewDetailsProps) => {
         closeMessage();
       }}
     >
-      <CrewDetailHeader agent={agent} />
-      <CrewDetailUsage agent={agent} formatCost={formatCost} />
-      <CrewDetailContext agent={agent} />
+      <CrewDetailHeader agent={agent} labels={labels} />
+      <CrewDetailUsage
+        agent={agent}
+        formatCost={formatCost}
+        formatValue={formatValue}
+        labels={labels}
+      />
+      <CrewDetailContext agent={agent} labels={labels} />
       {onSteer && (
         <CrewDetailControls
           agent={agent}
@@ -529,10 +651,12 @@ const CrewDetailPanel = ({ agent, formatCost, onSteer }: CrewDetailsProps) => {
           writing={writing}
           trigger={trigger}
           toggle={() => setWriting(!writing)}
+          labels={labels}
         />
       )}
       {onSteer && writing && (
         <CrewMessageForm
+          labels={labels}
           onSend={(message) => {
             closeMessage();
             onSteer(agent, "message", message);
@@ -570,6 +694,7 @@ const useJourneys = (
   layout: CrewLayout,
   handoffs: readonly CrewHandoff[],
   announce: (text: string) => void,
+  labels: AgentCrewLabels,
 ) => {
   const [trips, setTrips] = useState<Journey[]>([]);
   const seen = useRef<Set<string>>(null);
@@ -595,9 +720,7 @@ const useJourneys = (
       if (!from || !to) continue;
       seen.current.add(item.id);
       fresh.push({ id: item.id, ...crewRoute(from, to), to });
-      messages.push(
-        `${from.agent.name} 交给 ${to.agent.name}${item.label ? `：${item.label}` : ""}`,
-      );
+      messages.push(labels.announcedHandoff(from.agent.name, to.agent.name, item.label));
     }
     if (!fresh.length) return;
     announce(messages.join("；"));
@@ -607,12 +730,20 @@ const useJourneys = (
       setTrips((prev) => [...prev, ...fresh]);
     });
     frames.current.add(frame);
-  }, [layout, handoffs, announce]);
+  }, [layout, handoffs, announce, labels]);
   const finish = (id: string) => setTrips((prev) => prev.filter((trip) => trip.id !== id));
   return { trips, finish };
 };
 
-const Transfer = ({ layout, trip }: { layout: CrewLayout; trip: Journey }) => {
+const Transfer = ({
+  layout,
+  trip,
+  palette,
+}: {
+  layout: CrewLayout;
+  trip: Journey;
+  palette: readonly string[];
+}) => {
   const steps = [...trip.up, ...trip.down];
   return (
     <>
@@ -624,7 +755,7 @@ const Transfer = ({ layout, trip }: { layout: CrewLayout; trip: Journey }) => {
             key={node.agent.id}
             data-crew-light=""
             d={branchPath(node.parent, node, layout.wide)}
-            stroke={crewPalette[node.branch % crewPalette.length]}
+            stroke={palette[node.branch % palette.length]}
             strokeWidth={2.5}
             strokeDasharray=".24 1.5"
             strokeDashoffset={0.24}
@@ -640,7 +771,39 @@ const Transfer = ({ layout, trip }: { layout: CrewLayout; trip: Journey }) => {
   );
 };
 
-const CrewLinks = ({ layout, trips }: { layout: CrewLayout; trips: Journey[] }) => (
+const BranchJoint = ({
+  node,
+  wide,
+  palette,
+}: {
+  node: CrewNode;
+  wide: boolean;
+  palette: readonly string[];
+}) => {
+  const offset =
+    wide && !node.depth ? node.width / 2 : Math.min(28, Math.max(0, node.width - 176)) - 7;
+  return (
+    <circle
+      cx={node.x + offset}
+      cy={node.y + node.height}
+      r={3}
+      stroke={palette[node.branch % palette.length]}
+      strokeOpacity={0.6}
+      strokeWidth={1.5}
+      className="fill-card"
+    />
+  );
+};
+
+const CrewLinks = ({
+  layout,
+  trips,
+  palette,
+}: {
+  layout: CrewLayout;
+  trips: Journey[];
+  palette: readonly string[];
+}) => (
   <svg
     aria-hidden="true"
     className="pointer-events-none absolute inset-0 size-full overflow-visible"
@@ -655,7 +818,7 @@ const CrewLinks = ({ layout, trips }: { layout: CrewLayout; trips: Journey[] }) 
             data-crew-link=""
             pathLength={1}
             d={branchPath(node.parent, node, layout.wide)}
-            stroke={crewPalette[node.branch % crewPalette.length]}
+            stroke={palette[node.branch % palette.length]}
             strokeWidth={1.3}
             opacity=".34"
           />
@@ -663,25 +826,11 @@ const CrewLinks = ({ layout, trips }: { layout: CrewLayout; trips: Journey[] }) 
     )}
     {layout.nodes.map((node) =>
       node.agent.children?.length ? (
-        <circle
-          key={node.agent.id}
-          cx={
-            node.x +
-            (layout.wide && !node.depth
-              ? node.width / 2
-              : Math.min(28, Math.max(0, node.width - 176)) - 7)
-          }
-          cy={node.y + node.height}
-          r={3}
-          stroke={crewPalette[node.branch % crewPalette.length]}
-          strokeOpacity={0.6}
-          strokeWidth={1.5}
-          className="fill-card"
-        />
+        <BranchJoint key={node.agent.id} node={node} wide={layout.wide} palette={palette} />
       ) : null,
     )}
     {trips.map((trip) => (
-      <Transfer key={trip.id} layout={layout} trip={trip} />
+      <Transfer key={trip.id} layout={layout} trip={trip} palette={palette} />
     ))}
   </svg>
 );
@@ -715,6 +864,82 @@ const CrewGlow = ({
     )}
   </>
 );
+const ACTION_ANNOUNCEMENT: Record<CrewAction, string> = {
+  message: "已发送消息",
+  pause: "已暂停",
+  stop: "已停止",
+  resume: "已继续",
+  approve: "已批准",
+  decline: "已拒绝",
+  retry: "已重试",
+};
+
+const DEFAULT_AGENT_CREW_LABELS: AgentCrewLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "智能体团队",
+  statusActive: "工作中",
+  statusIdle: "空闲",
+  statusPaused: "已暂停",
+  statusWaiting: "待确认",
+  statusDone: "已完成",
+  statusFailed: "失败",
+  actionPause: "暂停",
+  actionStop: "停止",
+  actionResume: "继续",
+  actionApprove: "批准",
+  actionDecline: "拒绝",
+  actionRetry: "重试",
+  announcedAction: (agentName, action) => `${agentName}：${ACTION_ANNOUNCEMENT[action]}`,
+  announcedHandoff: (from, to, label) => `${from} 交给 ${to}${label ? `：${label}` : ""}`,
+  switchProject: (name) => `切换项目：${name}`,
+  workingCount: (count) => `${count} 名工作中`,
+  needsYouCount: (count) => `${count} 名待处理`,
+  totalCount: (count) => `共 ${count} 名`,
+  projectWorking: (count) => `${count} 工作中`,
+  projectNeedsYou: (count) => `${count} 待处理`,
+  contextSr: (percent, hasLimit) => `上下文 ${hasLimit ? `${percent}%，` : ""}`,
+  closeDetail: "关闭详情",
+  assignedTaskSr: "指派任务：",
+  elapsed: "耗时",
+  cost: "费用",
+  tokens: "Token",
+  tools: "工具",
+  lastHandoff: "上次交接",
+  sendMessage: "发消息",
+  messageLabel: "消息",
+  messagePlaceholder: "输入消息…",
+  send: "发送",
+  emptyValue: "—",
+};
+
+const crewStatusLabel = (status: CrewAgentStatus, labels: AgentCrewLabels) =>
+  ({
+    active: labels.statusActive,
+    idle: labels.statusIdle,
+    paused: labels.statusPaused,
+    waiting: labels.statusWaiting,
+    done: labels.statusDone,
+    failed: labels.statusFailed,
+  })[status];
+
+const crewActionLabel = (action: Exclude<CrewAction, "message">, labels: AgentCrewLabels) =>
+  ({
+    pause: labels.actionPause,
+    stop: labels.actionStop,
+    resume: labels.actionResume,
+    approve: labels.actionApprove,
+    decline: labels.actionDecline,
+    retry: labels.actionRetry,
+  })[action];
+
+const costFormatter = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const defaultCrewCost = (n: number) =>
+  n > 0 && n < 0.01 ? `<$${costFormatter.format(0.01)}` : `$${costFormatter.format(n)}`;
+
 const crewRatio = (agent: CrewAgent) => Math.min(1, Math.max(0, agent.context || 0));
 const crewLimit = (agent: CrewAgent) =>
   Number.isFinite(agent.contextLimit) && agent.contextLimit! > 0 ? agent.contextLimit! : 0;
@@ -813,97 +1038,123 @@ const crewRoute = (from: CrewNode, to: CrewNode) => {
   }
   return { up, down };
 };
-const ProjectOption = ({ item }: { item: CrewProject }) => (
+const ProjectOption = ({ item, labels }: { item: CrewProject; labels: AgentCrewLabels }) => (
   <Select.Item
     value={item.id}
     className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-xs outline-none data-highlighted:bg-accent [@media(pointer:coarse)]:min-h-11"
   >
     <Folder className="size-3 shrink-0" aria-hidden="true" />
     <Select.ItemText className="min-w-0 flex-1 truncate">{item.name}</Select.ItemText>
-    {!!item.working && <span className="shrink-0 text-info">{item.working} 工作中</span>}
-    {!!item.needsYou && <span className="shrink-0 text-warning">{item.needsYou} 待处理</span>}
+    {!!item.working && (
+      <span className="shrink-0 text-info">{labels.projectWorking(item.working)}</span>
+    )}
+    {!!item.needsYou && (
+      <span className="shrink-0 text-warning">{labels.projectNeedsYou(item.needsYou)}</span>
+    )}
     <Select.ItemIndicator>
       <Check aria-hidden="true" className="size-3" />
     </Select.ItemIndicator>
   </Select.Item>
 );
 
-type SwitchProps = Pick<AgentCrewProps, "projects" | "project" | "onProjectChange"> & {
-  name: string;
+const ProjectListPopup = ({
+  projects,
+  labels,
+}: {
+  projects: readonly CrewProject[];
+  labels: AgentCrewLabels;
+}) => (
+  <Select.Portal>
+    <Select.Positioner
+      align="start"
+      sideOffset={4}
+      alignItemWithTrigger={false}
+      className="z-(--ui-z-popover) outline-none"
+    >
+      <Select.Popup className="box-border w-[296px] max-w-[var(--available-width)] overflow-hidden rounded-xl border border-solid border-border bg-popover p-1 font-sans text-popover-foreground shadow-lg outline-none">
+        <Select.List className="max-h-[var(--available-height)] overflow-y-auto">
+          {projects.map((item) => (
+            <ProjectOption key={item.id} item={item} labels={labels} />
+          ))}
+        </Select.List>
+      </Select.Popup>
+    </Select.Positioner>
+  </Select.Portal>
+);
+
+type SwitchProps = Pick<AgentCrewBaseProps, "projects"> & {
+  projectId?: string;
+  onSelectProject?: (id: string) => void;
+  titleNode: ReactNode;
+  titleText: string;
+  labels: AgentCrewLabels;
 };
-const ProjectSwitch = ({ projects, project, onProjectChange, name }: SwitchProps) => {
-  if (!projects?.length || !onProjectChange)
+
+const ProjectSwitch = ({
+  projects,
+  projectId,
+  onSelectProject,
+  titleNode,
+  titleText,
+  labels,
+}: SwitchProps) => {
+  if (!projects?.length || !onSelectProject) {
     return (
-      <span className="truncate font-medium" title={name}>
-        {name}
+      <span className="truncate font-medium" title={titleText}>
+        {titleNode}
       </span>
     );
+  }
   return (
     <Select.Root
-      value={project ?? projects[0]!.id}
+      value={projectId ?? projects[0]!.id}
       onValueChange={(value) => {
-        if (value !== null) onProjectChange(value);
+        if (value !== null) onSelectProject(value);
       }}
     >
       <Select.Trigger
-        aria-label={`切换项目：${name}`}
+        aria-label={labels.switchProject(titleText)}
         className={cn(
           crewFocus,
           "-ml-1 flex h-7 min-w-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-1 font-sans text-[13px] font-medium text-foreground hover:bg-accent data-popup-open:bg-accent [@media(pointer:coarse)]:h-10",
         )}
       >
         <Folder aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-        <span className="truncate" title={name}>
-          {name}
+        <span className="truncate" title={titleText}>
+          {titleNode}
         </span>
         <ChevronDown aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
       </Select.Trigger>
-      <Select.Portal>
-        <Select.Positioner
-          align="start"
-          sideOffset={4}
-          alignItemWithTrigger={false}
-          className="z-(--ui-z-popover) outline-none"
-        >
-          <Select.Popup className="box-border w-[296px] max-w-[var(--available-width)] overflow-hidden rounded-xl border border-solid border-border bg-popover p-1 font-sans text-popover-foreground shadow-lg outline-none">
-            <Select.List className="max-h-[var(--available-height)] overflow-y-auto">
-              {projects.map((item) => (
-                <ProjectOption key={item.id} item={item} />
-              ))}
-            </Select.List>
-          </Select.Popup>
-        </Select.Positioner>
-      </Select.Portal>
+      <ProjectListPopup projects={projects} labels={labels} />
     </Select.Root>
   );
 };
 
-const CrewHeader = ({
-  working,
-  needs,
-  total,
-  ...props
-}: SwitchProps & { working: number; needs: number; total: number }) => (
-  <div className="order-first flex min-h-7 items-center justify-between gap-2">
+interface CrewHeaderStats {
+  working: number;
+  needs: number;
+  total: number;
+}
+
+const CrewHeader = ({ stats, ...props }: SwitchProps & { stats: CrewHeaderStats | null }) => (
+  <div data-slot="agent-crew-header" className="flex min-h-7 items-center justify-between gap-2">
     <ProjectSwitch {...props} />
-    <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[11px] tabular-nums @min-[480px]:text-xs">
-      {working > 0 && <span className="text-info">{working} 名工作中</span>}
-      {needs > 0 && <span className="text-warning">{needs} 名待处理</span>}
-      <span className="hidden text-muted-foreground @min-[340px]:inline">共 {total} 名</span>
-    </span>
+    {stats && (
+      <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[11px] tabular-nums @min-[480px]:text-xs">
+        {stats.working > 0 && (
+          <span className="text-info">{props.labels.workingCount(stats.working)}</span>
+        )}
+        {stats.needs > 0 && (
+          <span className="text-warning">{props.labels.needsYouCount(stats.needs)}</span>
+        )}
+        <span className="hidden text-muted-foreground @min-[340px]:inline">
+          {props.labels.totalCount(stats.total)}
+        </span>
+      </span>
+    )}
   </div>
 );
 const noTransfers: readonly CrewHandoff[] = [];
-const costInDollars = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : "$" + n.toFixed(2));
-const actionLabels: Record<CrewAction, string> = {
-  message: "已发送消息",
-  pause: "已暂停",
-  stop: "已停止",
-  resume: "已继续",
-  approve: "已批准",
-  decline: "已拒绝",
-  retry: "已重试",
-};
 
 const useCrewLayout = (root: CrewAgent) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -949,64 +1200,25 @@ const nextIndex = (node: CrewNode, layout: CrewLayout, key: string) => {
   }
 };
 
-interface MemberProps {
-  node: CrewNode;
-  tabStop: boolean;
+interface MemberContext {
   focus: (id: string) => void;
   navigate: (event: KeyboardEvent<HTMLElement>, node: CrewNode) => void;
-  onSteer: AgentCrewProps["onSteer"];
-  onSelect: AgentCrewProps["onSelect"];
+  onSteer: AgentCrewBaseProps["onSteer"];
+  onSelect: AgentCrewBaseProps["onSelect"];
   formatCost: (amount: number) => string;
+  formatValue: (value: number) => string;
+  palette: readonly string[];
+  labels: AgentCrewLabels;
   motion: ReturnType<typeof useJourneys>;
 }
 
-const Member = ({
-  node,
-  tabStop,
-  focus,
-  navigate,
-  onSteer,
-  onSelect,
-  formatCost,
-  motion,
-}: MemberProps) => {
-  const { agent, x, y, width, height, depth, branch } = node;
-  const style = {
-    "--crew-color": crewPalette[branch % crewPalette.length],
-    top: y,
-    left: x,
-    width: width || "100%",
-    height,
-  } as CSSProperties;
-  return (
-    <Popover.Root
-      onOpenChange={(open) => {
-        if (open) onSelect?.(agent);
-      }}
-    >
-      <Popover.Trigger
-        role="treeitem"
-        aria-level={depth + 1}
-        data-crew-card={agent.id}
-        tabIndex={tabStop ? 0 : -1}
-        onFocus={() => focus(agent.id)}
-        onKeyDown={(event) => navigate(event, node)}
-        style={style}
-        className={cn(crewFocus, crewCardClass)}
-      >
-        <CrewCard node={node} />
-        <CrewGlow node={node} {...motion} />
-      </Popover.Trigger>
-      <CrewPanel agent={agent} onSteer={onSteer} formatCost={formatCost} />
-    </Popover.Root>
-  );
-};
-
 const CrewPanel = ({
   agent,
-  onSteer,
-  formatCost,
-}: Pick<MemberProps, "onSteer" | "formatCost"> & { agent: CrewAgent }) => (
+  ctx,
+}: {
+  agent: CrewAgent;
+  ctx: Pick<MemberContext, "onSteer" | "formatCost" | "formatValue" | "labels">;
+}) => (
   <Popover.Portal>
     <Popover.Positioner
       sideOffset={6}
@@ -1017,63 +1229,113 @@ const CrewPanel = ({
         data-slot="crew-details"
         className="box-border max-h-[var(--available-height)] w-[var(--anchor-width)] max-w-[var(--available-width)] overflow-y-auto rounded-xl border border-solid border-border bg-card p-2.5 font-sans text-xs leading-4 text-card-foreground shadow-lg outline-none transition-[opacity,transform] duration-(--ui-duration-fast) data-ending-style:opacity-0 data-starting-style:translate-y-1 data-starting-style:opacity-0 [&_*]:box-border"
       >
-        <CrewDetails agent={agent} onSteer={onSteer} formatCost={formatCost} />
+        <CrewDetails
+          agent={agent}
+          onSteer={ctx.onSteer}
+          formatCost={ctx.formatCost}
+          formatValue={ctx.formatValue}
+          labels={ctx.labels}
+        />
       </Popover.Popup>
     </Popover.Positioner>
   </Popover.Portal>
 );
 
-type TreeProps = Pick<
-  AgentCrewProps,
-  "root" | "handoffs" | "onSteer" | "onSelect" | "formatCost"
-> & { name: string };
+const Member = ({
+  node,
+  tabStop,
+  ctx,
+}: {
+  node: CrewNode;
+  tabStop: boolean;
+  ctx: MemberContext;
+}) => {
+  const { agent, x, y, width, height, depth, branch } = node;
+  const style = {
+    "--crew-color": ctx.palette[branch % ctx.palette.length],
+    top: y,
+    left: x,
+    width: width || "100%",
+    height,
+  } as CSSProperties;
+  return (
+    <Popover.Root onOpenChange={(open) => open && ctx.onSelect?.(agent)}>
+      <Popover.Trigger
+        role="treeitem"
+        aria-level={depth + 1}
+        data-slot="agent-crew-card"
+        data-crew-card={agent.id}
+        tabIndex={tabStop ? 0 : -1}
+        onFocus={() => ctx.focus(agent.id)}
+        onKeyDown={(event) => ctx.navigate(event, node)}
+        style={style}
+        className={cn(crewFocus, crewCardClass)}
+      >
+        <CrewCard node={node} labels={ctx.labels} formatValue={ctx.formatValue} />
+        <CrewGlow node={node} {...ctx.motion} />
+      </Popover.Trigger>
+      <CrewPanel agent={agent} ctx={ctx} />
+    </Popover.Root>
+  );
+};
 
 const useCrewNavigation = (layout: CrewLayout, ref: React.RefObject<HTMLDivElement | null>) => {
-  const navigate = (event: KeyboardEvent<HTMLElement>, node: CrewNode) => {
+  return (event: KeyboardEvent<HTMLElement>, node: CrewNode) => {
     const index = nextIndex(node, layout, event.key);
     if (index === undefined) return;
     event.preventDefault();
     ref.current?.querySelectorAll<HTMLElement>("[data-crew-card]")[index]?.focus();
   };
-  return navigate;
 };
-const CrewTree = ({
-  root,
-  handoffs = noTransfers,
-  onSelect,
-  onSteer,
-  formatCost = costInDollars,
-  name,
-}: TreeProps) => {
+
+interface CrewTreeProps {
+  root: CrewAgent;
+  handoffs?: readonly CrewHandoff[];
+  onSteer: AgentCrewBaseProps["onSteer"];
+  onSelect: AgentCrewBaseProps["onSelect"];
+  formatCost: (amount: number) => string;
+  formatValue: (value: number) => string;
+  palette: readonly string[];
+  labels: AgentCrewLabels;
+  name: string;
+}
+
+const CrewTree = (props: CrewTreeProps) => {
+  const { root, handoffs = noTransfers, onSelect, onSteer, labels, name } = props;
   const { ref, layout } = useCrewLayout(root);
   const [announcement, announce] = useState("");
   const [focused, focus] = useState(root.id);
-  const motion = useJourneys(layout, handoffs, announce);
+  const motion = useJourneys(layout, handoffs, announce, labels);
   const tabId = layout.byId.has(focused) ? focused : root.id;
   const navigate = useCrewNavigation(layout, ref);
   const steer = (agent: CrewAgent, action: CrewAction, message?: string) => {
     onSteer?.(agent, action, message);
-    announce(agent.name + "：" + actionLabels[action]);
+    announce(labels.announcedAction(agent.name, action));
   };
-  const actions = onSteer ? steer : undefined;
-  const memberProps = { focus, navigate, onSteer: actions, onSelect, formatCost, motion };
+  const ctx: MemberContext = {
+    focus,
+    navigate,
+    onSteer: onSteer ? steer : undefined,
+    onSelect,
+    formatCost: props.formatCost,
+    formatValue: props.formatValue,
+    palette: props.palette,
+    labels,
+    motion,
+  };
   return (
     <>
       <div
         role="tree"
+        data-slot="agent-crew-tree"
         aria-label={name}
         ref={ref}
         className="relative w-full"
         style={{ height: layout.height }}
       >
-        <CrewLinks layout={layout} trips={motion.trips} />
+        <CrewLinks layout={layout} trips={motion.trips} palette={props.palette} />
         {layout.nodes.map((node) => (
-          <Member
-            key={node.agent.id}
-            node={node}
-            tabStop={tabId === node.agent.id}
-            {...memberProps}
-          />
+          <Member key={node.agent.id} node={node} tabStop={tabId === node.agent.id} ctx={ctx} />
         ))}
       </div>
       <output className="sr-only" aria-live="polite">
@@ -1082,8 +1344,34 @@ const CrewTree = ({
     </>
   );
 };
+function nativeDivProps<TSource>(props: AgentCrewProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    projects: _projects,
+    project: _project,
+    defaultProject: _defaultProject,
+    onProjectChange: _onProjectChange,
+    onSteer: _onSteer,
+    onSelect: _onSelect,
+    formatCost: _formatCost,
+    formatValue: _formatValue,
+    palette: _palette,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
-const countCrew = (root: CrewAgent) => {
+const countCrew = (root: CrewAgent): CrewHeaderStats => {
   let working = 0;
   let needs = 0;
   let total = 0;
@@ -1097,40 +1385,110 @@ const countCrew = (root: CrewAgent) => {
   return { working, needs, total };
 };
 
-export const AgentCrew = ({
-  root,
-  title = "智能体团队",
+function useCrewProject({
   projects,
   project,
+  defaultProject,
   onProjectChange,
-  handoffs,
-  onSteer,
-  onSelect,
-  formatCost,
-  className,
-  ...props
-}: AgentCrewProps) => {
-  const current = projects?.find((item) => item.id === project) ?? projects?.[0];
-  const name = current?.name ?? title;
-  return (
-    <div data-slot="agent-crew" className={cn(agentCrewVariants, className)} {...props}>
+}: Pick<AgentCrewBaseProps, "projects" | "project" | "defaultProject" | "onProjectChange">) {
+  const [innerProject, setInnerProject] = useState(defaultProject ?? projects?.[0]?.id);
+  const activeId = project ?? innerProject;
+  const current = projects?.find((item) => item.id === activeId) ?? projects?.[0];
+  const selectProject = (id: string) => {
+    if (project === undefined) setInnerProject(id);
+    onProjectChange?.(id);
+  };
+  return { current, selectProject: projects?.length ? selectProject : undefined };
+}
+
+interface CrewDataRegionProps {
+  props: AgentCrewBaseProps;
+  status: DataStatus;
+  settled?: AgentCrewData;
+  projectKey?: string;
+  titleText: string;
+  labels: AgentCrewLabels;
+}
+
+const CrewDataRegion = ({
+  props,
+  status,
+  settled,
+  projectKey,
+  titleText,
+  labels,
+}: CrewDataRegionProps) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+    skeletonRows={4}
+  >
+    {settled && (
       <CrewTree
-        key={current?.id ?? root.id}
-        name={name}
-        root={root}
-        handoffs={handoffs}
-        onSteer={onSteer}
-        onSelect={onSelect}
-        formatCost={formatCost}
+        key={projectKey ?? settled.root.id}
+        name={titleText}
+        root={settled.root}
+        handoffs={settled.handoffs}
+        onSteer={props.onSteer}
+        onSelect={props.onSelect}
+        formatCost={props.formatCost ?? defaultCrewCost}
+        formatValue={props.formatValue ?? compactCrewTokens}
+        palette={props.palette?.length ? props.palette : crewPalette}
+        labels={labels}
       />
+    )}
+  </DataState>
+);
+
+const resolveCrewTitle = (
+  projectName: string | undefined,
+  title: AgentCrewBaseProps["title"],
+  fallback: string,
+) => ({
+  titleNode: projectName ?? title ?? fallback,
+  titleText: projectName ?? (typeof title === "string" ? title : fallback),
+});
+
+export function AgentCrew<TSource = AgentCrewData>(props: AgentCrewProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, data === undefined);
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_CREW_LABELS, ...props.labels }), [props.labels]);
+  const { current, selectProject } = useCrewProject(props);
+  const { titleNode, titleText } = resolveCrewTitle(current?.name, props.title, labels.title);
+  const settled = status === "success" ? data : undefined;
+  const stats = useMemo(() => (settled ? countCrew(settled.root) : null), [settled]);
+
+  return (
+    <div
+      data-slot="agent-crew"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentCrewVariants, props.className)}
+      {...nativeDivProps(props)}
+    >
       <CrewHeader
-        name={name}
-        projects={projects}
-        project={current?.id}
-        onProjectChange={onProjectChange}
-        {...countCrew(root)}
+        projects={props.projects}
+        projectId={current?.id}
+        onSelectProject={selectProject}
+        titleNode={titleNode}
+        titleText={titleText}
+        labels={labels}
+        stats={stats}
+      />
+      <CrewDataRegion
+        props={props}
+        status={status}
+        settled={settled}
+        projectKey={current?.id}
+        titleText={titleText}
+        labels={labels}
       />
       <style>{crewMotion}</style>
     </div>
   );
-};
+}

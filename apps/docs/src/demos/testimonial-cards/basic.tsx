@@ -3,4 +3,6 @@
  */
 import { TestimonialCards } from "@matt-ui/ui/catalog";
 
-export const TestimonialCardsBasic = () => <TestimonialCards fit />;
+const TestimonialCardsBasic = () => <TestimonialCards fit />;
+
+export default TestimonialCardsBasic;

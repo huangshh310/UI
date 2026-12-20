@@ -1,7 +1,7 @@
 /**
  * StretchSwitch 的类型定义。
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type StretchSwitchTone = "primary" | "signal" | "success";
 export type StretchSwitchSize = "sm" | "md" | "lg";
@@ -39,7 +39,10 @@ export interface StretchSwitchProps {
   disabled?: boolean;
   readOnly?: boolean;
   required?: boolean;
+  /** 校验错误提示：标记 aria-invalid，并在提供 label 时显示在说明下方 */
+  error?: ReactNode;
   onCheckedChange?: (checked: boolean) => void;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }

@@ -3,4 +3,6 @@
  */
 import { AutogrowTextareaCounter } from "@matt-ui/ui/catalog";
 
-export const AutogrowTextareaCounterBasic = () => <AutogrowTextareaCounter fit />;
+const AutogrowTextareaCounterBasic = () => <AutogrowTextareaCounter fit />;
+
+export default AutogrowTextareaCounterBasic;

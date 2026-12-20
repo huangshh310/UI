@@ -1,7 +1,7 @@
 /**
  * FlowBuilder 的控制器：把步骤/选中/计时/动作/键盘各钩子接成一份渲染上下文。
  */
-import { useCallback, useId, useRef } from "react";
+import { useCallback, useId, useMemo, useRef } from "react";
 import { useFlowActions, type FlowActions } from "./flow-builder.actions.js";
 import {
   useFlowCenter,
@@ -20,7 +20,8 @@ import {
 } from "./flow-builder.hooks.js";
 import { flowEntries, flowSummary, type FlowRunSummary } from "./flow-builder.model.js";
 import type { FlowTreeContext } from "./flow-builder.tree.js";
-import type { FlowBuilderProps, FlowStep, FlowTemplate } from "./flow-builder.types.js";
+import type { FlowBuilderLabels, FlowBuilderProps, FlowStep } from "./flow-builder.types.js";
+import { DEFAULT_FLOW_BUILDER_LABELS } from "./flow-builder.variants.js";
 
 export interface FlowController {
   rootRef: React.RefObject<HTMLDivElement | null>;
@@ -28,6 +29,7 @@ export interface FlowController {
   pan: FlowPanControl;
   /** 生效的步骤序列（受控优先，内部兜底） */
   steps: FlowStep[];
+  labels: FlowBuilderLabels;
   count: number;
   running: boolean;
   runDisabled: boolean;
@@ -38,6 +40,8 @@ export interface FlowController {
   ctx: FlowTreeContext;
   onUndo: () => void;
 }
+
+const noop = () => {};
 
 /** 选中切换：再点一次取消选中 */
 function useFlowSelect(
@@ -61,47 +65,55 @@ function useFlowSelect(
 }
 
 interface FlowTreeContextOptions {
+  props: FlowBuilderProps;
   steps: FlowStep[];
   rootRef: React.RefObject<HTMLDivElement | null>;
-  status: FlowBuilderProps["status"];
   selectedId: string | null;
   timing: FlowTiming;
-  templates: readonly FlowTemplate[];
+  labels: FlowBuilderLabels;
   uid: string;
   select: (id: string | null) => void;
   toggle: (id: string) => void;
   actions: FlowActions;
+  readOnly: boolean;
 }
 
-/** 组装渲染上下文：键盘处理器 + 树所需的状态与回调 */
+/** 组装渲染上下文：键盘处理器 + 树所需的状态与回调；只读时不提供任何结构编辑出口 */
 function useFlowTreeContext(options: FlowTreeContextOptions): FlowTreeContext {
-  const { steps, rootRef, status, selectedId, timing, templates, uid, select, toggle, actions } =
+  const { props, steps, rootRef, selectedId, timing, labels, uid, select, toggle, actions } =
     options;
-  const onRemove = timing.activeId === undefined ? actions.remove : undefined;
+  const running = timing.activeId !== undefined;
+  const onRemove = options.readOnly || running ? undefined : actions.remove;
   const onStepKeyDown = useFlowKeyboard({
     steps,
     rootRef,
     onSelect: select,
-    onMove: actions.move,
+    onMove: options.readOnly ? noop : actions.move,
     onRemove,
-    onUndo: actions.undo,
+    onUndo: options.readOnly ? noop : actions.undo,
   });
   return {
-    status,
+    status: props.status,
     selectedId,
     elapsed: timing.elapsed,
-    running: timing.activeId !== undefined,
-    templates,
+    running,
+    disabled: Boolean(props.disabled),
+    templates: props.templates ?? [],
+    labels,
     statusId: (id) => `${uid}-${id}-st`,
     onSelect: toggle,
     onRemove,
     onStepKeyDown,
-    onInsert: actions.insert,
+    onInsert: options.readOnly ? undefined : actions.insert,
   };
 }
 
 /** 选中、播报与结构变更动作的接线 */
-function useFlowWiring(props: FlowBuilderProps, control: FlowStepsControl) {
+function useFlowWiring(
+  props: FlowBuilderProps,
+  control: FlowStepsControl,
+  labels: FlowBuilderLabels,
+) {
   const rootRef = useRef<HTMLDivElement>(null);
   const { selectedId, select, toggle } = useFlowSelect(
     props.selected,
@@ -110,52 +122,43 @@ function useFlowWiring(props: FlowBuilderProps, control: FlowStepsControl) {
   );
   const { message, announce } = useFlowAnnouncement();
   const requestFocus = useFlowFocusAfterRemove(rootRef);
-  const actions = useFlowActions({ control, selectedId, select, announce, requestFocus });
+  const actions = useFlowActions({ control, selectedId, select, announce, requestFocus, labels });
   return { rootRef, selectedId, select, toggle, message, actions };
 }
 
-export function useFlowController(
-  props: FlowBuilderProps,
-  templates: readonly FlowTemplate[],
-): FlowController {
+export function useFlowController(props: FlowBuilderProps): FlowController {
   const { onRun, steps: controlledSteps, defaultSteps, onStepsChange, status } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_FLOW_BUILDER_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const readOnly = Boolean(props.readOnly || props.disabled);
   const canvasRef = useRef<HTMLDivElement>(null);
   const uid = useId();
   const control = useFlowSteps(controlledSteps, defaultSteps, onStepsChange);
   const { steps } = control;
-  const wiring = useFlowWiring(props, control);
-  const { rootRef, selectedId, select, toggle, message, actions } = wiring;
+  const wiring = useFlowWiring(props, control, labels);
   const timing = useFlowTiming(status);
   const pan = useFlowPan(canvasRef);
   useFlowCenter(canvasRef, timing.activeId);
-  const ctx = useFlowTreeContext({
-    steps,
-    rootRef,
-    status,
-    selectedId,
-    timing,
-    templates,
-    uid,
-    select,
-    toggle,
-    actions,
-  });
+  const ctx = useFlowTreeContext({ props, steps, timing, labels, uid, readOnly, ...wiring });
   const entries = flowEntries(steps);
   const count = entries.length;
   const running = ctx.running;
   return {
-    rootRef,
+    rootRef: wiring.rootRef,
     canvasRef,
     pan,
     steps,
+    labels,
     count,
     running,
-    runDisabled: !running && (!onRun || count < 2),
+    runDisabled: Boolean(props.disabled) || (!running && (!onRun || count < 2)),
     showRun: Boolean(onRun) || running,
-    summary: flowSummary(entries, status),
-    canUndo: control.canUndo,
-    message,
+    summary: flowSummary(entries, status, labels),
+    canUndo: control.canUndo && !readOnly,
+    message: wiring.message,
     ctx,
-    onUndo: actions.undo,
+    onUndo: wiring.actions.undo,
   };
 }

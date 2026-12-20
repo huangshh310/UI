@@ -3,4 +3,6 @@
  */
 import { WordCloud } from "@matt-ui/ui/catalog";
 
-export const WordCloudBasic = () => <WordCloud fit />;
+const WordCloudBasic = () => <WordCloud fit />;
+
+export default WordCloudBasic;

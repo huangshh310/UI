@@ -2,5 +2,6 @@
   "name": "morphing-button",
   "title": "Morphing Button",
   "description": "在空闲、加载、成功与错误状态间无布局跳动平滑变形的状态按钮。",
-  "categories": ["buttons"]
+  "categories": ["buttons"],
+  "kind": "control"
 }

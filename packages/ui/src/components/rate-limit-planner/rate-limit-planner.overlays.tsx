@@ -5,14 +5,12 @@ import {
   type DayLoadProfile,
   evaluateRunLoadAt,
   formatClockMinutes,
-  formatRateCompact,
   fromWindowRel,
   type HoverContributor,
   SAMPLE_STEP,
 } from "./rate-limit-planner.math.js";
-import { METRIC_META } from "./rate-limit-planner.metrics.js";
 import { CHART_HEIGHT } from "./rate-limit-planner.svg.js";
-import type { RateLimitCheckpoint } from "./rate-limit-planner.types.js";
+import type { RateLimitCheckpoint, RateLimitPlannerLabels } from "./rate-limit-planner.types.js";
 
 function computeHoverBreakdown(
   profile: DayLoadProfile,
@@ -39,7 +37,13 @@ function computeHoverBreakdown(
   return sorted.slice(0, 4);
 }
 
-function TooltipContributors({ contributors }: { contributors: readonly HoverContributor[] }) {
+function TooltipContributors({
+  contributors,
+  formatValue,
+}: {
+  contributors: readonly HoverContributor[];
+  formatValue: (value: number) => string;
+}) {
   if (contributors.length === 0) return null;
   return (
     <div className="mt-1 grid gap-0.5 border-t border-white/15 pt-1 text-[10.5px]">
@@ -50,7 +54,7 @@ function TooltipContributors({ contributors }: { contributors: readonly HoverCon
             <span className="max-w-[96px] truncate">{item.name}</span>
           </span>
           <span className="opacity-80">
-            {formatRateCompact(item.rate)} · {item.sharePct}%
+            {formatValue(item.rate)} · {item.sharePct}%
           </span>
         </div>
       ))}
@@ -63,9 +67,18 @@ interface TooltipProps {
   startHour: number;
   hoverRel: number;
   width: number;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
-function ChartHoverTooltip({ profile, startHour, hoverRel, width }: TooltipProps) {
+function ChartHoverTooltip({
+  profile,
+  startHour,
+  hoverRel,
+  width,
+  labels,
+  formatValue,
+}: TooltipProps) {
   const idx = Math.min(profile.total.length - 1, Math.max(0, Math.round(hoverRel / SAMPLE_STEP)));
   const rate = profile.total[idx] ?? 0;
   const excess = rate - (profile.limitSeries[idx] ?? profile.baseLimit);
@@ -87,13 +100,15 @@ function ChartHoverTooltip({ profile, startHour, hoverRel, width }: TooltipProps
     >
       <div className="flex items-center justify-between gap-3 font-medium">
         <span>
-          {formatClockMinutes(fromWindowRel(hoverRel, startHour))} · {formatRateCompact(rate)}{" "}
-          {METRIC_META[profile.metric].shortUnit}
+          {formatClockMinutes(fromWindowRel(hoverRel, startHour))} · {formatValue(rate)}{" "}
+          {labels.metricShortUnits[profile.metric]}
         </span>
-        {excess > 0 && <span style={{ color: "#ff8a7a" }}>+{formatRateCompact(excess)}</span>}
-        {excess <= 0 && inBlackout && <span className="opacity-70">禁排</span>}
+        {excess > 0 && (
+          <span style={{ color: "var(--ui-destructive)" }}>+{formatValue(excess)}</span>
+        )}
+        {excess <= 0 && inBlackout && <span className="opacity-70">{labels.blackoutShort}</span>}
       </div>
-      <TooltipContributors contributors={contributors} />
+      <TooltipContributors contributors={contributors} formatValue={formatValue} />
     </div>
   );
 }
@@ -103,11 +118,13 @@ function NowFlag({
   nowRel,
   peakPct,
   peakNearTop,
+  labels,
 }: {
   startHour: number;
   nowRel: number | null;
   peakPct: number;
   peakNearTop: boolean;
+  labels: RateLimitPlannerLabels;
 }) {
   if (nowRel === null) return null;
   const pct = (nowRel / DAY_MINUTES) * 100;
@@ -119,7 +136,7 @@ function NowFlag({
       data-quiet={quiet ? "true" : undefined}
       style={{ left: `${pct}%` }}
     >
-      现在 {formatClockMinutes(fromWindowRel(nowRel, startHour))}
+      {labels.nowFlag(formatClockMinutes(fromWindowRel(nowRel, startHour)))}
     </span>
   );
 }
@@ -154,10 +171,14 @@ function ChartPeakPill({
   profile,
   startHour,
   quiet,
+  labels,
+  formatValue,
 }: {
   profile: DayLoadProfile;
   startHour: number;
   quiet: boolean;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }) {
   if (profile.peakValue <= 0) return null;
   const peakPct = (profile.peakRel / DAY_MINUTES) * 100;
@@ -172,14 +193,16 @@ function ChartPeakPill({
     >
       <i />
       <b>
-        峰值 {formatRateCompact(profile.peakValue)} ·{" "}
-        {formatClockMinutes(fromWindowRel(profile.peakRel, startHour))}
+        {labels.peakFlag(
+          formatValue(profile.peakValue),
+          formatClockMinutes(fromWindowRel(profile.peakRel, startHour)),
+        )}
       </b>
     </span>
   );
 }
 
-export function ChartPlotOverlays(props: {
+export interface ChartPlotOverlaysProps {
   profile: DayLoadProfile;
   startHour: number;
   nowRel: number | null;
@@ -187,28 +210,47 @@ export function ChartPlotOverlays(props: {
   checkpoint?: RateLimitCheckpoint;
   hoverRel: number | null;
   width: number;
-}) {
-  const { profile, startHour, nowRel, cpRel, checkpoint, hoverRel, width } = props;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}
+
+export function ChartPlotOverlays(props: ChartPlotOverlaysProps) {
+  const { profile, startHour, nowRel, cpRel, checkpoint, hoverRel, width, labels, formatValue } =
+    props;
   const peakPct = (profile.peakRel / DAY_MINUTES) * 100;
   const peakY = CHART_HEIGHT - (profile.peakValue / profile.maxY) * CHART_HEIGHT;
   const peakNearTop = profile.peakValue > 0 && peakY < 26;
   const quietPeak = hoverRel !== null && Math.abs(hoverRel - profile.peakRel) < 210;
   return (
     <>
-      <NowFlag startHour={startHour} nowRel={nowRel} peakPct={peakPct} peakNearTop={peakNearTop} />
+      <NowFlag
+        startHour={startHour}
+        nowRel={nowRel}
+        peakPct={peakPct}
+        peakNearTop={peakNearTop}
+        labels={labels}
+      />
       <CheckpointFlag
         checkpoint={checkpoint}
         cpRel={cpRel}
         peakPct={peakPct}
         peakNearTop={peakNearTop}
       />
-      <ChartPeakPill profile={profile} startHour={startHour} quiet={quietPeak} />
+      <ChartPeakPill
+        profile={profile}
+        startHour={startHour}
+        quiet={quietPeak}
+        labels={labels}
+        formatValue={formatValue}
+      />
       {hoverRel !== null && (
         <ChartHoverTooltip
           profile={profile}
           startHour={startHour}
           hoverRel={hoverRel}
           width={width}
+          labels={labels}
+          formatValue={formatValue}
         />
       )}
     </>

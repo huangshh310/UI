@@ -3,13 +3,7 @@
 import { InferenceTrace } from "@matt-ui/motion";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-  buildLlamaSteps,
-  computeLlamaMetrics,
-  LLAMA_FIRST_TOKEN_MS,
-  LLAMA_TOTAL_MS,
-  LlamaMark,
-} from "./data";
+import { buildLlamaTrace, LLAMA_TOTAL_MS } from "./data";
 
 type DemoMode = "done" | "generating" | "playing";
 
@@ -76,19 +70,9 @@ export default function InferenceTraceBasicDemo() {
     return () => cancelAnimationFrame(rafId);
   }, [mode]);
 
-  const metrics = computeLlamaMetrics(nowMs);
   return (
     <div className="flex w-full flex-col items-center gap-3 py-2">
-      <InferenceTrace
-        surface="clean"
-        model={{ name: "Llama 3.1 8B", detail: "Q4_K_M · MacBook Pro M3 Max", icon: <LlamaMark /> }}
-        steps={buildLlamaSteps(nowMs)}
-        now={nowMs}
-        span={6000}
-        firstToken={LLAMA_FIRST_TOKEN_MS}
-        tokens={metrics.tokens}
-        speed={metrics.speed}
-      />
+      <InferenceTrace surface="clean" data={buildLlamaTrace(nowMs)} now={nowMs} span={6000} />
       <TraceModeControls
         mode={mode}
         onSelectDone={() => {

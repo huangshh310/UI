@@ -2,30 +2,53 @@
 
 import { cn } from "@matt-ui/utils";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { defaultStatFormat } from "./stat-card.model.js";
 import type { StatSparklinePoint, StatSparklineProps } from "./stat-card.types.js";
 
-export function useRollingNumber(target: number, reducedMotion: boolean): number {
-  const [display, setDisplay] = useState(target);
-  const fromRef = useRef(target);
+interface RollingStatValueProps {
+  value: number | string;
+  formatValue: (value: number) => string;
+  reducedMotion: boolean;
+  className?: string;
+}
+
+/** 直接写入文本节点避免动画期间每帧 setState */
+export function RollingStatValue({
+  value,
+  formatValue,
+  reducedMotion,
+  className,
+}: RollingStatValueProps) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const isNumeric = typeof value === "number";
+  const prevRef = useRef<number | null>(isNumeric ? value : null);
+  const formatted = isNumeric ? formatValue(value) : String(value);
 
   useEffect(() => {
-    const startVal = fromRef.current;
-    fromRef.current = target;
-    if (reducedMotion || Math.abs(startVal - target) < 1e-6) {
-      const id = requestAnimationFrame(() => setDisplay(target));
-      return () => cancelAnimationFrame(id);
+    const node = ref.current;
+    if (!isNumeric || !node) return;
+    const from = prevRef.current ?? value;
+    prevRef.current = value;
+    if (reducedMotion || Math.abs(from - value) < 1e-6) {
+      node.textContent = formatValue(value);
+      return;
     }
-    const ctrl = animate(startVal, target, {
+    const ctrl = animate(from, value, {
       duration: 0.48,
       ease: [0.22, 1, 0.36, 1],
-      onUpdate: (latest) => setDisplay(latest),
+      onUpdate: (latest) => {
+        if (ref.current) ref.current.textContent = formatValue(latest);
+      },
     });
     return () => ctrl.stop();
-  }, [target, reducedMotion]);
+  }, [value, isNumeric, formatValue, reducedMotion]);
 
-  return display;
+  return (
+    <p ref={ref} data-slot="stat-card-value" className={className}>
+      {formatted}
+    </p>
+  );
 }
 
 function buildAreaPaths(data: readonly StatSparklinePoint[], w: number, h: number) {
@@ -44,19 +67,15 @@ function buildAreaPaths(data: readonly StatSparklinePoint[], w: number, h: numbe
   return { line, area: `${line} L${w},${h} L0,${h} Z`, coords };
 }
 
-const BarSparkline = ({
-  data,
-  color,
-  activeIdx,
-  reducedMotion,
-  onHover,
-}: {
+interface SparklineSeriesProps {
   data: readonly StatSparklinePoint[];
   color: string;
   activeIdx: number;
   reducedMotion: boolean;
   onHover: (idx: number) => void;
-}) => {
+}
+
+const BarSparkline = ({ data, color, activeIdx, reducedMotion, onHover }: SparklineSeriesProps) => {
   const max = Math.max(1e-6, ...data.map((d) => d.value));
   const dense = data.length > 12;
   return (
@@ -85,6 +104,15 @@ const BarSparkline = ({
   );
 };
 
+interface AreaPathsProps {
+  area: string;
+  line: string;
+  color: string;
+  gradId: string;
+  animKey: string;
+  reducedMotion: boolean;
+}
+
 const AreaSparklinePaths = ({
   area,
   line,
@@ -92,14 +120,7 @@ const AreaSparklinePaths = ({
   gradId,
   animKey,
   reducedMotion,
-}: {
-  area: string;
-  line: string;
-  color: string;
-  gradId: string;
-  animKey: string;
-  reducedMotion: boolean;
-}) => (
+}: AreaPathsProps) => (
   <>
     {area && (
       <motion.path
@@ -128,19 +149,15 @@ const AreaSparklinePaths = ({
   </>
 );
 
-const AreaSparklineHoverOverlay = ({
-  coords,
-  dot,
-  color,
-  hitW,
-  onHover,
-}: {
+interface HoverOverlayProps {
   coords: { x: number; y: number }[];
   dot?: { x: number; y: number };
   color: string;
   hitW: number;
   onHover: (idx: number) => void;
-}) => (
+}
+
+const AreaSparklineHoverOverlay = ({ coords, dot, color, hitW, onHover }: HoverOverlayProps) => (
   <>
     {dot && (
       <g>
@@ -177,15 +194,6 @@ const AreaSparklineHoverOverlay = ({
   </>
 );
 
-interface AreaSvgProps {
-  data: readonly StatSparklinePoint[];
-  color: string;
-  activeIdx: number;
-  gradId: string;
-  reducedMotion: boolean;
-  onHover: (idx: number) => void;
-}
-
 const AreaSparklineSvg = ({
   data,
   color,
@@ -193,8 +201,8 @@ const AreaSparklineSvg = ({
   gradId,
   reducedMotion,
   onHover,
-}: AreaSvgProps) => {
-  const { line, area, coords } = buildAreaPaths(data, 200, 40);
+}: SparklineSeriesProps & { gradId: string }) => {
+  const { line, area, coords } = useMemo(() => buildAreaPaths(data, 200, 40), [data]);
   const dot = activeIdx >= 0 ? coords[activeIdx] : undefined;
   const hitW = coords.length > 0 ? 200 / coords.length : 200;
   return (
@@ -229,11 +237,7 @@ const AreaSparklineSvg = ({
   );
 };
 
-function resolveSparklineIdx(
-  activeIndex: number | undefined,
-  innerIdx: number,
-  len: number,
-): number {
+function resolveSparklineIdx(activeIndex: number | undefined, innerIdx: number, len: number) {
   const idx = activeIndex ?? innerIdx;
   return idx >= 0 && len > 0 ? Math.min(len - 1, idx) : -1;
 }
@@ -244,44 +248,42 @@ export function StatSparkline({
   color = "var(--ui-trail)",
   formatValue = defaultStatFormat,
   activeIndex,
+  defaultActiveIndex = -1,
   onActiveIndexChange,
   ariaLabel = "趋势迷你图",
   className,
+  ...rest
 }: StatSparklineProps) {
   const gradId = `sc-grad-${useId()}`;
   const reducedMotion = Boolean(useReducedMotion());
-  const [innerIdx, setInnerIdx] = useState(-1);
+  const [innerIdx, setInnerIdx] = useState(defaultActiveIndex);
   const clampedIdx = resolveSparklineIdx(activeIndex, innerIdx, data.length);
   const active = clampedIdx >= 0 ? data[clampedIdx] : undefined;
   const setHover = (next: number) => {
     if (activeIndex === undefined) setInnerIdx(next);
     onActiveIndexChange?.(next);
   };
+  const shared = { data, color, activeIdx: clampedIdx, reducedMotion, onHover: setHover };
 
   return (
-    <figure aria-label={ariaLabel} className={cn("relative m-0 w-full", className)}>
+    <figure
+      {...rest}
+      data-slot="stat-sparkline"
+      aria-label={rest["aria-label"] ?? ariaLabel}
+      className={cn("relative m-0 w-full", className)}
+    >
       <div onMouseLeave={() => setHover(-1)}>
         {variant === "bar" ? (
-          <BarSparkline
-            data={data}
-            color={color}
-            activeIdx={clampedIdx}
-            reducedMotion={reducedMotion}
-            onHover={setHover}
-          />
+          <BarSparkline {...shared} />
         ) : (
-          <AreaSparklineSvg
-            data={data}
-            color={color}
-            activeIdx={clampedIdx}
-            gradId={gradId}
-            reducedMotion={reducedMotion}
-            onHover={setHover}
-          />
+          <AreaSparklineSvg {...shared} gradId={gradId} />
         )}
       </div>
       {active && (
-        <figcaption className="pointer-events-none absolute -top-6 right-0 z-10 rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-medium text-background shadow-sm">
+        <figcaption
+          data-slot="stat-sparkline-tooltip"
+          className="pointer-events-none absolute -top-6 right-0 z-10 rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-medium text-background shadow-sm"
+        >
           {formatValue(active.value)} · {active.label}
         </figcaption>
       )}

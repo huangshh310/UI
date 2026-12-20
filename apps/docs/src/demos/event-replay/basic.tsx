@@ -3,4 +3,6 @@
  */
 import { EventReplay } from "@matt-ui/ui/catalog";
 
-export const EventReplayBasic = () => <EventReplay fit />;
+const EventReplayBasic = () => <EventReplay fit />;
+
+export default EventReplayBasic;

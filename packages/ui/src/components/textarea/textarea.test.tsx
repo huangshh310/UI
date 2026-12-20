@@ -18,4 +18,21 @@ describe("Textarea", () => {
 
     expect(onValueChange).toHaveBeenLastCalledWith("第一行\n第二行");
   });
+
+  it("受控 value 由使用者回写，禁用与必填透传到原生 textarea", async () => {
+    const onValueChange = vi.fn<(value: string) => void>();
+    const { rerender } = render(
+      <Textarea aria-label="备注" value="a" required onValueChange={onValueChange} />,
+    );
+    const field = screen.getByLabelText("备注") as HTMLTextAreaElement;
+
+    await userEvent.type(field, "b");
+    expect(onValueChange).toHaveBeenLastCalledWith("ab");
+    expect(field.value).toBe("a");
+    expect(field.required).toBe(true);
+
+    rerender(<Textarea aria-label="备注" value="ab" disabled onValueChange={onValueChange} />);
+    expect(field.value).toBe("ab");
+    expect(field.disabled).toBe(true);
+  });
 });

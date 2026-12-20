@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { Check, CircleCheck, CircleDashed, CircleDot, Pause, Play, RotateCw } from "lucide-react";
@@ -8,6 +18,7 @@ import {
   type CSSProperties,
   type ComponentProps,
   type Dispatch,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -78,6 +89,11 @@ export const petriMotion = `@media (prefers-reduced-motion: no-preference) {
     animation-play-state: paused;
   }
 }`;
+export type PetriNetSurface = "clean" | "classic";
+
+export type PetriStatus =
+  "waiting" | "ready" | "approval" | "starting" | "working" | "sending" | "done";
+
 interface PetriNode {
   id: string;
   label: string;
@@ -100,27 +116,80 @@ export interface PetriTransition extends PetriNode {
   person?: { name: string; photo?: string };
 }
 
-export interface PetriNetProps extends Omit<ComponentProps<"section">, "children"> {
-  name: string;
+/** 组件数据模型：由使用者提供，或经 adapter 从自有工作流定义转换 */
+export interface PetriNetData {
+  /** 可选流程名称（未传 title 时作为标题） */
+  name?: string;
   places: readonly PetriPlace[];
   transitions: readonly PetriTransition[];
   /** 自动触发顺序，嵌套数组表示并行组。省略时手动触发。 */
   run?: readonly (string | readonly string[])[];
-  /** 自动演示结束后重新开始，默认开启。 */
-  loop?: boolean;
-  /** 收取、交付令牌各需的毫秒数，默认 650，工作阶段耗时为两倍。 */
-  pace?: number;
-  /** 成功取得输入令牌时调用。 */
-  onFire?: (transitionId: string) => void;
-  surface?: "clean" | "classic";
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface PetriNetLabels extends DataStateLabels {
+  title: string;
+  play: string;
+  pause: string;
+  reset: string;
+  tokens: string;
+  fired: string;
+  boardAria: string;
+  placeTitle: (label: string, count: number) => string;
+  defaultActor: string;
+  inputsProgress: (ready: number, total: number) => string;
+  inputsLabel: string;
+  outputsLabel: string;
+  none: string;
+  inputReady: string;
+  inputPending: string;
+  approve: string;
+  trigger: string;
+  status: Record<PetriStatus, string>;
+  announcePaused: string;
+  announceCompleted: (label: string) => string;
+  announceWorking: (label: string) => string;
+  announceWaitingApproval: (label: string, person: string) => string;
+}
+
+export interface PetriNetBaseProps
+  extends Omit<ComponentProps<"section">, "children" | "title">, DataStatusProps {
+  /** 流程标题；缺省时回退到 data.name 或 labels.title */
+  title?: ReactNode;
+  /** 自动演示结束后重新开始，默认开启 */
+  loop?: boolean;
+  /** 收取、交付令牌各需的毫秒数，默认 650，工作阶段耗时为两倍 */
+  pace?: number;
+  /** 受控暂停状态 */
+  paused?: boolean;
+  /** 非受控初始暂停状态，默认 false */
+  defaultPaused?: boolean;
+  /** 暂停/继续状态变化回调 */
+  onPausedChange?: (paused: boolean) => void;
+  /** 成功取得输入令牌时调用；未提供时详情浮层不渲染手动批准/触发动作按钮 */
+  onFire?: (transitionId: string) => void;
+  /** 点击重置按钮时回调 */
+  onReset?: () => void;
+  /** 覆盖智能体未指定 color 时循环使用的色板（CSS 颜色值） */
+  palette?: readonly string[];
+  surface?: PetriNetSurface;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<Omit<PetriNetLabels, "status">> & {
+    status?: Partial<Record<PetriStatus, string>>;
+  };
+}
+
+export type PetriNetProps<TSource = PetriNetData> = PetriNetBaseProps &
+  DataSourceProps<PetriNetData, TSource>;
 interface PetriBoardProps {
   layout: PetriLayout;
   state: PetriState;
   steps: Map<string, PetriStepModel>;
   surface: PetriSurface;
+  labels: PetriNetLabels;
   dispatch: Dispatch<PetriAction>;
   pace: number;
+  allowManualFire: boolean;
 }
 
 function PetriArcs({
@@ -183,10 +252,11 @@ interface PetriPlaceProps {
   place: PetriPlace;
   count: number;
   center: PetriPoint;
+  labels: PetriNetLabels;
 }
 
-function PetriPlaceNode({ place, count, center }: PetriPlaceProps) {
-  const title = `${place.label}，${count} 枚令牌`;
+function PetriPlaceNode({ place, count, center, labels }: PetriPlaceProps) {
+  const title = labels.placeTitle(place.label, count);
   return (
     <figure
       title={title}
@@ -234,18 +304,19 @@ function usePetriZoom(width: number) {
   );
 }
 
-function PetriBoard({ layout, steps, state, surface, pace, dispatch }: PetriBoardProps) {
+function PetriBoard(props: PetriBoardProps) {
+  const { layout, steps, state, surface, labels, pace, dispatch, allowManualFire } = props;
   const fit = usePetriZoom(layout.width);
   const style = { width: layout.width, height: layout.height, "--ui-petri-pace": `${pace}ms` };
   if (!layout.width) {
-    return <p className="m-0 p-5 text-center text-muted-foreground">暂无库所或步骤</p>;
+    return <p className="m-0 p-5 text-center text-muted-foreground">{labels.empty}</p>;
   }
   return (
     <fieldset
       data-slot="petri-board"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏时键盘用户需横向滚动画布
       tabIndex={0}
-      aria-label="库所与步骤"
+      aria-label={labels.boardAria}
       className={cn(
         "m-0 min-w-0 overflow-x-auto overscroll-x-contain border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         petriSurfaces[surface].board,
@@ -259,6 +330,7 @@ function PetriBoard({ layout, steps, state, surface, pace, dispatch }: PetriBoar
             center={layout.center(place)}
             place={place}
             count={state.tokens.get(id) ?? 0}
+            labels={labels}
           />
         ))}
         {Array.from(steps, ([id, step]) => (
@@ -268,7 +340,8 @@ function PetriBoard({ layout, steps, state, surface, pace, dispatch }: PetriBoar
             surface={surface}
             layout={layout}
             state={state}
-            onStart={() => dispatch({ type: "start", step })}
+            labels={labels}
+            onStart={allowManualFire ? () => dispatch({ type: "start", step }) : undefined}
           />
         ))}
       </div>
@@ -305,14 +378,15 @@ interface PetriClocksProps {
   initial: PetriState;
   steps: Map<string, PetriStepModel>;
   dispatch: Dispatch<PetriAction>;
+  paused: boolean;
   pace: number;
   loop: boolean;
   onFire?: (id: string) => void;
 }
 
 function PetriClocks(props: PetriClocksProps) {
-  const { state, initial, steps, dispatch, pace, loop, onFire } = props;
-  const { active, queue, paused } = state;
+  const { state, initial, steps, dispatch, paused, pace, loop, onFire } = props;
+  const { active, queue } = state;
   const previous = useRef(initial.active);
   useEffect(() => {
     for (const id of active.keys()) {
@@ -354,6 +428,140 @@ function PetriClocks(props: PetriClocksProps) {
       })}
     </>
   );
+}
+interface PetriControlsProps {
+  state: PetriState;
+  initial: PetriState;
+  paused: boolean;
+  surface: PetriSurface;
+  labels: PetriNetLabels;
+  loop: boolean;
+  onTogglePause: () => void;
+  onReset: () => void;
+}
+
+function PetriControls(props: PetriControlsProps) {
+  const { state, initial, paused, surface, labels, loop, onTogglePause, onReset } = props;
+  const playLabel = paused ? labels.play : labels.pause;
+  const PlayIcon = paused ? Play : Pause;
+  const playable = state.queue.length > 0 || state.active.size > 0 || loop;
+  const control = cn(
+    "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/10 pointer-coarse:size-11",
+    petriSurfaces[surface].control,
+  );
+  return (
+    <div className="flex items-center gap-0.5">
+      {initial.queue.length > 0 && playable && (
+        <button
+          type="button"
+          title={playLabel}
+          aria-label={playLabel}
+          className={control}
+          onClick={onTogglePause}
+        >
+          <PlayIcon aria-hidden="true" className="size-3 fill-current" />
+        </button>
+      )}
+      <button
+        type="button"
+        title={labels.reset}
+        aria-label={labels.reset}
+        className={control}
+        onClick={onReset}
+      >
+        <RotateCw aria-hidden="true" className="size-3" />
+      </button>
+    </div>
+  );
+}
+
+function PetriCounters({
+  state,
+  steps,
+  labels,
+}: {
+  state: PetriState;
+  steps: Map<string, PetriStepModel>;
+  labels: PetriNetLabels;
+}) {
+  let total = 0;
+  for (const count of state.tokens.values()) total += count;
+  for (const [id, phase] of state.active) {
+    const step = steps.get(id)!;
+    total += phase === "sending" ? step.outputs.length : step.inputs.length;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted-foreground tabular-nums">
+      <span className="inline-flex items-center gap-1.5">
+        <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 fill-current">
+          <path d="M4 1h4v4H4zM1 7h4v4H1zM7 7h4v4H7z" />
+        </svg>
+        <span className="font-medium text-foreground">{total}</span>
+        {labels.tokens}
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <CircleCheck aria-hidden="true" className="size-3.5" />
+        <span className="font-medium text-foreground">
+          {state.done.size}/{steps.size}
+        </span>
+        {labels.fired}
+      </span>
+    </div>
+  );
+}
+
+function PetriTitle({
+  headingId,
+  title,
+  surface,
+}: {
+  headingId: string;
+  title: ReactNode;
+  surface: PetriSurface;
+}) {
+  return (
+    <h2
+      id={headingId}
+      title={typeof title === "string" ? title : undefined}
+      className={cn(
+        "m-0 flex min-w-0 flex-1 items-center gap-2 text-[13.5px] leading-5 @max-[460px]:flex-none @max-[460px]:basis-full",
+        petriSurfaces[surface].heading,
+      )}
+    >
+      <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 shrink-0 fill-trail">
+        {Array.from({ length: 9 }, (_, i) => (
+          <rect
+            key={i}
+            x={(i % 3) * 5}
+            y={Math.floor(i / 3) * 5}
+            width="3.5"
+            height="3.5"
+            opacity={0.3 + i * 0.085}
+          />
+        ))}
+      </svg>
+      <span className="truncate">{title}</span>
+    </h2>
+  );
+}
+
+function petriAnnouncement(
+  state: PetriState,
+  paused: boolean,
+  steps: Map<string, PetriStepModel>,
+  labels: PetriNetLabels,
+) {
+  const messages: string[] = [];
+  if (paused) messages.push(labels.announcePaused);
+  if (state.last !== undefined)
+    messages.push(labels.announceCompleted(steps.get(state.last)!.label));
+  for (const step of steps.values()) {
+    if (state.active.has(step.id)) messages.push(labels.announceWorking(step.label));
+    else if (step.person && petriReadyCount(step, state) === step.inputs.length) {
+      messages.push(labels.announceWaitingApproval(step.label, step.person.name));
+    }
+  }
+  return messages.join("，");
 }
 const petriCardWidth = 170;
 const petriCardHeight = 94;
@@ -474,8 +682,51 @@ function buildPetriLayout(
   };
 }
 type PetriPhase = "starting" | "working" | "sending";
-type PetriStatus = keyof typeof petriStates;
-type PetriSurface = NonNullable<PetriNetProps["surface"]>;
+type PetriSurface = PetriNetSurface;
+
+const DEFAULT_PETRI_NET_LABELS: PetriNetLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无库所或步骤",
+  title: "流程网",
+  play: "继续",
+  pause: "暂停",
+  reset: "重置",
+  tokens: "令牌",
+  fired: "已触发",
+  boardAria: "库所与步骤",
+  placeTitle: (label, count) => `${label}，${count} 枚令牌`,
+  defaultActor: "自动任务",
+  inputsProgress: (ready, total) => `${ready}/${total} 输入`,
+  inputsLabel: "输入",
+  outputsLabel: "输出",
+  none: "无",
+  inputReady: "已就绪",
+  inputPending: "未就绪",
+  approve: "批准",
+  trigger: "触发",
+  status: {
+    waiting: petriStates.waiting.label,
+    ready: petriStates.ready.label,
+    approval: petriStates.approval.label,
+    starting: petriStates.starting.label,
+    working: petriStates.working.label,
+    sending: petriStates.sending.label,
+    done: petriStates.done.label,
+  },
+  announcePaused: "已暂停",
+  announceCompleted: (label) => `${label}已完成`,
+  announceWorking: (label) => `${label}工作中`,
+  announceWaitingApproval: (label, person) => `${label}等待${person}审批`,
+};
+
+function mergePetriLabels(overrides: PetriNetBaseProps["labels"]): PetriNetLabels {
+  if (!overrides) return DEFAULT_PETRI_NET_LABELS;
+  return {
+    ...DEFAULT_PETRI_NET_LABELS,
+    ...overrides,
+    status: { ...DEFAULT_PETRI_NET_LABELS.status, ...overrides.status },
+  };
+}
 
 interface PetriState {
   tokens: Map<string, number>;
@@ -492,7 +743,10 @@ type PetriAction =
   | { type: "reset"; initial: PetriState }
   | { type: "start" | "advance"; step: PetriTransition };
 
-function initialPetriState({ places, transitions, run }: PetriNetProps): PetriState {
+function initialPetriState(
+  { places, transitions, run }: Pick<PetriNetData, "places" | "transitions" | "run">,
+  defaultPaused = false,
+): PetriState {
   const ids = new Set(transitions.map((step) => step.id));
   const queue: string[][] = [];
   for (const entry of run ?? []) {
@@ -505,24 +759,24 @@ function initialPetriState({ places, transitions, run }: PetriNetProps): PetriSt
     active: new Map(),
     done: new Set(),
     queue,
-    paused: false,
+    paused: defaultPaused,
     round: 0,
   };
 }
 
 interface PetriStepModel extends PetriTransition {
   colorClass: string;
+  paletteColor?: string;
   required: number[];
 }
 
-function buildPetriSteps(transitions: readonly PetriTransition[]) {
+function buildPetriSteps(transitions: readonly PetriTransition[], palette?: readonly string[]) {
   const steps = new Map<string, PetriStepModel>();
-  const colors = new Map<string, string>();
+  const agentOrder = new Map<string, number>();
   for (const step of transitions) {
     const agent = step.agent?.id;
-    if (agent && !colors.has(agent)) {
-      colors.set(agent, petriAgentColors[colors.size % petriAgentColors.length]!);
-    }
+    if (agent && !agentOrder.has(agent)) agentOrder.set(agent, agentOrder.size);
+    const idx = agent ? agentOrder.get(agent) : undefined;
     // 同一库所可以有多条弧，第 n 条弧需要第 n 枚令牌。
     const counts = new Map<string, number>();
     const required = step.inputs.map((id) => {
@@ -530,8 +784,15 @@ function buildPetriSteps(transitions: readonly PetriTransition[]) {
       counts.set(id, weight);
       return weight;
     });
-    const colorClass = (agent && colors.get(agent)) || "text-muted-foreground";
-    steps.set(step.id, { ...step, colorClass, required });
+    const paletteColor =
+      idx !== undefined && palette && palette.length > 0
+        ? palette[idx % palette.length]
+        : undefined;
+    const colorClass =
+      idx !== undefined
+        ? petriAgentColors[idx % petriAgentColors.length]!
+        : "text-muted-foreground";
+    steps.set(step.id, { ...step, colorClass, paletteColor, required });
   }
   return steps;
 }
@@ -623,7 +884,8 @@ interface PetriStepProps {
   layout: PetriLayout;
   state: PetriState;
   surface: PetriSurface;
-  onStart: () => void;
+  labels: PetriNetLabels;
+  onStart?: () => void;
 }
 
 function PetriPixels({ id }: { id: string }) {
@@ -642,30 +904,32 @@ function PetriPixels({ id }: { id: string }) {
   );
 }
 
+function PetriActorGlyph({ step }: { step: PetriStepModel }) {
+  if (step.person?.photo) {
+    return <img alt="" src={step.person.photo} className="block size-full object-cover" />;
+  }
+  if (step.person) return <>{Array.from(step.person.name)[0]}</>;
+  return <PetriPixels id={step.agent?.id ?? step.id} />;
+}
+
 function PetriActor({ step, large }: { step: PetriStepModel; large: boolean }) {
-  const { person, agent } = step;
+  const actorColor = step.person ? undefined : (step.agent?.color ?? step.paletteColor);
   return (
     <span
       aria-hidden="true"
-      style={{ color: person ? undefined : agent?.color }}
+      style={{ color: actorColor }}
       className={cn(
         "inline-flex shrink-0 items-center justify-center overflow-hidden bg-current/10 font-medium",
         large ? "size-7 rounded-lg" : "size-5 rounded-md",
-        person ? "rounded-full text-warning" : step.colorClass,
+        step.person ? "rounded-full text-warning" : step.colorClass,
       )}
     >
-      {person?.photo ? (
-        <img alt="" src={person.photo} className="block size-full object-cover" />
-      ) : person ? (
-        Array.from(person.name)[0]
-      ) : (
-        <PetriPixels id={agent?.id ?? step.id} />
-      )}
+      <PetriActorGlyph step={step} />
     </span>
   );
 }
 
-function PetriProgress({ ready, total }: { ready: number; total: number }) {
+function PetriProgress({ ready, total, label }: { ready: number; total: number; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-muted-foreground tabular-nums">
       <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 -rotate-90 fill-none">
@@ -681,17 +945,17 @@ function PetriProgress({ ready, total }: { ready: number; total: number }) {
           strokeDashoffset={total ? 1 - ready / total : 0}
         />
       </svg>
-      {ready}/{total} 输入
+      {label}
     </span>
   );
 }
 
-function PetriStepInfo({ step, layout, state }: PetriStepProps) {
+function PetriStepInfo({ step, layout, state, labels }: PetriStepProps) {
   return (
     <dl className="m-0 grid grid-cols-[44px_minmax(0,1fr)] gap-2 rounded-lg bg-muted/65 p-2.5 text-[12px] leading-4 ring-1 ring-border ring-inset">
-      <dt className="text-muted-foreground">输入</dt>
+      <dt className="text-muted-foreground">{labels.inputsLabel}</dt>
       <dd className="m-0 flex min-w-0 flex-col gap-1">
-        {step.inputs.length === 0 && "无"}
+        {step.inputs.length === 0 && labels.none}
         {step.inputs.map((id, index) => {
           const ready = petriInputReady(step, index, state);
           const Icon = ready ? CircleDot : CircleDashed;
@@ -701,15 +965,15 @@ function PetriStepInfo({ step, layout, state }: PetriStepProps) {
               className={cn("flex items-start gap-1.5", !ready && "text-muted-foreground")}
             >
               <Icon aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
-              <span className="sr-only">{ready ? "已就绪" : "未就绪"}</span>
+              <span className="sr-only">{ready ? labels.inputReady : labels.inputPending}</span>
               <span>{layout.byId.get(id)?.label ?? id}</span>
             </span>
           );
         })}
       </dd>
-      <dt className="text-muted-foreground">输出</dt>
+      <dt className="text-muted-foreground">{labels.outputsLabel}</dt>
       <dd className="m-0 flex min-w-0 flex-col gap-1">
-        {step.outputs.length === 0 && "无"}
+        {step.outputs.length === 0 && labels.none}
         {step.outputs.map((id, index) => (
           <span key={`${index}-${id}`}>{layout.byId.get(id)?.label ?? id}</span>
         ))}
@@ -719,8 +983,9 @@ function PetriStepInfo({ step, layout, state }: PetriStepProps) {
 }
 
 function PetriDetails(props: PetriStepProps & { status: PetriStatus; actor: string }) {
-  const { step, actor, status, onStart, surface } = props;
-  const badge = petriStates[status];
+  const { step, actor, status, onStart, surface, labels } = props;
+  const badgeTone = petriStates[status].tone;
+  const badgeLabel = labels.status[status];
   return (
     <BasePopover.Portal>
       <BasePopover.Positioner sideOffset={9} collisionPadding={12} className="z-(--ui-z-popover)">
@@ -739,14 +1004,14 @@ function PetriDetails(props: PetriStepProps & { status: PetriStatus; actor: stri
             <span
               className={cn(
                 "shrink-0 rounded-md bg-current/10 px-1.5 py-0.5 text-[11px]",
-                badge.tone,
+                badgeTone,
               )}
             >
-              {badge.label}
+              {badgeLabel}
             </span>
           </div>
           <PetriStepInfo {...props} />
-          {(status === "approval" || status === "ready") && (
+          {onStart && (status === "approval" || status === "ready") && (
             <BasePopover.Close
               onClick={onStart}
               className={cn(
@@ -754,7 +1019,7 @@ function PetriDetails(props: PetriStepProps & { status: PetriStatus; actor: stri
                 petriSurfaces[surface].action,
               )}
             >
-              {step.person ? "批准" : "触发"}
+              {step.person ? labels.approve : labels.trigger}
             </BasePopover.Close>
           )}
         </BasePopover.Popup>
@@ -769,10 +1034,12 @@ interface PetriFaceProps {
   status: PetriStatus;
   actor: string;
   ready: number;
+  labels: PetriNetLabels;
 }
 
-function PetriFace({ step, surface, status, actor, ready }: PetriFaceProps) {
-  const badge = petriStates[status];
+function PetriFace({ step, surface, status, actor, ready, labels }: PetriFaceProps) {
+  const badgeTone = petriStates[status].tone;
+  const badgeLabel = labels.status[status];
   const styles = petriSurfaces[surface];
   return (
     <>
@@ -789,13 +1056,17 @@ function PetriFace({ step, surface, status, actor, ready }: PetriFaceProps) {
       </span>
       <span className={cn("truncate text-[14px] leading-5", styles.label)}>{step.label}</span>
       <span className="flex items-center justify-between text-[11.5px] leading-[17px]">
-        <PetriProgress ready={ready} total={step.inputs.length} />
+        <PetriProgress
+          ready={ready}
+          total={step.inputs.length}
+          label={labels.inputsProgress(ready, step.inputs.length)}
+        />
         {status === "waiting" ? (
-          <span className="sr-only">{badge.label}</span>
+          <span className="sr-only">{badgeLabel}</span>
         ) : (
-          <span className={cn("inline-flex items-center gap-1", styles.badge, badge.tone)}>
+          <span className={cn("inline-flex items-center gap-1", styles.badge, badgeTone)}>
             {status === "done" && <Check aria-hidden="true" className="size-2.5" />}
-            {badge.label}
+            {badgeLabel}
           </span>
         )}
       </span>
@@ -804,9 +1075,9 @@ function PetriFace({ step, surface, status, actor, ready }: PetriFaceProps) {
 }
 
 function PetriStep(props: PetriStepProps) {
-  const { layout, state, step, surface } = props;
+  const { layout, state, step, surface, labels } = props;
   const { x, y } = layout.center(step);
-  const actor = step.person?.name ?? step.agent?.name ?? "自动任务";
+  const actor = step.person?.name ?? step.agent?.name ?? labels.defaultActor;
   const ready = petriReadyCount(step, state);
   const status = petriStatus(step, state, ready);
   return (
@@ -829,182 +1100,278 @@ function PetriStep(props: PetriStepProps) {
           actor={actor}
           status={status}
           ready={state.active.has(step.id) ? step.inputs.length : ready}
+          labels={labels}
         />
       </BasePopover.Trigger>
       <PetriDetails {...props} actor={actor} status={status} />
     </BasePopover.Root>
   );
 }
-interface PetriHeaderProps {
+const ROOT_BASE_CLASS =
+  "@container relative mx-auto box-border w-full min-w-0 font-sans text-[13px] leading-5 text-card-foreground shadow-sm [&_*]:box-border";
+const HEADER_CLASS =
+  "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-3.5 pb-2.5 @[460px]:px-4";
+
+function extractSectionProps<TSource>(props: PetriNetProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    loop: _loop,
+    pace: _pace,
+    paused: _paused,
+    defaultPaused: _defaultPaused,
+    onPausedChange: _onPausedChange,
+    onFire: _onFire,
+    onReset: _onReset,
+    palette: _palette,
+    surface: _surface,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+interface PetriSessionProps {
+  props: PetriNetBaseProps;
+  data: PetriNetData;
   headingId: string;
-  name: string;
-  state: PetriState;
-  initial: PetriState;
-  dispatch: Dispatch<PetriAction>;
+  title: ReactNode;
   surface: PetriSurface;
-  steps: Map<string, PetriStepModel>;
+  labels: PetriNetLabels;
+  sectionRest: Omit<ComponentProps<"section">, "children" | "title">;
+}
+
+function usePetriSessionState(props: PetriNetBaseProps, data: PetriNetData) {
+  const [initial] = useState(() => initialPetriState(data, props.defaultPaused ?? false));
+  const [state, dispatch]: [PetriState, Dispatch<PetriAction>] = useReducer(petriReducer, initial);
+  const steps = useMemo(
+    () => buildPetriSteps(data.transitions, props.palette),
+    [data.transitions, props.palette],
+  );
+  const layout = useMemo(
+    () => buildPetriLayout(data.places, data.transitions),
+    [data.places, data.transitions],
+  );
+  const paused = props.paused ?? state.paused;
+  const handleTogglePause = () => {
+    if (props.paused === undefined) dispatch({ type: "toggle" });
+    props.onPausedChange?.(!paused);
+  };
+  const handleReset = () => {
+    dispatch({ type: "reset", initial });
+    props.onReset?.();
+  };
+  return { initial, state, dispatch, steps, layout, paused, handleTogglePause, handleReset };
+}
+
+function PetriSessionHeader({
+  headingId,
+  title,
+  surface,
+  labels,
+  loop,
+  session,
+}: {
+  headingId: string;
+  title: ReactNode;
+  surface: PetriSurface;
+  labels: PetriNetLabels;
   loop: boolean;
-}
-
-function PetriControls({ state, initial, dispatch, surface, loop }: PetriHeaderProps) {
-  const playLabel = state.paused ? "继续" : "暂停";
-  const PlayIcon = state.paused ? Play : Pause;
-  const playable = state.queue.length > 0 || state.active.size > 0 || loop;
-  const control = cn(
-    "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/10 pointer-coarse:size-11",
-    petriSurfaces[surface].control,
-  );
+  session: ReturnType<typeof usePetriSessionState>;
+}) {
   return (
-    <div className="flex items-center gap-0.5">
-      {initial.queue.length > 0 && playable && (
-        <button
-          type="button"
-          title={playLabel}
-          aria-label={playLabel}
-          className={control}
-          onClick={() => dispatch({ type: "toggle" })}
-        >
-          <PlayIcon aria-hidden="true" className="size-3 fill-current" />
-        </button>
-      )}
-      <button
-        type="button"
-        title="重置"
-        aria-label="重置"
-        className={control}
-        onClick={() => dispatch({ type: "reset", initial })}
-      >
-        <RotateCw aria-hidden="true" className="size-3" />
-      </button>
-    </div>
-  );
-}
-
-function PetriCounters({ state, steps }: PetriHeaderProps) {
-  let total = 0;
-  for (const count of state.tokens.values()) total += count;
-  for (const [id, phase] of state.active) {
-    const step = steps.get(id)!;
-    total += phase === "sending" ? step.outputs.length : step.inputs.length;
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted-foreground tabular-nums">
-      <span className="inline-flex items-center gap-1.5">
-        <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 fill-current">
-          <path d="M4 1h4v4H4zM1 7h4v4H1zM7 7h4v4H7z" />
-        </svg>
-        <span className="font-medium text-foreground">{total}</span>令牌
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <CircleCheck aria-hidden="true" className="size-3.5" />
-        <span className="font-medium text-foreground">
-          {state.done.size}/{steps.size}
-        </span>
-        已触发
-      </span>
-    </div>
-  );
-}
-
-function PetriHeader(props: PetriHeaderProps) {
-  const { surface, headingId, name } = props;
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-3.5 pb-2.5 @[460px]:px-4">
-      <h2
-        id={headingId}
-        title={name}
-        className={cn(
-          "m-0 flex min-w-0 flex-1 items-center gap-2 text-[13.5px] leading-5 @max-[460px]:flex-none @max-[460px]:basis-full",
-          petriSurfaces[surface].heading,
-        )}
-      >
-        <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 shrink-0 fill-trail">
-          {Array.from({ length: 9 }, (_, i) => (
-            <rect
-              key={i}
-              x={(i % 3) * 5}
-              y={Math.floor(i / 3) * 5}
-              width="3.5"
-              height="3.5"
-              opacity={0.3 + i * 0.085}
-            />
-          ))}
-        </svg>
-        <span className="truncate">{name}</span>
-      </h2>
-      <PetriCounters {...props} />
-      <PetriControls {...props} />
+    <header data-slot="petri-header" className={HEADER_CLASS}>
+      <PetriTitle headingId={headingId} title={title} surface={surface} />
+      <PetriCounters state={session.state} steps={session.steps} labels={labels} />
+      <PetriControls
+        state={session.state}
+        initial={session.initial}
+        paused={session.paused}
+        surface={surface}
+        labels={labels}
+        loop={loop}
+        onTogglePause={session.handleTogglePause}
+        onReset={session.handleReset}
+      />
     </header>
   );
 }
 
-function petriAnnouncement({ state, steps }: PetriHeaderProps) {
-  const messages: string[] = [];
-  if (state.paused) messages.push("已暂停");
-  if (state.last !== undefined) messages.push(`${steps.get(state.last)!.label}已完成`);
-  for (const step of steps.values()) {
-    if (state.active.has(step.id)) messages.push(`${step.label}工作中`);
-    else if (step.person && petriReadyCount(step, state) === step.inputs.length) {
-      messages.push(`${step.label}等待${step.person.name}审批`);
-    }
-  }
-  return messages.join("，");
+function PetriSessionRuntime({
+  session,
+  pace,
+  loop,
+  labels,
+  onFire,
+}: {
+  session: ReturnType<typeof usePetriSessionState>;
+  pace: number;
+  loop: boolean;
+  labels: PetriNetLabels;
+  onFire?: (id: string) => void;
+}) {
+  return (
+    <>
+      <PetriClocks
+        key={session.state.round}
+        state={session.state}
+        initial={session.initial}
+        steps={session.steps}
+        dispatch={session.dispatch}
+        paused={session.paused}
+        pace={pace}
+        loop={loop}
+        onFire={onFire}
+      />
+      <output className="sr-only" aria-live="polite">
+        {petriAnnouncement(session.state, session.paused, session.steps, labels)}
+      </output>
+    </>
+  );
 }
 
-function PetriSession(props: PetriNetProps) {
-  const {
-    name,
-    places,
-    transitions,
-    run,
-    pace = 650,
-    surface = "clean",
-    loop = true,
-    onFire,
-    className,
-    ...rest
-  } = props;
-  const headingId = useId();
-  const [initial] = useState(() => initialPetriState({ name, places, transitions, run }));
-  const [state, dispatch] = useReducer(petriReducer, initial);
-  const steps = useMemo(() => buildPetriSteps(transitions), [transitions]);
-  const layout = useMemo(() => buildPetriLayout(places, transitions), [places, transitions]);
-  const header = { headingId, name, state, initial, dispatch, surface, steps, loop };
+function PetriSession(p: PetriSessionProps) {
+  const { props, data, headingId, title, surface, labels, sectionRest } = p;
+  const pace = props.pace ?? 650;
+  const loop = props.loop ?? true;
+  const s = usePetriSessionState(props, data);
+
   return (
     <section
       aria-labelledby={headingId}
       data-slot="petri-net"
       data-surface={surface}
-      data-paused={state.paused}
-      className={cn(
-        "@container relative mx-auto box-border w-full min-w-0 font-sans text-[13px] leading-5 text-card-foreground shadow-sm [&_*]:box-border",
-        petriSurfaces[surface].root,
-        className,
-      )}
-      {...rest}
+      data-status="success"
+      data-paused={s.paused}
+      className={cn(ROOT_BASE_CLASS, petriSurfaces[surface].root, props.className)}
+      {...sectionRest}
     >
       <style>{petriMotion}</style>
-      <PetriHeader {...header} />
-      <PetriBoard {...header} layout={layout} pace={pace} />
-      <PetriClocks key={state.round} {...header} onFire={onFire} pace={pace} />
-      <output className="sr-only" aria-live="polite">
-        {petriAnnouncement(header)}
-      </output>
+      <PetriSessionHeader
+        headingId={headingId}
+        title={title}
+        surface={surface}
+        labels={labels}
+        loop={loop}
+        session={s}
+      />
+      <PetriBoard
+        layout={s.layout}
+        steps={s.steps}
+        state={s.state}
+        surface={surface}
+        labels={labels}
+        pace={pace}
+        dispatch={s.dispatch}
+        allowManualFire={Boolean(props.onFire)}
+      />
+      <PetriSessionRuntime
+        session={s}
+        pace={pace}
+        loop={loop}
+        labels={labels}
+        onFire={props.onFire}
+      />
     </section>
   );
 }
 
-export function PetriNet(props: PetriNetProps) {
-  const { places, transitions, run } = props;
-  // 仅拓扑、初始标记或计划变化时重新开始，父组件更新文案、回调或重建数组不影响进度。
-  const key = useMemo(
-    () =>
-      JSON.stringify([
-        places.map(({ id, tokens }) => [id, tokens]),
-        transitions.map(({ id, inputs, outputs }) => [id, inputs, outputs]),
-        run,
-      ]),
-    [places, transitions, run],
+function PetriStateShell({
+  props,
+  status,
+  headingId,
+  title,
+  surface,
+  labels,
+  sectionRest,
+}: {
+  props: PetriNetBaseProps;
+  status: DataStatus;
+  headingId: string;
+  title: ReactNode;
+  surface: PetriSurface;
+  labels: PetriNetLabels;
+  sectionRest: Omit<ComponentProps<"section">, "children" | "title">;
+}) {
+  return (
+    <section
+      aria-labelledby={headingId}
+      aria-busy={status === "loading" || undefined}
+      data-slot="petri-net"
+      data-surface={surface}
+      data-status={status}
+      className={cn(ROOT_BASE_CLASS, petriSurfaces[surface].root, props.className)}
+      {...sectionRest}
+    >
+      <header data-slot="petri-header" className={HEADER_CLASS}>
+        <PetriTitle headingId={headingId} title={title} surface={surface} />
+      </header>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
+        className="px-4 py-6"
+      />
+    </section>
   );
-  return <PetriSession key={key} {...props} />;
+}
+
+function computeTopologyKey(data: PetriNetData | undefined): string {
+  if (!data) return "empty";
+  return JSON.stringify([
+    data.places.map(({ id, tokens }) => [id, tokens]),
+    data.transitions.map(({ id, inputs, outputs }) => [id, inputs, outputs]),
+    data.run,
+  ]);
+}
+
+export function PetriNet<TSource = PetriNetData>(props: PetriNetProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const isEmpty = !adapted || (adapted.places.length === 0 && adapted.transitions.length === 0);
+  const status = resolveDataStatus(props.status, isEmpty);
+  const surface = props.surface ?? "clean";
+  const labels = useMemo(() => mergePetriLabels(props.labels), [props.labels]);
+  const headingId = useId();
+  const title = props.title ?? adapted?.name ?? labels.title;
+  const sectionRest = extractSectionProps(props);
+  const topoKey = useMemo(() => computeTopologyKey(adapted), [adapted]);
+
+  if (status === "success" && adapted) {
+    return (
+      <PetriSession
+        key={topoKey}
+        props={props}
+        data={adapted}
+        headingId={headingId}
+        title={title}
+        surface={surface}
+        labels={labels}
+        sectionRest={sectionRest}
+      />
+    );
+  }
+  return (
+    <PetriStateShell
+      props={props}
+      status={status}
+      headingId={headingId}
+      title={title}
+      surface={surface}
+      labels={labels}
+      sectionRest={sectionRest}
+    />
+  );
 }

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Sortable } from "../../index.js";
@@ -22,7 +22,7 @@ describe("Sortable", () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn<(ids: string[]) => void>();
 
-    render(<Sortable ariaLabel="构建流水线" items={ITEMS} onValueChange={onValueChange} />);
+    render(<Sortable ariaLabel="构建流水线" data={ITEMS} onValueChange={onValueChange} />);
     const options = screen.getAllByRole("listitem");
     expect(options[0]?.textContent).toContain("校验设计 Token");
 
@@ -38,7 +38,7 @@ describe("Sortable", () => {
     const { container } = render(
       <Sortable
         ariaLabel="模型回退队列"
-        items={ITEMS}
+        data={ITEMS}
         variant="divided"
         density="compact"
         showIndex
@@ -62,7 +62,7 @@ describe("Sortable", () => {
     const { container } = render(
       <Sortable
         ariaLabel="媒体资产网格"
-        items={assets}
+        data={assets}
         layout="grid"
         onValueChange={onValueChange}
       />,
@@ -88,7 +88,7 @@ describe("Sortable", () => {
     render(
       <Sortable
         ariaLabel="持久化任务"
-        items={ITEMS}
+        data={ITEMS}
         value={["a", "b", "c"]}
         onValueChange={onValueChange}
       />,
@@ -104,5 +104,62 @@ describe("Sortable", () => {
     const after = screen.getAllByRole("listitem");
     expect(after[0]?.textContent).toContain("校验设计 Token");
     expect(after[1]?.textContent).toContain("生成 Registry");
+  });
+
+  it("defaultValue 决定初始顺序，adapter 转换自有接口数据，labels 覆盖读屏文案", async () => {
+    const user = userEvent.setup();
+    const response = {
+      tasks: [
+        { key: "x", name: "First" },
+        { key: "y", name: "Second" },
+      ],
+    };
+    render(
+      <Sortable
+        data={response}
+        adapter={(source: typeof response) =>
+          source.tasks.map((task) => ({ id: task.key, title: task.name }))
+        }
+        defaultValue={["y", "x"]}
+        labels={{
+          list: "Tasks",
+          itemRole: "draggable item",
+          moved: (title, position) => `Moved ${title} to ${position}`,
+        }}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Tasks" });
+    const options = screen.getAllByRole("listitem");
+    expect(list).toBeTruthy();
+    expect(options[0]?.textContent).toContain("Second");
+    expect(options[0]?.getAttribute("aria-roledescription")).toBe("draggable item");
+
+    options[0]?.focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    expect(screen.getByText("Moved First to 1")).toBeTruthy();
+  });
+
+  it("空数据进入空态，加载与错误态由 status 驱动并回调重试", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const { container, rerender } = render(
+      <Sortable data={[]} labels={{ empty: "没有待排序任务" }} />,
+    );
+    expect(screen.getByText("没有待排序任务")).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+
+    rerender(<Sortable status="loading" />);
+    expect(container.querySelector('[data-slot="sortable"]')?.getAttribute("aria-busy")).toBe(
+      "true",
+    );
+
+    rerender(<Sortable status="error" error="顺序加载失败" onRetry={onRetry} />);
+    // @ui-sdk/core 在 body 上挂有全局播报区（role=alert），断言限定在组件根节点内
+    const root = container.querySelector<HTMLElement>('[data-slot="sortable"]')!;
+    expect(within(root).getByRole("alert").textContent).toContain("顺序加载失败");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

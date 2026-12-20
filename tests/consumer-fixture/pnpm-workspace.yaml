@@ -9,5 +9,6 @@ minimumReleaseAgeExclude:
   - "@ui-sdk/*"
 
 overrides:
-  # @matt-ui/ui 依赖的 @matt-ui/utils 尚未发布到 npm，指向本地打包出的 tarball
+  # @matt-ui/ui 与 @matt-ui/motion 依赖的内部包尚未发布到 npm，指向本地打包出的 tarball
   "@matt-ui/utils": "file:./.tarballs/utils.tgz"
+  "@matt-ui/ui": "file:./.tarballs/ui.tgz"

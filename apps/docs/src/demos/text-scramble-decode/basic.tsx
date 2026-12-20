@@ -3,4 +3,6 @@
  */
 import { TextScrambleDecode } from "@matt-ui/ui/catalog";
 
-export const TextScrambleDecodeBasic = () => <TextScrambleDecode fit />;
+const TextScrambleDecodeBasic = () => <TextScrambleDecode fit />;
+
+export default TextScrambleDecodeBasic;

@@ -8,7 +8,7 @@
 
 import { cn } from "@/lib/utils";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useMemo, useState } from "react";
+import { type ComponentProps, useMemo, useState } from "react";
 
 export const NUMBER_FLOW_DIGIT_SPRING = {
   type: "spring" as const,
@@ -40,18 +40,21 @@ export const NUMBER_FLOW_PREFIX_CLASS = "mr-[0.06em] font-sans text-[0.76em] fon
 
 export const NUMBER_FLOW_SUFFIX_CLASS =
   "ml-[0.16em] font-sans text-[0.52em] font-medium tracking-normal";
+/** 数值字号档位 */
 export type NumberFlowSize = "sm" | "md" | "lg" | "xl";
 
 /** 数值变化趋势语义色 */
 export type NumberFlowTrend = "neutral" | "up" | "down";
 
-export interface NumberFlowProps {
+export interface NumberFlowProps extends Omit<ComponentProps<"span">, "children" | "prefix"> {
   /** 要展示的数值 */
   value: number;
   /** Intl.NumberFormat 格式化配置 */
   format?: Intl.NumberFormatOptions;
-  /** 区域设置，默认 zh-CN */
+  /** 区域设置，默认 zh-CN；提供 formatValue 时不使用 */
   locales?: string;
+  /** 覆盖数值格式化：返回的字符串中每个数字位独立滚动 */
+  formatValue?: (value: number) => string;
   /** 前缀（如 ¥、+） */
   prefix?: string;
   /** 后缀（如 /月、ms） */
@@ -60,8 +63,6 @@ export interface NumberFlowProps {
   size?: NumberFlowSize;
   /** 趋势语义着色，默认 neutral */
   trend?: NumberFlowTrend;
-  /** 自定义类名 */
-  className?: string;
 }
 const NUMBER_FLOW_DEFAULTS = {
   locales: "zh-CN",
@@ -122,7 +123,7 @@ const NumberFlowDigits = ({
   direction: number;
   reduced: boolean;
 }) => (
-  <span aria-hidden="true" className="inline-flex items-baseline">
+  <span data-slot="number-flow-digits" aria-hidden="true" className="inline-flex items-baseline">
     {prefix && <span className={NUMBER_FLOW_PREFIX_CLASS}>{prefix}</span>}
     {chars.map((char, idx) => (
       <DigitSlot
@@ -137,34 +138,53 @@ const NumberFlowDigits = ({
   </span>
 );
 
-export const NumberFlow = ({
-  value,
-  locales = NUMBER_FLOW_DEFAULTS.locales,
-  size = NUMBER_FLOW_DEFAULTS.size,
-  trend = NUMBER_FLOW_DEFAULTS.trend,
-  format,
-  prefix,
-  suffix,
-  className,
-}: NumberFlowProps) => {
+const useFormattedNumber = (
+  safeValue: number,
+  locales: string,
+  format: NumberFlowProps["format"],
+  formatValue: NumberFlowProps["formatValue"],
+) =>
+  useMemo(
+    () =>
+      formatValue
+        ? formatValue(safeValue)
+        : new Intl.NumberFormat(locales, format).format(safeValue),
+    [formatValue, locales, format, safeValue],
+  );
+
+export const NumberFlow = (props: NumberFlowProps) => {
+  const {
+    value,
+    locales = NUMBER_FLOW_DEFAULTS.locales,
+    size = NUMBER_FLOW_DEFAULTS.size,
+    trend = NUMBER_FLOW_DEFAULTS.trend,
+    format,
+    formatValue,
+    prefix,
+    suffix,
+    className,
+    ...rest
+  } = props;
   const safeValue = Number.isFinite(value) ? value : 0;
   const reduced = Boolean(useReducedMotion());
   const direction = useRollDirection(safeValue);
-  const formatted = useMemo(
-    () => new Intl.NumberFormat(locales, format).format(safeValue),
-    [locales, format, safeValue],
-  );
-  const rootClass = cn(
-    NUMBER_FLOW_ROOT_BASE,
-    NUMBER_FLOW_SIZE_CLASSES[size],
-    NUMBER_FLOW_TREND_CLASSES[trend],
-    className,
-  );
+  const formatted = useFormattedNumber(safeValue, locales, format, formatValue);
 
   return (
     <MotionConfig reducedMotion="user">
-      <span data-slot="number-flow" data-size={size} data-trend={trend} className={rootClass}>
-        <span className="sr-only">
+      <span
+        {...rest}
+        data-slot="number-flow"
+        data-size={size}
+        data-trend={trend}
+        className={cn(
+          NUMBER_FLOW_ROOT_BASE,
+          NUMBER_FLOW_SIZE_CLASSES[size],
+          NUMBER_FLOW_TREND_CLASSES[trend],
+          className,
+        )}
+      >
+        <span data-slot="number-flow-label" className="sr-only">
           {prefix}
           {formatted}
           {suffix}

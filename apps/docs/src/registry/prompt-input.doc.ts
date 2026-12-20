@@ -1,24 +1,33 @@
 /**
  * Prompt Input 的文档数据。
  */
-import { PromptInputBasic } from "@/demos/prompt-input/basic";
-import PromptInputCompoundDemo from "@/demos/prompt-input/compound";
-import PromptInputStreamingDemo from "@/demos/prompt-input/streaming";
-import PromptInputVariantsDemo from "@/demos/prompt-input/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const PROMPT_INPUT_DOC: ComponentDoc = {
   slug: "prompt-input",
   name: "Prompt Input",
   description:
-    "面向 AI 对话与指令工作流的极简多模态输入器，支持斜杠命令毛玻璃面板、@ 上下文与附件标签、视觉变体、流式入队、IME 防误触及复合子部件拼装。",
+    "面向 AI 对话与指令工作流的极简多模态输入器：支持受控与非受控文本/模型选择、斜杠命令面板、@ 上下文与附件标签、disabled/readOnly/required/error 表单契约、文案覆盖、流式入队与复合子部件拼装。",
   category: "ai",
   registryName: "prompt-input",
-  dependencies: ["class-variance-authority", "lucide-react", "clsx", "tailwind-merge"],
   usage: `import { PromptInput } from "@/components/ui/prompt-input";
+import { useState } from "react";
 
-export function Demo() {
-  return <PromptInput variant="elevated" placeholder="输入问题，或键入 / 呼出指令…" onSubmit={(v) => console.log(v)} />;
+export function ChatComposer({ onSend }: { onSend: (text: string) => void }) {
+  const [draft, setDraft] = useState("");
+  return (
+    <PromptInput
+      variant="elevated"
+      value={draft}
+      onValueChange={setDraft}
+      onSubmit={(text) => {
+        onSend(text);
+        setDraft("");
+      }}
+      placeholder="输入问题，或键入 / 呼出指令…"
+      required
+    />
+  );
 }`,
   createdAt: "2026-11-22",
   specimens: [
@@ -27,7 +36,6 @@ export function Demo() {
       name: "AI 指令输入器",
       description: "自动增高文本框、斜杠指令、附件移除、模型切换胶囊、快捷提示词与生成中停止状态。",
       file: "prompt-input/basic.tsx",
-      Demo: PromptInputBasic,
     },
     {
       slug: "variants",
@@ -35,7 +43,6 @@ export function Demo() {
       description:
         '展示 elevated 悬浮条、filled 紧凑态、suggestionsPosition="top" 与 error 校验提示。',
       file: "prompt-input/variants.tsx",
-      Demo: PromptInputVariantsDemo,
       directory: false,
     },
     {
@@ -44,7 +51,6 @@ export function Demo() {
       description:
         "使用 Header / Textarea / Footer / Tools / Submit 自由组合工具开关与 onQueue 追问入队。",
       file: "prompt-input/compound.tsx",
-      Demo: PromptInputCompoundDemo,
       directory: false,
     },
     {
@@ -52,58 +58,208 @@ export function Demo() {
       name: "流式生成态与一键停止控制",
       description: '演示 status="streaming" 时发送按钮切换为停止控制按钮的交互闭环。',
       file: "prompt-input/streaming.tsx",
-      Demo: PromptInputStreamingDemo,
       directory: false,
     },
   ],
   api: [
+    { name: "value", type: "string", defaultValue: "—", description: "受控输入文本内容。" },
     {
-      name: "variant / size / radius",
-      type: '"default" | "filled" | "elevated" / "sm" | "md" | "lg" / "lg" | "xl"',
-      defaultValue: '"default" / "md" / "xl"',
-      description: "输入器表面风格、尺寸密度与圆角等级。",
-    },
-    {
-      name: "value / defaultValue / onValueChange",
-      type: "string / (v: string) => void",
+      name: "defaultValue",
+      type: "string",
       defaultValue: '""',
-      description: "受控或非受控文本内容。",
+      description: "非受控初始文本内容。",
     },
     {
       name: "status",
       type: '"idle" | "submitting" | "streaming" | "disabled"',
       defaultValue: '"idle"',
-      description:
-        "运行状态；streaming 且无草稿时主按钮切换为停止生成，传入 onQueue 时可继续入队。",
+      description: "运行状态；streaming 无草稿时切换为停止按钮，传入 onQueue 时可继续入队。",
     },
     {
-      name: "onSubmit / onQueue / onStop",
-      type: "(value: string) => void / (value: string) => void / () => void",
-      defaultValue: "-",
-      description: "提交指令、流式追问入队与中止生成回调。",
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用输入、模型胶囊、建议词与提交操作。",
     },
     {
-      name: "slashCommands / contextRefs / attachments",
-      type: "PromptSlashCommand[] / PromptContextRef[] / PromptAttachment[]",
+      name: "readOnly",
+      type: "boolean",
+      defaultValue: "false",
+      description: "只读模式：允许选中与复制内容，禁止编辑与提交。",
+    },
+    {
+      name: "required",
+      type: "boolean",
+      defaultValue: "false",
+      description: "标记内部多行输入框为必填字段。",
+    },
+    {
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "校验或请求失败错误提示（以 role=alert 播报并设置 aria-invalid）。",
+    },
+    {
+      name: "hint",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "卡片下方的键盘辅助说明（无 error 时展示）。",
+    },
+    {
+      name: "placeholder",
+      type: "string",
+      defaultValue: "labels.placeholder",
+      description: "输入框占位提示文案。",
+    },
+    {
+      name: "maxLength",
+      type: "number",
+      defaultValue: "—",
+      description: "最大字符数，传入时在工具栏显示字数统计。",
+    },
+    {
+      name: "variant",
+      type: '"default" | "filled" | "elevated"',
+      defaultValue: '"default"',
+      description: "输入器外壳视觉风格。",
+    },
+    {
+      name: "size",
+      type: '"sm" | "md" | "lg"',
+      defaultValue: '"md"',
+      description: "内边距与输入区尺寸密度。",
+    },
+    { name: "radius", type: '"lg" | "xl"', defaultValue: '"xl"', description: "外壳圆角等级。" },
+    {
+      name: "attachments",
+      type: "PromptAttachment[]",
       defaultValue: "[]",
-      description: "斜杠快捷指令浮层、@ 上下文引用标签与附件芯片列表。",
+      description: "已附加文件列表。",
     },
     {
-      name: "models / toolbarLeft / toolbarRight",
-      type: "PromptModelOption[] / ReactNode / ReactNode",
-      defaultValue: "[] / - / -",
-      description: "底部模型切换胶囊及左右自定义工具栏扩展槽。",
+      name: "contextRefs",
+      type: "PromptContextRef[]",
+      defaultValue: "[]",
+      description: "已关联的 @ 上下文引用胶囊列表。",
     },
     {
-      name: "suggestions / suggestionsPosition / error / hint",
-      type: 'string[] / "bottom" | "top" / string / string',
-      defaultValue: '[] / "bottom" / - / -',
-      description: "快捷提示词建议及其位置、错误告警提示与键盘辅助说明。",
+      name: "slashCommands",
+      type: "PromptSlashCommand[]",
+      defaultValue: "[]",
+      description: "输入 / 前缀时呼出的快捷指令列表。",
+    },
+    {
+      name: "models",
+      type: "PromptModelOption[]",
+      defaultValue: "[]",
+      description: "底部工具栏可选模型/模式胶囊列表。",
+    },
+    {
+      name: "selectedModel",
+      type: "string",
+      defaultValue: "—",
+      description: "受控当前选中的模型 ID。",
+    },
+    {
+      name: "defaultSelectedModel",
+      type: "string",
+      defaultValue: "models[0].id",
+      description: "非受控初始选中的模型 ID。",
+    },
+    {
+      name: "suggestions",
+      type: "string[]",
+      defaultValue: "[]",
+      description: "快捷提示词建议列表。",
+    },
+    {
+      name: "suggestionsPosition",
+      type: '"bottom" | "top"',
+      defaultValue: '"bottom"',
+      description: "快捷提示词建议条位置。",
+    },
+    {
+      name: "toolbarLeft",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "底部工具栏左侧自定义插槽。",
+    },
+    {
+      name: "toolbarRight",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "底部工具栏右侧附加插槽（位于发送按钮左侧）。",
+    },
+    {
+      name: "labels",
+      type: "Partial<PromptInputLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖组件内所有用户可见文案与按钮无障碍名称。",
+    },
+    {
+      name: "onValueChange",
+      type: "(value: string) => void",
+      defaultValue: "—",
+      description: "输入文本内容变化时触发。",
+    },
+    {
+      name: "onSubmit",
+      type: "(value: string) => void",
+      defaultValue: "—",
+      description: "提交指令回调；与 onQueue 均未提供时不渲染默认发送按钮。",
+    },
+    {
+      name: "onQueue",
+      type: "(value: string) => void",
+      defaultValue: "—",
+      description: "streaming 状态下输入非空文本加入待发队列的回调。",
+    },
+    {
+      name: "onStop",
+      type: "() => void",
+      defaultValue: "—",
+      description: "streaming 状态下点击停止生成按钮的回调；未提供时不渲染停止按钮。",
+    },
+    {
+      name: "onAttach",
+      type: "() => void",
+      defaultValue: "—",
+      description: "点击添加附件按钮的回调；未提供时不渲染附件按钮。",
+    },
+    {
+      name: "onRemoveAttachment",
+      type: "(id: string) => void",
+      defaultValue: "—",
+      description: "点击附件芯片移除按钮的回调；未提供时不渲染移除按钮。",
+    },
+    {
+      name: "onRemoveContextRef",
+      type: "(id: string) => void",
+      defaultValue: "—",
+      description: "点击上下文标签移除按钮的回调；未提供时不渲染移除按钮。",
+    },
+    {
+      name: "onSelectSlashCommand",
+      type: "(cmd: PromptSlashCommand) => void",
+      defaultValue: "—",
+      description: "选中斜杠指令时触发。",
+    },
+    {
+      name: "onModelChange",
+      type: "(id: string) => void",
+      defaultValue: "—",
+      description: "切换模型胶囊时触发。",
+    },
+    {
+      name: "onSelectSuggestion",
+      type: "(text: string) => void",
+      defaultValue: "—",
+      description: "点击快捷提示词时触发。",
     },
   ],
   accessibility: [
     "Enter 提交严格检测 nativeEvent.isComposing，中文/日文输入法选词回车绝不误发。",
-    "所有图标按钮（添加附件、移除附件、发送、停止）均具备清晰的中文 aria-label；模型胶囊使用 aria-pressed 声明当前选中项。",
-    '错误提示使用 role="alert" 播报，聚焦整卡与内部控件均采用统一单层清晰焦点环。',
+    "所有图标按钮（添加附件、移除附件、发送、停止）均具备可覆盖的 aria-label；模型胶囊使用 aria-pressed 声明当前选中项。",
+    '支持 disabled、readOnly、required 与 error（role="alert" + aria-invalid + aria-describedby），聚焦采用统一单层清晰焦点环。',
   ],
 };

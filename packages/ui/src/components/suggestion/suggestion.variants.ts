@@ -2,7 +2,8 @@
  * Suggestion 的样式定义：极简发丝质感胶囊、利落灵感卡与垂直追问列表。
  */
 import { cva } from "class-variance-authority";
-import type { SuggestionsColumns } from "./suggestion.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { SuggestionsColumns, SuggestionsLabels } from "./suggestion.types.js";
 
 export const SUGGESTION_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -78,3 +79,11 @@ export const suggestionListContainerVariants = cva(
     },
   },
 );
+
+/** Suggestions 默认文案 */
+export const DEFAULT_SUGGESTIONS_LABELS: SuggestionsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无建议",
+  allCategory: "全部",
+  categoryGroup: "按分类筛选建议",
+};

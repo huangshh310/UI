@@ -11,11 +11,13 @@ const iconButtonClass =
 export const TagChip = ({
   tag,
   trailing,
+  removeLabel,
   removable,
   onRemove,
 }: {
   tag: string;
   trailing?: ReactNode;
+  removeLabel: string;
   removable: boolean;
   onRemove: () => void;
 }) => (
@@ -23,22 +25,18 @@ export const TagChip = ({
     <span className="truncate">{tag}</span>
     {trailing}
     {removable && (
-      <button
-        type="button"
-        aria-label={`移除标签 ${tag}`}
-        onClick={onRemove}
-        className={iconButtonClass}
-      >
+      <button type="button" aria-label={removeLabel} onClick={onRemove} className={iconButtonClass}>
         <X aria-hidden="true" className="size-2.5" />
       </button>
     )}
   </span>
 );
 
-export const ClearTagsButton = ({ onClear }: { onClear: () => void }) => (
+export const ClearTagsButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空全部标签"
+    aria-label={label}
+    data-slot="tags-input-clear"
     onClick={onClear}
     className="ml-auto inline-flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
   >

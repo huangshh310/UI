@@ -32,13 +32,13 @@ export const PIXEL_MASCOT_GLINT = "#ffffff";
 export const PIXEL_MASCOT_TOP_LIGHT = "rgba(255,253,242,0.38)";
 export const PIXEL_MASCOT_LEFT_LIGHT = "rgba(255,253,242,0.16)";
 
-/** 各情绪的默认可访问名称 */
-export const PIXEL_MASCOT_MOOD_LABELS = {
+/** 各情绪的默认可访问名称，可经 labels 覆盖 */
+export const DEFAULT_PIXEL_MASCOT_LABELS: PixelMascotLabels = {
   idle: "空闲的吉祥物",
   working: "工作中的吉祥物",
   happy: "开心的吉祥物",
   error: "出错的吉祥物",
-} as const;
+};
 
 /** 眨眼循环周期（毫秒）：周期内约 4% 的时间眼睛闭合 */
 export const PIXEL_MASCOT_BLINK_MS = 5400;
@@ -98,6 +98,9 @@ export type PixelMascotCharacter = "blob" | "cat" | "ghost" | "bot";
 /** 吉祥物情绪：idle 缓慢浮动眨眼，working 跳步咀嚼，happy/error 定格表情 */
 export type PixelMascotMood = "idle" | "working" | "happy" | "error";
 
+/** 各情绪的默认可访问名称 */
+export type PixelMascotLabels = Record<PixelMascotMood, string>;
+
 export interface PixelMascotProps extends Omit<ComponentProps<"svg">, "children"> {
   /** 角色形态，默认 "blob"（圆滚团子）；角色只决定轮廓与配色，情绪动画四者共用 */
   character?: PixelMascotCharacter;
@@ -105,8 +108,10 @@ export interface PixelMascotProps extends Omit<ComponentProps<"svg">, "children"
   mood?: PixelMascotMood;
   /** 渲染边长（像素），默认 28；内部始终是 16×16 像素网格 */
   size?: number;
-  /** 覆盖可访问名称；默认为各情绪的中文描述（如「工作中的吉祥物」） */
+  /** 当前实例的可访问名称（吉祥物「名字」），同时作为眨眼相位种子；省略时取 labels[mood] */
   label?: string;
+  /** 覆盖各情绪的默认可访问名称 */
+  labels?: Partial<PixelMascotLabels>;
 }
 /** 网格上的一个像素矩形（宽高以像素格为单位） */
 interface PixelRect {
@@ -620,6 +625,7 @@ export const PixelMascot = ({
   mood = "idle",
   size = 28,
   label,
+  labels,
   className,
   ...props
 }: PixelMascotProps) => {
@@ -640,7 +646,7 @@ export const PixelMascot = ({
       <svg
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- svg 不是文档级 img 元素，role=img 才能把整幅像素画当作一个吉祥物图标报出
         role="img"
-        aria-label={label ?? PIXEL_MASCOT_MOOD_LABELS[mood]}
+        aria-label={label ?? labels?.[mood] ?? DEFAULT_PIXEL_MASCOT_LABELS[mood]}
         width={size}
         height={size}
         viewBox={`0 0 ${PIXEL_MASCOT_GRID} ${PIXEL_MASCOT_GRID}`}

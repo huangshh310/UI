@@ -14,7 +14,7 @@ import { animate, motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, type MouseEvent, type RefObject, useRef, useState } from "react";
 
 export const TOGGLE_TRACK_BASE =
-  "relative m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 transition-[background-color,box-shadow] duration-(--ui-duration-normal) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45";
+  "relative m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 transition-[background-color,box-shadow] duration-(--ui-duration-normal) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 aria-readonly:cursor-default aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive aria-invalid:outline-solid";
 
 export const TOGGLE_VARIANT_CLASSES: Record<LiquidToggleVariant, string> = {
   filled: "bg-input shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)]",
@@ -49,7 +49,7 @@ export const TOGGLE_TONE_CONFIG: Record<LiquidToggleTone, LiquidToggleToneTokens
     thumb: "bg-white in-data-[state=on]:bg-primary-foreground",
   },
   emerald: {
-    trackOn: "data-[state=on]:bg-emerald-600 dark:data-[state=on]:bg-emerald-500",
+    trackOn: "data-[state=on]:bg-success",
     thumb: "bg-white",
   },
   destructive: {
@@ -79,6 +79,12 @@ export interface LiquidToggleProps extends Omit<ComponentProps<"button">, "child
   tone?: LiquidToggleTone;
   /** 轨道外观变体，默认 filled */
   variant?: LiquidToggleVariant;
+  /** 只读：保持可聚焦与可读，但不响应切换 */
+  readOnly?: boolean;
+  /** 必填：表单要求开启，写入 aria-required */
+  required?: boolean;
+  /** 校验失败：写入 aria-invalid 并显示警示描边；错误提示文案经 aria-describedby 关联 */
+  invalid?: boolean;
 }
 const THUMB_SHADOW =
   "block rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.22),0_1px_1px_rgba(0,0,0,0.1)] transition-colors duration-(--ui-duration-normal)";
@@ -104,6 +110,7 @@ const useLiquidToggle = (p: LiquidToggleProps) => {
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     p.onClick?.(event);
+    if (p.readOnly || event.defaultPrevented) return;
     animateSquash(thumb.current, reduceMotion);
     if (p.checked === undefined) setInternal(!on);
     p.onCheckedChange?.(!on);
@@ -145,9 +152,17 @@ const resolveToggleConfig = ({
   variant = DEFAULTS.variant,
   className,
   onClick,
+  readOnly,
+  required,
+  invalid,
   ...rest
 }: LiquidToggleProps) => ({
-  hookArgs: { checked, defaultChecked, onCheckedChange, onClick },
+  hookArgs: { checked, defaultChecked, onCheckedChange, onClick, readOnly },
+  aria: {
+    "aria-readonly": readOnly || undefined,
+    "aria-required": required || undefined,
+    "aria-invalid": invalid || undefined,
+  },
   size,
   tone,
   variant,
@@ -178,6 +193,7 @@ export const LiquidToggle = (inputProps: LiquidToggleProps) => {
       data-tone={cfg.tone}
       data-variant={cfg.variant}
       className={cfg.trackClass}
+      {...cfg.aria}
       onClick={toggle}
       {...cfg.rest}
     >

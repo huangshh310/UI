@@ -2,6 +2,7 @@
 
 import { AgentSteering, type SteerNote, type SteerStep } from "@matt-ui/motion";
 import { useState } from "react";
+import { MANUAL_INITIAL_QUEUE } from "./data";
 
 function reportSteps(advanced: boolean, notes: SteerNote[]): SteerStep[] {
   return [
@@ -19,16 +20,17 @@ function reportSteps(advanced: boolean, notes: SteerNote[]): SteerStep[] {
     },
   ];
 }
-export function AgentSteeringManual() {
-  const [queue, setQueue] = useState<SteerNote[]>([
-    { id: "summary", text: "在摘要中列出数据来源" },
-  ]);
+
+export default function AgentSteeringManual() {
+  const [queue, setQueue] = useState<SteerNote[]>(MANUAL_INITIAL_QUEUE);
   const [notes, setNotes] = useState<SteerNote[]>([]);
   const [draft, setDraft] = useState("按地区汇总本周的数据");
   const [advanced, setAdvanced] = useState(false);
+
   function remove(id: string) {
     setQueue((list) => list.filter((n) => n.id !== id));
   }
+
   function toggle() {
     setNotes(
       advanced ? [] : [...notes, ...queue.map((n): SteerNote => ({ ...n, picked: "next" }))],
@@ -36,14 +38,14 @@ export function AgentSteeringManual() {
     setQueue([]);
     setAdvanced(!advanced);
   }
+
   return (
     <div className="mx-auto w-full max-w-[460px]">
       <AgentSteering
         title="整理客服工单"
-        steps={reportSteps(advanced, notes)}
+        data={{ steps: reportSteps(advanced, notes), queue }}
         draft={draft}
         onDraftChange={setDraft}
-        queue={queue}
         onRemove={remove}
         onQueue={
           advanced ? undefined : (text) => setQueue([...queue, { id: crypto.randomUUID(), text }])

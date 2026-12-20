@@ -1,7 +1,8 @@
 {
   "name": "tool-activity",
   "title": "Tool Activity",
-  "description": "按天展示 AI Agent 对各工具调用频次的彩色点阵活跃度磁贴，支持今日汇总、累计计数与键盘/点击下钻详情。",
+  "description": "按天展示 AI Agent 对各工具调用频次的彩色点阵活跃度磁贴：数据由使用者提供并可经 adapter 转换，支持今日汇总、累计计数、键盘/点击下钻（选中可受控）、加载/空/错误状态与动作回调。",
   "categories": ["ai"],
+  "kind": "data",
   "registryDependencies": []
 }

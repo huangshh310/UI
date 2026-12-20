@@ -1,5 +1,3 @@
-import BillingUsageBlockBasicDemo from "@/demos/billing-usage-block/basic";
-import BillingUsageBlockEnterpriseDemo from "@/demos/billing-usage-block/enterprise";
 import type { ComponentDoc } from "./registry.types";
 
 export const BILLING_USAGE_BLOCK_DOC: ComponentDoc = {
@@ -9,7 +7,6 @@ export const BILLING_USAGE_BLOCK_DOC: ComponentDoc = {
     "由 Card、Badge、Alert、Progress 与 DataTable 组合的订阅套餐、资源配额与历史账单区块。",
   category: "blocks",
   registryName: "billing-usage-block",
-  dependencies: ["@base-ui/react", "lucide-react"],
   createdAt: "2026-11-22",
   usage: `import { BillingUsageBlock } from "@/components/ui/billing-usage-block";
 
@@ -23,7 +20,6 @@ export function Example() {
       description:
         "组合当前套餐头、配额超限 Alert、三组资源 Progress 卡片以及可排序检索的发票 DataTable。",
       file: "billing-usage-block/basic.tsx",
-      Demo: BillingUsageBlockBasicDemo,
     },
     {
       slug: "enterprise",
@@ -31,7 +27,6 @@ export function Example() {
       description:
         '结合 variant="elevated"、compact 与自定义 quotas 展示低负载配额健康度与快速扩容入口。',
       file: "billing-usage-block/enterprise.tsx",
-      Demo: BillingUsageBlockEnterpriseDemo,
       directory: false,
     },
   ],

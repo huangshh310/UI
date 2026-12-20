@@ -1,52 +1,76 @@
 "use client";
 
 /**
- * ConflictRadar 的选择状态：受控/非受控 resolved、当前聚焦的冲突行、合并完成标记。
+ * ConflictRadar 的交互状态：受控/非受控 resolved 与 focusedPath，合并按钮仅在就绪时回调外部。
  */
 import { useMemo, useState } from "react";
 import type { RadarAgent, RadarFile } from "./conflict-radar.types.js";
 import { conflictAgents, fileState } from "./conflict-radar.utils.js";
 
-export const useConflictRadar = ({
-  agents,
-  files,
-  resolved,
-  onResolve,
-  onMerge,
-}: {
+export interface UseConflictRadarOptions {
   agents: RadarAgent[];
   files: RadarFile[];
   resolved?: Record<string, string>;
+  defaultResolved?: Record<string, string>;
+  onResolvedChange?: (resolved: Record<string, string>) => void;
   onResolve?: (path: string, agentId: string) => void;
-  onMerge?: () => void;
-}) => {
-  const [internal, setInternal] = useState<Record<string, string>>({});
-  const [focused, setFocused] = useState<string | null>(null);
-  const [merged, setMerged] = useState(false);
-  const picks = resolved ?? internal;
+  focusedPath?: string | null;
+  defaultFocusedPath?: string | null;
+  onFocusedPathChange?: (path: string | null) => void;
+  merged: boolean;
+  settled: boolean;
+  onMerge?: (resolved: Record<string, string>) => void;
+}
 
-  const conflicts = useMemo(() => files.filter((f) => conflictAgents(f).size > 0), [files]);
+const pickFocusFile = (
+  files: RadarFile[],
+  conflicts: RadarFile[],
+  picks: Record<string, string>,
+  activeFocus: string | null,
+) =>
+  files.find((f) => f.path === activeFocus && fileState(f, picks) !== "clean") ??
+  conflicts.find((f) => !picks[f.path]) ??
+  conflicts[conflicts.length - 1] ??
+  null;
+
+export const useConflictRadar = (options: UseConflictRadarOptions) => {
+  const [internalPicks, setInternalPicks] = useState<Record<string, string>>(
+    () => options.defaultResolved ?? {},
+  );
+  const [internalFocus, setInternalFocus] = useState<string | null>(
+    options.defaultFocusedPath ?? null,
+  );
+  const picks = options.resolved ?? internalPicks;
+  const activeFocus = options.focusedPath !== undefined ? options.focusedPath : internalFocus;
+
+  const conflicts = useMemo(
+    () => options.files.filter((f) => conflictAgents(f).size > 0),
+    [options.files],
+  );
   const unresolved = conflicts.filter((f) => !picks[f.path]).length;
-  const running = agents.filter((a) => a.status === "running").length;
-  const ready = unresolved === 0 && running === 0 && !merged;
+  const running = options.agents.filter((a) => a.status === "running").length;
+  const ready =
+    options.settled &&
+    options.agents.length > 0 &&
+    unresolved === 0 &&
+    running === 0 &&
+    !options.merged;
 
-  const focusFile =
-    files.find((f) => f.path === focused && fileState(f, picks) !== "clean") ??
-    conflicts.find((f) => !picks[f.path]) ??
-    conflicts[conflicts.length - 1] ??
-    null;
+  const setFocused = (path: string | null) => {
+    if (options.focusedPath === undefined) setInternalFocus(path);
+    options.onFocusedPathChange?.(path);
+  };
 
   const resolve = (path: string, agentId: string) => {
-    if (resolved === undefined) setInternal((prev) => ({ ...prev, [path]: agentId }));
+    const next = { ...picks, [path]: agentId };
+    if (options.resolved === undefined) setInternalPicks(next);
     setFocused(path);
-    onResolve?.(path, agentId);
+    options.onResolvedChange?.(next);
+    options.onResolve?.(path, agentId);
   };
 
-  const merge = () => {
-    if (!ready) return;
-    setMerged(true);
-    onMerge?.();
-  };
+  const merge = options.onMerge ? () => ready && options.onMerge?.(picks) : undefined;
+  const focusFile = pickFocusFile(options.files, conflicts, picks, activeFocus);
 
   return {
     picks,
@@ -54,7 +78,7 @@ export const useConflictRadar = ({
     unresolved,
     running,
     ready,
-    merged,
+    merged: options.merged,
     focusFile,
     setFocused,
     resolve,

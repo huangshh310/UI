@@ -3,4 +3,6 @@
  */
 import { WizardStepper } from "@matt-ui/ui/catalog";
 
-export const WizardStepperBasic = () => <WizardStepper fit />;
+const WizardStepperBasic = () => <WizardStepper fit />;
+
+export default WizardStepperBasic;

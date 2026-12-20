@@ -1,12 +1,6 @@
 /**
  * Attachment 的文档数据：示例清单、API 表格与可访问性说明。
  */
-import AttachmentBasicDemo from "@/demos/attachment/basic";
-import AttachmentComposerTrayDemo from "@/demos/attachment/composer-tray";
-import AttachmentFilePickerDemo from "@/demos/attachment/file-picker";
-import AttachmentPolaroidDemo from "@/demos/attachment/polaroid";
-import AttachmentSizesDemo from "@/demos/attachment/sizes";
-import AttachmentUploadQueueDemo from "@/demos/attachment/upload-queue";
 import type { ComponentDoc } from "./registry.types";
 
 export const ATTACHMENT_DOC: ComponentDoc = {
@@ -16,7 +10,6 @@ export const ATTACHMENT_DOC: ComponentDoc = {
     "触感工作室标本风附件卡片与胶囊：支持 artifact / glass / polaroid 三种材质、液态进度背景、标题流光与五态生命周期。",
   category: "display",
   registryName: "attachment",
-  dependencies: ["class-variance-authority", "lucide-react"],
   usage: `import {
   Attachment,
   AttachmentActions,
@@ -51,7 +44,6 @@ export function Demo() {
       name: "雕塑感标本卡",
       description: "带顶边微光、悬停微抬与媒体标本微倾反馈的默认附件卡片，支持整卡点击与独立移除。",
       file: "attachment/basic.tsx",
-      Demo: AttachmentBasicDemo,
     },
     {
       slug: "polaroid",
@@ -59,7 +51,6 @@ export function Demo() {
       description:
         '使用 variant="polaroid" 搭配 AttachmentTray，将图片与文档呈现为创意工作台样本卡。',
       file: "attachment/polaroid.tsx",
-      Demo: AttachmentPolaroidDemo,
       directory: false,
     },
     {
@@ -68,7 +59,6 @@ export function Demo() {
       description:
         "完整演示 idle / uploading / processing / error / done 五种生命周期与液态填充动效。",
       file: "attachment/upload-queue.tsx",
-      Demo: AttachmentUploadQueueDemo,
       directory: false,
     },
     {
@@ -76,7 +66,6 @@ export function Demo() {
       name: "三档尺寸与磨砂材质",
       description: "对比 default / sm / xs 三档尺度以及 artifact 与 glass 两种通透材质。",
       file: "attachment/sizes.tsx",
-      Demo: AttachmentSizesDemo,
       directory: false,
     },
     {
@@ -85,7 +74,6 @@ export function Demo() {
       description:
         '组合 AttachmentTray（ribbon）与 size="xs" 胶囊，在对话输入框上方横向滑动管理附件。',
       file: "attachment/composer-tray.tsx",
-      Demo: AttachmentComposerTrayDemo,
       directory: false,
     },
     {
@@ -93,7 +81,6 @@ export function Demo() {
       name: "虚线待选卡与本地选择",
       description: '使用 state="idle" 与 AttachmentTrigger 触发系统文件选择器并实时生成附件卡。',
       file: "attachment/file-picker.tsx",
-      Demo: AttachmentFilePickerDemo,
       directory: false,
     },
   ],
@@ -119,14 +106,38 @@ export function Demo() {
     {
       name: "progress",
       type: "number",
-      defaultValue: "-",
+      defaultValue: "—",
       description: '上传进度（0–100），在 state="uploading" 时驱动液态填充背景与 progressbar 语义',
     },
     {
-      name: "AttachmentTray.layout",
+      name: "labels",
+      type: "Partial<AttachmentLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖进度条、移除按钮与托盘的无障碍文案",
+    },
+    {
+      name: "hideStatusBadge",
+      type: "boolean",
+      defaultValue: "false",
+      description: "AttachmentMedia 属性：关闭默认状态角标",
+    },
+    {
+      name: "disableShimmer",
+      type: "boolean",
+      defaultValue: "false",
+      description: "AttachmentTitle 属性：关闭 uploading / processing 时的自动标题流光效果",
+    },
+    {
+      name: "layout",
       type: '"ribbon" | "grid"',
       defaultValue: '"ribbon"',
-      description: "附件容器排列形态：可键盘滚动的横向丝带托盘或自适应网格",
+      description: "AttachmentTray 属性：可键盘滚动的横向丝带托盘或自适应网格",
+    },
+    {
+      name: "label",
+      type: "string",
+      defaultValue: '"附件列表"',
+      description: "AttachmentTray 属性：托盘的可访问区域名称",
     },
   ],
   accessibility: [

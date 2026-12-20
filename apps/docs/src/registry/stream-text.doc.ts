@@ -1,8 +1,6 @@
 /**
  * StreamText 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import StreamTextBasicDemo from "@/demos/stream-text/basic";
-import StreamTextModesDemo from "@/demos/stream-text/modes";
 import type { ComponentDoc } from "./registry.types";
 
 export const STREAM_TEXT_DOC: ComponentDoc = {
@@ -12,7 +10,6 @@ export const STREAM_TEXT_DOC: ComponentDoc = {
     "流式 AI 文本的平滑逐词揭示引擎：把网络块状到达的 delta 匀速化，英文按词、中文逐字对齐揭示，新词带轻盈淡入，结束瞬间立即吸附全文。",
   category: "ai",
   registryName: "stream-text",
-  dependencies: ["clsx", "tailwind-merge"],
   usage: `import { StreamText } from "@/components/ui/stream-text";
 
 export function Example() {
@@ -26,7 +23,6 @@ export function Example() {
       description:
         "以真实网络的抖动节奏推送文本（3-11 字符/次、60-140ms 间隔），StreamText 匀速展开并对齐词边界；流式进行中显示脉冲光标，结束立即吸附。",
       file: "stream-text/basic.tsx",
-      Demo: StreamTextBasicDemo,
     },
     {
       slug: "modes",
@@ -34,7 +30,6 @@ export function Example() {
       description:
         "历史消息永远直出原文不重播；fade 关闭后保留节奏揭示但静默落位；支持句子内联混排。",
       file: "stream-text/modes.tsx",
-      Demo: StreamTextModesDemo,
       directory: false,
     },
   ],

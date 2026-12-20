@@ -1,4 +1,23 @@
-import type { FitMachine, FitModel, FitQuant, ModelFitTier } from "./model-fit.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  FitMachine,
+  FitModel,
+  FitQuant,
+  ModelFitLabels,
+  ModelFitTier,
+} from "./model-fit.types.js";
+
+export const DEFAULT_MODEL_FIT_LABELS: ModelFitLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可评估的模型",
+  title: "模型显存适配",
+  quantGroup: "量化精度",
+  machineMemory: (total) => `${total} GB 内存`,
+  ofFree: (free) => ` / ${free} GB`,
+  summary: (quant, fitCount, total) => `${quant} 下 ${fitCount} / ${total} 款可运行`,
+  available: (free) => `${free} GB 可用`,
+  tiers: { fast: "流畅运行", well: "可良好运行", tight: "勉强运行", no: "内存不足" },
+};
 
 export const DEFAULT_FIT_QUANTS: FitQuant[] = [
   { id: "Q4", label: "Q4", bitsPerWeight: 4.5 },

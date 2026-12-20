@@ -24,6 +24,13 @@ describe("PixelMascot", () => {
     expect(screen.getByRole("img", { name: "构建失败了" })).toBeTruthy();
   });
 
+  it("labels 按情绪覆盖默认可访问名称，未覆盖的情绪沿用默认", () => {
+    const { rerender } = render(<PixelMascot mood="working" labels={{ working: "Busy mascot" }} />);
+    expect(screen.getByRole("img", { name: "Busy mascot" })).toBeTruthy();
+    rerender(<PixelMascot mood="idle" labels={{ working: "Busy mascot" }} />);
+    expect(screen.getByRole("img", { name: "空闲的吉祥物" })).toBeTruthy();
+  });
+
   it("data-mood 反映当前情绪，data-slot 标记组件", () => {
     render(<PixelMascot mood="happy" />);
     const mascot = screen.getByRole("img");

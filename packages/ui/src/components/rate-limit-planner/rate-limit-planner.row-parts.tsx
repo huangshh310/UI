@@ -6,6 +6,7 @@ import {
   DAY_MINUTES,
   formatClockMinutes,
 } from "./rate-limit-planner.math.js";
+import type { RateLimitPlannerLabels } from "./rate-limit-planner.types.js";
 
 function RunPixelMark({ seed }: { seed: string }) {
   let h = 2166136261;
@@ -24,9 +25,21 @@ function RunPixelMark({ seed }: { seed: string }) {
   );
 }
 
-export function RunLaneWho({ layout, selected }: { layout: ComputedRunLayout; selected: boolean }) {
+export function RunLaneWho({
+  layout,
+  selected,
+  labels,
+}: {
+  layout: ComputedRunLayout;
+  selected: boolean;
+  labels: RateLimitPlannerLabels;
+}) {
   const { run, running, pinned, locked } = layout;
-  const statusLabel = running ? "运行中" : pinned ? "已锁定" : formatClockMinutes(run.start);
+  const statusLabel = running
+    ? labels.running
+    : pinned
+      ? labels.pinned
+      : formatClockMinutes(run.start);
   return (
     <div data-slot="rate-limit-planner-who">
       <RunPixelMark seed={run.id} />
@@ -42,7 +55,7 @@ export function RunLaneWho({ layout, selected }: { layout: ComputedRunLayout; se
           data-slot="rate-limit-planner-prio"
           data-high={run.priority === "high" ? "true" : undefined}
         >
-          {run.priority === "high" ? "高" : "低"}
+          {run.priority === "high" ? labels.priorityHighShort : labels.priorityLowShort}
         </span>
       )}
       <span
@@ -61,23 +74,15 @@ interface RunLaneToolsProps {
   running: boolean;
   pinned: boolean;
   showPin: boolean;
+  labels: RateLimitPlannerLabels;
   editBtnRef: React.RefObject<HTMLButtonElement | null>;
   onTogglePin: () => void;
   onRemove: () => void;
   onToggleEdit: () => void;
 }
 
-export function RunLaneTools({
-  runName,
-  editing,
-  running,
-  pinned,
-  showPin,
-  editBtnRef,
-  onTogglePin,
-  onRemove,
-  onToggleEdit,
-}: RunLaneToolsProps) {
+export function RunLaneTools(props: RunLaneToolsProps) {
+  const { runName, editing, running, pinned, showPin, labels, editBtnRef } = props;
   return (
     <span data-slot="rate-limit-planner-tools">
       {showPin && !running && (
@@ -85,10 +90,10 @@ export function RunLaneTools({
           type="button"
           data-slot="rate-limit-planner-sq"
           data-pinned={pinned ? "true" : undefined}
-          aria-label={pinned ? `解锁 ${runName}` : `锁定 ${runName}`}
+          aria-label={pinned ? labels.unlockRun(runName) : labels.lockRun(runName)}
           aria-pressed={pinned}
-          title={pinned ? "取消锁定" : "锁定时间"}
-          onClick={onTogglePin}
+          title={pinned ? labels.unlockTitle : labels.lockTitle}
+          onClick={props.onTogglePin}
         >
           <Pin className="size-3" />
         </button>
@@ -96,9 +101,9 @@ export function RunLaneTools({
       <button
         type="button"
         data-slot="rate-limit-planner-sq"
-        aria-label={`移除 ${runName}`}
-        title="移除"
-        onClick={onRemove}
+        aria-label={labels.removeRun(runName)}
+        title={labels.removeTitle}
+        onClick={props.onRemove}
       >
         <X className="size-3" />
       </button>
@@ -106,11 +111,11 @@ export function RunLaneTools({
         ref={editBtnRef}
         type="button"
         data-slot="rate-limit-planner-sq"
-        aria-label={`编辑 ${runName}`}
+        aria-label={labels.editRun(runName)}
         aria-haspopup="dialog"
         aria-expanded={editing}
-        title="编辑"
-        onClick={onToggleEdit}
+        title={labels.editTitle}
+        onClick={props.onToggleEdit}
       >
         <MoreHorizontal className="size-3" />
       </button>
@@ -148,7 +153,7 @@ export function LaneTrackGuides({
   );
 }
 
-export function AddRunRow({ onAddRun }: { onAddRun: () => void }) {
+export function AddRunRow({ label, onAddRun }: { label: string; onAddRun: () => void }) {
   return (
     <div data-slot="rate-limit-planner-row" data-add-row="true" className="h-[34px]">
       <div data-slot="rate-limit-planner-who">
@@ -159,7 +164,7 @@ export function AddRunRow({ onAddRun }: { onAddRun: () => void }) {
           style={{ color: "var(--rlp-muted)" }}
         >
           <Plus aria-hidden="true" className="size-3.5" />
-          <span>添加任务</span>
+          <span>{label}</span>
         </button>
       </div>
     </div>

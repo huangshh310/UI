@@ -3,4 +3,6 @@
  */
 import { StickyStackCards } from "@matt-ui/ui/catalog";
 
-export const StickyStackCardsBasic = () => <StickyStackCards fit />;
+const StickyStackCardsBasic = () => <StickyStackCards fit />;
+
+export default StickyStackCardsBasic;

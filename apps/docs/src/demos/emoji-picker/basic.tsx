@@ -3,4 +3,6 @@
  */
 import { EmojiPicker } from "@matt-ui/ui/catalog";
 
-export const EmojiPickerBasic = () => <EmojiPicker fit />;
+const EmojiPickerBasic = () => <EmojiPicker fit />;
+
+export default EmojiPickerBasic;

@@ -3,4 +3,6 @@
  */
 import { ClipRevealPhotos } from "@matt-ui/ui/catalog";
 
-export const ClipRevealPhotosBasic = () => <ClipRevealPhotos fit />;
+const ClipRevealPhotosBasic = () => <ClipRevealPhotos fit />;
+
+export default ClipRevealPhotosBasic;

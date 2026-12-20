@@ -2,145 +2,223 @@
 
 import { cn } from "@matt-ui/utils";
 import { GitMerge } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { CheckpointGraph } from "./agent-checkpoints.graph.js";
-import { checkpointHistory, type CheckpointHistory } from "./agent-checkpoints.model.js";
-import { PointRow } from "./agent-checkpoints.row.js";
-import type { AgentCheckpointsProps } from "./agent-checkpoints.types.js";
+import { useMemo, useState, type ReactNode } from "react";
 import {
-  agentCheckpointsVariants,
-  checkpointMotion,
-  rowHeight,
-} from "./agent-checkpoints.variants.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import { DEFAULT_AGENT_CHECKPOINTS_LABELS } from "./agent-checkpoints.labels.js";
+import { HistoryList } from "./agent-checkpoints.list.js";
+import { checkpointHistory, type CheckpointHistory } from "./agent-checkpoints.model.js";
+import type {
+  AgentCheckpointsBaseProps,
+  AgentCheckpointsLabels,
+  AgentCheckpointsProps,
+  Checkpoint,
+} from "./agent-checkpoints.types.js";
+import { agentCheckpointsVariants, checkpointMotion } from "./agent-checkpoints.variants.js";
 
 const elapsed = (ms: number) =>
   `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
-const dollars = (amount: number) => `$${amount.toFixed(2)}`;
 
-const useCheckpointList = ({ nodes, current }: CheckpointHistory) => {
-  const scroll = useRef<HTMLDivElement>(null);
-  const [focused, focus] = useState<string>();
-  const tabStop =
-    focused !== undefined && nodes.some((node) => node.point.id === focused)
-      ? focused
-      : current?.point.id;
-  const index = current?.index;
-  useEffect(() => {
-    const el = scroll.current;
-    if (!el || index === undefined) return;
-    const top = index * rowHeight;
-    if (top < el.scrollTop) el.scrollTop = top;
-    else if (top + rowHeight > el.scrollTop + el.clientHeight)
-      el.scrollTop = top + rowHeight - el.clientHeight;
-  }, [index]);
-  const navigate = (event: KeyboardEvent<HTMLButtonElement>, from: number) => {
-    let next = from;
-    switch (event.key) {
-      case "ArrowUp":
-        next = Math.max(0, from - 1);
-        break;
-      case "ArrowDown":
-        next = Math.min(nodes.length - 1, from + 1);
-        break;
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = nodes.length - 1;
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    scroll.current?.querySelectorAll("button")[next]?.focus();
+const defaultAmountFormat = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const defaultFormatValue = (amount: number) => defaultAmountFormat.format(amount);
+
+const NO_POINTS: readonly Checkpoint[] = [];
+
+function nativeDivProps<TSource>(props: AgentCheckpointsProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    head: _head,
+    defaultHead: _defaultHead,
+    onHeadChange: _onHeadChange,
+    title: _title,
+    task: _task,
+    onRewind: _onRewind,
+    formatDate: _formatDate,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const mergeLabels = (custom?: Partial<AgentCheckpointsLabels>): AgentCheckpointsLabels => ({
+  ...DEFAULT_AGENT_CHECKPOINTS_LABELS,
+  ...custom,
+  statuses: { ...DEFAULT_AGENT_CHECKPOINTS_LABELS.statuses, ...custom?.statuses },
+});
+
+const useHeadState = ({
+  head,
+  defaultHead,
+  onHeadChange,
+}: Pick<AgentCheckpointsBaseProps, "head" | "defaultHead" | "onHeadChange">) => {
+  const [innerHead, setInnerHead] = useState<string | undefined>(defaultHead);
+  const currentHead = head !== undefined ? head : innerHead;
+  const selectHead = (next: string) => {
+    if (head === undefined) setInnerHead(next);
+    onHeadChange?.(next);
   };
-  return { scroll, focus, tabStop, navigate };
+  return { currentHead, selectHead };
 };
 
-interface HistoryListProps {
-  history: CheckpointHistory;
-  title: string;
-  onRewind: AgentCheckpointsProps["onRewind"];
-  formatTime: (ms: number) => string;
+interface HeaderProps {
+  title: ReactNode;
+  task: ReactNode;
+  status: DataStatus;
+  count: number;
+  attempts: number;
+  cost: number | undefined;
+  formatValue: (amount: number) => string;
+  labels: AgentCheckpointsLabels;
 }
-const HistoryList = ({ history, title, onRewind, formatTime }: HistoryListProps) => {
-  const { scroll, focus, tabStop, navigate } = useCheckpointList(history);
-  if (!history.current)
-    return <p className="m-0 px-4 py-3 text-xs text-muted-foreground">暂无检查点</p>;
-  return (
-    <div
-      ref={scroll}
-      data-slot="checkpoint-scroll"
-      className="mx-1.5 overflow-y-auto overscroll-contain"
-      style={{ maxHeight: rowHeight * 14 }}
+
+const CheckpointsHeader = ({
+  title,
+  task,
+  status,
+  count,
+  attempts,
+  cost,
+  formatValue,
+  labels,
+}: HeaderProps) => (
+  <div
+    data-slot="checkpoints-header"
+    className="flex min-h-[38px] items-center gap-1 px-2 pt-1 @min-[300px]:gap-2 @min-[300px]:px-4"
+  >
+    <GitMerge
+      aria-hidden="true"
+      className="hidden size-3.5 shrink-0 rotate-180 text-muted-foreground @min-[300px]:block"
+    />
+    <span
+      className="min-w-0 truncate font-semibold"
+      title={typeof title === "string" ? title : undefined}
     >
-      <div className="flex items-start">
-        <CheckpointGraph history={history} />
-        <ol aria-label={title} className="m-0 min-w-0 flex-1 list-none p-0">
-          {history.nodes.map((node) => (
-            <PointRow
-              key={node.point.id}
-              node={node}
-              current={node === history.current}
-              tabbable={tabStop === node.point.id}
-              focus={focus}
-              navigate={navigate}
-              onRewind={onRewind}
-              formatTime={formatTime}
-            />
-          ))}
-        </ol>
-      </div>
-    </div>
+      {title}
+    </span>
+    {task && (
+      <span
+        className="hidden min-w-0 truncate text-muted-foreground @min-[380px]:inline"
+        title={typeof task === "string" ? task : undefined}
+      >
+        {task}
+      </span>
+    )}
+    {status === "success" && (
+      <output
+        aria-live="polite"
+        className="ml-auto text-right text-[11px] leading-4 text-muted-foreground tabular-nums @min-[340px]:shrink-0 @min-[420px]:text-xs"
+      >
+        {labels.checkpointCount(count)}
+        {attempts > 1 && ` · ${labels.attemptCount(attempts)}`}
+        {cost !== undefined && ` · ${formatValue(cost)}`}
+      </output>
+    )}
+  </div>
+);
+
+interface CheckpointsBodyProps {
+  props: AgentCheckpointsBaseProps;
+  status: DataStatus;
+  history: CheckpointHistory;
+  listLabel: string;
+  selectHead: (head: string) => void;
+  labels: AgentCheckpointsLabels;
+}
+
+const CheckpointsBody = ({
+  props,
+  status,
+  history,
+  listLabel,
+  selectHead,
+  labels,
+}: CheckpointsBodyProps) => {
+  const hasRewind = Boolean(props.onRewind);
+  const hasHeadSelect = Boolean(props.onHeadChange) || props.defaultHead !== undefined;
+  const handleSelect = (point: Checkpoint) => {
+    if (hasHeadSelect) selectHead(point.id);
+    props.onRewind?.(point);
+  };
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+    >
+      <HistoryList
+        history={history}
+        listLabel={listLabel}
+        hasRewind={hasRewind}
+        hasHeadSelect={hasHeadSelect}
+        onSelect={handleSelect}
+        formatDate={props.formatDate ?? elapsed}
+        labels={labels}
+      />
+    </DataState>
   );
 };
 
-export const AgentCheckpoints = ({
-  checkpoints,
-  head,
-  title = "检查点",
-  task,
-  onRewind,
-  formatTime = elapsed,
-  formatCost = dollars,
-  className,
-  ...props
-}: AgentCheckpointsProps) => {
-  const history = useMemo(() => checkpointHistory(checkpoints, head), [checkpoints, head]);
-  const { attempts, cost } = history;
+export function AgentCheckpoints<TSource = readonly Checkpoint[]>(
+  props: AgentCheckpointsProps<TSource>,
+) {
+  const checkpoints = useAdaptedData(props) ?? NO_POINTS;
+  const labels = useMemo(() => mergeLabels(props.labels), [props.labels]);
+  const { currentHead, selectHead } = useHeadState(props);
+  const history = useMemo(
+    () => checkpointHistory(checkpoints, currentHead),
+    [checkpoints, currentHead],
+  );
+  const status = resolveDataStatus(props.status, checkpoints.length === 0);
+  const title = props.title ?? labels.defaultTitle;
+  const listLabel = typeof title === "string" ? title : labels.defaultTitle;
+
   return (
     <div
       data-slot="agent-checkpoints"
-      className={cn(agentCheckpointsVariants, className)}
-      {...props}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentCheckpointsVariants, props.className)}
+      {...nativeDivProps(props)}
     >
-      <div className="flex min-h-[38px] items-center gap-1 px-2 pt-1 @min-[300px]:gap-2 @min-[300px]:px-4">
-        <GitMerge
-          aria-hidden="true"
-          className="hidden size-3.5 shrink-0 rotate-180 text-muted-foreground @min-[300px]:block"
-        />
-        <span className="min-w-0 truncate font-semibold" title={title}>
-          {title}
-        </span>
-        {task && (
-          <span
-            className="hidden min-w-0 truncate text-muted-foreground @min-[380px]:inline"
-            title={task}
-          >
-            {task}
-          </span>
-        )}
-        <output
-          aria-live="polite"
-          className="ml-auto text-right text-[11px] leading-4 text-muted-foreground tabular-nums @min-[340px]:shrink-0 @min-[420px]:text-xs"
-        >
-          {`${checkpoints.length} 个检查点`}
-          {attempts > 1 && ` · ${attempts} 次尝试`}
-          {cost !== undefined && ` · ${formatCost(cost)}`}
-        </output>
-      </div>
-      <HistoryList history={history} title={title} onRewind={onRewind} formatTime={formatTime} />
+      <CheckpointsHeader
+        title={title}
+        task={props.task}
+        status={status}
+        count={checkpoints.length}
+        attempts={history.attempts}
+        cost={history.cost}
+        formatValue={props.formatValue ?? defaultFormatValue}
+        labels={labels}
+      />
+      <CheckpointsBody
+        props={props}
+        status={status}
+        history={history}
+        listLabel={listLabel}
+        selectHead={selectHead}
+        labels={labels}
+      />
       <style>{checkpointMotion}</style>
     </div>
   );
-};
+}

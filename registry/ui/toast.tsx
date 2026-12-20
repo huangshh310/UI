@@ -8,7 +8,12 @@
 import { cn } from "@/lib/utils";
 import { Toast as BaseToast } from "@base-ui/react/toast";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
-import { type ReactNode, useCallback } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useMemo } from "react";
+
+/** 默认文案，可经 ToastProvider 的 labels 覆盖 */
+export const DEFAULT_TOAST_LABELS: ToastLabels = {
+  close: "关闭通知",
+};
 
 export const TOAST_PLACEMENT_CLASS: Record<ToastPlacement, string> = {
   "bottom-right": "right-4 bottom-4 sm:right-6 sm:bottom-6",
@@ -45,14 +50,20 @@ export interface ToastInput {
   tone?: ToastTone;
   /** 自定义左侧状态图标 */
   icon?: ReactNode;
-  /** 动作按钮文案（如「撤销」） */
+  /** 动作按钮文案（如「撤销」）；需与 onAction 同时提供才渲染按钮 */
   actionLabel?: string;
-  /** 动作按钮点击回调 */
+  /** 动作按钮点击回调；未提供时不渲染动作按钮 */
   onAction?: () => void;
   /** 是否显示右侧关闭按钮，默认 true */
   dismissible?: boolean;
   /** 自动关闭时长（毫秒，0 为不自动关闭） */
   timeout?: number;
+}
+
+/** Toast 内部生成的默认文案 */
+export interface ToastLabels {
+  /** 关闭按钮的无障碍名称 */
+  close: string;
 }
 
 export interface ToastProviderProps {
@@ -63,6 +74,12 @@ export interface ToastProviderProps {
   timeout?: number;
   /** 同时展示的最大数量 */
   limit?: number;
+  /** 覆盖默认文案（关闭按钮无障碍名称等） */
+  labels?: Partial<ToastLabels>;
+  /** 通知视口的附加类名 */
+  className?: string;
+  /** 通知视口的内联样式 */
+  style?: CSSProperties;
 }
 interface ToastData {
   tone?: ToastTone;
@@ -111,7 +128,7 @@ const ToastBody = ({ item }: { item: ManagedToast }) => (
   </BaseToast.Content>
 );
 
-const ToastCard = ({ item }: { item: ManagedToast }) => {
+const ToastCard = ({ item, labels }: { item: ManagedToast; labels: ToastLabels }) => {
   const tone = item.data?.tone ?? "default";
   const dismissible = item.data?.dismissible ?? true;
 
@@ -119,9 +136,16 @@ const ToastCard = ({ item }: { item: ManagedToast }) => {
     <BaseToast.Root toast={item} data-slot="toast" data-tone={tone} className={TOAST_CARD_CLASS}>
       <ToastIcon tone={tone} customIcon={item.data?.icon} />
       <ToastBody item={item} />
-      {item.actionProps && <BaseToast.Action className={TOAST_ACTION_CLASS} />}
+      {item.actionProps && (
+        <BaseToast.Action data-slot="toast-action" className={TOAST_ACTION_CLASS} />
+      )}
       {dismissible && (
-        <BaseToast.Close aria-label="关闭通知" aria-hidden={false} className={TOAST_CLOSE_CLASS}>
+        <BaseToast.Close
+          data-slot="toast-close"
+          aria-label={labels.close}
+          aria-hidden={false}
+          className={TOAST_CLOSE_CLASS}
+        >
           <X aria-hidden="true" className="size-3.5" />
         </BaseToast.Close>
       )}
@@ -129,7 +153,14 @@ const ToastCard = ({ item }: { item: ManagedToast }) => {
   );
 };
 
-const ToastList = ({ placement }: { placement: ToastPlacement }) => {
+interface ToastListProps {
+  placement: ToastPlacement;
+  labels: ToastLabels;
+  className?: string;
+  style?: CSSProperties;
+}
+
+const ToastList = ({ placement, labels, className, style }: ToastListProps) => {
   const { toasts } = BaseToast.useToastManager<ToastData>();
   if (toasts.length === 0) return null;
   return (
@@ -139,10 +170,12 @@ const ToastList = ({ placement }: { placement: ToastPlacement }) => {
         className={cn(
           "fixed z-(--ui-z-toast) flex flex-col gap-2.5 outline-none",
           TOAST_PLACEMENT_CLASS[placement],
+          className,
         )}
+        style={style}
       >
         {toasts.map((item) => (
-          <ToastCard key={item.id} item={item} />
+          <ToastCard key={item.id} item={item} labels={labels} />
         ))}
       </BaseToast.Viewport>
     </BaseToast.Portal>
@@ -154,12 +187,18 @@ export const ToastProvider = ({
   placement = "bottom-right",
   timeout = 4000,
   limit = 4,
-}: ToastProviderProps) => (
-  <BaseToast.Provider timeout={timeout} limit={limit}>
-    {children}
-    <ToastList placement={placement} />
-  </BaseToast.Provider>
-);
+  labels,
+  className,
+  style,
+}: ToastProviderProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_TOAST_LABELS, ...labels }), [labels]);
+  return (
+    <BaseToast.Provider timeout={timeout} limit={limit}>
+      {children}
+      <ToastList placement={placement} labels={text} className={className} style={style} />
+    </BaseToast.Provider>
+  );
+};
 
 export const useToast = () => {
   const manager = BaseToast.useToastManager<ToastData>();
@@ -176,9 +215,11 @@ export const useToast = () => {
           icon: input.icon,
           dismissible: input.dismissible ?? true,
         },
-        actionProps: input.actionLabel
-          ? { children: input.actionLabel, onClick: input.onAction }
-          : undefined,
+        // 未提供 onAction 时不渲染动作按钮，避免点击后无任何效果的伪动作
+        actionProps:
+          input.actionLabel && input.onAction
+            ? { children: input.actionLabel, onClick: input.onAction }
+            : undefined,
       }),
     [add],
   );

@@ -6,7 +6,13 @@ import type { PreparedTimeline } from "./diff-timeline.model.js";
 import { formatAxisValue, formatClock } from "./diff-timeline.utils.js";
 import { DIFF_TIMELINE_CHART } from "./diff-timeline.variants.js";
 
-export const DiffYAxis = ({ timeline }: { timeline: PreparedTimeline }) => (
+export const DiffYAxis = ({
+  timeline,
+  formatValue,
+}: {
+  timeline: PreparedTimeline;
+  formatValue?: (value: number) => string;
+}) => (
   <div className="relative h-[156px] text-right text-[11px] leading-4 text-muted-foreground tabular-nums">
     {timeline.yScale.ticks.map((value) => (
       <span
@@ -14,7 +20,7 @@ export const DiffYAxis = ({ timeline }: { timeline: PreparedTimeline }) => (
         className="absolute right-2.5 -translate-y-1/2"
         style={{ top: `${(1 - value / timeline.yScale.max) * 100}%` }}
       >
-        {formatAxisValue(value)}
+        {formatValue ? formatValue(value) : formatAxisValue(value)}
       </span>
     ))}
   </div>
@@ -44,7 +50,13 @@ export const DiffGridLines = ({ timeline }: { timeline: PreparedTimeline }) => (
   </>
 );
 
-export const DiffXTicks = ({ timeline }: { timeline: PreparedTimeline }) => (
+export const DiffXTicks = ({
+  timeline,
+  formatDuration,
+}: {
+  timeline: PreparedTimeline;
+  formatDuration?: (seconds: number) => string;
+}) => (
   <div className="relative mt-1.5 h-4 text-[11px] leading-4 text-muted-foreground tabular-nums">
     {timeline.xTicks.map((tick, index) => {
       const first = index === 0;
@@ -59,7 +71,7 @@ export const DiffXTicks = ({ timeline }: { timeline: PreparedTimeline }) => (
           )}
           style={first || last ? undefined : { left: `${percent}%` }}
         >
-          {formatClock(tick)}
+          {formatDuration ? formatDuration(tick) : formatClock(tick)}
         </span>
       );
     })}

@@ -76,18 +76,25 @@ export const LabelContent = ({
 }: {
   labelId?: string;
   descriptionId?: string;
-  label: string;
-  description?: string;
+  label: ReactNode;
+  description?: ReactNode;
   badge?: ReactNode;
   size: DrawCheckboxSize;
 }) => (
   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span id={labelId} className={drawCheckboxTitleVariants({ size })}>
+      <span
+        id={labelId}
+        data-slot="draw-checkbox-label"
+        className={drawCheckboxTitleVariants({ size })}
+      >
         {label}
       </span>
       {badge && (
-        <span className="inline-flex items-center rounded-full border border-solid border-border/80 bg-secondary px-2 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground">
+        <span
+          data-slot="draw-checkbox-badge"
+          className="inline-flex items-center rounded-full border border-solid border-border/80 bg-secondary px-2 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground"
+        >
           {badge}
         </span>
       )}
@@ -95,6 +102,7 @@ export const LabelContent = ({
     {description && (
       <span
         id={descriptionId}
+        data-slot="draw-checkbox-description"
         className="text-xs leading-relaxed text-muted-foreground transition-opacity duration-(--ui-duration-fast) group-data-strikethrough/item:group-has-[[data-checked]]/item:opacity-60"
       >
         {description}
@@ -105,14 +113,22 @@ export const LabelContent = ({
 
 export const TrailingMeta = ({ trailing }: { trailing?: ReactNode }) =>
   trailing ? (
-    <span className="shrink-0 font-mono text-xs font-medium text-muted-foreground tabular-nums">
+    <span
+      data-slot="draw-checkbox-trailing"
+      className="shrink-0 font-mono text-xs font-medium text-muted-foreground tabular-nums"
+    >
       {trailing}
     </span>
   ) : null;
 
-export const CheckboxError = ({ id, error }: { id: string; error?: string }) =>
+export const CheckboxError = ({ id, error }: { id: string; error?: ReactNode }) =>
   error ? (
-    <p id={id} role="alert" className={cn("m-0 flex items-start gap-1.5 text-xs text-destructive")}>
+    <p
+      id={id}
+      role="alert"
+      data-slot="draw-checkbox-error"
+      className={cn("m-0 flex items-start gap-1.5 text-xs text-destructive")}
+    >
       <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       <span>{error}</span>
     </p>

@@ -5,7 +5,12 @@ import { cn } from "@matt-ui/utils";
 import { LoaderCircle, Plus } from "lucide-react";
 import { ComboboxOptionItem } from "./combobox-items.js";
 import type { ComboboxOptionGroup } from "./combobox.helpers.js";
-import type { ComboboxOption, ComboboxRadius, ComboboxSurface } from "./combobox.types.js";
+import type {
+  ComboboxLabels,
+  ComboboxOption,
+  ComboboxRadius,
+  ComboboxSurface,
+} from "./combobox.types.js";
 import { comboboxPopupVariants } from "./combobox.variants.js";
 
 const CreateOptionButton = ({
@@ -47,10 +52,12 @@ const PopupFooterBar = ({
   selectedCount,
   multiple,
   surface,
+  labels,
 }: {
   selectedCount: number;
   multiple: boolean;
   surface: ComboboxSurface;
+  labels: ComboboxLabels;
 }) => (
   <div
     className={cn(
@@ -58,7 +65,7 @@ const PopupFooterBar = ({
       surface === "classic" ? "pt-2 pb-1" : "border-t border-border/65",
     )}
   >
-    <span className="tabular-nums">{selectedCount} 项已选</span>
+    <span className="tabular-nums">{labels.selectedCount(selectedCount)}</span>
     <span className="hidden items-center gap-2 @min-[21rem]/cbx:inline-flex">
       <span className="inline-flex items-center gap-1">
         <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
@@ -67,13 +74,13 @@ const PopupFooterBar = ({
         <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
           ↓
         </kbd>
-        <span>移动</span>
+        <span>{labels.navigateHint}</span>
       </span>
       <span className="inline-flex items-center gap-1">
         <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
           ↵
         </kbd>
-        <span>{multiple ? "切换" : "选择"}</span>
+        <span>{multiple ? labels.toggleHint : labels.selectHint}</span>
       </span>
     </span>
   </div>
@@ -134,7 +141,7 @@ const FlatList = ({ query, multiple, surface }: Omit<ListContentProps, "grouped"
 
 export interface ComboboxPopupProps {
   query: string;
-  emptyText: string;
+  labels: ComboboxLabels;
   loading: boolean;
   radius: ComboboxRadius;
   surface: ComboboxSurface;
@@ -155,11 +162,11 @@ const PopupBody = (p: ComboboxPopupProps) => (
           aria-hidden="true"
           className="size-3.5 animate-spin motion-reduce:animate-none"
         />
-        正在搜索…
+        {p.labels.loading}
       </BaseCombobox.Status>
     ) : null}
     <BaseCombobox.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">
-      {p.emptyText}
+      {p.labels.empty}
     </BaseCombobox.Empty>
     {p.grouped ? (
       <GroupedList multiple={p.multiple} query={p.query} surface={p.surface} />
@@ -200,6 +207,7 @@ export const ComboboxPopup = (p: ComboboxPopupProps) => (
             multiple={p.multiple}
             selectedCount={p.selectedCount}
             surface={p.surface}
+            labels={p.labels}
           />
         ) : null}
       </BaseCombobox.Popup>

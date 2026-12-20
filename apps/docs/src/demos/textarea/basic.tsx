@@ -5,7 +5,7 @@
  */
 import { Textarea } from "@matt-ui/ui";
 
-export const TextareaBasic = () => (
+const TextareaBasic = () => (
   <Textarea
     rows={4}
     placeholder="写一段简短的项目说明……"
@@ -13,3 +13,5 @@ export const TextareaBasic = () => (
     className="w-full max-w-md"
   />
 );
+
+export default TextareaBasic;

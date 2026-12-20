@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "@matt-ui/ui/data-state";
+import type { CSSProperties, ReactNode } from "react";
 
 export type SortableVariant = "cards" | "divided";
 
@@ -21,11 +22,27 @@ export interface SortableItem {
   actions?: ReactNode;
 }
 
-export interface SortableProps {
-  /** 待排序条目（顺序按 value 决定，未传 value 时使用本数组顺序） */
-  items: SortableItem[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface SortableLabels extends DataStateLabels {
+  /** 列表默认无障碍名称 */
+  list: string;
+  /** 列表的 aria-roledescription */
+  listRole: string;
+  /** 条目的 aria-roledescription */
+  itemRole: string;
+  /** 键盘操作提示（读屏） */
+  instructions: string;
+  /** 移动后的读屏播报 */
+  moved: (title: string, position: number) => string;
+  /** 无法定位移动项时的读屏播报 */
+  reordered: (count: number) => string;
+}
+
+export interface SortableBaseProps extends DataStatusProps {
   /** 受控条目 id 顺序 */
   value?: string[];
+  /** 非受控初始顺序；省略时使用 data 的数组顺序 */
+  defaultValue?: string[];
   /** 顺序提交回调 */
   onValueChange?: (nextIds: string[]) => void;
   /** 容器外观：独立卡片组或发丝分隔列表 */
@@ -36,8 +53,15 @@ export interface SortableProps {
   layout?: SortableLayout;
   /** 是否显示实时顺序编号（01 / 02 / ...） */
   showIndex?: boolean;
-  /** 列表无障碍名称 */
+  /** 列表无障碍名称，默认 labels.list */
   ariaLabel?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SortableLabels>;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
+
+export type SortableProps<TSource = SortableItem[]> = SortableBaseProps &
+  DataSourceProps<SortableItem[], TSource>;

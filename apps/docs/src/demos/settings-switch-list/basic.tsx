@@ -3,4 +3,6 @@
  */
 import { SettingsSwitchList } from "@matt-ui/ui/catalog";
 
-export const SettingsSwitchListBasic = () => <SettingsSwitchList fit />;
+const SettingsSwitchListBasic = () => <SettingsSwitchList fit />;
+
+export default SettingsSwitchListBasic;

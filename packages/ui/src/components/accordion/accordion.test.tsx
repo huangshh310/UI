@@ -48,4 +48,18 @@ describe("Accordion", () => {
       screen.getByRole("button", { name: "是否支持深色主题？" }).getAttribute("aria-expanded"),
     ).toBe("true");
   });
+
+  it("受控模式下展开状态由 value 决定并回调下一组展开项", async () => {
+    const user = userEvent.setup();
+    const changes: string[][] = [];
+    render(<Accordion items={ITEMS} value={["q1"]} onValueChange={(next) => changes.push(next)} />);
+
+    const q2 = screen.getByRole("button", { name: "是否支持深色主题？" });
+    await user.click(q2);
+    expect(changes).toEqual([["q2"]]);
+    expect(q2.getAttribute("aria-expanded")).toBe("false");
+    expect(
+      screen.getByRole("button", { name: "如何安装组件？" }).getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
 });

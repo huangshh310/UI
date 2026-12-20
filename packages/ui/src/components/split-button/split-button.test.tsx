@@ -35,7 +35,7 @@ describe("SplitButton", () => {
         variant="signal"
         size="sm"
         radius="default"
-        menuLabel="更多发布方式"
+        labels={{ menu: "更多发布方式" }}
         actions={[
           {
             id: "publish",
@@ -83,5 +83,27 @@ describe("SplitButton", () => {
 
     await userEvent.click(primary);
     expect(onPrimary).not.toHaveBeenCalled();
+  });
+
+  it("受控 open 由外部决定菜单展开，并回调 onOpenChange", async () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const actions = [{ id: "draft", label: "保存为草稿", onSelect: vi.fn<() => void>() }];
+    const { rerender } = render(
+      <SplitButton open={false} onOpenChange={onOpenChange} actions={actions}>
+        保存
+      </SplitButton>,
+    );
+
+    screen.getByRole("button", { name: "More actions" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    rerender(
+      <SplitButton open onOpenChange={onOpenChange} actions={actions}>
+        保存
+      </SplitButton>,
+    );
+    expect(await screen.findByRole("menuitem", { name: /保存为草稿/ })).toBeTruthy();
   });
 });

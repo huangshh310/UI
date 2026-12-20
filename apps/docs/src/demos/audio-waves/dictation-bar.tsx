@@ -16,7 +16,7 @@ export default function AudioWavesDictationBarDemo() {
         variant="bars"
         tone="signal"
         locale={locale}
-        durationLabel="00:26"
+        duration="00:26"
         transcript="帮我把下周二上午的客户回访改到周四下午两点，并顺便给参会同事发一封简短提醒。"
         className="w-full"
       />

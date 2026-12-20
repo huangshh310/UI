@@ -7,12 +7,12 @@
  */
 import { Tree as SdkTree } from "@ui-sdk/react/tree";
 import { cn } from "@matt-ui/utils";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTreeBehavior } from "./tree-behavior.js";
 import { useLazyTreeNodes } from "./tree-data.js";
 import { TreeBranchRows, type BranchContext } from "./tree-rows.js";
 import type { TreeDensity, TreeProps, TreeSurface } from "./tree.types.js";
-import { treeRootVariants } from "./tree.variants.js";
+import { DEFAULT_TREE_LABELS, treeRootVariants } from "./tree.variants.js";
 
 interface TreeSurfaceProps {
   mode: "none" | undefined;
@@ -75,19 +75,20 @@ export const Tree = (props: TreeProps) => {
     loadChildren,
     variant = "card",
     surface = "default",
-    emptyText = "空目录",
     density = "comfortable",
     showGuides = true,
-    ariaLabel = "树形视图",
+    ariaLabel,
+    labels: labelsProp,
     className,
     ref,
   } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_TREE_LABELS, ...labelsProp }), [labelsProp]);
   const { mergedNodes, failed, handleLoad } = useLazyTreeNodes(nodes, loadChildren);
   const { mode, sdkSelection, sdkExpansion, sdkChecking } = useTreeBehavior(props);
   const ctx: BranchContext = {
     density,
     surface,
-    emptyText,
+    labels,
     showGuides,
     checkable,
     lazy: Boolean(loadChildren),
@@ -99,7 +100,7 @@ export const Tree = (props: TreeProps) => {
       mode={mode}
       checkStrategy={checkStrategy}
       loadChildren={loadChildren ? handleLoad : undefined}
-      ariaLabel={ariaLabel}
+      ariaLabel={ariaLabel ?? labels.tree}
       variant={variant}
       surface={surface}
       density={density}

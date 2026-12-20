@@ -3,4 +3,6 @@
  */
 import { SelectListbox } from "@matt-ui/ui/catalog";
 
-export const SelectListboxBasic = () => <SelectListbox fit />;
+const SelectListboxBasic = () => <SelectListbox fit />;
+
+export default SelectListboxBasic;

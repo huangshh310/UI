@@ -22,6 +22,20 @@ describe("ThinkingOrb", () => {
     expect(screen.getByRole("status", { name: "语音聆听中" })).toBeTruthy();
   });
 
+  it("labels 覆盖状态文案与默认无障碍名称模板", () => {
+    render(
+      <ThinkingOrb
+        state="searching"
+        showLabel
+        paused
+        labels={{ searching: "Searching", ariaLabel: (label) => `Agent: ${label}` }}
+      />,
+    );
+
+    const orb = screen.getByRole("status", { name: "Agent: Searching" });
+    expect(orb.querySelector('[data-slot="thinking-orb-label"]')?.textContent).toBe("Searching");
+  });
+
   it("支持 framed/halo 变体、状态文案胶囊与脉冲指示点", () => {
     render(
       <ThinkingOrb

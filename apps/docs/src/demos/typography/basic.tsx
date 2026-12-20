@@ -3,4 +3,6 @@
  */
 import { Typography } from "@matt-ui/ui/catalog";
 
-export const TypographyBasic = () => <Typography fit />;
+const TypographyBasic = () => <Typography fit />;
+
+export default TypographyBasic;

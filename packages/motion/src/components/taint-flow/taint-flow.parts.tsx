@@ -2,51 +2,9 @@
 
 import { cn } from "@matt-ui/utils";
 import { Bot, Globe, ShieldAlert, User, Wrench } from "lucide-react";
-import type { TaintMessage, TaintParticipant } from "./taint-flow.types.js";
+import type { AnalyzedStep } from "./taint-flow.model.js";
+import type { TaintFlowLabels, TaintParticipant } from "./taint-flow.types.js";
 import { tfChip, tfMsgBtn } from "./taint-flow.variants.js";
-
-export interface AnalyzedStep {
-  msg: TaintMessage;
-  stepNum: number;
-  tainted: boolean;
-  blocked: boolean;
-  blockReason: string | null;
-}
-
-export interface TaintAnalysis {
-  steps: AnalyzedStep[];
-  taintedActors: Set<string>;
-  firstTaintStep: number | null;
-  taintSourceName: string | null;
-}
-
-export function analyzeTaintFlow(
-  participants: readonly TaintParticipant[],
-  messages: readonly TaintMessage[],
-): TaintAnalysis {
-  const actorMap = new Map(participants.map((p) => [p.id, p]));
-  const taintedActors = new Set(participants.filter((p) => p.untrusted).map((p) => p.id));
-  let firstTaintStep: number | null = null;
-  let taintSourceName: string | null = null;
-  const steps: AnalyzedStep[] = [];
-
-  messages.forEach((msg, i) => {
-    const stepNum = i + 1;
-    const isTainted = Boolean(msg.tainted) || taintedActors.has(msg.from);
-    if (isTainted) {
-      if (firstTaintStep === null) {
-        firstTaintStep = stepNum;
-        taintSourceName = actorMap.get(msg.from)?.name ?? msg.from;
-      }
-      if (!msg.blocked) taintedActors.add(msg.to);
-    }
-    const blocked = Boolean(msg.blocked);
-    const blockReason = typeof msg.blocked === "string" ? msg.blocked : null;
-    steps.push({ msg, stepNum, tainted: isTainted, blocked, blockReason });
-  });
-
-  return { steps, taintedActors, firstTaintStep, taintSourceName };
-}
 
 function ActorIcon({ kind }: { kind?: TaintParticipant["kind"] }) {
   if (kind === "person") return <User size={12} />;
@@ -64,6 +22,7 @@ export function ParticipantHeaderRow(props: {
       style={{
         gridTemplateColumns: `28px repeat(${props.participants.length}, minmax(7.5rem, 1fr))`,
       }}
+      data-slot="taint-flow-participants"
       className="grid items-center gap-2 pb-3"
     >
       <span aria-hidden="true" />
@@ -154,18 +113,24 @@ interface MessageStepRowProps {
   colIndex: Map<string, number>;
   colCount: number;
   selected: boolean;
+  labels: TaintFlowLabels;
   onSelect: () => void;
 }
 
-export function resolveStepAppearance(step: AnalyzedStep) {
+const pickByState = <T,>(step: AnalyzedStep, blocked: T, tainted: T, clean: T) => {
+  if (step.blocked) return blocked;
+  return step.tainted ? tainted : clean;
+};
+
+export function resolveStepAppearance(step: AnalyzedStep, labels: TaintFlowLabels) {
   const alert = step.tainted || step.blocked;
   return {
     alert,
     tone: alert
       ? "bg-destructive/12 text-destructive ring-1 ring-destructive/30"
       : "bg-muted text-card-foreground ring-1 ring-border/70",
-    srSuffix: step.blocked ? "，已被护栏拦截" : step.tainted ? "，受污染" : "",
-    badgeText: step.blocked ? "已拦截" : step.tainted ? "受污染" : "正常",
+    srSuffix: pickByState(step, labels.blockedSuffix, labels.taintedSuffix, ""),
+    badgeText: pickByState(step, labels.badgeBlocked, labels.badgeTainted, labels.badgeClean),
   };
 }
 
@@ -173,11 +138,13 @@ function StepPillButton({
   step,
   ui,
   selected,
+  stepSuffix,
   onSelect,
 }: {
   step: AnalyzedStep;
   ui: ReturnType<typeof resolveStepAppearance>;
   selected: boolean;
+  stepSuffix: string;
   onSelect: () => void;
 }) {
   return (
@@ -198,7 +165,8 @@ function StepPillButton({
       <span className="truncate">{step.msg.label}</span>
       {step.blocked && <ShieldAlert size={12} aria-hidden="true" className="shrink-0" />}
       <span className="sr-only">
-        ，第 {step.stepNum} 步{ui.srSuffix}
+        {stepSuffix}
+        {ui.srSuffix}
       </span>
     </button>
   );
@@ -209,6 +177,7 @@ export function MessageStepRow({
   colIndex,
   colCount,
   selected,
+  labels,
   onSelect,
 }: MessageStepRowProps) {
   const geo = computeSpanGeometry(
@@ -216,10 +185,10 @@ export function MessageStepRow({
     colIndex.get(step.msg.to) ?? 0,
     colCount,
   );
-  const ui = resolveStepAppearance(step);
+  const ui = resolveStepAppearance(step, labels);
 
   return (
-    <div className="relative flex h-10 items-center">
+    <div data-slot="taint-flow-step" className="relative flex h-10 items-center">
       <span
         aria-hidden="true"
         className={cn(
@@ -234,7 +203,13 @@ export function MessageStepRow({
           style={{ left: `${geo.leftPct}%`, width: `${geo.widthPct}%` }}
           className="absolute flex flex-col items-center justify-center"
         >
-          <StepPillButton onSelect={onSelect} selected={selected} step={step} ui={ui} />
+          <StepPillButton
+            onSelect={onSelect}
+            selected={selected}
+            step={step}
+            stepSuffix={labels.stepSuffix(step.stepNum)}
+            ui={ui}
+          />
           <StepArrowLine
             alert={ui.alert}
             blocked={step.blocked}

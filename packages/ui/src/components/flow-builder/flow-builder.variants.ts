@@ -3,11 +3,43 @@
  * 颜色取 --ui-* Token 对应的工具类，动效时长取 --ui-duration-* 刻度；
  * 组件无自己的背景，直接坐在宿主页面之上。
  */
-import type { FlowStatus } from "./flow-builder.types.js";
+import type { FlowBuilderLabels, FlowStatus } from "./flow-builder.types.js";
+
+export const DEFAULT_FLOW_BUILDER_LABELS: FlowBuilderLabels = {
+  untitled: "Untitled workflow",
+  stepCount: (count) => `${count} ${count === 1 ? "step" : "steps"}`,
+  run: "Run test",
+  stop: "Stop",
+  undo: "Undo",
+  hint: "Add steps with the + on each line",
+  empty: "No steps yet",
+  addTrigger: "Add a trigger",
+  addTriggerDetail: "What starts this workflow",
+  addAtStart: "Add a step at the start",
+  addAtPathStart: (path) => `Add a step at the start of ${path}`,
+  addAfter: (step) => `Add a step after ${step}`,
+  deleteStep: (step) => `Delete ${step}`,
+  deleteHint: "Delete step",
+  kindTrigger: "Trigger",
+  kindAction: "Action",
+  kindAgent: "Agent",
+  kindBranch: "If / else",
+  kindWait: "Wait",
+  statusRunning: "Running",
+  statusPassed: "Passed",
+  statusFailed: "Failed",
+  statusSkipped: "Skipped",
+  summaryFailed: (failed, total) => `${failed} of ${total} failed`,
+  summaryPassed: (done) => `${done} ${done === 1 ? "step" : "steps"} ran`,
+  branchYes: "Yes",
+  branchNo: "No",
+  announceAdded: (step) => `Added ${step}`,
+  announceRemoved: (step) => `Removed ${step}`,
+  announceUndone: "Undone",
+  elapsed: (ms) => `${(ms / 1000).toFixed(1)}s`,
+};
 
 export interface FlowStatusMeta {
-  /** 标签与读屏用的英文状态名 */
-  label: string;
   /** 标签底色与文字色 */
   tag: string;
   /** 进度条填充色 */
@@ -16,14 +48,12 @@ export interface FlowStatusMeta {
 
 export const FLOW_STATUS_META: Record<Exclude<FlowStatus, "idle">, FlowStatusMeta> = {
   running: {
-    label: "Running",
     tag: "bg-trail/[.08] text-trail-strong",
     meter: "bg-linear-to-r from-transparent via-trail to-transparent",
   },
-  done: { label: "Passed", tag: "bg-success/10 text-success", meter: "bg-trail/50" },
-  failed: { label: "Failed", tag: "bg-destructive/10 text-destructive", meter: "bg-destructive" },
+  done: { tag: "bg-success/10 text-success", meter: "bg-trail/50" },
+  failed: { tag: "bg-destructive/10 text-destructive", meter: "bg-destructive" },
   skipped: {
-    label: "Skipped",
     tag: "bg-foreground/[.06] text-muted-foreground",
     meter: "bg-transparent",
   },

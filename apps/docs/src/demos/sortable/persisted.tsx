@@ -3,18 +3,12 @@
 import { Sortable } from "@matt-ui/motion";
 import { CloudUpload, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
-
-const TASKS = [
-  { id: "sync", title: "同步远端组件清单", subtitle: "拉取 registry 索引", badge: "01" },
-  { id: "diff", title: "本地版本差异比对", subtitle: "逐组件哈希校验", badge: "02" },
-  { id: "pack", title: "打包增量产物", subtitle: "单文件扁平化输出", badge: "03" },
-  { id: "publish", title: "发布到内网通道", subtitle: "灰度 10% 流量", badge: "04" },
-];
+import { PIPELINE_TASKS } from "./data";
 
 type SaveState = "idle" | "saving" | "failed";
 
 export default function SortablePersistedDemo() {
-  const [order, setOrder] = useState(TASKS.map((task) => task.id));
+  const [order, setOrder] = useState(PIPELINE_TASKS.map((task) => task.id));
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -38,7 +32,7 @@ export default function SortablePersistedDemo() {
     <div className="flex w-full max-w-sm flex-col gap-2">
       <Sortable
         ariaLabel="流水线任务顺序"
-        items={TASKS}
+        data={PIPELINE_TASKS}
         showIndex
         value={order}
         onValueChange={handleOrderChange}

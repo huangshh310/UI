@@ -3,4 +3,6 @@
  */
 import { SplitActionButton } from "@matt-ui/ui/catalog";
 
-export const SplitActionButtonBasic = () => <SplitActionButton fit />;
+const SplitActionButtonBasic = () => <SplitActionButton fit />;
+
+export default SplitActionButtonBasic;

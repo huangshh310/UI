@@ -1,7 +1,8 @@
 import { Check, X } from "lucide-react";
 import { cn } from "@matt-ui/utils";
+import { DEFAULT_AGENT_LOOP_LABELS, loopStatusText } from "./agent-loop.model.js";
 import { loopStates } from "./agent-loop.variants.js";
-import type { LoopStatus, LoopTool } from "./agent-loop.types.js";
+import type { AgentLoopLabels, LoopStatus, LoopTool } from "./agent-loop.types.js";
 
 const agentHues = [285, 168, 62, 236, 348];
 
@@ -130,6 +131,9 @@ export function statusBadge(status: LoopStatus): string {
   return cn(loopStates.badge, tones[status]);
 }
 
-export function statusLabel(status: LoopStatus): string {
-  return { queued: "排队中", running: "运行中", done: "已完成", failed: "失败" }[status];
+export function statusLabel(
+  status: LoopStatus,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+): string {
+  return loopStatusText(status, labels);
 }

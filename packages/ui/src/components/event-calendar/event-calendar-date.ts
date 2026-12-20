@@ -1,13 +1,4 @@
-import type { CalendarEvent, EventCalendarView } from "./event-calendar.types.js";
-
-export const CALENDAR_WEEKDAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
-
-export const EVENT_VIEW_OPTIONS: ReadonlyArray<{ id: EventCalendarView; label: string }> = [
-  { id: "month", label: "月" },
-  { id: "week", label: "周" },
-  { id: "day", label: "日" },
-  { id: "agenda", label: "议程" },
-];
+import type { EventCalendarItem, EventCalendarView } from "./event-calendar.types.js";
 
 export function ecStartOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -50,14 +41,14 @@ export function ecGetWeekDays(anchor: Date): Date[] {
   return Array.from({ length: 7 }, (_, idx) => ecAddDays(monday, idx));
 }
 
-export function ecEventCoversDay(event: CalendarEvent, day: Date): boolean {
+export function ecEventCoversDay(event: EventCalendarItem, day: Date): boolean {
   const target = ecStartOfDay(day).getTime();
   const start = ecStartOfDay(event.start).getTime();
   const end = ecStartOfDay(event.end ?? event.start).getTime();
   return target >= start && target <= end;
 }
 
-export function ecSortEvents(events: CalendarEvent[]): CalendarEvent[] {
+export function ecSortEvents(events: EventCalendarItem[]): EventCalendarItem[] {
   // oxlint-disable-next-line unicorn/no-array-sort -- tsconfig lib 目标为 ES2022，克隆后使用 sort 保持兼容
   return [...events].sort((a, b) => {
     const dayDiff = ecStartOfDay(a.start).getTime() - ecStartOfDay(b.start).getTime();
@@ -68,37 +59,18 @@ export function ecSortEvents(events: CalendarEvent[]): CalendarEvent[] {
   });
 }
 
-function ecPadTwo(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-export function ecFormatTime(date: Date): string {
-  return `${ecPadTwo(date.getHours())}:${ecPadTwo(date.getMinutes())}`;
-}
-
-export function ecFormatTimeRange(event: CalendarEvent): string {
-  if (event.allDay) return "全天";
-  const startText = ecFormatTime(event.start);
-  if (!event.end) return startText;
-  return `${startText} – ${ecFormatTime(event.end)}`;
-}
-
-export function ecFormatHeaderTitle(anchor: Date, view: EventCalendarView): string {
-  const y = anchor.getFullYear();
-  const m = anchor.getMonth() + 1;
-  const d = anchor.getDate();
-  if (view === "day") return `${y}年${m}月${d}日`;
+export function ecFormatHeaderTitle(
+  anchor: Date,
+  view: EventCalendarView,
+  formatDate: (date: Date, format: "month" | "day" | "short") => string,
+): string {
+  if (view === "day") return formatDate(anchor, "day");
   if (view === "week") {
     const days = ecGetWeekDays(anchor);
     const first = days[0];
     const last = days[6];
-    if (!first || !last) return `${y}年${m}月`;
-    return `${y}年${first.getMonth() + 1}月${first.getDate()}日 – ${last.getMonth() + 1}月${last.getDate()}日`;
+    if (!first || !last) return formatDate(anchor, "month");
+    return `${formatDate(first, "day")} – ${formatDate(last, "short")}`;
   }
-  return `${y}年${m}月`;
-}
-
-export function ecFormatDayBadge(date: Date): string {
-  const weekday = CALENDAR_WEEKDAYS[(date.getDay() + 6) % 7] ?? "";
-  return `${date.getMonth() + 1}月${date.getDate()}日 ${weekday}`;
+  return formatDate(anchor, "month");
 }

@@ -3,4 +3,6 @@
  */
 import { BarChartHover } from "@matt-ui/ui/catalog";
 
-export const BarChartHoverBasic = () => <BarChartHover fit />;
+const BarChartHoverBasic = () => <BarChartHover fit />;
+
+export default BarChartHoverBasic;

@@ -5,8 +5,9 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, LoaderCircle, X } from "lucide-react";
-import type { AgentTreeNode } from "./agent-tree.types.js";
-import { AGENT_TREE_FOCUS_RING, AGENT_TREE_STATUS_META } from "./agent-tree.variants.js";
+import type { AgentTreeLabels, AgentTreeNode } from "./agent-tree.types.js";
+import { statusLabel } from "./agent-tree.utils.js";
+import { AGENT_TREE_FOCUS_RING, AGENT_TREE_STATUS_STYLE } from "./agent-tree.variants.js";
 
 /** 像素风格的四芒星：用阶梯方块拼出的迷你 sparkle，用作代理头像的默认装饰。 */
 export const TreePixelSparkle = ({ className }: { className?: string }) => (
@@ -22,13 +23,19 @@ export const TreePixelSparkle = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const StatusChip = ({ status }: { status: AgentTreeNode["status"] }) => {
-  const meta = AGENT_TREE_STATUS_META[status];
+const StatusChip = ({
+  status,
+  labels,
+}: {
+  status: AgentTreeNode["status"];
+  labels: AgentTreeLabels;
+}) => {
+  const style = AGENT_TREE_STATUS_STYLE[status];
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
-        meta.chip,
+        style.chip,
       )}
     >
       {status === "running" ? (
@@ -42,9 +49,9 @@ const StatusChip = ({ status }: { status: AgentTreeNode["status"] }) => {
       ) : status === "failed" ? (
         <X aria-hidden="true" className="size-3" strokeWidth={3} />
       ) : (
-        <span aria-hidden="true" className={cn("size-1.5 rounded-full", meta.dot)} />
+        <span aria-hidden="true" className={cn("size-1.5 rounded-full", style.dot)} />
       )}
-      {meta.label}
+      {statusLabel(status, labels)}
     </span>
   );
 };
@@ -59,13 +66,19 @@ export const NodeAvatar = ({ node }: { node: AgentTreeNode }) => (
   </span>
 );
 
-const NodeName = ({ node, onSelect }: { node: AgentTreeNode; onSelect?: (id: string) => void }) =>
+const NodeName = ({
+  node,
+  onSelect,
+}: {
+  node: AgentTreeNode;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
+}) =>
   onSelect ? (
     <button
       type="button"
       onClick={(event) => {
         event.stopPropagation();
-        onSelect(node.id);
+        onSelect(node.id, node);
       }}
       className={cn(
         "min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-[13px] font-semibold text-foreground hover:underline",
@@ -79,12 +92,12 @@ const NodeName = ({ node, onSelect }: { node: AgentTreeNode; onSelect?: (id: str
   );
 
 const LogToggleButton = ({
-  name,
+  ariaLabel,
   id,
   open,
   onToggle,
 }: {
-  name: string;
+  ariaLabel: string;
   id: string;
   open: boolean;
   onToggle: (id: string) => void;
@@ -92,7 +105,7 @@ const LogToggleButton = ({
   <button
     type="button"
     aria-expanded={open}
-    aria-label={`${name}的最近日志`}
+    aria-label={ariaLabel}
     onClick={() => onToggle(id)}
     className={cn(
       "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
@@ -112,12 +125,14 @@ const LogToggleButton = ({
 export const NodeTitleRow = ({
   node,
   logOpen,
+  labels,
   onSelect,
   onToggleLog,
 }: {
   node: AgentTreeNode;
   logOpen: boolean;
-  onSelect?: (id: string) => void;
+  labels: AgentTreeLabels;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
   onToggleLog: (id: string) => void;
 }) => (
   <>
@@ -126,9 +141,14 @@ export const NodeTitleRow = ({
         <NodeName node={node} onSelect={onSelect} />
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <StatusChip status={node.status} />
+        <StatusChip status={node.status} labels={labels} />
         {node.log && (
-          <LogToggleButton name={node.name} open={logOpen} onToggle={onToggleLog} id={node.id} />
+          <LogToggleButton
+            ariaLabel={labels.recentLog(node.name)}
+            open={logOpen}
+            onToggle={onToggleLog}
+            id={node.id}
+          />
         )}
       </div>
     </div>

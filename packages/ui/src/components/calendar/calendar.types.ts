@@ -1,7 +1,7 @@
 /**
  * Calendar 组件的类型定义。
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /** 日期区间值 */
 export interface DateRange {
@@ -14,6 +14,24 @@ export type CalendarSize = "sm" | "md" | "lg";
 export type CalendarRadius = "md" | "lg" | "full";
 export type CalendarAccent = "primary" | "signal";
 export type CalendarCaptionLayout = "label" | "dropdown";
+
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface CalendarLabels {
+  /** 上个月按钮的可访问名称 */
+  previousMonth: string;
+  /** 下个月按钮的可访问名称 */
+  nextMonth: string;
+  /** 年份下拉的可访问名称 */
+  selectYear: string;
+  /** 月份下拉的可访问名称 */
+  selectMonth: string;
+  /** 年份下拉的选项文字 */
+  yearOption: (year: number) => string;
+  /** 周号列表头 */
+  weekNumber: string;
+  /** 底部快捷栏按钮文字 */
+  today: string;
+}
 
 /** 传递给 renderDay 的单元格渲染状态 */
 export interface CalendarDayRenderState {
@@ -86,6 +104,13 @@ export interface CalendarProps {
   showTodayButton?: boolean;
   /** 自定义底部插槽 */
   footer?: ReactNode;
+  /** 整体禁用：日期、翻月与快捷栏均不可操作 */
+  disabled?: boolean;
+  /** 只读：可翻月浏览，但不改变选中值 */
+  readOnly?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CalendarLabels>;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }

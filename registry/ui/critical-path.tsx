@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * CriticalPath：按智能体泳道展示任务依赖与关键路径。泳道与任务由使用者提供（data，可经 adapter 转换），
+ * 组件负责排程、拖动/键盘假设调整（受控 edits 或非受控 defaultEdits）、加载 / 空 / 错误状态与结果回调。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { RotateCcw, UserRound } from "lucide-react";
 import { motion, type Transition, useReducedMotion } from "motion/react";
@@ -63,11 +78,13 @@ export interface CriticalLane {
   person?: boolean;
 }
 
+export type CriticalSpanKind = "llm" | "tool" | "agent";
+
 export interface CriticalSpan {
   id: string;
   name: string;
   lane: string;
-  kind: "llm" | "tool" | "agent";
+  kind: CriticalSpanKind;
   duration: number;
   start?: number;
   deps?: readonly string[];
@@ -76,7 +93,22 @@ export interface CriticalSpan {
   failed?: boolean;
 }
 
-export interface CriticalWhatIf {
+/** 组件数据模型：泳道与任务 */
+export interface CriticalPathData {
+  lanes: readonly CriticalLane[];
+  spans: readonly CriticalSpan[];
+}
+
+/** 假设调整：被改动任务的耗时与所在泳道 */
+export interface CriticalPathEdits {
+  /** 任务 ID → 调整后的耗时（毫秒） */
+  durations: Readonly<Record<string, number>>;
+  /** 任务 ID → 调整后的泳道 ID */
+  lanes: Readonly<Record<string, string>>;
+}
+
+/** 编辑完成或复位后的推演结果 */
+export interface CriticalWhatIf extends CriticalPathEdits {
   durations: Record<string, number>;
   lanes: Record<string, string>;
   end: number;
@@ -84,14 +116,51 @@ export interface CriticalWhatIf {
   critical: string[];
 }
 
-export interface CriticalPathProps extends Omit<ComponentProps<"div">, "onChange" | "children"> {
-  lanes: readonly CriticalLane[];
-  spans: readonly CriticalSpan[];
-  step?: number;
-  hint?: ReactNode;
-  onChange?: (whatIf: CriticalWhatIf) => void;
-  formatDuration?: (ms: number) => string;
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface CriticalPathLabels extends DataStateLabels {
+  /** 未提供 title 时的运行名称，同时作为时间轴的无障碍名称 */
+  title: string;
+  /** 标题下方的关键路径摘要 */
+  summary: (count: number, total: string, end: string) => string;
+  reset: string;
+  /** 泳道列表头 */
+  laneHeader: string;
+  /** 首次编辑前的操作提示 */
+  hint: string;
+  /** 结束时间变化：delta 为毫秒差，duration 为已格式化的绝对值 */
+  difference: (delta: number, duration: string) => string;
+  /** 编辑后读屏播报 */
+  announce: (change: string, critical: readonly string[]) => string;
+  was: (duration: string) => string;
+  failed: string;
+  onCriticalPath: string;
+  slack: (duration: string) => string;
+  kinds: Record<CriticalSpanKind, string>;
+  durationTerm: string;
+  slackTerm: string;
+  noSlack: string;
+  slackDetail: (duration: string) => string;
+  after: string;
+  unblocks: string;
 }
+
+export interface CriticalPathBaseProps
+  extends Omit<ComponentProps<"div">, "onChange" | "children" | "defaultValue">, DataStatusProps {
+  /** 键盘每次调整的毫秒数 */
+  step?: number;
+  /** 受控的假设调整 */
+  edits?: CriticalPathEdits;
+  /** 非受控的初始假设调整 */
+  defaultEdits?: CriticalPathEdits;
+  /** 编辑完成或复位后回调推演结果 */
+  onEditsChange?: (whatIf: CriticalWhatIf) => void;
+  formatDuration?: (ms: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CriticalPathLabels>;
+}
+
+export type CriticalPathProps<TSource = CriticalPathData> = CriticalPathBaseProps &
+  DataSourceProps<CriticalPathData, TSource>;
 function Ruler({ scale, format }: { scale: number; format: (value: number) => string }) {
   const unit = 10 ** Math.floor(Math.log10(scale / 5));
   const step = [1, 2, 3, 5, 6, 10].find((n) => n * unit >= scale / 5)! * unit;
@@ -243,27 +312,24 @@ function LaneMark({ lane, row }: { lane: CriticalLane; row: number }) {
   );
 }
 
-function SpanDetail({
-  item,
-  lane,
-  scale,
-  format,
-  id,
-  rows,
-}: {
+interface SpanDetailProps {
   item: ScheduledSpan;
   lane: CriticalLane;
   scale: number;
   format: (ms: number) => string;
+  labels: CriticalPathLabels;
   id: string;
   rows: number;
-}) {
+}
+
+function SpanDetail({ item, lane, scale, format, labels, id, rows }: SpanDetailProps) {
   const { span, row } = item;
   const above = row >= rows / 2;
   return (
     <div
       id={id}
       role="tooltip"
+      data-slot="critical-path-detail"
       className="absolute z-(--ui-z-popover) w-[264px] max-w-[calc(100%-16px)] rounded-lg bg-card p-3 text-xs leading-4 break-words text-card-foreground shadow-lg ring-1 ring-border select-text"
       style={{
         left: `clamp(8px,calc(var(--gutter) + (100% - var(--gutter) - 16px) * ${item.start / scale}),100% - 272px)`,
@@ -273,8 +339,8 @@ function SpanDetail({
       <div className="flex items-start justify-between gap-2">
         <strong className="min-w-0 font-semibold">{span.name}</strong>
         <span className={span.failed ? "text-destructive" : "text-muted-foreground"}>
-          {span.failed ? "Failed · " : null}
-          {{ llm: "LLM call", tool: "Tool call", agent: "Agent" }[span.kind]}
+          {span.failed ? `${labels.failed} · ` : null}
+          {labels.kinds[span.kind]}
         </span>
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-muted-foreground">
@@ -285,35 +351,35 @@ function SpanDetail({
         {lane.model}
       </div>
       {span.detail && <div className="mt-2 text-muted-foreground">{span.detail}</div>}
-      <SpanMetrics item={item} format={format} />
+      <SpanMetrics item={item} format={format} labels={labels} />
     </div>
   );
 }
 
-function SpanMetrics({ item, format }: { item: ScheduledSpan; format: (ms: number) => string }) {
+function SpanMetrics({
+  item,
+  format,
+  labels,
+}: Pick<SpanDetailProps, "item" | "format" | "labels">) {
   const { span, duration, slack } = item;
   return (
     <dl className="mt-4 mb-0 grid grid-cols-[64px_1fr] gap-x-2 gap-y-1 [&_dd]:m-0 [&_dt]:text-muted-foreground">
-      <dt>Duration</dt>
+      <dt>{labels.durationTerm}</dt>
       <dd>
         {duration !== span.duration && `${format(span.duration)} → `}
         {format(duration)}
       </dd>
-      <dt>Slack</dt>
-      <dd>
-        {slack <= 0
-          ? "None – it is on the critical path"
-          : `Could take ${format(slack)} longer without delaying the run`}
-      </dd>
+      <dt>{labels.slackTerm}</dt>
+      <dd>{slack <= 0 ? labels.noSlack : labels.slackDetail(format(slack))}</dd>
       {!!item.deps.length && (
         <>
-          <dt>After</dt>
+          <dt>{labels.after}</dt>
           <dd>{item.deps.map((i) => i.span.name).join(", ")}</dd>
         </>
       )}
       {!!item.next.length && (
         <>
-          <dt>Unblocks</dt>
+          <dt>{labels.unblocks}</dt>
           <dd>{item.next.map((i) => i.span.name).join(", ")}</dd>
         </>
       )}
@@ -328,6 +394,7 @@ function LaneLabels({ lanes }: { lanes: readonly CriticalLane[] }) {
         <div
           key={lane.id}
           aria-hidden
+          data-slot="critical-path-lane"
           className="border-0 border-b border-solid border-border/60"
           style={{ height: rowHeight }}
         >
@@ -343,6 +410,132 @@ function LaneLabels({ lanes }: { lanes: readonly CriticalLane[] }) {
     </>
   );
 }
+/** 图表各部件共享的输入 */
+interface ChartProps {
+  run: Run;
+  state: TimelineState;
+  title: string;
+  format: (ms: number) => string;
+  labels: CriticalPathLabels;
+}
+
+/** 标题栏外壳：标题、副标题与右侧操作；非成功态同样渲染，保持框架可见 */
+function PathTitleBar({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div
+      className="flex min-h-[60px] items-center justify-between gap-2 px-4 py-2"
+      data-slot="critical-path-header"
+    >
+      <div className="min-w-0">
+        <div className="truncate text-[13px] leading-5 font-medium">{title}</div>
+        {subtitle && <div className="text-muted-foreground tabular-nums">{subtitle}</div>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function PathHeader({ title, state, format, labels }: Omit<ChartProps, "run">) {
+  const {
+    timeline: { end, critical },
+    edited,
+    reset,
+    scale,
+  } = state;
+  const total = critical.reduce((sum, item) => sum + item.duration, 0);
+  return (
+    <>
+      <PathTitleBar
+        title={title}
+        subtitle={labels.summary(critical.length, format(total), format(end))}
+        action={
+          <button type="button" disabled={!edited} className={resetClass} onClick={reset}>
+            <RotateCcw size={12} aria-hidden />
+            {labels.reset}
+          </button>
+        }
+      />
+      <div className="relative border-0 border-y border-solid border-border/60">
+        <span className="absolute top-1.5 left-4 hidden text-[10px] font-medium tracking-wider text-muted-foreground @min-[520px]/path:inline">
+          {labels.laneHeader}
+        </span>
+        <Ruler scale={scale} format={format} />
+      </div>
+    </>
+  );
+}
+
+function PathFooter({ run, state, format, labels }: Omit<ChartProps, "title">) {
+  const { baseEnd } = run;
+  const {
+    edited,
+    timeline: { end },
+    announcement,
+  } = state;
+  return (
+    <>
+      <div
+        className="flex min-h-9 items-center justify-end px-3 text-muted-foreground @min-[520px]/path:pr-8 @min-[520px]/path:pl-(--gutter)"
+        data-slot="critical-path-footer"
+      >
+        {edited ? (
+          <span
+            className={cn(
+              "rounded-sm px-1.5 py-0.5 font-medium tabular-nums",
+              end < baseEnd && "bg-success/10 text-success",
+              end > baseEnd && "bg-warning/10 text-warning",
+            )}
+          >
+            {difference(end - baseEnd, format, labels)}
+          </span>
+        ) : (
+          <span className="mr-auto hidden @min-[520px]/path:block">{labels.hint}</span>
+        )}
+      </div>
+      <output className="sr-only" aria-atomic="true">
+        {announcement}
+      </output>
+    </>
+  );
+}
+export const DEFAULT_CRITICAL_PATH_LABELS: CriticalPathLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  loading: "Loading run",
+  empty: "No spans to schedule",
+  error: "Could not load the run",
+  retry: "Retry",
+  title: "Agent run",
+  summary: (count, total, end) =>
+    `Critical path · ${count} ${count === 1 ? "span" : "spans"} · ${total} of ${end}`,
+  reset: "Reset",
+  laneHeader: "AGENT",
+  hint: "Drag the end of a span to change its duration",
+  difference: (delta, duration) =>
+    delta === 0
+      ? "Run ends at the same time"
+      : `Run ends ${duration} ${delta < 0 ? "earlier" : "later"}`,
+  announce: (change, critical) => `${change}. Critical path: ${critical.join(", ")}.`,
+  was: (duration) => `was ${duration}`,
+  failed: "failed",
+  onCriticalPath: "on the critical path",
+  slack: (duration) => `${duration} slack`,
+  kinds: { llm: "LLM call", tool: "Tool call", agent: "Agent" },
+  durationTerm: "Duration",
+  slackTerm: "Slack",
+  noSlack: "None – it is on the critical path",
+  slackDetail: (duration) => `Could take ${duration} longer without delaying the run`,
+  after: "After",
+  unblocks: "Unblocks",
+};
+
 interface ScheduledSpan {
   span: CriticalSpan;
   row: number;
@@ -509,11 +702,39 @@ function durationText(ms: number) {
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
 }
 
-function difference(delta: number, format: (ms: number) => string) {
-  return delta === 0
-    ? "Run ends at the same time"
-    : `Run ends ${format(Math.abs(delta))} ${delta < 0 ? "earlier" : "later"}`;
+function difference(
+  delta: number,
+  format: (ms: number) => string,
+  labels: Pick<CriticalPathLabels, "difference">,
+) {
+  return labels.difference(delta, format(Math.abs(delta)));
 }
+
+/** 把公开的假设调整转换为排程使用的内部结构；未知任务与泳道被忽略 */
+function toAdjustments(run: Run, edits: CriticalPathEdits | undefined): Adjustments {
+  const result = new Map<string, { duration: number; row: number }>();
+  if (!edits) return result;
+  const rows = new Map(run.lanes.map((lane, index) => [lane.id, index]));
+  for (const { span, row } of run.ordered) {
+    const duration = Object.hasOwn(edits.durations, span.id) ? edits.durations[span.id] : undefined;
+    const lane = Object.hasOwn(edits.lanes, span.id) ? edits.lanes[span.id] : undefined;
+    const nextRow = lane === undefined ? row : (rows.get(lane) ?? row);
+    const nextDuration = duration === undefined ? span.duration : Math.max(1, duration);
+    if (nextDuration !== span.duration || nextRow !== row) {
+      result.set(span.id, { duration: nextDuration, row: nextRow });
+    }
+  }
+  return result;
+}
+/** 排程状态的外部输入：受控/非受控调整、回调与文案 */
+interface ScheduleOptions extends Pick<
+  CriticalPathBaseProps,
+  "edits" | "defaultEdits" | "onEditsChange"
+> {
+  format: (ms: number) => string;
+  labels: CriticalPathLabels;
+}
+
 interface Gesture {
   id: number;
   x: number;
@@ -570,12 +791,14 @@ interface TimelineState {
     | "onLostPointerCapture"
   >;
 }
-function useSchedule(
-  run: Run,
-  format: (ms: number) => string,
-  onChange: CriticalPathProps["onChange"],
-) {
-  const [edits, setEdits] = useState(initialEdits);
+function useSchedule(run: Run, options: ScheduleOptions) {
+  const { format, labels, onEditsChange } = options;
+  const [inner, setInner] = useState(() => toAdjustments(run, options.defaultEdits));
+  const controlled = useMemo(
+    () => (options.edits ? toAdjustments(run, options.edits) : undefined),
+    [run, options.edits],
+  );
+  const edits = controlled ?? inner;
   const [preview, setPreview] = useState<Adjustments>();
   const [announcement, announce] = useState("");
   const current = preview ?? edits;
@@ -584,11 +807,14 @@ function useSchedule(
 
   function commit(next: Adjustments) {
     const landed = next === current ? timeline : schedule(run, next);
-    setEdits(next);
+    if (!controlled) setInner(next);
     announce(
-      `${difference(landed.end - run.baseEnd, format)}. Critical path: ${landed.critical.map((i) => i.span.name).join(", ")}.`,
+      labels.announce(
+        difference(landed.end - run.baseEnd, format, labels),
+        landed.critical.map((i) => i.span.name),
+      ),
     );
-    onChange?.(resultFor(run, landed));
+    onEditsChange?.(resultFor(run, landed));
   }
   function adjust(item: ScheduledSpan, duration: number, row: number) {
     const next = new Map(edits);
@@ -608,13 +834,8 @@ function useSchedule(
     dragging: !!preview,
   };
 }
-function useCriticalTimeline(
-  run: Run,
-  step: number,
-  format: (ms: number) => string,
-  onChange: CriticalPathProps["onChange"],
-): TimelineState {
-  const scheduleState = useSchedule(run, format, onChange);
+function useCriticalTimeline(run: Run, step: number, options: ScheduleOptions): TimelineState {
+  const scheduleState = useSchedule(run, options);
   const { timeline, commit } = scheduleState;
   const [open, setOpen] = useState<string>();
   const [focused, setFocused] = useState<string>();
@@ -750,79 +971,6 @@ function bindSpan(ctx: EditContext, item: ScheduledSpan) {
     onLostPointerCapture: end,
   };
 }
-interface ChartProps {
-  run: Run;
-  state: TimelineState;
-  title: string;
-  format: (ms: number) => string;
-}
-function PathHeader({ title, state, format }: Omit<ChartProps, "run">) {
-  const {
-    timeline: { end, critical },
-    edited,
-    reset,
-    scale,
-  } = state;
-  const total = critical.reduce((sum, item) => sum + item.duration, 0);
-  return (
-    <>
-      <div className="flex min-h-[60px] items-center justify-between gap-2 px-4 py-2">
-        <div className="min-w-0">
-          <div className="truncate text-[13px] leading-5 font-medium">{title}</div>
-          <div className="text-muted-foreground tabular-nums">
-            Critical path · {critical.length} {critical.length === 1 ? "span" : "spans"} ·{" "}
-            {format(total)} of {format(end)}
-          </div>
-        </div>
-        <button type="button" disabled={!edited} className={resetClass} onClick={reset}>
-          <RotateCcw size={12} aria-hidden />
-          Reset
-        </button>
-      </div>
-      <div className="relative border-0 border-y border-solid border-border/60">
-        <span className="absolute top-1.5 left-4 hidden text-[10px] font-medium tracking-wider text-muted-foreground @min-[520px]/path:inline">
-          AGENT
-        </span>
-        <Ruler scale={scale} format={format} />
-      </div>
-    </>
-  );
-}
-function PathFooter({
-  run,
-  state,
-  format,
-  hint,
-}: Omit<ChartProps, "title"> & Pick<CriticalPathProps, "hint">) {
-  const { baseEnd } = run;
-  const {
-    edited,
-    timeline: { end },
-    announcement,
-  } = state;
-  return (
-    <>
-      <div className="flex min-h-9 items-center justify-end px-3 text-muted-foreground @min-[520px]/path:pr-8 @min-[520px]/path:pl-(--gutter)">
-        {edited ? (
-          <span
-            className={cn(
-              "rounded-sm px-1.5 py-0.5 font-medium tabular-nums",
-              end < baseEnd && "bg-success/10 text-success",
-              end > baseEnd && "bg-warning/10 text-warning",
-            )}
-          >
-            {difference(end - baseEnd, format)}
-          </span>
-        ) : (
-          <span className="mr-auto hidden @min-[520px]/path:block">{hint}</span>
-        )}
-      </div>
-      <output className="sr-only" aria-atomic="true">
-        {announcement}
-      </output>
-    </>
-  );
-}
 function BarContent({ item, changed }: { item: ScheduledSpan; changed: boolean }) {
   const { span, slack, row } = item;
   return (
@@ -862,23 +1010,32 @@ interface BarProps extends Omit<ChartProps, "title"> {
   detailId: string;
   transition: Transition;
 }
-function TaskBar({ item, index, run, state, format, detailId, transition }: BarProps) {
+function spanLabel(
+  item: ScheduledSpan,
+  laneName: string,
+  props: Pick<ChartProps, "format" | "labels">,
+) {
+  const { format, labels } = props;
+  const { span, slack, duration } = item;
+  return [
+    span.name,
+    laneName,
+    format(duration),
+    duration !== span.duration && labels.was(format(span.duration)),
+    span.failed && labels.failed,
+    slack <= 0 ? labels.onCriticalPath : labels.slack(format(slack)),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+function TaskBar(props: BarProps) {
+  const { item, index, run, state, detailId, transition } = props;
   const { lanes } = run;
   const { scale, selected, bindings, dragging } = state;
   const { span, slack, duration, row } = item;
   const lane = lanes[row]!;
   const pressed = item === selected;
-
-  const label = [
-    span.name,
-    lane.name,
-    format(duration),
-    duration !== span.duration && `was ${format(span.duration)}`,
-    span.failed && "failed",
-    slack <= 0 ? "on the critical path" : `${format(slack)} slack`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const label = spanLabel(item, lane.name, props);
   return (
     <motion.button
       type="button"
@@ -944,22 +1101,21 @@ function TaskChart(props: ChartProps & { detailId: string }) {
     </fieldset>
   );
 }
-function RunTimeline({
-  run,
-  title = "Agent run",
-  step = 500,
-  hint = "Drag the end of a span to change its duration",
-  formatDuration: format = durationText,
-  onChange,
-}: { run: Run } & Pick<
-  CriticalPathProps,
-  "title" | "step" | "hint" | "formatDuration" | "onChange"
->) {
-  const state = useCriticalTimeline(run, step, format, onChange);
+interface RunTimelineProps extends Pick<
+  CriticalPathBaseProps,
+  "step" | "edits" | "defaultEdits" | "onEditsChange"
+> {
+  run: Run;
+  title: string;
+  format: (ms: number) => string;
+  labels: CriticalPathLabels;
+}
+function RunTimeline({ run, title, format, labels, step = 500, ...options }: RunTimelineProps) {
+  const state = useCriticalTimeline(run, step, { ...options, format, labels });
   const { selected, scale } = state;
   const { lanes } = run;
   const detailId = useId();
-  const props = { run, state, title, format };
+  const props = { run, state, title, format, labels };
   return (
     <div className="[--gutter:36px] @min-[520px]/path:[--gutter:180px]">
       <PathHeader {...props} />
@@ -974,45 +1130,99 @@ function RunTimeline({
             scale={scale}
             rows={lanes.length}
             format={format}
+            labels={labels}
           />
         )}
       </div>
-      <PathFooter {...props} hint={hint} />
+      <PathFooter {...props} />
     </div>
   );
 }
-export function CriticalPath({
-  lanes,
-  spans,
-  step,
-  hint,
-  title,
-  formatDuration,
-  onChange,
-  className,
-  ...props
-}: CriticalPathProps) {
-  const run = useMemo(() => buildRun(lanes, spans), [lanes, spans]);
-  const key = useMemo(
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: CriticalPathProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    step: _step,
+    edits: _edits,
+    defaultEdits: _defaultEdits,
+    onEditsChange: _onEditsChange,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    title: _title,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const EMPTY_RUN: CriticalPathData = { lanes: [], spans: [] };
+
+/** 数据变化时以新 key 重建时间轴，清除过期的内部编辑 */
+function useRunKey(run: Run) {
+  return useMemo(
     () =>
       JSON.stringify([
-        lanes.map((l) => l.id),
+        run.lanes.map((l) => l.id),
         run.ordered.map(({ span, row, start, deps }) => [span.id, row, start, span.duration, deps]),
       ]),
-    [run, lanes],
+    [run],
   );
+}
+
+export function CriticalPath<TSource = CriticalPathData>(props: CriticalPathProps<TSource>) {
+  const data = useAdaptedData(props) ?? EMPTY_RUN;
+  const run = useMemo(() => buildRun(data.lanes, data.spans), [data.lanes, data.spans]);
+  const key = useRunKey(run);
+  const status: DataStatus = resolveDataStatus(props.status, run.ordered.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_CRITICAL_PATH_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const title = props.title ?? labels.title;
   return (
-    <div {...props} className={cn(criticalPathVariants, className)} data-slot="critical-path">
+    <div
+      {...nativeDivProps(props)}
+      aria-busy={status === "loading" || undefined}
+      className={cn(criticalPathVariants, props.className)}
+      data-slot="critical-path"
+      data-status={status}
+    >
       <style>{pathStyles}</style>
-      <RunTimeline
-        key={key}
-        run={run}
-        title={title}
-        step={step}
-        hint={hint}
-        onChange={onChange}
-        formatDuration={formatDuration}
-      />
+      {status === "success" ? (
+        <RunTimeline
+          key={key}
+          run={run}
+          title={title}
+          format={props.formatDuration ?? durationText}
+          labels={labels}
+          step={props.step}
+          edits={props.edits}
+          defaultEdits={props.defaultEdits}
+          onEditsChange={props.onEditsChange}
+        />
+      ) : (
+        <>
+          <PathTitleBar title={title} />
+          <DataState
+            className="border-0 border-t border-solid border-border/60"
+            status={status}
+            error={props.error}
+            onRetry={props.onRetry}
+            loadingState={props.loadingState}
+            emptyState={props.emptyState}
+            errorState={props.errorState}
+            labels={labels}
+          />
+        </>
+      )}
     </div>
   );
 }

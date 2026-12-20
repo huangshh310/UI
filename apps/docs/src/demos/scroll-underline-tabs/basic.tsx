@@ -3,4 +3,6 @@
  */
 import { ScrollUnderlineTabs } from "@matt-ui/ui/catalog";
 
-export const ScrollUnderlineTabsBasic = () => <ScrollUnderlineTabs fit />;
+const ScrollUnderlineTabsBasic = () => <ScrollUnderlineTabs fit />;
+
+export default ScrollUnderlineTabsBasic;

@@ -2,5 +2,6 @@
   "name": "tabs",
   "title": "Tabs",
   "description": "带平滑滑动指示器的无障碍页签，支持胶囊分段、下划线、卡片与内嵌四种风格。",
-  "categories": ["navigation"]
+  "categories": ["navigation"],
+  "kind": "control"
 }

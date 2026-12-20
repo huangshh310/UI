@@ -3,4 +3,6 @@
  */
 import { HeroStaggerIntro } from "@matt-ui/ui/catalog";
 
-export const HeroStaggerIntroBasic = () => <HeroStaggerIntro fit />;
+const HeroStaggerIntroBasic = () => <HeroStaggerIntro fit />;
+
+export default HeroStaggerIntroBasic;

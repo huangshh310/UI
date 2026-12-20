@@ -1,31 +1,65 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { RepoMapExtBar, RepoMapHeader, RepoMapInspector } from "./repo-map.chrome.js";
-import { type LayoutFolder, type LayoutTile, matchesTileFilters } from "./repo-map.layout.js";
-import { computeRepoView, useRepoMapState } from "./repo-map.state.js";
-import { RepoTile, RepoTileTooltip } from "./repo-map.tile.js";
-import type { RepoMapProps, RepoMapStatusFilter } from "./repo-map.types.js";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import { RepoMapExtBar, RepoMapHeader } from "./repo-map.chrome.js";
+import { defaultFormatRepoNumber, mergeRepoMapLabels } from "./repo-map.labels.js";
+import { RepoMapStageRegion, useFolderProps } from "./repo-map.stage.js";
+import { useRepoMapState, useRepoView } from "./repo-map.state.js";
+import type {
+  RepoMapBaseProps,
+  RepoMapData,
+  RepoMapLabels,
+  RepoMapProps,
+} from "./repo-map.types.js";
 import { repoMapStyles } from "./repo-map.variants.js";
 
-function extractSectionProps(props: RepoMapProps) {
+function extractSectionProps<TSource>(props: RepoMapProps<TSource>) {
   const {
-    files: _f,
-    agents: _a,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     title: _t,
     branch: _b,
-    depth: _d,
     surface: _s,
+    palette: _p,
+    formatValue: _fv,
+    labels: _l,
     selectedAgent: _sa,
+    defaultSelectedAgent: _dsa,
     onSelectedAgentChange: _osac,
     onSelectFile: _osf,
     searchable: _sr,
+    query: _q,
+    defaultQuery: _dq,
+    onQueryChange: _oqc,
     filterable: _fl,
+    statusFilter: _sf,
+    defaultStatusFilter: _dsf,
+    onStatusFilterChange: _osfc,
     weightModes: _wm,
+    weightMode: _wmo,
     defaultWeightMode: _dwm,
+    onWeightModeChange: _owmc,
     depthOptions: _do,
+    depth: _d,
+    defaultDepth: _dd,
+    onDepthChange: _odc,
     drillable: _dr,
+    drilledFolder: _df,
+    defaultDrilledFolder: _ddf,
+    onDrilledFolderChange: _odfc,
     inspectable: _ins,
     className: _cn,
     ...rest
@@ -52,207 +86,126 @@ function useStageSize(ref: React.RefObject<HTMLDivElement | null>): { w: number;
   return size;
 }
 
-function resolveNextTileIndex(key: string, idx: number, total: number): number | null {
-  if (total === 0) return null;
-  if (key === "Home") return 0;
-  if (key === "End") return total - 1;
-  if (key === "ArrowRight" || key === "ArrowDown") return (idx + 1) % total;
-  if (key === "ArrowLeft" || key === "ArrowUp") return (idx - 1 + total) % total;
-  return null;
-}
-
-interface StageFoldersProps {
-  focusPath: string | null;
-  inspectedPath: string | null;
-  selectedAgentId: string | null;
-  statusFilter: RepoMapStatusFilter;
-  query: string;
-  drillable: boolean;
-  onDrillFolder: (folder: string) => void;
-  onFocusTile: (path: string, keyboard: boolean) => void;
-  onHoverTile: (path: string | null) => void;
-  onClickTile: (tile: LayoutTile) => void;
-  onTileKeyDown: (event: KeyboardEvent<HTMLButtonElement>, path: string) => void;
-  registerTileRef: (path: string, el: HTMLButtonElement | null) => void;
-}
-
-function RepoFolderBlock({ folder, props }: { folder: LayoutFolder; props: StageFoldersProps }) {
-  const boxStyle = {
-    "--x": `${folder.box.x.toFixed(1)}px`,
-    "--y": `${folder.box.y.toFixed(1)}px`,
-    "--w": `${folder.box.w.toFixed(1)}px`,
-    "--h": `${folder.box.h.toFixed(1)}px`,
-  } as CSSProperties;
-
-  return (
-    <div data-slot="repo-map-folder" style={boxStyle}>
-      <div data-slot="repo-map-folder-head">
-        {props.drillable ? (
-          <button
-            type="button"
-            data-slot="repo-map-folder-btn"
-            onClick={() => props.onDrillFolder(folder.name)}
-            title={`聚焦目录 ${folder.name}`}
-          >
-            {folder.name}
-          </button>
-        ) : (
-          <span className="truncate">{folder.name}</span>
-        )}
-      </div>
-      {folder.tiles.map((tile) => (
-        <RepoTile
-          key={tile.file.path}
-          tile={tile}
-          dimmed={!matchesTileFilters(tile, props.selectedAgentId, props.statusFilter, props.query)}
-          selected={props.inspectedPath === tile.file.path}
-          tabIndex={tile.file.path === props.focusPath ? 0 : -1}
-          registerRef={(el) => props.registerTileRef(tile.file.path, el)}
-          onFocus={(kb) => props.onFocusTile(tile.file.path, kb)}
-          onHover={(on) => props.onHoverTile(on ? tile.file.path : null)}
-          onClick={() => props.onClickTile(tile)}
-          onKeyDown={(e) => props.onTileKeyDown(e, tile.file.path)}
-        />
-      ))}
-    </div>
-  );
-}
-
-type RepoView = ReturnType<typeof computeRepoView>;
-type RepoState = ReturnType<typeof useRepoMapState>;
-
-function RepoMapTopBars({
-  props,
-  st,
-  view,
-  titleId,
-}: {
-  props: RepoMapProps;
-  st: RepoState;
-  view: RepoView;
+interface TopBarsProps {
+  props: RepoMapBaseProps;
+  st: ReturnType<typeof useRepoMapState>;
+  view: ReturnType<typeof useRepoView>;
+  status: DataStatus;
   titleId: string;
-}) {
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
+}
+
+function RepoMapTopBars(p: TopBarsProps) {
+  const isSuccess = p.status === "success";
   return (
     <>
       <RepoMapHeader
-        titleId={titleId}
-        title={props.title ?? "仓库代码地图"}
-        branch={props.branch}
-        changedCount={view.allEnriched.filter((f) => f.changed).length}
-        totalCount={view.allEnriched.length}
-        conflictCount={view.allEnriched.filter((f) => f.conflict).length}
-        agents={view.agents}
-        selectedAgentId={st.selectedAgentId}
-        onToggleAgent={st.toggleAgent}
+        titleId={p.titleId}
+        title={p.props.title ?? p.labels.defaultTitle}
+        branch={p.props.branch}
+        showMetrics={isSuccess}
+        changedCount={p.view.allEnriched.filter((f) => f.changed).length}
+        totalCount={p.view.allEnriched.length}
+        conflictCount={p.view.allEnriched.filter((f) => f.conflict).length}
+        agents={p.view.agents}
+        selectedAgentId={p.st.selectedAgentId}
+        labels={p.labels}
+        formatValue={p.formatValue}
+        onToggleAgent={p.st.toggleAgent}
       />
-      <RepoMapExtBar
-        searchable={Boolean(props.searchable)}
-        query={st.query}
-        onQueryChange={st.setQuery}
-        filterable={Boolean(props.filterable)}
-        statusFilter={st.statusFilter}
-        onStatusFilterChange={st.setStatusFilter}
-        weightModes={props.weightModes}
-        weightMode={st.weightMode}
-        onWeightModeChange={st.setWeightMode}
-        depthOptions={props.depthOptions}
-        depth={st.depth}
-        onDepthChange={(d) => {
-          st.setDepth(d);
-          st.setDrilledFolder(null);
-        }}
-        drilledFolder={st.drilledFolder}
-        onClearDrill={() => st.setDrilledFolder(null)}
-      />
+      {isSuccess && (
+        <RepoMapExtBar
+          searchable={Boolean(p.props.searchable)}
+          query={p.st.query}
+          onQueryChange={p.st.setQuery}
+          filterable={Boolean(p.props.filterable)}
+          statusFilter={p.st.statusFilter}
+          onStatusFilterChange={p.st.setStatusFilter}
+          weightModes={p.props.weightModes}
+          weightMode={p.st.weightMode}
+          onWeightModeChange={p.st.setWeightMode}
+          depthOptions={p.props.depthOptions}
+          depth={p.st.depth}
+          onDepthChange={(d) => {
+            p.st.setDepth(d);
+            p.st.setDrilledFolder(null);
+          }}
+          drilledFolder={p.st.drilledFolder}
+          onClearDrill={() => p.st.setDrilledFolder(null)}
+          labels={p.labels}
+        />
+      )}
     </>
   );
 }
 
-function useFolderProps(props: RepoMapProps, st: RepoState, view: RepoView): StageFoldersProps {
-  const tileRefs = useRef(new Map<string, HTMLButtonElement>());
-  const onTileKeyDown = (event: KeyboardEvent<HTMLButtonElement>, path: string) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      st.setHoverPath(null);
-      st.setActivePath(null);
-      st.setSelectedAgentId(null);
-      return;
-    }
-    const nextIdx = resolveNextTileIndex(
-      event.key,
-      view.flatTiles.findIndex((t) => t.file.path === path),
-      view.flatTiles.length,
-    );
-    if (nextIdx === null) return;
-    event.preventDefault();
-    const target = view.flatTiles[nextIdx]!;
-    st.setActivePath(target.file.path);
-    tileRefs.current.get(target.file.path)?.focus();
-  };
-  return {
-    focusPath: view.focusPath,
-    inspectedPath: st.inspectedPath,
-    selectedAgentId: st.selectedAgentId,
-    statusFilter: st.statusFilter,
-    query: st.query,
-    drillable: Boolean(props.drillable),
-    onDrillFolder: (folder) => st.setDrilledFolder(st.drilledFolder === folder ? null : folder),
-    onFocusTile: (path, kb) => st.setActivePath(kb ? path : null),
-    onHoverTile: st.setHoverPath,
-    onClickTile: (tile) => {
-      st.setInspectedPath(tile.file.path);
-      props.onSelectFile?.(tile.file);
-    },
-    onTileKeyDown,
-    registerTileRef: (path, el) =>
-      el ? tileRefs.current.set(path, el) : tileRefs.current.delete(path),
-  };
+function RepoMapDataRegion({
+  props,
+  status,
+  labels,
+  stageProps,
+}: {
+  props: RepoMapBaseProps;
+  status: DataStatus;
+  labels: RepoMapLabels;
+  stageProps: React.ComponentProps<typeof RepoMapStageRegion>;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={5}
+      className="min-h-[260px]"
+    >
+      <RepoMapStageRegion {...stageProps} />
+    </DataState>
+  );
 }
 
-export function RepoMap(props: RepoMapProps) {
+export function RepoMap<TSource = RepoMapData>(props: RepoMapProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.files.length === 0);
+  const labels = useMemo(() => mergeRepoMapLabels(props.labels), [props.labels]);
+  const formatValue = props.formatValue ?? defaultFormatRepoNumber;
   const titleId = useId();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const size = useStageSize(stageRef);
   const st = useRepoMapState(props);
-  const view = computeRepoView(props, st, size);
-  const folderProps = useFolderProps(props, st, view);
+  const view = useRepoView(data, props, st, size, labels);
+  const folderProps = useFolderProps(props, st, view, labels, formatValue);
 
   return (
     <section
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="repo-map"
       data-surface={props.surface ?? "clean"}
+      data-status={status}
       className={cn("font-sans [&_*]:box-border", props.className)}
       {...extractSectionProps(props)}
     >
       <style>{repoMapStyles}</style>
-      <RepoMapTopBars props={props} st={st} view={view} titleId={titleId} />
-      <div
-        ref={stageRef}
-        data-slot="repo-map-stage"
-        aria-labelledby={titleId}
-        onPointerLeave={() => st.setHoverPath(null)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) st.setActivePath(null);
-        }}
-      >
-        <div data-slot="repo-map-canvas">
-          {view.folders.map((folder) => (
-            <RepoFolderBlock key={folder.name} folder={folder} props={folderProps} />
-          ))}
-        </div>
-        {view.tipTile && view.tipFolder && (
-          <RepoTileTooltip
-            tile={view.tipTile}
-            folderBox={view.tipFolder.box}
-            stageWidth={size.w}
-            stageHeight={size.h}
-          />
-        )}
-      </div>
-      <RepoMapInspector file={view.inspectedFile} onClose={() => st.setInspectedPath(null)} />
-      <p className="sr-only" aria-live="polite">
-        {view.liveSummary}
-      </p>
+      <RepoMapTopBars
+        props={props}
+        st={st}
+        view={view}
+        status={status}
+        titleId={titleId}
+        labels={labels}
+        formatValue={formatValue}
+      />
+      <RepoMapDataRegion
+        props={props}
+        status={status}
+        labels={labels}
+        stageProps={{ ref: stageRef, titleId, st, view, size, folderProps, labels, formatValue }}
+      />
     </section>
   );
 }

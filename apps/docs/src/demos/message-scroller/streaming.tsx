@@ -7,9 +7,7 @@
 import { MessageScroller, MessageScrollerButton, useMessageScroller } from "@matt-ui/ui";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-const FULL_REPLY =
-  "这次发布阻塞的直接原因是结算服务的库存扣减链路在高峰期出现行锁竞争。拆解下来有三处可以立刻动手：第一，把批量扣减按仓库维度分片，把单行热点拆成多个库存桶，这是收益最大的一步；第二，把确认订单的同步调用改成事件驱动，支付侧只依赖最终一致性，能削掉峰值期 40% 的写放大；第三，给库存服务单独上一组只读副本，把查询流量从主库剥离。中期还值得评估的是引入库存预占机制，用软预留代替硬扣减，超卖防护交给对账任务兜底。如果只能先做一件，优先做分片，改造范围小且不需要上下游配合。";
+import { FULL_REPLY } from "./data";
 
 const CHUNK = 6;
 const TICK_MS = 90;

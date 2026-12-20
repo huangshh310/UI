@@ -6,51 +6,63 @@
 import { cn } from "@matt-ui/utils";
 import { Clock, CornerDownLeft, Search, X } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import type { SpotlightSearchItem } from "./spotlight-search.types.js";
+import type { SpotlightSearchItem, SpotlightSearchLabels } from "./spotlight-search.types.js";
 import { SPOTLIGHT_KBD_CLASS } from "./spotlight-search.variants.js";
 
-export const CategoryBar = ({
-  categories,
-  active,
-  onSelect,
-}: {
-  categories: string[];
+interface CategoryBarProps {
+  categories: readonly string[];
   active: string;
+  allLabel: string;
   onSelect: (category: string) => void;
-}) => (
-  <div className="flex flex-wrap items-center gap-1.5 border-b border-solid border-border/75 bg-secondary/25 px-3.5 py-2 dark:border-white/8 dark:bg-white/[0.02]">
-    {["全部", ...categories].map((cat) => {
-      const selected = active === cat;
-      return (
-        <button
-          key={cat}
-          type="button"
-          aria-pressed={selected}
-          onClick={() => onSelect(cat)}
-          className={cn(
-            "h-6.5 cursor-pointer rounded-full border border-solid px-2.5 font-sans text-xs font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
-            selected
-              ? "border-primary bg-primary text-primary-foreground shadow-xs"
-              : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/80 hover:text-foreground dark:hover:bg-white/10",
-          )}
-        >
-          {cat}
-        </button>
-      );
-    })}
-  </div>
-);
+}
 
-export const RecentRow = ({
-  recentQueries,
-  onPick,
-}: {
-  recentQueries: string[];
+export const CategoryBar = ({ categories, active, allLabel, onSelect }: CategoryBarProps) => {
+  if (categories.length === 0) return null;
+  const options = [
+    { value: "", label: allLabel },
+    ...categories.map((c) => ({ value: c, label: c })),
+  ];
+  return (
+    <div
+      data-slot="spotlight-search-categories"
+      className="flex flex-wrap items-center gap-1.5 border-b border-solid border-border/75 bg-secondary/25 px-3.5 py-2 dark:border-white/8 dark:bg-white/[0.02]"
+    >
+      {options.map((opt) => {
+        const selected = active === opt.value;
+        return (
+          <button
+            key={opt.value || "__all__"}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onSelect(opt.value)}
+            className={cn(
+              "h-6.5 cursor-pointer rounded-full border border-solid px-2.5 font-sans text-xs font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+              selected
+                ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/80 hover:text-foreground dark:hover:bg-white/10",
+            )}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+interface RecentRowProps {
+  recentQueries: readonly string[];
+  prefixLabel: string;
   onPick: (term: string) => void;
-}) => (
-  <div className="flex flex-wrap items-center gap-1.5 border-b border-solid border-border/75 px-3.5 py-2 text-xs text-muted-foreground dark:border-white/8">
+}
+
+export const RecentRow = ({ recentQueries, prefixLabel, onPick }: RecentRowProps) => (
+  <div
+    data-slot="spotlight-search-recent"
+    className="flex flex-wrap items-center gap-1.5 border-b border-solid border-border/75 px-3.5 py-2 text-xs text-muted-foreground dark:border-white/8"
+  >
     <Clock aria-hidden="true" className="size-3" />
-    <span>最近：</span>
+    <span>{prefixLabel}</span>
     {recentQueries.map((term) => (
       <button
         key={term}
@@ -64,26 +76,33 @@ export const RecentRow = ({
   </div>
 );
 
-export const SpotlightInputBar = ({
-  query,
-  placeholder,
-  listId,
-  activeOptionId,
-  onChange,
-  onKeyDown,
-}: {
+interface SpotlightInputBarProps {
   query: string;
   placeholder: string;
+  labels: SpotlightSearchLabels;
   listId: string;
   activeOptionId?: string;
   onChange: (next: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
-}) => (
-  <div className="flex items-center gap-2.5 border-b border-solid border-border/75 px-4 py-3 dark:border-white/8">
+}
+
+export const SpotlightInputBar = ({
+  query,
+  placeholder,
+  labels,
+  listId,
+  activeOptionId,
+  onChange,
+  onKeyDown,
+}: SpotlightInputBarProps) => (
+  <div
+    data-slot="spotlight-search-input"
+    className="flex items-center gap-2.5 border-b border-solid border-border/75 px-4 py-3 dark:border-white/8"
+  >
     <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
     <input
       type="search"
-      aria-label="聚焦搜索输入框"
+      aria-label={labels.inputAriaLabel}
       aria-controls={listId}
       aria-activedescendant={activeOptionId}
       value={query}
@@ -95,7 +114,7 @@ export const SpotlightInputBar = ({
     {query && (
       <button
         type="button"
-        aria-label="清空搜索"
+        aria-label={labels.clearSearch}
         onClick={() => onChange("")}
         className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -106,9 +125,18 @@ export const SpotlightInputBar = ({
   </div>
 );
 
-const PreviewPane = ({ active }: { active?: SpotlightSearchItem }) =>
+const PreviewPane = ({
+  active,
+  labels,
+}: {
+  active?: SpotlightSearchItem;
+  labels: SpotlightSearchLabels;
+}) =>
   active ? (
-    <div className="hidden flex-col justify-between bg-secondary/20 p-4 dark:bg-white/[0.02] sm:col-span-2 sm:flex">
+    <div
+      data-slot="spotlight-search-preview"
+      className="hidden flex-col justify-between bg-secondary/20 p-4 dark:bg-white/[0.02] sm:col-span-2 sm:flex"
+    >
       <div>
         <div className="flex items-center gap-2">
           {active.icon && (
@@ -127,12 +155,12 @@ const PreviewPane = ({ active }: { active?: SpotlightSearchItem }) =>
           {active.title}
         </p>
         <p className="m-0 mt-1.5 text-xs leading-relaxed text-muted-foreground">
-          {active.preview ?? active.description ?? "按下回车打开详情"}
+          {active.preview ?? active.description ?? labels.previewFallback}
         </p>
       </div>
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-solid border-border/75 pt-2.5 dark:border-white/8">
         <span className="truncate font-mono text-[11px] text-muted-foreground">
-          {active.meta ?? "回车打开"}
+          {active.meta ?? labels.metaFallback}
         </span>
         {active.shortcut && <kbd className={SPOTLIGHT_KBD_CLASS}>{active.shortcut}</kbd>}
       </div>
@@ -157,6 +185,7 @@ const ResultItemRow = ({ id, item, selected, onHover, onChoose }: ResultItemRowP
       ref={rowRef}
       id={id}
       type="button"
+      data-slot="spotlight-search-item"
       aria-current={selected ? "true" : undefined}
       onMouseEnter={onHover}
       onClick={onChoose}
@@ -193,29 +222,46 @@ const ResultItemRow = ({ id, item, selected, onHover, onChoose }: ResultItemRowP
   );
 };
 
+interface ResultSplitPaneProps {
+  listId: string;
+  items: readonly SpotlightSearchItem[];
+  activeIndex: number;
+  labels: SpotlightSearchLabels;
+  onHover: (index: number) => void;
+  onChoose: (item: SpotlightSearchItem) => void;
+}
+
 export const ResultSplitPane = ({
   listId,
   items,
   activeIndex,
+  labels,
   onHover,
   onChoose,
-}: {
-  listId: string;
-  items: SpotlightSearchItem[];
-  activeIndex: number;
-  onHover: (index: number) => void;
-  onChoose: (item: SpotlightSearchItem) => void;
-}) => {
+}: ResultSplitPaneProps) => {
   if (items.length === 0) {
     return (
-      <p id={listId} className="m-0 py-10 text-center text-xs text-muted-foreground">
-        未找到匹配结果
+      <p
+        id={listId}
+        data-slot="spotlight-search-results"
+        className="m-0 py-10 text-center text-xs text-muted-foreground"
+      >
+        {labels.noMatch}
       </p>
     );
   }
   return (
-    <div className="grid grid-cols-1 divide-border/75 dark:divide-white/8 sm:grid-cols-5 sm:divide-x">
-      <div id={listId} className="max-h-72 overflow-y-auto p-1.5 sm:col-span-3">
+    <div
+      data-slot="spotlight-search-results"
+      className="grid grid-cols-1 divide-border/75 dark:divide-white/8 sm:grid-cols-5 sm:divide-x"
+    >
+      <div
+        id={listId}
+        data-slot="spotlight-search-list"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 搜索结果滚动区域允许键盘聚焦滚动
+        tabIndex={0}
+        className="max-h-72 overflow-y-auto p-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:col-span-3"
+      >
         {items.map((item, idx) => (
           <ResultItemRow
             key={item.id}
@@ -227,23 +273,32 @@ export const ResultSplitPane = ({
           />
         ))}
       </div>
-      <PreviewPane active={items[activeIndex]} />
+      <PreviewPane active={items[activeIndex]} labels={labels} />
     </div>
   );
 };
 
-export const SpotlightFooterBar = ({ count }: { count: number }) => (
-  <div className="flex items-center justify-between gap-3 border-t border-solid border-border/75 bg-secondary/35 px-4 py-2 text-[11px] text-muted-foreground dark:border-white/8 dark:bg-white/[0.03]">
+export const SpotlightFooterBar = ({
+  count,
+  labels,
+}: {
+  count: number;
+  labels: SpotlightSearchLabels;
+}) => (
+  <div
+    data-slot="spotlight-search-footer"
+    className="flex items-center justify-between gap-3 border-t border-solid border-border/75 bg-secondary/35 px-4 py-2 text-[11px] text-muted-foreground dark:border-white/8 dark:bg-white/[0.03]"
+  >
     <div className="flex items-center gap-3">
       <span className="inline-flex items-center gap-1.5">
         <kbd className={SPOTLIGHT_KBD_CLASS}>↑↓</kbd>
-        <span>切换</span>
+        <span>{labels.navigateHint}</span>
       </span>
       <span className="inline-flex items-center gap-1.5">
         <kbd className={SPOTLIGHT_KBD_CLASS}>↵</kbd>
-        <span>打开</span>
+        <span>{labels.openHint}</span>
       </span>
     </div>
-    <span className="font-mono tabular-nums">{count} 项结果</span>
+    <span className="font-mono tabular-nums">{labels.resultCount(count)}</span>
   </div>
 );

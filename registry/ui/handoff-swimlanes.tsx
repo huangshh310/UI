@@ -1,12 +1,22 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { AlertCircle, ArrowRight, Check, Clock, Cpu, X } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -14,6 +24,62 @@ import {
   useRef,
   useState,
 } from "react";
+
+export interface SwimView {
+  labels: HandoffSwimlanesLabels;
+  formatValue: (value: number) => string;
+}
+
+const defaultSwimFormatter = new Intl.NumberFormat();
+
+export function formatSwimCount(value: number): string {
+  return defaultSwimFormatter.format(value);
+}
+
+export const DEFAULT_HANDOFF_SWIMLANES_LABELS: HandoffSwimlanesLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "交接泳道",
+  runStatus: {
+    idle: "待开始",
+    running: "运行中",
+    waiting: "等待审批",
+    done: "已完成",
+    failed: "已失败",
+  },
+  taskStatus: {
+    queued: "排队中",
+    active: "运行中",
+    waiting: "等待审批",
+    done: "已完成",
+    failed: "已失败",
+    skipped: "已跳过",
+  },
+  laneKind: {
+    person: "成员",
+    agent: "智能体",
+    tool: "工具",
+  },
+  taskKind: {
+    task: "任务",
+    gate: "审批",
+    start: "起点",
+    end: "终点",
+  },
+  progress: (done, total) => `${done} / ${total}`,
+  announceStatus: (statusLabel, done, total) => `${statusLabel}，已完成 ${done} / ${total}`,
+  from: "来自",
+  to: "移交",
+  approve: "批准",
+  reject: "拒绝",
+  closeTaskCard: "关闭详情",
+  closeLaneCard: "关闭泳道详情",
+  laneActive: "活跃",
+  laneIdle: "空闲",
+  statTasks: "任务数",
+  statDone: "已完成",
+  statHandedIn: "转入交接",
+  statHandedOut: "转出交接",
+};
 
 export const swimToneStyles: Record<
   SwimLaneTone,
@@ -198,25 +264,63 @@ export interface SwimTask {
   detail?: string;
 }
 
-export interface HandoffSwimlanesProps extends Omit<
-  ComponentProps<"section">,
-  "title" | "onSelect"
-> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface HandoffSwimlanesData {
   lanes: readonly SwimLane[];
   tasks: readonly SwimTask[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface HandoffSwimlanesLabels extends DataStateLabels {
+  title: string;
+  runStatus: Record<SwimRunStatus, string>;
+  taskStatus: Record<SwimTaskStatus, string>;
+  laneKind: Record<SwimLaneKind, string>;
+  taskKind: Record<SwimTaskKind, string>;
+  progress: (done: string, total: string) => string;
+  announceStatus: (statusLabel: string, done: string, total: string) => string;
+  from: string;
+  to: string;
+  approve: string;
+  reject: string;
+  closeTaskCard: string;
+  closeLaneCard: string;
+  laneActive: string;
+  laneIdle: string;
+  statTasks: string;
+  statDone: string;
+  statHandedIn: string;
+  statHandedOut: string;
+}
+
+export interface HandoffSwimlanesBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children" | "onSelect">, DataStatusProps {
   title?: ReactNode;
   surface?: SwimlanesSurface;
   /** 单条泳道高度（px），默认 60，最小 48 */
   laneHeight?: number;
   /** 限高模式：提供后超出宽度时锁定左侧泳道栏并允许横向滚动 */
   fitHeight?: number;
+  /** 受控的当前展开任务 ID；null 表示无展开 */
+  selectedTaskId?: string | null;
+  /** 非受控的初始展开任务 ID */
+  defaultSelectedTaskId?: string | null;
+  /** 展开任务 ID 变化时触发 */
+  onSelectedTaskIdChange?: (taskId: string | null) => void;
+  /** 覆盖数字格式化 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<HandoffSwimlanesLabels>;
   /** 展开或关闭任务详情时触发 */
   onSelect?: (task: SwimTask | null) => void;
-  /** 审批门处于 waiting 态点击批准时触发 */
+  /** 审批门处于 waiting 态点击批准时触发；未提供时不渲染批准按钮 */
   onApprove?: (task: SwimTask) => void;
-  /** 审批门处于 waiting 态点击拒绝时触发 */
+  /** 审批门处于 waiting 态点击拒绝时触发；未提供时不渲染拒绝按钮 */
   onReject?: (task: SwimTask) => void;
 }
+
+export type HandoffSwimlanesProps<TSource = HandoffSwimlanesData> = HandoffSwimlanesBaseProps &
+  DataSourceProps<HandoffSwimlanesData, TSource>;
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function useBoardWidth() {
@@ -287,11 +391,13 @@ function SwimLaneButton({
   laneHeight,
   compact,
   surface,
+  view,
 }: {
   laneInfo: ResolvedSwimLane;
   laneHeight: number;
   compact: boolean;
   surface: SwimlanesSurface;
+  view: SwimView;
 }) {
   const ariaLabel = [laneInfo.lane.name, laneInfo.lane.role].filter(Boolean).join("，");
   return (
@@ -319,7 +425,7 @@ function SwimLaneButton({
           </span>
         )}
       </BasePopover.Trigger>
-      <SwimLanePopoverCard laneInfo={laneInfo} surface={surface} />
+      <SwimLanePopoverCard laneInfo={laneInfo} surface={surface} view={view} />
     </BasePopover.Root>
   );
 }
@@ -330,13 +436,15 @@ interface SwimGraphLayerProps {
   scale: number;
   allowScroll: boolean;
   surface: SwimlanesSurface;
-  onSelect?: (task: SwimTask | null) => void;
+  view: SwimView;
+  selectedTaskId: string | null;
+  onTaskOpenChange: (task: SwimTask, open: boolean) => void;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }
 
 function SwimGraphLayer(p: SwimGraphLayerProps) {
-  const { model, metrics, scale, allowScroll, surface } = p;
+  const { model, metrics, scale, allowScroll, surface, view, selectedTaskId } = p;
   return (
     <div
       className={cn("relative min-w-0 flex-1", allowScroll ? "overflow-x-auto" : "overflow-hidden")}
@@ -367,7 +475,9 @@ function SwimGraphLayer(p: SwimGraphLayerProps) {
             model={model}
             metrics={metrics}
             surface={surface}
-            onSelect={p.onSelect}
+            view={view}
+            open={selectedTaskId === node.task.id}
+            onOpenChange={(open) => p.onTaskOpenChange(node.task, open)}
             onApprove={p.onApprove}
             onReject={p.onReject}
           />
@@ -380,9 +490,11 @@ function SwimGraphLayer(p: SwimGraphLayerProps) {
 interface SwimlanesBoardProps {
   model: SwimGraphModel;
   surface: SwimlanesSurface;
+  view: SwimView;
   laneHeight: number;
   fitHeight?: number;
-  onSelect?: (task: SwimTask | null) => void;
+  selectedTaskId: string | null;
+  onTaskOpenChange: (task: SwimTask, open: boolean) => void;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }
@@ -393,12 +505,14 @@ function SwimLaneColumn({
   rowHeight,
   compact,
   surface,
+  view,
 }: {
   lanes: readonly ResolvedSwimLane[];
   width: number;
   rowHeight: number;
   compact: boolean;
   surface: SwimlanesSurface;
+  view: SwimView;
 }) {
   return (
     <div style={{ width }} className="sticky left-0 z-2 shrink-0 border-r border-border/75 bg-card">
@@ -409,6 +523,7 @@ function SwimLaneColumn({
           laneHeight={rowHeight}
           compact={compact}
           surface={surface}
+          view={view}
         />
       ))}
     </div>
@@ -416,7 +531,7 @@ function SwimLaneColumn({
 }
 
 function SwimlanesBoard(p: SwimlanesBoardProps) {
-  const { model, surface, laneHeight, fitHeight } = p;
+  const { model, surface, view, laneHeight, fitHeight } = p;
   const { ref, width } = useBoardWidth();
   const compact = width < 520;
   const labelColWidth = compact ? 38 : 122;
@@ -434,11 +549,13 @@ function SwimlanesBoard(p: SwimlanesBoardProps) {
   return (
     <div
       ref={ref}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 限高滚动容器需支持键盘聚焦滚动（无障碍规范）
+      tabIndex={allowScroll ? 0 : undefined}
       data-slot="swim-board"
       data-compact={compact ? "true" : undefined}
       style={fitHeight ? { maxHeight: fitHeight } : { minHeight: scaledHeight }}
       className={cn(
-        "relative flex min-w-0 border-t border-border/80",
+        "relative flex min-w-0 border-t border-border/80 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         allowScroll ? "overflow-auto" : "overflow-hidden",
       )}
     >
@@ -448,6 +565,7 @@ function SwimlanesBoard(p: SwimlanesBoardProps) {
         rowHeight={laneHeight * scale}
         compact={compact}
         surface={surface}
+        view={view}
       />
       <SwimGraphLayer
         model={model}
@@ -455,7 +573,9 @@ function SwimlanesBoard(p: SwimlanesBoardProps) {
         scale={scale}
         allowScroll={allowScroll}
         surface={surface}
-        onSelect={p.onSelect}
+        view={view}
+        selectedTaskId={p.selectedTaskId}
+        onTaskOpenChange={p.onTaskOpenChange}
         onApprove={p.onApprove}
         onReject={p.onReject}
       />
@@ -506,19 +626,14 @@ function collectUniquePeers(taskIds: readonly string[], model: SwimGraphModel): 
   return list;
 }
 
-const KIND_LABELS: Record<PositionedSwimTask["kind"], string> = {
-  task: "任务",
-  gate: "审批",
-  start: "起点",
-  end: "终点",
-};
-
 function SwimTaskCardHeader({
   node,
   surface,
+  view,
 }: {
   node: PositionedSwimTask;
   surface: SwimlanesSurface;
+  view: SwimView;
 }) {
   const statusInfo = swimTaskStatusStyle[node.status];
   const radius = swimSurfaceStyles[surface].badgeRadius;
@@ -532,7 +647,7 @@ function SwimTaskCardHeader({
             radius,
           )}
         >
-          {KIND_LABELS[node.kind]}
+          {view.labels.taskKind[node.kind]}
         </span>
         <span
           className={cn(
@@ -541,7 +656,7 @@ function SwimTaskCardHeader({
             statusInfo.cls,
           )}
         >
-          {statusInfo.label}
+          {view.labels.taskStatus[node.status]}
         </span>
         {node.task.duration && (
           <span className="text-[11.5px] text-muted-foreground tabular-nums">
@@ -550,7 +665,7 @@ function SwimTaskCardHeader({
         )}
       </div>
       <BasePopover.Close
-        aria-label="关闭详情"
+        aria-label={view.labels.closeTaskCard}
         className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X aria-hidden="true" className="size-3.5" />
@@ -562,11 +677,13 @@ function SwimTaskCardHeader({
 function SwimGateActions({
   task,
   surface,
+  view,
   onApprove,
   onReject,
 }: {
   task: SwimTask;
   surface: SwimlanesSurface;
+  view: SwimView;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }) {
@@ -576,12 +693,12 @@ function SwimGateActions({
     <div className="flex items-center justify-end gap-2 pt-1">
       {onReject && (
         <BasePopover.Close onClick={() => onReject(task)} className={styles.rejectBtn}>
-          拒绝
+          {view.labels.reject}
         </BasePopover.Close>
       )}
       {onApprove && (
         <BasePopover.Close onClick={() => onApprove(task)} className={styles.approveBtn}>
-          批准
+          {view.labels.approve}
         </BasePopover.Close>
       )}
     </div>
@@ -592,6 +709,7 @@ interface SwimTaskCardProps {
   node: PositionedSwimTask;
   model: SwimGraphModel;
   surface: SwimlanesSurface;
+  view: SwimView;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }
@@ -619,7 +737,7 @@ function SwimTaskCardBody({
 }
 
 function SwimTaskPopoverCard(p: SwimTaskCardProps) {
-  const { node, model, surface } = p;
+  const { node, model, surface, view } = p;
   const laneInfo = model.laneById.get(node.task.lane)!;
   const fromPeers = collectUniquePeers(node.incomingIds, model);
   const toPeers = collectUniquePeers(node.outgoingIds, model);
@@ -636,18 +754,19 @@ function SwimTaskPopoverCard(p: SwimTaskCardProps) {
           data-slot="swim-task-card"
           className="box-border flex w-[280px] max-w-[calc(100vw-24px)] flex-col gap-2.5 rounded-2xl bg-popover p-3.5 font-sans text-[13px] leading-5 text-popover-foreground shadow-lg ring-1 ring-border outline-none [&_*]:box-border"
         >
-          <SwimTaskCardHeader node={node} surface={surface} />
+          <SwimTaskCardHeader node={node} surface={surface} view={view} />
           <SwimTaskCardBody node={node} laneInfo={laneInfo} />
           {(fromPeers.length > 0 || toPeers.length > 0) && (
             <div className="flex flex-col gap-1 border-t border-border/80 pt-2">
-              <SwimPeerRow label="来自" peers={fromPeers} />
-              <SwimPeerRow label="移交" peers={toPeers} withArrow />
+              <SwimPeerRow label={view.labels.from} peers={fromPeers} />
+              <SwimPeerRow label={view.labels.to} peers={toPeers} withArrow />
             </div>
           )}
           {node.kind === "gate" && node.status === "waiting" && (
             <SwimGateActions
               task={node.task}
               surface={surface}
+              view={view}
               onApprove={p.onApprove}
               onReject={p.onReject}
             />
@@ -658,11 +777,19 @@ function SwimTaskPopoverCard(p: SwimTaskCardProps) {
   );
 }
 
-function SwimLaneCardTags({ laneInfo, radius }: { laneInfo: ResolvedSwimLane; radius: string }) {
+function SwimLaneCardTags({
+  laneInfo,
+  radius,
+  view,
+}: {
+  laneInfo: ResolvedSwimLane;
+  radius: string;
+  view: SwimView;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
       <span className={cn("bg-muted px-1.5 py-0.5 font-medium text-muted-foreground", radius)}>
-        {swimLaneKindLabel[laneInfo.kind]}
+        {view.labels.laneKind[laneInfo.kind]}
       </span>
       {laneInfo.lane.role && (
         <span className={cn("bg-muted px-1.5 py-0.5 text-muted-foreground", radius)}>
@@ -676,38 +803,39 @@ function SwimLaneCardTags({ laneInfo, radius }: { laneInfo: ResolvedSwimLane; ra
           laneInfo.isActive ? "bg-trail/14 text-trail-strong" : "bg-muted text-muted-foreground",
         )}
       >
-        {laneInfo.isActive ? "活跃" : "空闲"}
+        {laneInfo.isActive ? view.labels.laneActive : view.labels.laneIdle}
       </span>
     </div>
   );
 }
 
-function SwimLaneStatsGrid({ laneInfo }: { laneInfo: ResolvedSwimLane }) {
+function SwimLaneStatsGrid({ laneInfo, view }: { laneInfo: ResolvedSwimLane; view: SwimView }) {
+  const { labels, formatValue } = view;
   const stats = [
-    { label: "任务数", value: laneInfo.totalTasks },
-    { label: "已完成", value: laneInfo.doneTasks },
-    { label: "转入交接", value: laneInfo.handedIn },
-    { label: "转出交接", value: laneInfo.handedOut },
-  ];
+    [labels.statTasks, laneInfo.totalTasks],
+    [labels.statDone, laneInfo.doneTasks],
+    [labels.statHandedIn, laneInfo.handedIn],
+    [labels.statHandedOut, laneInfo.handedOut],
+  ] as const;
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/80 pt-2.5 tabular-nums">
-      {stats.map((item) => (
-        <div key={item.label} className="flex flex-col">
-          <span className="text-[11px] text-muted-foreground">{item.label}</span>
-          <span className="text-[13px] font-semibold text-foreground">{item.value}</span>
+      {stats.map(([label, value]) => (
+        <div key={label} className="flex flex-col">
+          <span className="text-[11px] text-muted-foreground">{label}</span>
+          <span className="text-[13px] font-semibold text-foreground">{formatValue(value)}</span>
         </div>
       ))}
     </div>
   );
 }
 
-function SwimLanePopoverCard({
-  laneInfo,
-  surface,
-}: {
+interface SwimLanePopoverCardProps {
   laneInfo: ResolvedSwimLane;
   surface: SwimlanesSurface;
-}) {
+  view: SwimView;
+}
+
+function SwimLanePopoverCard({ laneInfo, surface, view }: SwimLanePopoverCardProps) {
   return (
     <BasePopover.Portal>
       <BasePopover.Positioner
@@ -729,19 +857,23 @@ function SwimLanePopoverCard({
               </span>
             </div>
             <BasePopover.Close
-              aria-label="关闭泳道详情"
+              aria-label={view.labels.closeLaneCard}
               className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X aria-hidden="true" className="size-3.5" />
             </BasePopover.Close>
           </div>
-          <SwimLaneCardTags laneInfo={laneInfo} radius={swimSurfaceStyles[surface].badgeRadius} />
+          <SwimLaneCardTags
+            laneInfo={laneInfo}
+            radius={swimSurfaceStyles[surface].badgeRadius}
+            view={view}
+          />
           {laneInfo.lane.description && (
             <p className="m-0 text-[12px] leading-4.5 text-muted-foreground">
               {laneInfo.lane.description}
             </p>
           )}
-          <SwimLaneStatsGrid laneInfo={laneInfo} />
+          <SwimLaneStatsGrid laneInfo={laneInfo} view={view} />
         </BasePopover.Popup>
       </BasePopover.Positioner>
     </BasePopover.Portal>
@@ -1408,29 +1540,26 @@ function SwimNodeFace({
   );
 }
 
-function SwimNodeButton({
-  node,
-  model,
-  metrics,
-  surface,
-  onSelect,
-  onApprove,
-  onReject,
-}: {
+interface SwimNodeButtonProps {
   node: PositionedSwimTask;
   model: SwimGraphModel;
   metrics: SwimCanvasMetrics;
   surface: SwimlanesSurface;
-  onSelect?: (task: SwimTask | null) => void;
+  view: SwimView;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
-}) {
+}
+
+function SwimNodeButton(p: SwimNodeButtonProps) {
+  const { node, model, metrics, surface, view, open, onOpenChange } = p;
   const laneInfo = model.laneById.get(node.task.lane)!;
   const center = getNodeCenter(node.column, node.laneIndex, metrics);
-  const ariaLabel = `${node.task.title}，${laneInfo.lane.name}，${swimTaskStatusStyle[node.status].label}`;
+  const ariaLabel = `${node.task.title}，${laneInfo.lane.name}，${view.labels.taskStatus[node.status]}`;
 
   return (
-    <BasePopover.Root onOpenChange={(open) => onSelect?.(open ? node.task : null)}>
+    <BasePopover.Root open={open} onOpenChange={onOpenChange}>
       <BasePopover.Trigger
         aria-label={ariaLabel}
         data-slot="swim-node"
@@ -1451,40 +1580,101 @@ function SwimNodeButton({
         node={node}
         model={model}
         surface={surface}
-        onApprove={onApprove}
-        onReject={onReject}
+        view={view}
+        onApprove={p.onApprove}
+        onReject={p.onReject}
       />
     </BasePopover.Root>
   );
 }
-function extractSwimSectionProps(props: HandoffSwimlanesProps) {
+function extractSwimSectionProps<TSource>(props: HandoffSwimlanesProps<TSource>) {
   const {
-    lanes: _l,
-    tasks: _t,
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _or,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     title: _ti,
     surface: _sf,
     laneHeight: _lh,
     fitHeight: _fh,
+    selectedTaskId: _sti,
+    defaultSelectedTaskId: _dsti,
+    onSelectedTaskIdChange: _ostic,
+    formatValue: _fv,
+    labels: _lb,
     onSelect: _os,
     onApprove: _oa,
-    onReject: _or,
+    onReject: _orj,
     className: _cn,
     ...rest
   } = props;
   return rest;
 }
 
+function useSwimView(props: Pick<HandoffSwimlanesBaseProps, "labels" | "formatValue">): SwimView {
+  const labels = useMemo(
+    () => ({
+      ...DEFAULT_HANDOFF_SWIMLANES_LABELS,
+      ...props.labels,
+      runStatus: { ...DEFAULT_HANDOFF_SWIMLANES_LABELS.runStatus, ...props.labels?.runStatus },
+      taskStatus: { ...DEFAULT_HANDOFF_SWIMLANES_LABELS.taskStatus, ...props.labels?.taskStatus },
+      laneKind: { ...DEFAULT_HANDOFF_SWIMLANES_LABELS.laneKind, ...props.labels?.laneKind },
+      taskKind: { ...DEFAULT_HANDOFF_SWIMLANES_LABELS.taskKind, ...props.labels?.taskKind },
+    }),
+    [props.labels],
+  );
+  return { labels, formatValue: props.formatValue ?? formatSwimCount };
+}
+
+function useSelectedTask(
+  props: Pick<
+    HandoffSwimlanesBaseProps,
+    "selectedTaskId" | "defaultSelectedTaskId" | "onSelectedTaskIdChange" | "onSelect"
+  >,
+) {
+  const {
+    selectedTaskId: controlled,
+    defaultSelectedTaskId,
+    onSelectedTaskIdChange,
+    onSelect,
+  } = props;
+  const [innerId, setInnerId] = useState<string | null>(() => defaultSelectedTaskId ?? null);
+  const selectedTaskId = controlled !== undefined ? controlled : innerId;
+
+  const onTaskOpenChange = useCallback(
+    (task: SwimTask, open: boolean) => {
+      const nextId = open ? task.id : selectedTaskId === task.id ? null : selectedTaskId;
+      if (controlled === undefined) setInnerId(nextId);
+      onSelectedTaskIdChange?.(open ? task.id : null);
+      onSelect?.(open ? task : null);
+    },
+    [controlled, onSelect, onSelectedTaskIdChange, selectedTaskId],
+  );
+
+  return { selectedTaskId, onTaskOpenChange };
+}
+
+interface SwimlanesHeaderProps {
+  headingId: string;
+  title: ReactNode;
+  showMetrics: boolean;
+  model: SwimGraphModel;
+  surface: SwimlanesSurface;
+  view: SwimView;
+}
+
 function SwimlanesHeader({
   headingId,
   title,
+  showMetrics,
   model,
   surface,
-}: {
-  headingId: string;
-  title: ReactNode;
-  model: SwimGraphModel;
-  surface: SwimlanesSurface;
-}) {
+  view,
+}: SwimlanesHeaderProps) {
   const runStyle = swimRunStatusStyle[model.runStatus];
   return (
     <header data-slot="swim-header" className="flex items-center justify-between gap-3 px-4 py-3">
@@ -1494,55 +1684,117 @@ function SwimlanesHeader({
       >
         {title}
       </h2>
-      <div className="flex shrink-0 items-center gap-2.5 tabular-nums">
-        <span className="text-[12px] text-muted-foreground">
-          {model.doneCount} / {model.totalCount}
-        </span>
-        <span
-          data-slot="swim-status"
-          className={cn(
-            "inline-flex items-center gap-1.5 px-2 py-0.5 text-[11.5px] leading-4 font-medium ring-1 ring-inset",
-            swimSurfaceStyles[surface].badgeRadius,
-            runStyle.cls,
-          )}
-        >
-          {runStyle.dot && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
-          <span>{runStyle.label}</span>
-        </span>
-      </div>
+      {showMetrics && (
+        <div className="flex shrink-0 items-center gap-2.5 tabular-nums">
+          <span className="text-[12px] text-muted-foreground">
+            {view.labels.progress(
+              view.formatValue(model.doneCount),
+              view.formatValue(model.totalCount),
+            )}
+          </span>
+          <span
+            data-slot="swim-status"
+            className={cn(
+              "inline-flex items-center gap-1.5 px-2 py-0.5 text-[11.5px] leading-4 font-medium ring-1 ring-inset",
+              swimSurfaceStyles[surface].badgeRadius,
+              runStyle.cls,
+            )}
+          >
+            {runStyle.dot && (
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+            )}
+            <span>{view.labels.runStatus[model.runStatus]}</span>
+          </span>
+        </div>
+      )}
     </header>
   );
 }
 
-export function HandoffSwimlanes(props: HandoffSwimlanesProps) {
-  const { lanes, tasks, title = "交接泳道", surface = "clean", fitHeight } = props;
-  const laneHeight = Math.max(48, props.laneHeight ?? 60);
+function SwimlanesDataRegion(p: {
+  props: HandoffSwimlanesBaseProps;
+  status: "loading" | "empty" | "error" | "success";
+  model: SwimGraphModel;
+  surface: SwimlanesSurface;
+  view: SwimView;
+  selectedTaskId: string | null;
+  onTaskOpenChange: (task: SwimTask, open: boolean) => void;
+}) {
+  const { props, status, model, surface, view } = p;
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+    >
+      <SwimlanesBoard
+        model={model}
+        surface={surface}
+        view={view}
+        laneHeight={Math.max(48, props.laneHeight ?? 60)}
+        fitHeight={props.fitHeight}
+        selectedTaskId={p.selectedTaskId}
+        onTaskOpenChange={p.onTaskOpenChange}
+        onApprove={props.onApprove}
+        onReject={props.onReject}
+      />
+    </DataState>
+  );
+}
+
+export function HandoffSwimlanes<TSource = HandoffSwimlanesData>(
+  props: HandoffSwimlanesProps<TSource>,
+) {
+  const surface = props.surface ?? "clean";
   const headingId = useId();
-  const model = useMemo(() => buildSwimGraph(lanes, tasks), [lanes, tasks]);
-  const runStyle = swimRunStatusStyle[model.runStatus];
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.lanes.length === 0);
+  const view = useSwimView(props);
+  const { selectedTaskId, onTaskOpenChange } = useSelectedTask(props);
+  const model = useMemo(() => buildSwimGraph(data?.lanes ?? [], data?.tasks ?? []), [data]);
 
   return (
     <section
       aria-labelledby={headingId}
+      aria-busy={status === "loading" || undefined}
       data-slot="handoff-swimlanes"
       data-surface={surface}
+      data-status={status}
       className={cn(swimSurfaceStyles[surface].shell, props.className)}
       {...extractSwimSectionProps(props)}
     >
       <style>{swimlanesMotion}</style>
-      <SwimlanesHeader headingId={headingId} title={title} model={model} surface={surface} />
-      <SwimlanesBoard
+      <SwimlanesHeader
+        headingId={headingId}
+        title={props.title ?? view.labels.title}
+        showMetrics={status === "success"}
         model={model}
         surface={surface}
-        laneHeight={laneHeight}
-        fitHeight={fitHeight}
-        onSelect={props.onSelect}
-        onApprove={props.onApprove}
-        onReject={props.onReject}
+        view={view}
       />
-      <output aria-live="polite" className="sr-only">
-        {`${runStyle.label}，已完成 ${model.doneCount} / ${model.totalCount}`}
-      </output>
+      <SwimlanesDataRegion
+        props={props}
+        status={status}
+        model={model}
+        surface={surface}
+        view={view}
+        selectedTaskId={selectedTaskId}
+        onTaskOpenChange={onTaskOpenChange}
+      />
+      {status === "success" && (
+        <output aria-live="polite" className="sr-only">
+          {view.labels.announceStatus(
+            view.labels.runStatus[model.runStatus],
+            view.formatValue(model.doneCount),
+            view.formatValue(model.totalCount),
+          )}
+        </output>
+      )}
     </section>
   );
 }

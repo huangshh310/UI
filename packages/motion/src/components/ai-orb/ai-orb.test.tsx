@@ -38,4 +38,20 @@ describe("AiOrb", () => {
     expect(root?.getAttribute("data-state")).toBe("speaking");
     expect(screen.getByText("语音播报中")).toBeTruthy();
   });
+
+  it("默认状态文案可经 labels 覆盖，根节点透传 className 与 style", () => {
+    const { container } = render(
+      <AiOrb
+        state="listening"
+        pill
+        labels={{ listening: "Listening…" }}
+        className="custom-orb"
+        style={{ opacity: 0.5 }}
+      />,
+    );
+    const root = container.querySelector<HTMLElement>('[data-slot="ai-orb"]');
+    expect(screen.getByRole("status", { name: "Listening…" })).toBe(root);
+    expect(root?.classList.contains("custom-orb")).toBe(true);
+    expect(root?.style.opacity).toBe("0.5");
+  });
 });

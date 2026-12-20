@@ -2,94 +2,53 @@
 
 import Claude from "@lobehub/icons/es/Claude";
 import { ContextWindow, type ContextPart } from "@matt-ui/ui";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { INITIAL_CONTEXT_PARTS, INITIAL_CONTEXT_WINDOW_DATA } from "./data";
 
-const parts: ContextPart[] = [
-  { id: "system", label: "System prompt", tokens: 4200, locked: true },
-  { id: "tools", label: "Tools", tokens: 12800 },
-  {
-    id: "files",
-    label: "Files",
-    items: [
-      { id: "schema", label: "schema.prisma", tokens: 9400 },
-      { id: "billing", label: "billing.ts", tokens: 21300 },
-      { id: "notes", label: "meeting-notes.md", tokens: 15400 },
-    ],
-  },
-  { id: "chat", label: "Conversation", tokens: 108600, compact: true },
-  { id: "memory", label: "Memory", tokens: 3900 },
-];
+const ContextWindowBasic = () => {
+  const [parts, setParts] = useState<ContextPart[]>(INITIAL_CONTEXT_PARTS);
+  const [expanded, setExpanded] = useState<string[]>(["files"]);
 
-const withoutSchema = parts.map((part) =>
-  part.id === "files"
-    ? { ...part, items: part.items?.filter((item) => item.id !== "schema") }
-    : part,
-);
-const compacted = withoutSchema.map((part) =>
-  part.id === "chat" ? { ...part, tokens: 30408, compact: false } : part,
-);
-const delays = [3000, 1500, 1200, 1400, 2700, 1800];
-
-function useWindowReplay() {
-  const root = useRef<HTMLDivElement>(null);
-  const [session, setSession] = useState(0);
-  const [frame, setFrame] = useState(0);
-  const [visible, setVisible] = useState(false);
-  const [manual, setManual] = useState(false);
-  const [expanded, setExpanded] = useState<string[]>();
-  useEffect(() => {
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const reduce = () => {
-      if (motion.matches) setManual(true);
-    };
-    reduce();
-    motion.addEventListener("change", reduce);
-    const observer = new IntersectionObserver(([entry]) =>
-      setVisible(Boolean(entry?.isIntersecting)),
+  const handleRemoveItem = (partId: string, itemId: string) => {
+    setParts((prev) =>
+      prev.map((part) =>
+        part.id === partId
+          ? { ...part, items: part.items?.filter((item) => item.id !== itemId) }
+          : part,
+      ),
     );
-    observer.observe(root.current!);
-    return () => {
-      observer.disconnect();
-      motion.removeEventListener("change", reduce);
-    };
-  }, []);
-  useEffect(() => {
-    // 用户接管时，只让已经开始的压缩结束。
-    if (!visible || (manual && frame !== 3)) return;
-    const timer = window.setTimeout(() => setFrame((frame + 1) % delays.length), delays[frame]);
-    return () => clearTimeout(timer);
-  }, [frame, manual, visible]);
-  const stop = () => setManual(true);
-  function reset() {
-    setManual(true);
-    setExpanded([]);
-    setFrame(0);
-    setSession((id) => id + 1);
-  }
-  return { root, session, frame, stop, expanded, setExpanded, reset };
-}
+  };
 
-export const ContextWindowBasic = () => {
-  const { root, session, frame, stop, expanded, setExpanded, reset } = useWindowReplay();
+  const handleCompact = async (partId: string) => {
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 450));
+    setParts((prev) =>
+      prev.map((part) =>
+        part.id === partId
+          ? { ...part, tokens: Math.round((part.tokens ?? 0) * 0.28), compact: false }
+          : part,
+      ),
+    );
+  };
+
+  const handleReset = () => {
+    setParts(INITIAL_CONTEXT_PARTS);
+    setExpanded(["files"]);
+  };
+
   return (
-    <div
-      ref={root}
-      className="flex min-h-[450px] w-full min-w-0 max-w-[360px] items-start justify-center max-sm:-mx-5 max-sm:w-[calc(100%+2.5rem)] max-sm:shrink-0"
-    >
+    <div className="flex w-full min-w-0 max-w-[360px] items-start justify-center">
       <ContextWindow
-        key={session}
-        onPointerEnter={stop}
-        onFocusCapture={stop}
-        onPointerDownCapture={stop}
-        limit={200_000}
-        model="claude-sonnet-5-5"
+        data={{ ...INITIAL_CONTEXT_WINDOW_DATA, parts }}
         modelIcon={<Claude.Color aria-hidden="true" size={12} />}
-        parts={frame >= 4 ? compacted : frame >= 2 ? withoutSchema : parts}
-        expanded={expanded ?? (frame > 0 && frame < 5 ? ["files"] : [])}
+        expanded={expanded}
         onExpandedChange={setExpanded}
-        compacting={frame === 3 ? "chat" : undefined}
-        action={{ label: "New chat", onClick: reset }}
+        onRemoveItem={handleRemoveItem}
+        onCompact={handleCompact}
+        actionLabel="重置会话"
+        onAction={handleReset}
       />
     </div>
   );
 };
+
+export default ContextWindowBasic;

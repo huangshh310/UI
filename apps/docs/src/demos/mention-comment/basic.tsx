@@ -3,4 +3,6 @@
  */
 import { MentionComment } from "@matt-ui/ui/catalog";
 
-export const MentionCommentBasic = () => <MentionComment fit />;
+const MentionCommentBasic = () => <MentionComment fit />;
+
+export default MentionCommentBasic;

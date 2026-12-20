@@ -7,9 +7,22 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { cn } from "@matt-ui/utils";
 import { ChevronDown, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, type ReactNode, type RefCallback } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  type ReactNode,
+  type RefCallback,
+} from "react";
 import { SelectDropdown } from "./select-dropdown.js";
-import type { SelectMultipleProps, SelectProps, SelectSingleProps } from "./select.types.js";
+import type {
+  SelectLabels,
+  SelectMultipleProps,
+  SelectProps,
+  SelectSingleProps,
+} from "./select.types.js";
 import {
   MultipleValueView,
   PlaceholderView,
@@ -17,12 +30,19 @@ import {
   useMultipleValue,
   useSingleValue,
 } from "./select-value.js";
-import { selectTriggerVariants } from "./select.variants.js";
+import { DEFAULT_SELECT_LABELS, selectTriggerVariants } from "./select.variants.js";
 
-const ClearButton = ({ onClear }: { onClear: () => void }) => (
+/** 内部透传的解析结果：描述 id 与合并后的文案 */
+interface ResolvedExtras {
+  describedBy?: string;
+  text: SelectLabels;
+}
+
+const ClearButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空选择"
+    data-slot="select-clear"
+    aria-label={label}
     onClick={onClear}
     className="absolute top-1/2 right-8 inline-flex size-4.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
   >
@@ -55,6 +75,7 @@ interface TriggerShellProps {
   describedBy?: string;
   invalid: boolean;
   showClear: boolean;
+  clearLabel: string;
   onClear: () => void;
   valueNode: ReactNode;
 }
@@ -76,7 +97,7 @@ const SelectTriggerShell = ({ bindTrigger, ...props }: TriggerShellProps) => (
         />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
-    {props.showClear && <ClearButton onClear={props.onClear} />}
+    {props.showClear && <ClearButton label={props.clearLabel} onClear={props.onClear} />}
   </div>
 );
 
@@ -129,7 +150,7 @@ const SelectSurface = ({
   onClear,
   valueNode,
 }: {
-  props: SelectProps & { describedBy?: string };
+  props: SelectProps & ResolvedExtras;
   cfg: ReturnType<typeof normalizeConfig>;
   bindTrigger: RefCallback<HTMLButtonElement>;
   multiple: boolean;
@@ -147,6 +168,7 @@ const SelectSurface = ({
       describedBy={props.describedBy}
       invalid={cfg.invalid}
       showClear={showClear}
+      clearLabel={props.text.clear}
       onClear={onClear}
       valueNode={valueNode}
     />
@@ -157,6 +179,8 @@ const SelectSurface = ({
       motion={cfg.motion}
       multiple={multiple}
       selectedCount={selectedCount}
+      labels={props.text}
+      emptyState={props.emptyState}
       onClearAll={multiple ? onClear : undefined}
       popupHeader={props.popupHeader}
       popupFooter={props.popupFooter}
@@ -164,7 +188,7 @@ const SelectSurface = ({
   </>
 );
 
-const SingleSelect = (props: SelectSingleProps & { describedBy?: string }) => {
+const SingleSelect = (props: SelectSingleProps & ResolvedExtras) => {
   const cfg = normalizeConfig(props);
   const { current, update } = useSingleValue(props);
   const { bindTrigger, focusTrigger } = useSelectTrigger(props.value !== undefined, () =>
@@ -206,7 +230,7 @@ const SingleSelect = (props: SelectSingleProps & { describedBy?: string }) => {
   );
 };
 
-const MultipleSelect = (props: SelectMultipleProps & { describedBy?: string }) => {
+const MultipleSelect = (props: SelectMultipleProps & ResolvedExtras) => {
   const cfg = normalizeConfig(props);
   const { current, update } = useMultipleValue(props);
   const { bindTrigger, focusTrigger } = useSelectTrigger(props.value !== undefined, () =>
@@ -254,15 +278,16 @@ const MultipleSelect = (props: SelectMultipleProps & { describedBy?: string }) =
 export const Select = (props: SelectProps) => {
   const messageId = useId();
   const describedBy = props.error || props.hint ? messageId : undefined;
+  const text = useMemo(() => ({ ...DEFAULT_SELECT_LABELS, ...props.labels }), [props.labels]);
   return (
     <div
       data-slot="select"
       className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
     >
       {props.multiple ? (
-        <MultipleSelect {...props} describedBy={describedBy} />
+        <MultipleSelect {...props} describedBy={describedBy} text={text} />
       ) : (
-        <SingleSelect {...props} describedBy={describedBy} />
+        <SingleSelect {...props} describedBy={describedBy} text={text} />
       )}
       <FieldFeedback id={messageId} hint={props.hint} error={props.error} />
     </div>

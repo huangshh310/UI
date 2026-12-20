@@ -14,6 +14,12 @@ export type FormFieldLayout = "vertical" | "horizontal";
 export type FormRadioOrientation = "vertical" | "horizontal";
 export type FormRadioItemVariant = "card" | "compact" | "minimal";
 
+/** Form 子部件内部生成的文案 */
+export interface FormLabels {
+  /** FormLabel optional 时显示的选填徽标 */
+  optional: string;
+}
+
 export interface FormProps extends Omit<ComponentProps<"form">, "onSubmit"> {
   /** 校验时机，默认 onSubmit */
   validationMode?: FormValidationMode;
@@ -31,6 +37,8 @@ export interface FormProps extends Omit<ComponentProps<"form">, "onSubmit"> {
   controlSize?: FormControlSize;
   /** 透传给内部输入框的默认圆角 */
   controlRadius?: FormControlRadius;
+  /** 覆盖表单内部文案，作用于全部子部件 */
+  labels?: Partial<FormLabels>;
 }
 
 export interface FormFieldProps extends ComponentProps<"div"> {
@@ -51,6 +59,8 @@ export interface FormLabelProps extends ComponentProps<"label"> {
   required?: boolean;
   /** 选填徽标提示，帮助区分非必填字段 */
   optional?: boolean;
+  /** 覆盖本标签的内部文案；优先于外层 Form 的 labels */
+  labels?: Partial<FormLabels>;
 }
 
 export interface FormInputProps extends Omit<ComponentProps<"input">, "size"> {

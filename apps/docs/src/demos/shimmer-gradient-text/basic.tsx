@@ -3,4 +3,6 @@
  */
 import { ShimmerGradientText } from "@matt-ui/ui/catalog";
 
-export const ShimmerGradientTextBasic = () => <ShimmerGradientText fit />;
+const ShimmerGradientTextBasic = () => <ShimmerGradientText fit />;
+
+export default ShimmerGradientTextBasic;

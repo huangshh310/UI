@@ -2,9 +2,20 @@
 "use client";
 
 /**
- * AiResponse：流式 AI 回复容器，内置零 innerHTML 的安全 Markdown 渲染、卡片/无框/毛玻璃变体、工具摘要、参考来源与反馈操作栏。
+ * AiResponse：流式 AI 回复容器，内置零 innerHTML 的安全 Markdown 渲染、
+ * data / adapter 接入、加载/空/错误态、工具摘要、参考来源与反馈操作栏。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -19,7 +30,34 @@ import {
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+export const DEFAULT_AI_RESPONSE_LABELS: AiResponseLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无回复内容",
+  error: "回复生成失败，请稍后重试。",
+  assistant: "Assistant",
+  generating: "正在构思回复…",
+  streaming: "正在生成…",
+  interrupted: "生成中断",
+  toolsSummary: (count) => `已调用 ${count} 项工具`,
+  sourcesSummary: (count) => `参考来源（${count}）`,
+  copy: "复制回复内容",
+  copyCode: "复制代码块",
+  regenerate: "重新生成",
+  feedbackUp: "有帮助",
+  feedbackDown: "需改进",
+};
 
 export const AI_RESPONSE_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -44,11 +82,12 @@ export const AI_RESPONSE_SHELL_PADDING: Record<AiResponseSize, string> = {
   sm: "p-4",
   md: "p-6",
 };
-export type AiResponseStatus = "idle" | "generating" | "streaming" | "complete" | "error";
-
 export type AiResponseVariant = "card" | "ghost" | "glass";
 
 export type AiResponseSize = "sm" | "md";
+
+/** 反馈投票 */
+export type AiResponseFeedback = "up" | "down";
 
 export interface AiResponseSource {
   id: string;
@@ -65,44 +104,84 @@ export interface AiResponseTool {
   detail?: string;
 }
 
-export interface AiResponseProps {
+/** 组件数据模型：一次 AI 回复的正文、工具调用与参考来源 */
+export interface AiResponseData {
   /** 流式或完整 Markdown 回复内容 */
   content: string;
-  /** 当前生成状态 */
-  status?: AiResponseStatus;
+  /** 本次回复用到的工具列表 */
+  tools?: AiResponseTool[];
+  /** 本次回复引用的参考来源 */
+  sources?: AiResponseSource[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AiResponseLabels extends DataStateLabels {
+  /** 未提供 model 时的助手名称 */
+  assistant: string;
+  /** 加载态（尚未产生正文）的状态提示 */
+  generating: string;
+  /** 流式输出中的状态提示 */
+  streaming: string;
+  /** 错误态的顶栏状态提示 */
+  interrupted: string;
+  /** 工具摘要按钮 */
+  toolsSummary: (count: number) => string;
+  /** 参考来源按钮 */
+  sourcesSummary: (count: number) => string;
+  /** 复制回复按钮的无障碍名称 */
+  copy: string;
+  /** 复制代码块按钮的无障碍名称 */
+  copyCode: string;
+  /** 重新生成按钮的无障碍名称 */
+  regenerate: string;
+  /** 赞 / 踩按钮的无障碍名称 */
+  feedbackUp: string;
+  feedbackDown: string;
+}
+
+export interface AiResponseBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "onCopy">, DataStatusProps {
+  /** 正文是否仍在流式输出：显示光标并隐藏操作栏 */
+  streaming?: boolean;
   /** 外观变体：card 发丝卡片、ghost 无框流式画布、glass 毛玻璃卡片，默认 card */
   variant?: AiResponseVariant;
   /** 容器内边距密度，默认 md */
   size?: AiResponseSize;
-  /** 显示在顶部的模型或助手名称 */
+  /** 显示在顶部的模型或助手名称，默认取 labels.assistant */
   model?: string;
   /** 可选模型等宽微徽章（如 "200K" / "深度推理"） */
   modelBadge?: string;
   /** 可选耗时或时间戳（如 "1.4s" / "14:25"） */
   timestamp?: string;
-  /** 生成过程中的状态提示文案 */
-  statusLabel?: string;
-  /** 本次回复用到的工具列表 */
-  tools?: AiResponseTool[];
-  /** 是否默认展开工具调用明细，默认 false */
+  /** 受控的工具明细展开状态 */
+  toolsOpen?: boolean;
+  /** 非受控的工具明细初始展开状态，默认 false */
   defaultToolsOpen?: boolean;
-  /** 本次回复引用的参考来源 */
-  sources?: AiResponseSource[];
-  /** 是否默认展开参考来源卡片，默认 false */
+  onToolsOpenChange?: (open: boolean) => void;
+  /** 受控的参考来源展开状态 */
+  sourcesOpen?: boolean;
+  /** 非受控的参考来源初始展开状态，默认 false */
   defaultSourcesOpen?: boolean;
-  /** 错误态时的报错文案 */
-  errorMessage?: string;
-  /** 触发重新生成 */
+  onSourcesOpenChange?: (open: boolean) => void;
+  /** 受控的反馈投票 */
+  feedback?: AiResponseFeedback | null;
+  /** 非受控的初始反馈投票 */
+  defaultFeedback?: AiResponseFeedback | null;
+  /** 投票变化回调；提供时渲染赞 / 踩按钮 */
+  onFeedbackChange?: (feedback: AiResponseFeedback) => void;
+  /** 重新生成；提供时渲染重新生成按钮 */
   onRegenerate?: () => void;
-  /** 触发反馈（点赞 / 点踩） */
-  onFeedback?: (type: "up" | "down") => void;
-  /** 复制正文后的回调 */
+  /** 复制正文成功后的回调 */
   onCopy?: (content: string) => void;
-  /** 自定义容器样式 */
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiResponseLabels>;
   /** 自定义子部件组合；留空时渲染标准完整版式 */
   children?: ReactNode;
 }
+
+/** 回复数据由使用者提供（data），或经 adapter 从自有消息结构转换 */
+export type AiResponseProps<TSource = AiResponseData> = AiResponseBaseProps &
+  DataSourceProps<AiResponseData, TSource>;
 
 export interface AiResponseHeaderProps {
   /** 覆盖模型名称 */
@@ -111,8 +190,6 @@ export interface AiResponseHeaderProps {
   modelBadge?: string;
   /** 覆盖时间戳 */
   timestamp?: string;
-  /** 自定义状态提示 */
-  statusLabel?: string;
   className?: string;
 }
 
@@ -131,37 +208,34 @@ export interface AiResponseSourcesProps {
 export interface AiResponseActionsProps {
   className?: string;
 }
+const VOTED_CLASS =
+  "border-border/70 bg-secondary text-foreground dark:border-white/10 dark:bg-white/12";
+
 const FeedbackButtons = ({
   vote,
+  labels,
   onVote,
 }: {
-  vote: "up" | "down" | null;
-  onVote: (next: "up" | "down") => void;
+  vote: AiResponseFeedback | null;
+  labels: AiResponseLabels;
+  onVote: (next: AiResponseFeedback) => void;
 }) => (
   <>
     <button
       type="button"
       onClick={() => onVote("up")}
-      aria-label="有帮助"
+      aria-label={labels.feedbackUp}
       aria-pressed={vote === "up"}
-      className={cn(
-        AI_RESPONSE_ACTION_BTN,
-        vote === "up" &&
-          "border-border/70 bg-secondary text-foreground dark:border-white/10 dark:bg-white/12",
-      )}
+      className={cn(AI_RESPONSE_ACTION_BTN, vote === "up" && VOTED_CLASS)}
     >
       <ThumbsUp className="size-3.5" />
     </button>
     <button
       type="button"
       onClick={() => onVote("down")}
-      aria-label="需改进"
+      aria-label={labels.feedbackDown}
       aria-pressed={vote === "down"}
-      className={cn(
-        AI_RESPONSE_ACTION_BTN,
-        vote === "down" &&
-          "border-border/70 bg-secondary text-foreground dark:border-white/10 dark:bg-white/12",
-      )}
+      className={cn(AI_RESPONSE_ACTION_BTN, vote === "down" && VOTED_CLASS)}
     >
       <ThumbsDown className="size-3.5" />
     </button>
@@ -188,23 +262,70 @@ const useCopyFeedbackTimer = () => {
   return { copied, flashCopied };
 };
 
+const MarkdownCodeBlock = ({
+  lang,
+  code,
+  copyLabel,
+}: {
+  lang: string;
+  code: string;
+  copyLabel: string;
+}) => {
+  const { copied, flashCopied } = useCopyFeedbackTimer();
+  const handleCopy = async () => {
+    const ok = await copyTextToClipboard(code);
+    if (ok) flashCopied();
+  };
+  return (
+    <div className="my-3.5 overflow-hidden rounded-xl border border-solid border-border/80 bg-muted/35 dark:border-white/10 dark:bg-black/30">
+      <div className="flex items-center justify-between border-b border-solid border-border/70 bg-muted/45 px-3.5 py-1.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <span className="font-mono text-[11px] font-medium text-muted-foreground">
+          {lang || "code"}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={copyLabel}
+          className={cn(AI_RESPONSE_ACTION_BTN, "size-6 rounded-md border-0")}
+        >
+          {copied ? (
+            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <Copy className="size-3.5" />
+          )}
+        </button>
+      </div>
+      <pre
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="m-0 overflow-x-auto px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+};
+
 interface ResponseActionBarProps {
   content: string;
+  labels: AiResponseLabels;
+  feedback: AiResponseFeedback | null;
+  onFeedbackChange?: (type: AiResponseFeedback) => void;
   onRegenerate?: () => void;
-  onFeedback?: (type: "up" | "down") => void;
   onCopy?: (content: string) => void;
   className?: string;
 }
 
 const ResponseActionBar = ({
   content,
+  labels,
+  feedback,
+  onFeedbackChange,
   onRegenerate,
-  onFeedback,
   onCopy,
   className,
 }: ResponseActionBarProps) => {
   const { copied, flashCopied } = useCopyFeedbackTimer();
-  const [vote, setVote] = useState<"up" | "down" | null>(null);
 
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(content);
@@ -213,17 +334,12 @@ const ResponseActionBar = ({
     onCopy?.(content);
   };
 
-  const handleVote = (next: "up" | "down") => {
-    setVote(next);
-    onFeedback?.(next);
-  };
-
   return (
-    <div className={cn("mt-3 flex items-center gap-1", className)}>
+    <div data-slot="ai-response-actions" className={cn("mt-3 flex items-center gap-1", className)}>
       <button
         type="button"
         onClick={handleCopy}
-        aria-label="复制回复内容"
+        aria-label={labels.copy}
         className={AI_RESPONSE_ACTION_BTN}
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -232,18 +348,20 @@ const ResponseActionBar = ({
         <button
           type="button"
           onClick={onRegenerate}
-          aria-label="重新生成"
+          aria-label={labels.regenerate}
           className={AI_RESPONSE_ACTION_BTN}
         >
           <RotateCcw className="size-3.5" />
         </button>
       )}
-      {onFeedback && <FeedbackButtons vote={vote} onVote={handleVote} />}
+      {onFeedbackChange && (
+        <FeedbackButtons vote={feedback} labels={labels} onVote={onFeedbackChange} />
+      )}
     </div>
   );
 };
 const INLINE_RE = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*)/g;
-
+const HEADING_TAGS = ["h2", "h3", "h4"] as const;
 const HEADING_CLASSES = [
   "mt-6 mb-2.5 text-lg font-semibold tracking-tight text-foreground first:mt-0",
   "mt-5 mb-2 text-[15px] font-semibold tracking-tight text-foreground first:mt-0",
@@ -270,6 +388,32 @@ const renderLinkToken = (token: string, key: string): ReactNode => {
   );
 };
 
+const renderInlineToken = (token: string, key: string): ReactNode => {
+  if (token.startsWith("`")) {
+    return (
+      <code
+        key={key}
+        className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[12px] text-foreground dark:bg-white/[0.08]"
+      >
+        {token.slice(1, -1)}
+      </code>
+    );
+  }
+  if (token.startsWith("**")) {
+    return (
+      <strong key={key} className="font-semibold text-foreground">
+        {token.slice(2, -2)}
+      </strong>
+    );
+  }
+  if (token.startsWith("[")) return renderLinkToken(token, key);
+  return (
+    <em key={key} className="italic">
+      {token.slice(1, -1)}
+    </em>
+  );
+};
+
 const renderInline = (text: string, prefix: string): ReactNode[] => {
   const parts: ReactNode[] = [];
   let lastIndex = 0;
@@ -277,87 +421,11 @@ const renderInline = (text: string, prefix: string): ReactNode[] => {
   for (const match of text.matchAll(INLINE_RE)) {
     const start = match.index ?? 0;
     if (start > lastIndex) parts.push(text.slice(lastIndex, start));
-    const token = match[0];
-    const key = `${prefix}-${idx++}`;
-    if (token.startsWith("`")) {
-      parts.push(
-        <code
-          key={key}
-          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[12px] text-foreground dark:bg-white/[0.08]"
-        >
-          {token.slice(1, -1)}
-        </code>,
-      );
-    } else if (token.startsWith("**")) {
-      parts.push(
-        <strong key={key} className="font-semibold text-foreground">
-          {token.slice(2, -2)}
-        </strong>,
-      );
-    } else if (token.startsWith("[")) {
-      parts.push(renderLinkToken(token, key));
-    } else {
-      parts.push(
-        <em key={key} className="italic">
-          {token.slice(1, -1)}
-        </em>,
-      );
-    }
-    lastIndex = start + token.length;
+    parts.push(renderInlineToken(match[0], `${prefix}-${idx++}`));
+    lastIndex = start + match[0].length;
   }
   if (lastIndex < text.length) parts.push(text.slice(lastIndex));
   return parts;
-};
-
-const MarkdownCodeBlock = ({ lang, code }: { lang: string; code: string }) => {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    },
-    [],
-  );
-
-  const handleCopy = async () => {
-    const ok = await copyTextToClipboard(code);
-    if (!ok) return;
-    setCopied(true);
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      setCopied(false);
-    }, 1600);
-  };
-
-  return (
-    <div className="my-3.5 overflow-hidden rounded-xl border border-solid border-border/80 bg-muted/35 dark:border-white/10 dark:bg-black/30">
-      <div className="flex items-center justify-between border-b border-solid border-border/70 bg-muted/45 px-3.5 py-1.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        <span className="font-mono text-[11px] font-medium text-muted-foreground">
-          {lang || "code"}
-        </span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label="复制代码块"
-          className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${AI_RESPONSE_FOCUS_RING}`}
-        >
-          {copied ? (
-            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <Copy className="size-3.5" />
-          )}
-        </button>
-      </div>
-      <pre
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className="m-0 overflow-x-auto px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        <code>{code}</code>
-      </pre>
-    </div>
-  );
 };
 
 const MarkdownTableBlock = ({
@@ -433,23 +501,6 @@ const StreamingCaret = () => (
   />
 );
 
-const MarkdownQuoteBlock = ({
-  text,
-  index,
-  caret,
-}: {
-  text: string;
-  index: number;
-  caret: ReactNode;
-}) => (
-  <blockquote className="my-3 border-l-2 border-solid border-border pl-3.5 text-[13px] leading-relaxed text-muted-foreground dark:border-white/20">
-    {renderInline(text, `q-${index}`)}
-    {caret}
-  </blockquote>
-);
-
-const HEADING_TAGS = ["h2", "h3", "h4"] as const;
-
 const MarkdownHeadingBlock = ({
   level,
   text,
@@ -470,31 +521,65 @@ const MarkdownHeadingBlock = ({
   );
 };
 
-const MarkdownHr = () => (
-  <hr className="my-4 border-0 border-t border-solid border-border/80 dark:border-white/10" />
-);
-
-const MarkdownParagraph = ({
+const MarkdownTextBlock = ({
+  quote,
   text,
   index,
   caret,
 }: {
+  quote?: boolean;
   text: string;
   index: number;
   caret: ReactNode;
-}) => (
-  <p className="my-2.5 text-[14.5px] leading-[1.78] text-foreground/92 first:mt-0 last:mb-0">
-    {renderInline(text, `p-${index}`)}
-    {caret}
-  </p>
-);
+}) =>
+  quote ? (
+    <blockquote className="my-3 border-l-2 border-solid border-border pl-3.5 text-[13px] leading-relaxed text-muted-foreground dark:border-white/20">
+      {renderInline(text, `q-${index}`)}
+      {caret}
+    </blockquote>
+  ) : (
+    <p className="my-2.5 text-[14.5px] leading-[1.78] text-foreground/92 first:mt-0 last:mb-0">
+      {renderInline(text, `p-${index}`)}
+      {caret}
+    </p>
+  );
 
-const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): ReactNode => {
+const renderStructuralBlock = (
+  block: MarkdownBlock,
+  index: number,
+  copyLabel: string,
+): ReactNode => {
+  if (block.type === "code") {
+    return (
+      <MarkdownCodeBlock key={index} lang={block.lang} code={block.code} copyLabel={copyLabel} />
+    );
+  }
+  if (block.type === "hr") {
+    return (
+      <hr
+        key={index}
+        className="my-4 border-0 border-t border-solid border-border/80 dark:border-white/10"
+      />
+    );
+  }
+  if (block.type === "table") {
+    return (
+      <MarkdownTableBlock key={index} headers={block.headers} rows={block.rows} index={index} />
+    );
+  }
+  return null;
+};
+
+const renderBlock = (
+  block: MarkdownBlock,
+  index: number,
+  showCaret: boolean,
+  copyLabel: string,
+): ReactNode => {
+  const structural = renderStructuralBlock(block, index, copyLabel);
+  if (structural) return structural;
   const caret = showCaret ? <StreamingCaret /> : null;
-  if (block.type === "code")
-    return <MarkdownCodeBlock key={index} lang={block.lang} code={block.code} />;
-  if (block.type === "hr") return <MarkdownHr key={index} />;
-  if (block.type === "heading")
+  if (block.type === "heading") {
     return (
       <MarkdownHeadingBlock
         key={index}
@@ -504,9 +589,8 @@ const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): R
         caret={caret}
       />
     );
-  if (block.type === "quote")
-    return <MarkdownQuoteBlock key={index} text={block.text} index={index} caret={caret} />;
-  if (block.type === "list")
+  }
+  if (block.type === "list") {
     return (
       <MarkdownListBlock
         key={index}
@@ -516,19 +600,32 @@ const renderBlock = (block: MarkdownBlock, index: number, showCaret: boolean): R
         caret={caret}
       />
     );
-  if (block.type === "table")
-    return (
-      <MarkdownTableBlock key={index} headers={block.headers} rows={block.rows} index={index} />
-    );
-  return <MarkdownParagraph key={index} text={block.text} index={index} caret={caret} />;
+  }
+  return (
+    <MarkdownTextBlock
+      key={index}
+      quote={block.type === "quote"}
+      text={block.type === "quote" || block.type === "paragraph" ? block.text : ""}
+      index={index}
+      caret={caret}
+    />
+  );
 };
 
-const MarkdownStreamView = ({ content, streaming }: { content: string; streaming: boolean }) => {
+const MarkdownStreamView = ({
+  content,
+  streaming,
+  copyCodeLabel,
+}: {
+  content: string;
+  streaming: boolean;
+  copyCodeLabel: string;
+}) => {
   const blocks = parseMarkdownBlocks(content);
   return (
     <div data-slot="ai-response-markdown">
       {blocks.map((block, index) =>
-        renderBlock(block, index, streaming && index === blocks.length - 1),
+        renderBlock(block, index, streaming && index === blocks.length - 1, copyCodeLabel),
       )}
     </div>
   );
@@ -644,11 +741,14 @@ const parseMarkdownBlocks = (content: string): MarkdownBlock[] => {
   }
   return blocks;
 };
-const ResponseStatusDot = ({ status }: { status: AiResponseStatus }) => {
-  if (status === "error") {
+/** 顶栏状态微标：错误、进行中（加载或流式）与静止三种 */
+type ResponseDotState = "error" | "busy" | "idle";
+
+const ResponseStatusDot = ({ state }: { state: ResponseDotState }) => {
+  if (state === "error") {
     return <AlertCircle aria-hidden="true" className="size-3.5 shrink-0 text-destructive" />;
   }
-  if (status === "generating" || status === "streaming") {
+  if (state === "busy") {
     return (
       <span
         aria-hidden="true"
@@ -667,7 +767,7 @@ const ResponseStatusDot = ({ status }: { status: AiResponseStatus }) => {
 };
 
 const ResponseGeneratingSkeleton = ({ label }: { label: string }) => (
-  <div className="space-y-3 py-1" aria-busy="true">
+  <div data-slot="ai-response-skeleton" className="space-y-3 py-1" aria-busy="true">
     <div className="h-2.5 w-4/5 animate-pulse rounded-full bg-foreground/[0.08] dark:bg-white/10" />
     <div className="h-2.5 w-3/5 animate-pulse rounded-full bg-foreground/[0.06] dark:bg-white/[0.08]" />
     <div className="h-2.5 w-2/5 animate-pulse rounded-full bg-foreground/[0.05] dark:bg-white/[0.06]" />
@@ -719,29 +819,58 @@ const ToolListRow = ({ tool }: { tool: AiResponseTool }) => (
   </li>
 );
 
+const ToolsAnimatedList = ({
+  open,
+  reduced,
+  tools,
+}: {
+  open: boolean;
+  reduced: boolean | null;
+  tools: AiResponseTool[];
+}) => (
+  <AnimatePresence initial={false}>
+    {open && (
+      <motion.ul
+        initial={reduced ? false : { opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: "auto" }}
+        exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+        transition={reduced ? { duration: 0 } : AI_RESPONSE_COLLAPSE_TRANSITION}
+        className="m-0 mt-2 list-none space-y-1.5 overflow-hidden p-0"
+      >
+        {tools.map((tool) => (
+          <ToolListRow key={tool.id} tool={tool} />
+        ))}
+      </motion.ul>
+    )}
+  </AnimatePresence>
+);
+
 const ResponseToolsPanel = ({
   tools,
-  defaultOpen = false,
+  open,
+  summary,
+  onOpenChange,
   className,
 }: {
   tools: AiResponseTool[];
-  defaultOpen?: boolean;
+  open: boolean;
+  summary: (count: number) => string;
+  onOpenChange: (open: boolean) => void;
   className?: string;
 }) => {
-  const [open, setOpen] = useState(defaultOpen);
   const reduced = useReducedMotion();
   if (tools.length === 0) return null;
 
   return (
-    <div className={cn("mt-3.5", className)}>
+    <div data-slot="ai-response-tools" className={cn("mt-3.5", className)}>
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => onOpenChange(!open)}
         className={AI_RESPONSE_TRIGGER_BTN}
       >
         <Wrench aria-hidden="true" className="size-3 text-muted-foreground/85" />
-        <span className="tabular-nums">已调用 {tools.length} 项工具</span>
+        <span className="tabular-nums">{summary(tools.length)}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
@@ -750,21 +879,7 @@ const ResponseToolsPanel = ({
           )}
         />
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.ul
-            initial={reduced ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={reduced ? { duration: 0 } : AI_RESPONSE_COLLAPSE_TRANSITION}
-            className="m-0 mt-2 list-none space-y-1.5 overflow-hidden p-0"
-          >
-            {tools.map((tool) => (
-              <ToolListRow key={tool.id} tool={tool} />
-            ))}
-          </motion.ul>
-        )}
-      </AnimatePresence>
+      <ToolsAnimatedList open={open} reduced={reduced} tools={tools} />
     </div>
   );
 };
@@ -848,14 +963,17 @@ const SourcesAnimatedList = ({
 
 const ResponseSourcesPanel = ({
   sources,
-  defaultOpen = false,
+  open,
+  summary,
+  onOpenChange,
   className,
 }: {
   sources: AiResponseSource[];
-  defaultOpen?: boolean;
+  open: boolean;
+  summary: (count: number) => string;
+  onOpenChange: (open: boolean) => void;
   className?: string;
 }) => {
-  const [open, setOpen] = useState(defaultOpen);
   const reduced = useReducedMotion();
   const validSources = sources
     .map((src) => ({ source: src, cleaned: safeHref(src.url) }))
@@ -865,6 +983,7 @@ const ResponseSourcesPanel = ({
 
   return (
     <div
+      data-slot="ai-response-sources"
       className={cn(
         "mt-4 border-t border-solid border-border/75 pt-3.5 dark:border-white/10",
         className,
@@ -873,11 +992,11 @@ const ResponseSourcesPanel = ({
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => onOpenChange(!open)}
         className={AI_RESPONSE_TRIGGER_BTN}
       >
         <Link2 aria-hidden="true" className="size-3 text-muted-foreground/85" />
-        <span className="tabular-nums">参考来源（{validSources.length}）</span>
+        <span className="tabular-nums">{summary(validSources.length)}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
@@ -959,19 +1078,27 @@ const copyTextToClipboard = async (text: string): Promise<boolean> => {
 };
 interface AiResponseContextValue {
   content: string;
-  status: AiResponseStatus;
+  tools: AiResponseTool[];
+  sources: AiResponseSource[];
+  status: DataStatus;
+  streaming: boolean;
+  error?: ReactNode;
+  onRetry?: () => void;
+  loadingState?: ReactNode;
+  emptyState?: ReactNode;
+  errorState?: ReactNode;
   model: string;
   modelBadge?: string;
   timestamp?: string;
-  statusLabel?: string;
-  tools: AiResponseTool[];
-  defaultToolsOpen: boolean;
-  sources: AiResponseSource[];
-  defaultSourcesOpen: boolean;
-  errorMessage?: string;
+  toolsOpen: boolean;
+  onToolsOpenChange: (open: boolean) => void;
+  sourcesOpen: boolean;
+  onSourcesOpenChange: (open: boolean) => void;
+  feedback: AiResponseFeedback | null;
+  onFeedbackChange?: (type: AiResponseFeedback) => void;
   onRegenerate?: () => void;
-  onFeedback?: (type: "up" | "down") => void;
   onCopy?: (content: string) => void;
+  labels: AiResponseLabels;
 }
 
 const ResponseCtx = createContext<AiResponseContextValue | null>(null);
@@ -982,10 +1109,34 @@ export const useAiResponse = () => {
   return ctx;
 };
 
-const defaultStatusLabel = (status: AiResponseStatus) => {
-  if (status === "generating") return "正在构思回复…";
-  if (status === "streaming") return "正在生成…";
-  if (status === "error") return "生成中断";
+const OWN_KEYS = new Set(
+  "data adapter status error onRetry loadingState emptyState errorState streaming variant size model modelBadge timestamp toolsOpen defaultToolsOpen onToolsOpenChange sourcesOpen defaultSourcesOpen onSourcesOpenChange feedback defaultFeedback onFeedbackChange onRegenerate onCopy labels className children".split(
+    " ",
+  ),
+);
+
+function stripAiResponseProps<TSource>(props: AiResponseProps<TSource>) {
+  const rest: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(props)) {
+    if (!OWN_KEYS.has(key)) rest[key] = val;
+  }
+  return rest;
+}
+
+const resolveDotState = (status: DataStatus, streaming: boolean): ResponseDotState => {
+  if (status === "error") return "error";
+  if (status === "loading" || (status === "success" && streaming)) return "busy";
+  return "idle";
+};
+
+const resolveHeaderStatusText = (
+  status: DataStatus,
+  streaming: boolean,
+  labels: AiResponseLabels,
+): string => {
+  if (status === "loading") return labels.generating;
+  if (status === "error") return labels.interrupted;
+  if (status === "success" && streaming) return labels.streaming;
   return "";
 };
 
@@ -993,18 +1144,20 @@ export const AiResponseHeader = ({
   model,
   modelBadge,
   timestamp,
-  statusLabel,
   className,
 }: AiResponseHeaderProps) => {
   const ctx = useAiResponse();
-  const label = statusLabel ?? ctx.statusLabel ?? defaultStatusLabel(ctx.status);
+  const statusText = resolveHeaderStatusText(ctx.status, ctx.streaming, ctx.labels);
   const badge = modelBadge ?? ctx.modelBadge;
   const time = timestamp ?? ctx.timestamp;
 
   return (
-    <div className={cn("mb-3 flex items-center justify-between gap-2 select-none", className)}>
+    <div
+      data-slot="ai-response-header"
+      className={cn("mb-3 flex items-center justify-between gap-2 select-none", className)}
+    >
       <div className="flex min-w-0 items-center gap-2">
-        <ResponseStatusDot status={ctx.status} />
+        <ResponseStatusDot state={resolveDotState(ctx.status, ctx.streaming)} />
         <span className="truncate text-[13px] font-medium tracking-tight text-foreground">
           {model ?? ctx.model}
         </span>
@@ -1015,7 +1168,7 @@ export const AiResponseHeader = ({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-        {label && <span>{label}</span>}
+        {statusText && <span>{statusText}</span>}
         {time && <span className="font-mono text-[11px] tabular-nums">{time}</span>}
       </div>
     </div>
@@ -1023,100 +1176,163 @@ export const AiResponseHeader = ({
 };
 
 export const AiResponseContent = ({ className }: AiResponseContentProps) => {
-  const { content, status, statusLabel, errorMessage, onRegenerate } = useAiResponse();
-
-  if (status === "error") {
-    return (
-      <div
-        role="alert"
-        className={cn(
-          "flex flex-wrap items-center justify-between gap-3 rounded-lg border border-solid border-destructive/35 bg-destructive/[0.06] px-3.5 py-2.5 text-xs text-foreground dark:border-destructive/50 dark:bg-destructive/12",
-          className,
-        )}
-      >
-        <span className="text-destructive">{errorMessage ?? "回复生成失败，请稍后重试。"}</span>
-        {onRegenerate && (
-          <button
-            type="button"
-            onClick={onRegenerate}
-            className={cn(
-              "h-7 cursor-pointer rounded-lg border border-solid border-destructive/40 bg-transparent px-2.5 font-sans text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 dark:border-destructive/60",
-              AI_RESPONSE_FOCUS_RING,
-            )}
-          >
-            重试
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  if (status === "generating" && !content.trim()) {
-    return <ResponseGeneratingSkeleton label={statusLabel ?? defaultStatusLabel("generating")} />;
-  }
-
+  const ctx = useAiResponse();
   return (
-    <div className={className}>
-      <MarkdownStreamView content={content} streaming={status === "streaming"} />
-    </div>
+    <DataState
+      status={ctx.status}
+      error={ctx.error}
+      onRetry={ctx.onRetry}
+      loadingState={
+        ctx.loadingState ?? <ResponseGeneratingSkeleton label={ctx.labels.generating} />
+      }
+      emptyState={ctx.emptyState}
+      errorState={ctx.errorState}
+      labels={ctx.labels}
+      className={className}
+    >
+      <div data-slot="ai-response-content" aria-live="polite" className={className}>
+        <MarkdownStreamView
+          content={ctx.content}
+          streaming={ctx.streaming}
+          copyCodeLabel={ctx.labels.copyCode}
+        />
+      </div>
+    </DataState>
   );
 };
 
 export const AiResponseToolsSummary = ({ className }: AiResponseToolsSummaryProps) => {
-  const { tools, defaultToolsOpen } = useAiResponse();
-  return <ResponseToolsPanel tools={tools} defaultOpen={defaultToolsOpen} className={className} />;
+  const ctx = useAiResponse();
+  if (ctx.status !== "success") return null;
+  return (
+    <ResponseToolsPanel
+      tools={ctx.tools}
+      open={ctx.toolsOpen}
+      summary={ctx.labels.toolsSummary}
+      onOpenChange={ctx.onToolsOpenChange}
+      className={className}
+    />
+  );
 };
 
 export const AiResponseSources = ({ className }: AiResponseSourcesProps) => {
-  const { sources, defaultSourcesOpen } = useAiResponse();
+  const ctx = useAiResponse();
+  if (ctx.status !== "success") return null;
   return (
     <ResponseSourcesPanel
-      sources={sources}
-      defaultOpen={defaultSourcesOpen}
+      sources={ctx.sources}
+      open={ctx.sourcesOpen}
+      summary={ctx.labels.sourcesSummary}
+      onOpenChange={ctx.onSourcesOpenChange}
       className={className}
     />
   );
 };
 
 export const AiResponseActions = ({ className }: AiResponseActionsProps) => {
-  const { content, status, onRegenerate, onFeedback, onCopy } = useAiResponse();
-  if (status === "generating" || status === "streaming" || !content.trim()) return null;
+  const ctx = useAiResponse();
+  if (ctx.status !== "success" || ctx.streaming || !ctx.content.trim()) return null;
   return (
     <ResponseActionBar
-      content={content}
-      onRegenerate={onRegenerate}
-      onFeedback={onFeedback}
-      onCopy={onCopy}
+      content={ctx.content}
+      labels={ctx.labels}
+      feedback={ctx.feedback}
+      onFeedbackChange={ctx.onFeedbackChange}
+      onRegenerate={ctx.onRegenerate}
+      onCopy={ctx.onCopy}
       className={className}
     />
   );
 };
 
-const buildResponseContext = (props: AiResponseProps): AiResponseContextValue => ({
-  content: props.content,
-  status: props.status ?? "complete",
-  model: props.model ?? "Assistant",
-  modelBadge: props.modelBadge,
-  timestamp: props.timestamp,
-  statusLabel: props.statusLabel,
-  tools: props.tools ?? [],
-  defaultToolsOpen: props.defaultToolsOpen ?? false,
-  sources: props.sources ?? [],
-  defaultSourcesOpen: props.defaultSourcesOpen ?? false,
-  errorMessage: props.errorMessage,
-  onRegenerate: props.onRegenerate,
-  onFeedback: props.onFeedback,
-  onCopy: props.onCopy,
-});
+function useControlledToggle(
+  controlled: boolean | undefined,
+  defaultValue: boolean,
+  onChange?: (open: boolean) => void,
+) {
+  const [inner, setInner] = useState(defaultValue);
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (controlled === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [controlled, onChange],
+  );
+  return [controlled ?? inner, setOpen] as const;
+}
 
-export const AiResponse = (props: AiResponseProps) => {
+function useFeedbackControl(
+  props: Pick<AiResponseBaseProps, "feedback" | "defaultFeedback" | "onFeedbackChange">,
+) {
+  const [inner, setInner] = useState<AiResponseFeedback | null>(props.defaultFeedback ?? null);
+  const feedback = props.feedback !== undefined ? props.feedback : inner;
+  const onFeedbackChange = props.onFeedbackChange
+    ? (next: AiResponseFeedback) => {
+        if (props.feedback === undefined) setInner(next);
+        props.onFeedbackChange?.(next);
+      }
+    : undefined;
+  return { feedback, onFeedbackChange };
+}
+
+const isResponseEmpty = (data: AiResponseData | undefined) =>
+  !data || (!data.content.trim() && !data.tools?.length && !data.sources?.length);
+
+function useAiResponseController<TSource>(props: AiResponseProps<TSource>): AiResponseContextValue {
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, isResponseEmpty(adapted));
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_RESPONSE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const [toolsOpen, onToolsOpenChange] = useControlledToggle(
+    props.toolsOpen,
+    props.defaultToolsOpen ?? false,
+    props.onToolsOpenChange,
+  );
+  const [sourcesOpen, onSourcesOpenChange] = useControlledToggle(
+    props.sourcesOpen,
+    props.defaultSourcesOpen ?? false,
+    props.onSourcesOpenChange,
+  );
+  const { feedback, onFeedbackChange } = useFeedbackControl(props);
+
+  return {
+    content: adapted?.content ?? "",
+    tools: adapted?.tools ?? [],
+    sources: adapted?.sources ?? [],
+    status,
+    streaming: Boolean(props.streaming),
+    error: props.error,
+    onRetry: props.onRetry,
+    loadingState: props.loadingState,
+    emptyState: props.emptyState,
+    errorState: props.errorState,
+    model: props.model ?? labels.assistant,
+    modelBadge: props.modelBadge,
+    timestamp: props.timestamp,
+    toolsOpen,
+    onToolsOpenChange,
+    sourcesOpen,
+    onSourcesOpenChange,
+    feedback,
+    onFeedbackChange,
+    onRegenerate: props.onRegenerate,
+    onCopy: props.onCopy,
+    labels,
+  };
+}
+
+export function AiResponse<TSource = AiResponseData>(props: AiResponseProps<TSource>) {
   const variant = props.variant ?? "card";
   const size = props.size ?? "md";
-  const ctxValue = buildResponseContext(props);
+  const ctxValue = useAiResponseController(props);
 
   return (
     <ResponseCtx.Provider value={ctxValue}>
       <article
+        {...stripAiResponseProps(props)}
+        aria-busy={ctxValue.status === "loading" || undefined}
         data-slot="ai-response"
         data-status={ctxValue.status}
         data-variant={variant}
@@ -1139,4 +1355,4 @@ export const AiResponse = (props: AiResponseProps) => {
       </article>
     </ResponseCtx.Provider>
   );
-};
+}

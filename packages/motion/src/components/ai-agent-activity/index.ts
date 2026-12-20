@@ -6,10 +6,13 @@ export {
   useAiAgentActivity,
 } from "./ai-agent-activity.js";
 export type {
+  AiAgentActivityBaseProps,
+  AiAgentActivityData,
   AiAgentActivityDetails,
   AiAgentActivityHeaderProps,
   AiAgentActivityItemData,
   AiAgentActivityItemProps,
+  AiAgentActivityLabels,
   AiAgentActivityProps,
   AiAgentActivityStatus,
   AiAgentActivityTimelineProps,

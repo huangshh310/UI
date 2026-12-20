@@ -272,4 +272,75 @@ describe("Questionnaire", () => {
     const group = screen.getByRole("group", { name: "你的角色是？" });
     expect(group.tagName).toBe("FIELDSET");
   });
+
+  it("支持 disabled、readOnly、required=false 与外部 error", async () => {
+    const user = userEvent.setup();
+    const onAnswersChange = vi.fn<(answers: QuestionnaireAnswers) => void>();
+    const onSubmit = vi.fn<(answers: QuestionnaireAnswers) => void>();
+    render(
+      <Questionnaire
+        questions={BASIC_QUESTIONS}
+        disabled
+        error="提交服务不可用"
+        onAnswersChange={onAnswersChange}
+        onSubmit={onSubmit}
+        data-testid="q-root"
+      />,
+    );
+    const root = screen.getByTestId("q-root");
+    expect(root.getAttribute("data-disabled")).toBe("true");
+    expect(root.getAttribute("data-invalid")).toBe("true");
+    expect(root.hasAttribute("answers")).toBe(false);
+    expect(screen.getByRole("alert").textContent).toContain("提交服务不可用");
+    expect(screen.getByRole("group").getAttribute("aria-invalid")).toBe("true");
+    expect((screen.getByRole("button", { name: "下一步" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+
+    cleanup();
+    render(
+      <Questionnaire
+        questions={BASIC_QUESTIONS}
+        defaultAnswers={{ role: "dev" }}
+        readOnly
+        onAnswersChange={onAnswersChange}
+      />,
+    );
+    await user.click(screen.getByRole("radio", { name: /设计师/ }));
+    expect(onAnswersChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "下一步" }));
+    expect(screen.getByText("团队名称")).toBeTruthy();
+
+    cleanup();
+    render(
+      <Questionnaire
+        questions={[{ name: "team", title: "团队名称", type: "text" }]}
+        required={false}
+        onSubmit={onSubmit}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "提交" }));
+    expect(onSubmit).toHaveBeenCalledWith({});
+  });
+
+  it("支持受控 step、labels 覆盖与空题单空态", async () => {
+    const user = userEvent.setup();
+    const onStepChange = vi.fn<(step: number) => void>();
+    const { rerender } = render(
+      <Questionnaire
+        questions={BASIC_QUESTIONS}
+        defaultAnswers={{ role: "dev" }}
+        step={0}
+        onStepChange={onStepChange}
+        labels={{ next: "Continue", prev: "Back", stepCounter: (cur, total) => `${cur}/${total}` }}
+      />,
+    );
+    expect(screen.getByText("1/3")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onStepChange).toHaveBeenCalledWith(1);
+    expect(screen.getByText("你的角色是？")).toBeTruthy();
+
+    rerender(<Questionnaire questions={[]} labels={{ empty: "暂无问卷题目" }} />);
+    expect(screen.getByText("暂无问卷题目")).toBeTruthy();
+  });
 });

@@ -1,12 +1,6 @@
 /**
  * Marker 的文档数据。
  */
-import MarkerBasicDemo from "@/demos/marker/basic";
-import MarkerChangedFilesDemo from "@/demos/marker/changed-files";
-import MarkerInteractiveDemo from "@/demos/marker/interactive";
-import MarkerPhaseSeparatorsDemo from "@/demos/marker/phase-separators";
-import MarkerRunStatusDemo from "@/demos/marker/run-status";
-import MarkerToolLogDemo from "@/demos/marker/tool-log";
 import type { ComponentDoc } from "./registry.types";
 
 export const MARKER_DOC: ComponentDoc = {
@@ -16,7 +10,6 @@ export const MARKER_DOC: ComponentDoc = {
     "轻量单行状态标记与阶段分隔基元：提供 default、separator、border 三种形态与 MarkerIcon / MarkerContent 组合，适用于代理运行日志、工具调用轨迹与文件变更摘要。",
   category: "display",
   registryName: "marker",
-  dependencies: ["@base-ui/react", "class-variance-authority"],
   usage: `import { GitBranch } from "lucide-react";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 
@@ -41,7 +34,6 @@ export function Demo() {
       description:
         "直观对照 default 纯文本行、separator 左右细线阶段分隔与 border 底边框列表行三种基础形态。",
       file: "marker/basic.tsx",
-      Demo: MarkerBasicDemo,
     },
     {
       slug: "tool-log",
@@ -49,7 +41,6 @@ export function Demo() {
       description:
         "通过 MarkerIcon 固定 16px 图标槽与 MarkerContent 弹性内容区，确保多行工具日志左缘严格对齐。",
       file: "marker/tool-log.tsx",
-      Demo: MarkerToolLogDemo,
       directory: false,
     },
     {
@@ -57,7 +48,6 @@ export function Demo() {
       name: "代理运行状态与实时步骤",
       description: '结合完成、失败徽章与旋转进行态图标（role="status"），清晰呈现实时执行进度。',
       file: "marker/run-status.tsx",
-      Demo: MarkerRunStatusDemo,
       directory: false,
     },
     {
@@ -65,7 +55,6 @@ export function Demo() {
       name: "按阶段分隔的运行日志",
       description: '利用 variant="separator" 将长轨迹划分为「规划」「编辑」「验证」三个可读阶段。',
       file: "marker/phase-separators.tsx",
-      Demo: MarkerPhaseSeparatorsDemo,
       directory: false,
     },
     {
@@ -74,7 +63,6 @@ export function Demo() {
       description:
         '使用 variant="border" 搭配等宽路径、状态徽章与增删行计数，构建清爽的变更文件列表。',
       file: "marker/changed-files.tsx",
-      Demo: MarkerChangedFilesDemo,
       directory: false,
     },
     {
@@ -83,7 +71,6 @@ export function Demo() {
       description:
         "通过 Base UI render 属性将 Marker 渲染为下划线链接或交互按钮，支持键盘焦点环与悬停高亮。",
       file: "marker/interactive.tsx",
-      Demo: MarkerInteractiveDemo,
       directory: false,
     },
   ],

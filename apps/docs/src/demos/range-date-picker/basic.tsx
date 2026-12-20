@@ -3,4 +3,6 @@
  */
 import { RangeDatePicker } from "@matt-ui/ui/catalog";
 
-export const RangeDatePickerBasic = () => <RangeDatePicker fit />;
+const RangeDatePickerBasic = () => <RangeDatePicker fit />;
+
+export default RangeDatePickerBasic;

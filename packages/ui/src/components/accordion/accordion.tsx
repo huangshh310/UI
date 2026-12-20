@@ -117,6 +117,7 @@ export const Accordion = ({
   variant = "default",
   indicator = "chevron",
   className,
+  style,
 }: AccordionProps) => {
   const visualVariant = resolveVariant(variant);
   return (
@@ -129,6 +130,7 @@ export const Accordion = ({
       data-variant={variant}
       data-indicator={indicator}
       className={cn(accordionRootVariants({ variant: visualVariant }), className)}
+      style={style}
     >
       {items.map((item) => (
         <AccordionRow key={item.value} item={item} variant={visualVariant} indicator={indicator} />

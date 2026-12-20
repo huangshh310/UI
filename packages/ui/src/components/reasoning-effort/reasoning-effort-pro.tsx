@@ -11,6 +11,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState }
 import { handleRadioArrowKey } from "./reasoning-effort-core-spring.js";
 import { ReasoningSignalBars } from "./reasoning-effort-popover.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
+import { useEffortLabels } from "./reasoning-effort.labels.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
 
 interface SegmentedProps {
@@ -93,12 +94,13 @@ export const ReasoningEffortSegmented = (p: SegmentedProps) => {
     p.options.findIndex((o) => o.value === p.current),
   );
   const pill = useSegmentedPill(trackRef, refs, activeIdx);
+  const labels = useEffortLabels();
 
   return (
     <div
       ref={trackRef}
       role="radiogroup"
-      aria-label="推理深度分段选项"
+      aria-label={labels.segmented}
       className="relative inline-flex items-center rounded-full border border-solid border-border/90 bg-muted/75 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)] dark:border-white/10 dark:bg-white/[0.05]"
     >
       {pill.ready && (
@@ -152,6 +154,7 @@ export const ReasoningEffortIcon = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const [tipOpen, setTipOpen] = useState(false);
+  const labels = useEffortLabels();
   const idx = Math.max(
     0,
     options.findIndex((o) => o.value === current),
@@ -164,7 +167,7 @@ export const ReasoningEffortIcon = ({
       <button
         type="button"
         disabled={disabled}
-        aria-label={`推理深度：${opt.label}，点击切换下一档`}
+        aria-label={labels.iconTrigger(opt.label)}
         onClick={() => {
           const next = options[(idx + 1) % options.length];
           if (next) onSelect(next.value);
@@ -230,6 +233,7 @@ const BudgetTrack = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const ratio = options.length <= 1 ? 0 : activeIdx / (options.length - 1);
+  const labels = useEffortLabels();
 
   return (
     <div className="relative h-5 w-full rounded-full bg-foreground/[0.08] shadow-[inset_0_1px_1px_rgba(15,23,42,0.06)] focus-within:ring-2 focus-within:ring-[#006aff]/70 dark:bg-white/[0.1]">
@@ -246,7 +250,7 @@ const BudgetTrack = ({
       />
       <input
         type="range"
-        aria-label="思考预算深度"
+        aria-label={labels.budgetTrack}
         aria-valuetext={activeLabel}
         min={0}
         max={Math.max(0, options.length - 1)}
@@ -266,13 +270,11 @@ const BudgetTrack = ({
 export const ReasoningEffortBudget = ({
   current,
   options,
-  budgetLabel,
   disabled,
   onSelect,
 }: {
   current: ReasoningEffortLevel;
   options: ReasoningEffortOption[];
-  budgetLabel: string;
   disabled: boolean;
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
@@ -281,11 +283,12 @@ export const ReasoningEffortBudget = ({
     options.findIndex((o) => o.value === current),
   );
   const opt = options[activeIdx] ?? options[0]!;
+  const labels = useEffortLabels();
 
   return (
     <div className="flex w-full max-w-[320px] flex-col gap-3.5 rounded-2xl border border-solid border-border/90 bg-card p-4 shadow-[0_8px_28px_-14px_rgba(15,23,42,0.14)] dark:border-white/12 dark:shadow-[0_16px_38px_-14px_rgba(0,0,0,0.72)]">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{budgetLabel}</span>
+        <span className="text-xs font-medium text-muted-foreground">{labels.budgetTitle}</span>
         <span className="rounded-md bg-secondary/85 px-2 py-0.5 text-xs font-medium text-foreground dark:bg-white/10">
           {opt.label}
         </span>
@@ -299,13 +302,13 @@ export const ReasoningEffortBudget = ({
       />
       <div className="flex flex-col gap-1.5 border-t border-solid border-border/75 pt-3 text-xs dark:border-white/10">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">预计思考量</span>
+          <span className="text-muted-foreground">{labels.budgetTokens}</span>
           <span className="font-mono font-medium text-foreground tabular-nums">
-            {opt.tokenBudget ?? "—"} tokens
+            {opt.tokenBudget ? labels.budgetTokensValue(opt.tokenBudget) : "—"}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">预计等待</span>
+          <span className="text-muted-foreground">{labels.budgetLatency}</span>
           <span className="font-mono font-medium text-foreground tabular-nums">{opt.latency}</span>
         </div>
       </div>

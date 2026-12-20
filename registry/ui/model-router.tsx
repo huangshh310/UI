@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, ChevronDown, Loader2 } from "lucide-react";
 import {
@@ -12,6 +21,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -302,7 +312,7 @@ export interface RouterModel {
   color?: string;
   /** P95 延迟（单位：秒） */
   p95: number;
-  /** 每 1K tokens 价格（单位：美元） */
+  /** 每 1K tokens 价格 */
   cost: number;
 }
 
@@ -324,18 +334,81 @@ export interface RouterPolicy {
   fallback: RouterFallback;
 }
 
-export interface ModelRouterProps extends Omit<ComponentProps<"section">, "onChange" | "title"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有网关接口转换 */
+export interface ModelRouterData {
   models: readonly RouterModel[];
   strategies: readonly RouterStrategy[];
   live: RouterPolicy;
   version?: number;
   environment?: string;
-  onDeploy?: (policy: RouterPolicy) => void | Promise<void>;
-  onChange?: (policy: RouterPolicy) => void;
-  title?: string;
-  surface?: ModelRouterSurface;
-  currencySymbol?: string;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ModelRouterLabels extends DataStateLabels {
+  title: string;
+  strategyGroup: string;
+  blendedCost: string;
+  costUnit: string;
+  liveStrategy: string;
+  unsavedChanges: string;
+  deltaVsLive: (delta: number) => string;
+  routeColumn: string;
+  shareColumn: string;
+  p95Column: string;
+  costColumn: (currencySymbol: string) => string;
+  latencyUnit: string;
+  fallbackSwitch: string;
+  fallbackLabel: string;
+  fallbackFromLabel: string;
+  fallbackFromHeading: string;
+  fallbackToLabel: string;
+  fallbackToHeading: string;
+  revert: string;
+  deploy: string;
+  deploying: string;
+  deployed: string;
+  footerDeploying: (version: number) => string;
+  footerDirty: (version: number) => string;
+  footerDeployed: (version: number, environment?: string) => string;
+  footerLive: (version: number, environment?: string) => string;
+  announceStrategy: (label: string) => string;
+  announceFallbackEnabled: string;
+  announceFallbackDisabled: string;
+  announceFallbackFrom: string;
+  announceFallbackTo: string;
+  announceReverted: string;
+  announceDeploying: string;
+  announceDeployed: string;
+}
+
+export interface ModelRouterBaseProps
+  extends Omit<ComponentProps<"section">, "onChange" | "title" | "children">, DataStatusProps {
+  /** 面板标题 */
+  title?: ReactNode;
+  /** 运行环境标识（缺省时读取 data.environment） */
+  environment?: string;
+  /** 视觉表面 */
+  surface?: ModelRouterSurface;
+  /** 价格币种符号 */
+  currencySymbol?: string;
+  /** 模型未指定 color 时依次使用的颜色 */
+  palette?: readonly string[];
+  /** 覆盖每 1K tokens 价格格式化 */
+  formatValue?: (cost: number, currencySymbol: string) => string;
+  /** 受控的编辑中策略草稿 */
+  policy?: RouterPolicy;
+  /** 非受控的初始策略草稿（缺省时取 data.live） */
+  defaultPolicy?: RouterPolicy;
+  /** 策略或故障回退变更回调 */
+  onPolicyChange?: (policy: RouterPolicy) => void;
+  /** 部署策略回调；未提供时不渲染部署按钮 */
+  onDeploy?: (policy: RouterPolicy) => void | Promise<void>;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ModelRouterLabels>;
+}
+
+export type ModelRouterProps<TSource = ModelRouterData> = ModelRouterBaseProps &
+  DataSourceProps<ModelRouterData, TSource>;
 function stepStrategyFocus(
   event: KeyboardEvent<HTMLButtonElement>,
   index: number,
@@ -361,15 +434,19 @@ function stepStrategyFocus(
 function StrategyRadioGroup(props: {
   strategies: readonly RouterStrategy[];
   value: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   onChange: (id: string) => void;
 }) {
-  const { strategies, value, surface, onChange } = props;
-  const styles = modelRouterSurfaceStyles[surface];
+  const { strategies, value, view, onChange } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   return (
-    <div role="radiogroup" aria-label="路由策略" className="flex flex-wrap items-center gap-0.5">
+    <div
+      role="radiogroup"
+      aria-label={view.labels.strategyGroup}
+      className="flex flex-wrap items-center gap-0.5"
+    >
       {strategies.map((strategy, index) => {
         const checked = strategy.id === value;
         return (
@@ -402,13 +479,13 @@ function StrategyRadioGroup(props: {
 
 function RouterCardHeader(props: {
   headingId: string;
-  title: string;
+  title: ReactNode;
   environment?: string;
   surface: ModelRouterSurface;
 }) {
   const styles = modelRouterSurfaceStyles[props.surface];
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div data-slot="model-router-header" className="flex items-center justify-between gap-2">
       <h3 id={props.headingId} className="m-0 truncate text-[13px] font-semibold text-foreground">
         {props.title}
       </h3>
@@ -433,14 +510,13 @@ function RouterCardHeader(props: {
 
 interface RouterCostHeaderProps {
   strategies: readonly RouterStrategy[];
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   controller: ModelRouterController;
 }
 
 interface RouterFooterBarProps {
   environment?: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   controller: ModelRouterController;
   deployBtnRef: React.RefObject<HTMLButtonElement | null>;
 }
@@ -448,15 +524,15 @@ interface RouterFooterBarProps {
 function CostDeltaTag({
   delta,
   isDirty,
-  surface,
+  view,
 }: {
   delta: number | null;
   isDirty: boolean;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
 }) {
-  const styles = modelRouterSurfaceStyles[surface];
+  const styles = modelRouterSurfaceStyles[view.surface];
   if (delta === null) {
-    return <span>· {isDirty ? "未保存变更" : "线上策略"}</span>;
+    return <span>· {isDirty ? view.labels.unsavedChanges : view.labels.liveStrategy}</span>;
   }
   return (
     <span
@@ -467,37 +543,32 @@ function CostDeltaTag({
         delta > 0 ? styles.deltaBad : styles.deltaGood,
       )}
     >
-      {delta > 0 ? `+${delta}%` : `${delta}%`} 较线上
+      {view.labels.deltaVsLive(delta)}
     </span>
   );
 }
 
-function RouterCostHeader(props: RouterCostHeaderProps) {
-  const { strategies, surface, currencySymbol, controller } = props;
-  const priceText = formatTokenPrice(controller.draftCost, currencySymbol);
+function RouterCostHeader({ strategies, view, controller }: RouterCostHeaderProps) {
+  const priceText = formatTokenPrice(controller.draftCost, view.currencySymbol, view.formatValue);
 
   return (
     <div data-slot="model-router-cost-row">
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
-          <span>综合成本</span>
-          <CostDeltaTag
-            delta={controller.deltaPercent}
-            isDirty={controller.isDirty}
-            surface={surface}
-          />
+          <span>{view.labels.blendedCost}</span>
+          <CostDeltaTag delta={controller.deltaPercent} isDirty={controller.isDirty} view={view} />
         </div>
         <div className="mt-0.5 flex items-baseline gap-1.5">
           <b data-slot="model-router-price" className="inline-block text-foreground">
             <RollingValue value={priceText} />
           </b>
-          <span className="text-[12px] text-muted-foreground">/ 1K tokens</span>
+          <span className="text-[12px] text-muted-foreground">{view.labels.costUnit}</span>
         </div>
       </div>
       <StrategyRadioGroup
         strategies={strategies}
         value={controller.draft.strategy}
-        surface={surface}
+        view={view}
         onChange={controller.selectStrategy}
       />
     </div>
@@ -508,33 +579,39 @@ function resolveFootCopy(
   state: RouterDeployState,
   version: number,
   environment: string | undefined,
+  labels: ModelRouterLabels,
 ): { dot: "live" | "dirty" | "deploying"; text: string; button: string } {
-  const envSuffix = environment ? ` ${environment}` : "";
   if (state === "deploying") {
-    return { dot: "deploying", text: `策略 v${version} · 部署中…`, button: "部署中" };
+    return { dot: "deploying", text: labels.footerDeploying(version), button: labels.deploying };
   }
   if (state === "dirty") {
-    return { dot: "dirty", text: `策略 v${version} · 未保存变更`, button: "部署策略" };
+    return { dot: "dirty", text: labels.footerDirty(version), button: labels.deploy };
   }
   if (state === "deployed") {
-    return { dot: "live", text: `策略 v${version} · 已部署至${envSuffix}`, button: "已部署" };
+    return {
+      dot: "live",
+      text: labels.footerDeployed(version, environment),
+      button: labels.deployed,
+    };
   }
-  return { dot: "live", text: `策略 v${version} · 线上运行中${envSuffix}`, button: "部署策略" };
+  return { dot: "live", text: labels.footerLive(version, environment), button: labels.deploy };
 }
 
 function FooterActions(props: {
   buttonLabel: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   controller: ModelRouterController;
   deployBtnRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const { buttonLabel, surface, controller, deployBtnRef } = props;
-  const styles = modelRouterSurfaceStyles[surface];
+  const { buttonLabel, view, controller, deployBtnRef } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
   const deployDisabled = !controller.isDirty || controller.deployState === "deploying";
+  const showRevert = controller.isDirty && controller.deployState !== "deploying";
+  if (!showRevert && !controller.canDeploy) return null;
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      {controller.isDirty && controller.deployState !== "deploying" && (
+      {showRevert && (
         <button
           type="button"
           data-slot="model-router-revert"
@@ -544,32 +621,38 @@ function FooterActions(props: {
             styles.revertBtn,
           )}
         >
-          撤销
+          {view.labels.revert}
         </button>
       )}
-      <button
-        ref={deployBtnRef}
-        type="button"
-        aria-disabled={deployDisabled}
-        data-slot="model-router-deploy"
-        onClick={() => void controller.deploy()}
-        className={cn(
-          "inline-flex cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring",
-          styles.deployBtn,
-        )}
-      >
-        {controller.deployState === "deploying" && (
-          <Loader2 aria-hidden="true" data-slot="model-router-spin" className="size-3.5" />
-        )}
-        <span>{buttonLabel}</span>
-      </button>
+      {controller.canDeploy && (
+        <button
+          ref={deployBtnRef}
+          type="button"
+          aria-disabled={deployDisabled}
+          data-slot="model-router-deploy"
+          onClick={() => void controller.deploy()}
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring",
+            styles.deployBtn,
+          )}
+        >
+          {controller.deployState === "deploying" && (
+            <Loader2 aria-hidden="true" data-slot="model-router-spin" className="size-3.5" />
+          )}
+          <span>{buttonLabel}</span>
+        </button>
+      )}
     </div>
   );
 }
 
-function RouterFooterBar(props: RouterFooterBarProps) {
-  const { environment, surface, controller, deployBtnRef } = props;
-  const copy = resolveFootCopy(controller.deployState, controller.version, environment);
+function RouterFooterBar({ environment, view, controller, deployBtnRef }: RouterFooterBarProps) {
+  const copy = resolveFootCopy(
+    controller.deployState,
+    controller.version,
+    environment,
+    view.labels,
+  );
 
   return (
     <div
@@ -589,7 +672,7 @@ function RouterFooterBar(props: RouterFooterBarProps) {
       </div>
       <FooterActions
         buttonLabel={copy.button}
-        surface={surface}
+        view={view}
         controller={controller}
         deployBtnRef={deployBtnRef}
       />
@@ -602,8 +685,7 @@ interface FallbackMenuOptionProps {
   index: number;
   selected: boolean;
   active: boolean;
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   onHover: () => void;
   onPick: () => void;
 }
@@ -614,8 +696,7 @@ interface FallbackMenuListProps {
   value: string;
   activeIndex: number;
   models: readonly RouterModel[];
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   alignRight?: boolean;
   listRef: RefObject<HTMLDivElement | null>;
   onHover: (index: number) => void;
@@ -624,9 +705,9 @@ interface FallbackMenuListProps {
 }
 
 function FallbackMenuOption(props: FallbackMenuOptionProps) {
-  const { id, model, index, selected, active, surface, currencySymbol, onHover, onPick } = props;
-  const styles = modelRouterSurfaceStyles[surface];
-  const color = resolveModelColor(model, index);
+  const { id, model, index, selected, active, view, onHover, onPick } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
+  const color = resolveModelColor(model, index, view.palette);
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- 键盘由父级 listbox 与 aria-activedescendant 管理
@@ -648,7 +729,7 @@ function FallbackMenuOption(props: FallbackMenuOptionProps) {
         <span className="truncate">{model.name}</span>
       </span>
       <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span>{formatTokenPrice(model.cost, currencySymbol)}</span>
+        <span>{formatTokenPrice(model.cost, view.currencySymbol, view.formatValue)}</span>
         {selected && <Check aria-hidden="true" className="size-3.5 text-trail-strong" />}
       </span>
     </div>
@@ -661,15 +742,14 @@ function FallbackMenuList({
   value,
   activeIndex,
   models,
-  surface,
-  currencySymbol,
+  view,
   alignRight,
   listRef,
   onHover,
   onPick,
   onKeyDown,
 }: FallbackMenuListProps) {
-  const styles = modelRouterSurfaceStyles[surface];
+  const styles = modelRouterSurfaceStyles[view.surface];
 
   return (
     <div
@@ -695,8 +775,7 @@ function FallbackMenuList({
             index={index}
             selected={model.id === value}
             active={index === activeIndex}
-            surface={surface}
-            currencySymbol={currencySymbol}
+            view={view}
             onHover={() => onHover(index)}
             onPick={() => onPick(model.id)}
           />
@@ -710,8 +789,7 @@ interface FallbackSelectProps {
   heading: string;
   value: string;
   models: readonly RouterModel[];
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   alignRight?: boolean;
   onSelect: (modelId: string) => void;
 }
@@ -719,8 +797,7 @@ interface FallbackSelectProps {
 interface RouterFallbackBarProps {
   models: readonly RouterModel[];
   fallback: RouterFallback;
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   onToggle: () => void;
   onChangeFrom: (id: string) => void;
   onChangeTo: (id: string) => void;
@@ -732,7 +809,7 @@ interface FallbackTriggerProps {
   open: boolean;
   model: RouterModel | undefined;
   color: string;
-  surface: ModelRouterSurface;
+  view: RouterViewConfig;
   onToggle: () => void;
   onArrowOpen: () => void;
 }
@@ -778,8 +855,8 @@ function useFallbackMenuEffects(
 }
 
 function FallbackTriggerButton(props: FallbackTriggerProps) {
-  const { triggerRef, label, open, model, color, surface, onToggle, onArrowOpen } = props;
-  const styles = modelRouterSurfaceStyles[surface];
+  const { triggerRef, label, open, model, color, view, onToggle, onArrowOpen } = props;
+  const styles = modelRouterSurfaceStyles[view.surface];
 
   return (
     <button
@@ -833,6 +910,7 @@ function handleFallbackMenuKey(
 function useFallbackSelectState(
   models: readonly RouterModel[],
   value: string,
+  palette: readonly string[],
   onSelect: (id: string) => void,
   refs: {
     wrapRef: RefObject<HTMLDivElement | null>;
@@ -847,7 +925,9 @@ function useFallbackSelectState(
     models.findIndex((m) => m.id === value),
   );
   const selectedModel = models[selectedIndex];
-  const color = selectedModel ? resolveModelColor(selectedModel, selectedIndex) : "#0190fe";
+  const color = selectedModel
+    ? resolveModelColor(selectedModel, selectedIndex, palette)
+    : (palette[0] ?? "#0190fe");
 
   useFallbackMenuEffects(open, setOpen, refs);
 
@@ -865,12 +945,16 @@ function useFallbackSelectState(
 }
 
 function FallbackModelSelect(props: FallbackSelectProps) {
-  const { label, heading, value, models, surface, currencySymbol, alignRight, onSelect } = props;
+  const { label, heading, value, models, view, alignRight, onSelect } = props;
   const baseId = useId();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const s = useFallbackSelectState(models, value, onSelect, { wrapRef, triggerRef, listRef });
+  const s = useFallbackSelectState(models, value, view.palette, onSelect, {
+    wrapRef,
+    triggerRef,
+    listRef,
+  });
 
   return (
     <div ref={wrapRef} className="relative min-w-0">
@@ -880,7 +964,7 @@ function FallbackModelSelect(props: FallbackSelectProps) {
         open={s.open}
         model={s.selectedModel}
         color={s.color}
-        surface={surface}
+        view={view}
         onToggle={() => (s.open ? s.setOpen(false) : s.openMenu())}
         onArrowOpen={s.openMenu}
       />
@@ -891,8 +975,7 @@ function FallbackModelSelect(props: FallbackSelectProps) {
           value={value}
           activeIndex={s.activeIndex}
           models={models}
-          surface={surface}
-          currencySymbol={currencySymbol}
+          view={view}
           alignRight={alignRight}
           listRef={listRef}
           onHover={s.setActiveIndex}
@@ -906,14 +989,24 @@ function FallbackModelSelect(props: FallbackSelectProps) {
   );
 }
 
-function FallbackSwitch({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
+function FallbackSwitch({
+  checked,
+  switchLabel,
+  textLabel,
+  onToggle,
+}: {
+  checked: boolean;
+  switchLabel: string;
+  textLabel: string;
+  onToggle: () => void;
+}) {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <button
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label="故障回退"
+        aria-label={switchLabel}
         data-slot="model-router-switch"
         onClick={onToggle}
         className="relative inline-flex shrink-0 cursor-pointer items-center border-0 bg-muted-foreground/30 p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -924,44 +1017,47 @@ function FallbackSwitch({ checked, onToggle }: { checked: boolean; onToggle: () 
           className="pointer-events-none block bg-white shadow-2xs"
         />
       </button>
-      <span className="text-[12px] font-medium text-foreground">回退</span>
+      <span className="text-[12px] font-medium text-foreground">{textLabel}</span>
     </div>
   );
 }
 
 function RouterFallbackBar(props: RouterFallbackBarProps) {
-  const { models, fallback, surface, currencySymbol, onToggle, onChangeFrom, onChangeTo } = props;
+  const { models, fallback, view, onToggle, onChangeFrom, onChangeTo } = props;
   if (models.length < 2) return null;
-  const styles = modelRouterSurfaceStyles[surface];
+  const styles = modelRouterSurfaceStyles[view.surface];
 
   return (
     <div
       data-slot="model-router-fallback"
       className={cn("flex items-center justify-between gap-2", styles.fallbackBar)}
     >
-      <FallbackSwitch checked={fallback.enabled} onToggle={onToggle} />
+      <FallbackSwitch
+        checked={fallback.enabled}
+        switchLabel={view.labels.fallbackSwitch}
+        textLabel={view.labels.fallbackLabel}
+        onToggle={onToggle}
+      />
       <div
         data-slot="model-router-fallback-rules"
         data-off={fallback.enabled ? undefined : "true"}
         className="flex min-w-0 items-center gap-1.5 transition-opacity duration-200"
       >
         <FallbackModelSelect
-          label="当故障模型失败时"
-          heading="当该模型失败时"
+          label={view.labels.fallbackFromLabel}
+          heading={view.labels.fallbackFromHeading}
           value={fallback.from}
           models={models}
-          surface={surface}
-          currencySymbol={currencySymbol}
+          view={view}
           onSelect={onChangeFrom}
         />
         <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         <FallbackModelSelect
-          label="自动切换至"
-          heading="自动切换至"
+          label={view.labels.fallbackToLabel}
+          heading={view.labels.fallbackToHeading}
           value={fallback.to}
           models={models}
-          surface={surface}
-          currencySymbol={currencySymbol}
+          view={view}
           alignRight
           onSelect={onChangeTo}
         />
@@ -972,6 +1068,7 @@ function RouterFallbackBar(props: RouterFallbackBarProps) {
 interface RouterFlowProps {
   models: readonly RouterModel[];
   exactShares: Record<string, number>;
+  palette: readonly string[];
   hoveredId: string | null;
   onHoverChange: (id: string | null) => void;
 }
@@ -1037,6 +1134,7 @@ function measureTrackLength(pathEl: SVGPathElement | undefined, fallback: number
 function FlowRoutePaths(props: {
   model: RouterModel;
   index: number;
+  palette: readonly string[];
   share: number;
   path: string;
   endX: number;
@@ -1046,8 +1144,20 @@ function FlowRoutePaths(props: {
   onEnter: () => void;
   onLeave: () => void;
 }) {
-  const { model, index, share, path, endX, targetY, active, onLineNode, onEnter, onLeave } = props;
-  const color = resolveModelColor(model, index);
+  const {
+    model,
+    index,
+    palette,
+    share,
+    path,
+    endX,
+    targetY,
+    active,
+    onLineNode,
+    onEnter,
+    onLeave,
+  } = props;
+  const color = resolveModelColor(model, index, palette);
   const bandWidth = Number(Math.max(2, 2 + (share / 100) * 16).toFixed(2));
   const routeStyle = { "--mr-c": color } as CSSProperties;
 
@@ -1070,16 +1180,17 @@ function FlowRoutePaths(props: {
 
 function FlowModelLabels(props: {
   models: readonly RouterModel[];
+  palette: readonly string[];
   metrics: ReturnType<typeof computeFlowMetrics>;
   hoveredId: string | null;
   onHoverChange: (id: string | null) => void;
 }) {
-  const { models, metrics, hoveredId, onHoverChange } = props;
+  const { models, palette, metrics, hoveredId, onHoverChange } = props;
   return (
     <>
       {models.map((model, index) => {
         const targetY = models.length === 1 ? metrics.midY : metrics.padY + index * metrics.rowStep;
-        const color = resolveModelColor(model, index);
+        const color = resolveModelColor(model, index, palette);
         return (
           <div
             key={model.id}
@@ -1109,6 +1220,7 @@ function FlowModelLabels(props: {
 function buildFlowTracks(
   models: readonly RouterModel[],
   exactShares: Record<string, number>,
+  palette: readonly string[],
   m: ReturnType<typeof computeFlowMetrics>,
   lineNodes: Record<string, SVGPathElement | undefined>,
 ): FlowTrackDescriptor[] {
@@ -1119,7 +1231,7 @@ function buildFlowTracks(
     return {
       id: model.id,
       d,
-      color: resolveModelColor(model, index),
+      color: resolveModelColor(model, index, palette),
       share: exactShares[model.id] ?? 0,
       length: measureTrackLength(lineNodes[model.id], fallback),
     };
@@ -1131,6 +1243,7 @@ function useFlowStreakEngine(
   lineRefs: React.RefObject<Record<string, SVGPathElement | undefined>>,
   models: readonly RouterModel[],
   exactShares: Record<string, number>,
+  palette: readonly string[],
   width: number,
   hoveredId: string | null,
 ) {
@@ -1140,13 +1253,13 @@ function useFlowStreakEngine(
     const layer = streakLayerRef.current;
     if (!layer) return;
     const metrics = computeFlowMetrics(width, models.length);
-    const tracks = buildFlowTracks(models, exactShares, metrics, lineRefs.current);
+    const tracks = buildFlowTracks(models, exactShares, palette, metrics, lineRefs.current);
     if (!engineRef.current) {
       engineRef.current = createStreakEngine(layer, tracks);
     } else {
       engineRef.current.updateTracks(tracks);
     }
-  }, [streakLayerRef, lineRefs, models, exactShares, width]);
+  }, [streakLayerRef, lineRefs, models, exactShares, palette, width]);
 
   useEffect(() => {
     engineRef.current?.setHovered(hoveredId);
@@ -1161,14 +1274,14 @@ function useFlowStreakEngine(
 }
 
 function RouterFlowDiagram(props: RouterFlowProps) {
-  const { models, exactShares, hoveredId, onHoverChange } = props;
+  const { models, exactShares, palette, hoveredId, onHoverChange } = props;
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const streakLayerRef = useRef<SVGGElement | null>(null);
   const lineRefs = useRef<Record<string, SVGPathElement | undefined>>({});
   const width = useContainerWidth(wrapRef);
   const m = computeFlowMetrics(width, models.length);
 
-  useFlowStreakEngine(streakLayerRef, lineRefs, models, exactShares, width, hoveredId);
+  useFlowStreakEngine(streakLayerRef, lineRefs, models, exactShares, palette, width, hoveredId);
 
   return (
     <div
@@ -1185,6 +1298,7 @@ function RouterFlowDiagram(props: RouterFlowProps) {
               key={model.id}
               model={model}
               index={index}
+              palette={palette}
               share={exactShares[model.id] ?? 0}
               path={buildRoutePath(m.startX, m.midY, m.splitX, m.endX, targetY)}
               endX={m.endX}
@@ -1203,6 +1317,7 @@ function RouterFlowDiagram(props: RouterFlowProps) {
       </svg>
       <FlowModelLabels
         models={models}
+        palette={palette}
         metrics={m}
         hoveredId={hoveredId}
         onHoverChange={onHoverChange}
@@ -1210,10 +1325,61 @@ function RouterFlowDiagram(props: RouterFlowProps) {
     </div>
   );
 }
-const DEFAULT_ROUTE_COLORS = ["#f04438", "#e8b000", "#5fc88a", "#0190fe", "#8b5cf6", "#ec4899"];
+const DEFAULT_ROUTE_COLORS: readonly string[] = [
+  "#f04438",
+  "#e8b000",
+  "#5fc88a",
+  "#0190fe",
+  "#8b5cf6",
+  "#ec4899",
+];
 
-function resolveModelColor(model: RouterModel, index: number): string {
-  return model.color ?? DEFAULT_ROUTE_COLORS[index % DEFAULT_ROUTE_COLORS.length] ?? "#0190fe";
+const DEFAULT_MODEL_ROUTER_LABELS: ModelRouterLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可路由的模型",
+  title: "模型路由器",
+  strategyGroup: "路由策略",
+  blendedCost: "综合成本",
+  costUnit: "/ 1K tokens",
+  liveStrategy: "线上策略",
+  unsavedChanges: "未保存变更",
+  deltaVsLive: (delta) => `${delta > 0 ? `+${delta}%` : `${delta}%`} 较线上`,
+  routeColumn: "路由",
+  shareColumn: "占比",
+  p95Column: "p95",
+  costColumn: (symbol) => `${symbol} / 1K`,
+  latencyUnit: "s",
+  fallbackSwitch: "故障回退",
+  fallbackLabel: "回退",
+  fallbackFromLabel: "当故障模型失败时",
+  fallbackFromHeading: "当该模型失败时",
+  fallbackToLabel: "自动切换至",
+  fallbackToHeading: "自动切换至",
+  revert: "撤销",
+  deploy: "部署策略",
+  deploying: "部署中",
+  deployed: "已部署",
+  footerDeploying: (version) => `策略 v${version} · 部署中…`,
+  footerDirty: (version) => `策略 v${version} · 未保存变更`,
+  footerDeployed: (version, env) => `策略 v${version} · 已部署至${env ? ` ${env}` : ""}`,
+  footerLive: (version, env) => `策略 v${version} · 线上运行中${env ? ` ${env}` : ""}`,
+  announceStrategy: (label) => `已切换策略为 ${label}`,
+  announceFallbackEnabled: "已开启故障回退",
+  announceFallbackDisabled: "已关闭故障回退",
+  announceFallbackFrom: "已更新回退触发模型",
+  announceFallbackTo: "已更新回退目标模型",
+  announceReverted: "已撤销未保存变更",
+  announceDeploying: "正在部署路由策略",
+  announceDeployed: "路由策略已部署",
+};
+
+function resolveModelColor(
+  model: RouterModel,
+  index: number,
+  palette: readonly string[] = DEFAULT_ROUTE_COLORS,
+): string {
+  const source = palette.length > 0 ? palette : DEFAULT_ROUTE_COLORS;
+  return model.color ?? source[index % source.length] ?? "#0190fe";
 }
 
 function readShareValue(rawMap: Record<string, number> | undefined, modelId: string): number {
@@ -1328,8 +1494,18 @@ function isPolicyEqual(a: RouterPolicy, b: RouterPolicy): boolean {
   );
 }
 
-function formatTokenPrice(cost: number, currencySymbol: string): string {
-  return `${currencySymbol}${cost.toFixed(4)}`;
+const DEFAULT_COST_FORMATTER = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+function formatTokenPrice(
+  cost: number,
+  currencySymbol: string,
+  formatValue?: (value: number, symbol: string) => string,
+): string {
+  if (formatValue) return formatValue(cost, currencySymbol);
+  return `${currencySymbol}${DEFAULT_COST_FORMATTER.format(cost)}`;
 }
 
 function buildRoutePath(
@@ -1382,12 +1558,21 @@ function RollingValue({ value, className }: { value: string; className?: string 
 }
 type RouterDeployState = "live" | "dirty" | "deploying" | "deployed";
 
+interface RouterViewConfig {
+  surface: ModelRouterSurface;
+  currencySymbol: string;
+  palette: readonly string[];
+  formatValue?: (cost: number, currencySymbol: string) => string;
+  labels: ModelRouterLabels;
+}
+
 interface ModelRouterController {
   draft: RouterPolicy;
   livePolicy: RouterPolicy;
   version: number;
   deployState: RouterDeployState;
   isDirty: boolean;
+  canDeploy: boolean;
   exactShares: Record<string, number>;
   displayShares: Record<string, number>;
   draftCost: number;
@@ -1403,170 +1588,213 @@ interface ModelRouterController {
   deploy: () => Promise<void>;
 }
 
-function useSyncedLivePolicy(props: ModelRouterProps) {
-  const initialLive = sanitizePolicy(props.live, props.models, props.strategies);
-  const [livePolicy, setLivePolicy] = useState<RouterPolicy>(initialLive);
-  const [draft, setDraft] = useState<RouterPolicy>(initialLive);
-  const [version, setVersion] = useState(props.version ?? 1);
+interface ControllerOptions {
+  data: ModelRouterData | undefined;
+  policy?: RouterPolicy;
+  defaultPolicy?: RouterPolicy;
+  onPolicyChange?: (policy: RouterPolicy) => void;
+  onDeploy?: (policy: RouterPolicy) => void | Promise<void>;
+  labels: ModelRouterLabels;
+  deployBtnRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+const EMPTY_MODELS: readonly RouterModel[] = [];
+const EMPTY_STRATEGIES: readonly RouterStrategy[] = [];
+const EMPTY_POLICY: RouterPolicy = {
+  strategy: "",
+  fallback: { enabled: false, from: "", to: "" },
+};
+
+function useDraftPolicyState(
+  options: ControllerOptions,
+  models: readonly RouterModel[],
+  strategies: readonly RouterStrategy[],
+  livePolicy: RouterPolicy,
+) {
+  const rawLive = options.data?.live;
+  const [innerState, setInnerState] = useState<{
+    baseLive: RouterPolicy | undefined;
+    value: RouterPolicy;
+  }>(() => ({
+    baseLive: rawLive,
+    value: sanitizePolicy(options.defaultPolicy ?? livePolicy, models, strategies),
+  }));
   const [deploying, setDeploying] = useState(false);
   const [justDeployed, setJustDeployed] = useState(false);
-  const prevLiveRef = useRef(props.live);
-  const prevVersionRef = useRef(props.version);
 
-  useEffect(() => {
-    if (props.live !== prevLiveRef.current) {
-      prevLiveRef.current = props.live;
-      const next = sanitizePolicy(props.live, props.models, props.strategies);
-      setLivePolicy(next);
-      setDraft(next);
-      setJustDeployed(false);
-    }
-  }, [props.live, props.models, props.strategies]);
+  const effectiveInner = innerState.baseLive === rawLive ? innerState.value : livePolicy;
+  const draft = useMemo(
+    () => sanitizePolicy(options.policy ?? effectiveInner, models, strategies),
+    [options.policy, effectiveInner, models, strategies],
+  );
+  const setInnerDraft = useCallback(
+    (next: RouterPolicy) => setInnerState({ baseLive: rawLive, value: next }),
+    [rawLive],
+  );
 
-  useEffect(() => {
-    if (props.version !== undefined && props.version !== prevVersionRef.current) {
-      prevVersionRef.current = props.version;
-      setVersion(props.version);
-    }
-  }, [props.version]);
+  return { draft, setInnerDraft, deploying, setDeploying, justDeployed, setJustDeployed };
+}
 
-  return {
-    livePolicy,
-    setLivePolicy,
-    draft,
-    setDraft,
-    version,
-    setVersion,
-    deploying,
-    setDeploying,
-    justDeployed,
-    setJustDeployed,
-  };
+function swapFallbackEndpoint(
+  prev: RouterPolicy["fallback"],
+  field: "from" | "to",
+  value: string,
+  models: readonly RouterModel[],
+) {
+  const next =
+    field === "from"
+      ? { ...prev, from: value, to: prev.to === value ? prev.from : prev.to }
+      : { ...prev, from: prev.from === value ? prev.to : prev.from, to: value };
+  return sanitizeFallback(next, models);
 }
 
 function useRouterDraftActions(
-  props: ModelRouterProps,
-  state: ReturnType<typeof useSyncedLivePolicy>,
+  options: ControllerOptions,
+  models: readonly RouterModel[],
+  strategies: readonly RouterStrategy[],
+  state: ReturnType<typeof useDraftPolicyState>,
   setAnnounce: (msg: string) => void,
 ) {
+  const { policy, onPolicyChange, labels } = options;
+
   const commitDraft = useCallback(
     (next: RouterPolicy, announcement: string) => {
-      const clean = sanitizePolicy(next, props.models, props.strategies);
-      state.setDraft(clean);
+      const clean = sanitizePolicy(next, models, strategies);
+      if (policy === undefined) state.setInnerDraft(clean);
       state.setJustDeployed(false);
-      props.onChange?.(clean);
+      onPolicyChange?.(clean);
       setAnnounce(announcement);
     },
-    [props, setAnnounce, state],
+    [models, onPolicyChange, policy, setAnnounce, state, strategies],
   );
 
   const selectStrategy = useCallback(
     (strategyId: string) => {
-      const label = props.strategies.find((s) => s.id === strategyId)?.label ?? strategyId;
-      commitDraft({ ...state.draft, strategy: strategyId }, `已切换策略为 ${label}`);
+      const label = strategies.find((s) => s.id === strategyId)?.label ?? strategyId;
+      commitDraft({ ...state.draft, strategy: strategyId }, labels.announceStrategy(label));
     },
-    [commitDraft, props.strategies, state.draft],
+    [commitDraft, labels, state.draft, strategies],
   );
 
   const toggleFallback = useCallback(() => {
     const nextEnabled = !state.draft.fallback.enabled;
+    const msg = nextEnabled ? labels.announceFallbackEnabled : labels.announceFallbackDisabled;
     commitDraft(
       { ...state.draft, fallback: { ...state.draft.fallback, enabled: nextEnabled } },
-      nextEnabled ? "已开启故障回退" : "已关闭故障回退",
+      msg,
     );
-  }, [commitDraft, state.draft]);
+  }, [commitDraft, labels, state.draft]);
 
-  const setFallbackFrom = useCallback(
-    (from: string) => {
-      const prev = state.draft.fallback;
-      const to = prev.to === from ? prev.from : prev.to;
-      const fallback = sanitizeFallback({ ...prev, from, to }, props.models);
-      commitDraft({ ...state.draft, fallback }, "已更新回退触发模型");
+  const updateEndpoint = useCallback(
+    (field: "from" | "to", value: string) => {
+      const fallback = swapFallbackEndpoint(state.draft.fallback, field, value, models);
+      const msg = field === "from" ? labels.announceFallbackFrom : labels.announceFallbackTo;
+      commitDraft({ ...state.draft, fallback }, msg);
     },
-    [commitDraft, props.models, state.draft],
+    [commitDraft, labels, models, state.draft],
   );
 
-  const setFallbackTo = useCallback(
-    (to: string) => {
-      const prev = state.draft.fallback;
-      const from = prev.from === to ? prev.to : prev.from;
-      const fallback = sanitizeFallback({ ...prev, from, to }, props.models);
-      commitDraft({ ...state.draft, fallback }, "已更新回退目标模型");
-    },
-    [commitDraft, props.models, state.draft],
-  );
-
-  return { selectStrategy, toggleFallback, setFallbackFrom, setFallbackTo };
+  return {
+    selectStrategy,
+    toggleFallback,
+    setFallbackFrom: (id: string) => updateEndpoint("from", id),
+    setFallbackTo: (id: string) => updateEndpoint("to", id),
+  };
 }
 
-function deriveRouterMetrics(
-  props: ModelRouterProps,
-  state: ReturnType<typeof useSyncedLivePolicy>,
+function useDerivedRouterMetrics(
+  models: readonly RouterModel[],
+  strategies: readonly RouterStrategy[],
+  livePolicy: RouterPolicy,
+  draft: RouterPolicy,
+  deploying: boolean,
+  justDeployed: boolean,
 ) {
-  const draftStrategy = props.strategies.find((s) => s.id === state.draft.strategy);
-  const liveStrategy = props.strategies.find((s) => s.id === state.livePolicy.strategy);
-  const exactShares = normalizeStrategyShares(props.models, draftStrategy);
-  const liveShares = normalizeStrategyShares(props.models, liveStrategy);
-  const displayShares = roundDisplayShares(props.models, exactShares);
-  const draftCost = computeBlendedCost(props.models, exactShares);
-  const liveCost = computeBlendedCost(props.models, liveShares);
-  const isDirty = !isPolicyEqual(state.draft, state.livePolicy);
-  const deltaPercent = isDirty ? computeCostDeltaPercent(draftCost, liveCost) : null;
-  const deployState: RouterDeployState = state.deploying
-    ? "deploying"
-    : isDirty
-      ? "dirty"
-      : state.justDeployed
-        ? "deployed"
-        : "live";
+  return useMemo(() => {
+    const draftStrategy = strategies.find((s) => s.id === draft.strategy);
+    const liveStrategy = strategies.find((s) => s.id === livePolicy.strategy);
+    const exactShares = normalizeStrategyShares(models, draftStrategy);
+    const liveShares = normalizeStrategyShares(models, liveStrategy);
+    const displayShares = roundDisplayShares(models, exactShares);
+    const draftCost = computeBlendedCost(models, exactShares);
+    const liveCost = computeBlendedCost(models, liveShares);
+    const isDirty = !isPolicyEqual(draft, livePolicy);
+    const deltaPercent = isDirty ? computeCostDeltaPercent(draftCost, liveCost) : null;
+    const deployState: RouterDeployState = deploying
+      ? "deploying"
+      : isDirty
+        ? "dirty"
+        : justDeployed
+          ? "deployed"
+          : "live";
 
-  return { exactShares, displayShares, draftCost, isDirty, deltaPercent, deployState };
+    return { exactShares, displayShares, draftCost, isDirty, deltaPercent, deployState };
+  }, [models, strategies, deploying, draft, justDeployed, livePolicy]);
 }
 
-function useModelRouterController(
-  props: ModelRouterProps,
-  deployBtnRef: React.RefObject<HTMLButtonElement | null>,
-): ModelRouterController {
-  const state = useSyncedLivePolicy(props);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [announce, setAnnounce] = useState("");
-  const actions = useRouterDraftActions(props, state, setAnnounce);
-  const metrics = deriveRouterMetrics(props, state);
-
+function useDeployAndRevert(
+  options: ControllerOptions,
+  livePolicy: RouterPolicy,
+  state: ReturnType<typeof useDraftPolicyState>,
+  isDirty: boolean,
+  setAnnounce: (msg: string) => void,
+) {
   const revert = () => {
-    state.setDraft(state.livePolicy);
+    if (options.policy === undefined) state.setInnerDraft(livePolicy);
     state.setJustDeployed(false);
-    props.onChange?.(state.livePolicy);
-    setAnnounce("已撤销未保存变更");
-    deployBtnRef.current?.focus();
+    options.onPolicyChange?.(livePolicy);
+    setAnnounce(options.labels.announceReverted);
+    options.deployBtnRef.current?.focus();
   };
 
   const deploy = async () => {
-    if (!metrics.isDirty || state.deploying) return;
+    if (!options.onDeploy || !isDirty || state.deploying) return;
     state.setDeploying(true);
-    setAnnounce("正在部署路由策略");
+    setAnnounce(options.labels.announceDeploying);
     try {
-      await props.onDeploy?.(state.draft);
-      state.setLivePolicy(state.draft);
-      state.setVersion((prev) => prev + 1);
+      await options.onDeploy(state.draft);
       state.setJustDeployed(true);
-      setAnnounce("路由策略已部署");
+      setAnnounce(options.labels.announceDeployed);
     } finally {
       state.setDeploying(false);
     }
   };
 
+  return { revert, deploy };
+}
+
+function useModelRouterController(options: ControllerOptions): ModelRouterController {
+  const models = options.data?.models ?? EMPTY_MODELS;
+  const strategies = options.data?.strategies ?? EMPTY_STRATEGIES;
+  const livePolicy = useMemo(
+    () => sanitizePolicy(options.data?.live ?? EMPTY_POLICY, models, strategies),
+    [models, options.data?.live, strategies],
+  );
+  const state = useDraftPolicyState(options, models, strategies, livePolicy);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const actions = useRouterDraftActions(options, models, strategies, state, setAnnounce);
+  const metrics = useDerivedRouterMetrics(
+    models,
+    strategies,
+    livePolicy,
+    state.draft,
+    state.deploying,
+    state.justDeployed,
+  );
+  const lifecycle = useDeployAndRevert(options, livePolicy, state, metrics.isDirty, setAnnounce);
+
   return {
     draft: state.draft,
-    livePolicy: state.livePolicy,
-    version: state.version,
+    livePolicy,
+    version: options.data?.version ?? 1,
+    canDeploy: Boolean(options.onDeploy),
     ...metrics,
     hoveredId,
     announce,
     setHoveredId,
     ...actions,
-    revert,
-    deploy,
+    ...lifecycle,
   };
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -1793,8 +2021,7 @@ function createStreakEngine(
 interface RouterTableProps {
   models: readonly RouterModel[];
   displayShares: Record<string, number>;
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   hoveredId: string | null;
   onHoverChange: (id: string | null) => void;
 }
@@ -1804,7 +2031,7 @@ interface RouterTableRowProps {
   index: number;
   share: number;
   showP95: boolean;
-  currencySymbol: string;
+  view: RouterViewConfig;
   isHovered: boolean;
   onEnter: () => void;
   onLeave: () => void;
@@ -1831,8 +2058,8 @@ function ShareMeterCell({ share, color }: { share: number; color: string }) {
 }
 
 function RouterTableRow(props: RouterTableRowProps) {
-  const { model, index, share, showP95, currencySymbol, isHovered, onEnter, onLeave } = props;
-  const color = resolveModelColor(model, index);
+  const { model, index, share, showP95, view, isHovered, onEnter, onLeave } = props;
+  const color = resolveModelColor(model, index, view.palette);
 
   return (
     <tr
@@ -1855,17 +2082,19 @@ function RouterTableRow(props: RouterTableRowProps) {
       <ShareMeterCell share={share} color={color} />
       {showP95 && (
         <td data-slot="model-router-p95" className="text-muted-foreground">
-          {model.p95.toFixed(2)} s
+          {model.p95.toFixed(2)} {view.labels.latencyUnit}
         </td>
       )}
-      <td className="text-muted-foreground">{formatTokenPrice(model.cost, currencySymbol)}</td>
+      <td className="text-muted-foreground">
+        {formatTokenPrice(model.cost, view.currencySymbol, view.formatValue)}
+      </td>
     </tr>
   );
 }
 
 function RouterRoutesTable(props: RouterTableProps) {
-  const { models, displayShares, surface, currencySymbol, hoveredId, onHoverChange } = props;
-  const showP95 = surface === "clean";
+  const { models, displayShares, view, hoveredId, onHoverChange } = props;
+  const showP95 = view.surface === "clean";
 
   return (
     <table
@@ -1876,15 +2105,15 @@ function RouterRoutesTable(props: RouterTableProps) {
       <thead>
         <tr className="text-muted-foreground">
           <th scope="col" className="text-foreground">
-            路由
+            {view.labels.routeColumn}
           </th>
-          <th scope="col">占比</th>
+          <th scope="col">{view.labels.shareColumn}</th>
           {showP95 && (
             <th scope="col" data-slot="model-router-p95">
-              p95
+              {view.labels.p95Column}
             </th>
           )}
-          <th scope="col">{currencySymbol} / 1K</th>
+          <th scope="col">{view.labels.costColumn(view.currencySymbol)}</th>
         </tr>
       </thead>
       <tbody>
@@ -1895,7 +2124,7 @@ function RouterRoutesTable(props: RouterTableProps) {
             index={index}
             share={displayShares[model.id] ?? 0}
             showP95={showP95}
-            currencySymbol={currencySymbol}
+            view={view}
             isHovered={hoveredId === model.id}
             onEnter={() => onHoverChange(model.id)}
             onLeave={() => onHoverChange(null)}
@@ -1905,75 +2134,88 @@ function RouterRoutesTable(props: RouterTableProps) {
     </table>
   );
 }
-function extractSectionProps(props: ModelRouterProps) {
+function extractSectionProps<TSource>(props: ModelRouterProps<TSource>) {
   const {
-    models: _m,
-    strategies: _s,
-    live: _l,
-    version: _v,
-    environment: _e,
-    onDeploy: _od,
-    onChange: _oc,
-    title: _t,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    environment: _env,
     surface: _sf,
     currencySymbol: _cs,
+    palette: _palette,
+    formatValue: _fv,
+    policy: _policy,
+    defaultPolicy: _dp,
+    onPolicyChange: _opc,
+    onDeploy: _od,
+    labels: _labels,
     className: _cn,
     ...rest
   } = props;
   return rest;
 }
 
-interface RouterBodyProps {
-  routerProps: ModelRouterProps;
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+function useRouterViewConfig(props: ModelRouterBaseProps): RouterViewConfig {
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MODEL_ROUTER_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const surface = props.surface ?? "clean";
+  return useMemo(
+    () => ({
+      surface,
+      currencySymbol: props.currencySymbol ?? "$",
+      palette: props.palette ?? DEFAULT_ROUTE_COLORS,
+      formatValue: props.formatValue,
+      labels,
+    }),
+    [surface, props.currencySymbol, props.palette, props.formatValue, labels],
+  );
+}
+
+interface RouterContentProps {
+  data: ModelRouterData;
+  environment?: string;
+  view: RouterViewConfig;
   controller: ModelRouterController;
   deployBtnRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-function RouterBody(props: RouterBodyProps) {
-  const { routerProps, surface, currencySymbol, controller, deployBtnRef } = props;
-  if (routerProps.models.length === 0) {
-    return (
-      <div className="mt-3 rounded-[10px] bg-muted/50 px-4 py-8 text-center text-[13px] text-muted-foreground">
-        暂无可路由的模型
-      </div>
-    );
-  }
+function RouterContent({ data, environment, view, controller, deployBtnRef }: RouterContentProps) {
   return (
     <>
-      <RouterCostHeader
-        strategies={routerProps.strategies}
-        surface={surface}
-        currencySymbol={currencySymbol}
-        controller={controller}
-      />
+      <RouterCostHeader strategies={data.strategies} view={view} controller={controller} />
       <RouterFlowDiagram
-        models={routerProps.models}
+        models={data.models}
         exactShares={controller.exactShares}
+        palette={view.palette}
         hoveredId={controller.hoveredId}
         onHoverChange={controller.setHoveredId}
       />
       <RouterRoutesTable
-        models={routerProps.models}
+        models={data.models}
         displayShares={controller.displayShares}
-        surface={surface}
-        currencySymbol={currencySymbol}
+        view={view}
         hoveredId={controller.hoveredId}
         onHoverChange={controller.setHoveredId}
       />
       <RouterFallbackBar
-        models={routerProps.models}
+        models={data.models}
         fallback={controller.draft.fallback}
-        surface={surface}
-        currencySymbol={currencySymbol}
+        view={view}
         onToggle={controller.toggleFallback}
         onChangeFrom={controller.setFallbackFrom}
         onChangeTo={controller.setFallbackTo}
       />
       <RouterFooterBar
-        environment={routerProps.environment}
-        surface={surface}
+        environment={environment}
+        view={view}
         controller={controller}
         deployBtnRef={deployBtnRef}
       />
@@ -1981,34 +2223,98 @@ function RouterBody(props: RouterBodyProps) {
   );
 }
 
-export function ModelRouter(props: ModelRouterProps) {
-  const surface = props.surface ?? "clean";
-  const title = props.title ?? "模型路由器";
-  const currencySymbol = props.currencySymbol ?? "$";
-  const headingId = useId();
+function RouterDataRegion({
+  props,
+  adapted,
+  status,
+  environment,
+  view,
+  controller,
+  deployBtnRef,
+}: {
+  props: ModelRouterBaseProps;
+  adapted: ModelRouterData | undefined;
+  status: ReturnType<typeof resolveDataStatus>;
+  environment?: string;
+  view: RouterViewConfig;
+  controller: ModelRouterController;
+  deployBtnRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+      className="mt-3"
+    >
+      {adapted && (
+        <RouterContent
+          data={adapted}
+          environment={environment}
+          view={view}
+          controller={controller}
+          deployBtnRef={deployBtnRef}
+        />
+      )}
+    </DataState>
+  );
+}
+
+function useRouterCard(props: ModelRouterBaseProps, data: ModelRouterData | undefined) {
+  const view = useRouterViewConfig(props);
   const deployBtnRef = useRef<HTMLButtonElement | null>(null);
-  const controller = useModelRouterController(props, deployBtnRef);
-  const styles = modelRouterSurfaceStyles[surface];
+  const controller = useModelRouterController({
+    data,
+    policy: props.policy,
+    defaultPolicy: props.defaultPolicy,
+    onPolicyChange: props.onPolicyChange,
+    onDeploy: props.onDeploy,
+    labels: view.labels,
+    deployBtnRef,
+  });
+  return { view, deployBtnRef, controller };
+}
+
+export function ModelRouter<TSource = ModelRouterData>(props: ModelRouterProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !adapted || adapted.models.length === 0);
+  const { view, deployBtnRef, controller } = useRouterCard(props, adapted);
+  const headingId = useId();
+  const environment = props.environment ?? adapted?.environment;
+  const rootClass = cn(
+    "font-sans [&_*]:box-border",
+    modelRouterSurfaceStyles[view.surface].root,
+    props.className,
+  );
 
   return (
     <section
       aria-labelledby={headingId}
+      aria-busy={status === "loading" || undefined}
       data-slot="model-router"
-      data-surface={surface}
-      className={cn("font-sans [&_*]:box-border", styles.root, props.className)}
+      data-surface={view.surface}
+      data-status={status}
+      className={rootClass}
       {...extractSectionProps(props)}
     >
       <style>{modelRouterStyles}</style>
       <RouterCardHeader
         headingId={headingId}
-        title={title}
-        environment={props.environment}
-        surface={surface}
+        title={props.title ?? view.labels.title}
+        environment={environment}
+        surface={view.surface}
       />
-      <RouterBody
-        routerProps={props}
-        surface={surface}
-        currencySymbol={currencySymbol}
+      <RouterDataRegion
+        props={props}
+        adapted={adapted}
+        status={status}
+        environment={environment}
+        view={view}
         controller={controller}
         deployBtnRef={deployBtnRef}
       />

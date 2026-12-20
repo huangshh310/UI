@@ -1,9 +1,16 @@
 import { cn } from "@matt-ui/utils";
 import { CircleDot, GitBranch, GitMerge, GitPullRequest, Users } from "lucide-react";
-import type { AgentIssue } from "./agent-issue-stack.types.js";
-import { issueLevels } from "./agent-issue-stack.variants.js";
+import { issuePriorityLabel } from "./agent-issue-stack.model.js";
+import type { AgentIssue, AgentIssueStackLabels } from "./agent-issue-stack.types.js";
+import { issueLevelBars } from "./agent-issue-stack.variants.js";
+
 const issueRefs = { pr: GitPullRequest, merged: GitMerge, branch: GitBranch };
-const issueAmounts = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+export interface IssueViewConfig {
+  labels: AgentIssueStackLabels;
+  formatValue: (value: number) => string;
+}
+
 function IssueTile({ issue }: { issue: AgentIssue }) {
   return (
     <span
@@ -18,6 +25,7 @@ function IssueTile({ issue }: { issue: AgentIssue }) {
     </span>
   );
 }
+
 function IssueReference({ item }: { item: NonNullable<AgentIssue["ref"]> }) {
   const Icon = issueRefs[item.kind];
   return (
@@ -27,10 +35,18 @@ function IssueReference({ item }: { item: NonNullable<AgentIssue["ref"]> }) {
     </span>
   );
 }
-function IssuePriority({ priority }: { priority: NonNullable<AgentIssue["priority"]> }) {
-  const { text, bars } = issueLevels[priority];
+
+function IssuePriority({
+  priority,
+  labels,
+}: {
+  priority: NonNullable<AgentIssue["priority"]>;
+  labels: AgentIssueStackLabels;
+}) {
+  const text = issuePriorityLabel(priority, labels);
+  const bars = issueLevelBars[priority];
   return (
-    <span className="inline-flex items-center gap-1.5" title={"优先级：" + text}>
+    <span className="inline-flex items-center gap-1.5" title={labels.priorityTitle(text)}>
       <svg
         aria-hidden
         width="14"
@@ -51,33 +67,46 @@ function IssuePriority({ priority }: { priority: NonNullable<AgentIssue["priorit
           />
         ))}
       </svg>
-      <span className="sr-only">优先级：</span>
+      <span className="sr-only">{labels.priorityLabel}</span>
       {text}
     </span>
   );
 }
-function IssueImpact({ issue }: { issue: AgentIssue }) {
-  if (issue.users !== undefined)
+
+function IssueImpact({ issue, view }: { issue: AgentIssue; view: IssueViewConfig }) {
+  if (issue.users !== undefined) {
+    const formatted = view.formatValue(issue.users);
     return (
-      <span className="inline-flex items-center gap-1" title={"影响 " + issue.users + " 位用户"}>
+      <span
+        className="inline-flex items-center gap-1"
+        title={view.labels.impactUsersTitle(formatted)}
+      >
         <Users size={13} aria-hidden />
-        <span className="sr-only">影响用户：</span>
-        {issueAmounts.format(issue.users)}
+        <span className="sr-only">{view.labels.impactUsersPrefix}</span>
+        {formatted}
       </span>
     );
+  }
   if (!issue.diff) return null;
-  const { add, del } = issue.diff;
+  const addText = view.formatValue(issue.diff.add);
+  const delText = view.formatValue(issue.diff.del);
   return (
-    <span className="tabular-nums" title={"新增 " + add + " 行，删除 " + del + " 行"}>
-      <span className="sr-only">代码变更：</span>+{issueAmounts.format(add)} −
-      {issueAmounts.format(del)}
+    <span className="tabular-nums" title={view.labels.diffTitle(addText, delText)}>
+      <span className="sr-only">{view.labels.diffPrefix}</span>+{addText} −{delText}
     </span>
   );
 }
-function IssueOwner({ owner }: { owner: NonNullable<AgentIssue["owner"]> }) {
+
+function IssueOwner({
+  owner,
+  labels,
+}: {
+  owner: NonNullable<AgentIssue["owner"]>;
+  labels: AgentIssueStackLabels;
+}) {
   let seed = 5381;
   for (let i = 0; i < owner.id.length; i++) seed = (seed * 33) ^ owner.id.charCodeAt(i);
-  const label = owner.name + (owner.working ? " 处理中" : "");
+  const label = owner.working ? labels.ownerWorking(owner.name) : owner.name;
   return (
     <span title={label} className="ml-auto flex min-w-0 items-center gap-1.5">
       <span className="truncate">{label}</span>
@@ -109,6 +138,7 @@ function IssueOwner({ owner }: { owner: NonNullable<AgentIssue["owner"]> }) {
     </span>
   );
 }
+
 export function IssueStrip({ issue }: { issue: AgentIssue }) {
   return (
     <div data-issue-strip="" className="flex h-11 w-full items-center gap-2 px-2.5">
@@ -124,9 +154,10 @@ export function IssueStrip({ issue }: { issue: AgentIssue }) {
     </div>
   );
 }
-export function IssueCard({ issue }: { issue: AgentIssue }) {
+
+export function IssueCard({ issue, view }: { issue: AgentIssue; view: IssueViewConfig }) {
   return (
-    <div className="flex h-[164px] w-full flex-col px-4 py-3.5">
+    <div data-slot="agent-issue-stack-card" className="flex h-[164px] w-full flex-col px-4 py-3.5">
       <div className="flex items-center gap-2">
         <IssueTile issue={issue} />
         {issue.ref && <IssueReference item={issue.ref} />}
@@ -142,9 +173,9 @@ export function IssueCard({ issue }: { issue: AgentIssue }) {
         {issue.text}
       </div>
       <div className="mt-auto flex items-center gap-2.5 whitespace-nowrap">
-        <IssuePriority priority={issue.priority ?? "medium"} />
-        <IssueImpact issue={issue} />
-        {issue.owner && <IssueOwner owner={issue.owner} />}
+        <IssuePriority priority={issue.priority ?? "medium"} labels={view.labels} />
+        <IssueImpact issue={issue} view={view} />
+        {issue.owner && <IssueOwner owner={issue.owner} labels={view.labels} />}
       </div>
     </div>
   );

@@ -3,5 +3,6 @@
   "title": "Thinking State",
   "description": "展示 AI 思考全过程的实时工作面板，包含计时标题栏、可展开搜索来源芯片与逐条生长的推理时间线。",
   "categories": ["ai"],
-  "registryDependencies": []
+  "registryDependencies": [],
+  "kind": "data"
 }

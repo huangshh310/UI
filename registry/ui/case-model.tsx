@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * CaseModel：按阶段展示案件材料、任务依赖与里程碑的回放面板。
+ * 案件数据由使用者提供（data，可经 adapter 转换）；批准与计划只在提供 onApprove / onPlan 时出现，
+ * 当前案件与暂停状态支持受控与非受控，加载 / 空 / 错误态由 DataState 渲染。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
@@ -57,6 +72,7 @@ export interface CaseStage {
   id: string;
   label: string;
 }
+/** 案件材料；at 为相对开始的到达时间（毫秒），省略时立即到达 */
 export interface CaseItem extends CaseStage {
   at?: number;
 }
@@ -74,7 +90,8 @@ export interface CaseTask extends CaseMilestone {
   optional?: boolean;
   takes?: number;
 }
-export interface CaseFile {
+/** 单个案件：组件数据模型的列表条目 */
+export interface CaseModelItem {
   id: string;
   name: string;
   detail?: string;
@@ -83,16 +100,80 @@ export interface CaseFile {
   items?: readonly CaseItem[];
   tasks: readonly CaseTask[];
   milestones?: readonly CaseMilestone[];
+  /** 初始已计划的可选任务 id */
   planned?: readonly string[];
 }
-export type CaseModelProps = Omit<ComponentProps<"div">, "children" | "color"> & {
+
+/** 任务与里程碑的状态 */
+export type CaseNodeStatus =
+  "waiting" | "optional" | "running" | "awaiting" | "done" | "unreached" | "reached";
+
+/** 实时区域播报的进度事件 */
+export type CaseEventType =
+  "arrived" | "started" | "awaiting" | "completed" | "reached" | "approved" | "planned";
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface CaseModelLabels extends DataStateLabels {
+  /** 案件页签组的可访问名称 */
+  cases: string;
+  /** 材料列表的可访问名称 */
+  materials: string;
+  arrived: string;
+  notArrived: string;
+  pause: string;
+  resume: string;
+  restart: string;
+  /** 任务与里程碑状态文字 */
+  status: (status: CaseNodeStatus) => string;
+  /** 进度事件的播报文字 */
+  announce: (event: CaseEventType, label: string) => string;
+  milestone: string;
+  milestoneName: (label: string, status: string) => string;
+  optionalTask: string;
+  unplanned: string;
+  milestoneRequirements: string;
+  optionalRequirements: string;
+  requirements: string;
+  stage: string;
+  startedAt: string;
+  duration: string;
+  notStarted: string;
+  /** 时长；ms 为毫秒 */
+  formatDuration: (ms: number) => string;
+  /** 已进行的时长，text 为 formatDuration 的结果 */
+  ago: (text: string) => string;
+  plan: string;
+  approve: string;
+}
+
+export interface CaseModelBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "color">, DataStatusProps {
+  /** 受控的当前案件 id */
+  case?: string;
+  /** 非受控的初始案件 id，默认首项 */
   defaultCase?: string;
   onCaseChange?: (id: string) => void;
+  /** 受控的暂停状态 */
+  paused?: boolean;
+  /** 非受控的初始暂停状态 */
+  defaultPaused?: boolean;
+  onPausedChange?: (paused: boolean) => void;
+  /** 演示模式：人工任务到达后自动视为已批准；默认 false，等待使用者经 onApprove 批准 */
   autoApprove?: boolean;
+  /** 结案后自动从头回放，默认 true */
   loop?: boolean;
-  onApprove?: (id: string) => void;
-  onPlan?: (id: string) => void;
-} & ({ cases: readonly CaseFile[] } | (Omit<CaseFile, "id"> & { cases?: never }));
+  /** 批准人工任务；未提供时不渲染批准按钮 */
+  onApprove?: (taskId: string) => void;
+  /** 计划可选任务；未提供时不渲染计划按钮 */
+  onPlan?: (taskId: string) => void;
+  /** 点击重新开始后触发 */
+  onRestart?: (caseId: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CaseModelLabels>;
+}
+
+export type CaseModelProps<TSource = CaseModelItem[]> = CaseModelBaseProps &
+  DataSourceProps<CaseModelItem[], TSource>;
 function CaseFace({ task }: { task: CaseTask }) {
   const [failed, setFailed] = useState(false);
   const url =
@@ -135,8 +216,13 @@ function CasePixels({ task, active }: { task: CaseTask; active: boolean }) {
     </svg>
   );
 }
-function CaseIdentity({ node, state }: { node: CaseNode; state: string }) {
-  const active = state === "进行中";
+interface CaseStateProps {
+  node: CaseNode;
+  state: CaseNodeStatus;
+  labels: CaseModelLabels;
+}
+function CaseIdentity({ node, state, labels }: CaseStateProps) {
+  const active = state === "running";
   return (
     <span className="flex min-w-0 items-center gap-2.5 text-left">
       <span
@@ -154,7 +240,7 @@ function CaseIdentity({ node, state }: { node: CaseNode; state: string }) {
           ) : (
             (node.logo ?? <Wrench size={16} />)
           )
-        ) : state === "已达成" ? (
+        ) : state === "reached" ? (
           <Check size={15} />
         ) : (
           <Flag size={14} />
@@ -163,37 +249,43 @@ function CaseIdentity({ node, state }: { node: CaseNode; state: string }) {
       <span className="grid min-w-0 text-[13px] leading-4">
         <bdi className="truncate font-medium">{node.label}</bdi>
         <bdi className="truncate text-xs leading-4 text-muted-foreground">
-          {"kind" in node ? node.by : "里程碑"}
+          {"kind" in node ? node.by : labels.milestone}
         </bdi>
       </span>
     </span>
   );
 }
-function CaseBadge({ state }: { state: string }) {
-  const done = state === "已完成" || state === "已达成";
+function CaseBadge({ state, labels }: Omit<CaseStateProps, "node">) {
+  const done = state === "done" || state === "reached";
   return (
     <span
       className={cn(
         "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-[11px] leading-5 font-medium",
         done
           ? "bg-success/10 text-success"
-          : state === "进行中"
+          : state === "running"
             ? "bg-(--case-blue)/10 text-[color:oklch(from_var(--ui-info,var(--primary))_0.46_0.14_245)] dark:text-(--case-blue)"
-            : state === "待审批"
+            : state === "awaiting"
               ? "bg-warning/10 text-warning"
               : "bg-foreground/5 text-muted-foreground",
       )}
     >
       {done && <Check size={11} aria-hidden />}
-      {state}
+      {labels.status(state)}
     </span>
   );
 }
-const caseSeconds = (time: number) => `${Math.max(0, Math.round(time / 1000))} 秒`;
-function CaseCounter({ task, file, run }: { task: CaseTask; file: CaseFile; run: CaseRun }) {
+interface CaseCounterProps {
+  task: CaseTask;
+  file: CaseModelItem;
+  run: CaseRun;
+  labels: CaseModelLabels;
+}
+function CaseCounter({ task, file, run, labels }: CaseCounterProps) {
   const start = run.started.get(task.id);
-  if (start !== undefined) return <>{caseSeconds((run.done.get(task.id) ?? run.now) - start)}</>;
-  if (task.optional && !run.planned.has(task.id)) return <>未计划</>;
+  if (start !== undefined)
+    return <>{labels.formatDuration((run.done.get(task.id) ?? run.now) - start)}</>;
+  if (task.optional && !run.planned.has(task.id)) return <>{labels.unplanned}</>;
   const ids = caseEntries(task, file, run),
     total = ids.length;
   const count = ids.filter((id) => run.done.has(id)).length;
@@ -216,30 +308,28 @@ function CaseCounter({ task, file, run }: { task: CaseTask; file: CaseFile; run:
     </>
   );
 }
-interface CaseCardProps {
-  node: CaseNode;
-  state: string;
+interface CaseCardProps extends CaseStateProps {
   run: CaseRun;
-  file: CaseFile;
+  file: CaseModelItem;
 }
-function CaseCard({ node, state, run, file }: CaseCardProps) {
+function CaseCard({ node, state, run, file, labels }: CaseCardProps) {
   if (!("kind" in node))
     return (
       <span className="flex items-center gap-2 px-2 text-xs font-medium">
         <span
           className={cn(
             "grid size-5 place-items-center rounded-full",
-            state === "已达成" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
+            state === "reached" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
           )}
         >
-          {state === "已达成" ? <Check size={13} /> : <Flag size={11} />}
+          {state === "reached" ? <Check size={13} /> : <Flag size={11} />}
         </span>
         <bdi className="truncate">{node.label}</bdi>
       </span>
     );
   return (
     <>
-      {(state === "进行中" || state === "待审批") && (
+      {(state === "running" || state === "awaiting") && (
         <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
           <span
             data-slot="case-wave"
@@ -248,7 +338,7 @@ function CaseCard({ node, state, run, file }: CaseCardProps) {
         </span>
       )}
       <span className="relative flex h-9 items-center px-1.5">
-        <CaseIdentity node={node} state={state} />
+        <CaseIdentity node={node} state={state} labels={labels} />
       </span>
       <span
         className={cn(
@@ -256,37 +346,40 @@ function CaseCard({ node, state, run, file }: CaseCardProps) {
           "relative mt-[6px] flex h-[30px] items-center justify-between rounded-lg px-1 ring-1 ring-border ring-inset",
         )}
       >
-        <CaseBadge state={state} />
+        <CaseBadge state={state} labels={labels} />
         <span className="flex items-center gap-1 pr-1 text-[11px] text-muted-foreground">
-          <CaseCounter task={node} run={run} file={file} />
+          <CaseCounter task={node} run={run} file={file} labels={labels} />
         </span>
       </span>
-      {node.optional && <span className="sr-only">可选任务</span>}
+      {node.optional && <span className="sr-only">{labels.optionalTask}</span>}
     </>
   );
 }
 interface CaseDetailProps {
   place: CasePlace;
   view: CaseView;
-  state: string;
+  state: CaseNodeStatus;
   scale: number;
 }
-function requirement(id: string, { file, run }: CaseView) {
+function requirement(id: string, { file, run, labels }: CaseView) {
   const ready = run.done.has(id);
   const item = file.items?.find((i) => i.id === id);
-  if (item) return [item.label, ready ? "已到达" : "未到达"];
+  if (item) return [item.label, ready ? labels.arrived : labels.notArrived];
   const task = file.tasks.find((t) => t.id === id);
-  if (task) return [task.label, caseStatus(task, run)];
-  return [file.milestones?.find((m) => m.id === id)?.label ?? id, ready ? "已达成" : "未达成"];
+  if (task) return [task.label, labels.status(caseStatus(task, run))];
+  const milestone = file.milestones?.find((m) => m.id === id)?.label ?? id;
+  return [milestone, labels.status(ready ? "reached" : "unreached")];
+}
+function requirementTitle(node: CaseNode, { labels }: CaseView) {
+  if (!("kind" in node)) return labels.milestoneRequirements;
+  return node.optional ? labels.optionalRequirements : labels.requirements;
 }
 function CaseRequirements({ node, view }: { node: CaseNode; view: CaseView }) {
   const entries = caseEntries(node, view.file, view.run);
   if (!entries.length) return null;
   return (
     <div className="grid gap-1.5 text-xs">
-      <span className="text-muted-foreground">
-        {!("kind" in node) ? "达成条件" : node.optional ? "计划后满足以下条件时开始" : "开始条件"}
-      </span>
+      <span className="text-muted-foreground">{requirementTitle(node, view)}</span>
       {entries.map((id) => {
         const [label, value] = requirement(id, view);
         return (
@@ -308,26 +401,26 @@ function CaseRequirements({ node, view }: { node: CaseNode; view: CaseView }) {
   );
 }
 function CaseFacts({ place, view }: Pick<CaseDetailProps, "place" | "view">) {
-  const { run } = view,
+  const { run, labels } = view,
     start = run.started.get(place.node.id),
     end = run.done.get(place.node.id);
   return (
     <div className={cn(caseInset, "grid gap-1.5 rounded-lg p-2 text-xs ring-1 ring-border")}>
       <div className="flex items-center gap-2">
         <Folder aria-hidden size={13} />
-        <span className="flex-1 text-muted-foreground">阶段</span>
+        <span className="flex-1 text-muted-foreground">{labels.stage}</span>
         <bdi>{place.stage}</bdi>
       </div>
       <div className="flex items-center gap-2">
         <Clock aria-hidden size={13} />
         <span className="flex-1 text-muted-foreground">
-          {end === undefined ? "开始时间" : "用时"}
+          {end === undefined ? labels.startedAt : labels.duration}
         </span>
         {start === undefined
-          ? "尚未开始"
+          ? labels.notStarted
           : end === undefined
-            ? `${caseSeconds(run.now - start)}前`
-            : caseSeconds(end - start)}
+            ? labels.ago(labels.formatDuration(run.now - start))
+            : labels.formatDuration(end - start)}
       </div>
     </div>
   );
@@ -335,6 +428,7 @@ function CaseFacts({ place, view }: Pick<CaseDetailProps, "place" | "view">) {
 function CaseDetail({ place, view, state, scale }: CaseDetailProps) {
   const { node } = place;
   const task = "kind" in node ? node : null;
+  const action = caseAction(state, view);
   return (
     <Popover.Portal>
       <Popover.Positioner sideOffset={8} collisionPadding={8} className="z-(--ui-z-popover)">
@@ -346,22 +440,23 @@ function CaseDetail({ place, view, state, scale }: CaseDetailProps) {
         >
           <div className="flex items-center justify-between gap-1">
             <Popover.Title className="m-0 min-w-0 font-normal">
-              <CaseIdentity node={node} state={state} />
+              <CaseIdentity node={node} state={state} labels={view.labels} />
             </Popover.Title>
-            <CaseBadge state={state} />
+            <CaseBadge state={state} labels={view.labels} />
           </div>
           {task && <CaseFacts place={place} view={view} />}
           <CaseRequirements node={node} view={view} />
-          {task && (state === "可选" || state === "待审批") && (
+          {task && action && (
             <Popover.Close
+              data-slot="case-action"
               className={cn(
                 caseButton,
                 "flex h-8 items-center justify-center gap-1.5 rounded-lg bg-muted font-medium hover:bg-accent",
               )}
-              onClick={() => view.act(state === "可选" ? "plan" : "approve", task)}
+              onClick={() => view.act(action, task)}
             >
-              {state === "可选" ? <Plus size={14} /> : <Check size={14} />}
-              {state === "可选" ? "计划任务" : "批准"}
+              {action === "plan" ? <Plus aria-hidden size={14} /> : <Check aria-hidden size={14} />}
+              {action === "plan" ? view.labels.plan : view.labels.approve}
             </Popover.Close>
           )}
         </Popover.Popup>
@@ -384,17 +479,19 @@ function CaseTrigger({ place, view, scale, top }: CaseTriggerProps) {
       <Popover.Trigger
         data-slot={task ? "case-task" : "case-milestone"}
         style={{ top: place.y, height: place.h }}
-        aria-label={task ? undefined : `里程碑 ${node.label} ${state}`}
+        aria-label={
+          task ? undefined : view.labels.milestoneName(node.label, view.labels.status(state))
+        }
         className={cn(
           caseButton,
           caseTray,
           "absolute left-0 block w-full text-left hover:ring-input data-[popup-open]:ring-input",
           task ? "rounded-xl p-1.5" : "rounded-full",
           task && node.optional && "outline-1 -outline-offset-1 outline-dashed outline-input",
-          state === "可选" && "text-muted-foreground",
+          state === "optional" && "text-muted-foreground",
         )}
       >
-        <CaseCard file={view.file} node={node} state={state} run={view.run} />
+        <CaseCard file={view.file} node={node} state={state} run={view.run} labels={view.labels} />
         <CaseDiamond node={node} top={top} view={view} />
       </Popover.Trigger>
       <CaseDetail place={place} view={view} state={state} scale={scale} />
@@ -415,9 +512,127 @@ function CaseDiamond({ node, top, view }: { node: CaseNode; top: boolean; view: 
     />
   );
 }
+/** 可选任务在提供 onPlan 时可计划，待审批任务在提供 onApprove 时可批准 */
+function caseAction(state: CaseNodeStatus, view: CaseView) {
+  if (state === "optional" && view.canPlan) return "plan" as const;
+  if (state === "awaiting" && view.canApprove) return "approve" as const;
+  return null;
+}
 function nextOpen(previous: string | null, id: string, open: boolean) {
   return open ? id : previous === id ? null : previous;
 }
+interface CaseFoldersProps {
+  files: readonly CaseModelItem[];
+  current: string;
+  label: string;
+}
+function CaseFolders({ files, current, label }: CaseFoldersProps) {
+  return (
+    <Tabs.List
+      aria-label={label}
+      activateOnFocus
+      className="flex h-12 min-w-0 max-w-[57%] items-end pl-1"
+    >
+      {files.map((file, i) => {
+        const active = file.id === current;
+        return (
+          <Tabs.Tab
+            key={file.id}
+            value={file.id}
+            title={file.detail ? `${file.name} · ${file.detail}` : file.name}
+            className={cn(
+              caseButton,
+              "relative -ml-1 flex h-12 min-w-0 items-center gap-2 rounded-t-xl px-2.5 pr-5 text-[13px] leading-5 font-medium shadow-sm ring-1 ring-border motion-safe:transition-colors",
+              active
+                ? "bg-card text-card-foreground"
+                : "bg-muted text-muted-foreground hover:bg-accent even:bg-muted/70",
+            )}
+            style={{ zIndex: active ? files.length + 1 : files.length - i }}
+          >
+            <span
+              aria-hidden
+              className="grid size-7 shrink-0 place-items-center rounded-lg bg-current/10"
+              style={{ color: file.color ?? caseColors[i % caseColors.length] }}
+            >
+              <Folder size={15} />
+            </span>
+            <bdi className="truncate">{file.name}</bdi>
+            {active && <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 bg-card" />}
+          </Tabs.Tab>
+        );
+      })}
+    </Tabs.List>
+  );
+}
+function CaseDocuments({ view, width }: { view: CaseView; width: number }) {
+  const { file, run, labels } = view;
+  const items = file.items ?? [];
+  const compact = items.length * 98 + 60 > width * 0.43;
+  return (
+    <div className="flex h-10 min-w-0 items-center justify-end gap-2">
+      {!!items.length && (
+        <ul
+          aria-label={labels.materials}
+          className="m-0 flex min-w-0 list-none justify-end gap-1.5 overflow-hidden p-0.5"
+        >
+          {items.map((item) => {
+            const present = run.done.has(item.id);
+            const Icon = present ? FileText : Clock;
+            return (
+              <li
+                key={item.id}
+                title={item.label}
+                className={cn(
+                  "flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-xs",
+                  present ? caseTray : "border border-dashed border-input text-muted-foreground",
+                )}
+              >
+                <Icon
+                  aria-hidden
+                  size={13}
+                  className={cn("shrink-0", present && "text-(--case-blue)")}
+                  data-slot={present ? "case-arrived" : undefined}
+                />
+                <span className={compact ? "sr-only" : "truncate"}>
+                  <bdi>{item.label}</bdi>
+                  <span className="sr-only">，{present ? labels.arrived : labels.notArrived}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <CaseControls view={view} />
+    </div>
+  );
+}
+function CaseControls({ view }: { view: CaseView }) {
+  return (
+    <div className="flex shrink-0 gap-0.5">
+      <button
+        type="button"
+        className={caseControl}
+        aria-label={view.paused ? view.labels.resume : view.labels.pause}
+        aria-pressed={view.paused}
+        onClick={() => view.setPaused(!view.paused)}
+      >
+        {view.paused ? <Play aria-hidden size={13} /> : <Pause aria-hidden size={13} />}
+      </button>
+      <button
+        type="button"
+        className={caseControl}
+        aria-label={view.labels.restart}
+        onClick={view.restart}
+      >
+        <RotateCcw aria-hidden size={13} />
+      </button>
+    </div>
+  );
+}
+const caseControl = cn(
+  caseButton,
+  "grid size-[26px] place-items-center rounded-md text-muted-foreground hover:bg-muted",
+);
 interface CasePlace {
   node: CaseNode;
   x: number;
@@ -445,7 +660,7 @@ function caseRoute(a: CasePlace, b: CasePlace) {
       : `M${x} ${y} H${mid - sign * 7} q${sign * 7} 0 ${sign * 7} ${turn} V${bottom - turn} q0 ${turn} ${sign * 7} ${turn} H${end}`;
   return { x, y, d, top: false };
 }
-function caseLayout(file: CaseFile) {
+function caseLayout(file: CaseModelItem) {
   const positions = new Map<string, CasePlace>();
   let height = 192;
   const columns = file.stages.map((stage, i) => {
@@ -513,83 +728,135 @@ function CaseWires({ layout, run }: { layout: CaseLayout; run: CaseRun }) {
     </svg>
   );
 }
+const STATUS_TEXT: Record<CaseNodeStatus, string> = {
+  waiting: "等待中",
+  optional: "可选",
+  running: "进行中",
+  awaiting: "待审批",
+  done: "已完成",
+  unreached: "未达成",
+  reached: "已达成",
+};
+
+const EVENT_TEXT: Record<CaseEventType, string> = {
+  arrived: "已到达",
+  started: "已开始",
+  awaiting: "待审批",
+  completed: "已完成",
+  reached: "已达成",
+  approved: "已批准",
+  planned: "已计划",
+};
+
+export const DEFAULT_CASE_MODEL_LABELS: CaseModelLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无案件",
+  cases: "案件",
+  materials: "案件材料",
+  arrived: "已到达",
+  notArrived: "未到达",
+  pause: "暂停",
+  resume: "继续",
+  restart: "重新开始",
+  status: (status) => STATUS_TEXT[status],
+  announce: (event, label) => `${label}${EVENT_TEXT[event]}。`,
+  milestone: "里程碑",
+  milestoneName: (label, status) => `里程碑 ${label} ${status}`,
+  optionalTask: "可选任务",
+  unplanned: "未计划",
+  milestoneRequirements: "达成条件",
+  optionalRequirements: "计划后满足以下条件时开始",
+  requirements: "开始条件",
+  stage: "阶段",
+  startedAt: "开始时间",
+  duration: "用时",
+  notStarted: "尚未开始",
+  formatDuration: (ms) => `${Math.max(0, Math.round(ms / 1000))} 秒`,
+  ago: (text) => `${text}前`,
+  plan: "计划任务",
+  approve: "批准",
+};
 type CaseNode = CaseTask | CaseMilestone;
+interface CaseEvent {
+  type: CaseEventType;
+  label: string;
+}
 interface CaseRun {
   now: number;
   planned: Set<string>;
   started: Map<string, number>;
   done: Map<string, number>;
-  message: string;
+  events: CaseEvent[];
   next: number;
   closed: boolean;
 }
-function caseEntries(node: CaseNode, file: CaseFile, run: CaseRun) {
+function caseEntries(node: CaseNode, file: CaseModelItem, run: CaseRun) {
   return (node.entry ?? []).filter(
     (id) => run.planned.has(id) || !file.tasks.some((t) => t.id === id && t.optional),
   );
 }
-function caseStatus(node: CaseNode, run: CaseRun) {
-  if (!("kind" in node)) return run.done.has(node.id) ? "已达成" : "未达成";
-  if (run.done.has(node.id)) return "已完成";
-  if (run.started.has(node.id)) return node.kind === "person" ? "待审批" : "进行中";
-  return node.optional && !run.planned.has(node.id) ? "可选" : "等待中";
+function caseStatus(node: CaseNode, run: CaseRun): CaseNodeStatus {
+  if (!("kind" in node)) return run.done.has(node.id) ? "reached" : "unreached";
+  if (run.done.has(node.id)) return "done";
+  if (run.started.has(node.id)) return node.kind === "person" ? "awaiting" : "running";
+  return node.optional && !run.planned.has(node.id) ? "optional" : "waiting";
 }
-function finish(run: CaseRun, id: string, message: string) {
+function finish(run: CaseRun, id: string, type: CaseEventType, label: string) {
   run.done.set(id, run.now);
-  run.message += message + "。";
+  run.events.push({ type, label });
 }
-function available(run: CaseRun, file: CaseFile, node: CaseNode) {
+function available(run: CaseRun, file: CaseModelItem, node: CaseNode) {
   return caseEntries(node, file, run).every((id) => run.done.has(id));
 }
-function advanceTask(run: CaseRun, file: CaseFile, task: CaseTask, automatic: boolean) {
+function advanceTask(run: CaseRun, file: CaseModelItem, task: CaseTask, automatic: boolean) {
   const { id, label } = task;
   if (run.done.has(id) || unplanned(task, run)) return;
   if (!run.started.has(id)) {
     if (!available(run, file, task)) return;
     run.started.set(id, run.now);
-    run.message += label + (task.kind === "person" ? "待审批。" : "已开始。");
+    run.events.push({ type: task.kind === "person" ? "awaiting" : "started", label });
   }
   if (task.kind === "person" && !automatic) {
     run.next = Math.min(run.next, run.now + 1000);
     return;
   }
   const stop = run.started.get(id)! + Math.max(0, task.takes ?? 2000);
-  if (stop <= run.now) finish(run, id, label + "已完成");
+  if (stop <= run.now) finish(run, id, "completed", label);
   else run.next = Math.min(run.next, stop, run.now + 1000);
 }
 function unplanned(task: CaseTask, run: CaseRun) {
   return task.optional && !run.planned.has(task.id);
 }
-function collectItems(run: CaseRun, file: CaseFile) {
+function collectItems(run: CaseRun, file: CaseModelItem) {
   run.next = Infinity;
   for (const item of file.items ?? []) {
     if (run.done.has(item.id)) continue;
-    if ((item.at ?? 0) <= run.now) finish(run, item.id, item.label + "已到达");
+    if ((item.at ?? 0) <= run.now) finish(run, item.id, "arrived", item.label);
     else run.next = Math.min(run.next, item.at!);
   }
 }
-function settle(run: CaseRun, file: CaseFile, automatic: boolean) {
+function settle(run: CaseRun, file: CaseModelItem, automatic: boolean) {
   collectItems(run, file);
   let previous;
   do {
     previous = run.done.size;
     for (const task of file.tasks) advanceTask(run, file, task, automatic);
     for (const m of file.milestones ?? [])
-      if (!run.done.has(m.id) && available(run, file, m)) finish(run, m.id, m.label + "已达成");
+      if (!run.done.has(m.id) && available(run, file, m)) finish(run, m.id, "reached", m.label);
   } while (previous !== run.done.size);
   run.closed =
     file.tasks.every((t) => run.done.has(t.id) || unplanned(t, run)) &&
     (file.milestones ?? []).every((m) => run.done.has(m.id));
   return run;
 }
-function openCase(file: CaseFile, automatic: boolean) {
+function openCase(file: CaseModelItem, automatic: boolean) {
   return settle(
     {
       now: 0,
       started: new Map(),
       planned: new Set(file.planned),
       done: new Map(),
-      message: "",
+      events: [],
       closed: false,
       next: Infinity,
     },
@@ -599,27 +866,37 @@ function openCase(file: CaseFile, automatic: boolean) {
 }
 type CaseAction =
   { type: "tick" } | { type: "restart" } | { type: "approve" | "plan"; task: CaseTask };
-function updateCase(current: CaseRun, action: CaseAction, file: CaseFile, automatic: boolean) {
+function updateCase(current: CaseRun, action: CaseAction, file: CaseModelItem, automatic: boolean) {
   if (action.type === "restart") return openCase(file, automatic);
-  const run = {
+  const run: CaseRun = {
     ...current,
     started: new Map(current.started),
     done: new Map(current.done),
-    message: "",
+    events: [],
   };
   if (action.type === "tick") run.now = current.next;
-  if (action.type === "approve") finish(run, action.task.id, action.task.label + "已批准");
+  if (action.type === "approve") finish(run, action.task.id, "approved", action.task.label);
   if (action.type === "plan") {
     run.planned = new Set(current.planned).add(action.task.id);
     for (const task of file.tasks) {
       if (!run.done.has(task.id) && task.entry?.includes(action.task.id))
         run.started.delete(task.id);
     }
-    run.message = action.task.label + "已计划。";
+    run.events.push({ type: "planned", label: action.task.label });
   }
   return settle(run, file, automatic);
 }
-type CaseOptions = Pick<CaseModelProps, "onPlan" | "onApprove" | "autoApprove" | "loop">;
+type CaseOptions = Pick<
+  CaseModelBaseProps,
+  | "onPlan"
+  | "onApprove"
+  | "onRestart"
+  | "autoApprove"
+  | "loop"
+  | "paused"
+  | "defaultPaused"
+  | "onPausedChange"
+> & { labels: CaseModelLabels };
 function useCaseTimer(
   run: CaseRun,
   hold: boolean,
@@ -643,14 +920,24 @@ function useCaseTimer(
     };
   }, [run, hold, loop, dispatch]);
 }
-function useCaseRun(file: CaseFile, options: CaseOptions) {
-  const { autoApprove = true, loop = true } = options;
+/** 暂停状态：受控 paused 优先，否则使用内部状态 */
+function usePaused({ paused, defaultPaused, onPausedChange }: CaseOptions) {
+  const [inner, setInner] = useState(defaultPaused ?? false);
+  const value = paused ?? inner;
+  const setPaused = (next: boolean) => {
+    if (paused === undefined) setInner(next);
+    onPausedChange?.(next);
+  };
+  return [value, setPaused] as const;
+}
+function useCaseRun(file: CaseModelItem, options: CaseOptions) {
+  const { autoApprove = false, loop = true } = options;
   const [run, dispatch] = useReducer(
     (state: CaseRun, action: CaseAction) => updateCase(state, action, file, autoApprove),
     file,
     (f) => openCase(f, autoApprove),
   );
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = usePaused(options);
   const [opened, setOpened] = useState<string | null>(null);
   const [current, setCurrent] = useState(file.id);
   if (current !== file.id) {
@@ -667,21 +954,34 @@ function useCaseRun(file: CaseFile, options: CaseOptions) {
   function restart() {
     setOpened(null);
     dispatch({ type: "restart" });
+    options.onRestart?.(file.id);
   }
-  return { file, run, act, opened, setOpened, paused, setPaused, restart };
+  return {
+    file,
+    run,
+    act,
+    opened,
+    setOpened,
+    paused,
+    setPaused,
+    restart,
+    labels: options.labels,
+    canApprove: Boolean(options.onApprove),
+    canPlan: Boolean(options.onPlan),
+  };
 }
 type CaseView = ReturnType<typeof useCaseRun>;
 function useCaseWidth(width: number) {
   const viewport = useRef<HTMLDivElement>(null);
-  const [available, setAvailable] = useState(width);
+  const [availableWidth, setAvailableWidth] = useState(width);
   const [edges, setEdges] = useState(0);
-  const scale = Math.max(0.62, Math.min(1, available / width));
-  const scrollable = width * scale > available + 1;
+  const scale = Math.max(0.62, Math.min(1, availableWidth / width));
+  const scrollable = width * scale > availableWidth + 1;
   useLayoutEffect(() => {
     const el = viewport.current!;
     if (typeof ResizeObserver === "undefined") return;
     const update = () => {
-      setAvailable(el.clientWidth);
+      setAvailableWidth(el.clientWidth);
       setEdges(caseEdges(el));
     };
     const observer = new ResizeObserver(update);
@@ -742,107 +1042,6 @@ function caseEdges(el: HTMLDivElement) {
     (el.scrollLeft > 1 ? 1 : 0) + (el.scrollLeft + el.clientWidth < el.scrollWidth - 1 ? 2 : 0)
   );
 }
-function CaseFolders({ files, current }: { files: readonly CaseFile[]; current: string }) {
-  return (
-    <Tabs.List
-      aria-label="案件"
-      activateOnFocus
-      className="flex h-12 min-w-0 max-w-[57%] items-end pl-1"
-    >
-      {files.map((file, i) => {
-        const active = file.id === current;
-        return (
-          <Tabs.Tab
-            key={file.id}
-            value={file.id}
-            title={file.detail ? `${file.name} · ${file.detail}` : file.name}
-            className={cn(
-              caseButton,
-              "relative -ml-1 flex h-12 min-w-0 items-center gap-2 rounded-t-xl px-2.5 pr-5 text-[13px] leading-5 font-medium shadow-sm ring-1 ring-border motion-safe:transition-colors",
-              active
-                ? "bg-card text-card-foreground"
-                : "bg-muted text-muted-foreground hover:bg-accent even:bg-muted/70",
-            )}
-            style={{ zIndex: active ? files.length + 1 : files.length - i }}
-          >
-            <span
-              aria-hidden
-              className="grid size-7 shrink-0 place-items-center rounded-lg bg-current/10"
-              style={{ color: file.color ?? caseColors[i % caseColors.length] }}
-            >
-              <Folder size={15} />
-            </span>
-            <bdi className="truncate">{file.name}</bdi>
-            {active && <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 bg-card" />}
-          </Tabs.Tab>
-        );
-      })}
-    </Tabs.List>
-  );
-}
-function CaseDocuments({ view, width }: { view: CaseView; width: number }) {
-  const { file, run } = view;
-  const items = file.items ?? [];
-  const compact = items.length * 98 + 60 > width * 0.43;
-  return (
-    <div className="flex h-10 min-w-0 items-center justify-end gap-2">
-      {!!items.length && (
-        <ul
-          aria-label="案件材料"
-          className="m-0 flex min-w-0 list-none justify-end gap-1.5 overflow-hidden p-0.5"
-        >
-          {items.map((item) => {
-            const present = run.done.has(item.id);
-            const Icon = present ? FileText : Clock;
-            return (
-              <li
-                key={item.id}
-                title={item.label}
-                className={cn(
-                  "flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-xs",
-                  present ? caseTray : "border border-dashed border-input text-muted-foreground",
-                )}
-              >
-                <Icon
-                  aria-hidden
-                  size={13}
-                  className={cn("shrink-0", present && "text-(--case-blue)")}
-                  data-slot={present ? "case-arrived" : undefined}
-                />
-                <span className={compact ? "sr-only" : "truncate"}>
-                  <bdi>{item.label}</bdi>
-                  <span className="sr-only">，{present ? "已到达" : "未到达"}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <CaseControls view={view} />
-    </div>
-  );
-}
-function CaseControls({ view }: { view: CaseView }) {
-  return (
-    <div className="flex shrink-0 gap-0.5">
-      <button
-        type="button"
-        className={caseControl}
-        aria-label={view.paused ? "继续" : "暂停"}
-        onClick={() => view.setPaused(!view.paused)}
-      >
-        {view.paused ? <Play size={13} /> : <Pause size={13} />}
-      </button>
-      <button type="button" className={caseControl} aria-label="重新开始" onClick={view.restart}>
-        <RotateCcw size={13} />
-      </button>
-    </div>
-  );
-}
-const caseControl = cn(
-  caseButton,
-  "grid size-[26px] place-items-center rounded-md text-muted-foreground hover:bg-muted",
-);
 function CasePlan({ layout, view, scale }: { layout: CaseLayout; view: CaseView; scale: number }) {
   return (
     <Tabs.Panel
@@ -868,7 +1067,7 @@ function CasePlan({ layout, view, scale }: { layout: CaseLayout; view: CaseView;
         </div>
       ))}
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {view.run.message}
+        {view.run.events.map((event) => view.labels.announce(event.type, event.label)).join("")}
       </span>
     </Tabs.Panel>
   );
@@ -895,8 +1094,8 @@ function CaseAreas({ layout }: { layout: CaseLayout }) {
   ));
 }
 interface CaseBoardProps {
-  files: readonly CaseFile[];
-  file: CaseFile;
+  files: readonly CaseModelItem[];
+  file: CaseModelItem;
   options: CaseOptions;
   choose: (id: string) => void;
 }
@@ -912,7 +1111,7 @@ function CaseBoard({ files, file, options, choose }: CaseBoardProps) {
           data-paused={view.paused || !!view.opened || undefined}
         >
           <div className="flex h-12 justify-between gap-3">
-            <CaseFolders files={files} current={file.id} />
+            <CaseFolders files={files} current={file.id} label={options.labels.cases} />
             <CaseDocuments view={view} width={layout.width} />
           </div>
           <CasePlan key={file.id} layout={layout} view={view} scale={scale} />
@@ -921,49 +1120,72 @@ function CaseBoard({ files, file, options, choose }: CaseBoardProps) {
     </CaseViewport>
   );
 }
-export function CaseModel({
-  defaultCase,
-  onCaseChange,
-  autoApprove,
-  loop,
-  onPlan,
-  onApprove,
-  className,
-  ...props
-}: CaseModelProps) {
-  const [selected, select] = useState(defaultCase);
-  const [files, native] = caseInputs(props);
-  const file = files.find((f) => f.id === selected) ?? files[0];
+/** 当前案件：受控 case 优先，否则使用内部状态；找不到时回退首项 */
+function useCurrentCase<TSource>(props: CaseModelProps<TSource>, files: readonly CaseModelItem[]) {
+  const [inner, setInner] = useState(props.defaultCase);
+  const file = files.find((f) => f.id === (props.case ?? inner)) ?? files[0];
   const choose = (id: string) => {
-    if (id !== file?.id) {
-      select(id);
-      onCaseChange?.(id);
-    }
+    if (id === file?.id) return;
+    if (props.case === undefined) setInner(id);
+    props.onCaseChange?.(id);
   };
+  return { file, choose };
+}
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: CaseModelProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    case: _case,
+    defaultCase: _defaultCase,
+    onCaseChange: _onCaseChange,
+    paused: _paused,
+    defaultPaused: _defaultPaused,
+    onPausedChange: _onPausedChange,
+    autoApprove: _autoApprove,
+    loop: _loop,
+    onApprove: _onApprove,
+    onPlan: _onPlan,
+    onRestart: _onRestart,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+const NO_CASES: readonly CaseModelItem[] = [];
+export function CaseModel<TSource = CaseModelItem[]>(props: CaseModelProps<TSource>) {
+  const files = useAdaptedData(props) ?? NO_CASES;
+  const status = resolveDataStatus(props.status, files.length === 0);
+  const labels = useMemo(() => ({ ...DEFAULT_CASE_MODEL_LABELS, ...props.labels }), [props.labels]);
+  const { file, choose } = useCurrentCase(props, files);
+  const options: CaseOptions = { ...props, labels };
   return (
-    <div {...native} dir="ltr" data-slot="case-model" className={cn(caseModelVariants, className)}>
+    <div
+      {...nativeDivProps(props)}
+      dir="ltr"
+      data-slot="case-model"
+      data-status={status}
+      className={cn(caseModelVariants, props.className)}
+    >
       <style>{caseMotion}</style>
-      {file ? (
-        <CaseBoard
-          files={files}
-          file={file}
-          options={{ autoApprove, loop, onPlan, onApprove }}
-          choose={choose}
-        />
-      ) : (
-        <div className="py-8 text-center text-muted-foreground">暂无案件</div>
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {file && <CaseBoard files={files} file={file} options={options} choose={choose} />}
+      </DataState>
     </div>
   );
-}
-function caseInputs(props: CaseModelProps): [readonly CaseFile[], ComponentProps<"div">] {
-  if (props.cases) {
-    const { cases, ...native } = props;
-    return [cases, native];
-  }
-  const { name, detail, color, stages, items, tasks, milestones, planned, ...native } = props;
-  return [
-    [{ id: "single", name, detail, color, stages, items, tasks, milestones, planned }],
-    native,
-  ];
 }

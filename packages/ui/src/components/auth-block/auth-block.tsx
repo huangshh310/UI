@@ -5,39 +5,56 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Shield } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../card/index.js";
 import { Separator } from "../separator/index.js";
-import { AuthFooter, BrandShowcase, CredentialsForm, SsoActionGroup } from "./auth-block-parts.js";
+import { CredentialsForm, DEFAULT_AUTH_BLOCK_LABELS, SsoActionGroup } from "./auth-block-parts.js";
+import { AuthFooter, BrandShowcase } from "./auth-block.showcase.js";
 import type {
+  AuthBlockLabels,
   AuthBlockProps,
   AuthBlockVariant,
   AuthMode,
-  AuthSsoProvider,
 } from "./auth-block.types.js";
 import { authCardVariants, authSplitFrameVariants } from "./auth-block.variants.js";
 
-interface AuthFormCardProps {
-  isLogin: boolean;
-  allowSignup: boolean;
-  isCardLayout: boolean;
-  variant: AuthBlockVariant;
-  compact: boolean;
-  brandName: string;
-  tagline?: string;
-  ssoProviders?: AuthSsoProvider[];
-  showForgotPassword?: boolean;
-  error?: string;
-  loading?: boolean;
-  email: string;
-  password: string;
-  onEmailChange: (next: string) => void;
-  onPasswordChange: (next: string) => void;
-  onToggleMode: () => void;
-  onSsoClick?: (providerId?: string) => void;
-  onForgotPassword?: () => void;
-  onSubmit: (event: FormEvent) => void;
-  className?: string;
+function nativeDivProps(props: AuthBlockProps): ComponentProps<"div"> {
+  const {
+    mode: _mode,
+    onModeChange: _onModeChange,
+    defaultMode: _defaultMode,
+    email: _email,
+    defaultEmail: _defaultEmail,
+    onEmailChange: _onEmailChange,
+    password: _password,
+    defaultPassword: _defaultPassword,
+    onPasswordChange: _onPasswordChange,
+    allowSignup: _allowSignup,
+    layout: _layout,
+    variant: _variant,
+    compact: _compact,
+    brandName: _brandName,
+    tagline: _tagline,
+    ssoProviders: _ssoProviders,
+    showcaseSlot: _showcaseSlot,
+    showcaseBadge: _showcaseBadge,
+    showcaseTitle: _showcaseTitle,
+    showcaseMetrics: _showcaseMetrics,
+    complianceNote: _complianceNote,
+    showForgotPassword: _showForgotPassword,
+    error: _error,
+    loading: _loading,
+    disabled: _disabled,
+    readOnly: _readOnly,
+    required: _required,
+    labels: _labels,
+    onSsoClick: _onSsoClick,
+    onForgotPassword: _onForgotPassword,
+    onSubmit: _onSubmit,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
 const AuthCardHeader = ({
@@ -45,89 +62,73 @@ const AuthCardHeader = ({
   brandName,
   tagline,
   compact,
+  labels,
 }: {
   isLogin: boolean;
-  brandName: string;
-  tagline?: string;
+  brandName?: string;
+  tagline?: ReactNode;
   compact: boolean;
+  labels: AuthBlockLabels;
 }) => {
-  const defaultDesc = isLogin ? "使用单点登录或工作邮箱进入你的空间" : "几秒内开启你的专属产品空间";
+  const defaultDesc = isLogin ? labels.loginDescription : labels.signupDescription;
   return (
-    <CardHeader className={cn("items-center text-center", compact && "px-5 pt-5 pb-2")}>
+    <CardHeader
+      data-slot="auth-block-header"
+      className={cn("items-center text-center", compact && "px-5 pt-5 pb-2")}
+    >
       <div className="mb-2 inline-flex size-11 items-center justify-center rounded-2xl border border-solid border-border/80 bg-secondary/70 text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.05]">
         <Shield aria-hidden="true" className="size-5" />
       </div>
       <CardTitle className="text-lg tracking-[-0.025em]">
-        {isLogin ? `登录 ${brandName}` : `创建 ${brandName} 账号`}
+        {isLogin ? labels.loginTitle(brandName) : labels.signupTitle(brandName)}
       </CardTitle>
       <CardDescription>{tagline ?? defaultDesc}</CardDescription>
     </CardHeader>
   );
 };
 
-const AuthFormCard = (p: AuthFormCardProps) => {
-  const showSso = !p.ssoProviders || p.ssoProviders.length > 0;
-  const cardClass = p.isCardLayout
-    ? authCardVariants({ variant: p.variant, compact: p.compact })
-    : "w-full border-0 bg-transparent shadow-none";
-
+const AuthSsoSection = ({
+  props,
+  compact,
+  labels,
+}: {
+  props: AuthBlockProps;
+  compact: boolean;
+  labels: AuthBlockLabels;
+}) => {
+  const hasProviders = !props.ssoProviders || props.ssoProviders.length > 0;
+  if (!props.onSsoClick || !hasProviders) return null;
   return (
-    <Card
-      data-slot={p.isCardLayout ? "auth-block" : undefined}
-      data-variant={p.isCardLayout ? p.variant : undefined}
-      className={cn(cardClass, p.className)}
-    >
-      <AuthCardHeader
-        isLogin={p.isLogin}
-        brandName={p.brandName}
-        tagline={p.tagline}
-        compact={p.compact}
+    <>
+      <SsoActionGroup
+        providers={props.ssoProviders}
+        compact={compact}
+        disabled={props.disabled}
+        defaultLabel={labels.ssoDefaultButton}
+        onSsoClick={props.onSsoClick}
       />
-      <CardContent className={cn("flex flex-col gap-4", p.compact && "gap-3 px-5 py-2.5")}>
-        {showSso && (
-          <>
-            <SsoActionGroup
-              providers={p.ssoProviders}
-              compact={p.compact}
-              onSsoClick={p.onSsoClick}
-            />
-            <Separator label="或使用邮箱" />
-          </>
-        )}
-        <CredentialsForm
-          isLogin={p.isLogin}
-          compact={p.compact}
-          email={p.email}
-          password={p.password}
-          error={p.error}
-          loading={p.loading}
-          showForgotPassword={p.showForgotPassword}
-          onEmailChange={p.onEmailChange}
-          onPasswordChange={p.onPasswordChange}
-          onForgotPassword={p.onForgotPassword}
-          onSubmit={p.onSubmit}
-        />
-      </CardContent>
-      {p.allowSignup && <AuthFooter isLogin={p.isLogin} onToggle={p.onToggleMode} />}
-    </Card>
+      <Separator label={labels.orEmailSeparator} />
+    </>
   );
 };
 
-const resolveAuthDefaults = (props: AuthBlockProps) => ({
-  defaultMode: props.defaultMode ?? "login",
-  allowSignup: props.allowSignup ?? true,
-  layout: props.layout ?? "card",
-  variant: props.variant ?? "default",
-  compact: props.compact ?? false,
-  brandName: props.brandName ?? "matt-ui",
-});
-
 const useAuthFormState = (props: AuthBlockProps, defaultMode: AuthMode) => {
   const [innerMode, setInnerMode] = useState<AuthMode>(defaultMode);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [innerEmail, setInnerEmail] = useState(props.defaultEmail ?? "");
+  const [innerPassword, setInnerPassword] = useState(props.defaultPassword ?? "");
   const mode = props.mode ?? innerMode;
+  const email = props.email ?? innerEmail;
+  const password = props.password ?? innerPassword;
   const isLogin = mode === "login";
+
+  const setEmail = (next: string) => {
+    if (props.email === undefined) setInnerEmail(next);
+    props.onEmailChange?.(next);
+  };
+  const setPassword = (next: string) => {
+    if (props.password === undefined) setInnerPassword(next);
+    props.onPasswordChange?.(next);
+  };
   const toggleMode = () => {
     const next: AuthMode = isLogin ? "signup" : "login";
     if (props.mode === undefined) setInnerMode(next);
@@ -135,60 +136,111 @@ const useAuthFormState = (props: AuthBlockProps, defaultMode: AuthMode) => {
   };
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (props.disabled || props.readOnly) return;
     props.onSubmit?.({ mode, email, password });
   };
   return { isLogin, email, setEmail, password, setPassword, toggleMode, handleSubmit };
 };
 
-export const AuthBlock = (props: AuthBlockProps) => {
-  const cfg = resolveAuthDefaults(props);
-  const form = useAuthFormState(props, cfg.defaultMode);
-  const isCard = cfg.layout === "card";
+interface AuthCardViewProps {
+  props: AuthBlockProps;
+  form: ReturnType<typeof useAuthFormState>;
+  labels: AuthBlockLabels;
+  isCard: boolean;
+  variant: AuthBlockVariant;
+  compact: boolean;
+  rootProps: ComponentProps<"div">;
+}
 
-  const formCard = (
+const AuthFormCard = (view: AuthCardViewProps) => {
+  const { props, form, labels, isCard, variant, compact, rootProps } = view;
+  const cardClass = isCard
+    ? authCardVariants({ variant, compact })
+    : "w-full border-0 bg-transparent shadow-none";
+  const cardSlotProps = isCard
+    ? { ...rootProps, "data-slot": "auth-block", "data-variant": variant }
+    : undefined;
+
+  return (
+    <Card {...cardSlotProps} className={cn(cardClass, isCard && props.className)}>
+      <AuthCardHeader
+        isLogin={form.isLogin}
+        brandName={props.brandName}
+        tagline={isCard ? props.tagline : undefined}
+        compact={compact}
+        labels={labels}
+      />
+      <CardContent className={cn("flex flex-col gap-4", compact && "gap-3 px-5 py-2.5")}>
+        <AuthSsoSection props={props} compact={compact} labels={labels} />
+        <CredentialsForm
+          isLogin={form.isLogin}
+          compact={compact}
+          email={form.email}
+          password={form.password}
+          error={props.error}
+          loading={props.loading}
+          disabled={props.disabled}
+          readOnly={props.readOnly}
+          required={props.required ?? true}
+          showForgotPassword={props.showForgotPassword}
+          labels={labels}
+          onEmailChange={form.setEmail}
+          onPasswordChange={form.setPassword}
+          onForgotPassword={props.onForgotPassword}
+          onSubmit={form.handleSubmit}
+        />
+      </CardContent>
+      {(props.allowSignup ?? true) && (
+        <AuthFooter
+          isLogin={form.isLogin}
+          disabled={props.disabled}
+          labels={labels}
+          onToggle={form.toggleMode}
+        />
+      )}
+    </Card>
+  );
+};
+
+export const AuthBlock = (props: AuthBlockProps) => {
+  const variant = props.variant ?? "default";
+  const compact = props.compact ?? false;
+  const isCard = (props.layout ?? "card") === "card";
+  const labels = useMemo(() => ({ ...DEFAULT_AUTH_BLOCK_LABELS, ...props.labels }), [props.labels]);
+  const form = useAuthFormState(props, props.defaultMode ?? "login");
+  const rootProps = nativeDivProps(props);
+  const cardNode = (
     <AuthFormCard
-      isLogin={form.isLogin}
-      allowSignup={cfg.allowSignup}
-      isCardLayout={isCard}
-      variant={cfg.variant}
-      compact={cfg.compact}
-      brandName={cfg.brandName}
-      tagline={isCard ? props.tagline : undefined}
-      ssoProviders={props.ssoProviders}
-      showForgotPassword={props.showForgotPassword}
-      error={props.error}
-      loading={props.loading}
-      email={form.email}
-      password={form.password}
-      onEmailChange={form.setEmail}
-      onPasswordChange={form.setPassword}
-      onToggleMode={form.toggleMode}
-      onSsoClick={props.onSsoClick}
-      onForgotPassword={props.onForgotPassword}
-      onSubmit={form.handleSubmit}
-      className={isCard ? props.className : undefined}
+      props={props}
+      form={form}
+      labels={labels}
+      isCard={isCard}
+      variant={variant}
+      compact={compact}
+      rootProps={rootProps}
     />
   );
 
-  if (isCard) return formCard;
+  if (isCard) return cardNode;
   return (
     <div
+      {...rootProps}
       data-slot="auth-block"
-      data-variant={cfg.variant}
-      className={cn(
-        authSplitFrameVariants({ variant: cfg.variant, compact: cfg.compact }),
-        props.className,
-      )}
+      data-variant={variant}
+      className={cn(authSplitFrameVariants({ variant, compact }), props.className)}
     >
       {props.showcaseSlot ?? (
         <BrandShowcase
-          brandName={cfg.brandName}
+          brandName={props.brandName}
+          showcaseBadge={props.showcaseBadge}
+          showcaseTitle={props.showcaseTitle}
           tagline={props.tagline}
+          showcaseMetrics={props.showcaseMetrics}
           complianceNote={props.complianceNote}
-          compact={cfg.compact}
+          compact={compact}
         />
       )}
-      <div className="flex items-center justify-center">{formCard}</div>
+      <div className="flex items-center justify-center">{cardNode}</div>
     </div>
   );
 };

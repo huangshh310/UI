@@ -1,4 +1,7 @@
-import type { ReactElement, ReactNode } from "react";
+/**
+ * OriginDropdown 的类型定义。
+ */
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 export type OriginDropdownSize = "sm" | "md";
 export type OriginDropdownTriggerVariant = "default" | "subtle" | "ghost";
@@ -14,6 +17,7 @@ export type OriginDropdownActionEntry = {
   shortcut?: string;
   tone?: OriginDropdownActionTone;
   disabled?: boolean;
+  /** 选中动作项时触发；未提供时不渲染该动作项 */
   onSelect?: () => void;
 };
 
@@ -44,6 +48,14 @@ export type OriginDropdownEntry =
   | OriginDropdownSeparatorEntry
   | OriginDropdownGroupEntry;
 
+/** 组件内部生成的文案 */
+export interface OriginDropdownLabels {
+  /** 默认触发按钮文案 */
+  trigger: string;
+  /** 没有可渲染的菜单项时的提示 */
+  empty: string;
+}
+
 export interface OriginDropdownProps {
   /** 受控打开状态 */
   open?: boolean;
@@ -51,10 +63,8 @@ export interface OriginDropdownProps {
   defaultOpen?: boolean;
   /** 开关状态变更回调 */
   onOpenChange?: (open: boolean) => void;
-  /** 自定义触发元素；省略时使用默认按钮与 label */
+  /** 自定义触发元素；省略时使用默认按钮与 labels.trigger */
   trigger?: ReactElement;
-  /** 默认触发按钮文案 */
-  label?: string;
   /** 默认触发按钮视觉风格 */
   triggerVariant?: OriginDropdownTriggerVariant;
   /** 菜单密度尺寸 */
@@ -67,6 +77,10 @@ export interface OriginDropdownProps {
   align?: "start" | "center" | "end";
   /** 菜单与触发器的间距（像素） */
   sideOffset?: number;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<OriginDropdownLabels>;
   /** 菜单面板自定义类名 */
   className?: string;
+  /** 菜单面板内联样式 */
+  style?: CSSProperties;
 }

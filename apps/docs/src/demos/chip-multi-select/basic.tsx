@@ -3,4 +3,6 @@
  */
 import { ChipMultiSelect } from "@matt-ui/ui/catalog";
 
-export const ChipMultiSelectBasic = () => <ChipMultiSelect fit />;
+const ChipMultiSelectBasic = () => <ChipMultiSelect fit />;
+
+export default ChipMultiSelectBasic;

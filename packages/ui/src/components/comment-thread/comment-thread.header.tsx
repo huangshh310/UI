@@ -6,9 +6,18 @@
 import { cn } from "@matt-ui/utils";
 import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
+import type { CommentThreadLabels } from "./comment-thread.types.js";
 import { COMMENT_THREAD_FOCUS } from "./comment-thread.variants.js";
 
-const ResolveButton = ({ resolved, onToggle }: { resolved: boolean; onToggle: () => void }) => (
+const ResolveButton = ({
+  resolved,
+  labels,
+  onToggle,
+}: {
+  resolved: boolean;
+  labels: CommentThreadLabels;
+  onToggle: () => void;
+}) => (
   <button
     type="button"
     aria-pressed={resolved}
@@ -22,14 +31,14 @@ const ResolveButton = ({ resolved, onToggle }: { resolved: boolean; onToggle: ()
     )}
   >
     <Check aria-hidden="true" className="size-3" />
-    {resolved ? "已解决" : "解决"}
+    {resolved ? labels.resolved : labels.resolve}
   </button>
 );
 
-const CloseButton = ({ onClose }: { onClose: () => void }) => (
+const CloseButton = ({ label, onClose }: { label: string; onClose: () => void }) => (
   <button
     type="button"
-    aria-label="关闭评论"
+    aria-label={label}
     onClick={onClose}
     className={cn(
       "grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-secondary hover:text-foreground active:bg-accent pointer-coarse:-m-2 pointer-coarse:size-11",
@@ -45,29 +54,41 @@ export const CommentThreadHeader = ({
   title,
   count,
   resolved,
-  onResolveChange,
+  labels,
   onToggleResolved,
   onClose,
 }: {
   titleId: string;
   title: ReactNode;
-  count: number;
+  /** 非成功态不展示消息数 */
+  count: number | null;
   resolved: boolean;
-  onResolveChange?: (resolved: boolean) => void;
-  onToggleResolved: () => void;
+  labels: CommentThreadLabels;
+  /** 未提供时不渲染解决按钮 */
+  onToggleResolved?: () => void;
   onClose?: () => void;
 }) => (
-  <header className="flex min-h-[49px] shrink-0 items-center gap-2 border-b border-solid border-border py-2.5 pr-2.5 pl-4">
+  <header
+    data-slot="comment-thread-header"
+    className="flex
+ min-h-[49px] shrink-0 items-center gap-2 border-b border-solid border-border py-2.5 pr-2.5 pl-4"
+  >
     <h2
       id={titleId}
       className="m-0 min-w-0 truncate text-[13px] leading-5 font-medium text-foreground"
     >
       {title}
     </h2>
-    <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{count} 条消息</span>
+    {count !== null && (
+      <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">
+        {labels.messageCount(count)}
+      </span>
+    )}
     <div className="ml-auto flex shrink-0 items-center gap-0.5">
-      {onResolveChange && <ResolveButton resolved={resolved} onToggle={onToggleResolved} />}
-      {onClose && <CloseButton onClose={onClose} />}
+      {onToggleResolved && (
+        <ResolveButton resolved={resolved} labels={labels} onToggle={onToggleResolved} />
+      )}
+      {onClose && <CloseButton label={labels.close} onClose={onClose} />}
     </div>
   </header>
 );

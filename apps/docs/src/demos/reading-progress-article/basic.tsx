@@ -3,4 +3,6 @@
  */
 import { ReadingProgressArticle } from "@matt-ui/ui/catalog";
 
-export const ReadingProgressArticleBasic = () => <ReadingProgressArticle fit />;
+const ReadingProgressArticleBasic = () => <ReadingProgressArticle fit />;
+
+export default ReadingProgressArticleBasic;

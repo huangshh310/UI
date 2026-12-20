@@ -7,7 +7,7 @@ export default function PeekCardBasicDemo() {
     <p className="m-0 text-sm text-muted-foreground">
       悬停或聚焦订单编号{" "}
       <PeekCard
-        triggerLabel="ORD-2026-089"
+        labels={{ trigger: "ORD-2026-089" }}
         href="#order-preview"
         title="ORD-2026-089"
         badge="PAID"

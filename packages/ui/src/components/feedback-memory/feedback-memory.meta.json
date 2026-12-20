@@ -1,6 +1,7 @@
 {
   "name": "feedback-memory",
   "title": "Feedback Memory",
-  "description": "追溯反馈与学习规则的关系，逐条决定是否保留新规则。",
-  "categories": ["ai"]
+  "description": "追溯反馈与学习规则的关系：数据由使用者提供并可经 adapter 转换，支持加载/空/错误状态，保留与忘记新规则交给回调。",
+  "categories": ["ai"],
+  "kind": "data"
 }

@@ -1,8 +1,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { HandoffRelay, type RelayAgent, type RelayEvent } from "../../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  HandoffRelay,
+  type HandoffRelayData,
+  type RelayAgent,
+  type RelayEndStatus,
+  type RelayEvent,
+} from "../../index.js";
 
 const AGENTS: RelayAgent[] = [
   { id: "triage", name: "分诊", role: "路由", model: "Mini 4", doing: "归类工单意图" },
@@ -21,6 +27,8 @@ const EVENTS: RelayEvent[] = [
   { at: 10500, agent: "reviewer", end: "approved", text: "审核签发完成", cost: 0.02 },
 ];
 
+const DATA: HandoffRelayData = { agents: AGENTS, events: EVENTS };
+
 afterEach(cleanup);
 
 describe("HandoffRelay", () => {
@@ -31,8 +39,7 @@ describe("HandoffRelay", () => {
         ref={ref}
         title="接力交接"
         task="总结二季度客户流失原因"
-        agents={AGENTS}
-        events={EVENTS}
+        data={DATA}
         time={5100}
       />,
     );
@@ -43,24 +50,19 @@ describe("HandoffRelay", () => {
     expect(screen.getAllByText("5.1s").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("$0.21")).toBeTruthy();
 
-    // 5.1s 时：分诊/调研已完成，撰写执行中，审核等待中
     expect(screen.getByRole("button", { name: /分诊.*已完成/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /调研.*已完成/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /撰写.*执行中/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /审核.*等待中/ })).toBeTruthy();
 
-    // 可见前 4 条事件，后续事件尚未出现
     expect(screen.getByText("检索到 214 条历史工单")).toBeTruthy();
     expect(screen.queryByText("合规扫描通过")).toBeNull();
-
-    // 受控时钟模式下不显示暂停/继续/重播按钮
     expect(screen.queryByRole("button", { name: /暂停|继续|重播/ })).toBeNull();
   });
 
   it("点击节点打开详情浮层展示当前时刻快照，支持按 Escape 关闭并归还焦点", async () => {
-    render(<HandoffRelay agents={AGENTS} events={EVENTS} time={5100} />);
+    render(<HandoffRelay data={DATA} time={5100} />);
 
-    // 点击已完成节点「调研」
     const researcherBtn = screen.getByRole("button", { name: /调研.*已完成/ });
     await userEvent.click(researcherBtn);
 
@@ -73,12 +75,10 @@ describe("HandoffRelay", () => {
     expect(dialog.textContent).toContain("3.3s");
     expect(dialog.textContent).toContain("$0.19");
 
-    // 按 Escape 关闭并恢复焦点
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(researcherBtn);
 
-    // 点击等待中节点「审核」，指标显示占位符
     const reviewerBtn = screen.getByRole("button", { name: /审核.*等待中/ });
     await userEvent.click(reviewerBtn);
     const waitingDialog = await screen.findByRole("dialog");
@@ -86,34 +86,47 @@ describe("HandoffRelay", () => {
     expect(waitingDialog.textContent).toContain("–");
   });
 
-  it("内置模式支持时间点跳转、重播与终态统计展示", async () => {
+  it("内置模式支持时间点跳转、onTimeChange、重播与终态统计展示", async () => {
+    const onTimeChange = vi.fn<(ms: number) => void>();
     render(
       <HandoffRelay
-        agents={AGENTS}
-        events={EVENTS}
+        data={DATA}
         autoPlay={false}
-        initialTime={10500}
+        defaultTime={10500}
+        onTimeChange={onTimeChange}
         surface="classic"
       />,
     );
 
-    // 终态显示已批准与重播按钮
     expect(screen.getByText(/3 次交接/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "重播" })).toBeTruthy();
 
-    // 打开「调研」详情并点击跳转至 1.8s
     await userEvent.click(screen.getByRole("button", { name: /调研/ }));
     const jumpBtn = await screen.findByRole("button", { name: /跳转至 1\.8s/ });
     await userEvent.click(jumpBtn);
 
-    // 跳转后时刻变为 1.8s，且后续步骤不再可见
+    expect(onTimeChange).toHaveBeenCalledWith(1800);
     expect(screen.getAllByText("1.8s").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("已暂停于 1.8s")).toBeTruthy();
     expect(screen.queryByText("合规扫描通过")).toBeNull();
   });
 
+  it("受控 time 跨越交接与终态时触发 onHandoff 与 onFinish 回调", () => {
+    const onHandoff = vi.fn<(from: string, to: string) => void>();
+    const onFinish = vi.fn<(status?: RelayEndStatus) => void>();
+    const { rerender } = render(
+      <HandoffRelay data={DATA} time={0} onHandoff={onHandoff} onFinish={onFinish} />,
+    );
+
+    rerender(<HandoffRelay data={DATA} time={1800} onHandoff={onHandoff} onFinish={onFinish} />);
+    expect(onHandoff).toHaveBeenCalledWith("triage", "researcher");
+
+    rerender(<HandoffRelay data={DATA} time={10500} onHandoff={onHandoff} onFinish={onFinish} />);
+    expect(onFinish).toHaveBeenCalledWith("approved");
+  });
+
   it("轨道支持左右方向键与 Home/End 漫游焦点", async () => {
-    render(<HandoffRelay agents={AGENTS} events={EVENTS} time={5100} />);
+    render(<HandoffRelay data={DATA} time={5100} />);
 
     const triageBtn = screen.getByRole("button", { name: /分诊/ });
     const researcherBtn = screen.getByRole("button", { name: /调研/ });
@@ -128,5 +141,77 @@ describe("HandoffRelay", () => {
 
     await userEvent.keyboard("{Home}");
     expect(document.activeElement).toBe(triageBtn);
+  });
+
+  it("支持 adapter 转换、formatCost/formatDuration 与 labels 覆盖", () => {
+    interface RawTrace {
+      workers: { key: string; title: string }[];
+      logs: { ts: number; actor: string; next?: string; msg: string; usd?: number }[];
+    }
+    const raw: RawTrace = {
+      workers: [
+        { key: "a1", title: "Planner" },
+        { key: "a2", title: "Builder" },
+      ],
+      logs: [
+        { ts: 0, actor: "a1", msg: "Plan started", usd: 0.05 },
+        { ts: 2000, actor: "a1", next: "a2", msg: "Handed off", usd: 0.1 },
+      ],
+    };
+
+    render(
+      <HandoffRelay
+        data={raw}
+        adapter={(src: RawTrace): HandoffRelayData => ({
+          agents: src.workers.map((w) => ({ id: w.key, name: w.title })),
+          events: src.logs.map((l) => ({
+            at: l.ts,
+            agent: l.actor,
+            to: l.next,
+            text: l.msg,
+            cost: l.usd,
+          })),
+        })}
+        time={2000}
+        formatCost={(amount) => `USD ${amount.toFixed(2)}`}
+        formatDuration={(ms) => `${ms}ms`}
+        labels={{
+          title: "Agent Relay",
+          status: { waiting: "Waiting", working: "Active", done: "Done" },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Agent Relay")).toBeTruthy();
+    expect(screen.getByText("USD 0.15")).toBeTruthy();
+    expect(screen.getAllByText("2000ms").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("button", { name: /Planner.*Done/ })).toBeTruthy();
+  });
+
+  it("空数据自动进入空态，loading/error 状态保持标题栏可见并支持 onRetry", async () => {
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<HandoffRelay title="接力交接" task="工单排查" />);
+    expect(screen.getByText("接力交接")).toBeTruthy();
+    expect(screen.getByText("工单排查")).toBeTruthy();
+    expect(screen.getByText("暂无数据")).toBeTruthy();
+
+    rerender(
+      <HandoffRelay title="接力交接" status="loading" labels={{ loading: "正在读取接力轨迹" }} />,
+    );
+    expect(screen.getByText("接力交接")).toBeTruthy();
+    expect(screen.getByText("正在读取接力轨迹")).toBeTruthy();
+
+    rerender(
+      <HandoffRelay
+        title="接力交接"
+        status="error"
+        error="无法获取回放日志"
+        onRetry={onRetry}
+        labels={{ retry: "重试拉取" }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("无法获取回放日志");
+    await userEvent.click(screen.getByRole("button", { name: "重试拉取" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

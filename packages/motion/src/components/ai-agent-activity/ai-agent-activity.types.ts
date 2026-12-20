@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "@matt-ui/ui/data-state";
+import type { ComponentProps, ReactNode } from "react";
 
 export type AiAgentActivityType =
   | "thinking"
@@ -30,50 +31,61 @@ export interface AiAgentActivityItemData {
   title: string;
   description?: string;
   status: AiAgentActivityStatus;
-  duration?: string;
-  timestamp?: string;
+  duration?: string | number;
+  timestamp?: string | number | Date;
   metadata?: Record<string, string | number | boolean>;
   details?: AiAgentActivityDetails;
 }
 
-export interface AiAgentActivityProps {
-  /** 智能体执行步骤列表 */
-  activities: AiAgentActivityItemData[];
-  /** 是否正处于运行中（页头展示脉动状态） */
+export type AiAgentActivityData = readonly AiAgentActivityItemData[];
+
+export interface AiAgentActivityLabels extends DataStateLabels {
+  defaultTitle: string;
+  running: string;
+  completedSummary: (completed: number, total: number) => string;
+  expandAll: string;
+  collapseAll: string;
+  inputLabel: string;
+  codeLabel: string;
+  outputLabel: string;
+  refresh: string;
+  typeLabels: Partial<Record<AiAgentActivityType, string>>;
+}
+
+export interface AiAgentActivityBaseProps
+  extends Omit<ComponentProps<"div">, "title" | "children">, DataStatusProps {
   isRunning?: boolean;
-  /** 外观变体：card 发丝卡片、ghost 无框内联轨迹、glass 毛玻璃面板，默认 card */
   variant?: AiAgentActivityVariant;
-  /** 紧凑排版密度，默认 false */
   compact?: boolean;
-  /** 是否在步骤标题旁显示动作类型等宽微徽章，默认 false */
   showTypeBadge?: boolean;
-  /** 是否允许折叠整条时间线为单行摘要，默认 false */
   collapsible?: boolean;
-  /** collapsible=true 时的初始折叠状态，默认 false */
+  collapsed?: boolean;
   defaultCollapsed?: boolean;
-  /** 面板标题，默认「执行轨迹」 */
-  title?: string;
-  /** 可选智能体名称标识 */
+  onCollapsedChange?: (collapsed: boolean) => void;
+  title?: ReactNode;
   agentName?: string;
-  /** 默认展开明细的步骤 ID 列表 */
-  defaultExpandedIds?: string[];
-  className?: string;
+  expandedIds?: readonly string[];
+  defaultExpandedIds?: readonly string[];
+  onExpandedIdsChange?: (ids: string[]) => void;
+  onItemSelect?: (item: AiAgentActivityItemData) => void;
+  onRefresh?: () => void;
+  formatValue?: (value: number) => string;
+  labels?: Partial<AiAgentActivityLabels>;
   children?: ReactNode;
 }
 
-export interface AiAgentActivityHeaderProps {
-  title?: string;
+export type AiAgentActivityProps<TSource = AiAgentActivityData> = AiAgentActivityBaseProps &
+  DataSourceProps<AiAgentActivityData, TSource>;
+
+export interface AiAgentActivityHeaderProps extends Omit<ComponentProps<"div">, "title"> {
+  title?: ReactNode;
   agentName?: string;
   showControls?: boolean;
-  className?: string;
 }
 
-export interface AiAgentActivityTimelineProps {
-  className?: string;
-}
+export interface AiAgentActivityTimelineProps extends ComponentProps<"div"> {}
 
-export interface AiAgentActivityItemProps {
+export interface AiAgentActivityItemProps extends ComponentProps<"div"> {
   activity: AiAgentActivityItemData;
   isLast?: boolean;
-  className?: string;
 }

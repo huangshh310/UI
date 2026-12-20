@@ -5,8 +5,7 @@
  * 倒计时（hover 暂停）、「始终允许」复选框与 ⌘A / ⌘D 快捷键。
  */
 import { AiApprovalCard, Avatar } from "@matt-ui/ui";
-
-const RECIPIENTS = ["Mia", "Jonas", "Sara", "Alex"];
+import { EMAIL_OPTIONS, EMAIL_RECIPIENTS } from "./data";
 
 export default function AiApprovalCardEmailSendDemo() {
   return (
@@ -23,7 +22,7 @@ export default function AiApprovalCardEmailSendDemo() {
           value: (
             <span className="inline-flex items-center gap-2">
               <span className="inline-flex -space-x-1.5">
-                {RECIPIENTS.map((name) => (
+                {EMAIL_RECIPIENTS.map((name) => (
                   <Avatar key={name} name={name} size="sm" className="ring-2 ring-card" />
                 ))}
               </span>
@@ -34,14 +33,7 @@ export default function AiApprovalCardEmailSendDemo() {
         { label: "主题", value: "十月有什么新东西" },
         { label: "发送时间", value: "今天 09:00" },
       ]}
-      options={[
-        { id: "once", label: "仅发送这一次", description: "下一次发送仍会请求确认。" },
-        {
-          id: "session",
-          label: "本会话内允许同类邮件",
-          description: "会话结束后自动回收权限。",
-        },
-      ]}
+      options={EMAIL_OPTIONS}
       allowAlways
     />
   );

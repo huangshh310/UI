@@ -5,7 +5,7 @@ export function toolCallsNetworkVariants({
   surface = "clean",
 }: { surface?: ToolCallsNetworkSurface } = {}) {
   return cn(
-    "@container/tcn relative flex w-full flex-col overflow-hidden text-card-foreground",
+    "@container/tcn relative flex w-full min-w-0 flex-col overflow-hidden text-card-foreground",
     surface === "classic"
       ? "rounded-[20px] bg-muted/55 p-1.5 pt-0 ring-1 ring-border/80"
       : "rounded-2xl border border-border/80 bg-card shadow-[var(--ui-shadow-sm)]",

@@ -1,30 +1,57 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { ArrowRight } from "lucide-react";
-import { Fragment, type KeyboardEvent } from "react";
+import { Fragment, useMemo, type KeyboardEvent } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import {
-  useCitations,
   citationHighlighted,
   citationTrigger,
+  useCitations,
   type CitationState,
 } from "./cited-answer.interaction.js";
-import { CitationPreview, SourceIcon } from "./cited-answer.preview.js";
-
-import type { CitedAnswerProps } from "./cited-answer.types.js";
+import { DEFAULT_CITED_ANSWER_LABELS } from "./cited-answer.model.js";
+import { SourceIcon } from "./cited-answer.preview.js";
+import { CitationFooter, CitationHeader, CitationPanel } from "./cited-answer.sections.js";
+import type { CitedAnswerData, CitedAnswerProps } from "./cited-answer.types.js";
 import {
   citedAnswerVariants,
-  citedAction,
   citedChip,
   citedControl,
   citedMarker,
-  citedPanel,
-  citedRaised,
   citedSentence,
 } from "./cited-answer.variants.js";
 
+const EMPTY_SEGMENTS: CitedAnswerData["segments"] = [];
+const EMPTY_SOURCES: CitedAnswerData["sources"] = [];
+
+function nativeDivProps<TSource>(props: CitedAnswerProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onPreviewChange: _onPreviewChange,
+    onOpenSource: _onOpenSource,
+    onAction: _onAction,
+    actionLabel: _actionLabel,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    onKeyDownCapture: _onKeyDownCapture,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function CitationBody({ state }: { state: CitationState }) {
-  const { paragraphs, active, target, sources } = state;
+  const { paragraphs, active, target, sources, labels } = state;
   const focusSource = active && target?.sentence === undefined;
   return (
     <div
@@ -55,7 +82,7 @@ function CitationBody({ state }: { state: CitationState }) {
                         key={item.id}
                         data-slot="cited-answer-marker"
                         className={cn(citedControl, citedMarker)}
-                        aria-label={`来源 ${n + 1}：${item.site} · ${item.title}`}
+                        aria-label={labels.markerAriaLabel(n + 1, item)}
                         {...citationTrigger(state, item, index)}
                       >
                         {n + 1}
@@ -72,6 +99,7 @@ function CitationBody({ state }: { state: CitationState }) {
     </div>
   );
 }
+
 function CitationChips({ state }: { state: CitationState }) {
   const { chips, sources } = state;
   function moveChip(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -98,7 +126,7 @@ function CitationChips({ state }: { state: CitationState }) {
 
   if (!sources.length) return null;
   return (
-    <div ref={chips} className="mt-4 flex flex-wrap gap-1.5">
+    <div ref={chips} data-slot="cited-answer-chips" className="mt-4 flex flex-wrap gap-1.5">
       {sources.map((item, i) => (
         <button
           key={item.id}
@@ -117,133 +145,93 @@ function CitationChips({ state }: { state: CitationState }) {
     </div>
   );
 }
-function CitationPanel({
-  state,
-  onOpenSource,
-}: {
-  state: CitationState;
-  onOpenSource: CitedAnswerProps["onOpenSource"];
-}) {
-  const { panelId, opened, source, previewIndex, close, copy, notice } = state;
-  return (
-    <section
-      id={panelId}
-      data-slot="cited-answer-preview"
-      aria-label={opened && `来源预览：${opened.title}`}
-      aria-hidden={!opened}
-      inert={!opened}
-      className={citedPanel}
-    >
-      <div className="min-h-0 overflow-hidden">
-        {source && previewIndex !== undefined && (
-          <CitationPreview
-            source={source}
-            index={previewIndex}
-            onClose={close}
-            onOpen={onOpenSource}
-            onCopy={copy}
-            copied={notice === "已复制引文"}
-          />
-        )}
-      </div>
-    </section>
+
+function useCitedAnswerView<TSource>(input: CitedAnswerProps<TSource>) {
+  const adapted = useAdaptedData(input);
+  const status = resolveDataStatus(input.status, !adapted || adapted.segments.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_CITED_ANSWER_LABELS, ...input.labels }),
+    [input.labels],
   );
-}
-function CitationFooter({
-  state,
-  action,
-}: {
-  state: CitationState;
-  action: CitedAnswerProps["action"];
-}) {
-  const { notice, active, activeIndex, target, counts, opened, segments, cited } = state;
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-3 border-0 border-t border-solid border-border py-2 pr-2.5 pl-5 @max-[360px]:pl-3">
-      <output
-        aria-live="polite"
-        aria-atomic="true"
-        className="min-w-0 truncate text-xs leading-4 text-muted-foreground"
-      >
-        {notice ||
-          (active && activeIndex !== undefined ? (
-            <>
-              <span className="font-medium text-card-foreground">{active.site}</span> ·{" "}
-              {target?.sentence !== undefined ? active.title : `被 ${counts[activeIndex]} 句引用`}
-            </>
-          ) : opened ? (
-            <>
-              引文来自 <span className="font-medium text-card-foreground">{opened.site}</span>
-            </>
-          ) : (
-            <>
-              {segments.length} 句中有{" "}
-              <span className="font-medium text-card-foreground">{cited}</span> 句标注了来源
-            </>
-          ))}
-      </output>
-      {action && (
-        <button
-          type="button"
-          data-slot="cited-answer-action"
-          className={cn(citedControl, citedAction, citedRaised, "shrink-0")}
-          onClick={() => action.onClick()}
-        >
-          <span className="truncate">{action.label}</span>
-          <ArrowRight aria-hidden="true" size={14} className="shrink-0 text-muted-foreground" />
-        </button>
-      )}
-    </div>
-  );
-}
-export function CitedAnswer(input: CitedAnswerProps) {
-  const {
-    segments,
+  const sources = adapted?.sources ?? EMPTY_SOURCES;
+  const state = useCitations({
+    segments: adapted?.segments ?? EMPTY_SEGMENTS,
     sources,
-    pagesRead,
-    defaultOpen,
-    onOpenSource,
-    onPreviewChange,
-    action,
-    className,
-    onKeyDownCapture,
-    ...props
-  } = input;
-  const state = useCitations({ segments, sources, defaultOpen, onPreviewChange });
+    open: input.open,
+    defaultOpen: input.defaultOpen,
+    onPreviewChange: input.onPreviewChange,
+    labels,
+  });
+  return { adapted, status, labels, sources, state };
+}
+
+function CitedDataRegion<TSource>({
+  input,
+  view,
+}: {
+  input: CitedAnswerProps<TSource>;
+  view: ReturnType<typeof useCitedAnswerView<TSource>>;
+}) {
+  return (
+    <DataState
+      status={view.status}
+      error={input.error}
+      onRetry={input.onRetry}
+      loadingState={input.loadingState}
+      emptyState={input.emptyState}
+      errorState={input.errorState}
+      labels={view.labels}
+      skeletonRows={3}
+    >
+      <CitationBody state={view.state} />
+      <CitationChips state={view.state} />
+      <CitationPanel
+        state={view.state}
+        onOpenSource={input.onOpenSource}
+        formatDate={input.formatDate}
+      />
+    </DataState>
+  );
+}
+
+export function CitedAnswer<TSource = CitedAnswerData>(input: CitedAnswerProps<TSource>) {
+  const view = useCitedAnswerView(input);
 
   function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
-    onKeyDownCapture?.(event);
-    if (event.key === "Escape" && state.opened && !event.defaultPrevented) {
+    input.onKeyDownCapture?.(event);
+    if (event.key === "Escape" && view.state.opened && !event.defaultPrevented) {
       event.preventDefault();
       event.stopPropagation();
-      state.close();
+      view.state.close();
     }
   }
+
   return (
     <div
-      {...props}
+      {...nativeDivProps(input)}
       onKeyDownCapture={handleKeys}
+      aria-busy={view.status === "loading" || undefined}
       data-slot="cited-answer"
-      className={cn(citedAnswerVariants, className)}
+      data-status={view.status}
+      className={cn(citedAnswerVariants, input.className)}
     >
       <div className="px-5 py-4 @max-[360px]:p-3">
-        <div className="flex items-center gap-2 text-xs leading-4 text-muted-foreground">
-          {sources.length > 0 && (
-            <span className="flex -space-x-1">
-              {sources.slice(0, 3).map((item, i) => (
-                <SourceIcon key={item.id} source={item} index={i} />
-              ))}
-            </span>
-          )}
-          <span>
-            {sources.length} 个来源{pagesRead !== undefined && ` · 已阅读 ${pagesRead} 页`}
-          </span>
-        </div>
-
-        <CitationBody state={state} />
-        <CitationChips state={state} />
-        <CitationPanel state={state} onOpenSource={onOpenSource} />
+        <CitationHeader
+          title={input.title}
+          status={view.status}
+          sources={view.sources}
+          pagesRead={view.adapted?.pagesRead}
+          labels={view.labels}
+        />
+        <CitedDataRegion input={input} view={view} />
       </div>
-      <CitationFooter state={state} action={action} />
+      {view.status === "success" && (
+        <CitationFooter
+          state={view.state}
+          onAction={input.onAction}
+          actionLabel={input.actionLabel}
+        />
+      )}
     </div>
   );
 }

@@ -27,7 +27,7 @@ const ATTRIBUTES: CascaderNode[] = [
   { value: "created-at", label: "创建时间" },
 ];
 
-export const CascaderMulti = () => {
+const CascaderMulti = () => {
   const [value, setValue] = useState<string[]>(["person.name"]);
 
   return (
@@ -46,3 +46,5 @@ export const CascaderMulti = () => {
     </div>
   );
 };
+
+export default CascaderMulti;

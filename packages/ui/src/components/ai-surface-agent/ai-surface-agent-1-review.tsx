@@ -32,6 +32,7 @@ export const AgentApprovalView = ({
   node,
   nodeId,
   disabled,
+  readOnly,
   streaming,
   onTriggerAction,
 }: SurfaceRendererProps) => {
@@ -47,7 +48,7 @@ export const AgentApprovalView = ({
         workingDir={node.workingDir}
         impact={node.impact}
         riskLevel={node.riskLevel}
-        disabled={disabled || streaming}
+        disabled={disabled || Boolean(readOnly) || streaming}
         options={node.approvalOptions}
         onApprove={(selectedOptionId) =>
           onTriggerAction(ids.approveId, nodeId, "submit", { approvalOption: selectedOptionId })
@@ -67,6 +68,7 @@ export const AgentDiffView = ({
   node,
   nodeId,
   disabled,
+  readOnly,
   streaming,
   onTriggerAction,
 }: SurfaceRendererProps) => {
@@ -76,12 +78,14 @@ export const AgentDiffView = ({
   return (
     <div data-slot="agent-surface-diff" data-node-id={nodeId}>
       <AiDiffReview
-        fileName={node.fileName}
-        summary={node.summary}
-        language={node.language}
+        data={{
+          fileName: node.fileName ?? "",
+          summary: node.summary,
+          language: node.language,
+          lines: node.lines,
+        }}
         theme={resolveDiffTheme(node)}
-        disabled={disabled || streaming}
-        lines={node.lines}
+        disabled={disabled || Boolean(readOnly) || streaming}
         onApply={(acceptedLineIds) =>
           onTriggerAction(applyId, nodeId, undefined, { acceptedLineIds })
         }
@@ -98,12 +102,13 @@ export const AgentToolCallView = ({
   node,
   nodeId,
   disabled,
+  readOnly,
   streaming,
   onTriggerAction,
 }: SurfaceRendererProps) => {
   if (node.kind !== "tool-call") return null;
   const retryId = node.retryActionId;
-  const locked = disabled || streaming;
+  const locked = disabled || Boolean(readOnly) || streaming;
   return (
     <div data-slot="agent-surface-tool-call" data-node-id={nodeId}>
       <AiToolCall

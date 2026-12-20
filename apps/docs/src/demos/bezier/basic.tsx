@@ -3,4 +3,6 @@
  */
 import { Bezier } from "@matt-ui/ui/catalog";
 
-export const BezierBasic = () => <Bezier fit />;
+const BezierBasic = () => <Bezier fit />;
+
+export default BezierBasic;

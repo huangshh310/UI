@@ -3,4 +3,6 @@
  */
 import { WeatherWidget } from "@matt-ui/ui/catalog";
 
-export const WeatherWidgetBasic = () => <WeatherWidget fit />;
+const WeatherWidgetBasic = () => <WeatherWidget fit />;
+
+export default WeatherWidgetBasic;

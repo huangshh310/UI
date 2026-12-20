@@ -27,6 +27,7 @@ import {
   type RefCallback,
   useCallback,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -69,6 +70,22 @@ export interface TagsInputRejection {
   message?: string;
 }
 
+/** 组件内部生成的界面文案 */
+export interface TagsInputLabels {
+  /** 默认占位文字 */
+  placeholder: string;
+  /** 标签移除按钮的无障碍名称 */
+  removeTag: (tag: string) => string;
+  /** 清空按钮的无障碍名称 */
+  clearAll: string;
+  /** 超出数量上限的反馈 */
+  maxReached: (max: number) => string;
+  /** 重复标签的反馈 */
+  duplicate: string;
+  /** validateTag 拒绝且未返回消息时的反馈 */
+  invalid: string;
+}
+
 /** 普通字符串标签输入框的 Props。 */
 export interface TagsInputProps extends Omit<ComponentProps<"div">, "onChange" | "defaultValue"> {
   /** 受控标签数组 */
@@ -80,6 +97,7 @@ export interface TagsInputProps extends Omit<ComponentProps<"div">, "onChange" |
   label?: string;
   description?: string;
   error?: string;
+  /** 占位文字，默认 labels.placeholder */
   placeholder?: string;
   name?: string;
   disabled?: boolean;
@@ -99,6 +117,8 @@ export interface TagsInputProps extends Omit<ComponentProps<"div">, "onChange" |
   variant?: InputVariant;
   size?: InputSize;
   radius?: InputRadius;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TagsInputLabels>;
 }
 
 /** useTagsInput 需要的行为配置子集。 */
@@ -120,11 +140,13 @@ const iconButtonClass =
 const TagChip = ({
   tag,
   trailing,
+  removeLabel,
   removable,
   onRemove,
 }: {
   tag: string;
   trailing?: ReactNode;
+  removeLabel: string;
   removable: boolean;
   onRemove: () => void;
 }) => (
@@ -132,22 +154,18 @@ const TagChip = ({
     <span className="truncate">{tag}</span>
     {trailing}
     {removable && (
-      <button
-        type="button"
-        aria-label={`移除标签 ${tag}`}
-        onClick={onRemove}
-        className={iconButtonClass}
-      >
+      <button type="button" aria-label={removeLabel} onClick={onRemove} className={iconButtonClass}>
         <X aria-hidden="true" className="size-2.5" />
       </button>
     )}
   </span>
 );
 
-const ClearTagsButton = ({ onClear }: { onClear: () => void }) => (
+const ClearTagsButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空全部标签"
+    aria-label={label}
+    data-slot="tags-input-clear"
     onClick={onClear}
     className="ml-auto inline-flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
   >
@@ -196,6 +214,7 @@ const TagsTextControl = ({ bindInput, ...props }: TagsControlProps) => (
 interface TagsShellProps extends TagsControlProps {
   name?: string;
   clearable: boolean;
+  labels: TagsInputLabels;
   tagTrailing?: (tag: string) => ReactNode;
   variant: "default" | "filled" | "ghost";
   size: "sm" | "md" | "lg";
@@ -213,6 +232,7 @@ const TagsShell = (props: TagsShellProps) => {
   return (
     <div
       role="presentation"
+      data-slot="tags-input-control"
       data-disabled={props.disabled ? "" : undefined}
       data-invalid={props.invalid ? "" : undefined}
       onMouseDown={props.disabled ? undefined : handleShellMouseDown}
@@ -227,6 +247,7 @@ const TagsShell = (props: TagsShellProps) => {
           key={`${tag}-${index}`}
           tag={tag}
           trailing={props.tagTrailing?.(tag)}
+          removeLabel={props.labels.removeTag(tag)}
           removable={props.state.editable}
           onRemove={() => {
             props.state.removeTagAt(index);
@@ -238,6 +259,7 @@ const TagsShell = (props: TagsShellProps) => {
       {props.name && <input type="hidden" name={props.name} value={props.state.tags.join(",")} />}
       {props.clearable && props.state.editable && props.state.tags.length > 0 && (
         <ClearTagsButton
+          label={props.labels.clearAll}
           onClear={() => {
             props.state.clear();
             props.onFocusInput();
@@ -296,6 +318,14 @@ const TagsInputView = ({
 };
 
 const TagsInputFeedback = InputFeedback;
+export const DEFAULT_TAGS_INPUT_LABELS: TagsInputLabels = {
+  placeholder: "输入后按 Enter 添加",
+  removeTag: (tag) => `移除标签 ${tag}`,
+  clearAll: "清空全部标签",
+  maxReached: (max) => `最多添加 ${max} 个标签`,
+  duplicate: "标签已存在",
+  invalid: "标签不符合要求",
+};
 const normalizeTag = (text: string) => text.trim();
 
 interface TagRules {
@@ -334,11 +364,15 @@ const calculateAddedTags = (tags: string[], texts: string[], rules: TagRules) =>
 };
 
 /** 拒绝标签时的默认用户可见反馈；自定义校验失败优先使用 validateTag 返回的消息。 */
-const rejectionMessage = (rejection: TagsInputRejection, max?: number): string => {
+const rejectionMessage = (
+  rejection: TagsInputRejection,
+  labels: TagsInputLabels,
+  max?: number,
+): string => {
   if (rejection.message) return rejection.message;
-  if (rejection.reason === "max") return `最多添加 ${max ?? 0} 个标签`;
-  if (rejection.reason === "duplicate") return "标签已存在";
-  return "标签不符合要求";
+  if (rejection.reason === "max") return labels.maxReached(max ?? 0);
+  if (rejection.reason === "duplicate") return labels.duplicate;
+  return labels.invalid;
 };
 type AdditionProps = Omit<
   Pick<TagsInputStateProps, "max" | "validateTag" | "allowDuplicates" | "onTagReject">,
@@ -429,7 +463,8 @@ const useTagsInputController = (props: TagsInputProps) => {
   const inputId = props.id ?? autoId;
   const messageId = `${inputId}-message`;
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const state = useTagsInput(props);
+  const labels = useMemo(() => ({ ...DEFAULT_TAGS_INPUT_LABELS, ...props.labels }), [props.labels]);
+  const state = useTagsInput(props, labels);
   const invalid = Boolean(props.error);
 
   const bindInput = useCallback((el: HTMLInputElement | null) => {
@@ -451,11 +486,22 @@ const useTagsInputController = (props: TagsInputProps) => {
     event.preventDefault();
     state.addTexts(text.split(/[,，\n]/));
   };
-  return { inputId, messageId, bindInput, focusInput, state, invalid, handleKeyDown, handlePaste };
+  return {
+    inputId,
+    messageId,
+    bindInput,
+    focusInput,
+    state,
+    labels,
+    invalid,
+    handleKeyDown,
+    handlePaste,
+  };
 };
-const useTagsInputFeedback = (max?: number) => {
+const useTagsInputFeedback = (labels: TagsInputLabels, max?: number) => {
   const [feedback, setFeedback] = useState<string>();
-  const reject = (rejection: TagsInputRejection) => setFeedback(rejectionMessage(rejection, max));
+  const reject = (rejection: TagsInputRejection) =>
+    setFeedback(rejectionMessage(rejection, labels, max));
   const clear = () => setFeedback(undefined);
   return { feedback, reject, clear };
 };
@@ -477,17 +523,20 @@ const useTagsInputValue = ({
   };
   return { tags, commit };
 };
-const useTagsInput = ({
-  max,
-  validateTag,
-  allowDuplicates = false,
-  onTagReject,
-  disabled,
-  readOnly,
-  ...valueProps
-}: TagsInputStateProps) => {
+const useTagsInput = (
+  {
+    max,
+    validateTag,
+    allowDuplicates = false,
+    onTagReject,
+    disabled,
+    readOnly,
+    ...valueProps
+  }: TagsInputStateProps,
+  labels: TagsInputLabels,
+) => {
   const { tags, commit } = useTagsInputValue(valueProps);
-  const feedbackState = useTagsInputFeedback(max);
+  const feedbackState = useTagsInputFeedback(labels, max);
   const editable = !disabled && !readOnly;
   const editing = useTagEditing({
     tags,
@@ -540,6 +589,7 @@ const stripCustomProps = (props: TagsInputProps) => {
     variant: _var,
     size: _sz,
     radius: _rad,
+    labels: _labels,
     className: _cn,
     id: _id,
     "aria-label": _al,
@@ -564,7 +614,8 @@ export const TagsInput = (props: TagsInputProps) => {
       onFocusInput={controller.focusInput}
       ariaDescribedBy={props["aria-describedby"]}
       state={controller.state}
-      placeholder={props.placeholder ?? "输入后按 Enter 添加"}
+      placeholder={props.placeholder ?? controller.labels.placeholder}
+      labels={controller.labels}
       disabled={props.disabled}
       readOnly={props.readOnly}
       required={props.required}

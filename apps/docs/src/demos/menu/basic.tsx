@@ -8,7 +8,7 @@ import { Menu } from "@matt-ui/ui";
 export default function MenuBasicDemo() {
   return (
     <Menu
-      triggerLabel="文件操作"
+      labels={{ trigger: "文件操作" }}
       items={[
         { id: "rename", label: "重命名", shortcut: "⏎" },
         { id: "duplicate", label: "创建副本", shortcut: "⌘D" },

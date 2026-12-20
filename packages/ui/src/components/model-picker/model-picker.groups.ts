@@ -1,12 +1,59 @@
 import type {
   ModelPickerEffort,
   ModelPickerGroupLayout,
+  ModelPickerLabels,
   PickerGroup,
   PickerModel,
 } from "./model-picker.types.js";
 import { EFFORT_MULTIPLIERS } from "./model-picker.variants.js";
 
 export const ALL_GROUP_ID = "__all__";
+
+export const DEFAULT_MODEL_PICKER_LABELS: ModelPickerLabels = {
+  placeholder: "选择模型",
+  triggerLabel: (name, groupLabel, thinking) => {
+    const prefix = groupLabel ? `${groupLabel} · ${name}` : name;
+    return thinking ? `当前模型：${prefix}，已开启深度思考` : `当前模型：${prefix}`;
+  },
+  panelLabel: "模型选择菜单",
+  modelColumn: "模型",
+  speedColumn: "速度",
+  qualityColumn: "质量",
+  costColumn: "成本",
+  modelListLabel: "可用模型",
+  groupTabsLabel: "模型分组",
+  allGroup: "全部",
+  scrollGroupsLeft: "向左滚动分组",
+  scrollGroupsRight: "向右滚动分组",
+  autoMatch: "按需匹配",
+  autoFallback: "按消息自动分配",
+  empty: "暂无可用模型",
+  thinking: "深度思考",
+  webSearch: "联网搜索",
+  effortLabel: "推理强度",
+  effortOptions: { low: "低", medium: "中", high: "高" },
+  firstToken: "首字",
+  perMillionTokens: "/ 百万 tokens",
+  announceGroup: (label) => `已切换分组为 ${label}`,
+  announceModel: (name) => `已切换模型为 ${name}`,
+  announceThinkingOn: (effortLabel) => `已开启深度思考（推理强度：${effortLabel}）`,
+  announceThinkingOff: "已关闭深度思考",
+  announceEffort: (effortLabel) => `推理强度已切换为${effortLabel}`,
+  announceWebSearchOn: "已开启联网搜索",
+  announceWebSearchOff: "已关闭联网搜索",
+};
+
+export function mergeModelPickerLabels(overrides?: Partial<ModelPickerLabels>): ModelPickerLabels {
+  if (!overrides) return DEFAULT_MODEL_PICKER_LABELS;
+  return {
+    ...DEFAULT_MODEL_PICKER_LABELS,
+    ...overrides,
+    effortOptions: {
+      ...DEFAULT_MODEL_PICKER_LABELS.effortOptions,
+      ...overrides.effortOptions,
+    },
+  };
+}
 
 export interface PickerModelEntry {
   model: PickerModel;
@@ -33,8 +80,10 @@ export function formatEstimatedLatency(
   latencyMs: number | undefined,
   thinking: boolean,
   effort: ModelPickerEffort,
+  formatLatency?: (ms: number, thinking: boolean, effort: ModelPickerEffort) => string,
 ): string | null {
   if (latencyMs === undefined || latencyMs <= 0) return null;
+  if (formatLatency) return formatLatency(latencyMs, thinking, effort);
   const effectiveMs = thinking ? latencyMs * EFFORT_MULTIPLIERS[effort] : latencyMs;
   const seconds = Math.round((effectiveMs / 1000) * 10) / 10;
   return `~${seconds.toFixed(1)}s`;

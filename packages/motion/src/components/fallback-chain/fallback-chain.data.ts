@@ -1,11 +1,72 @@
 /**
- * FallbackChain 的数据推导与几何计算：格式化、状态汇总、路径与进度格。
+ * FallbackChain 的数据推导与几何计算：格式化、默认文案、状态汇总、路径与进度格。
  */
-import type { FallbackAttempt, FallbackAttemptStatus } from "./fallback-chain.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  FallbackAttempt,
+  FallbackAttemptStatus,
+  FallbackChainLabels,
+} from "./fallback-chain.types.js";
 
 export const fbkBlockCount = 32;
 export const fbkRowHeight = 60;
 export const fbkRowGap = 10;
+
+export const DEFAULT_FALLBACK_CHAIN_LABELS: FallbackChainLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无模型尝试记录",
+  request: "请求",
+  response: "响应",
+  modelsListAria: "按尝试顺序排列的模型列表",
+  timeAria: "当前总耗时",
+  costAria: "当前总费用",
+  retryAll: "重试",
+  attemptProgress: (current, total) => `尝试 ${current} / ${total}`,
+  summaryEmpty: "无可用模型",
+  summaryWaiting: "等待中",
+  summaryAnswered: "已响应",
+  summaryFailed: "全部失败",
+  summarySkipped: "全部跳过",
+  statusWaiting: "等待中",
+  statusUpNext: "下一个",
+  statusTrying: "请求中…",
+  statusFailed: "失败",
+  statusAnswered: "已响应",
+  statusAnsweredWithNote: (note) => `已响应 · ${note}`,
+  statusSkipped: "无需尝试",
+  badgeWaiting: "等待中",
+  badgeTrying: "请求中",
+  badgeFailed: "失败",
+  badgeAnswered: "已响应",
+  badgeSkipped: "无需尝试",
+  responsePending: "等待中",
+  responseDelivered: "已送达",
+  responseFailed: "失败",
+  responseReady: "已就绪",
+  responseWaitingSub: "等待中…",
+  responseFailedSub: "失败",
+  responseWaitingDesc: "等待模型返回",
+  responseFailedDesc: "没有模型成功响应",
+  responseFromModel: (model) => `来自 ${model}`,
+  triedOfTotal: (tried, total) => `${tried} / ${total}`,
+  fieldModel: "模型",
+  fieldTime: "耗时",
+  fieldCost: "费用",
+  fieldWhy: "原因",
+  fieldTriedSoFar: "已尝试",
+  fieldTotalTime: "总耗时",
+  fieldTotalCost: "总费用",
+  fieldAttempts: "尝试次数",
+  fieldOutput: "输出",
+  timeUpTo: (timeout) => `上限 ${timeout}`,
+  timeElapsedOf: (elapsed, timeout) => `${elapsed} / ${timeout}`,
+};
+
+export interface FallbackChainView {
+  labels: FallbackChainLabels;
+  formatDuration: (ms: number) => string;
+  formatCost: (value: number) => string;
+}
 
 export const fbkFormatDuration = (ms: number) => {
   if (!Number.isFinite(ms) || ms <= 0) return "0ms";
@@ -32,14 +93,18 @@ export const fbkAttemptMs = (attempt: FallbackAttempt, now: number, startedAt?: 
   return start !== undefined && Number.isFinite(now) ? Math.max(0, now - start) : 0;
 };
 
-export const fbkAttemptStatusText = (attempt: FallbackAttempt, isNext: boolean) => {
-  if (attempt.status === "failed") return attempt.reason?.trim() || "Failed";
+export const fbkAttemptStatusText = (
+  attempt: FallbackAttempt,
+  isNext: boolean,
+  labels: FallbackChainLabels = DEFAULT_FALLBACK_CHAIN_LABELS,
+) => {
+  if (attempt.status === "failed") return attempt.reason?.trim() || labels.statusFailed;
   if (attempt.status === "answered") {
-    return attempt.note ? `Answered · ${attempt.note}` : "Answered";
+    return attempt.note ? labels.statusAnsweredWithNote(attempt.note) : labels.statusAnswered;
   }
-  if (attempt.status === "trying") return "Trying…";
-  if (attempt.status === "skipped") return "Not needed";
-  return isNext ? "Up next" : "Waiting";
+  if (attempt.status === "trying") return labels.statusTrying;
+  if (attempt.status === "skipped") return labels.statusSkipped;
+  return isNext ? labels.statusUpNext : labels.statusWaiting;
 };
 
 export const fbkTriedCount = (attempts: readonly FallbackAttempt[]) =>
@@ -95,21 +160,24 @@ export const fbkBlocksOn = (attempt: FallbackAttempt, ms: number) => {
   return Math.round(Math.min(1, Math.max(0, ms / attempt.timeout)) * fbkBlockCount);
 };
 
-export const fbkTimeRow = (attempt: FallbackAttempt, ms: number) => {
+export const fbkTimeRow = (attempt: FallbackAttempt, ms: number, view: FallbackChainView) => {
   if (attempt.status === "waiting" || attempt.status === "skipped") {
-    return attempt.timeout ? `up to ${fbkFormatDuration(attempt.timeout)}` : "–";
+    return attempt.timeout ? view.labels.timeUpTo(view.formatDuration(attempt.timeout)) : "–";
   }
   const elapsed = attempt.status === "trying" || attempt.duration || attempt.startedAt ? ms : 0;
   if (attempt.timeout) {
-    return `${fbkFormatDuration(elapsed)} of ${fbkFormatDuration(attempt.timeout)}`;
+    return view.labels.timeElapsedOf(
+      view.formatDuration(elapsed),
+      view.formatDuration(attempt.timeout),
+    );
   }
-  return elapsed > 0 ? fbkFormatDuration(elapsed) : "–";
+  return elapsed > 0 ? view.formatDuration(elapsed) : "–";
 };
 
-export const fbkMetaTime = (attempt: FallbackAttempt, ms: number) => {
+export const fbkMetaTime = (attempt: FallbackAttempt, ms: number, view: FallbackChainView) => {
   if (attempt.status === "waiting" || attempt.status === "skipped") return "–";
   return attempt.duration || attempt.status === "trying" || attempt.startedAt
-    ? fbkFormatDuration(ms)
+    ? view.formatDuration(ms)
     : "–";
 };
 
@@ -136,10 +204,23 @@ export const fbkTreePath = (index: number) => {
 export const fbkOutStatus = (status: FallbackAttemptStatus) =>
   status === "answered" ? "answered" : "idle";
 
-export const fbkStatusBadge = (status: FallbackAttemptStatus) => {
-  if (status === "failed") return "Failed";
-  if (status === "answered") return "Answered";
-  if (status === "trying") return "Trying";
-  if (status === "skipped") return "Not needed";
-  return "Waiting";
+export const fbkStatusBadge = (
+  status: FallbackAttemptStatus,
+  labels: FallbackChainLabels = DEFAULT_FALLBACK_CHAIN_LABELS,
+) => {
+  if (status === "failed") return labels.badgeFailed;
+  if (status === "answered") return labels.badgeAnswered;
+  if (status === "trying") return labels.badgeTrying;
+  if (status === "skipped") return labels.badgeSkipped;
+  return labels.badgeWaiting;
 };
+
+export function fbkResolveResponseMeta(
+  answered: FallbackAttempt | undefined,
+  failedAll: boolean,
+  view: FallbackChainView,
+): { status: "pending" | "answered" | "failed"; sub: string } {
+  if (answered) return { status: "answered", sub: answered.note ?? view.labels.responseReady };
+  if (failedAll) return { status: "failed", sub: view.labels.responseFailedSub };
+  return { status: "pending", sub: view.labels.responseWaitingSub };
+}

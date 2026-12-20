@@ -1,6 +1,7 @@
 {
   "name": "review-center",
   "title": "Review Center",
-  "description": "面向高吞吐人机协同审批的双栏工作台，支持按风险排序、筛选与检索、多文件代码 Diff、执行步骤、结构化字段编辑、存疑片段批注、快捷拒绝理由、跳过与撤销。",
-  "categories": ["ai"]
+  "description": "面向高吞吐人机协同审批的双栏工作台，支持数据适配、状态视图、按风险排序、筛选与检索、多文件代码 Diff、执行步骤、结构化字段编辑、存疑片段批注、快捷拒绝理由、跳过与撤销。",
+  "categories": ["ai"],
+  "kind": "data"
 }

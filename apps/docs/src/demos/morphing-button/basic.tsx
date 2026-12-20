@@ -6,7 +6,7 @@
 import { MorphingButton, type MorphingButtonStatus } from "@matt-ui/motion";
 import { useState } from "react";
 
-export const MorphingButtonBasic = () => {
+const MorphingButtonBasic = () => {
   const [status, setStatus] = useState<MorphingButtonStatus>("idle");
 
   const save = () => {
@@ -23,3 +23,5 @@ export const MorphingButtonBasic = () => {
     />
   );
 };
+
+export default MorphingButtonBasic;

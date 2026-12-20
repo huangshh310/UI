@@ -3,4 +3,6 @@
  */
 import { SplitCurtainMenu } from "@matt-ui/ui/catalog";
 
-export const SplitCurtainMenuBasic = () => <SplitCurtainMenu fit />;
+const SplitCurtainMenuBasic = () => <SplitCurtainMenu fit />;
+
+export default SplitCurtainMenuBasic;

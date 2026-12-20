@@ -2,10 +2,13 @@
 
 /**
  * AiChatThread：去 AI 味的 C 端编辑式对话消息流，
- * 采用柔和用户胶囊、画布直排正文、合并式轻声过程披露、交互来源核验与清爽追问输入条。
+ * 消息由使用者经 data 提供（可经 adapter 转换），采用柔和用户胶囊、画布直排正文、
+ * 合并式轻声过程披露、交互来源核验与清爽追问输入条。
  */
 import { cn } from "@matt-ui/utils";
-import { useRef, useState } from "react";
+import { useMemo } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
+import { ChatFollowUpComposer } from "./ai-chat-thread.composer.js";
 import {
   AssistantMetaHeader,
   AssistantProse,
@@ -13,7 +16,6 @@ import {
   MessageActions,
   UserBubble,
 } from "./ai-chat-thread.parts.js";
-import { ChatFollowUpComposer } from "./ai-chat-thread.composer.js";
 import {
   ChatAttachmentCard,
   ChatCheckpointsRail,
@@ -22,49 +24,71 @@ import {
   ChatDivider,
   ChatProcessDisclosure,
 } from "./ai-chat-thread.rich.js";
-import type { AiChatMessage, AiChatThreadProps } from "./ai-chat-thread.types.js";
-import {
-  CHAT_DEFAULT_FOLLOWUPS,
-  CHAT_DEFAULT_MESSAGES,
-  CHAT_FOLLOWUP_REPLIES,
-  chatThreadVariants,
-} from "./ai-chat-thread.variants.js";
+import { nativeThreadDivProps, useChatThreadState } from "./ai-chat-thread.state.js";
+import type {
+  AiChatActiveVariants,
+  AiChatFeedback,
+  AiChatMessage,
+  AiChatThreadBaseProps,
+  AiChatThreadData,
+  AiChatThreadLabels,
+  AiChatThreadProps,
+  AiChatVote,
+} from "./ai-chat-thread.types.js";
+import { chatThreadVariants, DEFAULT_AI_CHAT_THREAD_LABELS } from "./ai-chat-thread.variants.js";
+
+const EMPTY_MESSAGES: AiChatMessage[] = [];
+const EMPTY_FOLLOWUPS: string[] = [];
 
 interface AssistantBubbleProps {
   msg: AiChatMessage;
   variantIdx: number;
-  vote: "up" | "down" | null;
+  vote: AiChatVote | null;
   showTimestamps: boolean;
+  labels: AiChatThreadLabels;
   onSetVariant: (next: number) => void;
   onRegenerate?: () => void;
   onCopy: (text: string) => void;
-  onVote: (v: "up" | "down") => void;
+  onVote: (v: AiChatVote) => void;
 }
 
 const AssistantHeaderBlock = ({
   msg,
   showTimestamps,
+  labels,
 }: {
   msg: AiChatMessage;
   showTimestamps: boolean;
-}) => {
-  if (msg.thinking || msg.webSearch) {
-    return (
-      <ChatProcessDisclosure
-        thinking={msg.thinking}
-        webSearch={msg.webSearch}
-        streaming={msg.streaming}
-      />
-    );
-  }
-  return <AssistantMetaHeader msg={msg} showTimestamps={showTimestamps} />;
-};
+  labels: AiChatThreadLabels;
+}) =>
+  msg.thinking || msg.webSearch ? (
+    <ChatProcessDisclosure
+      labels={labels}
+      thinking={msg.thinking}
+      webSearch={msg.webSearch}
+      streaming={msg.streaming}
+    />
+  ) : (
+    <AssistantMetaHeader
+      msg={msg}
+      showTimestamps={showTimestamps}
+      generatingLabel={labels.generating}
+    />
+  );
 
-const AssistantAttachments = ({ msg }: { msg: AiChatMessage }) => (
+const AssistantAttachments = ({
+  msg,
+  labels,
+}: {
+  msg: AiChatMessage;
+  labels: AiChatThreadLabels;
+}) => (
   <>
-    {msg.table && <ChatComparisonTable table={msg.table} />}
+    {msg.table && <ChatComparisonTable table={msg.table} cornerLabel={labels.tableCorner} />}
     {msg.attachment && <ChatAttachmentCard attachment={msg.attachment} />}
-    {msg.citations && msg.citations.length > 0 && <ChatCitationsRow citations={msg.citations} />}
+    {msg.citations && msg.citations.length > 0 && (
+      <ChatCitationsRow citations={msg.citations} labels={labels} />
+    )}
   </>
 );
 
@@ -75,21 +99,19 @@ const AssistantBubble = (p: AssistantBubbleProps) => {
 
   return (
     <div className="flex flex-col">
-      <AssistantHeaderBlock msg={p.msg} showTimestamps={p.showTimestamps} />
+      <AssistantHeaderBlock msg={p.msg} showTimestamps={p.showTimestamps} labels={p.labels} />
       <AssistantProse text={activeText} streaming={p.msg.streaming} />
-      <AssistantAttachments msg={p.msg} />
+      <AssistantAttachments msg={p.msg} labels={p.labels} />
       {!p.msg.streaming && (
         <MessageActions
           text={activeText}
           variantIdx={idx}
           variantCount={variants.length}
           vote={p.vote}
+          labels={p.labels}
           onPrevVariant={() => p.onSetVariant(idx - 1)}
           onNextVariant={() => p.onSetVariant(idx + 1)}
-          onRegenerate={() => {
-            if (p.onRegenerate) p.onRegenerate();
-            else p.onSetVariant(idx + 1);
-          }}
+          onRegenerate={p.onRegenerate}
           onCopy={() => p.onCopy(activeText)}
           onVote={p.onVote}
         />
@@ -98,156 +120,151 @@ const AssistantBubble = (p: AssistantBubbleProps) => {
   );
 };
 
-const createFollowUpTurn = (prompt: string, seq: number): AiChatMessage[] => [
-  { id: `u-${seq}`, role: "user", content: prompt, timestamp: "刚刚" },
-  {
-    id: `a-${seq}`,
-    role: "assistant",
-    timestamp: "刚刚",
-    thinking: {
-      duration: "1 秒",
-      defaultOpen: false,
-      steps: [{ title: "衔接当前话题", detail: `结合上文节奏补充「${prompt}」的具体建议。` }],
-    },
-    content:
-      CHAT_FOLLOWUP_REPLIES[prompt] ??
-      `好的，已结合前文帮你补充关于「${prompt}」的具体建议，你可以继续告诉我预算、同行人数或偏好的节奏。`,
-  },
-];
-
-const ThreadMessageItem = ({
-  msg,
-  variantIdx,
-  vote,
-  showTimestamps,
-  onSetVariant,
-  onRegenerate,
-  onCopy,
-  onVote,
-}: {
-  msg: AiChatMessage;
-  variantIdx: number;
-  vote: "up" | "down" | null;
-  showTimestamps: boolean;
-  onSetVariant: (next: number) => void;
-  onRegenerate?: () => void;
-  onCopy: (text: string) => void;
-  onVote: (v: "up" | "down") => void;
-}) => (
-  <div className="flex flex-col gap-3">
-    {msg.divider && <ChatDivider label={msg.divider} />}
-    {msg.role === "user" ? (
-      <UserBubble content={msg.content} timestamp={msg.timestamp} showTimestamps={showTimestamps} />
-    ) : (
-      <AssistantBubble
-        msg={msg}
-        variantIdx={variantIdx}
-        vote={vote}
-        showTimestamps={showTimestamps}
-        onSetVariant={onSetVariant}
-        onRegenerate={onRegenerate}
-        onCopy={onCopy}
-        onVote={onVote}
-      />
-    )}
-  </div>
-);
-
-const DEFAULT_THREAD_CONFIG = {
-  variant: "card" as const,
-  showTimestamps: false,
-  initialMessages: CHAT_DEFAULT_MESSAGES,
-  followUps: CHAT_DEFAULT_FOLLOWUPS,
-  showComposer: true,
-  composerPlaceholder: "继续聊聊，或补充你的偏好…",
-  showCheckpoints: false,
-};
-
-const ThreadMessageList = (p: {
+interface ThreadListProps {
   messages: AiChatMessage[];
-  variants: Record<string, number>;
-  votes: Record<string, "up" | "down">;
+  variants: AiChatActiveVariants;
+  votes: AiChatFeedback;
   showTimestamps: boolean;
+  labels: AiChatThreadLabels;
   onSetVariant: (id: string, next: number) => void;
   onRegenerate?: (id: string) => void;
   onCopy: (text: string) => void;
-  onVote: (id: string, v: "up" | "down") => void;
-}) => (
-  <div className="flex flex-col gap-5">
+  onVote: (id: string, v: AiChatVote) => void;
+}
+
+const ThreadMessageList = (p: ThreadListProps) => (
+  <div
+    data-slot="ai-chat-messages"
+    aria-live="polite"
+    aria-label={p.labels.messages}
+    className="flex flex-col gap-5"
+  >
     {p.messages.map((msg) => (
-      <ThreadMessageItem
-        key={msg.id}
-        msg={msg}
-        variantIdx={p.variants[msg.id] ?? 0}
-        vote={p.votes[msg.id] ?? null}
-        showTimestamps={p.showTimestamps}
-        onSetVariant={(next) => p.onSetVariant(msg.id, next)}
-        onRegenerate={p.onRegenerate ? () => p.onRegenerate!(msg.id) : undefined}
-        onCopy={p.onCopy}
-        onVote={(v) => p.onVote(msg.id, v)}
-      />
+      <div key={msg.id} className="flex flex-col gap-3">
+        {msg.divider && <ChatDivider label={msg.divider} />}
+        {msg.role === "user" ? (
+          <UserBubble
+            content={msg.content}
+            timestamp={msg.timestamp}
+            showTimestamps={p.showTimestamps}
+          />
+        ) : (
+          <AssistantBubble
+            msg={msg}
+            variantIdx={p.variants[msg.id] ?? 0}
+            vote={p.votes[msg.id] ?? null}
+            showTimestamps={p.showTimestamps}
+            labels={p.labels}
+            onSetVariant={(next) => p.onSetVariant(msg.id, next)}
+            onRegenerate={p.onRegenerate ? () => p.onRegenerate!(msg.id) : undefined}
+            onCopy={p.onCopy}
+            onVote={(v) => p.onVote(msg.id, v)}
+          />
+        )}
+      </div>
     ))}
   </div>
 );
 
-const useChatThreadState = (props: AiChatThreadProps, initialMessages: AiChatMessage[]) => {
-  const [innerMessages, setInnerMessages] = useState<AiChatMessage[]>(initialMessages);
-  const messages = props.messages ?? innerMessages;
-  const [variants, setVariants] = useState<Record<string, number>>({});
-  const [votes, setVotes] = useState<Record<string, "up" | "down">>({});
-  const seqRef = useRef(0);
-
-  const askFollowUp = (prompt: string) => {
-    if (props.messages === undefined) {
-      seqRef.current += 1;
-      setInnerMessages((prev) => [...prev, ...createFollowUpTurn(prompt, seqRef.current)]);
-    }
-    props.onSend?.(prompt);
-    props.onFollowUp?.(prompt);
-  };
-  const handleVote = (id: string, vote: "up" | "down") => {
-    setVotes((prev) => ({ ...prev, [id]: vote }));
-    props.onFeedback?.(id, vote);
-  };
-  const setVariant = (id: string, next: number) => setVariants((prev) => ({ ...prev, [id]: next }));
-
-  return { messages, variants, votes, askFollowUp, handleVote, setVariant };
-};
-
-export const AiChatThread = (props: AiChatThreadProps) => {
-  const cfg = { ...DEFAULT_THREAD_CONFIG, ...props };
-  const s = useChatThreadState(props, cfg.initialMessages);
-  const userTurns = s.messages.filter((m) => m.role === "user").length;
-
+function ThreadFooter({
+  props,
+  labels,
+  streaming,
+  onFollowUp,
+}: {
+  props: AiChatThreadBaseProps;
+  labels: AiChatThreadLabels;
+  streaming: boolean;
+  onFollowUp: (prompt: string) => void;
+}) {
+  const followUps = props.followUps ?? EMPTY_FOLLOWUPS;
+  const showFollowUps = followUps.length > 0 && Boolean(props.onFollowUp || props.onSend);
+  const showComposer =
+    (props.showComposer ?? true) && Boolean(props.onSend || (streaming && props.onStop));
   return (
-    <div
-      data-slot="ai-chat-thread"
-      data-variant={cfg.variant}
-      className={cn(chatThreadVariants({ variant: cfg.variant }), props.className)}
-    >
-      {cfg.showCheckpoints && <ChatCheckpointsRail count={userTurns} activeIndex={userTurns - 1} />}
-      <ThreadMessageList
-        messages={s.messages}
-        variants={s.variants}
-        votes={s.votes}
-        showTimestamps={cfg.showTimestamps}
-        onSetVariant={s.setVariant}
-        onRegenerate={props.onRegenerate}
-        onCopy={(text) => props.onCopy?.(text)}
-        onVote={s.handleVote}
-      />
-      <FollowUpBar items={cfg.followUps} onPick={s.askFollowUp} />
-      {cfg.showComposer && (
+    <>
+      {showFollowUps && <FollowUpBar items={followUps} onPick={onFollowUp} />}
+      {showComposer && (
         <ChatFollowUpComposer
-          placeholder={cfg.composerPlaceholder}
-          streaming={s.messages.some((m) => m.streaming)}
+          labels={labels}
+          streaming={streaming}
           modelName={props.modelName}
           effortLabel={props.effortLabel}
           footerNote={props.footerNote}
-          onSubmit={s.askFollowUp}
+          onSubmit={props.onSend}
           onStop={props.onStop}
         />
       )}
+    </>
+  );
+}
+
+function ThreadBody({
+  props,
+  messages,
+  state,
+  labels,
+}: {
+  props: AiChatThreadBaseProps;
+  messages: AiChatMessage[];
+  state: ReturnType<typeof useChatThreadState>;
+  labels: AiChatThreadLabels;
+}) {
+  return (
+    <ThreadMessageList
+      messages={messages}
+      variants={state.variants}
+      votes={state.feedback}
+      showTimestamps={Boolean(props.showTimestamps)}
+      labels={labels}
+      onSetVariant={state.setVariant}
+      onRegenerate={props.onRegenerate}
+      onCopy={(text) => props.onCopy?.(text)}
+      onVote={state.handleVote}
+    />
+  );
+}
+
+export function AiChatThread<TSource = AiChatThreadData>(props: AiChatThreadProps<TSource>) {
+  const messages = useAdaptedData(props) ?? EMPTY_MESSAGES;
+  const status = resolveDataStatus(props.status, messages.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_CHAT_THREAD_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const state = useChatThreadState(props);
+  const variant = props.variant ?? "card";
+  const isSuccess = status === "success";
+  const streaming = isSuccess && messages.some((m) => m.streaming);
+  const userTurns = isSuccess ? messages.filter((m) => m.role === "user").length : 0;
+
+  return (
+    <div
+      {...nativeThreadDivProps(props)}
+      data-slot="ai-chat-thread"
+      data-variant={variant}
+      className={cn(chatThreadVariants({ variant }), props.className)}
+    >
+      {props.showCheckpoints && (
+        <ChatCheckpointsRail count={userTurns} activeIndex={userTurns - 1} />
+      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        <ThreadBody props={props} messages={messages} state={state} labels={labels} />
+      </DataState>
+      <ThreadFooter
+        props={props}
+        labels={labels}
+        streaming={streaming}
+        onFollowUp={state.handleFollowUp}
+      />
     </div>
   );
-};
+}

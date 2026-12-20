@@ -11,11 +11,13 @@ import { AiCitation, type AiCitationSource } from "@/components/ui/ai-citation";
 import { AiDiffReview, type AiDiffReviewTheme } from "@/components/ui/ai-diff-review";
 import {
   AiSurface,
+  DEFAULT_AI_SURFACE_LABELS,
   and,
   isControl,
   isKind,
   rankWith,
   scopeToField,
+  type AiSurfaceLabels,
   type AiSurfaceProps,
   type SurfaceApprovalNode,
   type SurfaceArtifactNode,
@@ -40,11 +42,37 @@ import { Progress } from "@/components/ui/progress";
 import { Tree, type TreeNode } from "@/components/ui/tree";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
+import { createContext, useContext, useMemo } from "react";
 
 export const aiSurfaceAgentVariants = cva("w-full min-w-0");
-export interface AiSurfaceAgentProps extends AiSurfaceProps {}
+/** AiSurfaceAgent 内部生成的全部文案（继承 AiSurfaceLabels） */
+export interface AiSurfaceAgentLabels extends AiSurfaceLabels {
+  /** 未提供节点标题时树形目录的无障碍名称 */
+  treeAriaLabel: string;
+  /** 未提供节点 placeholder 时组合框的默认占位文案 */
+  comboboxPlaceholder: string;
+  /** 未提供来源域名或外链不可用时的默认知识域标识 */
+  localKnowledgeDomain: string;
+}
+
+export interface AiSurfaceAgentProps extends Omit<AiSurfaceProps, "labels"> {
+  /** 覆盖组件与领域渲染器内部的默认文案 */
+  labels?: Partial<AiSurfaceAgentLabels>;
+}
 
 export type AiAgentSurfaceProps = AiSurfaceAgentProps;
+export const DEFAULT_AI_SURFACE_AGENT_LABELS: AiSurfaceAgentLabels = {
+  ...DEFAULT_AI_SURFACE_LABELS,
+  treeAriaLabel: "树形目录",
+  comboboxPlaceholder: "搜索并选择",
+  localKnowledgeDomain: "local-knowledge",
+};
+
+const AgentSurfaceLabelsContext = createContext<AiSurfaceAgentLabels>(
+  DEFAULT_AI_SURFACE_AGENT_LABELS,
+);
+
+const useAgentSurfaceLabels = (): AiSurfaceAgentLabels => useContext(AgentSurfaceLabelsContext);
 const TOOL_STATUS_MAP: Record<SurfaceStatus, AiToolCallStatus> = {
   idle: "pending",
   pending: "pending",
@@ -63,6 +91,7 @@ const AgentApprovalView = ({
   node,
   nodeId,
   disabled,
+  readOnly,
   streaming,
   onTriggerAction,
 }: SurfaceRendererProps) => {
@@ -78,7 +107,7 @@ const AgentApprovalView = ({
         workingDir={node.workingDir}
         impact={node.impact}
         riskLevel={node.riskLevel}
-        disabled={disabled || streaming}
+        disabled={disabled || Boolean(readOnly) || streaming}
         options={node.approvalOptions}
         onApprove={(selectedOptionId) =>
           onTriggerAction(ids.approveId, nodeId, "submit", { approvalOption: selectedOptionId })
@@ -98,6 +127,7 @@ const AgentDiffView = ({
   node,
   nodeId,
   disabled,
+  readOnly,
   streaming,
   onTriggerAction,
 }: SurfaceRendererProps) => {
@@ -107,12 +137,14 @@ const AgentDiffView = ({
   return (
     <div data-slot="agent-surface-diff" data-node-id={nodeId}>
       <AiDiffReview
-        fileName={node.fileName}
-        summary={node.summary}
-        language={node.language}
+        data={{
+          fileName: node.fileName ?? "",
+          summary: node.summary,
+          language: node.language,
+          lines: node.lines,
+        }}
         theme={resolveDiffTheme(node)}
-        disabled={disabled || streaming}
-        lines={node.lines}
+        disabled={disabled || Boolean(readOnly) || streaming}
         onApply={(acceptedLineIds) =>
           onTriggerAction(applyId, nodeId, undefined, { acceptedLineIds })
         }
@@ -129,12 +161,13 @@ const AgentToolCallView = ({
   node,
   nodeId,
   disabled,
+  readOnly,
   streaming,
   onTriggerAction,
 }: SurfaceRendererProps) => {
   if (node.kind !== "tool-call") return null;
   const retryId = node.retryActionId;
-  const locked = disabled || streaming;
+  const locked = disabled || Boolean(readOnly) || streaming;
   return (
     <div data-slot="agent-surface-tool-call" data-node-id={nodeId}>
       <AiToolCall
@@ -177,9 +210,8 @@ const AgentArtifactView = ({ node, nodeId }: SurfaceRendererProps) => {
       <AiArtifact
         title={node.title}
         version={node.versionLabel}
-        language={resolveArtifactLang(node)}
         defaultTab={resolveArtifactTab(node.artifactType)}
-        code={node.content}
+        data={{ code: node.content, language: resolveArtifactLang(node) }}
         preview={<ArtifactSummaryPreview node={node} />}
       />
     </div>
@@ -196,19 +228,23 @@ const toSafeExternalUrl = (raw?: string): string | undefined => {
   }
 };
 
-const extractHostname = (url?: string): string => {
+const extractHostname = (url: string | undefined, fallback: string): string => {
   const safe = toSafeExternalUrl(url);
-  if (!safe) return "local-knowledge";
-  return new URL(safe).hostname || "local-knowledge";
+  if (!safe) return fallback;
+  return new URL(safe).hostname || fallback;
 };
 
-const toCitationSource = (node: SurfaceCitationNode, nodeId: string): AiCitationSource => {
+const toCitationSource = (
+  node: SurfaceCitationNode,
+  nodeId: string,
+  fallbackDomain: string,
+): AiCitationSource => {
   const safeUrl = toSafeExternalUrl(node.url);
   return {
     id: nodeId,
     index: node.index ?? 1,
     title: node.title,
-    domain: node.domain ?? extractHostname(safeUrl),
+    domain: node.domain ?? extractHostname(safeUrl, fallbackDomain),
     snippet: node.snippet ?? "",
     url: safeUrl,
   };
@@ -218,13 +254,13 @@ const resolveCitationAnswer = (node: SurfaceCitationNode): string =>
   typeof node.options?.answer === "string" ? node.options.answer : "";
 
 const AgentCitationView = ({ node, nodeId }: SurfaceRendererProps) => {
+  const labels = useAgentSurfaceLabels();
   if (node.kind !== "citation") return null;
-  const source = toCitationSource(node, nodeId);
+  const source = toCitationSource(node, nodeId, labels.localKnowledgeDomain);
   return (
     <div data-slot="agent-surface-citation" data-node-id={nodeId}>
       <AiCitation
-        answer={resolveCitationAnswer(node)}
-        sources={[source]}
+        data={{ answer: resolveCitationAnswer(node), sources: [source] }}
         defaultActiveId={source.id}
       />
     </div>
@@ -239,18 +275,26 @@ const toTreeNodes = (items: SurfaceTreeItem[]): TreeNode[] =>
     children: item.children ? toTreeNodes(item.children) : undefined,
   }));
 
-const AgentTreeView = ({ node, nodeId, disabled, onTriggerAction }: SurfaceRendererProps) => {
+const AgentTreeView = ({
+  node,
+  nodeId,
+  disabled,
+  readOnly,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
+  const labels = useAgentSurfaceLabels();
   if (node.kind !== "tree") return null;
   const actionId = node.selectActionId;
+  const locked = disabled || Boolean(readOnly);
   return (
     <div data-slot="agent-surface-tree" data-node-id={nodeId} className="flex flex-col gap-1.5">
       {node.title && <p className="m-0 text-xs font-semibold text-foreground">{node.title}</p>}
       <Tree
-        ariaLabel={node.title ?? "树形目录"}
+        ariaLabel={node.title ?? labels.treeAriaLabel}
         nodes={toTreeNodes(node.items)}
         defaultExpanded={node.defaultExpandedIds}
         onValueChange={(selectedId) => {
-          if (!disabled && selectedId && actionId) {
+          if (!locked && selectedId && actionId) {
             onTriggerAction(actionId, nodeId, undefined, { selectedId });
           }
         }}
@@ -303,9 +347,16 @@ const toDataTableColumns = (
 const resolveTableRowId = (node: SurfaceTableNode, row: Record<string, unknown>, idx: number) =>
   String(row[node.rowKey ?? "id"] ?? idx);
 
-const AgentDataTableView = ({ node, nodeId, disabled, onTriggerAction }: SurfaceRendererProps) => {
+const AgentDataTableView = ({
+  node,
+  nodeId,
+  disabled,
+  readOnly,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "table") return null;
   const actionId = node.rowActionId;
+  const locked = disabled || Boolean(readOnly);
   return (
     <div data-slot="agent-surface-data-table" data-node-id={nodeId}>
       <DataTable
@@ -318,7 +369,7 @@ const AgentDataTableView = ({ node, nodeId, disabled, onTriggerAction }: Surface
         selectable={node.selectable}
         emptyMessage={node.emptyMessage}
         onRowClick={
-          !disabled && actionId
+          !locked && actionId
             ? (row) => onTriggerAction(actionId, nodeId, undefined, row)
             : undefined
         }
@@ -353,25 +404,27 @@ const resolveComboboxMeta = (node: SurfaceControlNode, p: SurfaceRendererProps) 
     hint: node.description ?? p.propertySchema?.description,
     error: p.errors[field],
     required: Boolean(node.required || p.schema?.required?.includes(field)),
-    locked: p.disabled || Boolean(node.readOnly),
+    readOnly: Boolean(p.readOnly || node.readOnly),
     value: resolveComboboxValue(p.data[field]),
   };
 };
 
 const AgentComboboxControl = (p: SurfaceRendererProps) => {
+  const labels = useAgentSurfaceLabels();
   if (p.node.kind !== "control") return null;
   const m = resolveComboboxMeta(p.node, p);
   return (
     <div data-slot="agent-surface-combobox" data-node-id={p.nodeId}>
       <Combobox
         label={m.label}
-        placeholder={p.node.placeholder ?? "搜索并选择"}
+        placeholder={p.node.placeholder ?? labels.comboboxPlaceholder}
         options={toComboboxOptions(p.propertySchema)}
         value={m.value}
         hint={m.hint}
         error={m.error}
         required={m.required}
-        disabled={m.locked}
+        disabled={p.disabled}
+        readOnly={m.readOnly}
         showSearchIcon
         onValueChange={(val) => p.onValueChange(m.field, val ?? "")}
       />
@@ -396,11 +449,17 @@ export const agentSurfaceRenderers: SurfaceRendererEntry[] = [
     renderer: AgentComboboxControl,
   },
 ];
-export const AiSurfaceAgent = ({ renderers, ...props }: AiSurfaceAgentProps) => (
-  <AiSurface
-    {...props}
-    renderers={renderers ? [...agentSurfaceRenderers, ...renderers] : agentSurfaceRenderers}
-  />
-);
+export const AiSurfaceAgent = ({ renderers, labels, ...props }: AiSurfaceAgentProps) => {
+  const mergedLabels = useMemo(() => ({ ...DEFAULT_AI_SURFACE_AGENT_LABELS, ...labels }), [labels]);
+  return (
+    <AgentSurfaceLabelsContext.Provider value={mergedLabels}>
+      <AiSurface
+        {...props}
+        labels={mergedLabels}
+        renderers={renderers ? [...agentSurfaceRenderers, ...renderers] : agentSurfaceRenderers}
+      />
+    </AgentSurfaceLabelsContext.Provider>
+  );
+};
 
 export const AiAgentSurface = AiSurfaceAgent;

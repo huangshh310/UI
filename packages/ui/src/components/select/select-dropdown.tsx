@@ -6,7 +6,13 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import type { SelectDot, SelectOption, SelectRadius, SelectTone } from "./select.types.js";
+import type {
+  SelectDot,
+  SelectLabels,
+  SelectOption,
+  SelectRadius,
+  SelectTone,
+} from "./select.types.js";
 import {
   selectCheckVariants,
   selectDotVariants,
@@ -150,15 +156,26 @@ const OptionListContent = ({
   );
 };
 
-const MultiSelectionFooter = ({ count, onClear }: { count: number; onClear: () => void }) => (
-  <div className="flex items-center justify-between border-t border-solid border-border/65 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-    <span className="tabular-nums">已选 {count} 项</span>
+const MultiSelectionFooter = ({
+  count,
+  labels,
+  onClear,
+}: {
+  count: number;
+  labels: SelectLabels;
+  onClear: () => void;
+}) => (
+  <div
+    data-slot="select-selection-footer"
+    className="flex items-center justify-between border-t border-solid border-border/65 px-2.5 py-1.5 text-[11px] text-muted-foreground"
+  >
+    <span className="tabular-nums">{labels.selectedCount(count)}</span>
     <button
       type="button"
       onClick={onClear}
       className="cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
     >
-      清空已选
+      {labels.clearAll}
     </button>
   </div>
 );
@@ -170,10 +187,34 @@ export interface SelectDropdownProps {
   motion: "standard" | "spring";
   multiple: boolean;
   selectedCount: number;
+  labels: SelectLabels;
+  emptyState?: ReactNode;
   onClearAll?: () => void;
   popupHeader?: ReactNode;
   popupFooter?: ReactNode;
 }
+
+/** 面板底栏：自定义 popupFooter 优先，否则多选且有选中项时显示计数与清空 */
+const DropdownFooter = ({
+  popupFooter,
+  multiple,
+  selectedCount,
+  labels,
+  onClearAll,
+}: Pick<
+  SelectDropdownProps,
+  "popupFooter" | "multiple" | "selectedCount" | "labels" | "onClearAll"
+>) => {
+  if (popupFooter) {
+    return (
+      <div className="border-t border-solid border-border/65 px-3 py-1.5 text-[11px] text-muted-foreground">
+        {popupFooter}
+      </div>
+    );
+  }
+  if (!multiple || selectedCount === 0 || !onClearAll) return null;
+  return <MultiSelectionFooter count={selectedCount} labels={labels} onClear={onClearAll} />;
+};
 
 export const SelectDropdown = ({
   options,
@@ -182,6 +223,8 @@ export const SelectDropdown = ({
   motion,
   multiple,
   selectedCount,
+  labels,
+  emptyState,
   onClearAll,
   popupHeader,
   popupFooter,
@@ -201,17 +244,24 @@ export const SelectDropdown = ({
           </div>
         )}
         <BaseSelect.List className="max-h-64 overflow-y-auto p-1 outline-none">
-          <OptionListContent options={options} tone={tone} multiple={multiple} />
+          {options.length > 0 ? (
+            <OptionListContent options={options} tone={tone} multiple={multiple} />
+          ) : (
+            <div
+              data-slot="select-empty"
+              className="px-2.5 py-3 text-center text-xs text-muted-foreground"
+            >
+              {emptyState ?? labels.empty}
+            </div>
+          )}
         </BaseSelect.List>
-        {popupFooter ? (
-          <div className="border-t border-solid border-border/65 px-3 py-1.5 text-[11px] text-muted-foreground">
-            {popupFooter}
-          </div>
-        ) : (
-          multiple &&
-          selectedCount > 0 &&
-          onClearAll && <MultiSelectionFooter count={selectedCount} onClear={onClearAll} />
-        )}
+        <DropdownFooter
+          popupFooter={popupFooter}
+          multiple={multiple}
+          selectedCount={selectedCount}
+          labels={labels}
+          onClearAll={onClearAll}
+        />
       </BaseSelect.Popup>
     </BaseSelect.Positioner>
   </BaseSelect.Portal>

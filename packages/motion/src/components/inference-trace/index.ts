@@ -2,11 +2,13 @@ export { InferenceTrace } from "./inference-trace.js";
 export {
   buildInferenceTraceModel,
   computeAxisMetrics,
+  DEFAULT_INFERENCE_TRACE_LABELS,
   formatAxisTick,
-  formatTokenCount,
   formatTraceDuration,
+  formatTraceValue,
 } from "./inference-trace.model.js";
 export type {
+  InferenceTraceData,
   InferenceTraceLabels,
   InferenceTraceModel,
   InferenceTraceProps,

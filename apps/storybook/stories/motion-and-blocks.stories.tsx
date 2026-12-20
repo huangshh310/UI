@@ -67,7 +67,7 @@ export const AiAndTactileComponents: StoryObj = {
           { value: "research", label: "深度研究" },
         ]}
       />
-      <HoldToConfirm label="长按部署生产环境" />
+      <HoldToConfirm labels={{ hold: "长按部署生产环境" }} />
       <div className="flex flex-wrap items-center gap-3">
         <ModelSelector />
         <Context />
@@ -96,7 +96,7 @@ export const AiAndTactileComponents: StoryObj = {
       <AiCitation />
       <AiArtifact
         title="ReleaseCard.tsx"
-        code="export const Card = () => null;"
+        data={{ code: "export const Card = () => null;" }}
         preview={<div className="text-xs text-muted-foreground">实时组件预览</div>}
       />
       <AiDiffReview />
@@ -162,7 +162,16 @@ export const ComposableBlocks: StoryObj = {
   render: () => (
     <div className="flex flex-col gap-8">
       <AiAgentCockpitBlock />
-      <HeroBentoBlock />
+      <HeroBentoBlock
+        headline="构建面向多框架的现代组件平台"
+        subheadline="共享语义内核与双通道源码分发，覆盖核心原语、动效交互与页面区块。"
+        data={{
+          features: [
+            { id: "tokens", title: "设计令牌", description: "双主题对比度达标与统一语义变量。" },
+            { id: "registry", title: "源码分发", description: "支持单文件扁平化安装与按需定制。" },
+          ],
+        }}
+      />
       <StatsOverviewBlock />
       <AuthBlock layout="split" />
       <PricingBlock />

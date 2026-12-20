@@ -3,4 +3,6 @@
  */
 import { FaqAccordion } from "@matt-ui/ui/catalog";
 
-export const FaqAccordionBasic = () => <FaqAccordion fit />;
+const FaqAccordionBasic = () => <FaqAccordion fit />;
+
+export default FaqAccordionBasic;

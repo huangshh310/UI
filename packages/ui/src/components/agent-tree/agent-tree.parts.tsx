@@ -21,7 +21,11 @@ export const AgentTreeNodeBranch = (props: AgentTreeNodeViewProps) => {
   const children = node.children ?? [];
   const collapsed = collapsedIds.includes(node.id);
   return (
-    <div data-agent-tree-branch className="flex w-max min-w-full flex-col items-center">
+    <div
+      data-slot="agent-tree-branch"
+      data-agent-tree-branch
+      className="flex w-max min-w-full flex-col items-center"
+    >
       <div data-agent-tree-cardwrap className="w-64 shrink-0">
         <NodeCard {...props} />
       </div>

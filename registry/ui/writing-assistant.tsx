@@ -1,10 +1,27 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowUp, Mic, Plus, Square } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ComponentProps, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 
 export const waRoot = "group/wa mx-auto w-full max-w-[23.75rem] font-sans text-card-foreground";
 
@@ -26,26 +43,62 @@ export const waChip = [
 ].join(" ");
 export type WritingAssistantSurface = "clean" | "classic";
 
-export interface WritingAssistantProps extends Omit<ComponentProps<"div">, "children"> {
-  name?: string;
-  tagline?: string;
-  greeting?: string;
-  suggestions?: readonly string[];
-  placeholder?: string;
-  respond?: (message: string) => string | Promise<string>;
-  speech?: "auto" | "simulate";
-  dictation?: string;
-  surface?: WritingAssistantSurface;
-}
-interface ChatEntry {
+export type WritingAssistantRole = "user" | "assistant";
+
+export interface WritingAssistantMessage {
   id: string;
-  role: "user" | "assistant";
+  role: WritingAssistantRole;
   text: string;
 }
 
-const ICON_BTN_CLS =
-  "m-0 inline-flex h-7 w-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring group-data-[surface=classic]/wa:rounded-full";
+export interface WritingAssistantData {
+  /** 对话消息列表 */
+  messages: readonly WritingAssistantMessage[];
+  /** 无消息时展示的快捷建议指令 */
+  suggestions?: readonly string[];
+}
 
+export interface WritingAssistantLabels extends DataStateLabels {
+  name: string;
+  greeting: string;
+  placeholder: string;
+  inputAria: string;
+  send: string;
+  reset: string;
+  startDictate: string;
+  stopDictate: string;
+  writing: string;
+}
+
+export interface WritingAssistantBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "title">, DataStatusProps {
+  name?: ReactNode;
+  tagline?: ReactNode;
+  greeting?: ReactNode;
+  placeholder?: string;
+  /** 是否正在生成回复 */
+  writing?: boolean;
+  /** 受控的输入框草稿 */
+  value?: string;
+  /** 非受控的初始输入框草稿 */
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** 受控的语音听写状态 */
+  dictating?: boolean;
+  /** 非受控的初始语音听写状态 */
+  defaultDictating?: boolean;
+  /** 提供时渲染语音听写切换按钮 */
+  onDictatingChange?: (dictating: boolean) => void;
+  /** 提供时允许提交消息或点击建议芯片 */
+  onSend?: (message: string) => void;
+  /** 提供且存在消息时在头部渲染新建对话按钮 */
+  onReset?: () => void;
+  labels?: Partial<WritingAssistantLabels>;
+  surface?: WritingAssistantSurface;
+}
+
+export type WritingAssistantProps<TSource = WritingAssistantData> = WritingAssistantBaseProps &
+  DataSourceProps<WritingAssistantData, TSource>;
 function AmbientGlow({ calm }: { calm: boolean }) {
   const reduced = Boolean(useReducedMotion());
   return (
@@ -98,16 +151,83 @@ function SparkleGradientMark() {
   );
 }
 
-function ChatTimeline({ entries, writing }: { entries: readonly ChatEntry[]; writing: boolean }) {
+function AssistantHeader({
+  titleId,
+  name,
+  tagline,
+  resetLabel,
+  showReset,
+  onReset,
+}: {
+  titleId: string;
+  name: ReactNode;
+  tagline?: ReactNode;
+  resetLabel: string;
+  showReset: boolean;
+  onReset?: () => void;
+}) {
+  return (
+    <div
+      data-slot="writing-assistant-header"
+      className="relative z-[1] flex items-center justify-between gap-2 border-b border-border/55 px-4 py-3"
+    >
+      <div className="min-w-0">
+        <p
+          id={titleId}
+          className="m-0 flex items-center gap-1.5 text-xs font-semibold text-card-foreground"
+        >
+          <SparkleGradientMark />
+          <span>{name}</span>
+        </p>
+        {tagline && <p className="m-0 text-[11px] text-muted-foreground">{tagline}</p>}
+      </div>
+      {showReset && onReset && (
+        <button
+          type="button"
+          aria-label={resetLabel}
+          onClick={onReset}
+          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-muted text-card-foreground hover:bg-muted/80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        >
+          <Plus size={13} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+export const DEFAULT_WRITING_ASSISTANT_LABELS: WritingAssistantLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  name: "写作助手",
+  greeting: "今天想写点什么？",
+  placeholder: "输入任何写作需求…",
+  inputAria: "输入写作指令",
+  send: "发送消息",
+  reset: "新建对话",
+  startDictate: "语音听写",
+  stopDictate: "停止听写",
+  writing: "正在撰写…",
+};
+const ICON_BTN_CLS =
+  "m-0 inline-flex h-7 w-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 group-data-[surface=classic]/wa:rounded-full";
+
+function ChatTimeline({
+  messages,
+  writing,
+  writingLabel,
+}: {
+  messages: readonly WritingAssistantMessage[];
+  writing: boolean;
+  writingLabel: string;
+}) {
   const reduced = Boolean(useReducedMotion());
   return (
     <div
+      data-slot="writing-assistant-timeline"
       aria-live="polite"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 对话记录区支持键盘滚动浏览长回复
       tabIndex={0}
       className="relative z-[1] flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3 text-xs leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      {entries.map((msg) => (
+      {messages.map((msg) => (
         <motion.div
           key={msg.id}
           initial={reduced ? false : { opacity: 0, y: 5 }}
@@ -133,7 +253,7 @@ function ChatTimeline({ entries, writing }: { entries: readonly ChatEntry[]; wri
           transition={reduced ? { duration: 0 } : { duration: 1.2, repeat: Infinity }}
           className="m-0 text-xs text-muted-foreground"
         >
-          正在撰写…
+          {writingLabel}
         </motion.p>
       )}
     </div>
@@ -144,9 +264,11 @@ interface ComposerBarProps {
   value: string;
   placeholder: string;
   dictating: boolean;
+  disabled: boolean;
+  labels: Pick<WritingAssistantLabels, "inputAria" | "send" | "startDictate" | "stopDictate">;
   onChange: (v: string) => void;
-  onSend: () => void;
-  onToggleDictate: () => void;
+  onSend?: () => void;
+  onToggleDictate?: () => void;
 }
 
 function DictationMeter() {
@@ -167,25 +289,26 @@ function DictationMeter() {
   );
 }
 
-function ComposerActions({
+function DictateButton({
   dictating,
-  canSend,
-  onSend,
-  onToggleDictate,
+  disabled,
+  labels,
+  onToggle,
 }: {
   dictating: boolean;
-  canSend: boolean;
-  onSend: () => void;
-  onToggleDictate: () => void;
+  disabled: boolean;
+  labels: Pick<WritingAssistantLabels, "startDictate" | "stopDictate">;
+  onToggle: () => void;
 }) {
   return (
-    <div className="flex items-center gap-1">
+    <>
       {dictating ? <DictationMeter /> : null}
       <button
         type="button"
-        aria-label={dictating ? "停止听写" : "语音听写"}
+        disabled={disabled}
+        aria-label={dictating ? labels.stopDictate : labels.startDictate}
         aria-pressed={dictating}
-        onClick={onToggleDictate}
+        onClick={onToggle}
         className={cn(
           ICON_BTN_CLS,
           "transition-colors",
@@ -194,19 +317,49 @@ function ComposerActions({
             : "bg-transparent text-muted-foreground hover:bg-muted/70 hover:text-card-foreground",
         )}
       >
-        {dictating ? <Square size={10} /> : <Mic size={14} />}
+        {dictating ? <Square size={10} aria-hidden="true" /> : <Mic size={14} aria-hidden="true" />}
       </button>
-      {canSend && (
+    </>
+  );
+}
+
+function ComposerActions({
+  dictating,
+  canSend,
+  disabled,
+  labels,
+  onSend,
+  onToggleDictate,
+}: {
+  dictating: boolean;
+  canSend: boolean;
+  disabled: boolean;
+  labels: Pick<WritingAssistantLabels, "send" | "startDictate" | "stopDictate">;
+  onSend?: () => void;
+  onToggleDictate?: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      {onToggleDictate && (
+        <DictateButton
+          dictating={dictating}
+          disabled={disabled}
+          labels={labels}
+          onToggle={onToggleDictate}
+        />
+      )}
+      {onSend && canSend && (
         <button
           type="button"
-          aria-label="发送消息"
+          disabled={disabled}
+          aria-label={labels.send}
           onClick={onSend}
           className={cn(
             ICON_BTN_CLS,
             "bg-foreground text-background transition-opacity hover:opacity-90",
           )}
         >
-          <ArrowUp size={13} />
+          <ArrowUp size={13} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -217,67 +370,41 @@ function ComposerBar({
   value,
   placeholder,
   dictating,
+  disabled,
+  labels,
   onChange,
   onSend,
   onToggleDictate,
 }: ComposerBarProps) {
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && onSend && !disabled) {
       e.preventDefault();
       onSend();
     }
   };
   return (
-    <div className="relative z-[1] flex items-end gap-1.5 bg-transparent px-3.5 py-2.5 group-data-[surface=classic]/wa:m-2 group-data-[surface=classic]/wa:rounded-full group-data-[surface=classic]/wa:bg-card/90 group-data-[surface=classic]/wa:py-1.5 group-data-[surface=classic]/wa:ring-1 group-data-[surface=classic]/wa:ring-border">
+    <div
+      data-slot="writing-assistant-composer"
+      className="relative z-[1] flex items-end gap-1.5 bg-transparent px-3.5 py-2.5 group-data-[surface=classic]/wa:m-2 group-data-[surface=classic]/wa:rounded-full group-data-[surface=classic]/wa:bg-card/90 group-data-[surface=classic]/wa:py-1.5 group-data-[surface=classic]/wa:ring-1 group-data-[surface=classic]/wa:ring-border"
+    >
       <textarea
         rows={1}
-        aria-label="输入写作指令"
+        disabled={disabled}
+        aria-label={labels.inputAria}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
-        className="max-h-20 min-h-6 flex-1 resize-none border-0 bg-transparent px-0.5 py-0.5 font-sans text-xs leading-5 text-card-foreground placeholder:text-muted-foreground focus:outline-none"
+        className="max-h-20 min-h-6 flex-1 resize-none border-0 bg-transparent px-0.5 py-0.5 font-sans text-xs leading-5 text-card-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
       />
       <ComposerActions
         canSend={value.trim().length > 0}
         dictating={dictating}
+        disabled={disabled}
+        labels={labels}
         onSend={onSend}
         onToggleDictate={onToggleDictate}
       />
-    </div>
-  );
-}
-
-function AssistantHeader({
-  name,
-  tagline,
-  hasEntries,
-  onReset,
-}: {
-  name: string;
-  tagline: string;
-  hasEntries: boolean;
-  onReset: () => void;
-}) {
-  return (
-    <div className="relative z-[1] flex items-center justify-between gap-2 border-b border-border/55 px-4 py-3">
-      <div className="min-w-0">
-        <p className="m-0 flex items-center gap-1.5 text-xs font-semibold text-card-foreground">
-          <SparkleGradientMark />
-          <span>{name}</span>
-        </p>
-        <p className="m-0 text-[11px] text-muted-foreground">{tagline}</p>
-      </div>
-      {hasEntries && (
-        <button
-          type="button"
-          aria-label="新建对话"
-          onClick={onReset}
-          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-muted text-card-foreground hover:bg-muted/80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-        >
-          <Plus size={13} />
-        </button>
-      )}
     </div>
   );
 }
@@ -287,77 +414,58 @@ function EmptySuggestions({
   suggestions,
   onPick,
 }: {
-  greeting: string;
+  greeting: ReactNode;
   suggestions: readonly string[];
-  onPick: (text: string) => void;
+  onPick?: (text: string) => void;
 }) {
   return (
-    <div className="relative z-[1] flex flex-1 flex-col justify-end gap-3 px-4 pt-12 pb-3">
+    <div
+      data-slot="writing-assistant-suggestions"
+      className="relative z-[1] flex flex-1 flex-col justify-end gap-3 px-4 pt-12 pb-3"
+    >
       <p className="m-0 text-[14px] font-semibold tracking-tight text-card-foreground">
         {greeting}
       </p>
       <div className="flex flex-wrap gap-1.5">
-        {suggestions.map((sg) => (
-          <button key={sg} type="button" onClick={() => onPick(sg)} className={waChip}>
-            {sg}
-          </button>
-        ))}
+        {suggestions.map((sg) =>
+          onPick ? (
+            <button key={sg} type="button" onClick={() => onPick(sg)} className={waChip}>
+              {sg}
+            </button>
+          ) : (
+            <span key={sg} className={cn(waChip, "cursor-default")}>
+              {sg}
+            </span>
+          ),
+        )}
       </div>
     </div>
   );
 }
-const DEFAULT_SUGGESTIONS = [
-  "润色这封邮件",
-  "精简内容篇幅",
-  "调整专业语气",
-  "起草一封回复",
-] as const;
-const DEFAULT_DICTATION = "请帮我写一封友好且简洁的跟进邮件，确认下周二的产品演示时间。";
-
-function defaultRespond(input: string): string {
-  if (input.includes("润色") || input.includes("邮件")) {
-    return "已修正两处措辞并拆分长段落，开头直奔主题，结尾补充了明确的下一步确认时间。";
-  }
-  if (input.includes("精简")) {
-    return "已将原文压缩约 40%，保留核心结论与行动项，去除重复铺垫。";
-  }
-  if (input.includes("语气")) {
-    return "已调整为客观平稳的商务沟通语气，既保持礼貌又突出关键截止节点。";
-  }
-  return `已根据「${input.slice(0, 20)}」完成草稿：您好，感谢您的反馈，我们已同步最新方案，期待您确认后续排期。`;
-}
-
-function useDictationTicker(
-  active: boolean,
-  sample: string,
-  onChunk: (text: string) => void,
-  onEnd: () => void,
-) {
-  useEffect(() => {
-    if (!active) return;
-    let idx = 0;
-    const timer = window.setInterval(() => {
-      idx += 3;
-      onChunk(sample.slice(0, idx));
-      if (idx >= sample.length) {
-        window.clearInterval(timer);
-        onEnd();
-      }
-    }, 80);
-    return () => window.clearInterval(timer);
-  }, [active, sample, onChunk, onEnd]);
-}
-
-function stripWritingProps(raw: WritingAssistantProps) {
+function stripWritingProps<TSource>(raw: WritingAssistantProps<TSource>) {
   const {
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _or,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     name: _n,
     tagline: _tg,
     greeting: _g,
-    suggestions: _sg,
     placeholder: _p,
-    respond: _r,
-    speech: _sp,
-    dictation: _d,
+    writing: _w,
+    value: _v,
+    defaultValue: _dv,
+    onValueChange: _ov,
+    dictating: _dt,
+    defaultDictating: _ddt,
+    onDictatingChange: _odt,
+    onSend: _os,
+    onReset: _ors,
+    labels: _lb,
     surface: _sf,
     className: _cn,
     ...rest
@@ -365,80 +473,160 @@ function stripWritingProps(raw: WritingAssistantProps) {
   return rest;
 }
 
-function useAssistantChat(raw: WritingAssistantProps) {
-  const [entries, setEntries] = useState<ChatEntry[]>([]);
-  const [input, setInput] = useState("");
-  const [writing, setWriting] = useState(false);
-  const [dictating, setDictating] = useState(false);
-  const seqRef = useRef(0);
+function useComposerControls(raw: WritingAssistantBaseProps) {
+  const [innerValue, setInnerValue] = useState(raw.defaultValue ?? "");
+  const [innerDictating, setInnerDictating] = useState(raw.defaultDictating ?? false);
+  const value = raw.value !== undefined ? raw.value : innerValue;
+  const dictating = raw.dictating !== undefined ? raw.dictating : innerDictating;
 
-  useDictationTicker(dictating, raw.dictation ?? DEFAULT_DICTATION, setInput, () =>
-    setDictating(false),
-  );
-
-  const submitMessage = async (text: string) => {
-    const clean = text.trim();
-    if (!clean || writing) return;
-    setDictating(false);
-    setInput("");
-    setEntries((prev) => [...prev, { id: `u-${++seqRef.current}`, role: "user", text: clean }]);
-    setWriting(true);
-    const reply = await (raw.respond ? raw.respond(clean) : defaultRespond(clean));
-    setEntries((prev) => [
-      ...prev,
-      { id: `a-${++seqRef.current}`, role: "assistant", text: reply },
-    ]);
-    setWriting(false);
+  const setValue = (next: string) => {
+    if (raw.value === undefined) setInnerValue(next);
+    raw.onValueChange?.(next);
   };
 
-  const reset = () => {
-    setEntries([]);
-    setInput("");
-    setDictating(false);
+  const setDictating = (next: boolean) => {
+    if (raw.dictating === undefined) setInnerDictating(next);
+    raw.onDictatingChange?.(next);
   };
 
-  return { entries, input, setInput, writing, dictating, setDictating, submitMessage, reset };
+  const toggleDictate = raw.onDictatingChange ? () => setDictating(!dictating) : undefined;
+  const submit = raw.onSend
+    ? (text: string) => {
+        const clean = text.trim();
+        if (!clean || raw.writing) return;
+        if (dictating && raw.onDictatingChange) setDictating(false);
+        setValue("");
+        raw.onSend?.(clean);
+      }
+    : undefined;
+
+  return { value, setValue, dictating, toggleDictate, submit };
 }
 
-export function WritingAssistant(raw: WritingAssistantProps) {
-  const chat = useAssistantChat(raw);
-  const suggestions = raw.suggestions?.length ? raw.suggestions : DEFAULT_SUGGESTIONS;
+function isAssistantDataEmpty(data: WritingAssistantData | undefined): boolean {
+  if (!data) return true;
+  return data.messages.length === 0 && (data.suggestions?.length ?? 0) === 0;
+}
+
+function AssistantBody({
+  raw,
+  data,
+  status,
+  labels,
+  onPickSuggestion,
+}: {
+  raw: WritingAssistantBaseProps;
+  data: WritingAssistantData | undefined;
+  status: DataStatus;
+  labels: WritingAssistantLabels;
+  onPickSuggestion?: (text: string) => void;
+}) {
+  const messages = data?.messages ?? [];
+  const suggestions = data?.suggestions ?? [];
+  return (
+    <div data-slot="writing-assistant-body" className="relative z-[1] flex flex-1 flex-col">
+      <DataState
+        status={status}
+        error={raw.error}
+        onRetry={raw.onRetry}
+        loadingState={raw.loadingState}
+        emptyState={raw.emptyState}
+        errorState={raw.errorState}
+        labels={labels}
+        skeletonRows={3}
+        className="flex-1"
+      >
+        {messages.length > 0 ? (
+          <ChatTimeline
+            messages={messages}
+            writing={Boolean(raw.writing)}
+            writingLabel={labels.writing}
+          />
+        ) : (
+          <EmptySuggestions
+            greeting={raw.greeting ?? labels.greeting}
+            suggestions={suggestions}
+            onPick={onPickSuggestion}
+          />
+        )}
+      </DataState>
+    </div>
+  );
+}
+
+function AssistantShell({
+  raw,
+  data,
+  status,
+  labels,
+  titleId,
+}: {
+  raw: WritingAssistantBaseProps;
+  data: WritingAssistantData | undefined;
+  status: DataStatus;
+  labels: WritingAssistantLabels;
+  titleId: string;
+}) {
+  const controls = useComposerControls(raw);
+  const hasEntries = status === "success" && (data?.messages.length ?? 0) > 0;
+  const sendDraft = controls.submit ? () => controls.submit?.(controls.value) : undefined;
 
   return (
-    <div
-      {...stripWritingProps(raw)}
-      data-slot="writing-assistant"
-      data-surface={raw.surface ?? "clean"}
-      className={cn(waRoot, raw.className)}
-    >
-      <div className={waFrame}>
-        <div className={waInner}>
-          <AmbientGlow calm={chat.entries.length > 0} />
-          <AssistantHeader
-            hasEntries={chat.entries.length > 0}
-            name={raw.name ?? "墨羽助手"}
-            onReset={chat.reset}
-            tagline={raw.tagline ?? "你的嵌入式写作搭档"}
-          />
-          {chat.entries.length === 0 ? (
-            <EmptySuggestions
-              greeting={raw.greeting ?? "今天想写点什么？"}
-              onPick={(sg) => void chat.submitMessage(sg)}
-              suggestions={suggestions}
-            />
-          ) : (
-            <ChatTimeline entries={chat.entries} writing={chat.writing} />
-          )}
-          <ComposerBar
-            dictating={chat.dictating}
-            onChange={chat.setInput}
-            onSend={() => void chat.submitMessage(chat.input)}
-            onToggleDictate={() => chat.setDictating((v) => !v)}
-            placeholder={raw.placeholder ?? "输入任何写作需求…"}
-            value={chat.input}
-          />
-        </div>
+    <div className={waFrame}>
+      <div className={waInner}>
+        <AmbientGlow calm={hasEntries} />
+        <AssistantHeader
+          titleId={titleId}
+          name={raw.name ?? labels.name}
+          tagline={raw.tagline}
+          resetLabel={labels.reset}
+          showReset={hasEntries}
+          onReset={raw.onReset}
+        />
+        <AssistantBody
+          data={data}
+          labels={labels}
+          onPickSuggestion={controls.submit}
+          raw={raw}
+          status={status}
+        />
+        <ComposerBar
+          dictating={controls.dictating}
+          disabled={status === "loading" || Boolean(raw.writing)}
+          labels={labels}
+          onChange={controls.setValue}
+          onSend={sendDraft}
+          onToggleDictate={controls.toggleDictate}
+          placeholder={raw.placeholder ?? labels.placeholder}
+          value={controls.value}
+        />
       </div>
     </div>
+  );
+}
+
+export function WritingAssistant<TSource = WritingAssistantData>(
+  raw: WritingAssistantProps<TSource>,
+) {
+  const data = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, isAssistantDataEmpty(data));
+  const labels = useMemo(
+    () => ({ ...DEFAULT_WRITING_ASSISTANT_LABELS, ...raw.labels }),
+    [raw.labels],
+  );
+  const titleId = useId();
+
+  return (
+    <article
+      {...stripWritingProps(raw)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      data-slot="writing-assistant"
+      data-surface={raw.surface ?? "clean"}
+      data-status={status}
+      className={cn(waRoot, raw.className)}
+    >
+      <AssistantShell data={data} labels={labels} raw={raw} status={status} titleId={titleId} />
+    </article>
   );
 }

@@ -62,4 +62,14 @@ describe("SettleModal", () => {
     expect(dialog.getAttribute("data-align")).toBe("top");
     expect(screen.getByTestId("modal-icon")).toBeTruthy();
   });
+
+  it("关闭按钮的无障碍名称可经 labels 覆盖", () => {
+    render(
+      <SettleModal open title="Publish" labels={{ close: "Close dialog" }}>
+        <p>body</p>
+      </SettleModal>,
+    );
+
+    expect(screen.getByRole("button", { name: "Close dialog" })).toBeTruthy();
+  });
 });

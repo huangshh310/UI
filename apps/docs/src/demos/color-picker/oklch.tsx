@@ -6,7 +6,7 @@
 import { ColorPicker } from "@matt-ui/ui";
 import { useState } from "react";
 
-export const ColorPickerOklch = () => {
+const ColorPickerOklch = () => {
   const [oklchColor, setOklchColor] = useState("oklch(0.62 0.19 259)");
 
   return (
@@ -25,3 +25,5 @@ export const ColorPickerOklch = () => {
     </div>
   );
 };
+
+export default ColorPickerOklch;

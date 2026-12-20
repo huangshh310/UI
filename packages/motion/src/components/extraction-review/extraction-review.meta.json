@@ -1,8 +1,9 @@
 {
   "name": "extraction-review",
   "title": "Extraction Review",
-  "description": "核对智能体从文档中抽取的字段：展示原文高亮与来源调用连线，支持标记正确或纠错并沉淀为失败案例教训。",
+  "description": "文档抽取结果核对工作台：文档、字段与失败案例由使用者提供并可经 adapter 转换，展示原文高亮与来源连线，支持受控文档/字段切换、核对与纠错回调及加载/空/错误状态。",
   "category": "ai",
   "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

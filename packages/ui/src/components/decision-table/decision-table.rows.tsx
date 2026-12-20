@@ -8,7 +8,7 @@ import { ConditionDisplay, ResultMark, RuleOutput } from "./decision-table.cells
 import type { Truth } from "./decision-table.conditions.js";
 import type { ConditionCell, RuleEvaluation } from "./decision-table.dmn.js";
 import type { DetailPosition, RowState } from "./decision-table.state.js";
-import type { DecisionOutput, DecisionRule } from "./decision-table.types.js";
+import type { DecisionOutput, DecisionRule, DecisionTableLabels } from "./decision-table.types.js";
 import {
   dmnAny,
   dmnCell,
@@ -34,11 +34,11 @@ import {
   dmnWhyValue,
 } from "./decision-table.variants.js";
 
-function rowStatusLabel(index: number, state: RowState): string {
-  const base = `Rule ${index + 1}`;
-  if (state === "hit") return `${base}, matched`;
-  if (state === "miss") return `${base}, did not match`;
-  return base;
+function rowStatusLabel(index: number, state: RowState, labels: DecisionTableLabels): string {
+  const n = index + 1;
+  if (state === "hit") return labels.ruleMatched(n);
+  if (state === "miss") return labels.ruleMissed(n);
+  return labels.ruleNumber(n);
 }
 
 function revealedResult(
@@ -58,10 +58,12 @@ const RuleCells = ({
   evaluation,
   state,
   revealed,
+  labels,
 }: {
   evaluation: RuleEvaluation;
   state: RowState;
   revealed: number;
+  labels: DecisionTableLabels;
 }) => (
   <>
     {evaluation.cells.map((cell, cellIndex) => {
@@ -69,7 +71,7 @@ const RuleCells = ({
       return (
         <span key={cell.input.id} role="cell" className={dmnCell} data-kind="in">
           <ConditionDisplay cell={cell} />
-          {result && <ResultMark result={result} animate />}
+          {result && <ResultMark result={result} labels={labels} animate />}
         </span>
       );
     })}
@@ -101,6 +103,7 @@ interface RuleRowProps {
   tabbable: boolean;
   open: boolean;
   detailId?: string;
+  labels: DecisionTableLabels;
   onActivate: (index: number) => void;
   onFocus: (index: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>, index: number) => void;
@@ -108,13 +111,13 @@ interface RuleRowProps {
 }
 
 export const RuleRow = (props: RuleRowProps) => {
-  const { index, evaluation, outputs, state, revealed, tabbable, open, detailId } = props;
+  const { index, evaluation, outputs, state, revealed, tabbable, open, detailId, labels } = props;
   const numberClass = cn(dmnNum, state === "now" && dmnNumActive, state === "hit" && dmnNumHit);
   return (
     <div
       ref={(node) => props.registerRow(index, node)}
       role="row"
-      aria-label={rowStatusLabel(index, state)}
+      aria-label={rowStatusLabel(index, state, labels)}
       aria-describedby={open ? detailId : undefined}
       tabIndex={tabbable ? 0 : -1}
       data-row={index}
@@ -130,7 +133,7 @@ export const RuleRow = (props: RuleRowProps) => {
       <span role="cell" className={numberClass}>
         {index + 1}
       </span>
-      <RuleCells evaluation={evaluation} state={state} revealed={revealed} />
+      <RuleCells evaluation={evaluation} state={state} revealed={revealed} labels={labels} />
       {outputs.map((output, outputIndex) => (
         <span
           key={output.id}
@@ -153,7 +156,7 @@ export const RuleRow = (props: RuleRowProps) => {
   );
 };
 
-const WhyRow = ({ cell }: { cell: ConditionCell }) => (
+const WhyRow = ({ cell, labels }: { cell: ConditionCell; labels: DecisionTableLabels }) => (
   <li className={dmnWhyRow}>
     <span className={dmnWhyLabel} dir="auto">
       {cell.label}
@@ -161,7 +164,7 @@ const WhyRow = ({ cell }: { cell: ConditionCell }) => (
     <span className={dmnWhyTest}>
       <b className={dmnWhyValue}>{cell.formatted}</b>
       {cell.any ? (
-        <span className={dmnAny}>any</span>
+        <span className={dmnAny}>{labels.anyCondition}</span>
       ) : cell.chips ? (
         cell.chips.map((chip, chipIndex) => (
           <span key={`${chip}-${chipIndex}`} className={dmnStrChip} dir="auto">
@@ -174,7 +177,7 @@ const WhyRow = ({ cell }: { cell: ConditionCell }) => (
         </span>
       )}
     </span>
-    <ResultMark result={cell.result} />
+    <ResultMark result={cell.result} labels={labels} />
   </li>
 );
 
@@ -184,29 +187,32 @@ export const RuleDetailCard = ({
   rule,
   evaluation,
   position,
+  labels,
 }: {
   id: string;
   index: number;
   rule: DecisionRule;
   evaluation: RuleEvaluation;
   position: DetailPosition;
+  labels: DecisionTableLabels;
 }) => (
   <div
     id={id}
     role="tooltip"
+    data-slot="decision-detail"
     data-detail-card=""
     className={dmnPopover}
     style={{ top: position.top, left: position.left }}
   >
     <div className={dmnPopHead}>
-      <b className={dmnPopTitle}>Rule {index + 1}</b>
+      <b className={dmnPopTitle}>{labels.ruleNumber(index + 1)}</b>
       <span className={cn(dmnPopTag, evaluation.matched ? dmnPopTagHit : dmnPopTagMiss)}>
-        {evaluation.matched ? "Matches" : "Doesn't match"}
+        {evaluation.matched ? labels.ruleMatchesTag : labels.ruleMissesTag}
       </span>
     </div>
     <ul className={dmnWhyList}>
       {evaluation.cells.map((cell) => (
-        <WhyRow key={cell.input.id} cell={cell} />
+        <WhyRow key={cell.input.id} cell={cell} labels={labels} />
       ))}
     </ul>
     {rule.note && (

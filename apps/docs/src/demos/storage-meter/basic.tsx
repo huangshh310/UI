@@ -3,4 +3,6 @@
  */
 import { StorageMeter } from "@matt-ui/ui/catalog";
 
-export const StorageMeterBasic = () => <StorageMeter fit />;
+const StorageMeterBasic = () => <StorageMeter fit />;
+
+export default StorageMeterBasic;

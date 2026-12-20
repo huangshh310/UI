@@ -5,16 +5,12 @@
  */
 import { cn } from "@matt-ui/utils";
 import { UserPlus } from "lucide-react";
+import type { HandoffView } from "./agent-handoff.model.js";
 import { AgentToneBadge, StatusPill } from "./agent-handoff.parts.js";
 import type { AgentHandoffAgent } from "./agent-handoff.types.js";
 import { AGENT_HANDOFF_FOCUS_RING } from "./agent-handoff.variants.js";
 
-const formatDuration = (seconds: number) =>
-  seconds >= 60
-    ? `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`
-    : `${seconds.toFixed(1)}s`;
-
-const AgentIdentity = ({ agent }: { agent: AgentHandoffAgent }) => (
+const AgentIdentity = ({ agent, view }: { agent: AgentHandoffAgent; view: HandoffView }) => (
   <div className="flex items-start gap-2.5">
     <AgentToneBadge agent={agent} />
     <div className="min-w-0 flex-1">
@@ -29,14 +25,14 @@ const AgentIdentity = ({ agent }: { agent: AgentHandoffAgent }) => (
       <div className="flex items-center gap-1.5">
         {agent.cost !== undefined && (
           <span className="font-mono text-[11px] font-medium text-foreground/80 tabular-nums">
-            ${agent.cost.toFixed(2)}
+            {view.formatCost(agent.cost)}
           </span>
         )}
-        <StatusPill status={agent.status} />
+        <StatusPill status={agent.status} label={view.labels.status[agent.status]} />
       </div>
       {agent.duration !== undefined && (
         <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-          {formatDuration(agent.duration)}
+          {view.formatDuration(agent.duration)}
         </span>
       )}
     </div>
@@ -45,9 +41,11 @@ const AgentIdentity = ({ agent }: { agent: AgentHandoffAgent }) => (
 
 const AgentTaskFooter = ({
   agent,
+  view,
   onAssign,
 }: {
   agent: AgentHandoffAgent;
+  view: HandoffView;
   onAssign?: (id: string) => void;
 }) => (
   <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-muted/55 px-2.5 py-1.5 dark:bg-white/[0.04]">
@@ -56,11 +54,11 @@ const AgentTaskFooter = ({
         <>
           <span className="truncate font-medium text-foreground">{agent.task}</span>
           {agent.status === "working" && (
-            <span className="shrink-0 text-muted-foreground">进行中…</span>
+            <span className="shrink-0 text-muted-foreground">{view.labels.inProgress}</span>
           )}
         </>
       ) : (
-        <span className="truncate text-muted-foreground">等待分配任务</span>
+        <span className="truncate text-muted-foreground">{view.labels.waitingTask}</span>
       )}
     </span>
     {agent.status === "idle" && !agent.task && onAssign && (
@@ -73,7 +71,7 @@ const AgentTaskFooter = ({
         )}
       >
         <UserPlus aria-hidden="true" className="size-3" />
-        分配任务
+        {view.labels.assign}
       </button>
     )}
   </div>
@@ -81,10 +79,12 @@ const AgentTaskFooter = ({
 
 export const AgentCard = ({
   agent,
+  view,
   highlighted,
   onAssign,
 }: {
   agent: AgentHandoffAgent;
+  view: HandoffView;
   highlighted?: boolean;
   onAssign?: (id: string) => void;
 }) => (
@@ -98,10 +98,10 @@ export const AgentCard = ({
       highlighted ? "border-info/50 ring-2 ring-info/10" : "border-border",
     )}
   >
-    <AgentIdentity agent={agent} />
+    <AgentIdentity agent={agent} view={view} />
     <p className="m-0 mt-2 flex-1 text-[11px] leading-relaxed text-muted-foreground">
       {agent.description}
     </p>
-    <AgentTaskFooter agent={agent} onAssign={onAssign} />
+    <AgentTaskFooter agent={agent} view={view} onAssign={onAssign} />
   </article>
 );

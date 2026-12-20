@@ -2,14 +2,24 @@
 "use client";
 
 /**
- * AiDiffReview：智能代码与配置变更行级审阅卡片，支持自适应语义表面与曜石暗色主题、逐行勾选与应用变更。
+ * AiDiffReview：智能代码与配置变更行级审阅卡片。
+ * 数据由使用者提供（data，可经 adapter 转换），支持加载 / 空 / 错误状态、受控行级勾选与显式动作回调。
  */
 
 import { Button } from "@/components/ui/button";
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Check, FileDiff, RotateCcw, X } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useMemo, useState } from "react";
 
 export const diffReviewShellVariants = cva(
   "w-full overflow-hidden rounded-[22px] border border-solid",
@@ -28,13 +38,19 @@ export const diffReviewShellVariants = cva(
   },
 );
 
-export const DIFF_DEFAULT_LINES: AiDiffLine[] = [
-  { id: "d1", lineNumber: 14, type: "context", content: "  --ui-shadow-sm:" },
-  { id: "d2", lineNumber: 15, type: "remove", content: "    0 1px 2px 0 rgba(0, 0, 0, 0.05);" },
-  { id: "d3", lineNumber: 15, type: "add", content: "    inset 0 1px 0 0 var(--ui-specular)," },
-  { id: "d4", lineNumber: 16, type: "add", content: "    inset 0 -1px 0 0 var(--ui-bevel)," },
-  { id: "d5", lineNumber: 17, type: "context", content: "    0 3px 8px -2px rgba(0, 0, 0, 0.06);" },
-];
+export const DEFAULT_AI_DIFF_REVIEW_LABELS: AiDiffReviewLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无待审阅变更",
+  title: "变更审阅",
+  selectAll: "全选",
+  deselectAll: "全不选",
+  acceptLine: (lineNumber) => `采纳第 ${lineNumber} 行变更`,
+  selectedCount: (selected, total) => `已勾选 ${selected} / ${total} 处变更`,
+  appliedStatus: "已应用变更",
+  apply: (count) => `应用 ${count} 处变更`,
+  rejectAll: "放弃",
+  reset: "重新审阅",
+};
 
 export const DIFF_ROW_STYLE: Record<AiDiffReviewTheme, Record<AiDiffLineType, string>> = {
   obsidian: {
@@ -65,6 +81,7 @@ export const DIFF_MARKER_STYLE: Record<AiDiffReviewTheme, Record<AiDiffLineType,
 export type AiDiffLineType = "context" | "remove" | "add";
 export type AiDiffReviewTheme = "obsidian" | "adaptive";
 
+/** 单行差异条目 */
 export interface AiDiffLine {
   id: string;
   lineNumber: number;
@@ -72,54 +89,104 @@ export interface AiDiffLine {
   content: string;
 }
 
-export interface AiDiffReviewProps {
+/** 组件数据模型：文件信息与差异行列表 */
+export interface AiDiffReviewData {
   /** 目标文件路径 */
-  fileName?: string;
-  /** 可选变更意图摘要（展示在文件名下方） */
+  fileName: string;
+  /** 可选变更意图摘要 */
   summary?: string;
   /** 可选语言标识角标（如 "css" / "json" / "tsx"） */
   language?: string;
-  /** 代码差异视口主题：默认曜石暗色代码舞台（obsidian），或跟随宿主的自适应模式（adaptive） */
+  /** Diff 行列表 */
+  lines: readonly AiDiffLine[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AiDiffReviewLabels extends DataStateLabels {
+  /** 无文件名时的默认标题 */
+  title: string;
+  /** 全选按钮文案 */
+  selectAll: string;
+  /** 全不选按钮文案 */
+  deselectAll: string;
+  /** 行复选框的无障碍名称 */
+  acceptLine: (lineNumber: number) => string;
+  /** 底部已勾选计数文案 */
+  selectedCount: (selected: string, total: string) => string;
+  /** 已应用状态提示文案 */
+  appliedStatus: string;
+  /** 应用按钮文案 */
+  apply: (count: string) => string;
+  /** 放弃全部变更按钮文案 */
+  rejectAll: string;
+  /** 重置审阅按钮文案 */
+  reset: string;
+}
+
+export interface AiDiffReviewBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 非成功态或 data 缺失时显示在顶部的标题 */
+  title?: ReactNode;
+  /** 代码差异视口主题：自适应模式（adaptive）或曜石暗色舞台（obsidian） */
   theme?: AiDiffReviewTheme;
   /** 紧凑行距模式 */
   compact?: boolean;
-  /** 禁用交互（流式传输中或应用提交中） */
+  /** 禁用交互（例如流式生成或提交中） */
   disabled?: boolean;
-  /** Diff 行列表 */
-  lines?: AiDiffLine[];
-  /** 应用选中变更回调 */
+  /** 是否处于已应用状态（由外部状态控制，组件不自行模拟成功） */
+  applied?: boolean;
+  /** 受控的已勾选变更行 ID 列表 */
+  selectedIds?: string[];
+  /** 非受控的初始已勾选变更行 ID 列表；省略时默认勾选全部变更行 */
+  defaultSelectedIds?: string[];
+  /** 勾选变更行集合变化时触发 */
+  onSelectedIdsChange?: (ids: string[]) => void;
+  /** 应用选中变更回调；未提供时不渲染应用按钮 */
   onApply?: (acceptedLineIds: string[]) => void;
-  /** 全部忽略/放弃变更回调 */
+  /** 全部放弃变更回调；未提供时不渲染放弃按钮 */
   onRejectAll?: () => void;
-  /** 自定义类名 */
-  className?: string;
+  /** 已应用态的重新审阅回调；仅在 applied 为 true 且提供时渲染重置按钮 */
+  onReset?: () => void;
+  /** 覆盖增删行数、勾选计数与行号的数字格式化 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiDiffReviewLabels>;
 }
+
+export type AiDiffReviewProps<TSource = AiDiffReviewData> = AiDiffReviewBaseProps &
+  DataSourceProps<AiDiffReviewData, TSource>;
 const FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-interface DiffHeaderProps {
-  fileName: string;
-  summary?: string;
-  language?: string;
+interface DiffHeaderStats {
   adds: number;
   removes: number;
   allSelected: boolean;
-  obsidian: boolean;
+  disabled: boolean;
   onToggleAll: () => void;
 }
 
-const DiffStats = ({
-  adds,
-  removes,
-  allSelected,
-  obsidian,
-  onToggleAll,
-}: {
-  adds: number;
-  removes: number;
-  allSelected: boolean;
+interface DiffHeaderProps {
+  titleId: string;
+  fileName: ReactNode;
+  summary?: string;
+  language?: string;
   obsidian: boolean;
-  onToggleAll: () => void;
+  stats?: DiffHeaderStats;
+  formatValue: (value: number) => string;
+  labels: AiDiffReviewLabels;
+}
+
+const DiffStats = ({
+  stats,
+  obsidian,
+  formatValue,
+  labels,
+}: {
+  stats: DiffHeaderStats;
+  obsidian: boolean;
+  formatValue: (value: number) => string;
+  labels: AiDiffReviewLabels;
 }) => (
   <div className="flex items-center gap-2">
     <span
@@ -128,7 +195,7 @@ const DiffStats = ({
         obsidian ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400",
       )}
     >
-      +{adds}
+      +{formatValue(stats.adds)}
     </span>
     <span
       className={cn(
@@ -136,20 +203,21 @@ const DiffStats = ({
         obsidian ? "text-rose-400" : "text-rose-700 dark:text-rose-400",
       )}
     >
-      -{removes}
+      -{formatValue(stats.removes)}
     </span>
     <button
       type="button"
-      onClick={onToggleAll}
+      disabled={stats.disabled}
+      onClick={stats.onToggleAll}
       className={cn(
-        "inline-flex h-7 cursor-pointer items-center rounded-md px-2 font-sans text-[11px] font-medium transition-colors",
+        "inline-flex h-7 cursor-pointer items-center rounded-md border-0 px-2 font-sans text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
         FOCUS_RING,
         obsidian
           ? "bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
           : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
-      {allSelected ? "全不选" : "全选"}
+      {stats.allSelected ? labels.deselectAll : labels.selectAll}
     </button>
   </div>
 );
@@ -158,6 +226,7 @@ const DiffHeader = (p: DiffHeaderProps) => {
   const muted = p.obsidian ? "text-zinc-400" : "text-muted-foreground";
   return (
     <div
+      data-slot="diff-header"
       className={cn(
         "flex flex-wrap items-center justify-between gap-2 px-4 py-3",
         p.obsidian ? "bg-zinc-900/60" : "bg-card",
@@ -167,7 +236,9 @@ const DiffHeader = (p: DiffHeaderProps) => {
         <FileDiff aria-hidden="true" className={cn("size-3.5 shrink-0", muted)} />
         <div className="flex min-w-0 flex-col">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-mono text-xs font-semibold">{p.fileName}</span>
+            <h2 id={p.titleId} className="m-0 truncate font-mono text-xs font-semibold">
+              {p.fileName}
+            </h2>
             {p.language && (
               <span className={cn("shrink-0 font-mono text-[11px] uppercase tabular-nums", muted)}>
                 {p.language}
@@ -177,13 +248,14 @@ const DiffHeader = (p: DiffHeaderProps) => {
           {p.summary && <span className={cn("truncate text-[11px]", muted)}>{p.summary}</span>}
         </div>
       </div>
-      <DiffStats
-        adds={p.adds}
-        removes={p.removes}
-        allSelected={p.allSelected}
-        obsidian={p.obsidian}
-        onToggleAll={p.onToggleAll}
-      />
+      {p.stats && (
+        <DiffStats
+          stats={p.stats}
+          obsidian={p.obsidian}
+          formatValue={p.formatValue}
+          labels={p.labels}
+        />
+      )}
     </div>
   );
 };
@@ -192,46 +264,56 @@ interface DiffFooterProps {
   applied: boolean;
   selectedCount: number;
   totalCount: number;
-  hasReject: boolean;
-  disabled?: boolean;
+  disabled: boolean;
   obsidian: boolean;
-  onReset: () => void;
-  onRejectAll: () => void;
-  onApply: () => void;
+  formatValue: (value: number) => string;
+  labels: AiDiffReviewLabels;
+  onReset?: () => void;
+  onRejectAll?: () => void;
+  onApply?: () => void;
 }
 
-const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
-  if (p.applied) {
-    return (
+const AppliedResetAction = ({
+  obsidian,
+  disabled,
+  label,
+  onReset,
+}: {
+  obsidian: boolean;
+  disabled: boolean;
+  label: string;
+  onReset: () => void;
+}) => (
+  <Button
+    size="sm"
+    variant="ghost"
+    className={cn("h-8 rounded-lg", obsidian && "text-zinc-200 hover:bg-zinc-800")}
+    disabled={disabled}
+    onClick={onReset}
+  >
+    <RotateCcw className="size-3.5" />
+    <span>{label}</span>
+  </Button>
+);
+
+const ReviewActionButtons = (p: Omit<DiffFooterProps, "totalCount" | "applied" | "onReset">) => (
+  <div className="flex items-center gap-2">
+    {p.onRejectAll && (
       <Button
         size="sm"
-        variant="ghost"
-        className={cn("h-8 rounded-lg", p.obsidian && "text-zinc-200 hover:bg-zinc-800")}
+        variant="outline"
+        className={cn(
+          "h-8 rounded-lg",
+          p.obsidian && "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800",
+        )}
         disabled={p.disabled}
-        onClick={p.onReset}
+        onClick={p.onRejectAll}
       >
-        <RotateCcw className="size-3.5" />
-        <span>已应用变更</span>
+        <X className="size-3.5" />
+        <span>{p.labels.rejectAll}</span>
       </Button>
-    );
-  }
-  return (
-    <div className="flex items-center gap-2">
-      {p.hasReject && (
-        <Button
-          size="sm"
-          variant="outline"
-          className={cn(
-            "h-8 rounded-lg",
-            p.obsidian && "border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800",
-          )}
-          disabled={p.disabled}
-          onClick={p.onRejectAll}
-        >
-          <X className="size-3.5" />
-          <span>放弃</span>
-        </Button>
-      )}
+    )}
+    {p.onApply && (
       <Button
         size="sm"
         variant="primary"
@@ -245,14 +327,30 @@ const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
         onClick={p.onApply}
       >
         <Check className="size-3.5" />
-        <span>应用 {p.selectedCount} 处变更</span>
+        <span>{p.labels.apply(p.formatValue(p.selectedCount))}</span>
       </Button>
-    </div>
-  );
+    )}
+  </div>
+);
+
+const DiffFooterActions = (p: Omit<DiffFooterProps, "totalCount">) => {
+  if (p.applied) {
+    return p.onReset ? (
+      <AppliedResetAction
+        obsidian={p.obsidian}
+        disabled={p.disabled}
+        label={p.labels.reset}
+        onReset={p.onReset}
+      />
+    ) : null;
+  }
+  if (!p.onRejectAll && !p.onApply) return null;
+  return <ReviewActionButtons {...p} />;
 };
 
 const DiffFooter = (p: DiffFooterProps) => (
   <div
+    data-slot="diff-footer"
     className={cn(
       "flex flex-wrap items-center justify-between gap-2 px-4 py-3",
       p.obsidian ? "bg-zinc-900/60" : "bg-card",
@@ -264,13 +362,17 @@ const DiffFooter = (p: DiffFooterProps) => (
         p.obsidian ? "text-zinc-400" : "text-muted-foreground",
       )}
     >
-      {p.applied ? "已写入工作区文件" : `已勾选 ${p.selectedCount} / ${p.totalCount} 处变更`}
+      {p.applied
+        ? p.labels.appliedStatus
+        : p.labels.selectedCount(p.formatValue(p.selectedCount), p.formatValue(p.totalCount))}
     </span>
     <DiffFooterActions
       applied={p.applied}
       selectedCount={p.selectedCount}
-      hasReject={p.hasReject}
+      disabled={p.disabled}
       obsidian={p.obsidian}
+      formatValue={p.formatValue}
+      labels={p.labels}
       onReset={p.onReset}
       onRejectAll={p.onRejectAll}
       onApply={p.onApply}
@@ -278,13 +380,15 @@ const DiffFooter = (p: DiffFooterProps) => (
   </div>
 );
 const DiffCheckbox = ({
-  lineNumber,
+  ariaLabel,
   checked,
+  disabled,
   obsidian,
   onToggle,
 }: {
-  lineNumber: number;
+  ariaLabel: string;
   checked: boolean;
+  disabled: boolean;
   obsidian: boolean;
   onToggle: () => void;
 }) => {
@@ -295,11 +399,17 @@ const DiffCheckbox = ({
     ? "border-zinc-600 bg-transparent text-transparent"
     : "border-border bg-card text-transparent dark:border-white/20";
   return (
-    <label className="relative inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center">
+    <label
+      className={cn(
+        "relative inline-flex size-3.5 shrink-0 items-center justify-center",
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+      )}
+    >
       <input
         type="checkbox"
-        aria-label={`采纳第 ${lineNumber} 行变更`}
+        aria-label={ariaLabel}
         checked={checked}
+        disabled={disabled}
         onChange={onToggle}
         className="peer sr-only"
       />
@@ -321,19 +431,28 @@ interface RowProps {
   theme: AiDiffReviewTheme;
   compact: boolean;
   checked: boolean;
+  disabled: boolean;
+  formatValue: (value: number) => string;
+  labels: AiDiffReviewLabels;
   onToggle: () => void;
 }
 
-const DiffRow = ({ line, theme, compact, checked, onToggle }: RowProps) => {
+const linePrefix = (type: AiDiffLine["type"]) =>
+  type === "add" ? "+" : type === "remove" ? "-" : " ";
+
+const DiffRow = (p: RowProps) => {
+  const { line, theme, compact, checked, disabled, formatValue, labels, onToggle } = p;
   const isChange = line.type !== "context";
-  const prefix = line.type === "add" ? "+" : line.type === "remove" ? "-" : " ";
   const obsidian = theme === "obsidian";
   const uncheckedStyle = obsidian
     ? "border-l-transparent bg-transparent text-zinc-500 opacity-55"
     : "border-l-transparent bg-transparent text-muted-foreground opacity-55";
+  const numCls = obsidian ? "text-zinc-400" : "text-muted-foreground";
 
   return (
     <div
+      data-slot="diff-row"
+      data-line-type={line.type}
       className={cn(
         "flex items-center gap-2.5 font-mono text-xs leading-relaxed",
         compact ? "px-3 py-1" : "px-3.5 py-1.5",
@@ -343,21 +462,17 @@ const DiffRow = ({ line, theme, compact, checked, onToggle }: RowProps) => {
     >
       {isChange ? (
         <DiffCheckbox
-          lineNumber={line.lineNumber}
+          ariaLabel={labels.acceptLine(line.lineNumber)}
           checked={checked}
+          disabled={disabled}
           obsidian={obsidian}
           onToggle={onToggle}
         />
       ) : (
         <span className="size-3.5 shrink-0" />
       )}
-      <span
-        className={cn(
-          "w-6 shrink-0 select-none text-right text-[11px] tabular-nums",
-          obsidian ? "text-zinc-400" : "text-muted-foreground",
-        )}
-      >
-        {line.lineNumber}
+      <span className={cn("w-6 shrink-0 select-none text-right text-[11px] tabular-nums", numCls)}>
+        {formatValue(line.lineNumber)}
       </span>
       <span
         className={cn(
@@ -365,7 +480,7 @@ const DiffRow = ({ line, theme, compact, checked, onToggle }: RowProps) => {
           DIFF_MARKER_STYLE[theme][line.type],
         )}
       >
-        {prefix}
+        {linePrefix(line.type)}
       </span>
       <code className="whitespace-pre pr-4">{line.content}</code>
     </div>
@@ -376,18 +491,27 @@ const DiffViewport = ({
   lines,
   theme,
   compact,
+  disabled,
   selected,
+  formatValue,
+  labels,
   onToggleLine,
 }: {
-  lines: AiDiffLine[];
+  lines: readonly AiDiffLine[];
   theme: AiDiffReviewTheme;
   compact: boolean;
+  disabled: boolean;
   selected: string[];
+  formatValue: (value: number) => string;
+  labels: AiDiffReviewLabels;
   onToggleLine: (id: string) => void;
 }) => (
   <div
+    data-slot="diff-viewport"
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求横向滚动代码区支持键盘聚焦
+    tabIndex={0}
     className={cn(
-      "overflow-x-auto py-1.5",
+      "overflow-x-auto py-1.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
       theme === "obsidian" ? "bg-zinc-950" : "bg-muted/50 text-foreground dark:bg-white/[0.04]",
     )}
   >
@@ -398,89 +522,249 @@ const DiffViewport = ({
           line={line}
           theme={theme}
           compact={compact}
+          disabled={disabled}
           checked={selected.includes(line.id)}
+          formatValue={formatValue}
+          labels={labels}
           onToggle={() => onToggleLine(line.id)}
         />
       ))}
     </div>
   </div>
 );
+const defaultFormatNumber = (value: number): string =>
+  new Intl.NumberFormat(undefined).format(value);
 
-const useDiffSelection = (
-  lines: AiDiffLine[],
-  disabled: boolean,
-  onApply?: (ids: string[]) => void,
-  onRejectAll?: () => void,
-) => {
-  const changeIds = lines.filter((l) => l.type !== "context").map((l) => l.id);
-  const [deselected, setDeselected] = useState<string[]>([]);
-  const [applied, setApplied] = useState(false);
-  const selected = changeIds.filter((id) => !deselected.includes(id));
+function nativeDivProps<TSource>(props: AiDiffReviewProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    theme: _theme,
+    compact: _compact,
+    disabled: _disabled,
+    applied: _applied,
+    selectedIds: _selectedIds,
+    defaultSelectedIds: _defaultSelectedIds,
+    onSelectedIdsChange: _onSelectedIdsChange,
+    onApply: _onApply,
+    onRejectAll: _onRejectAll,
+    onReset: _onReset,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
+interface SelectionOptions {
+  lines: readonly AiDiffLine[];
+  disabled: boolean;
+  selectedIds?: string[];
+  defaultSelectedIds?: string[];
+  onSelectedIdsChange?: (ids: string[]) => void;
+  onApply?: (ids: string[]) => void;
+  onRejectAll?: () => void;
+}
+
+function useDiffSelection({
+  lines,
+  disabled,
+  selectedIds,
+  defaultSelectedIds,
+  onSelectedIdsChange,
+  onApply,
+  onRejectAll,
+}: SelectionOptions) {
+  const changeIds = useMemo(
+    () => lines.filter((line) => line.type !== "context").map((line) => line.id),
+    [lines],
+  );
+  const [innerDeselected, setInnerDeselected] = useState<string[]>(() =>
+    defaultSelectedIds ? changeIds.filter((id) => !defaultSelectedIds.includes(id)) : [],
+  );
+  const isControlled = selectedIds !== undefined;
+  const selected = isControlled
+    ? changeIds.filter((id) => selectedIds.includes(id))
+    : changeIds.filter((id) => !innerDeselected.includes(id));
+
+  const commit = (nextSelected: string[]) => {
+    if (!isControlled) setInnerDeselected(changeIds.filter((id) => !nextSelected.includes(id)));
+    onSelectedIdsChange?.(nextSelected);
+  };
   const toggleLine = (id: string) => {
     if (disabled) return;
-    setDeselected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    const next = selected.includes(id)
+      ? selected.filter((item) => item !== id)
+      : changeIds.filter((item) => selected.includes(item) || item === id);
+    commit(next);
   };
   const toggleAll = () => {
-    if (disabled) return;
-    setDeselected(selected.length === changeIds.length ? changeIds : []);
+    if (!disabled) commit(selected.length === changeIds.length ? [] : [...changeIds]);
   };
   const rejectAll = () => {
     if (disabled) return;
-    setDeselected(changeIds);
+    commit([]);
     onRejectAll?.();
   };
   const apply = () => {
-    if (disabled || selected.length === 0) return;
-    setApplied(true);
-    onApply?.(selected);
+    if (!disabled && selected.length > 0) onApply?.(selected);
   };
+  return { changeIds, selected, toggleLine, toggleAll, rejectAll, apply };
+}
 
-  return { changeIds, selected, applied, setApplied, toggleLine, toggleAll, rejectAll, apply };
-};
+const countDiffLines = (lines?: readonly AiDiffLine[]) => ({
+  adds: lines ? lines.filter((line) => line.type === "add").length : 0,
+  removes: lines ? lines.filter((line) => line.type === "remove").length : 0,
+});
 
-export const AiDiffReview = (props: AiDiffReviewProps) => {
+const buildHeaderStats = (
+  settled: AiDiffReviewData | undefined,
+  counts: { adds: number; removes: number },
+  selection: ReturnType<typeof useDiffSelection>,
+  disabled: boolean,
+) =>
+  settled
+    ? {
+        ...counts,
+        allSelected: selection.selected.length === selection.changeIds.length,
+        disabled,
+        onToggleAll: selection.toggleAll,
+      }
+    : undefined;
+
+const resolveFileName = (
+  settled: AiDiffReviewData | undefined,
+  title: AiDiffReviewProps["title"],
+  fallback: string,
+) => settled?.fileName ?? title ?? fallback;
+
+function useDiffReviewModel<TSource>(props: AiDiffReviewProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data?.lines.length);
+  const settled = status === "success" ? data : undefined;
   const theme = props.theme ?? "adaptive";
-  const obsidian = theme === "obsidian";
-  const compact = props.compact ?? false;
   const disabled = Boolean(props.disabled);
-  const lines = props.lines ?? DIFF_DEFAULT_LINES;
-  const s = useDiffSelection(lines, disabled, props.onApply, props.onRejectAll);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_DIFF_REVIEW_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const lines = settled?.lines ?? [];
+  const selection = useDiffSelection({
+    lines,
+    disabled,
+    selectedIds: props.selectedIds,
+    defaultSelectedIds: props.defaultSelectedIds,
+    onSelectedIdsChange: props.onSelectedIdsChange,
+    onApply: props.onApply,
+    onRejectAll: props.onRejectAll,
+  });
+  const counts = useMemo(() => countDiffLines(settled?.lines), [settled?.lines]);
+  return {
+    status,
+    settled,
+    theme,
+    obsidian: theme === "obsidian",
+    disabled,
+    applied: Boolean(props.applied),
+    labels,
+    formatValue: props.formatValue ?? defaultFormatNumber,
+    selection,
+    headerStats: buildHeaderStats(settled, counts, selection, disabled),
+    fileName: resolveFileName(settled, props.title, labels.title),
+  };
+}
+
+function DiffReviewBody({
+  model,
+  compact,
+  onReset,
+  hasReject,
+  hasApply,
+}: {
+  model: ReturnType<typeof useDiffReviewModel>;
+  compact: boolean;
+  onReset?: () => void;
+  hasReject: boolean;
+  hasApply: boolean;
+}) {
+  if (!model.settled) return null;
+  return (
+    <>
+      <DiffViewport
+        lines={model.settled.lines}
+        theme={model.theme}
+        compact={compact}
+        disabled={model.disabled}
+        selected={model.selection.selected}
+        formatValue={model.formatValue}
+        labels={model.labels}
+        onToggleLine={model.selection.toggleLine}
+      />
+      <DiffFooter
+        applied={model.applied}
+        selectedCount={model.selection.selected.length}
+        totalCount={model.selection.changeIds.length}
+        disabled={model.disabled}
+        obsidian={model.obsidian}
+        formatValue={model.formatValue}
+        labels={model.labels}
+        onReset={onReset}
+        onRejectAll={hasReject ? model.selection.rejectAll : undefined}
+        onApply={hasApply ? model.selection.apply : undefined}
+      />
+    </>
+  );
+}
+
+export function AiDiffReview<TSource = AiDiffReviewData>(props: AiDiffReviewProps<TSource>) {
+  const m = useDiffReviewModel(props);
+  const titleId = useId();
 
   return (
     <div
       data-slot="ai-diff-review"
-      data-theme={theme}
-      className={cn(diffReviewShellVariants({ theme }), props.className)}
+      data-theme={m.theme}
+      data-status={m.status}
+      aria-labelledby={titleId}
+      aria-busy={m.status === "loading" || undefined}
+      className={cn(diffReviewShellVariants({ theme: m.theme }), props.className)}
+      {...nativeDivProps(props)}
     >
       <DiffHeader
-        fileName={props.fileName ?? "packages/tokens/src/scales/shadows.css"}
-        summary={props.summary}
-        language={props.language}
-        adds={lines.filter((l) => l.type === "add").length}
-        removes={lines.filter((l) => l.type === "remove").length}
-        allSelected={s.selected.length === s.changeIds.length}
-        obsidian={obsidian}
-        onToggleAll={s.toggleAll}
+        titleId={titleId}
+        fileName={m.fileName}
+        summary={m.settled?.summary}
+        language={m.settled?.language}
+        obsidian={m.obsidian}
+        formatValue={m.formatValue}
+        labels={m.labels}
+        stats={m.headerStats}
       />
-      <DiffViewport
-        lines={lines}
-        theme={theme}
-        compact={compact}
-        selected={s.selected}
-        onToggleLine={s.toggleLine}
-      />
-      <DiffFooter
-        applied={s.applied}
-        selectedCount={s.selected.length}
-        totalCount={s.changeIds.length}
-        hasReject={Boolean(props.onRejectAll)}
-        disabled={disabled}
-        obsidian={obsidian}
-        onReset={() => s.setApplied(false)}
-        onRejectAll={s.rejectAll}
-        onApply={s.apply}
-      />
+      <DataState
+        status={m.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={m.labels}
+      >
+        <DiffReviewBody
+          model={m}
+          compact={Boolean(props.compact)}
+          onReset={props.onReset}
+          hasReject={Boolean(props.onRejectAll)}
+          hasApply={Boolean(props.onApply)}
+        />
+      </DataState>
     </div>
   );
-};
+}

@@ -1,236 +1,152 @@
 "use client";
 
+/**
+ * SelfReviewLoop：起草代理与评审代理多轮迭代的同心螺旋闭环卡片。
+ * 轮次数据由使用者提供（data，可经 adapter 转换），组件负责渲染螺旋评分、轮次列表、
+ * 通过/上限状态以及加载、空、错误状态；轮次点击经 onRoundSelect 回调。
+ */
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
-import { MiniScoreRing, SpiralMeter } from "./self-review-loop.spiral.js";
-import type { ReviewRound, SelfReviewLoopProps } from "./self-review-loop.types.js";
-import { srlBody, srlFrame, srlHeader, srlRoot, srlRow } from "./self-review-loop.variants.js";
+import { useMemo } from "react";
+import {
+  DEFAULT_SELF_REVIEW_LOOP_LABELS,
+  resolveReviewConfig,
+  resolveStatusSummary,
+  type ReviewView,
+} from "./self-review-loop.model.js";
+import { RoundsListPanel } from "./self-review-loop.parts.js";
+import { SpiralMeter } from "./self-review-loop.spiral.js";
+import type {
+  SelfReviewLoopBaseProps,
+  SelfReviewLoopItem,
+  SelfReviewLoopProps,
+} from "./self-review-loop.types.js";
+import { srlBody, srlFrame, srlHeader, srlRoot } from "./self-review-loop.variants.js";
 
-function AgentDotLegend({ name, color }: { name: string; color: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-card-foreground">
-      <span aria-hidden="true" className="grid h-2.5 w-2.5 grid-cols-2 gap-[1px]">
-        {[0, 1, 2, 3].map((i) => (
-          <span
-            key={i}
-            style={{ backgroundColor: color, opacity: i % 2 === 0 ? 1 : 0.45 }}
-            className="rounded-[1px]"
-          />
-        ))}
-      </span>
-      <span>{name}</span>
-    </span>
-  );
-}
-
-function formatStatusText(
-  count: number,
-  maxRounds: number,
-  passed: boolean,
-  exhausted: boolean,
-  phase: string,
-): string {
-  if (passed) return `第 ${count} 轮通过`;
-  if (exhausted) return `已达上限 ${maxRounds} 轮`;
-  if (phase === "writing") return `第 ${count} 轮 · 起草中`;
-  if (phase === "reviewing") return `第 ${count} 轮 · 评审中`;
-  return `已完成 ${count} 轮`;
-}
-
-function findLastScored(rounds: readonly ReviewRound[]): ReviewRound | undefined {
-  for (let i = rounds.length - 1; i >= 0; i -= 1) {
-    const item = rounds[i];
-    if (item && typeof item.score === "number") return item;
-  }
-  return undefined;
-}
-
-function resolveStatusSummary(
-  rounds: readonly ReviewRound[],
-  threshold: number,
-  maxRounds: number,
-) {
-  const last = rounds.at(-1);
-  const scored = findLastScored(rounds);
-  const latestScore = scored?.score ?? null;
-  const passed = latestScore !== null && latestScore >= threshold;
-  const activePhase = last?.phase ?? "done";
-  const exhausted = !passed && rounds.length >= maxRounds && activePhase === "done";
-  return {
-    latestScore,
-    passed,
-    exhausted,
-    text: formatStatusText(rounds.length, maxRounds, passed, exhausted, activePhase),
-  };
-}
-
-function formatRoundBody(round: ReviewRound, index: number): string {
-  const phase = round.phase ?? "done";
-  if (phase === "writing") return `正在起草第 ${index + 1} 稿…`;
-  if (phase === "reviewing") return `正在评审第 ${index + 1} 稿…`;
-  return round.critique ?? round.draft;
-}
-
-function RoundDeltaBadge({ score, prevScore }: { score?: number; prevScore?: number }) {
-  if (typeof score !== "number" || typeof prevScore !== "number") return null;
-  const delta = Number((score - prevScore).toFixed(1));
-  if (delta === 0) return null;
-  return (
-    <span
-      className={cn(
-        "shrink-0 text-[11px] font-medium tabular-nums",
-        delta > 0 ? "text-success" : "text-destructive",
-      )}
-    >
-      {delta > 0 ? `+${delta}` : delta}
-    </span>
-  );
-}
-
-function RoundSlotRow(props: {
-  round?: ReviewRound;
-  index: number;
-  prevScore?: number;
-  threshold: number;
-  criticColor: string;
-}) {
-  const { round, index, prevScore, threshold, criticColor } = props;
-  if (!round) {
-    return (
-      <li aria-hidden="true" className="flex h-7 items-center px-2.5">
-        <span className="h-2 w-3/5 rounded-full bg-muted/80" />
-      </li>
-    );
-  }
-  const passed = typeof round.score === "number" && round.score >= threshold;
-  const titleTip = round.critique ? `${round.draft} · ${round.critique}` : round.draft;
-
-  return (
-    <li
-      title={titleTip}
-      className={cn(srlRow, passed ? "bg-kept/10 ring-1 ring-kept/25" : "bg-muted/50")}
-    >
-      <MiniScoreRing score={round.score} passed={passed} color={criticColor} />
-      <span className="min-w-0 flex-1 truncate text-card-foreground">
-        {formatRoundBody(round, index)}
-      </span>
-      <RoundDeltaBadge score={round.score} prevScore={prevScore} />
-      {typeof round.score === "number" && (
-        <span
-          className={cn(
-            "shrink-0 font-semibold tabular-nums",
-            passed ? "text-success" : "text-card-foreground",
-          )}
-        >
-          {round.score}
-        </span>
-      )}
-    </li>
-  );
-}
-
-function stripReviewProps(raw: SelfReviewLoopProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: SelfReviewLoopProps<TSource>) {
   const {
-    rounds: _r,
-    writer: _w,
-    critic: _c,
-    threshold: _th,
-    maxRounds: _mr,
-    task: _t,
-    title: _ti,
-    surface: _sf,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    writer: _writer,
+    critic: _critic,
+    threshold: _threshold,
+    maxRounds: _maxRounds,
+    task: _task,
+    title: _title,
+    surface: _surface,
+    formatValue: _formatValue,
+    labels: _labels,
+    onRoundSelect: _onRoundSelect,
+    className: _className,
     ...rest
-  } = raw;
+  } = props;
   return rest;
 }
 
-function resolveReviewConfig(raw: SelfReviewLoopProps) {
-  const threshold = raw.threshold ?? 85;
-  const maxRounds = Math.max(1, Math.min(12, raw.maxRounds ?? 5));
-  const writer = raw.writer ?? { id: "writer", name: "起草代理" };
-  const critic = raw.critic ?? { id: "critic", name: "评审代理" };
-  return {
-    threshold,
-    maxRounds,
-    writerName: writer.name,
-    criticName: critic.name,
-    writerColor: writer.color ?? "var(--ui-trail-strong)",
-    criticColor: critic.color ?? "var(--ui-context-file)",
-  };
+const EMPTY_ROUNDS: readonly SelfReviewLoopItem[] = [];
+
+interface SectionProps {
+  props: SelfReviewLoopBaseProps;
+  rounds: readonly SelfReviewLoopItem[];
+  status: DataStatus;
+  view: ReviewView;
 }
 
-function RoundsListPanel({
-  rounds,
-  cfg,
-}: {
-  rounds: SelfReviewLoopProps["rounds"];
-  cfg: ReturnType<typeof resolveReviewConfig>;
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-xl bg-muted/35 p-3 ring-1 ring-border/60">
-      <div className="flex items-center gap-3">
-        <AgentDotLegend name={cfg.writerName} color={cfg.writerColor} />
-        <AgentDotLegend name={cfg.criticName} color={cfg.criticColor} />
-      </div>
-      <ol aria-label="迭代轮次" className="m-0 flex list-none flex-col gap-1.5 p-0">
-        {Array.from({ length: cfg.maxRounds }, (_, idx) => (
-          <RoundSlotRow
-            key={rounds[idx]?.id ?? `slot-${idx}`}
-            round={rounds[idx]}
-            index={idx}
-            prevScore={idx > 0 ? rounds[idx - 1]?.score : undefined}
-            threshold={cfg.threshold}
-            criticColor={cfg.criticColor}
-          />
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-export function SelfReviewLoop(raw: SelfReviewLoopProps) {
-  const cfg = resolveReviewConfig(raw);
-  const summary = resolveStatusSummary(raw.rounds, cfg.threshold, cfg.maxRounds);
+function ReviewHeader({ props, rounds, status, view }: SectionProps) {
+  const summary = resolveStatusSummary(rounds, view.threshold, view.maxRounds, view.labels);
   const statusTone = summary.passed
     ? "text-success"
     : summary.exhausted
       ? "text-destructive"
       : "text-muted-foreground";
+  return (
+    <div data-slot="self-review-loop-header" className={srlHeader}>
+      <div className="flex min-w-0 items-baseline gap-2">
+        <span className="text-[13.5px] leading-5 font-semibold text-card-foreground">
+          {props.title ?? view.labels.title}
+        </span>
+        {props.task && <span className="truncate text-xs text-muted-foreground">{props.task}</span>}
+      </div>
+      {status === "success" && (
+        <span
+          aria-live="polite"
+          data-slot="self-review-loop-status"
+          className={cn("shrink-0 text-xs font-medium tabular-nums", statusTone)}
+        >
+          {summary.text}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ReviewBody({ props, rounds, view }: Omit<SectionProps, "status">) {
+  const summary = resolveStatusSummary(rounds, view.threshold, view.maxRounds, view.labels);
+  return (
+    <div data-slot="self-review-loop-body" className={srlBody}>
+      <SpiralMeter
+        rounds={rounds}
+        maxRounds={view.maxRounds}
+        threshold={view.threshold}
+        writerColor={view.writerColor}
+        criticColor={view.criticColor}
+        latestScore={summary.latestScore}
+        passed={summary.passed}
+        view={view}
+      />
+      <RoundsListPanel rounds={rounds} view={view} onRoundSelect={props.onRoundSelect} />
+    </div>
+  );
+}
+
+export function SelfReviewLoop<TSource = readonly SelfReviewLoopItem[]>(
+  props: SelfReviewLoopProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const rounds = data ?? EMPTY_ROUNDS;
+  const status = resolveDataStatus(props.status, rounds.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_SELF_REVIEW_LOOP_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const view = resolveReviewConfig(props, labels);
 
   return (
     <div
-      {...stripReviewProps(raw)}
+      {...nativeDivProps(props)}
+      aria-busy={status === "loading" || undefined}
       data-slot="self-review-loop"
-      data-surface={raw.surface ?? "clean"}
-      className={cn(srlRoot, raw.className)}
+      data-surface={props.surface ?? "clean"}
+      data-status={status}
+      className={cn(srlRoot, props.className)}
     >
       <div className={srlFrame}>
-        <div className={srlHeader}>
-          <div className="flex min-w-0 items-baseline gap-2">
-            <span className="text-[13.5px] leading-5 font-semibold text-card-foreground">
-              {raw.title ?? "自检闭环"}
-            </span>
-            {raw.task && <span className="truncate text-xs text-muted-foreground">{raw.task}</span>}
-          </div>
-          <span
-            aria-live="polite"
-            className={cn("shrink-0 text-xs font-medium tabular-nums", statusTone)}
-          >
-            {summary.text}
-          </span>
-        </div>
-        <div className={srlBody}>
-          <SpiralMeter
-            rounds={raw.rounds}
-            maxRounds={cfg.maxRounds}
-            threshold={cfg.threshold}
-            writerColor={cfg.writerColor}
-            criticColor={cfg.criticColor}
-            latestScore={summary.latestScore}
-            passed={summary.passed}
-          />
-          <RoundsListPanel cfg={cfg} rounds={raw.rounds} />
-        </div>
+        <ReviewHeader props={props} rounds={rounds} status={status} view={view} />
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
+          skeletonRows={4}
+          className="m-4"
+        >
+          <ReviewBody props={props} rounds={rounds} view={view} />
+        </DataState>
       </div>
     </div>
   );

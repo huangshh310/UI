@@ -1,15 +1,17 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { Globe, Lightbulb } from "lucide-react";
-import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
-import { EffortRadioGroup, PickerFooter, PickerSwitchRow } from "./model-picker.controls.js";
+import { type CSSProperties, type RefObject, useRef } from "react";
+import { PickerSettingsSection } from "./model-picker.controls.js";
+import { useViewportClampShift } from "./model-picker.effects.js";
 import type { PickerModelSection } from "./model-picker.groups.js";
-import { ModelOptionRow } from "./model-picker.rows.js";
+import { ModelOptionRow, PickerFooter } from "./model-picker.rows.js";
 import type { ModelPickerController } from "./model-picker.state.js";
 import { PickerGroupTabs } from "./model-picker.tabs.js";
 import type {
   ModelPickerAlign,
+  ModelPickerEffort,
+  ModelPickerLabels,
   ModelPickerSide,
   ModelPickerSurface,
   PickerGroup,
@@ -20,13 +22,10 @@ interface PickerListSectionProps {
   baseId: string;
   listboxRef: RefObject<HTMLDivElement | null>;
   surface: ModelPickerSurface;
-  controller: ModelPickerController;
-}
-
-interface PickerSettingsSectionProps {
-  showThinking: boolean;
-  showWebSearch: boolean;
-  surface: ModelPickerSurface;
+  labels: ModelPickerLabels;
+  required?: boolean;
+  readOnly?: boolean;
+  invalid?: boolean;
   controller: ModelPickerController;
 }
 
@@ -41,6 +40,13 @@ export interface PickerPanelProps {
   showThinking: boolean;
   showWebSearch: boolean;
   currencySymbol: string;
+  formatLatency?: (ms: number, thinking: boolean, effort: ModelPickerEffort) => string;
+  formatPrice?: (pricePerM: number) => string;
+  labels: ModelPickerLabels;
+  required?: boolean;
+  readOnly?: boolean;
+  invalid?: boolean;
+  locked?: boolean;
   controller: ModelPickerController;
 }
 
@@ -77,9 +83,10 @@ function PickerSectionBlock(props: {
   baseId: string;
   section: PickerModelSection;
   surface: ModelPickerSurface;
+  autoMatchLabel: string;
   controller: ModelPickerController;
 }) {
-  const { baseId, section, surface, controller } = props;
+  const { baseId, section, surface, autoMatchLabel, controller } = props;
   const styles = modelPickerSurfaceStyles[surface];
   return (
     <div className="flex flex-col gap-0.5">
@@ -96,6 +103,7 @@ function PickerSectionBlock(props: {
             barsHighlighted={isPreview}
             rowHighlighted={controller.isExploring && isPreview}
             dimmed={controller.isExploring && !isPreview}
+            autoMatchLabel={autoMatchLabel}
             surface={surface}
             onSelect={() => controller.selectByVisibleIndex(flatIndex, true)}
             onHover={() => controller.setHoveredIndex(flatIndex)}
@@ -106,37 +114,53 @@ function PickerSectionBlock(props: {
   );
 }
 
-function PickerListSection(props: PickerListSectionProps) {
-  const { baseId, listboxRef, surface, controller } = props;
+function PickerListHeader({
+  surface,
+  labels,
+  activeMeta,
+}: {
+  surface: ModelPickerSurface;
+  labels: ModelPickerLabels;
+  activeMeta?: string;
+}) {
   const styles = modelPickerSurfaceStyles[surface];
+  return (
+    <div data-slot="model-picker-header" className={styles.header}>
+      <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+        <span className={styles.headerText}>{labels.modelColumn}</span>
+        {activeMeta && (
+          <span className="truncate text-[10px] font-normal text-muted-foreground">
+            · {activeMeta}
+          </span>
+        )}
+      </span>
+      <div data-slot="model-picker-metrics" className="flex items-center gap-2 text-center">
+        <span className={cn("w-10", styles.headerText)}>{labels.speedColumn}</span>
+        <span className={cn("w-10", styles.headerText)}>{labels.qualityColumn}</span>
+        <span className={cn("w-10", styles.headerText)}>{labels.costColumn}</span>
+      </div>
+    </div>
+  );
+}
+
+function PickerListSection(props: PickerListSectionProps) {
+  const { baseId, listboxRef, surface, labels, required, readOnly, invalid, controller } = props;
   const activeOptionId =
     controller.visibleModels.length > 0 ? `${baseId}-opt-${controller.activeIndex}` : undefined;
   const activeMeta = controller.groupLayout === "tabs" ? controller.activeGroup?.meta : undefined;
 
   return (
     <>
-      <div data-slot="model-picker-header" className={styles.header}>
-        <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-          <span className={styles.headerText}>模型</span>
-          {activeMeta && (
-            <span className="truncate text-[10px] font-normal text-muted-foreground">
-              · {activeMeta}
-            </span>
-          )}
-        </span>
-        <div data-slot="model-picker-metrics" className="flex items-center gap-2 text-center">
-          <span className={cn("w-10", styles.headerText)}>速度</span>
-          <span className={cn("w-10", styles.headerText)}>质量</span>
-          <span className={cn("w-10", styles.headerText)}>成本</span>
-        </div>
-      </div>
-
+      <PickerListHeader surface={surface} labels={labels} activeMeta={activeMeta} />
       <div
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 自定义模型列表包含多列评分条与图标，原生 select 无法承载
         role="listbox"
         ref={listboxRef}
         tabIndex={0}
-        aria-label="可用模型"
+        aria-label={labels.modelListLabel}
+        aria-required={required || undefined}
+        aria-readonly={readOnly || undefined}
+        aria-invalid={invalid || undefined}
         aria-activedescendant={activeOptionId}
         data-slot="model-picker-list"
         data-scrollable={controller.visibleModels.length > 5 ? "true" : undefined}
@@ -146,102 +170,83 @@ function PickerListSection(props: PickerListSectionProps) {
         onKeyDown={controller.onListKeyDown}
         className="flex flex-col gap-0.5 p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        {controller.sections.map((section) => (
-          <PickerSectionBlock
-            key={section.key}
-            baseId={baseId}
-            section={section}
-            surface={surface}
-            controller={controller}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function PickerSettingsSection(props: PickerSettingsSectionProps) {
-  const { showThinking, showWebSearch, surface, controller } = props;
-  if (!showThinking && !showWebSearch) return null;
-  const styles = modelPickerSurfaceStyles[surface];
-
-  return (
-    <>
-      <div className={styles.divider} />
-      <div data-slot="model-picker-settings" className="flex flex-col py-1">
-        {showThinking && (
-          <>
-            <PickerSwitchRow
-              icon={<Lightbulb className="size-3.5" />}
-              label="深度思考"
-              checked={controller.thinking}
+        {controller.visibleModels.length === 0 ? (
+          <div
+            data-slot="model-picker-empty"
+            className="px-3 py-6 text-center text-xs text-muted-foreground"
+          >
+            {labels.empty}
+          </div>
+        ) : (
+          controller.sections.map((section) => (
+            <PickerSectionBlock
+              key={section.key}
+              baseId={baseId}
+              section={section}
               surface={surface}
-              onToggle={controller.onThinkingToggle}
+              autoMatchLabel={labels.autoMatch}
+              controller={controller}
             />
-            <EffortRadioGroup
-              open={controller.thinking}
-              value={controller.effort}
-              surface={surface}
-              onChange={controller.onEffortSelect}
-            />
-          </>
-        )}
-        {showWebSearch && (
-          <PickerSwitchRow
-            icon={<Globe className="size-3.5" />}
-            label="联网搜索"
-            checked={controller.webSearch}
-            surface={surface}
-            onToggle={controller.onWebSearchToggle}
-          />
+          ))
         )}
       </div>
     </>
   );
-}
-
-function useViewportClampShift(panelRef: RefObject<HTMLDivElement | null>, open: boolean) {
-  const [shiftX, setShiftX] = useState(0);
-
-  useEffect(() => {
-    if (!open) return;
-    const update = () => {
-      const el = panelRef.current;
-      if (!el) return;
-      const prevTransform = el.style.transform;
-      el.style.transform = "none";
-      const rect = el.getBoundingClientRect();
-      el.style.transform = prevTransform;
-      if (rect.width === 0) return;
-      const pad = 12;
-      const vw = window.innerWidth;
-      if (rect.left < pad) setShiftX(Math.ceil(pad - rect.left));
-      else if (rect.right > vw - pad) setShiftX(Math.floor(vw - pad - rect.right));
-      else setShiftX(0);
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [open, panelRef]);
-
-  return shiftX;
 }
 
 function renderPanelFooter(props: PickerPanelProps) {
-  const { controller, currencySymbol, surface } = props;
+  const { controller, currencySymbol, formatLatency, formatPrice, surface, labels } = props;
   return (
     <PickerFooter
       model={controller.previewModel}
       thinking={controller.thinking}
       effort={controller.effort}
       currencySymbol={currencySymbol}
+      formatLatency={formatLatency}
+      formatPrice={formatPrice}
       surface={surface}
+      labels={labels}
     />
   );
 }
 
+function PickerPanelCard(props: PickerPanelProps) {
+  const { surface, labels, controller } = props;
+  const styles = modelPickerSurfaceStyles[surface];
+  return (
+    <div className={styles.panelCard}>
+      <PickerGroupTabs
+        surface={surface}
+        showAllGroup={props.showAllGroup}
+        labels={labels}
+        listboxRef={props.listboxRef}
+        controller={controller}
+      />
+      <PickerListSection
+        baseId={props.baseId}
+        listboxRef={props.listboxRef}
+        surface={surface}
+        labels={labels}
+        required={props.required}
+        readOnly={props.readOnly}
+        invalid={props.invalid}
+        controller={controller}
+      />
+      <PickerSettingsSection
+        showThinking={props.showThinking}
+        showWebSearch={props.showWebSearch}
+        locked={props.locked}
+        surface={surface}
+        labels={labels}
+        controller={controller}
+      />
+      {surface === "clean" && renderPanelFooter(props)}
+    </div>
+  );
+}
+
 export function PickerPanel(props: PickerPanelProps) {
-  const { surface, side, align, controller } = props;
+  const { surface, side, align, labels, controller } = props;
   const styles = modelPickerSurfaceStyles[surface];
   const panelRef = useRef<HTMLDivElement | null>(null);
   const shiftX = useViewportClampShift(panelRef, controller.open);
@@ -252,7 +257,7 @@ export function PickerPanel(props: PickerPanelProps) {
       role="dialog"
       ref={panelRef}
       id={props.panelId}
-      aria-label="模型选择菜单"
+      aria-label={labels.panelLabel}
       data-slot="model-picker-panel"
       data-open={controller.open ? "true" : "false"}
       data-grouped={controller.hasGroups ? "true" : undefined}
@@ -262,27 +267,7 @@ export function PickerPanel(props: PickerPanelProps) {
       style={{ "--mp-shift-x": `${shiftX}px` } as CSSProperties}
       className={styles.panelShell}
     >
-      <div className={styles.panelCard}>
-        <PickerGroupTabs
-          surface={surface}
-          showAllGroup={props.showAllGroup}
-          listboxRef={props.listboxRef}
-          controller={controller}
-        />
-        <PickerListSection
-          baseId={props.baseId}
-          listboxRef={props.listboxRef}
-          surface={surface}
-          controller={controller}
-        />
-        <PickerSettingsSection
-          showThinking={props.showThinking}
-          showWebSearch={props.showWebSearch}
-          surface={surface}
-          controller={controller}
-        />
-        {surface === "clean" && renderPanelFooter(props)}
-      </div>
+      <PickerPanelCard {...props} />
       {surface === "classic" && renderPanelFooter(props)}
     </div>
   );

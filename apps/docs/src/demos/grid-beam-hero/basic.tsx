@@ -3,4 +3,6 @@
  */
 import { GridBeamHero } from "@matt-ui/ui/catalog";
 
-export const GridBeamHeroBasic = () => <GridBeamHero fit />;
+const GridBeamHeroBasic = () => <GridBeamHero fit />;
+
+export default GridBeamHeroBasic;

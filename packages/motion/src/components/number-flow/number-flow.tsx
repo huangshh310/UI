@@ -77,7 +77,7 @@ const NumberFlowDigits = ({
   direction: number;
   reduced: boolean;
 }) => (
-  <span aria-hidden="true" className="inline-flex items-baseline">
+  <span data-slot="number-flow-digits" aria-hidden="true" className="inline-flex items-baseline">
     {prefix && <span className={NUMBER_FLOW_PREFIX_CLASS}>{prefix}</span>}
     {chars.map((char, idx) => (
       <DigitSlot
@@ -92,34 +92,53 @@ const NumberFlowDigits = ({
   </span>
 );
 
-export const NumberFlow = ({
-  value,
-  locales = NUMBER_FLOW_DEFAULTS.locales,
-  size = NUMBER_FLOW_DEFAULTS.size,
-  trend = NUMBER_FLOW_DEFAULTS.trend,
-  format,
-  prefix,
-  suffix,
-  className,
-}: NumberFlowProps) => {
+const useFormattedNumber = (
+  safeValue: number,
+  locales: string,
+  format: NumberFlowProps["format"],
+  formatValue: NumberFlowProps["formatValue"],
+) =>
+  useMemo(
+    () =>
+      formatValue
+        ? formatValue(safeValue)
+        : new Intl.NumberFormat(locales, format).format(safeValue),
+    [formatValue, locales, format, safeValue],
+  );
+
+export const NumberFlow = (props: NumberFlowProps) => {
+  const {
+    value,
+    locales = NUMBER_FLOW_DEFAULTS.locales,
+    size = NUMBER_FLOW_DEFAULTS.size,
+    trend = NUMBER_FLOW_DEFAULTS.trend,
+    format,
+    formatValue,
+    prefix,
+    suffix,
+    className,
+    ...rest
+  } = props;
   const safeValue = Number.isFinite(value) ? value : 0;
   const reduced = Boolean(useReducedMotion());
   const direction = useRollDirection(safeValue);
-  const formatted = useMemo(
-    () => new Intl.NumberFormat(locales, format).format(safeValue),
-    [locales, format, safeValue],
-  );
-  const rootClass = cn(
-    NUMBER_FLOW_ROOT_BASE,
-    NUMBER_FLOW_SIZE_CLASSES[size],
-    NUMBER_FLOW_TREND_CLASSES[trend],
-    className,
-  );
+  const formatted = useFormattedNumber(safeValue, locales, format, formatValue);
 
   return (
     <MotionConfig reducedMotion="user">
-      <span data-slot="number-flow" data-size={size} data-trend={trend} className={rootClass}>
-        <span className="sr-only">
+      <span
+        {...rest}
+        data-slot="number-flow"
+        data-size={size}
+        data-trend={trend}
+        className={cn(
+          NUMBER_FLOW_ROOT_BASE,
+          NUMBER_FLOW_SIZE_CLASSES[size],
+          NUMBER_FLOW_TREND_CLASSES[trend],
+          className,
+        )}
+      >
+        <span data-slot="number-flow-label" className="sr-only">
           {prefix}
           {formatted}
           {suffix}

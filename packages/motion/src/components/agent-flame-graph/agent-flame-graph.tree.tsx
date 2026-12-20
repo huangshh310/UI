@@ -3,14 +3,16 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { FlameCard, type FlameAnchor } from "./agent-flame-graph.card.js";
 import { FlameIcon } from "./agent-flame-graph.icon.js";
 import {
-  flameKinds,
-  flameStates,
   type FlameBlock,
   type FlameFormats,
   type FlameLayout,
   type FlameFrame,
 } from "./agent-flame-graph.model.js";
-import type { AgentFlameGraphProps, FlameMetric } from "./agent-flame-graph.types.js";
+import type {
+  AgentFlameGraphBaseProps,
+  AgentFlameGraphLabels,
+  FlameMetric,
+} from "./agent-flame-graph.types.js";
 
 interface GraphProps {
   onBack: React.KeyboardEventHandler<HTMLElement>;
@@ -19,19 +21,23 @@ interface GraphProps {
   formats: FlameFormats;
   matches: Set<string> | undefined;
   zoom: (id: string | null) => void;
-  retry: AgentFlameGraphProps["onRetry"];
+  retry: AgentFlameGraphBaseProps["onRetryNode"];
+  labels: AgentFlameGraphLabels;
 }
-function blockName(frame: FlameFrame, formats: FlameFormats, metric: FlameMetric) {
+function blockName(
+  frame: FlameFrame,
+  { formats, metric, labels }: Pick<GraphProps, "formats" | "metric" | "labels">,
+) {
   const { node, status, time, tokens, cost } = frame;
   const amounts = {
     time: formats.time(time),
-    tokens: `${formats.tokens(tokens)} tokens`,
+    tokens: labels.tokens(formats.tokens(tokens)),
     cost: formats.cost(cost),
   };
   return [
     `${node.name} ${amounts[metric]}`,
-    flameKinds[node.kind],
-    flameStates[status],
+    labels.kinds[node.kind],
+    labels.states[status],
     metric !== "time" && amounts.time,
     metric !== "tokens" && amounts.tokens,
     metric !== "cost" && amounts.cost,
@@ -133,12 +139,16 @@ function BlockCaption({
   const { node } = frame;
   return (
     <>
-      {" "}
-      <span data-caption="" className="relative z-1 min-w-0 flex-1 items-center gap-1 px-1.5">
+      <span
+        aria-hidden="true"
+        data-caption=""
+        className="relative z-1 min-w-0 flex-1 items-center gap-1 px-1.5"
+      >
         <FlameIcon node={node} />
         <span className="truncate">{node.name}</span>
       </span>
       <span
+        aria-hidden="true"
         data-amount=""
         className="relative z-1 mr-0.5 shrink-0 rounded-sm bg-card/90 px-1 text-muted-foreground"
       >
@@ -172,7 +182,6 @@ function CallBlock({
         type="button"
         role="treeitem"
         aria-level={row + 1}
-        aria-label={blockName(frame, formats, metric)}
         tabIndex={state.active === frame ? 0 : -1}
         data-flame-kind={kind}
         data-match={matches?.has(node.id)}
@@ -192,13 +201,14 @@ function CallBlock({
           props.zoom(frame === props.layout.scope ? (frame.parent?.node.id ?? null) : node.id);
         }}
       >
+        <span className="sr-only">{blockName(frame, props)}</span>
         <BlockCaption frame={frame} metric={metric} formats={formats} />
       </button>
     </div>
   );
 }
 export function FlameTree(props: GraphProps) {
-  const { layout, retry, formats } = props;
+  const { layout, retry, formats, labels } = props;
   const state = useBlockFocus(layout);
   const { target, anchor, show, tree } = state;
   const hasValue = layout.scope[props.metric] > 0;
@@ -218,7 +228,7 @@ export function FlameTree(props: GraphProps) {
         role="tree"
         tabIndex={-1}
         onKeyDown={props.onBack}
-        aria-label="调用栈"
+        aria-label={labels.callStack}
         className="absolute inset-x-0 top-6 h-[220px] overflow-x-hidden overflow-y-auto overscroll-contain"
         onPointerDown={(event) => {
           if (event.target === event.currentTarget) show(null);
@@ -230,7 +240,7 @@ export function FlameTree(props: GraphProps) {
       </div>
       {!hasValue && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
-          暂无可显示的用量
+          {labels.noUsage}
         </div>
       )}
       {target && anchor && (
@@ -239,6 +249,7 @@ export function FlameTree(props: GraphProps) {
           formats={formats}
           anchor={anchor}
           retry={retry}
+          labels={labels}
           back={() => state.focus(target)}
         />
       )}

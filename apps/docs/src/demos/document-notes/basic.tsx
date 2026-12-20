@@ -3,4 +3,6 @@
  */
 import { DocumentNotes } from "@matt-ui/ui/catalog";
 
-export const DocumentNotesBasic = () => <DocumentNotes fit />;
+const DocumentNotesBasic = () => <DocumentNotes fit />;
+
+export default DocumentNotesBasic;

@@ -3,4 +3,6 @@
  */
 import { DotGridWave } from "@matt-ui/ui/catalog";
 
-export const DotGridWaveBasic = () => <DotGridWave fit />;
+const DotGridWaveBasic = () => <DotGridWave fit />;
+
+export default DotGridWaveBasic;

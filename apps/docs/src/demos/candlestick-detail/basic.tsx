@@ -3,4 +3,6 @@
  */
 import { CandlestickDetail } from "@matt-ui/ui/catalog";
 
-export const CandlestickDetailBasic = () => <CandlestickDetail fit />;
+const CandlestickDetailBasic = () => <CandlestickDetail fit />;
+
+export default CandlestickDetailBasic;

@@ -3,4 +3,6 @@
  */
 import { MentionPicker } from "@matt-ui/ui/catalog";
 
-export const MentionPickerBasic = () => <MentionPicker fit />;
+const MentionPickerBasic = () => <MentionPicker fit />;
+
+export default MentionPickerBasic;

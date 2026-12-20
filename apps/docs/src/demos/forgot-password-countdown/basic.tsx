@@ -3,4 +3,6 @@
  */
 import { ForgotPasswordCountdown } from "@matt-ui/ui/catalog";
 
-export const ForgotPasswordCountdownBasic = () => <ForgotPasswordCountdown fit />;
+const ForgotPasswordCountdownBasic = () => <ForgotPasswordCountdown fit />;
+
+export default ForgotPasswordCountdownBasic;

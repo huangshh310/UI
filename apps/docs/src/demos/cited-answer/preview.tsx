@@ -1,31 +1,15 @@
 "use client";
 
 import { CitedAnswer, type CitedSource } from "@matt-ui/ui";
-import { BookOpen } from "lucide-react";
 import { useState } from "react";
+import { PREVIEW_DATA } from "./data";
 
-const source: CitedSource = {
-  id: "private",
-  title: "HTTP 缓存 · 私有缓存",
-  site: "MDN Web Docs",
-  icon: <BookOpen />,
-  url: "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/Caching#私有缓存",
-  quote: "如果响应包含个性化内容并且你只想将响应存储在私有缓存中，则必须指定 private 指令。",
-  highlight: ["个性化内容", "必须指定 private 指令"],
-};
-
-export function CitedAnswerPreview() {
+export default function CitedAnswerPreview() {
   const [reading, setReading] = useState<CitedSource | null>(null);
   return (
     <div className="w-full max-w-[340px]">
       <CitedAnswer
-        sources={[source]}
-        segments={[
-          {
-            text: "希望个人资料页只在用户自己的浏览器中缓存时，可以设置 Cache-Control: private。",
-            cite: ["private"],
-          },
-        ]}
+        data={PREVIEW_DATA}
         defaultOpen="private"
         onOpenSource={setReading}
         onPreviewChange={() => setReading(null)}

@@ -1,8 +1,6 @@
 /**
  * Magnetic Button 的文档数据。
  */
-import { MagneticButtonBasic } from "@/demos/magnetic-button/basic";
-import MagneticButtonVariantsDemo from "@/demos/magnetic-button/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const MAGNETIC_BUTTON_DOC: ComponentDoc = {
@@ -11,7 +9,6 @@ export const MAGNETIC_BUTTON_DOC: ComponentDoc = {
   description: "指针靠近时被弹簧拉向指针，离开时弹回原位的按钮。",
   category: "buttons",
   registryName: "magnetic-button",
-  dependencies: ["motion", "clsx", "tailwind-merge"],
   usage: `import { MagneticButton } from "@/components/ui/magnetic-button";
 
 export function Demo() {
@@ -28,14 +25,12 @@ export function Demo() {
       name: "磁吸",
       description: "把指针移到按钮上，它会跟随指针轻微移动。",
       file: "magnetic-button/basic.tsx",
-      Demo: MagneticButtonBasic,
     },
     {
       slug: "variants",
       name: "信号色与描边磁吸按钮",
       description: "支持多种视觉变体、尺寸、圆角与吸附强度，松开后自然弹性回位。",
       file: "magnetic-button/variants.tsx",
-      Demo: MagneticButtonVariantsDemo,
       directory: false,
     },
   ],
@@ -63,6 +58,24 @@ export function Demo() {
       type: "number",
       defaultValue: "0.35",
       description: "被吸过去的程度，0 到 1。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用按钮并停止磁吸位移。",
+    },
+    {
+      name: "className",
+      type: "string",
+      defaultValue: "—",
+      description: "合并到内部原生 button 的类名；其余原生 button 属性同样透传。",
+    },
+    {
+      name: "onClick",
+      type: "(event: MouseEvent<HTMLButtonElement>) => void",
+      defaultValue: "—",
+      description: "点击按钮时触发，业务动作由使用者实现。",
     },
   ],
   accessibility: [

@@ -3,4 +3,6 @@
  */
 import { CapacityDispatcher } from "@matt-ui/ui/catalog";
 
-export const CapacityDispatcherBasic = () => <CapacityDispatcher fit />;
+const CapacityDispatcherBasic = () => <CapacityDispatcher fit />;
+
+export default CapacityDispatcherBasic;

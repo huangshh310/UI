@@ -3,4 +3,6 @@
  */
 import { SyncedMultiples } from "@matt-ui/ui/catalog";
 
-export const SyncedMultiplesBasic = () => <SyncedMultiples fit />;
+const SyncedMultiplesBasic = () => <SyncedMultiples fit />;
+
+export default SyncedMultiplesBasic;

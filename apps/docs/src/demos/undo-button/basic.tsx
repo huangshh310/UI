@@ -3,4 +3,6 @@
  */
 import { UndoButton } from "@matt-ui/ui/catalog";
 
-export const UndoButtonBasic = () => <UndoButton fit />;
+const UndoButtonBasic = () => <UndoButton fit />;
+
+export default UndoButtonBasic;

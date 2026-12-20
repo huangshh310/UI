@@ -1,92 +1,11 @@
 "use client";
 
 /**
- * ModelSelector 多供应商预设模型目录、单色几何供应商标识与顶部供应商筛选栏。
+ * ModelSelector 单色几何供应商标识与顶部供应商筛选栏。
  */
 import { cn } from "@matt-ui/utils";
-import type { ModelOption, ModelProviderId } from "./model-selector.types.js";
+import type { ModelOption, ModelProviderId, ModelSelectorLabels } from "./model-selector.types.js";
 import { MODEL_SELECTOR_FOCUS_RING } from "./model-selector.variants.js";
-
-export const DEFAULT_MODELS: ModelOption[] = [
-  {
-    id: "claude-sonnet-4-5",
-    name: "Claude Sonnet 4.5",
-    provider: "Anthropic",
-    providerId: "anthropic",
-    description: "日常工程编码与多步 Agent 任务主力模型",
-    contextWindow: "200K",
-    badge: "推荐",
-    capabilities: ["reasoning", "code", "vision"],
-  },
-  {
-    id: "claude-opus-4-1",
-    name: "Claude Opus 4.1",
-    provider: "Anthropic",
-    providerId: "anthropic",
-    description: "复杂架构推演与深度代码审查旗舰模型",
-    contextWindow: "200K",
-    capabilities: ["reasoning", "code"],
-  },
-  {
-    id: "gpt-5",
-    name: "GPT-5",
-    provider: "OpenAI",
-    providerId: "openai",
-    description: "全能通用推理与多模态工具编排模型",
-    contextWindow: "400K",
-    badge: "New",
-    capabilities: ["reasoning", "code", "vision"],
-  },
-  {
-    id: "gpt-5-mini",
-    name: "GPT-5 Mini",
-    provider: "OpenAI",
-    providerId: "openai",
-    description: "高性价比轻量推理，适合高频交互",
-    contextWindow: "400K",
-    speedHint: "极速",
-    capabilities: ["fast", "code"],
-  },
-  {
-    id: "gemini-2.5-pro",
-    name: "Gemini 2.5 Pro",
-    provider: "Google",
-    providerId: "google",
-    description: "超长上下文仓库检索与多模态分析",
-    contextWindow: "1M",
-    capabilities: ["reasoning", "vision", "code"],
-  },
-  {
-    id: "gemini-2.5-flash",
-    name: "Gemini 2.5 Flash",
-    provider: "Google",
-    providerId: "google",
-    description: "百万级上下文高速响应模型",
-    contextWindow: "1M",
-    speedHint: "极速",
-    capabilities: ["fast", "vision"],
-  },
-  {
-    id: "deepseek-r1",
-    name: "DeepSeek R1",
-    provider: "DeepSeek",
-    providerId: "deepseek",
-    description: "开源强化学习深度推理与数学验证",
-    contextWindow: "128K",
-    badge: "开源",
-    capabilities: ["reasoning", "code"],
-  },
-  {
-    id: "deepseek-v3",
-    name: "DeepSeek V3",
-    provider: "DeepSeek",
-    providerId: "deepseek",
-    description: "高吞吐固定直答模型，低延迟输出",
-    contextWindow: "128K",
-    capabilities: ["fast", "code"],
-    supportsReasoning: false,
-  },
-];
 
 const PROVIDER_KEYWORDS: [string, ModelProviderId][] = [
   ["anthropic", "anthropic"],
@@ -153,7 +72,7 @@ export interface ProviderSummary {
   count: number;
 }
 
-export const extractProviders = (models: ModelOption[]): ProviderSummary[] => {
+export const extractProviders = (models: readonly ModelOption[]): ProviderSummary[] => {
   const map = new Map<string, ProviderSummary>();
   for (const m of models) {
     if (!m.provider) continue;
@@ -167,51 +86,62 @@ export const extractProviders = (models: ModelOption[]): ProviderSummary[] => {
   return Array.from(map.values());
 };
 
+const ProviderTabButton = ({
+  active,
+  providerId,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  providerId?: ModelProviderId;
+  label: string;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
+    className={cn(
+      `inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
+      active
+        ? "border-foreground/15 bg-foreground text-background"
+        : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
+    )}
+  >
+    {providerId && <ProviderMark providerId={providerId} className="size-3 opacity-85" />}
+    <span>{label}</span>
+  </button>
+);
+
 export const ProviderTabStrip = ({
   providers,
   activeProvider,
+  labels,
   onSelect,
 }: {
   providers: ProviderSummary[];
   activeProvider: string;
+  labels: ModelSelectorLabels;
   onSelect: (provider: string) => void;
 }) => (
   <fieldset
-    aria-label="按供应商筛选"
+    aria-label={labels.providerFilter}
+    data-slot="model-selector-providers"
     className="m-0 flex flex-wrap items-center gap-1 border-0 border-b border-solid border-border/80 px-2 py-1.5 dark:border-white/10"
   >
-    <button
-      type="button"
-      aria-pressed={activeProvider === "all"}
+    <ProviderTabButton
+      active={activeProvider === "all"}
+      label={labels.allProviders}
       onClick={() => onSelect("all")}
-      className={cn(
-        `inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
-        activeProvider === "all"
-          ? "border-foreground/15 bg-foreground text-background"
-          : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
-      )}
-    >
-      全部
-    </button>
-    {providers.map((p) => {
-      const active = activeProvider === p.name;
-      return (
-        <button
-          key={p.name}
-          type="button"
-          aria-pressed={active}
-          onClick={() => onSelect(p.name)}
-          className={cn(
-            `inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
-            active
-              ? "border-foreground/15 bg-foreground text-background"
-              : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
-          )}
-        >
-          <ProviderMark providerId={p.providerId} className="size-3 opacity-85" />
-          <span>{p.name}</span>
-        </button>
-      );
-    })}
+    />
+    {providers.map((p) => (
+      <ProviderTabButton
+        key={p.name}
+        active={activeProvider === p.name}
+        providerId={p.providerId}
+        label={p.name}
+        onClick={() => onSelect(p.name)}
+      />
+    ))}
   </fieldset>
 );

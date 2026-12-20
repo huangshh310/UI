@@ -1,5 +1,5 @@
 /** ContextMenu 的公开类型定义。 */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { MenuSurface } from "../menu/index.js";
 
 export interface ContextMenuItemBase {
@@ -83,7 +83,15 @@ export type ContextMenuItemNode =
 
 export type ContextMenuItemsResolver = (target: HTMLElement | null) => ContextMenuItemNode[];
 
-export interface ContextMenuProps {
+/** ContextMenu 内部生成的全部文案 */
+export interface ContextMenuLabels {
+  /** 菜单弹层的默认无障碍名称 */
+  menuAriaLabel: string;
+  /** 菜单项为空时的默认提示文案 */
+  empty: string;
+}
+
+export interface ContextMenuProps extends Omit<ComponentProps<"div">, "children" | "title"> {
   children: ReactNode;
   /** 静态菜单项树，或根据右键命中元素动态返回菜单项树的函数 */
   items: ContextMenuItemNode[] | ContextMenuItemsResolver;
@@ -93,11 +101,12 @@ export interface ContextMenuProps {
   title?: ReactNode | ((target: HTMLElement | null) => ReactNode);
   /** 菜单顶部自定义头部区域 */
   header?: ReactNode;
-  /** 菜单项为空时的占位内容 */
+  /** 菜单项为空时的自定义占位内容，省略时使用 labels.empty */
   empty?: ReactNode;
+  /** 覆盖组件内部默认文案 */
+  labels?: Partial<ContextMenuLabels>;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   disabled?: boolean;
-  className?: string;
 }

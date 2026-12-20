@@ -1,11 +1,26 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * AgentTiming：多智能体运行时序图。
+ * 数据由使用者提供（data，可经 adapter 转换），支持加载 / 空 / 错误状态、受控选中与键盘导航。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent,
+  type ReactNode,
   useId,
   useLayoutEffect,
   useMemo,
@@ -21,7 +36,6 @@ export const timingTipClass =
   "pointer-events-none absolute z-(--ui-z-popover) box-border grid w-[170px] max-w-full gap-0.5 rounded-xl bg-popover/95 px-3 py-2 text-xs leading-4 wrap-anywhere text-popover-foreground shadow-md ring-1 ring-border backdrop-blur-sm";
 export const timingInk =
   "color-mix(in oklch,currentColor 58%,var(--ui-card-foreground,var(--foreground)))";
-export const timingStates = { thinking: "思考中", tool: "工具调用", waiting: "等待确认" };
 const timingHues = [254, 305, 219, 162, 350, 60];
 export function timingColor(index: number) {
   const hue = timingHues[index % timingHues.length];
@@ -37,20 +51,25 @@ export const timingMotion = `@media (prefers-reduced-motion:no-preference){
  [data-slot=timing-live] rect:nth-child(2n){animation-delay:calc(-1 * var(--ui-duration-slow))}
  [data-slot=timing-live] rect:nth-child(3n){animation-delay:calc(-2 * var(--ui-duration-slow))}
 }`;
+/** 步骤执行状态 */
+export type TimingSegmentState = "thinking" | "tool" | "waiting";
+
 export interface TimingParticipant {
   id: string;
   name: string;
   kind?: "person" | "agent";
   color?: string;
 }
+
 export interface TimingSegment {
   id?: string;
   who: string;
-  state: "thinking" | "tool" | "waiting";
+  state: TimingSegmentState;
   start: number;
   end?: number;
   label?: string;
 }
+
 export interface TimingHandoff {
   id?: string;
   from: string;
@@ -58,13 +77,74 @@ export interface TimingHandoff {
   at: number;
   label?: string;
 }
-export interface AgentTimingProps extends Omit<ComponentProps<"div">, "children"> {
+
+/** 组件数据模型：参与者、执行步骤与任务交接记录 */
+export interface AgentTimingData {
   participants: readonly TimingParticipant[];
   segments: readonly TimingSegment[];
   handoffs?: readonly TimingHandoff[];
-  now?: number;
-  duration?: number;
 }
+
+/** 点击或选中步骤/交接时的事件载荷 */
+export type AgentTimingEvent =
+  | {
+      kind: "segment";
+      key: string;
+      participant: TimingParticipant;
+      segment: TimingSegment;
+    }
+  | {
+      kind: "handoff";
+      key: string;
+      from: TimingParticipant;
+      to: TimingParticipant;
+      handoff: TimingHandoff;
+    };
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentTimingLabels extends DataStateLabels {
+  title: string;
+  thinking: string;
+  tool: string;
+  waiting: string;
+  waitingForYou: string;
+  idle: string;
+  handoff: string;
+  inProgress: string;
+  now: string;
+  toolCalls: (count: number) => string;
+  handoffAt: (time: string) => string;
+  startedAt: (time: string) => string;
+  timeRange: (start: string, end: string, duration: string) => string;
+  durationSeconds: (seconds: number) => string;
+}
+
+export interface AgentTimingBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 任务标题，默认读取 labels.title */
+  title?: ReactNode;
+  /** 从运行开始计算的当前秒数；提供时进入实时截断模式 */
+  now?: number;
+  /** 时间轴固定覆盖的秒数 */
+  duration?: number;
+  /** 参与者未指定 color 时依次使用的颜色 */
+  palette?: readonly string[];
+  /** 受控的当前选中事件 key */
+  selectedKey?: string;
+  /** 非受控的初始选中事件 key */
+  defaultSelectedKey?: string;
+  /** 悬停、聚焦或点击导致选中事件变化时触发 */
+  onSelectedKeyChange?: (key: string | undefined) => void;
+  /** 点击或选中步骤/交接事件时回调事件载荷 */
+  onEventSelect?: (event: AgentTimingEvent) => void;
+  /** 覆盖时间轴与读屏的时间点格式化（入参为秒） */
+  formatValue?: (seconds: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentTimingLabels>;
+}
+
+export type AgentTimingProps<TSource = AgentTimingData> = AgentTimingBaseProps &
+  DataSourceProps<AgentTimingData, TSource>;
 function TimingMark({ row }: { row: TimingRow }) {
   const human = row.person.kind === "person";
   const mask = human ? 511 : [175, 341, 495, 365, 427][row.index % 5]!;
@@ -91,16 +171,26 @@ function TimingMark({ row }: { row: TimingRow }) {
     </svg>
   );
 }
-function rowStatus(row: TimingRow, waiting: boolean) {
-  if (row.person.kind === "person") return waiting ? "等待你的确认" : "";
-  if (!row.active) return "空闲";
-  return row.active.state === "waiting" ? "等待确认" : row.active.label;
+
+function rowStatus(row: TimingRow, waiting: boolean, labels: AgentTimingLabels) {
+  if (row.person.kind === "person") return waiting ? labels.waitingForYou : "";
+  if (!row.active) return labels.idle;
+  return row.active.state === "waiting" ? labels.waiting : row.active.label;
 }
-function TimingNames({ plan, waiting }: { plan: TimingPlan; waiting: boolean }) {
+
+function TimingNames({
+  plan,
+  waiting,
+  labels,
+}: {
+  plan: TimingPlan;
+  waiting: boolean;
+  labels: AgentTimingLabels;
+}) {
   return (
-    <div aria-hidden>
+    <div aria-hidden data-slot="timing-names">
       {plan.rows.map((row) => {
-        const status = rowStatus(row, waiting);
+        const status = rowStatus(row, waiting, labels);
         const color = row.active
           ? signalColor(row.active)
           : row.person.kind === "person" && waiting
@@ -132,35 +222,58 @@ function TimingNames({ plan, waiting }: { plan: TimingPlan; waiting: boolean }) 
     </div>
   );
 }
+
 function TimingHeader({
+  titleId,
   title,
   plan,
   waiting,
+  labels,
+  format,
 }: {
-  title?: string;
-  plan: TimingPlan;
+  titleId: string;
+  title?: ReactNode;
+  plan: TimingPlan | null;
   waiting: boolean;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
 }) {
-  const calls = plan.rows.filter((row) => row.active?.state === "tool").length;
+  const calls = plan ? plan.rows.filter((row) => row.active?.state === "tool").length : 0;
   return (
-    <div className="mb-2 flex flex-col items-start gap-y-1 @min-[500px]:flex-row @min-[500px]:items-center @min-[500px]:justify-between">
+    <div
+      data-slot="timing-header"
+      className="mb-2 flex flex-col items-start gap-y-1 @min-[500px]:flex-row @min-[500px]:items-center @min-[500px]:justify-between"
+    >
       {title && (
-        <h2 className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">{title}</h2>
+        <h2 id={titleId} className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">
+          {title}
+        </h2>
       )}
-      <div className="ml-auto flex shrink-0 items-center gap-4 text-xs leading-5 text-muted-foreground @max-[500px]:ml-0">
-        <output
-          aria-live="polite"
-          className={cn(waiting && "rounded-md bg-warning/10 px-1.5 text-warning")}
-        >
-          {waiting ? "等待确认" : calls ? `${calls} 次工具调用` : null}
-        </output>
-        <span className="font-medium text-card-foreground">{timingClock(plan.elapsed)}</span>
-      </div>
+      {plan && (
+        <div className="ml-auto flex shrink-0 items-center gap-4 text-xs leading-5 text-muted-foreground @max-[500px]:ml-0">
+          <output
+            aria-live="polite"
+            className={cn(waiting && "rounded-md bg-warning/10 px-1.5 text-warning")}
+          >
+            {waiting ? labels.waiting : calls ? labels.toolCalls(calls) : null}
+          </output>
+          <span className="font-medium text-card-foreground">{format(plan.elapsed)}</span>
+        </div>
+      )}
     </div>
   );
 }
-function TimingTipBody({ item }: { item: TimingItem }) {
-  if ("target" in item)
+
+function TimingTipBody({
+  item,
+  labels,
+  format,
+}: {
+  item: TimingItem;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
+}) {
+  if ("target" in item) {
     return (
       <>
         <div className="flex items-center gap-1 font-medium">
@@ -169,9 +282,12 @@ function TimingTipBody({ item }: { item: TimingItem }) {
           {item.target.person.name}
         </div>
         <span>{item.label}</span>
-        <span className="text-[11px] text-muted-foreground">交接于 {timingClock(item.at)}</span>
+        <span className="text-[11px] text-muted-foreground">
+          {labels.handoffAt(format(item.at))}
+        </span>
       </>
     );
+  }
   return (
     <>
       <div className="flex items-center gap-1.5 font-medium">
@@ -181,27 +297,35 @@ function TimingTipBody({ item }: { item: TimingItem }) {
           style={{ color: signalColor(item) }}
           className="ml-auto shrink-0 rounded-sm bg-current/10 px-1 text-[11px]"
         >
-          <span style={{ color: timingInk }}>{timingStates[item.state]}</span>
+          <span style={{ color: timingInk }}>{stateLabel(item.state, labels)}</span>
         </span>
       </div>
       <span>{item.label}</span>
       <span className="text-[11px] text-muted-foreground">
-        {timingClock(item.at)} 至 {item.running ? "现在" : timingClock(item.end)} ·{" "}
-        {timingLength(item.end - item.at)}
+        {labels.timeRange(
+          format(item.at),
+          item.running ? labels.now : format(item.end),
+          timingLength(item.end - item.at, labels, format),
+        )}
       </span>
     </>
   );
 }
+
 function TimingDetail({
   item,
   scale,
   id,
   rows,
+  labels,
+  format,
 }: {
   item: TimingItem;
   scale: number;
   id: string;
   rows: number;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
 }) {
   const other = "target" in item ? item.target.baseline : item.row.baseline;
   const top = Math.min(item.row.baseline, other) - ("target" in item ? 0 : timingLevel(item));
@@ -221,38 +345,73 @@ function TimingDetail({
         transform: above ? "translateY(-100%)" : undefined,
       }}
     >
-      <TimingTipBody item={item} />
+      <TimingTipBody item={item} labels={labels} format={format} />
     </div>
   );
 }
 const timingRowHeight = 64;
+
+const DEFAULT_AGENT_TIMING_LABELS: AgentTimingLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无运行记录",
+  title: "智能体运行时序",
+  thinking: "思考中",
+  tool: "工具调用",
+  waiting: "等待确认",
+  waitingForYou: "等待你的确认",
+  idle: "空闲",
+  handoff: "任务交接",
+  inProgress: "进行中",
+  now: "现在",
+  toolCalls: (count) => `${count} 次工具调用`,
+  handoffAt: (time) => `交接于 ${time}`,
+  startedAt: (time) => `从 ${time} 开始`,
+  timeRange: (start, end, duration) => `${start} 至 ${end} · ${duration}`,
+  durationSeconds: (seconds) => `${Math.round(seconds * 10) / 10} 秒`,
+};
+
+function stateLabel(state: TimingSegmentState, labels: AgentTimingLabels): string {
+  if (state === "thinking") return labels.thinking;
+  if (state === "tool") return labels.tool;
+  return labels.waiting;
+}
+
 const two = (n: number) => String(n).padStart(2, "0");
+
 function timingClock(seconds: number) {
-  const s = Math.floor(seconds),
-    minutes = Math.floor(s / 60);
+  const s = Math.floor(seconds);
+  const minutes = Math.floor(s / 60);
   const prefix =
     minutes < 60 ? String(minutes) : `${Math.floor(minutes / 60)}:${two(minutes % 60)}`;
   return `${prefix}:${two(s % 60)}`;
 }
-function timingLength(seconds: number) {
-  return seconds >= 60 ? timingClock(seconds) : `${Math.round(seconds * 10) / 10} 秒`;
+
+function timingLength(
+  seconds: number,
+  labels: AgentTimingLabels,
+  format: (seconds: number) => string,
+) {
+  return seconds >= 60 ? format(seconds) : labels.durationSeconds(seconds);
 }
-const intervals = [
+
+const INTERVALS = [
   0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600,
   43200, 86400,
 ];
-function timingTicks(duration: number, width: number) {
+
+function timingTicks(duration: number, width: number, format: (seconds: number) => string) {
   const goal = duration / Math.max(1, width / 90);
-  const interval = intervals.find((n) => n >= goal) ?? Math.ceil(goal / 86400) * 86400;
+  const interval = INTERVALS.find((n) => n >= goal) ?? Math.ceil(goal / 86400) * 86400;
   return Array.from({ length: Math.floor(duration / interval) + 1 }, (_, i) => {
     const at = i * interval;
     return {
       at,
       ratio: at / duration,
-      label: interval < 1 ? `${at.toFixed(1)}s` : timingClock(at),
+      label: interval < 1 ? `${at.toFixed(1)}s` : format(at),
     };
   });
 }
+
 interface TimingRow {
   person: TimingParticipant;
   index: number;
@@ -260,70 +419,111 @@ interface TimingRow {
   color: string;
   active?: TimingStep;
 }
-interface TimingEvent {
+
+interface TimingEventBase {
   key: string;
   row: TimingRow;
   at: number;
   label: string;
   name: string;
 }
-interface TimingStep extends TimingEvent {
-  state: TimingSegment["state"];
+
+interface TimingStep extends TimingEventBase {
+  state: TimingSegmentState;
   end: number;
   running: boolean;
+  segment: TimingSegment;
 }
-interface TimingLink extends TimingEvent {
+
+interface TimingLink extends TimingEventBase {
   target: TimingRow;
+  handoff: TimingHandoff;
 }
+
 type TimingItem = TimingStep | TimingLink;
-function timingRows(participants: AgentTimingProps["participants"]) {
+
+function toTimingEvent(item: TimingItem): AgentTimingEvent {
+  if ("target" in item) {
+    return {
+      kind: "handoff",
+      key: item.key,
+      from: item.row.person,
+      to: item.target.person,
+      handoff: item.handoff,
+    };
+  }
+  return {
+    kind: "segment",
+    key: item.key,
+    participant: item.row.person,
+    segment: item.segment,
+  };
+}
+
+function buildRows(participants: readonly TimingParticipant[], palette?: readonly string[]) {
   let agent = 0;
   const rows = new Map<string, TimingRow>();
   for (const person of participants) {
     if (rows.has(person.id)) continue;
     const index = rows.size;
-    const color =
+    const fallback =
       person.kind === "person"
         ? "var(--ui-card-foreground,var(--foreground))"
-        : timingColor(agent++);
+        : (palette?.[agent % palette.length] ?? timingColor(agent));
+    if (person.kind !== "person") agent++;
     rows.set(person.id, {
       person,
       index,
       baseline: (index + 1) * timingRowHeight - 12,
-      color: person.color ?? color,
+      color: person.color ?? fallback,
     });
   }
   return rows;
 }
-function timingStep(
+
+interface PlanFormatContext {
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
+}
+
+function buildStep(
   segment: TimingSegment,
   row: TimingRow,
   limit: number,
   live: boolean,
+  ctx: PlanFormatContext,
 ): TimingStep {
   const { state, start: at } = segment;
   const end = Math.min(segment.end ?? limit, limit);
   const running = live && (segment.end === undefined || segment.end > limit);
-  const label = segment.label || timingStates[state];
+  const stateText = stateLabel(state, ctx.labels);
+  const label = segment.label || stateText;
   const name = [
     row.person.name,
-    timingStates[state],
+    stateText,
     segment.label,
-    `从 ${timingClock(at)} 开始`,
-    timingLength(end - at),
-    running ? "进行中" : null,
+    ctx.labels.startedAt(ctx.format(at)),
+    timingLength(end - at, ctx.labels, ctx.format),
+    running ? ctx.labels.inProgress : null,
   ]
     .filter(Boolean)
     .join("，");
   const key = `step:${segment.id ?? JSON.stringify([segment.who, at, state])}`;
-  return { key, row, label, name, at, end, state, running };
+  return { key, row, label, name, at, end, state, running, segment };
 }
-function timingLink(h: TimingHandoff, row: TimingRow, target: TimingRow): TimingLink {
-  const label = h.label || "任务交接";
-  const name = `${row.person.name} → ${target.person.name}，${label}，${timingClock(h.at)}`;
-  const key = `link:${h.id ?? JSON.stringify([h.from, h.to, h.at])}`;
-  return { row, target, at: h.at, key, label, name };
+
+function buildLink(
+  handoff: TimingHandoff,
+  row: TimingRow,
+  target: TimingRow,
+  ctx: PlanFormatContext,
+): TimingLink {
+  const label = handoff.label || ctx.labels.handoff;
+  const name = `${row.person.name} → ${target.person.name}，${label}，${ctx.format(handoff.at)}`;
+  const key = `link:${handoff.id ?? JSON.stringify([handoff.from, handoff.to, handoff.at])}`;
+  return { row, target, at: handoff.at, key, label, name, handoff };
 }
+
 function timingRange(
   steps: readonly TimingSegment[],
   links: readonly TimingHandoff[],
@@ -341,52 +541,68 @@ function timingRange(
       : Math.max(1, extent, elapsed) * 1.04;
   return { live, elapsed, span, limit: live ? Math.min(span, elapsed) : span };
 }
-function timingPlan({ participants, segments, handoffs = [], now, duration }: AgentTimingProps) {
-  const rows = timingRows(participants);
+
+const isValidSegment = (rows: Map<string, TimingRow>, s: TimingSegment) =>
+  rows.has(s.who) &&
+  Number.isFinite(s.start) &&
+  s.start >= 0 &&
+  (s.end === undefined || (Number.isFinite(s.end) && s.end > s.start));
+
+const isValidHandoff = (rows: Map<string, TimingRow>, h: TimingHandoff) =>
+  h.from !== h.to && rows.has(h.from) && rows.has(h.to) && Number.isFinite(h.at) && h.at >= 0;
+
+interface TimingPlanOptions {
+  data: AgentTimingData;
+  now?: number;
+  duration?: number;
+  palette?: readonly string[];
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
+}
+
+function timingPlan({ data, now, duration, palette, labels, format }: TimingPlanOptions) {
+  const rows = buildRows(data.participants, palette);
+  const validSteps = data.segments.filter((s) => isValidSegment(rows, s));
+  const validLinks = (data.handoffs ?? []).filter((h) => isValidHandoff(rows, h));
+  const { live, elapsed, span, limit } = timingRange(validSteps, validLinks, now, duration);
+  const ctx: PlanFormatContext = { labels, format };
   const events: TimingItem[] = [];
-  const validSteps = segments.filter(
-    (s) =>
-      rows.has(s.who) &&
-      Number.isFinite(s.start) &&
-      s.start >= 0 &&
-      (s.end === undefined || (Number.isFinite(s.end) && s.end > s.start)),
-  );
-  const valid = handoffs.filter(
-    (h) =>
-      h.from !== h.to && rows.has(h.from) && rows.has(h.to) && Number.isFinite(h.at) && h.at >= 0,
-  );
-  const { live, elapsed, span, limit } = timingRange(validSteps, valid, now, duration);
+
   for (const s of validSteps) {
     if (s.start > limit) continue;
     const row = rows.get(s.who)!;
-    const step = timingStep(s, row, limit, live);
+    const step = buildStep(s, row, limit, live, ctx);
     if (!(step.end > step.at || step.running)) continue;
     if (step.running) row.active = step;
     events.push(step);
   }
-  for (const h of valid)
-    if (h.at <= limit) events.push(timingLink(h, rows.get(h.from)!, rows.get(h.to)!));
+  for (const h of validLinks) {
+    if (h.at <= limit) events.push(buildLink(h, rows.get(h.from)!, rows.get(h.to)!, ctx));
+  }
   events.sort((a, b) => a.at - b.at);
   return { rows: Array.from(rows.values()), events, elapsed, span, live };
 }
+
 type TimingPlan = ReturnType<typeof timingPlan>;
 function timingLevel(step: TimingStep) {
   return step.state === "tool" ? 39 : 22;
 }
+
 function signalColor(step: TimingStep) {
   return step.state === "waiting" ? "var(--ui-warning,var(--warning))" : step.row.color;
 }
+
 function timingSignalPath(
   step: TimingStep,
   scale: number,
   previous?: TimingStep,
   next?: TimingStep,
 ) {
-  const x = step.at * scale,
-    end = step.end * scale,
-    base = step.row.baseline;
-  const y = base - timingLevel(step),
-    from = previous ? base - timingLevel(previous) : base;
+  const x = step.at * scale;
+  const end = step.end * scale;
+  const base = step.row.baseline;
+  const y = base - timingLevel(step);
+  const from = previous ? base - timingLevel(previous) : base;
   const r = Math.min(4, (end - x) / 2);
   const sign = Math.sign(y - from);
   const rise = sign
@@ -399,6 +615,7 @@ function timingSignalPath(
       : `H${end - r} Q${end} ${y} ${end} ${y + r} V${base - r} Q${end} ${base} ${end + r} ${base}`;
   return rise + fall;
 }
+
 function TimingFill({ step, scale }: { step: TimingStep; scale: number }) {
   const gradient = useId();
   const color = signalColor(step);
@@ -421,6 +638,7 @@ function TimingFill({ step, scale }: { step: TimingStep; scale: number }) {
     </>
   );
 }
+
 function SignalRow({
   steps,
   scale,
@@ -433,17 +651,17 @@ function SignalRow({
   return (
     <>
       {steps.map((step, index) => {
-        const prev = steps[index - 1],
-          next = steps[index + 1];
+        const prev = steps[index - 1];
+        const next = steps[index + 1];
         const path = timingSignalPath(
           step,
           scale,
           prev?.end === step.at ? prev : undefined,
           next?.at === step.end ? next : undefined,
         );
-        const color = signalColor(step),
-          y = step.row.baseline - timingLevel(step),
-          end = step.end * scale;
+        const color = signalColor(step);
+        const y = step.row.baseline - timingLevel(step);
+        const end = step.end * scale;
         return (
           <g key={step.key} opacity={selected && selected !== step ? 0.24 : 1}>
             <TimingFill step={step} scale={scale} />
@@ -464,6 +682,7 @@ function SignalRow({
     </>
   );
 }
+
 function SignalTransfer({
   link,
   scale,
@@ -473,11 +692,11 @@ function SignalTransfer({
   scale: number;
   selected?: TimingItem;
 }) {
-  const x = scale * link.at,
-    y = link.row.baseline,
-    end = link.target.baseline;
-  const dir = Math.sign(end - y),
-    color = link.row.color;
+  const x = scale * link.at;
+  const y = link.row.baseline;
+  const end = link.target.baseline;
+  const dir = Math.sign(end - y);
+  const color = link.row.color;
   return (
     <g opacity={selected && selected !== link ? 0.22 : 1} stroke={color}>
       <line x1={x} y1={y} x2={x} y2={end} strokeDasharray="3 3" opacity=".45" />
@@ -497,6 +716,7 @@ function SignalTransfer({
     </g>
   );
 }
+
 function TimingSignals({
   plan,
   scale,
@@ -513,14 +733,15 @@ function TimingSignals({
       links.push(event);
       continue;
     }
-    const idx = event.row.index,
-      group = groups.get(idx);
+    const idx = event.row.index;
+    const group = groups.get(idx);
     if (group) group.push(event);
     else groups.set(idx, [event]);
   }
   return (
     <svg
       aria-hidden
+      data-slot="timing-signals"
       className="pointer-events-none absolute inset-0 size-full overflow-visible"
       fill="none"
     >
@@ -543,12 +764,39 @@ function TimingSignals({
     </svg>
   );
 }
-function TimingAxis({ plan, width }: { plan: TimingPlan; width: number }) {
-  const ticks = timingTicks(plan.span, width);
+
+function TimingCursor({ cursor, label }: { cursor: number; label: string }) {
+  return (
+    <>
+      <span
+        className="absolute inset-y-0 w-px bg-linear-to-b from-transparent via-current to-current opacity-60"
+        style={{ left: `${cursor * 100}%`, color: timingColor(0) }}
+      />
+      <span
+        className="absolute top-[calc(100%+6px)] -translate-x-1/2 rounded-md bg-info/10 px-1.5 py-px font-medium text-info"
+        style={{ left: `clamp(24px,${cursor * 100}%,100% - 24px)` }}
+      >
+        {label}
+      </span>
+    </>
+  );
+}
+
+function TimingAxis({
+  plan,
+  width,
+  format,
+}: {
+  plan: TimingPlan;
+  width: number;
+  format: (seconds: number) => string;
+}) {
+  const ticks = timingTicks(plan.span, width, format);
   const cursor = plan.live ? Math.min(plan.elapsed / plan.span, 1) : undefined;
   return (
     <div
       aria-hidden
+      data-slot="timing-axis"
       className="pointer-events-none absolute inset-0 text-[11px] leading-4 tabular-nums"
     >
       {ticks.map(({ at, ratio, label }) => (
@@ -572,20 +820,7 @@ function TimingAxis({ plan, width }: { plan: TimingPlan; width: number }) {
           </span>
         </div>
       ))}
-      {cursor !== undefined && (
-        <>
-          <span
-            className="absolute inset-y-0 w-px bg-linear-to-b from-transparent via-current to-current opacity-60"
-            style={{ left: `${cursor * 100}%`, color: timingColor(0) }}
-          />
-          <span
-            className="absolute top-[calc(100%+6px)] -translate-x-1/2 rounded-md bg-info/10 px-1.5 py-px font-medium text-info"
-            style={{ left: `clamp(24px,${cursor * 100}%,100% - 24px)` }}
-          >
-            {timingClock(plan.elapsed)}
-          </span>
-        </>
-      )}
+      {cursor !== undefined && <TimingCursor cursor={cursor} label={format(plan.elapsed)} />}
     </div>
   );
 }
@@ -597,15 +832,16 @@ function useTimingWidth() {
     const observer = new ResizeObserver(([entry]) => {
       if (entry?.contentRect.width) setWidth(entry.contentRect.width);
     });
-    observer.observe(ref.current!);
+    if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
   return { ref, width };
 }
+
 function nearestTimingRow(events: TimingItem[], item: TimingItem, direction: number) {
-  let best: TimingItem | undefined,
-    rows = Infinity,
-    distance = Infinity;
+  let best: TimingItem | undefined;
+  let rows = Infinity;
+  let distance = Infinity;
   for (const candidate of events) {
     const delta = (candidate.row.index - item.row.index) * direction;
     if (delta <= 0 || delta > rows) continue;
@@ -617,57 +853,129 @@ function nearestTimingRow(events: TimingItem[], item: TimingItem, direction: num
   }
   return best;
 }
+
 function timingDestination(events: TimingItem[], item: TimingItem, key: string) {
-  if (key === "ArrowUp" || key === "ArrowDown")
+  if (key === "ArrowUp" || key === "ArrowDown") {
     return nearestTimingRow(events, item, key === "ArrowUp" ? -1 : 1);
+  }
   const row = events.filter((e) => e.row === item.row);
   if (key === "Home") return row[0];
   if (key === "End") return row.at(-1);
   return row[row.indexOf(item) + (key === "ArrowLeft" ? -1 : 1)];
 }
-function useTimingNavigation(events: TimingItem[]) {
-  const [stop, setStop] = useState<string>();
-  const [focus, setFocus] = useState<string>();
-  const [hover, setHover] = useState<string>();
-  const entry = events.find((e) => e.key === stop) ?? events[0];
-  const selected = events.find((e) => e.key === (hover ?? focus));
-  function show(key: string) {
-    setStop(key);
-    setFocus(key);
-    setHover(undefined);
+
+interface TimingNavigationOptions {
+  events: TimingItem[];
+  selectedKey?: string;
+  defaultSelectedKey?: string;
+  onSelectedKeyChange?: (key: string | undefined) => void;
+  onEventSelect?: (event: AgentTimingEvent) => void;
+}
+
+const NAV_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
+
+function handleNavKey(
+  event: KeyboardEvent<HTMLButtonElement>,
+  item: TimingItem,
+  events: TimingItem[],
+  onShow: (next: TimingItem) => void,
+  onClear: () => void,
+) {
+  if (event.key === "Escape") {
+    onClear();
+    return;
   }
-  function keyDown(event: KeyboardEvent<HTMLButtonElement>, item: TimingItem) {
-    if (event.key === "Escape") {
+  if (!NAV_KEYS.has(event.key)) return;
+  event.preventDefault();
+  const next = timingDestination(events, item, event.key) ?? item;
+  const list = event.currentTarget.closest("ul");
+  list?.querySelectorAll("button")[events.indexOf(next)]?.focus({ preventScroll: true });
+  onShow(next);
+}
+
+function useTimingNavigation({
+  events,
+  selectedKey,
+  defaultSelectedKey,
+  onSelectedKeyChange,
+  onEventSelect,
+}: TimingNavigationOptions) {
+  const [stop, setStop] = useState<string | undefined>(defaultSelectedKey);
+  const [focus, setFocus] = useState<string | undefined>(defaultSelectedKey);
+  const [hover, setHover] = useState<string>();
+  const isControlled = selectedKey !== undefined;
+  const entry = events.find((e) => e.key === (selectedKey ?? stop)) ?? events[0];
+  const selected = events.find((e) => e.key === (isControlled ? selectedKey : (hover ?? focus)));
+
+  const show = (item: TimingItem, emitSelect: boolean) => {
+    setStop(item.key);
+    if (!isControlled) {
+      setFocus(item.key);
+      setHover(undefined);
+    }
+    onSelectedKeyChange?.(item.key);
+    if (emitSelect) onEventSelect?.(toTimingEvent(item));
+  };
+  const clear = () => {
+    if (!isControlled) {
       setFocus(undefined);
       setHover(undefined);
-      return;
     }
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key))
-      return;
-    event.preventDefault();
-    const next = timingDestination(events, item, event.key) ?? item;
-    const list = event.currentTarget.closest("ul");
-    list?.querySelectorAll("button")[events.indexOf(next)]?.focus({ preventScroll: true });
-    show(next.key);
-  }
-  function bind(item: TimingItem) {
-    return {
-      tabIndex: entry === item ? 0 : -1,
-      onFocus: () => show(item.key),
-      onBlur: () => setFocus(undefined),
-      onClick: () => show(item.key),
-      onMouseEnter: () => setHover(item.key),
-      onMouseLeave: () => setHover(undefined),
-      onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => keyDown(event, item),
-    };
-  }
+    onSelectedKeyChange?.(undefined);
+  };
+  const bind = (item: TimingItem) => ({
+    tabIndex: entry === item ? 0 : -1,
+    onFocus: () => show(item, false),
+    onBlur: () => {
+      if (!isControlled) setFocus(undefined);
+      onSelectedKeyChange?.(undefined);
+    },
+    onClick: () => show(item, true),
+    onMouseEnter: () => {
+      if (!isControlled) setHover(item.key);
+      onSelectedKeyChange?.(item.key);
+    },
+    onMouseLeave: () => {
+      if (!isControlled) setHover(undefined);
+      onSelectedKeyChange?.(isControlled ? undefined : focus);
+    },
+    onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) =>
+      handleNavKey(e, item, events, (n) => show(n, false), clear),
+  });
+
   return { selected, bind };
 }
+function nativeDivProps<TSource>(props: AgentTimingProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    now: _now,
+    duration: _duration,
+    palette: _palette,
+    selectedKey: _selectedKey,
+    defaultSelectedKey: _defaultSelectedKey,
+    onSelectedKeyChange: _onSelectedKeyChange,
+    onEventSelect: _onEventSelect,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function timingBox(item: TimingItem, scale: number) {
   const left = item.at * scale;
   if ("target" in item) {
-    const start = item.row.baseline,
-      end = item.target.baseline;
+    const start = item.row.baseline;
+    const end = item.target.baseline;
     return {
       left: left - 5,
       top: Math.min(start, end) - 4,
@@ -683,7 +991,9 @@ function timingBox(item: TimingItem, scale: number) {
     height: h + 3,
   };
 }
+
 type TimingControls = ReturnType<typeof useTimingNavigation>;
+
 function TimingHit({
   item,
   scale,
@@ -728,11 +1038,38 @@ function TimingHit({
     </li>
   );
 }
-function TimingPlot({ plan, title }: { plan: TimingPlan; title: string }) {
+
+interface TimingPlotProps {
+  plan: TimingPlan;
+  listLabel: string;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
+  selectedKey?: string;
+  defaultSelectedKey?: string;
+  onSelectedKeyChange?: (key: string | undefined) => void;
+  onEventSelect?: (event: AgentTimingEvent) => void;
+}
+
+function TimingPlot({
+  plan,
+  listLabel,
+  labels,
+  format,
+  selectedKey,
+  defaultSelectedKey,
+  onSelectedKeyChange,
+  onEventSelect,
+}: TimingPlotProps) {
   const { ref, width } = useTimingWidth();
   const scale = width / plan.span;
-  const nav = useTimingNavigation(plan.events);
-  const id = useId();
+  const nav = useTimingNavigation({
+    events: plan.events,
+    selectedKey,
+    defaultSelectedKey,
+    onSelectedKeyChange,
+    onEventSelect,
+  });
+  const tipId = useId();
   return (
     <div
       ref={ref}
@@ -740,48 +1077,137 @@ function TimingPlot({ plan, title }: { plan: TimingPlan; title: string }) {
       data-slot="timing-plot"
       style={{ height: timingRowHeight * plan.rows.length }}
     >
-      <TimingAxis plan={plan} width={width} />
+      <TimingAxis plan={plan} width={width} format={format} />
       <TimingSignals plan={plan} scale={scale} selected={nav.selected} />
-      <ul className="m-0 list-none p-0" aria-label={title}>
+      <ul className="m-0 list-none p-0" aria-label={listLabel}>
         {plan.events.map((item) => (
-          <TimingHit key={item.key} item={item} scale={scale} nav={nav} tipId={id} />
+          <TimingHit key={item.key} item={item} scale={scale} nav={nav} tipId={tipId} />
         ))}
       </ul>
       {nav.selected && (
-        <TimingDetail item={nav.selected} scale={scale} id={id} rows={plan.rows.length} />
+        <TimingDetail
+          item={nav.selected}
+          scale={scale}
+          id={tipId}
+          rows={plan.rows.length}
+          labels={labels}
+          format={format}
+        />
       )}
     </div>
   );
 }
-export function AgentTiming({
-  title = "智能体运行时序",
-  participants,
-  segments,
-  handoffs,
-  now,
-  duration,
-  className,
-  ...props
-}: AgentTimingProps) {
-  const plan = useMemo(
-    () => timingPlan({ participants, segments, handoffs, now, duration }),
-    [participants, segments, handoffs, now, duration],
+
+const resolveTitleText = (title: ReactNode, fallback: string): string =>
+  typeof title === "string" ? title : fallback;
+
+function useTimingState<TSource>(props: AgentTimingProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.participants.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_TIMING_LABELS, ...props.labels }),
+    [props.labels],
   );
-  const waiting = plan.rows.some((row) => row.active?.state === "waiting");
+  const format = props.formatValue ?? timingClock;
+  const plan = useMemo(
+    () =>
+      data && data.participants.length > 0
+        ? timingPlan({
+            data,
+            now: props.now,
+            duration: props.duration,
+            palette: props.palette,
+            labels,
+            format,
+          })
+        : null,
+    [data, props.now, props.duration, props.palette, labels, format],
+  );
+  const settled = status === "success" ? plan : null;
+  const waiting = settled ? settled.rows.some((row) => row.active?.state === "waiting") : false;
+  return { status, labels, format, settled, waiting };
+}
+
+function TimingBody({
+  settled,
+  waiting,
+  listLabel,
+  labels,
+  format,
+  props,
+}: {
+  settled: TimingPlan;
+  waiting: boolean;
+  listLabel: string;
+  labels: AgentTimingLabels;
+  format: (seconds: number) => string;
+  props: Pick<
+    AgentTimingProps,
+    "selectedKey" | "defaultSelectedKey" | "onSelectedKeyChange" | "onEventSelect"
+  >;
+}) {
   return (
-    <div data-slot="agent-timing" className={cn(agentTimingVariants, className)} {...props}>
+    <div dir="ltr" className="flex pb-[26px]">
+      <div className="w-7 shrink-0 @min-[500px]:w-[var(--ui-atg-gutter,120px)]">
+        <TimingNames plan={settled} waiting={waiting} labels={labels} />
+      </div>
+      <TimingPlot
+        plan={settled}
+        listLabel={listLabel}
+        labels={labels}
+        format={format}
+        selectedKey={props.selectedKey}
+        defaultSelectedKey={props.defaultSelectedKey}
+        onSelectedKeyChange={props.onSelectedKeyChange}
+        onEventSelect={props.onEventSelect}
+      />
+    </div>
+  );
+}
+
+export function AgentTiming<TSource = AgentTimingData>(props: AgentTimingProps<TSource>) {
+  const { status, labels, format, settled, waiting } = useTimingState(props);
+  const titleId = useId();
+  const title = props.title ?? labels.title;
+
+  return (
+    <div
+      data-slot="agent-timing"
+      data-status={status}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentTimingVariants, props.className)}
+      {...nativeDivProps(props)}
+    >
       <style>{timingMotion}</style>
-      <TimingHeader title={title} plan={plan} waiting={waiting} />
-      {plan.rows.length ? (
-        <div dir="ltr" className="flex pb-[26px]">
-          <div className="w-7 shrink-0 @min-[500px]:w-[var(--ui-atg-gutter,120px)]">
-            <TimingNames plan={plan} waiting={waiting} />
-          </div>
-          <TimingPlot plan={plan} title={title} />
-        </div>
-      ) : (
-        <p className="m-0 py-8 text-center text-xs text-muted-foreground">暂无运行记录</p>
-      )}
+      <TimingHeader
+        titleId={titleId}
+        title={title}
+        plan={settled}
+        waiting={waiting}
+        labels={labels}
+        format={format}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {settled && (
+          <TimingBody
+            settled={settled}
+            waiting={waiting}
+            listLabel={resolveTitleText(title, labels.title)}
+            labels={labels}
+            format={format}
+            props={props}
+          />
+        )}
+      </DataState>
     </div>
   );
 }

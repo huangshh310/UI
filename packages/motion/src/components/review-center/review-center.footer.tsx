@@ -1,6 +1,7 @@
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronRight, Pencil, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import type { ReviewCenterLabels } from "./review-center.types.js";
 import {
   rvcBtn,
   rvcBtnPrimary,
@@ -9,58 +10,61 @@ import {
   rvcKeycapPrimary,
 } from "./review-center.variants.js";
 
-function actionItems(props: {
+interface DefaultActionProps {
   disabled: boolean;
   canEdit: boolean;
+  canDecide: boolean;
+  canSkip: boolean;
+  labels: ReviewCenterLabels;
   onApprove: () => void;
   onEdit: () => void;
   onOpenReject: () => void;
   onSkip: () => void;
-}) {
-  return [
-    {
-      key: "A",
-      label: "批准",
-      icon: Check,
-      onClick: props.onApprove,
-      disabled: props.disabled,
-      primary: true,
-    },
-    {
-      key: "E",
-      label: "编辑",
-      icon: Pencil,
-      onClick: props.onEdit,
-      disabled: props.disabled || !props.canEdit,
-      primary: false,
-    },
-    {
-      key: "R",
-      label: "拒绝",
-      icon: X,
-      onClick: props.onOpenReject,
-      disabled: props.disabled,
-      primary: false,
-    },
-    {
-      key: "S",
-      label: "跳过",
-      icon: ChevronRight,
-      onClick: props.onSkip,
-      disabled: props.disabled,
-      primary: false,
-    },
-  ];
 }
 
-function DefaultActions(props: {
-  disabled: boolean;
-  canEdit: boolean;
-  onApprove: () => void;
-  onEdit: () => void;
-  onOpenReject: () => void;
-  onSkip: () => void;
-}) {
+function actionItems(p: DefaultActionProps) {
+  const list = p.canDecide
+    ? [
+        {
+          key: "A",
+          label: p.labels.approve,
+          icon: Check,
+          onClick: p.onApprove,
+          disabled: p.disabled,
+          primary: true,
+        },
+        {
+          key: "E",
+          label: p.labels.edit,
+          icon: Pencil,
+          onClick: p.onEdit,
+          disabled: p.disabled || !p.canEdit,
+          primary: false,
+        },
+        {
+          key: "R",
+          label: p.labels.reject,
+          icon: X,
+          onClick: p.onOpenReject,
+          disabled: p.disabled,
+          primary: false,
+        },
+      ]
+    : [];
+  if (p.canSkip) {
+    list.push({
+      key: "S",
+      label: p.labels.skip,
+      icon: ChevronRight,
+      onClick: p.onSkip,
+      disabled: p.disabled,
+      primary: false,
+    });
+  }
+  return list;
+}
+
+function DefaultActions(props: DefaultActionProps) {
   return (
     <>
       {actionItems(props).map(({ key, label, icon: Icon, onClick, disabled, primary }) => (
@@ -84,7 +88,15 @@ function DefaultActions(props: {
   );
 }
 
-function EditActions({ onSave, onCancel }: { onSave: () => void; onCancel: () => void }) {
+function EditActions({
+  labels,
+  onSave,
+  onCancel,
+}: {
+  labels: ReviewCenterLabels;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
   return (
     <>
       <button
@@ -93,7 +105,7 @@ function EditActions({ onSave, onCancel }: { onSave: () => void; onCancel: () =>
         className={cn(rvcBtn, rvcBtnPrimary, "min-w-0 flex-1 @min-[40rem]/review:flex-none")}
       >
         <Check size={12} aria-hidden="true" />
-        <span>修改后批准</span>
+        <span>{labels.saveAndApprove}</span>
         <kbd className={rvcKeycapPrimary}>⌘↵</kbd>
       </button>
       <button
@@ -101,21 +113,19 @@ function EditActions({ onSave, onCancel }: { onSave: () => void; onCancel: () =>
         onClick={onCancel}
         className={cn(rvcBtn, "min-w-0 flex-1 @min-[40rem]/review:flex-none")}
       >
-        <span>取消</span>
+        <span>{labels.cancel}</span>
         <kbd className={rvcKeycap}>Esc</kbd>
       </button>
     </>
   );
 }
 
-function RejectPicker({
-  reasons,
+function CustomReasonForm({
+  labels,
   onReject,
-  onCancel,
 }: {
-  reasons: readonly string[];
+  labels: ReviewCenterLabels;
   onReject: (reason?: string) => void;
-  onCancel: () => void;
 }) {
   const [custom, setCustom] = useState("");
   const submitCustom = (event: FormEvent) => {
@@ -124,9 +134,34 @@ function RejectPicker({
     if (note) onReject(note);
   };
   return (
+    <form onSubmit={submitCustom} className="flex items-center gap-1.5">
+      <input
+        type="text"
+        value={custom}
+        onChange={(event) => setCustom(event.target.value)}
+        placeholder={labels.customReasonPlaceholder}
+        aria-label={labels.customReasonAriaLabel}
+        className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+      />
+      <button type="submit" disabled={!custom.trim()} className={rvcBtn}>
+        {labels.confirmReject}
+      </button>
+    </form>
+  );
+}
+
+interface RejectPickerProps {
+  reasons: readonly string[];
+  labels: ReviewCenterLabels;
+  onReject: (reason?: string) => void;
+  onCancel: () => void;
+}
+
+function RejectPicker({ reasons, labels, onReject, onCancel }: RejectPickerProps) {
+  return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs text-muted-foreground">原因</span>
+        <span className="text-xs text-muted-foreground">{labels.reasonLabel}</span>
         {reasons.map((reason, index) => (
           <button key={reason} type="button" onClick={() => onReject(reason)} className={rvcBtn}>
             <kbd className={rvcKeycap}>{index + 1}</kbd>
@@ -141,52 +176,35 @@ function RejectPicker({
           Esc
         </button>
       </div>
-      <form onSubmit={submitCustom} className="flex items-center gap-1.5">
-        <input
-          type="text"
-          value={custom}
-          onChange={(event) => setCustom(event.target.value)}
-          placeholder="或输入自定义拒绝原因…"
-          aria-label="自定义拒绝原因"
-          className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
-        />
-        <button type="submit" disabled={!custom.trim()} className={rvcBtn}>
-          确认拒绝
-        </button>
-      </form>
+      <CustomReasonForm labels={labels} onReject={onReject} />
     </div>
   );
 }
 
-export function ReviewFooter(props: {
+interface ReviewFooterProps extends DefaultActionProps {
   mode: "view" | "edit" | "reject";
-  disabled: boolean;
-  canEdit: boolean;
   reasons: readonly string[];
-  onApprove: () => void;
-  onEdit: () => void;
   onSave: () => void;
-  onOpenReject: () => void;
   onReject: (reason?: string) => void;
-  onSkip: () => void;
   onCancel: () => void;
-}) {
+}
+
+export function ReviewFooter(props: ReviewFooterProps) {
+  if (!props.canDecide && !props.canSkip) return null;
   return (
-    <footer className={rvcFooter}>
-      {props.mode === "edit" && <EditActions onSave={props.onSave} onCancel={props.onCancel} />}
-      {props.mode === "reject" && (
-        <RejectPicker reasons={props.reasons} onReject={props.onReject} onCancel={props.onCancel} />
+    <footer data-slot="review-center-footer" className={rvcFooter}>
+      {props.mode === "edit" && props.canDecide && (
+        <EditActions labels={props.labels} onSave={props.onSave} onCancel={props.onCancel} />
       )}
-      {props.mode === "view" && (
-        <DefaultActions
-          disabled={props.disabled}
-          canEdit={props.canEdit}
-          onApprove={props.onApprove}
-          onEdit={props.onEdit}
-          onOpenReject={props.onOpenReject}
-          onSkip={props.onSkip}
+      {props.mode === "reject" && props.canDecide && (
+        <RejectPicker
+          reasons={props.reasons}
+          labels={props.labels}
+          onReject={props.onReject}
+          onCancel={props.onCancel}
         />
       )}
+      {props.mode === "view" && <DefaultActions {...props} />}
     </footer>
   );
 }

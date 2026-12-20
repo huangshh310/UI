@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 const TOTAL_MS = 846_000;
 
-export function RunTransitBasic() {
+export default function RunTransitBasic() {
   const [progress, setProgress] = useState(0.32);
   const [status, setStatus] = useState<RunTransitStatus>("running");
   const [opened, setOpened] = useState(false);
@@ -44,7 +44,6 @@ export function RunTransitBasic() {
         eta={Math.round((1 - progress) * TOTAL_MS)}
         took={TOTAL_MS}
         status={status}
-        actionLabel="查看"
         onAction={() => setOpened((v) => !v)}
       />
       {opened && (

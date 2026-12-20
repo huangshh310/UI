@@ -23,4 +23,19 @@ describe("Switch", () => {
     expect(control.getAttribute("aria-checked")).toBe("false");
     expect(onCheckedChange).toHaveBeenLastCalledWith(false);
   });
+
+  it("受控模式只回调目标状态，由使用者回写 checked", async () => {
+    const onCheckedChange = vi.fn<(checked: boolean) => void>();
+    const { rerender } = render(
+      <Switch label="推送" checked={false} onCheckedChange={onCheckedChange} />,
+    );
+    const control = screen.getByRole("switch", { name: "推送" });
+
+    await userEvent.click(control);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+    expect(control.getAttribute("aria-checked")).toBe("false");
+
+    rerender(<Switch label="推送" checked onCheckedChange={onCheckedChange} />);
+    expect(control.getAttribute("aria-checked")).toBe("true");
+  });
 });

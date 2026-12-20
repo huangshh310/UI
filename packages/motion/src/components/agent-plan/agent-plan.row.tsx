@@ -3,9 +3,9 @@ import { GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls, useReducedMotion } from "motion/react";
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { PlanStepBadge, StepErrorBox, StepTitleEditor } from "./agent-plan.art.js";
-import { formatElapsedMs, STEP_STATUS_TEXT } from "./agent-plan.model.js";
+import { formatElapsedMs, stepStatusLabel } from "./agent-plan.model.js";
 import { useElapsedClock } from "./agent-plan.state.js";
-import type { PlanStep, PlanStepStatus } from "./agent-plan.types.js";
+import type { AgentPlanLabels, PlanStep, PlanStepStatus } from "./agent-plan.types.js";
 import { planStyles } from "./agent-plan.variants.js";
 
 export interface PlanRowActions {
@@ -13,7 +13,7 @@ export interface PlanRowActions {
   onRemove: (id: string) => void;
   onMove: (from: number, to: number) => void;
   onFocusIndex: (index: number) => void;
-  onRetry?: (id: string) => void;
+  onStepRetry?: (id: string) => void;
 }
 
 interface PlanStepRowProps {
@@ -22,21 +22,29 @@ interface PlanStepRowProps {
   total: number;
   isDraft: boolean;
   hintId: string;
+  labels: AgentPlanLabels;
+  formatDuration?: (ms: number) => string;
   registerRow: (id: string, el: HTMLElement | null) => void;
   actions: PlanRowActions;
+}
+
+interface StepRightSlotProps {
+  step: PlanStep;
+  isDraft: boolean;
+  labels: AgentPlanLabels;
+  formatDuration?: (ms: number) => string;
+  onStartDrag: (event: React.PointerEvent) => void;
+  onRemove: () => void;
 }
 
 function StepRightSlot({
   step,
   isDraft,
+  labels,
+  formatDuration,
   onStartDrag,
   onRemove,
-}: {
-  step: PlanStep;
-  isDraft: boolean;
-  onStartDrag: (event: React.PointerEvent) => void;
-  onRemove: () => void;
-}) {
+}: StepRightSlotProps) {
   const status = step.status ?? "pending";
   const liveMs = useElapsedClock(!isDraft && status === "running");
   if (isDraft) {
@@ -51,7 +59,7 @@ function StepRightSlot({
         </span>
         <button
           type="button"
-          aria-label={`删除步骤：${step.title}`}
+          aria-label={labels.removeStep(step.title)}
           onClick={(e) => {
             e.stopPropagation();
             onRemove();
@@ -63,7 +71,8 @@ function StepRightSlot({
       </div>
     );
   }
-  const label = status === "running" ? formatElapsedMs(liveMs) : step.duration;
+  const formatLive = formatDuration ?? formatElapsedMs;
+  const label = status === "running" ? formatLive(liveMs) : step.duration;
   if (!label) return null;
   return (
     <span
@@ -87,39 +96,50 @@ function StepMetaLine({ detail, tool }: { detail?: string; tool?: string }) {
   );
 }
 
+interface StepContentProps {
+  step: PlanStep;
+  isDraft: boolean;
+  editing: boolean;
+  labels: AgentPlanLabels;
+  onStartEdit: () => void;
+  onSaveEdit: (next: string) => void;
+  onCancelEdit: () => void;
+  onStepRetry?: (id: string) => void;
+}
+
 function StepContent({
   step,
   isDraft,
   editing,
+  labels,
   onStartEdit,
   onSaveEdit,
   onCancelEdit,
-  onRetry,
-}: {
-  step: PlanStep;
-  isDraft: boolean;
-  editing: boolean;
-  onStartEdit: () => void;
-  onSaveEdit: (next: string) => void;
-  onCancelEdit: () => void;
-  onRetry?: (id: string) => void;
-}) {
+  onStepRetry,
+}: StepContentProps) {
   const status = step.status ?? "pending";
   return (
     <div className="min-w-0 pt-0.5">
       {editing ? (
-        <StepTitleEditor title={step.title} onSave={onSaveEdit} onCancel={onCancelEdit} />
+        <StepTitleEditor
+          title={step.title}
+          labels={labels}
+          onSave={onSaveEdit}
+          onCancel={onCancelEdit}
+        />
       ) : (
         <div
           onDoubleClick={isDraft ? onStartEdit : undefined}
           className="text-[13.5px] leading-snug font-semibold wrap-anywhere text-foreground"
         >
           {step.title}
-          {!isDraft ? <span className="sr-only">（{STEP_STATUS_TEXT[status]}）</span> : null}
+          {!isDraft ? <span className="sr-only">（{stepStatusLabel(status, labels)}）</span> : null}
         </div>
       )}
       <StepMetaLine detail={step.detail} tool={step.tool} />
-      {!isDraft && status === "failed" ? <StepErrorBox step={step} onRetry={onRetry} /> : null}
+      {!isDraft && status === "failed" ? (
+        <StepErrorBox step={step} labels={labels} onStepRetry={onStepRetry} />
+      ) : null}
     </div>
   );
 }
@@ -210,7 +230,7 @@ function RowInner({
   edit: ReturnType<typeof useRowEditing>;
   onStartDrag: (event: React.PointerEvent) => void;
 }) {
-  const { step, index, total, isDraft, actions } = p;
+  const { step, index, total, isDraft, labels, formatDuration, actions } = p;
   return (
     <>
       <StepRailGutter
@@ -223,14 +243,17 @@ function RowInner({
         step={step}
         isDraft={isDraft}
         editing={edit.editing}
+        labels={labels}
         onStartEdit={edit.start}
         onSaveEdit={edit.save}
         onCancelEdit={edit.cancel}
-        onRetry={actions.onRetry}
+        onStepRetry={actions.onStepRetry}
       />
       <StepRightSlot
         step={step}
         isDraft={isDraft}
+        labels={labels}
+        formatDuration={formatDuration}
         onStartDrag={onStartDrag}
         onRemove={() => actions.onRemove(step.id)}
       />
@@ -256,6 +279,7 @@ export function PlanStepRow(p: PlanStepRowProps) {
         rowRef.current = el;
         registerRow(step.id, el);
       }}
+      data-slot="agent-plan-row"
       value={step}
       dragListener={false}
       dragControls={dragControls}

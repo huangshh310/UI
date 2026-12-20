@@ -18,6 +18,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -121,16 +122,32 @@ export interface UseQuoteSelectionResult {
   dismiss: () => void;
 }
 
+/** QuoteSelectionBar 的内部文案 */
+export interface QuoteSelectionBarLabels {
+  /** 浮条 toolbar 的无障碍名称 */
+  toolbar: string;
+  /** 引用按钮文字 */
+  quote: string;
+}
+
+/** QuoteChip 的内部文案；含变量的文案为函数 */
+export interface QuoteChipLabels {
+  /** 定位按钮的无障碍名称，preview 为截断后的预览文本 */
+  locate: (preview: string) => string;
+  /** 移除按钮的无障碍名称 */
+  remove: string;
+}
+
 export interface QuoteSelectionBarProps extends Omit<ComponentProps<"div">, "children"> {
   /** 视口坐标（fixed 定位） */
   left: number;
   top: number;
   /** 浮条相对选区的方位，默认 "top" */
   placement?: "top" | "bottom";
-  /** 点击「引用」按钮回调 */
+  /** 点击「引用」按钮回调；未提供时不渲染引用按钮 */
   onQuote?: () => void;
-  /** 按钮文案，默认 "引用" */
-  label?: string;
+  /** 覆盖组件内部文案（按钮文字与 toolbar 名称） */
+  labels?: Partial<QuoteSelectionBarLabels>;
 }
 
 export interface QuoteChipProps extends Omit<ComponentProps<"span">, "children"> {
@@ -138,10 +155,12 @@ export interface QuoteChipProps extends Omit<ComponentProps<"span">, "children">
   quote: QuoteSelection;
   /** 预览文本长度上限（折叠空白后的字符数），默认 28 */
   maxPreviewLength?: number;
-  /** 点击 chip 跳回原文的回调（通常调用 locateQuote） */
+  /** 点击 chip 跳回原文的回调（通常调用 locateQuote）；未提供时预览为纯文本，不可点击 */
   onLocate?: () => void;
   /** 传入后渲染独立的移除按钮 */
   onRemove?: () => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<QuoteChipLabels>;
 }
 
 export interface LocateQuoteOptions {
@@ -407,6 +426,15 @@ export const findQuoteRange = (container: HTMLElement, quote: string): Range | n
   const offsets = findQuoteOffsets(stream.full, quote);
   if (!offsets) return null;
   return rangeFromOffsets(stream, offsets.start, offsets.end);
+};
+export const DEFAULT_QUOTE_SELECTION_BAR_LABELS: QuoteSelectionBarLabels = {
+  toolbar: "划词引用操作",
+  quote: "引用",
+};
+
+export const DEFAULT_QUOTE_CHIP_LABELS: QuoteChipLabels = {
+  locate: (preview) => `跳到原文：${preview}`,
+  remove: "移除引用",
 };
 /** 折叠空白后的选区文本；空串视为无有效选区 */
 const readSelectionText = (selection: Selection): string =>
@@ -774,11 +802,12 @@ export const QuoteSelectionBar = ({
   top,
   placement = "top",
   onQuote,
-  label = "引用",
+  labels,
   className,
   style,
   ...props
 }: QuoteSelectionBarProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_QUOTE_SELECTION_BAR_LABELS, ...labels }), [labels]);
   const bar = (
     // 浮条是瞬时生灭的轻量操作条：role=toolbar 暴露其语义但不抢占地标
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 无交互监听，div 仅为定位外壳
@@ -786,21 +815,24 @@ export const QuoteSelectionBar = ({
       data-slot="quote-selection-bar"
       data-placement={placement}
       role="toolbar"
-      aria-label="划词引用操作"
+      aria-label={text.toolbar}
       className={cn(quoteSelectionBarVariants(), className)}
       style={{ left, top, ...style }}
       {...props}
     >
-      <button
-        type="button"
-        className={cn(quoteSelectionBarButtonVariants(), QUOTE_FOCUS_RING)}
-        // 防止按下按钮时浏览器抢走焦点导致选区提前塌陷
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={onQuote}
-      >
-        <Quote className="size-3.5" strokeWidth={2} aria-hidden="true" />
-        {label}
-      </button>
+      {onQuote && (
+        <button
+          type="button"
+          data-slot="quote-selection-bar-button"
+          className={cn(quoteSelectionBarButtonVariants(), QUOTE_FOCUS_RING)}
+          // 防止按下按钮时浏览器抢走焦点导致选区提前塌陷
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onQuote}
+        >
+          <Quote className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          {text.quote}
+        </button>
+      )}
     </div>
   );
   // SSR 环境没有 document：直接不渲染（浮条本就是客户端手势产物）
@@ -808,35 +840,51 @@ export const QuoteSelectionBar = ({
   return createPortal(bar, document.body);
 };
 
+const QuotePreviewContent = ({ preview }: { preview: string }) => (
+  <>
+    <Quote className="size-3 shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+    <span className="min-w-0 truncate">{preview}</span>
+  </>
+);
+
 export const QuoteChip = ({
   quote,
   maxPreviewLength = QUOTE_CHIP_PREVIEW_LENGTH,
   onLocate,
   onRemove,
+  labels,
   className,
   ...props
 }: QuoteChipProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_QUOTE_CHIP_LABELS, ...labels }), [labels]);
   const preview = quotePreviewText(quote.text, maxPreviewLength);
   return (
     <span data-slot="quote-chip" className={cn(quoteChipVariants(), className)} {...props}>
-      <button
-        type="button"
-        aria-label={`跳到原文：${preview}`}
-        title={quote.text}
-        className={cn(quoteChipLocateVariants(), QUOTE_FOCUS_RING)}
-        onClick={onLocate}
-      >
-        <Quote
-          className="size-3 shrink-0 text-muted-foreground"
-          strokeWidth={2}
-          aria-hidden="true"
-        />
-        <span className="min-w-0 truncate">{preview}</span>
-      </button>
+      {onLocate ? (
+        <button
+          type="button"
+          data-slot="quote-chip-locate"
+          aria-label={text.locate(preview)}
+          title={quote.text}
+          className={cn(quoteChipLocateVariants(), QUOTE_FOCUS_RING)}
+          onClick={onLocate}
+        >
+          <QuotePreviewContent preview={preview} />
+        </button>
+      ) : (
+        <span
+          data-slot="quote-chip-preview"
+          title={quote.text}
+          className={cn(quoteChipLocateVariants(), "cursor-default")}
+        >
+          <QuotePreviewContent preview={preview} />
+        </span>
+      )}
       {onRemove && (
         <button
           type="button"
-          aria-label="移除引用"
+          data-slot="quote-chip-remove"
+          aria-label={text.remove}
           className={cn(quoteChipRemoveVariants(), QUOTE_FOCUS_RING)}
           onClick={(event) => {
             // 移除是独立操作：绝不触发 chip 本体的定位跳转

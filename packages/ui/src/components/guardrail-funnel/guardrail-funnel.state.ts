@@ -2,7 +2,11 @@
 
 import { useCallback, useState } from "react";
 import { resolveDefaultStageId } from "./guardrail-funnel.model.js";
-import type { GuardrailFunnelProps, GuardrailStage } from "./guardrail-funnel.types.js";
+import type {
+  GuardrailFunnelBaseProps,
+  GuardrailFunnelLabels,
+  GuardrailStage,
+} from "./guardrail-funnel.types.js";
 
 export interface GuardrailFunnelController {
   selectedStageId: string | undefined;
@@ -10,7 +14,6 @@ export interface GuardrailFunnelController {
   previewStageId: string | undefined;
   selectedRangeId: string | undefined;
   announce: string;
-  isExampleResolved: (stageId: string, exampleId: string, controlled?: boolean) => boolean;
   selectStage: (stageId: string) => void;
   focusStage: (stageId: string | undefined) => void;
   resetPreview: () => void;
@@ -26,28 +29,9 @@ function resolveValidStageId(
   return stages.some((item) => item.id === candidate) ? candidate : undefined;
 }
 
-function useResolvedExamples(onAction?: (stageId: string, exampleId: string) => void) {
-  const [resolvedKeys, setResolvedKeys] = useState<ReadonlySet<string>>(() => new Set());
-
-  const isExampleResolved = useCallback(
-    (stageId: string, exampleId: string, controlled?: boolean) =>
-      controlled !== undefined ? controlled : resolvedKeys.has(`${stageId}:${exampleId}`),
-    [resolvedKeys],
-  );
-
-  const markResolved = useCallback(
-    (stageId: string, exampleId: string) => {
-      setResolvedKeys((prev) => new Set(prev).add(`${stageId}:${exampleId}`));
-      onAction?.(stageId, exampleId);
-    },
-    [onAction],
-  );
-
-  return { isExampleResolved, markResolved };
-}
-
 function useRangeSelection(
-  props: Pick<GuardrailFunnelProps, "ranges" | "range" | "defaultRange" | "onRangeChange">,
+  props: Pick<GuardrailFunnelBaseProps, "ranges" | "range" | "defaultRange" | "onRangeChange">,
+  labels: GuardrailFunnelLabels,
   setAnnounce: (msg: string) => void,
 ) {
   const { ranges, range, defaultRange, onRangeChange } = props;
@@ -61,23 +45,26 @@ function useRangeSelection(
       if (range === undefined) setUncontrolledRange(nextRangeId);
       onRangeChange?.(nextRangeId);
       const found = ranges?.find((item) => item.id === nextRangeId);
-      if (found) setAnnounce(`时间范围已切换为 ${found.label}`);
+      if (found) setAnnounce(labels.announceRange(found.label));
     },
-    [onRangeChange, range, ranges, setAnnounce],
+    [labels, onRangeChange, range, ranges, setAnnounce],
   );
 
   return { selectedRangeId, selectRange };
 }
 
-export function useGuardrailFunnelState(props: GuardrailFunnelProps): GuardrailFunnelController {
-  const { stages, stage, defaultStage, onStageChange } = props;
+export function useGuardrailFunnelState(
+  props: GuardrailFunnelBaseProps,
+  stages: readonly GuardrailStage[],
+  labels: GuardrailFunnelLabels,
+): GuardrailFunnelController {
+  const { stage, defaultStage, onStageChange, onAction } = props;
   const [uncontrolledStage, setUncontrolledStage] = useState<string | undefined>(() =>
     resolveDefaultStageId(stages, defaultStage),
   );
   const [focusedStageId, setFocusedStageId] = useState<string | undefined>(undefined);
   const [announce, setAnnounce] = useState("");
-  const { isExampleResolved, markResolved } = useResolvedExamples(props.onAction);
-  const { selectedRangeId, selectRange } = useRangeSelection(props, setAnnounce);
+  const { selectedRangeId, selectRange } = useRangeSelection(props, labels, setAnnounce);
 
   const selectedStageId =
     resolveValidStageId(stages, stage ?? uncontrolledStage) ??
@@ -87,31 +74,30 @@ export function useGuardrailFunnelState(props: GuardrailFunnelProps): GuardrailF
   const selectStage = useCallback(
     (nextId: string) => {
       if (stage === undefined) setUncontrolledStage(nextId);
-      setFocusedStageId(nextId);
+      setFocusedStageId(stage === undefined ? nextId : undefined);
       onStageChange?.(nextId);
       const found = stages.find((item) => item.id === nextId);
-      if (found) setAnnounce(`已选中阶段：${found.label}`);
+      if (found) setAnnounce(labels.announceStage(found.label));
     },
-    [onStageChange, stage, stages],
+    [labels, onStageChange, stage, stages],
   );
 
   const triggerAction = useCallback(
     (stageId: string, exampleId: string, label: string) => {
-      markResolved(stageId, exampleId);
-      setAnnounce(`已处理：${label}`);
+      if (!onAction) return;
+      onAction(stageId, exampleId);
+      setAnnounce(labels.announceAction(label));
     },
-    [markResolved],
+    [labels, onAction],
   );
 
   const resetPreview = useCallback(() => setFocusedStageId(undefined), []);
-
   return {
     selectedStageId,
     activeStageId,
     previewStageId: activeStageId,
     selectedRangeId,
     announce,
-    isExampleResolved,
     selectStage,
     focusStage: setFocusedStageId,
     resetPreview,

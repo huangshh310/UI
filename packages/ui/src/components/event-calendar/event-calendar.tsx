@@ -1,15 +1,14 @@
 "use client";
 
-import { useId, useState } from "react";
+/**
+ * EventCalendar：月 / 周 / 日 / 议程四视图的日程表。日程由使用者提供（data，可经 adapter 转换），
+ * 组件负责视图切换、翻页、选中详情与加载 / 空 / 错误状态；视图、日期与选中日程均支持受控与非受控。
+ */
 import { cn } from "@matt-ui/utils";
+import { useCallback, useMemo, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { ecStartOfDay } from "./event-calendar-date.js";
 import { EventCalendarDetailStrip, EventCalendarToolbar } from "./event-calendar-toolbar.js";
-import type {
-  CalendarEvent,
-  EventCalendarProps,
-  EventCalendarView,
-} from "./event-calendar.types.js";
-import { eventCalendarShellVariants } from "./event-calendar.variants.js";
 import {
   EventCalendarAgendaView,
   EventCalendarDayView,
@@ -17,64 +16,104 @@ import {
   EventCalendarWeekView,
   type EventCalendarViewProps,
 } from "./event-calendar-views.js";
+import {
+  createDefaultFormatDate,
+  DEFAULT_EVENT_CALENDAR_LABELS,
+  type EventCalendarText,
+} from "./event-calendar.model.js";
+import type {
+  EventCalendarBaseProps,
+  EventCalendarItem,
+  EventCalendarProps,
+  EventCalendarView,
+} from "./event-calendar.types.js";
+import { eventCalendarShellVariants } from "./event-calendar.variants.js";
 
-const EC_DEFAULT_DATE = new Date(2026, 4, 12);
+const EMPTY_EVENTS: EventCalendarItem[] = [];
 
-function splitEventCalendarProps(props: EventCalendarProps) {
+/** 受控/非受控通用状态：controlled 为 undefined 时走内部状态 */
+const useControllable = <T,>(
+  controlled: T | undefined,
+  initial: T,
+  onChange?: (next: T) => void,
+): [T, (next: T) => void] => {
+  const [inner, setInner] = useState(initial);
+  const set = useCallback(
+    (next: T) => {
+      if (controlled === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [controlled, onChange],
+  );
+  return [controlled === undefined ? inner : controlled, set];
+};
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: EventCalendarProps<TSource>) {
   const {
-    events,
-    size = "default",
-    showDetailPanel = true,
-    heading,
-    onCreateEvent,
-    className,
-    "aria-label": ariaLabel,
-    view: _v,
-    defaultView: _dv,
-    onViewChange: _ov,
-    date: _d,
-    defaultDate: _dd,
-    onDateChange: _od,
-    today: _t,
-    onEventClick: _oe,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    view: _view,
+    defaultView: _defaultView,
+    onViewChange: _onViewChange,
+    date: _date,
+    defaultDate: _defaultDate,
+    onDateChange: _onDateChange,
+    today: _today,
+    selectedEventId: _selectedEventId,
+    defaultSelectedEventId: _defaultSelectedEventId,
+    onSelectedEventChange: _onSelectedEventChange,
+    onEventClick: _onEventClick,
+    onCreateEvent: _onCreateEvent,
+    size: _size,
+    showDetailPanel: _showDetailPanel,
+    heading: _heading,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
     ...rest
   } = props;
-  return { events, size, showDetailPanel, heading, onCreateEvent, className, ariaLabel, rest };
+  return rest;
 }
 
-function useEventCalendarState(props: EventCalendarProps) {
-  const initialDate = props.defaultDate ?? props.events[0]?.start ?? EC_DEFAULT_DATE;
-  const [internalView, setInternalView] = useState<EventCalendarView>(props.defaultView ?? "month");
-  const [internalDate, setInternalDate] = useState<Date>(() => ecStartOfDay(initialDate));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  const activeView = props.view ?? internalView;
-  const activeDate = props.date ?? internalDate;
-  const todayDate = props.today ?? initialDate;
-
-  const setView = (next: EventCalendarView) => {
-    if (props.view === undefined) setInternalView(next);
-    props.onViewChange?.(next);
-  };
-  const setDate = (next: Date) => {
-    const normalized = ecStartOfDay(next);
-    if (props.date === undefined) setInternalDate(normalized);
-    props.onDateChange?.(normalized);
-  };
-  const onSelectEvent = (event: CalendarEvent) => {
-    setSelectedId((prev) => (prev === event.id ? null : event.id));
+function useEventCalendarState(props: EventCalendarBaseProps) {
+  const [now] = useState(() => new Date());
+  const todayDate = ecStartOfDay(props.today ?? now);
+  const [view, setView] = useControllable<EventCalendarView>(
+    props.view,
+    props.defaultView ?? "month",
+    props.onViewChange,
+  );
+  const [date, setRawDate] = useControllable<Date>(
+    props.date,
+    ecStartOfDay(props.defaultDate ?? todayDate),
+    props.onDateChange,
+  );
+  const [selectedId, setSelectedId] = useControllable<string | null>(
+    props.selectedEventId,
+    props.defaultSelectedEventId ?? null,
+    props.onSelectedEventChange,
+  );
+  const onSelectEvent = (event: EventCalendarItem) => {
+    setSelectedId(selectedId === event.id ? null : event.id);
     props.onEventClick?.(event);
   };
-  return {
-    activeView,
-    activeDate,
-    todayDate,
-    selectedId,
-    setSelectedId,
-    setView,
-    setDate,
-    onSelectEvent,
-  };
+  const setDate = (next: Date) => setRawDate(ecStartOfDay(next));
+  return { view, date, todayDate, selectedId, setSelectedId, setView, setDate, onSelectEvent };
+}
+
+function useCalendarText(props: EventCalendarBaseProps): EventCalendarText {
+  const { labels: labelsProp, formatDate } = props;
+  return useMemo(() => {
+    const labels = { ...DEFAULT_EVENT_CALENDAR_LABELS, ...labelsProp };
+    return { labels, formatDate: formatDate ?? createDefaultFormatDate(labels.weekdays) };
+  }, [labelsProp, formatDate]);
 }
 
 function EventCalendarActiveBody({
@@ -90,44 +129,109 @@ function EventCalendarActiveBody({
   return <EventCalendarMonthView {...viewProps} />;
 }
 
-export function EventCalendar(props: EventCalendarProps) {
-  const { events, size, showDetailPanel, heading, onCreateEvent, className, ariaLabel, rest } =
-    splitEventCalendarProps(props);
-  const landmarkId = useId();
-  const state = useEventCalendarState(props);
-  const selectedEvent = showDetailPanel
-    ? (events.find((ev) => ev.id === state.selectedId) ?? null)
-    : null;
+function resolveSelectedEvent(
+  events: EventCalendarItem[],
+  selectedId: string | null,
+  showDetailPanel: boolean | undefined,
+  status: ReturnType<typeof resolveDataStatus>,
+) {
+  if (showDetailPanel === false || status !== "success") return null;
+  return events.find((ev) => ev.id === selectedId) ?? null;
+}
+
+interface EventCalendarContentProps<TSource> {
+  props: EventCalendarProps<TSource>;
+  status: ReturnType<typeof resolveDataStatus>;
+  events: EventCalendarItem[];
+  size: "default" | "compact";
+  text: EventCalendarText;
+  state: ReturnType<typeof useEventCalendarState>;
+}
+
+function EventCalendarContent<TSource>({
+  props,
+  status,
+  events,
+  size,
+  text,
+  state,
+}: EventCalendarContentProps<TSource>) {
+  const selectedEvent = resolveSelectedEvent(
+    events,
+    state.selectedId,
+    props.showDetailPanel,
+    status,
+  );
   const viewProps: EventCalendarViewProps = {
-    anchorDate: state.activeDate,
+    anchorDate: state.date,
     todayDate: state.todayDate,
     events,
     selectedId: state.selectedId,
     compact: size === "compact",
     onSelectEvent: state.onSelectEvent,
+    text,
   };
+  return (
+    <>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={text.labels}
+        skeletonRows={6}
+        className="m-4 w-auto"
+      >
+        <EventCalendarActiveBody view={state.view} viewProps={viewProps} />
+      </DataState>
+      {selectedEvent ? (
+        <EventCalendarDetailStrip
+          event={selectedEvent}
+          onClose={() => state.setSelectedId(null)}
+          text={text}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function EventCalendar<TSource = EventCalendarItem[]>(props: EventCalendarProps<TSource>) {
+  const events = useAdaptedData(props) ?? EMPTY_EVENTS;
+  const status = resolveDataStatus(props.status, events.length === 0);
+  const size = props.size ?? "default";
+  const text = useCalendarText(props);
+  const state = useEventCalendarState(props);
 
   return (
-    <section
+    <article
       data-slot="event-calendar"
-      data-view={state.activeView}
-      aria-label={ariaLabel ?? `事件日程表 ${landmarkId}`}
-      className={cn(eventCalendarShellVariants({ size }), className)}
-      {...rest}
+      data-view={state.view}
+      data-status={status}
+      aria-label={text.labels.region}
+      aria-busy={status === "loading" || undefined}
+      className={cn(eventCalendarShellVariants({ size }), props.className)}
+      {...nativeSectionProps(props)}
     >
       <EventCalendarToolbar
-        activeDate={state.activeDate}
-        activeView={state.activeView}
+        activeDate={state.date}
+        activeView={state.view}
         todayDate={state.todayDate}
-        heading={heading}
+        heading={props.heading}
         onSetDate={state.setDate}
         onSetView={state.setView}
-        onCreateEvent={onCreateEvent}
+        onCreateEvent={props.onCreateEvent}
+        text={text}
       />
-      <EventCalendarActiveBody view={state.activeView} viewProps={viewProps} />
-      {selectedEvent ? (
-        <EventCalendarDetailStrip event={selectedEvent} onClose={() => state.setSelectedId(null)} />
-      ) : null}
-    </section>
+      <EventCalendarContent
+        props={props}
+        status={status}
+        events={events}
+        size={size}
+        text={text}
+        state={state}
+      />
+    </article>
   );
 }

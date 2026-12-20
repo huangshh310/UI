@@ -21,6 +21,7 @@ interface LogProps {
   active: string | null;
   events: Omit<StreamEvents, "jump">;
 }
+
 function useStreamScroll(props: LogProps, ref: RefObject<HTMLDivElement | null>) {
   const follow = useRef(true);
   const [seen, setSeen] = useState<string>();
@@ -47,6 +48,7 @@ function useStreamScroll(props: LogProps, ref: RefObject<HTMLDivElement | null>)
     : 0;
   return { unread, above, measure, bottom };
 }
+
 function revealStreamRow(el: HTMLElement, row: HTMLElement) {
   const viewport = el.getBoundingClientRect();
   const box = row.getBoundingClientRect();
@@ -56,6 +58,7 @@ function revealStreamRow(el: HTMLElement, row: HTMLElement) {
     el.scrollTop += Math.min(end - viewport.bottom + 16, box.top - viewport.top - 8);
   else if (box.top < viewport.top + 12) el.scrollTop += box.top - viewport.top - 12;
 }
+
 function useStreamNavigation(
   props: LogProps,
   ref: RefObject<HTMLDivElement | null>,
@@ -80,6 +83,7 @@ function useStreamNavigation(
   }, [ref, positions, selected]);
   return { positions, current, setFocus, jump };
 }
+
 function navigateLog(
   e: KeyboardEvent<HTMLDivElement>,
   props: LogProps,
@@ -103,6 +107,7 @@ function navigateLog(
   e.preventDefault();
   jump(props.messages[keys[e.key]!]!.id);
 }
+
 function renderMessages(props: LogProps, nav: ReturnType<typeof useStreamNavigation>) {
   const { messages, active, selected } = props;
   const events = { ...props.events, jump: nav.jump };
@@ -127,6 +132,7 @@ function renderMessages(props: LogProps, nav: ReturnType<typeof useStreamNavigat
     );
   });
 }
+
 export function StreamLog(props: LogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const scroll = useStreamScroll(props, ref);
@@ -169,7 +175,7 @@ export function StreamLog(props: LogProps) {
           )}
         >
           <ArrowDown aria-hidden size={13} />
-          {scroll.unread} 条新消息
+          {props.events.labels.unreadMessages(scroll.unread)}
         </button>
       )}
     </div>

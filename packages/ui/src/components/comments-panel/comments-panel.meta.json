@@ -1,6 +1,7 @@
 {
   "name": "comments-panel",
   "title": "Comments Panel",
-  "description": "带筛选、可运行与撤销 /edit 指令、逐条解决和固定输入区的评论列表面板。",
-  "categories": ["ai"]
+  "description": "评论列表面板：评论由使用者提供并可经 adapter 转换，支持受控筛选与排序、运行与撤销 /edit 指令、逐条解决、固定输入区与加载/空/错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

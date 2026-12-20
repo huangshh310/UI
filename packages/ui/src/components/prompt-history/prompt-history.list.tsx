@@ -3,7 +3,7 @@
 import { type CSSProperties, type KeyboardEvent, useRef } from "react";
 import type { LaidOutTurn, PromptGraphLayout } from "./prompt-history.graph.js";
 import { PromptHistoryRow } from "./prompt-history.row.js";
-import type { PromptHistoryProps } from "./prompt-history.types.js";
+import type { PromptHistoryBaseProps, PromptHistoryLabels } from "./prompt-history.types.js";
 
 function PromptRailSvg({ layout }: { layout: PromptGraphLayout }) {
   return (
@@ -48,7 +48,8 @@ function resolveKeyTarget(key: string, rowIndex: number, count: number): number 
 
 function BoundPromptRow(props: {
   row: LaidOutTurn;
-  rootProps: PromptHistoryProps;
+  rootProps: PromptHistoryBaseProps;
+  labels: PromptHistoryLabels;
   activeTabId: string | null;
   editingId: string | null;
   pinnedSet: ReadonlySet<string>;
@@ -60,8 +61,8 @@ function BoundPromptRow(props: {
   bindNode: (node: HTMLButtonElement | null) => void;
   onCompare: (row: LaidOutTurn) => void;
 }) {
-  const { row, rootProps, activeTabId, editingId, pinnedSet, formatCost } = props;
-  const agent = rootProps.agent ?? { id: "assistant", name: "Assistant" };
+  const { row, rootProps, labels, activeTabId, editingId, pinnedSet, formatCost } = props;
+  const agent = rootProps.agent ?? { id: "assistant", name: labels.agentName };
   const draft = rootProps.draft;
 
   return (
@@ -86,7 +87,8 @@ function BoundPromptRow(props: {
       bindNode={props.bindNode}
       onTogglePin={rootProps.onTogglePin}
       onCompare={props.onCompare}
-      onRetry={rootProps.onRetry}
+      onRetryPrompt={rootProps.onRetryPrompt}
+      labels={labels}
     />
   );
 }
@@ -94,8 +96,8 @@ function BoundPromptRow(props: {
 export interface PromptHistoryListProps {
   headingId: string;
   layout: PromptGraphLayout;
-  totalTurnCount: number;
-  rootProps: PromptHistoryProps;
+  rootProps: PromptHistoryBaseProps;
+  labels: PromptHistoryLabels;
   editingId: string | null;
   focusId: string | null;
   pinnedSet: ReadonlySet<string>;
@@ -147,6 +149,7 @@ function PromptHistoryFilledList(props: PromptHistoryListProps) {
           key={row.turn.id}
           row={row}
           rootProps={rootProps}
+          labels={props.labels}
           activeTabId={activeTabId}
           editingId={editingId}
           pinnedSet={pinnedSet}
@@ -176,8 +179,12 @@ function PromptHistoryFilledList(props: PromptHistoryListProps) {
 export function PromptHistoryList(props: PromptHistoryListProps) {
   if (props.layout.rows.length === 0) {
     return (
-      <p className="m-0 px-4 py-7 text-center text-[13px]" style={{ color: "var(--ph-muted)" }}>
-        {props.totalTurnCount === 0 ? "暂无提示词历史" : "当前筛选条件下无匹配提示词"}
+      <p
+        data-slot="prompt-history-no-matches"
+        className="m-0 px-4 py-7 text-center text-[13px]"
+        style={{ color: "var(--ph-muted)" }}
+      >
+        {props.labels.noMatches}
       </p>
     );
   }

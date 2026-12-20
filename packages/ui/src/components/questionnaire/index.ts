@@ -5,6 +5,7 @@ export { Questionnaire } from "./questionnaire.js";
 export type {
   QuestionItem,
   QuestionnaireAnswers,
+  QuestionnaireLabels,
   QuestionnaireProps,
   QuestionOption,
   QuestionType,

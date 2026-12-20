@@ -67,4 +67,43 @@ describe("SegmentedControl", () => {
     await user.keyboard("{ArrowRight}");
     expect(onValueChange).toHaveBeenCalledWith("month");
   });
+
+  it("受控模式只回调不自行切换，disabled 禁用全部分段", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(val: string) => void>();
+    const items = [
+      { value: "list", label: "列表" },
+      { value: "board", label: "看板" },
+    ];
+    const { rerender } = render(
+      <SegmentedControl
+        items={items}
+        value="list"
+        onValueChange={onValueChange}
+        ariaLabel="视图"
+      />,
+    );
+
+    await user.click(screen.getByRole("radio", { name: "看板" }));
+    expect(onValueChange).toHaveBeenCalledWith("board");
+    expect(screen.getByRole("radio", { name: "列表" }).getAttribute("aria-checked")).toBe("true");
+
+    rerender(
+      <SegmentedControl
+        items={items}
+        value="board"
+        onValueChange={onValueChange}
+        ariaLabel="视图"
+      />,
+    );
+    expect(screen.getByRole("radio", { name: "看板" }).getAttribute("aria-checked")).toBe("true");
+
+    rerender(
+      <SegmentedControl items={items} value="board" onValueChange={onValueChange} disabled />,
+    );
+    expect(
+      screen.getByRole("radiogroup", { name: "分段切换器" }).getAttribute("aria-disabled"),
+    ).toBe("true");
+    expect((screen.getByRole("radio", { name: "列表" }) as HTMLButtonElement).disabled).toBe(true);
+  });
 });

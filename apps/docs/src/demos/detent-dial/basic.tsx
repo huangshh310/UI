@@ -3,4 +3,6 @@
  */
 import { DetentDial } from "@matt-ui/ui/catalog";
 
-export const DetentDialBasic = () => <DetentDial fit />;
+const DetentDialBasic = () => <DetentDial fit />;
+
+export default DetentDialBasic;

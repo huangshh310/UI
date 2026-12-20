@@ -58,4 +58,32 @@ describe("SelectionBasket", () => {
     expect(toolbar.getAttribute("data-variant")).toBe("inverted");
     expect((screen.getByRole("button", { name: "导出" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("labels 覆盖内部文案，未提供回调时不渲染全选与清空入口", async () => {
+    const user = userEvent.setup();
+    const onSelectAll = vi.fn<() => void>();
+    const { rerender } = render(
+      <SelectionBasket
+        count={2}
+        totalCount={5}
+        floating={false}
+        actions={[]}
+        onSelectAll={onSelectAll}
+        labels={{
+          toolbar: "Bulk actions",
+          selected: (count) => `${count} selected`,
+          selectAll: (total) => `Select all ${total}`,
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("toolbar", { name: "Bulk actions" })).toBeTruthy();
+    expect(screen.getByText("2 selected")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "清空" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Select all 5" }));
+    expect(onSelectAll).toHaveBeenCalledTimes(1);
+
+    rerender(<SelectionBasket count={2} totalCount={5} floating={false} actions={[]} />);
+    expect(screen.queryByRole("button", { name: "全选 (5)" })).toBeNull();
+  });
 });

@@ -3,4 +3,6 @@
  */
 import { DirectionAwareTiles } from "@matt-ui/ui/catalog";
 
-export const DirectionAwareTilesBasic = () => <DirectionAwareTiles fit />;
+const DirectionAwareTilesBasic = () => <DirectionAwareTiles fit />;
+
+export default DirectionAwareTilesBasic;

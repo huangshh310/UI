@@ -1,10 +1,18 @@
-import type { ComponentProps } from "react";
+/**
+ * EventCalendar 的类型定义：日程条目、视图、文案与 Props。
+ */
+import type { ComponentProps, ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "../data-state/index.js";
 
 export type EventCalendarView = "month" | "week" | "day" | "agenda";
 
 export type EventCalendarTone = "signal" | "info" | "success" | "warning" | "destructive";
 
-export interface CalendarEvent {
+/** 日期格式：month 年月标题、day 完整日期、short 月日、badge 月日加星期、time 时刻 */
+export type EventCalendarDateFormat = "month" | "day" | "short" | "badge" | "time";
+
+/** 一条日程 */
+export interface EventCalendarItem {
   /** 唯一标识 */
   id: string;
   /** 日程标题 */
@@ -25,9 +33,43 @@ export interface CalendarEvent {
   description?: string;
 }
 
-export interface EventCalendarProps extends Omit<ComponentProps<"section">, "defaultValue"> {
-  /** 日程事件列表 */
-  events: CalendarEvent[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface EventCalendarLabels extends DataStateLabels {
+  /** 日历区域的可访问名称 */
+  region: string;
+  /** 回到今天按钮 */
+  today: string;
+  /** 上一期按钮的可访问名称 */
+  previous: string;
+  /** 下一期按钮的可访问名称 */
+  next: string;
+  /** 视图切换分组的说明 */
+  viewGroup: string;
+  /** 各视图按钮文字 */
+  viewMonth: string;
+  viewWeek: string;
+  viewDay: string;
+  viewAgenda: string;
+  /** 新建日程按钮 */
+  createEvent: string;
+  /** 关闭详情按钮的可访问名称 */
+  closeDetail: string;
+  /** 全天日程的时间文案 */
+  allDay: string;
+  /** 周一至周日的星期名称 */
+  weekdays: readonly [string, string, string, string, string, string, string];
+  /** 日视图的日程计数 */
+  dayCount: (count: number) => string;
+  /** 日视图当日无日程 */
+  dayEmpty: string;
+  /** 议程视图当月无日程 */
+  agendaEmpty: string;
+  /** 月视图单元格溢出计数的可访问名称 */
+  more: (count: number) => string;
+}
+
+export interface EventCalendarBaseProps
+  extends Omit<ComponentProps<"article">, "defaultValue" | "children">, DataStatusProps {
   /** 受控视图模式 */
   view?: EventCalendarView;
   /** 非受控初始视图（默认 "month"） */
@@ -36,20 +78,33 @@ export interface EventCalendarProps extends Omit<ComponentProps<"section">, "def
   onViewChange?: (view: EventCalendarView) => void;
   /** 受控基准日期 */
   date?: Date;
-  /** 非受控初始日期（默认 2026-05-12 或首个事件日期） */
+  /** 非受控初始日期（默认 today） */
   defaultDate?: Date;
   /** 日期翻页或回到今天时的回调 */
   onDateChange?: (date: Date) => void;
-  /** 参照“今天”的日期（用于高亮与跳转，避免 SSR 水合不一致） */
+  /** 参照「今天」的日期，用于高亮与回到今天；省略时取当前时间（SSR 场景建议显式传入避免水合差异） */
   today?: Date;
-  /** 点击日程胶囊时的回调 */
-  onEventClick?: (event: CalendarEvent) => void;
-  /** 点击新建日程按钮时的回调（提供后显示新建按钮） */
+  /** 受控的选中日程 id；null 表示未选中 */
+  selectedEventId?: string | null;
+  /** 非受控的初始选中日程 id */
+  defaultSelectedEventId?: string | null;
+  /** 选中日程变化时触发；再次点击已选日程或关闭详情时为 null */
+  onSelectedEventChange?: (id: string | null) => void;
+  /** 点击日程时的回调 */
+  onEventClick?: (event: EventCalendarItem) => void;
+  /** 点击新建日程按钮时的回调（提供后显示新建按钮），回传当前基准日期 */
   onCreateEvent?: (date: Date) => void;
   /** 面板密度 */
   size?: "default" | "compact";
   /** 是否在底部展示选中日程的快速详情条（默认 true） */
   showDetailPanel?: boolean;
-  /** 自定义标题文案（省略时自动显示当前年月/周次） */
-  heading?: string;
+  /** 自定义标题（省略时按视图显示当前年月、周次或日期） */
+  heading?: ReactNode;
+  /** 覆盖日期与时刻格式化；默认实现不依赖运行环境地区 */
+  formatDate?: (date: Date, format: EventCalendarDateFormat) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<EventCalendarLabels>;
 }
+
+export type EventCalendarProps<TSource = EventCalendarItem[]> = EventCalendarBaseProps &
+  DataSourceProps<EventCalendarItem[], TSource>;

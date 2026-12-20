@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryPanel, type MemoryPanelItem } from "../../index.js";
 
 afterEach(cleanup);
@@ -15,7 +15,7 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 describe("MemoryPanel", () => {
   it("按指定顺序分组，不丢失额外分类，搜索忽略大小写且只匹配正文", async () => {
     const user = userEvent.setup();
-    render(<MemoryPanel memories={memories} categories={["工作", "学习", "工作"]} />);
+    render(<MemoryPanel defaultData={memories} categories={["工作", "学习", "工作"]} />);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "工作",
       "偏好",
@@ -34,11 +34,17 @@ describe("MemoryPanel", () => {
     expect(document.activeElement).toBe(button("搜索记忆"));
     expect(screen.getByRole("radio", { name: /全部/, checked: true })).toBeTruthy();
   });
+
   it("在当前分类新增非空多行记忆，保存后保持分类，重新传入初始值不重置", async () => {
     const user = userEvent.setup();
     const added: MemoryPanelItem[] = [];
     const { rerender } = render(
-      <MemoryPanel memories={memories} addedSource="手动" onAdd={(item) => added.push(item)} />,
+      <MemoryPanel
+        defaultData={memories}
+        addedSource="手动"
+        formatDate={() => "12-20"}
+        onAdd={(item) => added.push(item)}
+      />,
     );
     await user.click(screen.getByRole("radio", { name: /工作/ }));
     await user.click(button("新建记忆"));
@@ -49,20 +55,21 @@ describe("MemoryPanel", () => {
       category: "工作",
       text: "交付\n清单",
       source: "手动",
-      date: expect.any(String),
+      date: "12-20",
       id: expect.any(String),
     });
-    rerender(<MemoryPanel memories={[]} />);
+    rerender(<MemoryPanel defaultData={[]} />);
     expect(screen.getByRole("radio", { name: /工作/, checked: true })).toBeTruthy();
     expect(button(/编辑.*交付/)).toBeTruthy();
     expect(memories).toHaveLength(3);
   });
+
   it("关闭使用不删除历史，暂停和编辑互不覆盖，Esc 放弃改写", async () => {
     const user = userEvent.setup();
     const events: unknown[][] = [];
     render(
       <MemoryPanel
-        memories={memories}
+        defaultData={memories}
         onEdit={(...args) => events.push(args)}
         onPause={(...args) => events.push(args)}
         onEnabledChange={(v) => events.push([v])}
@@ -80,25 +87,27 @@ describe("MemoryPanel", () => {
     expect(button(/暂停.*周一发布/)).toBeTruthy();
     expect(events).toEqual([[false], ["b", false], ["b", "周一发布"]]);
   });
+
   it("受控列表和总开关以外部数据为准，回调提供完整列表", async () => {
     const user = userEvent.setup();
     const changes: MemoryPanelItem[][] = [];
     const toggles: boolean[] = [];
     const props = {
-      onChange: (next: MemoryPanelItem[]) => changes.push(next),
+      onDataChange: (next: MemoryPanelItem[]) => changes.push(next),
       onEnabledChange: (v: boolean) => toggles.push(v),
     };
-    const { rerender } = render(<MemoryPanel {...props} memories={memories} enabled={false} />);
+    const { rerender } = render(<MemoryPanel {...props} data={memories} enabled={false} />);
     await user.click(screen.getByRole("switch"));
     await user.click(button(/暂停.*先给/));
     expect(screen.getByRole("switch", { checked: false })).toBeTruthy();
     expect(button(/暂停.*先给/)).toBeTruthy();
     expect(toggles).toEqual([true]);
     expect(changes[0]).toEqual([{ ...memories[0], paused: true }, ...memories.slice(1)]);
-    rerender(<MemoryPanel {...props} memories={changes[0]!} enabled />);
+    rerender(<MemoryPanel {...props} data={changes[0]!} enabled />);
     expect(button(/恢复.*先给/)).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("2 条已暂停");
   });
+
   it("遗忘后撤销恢复原位和元数据，不覆盖期间的其他编辑", async () => {
     const user = userEvent.setup();
     const forgotten: string[] = [];
@@ -106,7 +115,7 @@ describe("MemoryPanel", () => {
     let clicks = 0;
     render(
       <MemoryPanel
-        memories={memories}
+        defaultData={memories}
         onForget={(id) => forgotten.push(id)}
         onRestore={(m) => restored.push(m)}
         action={{
@@ -129,18 +138,20 @@ describe("MemoryPanel", () => {
     await user.click(button("导出"));
     expect(clicks).toBe(1);
   });
+
   it("连续遗忘只撤销最近一条，零撤销时间直接恢复底部操作", async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<MemoryPanel memories={memories} />);
+    const { rerender } = render(<MemoryPanel defaultData={memories} />);
     await user.click(button(/遗忘.*先给/));
     await user.click(button(/遗忘.*React/));
     await user.click(button("撤销"));
     expect(button(/编辑.*React/)).toBeTruthy();
     expect(screen.queryByText("先给结论")).toBeNull();
-    rerender(<MemoryPanel memories={memories} undoFor={0} />);
+    rerender(<MemoryPanel defaultData={memories} undoFor={0} />);
     await user.click(button(/遗忘.*React/));
     expect(screen.queryByRole("button", { name: "撤销" })).toBeNull();
   });
+
   it("空列表可直接创建第一条，透传根节点引用并允许分类名与对象属性同名", async () => {
     const user = userEvent.setup();
     const ref = createRef<HTMLFieldSetElement>();
@@ -148,7 +159,7 @@ describe("MemoryPanel", () => {
       <MemoryPanel
         ref={ref}
         title="个人资料"
-        memories={[]}
+        defaultData={[]}
         categories={["constructor", "__proto__"]}
       />,
     );
@@ -161,5 +172,50 @@ describe("MemoryPanel", () => {
     );
     await user.type(screen.getByRole("textbox"), "第一条{Enter}");
     expect(screen.getByRole("heading", { name: "__proto__" })).toBeTruthy();
+  });
+
+  it("支持 adapter 转换、loading/empty/error 状态与 labels 覆盖", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    interface RawFact {
+      key: string;
+      group: string;
+      content: string;
+    }
+    const raw: RawFact[] = [{ key: "r1", group: "Profile", content: "Prefers concise replies" }];
+    const { rerender } = render(
+      <MemoryPanel
+        title="Assistant Memory"
+        data={raw}
+        adapter={(list) => list.map((r) => ({ id: r.key, category: r.group, text: r.content }))}
+        labels={{ useMemory: "Use memory", newMemory: "Add memory" }}
+      />,
+    );
+    expect(screen.getByText("Prefers concise replies")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Use memory" })).toBeTruthy();
+    expect(button("Add memory")).toBeTruthy();
+
+    rerender(
+      <MemoryPanel
+        title="Assistant Memory"
+        status="loading"
+        labels={{ loading: "Loading memories" }}
+      />,
+    );
+    expect(screen.getByText("Loading memories")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Assistant Memory" })).toBeTruthy();
+
+    rerender(
+      <MemoryPanel
+        title="Assistant Memory"
+        status="error"
+        error="Sync failed"
+        onRetry={onRetry}
+        labels={{ retry: "Try again" }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Sync failed");
+    await user.click(button("Try again"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

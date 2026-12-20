@@ -1,11 +1,6 @@
 /**
  * Cascader 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { CascaderAsync } from "@/demos/cascader/async";
-import { CascaderBasic } from "@/demos/cascader/basic";
-import { CascaderColumns } from "@/demos/cascader/columns";
-import { CascaderMulti } from "@/demos/cascader/multi";
-import { CascaderTree } from "@/demos/cascader/tree";
 import type { ComponentDoc } from "./registry.types";
 
 export const CASCADER_DOC: ComponentDoc = {
@@ -15,14 +10,6 @@ export const CASCADER_DOC: ComponentDoc = {
     "层级数据的分层选择器：下钻、多列与树三种布局，单选路径回显、多选级联勾选、异步加载与深度搜索。",
   category: "forms",
   registryName: "cascader",
-  dependencies: [
-    "@base-ui/react",
-    "@tanstack/react-virtual",
-    "class-variance-authority",
-    "lucide-react",
-    "clsx",
-    "tailwind-merge",
-  ],
   usage: `import { Cascader } from "@/components/ui/cascader";
 
 const items = [
@@ -47,7 +34,6 @@ export function Demo() {
       name: "基本用法",
       description: "drill 模式单选：点分支下钻、面包屑返回、叶子提交后触发器回显完整路径。",
       file: "cascader/basic.tsx",
-      Demo: CascaderBasic,
     },
     {
       slug: "cascader-multi",
@@ -55,28 +41,24 @@ export function Demo() {
       description:
         "multiple + cascade：分支行点击勾选整棵子树，半选态与祖先调和自动维护，芯片可逐个移除。",
       file: "cascader/multi.tsx",
-      Demo: CascaderMulti,
     },
     {
       slug: "cascader-tree",
       name: "tree 模式",
       description: "分支原地展开的 APG 树：右箭头展开或进入子行，左箭头收起或回到父级。",
       file: "cascader/tree.tsx",
-      Demo: CascaderTree,
     },
     {
       slug: "cascader-columns",
       name: "columns 模式",
       description: "Miller columns：打开的层级路径并排成列，回放列点击分支在该深度重建路径。",
       file: "cascader/columns.tsx",
-      Demo: CascaderColumns,
     },
     {
       slug: "cascader-async",
       name: "异步层级与分页",
       description: "getChildren 按层取数：hasChildren 声明的分支点击时加载，hasMore 时追加分页行。",
       file: "cascader/async.tsx",
-      Demo: CascaderAsync,
     },
   ],
   api: [

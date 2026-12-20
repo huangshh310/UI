@@ -3,4 +3,6 @@
  */
 import { ProductCard } from "@matt-ui/ui/catalog";
 
-export const ProductCardBasic = () => <ProductCard fit />;
+const ProductCardBasic = () => <ProductCard fit />;
+
+export default ProductCardBasic;

@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  type KeyboardEvent,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useCallback, useRef, useState } from "react";
+import { type PickerRefs, usePickerDismissEffects } from "./model-picker.effects.js";
 import {
   type PickerModelSection,
   buildPickerSections,
@@ -19,10 +13,13 @@ import {
 import type {
   ModelPickerEffort,
   ModelPickerGroupLayout,
+  ModelPickerLabels,
   ModelPickerProps,
   PickerGroup,
   PickerModel,
 } from "./model-picker.types.js";
+
+const EMPTY_MODELS: readonly PickerModel[] = [];
 
 export interface ModelPickerController {
   open: boolean;
@@ -57,15 +54,12 @@ export interface ModelPickerController {
   onWebSearchToggle: () => void;
 }
 
-interface PickerRefs {
-  rootRef: RefObject<HTMLDivElement | null>;
-  triggerRef: RefObject<HTMLButtonElement | null>;
-  listboxRef: RefObject<HTMLDivElement | null>;
-}
-
-const EFFORT_LABELS: Record<ModelPickerEffort, string> = { low: "低", medium: "中", high: "高" };
-
-function usePickerSettingsState(props: ModelPickerProps, setAnnounce: (msg: string) => void) {
+function usePickerSettingsState(
+  props: ModelPickerProps,
+  labels: ModelPickerLabels,
+  setAnnounce: (msg: string) => void,
+) {
+  const locked = Boolean(props.disabled || props.readOnly);
   const [innerThinking, setInnerThinking] = useState(props.defaultThinking ?? false);
   const [innerEffort, setInnerEffort] = useState<ModelPickerEffort>(
     props.defaultEffort ?? "medium",
@@ -76,66 +70,38 @@ function usePickerSettingsState(props: ModelPickerProps, setAnnounce: (msg: stri
   const webSearch = props.webSearch ?? innerWebSearch;
 
   const onThinkingToggle = useCallback(() => {
+    if (locked) return;
     const next = !thinking;
     if (props.thinking === undefined) setInnerThinking(next);
     props.onThinkingChange?.(next);
-    setAnnounce(next ? `已开启深度思考（推理强度：${EFFORT_LABELS[effort]}）` : "已关闭深度思考");
-  }, [effort, props, setAnnounce, thinking]);
+    setAnnounce(
+      next ? labels.announceThinkingOn(labels.effortOptions[effort]) : labels.announceThinkingOff,
+    );
+  }, [effort, labels, locked, props, setAnnounce, thinking]);
 
   const onEffortSelect = useCallback(
     (next: ModelPickerEffort) => {
+      if (locked) return;
       if (props.effort === undefined) setInnerEffort(next);
       props.onEffortChange?.(next);
-      setAnnounce(`推理强度已切换为${EFFORT_LABELS[next]}`);
+      setAnnounce(labels.announceEffort(labels.effortOptions[next]));
     },
-    [props, setAnnounce],
+    [labels, locked, props, setAnnounce],
   );
 
   const onWebSearchToggle = useCallback(() => {
+    if (locked) return;
     const next = !webSearch;
     if (props.webSearch === undefined) setInnerWebSearch(next);
     props.onWebSearchChange?.(next);
-    setAnnounce(next ? "已开启联网搜索" : "已关闭联网搜索");
-  }, [props, setAnnounce, webSearch]);
+    setAnnounce(next ? labels.announceWebSearchOn : labels.announceWebSearchOff);
+  }, [labels, locked, props, setAnnounce, webSearch]);
 
   return { thinking, effort, webSearch, onThinkingToggle, onEffortSelect, onWebSearchToggle };
 }
 
-function usePickerDismissEffects(
-  open: boolean,
-  setOpen: (next: boolean) => void,
-  focusListOnOpenRef: RefObject<boolean>,
-  refs: PickerRefs,
-) {
-  useEffect(() => {
-    if (!open || !focusListOnOpenRef.current) return;
-    focusListOnOpenRef.current = false;
-    refs.listboxRef.current?.focus();
-  }, [focusListOnOpenRef, open, refs.listboxRef]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const root = refs.rootRef.current;
-      if (root && !root.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      setOpen(false);
-      refs.triggerRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, refs.rootRef, refs.triggerRef, setOpen]);
-}
-
-function usePickerRawStates(props: ModelPickerProps) {
-  const [innerValue, setInnerValue] = useState(props.defaultValue ?? props.models[0]?.id ?? "");
+function usePickerRawStates(props: ModelPickerProps, models: readonly PickerModel[]) {
+  const [innerValue, setInnerValue] = useState(props.defaultValue ?? models[0]?.id ?? "");
   const [innerOpen, setInnerOpen] = useState(props.defaultOpen ?? false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [listFocused, setListFocused] = useState(false);
@@ -158,10 +124,10 @@ function usePickerRawStates(props: ModelPickerProps) {
 }
 
 function usePickerCoreState(props: ModelPickerProps) {
-  const raw = usePickerRawStates(props);
-  const groups = resolvePickerGroups(props.models, props.groups);
-  const selectedModel =
-    props.models.find((m) => m.id === (props.value ?? raw.innerValue)) ?? props.models[0];
+  const models = props.models ?? EMPTY_MODELS;
+  const raw = usePickerRawStates(props, models);
+  const groups = resolvePickerGroups(models, props.groups);
+  const selectedModel = models.find((m) => m.id === (props.value ?? raw.innerValue)) ?? models[0];
   const [innerGroup, setInnerGroup] = useState(() =>
     resolveDefaultGroupId(
       groups,
@@ -173,7 +139,7 @@ function usePickerCoreState(props: ModelPickerProps) {
   const groupLayout = props.groupLayout ?? "tabs";
   const activeGroupId = props.activeGroup ?? innerGroup;
   const { visibleModels, sections } = buildPickerSections(
-    props.models,
+    models,
     groups,
     groupLayout,
     activeGroupId,
@@ -236,38 +202,11 @@ function useOpenHandlers(props: ModelPickerProps, core: ReturnType<typeof usePic
   };
 }
 
-function useSelectionHandlers(
-  props: ModelPickerProps,
+function useListKeyHandler(
   core: ReturnType<typeof usePickerCoreState>,
-  setOpen: (next: boolean) => void,
-  refs: PickerRefs,
+  selectByVisibleIndex: (index: number, returnFocus?: boolean) => void,
 ) {
-  const selectGroup = useCallback(
-    (groupId: string) => {
-      if (props.activeGroup === undefined) core.setters.setInnerGroup(groupId);
-      props.onActiveGroupChange?.(groupId);
-      core.setters.setHoveredIndex(null);
-      core.setters.setActiveIndex(0);
-      const label = core.groups.find((g) => g.id === groupId)?.label ?? "全部";
-      core.setters.setAnnounce(`已切换分组为 ${label}`);
-    },
-    [core, props],
-  );
-
-  const selectByVisibleIndex = useCallback(
-    (index: number, returnFocus = false) => {
-      const target = core.visibleModels[index];
-      if (!target) return;
-      if (props.value === undefined) core.setters.setInnerValue(target.id);
-      props.onChange?.(target.id);
-      core.setters.setAnnounce(`已切换模型为 ${target.name}`);
-      setOpen(false);
-      if (returnFocus) refs.triggerRef.current?.focus();
-    },
-    [core, props, refs.triggerRef, setOpen],
-  );
-
-  const onListKeyDown = useCallback(
+  return useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
       const total = core.visibleModels.length;
       if (total === 0) return;
@@ -285,18 +224,54 @@ function useSelectionHandlers(
     },
     [core, selectByVisibleIndex],
   );
+}
 
+function useSelectionHandlers(
+  props: ModelPickerProps,
+  labels: ModelPickerLabels,
+  core: ReturnType<typeof usePickerCoreState>,
+  setOpen: (next: boolean) => void,
+  refs: PickerRefs,
+) {
+  const selectGroup = useCallback(
+    (groupId: string) => {
+      if (props.activeGroup === undefined) core.setters.setInnerGroup(groupId);
+      props.onActiveGroupChange?.(groupId);
+      core.setters.setHoveredIndex(null);
+      core.setters.setActiveIndex(0);
+      const label = core.groups.find((g) => g.id === groupId)?.label ?? labels.allGroup;
+      core.setters.setAnnounce(labels.announceGroup(label));
+    },
+    [core, labels, props],
+  );
+
+  const selectByVisibleIndex = useCallback(
+    (index: number, returnFocus = false) => {
+      if (props.disabled || props.readOnly) return;
+      const target = core.visibleModels[index];
+      if (!target) return;
+      if (props.value === undefined) core.setters.setInnerValue(target.id);
+      props.onChange?.(target.id);
+      core.setters.setAnnounce(labels.announceModel(target.name));
+      setOpen(false);
+      if (returnFocus) refs.triggerRef.current?.focus();
+    },
+    [core, labels, props, refs.triggerRef, setOpen],
+  );
+
+  const onListKeyDown = useListKeyHandler(core, selectByVisibleIndex);
   return { selectGroup, selectByVisibleIndex, onListKeyDown };
 }
 
 export function useModelPickerController(
   props: ModelPickerProps,
+  labels: ModelPickerLabels,
   refs: PickerRefs,
 ): ModelPickerController {
   const core = usePickerCoreState(props);
-  const settings = usePickerSettingsState(props, core.setters.setAnnounce);
+  const settings = usePickerSettingsState(props, labels, core.setters.setAnnounce);
   const { focusListOnOpenRef, ...openActions } = useOpenHandlers(props, core);
-  const selectionActions = useSelectionHandlers(props, core, openActions.setOpen, refs);
+  const selectionActions = useSelectionHandlers(props, labels, core, openActions.setOpen, refs);
 
   usePickerDismissEffects(core.open, openActions.setOpen, focusListOnOpenRef, refs);
 

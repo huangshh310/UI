@@ -12,15 +12,8 @@ import {
   TimelineSeparator,
   TimelineTitle,
 } from "@matt-ui/ui";
+import { STAGES } from "./data";
 import { useState } from "react";
-
-const STAGES = [
-  { title: "已下单", time: "12-08 09:41", note: "订单 #47218 · 微信支付成功" },
-  { title: "仓库拣货", time: "12-08 14:02", note: "华东 2 号仓 · 3 件商品" },
-  { title: "干线运输", time: "12-09 06:15", note: "沪杭干线 · 预计 4 小时" },
-  { title: "派送中", time: "", note: "骑手已接单" },
-  { title: "已签收", time: "", note: "" },
-];
 
 export default function TimelineBasicDemo() {
   const [value, setValue] = useState(3);

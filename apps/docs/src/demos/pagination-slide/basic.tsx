@@ -3,4 +3,6 @@
  */
 import { PaginationSlide } from "@matt-ui/ui/catalog";
 
-export const PaginationSlideBasic = () => <PaginationSlide fit />;
+const PaginationSlideBasic = () => <PaginationSlide fit />;
+
+export default PaginationSlideBasic;

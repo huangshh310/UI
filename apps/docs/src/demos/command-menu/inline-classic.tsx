@@ -1,7 +1,7 @@
 "use client";
 
 import { CommandMenu } from "@matt-ui/ui";
-import { INLINE_COMMAND_GROUPS } from "./inline-data";
+import { INLINE_COMMAND_GROUPS } from "./data";
 
 export default function CommandMenuInlineClassicDemo() {
   return (

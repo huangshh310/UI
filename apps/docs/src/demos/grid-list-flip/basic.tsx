@@ -3,4 +3,6 @@
  */
 import { GridListFlip } from "@matt-ui/ui/catalog";
 
-export const GridListFlipBasic = () => <GridListFlip fit />;
+const GridListFlipBasic = () => <GridListFlip fit />;
+
+export default GridListFlipBasic;

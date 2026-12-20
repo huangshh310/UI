@@ -3,13 +3,13 @@
 import { RouterModelLogo } from "./model-router.flow.js";
 import { formatTokenPrice, resolveModelColor } from "./model-router.logic.js";
 import { RollingValue } from "./model-router.roll.js";
-import type { ModelRouterSurface, RouterModel } from "./model-router.types.js";
+import type { RouterViewConfig } from "./model-router.state.js";
+import type { RouterModel } from "./model-router.types.js";
 
 interface RouterTableProps {
   models: readonly RouterModel[];
   displayShares: Record<string, number>;
-  surface: ModelRouterSurface;
-  currencySymbol: string;
+  view: RouterViewConfig;
   hoveredId: string | null;
   onHoverChange: (id: string | null) => void;
 }
@@ -19,7 +19,7 @@ interface RouterTableRowProps {
   index: number;
   share: number;
   showP95: boolean;
-  currencySymbol: string;
+  view: RouterViewConfig;
   isHovered: boolean;
   onEnter: () => void;
   onLeave: () => void;
@@ -46,8 +46,8 @@ function ShareMeterCell({ share, color }: { share: number; color: string }) {
 }
 
 function RouterTableRow(props: RouterTableRowProps) {
-  const { model, index, share, showP95, currencySymbol, isHovered, onEnter, onLeave } = props;
-  const color = resolveModelColor(model, index);
+  const { model, index, share, showP95, view, isHovered, onEnter, onLeave } = props;
+  const color = resolveModelColor(model, index, view.palette);
 
   return (
     <tr
@@ -70,17 +70,19 @@ function RouterTableRow(props: RouterTableRowProps) {
       <ShareMeterCell share={share} color={color} />
       {showP95 && (
         <td data-slot="model-router-p95" className="text-muted-foreground">
-          {model.p95.toFixed(2)} s
+          {model.p95.toFixed(2)} {view.labels.latencyUnit}
         </td>
       )}
-      <td className="text-muted-foreground">{formatTokenPrice(model.cost, currencySymbol)}</td>
+      <td className="text-muted-foreground">
+        {formatTokenPrice(model.cost, view.currencySymbol, view.formatValue)}
+      </td>
     </tr>
   );
 }
 
 export function RouterRoutesTable(props: RouterTableProps) {
-  const { models, displayShares, surface, currencySymbol, hoveredId, onHoverChange } = props;
-  const showP95 = surface === "clean";
+  const { models, displayShares, view, hoveredId, onHoverChange } = props;
+  const showP95 = view.surface === "clean";
 
   return (
     <table
@@ -91,15 +93,15 @@ export function RouterRoutesTable(props: RouterTableProps) {
       <thead>
         <tr className="text-muted-foreground">
           <th scope="col" className="text-foreground">
-            路由
+            {view.labels.routeColumn}
           </th>
-          <th scope="col">占比</th>
+          <th scope="col">{view.labels.shareColumn}</th>
           {showP95 && (
             <th scope="col" data-slot="model-router-p95">
-              p95
+              {view.labels.p95Column}
             </th>
           )}
-          <th scope="col">{currencySymbol} / 1K</th>
+          <th scope="col">{view.labels.costColumn(view.currencySymbol)}</th>
         </tr>
       </thead>
       <tbody>
@@ -110,7 +112,7 @@ export function RouterRoutesTable(props: RouterTableProps) {
             index={index}
             share={displayShares[model.id] ?? 0}
             showP95={showP95}
-            currencySymbol={currencySymbol}
+            view={view}
             isHovered={hoveredId === model.id}
             onEnter={() => onHoverChange(model.id)}
             onLeave={() => onHoverChange(null)}

@@ -1,9 +1,8 @@
-import { motion, useReducedMotion } from "motion/react";
-import { RotateCcw, RotateCw } from "lucide-react";
 import { cn } from "@matt-ui/utils";
-import { ledgerRelativeTime } from "./agent-ledger.model.js";
+import { RotateCcw, RotateCw } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import type { AgentLedgerLabels, LedgerEntry } from "./agent-ledger.types.js";
 import { ledgerInitial, ledgerStates } from "./agent-ledger.variants.js";
-import type { LedgerEntry } from "./agent-ledger.types.js";
 
 export interface LedgerRowState {
   undone: boolean;
@@ -13,10 +12,18 @@ export interface LedgerRowState {
   dependentCount: number;
 }
 
+export interface LedgerRowView {
+  labels: AgentLedgerLabels;
+  formatDate: (at: number, now: number) => string;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
 interface LedgerRowProps {
   entry: LedgerEntry;
   state: LedgerRowState;
   now: number;
+  view: LedgerRowView;
   onUndo: (id: string) => void;
   onRedo: (id: string) => void;
   onPoint: (id: string | null) => void;
@@ -27,14 +34,14 @@ export function LedgerIcon({ entry }: { entry: LedgerEntry }) {
   return (
     <span
       aria-hidden="true"
-      className="text-[11px] font-semibold leading-none text-muted-foreground"
+      className="text-[11px] leading-none font-semibold text-muted-foreground"
     >
       {ledgerInitial(entry)}
     </span>
   );
 }
 
-function LedgerChange({ entry }: { entry: LedgerEntry }) {
+function LedgerChange({ entry, labels }: { entry: LedgerEntry; labels: AgentLedgerLabels }) {
   if (entry.change) {
     const [before, after] = entry.change;
     return (
@@ -43,7 +50,7 @@ function LedgerChange({ entry }: { entry: LedgerEntry }) {
         <span aria-hidden="true" className="text-muted-foreground/70">
           →
         </span>
-        <span className="sr-only">改为</span>
+        <span className="sr-only">{labels.changedTo}</span>
         <span className="text-foreground/70">{after}</span>
       </span>
     );
@@ -59,7 +66,8 @@ function LedgerChange({ entry }: { entry: LedgerEntry }) {
 }
 
 function UndoButton(props: {
-  label: string;
+  ariaLabel: string;
+  text: string;
   kind: "undo" | "redo";
   id: string;
   className?: string;
@@ -70,7 +78,7 @@ function UndoButton(props: {
   return (
     <button
       type="button"
-      aria-label={props.label}
+      aria-label={props.ariaLabel}
       className={cn(
         "inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:w-7 max-sm:justify-center max-sm:px-0",
         props.className,
@@ -82,7 +90,7 @@ function UndoButton(props: {
       onBlur={() => props.onPoint(null)}
     >
       <Icon aria-hidden="true" className="size-3.5" />
-      <span className="max-sm:sr-only">{props.kind === "undo" ? "撤销" : "重做"}</span>
+      <span className="max-sm:sr-only">{props.text}</span>
     </button>
   );
 }
@@ -119,50 +127,60 @@ function LedgerRowMeta({
   entry,
   state,
   now,
+  view,
 }: {
   entry: LedgerEntry;
   state: LedgerRowState;
   now: number;
+  view: LedgerRowView;
 }) {
-  if (state.undone) return <LedgerBadge tone="muted">已撤销</LedgerBadge>;
+  const { labels } = view;
+  if (state.undone) return <LedgerBadge tone="muted">{labels.badgeUndone}</LedgerBadge>;
   if (state.origin) return null;
   if (state.pointed) {
     return state.blocked ? (
-      <LedgerBadge tone="warning">不可撤销</LedgerBadge>
+      <LedgerBadge tone="warning">{labels.badgeIrreversible}</LedgerBadge>
     ) : (
-      <LedgerBadge tone="info">也会撤销</LedgerBadge>
+      <LedgerBadge tone="info">{labels.badgeCascadeUndo}</LedgerBadge>
     );
   }
-  if (state.blocked) return <LedgerBadge tone="warning">不可撤销</LedgerBadge>;
+  if (state.blocked) return <LedgerBadge tone="warning">{labels.badgeIrreversible}</LedgerBadge>;
+  const hideOnHover =
+    entry.reversible !== false && view.canUndo
+      ? "[@media(hover:none)]:hidden group-hover/row:hidden group-focus-within/row:hidden"
+      : undefined;
   return (
-    <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground [@media(hover:none)]:hidden group-hover/row:hidden group-focus-within/row:hidden">
-      {ledgerRelativeTime(entry.at, now)}
+    <span
+      className={cn("whitespace-nowrap text-xs tabular-nums text-muted-foreground", hideOnHover)}
+    >
+      {view.formatDate(entry.at, now)}
       <span className="hidden sm:inline"> · {entry.system}</span>
     </span>
   );
 }
 
-function LedgerRowActions(
-  props: LedgerRowProps & { reversible: boolean; name: string; extra: string },
-) {
-  const { entry, state, reversible, name, extra } = props;
+function LedgerRowActions(props: LedgerRowProps & { reversible: boolean; name: string }) {
+  const { entry, state, reversible, name, view } = props;
   if (state.undone) {
+    if (!view.canRedo) return null;
     return (
       <UndoButton
         kind="redo"
         id={entry.id}
-        label={"重做：" + name}
+        ariaLabel={view.labels.redoLabel(name)}
+        text={view.labels.redo}
         onClick={() => props.onRedo(entry.id)}
         onPoint={props.onPoint}
       />
     );
   }
-  if (!reversible) return null;
+  if (!reversible || !view.canUndo) return null;
   return (
     <UndoButton
       kind="undo"
       id={entry.id}
-      label={"撤销：" + name + extra}
+      ariaLabel={view.labels.undoLabel(name, state.dependentCount)}
+      text={view.labels.undo}
       className={cn(
         "hidden group-hover/row:inline-flex group-focus-within/row:inline-flex [@media(hover:none)]:inline-flex",
         state.origin && "inline-flex",
@@ -174,11 +192,10 @@ function LedgerRowActions(
 }
 
 export function LedgerRow(props: LedgerRowProps) {
-  const { entry, state, now } = props;
+  const { entry, state, now, view } = props;
   const reduced = useReducedMotion();
   const reversible = entry.reversible !== false;
   const name = [entry.action, entry.target].filter(Boolean).join(" ");
-  const extra = state.dependentCount > 0 ? "，还影响 " + state.dependentCount + " 项" : "";
   const struck = state.undone;
   const motionProps = reduced
     ? {}
@@ -191,6 +208,7 @@ export function LedgerRow(props: LedgerRowProps) {
   return (
     <motion.li
       {...motionProps}
+      data-slot="agent-ledger-row"
       data-pointed={state.pointed ? "" : undefined}
       data-undone={state.undone ? "" : undefined}
       className={cn(ledgerStates.row, state.origin && "bg-muted/50", struck && ledgerStates.dimmed)}
@@ -200,11 +218,11 @@ export function LedgerRow(props: LedgerRowProps) {
       </span>
       <span className="min-w-0">
         <LedgerRowTitle entry={entry} struck={struck} />
-        <LedgerChange entry={entry} />
+        <LedgerChange entry={entry} labels={view.labels} />
       </span>
       <span className="flex items-center gap-1.5 justify-self-end">
-        <LedgerRowMeta entry={entry} state={state} now={now} />
-        <LedgerRowActions {...props} reversible={reversible} name={name} extra={extra} />
+        <LedgerRowMeta entry={entry} state={state} now={now} view={view} />
+        <LedgerRowActions {...props} reversible={reversible} name={name} />
       </span>
     </motion.li>
   );

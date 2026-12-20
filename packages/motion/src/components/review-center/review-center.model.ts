@@ -1,5 +1,7 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
   ReviewCenterField,
+  ReviewCenterLabels,
   ReviewFilter,
   ReviewFlaggedSpan,
   ReviewItem,
@@ -8,6 +10,53 @@ import type {
   ReviewText,
   ReviewTextPart,
 } from "./review-center.types.js";
+
+export const DEFAULT_REVIEW_CENTER_LABELS: ReviewCenterLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "当前暂无待审批项",
+  title: "审阅中心",
+  riskHigh: "高风险",
+  riskMedium: "中风险",
+  allCaughtUpTitle: "全部审阅完成",
+  allCaughtUpDescription: (reviewed, total) =>
+    `已完成 ${reviewed} / ${total} 项审批，新的待审项会自动出现在左侧队列。`,
+  reasoning: "依据",
+  reviewedSuffix: "已审",
+  longestWait: (age) => `最长等待 ${age}`,
+  justNow: "刚刚",
+  approved: "已批准",
+  approvedEdited: "已修改并批准",
+  rejected: "已拒绝",
+  rejectedWithReason: (reason) => `已拒绝 · ${reason}`,
+  undo: "撤销",
+  filterAll: "全部",
+  filterHigh: "高风险",
+  filterUnsure: "存疑",
+  searchPlaceholder: "检索待审项…",
+  searchAriaLabel: "检索待审项",
+  queueAriaLabel: "待审队列",
+  skippedTag: " · 已跳过",
+  noMatchingItems: "当前筛选下无待审项",
+  approve: "批准",
+  edit: "编辑",
+  reject: "拒绝",
+  skip: "跳过",
+  saveAndApprove: "修改后批准",
+  cancel: "取消",
+  reasonLabel: "原因",
+  customReasonPlaceholder: "或输入自定义拒绝原因…",
+  customReasonAriaLabel: "自定义拒绝原因",
+  confirmReject: "确认拒绝",
+  bodyLabel: "内容",
+  editBodyAriaLabel: "编辑内容",
+  flagCount: (count) => `${count} 处存疑`,
+  flaggedAriaLabel: (text) => `存疑片段：${text}`,
+  agentNoteTitle: "Agent 批注",
+  closeNote: "关闭批注",
+  announcedDecision: (decision, pending) =>
+    `${decision === "approve" ? "已批准" : "已拒绝"}，当前待审 ${pending} 项`,
+  defaultReasons: ["信息有误", "风险过高", "未获授权", "其他"],
+};
 
 const RISK_WEIGHT: Record<ReviewRisk, number> = {
   high: 0,
@@ -78,9 +127,9 @@ export function filterQueue(
   });
 }
 
-export function formatWaitAge(createdAt: number, now: number): string {
+export function formatWaitAge(createdAt: number, now: number, justNow = "刚刚"): string {
   const minutes = Math.max(0, Math.floor((now - createdAt) / 60_000));
-  if (minutes === 0) return "刚刚";
+  if (minutes === 0) return justNow;
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

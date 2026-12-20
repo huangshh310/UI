@@ -6,7 +6,7 @@
 import { LockInput } from "@matt-ui/ui";
 import { Hash, Mail } from "lucide-react";
 
-export const LockInputBasic = () => (
+const LockInputBasic = () => (
   <div className="flex w-full max-w-sm flex-col gap-4">
     <LockInput
       label="工作邮箱"
@@ -28,3 +28,5 @@ export const LockInputBasic = () => (
     />
   </div>
 );
+
+export default LockInputBasic;

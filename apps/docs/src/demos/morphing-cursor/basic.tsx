@@ -3,4 +3,6 @@
  */
 import { MorphingCursor } from "@matt-ui/ui/catalog";
 
-export const MorphingCursorBasic = () => <MorphingCursor fit />;
+const MorphingCursorBasic = () => <MorphingCursor fit />;
+
+export default MorphingCursorBasic;

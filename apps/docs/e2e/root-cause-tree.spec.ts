@@ -4,7 +4,7 @@ test("root-cause-tree 展示 OR/AND 根因路径并支持证据切换、筛选�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/components/root-cause-tree");
   const trees = page.locator('[data-slot="root-cause-tree"]');
-  await expect(trees).toHaveCount(3);
+  await expect(trees).toHaveCount(5);
 
   const first = trees.first();
   await expect(first.getByText("5 项假设 · 已排除 2 项")).toBeVisible();

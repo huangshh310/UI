@@ -1,7 +1,8 @@
 {
   "name": "self-review-loop",
   "title": "Self-Review Loop",
-  "description": "展示 Writer 与 Critic 代理多轮起草和评分迭代的同心螺旋闭环卡片，实时呈现轮次评语、分值增益与阈值通过状态。",
+  "description": "展示起草与评审代理多轮起草和评分迭代的同心螺旋闭环卡片：轮次数据由使用者提供并可经 adapter 转换，呈现轮次评语、分值增益、阈值通过状态、加载/空/错误状态与轮次点击回调。",
   "categories": ["ai"],
-  "registryDependencies": []
+  "registryDependencies": [],
+  "kind": "data"
 }

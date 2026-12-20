@@ -3,4 +3,6 @@
  */
 import { StreakFlame } from "@matt-ui/ui/catalog";
 
-export const StreakFlameBasic = () => <StreakFlame fit />;
+const StreakFlameBasic = () => <StreakFlame fit />;
+
+export default StreakFlameBasic;

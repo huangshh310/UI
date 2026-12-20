@@ -9,9 +9,9 @@ import type {
 } from "./handoff-swimlanes.model.js";
 import type { SwimTask, SwimlanesSurface } from "./handoff-swimlanes.types.js";
 import {
-  swimLaneKindLabel,
   swimSurfaceStyles,
   swimTaskStatusStyle,
+  type SwimView,
 } from "./handoff-swimlanes.variants.js";
 
 function SwimPeerRow({
@@ -58,19 +58,14 @@ function collectUniquePeers(taskIds: readonly string[], model: SwimGraphModel): 
   return list;
 }
 
-const KIND_LABELS: Record<PositionedSwimTask["kind"], string> = {
-  task: "任务",
-  gate: "审批",
-  start: "起点",
-  end: "终点",
-};
-
 function SwimTaskCardHeader({
   node,
   surface,
+  view,
 }: {
   node: PositionedSwimTask;
   surface: SwimlanesSurface;
+  view: SwimView;
 }) {
   const statusInfo = swimTaskStatusStyle[node.status];
   const radius = swimSurfaceStyles[surface].badgeRadius;
@@ -84,7 +79,7 @@ function SwimTaskCardHeader({
             radius,
           )}
         >
-          {KIND_LABELS[node.kind]}
+          {view.labels.taskKind[node.kind]}
         </span>
         <span
           className={cn(
@@ -93,7 +88,7 @@ function SwimTaskCardHeader({
             statusInfo.cls,
           )}
         >
-          {statusInfo.label}
+          {view.labels.taskStatus[node.status]}
         </span>
         {node.task.duration && (
           <span className="text-[11.5px] text-muted-foreground tabular-nums">
@@ -102,7 +97,7 @@ function SwimTaskCardHeader({
         )}
       </div>
       <BasePopover.Close
-        aria-label="关闭详情"
+        aria-label={view.labels.closeTaskCard}
         className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X aria-hidden="true" className="size-3.5" />
@@ -114,11 +109,13 @@ function SwimTaskCardHeader({
 function SwimGateActions({
   task,
   surface,
+  view,
   onApprove,
   onReject,
 }: {
   task: SwimTask;
   surface: SwimlanesSurface;
+  view: SwimView;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }) {
@@ -128,12 +125,12 @@ function SwimGateActions({
     <div className="flex items-center justify-end gap-2 pt-1">
       {onReject && (
         <BasePopover.Close onClick={() => onReject(task)} className={styles.rejectBtn}>
-          拒绝
+          {view.labels.reject}
         </BasePopover.Close>
       )}
       {onApprove && (
         <BasePopover.Close onClick={() => onApprove(task)} className={styles.approveBtn}>
-          批准
+          {view.labels.approve}
         </BasePopover.Close>
       )}
     </div>
@@ -144,6 +141,7 @@ interface SwimTaskCardProps {
   node: PositionedSwimTask;
   model: SwimGraphModel;
   surface: SwimlanesSurface;
+  view: SwimView;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
 }
@@ -171,7 +169,7 @@ function SwimTaskCardBody({
 }
 
 export function SwimTaskPopoverCard(p: SwimTaskCardProps) {
-  const { node, model, surface } = p;
+  const { node, model, surface, view } = p;
   const laneInfo = model.laneById.get(node.task.lane)!;
   const fromPeers = collectUniquePeers(node.incomingIds, model);
   const toPeers = collectUniquePeers(node.outgoingIds, model);
@@ -188,18 +186,19 @@ export function SwimTaskPopoverCard(p: SwimTaskCardProps) {
           data-slot="swim-task-card"
           className="box-border flex w-[280px] max-w-[calc(100vw-24px)] flex-col gap-2.5 rounded-2xl bg-popover p-3.5 font-sans text-[13px] leading-5 text-popover-foreground shadow-lg ring-1 ring-border outline-none [&_*]:box-border"
         >
-          <SwimTaskCardHeader node={node} surface={surface} />
+          <SwimTaskCardHeader node={node} surface={surface} view={view} />
           <SwimTaskCardBody node={node} laneInfo={laneInfo} />
           {(fromPeers.length > 0 || toPeers.length > 0) && (
             <div className="flex flex-col gap-1 border-t border-border/80 pt-2">
-              <SwimPeerRow label="来自" peers={fromPeers} />
-              <SwimPeerRow label="移交" peers={toPeers} withArrow />
+              <SwimPeerRow label={view.labels.from} peers={fromPeers} />
+              <SwimPeerRow label={view.labels.to} peers={toPeers} withArrow />
             </div>
           )}
           {node.kind === "gate" && node.status === "waiting" && (
             <SwimGateActions
               task={node.task}
               surface={surface}
+              view={view}
               onApprove={p.onApprove}
               onReject={p.onReject}
             />
@@ -210,11 +209,19 @@ export function SwimTaskPopoverCard(p: SwimTaskCardProps) {
   );
 }
 
-function SwimLaneCardTags({ laneInfo, radius }: { laneInfo: ResolvedSwimLane; radius: string }) {
+function SwimLaneCardTags({
+  laneInfo,
+  radius,
+  view,
+}: {
+  laneInfo: ResolvedSwimLane;
+  radius: string;
+  view: SwimView;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
       <span className={cn("bg-muted px-1.5 py-0.5 font-medium text-muted-foreground", radius)}>
-        {swimLaneKindLabel[laneInfo.kind]}
+        {view.labels.laneKind[laneInfo.kind]}
       </span>
       {laneInfo.lane.role && (
         <span className={cn("bg-muted px-1.5 py-0.5 text-muted-foreground", radius)}>
@@ -228,38 +235,39 @@ function SwimLaneCardTags({ laneInfo, radius }: { laneInfo: ResolvedSwimLane; ra
           laneInfo.isActive ? "bg-trail/14 text-trail-strong" : "bg-muted text-muted-foreground",
         )}
       >
-        {laneInfo.isActive ? "活跃" : "空闲"}
+        {laneInfo.isActive ? view.labels.laneActive : view.labels.laneIdle}
       </span>
     </div>
   );
 }
 
-function SwimLaneStatsGrid({ laneInfo }: { laneInfo: ResolvedSwimLane }) {
+function SwimLaneStatsGrid({ laneInfo, view }: { laneInfo: ResolvedSwimLane; view: SwimView }) {
+  const { labels, formatValue } = view;
   const stats = [
-    { label: "任务数", value: laneInfo.totalTasks },
-    { label: "已完成", value: laneInfo.doneTasks },
-    { label: "转入交接", value: laneInfo.handedIn },
-    { label: "转出交接", value: laneInfo.handedOut },
-  ];
+    [labels.statTasks, laneInfo.totalTasks],
+    [labels.statDone, laneInfo.doneTasks],
+    [labels.statHandedIn, laneInfo.handedIn],
+    [labels.statHandedOut, laneInfo.handedOut],
+  ] as const;
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/80 pt-2.5 tabular-nums">
-      {stats.map((item) => (
-        <div key={item.label} className="flex flex-col">
-          <span className="text-[11px] text-muted-foreground">{item.label}</span>
-          <span className="text-[13px] font-semibold text-foreground">{item.value}</span>
+      {stats.map(([label, value]) => (
+        <div key={label} className="flex flex-col">
+          <span className="text-[11px] text-muted-foreground">{label}</span>
+          <span className="text-[13px] font-semibold text-foreground">{formatValue(value)}</span>
         </div>
       ))}
     </div>
   );
 }
 
-export function SwimLanePopoverCard({
-  laneInfo,
-  surface,
-}: {
+interface SwimLanePopoverCardProps {
   laneInfo: ResolvedSwimLane;
   surface: SwimlanesSurface;
-}) {
+  view: SwimView;
+}
+
+export function SwimLanePopoverCard({ laneInfo, surface, view }: SwimLanePopoverCardProps) {
   return (
     <BasePopover.Portal>
       <BasePopover.Positioner
@@ -281,19 +289,23 @@ export function SwimLanePopoverCard({
               </span>
             </div>
             <BasePopover.Close
-              aria-label="关闭泳道详情"
+              aria-label={view.labels.closeLaneCard}
               className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X aria-hidden="true" className="size-3.5" />
             </BasePopover.Close>
           </div>
-          <SwimLaneCardTags laneInfo={laneInfo} radius={swimSurfaceStyles[surface].badgeRadius} />
+          <SwimLaneCardTags
+            laneInfo={laneInfo}
+            radius={swimSurfaceStyles[surface].badgeRadius}
+            view={view}
+          />
           {laneInfo.lane.description && (
             <p className="m-0 text-[12px] leading-4.5 text-muted-foreground">
               {laneInfo.lane.description}
             </p>
           )}
-          <SwimLaneStatsGrid laneInfo={laneInfo} />
+          <SwimLaneStatsGrid laneInfo={laneInfo} view={view} />
         </BasePopover.Popup>
       </BasePopover.Positioner>
     </BasePopover.Portal>

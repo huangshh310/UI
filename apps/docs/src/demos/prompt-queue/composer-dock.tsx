@@ -3,22 +3,13 @@
 /**
  * 示例：PromptQueue 吸附于流式对话输入栏顶部，支持边看回复边追加排队指令。
  */
-import { PromptQueue, type QueuedPromptItem } from "@matt-ui/motion";
+import { PromptQueue, type PromptQueueItem } from "@matt-ui/motion";
 import { ArrowUp } from "lucide-react";
 import { useState } from "react";
-
-const SEED_QUEUE: QueuedPromptItem[] = [
-  {
-    id: "q1",
-    content: "把刚才的京都日程整理成可导出的 Markdown 表格",
-    priority: "high",
-    meta: "下一步",
-  },
-  { id: "q2", content: "顺便补充清水寺到二年坂的雨天备选方案", meta: "2 分钟内" },
-];
+import { SEED_DOCK_QUEUE } from "./data";
 
 export default function PromptQueueComposerDockDemo() {
-  const [items, setItems] = useState<QueuedPromptItem[]>(SEED_QUEUE);
+  const [items, setItems] = useState<PromptQueueItem[]>(SEED_DOCK_QUEUE);
   const [paused, setPaused] = useState(false);
   const [draft, setDraft] = useState("");
 
@@ -33,9 +24,10 @@ export default function PromptQueueComposerDockDemo() {
     <div className="flex w-full max-w-xl flex-col gap-2.5">
       <PromptQueue
         variant="glass"
-        items={items}
+        data={items}
+        hideWhenEmpty
         paused={paused}
-        onTogglePause={() => setPaused((v) => !v)}
+        onPausedChange={setPaused}
         onSendNow={(item) => setItems((prev) => prev.filter((x) => x.id !== item.id))}
         onRemove={(id) => setItems((prev) => prev.filter((x) => x.id !== id))}
         onClearAll={() => setItems([])}

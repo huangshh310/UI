@@ -3,4 +3,6 @@
  */
 import { ForecastBand } from "@matt-ui/ui/catalog";
 
-export const ForecastBandBasic = () => <ForecastBand fit />;
+const ForecastBandBasic = () => <ForecastBand fit />;
+
+export default ForecastBandBasic;

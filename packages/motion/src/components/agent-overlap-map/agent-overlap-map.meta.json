@@ -3,5 +3,6 @@
   "title": "Agent Overlap Map",
   "description": "展示多位成员的 AI 智能体之间的文件、配置与任务冲突图谱，按紧急度分色并以曲线连接相关智能体。",
   "category": "ai",
+  "kind": "data",
   "dependencies": ["@matt-ui/utils"]
 }

@@ -1,8 +1,11 @@
 export { SourceMap } from "./source-map.js";
+export { DEFAULT_SOURCE_MAP_LABELS } from "./source-map.model.js";
 export type {
-  FieldOrigin,
-  SourceDoc,
   SourceField,
+  SourceFieldOrigin,
+  SourceMapBaseProps,
+  SourceMapItem,
+  SourceMapLabels,
   SourceMapModel,
   SourceMapProps,
   SourceMapSurface,

@@ -1,10 +1,68 @@
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
 import type {
+  HandoffSwimlanesLabels,
   SwimLaneKind,
   SwimLaneTone,
   SwimRunStatus,
   SwimTaskStatus,
   SwimlanesSurface,
 } from "./handoff-swimlanes.types.js";
+
+export interface SwimView {
+  labels: HandoffSwimlanesLabels;
+  formatValue: (value: number) => string;
+}
+
+const defaultSwimFormatter = new Intl.NumberFormat();
+
+export function formatSwimCount(value: number): string {
+  return defaultSwimFormatter.format(value);
+}
+
+export const DEFAULT_HANDOFF_SWIMLANES_LABELS: HandoffSwimlanesLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "交接泳道",
+  runStatus: {
+    idle: "待开始",
+    running: "运行中",
+    waiting: "等待审批",
+    done: "已完成",
+    failed: "已失败",
+  },
+  taskStatus: {
+    queued: "排队中",
+    active: "运行中",
+    waiting: "等待审批",
+    done: "已完成",
+    failed: "已失败",
+    skipped: "已跳过",
+  },
+  laneKind: {
+    person: "成员",
+    agent: "智能体",
+    tool: "工具",
+  },
+  taskKind: {
+    task: "任务",
+    gate: "审批",
+    start: "起点",
+    end: "终点",
+  },
+  progress: (done, total) => `${done} / ${total}`,
+  announceStatus: (statusLabel, done, total) => `${statusLabel}，已完成 ${done} / ${total}`,
+  from: "来自",
+  to: "移交",
+  approve: "批准",
+  reject: "拒绝",
+  closeTaskCard: "关闭详情",
+  closeLaneCard: "关闭泳道详情",
+  laneActive: "活跃",
+  laneIdle: "空闲",
+  statTasks: "任务数",
+  statDone: "已完成",
+  statHandedIn: "转入交接",
+  statHandedOut: "转出交接",
+};
 
 export const swimToneStyles: Record<
   SwimLaneTone,

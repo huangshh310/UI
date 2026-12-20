@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -25,30 +35,38 @@ import {
 } from "react";
 
 export const graphStates = {
-  working: { text: "运行中", tone: "text-(--graph-blue)", icon: null },
-  idle: { text: "空闲", tone: "text-muted-foreground", icon: null },
-  waiting: { text: "待确认", tone: "text-warning", icon: Clock3 },
-  error: { text: "失败", tone: "text-destructive", icon: AlertCircle },
-  done: { text: "已完成", tone: "text-success", icon: Check },
+  working: { tone: "text-(--graph-blue)", icon: null },
+  idle: { tone: "text-muted-foreground", icon: null },
+  waiting: { tone: "text-warning", icon: Clock3 },
+  error: { tone: "text-destructive", icon: AlertCircle },
+  done: { tone: "text-success", icon: Check },
 };
-export const graphKinds = { agent: "智能体", tool: "工具", user: "用户" };
+
 export const graphButton =
   "m-0 inline-flex cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 export const graphTile =
   "flex shrink-0 items-center justify-center rounded-lg bg-card text-card-foreground shadow-sm ring-1 ring-border";
-export const graphLegend = [
-  ["调用", "text-(--graph-blue)"],
-  ["响应", "text-success"],
-  ["待确认", "text-warning"],
-  ["失败", "text-destructive"],
+
+export const graphLegendTones = [
+  ["legendCall", "text-(--graph-blue)"],
+  ["legendResponse", "text-success"],
+  ["legendWaiting", "text-warning"],
+  ["legendError", "text-destructive"],
 ] as const;
+
 export const graphRoot =
   "mx-auto w-full min-w-0 max-w-[756px] font-sans text-xs leading-4 text-foreground [--graph-blue:oklch(from_var(--ui-info,var(--primary))_l_c_250)] [&_*]:box-border";
 export type GraphStatus = "idle" | "working" | "waiting" | "error" | "done";
+
+export type GraphNodeKind = "agent" | "tool" | "user";
+
+export type GraphEdge = readonly [string, string];
+
 export interface GraphNode {
   id: string;
   name: string;
-  kind: "agent" | "tool" | "user";
+  kind: GraphNodeKind;
   short?: string;
   icon?: ReactNode;
   detail?: string;
@@ -57,6 +75,7 @@ export interface GraphNode {
   cost?: number;
   lead?: boolean;
 }
+
 export interface GraphCall {
   id: string;
   from: string;
@@ -66,34 +85,192 @@ export interface GraphCall {
   label?: string;
   ms?: number;
 }
-export interface AgentGraphProps extends Omit<
-  ComponentProps<"section">,
-  "children" | "onSelect" | "title"
-> {
+
+export interface AgentGraphData {
   nodes: readonly GraphNode[];
   calls?: readonly GraphCall[];
-  edges?: readonly (readonly [string, string])[];
+  edges?: readonly GraphEdge[];
+}
+
+export interface AgentGraphLabels extends DataStateLabels {
+  title: string;
+  statusWorking: string;
+  statusIdle: string;
+  statusWaiting: string;
+  statusError: string;
+  statusDone: string;
+  kindAgent: string;
+  kindTool: string;
+  kindUser: string;
+  agentCount: (count: number) => string;
+  toolCount: (count: number) => string;
+  callsPerMinute: (count: number) => string;
+  recentCallsCount: (count: number) => string;
+  noticeLabel: (status: string, name: string) => string;
+  detailLabel: (name: string) => string;
+  closeDetail: string;
+  noCalls: string;
+  directionSent: string;
+  directionReceived: string;
+  callPending: string;
+  callError: string;
+  callDone: string;
+  legendCall: string;
+  legendResponse: string;
+  legendWaiting: string;
+  legendError: string;
+  descriptionCost: (cost: string) => string;
+  descriptionCallTarget: (targetName: string, count: number) => string;
+}
+
+export interface AgentGraphBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "onSelect" | "title">, DataStatusProps {
+  title?: ReactNode;
   height?: number;
   now?: number;
   heatWindow?: number;
+  selected?: string | null;
+  defaultSelected?: string | null;
+  onSelectedChange?: (id: string | null) => void;
   onSelect?: (node: GraphNode | null) => void;
-  formatCost?: (amount: number) => string;
-  title?: string;
+  formatValue?: (amount: number) => string;
+  labels?: Partial<AgentGraphLabels>;
 }
-function graphResult(call: GraphCall) {
-  if (call.status === "pending") return "等待响应";
-  if (call.status === "error") return "失败";
-  if (call.ms === undefined) return "已响应";
-  return call.ms >= 1000 ? (call.ms / 1000).toFixed(1) + "s" : call.ms + "ms";
+
+export type AgentGraphProps<TSource = AgentGraphData> = AgentGraphBaseProps &
+  DataSourceProps<AgentGraphData, TSource>;
+interface GraphViewProps {
+  nodes: readonly GraphNode[];
+  ui: GraphInteraction;
+  model: GraphModel;
+  format: (n: number) => string;
+  labels: AgentGraphLabels;
 }
-function CallRow({ call, node, model }: { call: GraphCall; node: GraphNode; model: GraphModel }) {
+
+function Notices({
+  nodes,
+  ui,
+  labels,
+}: {
+  nodes: readonly GraphNode[];
+  ui: GraphInteraction;
+  labels: AgentGraphLabels;
+}) {
+  const urgent = nodes.filter((n) => n.status === "waiting" || n.status === "error");
+  return (
+    <span aria-live="polite" className="flex flex-wrap gap-1">
+      {urgent.map((node) => {
+        const statusKey = node.status!;
+        const status = graphStates[statusKey];
+        const statusText = graphStateLabel(statusKey, labels);
+        const Icon = status.icon!;
+        return (
+          <button
+            key={node.id}
+            type="button"
+            className={cn(
+              graphButton,
+              "bg-card px-1.5 py-0.5 shadow-xs hover:bg-muted",
+              status.tone,
+            )}
+            onClick={() => ui.choose(ui.selected === node.id ? null : node)}
+          >
+            <span className="sr-only">{labels.noticeLabel(statusText, node.name)}</span>
+            <Icon aria-hidden size={12} />
+            <span aria-hidden="true">{statusText}</span>
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
+function GraphBar({
+  nodes,
+  ui,
+  model,
+  format,
+  labels,
+  titleId,
+  title,
+  showStats,
+}: GraphViewProps & { titleId: string; title: ReactNode; showStats: boolean }) {
+  const agents = nodes.filter((n) => n.kind === "agent").length;
+  const tools = nodes.filter((n) => n.kind === "tool").length;
+  const cost = nodes.reduce((sum, n) => sum + (n.cost ?? 0), 0);
+  return (
+    <div
+      data-slot="agent-graph-header"
+      className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5"
+    >
+      <span
+        id={titleId}
+        className="inline-flex items-center gap-2 text-[13px] leading-5 font-medium"
+      >
+        <Waypoints aria-hidden size={14} className="text-(--graph-blue)" />
+        {title}
+      </span>
+      {showStats && (
+        <>
+          <Notices nodes={nodes} ui={ui} labels={labels} />
+          <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums text-muted-foreground">
+            <span>{labels.agentCount(agents)}</span>
+            <span>{labels.toolCount(tools)}</span>
+            <span>{labels.callsPerMinute(model.total)}</span>
+            <span className="font-medium text-foreground">{format(cost)}</span>
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function GraphLegend({ labels }: { labels: AgentGraphLabels }) {
+  return (
+    <div
+      data-slot="agent-graph-legend"
+      className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-1 py-2 text-[11px] text-muted-foreground"
+    >
+      {graphLegendTones.map(([key, tone]) => (
+        <span key={key} className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className={cn(
+              "h-0.5 w-4 rounded-full bg-linear-to-r from-transparent to-current",
+              tone,
+            )}
+          />
+          {labels[key]}
+        </span>
+      ))}
+    </div>
+  );
+}
+function graphResult(call: GraphCall, labels: AgentGraphLabels) {
+  if (call.status === "pending") return labels.callPending;
+  if (call.status === "error") return labels.callError;
+  if (call.ms === undefined) return labels.callDone;
+  return call.ms >= 1000 ? `${(call.ms / 1000).toFixed(1)}s` : `${call.ms}ms`;
+}
+
+function CallRow({
+  call,
+  node,
+  model,
+  labels,
+}: {
+  call: GraphCall;
+  node: GraphNode;
+  model: GraphModel;
+  labels: AgentGraphLabels;
+}) {
   const sent = call.from === node.id;
   const peer = model.entries.get(sent ? call.to : call.from)!.node;
   const Arrow = sent ? ArrowRight : ArrowLeft;
   return (
     <div className="flex items-center gap-1.5 py-1.5">
       <Arrow aria-hidden size={12} className="shrink-0 text-muted-foreground" />
-      <span className="sr-only">{sent ? "发往" : "来自"}</span>
+      <span className="sr-only">{sent ? labels.directionSent : labels.directionReceived}</span>
       <span
         aria-hidden
         className="flex size-3.5 shrink-0 items-center justify-center [&_svg]:size-3.5"
@@ -110,11 +287,12 @@ function CallRow({ call, node, model }: { call: GraphCall; node: GraphNode; mode
           call.status === "error" && "text-destructive",
         )}
       >
-        {graphResult(call)}
+        {graphResult(call, labels)}
       </span>
     </div>
   );
 }
+
 interface GraphDetailProps {
   entry: GraphEntry;
   model: GraphModel;
@@ -123,11 +301,21 @@ interface GraphDetailProps {
   height: number;
   small: boolean;
   format: (cost: number) => string;
+  labels: AgentGraphLabels;
   id: string;
   close: () => void;
   reduced: boolean;
 }
-function DetailHead({ node, close }: { node: GraphNode; close: () => void }) {
+
+function DetailHead({
+  node,
+  labels,
+  close,
+}: {
+  node: GraphNode;
+  labels: AgentGraphLabels;
+  close: () => void;
+}) {
   const status = node.status && graphStates[node.status];
   return (
     <div className="flex items-center gap-2">
@@ -138,14 +326,14 @@ function DetailHead({ node, close }: { node: GraphNode; close: () => void }) {
         <strong className="truncate font-medium">{node.name}</strong>
         <span className="truncate text-[11px] text-muted-foreground">{node.detail}</span>
       </span>
-      {status && (
+      {status && node.status && (
         <span className={cn("rounded-md bg-muted/50 px-1 text-[11px]", status.tone)}>
-          {status.text}
+          {graphStateLabel(node.status, labels)}
         </span>
       )}
       <button
         type="button"
-        aria-label="关闭详情"
+        aria-label={labels.closeDetail}
         className={cn(graphButton, "size-5 text-muted-foreground hover:bg-muted")}
         onClick={close}
       >
@@ -154,8 +342,9 @@ function DetailHead({ node, close }: { node: GraphNode; close: () => void }) {
     </div>
   );
 }
+
 function GraphDetail(props: GraphDetailProps) {
-  const { entry, model, point, width, height, small, format, id, close, reduced } = props;
+  const { entry, model, point, width, height, small, format, labels, id, close, reduced } = props;
   const { node, recent, count } = entry;
   const card = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -170,6 +359,7 @@ function GraphDetail(props: GraphDetailProps) {
   return (
     <motion.dialog
       open
+      data-slot="agent-graph-detail"
       ref={card}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -178,24 +368,24 @@ function GraphDetail(props: GraphDetailProps) {
         }
       }}
       id={id}
-      aria-label={node.name + "的详情"}
+      aria-label={labels.detailLabel(node.name)}
       initial={reduced ? false : { opacity: 0, scale: 0.97, y: 3 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.16 }}
       style={{ ...position, maxHeight: height - (small ? 8 : top) }}
-      className="absolute inset-auto m-0 border-0 overflow-y-auto rounded-xl bg-popover p-2.5 text-popover-foreground shadow-lg ring-1 ring-border"
+      className="absolute inset-auto m-0 overflow-y-auto rounded-xl border-0 bg-popover p-2.5 text-popover-foreground shadow-lg ring-1 ring-border"
     >
-      <DetailHead node={node} close={close} />
-      {node.doing && <div className="mt-2 text-muted-foreground wrap-anywhere">{node.doing}</div>}
+      <DetailHead node={node} labels={labels} close={close} />
+      {node.doing && <div className="mt-2 wrap-anywhere text-muted-foreground">{node.doing}</div>}
       <div className="my-2 border-x-0 border-y border-solid border-border py-0.5">
-        {recent.length === 0 && <div className="py-2 text-muted-foreground">暂无调用</div>}
+        {recent.length === 0 && <div className="py-2 text-muted-foreground">{labels.noCalls}</div>}
         {recent.map((call) => (
-          <CallRow key={call.id} call={call} node={node} model={model} />
+          <CallRow key={call.id} call={call} node={node} model={model} labels={labels} />
         ))}
       </div>
       <div className="flex flex-wrap gap-2 tabular-nums">
         <span>{format(node.cost ?? 0)}</span>
-        <span className="text-muted-foreground">近一分钟 {count} 次调用</span>
+        <span className="text-muted-foreground">{labels.recentCallsCount(count)}</span>
       </div>
     </motion.dialog>
   );
@@ -436,9 +626,73 @@ function GraphLinks({ model, points, calls, highlight, reduced }: LinkProps) {
     </svg>
   );
 }
+export const DEFAULT_AGENT_GRAPH_LABELS: AgentGraphLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无关系图数据",
+  title: "智能体关系图",
+  statusWorking: "运行中",
+  statusIdle: "空闲",
+  statusWaiting: "待确认",
+  statusError: "失败",
+  statusDone: "已完成",
+  kindAgent: "智能体",
+  kindTool: "工具",
+  kindUser: "用户",
+  agentCount: (count) => `${count} 个智能体`,
+  toolCount: (count) => `${count} 个工具`,
+  callsPerMinute: (count) => `${count} 次/分`,
+  recentCallsCount: (count) => `近一分钟 ${count} 次调用`,
+  noticeLabel: (status, name) => `${status}：${name}`,
+  detailLabel: (name) => `${name}的详情`,
+  closeDetail: "关闭详情",
+  noCalls: "暂无调用",
+  directionSent: "发往",
+  directionReceived: "来自",
+  callPending: "等待响应",
+  callError: "失败",
+  callDone: "已响应",
+  legendCall: "调用",
+  legendResponse: "响应",
+  legendWaiting: "待确认",
+  legendError: "失败",
+  descriptionCost: (cost) => `费用 ${cost}`,
+  descriptionCallTarget: (targetName, count) => `调用${targetName} ${count} 次`,
+};
+
+export function formatGraphValue(amount: number): string {
+  return `$${amount.toFixed(2)}`;
+}
+
+function graphStateLabel(status: GraphStatus, labels: AgentGraphLabels): string {
+  switch (status) {
+    case "working":
+      return labels.statusWorking;
+    case "idle":
+      return labels.statusIdle;
+    case "waiting":
+      return labels.statusWaiting;
+    case "error":
+      return labels.statusError;
+    case "done":
+      return labels.statusDone;
+  }
+}
+
+function graphKindLabel(kind: GraphNodeKind, labels: AgentGraphLabels): string {
+  switch (kind) {
+    case "agent":
+      return labels.kindAgent;
+    case "tool":
+      return labels.kindTool;
+    case "user":
+      return labels.kindUser;
+  }
+}
+
 function graphKey(a: string, b: string) {
   return JSON.stringify(a < b ? [a, b] : [b, a]);
 }
+
 interface GraphEntry {
   node: GraphNode;
   peers: Set<string>;
@@ -446,39 +700,43 @@ interface GraphEntry {
   count: number;
   recent: GraphCall[];
 }
+
 interface GraphLink {
   key: string;
   a: string;
   b: string;
   heat: number;
 }
+
 function trackCall(entry: GraphEntry, call: GraphCall, recent: boolean) {
   if (recent) entry.count++;
   if (entry.recent.length < 4) entry.recent.push(call);
 }
+
 function graphModel(
   nodes: readonly GraphNode[],
   calls: readonly GraphCall[],
-  edges: NonNullable<AgentGraphProps["edges"]>,
+  edges: readonly GraphEdge[],
   now: number,
   heatWindow: number,
 ) {
   const entries = new Map<string, GraphEntry>();
   const links = new Map<string, GraphLink>();
-  let total = 0,
-    peak = 1;
-  for (const node of nodes)
+  let total = 0;
+  let peak = 1;
+  for (const node of nodes) {
     entries.set(node.id, { node, peers: new Set(), sent: new Map(), recent: [], count: 0 });
+  }
   function connect(a: string, b: string) {
     const key = graphKey(a, b);
-    let link = links.get(key);
-    if (link) return link;
-    const source = entries.get(a),
-      target = entries.get(b);
+    const existing = links.get(key);
+    if (existing) return existing;
+    const source = entries.get(a);
+    const target = entries.get(b);
     if (!source || !target || a === b) return;
     source.peers.add(b);
     target.peers.add(a);
-    link = { key, a, b, heat: 0 };
+    const link: GraphLink = { key, a, b, heat: 0 };
     links.set(key, link);
     return link;
   }
@@ -499,6 +757,7 @@ function graphModel(
   }
   return { entries, links, total, peak };
 }
+
 type GraphModel = ReturnType<typeof graphModel>;
 function GraphIcon({ node }: { node: GraphNode }) {
   if (node.icon) return node.icon;
@@ -510,38 +769,48 @@ function GraphIcon({ node }: { node: GraphNode }) {
     .join("")
     .toUpperCase();
 }
-function nodeName({ node, count }: GraphEntry, small: boolean) {
-  const { name, detail } = captionText(node, small);
-  const status = node.status && graphStates[node.status].text;
-  return [
-    [name, detail].filter(Boolean).join(" "),
-    name !== node.name && node.name,
-    graphKinds[node.kind],
-    status !== detail && status,
-    node.doing,
-    "近一分钟 " + count + " 次调用",
-  ]
-    .filter(Boolean)
-    .join("，");
-}
-interface GraphCaptionProps {
-  node: GraphNode;
-  point: GraphPoint;
-  small: boolean;
-  width: number;
-}
-function captionText(node: GraphNode, small: boolean) {
+
+function captionText(node: GraphNode, small: boolean, labels: AgentGraphLabels) {
   const urgent = node.status === "waiting" || node.status === "error";
-  const status = graphStates[node.status ?? "idle"];
-  const detail = urgent ? status.text : !small && node.kind === "agent" ? node.detail : null;
+  const statusKey = node.status ?? "idle";
+  const status = graphStates[statusKey];
+  const detail = urgent
+    ? graphStateLabel(statusKey, labels)
+    : !small && node.kind === "agent"
+      ? node.detail
+      : null;
   return {
     detail,
     tone: urgent ? status.tone : "text-muted-foreground",
     name: small ? (node.short ?? node.name) : node.name,
   };
 }
-function GraphCaption({ node, point, small, width }: GraphCaptionProps) {
-  const { detail, tone, name } = captionText(node, small);
+
+function nodeName({ node, count }: GraphEntry, small: boolean, labels: AgentGraphLabels) {
+  const { name, detail } = captionText(node, small, labels);
+  const status = node.status && graphStateLabel(node.status, labels);
+  return [
+    [name, detail].filter(Boolean).join(" "),
+    name !== node.name && node.name,
+    graphKindLabel(node.kind, labels),
+    status !== detail && status,
+    node.doing,
+    labels.recentCallsCount(count),
+  ]
+    .filter(Boolean)
+    .join("，");
+}
+
+interface GraphCaptionProps {
+  node: GraphNode;
+  point: GraphPoint;
+  small: boolean;
+  width: number;
+  labels: AgentGraphLabels;
+}
+
+function GraphCaption({ node, point, small, width, labels }: GraphCaptionProps) {
+  const { detail, tone, name } = captionText(node, small, labels);
   const limit = Math.min(small ? 64 : 108, 2 * Math.min(point.x, width - point.x) - 4);
   const gap = point.size + 6;
   return (
@@ -569,6 +838,7 @@ function GraphCaption({ node, point, small, width }: GraphCaptionProps) {
     </span>
   );
 }
+
 function NodeMark({ node }: { node: GraphNode }) {
   const { icon: Badge, tone } = graphStates[node.status ?? "idle"];
   return (
@@ -594,6 +864,7 @@ function NodeMark({ node }: { node: GraphNode }) {
     </span>
   );
 }
+
 interface GraphInteraction {
   selected: string | null;
   highlight: string | null;
@@ -603,38 +874,52 @@ interface GraphInteraction {
   buttons: Map<string, HTMLButtonElement>;
   dialogId: string;
 }
+
 interface GraphNodesProps {
   model: GraphModel;
   points: Map<string, GraphPoint>;
   small: boolean;
   width: number;
   reduced: boolean;
+  labels: AgentGraphLabels;
   interaction: GraphInteraction;
 }
+
 interface NodeButtonProps {
   entry: GraphEntry;
   point: GraphPoint;
   view: GraphNodesProps;
 }
+
+function WorkingAura() {
+  return (
+    <span
+      aria-hidden
+      className="absolute -inset-1.5 animate-pulse rounded-[inherit] bg-(--graph-blue)/10 motion-reduce:animate-none"
+    />
+  );
+}
+
 function NodeButton({ entry, point, view }: NodeButtonProps) {
   const { node } = entry;
   const { id, status } = node;
-  const { interaction: ui, reduced } = view;
+  const { interaction: ui, reduced, labels } = view;
   const selected = id === ui.selected;
   const dimmed = ui.highlight !== null && ui.highlight !== id && !entry.peers.has(ui.highlight);
   const { size, x, y, lead } = point;
+  const bindRef = (el: HTMLButtonElement | null) => {
+    if (el) ui.buttons.set(id, el);
+    else ui.buttons.delete(id);
+  };
   return (
     <motion.button
       type="button"
+      data-slot="agent-graph-node"
       data-graph-node={id}
-      aria-label={nodeName(entry, view.small)}
       aria-expanded={selected}
       aria-haspopup="dialog"
       aria-controls={selected ? ui.dialogId : undefined}
-      ref={(element) => {
-        if (element) ui.buttons.set(id, element);
-        else ui.buttons.delete(id);
-      }}
+      ref={bindRef}
       onMouseEnter={() => ui.hover(id)}
       onMouseLeave={() => ui.hover(null)}
       onFocus={() => ui.focus(id)}
@@ -651,17 +936,20 @@ function NodeButton({ entry, point, view }: NodeButtonProps) {
         lead && "rounded-2xl",
       )}
     >
-      {status === "working" && (
-        <span
-          aria-hidden
-          className="absolute -inset-1.5 animate-pulse rounded-[inherit] bg-(--graph-blue)/10 motion-reduce:animate-none"
-        />
-      )}
+      <span className="sr-only">{nodeName(entry, view.small, labels)}</span>
+      {status === "working" && <WorkingAura />}
       <NodeMark node={node} />
-      <GraphCaption node={node} point={point} small={view.small} width={view.width} />
+      <GraphCaption
+        node={node}
+        point={point}
+        small={view.small}
+        width={view.width}
+        labels={labels}
+      />
     </motion.button>
   );
 }
+
 function GraphNodes(view: GraphNodesProps) {
   return (
     <>
@@ -676,26 +964,59 @@ function GraphNodes(view: GraphNodesProps) {
     </>
   );
 }
-function GraphDescription({ model, format }: { model: GraphModel; format: (n: number) => string }) {
+
+function GraphDescription({
+  model,
+  format,
+  labels,
+}: {
+  model: GraphModel;
+  format: (n: number) => string;
+  labels: AgentGraphLabels;
+}) {
   return (
     <ul className="sr-only">
       {Array.from(model.entries.values(), (entry) => (
         <li key={entry.node.id}>
-          {nodeName(entry, false)}。费用 {format(entry.node.cost ?? 0)}。
-          {Array.from(
-            entry.sent,
-            ([id, count]) => "调用" + model.entries.get(id)!.node.name + " " + count + " 次",
+          {nodeName(entry, false, labels)}。{labels.descriptionCost(format(entry.node.cost ?? 0))}。
+          {Array.from(entry.sent, ([id, count]) =>
+            labels.descriptionCallTarget(model.entries.get(id)!.node.name, count),
           ).join("，")}
         </li>
       ))}
     </ul>
   );
 }
-const noGraphCalls: GraphCall[] = [];
-const noGraphEdges: [string, string][] = [];
-function graphMoney(n: number) {
-  return "$" + n.toFixed(2);
+const NO_NODES: readonly GraphNode[] = [];
+const NO_CALLS: readonly GraphCall[] = [];
+const NO_EDGES: readonly GraphEdge[] = [];
+
+function nativeSectionProps<TSource>(props: AgentGraphProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    height: _height,
+    now: _now,
+    heatWindow: _heatWindow,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    onSelect: _onSelect,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
+
 function useGraphSize(fixed: number | undefined) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(756);
@@ -711,7 +1032,7 @@ function useGraphSize(fixed: number | undefined) {
         : new ResizeObserver(([entry]) => {
             if (entry?.contentRect.width) setWidth(entry.contentRect.width);
           });
-    observer?.observe(ref.current!);
+    if (ref.current) observer?.observe(ref.current);
     return () => {
       observer?.disconnect();
       media?.removeEventListener("change", update);
@@ -722,32 +1043,24 @@ function useGraphSize(fixed: number | undefined) {
     fixed ?? (small ? Math.max(385, width * 1.2) : Math.min(520, Math.max(360, width * 0.6)));
   return { ref, width, height, small, reduced };
 }
-function useGraphClock(now: number | undefined) {
+
+function useGraphClock(now: number | undefined, active: boolean) {
   const [clock, setClock] = useState(0);
   useEffect(() => {
-    if (now !== undefined) return;
+    if (now !== undefined || !active) return;
     const tick = () => setClock(Date.now());
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [now]);
+  }, [now, active]);
   return now ?? clock;
 }
-function useGraphInteraction(
-  model: GraphModel,
-  onSelect: AgentGraphProps["onSelect"],
-): GraphInteraction {
-  const [selected, setSelected] = useState<string | null>(null);
-  const [hovered, hover] = useState<string | null>(null);
-  const [focused, focus] = useState<string | null>(null);
-  const [buttons] = useState(() => new Map<string, HTMLButtonElement>());
-  const dialogId = useId();
-  function choose(node: GraphNode | null) {
-    setSelected(node?.id ?? null);
-    onSelect?.(node);
-  }
-  const removed = selected !== null && !model.entries.has(selected);
-  if (removed) setSelected(null);
+
+function useGraphDismiss(
+  selected: string | null,
+  buttons: Map<string, HTMLButtonElement>,
+  clear: () => void,
+) {
   useEffect(() => {
     if (selected === null) return;
     const root = buttons.get(selected)?.closest("[data-slot=agent-graph]");
@@ -758,14 +1071,12 @@ function useGraphInteraction(
         event.target.closest("button,dialog")
       )
         return;
-      setSelected(null);
-      onSelect?.(null);
+      clear();
     }
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       buttons.get(selected!)?.focus({ preventScroll: true });
-      setSelected(null);
-      onSelect?.(null);
+      clear();
     }
     document.addEventListener("pointerdown", dismiss);
     document.addEventListener("keydown", escape);
@@ -773,87 +1084,47 @@ function useGraphInteraction(
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("keydown", escape);
     };
-  }, [selected, buttons, onSelect]);
-  const active = selected ?? hovered ?? focused;
-  const highlight = active !== null && model.entries.has(active) ? active : null;
+  }, [selected, buttons, clear]);
+}
+
+function existingId(model: GraphModel, id: string | null): string | null {
+  return id !== null && model.entries.has(id) ? id : null;
+}
+
+function useGraphInteraction(
+  model: GraphModel,
+  props: Pick<
+    AgentGraphBaseProps,
+    "selected" | "defaultSelected" | "onSelectedChange" | "onSelect"
+  >,
+): GraphInteraction {
+  const [innerSelected, setInnerSelected] = useState<string | null>(props.defaultSelected ?? null);
+  const [hovered, hover] = useState<string | null>(null);
+  const [focused, focus] = useState<string | null>(null);
+  const [buttons] = useState(() => new Map<string, HTMLButtonElement>());
+  const dialogId = useId();
+  const controlled = props.selected !== undefined;
+  if (!controlled && innerSelected !== null && !model.entries.has(innerSelected)) {
+    setInnerSelected(null);
+  }
+  const selected = existingId(model, controlled ? (props.selected ?? null) : innerSelected);
+  const choose = (node: GraphNode | null) => {
+    const nextId = node?.id ?? null;
+    if (!controlled) setInnerSelected(nextId);
+    props.onSelectedChange?.(nextId);
+    props.onSelect?.(node);
+  };
+  useGraphDismiss(selected, buttons, () => choose(null));
+  const highlight = existingId(model, selected ?? hovered ?? focused);
   return { selected, highlight, buttons, dialogId, choose, hover, focus };
 }
-function Notices({ nodes, ui }: { nodes: readonly GraphNode[]; ui: GraphInteraction }) {
-  const urgent = nodes.filter((n) => n.status === "waiting" || n.status === "error");
-  return (
-    <span aria-live="polite" className="flex flex-wrap gap-1">
-      {urgent.map((node) => {
-        const status = graphStates[node.status!];
-        const Icon = status.icon!;
-        return (
-          <button
-            key={node.id}
-            type="button"
-            aria-label={status.text + "：" + node.name}
-            className={cn(
-              graphButton,
-              "bg-card px-1.5 py-0.5 shadow-xs hover:bg-muted",
-              status.tone,
-            )}
-            onClick={() => ui.choose(ui.selected === node.id ? null : node)}
-          >
-            <Icon aria-hidden size={12} />
-            {status.text}
-          </button>
-        );
-      })}
-    </span>
-  );
-}
-interface GraphViewProps {
-  nodes: readonly GraphNode[];
-  ui: GraphInteraction;
-  model: GraphModel;
-  format: (n: number) => string;
-}
-function GraphBar({ nodes, ui, model, format, title }: GraphViewProps & { title: string }) {
-  const agents = nodes.filter((n) => n.kind === "agent").length;
-  const tools = nodes.filter((n) => n.kind === "tool").length;
-  const cost = nodes.reduce((sum, n) => sum + (n.cost ?? 0), 0);
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span className="inline-flex items-center gap-2 text-[13px] leading-5 font-medium">
-        <Waypoints aria-hidden size={14} className="text-(--graph-blue)" />
-        {title}
-      </span>
-      <Notices nodes={nodes} ui={ui} />
-      <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums text-muted-foreground">
-        <span>{agents} 个智能体</span>
-        <span>{tools} 个工具</span>
-        <span>{model.total} 次/分</span>
-        <span className="font-medium text-foreground">{format(cost)}</span>
-      </span>
-    </div>
-  );
-}
-function GraphLegend() {
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-1 py-2 text-[11px] text-muted-foreground">
-      {graphLegend.map(([name, tone]) => (
-        <span key={name} className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className={cn(
-              "h-0.5 w-4 rounded-full bg-linear-to-r from-transparent to-current",
-              tone,
-            )}
-          />
-          {name}
-        </span>
-      ))}
-    </div>
-  );
-}
+
 interface GraphBoardProps extends GraphViewProps {
   calls: readonly GraphCall[];
   fixed: number | undefined;
 }
-function GraphBoard({ nodes, ui, model, calls, format, fixed }: GraphBoardProps) {
+
+function GraphBoard({ nodes, ui, model, calls, format, labels, fixed }: GraphBoardProps) {
   const { ref, width, height, small, reduced } = useGraphSize(fixed);
   const points = graphLayout(nodes, model, width, height, small);
   const entry = ui.selected === null ? undefined : model.entries.get(ui.selected);
@@ -863,7 +1134,10 @@ function GraphBoard({ nodes, ui, model, calls, format, fixed }: GraphBoardProps)
     if (entry) ui.buttons.get(entry.node.id)?.focus({ preventScroll: true });
   }
   return (
-    <div className="isolate overflow-hidden rounded-xl bg-card text-card-foreground shadow-sm ring-1 ring-border/50">
+    <div
+      data-slot="agent-graph-board"
+      className="isolate overflow-hidden rounded-xl bg-card text-card-foreground shadow-sm ring-1 ring-border/50"
+    >
       <div ref={ref} className="relative" style={{ height }}>
         <div
           aria-hidden
@@ -876,7 +1150,7 @@ function GraphBoard({ nodes, ui, model, calls, format, fixed }: GraphBoardProps)
           calls={calls}
           reduced={reduced}
         />
-        <GraphNodes model={model} points={points} interaction={ui} {...layout} />
+        <GraphNodes model={model} points={points} interaction={ui} labels={labels} {...layout} />
         {entry && (
           <GraphDetail
             key={entry.node.id}
@@ -884,41 +1158,71 @@ function GraphBoard({ nodes, ui, model, calls, format, fixed }: GraphBoardProps)
             model={model}
             id={ui.dialogId}
             format={format}
+            labels={labels}
             point={points.get(entry.node.id)!}
             close={close}
             {...layout}
           />
         )}
       </div>
-      <GraphLegend />
+      <GraphLegend labels={labels} />
     </div>
   );
 }
-export function AgentGraph({
-  nodes,
-  calls = noGraphCalls,
-  edges = noGraphEdges,
-  formatCost = graphMoney,
-  title = "智能体关系图",
-  now,
-  height,
-  heatWindow = 20000,
-  onSelect,
-  className,
-  ...props
-}: AgentGraphProps) {
-  const clock = useGraphClock(now);
+
+function useGraphState<TSource>(props: AgentGraphProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const nodes = adapted?.nodes ?? NO_NODES;
+  const calls = adapted?.calls ?? NO_CALLS;
+  const edges = adapted?.edges ?? NO_EDGES;
+  const status: DataStatus = resolveDataStatus(props.status, nodes.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_GRAPH_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const format = props.formatValue ?? formatGraphValue;
+  const clock = useGraphClock(props.now, status === "success");
+  const heatWindow = props.heatWindow ?? 20000;
   const model = useMemo(
     () => graphModel(nodes, calls, edges, clock, heatWindow),
     [nodes, calls, edges, clock, heatWindow],
   );
-  const ui = useGraphInteraction(model, onSelect);
-  const view = { nodes, model, ui, format: formatCost };
+  const ui = useGraphInteraction(model, props);
+  const view: GraphViewProps = { nodes, model, ui, format, labels };
+  return { status, calls, labels, view };
+}
+
+export function AgentGraph<TSource = AgentGraphData>(props: AgentGraphProps<TSource>) {
+  const { status, calls, labels, view } = useGraphState(props);
+  const titleId = useId();
   return (
-    <section {...props} data-slot="agent-graph" className={cn(graphRoot, className)}>
-      <GraphBar {...view} title={title} />
-      <GraphBoard {...view} calls={calls} fixed={height} />
-      <GraphDescription model={model} format={formatCost} />
-    </section>
+    <article
+      {...nativeSectionProps(props)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      data-slot="agent-graph"
+      data-status={status}
+      className={cn(graphRoot, props.className)}
+    >
+      <GraphBar
+        {...view}
+        titleId={titleId}
+        title={props.title ?? labels.title}
+        showStats={status === "success"}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
+      >
+        <GraphBoard {...view} calls={calls} fixed={props.height} />
+        <GraphDescription model={view.model} format={view.format} labels={labels} />
+      </DataState>
+    </article>
   );
 }

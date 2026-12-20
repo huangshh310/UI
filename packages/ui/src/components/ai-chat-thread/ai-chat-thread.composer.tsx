@@ -6,15 +6,24 @@
 import { cn } from "@matt-ui/utils";
 import { ArrowUp, Square } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import type { AiChatThreadLabels } from "./ai-chat-thread.types.js";
 
 const COMPOSER_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-const ComposerActionBtn = ({ streaming, disabled }: { streaming: boolean; disabled: boolean }) => (
+const ComposerActionBtn = ({
+  streaming,
+  disabled,
+  labels,
+}: {
+  streaming: boolean;
+  disabled: boolean;
+  labels: AiChatThreadLabels;
+}) => (
   <button
     type="submit"
     disabled={disabled}
-    aria-label={streaming ? "停止生成" : "发送追问"}
+    aria-label={streaming ? labels.stop : labels.send}
     className={cn(
       "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-foreground text-background transition-opacity disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground",
       COMPOSER_FOCUS_RING,
@@ -29,12 +38,12 @@ const ComposerActionBtn = ({ streaming, disabled }: { streaming: boolean; disabl
 );
 
 export interface ChatFollowUpComposerProps {
-  placeholder: string;
+  labels: AiChatThreadLabels;
   streaming: boolean;
   modelName?: string;
   effortLabel?: string;
   footerNote?: string;
-  onSubmit: (value: string) => void;
+  onSubmit?: (value: string) => void;
   onStop?: () => void;
 }
 
@@ -47,13 +56,14 @@ export const ChatFollowUpComposer = (p: ChatFollowUpComposerProps) => {
       return;
     }
     const trimmed = draft.trim();
-    if (!trimmed) return;
+    if (!trimmed || !p.onSubmit) return;
     p.onSubmit(trimmed);
     setDraft("");
   };
+  const actionDisabled = p.streaming ? !p.onStop : !p.onSubmit || !draft.trim();
 
   return (
-    <div className="flex flex-col gap-1.5 pt-1">
+    <div data-slot="ai-chat-composer" className="flex flex-col gap-1.5 pt-1">
       <form
         onSubmit={handleSubmit}
         className="flex items-center gap-2 rounded-2xl border border-solid border-border/90 bg-background py-1.5 pr-1.5 pl-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.08)] transition-colors focus-within:border-foreground/30 dark:border-white/12 dark:bg-white/[0.03]"
@@ -62,8 +72,8 @@ export const ChatFollowUpComposer = (p: ChatFollowUpComposerProps) => {
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={p.placeholder}
-          aria-label={p.placeholder}
+          placeholder={p.labels.placeholder}
+          aria-label={p.labels.placeholder}
           className="h-8 min-w-0 flex-1 border-0 bg-transparent font-sans text-[13.5px] text-foreground placeholder:text-muted-foreground/75 outline-none"
         />
         {p.modelName && (
@@ -72,7 +82,7 @@ export const ChatFollowUpComposer = (p: ChatFollowUpComposerProps) => {
             {p.effortLabel && <span>· {p.effortLabel}</span>}
           </span>
         )}
-        <ComposerActionBtn streaming={p.streaming} disabled={!p.streaming && !draft.trim()} />
+        <ComposerActionBtn streaming={p.streaming} disabled={actionDisabled} labels={p.labels} />
       </form>
       {p.footerNote && (
         <p className="m-0 px-1 text-center text-[11px] text-muted-foreground">{p.footerNote}</p>

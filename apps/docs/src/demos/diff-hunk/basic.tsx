@@ -3,4 +3,6 @@
  */
 import { DiffHunk } from "@matt-ui/ui/catalog";
 
-export const DiffHunkBasic = () => <DiffHunk fit />;
+const DiffHunkBasic = () => <DiffHunk fit />;
+
+export default DiffHunkBasic;

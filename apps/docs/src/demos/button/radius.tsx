@@ -3,7 +3,7 @@
  */
 import { Button } from "@matt-ui/ui";
 
-export const ButtonRadiusDemo = () => (
+const ButtonRadiusDemo = () => (
   <div className="flex flex-wrap items-center justify-center gap-3">
     <Button radius="pill">开始使用</Button>
     <Button variant="signal" radius="pill">
@@ -17,3 +17,5 @@ export const ButtonRadiusDemo = () => (
     </Button>
   </div>
 );
+
+export default ButtonRadiusDemo;

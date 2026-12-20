@@ -1,7 +1,6 @@
 /**
  * Autocomplete 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { AutocompleteBasic } from "@/demos/autocomplete/basic";
 import type { ComponentDoc } from "./registry.types";
 
 export const AUTOCOMPLETE_DOC: ComponentDoc = {
@@ -10,13 +9,6 @@ export const AUTOCOMPLETE_DOC: ComponentDoc = {
   description: "以输入文本为值的搜索建议框，适合自由输入、搜索建议与单字段提交场景。",
   category: "forms",
   registryName: "autocomplete",
-  dependencies: [
-    "@base-ui/react",
-    "class-variance-authority",
-    "lucide-react",
-    "clsx",
-    "tailwind-merge",
-  ],
   usage: `import { Autocomplete } from "@/components/ui/autocomplete";
 
 export function Demo() {
@@ -37,7 +29,6 @@ export function Demo() {
       name: "搜索建议回填",
       description: "输入关键词实时过滤建议，选择建议后回填当前输入文本。",
       file: "autocomplete/basic.tsx",
-      Demo: AutocompleteBasic,
     },
   ],
   api: [

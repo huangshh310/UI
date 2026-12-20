@@ -5,7 +5,7 @@
  */
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { dateKey, formatMonthTitle, getMonthLabels } from "./calendar-date.js";
-import type { CalendarCaptionLayout } from "./calendar.types.js";
+import type { CalendarCaptionLayout, CalendarLabels } from "./calendar.types.js";
 import { calendarNavButtonVariants } from "./calendar.variants.js";
 
 const CAPTION_PILL_CLASS =
@@ -19,6 +19,8 @@ export interface CalendarHeaderProps {
   toYear?: number;
   minDate?: Date;
   maxDate?: Date;
+  labels: CalendarLabels;
+  disabled: boolean;
   onPrev: () => void;
   onNext: () => void;
   onSelectMonth: (month: Date) => void;
@@ -28,11 +30,13 @@ const CaptionSelect = ({
   label,
   value,
   options,
+  disabled,
   onChange,
 }: {
   label: string;
   value: number;
   options: { value: number; text: string }[];
+  disabled: boolean;
   onChange: (value: number) => void;
 }) => {
   const activeText = options.find((opt) => opt.value === value)?.text ?? String(value);
@@ -43,8 +47,9 @@ const CaptionSelect = ({
       <select
         aria-label={label}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
+        className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -61,12 +66,16 @@ const DropdownCaption = ({
   locale,
   fromYear,
   toYear,
+  labels,
+  disabled,
   onSelectMonth,
 }: {
   month: Date;
   locale: string;
   fromYear: number;
   toYear: number;
+  labels: CalendarLabels;
+  disabled: boolean;
   onSelectMonth: (next: Date) => void;
 }) => {
   const year = month.getFullYear();
@@ -75,22 +84,24 @@ const DropdownCaption = ({
   const maxY = Math.max(toYear, year);
   const yearOptions = Array.from({ length: maxY - minY + 1 }, (_, i) => ({
     value: minY + i,
-    text: `${minY + i}年`,
+    text: labels.yearOption(minY + i),
   }));
   const monthOptions = getMonthLabels(locale).map((text, value) => ({ value, text }));
 
   return (
     <div className="flex flex-1 items-center justify-center gap-1.5">
       <CaptionSelect
-        label="选择年份"
+        label={labels.selectYear}
         value={year}
         options={yearOptions}
+        disabled={disabled}
         onChange={(nextYear) => onSelectMonth(new Date(nextYear, monthIndex, 1))}
       />
       <CaptionSelect
-        label="选择月份"
+        label={labels.selectMonth}
         value={monthIndex}
         options={monthOptions}
+        disabled={disabled}
         onChange={(nextMonth) => onSelectMonth(new Date(year, nextMonth, 1))}
       />
     </div>
@@ -112,7 +123,8 @@ export const CalendarHeader = (props: CalendarHeaderProps) => {
     <div className="mb-2 flex h-8 items-center justify-between gap-2">
       <button
         type="button"
-        aria-label="上个月"
+        aria-label={props.labels.previousMonth}
+        disabled={props.disabled}
         onClick={props.onPrev}
         className={calendarNavButtonVariants()}
       >
@@ -124,6 +136,8 @@ export const CalendarHeader = (props: CalendarHeaderProps) => {
           locale={props.locale}
           fromYear={bounds.fromYear}
           toYear={bounds.toYear}
+          labels={props.labels}
+          disabled={props.disabled}
           onSelectMonth={props.onSelectMonth}
         />
       ) : (
@@ -135,7 +149,8 @@ export const CalendarHeader = (props: CalendarHeaderProps) => {
       )}
       <button
         type="button"
-        aria-label="下个月"
+        aria-label={props.labels.nextMonth}
+        disabled={props.disabled}
         onClick={props.onNext}
         className={calendarNavButtonVariants()}
       >

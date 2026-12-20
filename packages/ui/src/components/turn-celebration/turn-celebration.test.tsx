@@ -259,4 +259,29 @@ describe("TurnCelebration", () => {
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByText("读取上下文")).toBeTruthy();
   });
+
+  it("支持 labels 覆盖列表无障碍名称，且透传原生属性而不泄露自定义属性", () => {
+    render(
+      <TurnCelebration
+        turnId={nextTurnId()}
+        steps={STEPS}
+        labels={{ stepsList: "Completed turn steps" }}
+        className="custom-celebration"
+        data-testid="celebration"
+      />,
+    );
+    const root = screen.getByTestId("celebration");
+    expect(root.className).toContain("custom-celebration");
+    expect(root.hasAttribute("labels")).toBe(false);
+    expect(screen.getByRole("list", { name: "Completed turn steps" })).toBeTruthy();
+  });
+
+  it("空步骤数组下两种变体均安全渲染不崩溃", () => {
+    const { rerender } = render(
+      <TurnCelebration turnId={nextTurnId()} steps={[]} variant="steps" />,
+    );
+    expect(screen.getByRole("list")).toBeTruthy();
+    rerender(<TurnCelebration turnId={nextTurnId()} steps={[]} variant="constellation" />);
+    expect(screen.queryByRole("list")).toBeNull();
+  });
 });

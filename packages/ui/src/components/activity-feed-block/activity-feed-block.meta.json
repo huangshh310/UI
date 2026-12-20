@@ -2,6 +2,7 @@
   "name": "activity-feed-block",
   "type": "registry:block",
   "title": "Activity Feed Block",
-  "description": "由 Card、Tabs、Badge、EmptyState 与 Button 组合的分类通知中心与系统审计动态流区块。",
-  "categories": ["blocks"]
+  "description": "由 Card、Tabs、Badge 与 Button 组合的分类通知中心与审计动态流区块：动态数据由使用者提供并可经 adapter 转换，支持分类页签受控、加载/空/错误状态与已读回调。",
+  "categories": ["blocks"],
+  "kind": "data"
 }

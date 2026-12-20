@@ -7,8 +7,15 @@ import {
   BenchLogo,
   BenchMark,
   BenchPopup,
+  useBench,
 } from "./agent-workbench.detail.js";
-import type { AgentWorkbenchProps, WorkbenchStep, WorkbenchTool } from "./agent-workbench.types.js";
+import type {
+  AgentWorkbenchLabels,
+  WorkbenchAgent,
+  WorkbenchStep,
+  WorkbenchTool,
+  WorkbenchUser,
+} from "./agent-workbench.types.js";
 import { benchCard, benchInset } from "./agent-workbench.variants.js";
 
 function benchPhotoAllowed(source: string) {
@@ -33,7 +40,7 @@ function BenchPhoto({ source }: { source: string }) {
     />
   );
 }
-export function BenchPerson({ user }: { user: AgentWorkbenchProps["user"] }) {
+export function BenchPerson({ user }: { user: WorkbenchUser }) {
   return (
     <div
       className={cn(benchCard, "px-3.5 py-[13px]")}
@@ -61,24 +68,25 @@ export function BenchPerson({ user }: { user: AgentWorkbenchProps["user"] }) {
   );
 }
 interface BenchRun {
-  agent: AgentWorkbenchProps["agent"];
+  agent: WorkbenchAgent;
   tools: readonly WorkbenchTool[];
   steps: readonly WorkbenchStep[];
   current?: WorkbenchStep;
   done: boolean;
 }
 function BenchProgress({ steps, current, tools }: Pick<BenchRun, "steps" | "current" | "tools">) {
+  const { labels } = useBench();
   return (
     <ol
-      aria-label="工作进度"
+      aria-label={labels.progress}
       aria-live="polite"
       aria-relevant="additions text"
       className={cn(benchInset, "m-0 mt-2.5 h-[84px] list-none px-2.5 py-1.5")}
     >
-      {steps.length === 0 && <li className="leading-6 text-muted-foreground">等待接收请求</li>}
+      {steps.length === 0 && <li className="leading-6 text-muted-foreground">{labels.waiting}</li>}
       {steps.map((step) => {
         const running = step === current;
-        const text = step.text?.trim() || (running ? "处理中…" : "已完成");
+        const text = step.text?.trim() || (running ? labels.processing : labels.completed);
         const logo =
           step.at === "files" ? <BenchFolder /> : tools.find((tool) => tool.id === step.at)?.logo;
         return (
@@ -116,18 +124,23 @@ function BenchProgress({ steps, current, tools }: Pick<BenchRun, "steps" | "curr
     </ol>
   );
 }
-function agentFacts({ agent, steps, current, tools, done }: BenchRun) {
+function agentFacts(
+  { agent, steps, current, tools, done }: BenchRun,
+  labels: AgentWorkbenchLabels,
+) {
   const used = tools.filter((t) => steps.some((step) => step.at === t.id)).length;
-  const now = current ? current.text || "处理中…" : done ? "已完成" : "空闲";
+  const idle = done ? labels.completed : labels.idle;
+  const now = current ? current.text || labels.processing : idle;
   return [
     ...(agent.details ?? []),
-    { label: "当前", value: now },
-    { label: "进度", value: `已完成 ${steps.length - Number(!!current)} 步` },
-    { label: "已用工具", value: `${used} / ${tools.length}` },
+    { label: labels.current, value: now },
+    { label: labels.progressFact, value: labels.completedSteps(steps.length - Number(!!current)) },
+    { label: labels.toolsUsed, value: labels.toolsUsedValue(used, tools.length) },
   ];
 }
 export function BenchAssistant(run: BenchRun) {
   const { current, agent, done } = run;
+  const { labels } = useBench();
   const latest = Array.from(
     { length: Math.min(3, run.steps.length) },
     (_, index) => run.steps[run.steps.length - index - 1]!,
@@ -147,7 +160,10 @@ export function BenchAssistant(run: BenchRun) {
             <div className="truncate text-xs text-muted-foreground">{agent.subtitle}</div>
           )}
         </div>
-        <BenchBadge text={done ? "已完成" : current ? "工作中" : "空闲"} busy={!!current} />
+        <BenchBadge
+          text={done ? labels.completed : current ? labels.working : labels.idle}
+          busy={!!current}
+        />
       </div>
       <BenchProgress steps={latest} current={current} tools={run.tools} />
       <BenchPopup
@@ -155,7 +171,7 @@ export function BenchAssistant(run: BenchRun) {
         name={agent.name}
         subtitle={agent.subtitle}
         logo={logo}
-        details={agentFacts(run)}
+        details={agentFacts(run, labels)}
         hint={[agent.name, agent.subtitle, ...latest.map((s) => s.text)].filter(Boolean).join("\n")}
       />
     </div>

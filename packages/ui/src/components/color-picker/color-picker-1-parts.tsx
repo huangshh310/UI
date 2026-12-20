@@ -16,7 +16,7 @@ import {
   type ColorChannel,
 } from "@ui-sdk/react/color-picker";
 import { Pipette } from "lucide-react";
-import type { ColorSpaceMode } from "./color-picker.types.js";
+import type { ColorPickerLabels, ColorSpaceMode } from "./color-picker.types.js";
 import {
   COLOR_AREA_CLASS,
   COLOR_AREA_THUMB_CLASS,
@@ -64,9 +64,11 @@ export const PickerHeader = ({ label, labelId }: { label?: string; labelId: stri
 export const PickerSurfaceAndSliders = ({
   space,
   showAlpha,
+  labels,
 }: {
   space: ColorSpaceMode;
   showAlpha?: boolean;
+  labels: ColorPickerLabels;
 }) => {
   const needsCanvas = space === "oklch" || space === "srgb";
   const primaryChannel = SPACE_CHANNELS[space].primarySlider;
@@ -75,19 +77,19 @@ export const PickerSurfaceAndSliders = ({
     <>
       <ColorPickerArea className={COLOR_AREA_CLASS}>
         {needsCanvas && <ColorPickerAreaCanvas />}
-        <ColorPickerAreaThumb aria-label="二维色盘调节" className={COLOR_AREA_THUMB_CLASS} />
+        <ColorPickerAreaThumb aria-label={labels.area} className={COLOR_AREA_THUMB_CLASS} />
       </ColorPickerArea>
       <div className="flex flex-col gap-2.5">
         <ColorPickerSlider channel={primaryChannel} className={COLOR_SLIDER_TRACK_CLASS}>
           <ColorPickerSliderThumb
-            aria-label={primaryChannel === "blue" ? "蓝色通道" : "色相调节"}
+            aria-label={primaryChannel === "blue" ? labels.blue : labels.hue}
             className={COLOR_SLIDER_THUMB_CLASS}
           />
         </ColorPickerSlider>
         {showAlpha && (
           <ColorPickerSlider channel="alpha" className={COLOR_SLIDER_TRACK_CLASS}>
             <ColorPickerSliderThumb
-              aria-label="不透明度调节"
+              aria-label={labels.alpha}
               className={COLOR_SLIDER_THUMB_CLASS}
             />
           </ColorPickerSlider>
@@ -100,17 +102,24 @@ export const PickerSurfaceAndSliders = ({
 export const PickerValueRow = ({
   showInput,
   showEyeDropper,
+  labels,
 }: {
   showInput: boolean;
   showEyeDropper?: boolean;
+  labels: ColorPickerLabels;
 }) => {
   if (!showInput && !showEyeDropper) return null;
   return (
     <div className="flex items-center gap-2">
-      <ColorPickerSwatch aria-label="当前颜色预览" className={COLOR_SWATCH_PREVIEW_CLASS} />
-      {showInput && <ColorPickerInput aria-label="颜色值输入" className={COLOR_HEX_INPUT_CLASS} />}
+      <ColorPickerSwatch aria-label={labels.swatch} className={COLOR_SWATCH_PREVIEW_CLASS} />
+      {showInput && (
+        <ColorPickerInput aria-label={labels.input} className={COLOR_HEX_INPUT_CLASS} />
+      )}
       {showEyeDropper && (
-        <ColorPickerEyeDropper aria-label="屏幕取色" className={COLOR_EYEDROPPER_BTN_CLASS}>
+        <ColorPickerEyeDropper
+          aria-label={labels.eyeDropper}
+          className={COLOR_EYEDROPPER_BTN_CLASS}
+        >
           <Pipette aria-hidden="true" className="size-3.5" />
         </ColorPickerEyeDropper>
       )}
@@ -121,9 +130,11 @@ export const PickerValueRow = ({
 export const PickerChannelGrid = ({
   space,
   showAlpha,
+  labels,
 }: {
   space: ColorSpaceMode;
   showAlpha?: boolean;
+  labels: ColorPickerLabels;
 }) => {
   const channels: ColorChannel[] = showAlpha
     ? [...SPACE_CHANNELS[space].list, "alpha"]
@@ -135,7 +146,7 @@ export const PickerChannelGrid = ({
         <div key={ch} className="flex flex-col items-center gap-1">
           <ColorPickerChannelInput
             channel={ch}
-            aria-label={`${CHANNEL_SHORT_LABEL[ch] ?? ch} 通道数值`}
+            aria-label={labels.channel(CHANNEL_SHORT_LABEL[ch] ?? ch)}
             className={COLOR_CHANNEL_INPUT_CLASS}
           />
           <span className="font-mono text-[10px] text-muted-foreground">
@@ -147,14 +158,8 @@ export const PickerChannelGrid = ({
   );
 };
 
-export const PickerPresetRow = ({
-  presets,
-  presetsLabel,
-}: {
-  presets: string[];
-  presetsLabel?: string;
-}) => (
-  <ColorPickerSwatches aria-label={presetsLabel ?? "预设色板"} className={COLOR_PRESET_LIST_CLASS}>
+export const PickerPresetRow = ({ presets, label }: { presets: string[]; label: string }) => (
+  <ColorPickerSwatches aria-label={label} className={COLOR_PRESET_LIST_CLASS}>
     {presets.map((color) => (
       <ColorPickerSwatchItem key={color} value={color} className={COLOR_PRESET_ITEM_CLASS} />
     ))}

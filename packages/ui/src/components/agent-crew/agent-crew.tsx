@@ -1,220 +1,57 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
+import { useMemo, useState } from "react";
 import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
-import { CrewCard } from "./agent-crew.card.js";
-import { CrewDetails } from "./agent-crew.details.js";
-import { CrewGlow, CrewLinks, useJourneys } from "./agent-crew.links.js";
-import { layoutCrew, type CrewLayout, type CrewNode } from "./agent-crew.model.js";
-import { CrewHeader } from "./agent-crew.projects.js";
-import type { AgentCrewProps, CrewAction, CrewAgent, CrewHandoff } from "./agent-crew.types.js";
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
 import {
-  agentCrewVariants,
-  crewCardClass,
-  crewFocus,
-  crewMotion,
-  crewPalette,
-} from "./agent-crew.variants.js";
+  compactCrewTokens,
+  DEFAULT_AGENT_CREW_LABELS,
+  defaultCrewCost,
+} from "./agent-crew.model.js";
+import { CrewHeader, type CrewHeaderStats } from "./agent-crew.projects.js";
+import { CrewTree } from "./agent-crew.tree.js";
+import type {
+  AgentCrewBaseProps,
+  AgentCrewData,
+  AgentCrewLabels,
+  AgentCrewProps,
+  CrewAgent,
+} from "./agent-crew.types.js";
+import { agentCrewVariants, crewMotion, crewPalette } from "./agent-crew.variants.js";
 
-const noTransfers: readonly CrewHandoff[] = [];
-const costInDollars = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : "$" + n.toFixed(2));
-const actionLabels: Record<CrewAction, string> = {
-  message: "已发送消息",
-  pause: "已暂停",
-  stop: "已停止",
-  resume: "已继续",
-  approve: "已批准",
-  decline: "已拒绝",
-  retry: "已重试",
-};
-
-const useCrewLayout = (root: CrewAgent) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(760);
-  useLayoutEffect(() => {
-    const tree = ref.current!;
-    const measure = () => setWidth(tree.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(tree);
-    return () => observer.disconnect();
-  }, []);
-  const layout = useMemo(() => layoutCrew(root, width), [root, width]);
-  return { ref, layout };
-};
-
-const horizontal = (node: CrewNode, layout: CrewLayout, forward: boolean) => {
-  const direction = forward ? 1 : -1;
-  if (!layout.wide) return node.index + direction;
-  const adjacent = layout.nodes.filter((n) => n.branch === node.branch + direction);
-  const target = adjacent.find((n) => n.depth === node.depth) ?? adjacent[0];
-  return target?.index ?? node.index;
-};
-
-const nextIndex = (node: CrewNode, layout: CrewLayout, key: string) => {
-  const { nodes, wide } = layout;
-  switch (key) {
-    case "Home":
-      return 0;
-    case "End":
-      return nodes.length - 1;
-    case "ArrowRight":
-      return horizontal(node, layout, true);
-    case "ArrowLeft":
-      return horizontal(node, layout, false);
-    case "ArrowUp":
-      return wide && node.depth === 1 ? 0 : node.index - 1;
-    case "ArrowDown":
-      return node.index + 1;
-    default:
-      return undefined;
-  }
-};
-
-interface MemberProps {
-  node: CrewNode;
-  tabStop: boolean;
-  focus: (id: string) => void;
-  navigate: (event: KeyboardEvent<HTMLElement>, node: CrewNode) => void;
-  onSteer: AgentCrewProps["onSteer"];
-  onSelect: AgentCrewProps["onSelect"];
-  formatCost: (amount: number) => string;
-  motion: ReturnType<typeof useJourneys>;
+function nativeDivProps<TSource>(props: AgentCrewProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    projects: _projects,
+    project: _project,
+    defaultProject: _defaultProject,
+    onProjectChange: _onProjectChange,
+    onSteer: _onSteer,
+    onSelect: _onSelect,
+    formatCost: _formatCost,
+    formatValue: _formatValue,
+    palette: _palette,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-const Member = ({
-  node,
-  tabStop,
-  focus,
-  navigate,
-  onSteer,
-  onSelect,
-  formatCost,
-  motion,
-}: MemberProps) => {
-  const { agent, x, y, width, height, depth, branch } = node;
-  const style = {
-    "--crew-color": crewPalette[branch % crewPalette.length],
-    top: y,
-    left: x,
-    width: width || "100%",
-    height,
-  } as CSSProperties;
-  return (
-    <Popover.Root
-      onOpenChange={(open) => {
-        if (open) onSelect?.(agent);
-      }}
-    >
-      <Popover.Trigger
-        role="treeitem"
-        aria-level={depth + 1}
-        data-crew-card={agent.id}
-        tabIndex={tabStop ? 0 : -1}
-        onFocus={() => focus(agent.id)}
-        onKeyDown={(event) => navigate(event, node)}
-        style={style}
-        className={cn(crewFocus, crewCardClass)}
-      >
-        <CrewCard node={node} />
-        <CrewGlow node={node} {...motion} />
-      </Popover.Trigger>
-      <CrewPanel agent={agent} onSteer={onSteer} formatCost={formatCost} />
-    </Popover.Root>
-  );
-};
-
-const CrewPanel = ({
-  agent,
-  onSteer,
-  formatCost,
-}: Pick<MemberProps, "onSteer" | "formatCost"> & { agent: CrewAgent }) => (
-  <Popover.Portal>
-    <Popover.Positioner
-      sideOffset={6}
-      collisionPadding={10}
-      className="z-(--ui-z-popover) outline-none"
-    >
-      <Popover.Popup
-        data-slot="crew-details"
-        className="box-border max-h-[var(--available-height)] w-[var(--anchor-width)] max-w-[var(--available-width)] overflow-y-auto rounded-xl border border-solid border-border bg-card p-2.5 font-sans text-xs leading-4 text-card-foreground shadow-lg outline-none transition-[opacity,transform] duration-(--ui-duration-fast) data-ending-style:opacity-0 data-starting-style:translate-y-1 data-starting-style:opacity-0 [&_*]:box-border"
-      >
-        <CrewDetails agent={agent} onSteer={onSteer} formatCost={formatCost} />
-      </Popover.Popup>
-    </Popover.Positioner>
-  </Popover.Portal>
-);
-
-type TreeProps = Pick<
-  AgentCrewProps,
-  "root" | "handoffs" | "onSteer" | "onSelect" | "formatCost"
-> & { name: string };
-
-const useCrewNavigation = (layout: CrewLayout, ref: React.RefObject<HTMLDivElement | null>) => {
-  const navigate = (event: KeyboardEvent<HTMLElement>, node: CrewNode) => {
-    const index = nextIndex(node, layout, event.key);
-    if (index === undefined) return;
-    event.preventDefault();
-    ref.current?.querySelectorAll<HTMLElement>("[data-crew-card]")[index]?.focus();
-  };
-  return navigate;
-};
-const CrewTree = ({
-  root,
-  handoffs = noTransfers,
-  onSelect,
-  onSteer,
-  formatCost = costInDollars,
-  name,
-}: TreeProps) => {
-  const { ref, layout } = useCrewLayout(root);
-  const [announcement, announce] = useState("");
-  const [focused, focus] = useState(root.id);
-  const motion = useJourneys(layout, handoffs, announce);
-  const tabId = layout.byId.has(focused) ? focused : root.id;
-  const navigate = useCrewNavigation(layout, ref);
-  const steer = (agent: CrewAgent, action: CrewAction, message?: string) => {
-    onSteer?.(agent, action, message);
-    announce(agent.name + "：" + actionLabels[action]);
-  };
-  const actions = onSteer ? steer : undefined;
-  const memberProps = { focus, navigate, onSteer: actions, onSelect, formatCost, motion };
-  return (
-    <>
-      <div
-        role="tree"
-        aria-label={name}
-        ref={ref}
-        className="relative w-full"
-        style={{ height: layout.height }}
-      >
-        <CrewLinks layout={layout} trips={motion.trips} />
-        {layout.nodes.map((node) => (
-          <Member
-            key={node.agent.id}
-            node={node}
-            tabStop={tabId === node.agent.id}
-            {...memberProps}
-          />
-        ))}
-      </div>
-      <output className="sr-only" aria-live="polite">
-        {announcement}
-      </output>
-    </>
-  );
-};
-
-const countCrew = (root: CrewAgent) => {
+const countCrew = (root: CrewAgent): CrewHeaderStats => {
   let working = 0;
   let needs = 0;
   let total = 0;
@@ -228,40 +65,110 @@ const countCrew = (root: CrewAgent) => {
   return { working, needs, total };
 };
 
-export const AgentCrew = ({
-  root,
-  title = "智能体团队",
+function useCrewProject({
   projects,
   project,
+  defaultProject,
   onProjectChange,
-  handoffs,
-  onSteer,
-  onSelect,
-  formatCost,
-  className,
-  ...props
-}: AgentCrewProps) => {
-  const current = projects?.find((item) => item.id === project) ?? projects?.[0];
-  const name = current?.name ?? title;
-  return (
-    <div data-slot="agent-crew" className={cn(agentCrewVariants, className)} {...props}>
+}: Pick<AgentCrewBaseProps, "projects" | "project" | "defaultProject" | "onProjectChange">) {
+  const [innerProject, setInnerProject] = useState(defaultProject ?? projects?.[0]?.id);
+  const activeId = project ?? innerProject;
+  const current = projects?.find((item) => item.id === activeId) ?? projects?.[0];
+  const selectProject = (id: string) => {
+    if (project === undefined) setInnerProject(id);
+    onProjectChange?.(id);
+  };
+  return { current, selectProject: projects?.length ? selectProject : undefined };
+}
+
+interface CrewDataRegionProps {
+  props: AgentCrewBaseProps;
+  status: DataStatus;
+  settled?: AgentCrewData;
+  projectKey?: string;
+  titleText: string;
+  labels: AgentCrewLabels;
+}
+
+const CrewDataRegion = ({
+  props,
+  status,
+  settled,
+  projectKey,
+  titleText,
+  labels,
+}: CrewDataRegionProps) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+    skeletonRows={4}
+  >
+    {settled && (
       <CrewTree
-        key={current?.id ?? root.id}
-        name={name}
-        root={root}
-        handoffs={handoffs}
-        onSteer={onSteer}
-        onSelect={onSelect}
-        formatCost={formatCost}
+        key={projectKey ?? settled.root.id}
+        name={titleText}
+        root={settled.root}
+        handoffs={settled.handoffs}
+        onSteer={props.onSteer}
+        onSelect={props.onSelect}
+        formatCost={props.formatCost ?? defaultCrewCost}
+        formatValue={props.formatValue ?? compactCrewTokens}
+        palette={props.palette?.length ? props.palette : crewPalette}
+        labels={labels}
       />
+    )}
+  </DataState>
+);
+
+const resolveCrewTitle = (
+  projectName: string | undefined,
+  title: AgentCrewBaseProps["title"],
+  fallback: string,
+) => ({
+  titleNode: projectName ?? title ?? fallback,
+  titleText: projectName ?? (typeof title === "string" ? title : fallback),
+});
+
+export function AgentCrew<TSource = AgentCrewData>(props: AgentCrewProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, data === undefined);
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_CREW_LABELS, ...props.labels }), [props.labels]);
+  const { current, selectProject } = useCrewProject(props);
+  const { titleNode, titleText } = resolveCrewTitle(current?.name, props.title, labels.title);
+  const settled = status === "success" ? data : undefined;
+  const stats = useMemo(() => (settled ? countCrew(settled.root) : null), [settled]);
+
+  return (
+    <div
+      data-slot="agent-crew"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentCrewVariants, props.className)}
+      {...nativeDivProps(props)}
+    >
       <CrewHeader
-        name={name}
-        projects={projects}
-        project={current?.id}
-        onProjectChange={onProjectChange}
-        {...countCrew(root)}
+        projects={props.projects}
+        projectId={current?.id}
+        onSelectProject={selectProject}
+        titleNode={titleNode}
+        titleText={titleText}
+        labels={labels}
+        stats={stats}
+      />
+      <CrewDataRegion
+        props={props}
+        status={status}
+        settled={settled}
+        projectKey={current?.id}
+        titleText={titleText}
+        labels={labels}
       />
       <style>{crewMotion}</style>
     </div>
   );
-};
+}

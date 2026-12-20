@@ -3,5 +3,6 @@
   "title": "Agent Queue",
   "description": "智能体实时任务队列监控面板，展示排队积压、工作槽并发执行、限流暂停、背压告警、吞吐统计与深度趋势图。",
   "category": "ai",
+  "kind": "data",
   "dependencies": ["@matt-ui/utils", "lucide-react", "motion"]
 }

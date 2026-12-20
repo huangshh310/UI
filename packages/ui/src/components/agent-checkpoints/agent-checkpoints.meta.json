@@ -1,6 +1,7 @@
 {
   "name": "agent-checkpoints",
   "title": "AgentCheckpoints",
-  "description": "按时间展示智能体检查点，回退时保留历史分支并标出当前路径。",
-  "categories": ["ai"]
+  "description": "按时间展示智能体检查点，回退时保留历史分支并标出当前路径；支持 adapter 数据适配、受控当前位置、回退回调与加载 / 空 / 错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

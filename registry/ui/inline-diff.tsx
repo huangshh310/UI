@@ -1,15 +1,23 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * InlineDiff：在段落内逐项审阅改写建议。
+ * 审阅决定支持受控（choices / onChoicesChange）与非受控（defaultChoices），
+ * 文案经 labels 覆盖，支持禁用、只读与错误提示；草稿经 onChange / onDone 交给使用者。
+ */
+
 import { cn } from "@/lib/utils";
 import { Button as DiffButton } from "@base-ui/react/button";
 import { Check, ChevronLeft, ChevronRight, Undo2, X } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent,
+  type ReactNode,
   type Ref,
   type RefObject,
   useEffect,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -18,7 +26,7 @@ import {
 } from "react";
 
 export const inlineDiffVariants = {
-  root: "@container relative mx-auto box-border w-full min-w-0 bg-card font-sans text-[15px] leading-6 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border",
+  root: "@container relative mx-auto my-0 box-border w-full min-w-0 border-0 bg-card font-sans text-[15px] leading-6 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border",
   label:
     "flex items-center gap-2 px-[18px] pt-4 text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]",
   body: "m-0 px-[18px] pb-5 leading-[1.7] whitespace-pre-wrap [overflow-wrap:anywhere]",
@@ -37,6 +45,7 @@ export const inlineDiffVariants = {
     "hidden size-8 bg-transparent !px-0 text-muted-foreground hover:bg-muted hover:text-foreground @min-[360px]:inline-flex pointer-coarse:size-11",
   popover:
     "absolute z-(--ui-z-popover) flex max-w-full -translate-y-full items-center gap-1 rounded-xl p-1 shadow-lg ring-1 ring-border after:absolute after:inset-x-0 after:top-full after:h-2",
+  error: "m-0 px-[18px] pb-3 text-sm leading-5 text-destructive",
   hint: "rounded-sm bg-current/10 px-1.5 font-sans text-xs leading-5 pointer-coarse:hidden",
 };
 
@@ -58,6 +67,46 @@ export const diffMotion = `@media (prefers-reduced-motion: no-preference) {
 export type DiffSegment =
   { type: "equal"; text: string } | { type: "change"; remove: string; insert: string };
 
+/** 单条建议的审阅决定；null 表示尚未处理 */
+export type InlineDiffChoice = "accepted" | "rejected" | null;
+
+/** 外观：clean 操作栏在底部，classic 双层托盘且操作栏在顶部 */
+export type InlineDiffSurface = "clean" | "classic";
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface InlineDiffLabels {
+  /** 被删或插入内容只有空白时的描述 */
+  blank: string;
+  describeDelete: (removed: string) => string;
+  describeInsert: (inserted: string) => string;
+  describeReplace: (removed: string, inserted: string) => string;
+  /** 建议的可访问名称；index 从 0 开始 */
+  suggestion: (index: number, total: number, description: string) => string;
+  /** 建议的键盘操作说明 */
+  keyboardHint: string;
+  /** 待审数量旁的单位文字 */
+  pendingCount: string;
+  previous: string;
+  next: string;
+  acceptAll: string;
+  rejectAll: string;
+  allReviewed: string;
+  undo: string;
+  accept: string;
+  reject: string;
+  /** 读屏播报：单条（index 从 0 开始）或批量（index 为 null）决定 */
+  announceDecision: (
+    choice: "accepted" | "rejected",
+    count: number,
+    index: number | null,
+  ) => string;
+  announceUndo: string;
+  announceReset: string;
+  announceRemaining: (count: number) => string;
+  /** 把动作与剩余摘要拼成一条播报 */
+  announce: (action: string, summary: string) => string;
+}
+
 export interface InlineDiffHandle {
   highlight(index: number | null): void;
   accept(index: number): void;
@@ -69,15 +118,35 @@ export interface InlineDiffHandle {
 }
 
 export interface InlineDiffProps extends Omit<
-  ComponentProps<"div">,
-  "children" | "ref" | "onChange"
+  ComponentProps<"fieldset">,
+  "children" | "ref" | "onChange" | "disabled"
 > {
+  /** 原文；与 suggested 一起经 diffWords 生成分段 */
   original?: string;
+  /** 改写后的文本 */
   suggested?: string;
+  /** 预先分好的修改分段；提供时优先于 original / suggested */
   changes?: readonly DiffSegment[];
-  label?: string;
-  surface?: "clean" | "classic";
+  /** 正文上方的修改来源或要求 */
+  label?: ReactNode;
+  surface?: InlineDiffSurface;
+  /** 受控的审阅决定，按建议顺序排列 */
+  choices?: readonly InlineDiffChoice[];
+  /** 非受控的初始审阅决定 */
+  defaultChoices?: readonly InlineDiffChoice[];
+  /** 采纳、拒绝、撤销或重置后回传全部决定 */
+  onChoicesChange?: (choices: InlineDiffChoice[]) => void;
+  /** 禁用：不可审阅，建议与操作按钮全部不可用 */
+  disabled?: boolean;
+  /** 只读：展示建议但不提供审阅操作 */
+  readOnly?: boolean;
+  /** 错误提示，显示在正文下方并以 role="alert" 播报 */
+  error?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<InlineDiffLabels>;
+  /** 每次决定、撤销或重置时返回当前草稿 */
   onChange?: (text: string) => void;
+  /** 最后一条建议处理完毕时返回完整结果 */
   onDone?: (text: string) => void;
   ref?: Ref<InlineDiffHandle>;
 }
@@ -208,7 +277,7 @@ function Navigation({ review }: { review: Review }) {
     <>
       <button
         type="button"
-        aria-label="上一条建议"
+        aria-label={review.labels.previous}
         className={cn(styles.button, styles.arrow)}
         onClick={() => move(review, -1)}
       >
@@ -216,7 +285,7 @@ function Navigation({ review }: { review: Review }) {
       </button>
       <button
         type="button"
-        aria-label="下一条建议"
+        aria-label={review.labels.next}
         className={cn(styles.button, styles.arrow)}
         onClick={() => move(review, 1)}
       >
@@ -240,7 +309,7 @@ function PendingTools({ review, classic }: ControlProps) {
         >
           {review.pending.length}
         </span>
-        <span className="@max-[265px]:sr-only">条建议</span>
+        <span className="@max-[265px]:sr-only">{review.labels.pendingCount}</span>
       </span>
       <div className="flex items-center gap-1">
         <Navigation review={review} />
@@ -249,22 +318,45 @@ function PendingTools({ review, classic }: ControlProps) {
           className={cn(styles.button, styles.secondary, "mr-1")}
           onClick={review.rejectAll}
         >
-          全部拒绝
+          {review.labels.rejectAll}
         </button>
         <button
           type="button"
           className={cn(styles.button, styles.primary)}
           onClick={review.acceptAll}
         >
-          全部采纳
+          {review.labels.acceptAll}
         </button>
       </div>
     </>
   );
 }
 
+function ReviewLabel({
+  id,
+  label,
+  classic,
+}: {
+  id: string;
+  label: InlineDiffProps["label"];
+  classic: boolean;
+}) {
+  return (
+    <div id={id} className={cn(styles.label, classic && "px-3 pt-1 pb-1.5 text-xs")}>
+      <svg
+        aria-hidden
+        viewBox="0 0 16 16"
+        className={cn("size-4 shrink-0 fill-current", !classic && "text-trail")}
+      >
+        <path d="M7 1Q7.5 6 12 6.5Q7.5 7 7 12Q6.5 7 2 6.5Q6.5 6 7 1M13 10Q13.2 12.2 15.5 12.5Q13.2 12.8 13 15Q12.8 12.8 10.5 12.5Q12.8 12.2 13 10" />
+      </svg>
+      {label}
+    </div>
+  );
+}
+
 function ReviewBar({ review, classic }: ControlProps) {
-  if (!review.choices.length) return null;
+  if (review.locked || !review.choices.length) return null;
   const done = !review.pending.length;
   return (
     <div
@@ -280,7 +372,7 @@ function ReviewBar({ review, classic }: ControlProps) {
         <>
           <span className="flex items-center gap-2 font-medium">
             <Check data-diff-check aria-hidden size={16} className="text-success" />
-            已审阅全部修改
+            {review.labels.allReviewed}
           </span>
           <button
             type="button"
@@ -289,7 +381,7 @@ function ReviewBar({ review, classic }: ControlProps) {
             onClick={review.undo}
           >
             <Undo2 size={15} aria-hidden className="text-muted-foreground" />
-            撤销
+            {review.labels.undo}
           </button>
         </>
       ) : (
@@ -299,7 +391,7 @@ function ReviewBar({ review, classic }: ControlProps) {
   );
 }
 
-function useActionPosition({ root, active }: Review) {
+function useActionPosition(root: RefObject<HTMLElement | null>, active: number | null) {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const card = root.current;
@@ -326,10 +418,14 @@ function useActionPosition({ root, active }: Review) {
   return panel;
 }
 
-function ReviewActions({ review, classic }: ControlProps) {
-  const panel = useActionPosition(review);
-  const { active, accept, reject } = review;
-  if (active === null) return null;
+function ReviewActions({
+  review,
+  root,
+  classic,
+}: ControlProps & { root: RefObject<HTMLElement | null> }) {
+  const panel = useActionPosition(root, review.active);
+  const { active, accept, reject, labels } = review;
+  if (active === null || review.locked) return null;
   const darkButton = "bg-transparent text-card hover:bg-card/15";
   return (
     <div
@@ -341,12 +437,12 @@ function ReviewActions({ review, classic }: ControlProps) {
       <button
         type="button"
         tabIndex={-1}
-        aria-label="采纳"
+        aria-label={labels.accept}
         onClick={() => accept(active)}
         className={cn(styles.button, classic ? darkButton : styles.primary)}
       >
         <Check size={15} aria-hidden />
-        采纳
+        {labels.accept}
         <kbd aria-hidden className={styles.hint}>
           Y
         </kbd>
@@ -354,12 +450,12 @@ function ReviewActions({ review, classic }: ControlProps) {
       <button
         type="button"
         tabIndex={-1}
-        aria-label="拒绝"
+        aria-label={labels.reject}
         onClick={() => reject(active)}
         className={cn(styles.button, classic ? darkButton : styles.secondary)}
       >
         <X size={15} aria-hidden />
-        拒绝
+        {labels.reject}
         <kbd aria-hidden className={styles.hint}>
           N
         </kbd>
@@ -367,76 +463,120 @@ function ReviewActions({ review, classic }: ControlProps) {
     </div>
   );
 }
-type Revision = { indices: number[]; accepted: boolean };
-type Decision = boolean | undefined;
-type ReviewOptions = Pick<InlineDiffProps, "onChange" | "onDone" | "ref">;
-interface ReviewState {
-  choices: Decision[];
-  pending: number[];
-  message: string;
-}
-interface Review extends ReviewState, InlineDiffHandle {
-  root: RefObject<HTMLDivElement | null>;
-  active: number | null;
-  setActive: (index: number | null) => void;
-}
+export const DEFAULT_INLINE_DIFF_LABELS: InlineDiffLabels = {
+  blank: "空白",
+  describeDelete: (removed) => `删除“${removed}”`,
+  describeInsert: (inserted) => `插入“${inserted}”`,
+  describeReplace: (removed, inserted) => `替换：“${removed}” → “${inserted}”`,
+  suggestion: (index, total, description) =>
+    `第 ${index + 1} 条建议，共 ${total} 条。${description}`,
+  keyboardHint: "按 Y 采纳，按 N 拒绝",
+  pendingCount: "条建议",
+  previous: "上一条建议",
+  next: "下一条建议",
+  acceptAll: "全部采纳",
+  rejectAll: "全部拒绝",
+  allReviewed: "已审阅全部修改",
+  undo: "撤销",
+  accept: "采纳",
+  reject: "拒绝",
+  announceDecision: (choice, count, index) =>
+    `已${choice === "accepted" ? "采纳" : "拒绝"}${index === null ? `${count} 条建议` : `第 ${index + 1} 条建议`}`,
+  announceUndo: "已撤销",
+  announceReset: "已重置",
+  announceRemaining: (count) => (count ? `还剩 ${count} 条建议` : "已审阅全部修改"),
+  announce: (action, summary) => `${action}，${summary}`,
+};
 
-function readDraft(segments: readonly DiffSegment[], choices: Decision[]) {
+/** 把决定数组补齐或截断到建议数量 */
+const normalizeChoices = (
+  choices: readonly InlineDiffChoice[] | undefined,
+  count: number,
+): InlineDiffChoice[] => Array.from({ length: count }, (_, i) => choices?.[i] ?? null);
+
+/** 待审建议的编号 */
+const pendingOf = (choices: readonly InlineDiffChoice[]) =>
+  choices.flatMap((choice, i) => (choice === null ? [i] : []));
+
+/** 按决定拼出草稿：采纳取改写，拒绝或待审保留原文 */
+function readDraft(segments: readonly DiffSegment[], choices: readonly InlineDiffChoice[]) {
   let i = 0;
   return segments
     .map((s) => {
       if (s.type === "equal") return s.text;
-      return choices[i++] ? s.insert : s.remove;
+      return choices[i++] === "accepted" ? s.insert : s.remove;
     })
     .join("");
 }
+type ReviewOptions = Pick<
+  InlineDiffProps,
+  "onChange" | "onDone" | "ref" | "choices" | "defaultChoices" | "onChoicesChange"
+> & { labels: InlineDiffLabels; locked: boolean };
 
-function snapshot(count: number, history: Revision[], action: string) {
-  const choices: Decision[] = Array.from({ length: count });
-  for (const entry of history) {
-    for (const i of entry.indices) choices[i] = entry.accepted;
-  }
-  const pending: number[] = [];
-  for (let i = 0; i < count; i++) {
-    if (choices[i] === undefined) pending.push(i);
-  }
-  const summary = pending.length ? `还剩 ${pending.length} 条建议` : "已审阅全部修改";
-  return { choices, pending, message: action && `${action}，${summary}` };
+interface Review extends InlineDiffHandle {
+  choices: InlineDiffChoice[];
+  pending: number[];
+  message: string;
+  labels: InlineDiffLabels;
+  locked: boolean;
+  active: number | null;
+  setActive: (index: number | null) => void;
 }
 
-function useCommands(count: number, apply: (state: ReviewState, next: number) => void) {
-  const history = useRef<Revision[]>([]);
-  const pending = useRef<number[] | null>(null);
-  function update(message: string, from: number) {
-    const value = snapshot(count, history.current, message);
-    pending.current = value.pending;
-    apply(value, value.pending.find((i) => i >= from) ?? value.pending[0] ?? -1);
-  }
-  function decide(accepted: boolean, index?: number) {
-    const remaining = pending.current ?? Array.from({ length: count }, (_, i) => i);
-    if (!remaining.length || (index !== undefined && !remaining.includes(index))) return;
+type Commit = (next: InlineDiffChoice[], action: string, from: number) => void;
+
+function useChoices(count: number, options: ReviewOptions) {
+  const [inner, setInner] = useState(() => normalizeChoices(options.defaultChoices, count));
+  const choices = options.choices ? normalizeChoices(options.choices, count) : inner;
+  // 同一事件内连续调用句柄时以最新决定为准，不等待重新渲染
+  const latest = useRef(choices);
+  useLayoutEffect(() => {
+    latest.current = choices;
+  });
+  const set = (next: InlineDiffChoice[]) => {
+    latest.current = next;
+    if (options.choices === undefined) setInner(next);
+    options.onChoicesChange?.(next);
+  };
+  return { choices, latest, set };
+}
+
+function useCommands(
+  count: number,
+  latest: RefObject<InlineDiffChoice[]>,
+  commit: Commit,
+  { labels, locked }: Pick<ReviewOptions, "labels" | "locked">,
+) {
+  const history = useRef<InlineDiffChoice[][]>([]);
+  function decide(choice: "accepted" | "rejected", index?: number) {
+    const current = latest.current;
+    const remaining = pendingOf(current);
+    if (locked || !remaining.length || (index !== undefined && !remaining.includes(index))) return;
     const indices = index === undefined ? remaining : [index];
-    history.current.push({ indices, accepted });
-    const subject = index === undefined ? `${indices.length} 条建议` : `第 ${index + 1} 条建议`;
-    update(`已${accepted ? "采纳" : "拒绝"}${subject}`, indices[0]!);
+    history.current.push(current);
+    const next = current.map((value, i) => (indices.includes(i) ? choice : value));
+    commit(next, labels.announceDecision(choice, indices.length, index ?? null), indices[0]!);
   }
   return {
-    accept: (i: number) => decide(true, i),
-    reject: (i: number) => decide(false, i),
-    acceptAll: () => decide(true),
-    rejectAll: () => decide(false),
+    accept: (i: number) => decide("accepted", i),
+    reject: (i: number) => decide("rejected", i),
+    acceptAll: () => decide("accepted"),
+    rejectAll: () => decide("rejected"),
     undo() {
-      const last = history.current.pop();
-      if (last) update("已撤销", last.indices[0]!);
+      const previous = history.current.pop();
+      if (locked || !previous) return;
+      const changed = previous.findIndex((value, i) => value !== latest.current[i]);
+      commit(previous, labels.announceUndo, Math.max(0, changed));
     },
     reset() {
+      if (locked) return;
       history.current.length = 0;
-      update("已重置", 0);
+      commit(normalizeChoices(undefined, count), labels.announceReset, 0);
     },
   };
 }
 
-function revealSuggestion(root: HTMLDivElement | null, index: number) {
+function revealSuggestion(root: HTMLElement | null, index: number) {
   const el = root?.querySelector<HTMLElement>(`[data-suggestion="${index}"]`);
   if (!el) return;
   const rect = el.getBoundingClientRect();
@@ -445,14 +585,8 @@ function revealSuggestion(root: HTMLDivElement | null, index: number) {
   el.scrollIntoView({ block: "nearest", behavior: reduced ? "instant" : "smooth" });
 }
 
-function useReview(
-  segments: readonly DiffSegment[],
-  { ref, onChange, onDone }: ReviewOptions,
-): Review {
-  const count = segments.reduce((sum, s) => sum + Number(s.type === "change"), 0);
-  const [state, setState] = useState(() => snapshot(count, [], ""));
-  const [active, setActive] = useState<number | null>(null);
-  const root = useRef<HTMLDivElement>(null);
+/** 操作后把焦点移到下一条待审建议；全部处理完时移到撤销按钮 */
+function useFocusAfterCommit(root: RefObject<HTMLElement | null>) {
   const focus = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (focus.current === null) return;
@@ -461,31 +595,77 @@ function useReview(
     root.current?.querySelector<HTMLElement>(selector)?.focus();
     focus.current = null;
   });
-  const actions = useCommands(count, (value, next) => {
-    setState(value);
-    focus.current = next;
-    setActive(next < 0 ? null : next);
+  return (target: number) => {
+    focus.current = target;
+  };
+}
+
+function useReview(
+  segments: readonly DiffSegment[],
+  root: RefObject<HTMLElement | null>,
+  options: ReviewOptions,
+): Review {
+  const { ref, onChange, onDone, labels, locked } = options;
+  const count = segments.reduce((sum, s) => sum + Number(s.type === "change"), 0);
+  const { choices, latest, set } = useChoices(count, options);
+  const [message, setMessage] = useState("");
+  const [active, setActive] = useState<number | null>(null);
+  const scheduleFocus = useFocusAfterCommit(root);
+  const commit: Commit = (next, action, from) => {
+    set(next);
+    const pending = pendingOf(next);
+    const target = pending.find((i) => i >= from) ?? pending[0] ?? -1;
+    setMessage(labels.announce(action, labels.announceRemaining(pending.length)));
+    scheduleFocus(target);
+    setActive(target < 0 ? null : target);
     if (!onChange && !onDone) return;
-    const text = readDraft(segments, value.choices);
+    const text = readDraft(segments, next);
     onChange?.(text);
-    if (!value.pending.length && count) onDone?.(text);
-  });
+    if (!pending.length && count) onDone?.(text);
+  };
+  const actions = useCommands(count, latest, commit, options);
+  const pending = pendingOf(choices);
   const highlight = (index: number | null) => {
-    if (index !== null && !state.pending.includes(index)) return;
+    if (locked || (index !== null && !pending.includes(index))) return;
     setActive(index);
     if (index !== null) revealSuggestion(root.current, index);
   };
   useImperativeHandle<InlineDiffHandle, InlineDiffHandle>(ref, () => ({ ...actions, highlight }));
-  return { root, ...state, active, setActive, highlight, ...actions };
+  return {
+    choices,
+    pending,
+    message,
+    labels,
+    locked,
+    active,
+    setActive,
+    highlight,
+    ...actions,
+  };
 }
 type Edit = Extract<DiffSegment, { type: "change" }>;
 
-function describeEdit({ remove, insert }: Edit) {
-  const old = remove.trim() || "空白";
-  const replacement = insert.trim() || "空白";
-  if (!insert) return `删除“${old}”`;
-  if (!remove) return `插入“${replacement}”`;
-  return `替换：“${old}” → “${replacement}”`;
+function describeEdit({ remove, insert }: Edit, labels: InlineDiffLabels) {
+  const old = remove.trim() || labels.blank;
+  const replacement = insert.trim() || labels.blank;
+  if (!insert) return labels.describeDelete(old);
+  if (!remove) return labels.describeInsert(replacement);
+  return labels.describeReplace(old, replacement);
+}
+
+function EditMarks({ edit, classic }: { edit: Edit; classic: boolean }) {
+  const { insert, remove } = edit;
+  return (
+    <>
+      {remove && (
+        <del className={cn(inlineDiffVariants.remove, classic && "text-destructive")}>{remove}</del>
+      )}
+      {remove && insert && " "}
+      {insert && (
+        <ins className={cn(inlineDiffVariants.insert, classic && "text-success")}>{insert}</ins>
+      )}
+    </>
+  );
 }
 
 function ResolvedEdit({ edit, accepted }: { edit: Edit; accepted: boolean }) {
@@ -525,17 +705,24 @@ interface SuggestionProps {
 
 function Suggestion({ edit, index, review, classic }: SuggestionProps) {
   const choice = review.choices[index];
-  if (choice !== undefined) return <ResolvedEdit edit={edit} accepted={choice} />;
-  const { insert, remove } = edit;
+  if (choice !== null && choice !== undefined)
+    return <ResolvedEdit edit={edit} accepted={choice === "accepted"} />;
+  if (review.locked)
+    return (
+      <span data-suggestion={index}>
+        <EditMarks edit={edit} classic={classic} />
+      </span>
+    );
   const show = () => review.setActive(index);
-  const name = `第 ${index + 1} 条建议，共 ${review.choices.length} 条。${describeEdit(edit)}`;
+  const { labels } = review;
+  const name = labels.suggestion(index, review.choices.length, describeEdit(edit, labels));
   return (
     <DiffButton
       nativeButton={false}
       render={<span />}
       data-suggestion={index}
       aria-label={name}
-      aria-description="按 Y 采纳，按 N 拒绝"
+      aria-description={labels.keyboardHint}
       data-active={review.active === index}
       className={inlineDiffVariants.suggestion}
       onFocus={show}
@@ -545,13 +732,7 @@ function Suggestion({ edit, index, review, classic }: SuggestionProps) {
       }}
       onKeyDown={(event) => handleKey(event, review, index)}
     >
-      {remove && (
-        <del className={cn(inlineDiffVariants.remove, classic && "text-destructive")}>{remove}</del>
-      )}
-      {remove && insert && " "}
-      {insert && (
-        <ins className={cn(inlineDiffVariants.insert, classic && "text-success")}>{insert}</ins>
-      )}
+      <EditMarks edit={edit} classic={classic} />
     </DiffButton>
   );
 }
@@ -569,7 +750,7 @@ function ReviewText({
   segments: readonly DiffSegment[];
   review: Review;
   classic: boolean;
-  label?: string;
+  label: boolean;
 }) {
   const contents = [];
   let index = 0;
@@ -587,8 +768,12 @@ function ReviewText({
   );
 }
 
-function useDismiss(review: Review, { onBlur, onKeyDown, onPointerLeave }: InlineDiffProps) {
-  const { active, setActive, root } = review;
+function useDismiss(
+  review: Review,
+  root: RefObject<HTMLElement | null>,
+  { onBlur, onKeyDown, onPointerLeave }: InlineDiffProps,
+) {
+  const { active, setActive } = review;
   useEffect(() => {
     if (active === null) return;
     const dismiss = (event: globalThis.KeyboardEvent | PointerEvent) => {
@@ -623,52 +808,118 @@ function useDismiss(review: Review, { onBlur, onKeyDown, onPointerLeave }: Inlin
   } satisfies InlineDiffProps;
 }
 
-function ReviewCard({
+function ReviewCardBody({
   segments,
-  label,
-  surface = "clean",
-  onChange,
-  onDone,
-  ref,
-  className,
-  ...props
-}: ReviewProps) {
-  const review = useReview(segments, { ref, onChange, onDone });
-  const { root, message } = review;
-  const events = useDismiss(review, props);
-  const classic = surface === "classic";
+  review,
+  classic,
+  hasLabel,
+}: {
+  segments: readonly DiffSegment[];
+  review: Review;
+  classic: boolean;
+  hasLabel: boolean;
+}) {
   const bar = <ReviewBar review={review} classic={classic} />;
-  const shell = classic ? "rounded-4xl bg-muted p-1" : "rounded-xl";
   return (
-    <div
-      {...props}
+    <div className={classic ? "rounded-3xl bg-card shadow-xs" : undefined}>
+      {classic && bar}
+      <ReviewText segments={segments} review={review} classic={classic} label={hasLabel} />
+      {!classic && bar}
+    </div>
+  );
+}
+
+function ReviewCardError({ id, error }: { id: string; error: InlineDiffProps["error"] }) {
+  if (!error) return null;
+  return (
+    <p id={id} role="alert" data-slot="inline-diff-error" className={inlineDiffVariants.error}>
+      {error}
+    </p>
+  );
+}
+
+function resolveCardOptions(props: ReviewProps) {
+  const {
+    segments,
+    label,
+    surface = "clean",
+    choices,
+    defaultChoices,
+    onChoicesChange,
+    disabled = false,
+    readOnly = false,
+    error,
+    labels,
+    onChange,
+    onDone,
+    ref,
+    className,
+    ...rest
+  } = props;
+  const classic = surface === "classic";
+  const hasLabel = label !== undefined && label !== null && label !== "";
+  return {
+    segments,
+    label,
+    surface,
+    classic,
+    hasLabel,
+    disabled,
+    readOnly,
+    error,
+    labels,
+    rootClassName: cn(
+      inlineDiffVariants.root,
+      classic ? "rounded-4xl bg-muted p-1" : "rounded-xl p-0",
+      disabled && "opacity-60",
+      error && "ring-destructive",
+      className,
+    ),
+    reviewInput: { ref, onChange, onDone, choices, defaultChoices, onChoicesChange },
+    rest,
+  };
+}
+
+function ReviewCard(props: ReviewProps) {
+  const opts = resolveCardOptions(props);
+  const text = useMemo(() => ({ ...DEFAULT_INLINE_DIFF_LABELS, ...opts.labels }), [opts.labels]);
+  const root = useRef<HTMLFieldSetElement>(null);
+  const review = useReview(opts.segments, root, {
+    ...opts.reviewInput,
+    labels: text,
+    locked: opts.disabled || opts.readOnly,
+  });
+  const events = useDismiss(review, root, opts.rest);
+  const ids = useId();
+  return (
+    <fieldset
+      aria-labelledby={opts.hasLabel ? `${ids}-label` : undefined}
+      aria-describedby={opts.error ? `${ids}-error` : undefined}
+      aria-disabled={opts.disabled || undefined}
+      {...opts.rest}
       {...events}
       ref={root}
       data-slot="inline-diff"
-      data-surface={surface}
-      className={cn(inlineDiffVariants.root, shell, className)}
+      data-surface={opts.surface}
+      data-disabled={opts.disabled || undefined}
+      data-readonly={opts.readOnly || undefined}
+      data-invalid={opts.error ? true : undefined}
+      className={opts.rootClassName}
     >
       <style>{diffMotion}</style>
-      {label && (
-        <div className={cn(inlineDiffVariants.label, classic && "px-3 pt-1 pb-1.5 text-xs")}>
-          <svg
-            aria-hidden
-            viewBox="0 0 16 16"
-            className={cn("size-4 shrink-0 fill-current", !classic && "text-trail")}
-          >
-            <path d="M7 1Q7.5 6 12 6.5Q7.5 7 7 12Q6.5 7 2 6.5Q6.5 6 7 1M13 10Q13.2 12.2 15.5 12.5Q13.2 12.8 13 15Q12.8 12.8 10.5 12.5Q12.8 12.2 13 10" />
-          </svg>
-          {label}
-        </div>
+      {opts.hasLabel && (
+        <ReviewLabel id={`${ids}-label`} label={opts.label} classic={opts.classic} />
       )}
-      <div className={classic ? "rounded-3xl bg-card shadow-xs" : undefined}>
-        {classic && bar}
-        <ReviewText segments={segments} review={review} classic={classic} label={label} />
-        {!classic && bar}
-      </div>
-      <ReviewActions review={review} classic={classic} />
-      <output className="sr-only">{message}</output>
-    </div>
+      <ReviewCardBody
+        segments={opts.segments}
+        review={review}
+        classic={opts.classic}
+        hasLabel={opts.hasLabel}
+      />
+      <ReviewCardError id={`${ids}-error`} error={opts.error} />
+      <ReviewActions review={review} root={root} classic={opts.classic} />
+      <output className="sr-only">{review.message}</output>
+    </fieldset>
   );
 }
 

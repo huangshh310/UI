@@ -4,9 +4,11 @@
 import { MagneticButton } from "@matt-ui/motion";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
 
-export const MagneticButtonBasic = () => (
+const MagneticButtonBasic = () => (
   <MagneticButton>
     启动控制台
     <ArrowUpRightIcon weight="bold" aria-hidden="true" />
   </MagneticButton>
 );
+
+export default MagneticButtonBasic;

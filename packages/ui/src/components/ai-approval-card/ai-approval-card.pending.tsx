@@ -10,6 +10,7 @@ import { Button } from "../button/index.js";
 import { ApprovalCommandTerminal, ApprovalOptionList } from "./ai-approval-card.parts.js";
 import type {
   AiApprovalCardProps,
+  AiApprovalCardLabels,
   AiApprovalDetail,
   AiApprovalRisk,
   ApprovalCardConfig,
@@ -30,9 +31,9 @@ const PixelSparkle = ({ className }: { className?: string }) => (
 );
 
 const SPARKLE_CLASS: Record<AiApprovalRisk, string> = {
-  low: "text-emerald-600 dark:text-emerald-400",
-  medium: "text-amber-600 dark:text-amber-400",
-  high: "text-rose-600 dark:text-rose-400",
+  low: "text-success",
+  medium: "text-warning",
+  high: "text-destructive",
 };
 
 const KbdHint = ({ children }: { children: string }) => (
@@ -41,7 +42,7 @@ const KbdHint = ({ children }: { children: string }) => (
   </kbd>
 );
 
-const ApprovalRiskBadge = ({ riskLevel }: { riskLevel: AiApprovalRisk }) => {
+const ApprovalRiskBadge = ({ riskLevel, label }: { riskLevel: AiApprovalRisk; label: string }) => {
   const risk = APPROVAL_RISK_META[riskLevel];
   return (
     <span
@@ -51,7 +52,7 @@ const ApprovalRiskBadge = ({ riskLevel }: { riskLevel: AiApprovalRisk }) => {
       )}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", risk.dotClass)} />
-      <span>{risk.label}</span>
+      <span>{label}</span>
     </span>
   );
 };
@@ -59,9 +60,11 @@ const ApprovalRiskBadge = ({ riskLevel }: { riskLevel: AiApprovalRisk }) => {
 const ApprovalHeaderTitle = ({
   title,
   riskLevel,
+  riskLabel,
 }: {
   title: string;
   riskLevel: AiApprovalRisk;
+  riskLabel: string;
 }) => (
   <div className="flex flex-wrap items-center gap-2">
     <PixelSparkle
@@ -71,7 +74,7 @@ const ApprovalHeaderTitle = ({
       )}
     />
     <p className="m-0 text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
-    <ApprovalRiskBadge riskLevel={riskLevel} />
+    <ApprovalRiskBadge riskLevel={riskLevel} label={riskLabel} />
   </div>
 );
 
@@ -98,13 +101,15 @@ export const ApprovalHeader = ({
   description,
   agentName,
   riskLevel,
+  riskLabel,
   compact,
   countdown,
 }: {
   title: string;
-  description: string;
+  description?: string;
   agentName?: string;
   riskLevel: AiApprovalRisk;
+  riskLabel: string;
   compact: boolean;
   countdown?: React.ReactNode;
 }) => {
@@ -118,8 +123,10 @@ export const ApprovalHeader = ({
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
         <ApprovalRiskIcon riskLevel={riskLevel} />
         <div className="min-w-0 flex-1">
-          <ApprovalHeaderTitle title={title} riskLevel={riskLevel} />
-          <p className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          <ApprovalHeaderTitle title={title} riskLevel={riskLevel} riskLabel={riskLabel} />
+          {description && (
+            <p className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -134,27 +141,34 @@ export const ApprovalHeader = ({
   );
 };
 
+interface ApprovalFooterActionsProps {
+  riskLevel: AiApprovalRisk;
+  disabled?: boolean;
+  loading?: boolean;
+  labels: AiApprovalCardLabels;
+  onReject: () => void;
+  onApprove: () => void;
+}
+
 const ApprovalFooterActions = ({
   riskLevel,
   disabled,
+  loading,
+  labels,
   onReject,
   onApprove,
-}: {
-  riskLevel: AiApprovalRisk;
-  disabled?: boolean;
-  onReject: () => void;
-  onApprove: () => void;
-}) => (
+}: ApprovalFooterActionsProps) => (
   <div className="flex items-center gap-2">
     <Button
       size="sm"
       variant="outline"
       className="h-8 rounded-lg gap-1.5"
       disabled={disabled}
+      loading={loading}
       onClick={onReject}
     >
       <X aria-hidden="true" className="size-3.5" />
-      <span>拒绝</span>
+      <span>{labels.reject}</span>
       <KbdHint>⌘D</KbdHint>
     </Button>
     <Button
@@ -165,10 +179,11 @@ const ApprovalFooterActions = ({
         riskLevel !== "high" && "bg-foreground text-background hover:bg-foreground/90",
       )}
       disabled={disabled}
+      loading={loading}
       onClick={onApprove}
     >
       <Check aria-hidden="true" className="size-3.5" />
-      <span>批准执行</span>
+      <span>{labels.approve}</span>
       <KbdHint>⌘A</KbdHint>
     </Button>
   </div>
@@ -176,19 +191,9 @@ const ApprovalFooterActions = ({
 
 export const ApprovalFooter = ({
   impact,
-  riskLevel,
   compact,
-  disabled,
-  onReject,
-  onApprove,
-}: {
-  impact?: string;
-  riskLevel: AiApprovalRisk;
-  compact: boolean;
-  disabled?: boolean;
-  onReject: () => void;
-  onApprove: () => void;
-}) => (
+  ...actions
+}: ApprovalFooterActionsProps & { impact?: string; compact: boolean }) => (
   <div
     className={cn(
       "flex flex-wrap items-center gap-2.5",
@@ -202,12 +207,7 @@ export const ApprovalFooter = ({
         <span className="truncate font-mono text-[11px] tabular-nums">{impact}</span>
       </div>
     )}
-    <ApprovalFooterActions
-      riskLevel={riskLevel}
-      disabled={disabled}
-      onReject={onReject}
-      onApprove={onApprove}
-    />
+    <ApprovalFooterActions {...actions} />
   </div>
 );
 
@@ -260,18 +260,24 @@ export const ApprovalPendingBody = ({
   const compact = cfg.variant === "compact";
   return (
     <div className={cn("flex flex-col", compact ? "gap-2.5 p-3.5" : "gap-3.5 p-4")}>
-      <ApprovalCommandTerminal command={cfg.command} workingDir={props.workingDir} />
-      {cfg.details.length > 0 && <ApprovalDetails details={cfg.details} />}
-      <ApprovalOptionList
-        options={cfg.options}
-        selectedId={state.selectedId}
-        disabled={disabled}
-        onSelect={state.setSelectedId}
+      <ApprovalCommandTerminal
+        command={cfg.command}
+        workingDir={props.workingDir}
+        labels={cfg.labels}
       />
+      {cfg.details.length > 0 && <ApprovalDetails details={cfg.details} />}
+      {cfg.options.length > 0 && (
+        <ApprovalOptionList
+          options={cfg.options}
+          selectedId={state.selectedId}
+          disabled={disabled}
+          onSelect={state.setSelectedId}
+        />
+      )}
       {cfg.allowAlways && (
         <ApprovalAlwaysToggle
           checked={state.always}
-          label={cfg.alwaysLabel}
+          label={cfg.labels.always}
           disabled={disabled}
           onChange={state.setAlways}
         />

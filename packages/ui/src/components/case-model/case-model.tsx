@@ -1,124 +1,23 @@
 "use client";
 
+/**
+ * CaseModel：按阶段展示案件材料、任务依赖与里程碑的回放面板。
+ * 案件数据由使用者提供（data，可经 adapter 转换）；批准与计划只在提供 onApprove / onPlan 时出现，
+ * 当前案件与暂停状态支持受控与非受控，加载 / 空 / 错误态由 DataState 渲染。
+ */
 import { Tabs } from "@base-ui/react/tabs";
 import { cn } from "@matt-ui/utils";
-import { Clock, FileText, Folder, Pause, Play, RotateCcw } from "lucide-react";
-import { useMemo, useState, type ComponentProps } from "react";
+import { useMemo, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { CaseTrigger } from "./case-model.detail.js";
+import { CaseDocuments, CaseFolders } from "./case-model.header.js";
 import { caseLayout, CaseWires, type CaseLayout } from "./case-model.layout.js";
+import { DEFAULT_CASE_MODEL_LABELS } from "./case-model.model.js";
 import { useCaseRun, type CaseOptions, type CaseView } from "./case-model.state.js";
-import type { CaseFile, CaseModelProps } from "./case-model.types.js";
-import {
-  caseButton,
-  caseColors,
-  caseInset,
-  caseModelVariants,
-  caseMotion,
-  caseTray,
-} from "./case-model.variants.js";
+import type { CaseModelItem, CaseModelProps } from "./case-model.types.js";
+import { caseInset, caseModelVariants, caseMotion, caseTray } from "./case-model.variants.js";
 import { CaseViewport } from "./case-model.viewport.js";
 
-function CaseFolders({ files, current }: { files: readonly CaseFile[]; current: string }) {
-  return (
-    <Tabs.List
-      aria-label="案件"
-      activateOnFocus
-      className="flex h-12 min-w-0 max-w-[57%] items-end pl-1"
-    >
-      {files.map((file, i) => {
-        const active = file.id === current;
-        return (
-          <Tabs.Tab
-            key={file.id}
-            value={file.id}
-            title={file.detail ? `${file.name} · ${file.detail}` : file.name}
-            className={cn(
-              caseButton,
-              "relative -ml-1 flex h-12 min-w-0 items-center gap-2 rounded-t-xl px-2.5 pr-5 text-[13px] leading-5 font-medium shadow-sm ring-1 ring-border motion-safe:transition-colors",
-              active
-                ? "bg-card text-card-foreground"
-                : "bg-muted text-muted-foreground hover:bg-accent even:bg-muted/70",
-            )}
-            style={{ zIndex: active ? files.length + 1 : files.length - i }}
-          >
-            <span
-              aria-hidden
-              className="grid size-7 shrink-0 place-items-center rounded-lg bg-current/10"
-              style={{ color: file.color ?? caseColors[i % caseColors.length] }}
-            >
-              <Folder size={15} />
-            </span>
-            <bdi className="truncate">{file.name}</bdi>
-            {active && <span aria-hidden className="absolute inset-x-0 -bottom-1 h-2 bg-card" />}
-          </Tabs.Tab>
-        );
-      })}
-    </Tabs.List>
-  );
-}
-function CaseDocuments({ view, width }: { view: CaseView; width: number }) {
-  const { file, run } = view;
-  const items = file.items ?? [];
-  const compact = items.length * 98 + 60 > width * 0.43;
-  return (
-    <div className="flex h-10 min-w-0 items-center justify-end gap-2">
-      {!!items.length && (
-        <ul
-          aria-label="案件材料"
-          className="m-0 flex min-w-0 list-none justify-end gap-1.5 overflow-hidden p-0.5"
-        >
-          {items.map((item) => {
-            const present = run.done.has(item.id);
-            const Icon = present ? FileText : Clock;
-            return (
-              <li
-                key={item.id}
-                title={item.label}
-                className={cn(
-                  "flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-xs",
-                  present ? caseTray : "border border-dashed border-input text-muted-foreground",
-                )}
-              >
-                <Icon
-                  aria-hidden
-                  size={13}
-                  className={cn("shrink-0", present && "text-(--case-blue)")}
-                  data-slot={present ? "case-arrived" : undefined}
-                />
-                <span className={compact ? "sr-only" : "truncate"}>
-                  <bdi>{item.label}</bdi>
-                  <span className="sr-only">，{present ? "已到达" : "未到达"}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <CaseControls view={view} />
-    </div>
-  );
-}
-function CaseControls({ view }: { view: CaseView }) {
-  return (
-    <div className="flex shrink-0 gap-0.5">
-      <button
-        type="button"
-        className={caseControl}
-        aria-label={view.paused ? "继续" : "暂停"}
-        onClick={() => view.setPaused(!view.paused)}
-      >
-        {view.paused ? <Play size={13} /> : <Pause size={13} />}
-      </button>
-      <button type="button" className={caseControl} aria-label="重新开始" onClick={view.restart}>
-        <RotateCcw size={13} />
-      </button>
-    </div>
-  );
-}
-const caseControl = cn(
-  caseButton,
-  "grid size-[26px] place-items-center rounded-md text-muted-foreground hover:bg-muted",
-);
 function CasePlan({ layout, view, scale }: { layout: CaseLayout; view: CaseView; scale: number }) {
   return (
     <Tabs.Panel
@@ -144,7 +43,7 @@ function CasePlan({ layout, view, scale }: { layout: CaseLayout; view: CaseView;
         </div>
       ))}
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {view.run.message}
+        {view.run.events.map((event) => view.labels.announce(event.type, event.label)).join("")}
       </span>
     </Tabs.Panel>
   );
@@ -171,8 +70,8 @@ function CaseAreas({ layout }: { layout: CaseLayout }) {
   ));
 }
 interface CaseBoardProps {
-  files: readonly CaseFile[];
-  file: CaseFile;
+  files: readonly CaseModelItem[];
+  file: CaseModelItem;
   options: CaseOptions;
   choose: (id: string) => void;
 }
@@ -188,7 +87,7 @@ function CaseBoard({ files, file, options, choose }: CaseBoardProps) {
           data-paused={view.paused || !!view.opened || undefined}
         >
           <div className="flex h-12 justify-between gap-3">
-            <CaseFolders files={files} current={file.id} />
+            <CaseFolders files={files} current={file.id} label={options.labels.cases} />
             <CaseDocuments view={view} width={layout.width} />
           </div>
           <CasePlan key={file.id} layout={layout} view={view} scale={scale} />
@@ -197,49 +96,72 @@ function CaseBoard({ files, file, options, choose }: CaseBoardProps) {
     </CaseViewport>
   );
 }
-export function CaseModel({
-  defaultCase,
-  onCaseChange,
-  autoApprove,
-  loop,
-  onPlan,
-  onApprove,
-  className,
-  ...props
-}: CaseModelProps) {
-  const [selected, select] = useState(defaultCase);
-  const [files, native] = caseInputs(props);
-  const file = files.find((f) => f.id === selected) ?? files[0];
+/** 当前案件：受控 case 优先，否则使用内部状态；找不到时回退首项 */
+function useCurrentCase<TSource>(props: CaseModelProps<TSource>, files: readonly CaseModelItem[]) {
+  const [inner, setInner] = useState(props.defaultCase);
+  const file = files.find((f) => f.id === (props.case ?? inner)) ?? files[0];
   const choose = (id: string) => {
-    if (id !== file?.id) {
-      select(id);
-      onCaseChange?.(id);
-    }
+    if (id === file?.id) return;
+    if (props.case === undefined) setInner(id);
+    props.onCaseChange?.(id);
   };
+  return { file, choose };
+}
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: CaseModelProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    case: _case,
+    defaultCase: _defaultCase,
+    onCaseChange: _onCaseChange,
+    paused: _paused,
+    defaultPaused: _defaultPaused,
+    onPausedChange: _onPausedChange,
+    autoApprove: _autoApprove,
+    loop: _loop,
+    onApprove: _onApprove,
+    onPlan: _onPlan,
+    onRestart: _onRestart,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+const NO_CASES: readonly CaseModelItem[] = [];
+export function CaseModel<TSource = CaseModelItem[]>(props: CaseModelProps<TSource>) {
+  const files = useAdaptedData(props) ?? NO_CASES;
+  const status = resolveDataStatus(props.status, files.length === 0);
+  const labels = useMemo(() => ({ ...DEFAULT_CASE_MODEL_LABELS, ...props.labels }), [props.labels]);
+  const { file, choose } = useCurrentCase(props, files);
+  const options: CaseOptions = { ...props, labels };
   return (
-    <div {...native} dir="ltr" data-slot="case-model" className={cn(caseModelVariants, className)}>
+    <div
+      {...nativeDivProps(props)}
+      dir="ltr"
+      data-slot="case-model"
+      data-status={status}
+      className={cn(caseModelVariants, props.className)}
+    >
       <style>{caseMotion}</style>
-      {file ? (
-        <CaseBoard
-          files={files}
-          file={file}
-          options={{ autoApprove, loop, onPlan, onApprove }}
-          choose={choose}
-        />
-      ) : (
-        <div className="py-8 text-center text-muted-foreground">暂无案件</div>
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {file && <CaseBoard files={files} file={file} options={options} choose={choose} />}
+      </DataState>
     </div>
   );
-}
-function caseInputs(props: CaseModelProps): [readonly CaseFile[], ComponentProps<"div">] {
-  if (props.cases) {
-    const { cases, ...native } = props;
-    return [cases, native];
-  }
-  const { name, detail, color, stages, items, tasks, milestones, planned, ...native } = props;
-  return [
-    [{ id: "single", name, detail, color, stages, items, tasks, milestones, planned }],
-    native,
-  ];
 }

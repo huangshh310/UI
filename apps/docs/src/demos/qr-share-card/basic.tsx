@@ -3,4 +3,6 @@
  */
 import { QrShareCard } from "@matt-ui/ui/catalog";
 
-export const QrShareCardBasic = () => <QrShareCard fit />;
+const QrShareCardBasic = () => <QrShareCard fit />;
+
+export default QrShareCardBasic;

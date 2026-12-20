@@ -3,4 +3,6 @@
  */
 import { LaptopLid } from "@matt-ui/ui/catalog";
 
-export const LaptopLidBasic = () => <LaptopLid fit />;
+const LaptopLidBasic = () => <LaptopLid fit />;
+
+export default LaptopLidBasic;

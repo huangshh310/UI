@@ -4,7 +4,7 @@
  */
 import { EffortGlyph } from "@matt-ui/ui";
 
-export const EffortGlyphSizes = () => (
+const EffortGlyphSizes = () => (
   <div className="flex flex-col items-center gap-5">
     <div className="flex flex-wrap items-end justify-center gap-6">
       {(["xs", "sm", "md"] as const).map((size) => (
@@ -30,3 +30,5 @@ export const EffortGlyphSizes = () => (
     </div>
   </div>
 );
+
+export default EffortGlyphSizes;

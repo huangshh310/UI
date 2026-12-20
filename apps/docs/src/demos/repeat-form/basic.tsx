@@ -3,4 +3,6 @@
  */
 import { RepeatForm } from "@matt-ui/ui/catalog";
 
-export const RepeatFormBasic = () => <RepeatForm fit />;
+const RepeatFormBasic = () => <RepeatForm fit />;
+
+export default RepeatFormBasic;

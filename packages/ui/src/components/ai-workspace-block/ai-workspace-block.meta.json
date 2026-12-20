@@ -2,6 +2,7 @@
   "name": "ai-workspace-block",
   "type": "registry:block",
   "title": "AI Workspace Block",
-  "description": "由 PromptInput、Badge、Button 与多会话侧栏组合的 AI 对话与提示词工作台区块。",
-  "categories": ["blocks"]
+  "description": "多会话 AI 对话与提示词工作台区块：会话数据由使用者提供并可经 adapter 转换，支持受控会话/模型/草稿、发送与新建回调及加载/空/错误状态。",
+  "categories": ["blocks"],
+  "kind": "data"
 }

@@ -1,6 +1,7 @@
 {
   "name": "tree",
   "title": "Tree",
-  "description": "层级树形视图，支持三态复选级联勾选、受控展开、异步子节点加载与完整 WAI-ARIA 键盘导航。",
-  "categories": ["navigation"]
+  "description": "层级树形视图，支持三态复选级联勾选、受控/非受控的选中、展开与勾选、异步子节点加载与行内重试、可覆盖文案与完整 WAI-ARIA 键盘导航。",
+  "categories": ["navigation"],
+  "kind": "control"
 }

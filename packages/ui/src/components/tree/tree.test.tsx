@@ -199,12 +199,13 @@ describe("Tree", () => {
       { id: "lib/index.ts", label: "index.ts" },
       { id: "lib/utils.ts", label: "utils.ts" },
     ];
-    const loadChildren = vi.fn<(nodeId: string) => Promise<TreeNode[]>>((nodeId) => {
-      const children = nodeId === "lib" ? libChildren : [];
-      return new Promise<TreeNode[]>((resolve) => {
-        setTimeout(() => resolve(children), 20);
-      });
-    });
+    let resolvePending: ((nodes: TreeNode[]) => void) | undefined;
+    const loadChildren = vi.fn<(nodeId: string) => Promise<TreeNode[]>>(
+      () =>
+        new Promise<TreeNode[]>((resolve) => {
+          resolvePending = resolve;
+        }),
+    );
     const lazyNodes: TreeNode[] = [{ id: "lib", label: "lib", hasChildren: true }];
 
     render(<Tree ariaLabel="懒加载树" nodes={lazyNodes} loadChildren={loadChildren} />);
@@ -217,6 +218,7 @@ describe("Tree", () => {
     expect(libRow.getAttribute("aria-busy")).toBe("true");
     expect(libRow.hasAttribute("data-loading")).toBe(true);
 
+    resolvePending?.(libChildren);
     expect(await screen.findByRole("treeitem", { name: /index\.ts/ })).toBeTruthy();
     expect(libRow.getAttribute("aria-busy")).toBeNull();
     expect(screen.getByRole("treeitem", { name: /utils\.ts/ })).toBeTruthy();
@@ -272,7 +274,33 @@ describe("Tree", () => {
     expect(loadChildren).not.toHaveBeenCalled();
   });
 
-  it("支持 clean/classic 外观、节点 meta 元数据与空分支 emptyText 展示", async () => {
+  it("labels 覆盖默认名称与失败提示，失败行可用键盘重试且提示不是嵌套按钮", async () => {
+    const user = userEvent.setup();
+    const loadChildren = vi
+      .fn<() => Promise<TreeNode[]>>()
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce([{ id: "lib/a.ts", label: "a.ts" }]);
+    render(
+      <Tree
+        nodes={[{ id: "lib", label: "lib", hasChildren: true }]}
+        loadChildren={loadChildren}
+        labels={{ tree: "File tree", loadFailed: "Failed, retry" }}
+      />,
+    );
+    expect(screen.getByRole("tree", { name: "File tree" })).toBeTruthy();
+    const libRow = screen.getByRole("treeitem", { name: /lib/ });
+    libRow.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(await screen.findByText("Failed, retry")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+
+    libRow.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("treeitem", { name: /a\.ts/ })).toBeTruthy();
+    expect(loadChildren).toHaveBeenCalledTimes(2);
+  });
+
+  it("支持 clean/classic 外观、节点 meta 元数据与空分支 labels.empty 展示", async () => {
     const user = userEvent.setup();
     const workspaceNodes: TreeNode[] = [
       {
@@ -288,7 +316,7 @@ describe("Tree", () => {
         ariaLabel="工作区目录"
         nodes={workspaceNodes}
         surface="classic"
-        emptyText="空目录"
+        labels={{ empty: "这里还没有文件" }}
         defaultExpanded={["prompts"]}
       />,
     );
@@ -298,6 +326,6 @@ describe("Tree", () => {
 
     const memoryRow = screen.getByRole("treeitem", { name: /memory/ });
     await user.click(memoryRow);
-    expect(await screen.findByText("空目录")).toBeTruthy();
+    expect(await screen.findByText("这里还没有文件")).toBeTruthy();
   });
 });

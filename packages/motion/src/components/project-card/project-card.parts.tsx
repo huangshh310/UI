@@ -1,31 +1,28 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { CircleDot } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import type { ReactNode } from "react";
 import {
   AVATAR_TONES,
   computeRingSegments,
   getMemberInitial,
-  TONE_COLOR_MAP,
+  type ProjectCardView,
 } from "./project-card.model.js";
-import type {
-  ProjectCardSurface,
-  ProjectMember,
-  ProjectOption,
-  ProjectTask,
-} from "./project-card.types.js";
+import type { ProjectCardSurface, ProjectMember, ProjectTask } from "./project-card.types.js";
 
 export const SegmentedProgressRing = ({
   tasks,
   hoveredTaskId,
   filterMember,
   surface,
+  view,
 }: {
   tasks: readonly ProjectTask[];
   hoveredTaskId: string | null;
   filterMember: string | null;
   surface: ProjectCardSurface;
+  view: ProjectCardView;
 }) => {
   const doneCount = tasks.filter((t) => t.done).length;
   const segments = computeRingSegments(tasks.length, 15);
@@ -33,7 +30,8 @@ export const SegmentedProgressRing = ({
 
   return (
     <div
-      aria-label={`已完成 ${doneCount} / ${tasks.length}`}
+      data-slot="project-card-ring"
+      aria-label={view.labels.ringProgress(doneCount, tasks.length)}
       className="relative inline-flex size-9 shrink-0 items-center justify-center"
     >
       <svg viewBox="0 0 36 36" className="size-9 -rotate-90" aria-hidden="true">
@@ -68,12 +66,14 @@ export const MemberAvatarGroup = ({
   members,
   filterMember,
   onToggleMember,
+  view,
 }: {
   members: readonly ProjectMember[];
   filterMember: string | null;
   onToggleMember: (name: string) => void;
+  view: ProjectCardView;
 }) => (
-  <div className="flex shrink-0 items-center -space-x-1.5">
+  <div data-slot="project-card-members" className="flex shrink-0 items-center -space-x-1.5">
     {members.map((member, idx) => {
       const tone = AVATAR_TONES[idx % AVATAR_TONES.length]!;
       const active = filterMember === member.name;
@@ -82,7 +82,7 @@ export const MemberAvatarGroup = ({
           key={member.name}
           type="button"
           title={member.name}
-          aria-label={`筛选 ${member.name}`}
+          aria-label={view.labels.filterMember(member.name)}
           aria-pressed={active}
           onClick={(e) => {
             e.stopPropagation();
@@ -97,42 +97,6 @@ export const MemberAvatarGroup = ({
           )}
         >
           {getMemberInitial(member.name)}
-        </button>
-      );
-    })}
-  </div>
-);
-
-export const StatusPickerPanel = ({
-  statuses,
-  activeStatusId,
-  onSelect,
-}: {
-  statuses: readonly ProjectOption[];
-  activeStatusId: string;
-  onSelect: (id: string) => void;
-}) => (
-  <div className="flex flex-wrap gap-1.5 border-t border-border/70 px-3 py-2">
-    {statuses.map((opt) => {
-      const tone = TONE_COLOR_MAP[opt.tone ?? "gray"];
-      const active = opt.id === activeStatusId;
-      return (
-        <button
-          key={opt.id}
-          type="button"
-          aria-pressed={active}
-          onClick={() => onSelect(opt.id)}
-          className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium transition-colors",
-            active
-              ? "border-border bg-accent text-foreground"
-              : "border-border/60 bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-          )}
-        >
-          <span style={{ color: tone }} className="inline-flex shrink-0" aria-hidden="true">
-            {opt.icon ?? <CircleDot className="size-2.5" />}
-          </span>
-          <span>{opt.label}</span>
         </button>
       );
     })}
@@ -198,7 +162,7 @@ const SubtaskRow = ({
   onToggleTask: (id: string) => void;
   onHoverTask: (id: string | null) => void;
 }) => (
-  <li className={cn(dimmed && "opacity-35")}>
+  <li data-slot="project-card-task" className={cn(dimmed && "opacity-35")}>
     <button
       type="button"
       aria-pressed={Boolean(task.done)}
@@ -246,7 +210,10 @@ export const SubtasksList = ({
   const checkedBg =
     surface === "classic" ? "bg-foreground text-background" : "bg-(--ui-trail) text-white";
   return (
-    <ul className="m-0 grid list-none gap-0.5 border-t border-border/70 px-2.5 py-2">
+    <ul
+      data-slot="project-card-tasks"
+      className="m-0 grid list-none gap-0.5 border-t border-border/70 px-2.5 py-2"
+    >
       {tasks.map((task) => (
         <SubtaskRow
           key={task.id}
@@ -264,14 +231,11 @@ export const SubtasksList = ({
 
 interface ProjectExpandBodyProps {
   open: boolean;
-  pickingStatus: boolean;
-  statuses: readonly ProjectOption[];
-  activeStatusId: string;
+  picker?: ReactNode;
   tasks: readonly ProjectTask[];
   filterMember: string | null;
   surface: ProjectCardSurface;
   reducedMotion: boolean;
-  onSelectStatus: (id: string) => void;
   onToggleTask: (id: string) => void;
   onHoverTask: (id: string | null) => void;
 }
@@ -280,19 +244,14 @@ export const ProjectExpandBody = (p: ProjectExpandBodyProps) => (
   <AnimatePresence initial={false}>
     {p.open && (
       <motion.div
+        data-slot="project-card-body"
         initial={p.reducedMotion ? false : { height: 0, opacity: 0 }}
         animate={{ height: "auto", opacity: 1 }}
         exit={p.reducedMotion ? undefined : { height: 0, opacity: 0 }}
         transition={p.reducedMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
         className="overflow-hidden"
       >
-        {p.pickingStatus && (
-          <StatusPickerPanel
-            statuses={p.statuses}
-            activeStatusId={p.activeStatusId}
-            onSelect={p.onSelectStatus}
-          />
-        )}
+        {p.picker}
         <SubtasksList
           tasks={p.tasks}
           filterMember={p.filterMember}

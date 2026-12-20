@@ -3,4 +3,6 @@
  */
 import { Sequencer } from "@matt-ui/ui/catalog";
 
-export const SequencerBasic = () => <Sequencer fit />;
+const SequencerBasic = () => <Sequencer fit />;
+
+export default SequencerBasic;

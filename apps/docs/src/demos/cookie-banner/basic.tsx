@@ -3,4 +3,6 @@
  */
 import { CookieBanner } from "@matt-ui/ui/catalog";
 
-export const CookieBannerBasic = () => <CookieBanner fit />;
+const CookieBannerBasic = () => <CookieBanner fit />;
+
+export default CookieBannerBasic;

@@ -1,41 +1,20 @@
 /**
- * PricingBlock 的静态样式查找表与内置默认套餐数据（不依赖 cva）。
+ * PricingBlock 的静态样式查找表与默认文案（不依赖 cva）。组件不内置任何套餐数据。
  */
-import type { PricingBlockVariant, PricingTier } from "./pricing-block.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type { PricingBlockLabels, PricingBlockVariant } from "./pricing-block.types.js";
 
-export const DEFAULT_PRICING_TIERS: PricingTier[] = [
-  {
-    id: "starter",
-    name: "个人版",
-    description: "日常创作与个人轻量项目使用。",
-    monthlyPrice: 0,
-    yearlyPrice: 0,
-    features: ["无限个人文档与画板", "多端实时云同步", "基础导出与分享链接"],
-    ctaLabel: "免费开始",
-    highlightNote: "永久免费，无需绑定信用卡",
-  },
-  {
-    id: "pro",
-    name: "专业版",
-    description: "为独立创作者与精致产品团队打造。",
-    monthlyPrice: 199,
-    yearlyPrice: 159,
-    recommended: true,
-    features: ["无限制 AI 写作与灵感助手", "自定义品牌域名与主题", "版本历史回溯与优先支持"],
-    ctaLabel: "升级专业版",
-    highlightNote: "包含 14 天无门槛试用",
-  },
-  {
-    id: "enterprise",
-    name: "团队版",
-    description: "多人实时协作与高级权限管理。",
-    monthlyPrice: 699,
-    yearlyPrice: 559,
-    features: ["无限团队成员与共享空间", "企业单点登录（SSO）", "专属客户经理与 SLA 保障"],
-    ctaLabel: "联系我们",
-    highlightNote: "支持对公发票与定制部署",
-  },
-];
+export const DEFAULT_PRICING_BLOCK_LABELS: PricingBlockLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可选套餐",
+  monthly: "按月计费",
+  yearly: "按年计费",
+  recommended: "最受欢迎",
+  period: "/月",
+  freeNote: "永久免费使用",
+  monthlyNote: "按月灵活订阅，随时取消",
+  yearlyNote: "按年一次结算，随时可调整方案",
+};
 
 export const TIER_CARD_BASE =
   "relative flex flex-col rounded-[24px] border border-solid transition-[border-color,box-shadow,transform] duration-(--ui-duration-fast)";

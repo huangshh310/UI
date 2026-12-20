@@ -1,9 +1,6 @@
 /**
  * VoiceRecorder 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import VoiceRecorderBasicDemo from "@/demos/voice-recorder/basic";
-import VoiceRecorderInteractiveDemo from "@/demos/voice-recorder/interactive";
-import VoiceRecorderLiveMicDemo from "@/demos/voice-recorder/live-mic";
 import type { ComponentDoc } from "./registry.types";
 
 export const VOICE_RECORDER_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const VOICE_RECORDER_DOC: ComponentDoc = {
     "composer 内嵌的语音波形录制条：右对齐流动波形直写 DOM 不走 React state，tabular-nums 计时，错误态变红；电平注入优先、支持 AnalyserNode 内部分析，组件永不自行请求麦克风。",
   category: "ai",
   registryName: "voice-recorder",
-  dependencies: ["clsx", "tailwind-merge", "class-variance-authority", "lucide-react"],
   usage: `import { VoiceRecorder } from "@/components/ui/voice-recorder";
 
 export function Demo() {
@@ -34,7 +30,6 @@ export function Demo() {
       description:
         "idle 基线波形、recording 注入模拟电平的流动波形与计时、error 的 destructive 变红并排对照。",
       file: "voice-recorder/basic.tsx",
-      Demo: VoiceRecorderBasicDemo,
     },
     {
       slug: "interactive",
@@ -42,7 +37,6 @@ export function Demo() {
       description:
         "从开始录音到确认生成语音卡片的完整闭环；中途可注入错误观察确认按钮禁用、取消仍可用的错误态契约。",
       file: "voice-recorder/interactive.tsx",
-      Demo: VoiceRecorderInteractiveDemo,
     },
     {
       slug: "live-mic",
@@ -50,29 +44,40 @@ export function Demo() {
       description:
         "权限请求由使用方显式触发，拿到 MediaStream 后交给组件内部分析实时电平——职责分工的真实写照。",
       file: "voice-recorder/live-mic.tsx",
-      Demo: VoiceRecorderLiveMicDemo,
     },
   ],
   api: [
     {
       name: "state",
       type: '"idle" | "recording" | "error"',
-      defaultValue: "—（必填）",
-      description: "录音流程状态：待录音基线、录音中实时波形、错误态 destructive 变红。",
+      defaultValue: "—",
+      description: "受控录音流程状态：待录音基线、录音中实时波形、错误态 destructive 变红。",
+    },
+    {
+      name: "defaultState",
+      type: '"idle" | "recording" | "error"',
+      defaultValue: '"idle"',
+      description: "非受控模式下的初始录音状态。",
+    },
+    {
+      name: "onStateChange",
+      type: "(state: VoiceRecorderState) => void",
+      defaultValue: "—",
+      description: "录音状态变化时触发。",
     },
     {
       name: "levels",
       type: "readonly number[]",
-      defaultValue: "undefined",
+      defaultValue: "—",
       description:
-        "注入的电平数组（0~1，按时间先后追加，最新在末尾）。注入优先于 stream 内部分析——宿主有自己的采样管线时直接喂电平。",
+        "注入的电平数组（0~1，按时间先后追加，最新在末尾）。注入优先于 stream 内部分析。",
     },
     {
       name: "stream",
       type: "MediaStream | null",
-      defaultValue: "undefined",
+      defaultValue: "—",
       description:
-        "外部持有的麦克风流。无注入电平时组件用 AnalyserNode 内部分析；组件永不调用 getUserMedia，权限请求是使用方的事。",
+        "外部持有的麦克风流。无注入电平时组件用 AnalyserNode 内部分析；组件永不调用 getUserMedia。",
     },
     {
       name: "elapsedMs",
@@ -81,16 +86,34 @@ export function Demo() {
       description: "受控的已录音时长（毫秒）；缺省时组件在 recording 期间自动计时。",
     },
     {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "表单禁用态：禁用全部操作按钮并设置 aria-disabled。",
+    },
+    {
+      name: "required",
+      type: "boolean",
+      defaultValue: "false",
+      description: "表单必填态：向辅助技术标记 aria-required。",
+    },
+    {
+      name: "readOnly",
+      type: "boolean",
+      defaultValue: "false",
+      description: "表单只读态：阻止取消与确认操作并标记 aria-readonly。",
+    },
+    {
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误提示内容；提供时进入错误态，以 role=alert 播报并标记 aria-invalid。",
+    },
+    {
       name: "errorMessage",
       type: "string",
       defaultValue: '"录音失败，请重试"',
-      description: "error 状态的错误文案，以 role=alert 播报。",
-    },
-    {
-      name: "onCancel / onConfirm",
-      type: "() => void",
-      defaultValue: "undefined",
-      description: "取消与确认回调。idle 态双双禁用；error 态确认禁用、取消可用。",
+      description: "兼容属性：error 未提供时作为错误态文案展示。",
     },
     {
       name: "barCount",
@@ -99,30 +122,47 @@ export function Demo() {
       description: "波形竖条数量。",
     },
     {
-      name: "cancelLabel / confirmLabel",
-      type: "string",
-      defaultValue: '"取消录音" / "确认录音"',
-      description: "操作按钮的无障碍标签。",
-    },
-    {
-      name: "useVoiceLevels",
-      type: "hook",
-      defaultValue: "—",
-      description:
-        "useVoiceLevels(stream) → { levelsRef }：AnalyserNode → 归一化电平环形缓冲（可变引用，rAF 读取不走 React state），供自建录制 UI 复用。",
-    },
-    {
-      name: "formatVoiceDuration",
+      name: "formatDuration",
       type: "(ms: number) => string",
+      defaultValue: "formatVoiceDuration",
+      description: "覆盖录音时长格式化（默认 m:ss）。",
+    },
+    {
+      name: "labels",
+      type: "Partial<VoiceRecorderLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖组件内部文案（idle、recording、error、cancel、confirm）。",
+    },
+    {
+      name: "cancelLabel",
+      type: "string",
+      defaultValue: '"取消录音"',
+      description: "取消按钮的无障碍标签（优先于 labels.cancel）。",
+    },
+    {
+      name: "confirmLabel",
+      type: "string",
+      defaultValue: '"确认录音"',
+      description: "确认按钮的无障碍标签（优先于 labels.confirm）。",
+    },
+    {
+      name: "onCancel",
+      type: "() => void",
       defaultValue: "—",
-      description: "毫秒 → m:ss 格式化，与 tabular-nums 等宽数字搭配使用。",
+      description: "取消按钮回调；未提供时不渲染取消按钮。",
+    },
+    {
+      name: "onConfirm",
+      type: "() => void",
+      defaultValue: "—",
+      description: "确认按钮回调；未提供时不渲染确认按钮。",
     },
   ],
   accessibility: [
-    "录音状态由 role=status 文本播报（「正在录音 0:12」），波形装饰性 aria-hidden，不产生重复播报；错误文案以 role=alert 播报。",
+    "录音状态由 role=status 文本播报（「正在录音 0:12」），波形装饰性 aria-hidden，不产生重复播报；错误文案以 role=alert 播报并附带 aria-invalid。",
+    "支持 disabled、required、readOnly 表单状态语义，未提供回调的操作按钮不渲染。",
     "prefers-reduced-motion 下滚动波形降级为静态电平柱：全体竖条等高齐刷跟随当前电平，不再呈现滚动的时间感，过渡动画同步取消。",
     "实时电平在 rAF 循环里直写 DOM style，完全绕过 React state——60fps 可视化不付出每帧重渲染的成本。",
-    "职责边界：audio-waves 是装饰性波形展示组件（视觉氛围）；VoiceRecorder 是录音输入流程组件（状态机、计时、操作与实时电平）。",
     "安全红线：组件从不调用 getUserMedia，麦克风权限请求与音轨释放始终是使用方的事；内部分析图不接入扬声器，纯旁听不回放。",
   ],
 };

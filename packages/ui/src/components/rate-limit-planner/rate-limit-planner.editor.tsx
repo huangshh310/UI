@@ -6,6 +6,7 @@ import type {
   PlannedRun,
   PlannedRunPriority,
   RateLimitMetricsConfig,
+  RateLimitPlannerLabels,
   RateLimitPool,
 } from "./rate-limit-planner.types.js";
 
@@ -57,33 +58,35 @@ function NumberUnitField(props: NumberUnitFieldProps) {
 function RunMetricFields({
   run,
   metrics,
+  labels,
   onChange,
 }: {
   run: PlannedRun;
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
 }) {
   return (
     <>
       {metrics?.rpm && (
         <NumberUnitField
-          label="请求速率"
+          label={labels.fieldRpm}
           value={run.rpm ?? Math.max(1, Math.round(run.peak / 1200))}
           min={1}
           step={5}
-          unit="rpm"
+          unit={labels.metricShortUnits.rpm}
           paddingRight="34px"
           onCommit={(rpm) => onChange({ rpm })}
         />
       )}
       {metrics?.concurrency && (
         <NumberUnitField
-          label="并发槽位"
+          label={labels.fieldConcurrency}
           value={run.concurrency ?? Math.max(1, Math.round(run.peak / 6000))}
           min={1}
           step={1}
-          unit="路"
-          paddingRight="26px"
+          unit={labels.metricShortUnits.concurrency}
+          paddingRight="34px"
           onCommit={(concurrency) => onChange({ concurrency })}
         />
       )}
@@ -94,10 +97,12 @@ function RunMetricFields({
 function RunRoutingFields({
   run,
   pools,
+  labels,
   onChange,
 }: {
   run: PlannedRun;
   pools?: readonly RateLimitPool[];
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
 }) {
   return (
@@ -105,7 +110,7 @@ function RunRoutingFields({
       {pools && pools.length > 1 && (
         <label data-slot="rate-limit-planner-field" className="grid gap-1">
           <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-            配额池
+            {labels.fieldPool}
           </span>
           <select
             value={run.pool ?? pools[0]?.id ?? ""}
@@ -121,15 +126,15 @@ function RunRoutingFields({
       )}
       <label data-slot="rate-limit-planner-field" className="grid gap-1">
         <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-          优先级
+          {labels.fieldPriority}
         </span>
         <select
           value={run.priority ?? "normal"}
           onChange={(e) => onChange({ priority: e.target.value as PlannedRunPriority })}
         >
-          <option value="high">高优先级</option>
-          <option value="normal">标准</option>
-          <option value="low">低优先级</option>
+          <option value="high">{labels.priorityHigh}</option>
+          <option value="normal">{labels.priorityNormal}</option>
+          <option value="low">{labels.priorityLow}</option>
         </select>
       </label>
     </>
@@ -141,15 +146,17 @@ interface RunNumericFieldsProps {
   locked: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
 }
 
-function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericFieldsProps) {
+function RunNumericFields(props: RunNumericFieldsProps) {
+  const { run, locked, pools, metrics, labels, onChange } = props;
   return (
     <>
       <label data-slot="rate-limit-planner-field" className="grid gap-1">
         <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-          开始时间
+          {labels.fieldStartTime}
         </span>
         <input
           type="time"
@@ -160,7 +167,7 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         />
       </label>
       <NumberUnitField
-        label="峰值速率"
+        label={labels.fieldPeakRate}
         value={Math.max(1, Math.round(run.peak / 1000))}
         min={1}
         step={1}
@@ -169,7 +176,7 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         onCommit={(v) => onChange({ peak: v * 1000 })}
       />
       <NumberUnitField
-        label="爬坡时长"
+        label={labels.fieldRiseDuration}
         value={run.rise ?? 30}
         min={5}
         step={5}
@@ -178,7 +185,7 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         onCommit={(rise) => onChange({ rise })}
       />
       <NumberUnitField
-        label="半衰期"
+        label={labels.fieldHalfLife}
         value={run.halfLife ?? 45}
         min={5}
         step={5}
@@ -186,8 +193,8 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         paddingRight="34px"
         onCommit={(halfLife) => onChange({ halfLife })}
       />
-      <RunMetricFields run={run} metrics={metrics} onChange={onChange} />
-      <RunRoutingFields run={run} pools={pools} onChange={onChange} />
+      <RunMetricFields run={run} metrics={metrics} labels={labels} onChange={onChange} />
+      <RunRoutingFields run={run} pools={pools} labels={labels} onChange={onChange} />
     </>
   );
 }
@@ -212,11 +219,12 @@ interface RunSettingsPopoverProps {
   locked: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
   onClose: () => void;
 }
 
-function PopoverDoneRow({ onClose }: { onClose: () => void }) {
+function PopoverDoneRow({ label, onClose }: { label: string; onClose: () => void }) {
   return (
     <div className="col-span-2 flex justify-end">
       <button
@@ -225,7 +233,7 @@ function PopoverDoneRow({ onClose }: { onClose: () => void }) {
         className="h-[26px] cursor-pointer rounded-[7px] border-0 px-2.5 text-[12px] font-medium"
         style={{ background: "var(--rlp-btn)", color: "var(--rlp-btn-text)" }}
       >
-        完成
+        {label}
       </button>
     </div>
   );
@@ -236,6 +244,7 @@ export function RunSettingsPopover({
   locked,
   pools,
   metrics,
+  labels,
   onChange,
   onClose,
 }: RunSettingsPopoverProps) {
@@ -250,7 +259,7 @@ export function RunSettingsPopover({
       data-slot="rate-limit-planner-editor"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 锚定式参数设置浮层使用 role="dialog"
       role="dialog"
-      aria-label={`编辑 ${run.name}`}
+      aria-label={labels.editorDialogLabel(run.name)}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -260,7 +269,7 @@ export function RunSettingsPopover({
     >
       <label data-slot="rate-limit-planner-field" className="col-span-2 grid gap-1">
         <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-          名称
+          {labels.fieldName}
         </span>
         <input
           ref={nameRef}
@@ -274,9 +283,10 @@ export function RunSettingsPopover({
         locked={locked}
         pools={pools}
         metrics={metrics}
+        labels={labels}
         onChange={onChange}
       />
-      <PopoverDoneRow onClose={onClose} />
+      <PopoverDoneRow label={labels.editorDone} onClose={onClose} />
     </div>
   );
 }

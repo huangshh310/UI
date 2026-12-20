@@ -1,15 +1,24 @@
 /**
- * Filters 运算符标签映射、默认规则构建与纯函数数据过滤辅助。
+ * Filters 运算符文案查找、默认规则构建与纯函数数据过滤辅助。
  */
-import type { FilterFieldConfig, FilterOperator, FilterRule } from "./filters.types.js";
+import type {
+  FilterFieldConfig,
+  FilterOperator,
+  FilterRule,
+  FiltersLabels,
+} from "./filters.types.js";
 
-export const OPERATOR_LABELS: Record<FilterOperator, string> = {
-  is: "是",
-  is_not: "不是",
-  contains: "包含",
-  gt: "大于",
-  lt: "小于",
-};
+const OPERATOR_LABEL_KEYS = {
+  is: "operatorIs",
+  is_not: "operatorIsNot",
+  contains: "operatorContains",
+  gt: "operatorGt",
+  lt: "operatorLt",
+} as const satisfies Record<FilterOperator, keyof FiltersLabels>;
+
+/** 按 labels 取运算符的展示文案 */
+export const operatorLabel = (operator: FilterOperator, labels: FiltersLabels): string =>
+  labels[OPERATOR_LABEL_KEYS[operator]];
 
 export const getDefaultOperators = (field: FilterFieldConfig): FilterOperator[] => {
   if (field.operators && field.operators.length > 0) return field.operators;

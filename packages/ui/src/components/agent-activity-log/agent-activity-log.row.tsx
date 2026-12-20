@@ -5,9 +5,10 @@ import { Check, File, UserRound } from "lucide-react";
 import type {
   AgentActivityAgent,
   AgentActivityEntry,
-  AgentActivityLogProps,
+  AgentActivityLogBaseProps,
+  AgentActivityLogLabels,
 } from "./agent-activity-log.types.js";
-import { ACTIVITY_FOCUS, ACTIVITY_KINDS, ANSWER_BUTTON } from "./agent-activity-log.variants.js";
+import { ACTIVITY_FOCUS, ANSWER_BUTTON } from "./agent-activity-log.variants.js";
 
 const resourceUrl = (href: string | undefined) => {
   if (!href || !URL.canParse(href)) return;
@@ -65,23 +66,27 @@ const AgentMark = ({ agent }: { agent: AgentActivityAgent }) => (
   </span>
 );
 
-type AnswerProps = Pick<AgentActivityLogProps, "onAnswer"> & { entry: AgentActivityEntry };
+type AnswerProps = Pick<AgentActivityLogBaseProps, "onAnswer"> & {
+  entry: AgentActivityEntry;
+  labels: AgentActivityLogLabels;
+};
 
-const Question = ({ entry, onAnswer }: AnswerProps) => {
-  if (entry.answer)
+const Question = ({ entry, onAnswer, labels }: AnswerProps) => {
+  if (entry.answer) {
     return (
       <p className="m-0 mt-2 inline-flex items-center gap-1 text-xs font-medium" aria-live="polite">
         {entry.answer === "approved" ? (
           <>
             <Check aria-hidden="true" className="size-3.5 text-success" />
-            已批准
+            {labels.approved}
           </>
         ) : (
-          "已暂缓"
+          labels.denied
         )}
       </p>
     );
-  if (!onAnswer) return <p className="m-0 mt-1 text-xs">等待答复</p>;
+  }
+  if (!onAnswer) return <p className="m-0 mt-1 text-xs">{labels.waitingAnswer}</p>;
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       <button
@@ -93,7 +98,7 @@ const Question = ({ entry, onAnswer }: AnswerProps) => {
           "bg-foreground text-background hover:bg-foreground/90",
         )}
       >
-        批准
+        {labels.approve}
       </button>
       <button
         type="button"
@@ -104,13 +109,21 @@ const Question = ({ entry, onAnswer }: AnswerProps) => {
           "border-border bg-card text-foreground hover:bg-muted",
         )}
       >
-        暂缓
+        {labels.deny}
       </button>
     </div>
   );
 };
 
-const ActivityBadge = ({ entry, failed }: { entry: AgentActivityEntry; failed: boolean }) => {
+const ActivityBadge = ({
+  entry,
+  failed,
+  labels,
+}: {
+  entry: AgentActivityEntry;
+  failed: boolean;
+  labels: AgentActivityLogLabels;
+}) => {
   if (!entry.badge && !failed) return null;
   return (
     <span
@@ -119,8 +132,8 @@ const ActivityBadge = ({ entry, failed }: { entry: AgentActivityEntry; failed: b
         failed ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success",
       )}
     >
-      {failed && entry.badge && <span className="sr-only">失败，</span>}
-      {entry.badge ?? "失败"}
+      {failed && entry.badge && <span className="sr-only">{labels.failedPrefix}</span>}
+      {entry.badge ?? labels.failed}
     </span>
   );
 };
@@ -134,16 +147,24 @@ interface RowProps extends AnswerProps {
   agent: AgentActivityAgent | undefined;
   group?: string;
   indent: number;
-  formatTime: (at: Date) => string;
+  formatDate: (at: Date) => string;
 }
 
-export const ActivityRow = ({ entry, agent, group, indent, formatTime, onAnswer }: RowProps) => {
+export const ActivityRow = ({
+  entry,
+  agent,
+  group,
+  indent,
+  formatDate,
+  onAnswer,
+  labels,
+}: RowProps) => {
   const failed = entry.kind === "error" || entry.status === "failed";
   const running = !failed && entry.status === "running";
   const waiting = entry.kind === "ask" && !entry.answer;
   const date = entry.at === undefined ? null : new Date(entry.at);
   return (
-    <li className="m-0 min-w-0 p-0" data-running={running || undefined}>
+    <li data-slot="activity-row" className="m-0 min-w-0 p-0" data-running={running || undefined}>
       {group && (
         <p className="m-0 pb-0.5 pt-4 text-xs font-medium text-muted-foreground">{group}</p>
       )}
@@ -164,13 +185,14 @@ export const ActivityRow = ({ entry, agent, group, indent, formatTime, onAnswer 
           running={running}
           failed={failed}
           onAnswer={onAnswer}
+          labels={labels}
         />
         {date && (
           <time
             dateTime={date.toISOString()}
             className="text-[11px] leading-5 text-muted-foreground tabular-nums"
           >
-            {formatTime(date)}
+            {formatDate(date)}
           </time>
         )}
       </div>
@@ -184,25 +206,26 @@ const ActivityBody = ({
   running,
   failed,
   onAnswer,
+  labels,
 }: AnswerProps & { agent: AgentActivityAgent | undefined; running: boolean; failed: boolean }) => (
   <div
     data-activity-body=""
     className="min-w-0 text-[13px] leading-5 text-muted-foreground [overflow-wrap:anywhere]"
   >
     <span className="sr-only">
-      {ACTIVITY_KINDS[entry.kind]}，{running && "运行中，"}
+      {labels.kinds[entry.kind]}，{running && labels.runningPrefix}
     </span>
     {agent && <AgentMark agent={agent} />}
     <span data-activity-action="" className="align-middle">
       {entry.action}
     </span>{" "}
     {entry.chip && <Resource chip={entry.chip} />} {entry.after}{" "}
-    <ActivityBadge entry={entry} failed={failed} />
+    <ActivityBadge entry={entry} failed={failed} labels={labels} />
     {entry.quote && (
       <blockquote className="m-0 mt-2 rounded-lg bg-muted/70 px-3 py-2 text-foreground">
         {entry.quote}
       </blockquote>
     )}
-    {entry.kind === "ask" && <Question entry={entry} onAnswer={onAnswer} />}
+    {entry.kind === "ask" && <Question entry={entry} onAnswer={onAnswer} labels={labels} />}
   </div>
 );

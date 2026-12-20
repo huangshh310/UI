@@ -22,6 +22,8 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -102,19 +104,92 @@ export interface BillingScheduleValue {
   lines: BillingScheduleLine[];
 }
 
-export interface BillingScheduleProps extends Omit<ComponentProps<"div">, "children" | "onChange"> {
-  title?: string;
+export interface BillingScheduleDefaultValue {
   phase?: string;
-  currency?: string;
-  catalog?: readonly BillingCatalogItem[];
-  defaultLines?: readonly BillingScheduleLineInput[];
-  defaultStart?: string;
-  defaultDuration?: BillingDuration;
-  onChange?: (schedule: BillingScheduleValue) => void;
-  surface?: BillingScheduleSurface;
+  start?: string;
+  duration?: BillingDuration;
+  lines?: readonly BillingScheduleLineInput[];
 }
-const WEEKDAY_HEADERS = ["一", "二", "三", "四", "五", "六", "日"] as const;
 
+export interface BillingScheduleLabels {
+  title: string;
+  phasePlaceholder: string;
+  phaseAria: string;
+  startDate: string;
+  selectDate: string;
+  startDateAria: (formatted: string) => string;
+  duration: string;
+  durationAria: (label: string) => string;
+  durationMenuAria: string;
+  calendarDialogAria: string;
+  prevMonth: string;
+  nextMonth: string;
+  calendarMonth: (year: number, month: number) => string;
+  weekdays: readonly [string, string, string, string, string, string, string];
+  tableAria: string;
+  colItem: string;
+  colRepeat: string;
+  colPrice: string;
+  colAction: string;
+  emptyLines: string;
+  addProduct: string;
+  catalogAria: string;
+  addDiscount: string;
+  addMinimum: string;
+  discountLabel: string;
+  discountScope: string;
+  discountSuffix: string;
+  discountAria: string;
+  minimumLabel: string;
+  minimumScope: string;
+  minimumSuffix: string;
+  minimumAria: string;
+  removeItem: (label: string) => string;
+  repeatButtonAria: (name: string, label: string) => string;
+  repeatMenuAria: (name: string) => string;
+  timingButtonAria: (name: string, label: string) => string;
+  timingMenuAria: (name: string) => string;
+  priceAria: (name: string) => string;
+  firstInvoice: string;
+  phaseTotal: string;
+  phaseTotalMonths: (months: number) => string;
+  minimumApplies: string;
+  durationLabels: Record<BillingDuration, string>;
+  repeatLabels: Record<BillingRepeat, string>;
+  repeatUnits: Record<BillingRepeat, string>;
+  timingLabels: Record<BillingTiming, string>;
+}
+
+export interface BillingScheduleProps extends Omit<
+  ComponentProps<"div">,
+  "children" | "onChange" | "title" | "defaultValue"
+> {
+  /** 卡片或外托盘标题 */
+  title?: ReactNode;
+  /** 货币符号 */
+  currency?: string;
+  /** 可选产品目录；未提供或为空时不渲染「添加产品」入口 */
+  catalog?: readonly BillingCatalogItem[];
+  /** 受控的排期值 */
+  value?: BillingScheduleValue;
+  /** 非受控的初始排期值 */
+  defaultValue?: BillingScheduleDefaultValue;
+  /** 任意字段或计费行变更时触发 */
+  onValueChange?: (schedule: BillingScheduleValue) => void;
+  /** 视觉表面 */
+  surface?: BillingScheduleSurface;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  /** 外部表单校验错误提示 */
+  error?: ReactNode;
+  /** 覆盖金额数值格式化 */
+  formatValue?: (amount: number) => string;
+  /** 覆盖日期展示格式化（接收 yyyy-mm-dd） */
+  formatDate?: (iso: string) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<BillingScheduleLabels>;
+}
 const DAY_DELTAS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -137,11 +212,13 @@ function nextIsoFromCalendarKey(iso: string, key: string, shift: boolean): strin
 function CalendarHeader({
   viewY,
   viewM,
+  labels,
   onPrev,
   onNext,
 }: {
   viewY: number;
   viewM: number;
+  labels: BillingScheduleLabels;
   onPrev: () => void;
   onNext: () => void;
 }) {
@@ -150,13 +227,13 @@ function CalendarHeader({
   return (
     <div className="mb-2 flex items-center justify-between px-1">
       <span className="text-xs font-semibold tabular-nums text-foreground">
-        {viewY}年{viewM}月
+        {labels.calendarMonth(viewY, viewM)}
       </span>
       <div className="flex items-center gap-0.5">
-        <button aria-label="上个月" className={navBtn} onClick={onPrev} type="button">
+        <button aria-label={labels.prevMonth} className={navBtn} onClick={onPrev} type="button">
           <ChevronLeft aria-hidden="true" className="size-3.5" />
         </button>
-        <button aria-label="下个月" className={navBtn} onClick={onNext} type="button">
+        <button aria-label={labels.nextMonth} className={navBtn} onClick={onNext} type="button">
           <ChevronRight aria-hidden="true" className="size-3.5" />
         </button>
       </div>
@@ -215,7 +292,11 @@ function useCalendarNavigation(value: string) {
     const p = parseIsoDate(value);
     return { y: p.y, m: p.m };
   });
-  const [focusedIso, setFocusedIso] = useState(value);
+  const [focusedIso, setFocusedIso] = useState(() => {
+    if (isValidIsoDate(value)) return value;
+    const p = parseIsoDate(value);
+    return toIsoDate(p.y, p.m, p.d);
+  });
   const shiftView = (delta: number) => {
     const base = `${String(view.y).padStart(4, "0")}-${String(view.m).padStart(2, "0")}-01`;
     const next = parseIsoDate(shiftCalendarMonth(base, delta));
@@ -234,10 +315,12 @@ function useCalendarNavigation(value: string) {
 
 function CalendarDialogContent({
   value,
+  labels,
   onSelect,
   onClose,
 }: {
   value: string;
+  labels: BillingScheduleLabels;
   onSelect: (iso: string) => void;
   onClose: () => void;
 }) {
@@ -245,17 +328,18 @@ function CalendarDialogContent({
   return (
     <dialog
       open
-      aria-label="选择开始日期"
+      aria-label={labels.calendarDialogAria}
       className="inset-auto start-0 top-full z-30 m-0 mt-1.5 w-[16.5rem] rounded-xl border border-border/85 bg-popover p-3 text-popover-foreground shadow-[var(--ui-shadow-md)]"
     >
       <CalendarHeader
+        labels={labels}
         onNext={() => nav.shiftView(1)}
         onPrev={() => nav.shiftView(-1)}
         viewM={nav.view.m}
         viewY={nav.view.y}
       />
       <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
-        {WEEKDAY_HEADERS.map((w) => (
+        {labels.weekdays.map((w) => (
           <span key={w}>{w}</span>
         ))}
       </div>
@@ -277,16 +361,20 @@ function CalendarDialogContent({
 function StartDateCalendar({
   open,
   value,
+  labels,
   onSelect,
   onClose,
 }: {
   open: boolean;
   value: string;
+  labels: BillingScheduleLabels;
   onSelect: (iso: string) => void;
   onClose: () => void;
 }) {
   if (!open) return null;
-  return <CalendarDialogContent onClose={onClose} onSelect={onSelect} value={value} />;
+  return (
+    <CalendarDialogContent labels={labels} onClose={onClose} onSelect={onSelect} value={value} />
+  );
 }
 function useDismissLayer(
   open: boolean,
@@ -495,58 +583,100 @@ function DropdownTriggerSlot({
     </div>
   );
 }
-const DURATION_OPTIONS: readonly {
-  value: BillingDuration;
-  label: string;
-  months: number;
-}[] = [
-  { value: "milestone", label: "里程碑", months: 0 },
-  { value: "1m", label: "1 个月", months: 1 },
-  { value: "3m", label: "3 个月", months: 3 },
-  { value: "6m", label: "6 个月", months: 6 },
-  { value: "12m", label: "12 个月", months: 12 },
-];
+const DURATION_MONTHS: Record<BillingDuration, number> = {
+  milestone: 0,
+  "1m": 1,
+  "3m": 3,
+  "6m": 6,
+  "12m": 12,
+};
 
-const REPEAT_OPTIONS: readonly {
-  value: BillingRepeat;
-  label: string;
-  unit: string;
-}[] = [
-  { value: "once", label: "一次性", unit: "/ 次" },
-  { value: "monthly", label: "按月", unit: "/ 月" },
-  { value: "quarterly", label: "按季", unit: "/ 季" },
-  { value: "yearly", label: "按年", unit: "/ 年" },
-];
+const DURATION_VALUES: readonly BillingDuration[] = ["milestone", "1m", "3m", "6m", "12m"];
+const REPEAT_VALUES: readonly BillingRepeat[] = ["once", "monthly", "quarterly", "yearly"];
+const TIMING_VALUES: readonly BillingTiming[] = ["advance", "arrears"];
 
-const TIMING_OPTIONS: readonly { value: BillingTiming; label: string }[] = [
-  { value: "advance", label: "预付账单" },
-  { value: "arrears", label: "后付账单" },
-];
-
-const DEFAULT_CATALOG: readonly BillingCatalogItem[] = [
-  { name: "初始化部署费", repeat: "once", price: 4999 },
-  { name: "平台企业版许可", repeat: "monthly", price: 1200 },
-  { name: "高级技术支持", repeat: "monthly", price: 350 },
-  { name: "扩展席位（10 席）", repeat: "monthly", price: 240 },
-  { name: "上线培训工作坊", repeat: "once", price: 1500 },
-];
-
-const DEFAULT_LINES: readonly BillingScheduleLineInput[] = [
-  {
-    id: "line-setup",
-    kind: "product",
-    name: "初始化部署费",
-    repeat: "once",
-    price: 4999,
-    billed: "advance",
+export const DEFAULT_BILLING_SCHEDULE_LABELS: BillingScheduleLabels = {
+  title: "创建计费排期",
+  phasePlaceholder: "阶段名称",
+  phaseAria: "阶段名称",
+  startDate: "开始日期",
+  selectDate: "选择日期",
+  startDateAria: (formatted) => `开始日期：${formatted}`,
+  duration: "持续周期",
+  durationAria: (label) => `持续周期：${label}`,
+  durationMenuAria: "持续周期选项",
+  calendarDialogAria: "选择开始日期",
+  prevMonth: "上个月",
+  nextMonth: "下个月",
+  calendarMonth: (year, month) => `${year}年${month}月`,
+  weekdays: ["一", "二", "三", "四", "五", "六", "日"],
+  tableAria: "计费明细",
+  colItem: "项目",
+  colRepeat: "重复周期",
+  colPrice: "价格",
+  colAction: "操作",
+  emptyLines: "暂未添加计费项",
+  addProduct: "添加产品",
+  catalogAria: "产品目录",
+  addDiscount: "添加折扣",
+  addMinimum: "添加最低消费",
+  discountLabel: "折扣",
+  discountScope: "整个阶段",
+  discountSuffix: "优惠",
+  discountAria: "阶段折扣百分比",
+  minimumLabel: "最低承诺消费",
+  minimumScope: "每阶段",
+  minimumSuffix: "保底",
+  minimumAria: "最低承诺消费金额",
+  removeItem: (label) => `移除 ${label}`,
+  repeatButtonAria: (name, label) => `${name} 重复周期：${label}`,
+  repeatMenuAria: (name) => `${name} 重复周期选项`,
+  timingButtonAria: (name, label) => `${name} 计费时机：${label}`,
+  timingMenuAria: (name) => `${name} 计费时机选项`,
+  priceAria: (name) => `${name} 价格`,
+  firstInvoice: "首期账单",
+  phaseTotal: "阶段总计",
+  phaseTotalMonths: (months) => `阶段总计（${months} 个月）`,
+  minimumApplies: "适用最低消费",
+  durationLabels: {
+    milestone: "里程碑",
+    "1m": "1 个月",
+    "3m": "3 个月",
+    "6m": "6 个月",
+    "12m": "12 个月",
   },
-];
+  repeatLabels: {
+    once: "一次性",
+    monthly: "按月",
+    quarterly: "按季",
+    yearly: "按年",
+  },
+  repeatUnits: {
+    once: "/ 次",
+    monthly: "/ 月",
+    quarterly: "/ 季",
+    yearly: "/ 年",
+  },
+  timingLabels: {
+    advance: "预付账单",
+    arrears: "后付账单",
+  },
+};
 
-const WEEKDAYS_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"] as const;
+interface BillingView {
+  currency: string;
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  reduced: boolean;
+  labels: BillingScheduleLabels;
+  formatValue: (amount: number) => string;
+  formatDate: (iso: string) => string;
+}
 
 function normalizeLines(inputs?: readonly BillingScheduleLineInput[]): BillingScheduleLine[] {
-  const src = inputs ?? DEFAULT_LINES;
-  return src.map((item, idx) => {
+  if (!inputs?.length) return [];
+  return inputs.map((item, idx) => {
     const id = item.id ?? `bs-line-${idx + 1}`;
     if (item.kind === "product") {
       return {
@@ -565,9 +695,16 @@ function normalizeLines(inputs?: readonly BillingScheduleLineInput[]): BillingSc
   });
 }
 
+function isValidIsoDate(iso: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso);
+}
+
 function parseIsoDate(iso: string): { y: number; m: number; d: number } {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return { y: 2026, m: 1, d: 1 };
+  if (!match) {
+    const now = new Date();
+    return { y: now.getUTCFullYear(), m: now.getUTCMonth() + 1, d: now.getUTCDate() };
+  }
   const y = Number(match[1]);
   const m = Math.min(12, Math.max(1, Number(match[2])));
   const maxD = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -606,14 +743,18 @@ function shiftCalendarMonth(iso: string, deltaMonths: number): string {
 }
 
 function formatShortDate(iso: string): string {
+  if (!isValidIsoDate(iso)) return "";
   const { y, m, d } = parseIsoDate(iso);
-  return `${y}年${m}月${d}日`;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
 }
 
 function formatFullDateAria(iso: string): string {
   const { y, m, d } = parseIsoDate(iso);
-  const wd = WEEKDAYS_ZH[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? "";
-  return `${y}年${m}月${d}日 ${wd}`;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
 }
 
 interface CalendarCell {
@@ -638,7 +779,10 @@ function buildCalendarGrid(year: number, month: number): CalendarCell[] {
 
 function formatAmount(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0;
-  return safe.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safe);
 }
 
 function parseNumericText(raw: string): number {
@@ -648,19 +792,7 @@ function parseNumericText(raw: string): number {
 }
 
 function durationMonths(duration: BillingDuration): number {
-  return DURATION_OPTIONS.find((item) => item.value === duration)?.months ?? 0;
-}
-
-function durationLabel(duration: BillingDuration): string {
-  return DURATION_OPTIONS.find((item) => item.value === duration)?.label ?? "里程碑";
-}
-
-function repeatMeta(repeat: BillingRepeat) {
-  return REPEAT_OPTIONS.find((item) => item.value === repeat) ?? REPEAT_OPTIONS[0]!;
-}
-
-function timingLabel(timing: BillingTiming): string {
-  return TIMING_OPTIONS.find((item) => item.value === timing)?.label ?? "预付账单";
+  return DURATION_MONTHS[duration] ?? 0;
 }
 
 function lineOccurrences(repeat: BillingRepeat, months: number): number {
@@ -691,24 +823,22 @@ function computeBillingTotals(lines: readonly BillingScheduleLine[], duration: B
 
   return { firstInvoice, phaseTotal, minimumApplies, months };
 }
-function InlineNumericInput({
-  value,
-  ariaLabel,
-  format,
-  onCommit,
-}: {
+interface InlineNumericInputProps {
   value: number;
   ariaLabel: string;
+  disabled: boolean;
+  readOnly: boolean;
   format: (n: number) => string;
   onCommit: (next: number) => void;
-}) {
+}
+
+function InlineNumericInput(p: InlineNumericInputProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const shown = editing ? draft : format(value);
-
+  const shown = editing ? draft : p.format(p.value);
   const commit = () => {
     setEditing(false);
-    onCommit(parseNumericText(draft));
+    if (!p.disabled && !p.readOnly) p.onCommit(parseNumericText(draft));
   };
 
   return (
@@ -720,19 +850,22 @@ function InlineNumericInput({
         {shown || "0"}
       </span>
       <input
-        aria-label={ariaLabel}
-        className="col-start-1 row-start-1 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs font-semibold tabular-nums text-card-foreground transition-colors hover:border-border/80 focus:border-border focus:bg-muted/40 focus:outline-2 focus:outline-offset-1 focus:outline-ring"
+        aria-label={p.ariaLabel}
+        className="col-start-1 row-start-1 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-right text-xs font-semibold tabular-nums text-card-foreground transition-colors hover:border-border/80 focus:border-border focus:bg-muted/40 focus:outline-2 focus:outline-offset-1 focus:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={p.disabled}
         inputMode="decimal"
         onBlur={commit}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={(e) => {
-          setDraft(format(value));
+          if (p.readOnly) return;
+          setDraft(p.format(p.value));
           setEditing(true);
           e.currentTarget.select();
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
+        readOnly={p.readOnly}
         size={1}
         type="text"
         value={shown}
@@ -741,11 +874,21 @@ function InlineNumericInput({
   );
 }
 
-function RemoveLineButton({ label, onRemove }: { label: string; onRemove: () => void }) {
+function RemoveLineButton({
+  ariaLabel,
+  view,
+  onRemove,
+}: {
+  ariaLabel: string;
+  view: BillingView;
+  onRemove: () => void;
+}) {
+  if (view.readOnly) return null;
   return (
     <button
-      aria-label={`移除 ${label}`}
-      className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground opacity-55 transition-all hover:bg-muted hover:text-foreground group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      aria-label={ariaLabel}
+      className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground opacity-55 transition-all hover:bg-muted hover:text-foreground group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-35"
+      disabled={view.disabled}
       onClick={onRemove}
       type="button"
     >
@@ -767,36 +910,75 @@ function AnimatedLineRow({ reduced, children }: { reduced: boolean; children: Re
     </motion.tr>
   );
 }
-
 function ProductRepeatCell({
   line,
+  view,
   onUpdate,
 }: {
   line: BillingProductLine;
+  view: BillingView;
   onUpdate: (patch: Partial<BillingProductLine>) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const rMeta = repeatMeta(line.repeat);
+  const label = view.labels.repeatLabels[line.repeat];
   return (
     <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
       <button
         aria-expanded={open}
-        aria-label={`${line.name} 重复周期：${rMeta.label}`}
-        className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        aria-label={view.labels.repeatButtonAria(line.name, label)}
+        className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+        disabled={view.disabled || view.readOnly}
         onClick={() => setOpen((v) => !v)}
         type="button"
       >
         <Repeat aria-hidden="true" className="size-3" />
-        <span>{rMeta.label}</span>
+        <span>{label}</span>
         <ChevronDown aria-hidden="true" className="size-3" />
       </button>
       <MenuListbox<BillingRepeat>
-        ariaLabel={`${line.name} 重复周期选项`}
+        ariaLabel={view.labels.repeatMenuAria(line.name)}
         onClose={() => setOpen(false)}
         onSelect={(repeat) => onUpdate({ repeat })}
         open={open}
-        options={REPEAT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+        options={REPEAT_VALUES.map((v) => ({ value: v, label: view.labels.repeatLabels[v] }))}
         selectedValue={line.repeat}
+      />
+    </DropdownTriggerSlot>
+  );
+}
+
+function ProductTimingMenu({
+  line,
+  view,
+  onUpdate,
+}: {
+  line: BillingProductLine;
+  view: BillingView;
+  onUpdate: (patch: Partial<BillingProductLine>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const tLabel = view.labels.timingLabels[line.billed];
+  return (
+    <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
+      <button
+        aria-expanded={open}
+        aria-label={view.labels.timingButtonAria(line.name, tLabel)}
+        className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+        disabled={view.disabled || view.readOnly}
+        onClick={() => setOpen((v) => !v)}
+        type="button"
+      >
+        <span>{tLabel}</span>
+        <ChevronDown aria-hidden="true" className="size-3" />
+      </button>
+      <MenuListbox<BillingTiming>
+        align="end"
+        ariaLabel={view.labels.timingMenuAria(line.name)}
+        onClose={() => setOpen(false)}
+        onSelect={(billed) => onUpdate({ billed })}
+        open={open}
+        options={TIMING_VALUES.map((v) => ({ value: v, label: view.labels.timingLabels[v] }))}
+        selectedValue={line.billed}
       />
     </DropdownTriggerSlot>
   );
@@ -804,98 +986,77 @@ function ProductRepeatCell({
 
 function ProductPriceCell({
   line,
-  currency,
-  unit,
+  view,
   onUpdate,
 }: {
   line: BillingProductLine;
-  currency: string;
-  unit: string;
+  view: BillingView;
   onUpdate: (patch: Partial<BillingProductLine>) => void;
 }) {
-  const [timingOpen, setTimingOpen] = useState(false);
   return (
     <div className="flex flex-col items-end gap-0.5">
       <div className="flex items-center justify-end gap-0.5">
-        <span className="text-xs font-semibold text-card-foreground">{currency}</span>
+        <span className="text-xs font-semibold text-card-foreground">{view.currency}</span>
         <InlineNumericInput
-          ariaLabel={`${line.name} 价格`}
-          format={formatAmount}
+          ariaLabel={view.labels.priceAria(line.name)}
+          disabled={view.disabled}
+          format={view.formatValue}
           onCommit={(price) => onUpdate({ price })}
+          readOnly={view.readOnly}
           value={line.price}
         />
-        <span className="ml-0.5 text-[11px] text-muted-foreground">{unit}</span>
+        <span className="ml-0.5 text-[11px] text-muted-foreground">
+          {view.labels.repeatUnits[line.repeat]}
+        </span>
       </div>
-      <DropdownTriggerSlot onClose={() => setTimingOpen(false)} open={timingOpen}>
-        <button
-          aria-expanded={timingOpen}
-          aria-label={`${line.name} 计费时机：${timingLabel(line.billed)}`}
-          className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-          onClick={() => setTimingOpen((v) => !v)}
-          type="button"
-        >
-          <span>{timingLabel(line.billed)}</span>
-          <ChevronDown aria-hidden="true" className="size-3" />
-        </button>
-        <MenuListbox<BillingTiming>
-          align="end"
-          ariaLabel={`${line.name} 计费时机选项`}
-          onClose={() => setTimingOpen(false)}
-          onSelect={(billed) => onUpdate({ billed })}
-          open={timingOpen}
-          options={TIMING_OPTIONS}
-          selectedValue={line.billed}
-        />
-      </DropdownTriggerSlot>
+      <ProductTimingMenu line={line} onUpdate={onUpdate} view={view} />
     </div>
   );
 }
 
 function ProductLineRow({
   line,
-  currency,
-  reduced,
+  view,
   onUpdate,
   onRemove,
 }: {
   line: BillingProductLine;
-  currency: string;
-  reduced: boolean;
+  view: BillingView;
   onUpdate: (patch: Partial<BillingProductLine>) => void;
   onRemove: () => void;
 }) {
-  const rMeta = repeatMeta(line.repeat);
   return (
-    <AnimatedLineRow reduced={reduced}>
+    <AnimatedLineRow reduced={view.reduced}>
       <td className="py-3 pr-2 pl-4 align-middle text-xs font-semibold text-card-foreground">
         {line.name}
       </td>
       <td className="hidden py-3 px-2 align-middle @min-[28rem]/bs:table-cell">
-        <ProductRepeatCell line={line} onUpdate={onUpdate} />
+        <ProductRepeatCell line={line} onUpdate={onUpdate} view={view} />
       </td>
       <td className="py-2.5 pr-1 pl-2 text-right align-middle">
-        <ProductPriceCell currency={currency} line={line} onUpdate={onUpdate} unit={rMeta.unit} />
+        <ProductPriceCell line={line} onUpdate={onUpdate} view={view} />
       </td>
       <td className="w-8 py-2.5 pr-2.5 pl-0 text-right align-middle">
-        <RemoveLineButton label={line.name} onRemove={onRemove} />
+        <RemoveLineButton
+          ariaLabel={view.labels.removeItem(line.name)}
+          onRemove={onRemove}
+          view={view}
+        />
       </td>
     </AnimatedLineRow>
   );
 }
 
-function DiscountLineRow({
-  line,
-  reduced,
-  onUpdate,
-  onRemove,
-}: {
+interface DiscountRowProps {
   line: BillingDiscountLine;
-  reduced: boolean;
+  view: BillingView;
   onUpdate: (percent: number) => void;
   onRemove: () => void;
-}) {
+}
+
+function DiscountLineRow({ line, view, onUpdate, onRemove }: DiscountRowProps) {
   return (
-    <AnimatedLineRow reduced={reduced}>
+    <AnimatedLineRow reduced={view.reduced}>
       <td className="py-3 pr-2 pl-4 align-middle text-xs font-semibold text-card-foreground">
         <span
           aria-hidden="true"
@@ -903,45 +1064,48 @@ function DiscountLineRow({
         >
           <Percent className="size-3" />
         </span>
-        折扣
+        {view.labels.discountLabel}
       </td>
       <td className="hidden py-3 px-2 align-middle text-xs text-muted-foreground @min-[28rem]/bs:table-cell">
-        整个阶段
+        {view.labels.discountScope}
       </td>
       <td className="py-2.5 pr-1 pl-2 text-right align-middle">
         <div className="flex items-center justify-end gap-0.5">
           <InlineNumericInput
-            ariaLabel="阶段折扣百分比"
+            ariaLabel={view.labels.discountAria}
+            disabled={view.disabled}
             format={(n) => String(Math.min(100, Math.round(n)))}
             onCommit={(n) => onUpdate(Math.min(100, Math.round(n)))}
+            readOnly={view.readOnly}
             value={line.percent}
           />
           <span className="text-xs font-semibold text-card-foreground">%</span>
-          <span className="ml-0.5 text-[11px] text-muted-foreground">优惠</span>
+          <span className="ml-0.5 text-[11px] text-muted-foreground">
+            {view.labels.discountSuffix}
+          </span>
         </div>
       </td>
       <td className="w-8 py-2.5 pr-2.5 pl-0 text-right align-middle">
-        <RemoveLineButton label="折扣" onRemove={onRemove} />
+        <RemoveLineButton
+          ariaLabel={view.labels.removeItem(view.labels.discountLabel)}
+          onRemove={onRemove}
+          view={view}
+        />
       </td>
     </AnimatedLineRow>
   );
 }
 
-function MinimumLineRow({
-  line,
-  currency,
-  reduced,
-  onUpdate,
-  onRemove,
-}: {
+interface MinimumRowProps {
   line: BillingMinimumLine;
-  currency: string;
-  reduced: boolean;
+  view: BillingView;
   onUpdate: (amount: number) => void;
   onRemove: () => void;
-}) {
+}
+
+function MinimumLineRow({ line, view, onUpdate, onRemove }: MinimumRowProps) {
   return (
-    <AnimatedLineRow reduced={reduced}>
+    <AnimatedLineRow reduced={view.reduced}>
       <td className="py-3 pr-2 pl-4 align-middle text-xs font-semibold text-card-foreground">
         <span
           aria-hidden="true"
@@ -949,73 +1113,105 @@ function MinimumLineRow({
         >
           <Layers className="size-3" />
         </span>
-        最低承诺消费
+        {view.labels.minimumLabel}
       </td>
       <td className="hidden py-3 px-2 align-middle text-xs text-muted-foreground @min-[28rem]/bs:table-cell">
-        每阶段
+        {view.labels.minimumScope}
       </td>
       <td className="py-2.5 pr-1 pl-2 text-right align-middle">
         <div className="flex items-center justify-end gap-0.5">
-          <span className="text-xs font-semibold text-card-foreground">{currency}</span>
+          <span className="text-xs font-semibold text-card-foreground">{view.currency}</span>
           <InlineNumericInput
-            ariaLabel="最低承诺消费金额"
-            format={formatAmount}
+            ariaLabel={view.labels.minimumAria}
+            disabled={view.disabled}
+            format={view.formatValue}
             onCommit={onUpdate}
+            readOnly={view.readOnly}
             value={line.amount}
           />
-          <span className="ml-0.5 text-[11px] text-muted-foreground">保底</span>
+          <span className="ml-0.5 text-[11px] text-muted-foreground">
+            {view.labels.minimumSuffix}
+          </span>
         </div>
       </td>
       <td className="w-8 py-2.5 pr-2.5 pl-0 text-right align-middle">
-        <RemoveLineButton label="最低承诺消费" onRemove={onRemove} />
+        <RemoveLineButton
+          ariaLabel={view.labels.removeItem(view.labels.minimumLabel)}
+          onRemove={onRemove}
+          view={view}
+        />
       </td>
     </AnimatedLineRow>
   );
 }
+function PhaseNameInput({
+  phase,
+  view,
+  onPhaseChange,
+}: {
+  phase: string;
+  view: BillingView;
+  onPhaseChange: (next: string) => void;
+}) {
+  return (
+    <span className="inline-grid items-center">
+      <span
+        aria-hidden="true"
+        className="invisible col-start-1 row-start-1 px-1 py-0.5 font-semibold whitespace-pre"
+      >
+        {phase || view.labels.phasePlaceholder}
+      </span>
+      <input
+        aria-label={view.labels.phaseAria}
+        className="col-start-1 row-start-1 w-full min-w-0 rounded px-1 py-0.5 font-semibold text-card-foreground placeholder:font-normal placeholder:text-muted-foreground transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-2 focus:outline-offset-1 focus:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={view.disabled}
+        onChange={(e) => onPhaseChange(e.target.value)}
+        placeholder={view.labels.phasePlaceholder}
+        readOnly={view.readOnly}
+        required={view.required}
+        size={1}
+        type="text"
+        value={phase}
+      />
+    </span>
+  );
+}
+
 function PhaseSummaryLine({
   phase,
   start,
   duration,
-  reduced,
+  view,
   onPhaseChange,
 }: {
   phase: string;
   start: string;
   duration: BillingDuration;
-  reduced: boolean;
+  view: BillingView;
   onPhaseChange: (next: string) => void;
 }) {
   const months = durationMonths(duration);
-  const endLabel = months > 0 ? formatShortDate(addMonthsInclusive(start, months)) : "里程碑";
+  const hasStart = isValidIsoDate(start);
+  const startLabel = hasStart ? view.formatDate(start) : view.labels.selectDate;
+  const endLabel =
+    hasStart && months > 0
+      ? view.formatDate(addMonthsInclusive(start, months))
+      : view.labels.durationLabels[duration];
+
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="inline-grid items-center">
-        <span
-          aria-hidden="true"
-          className="invisible col-start-1 row-start-1 px-1 py-0.5 font-semibold whitespace-pre"
-        >
-          {phase || "阶段名称"}
-        </span>
-        <input
-          aria-label="阶段名称"
-          className="col-start-1 row-start-1 w-full min-w-0 rounded px-1 py-0.5 font-semibold text-card-foreground transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-          onChange={(e) => onPhaseChange(e.target.value)}
-          size={1}
-          type="text"
-          value={phase}
-        />
-      </span>
+      <PhaseNameInput onPhaseChange={onPhaseChange} phase={phase} view={view} />
       <span aria-hidden="true" className="text-muted-foreground">
         ·
       </span>
-      <span className="tabular-nums text-muted-foreground">{formatShortDate(start)}</span>
+      <span className="tabular-nums text-muted-foreground">{startLabel}</span>
       <ArrowRight aria-hidden="true" className="size-3 text-muted-foreground" />
       <motion.span
         key={endLabel}
         animate={{ opacity: 1 }}
         className="tabular-nums text-muted-foreground"
-        initial={reduced ? false : { opacity: 0 }}
-        transition={reduced ? { duration: 0 } : { duration: 0.18 }}
+        initial={view.reduced ? false : { opacity: 0 }}
+        transition={view.reduced ? { duration: 0 } : { duration: 0.18 }}
       >
         {endLabel}
       </motion.span>
@@ -1023,116 +1219,127 @@ function PhaseSummaryLine({
   );
 }
 
-function StartDateField({ start, onChange }: { start: string; onChange: (iso: string) => void }) {
+function StartDateField(p: { start: string; view: BillingView; onChange: (iso: string) => void }) {
   const [open, setOpen] = useState(false);
+  const formatted = isValidIsoDate(p.start) ? p.view.formatDate(p.start) : p.view.labels.selectDate;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-muted-foreground">开始日期</span>
+      <span className="text-[11px] font-medium text-muted-foreground">
+        {p.view.labels.startDate}
+      </span>
       <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
         <button
           aria-expanded={open}
           aria-haspopup="dialog"
-          aria-label={`开始日期：${formatShortDate(start)}`}
+          aria-label={p.view.labels.startDateAria(formatted)}
           className={bsFieldBtn}
+          disabled={p.view.disabled || p.view.readOnly}
           onClick={() => setOpen((v) => !v)}
           type="button"
         >
-          <span className="tabular-nums">{formatShortDate(start)}</span>
+          <span className="tabular-nums">{formatted}</span>
           <Calendar aria-hidden="true" className="size-3.5 text-muted-foreground" />
         </button>
         <StartDateCalendar
+          labels={p.view.labels}
           onClose={() => setOpen(false)}
-          onSelect={onChange}
+          onSelect={p.onChange}
           open={open}
-          value={start}
+          value={p.start}
         />
       </DropdownTriggerSlot>
     </div>
   );
 }
 
-function DurationField({
-  duration,
-  onChange,
-}: {
+function DurationField(p: {
   duration: BillingDuration;
+  view: BillingView;
   onChange: (next: BillingDuration) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const dLabel = p.view.labels.durationLabels[p.duration];
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-muted-foreground">持续周期</span>
+      <span className="text-[11px] font-medium text-muted-foreground">
+        {p.view.labels.duration}
+      </span>
       <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
         <button
           aria-expanded={open}
-          aria-label={`持续周期：${durationLabel(duration)}`}
+          aria-label={p.view.labels.durationAria(dLabel)}
           className={bsFieldBtn}
+          disabled={p.view.disabled || p.view.readOnly}
           onClick={() => setOpen((v) => !v)}
           type="button"
         >
-          <span>{durationLabel(duration)}</span>
+          <span>{dLabel}</span>
           <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
         </button>
         <MenuListbox<BillingDuration>
-          ariaLabel="持续周期选项"
+          ariaLabel={p.view.labels.durationMenuAria}
           onClose={() => setOpen(false)}
-          onSelect={onChange}
+          onSelect={p.onChange}
           open={open}
-          options={DURATION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-          selectedValue={duration}
+          options={DURATION_VALUES.map((v) => ({
+            value: v,
+            label: p.view.labels.durationLabels[v],
+          }))}
+          selectedValue={p.duration}
         />
       </DropdownTriggerSlot>
     </div>
   );
 }
 
-function ScheduleControlsGrid({
-  start,
-  duration,
-  onStartChange,
-  onDurationChange,
-}: {
+function ScheduleControlsGrid(p: {
   start: string;
   duration: BillingDuration;
+  view: BillingView;
   onStartChange: (iso: string) => void;
   onDurationChange: (next: BillingDuration) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 px-4 pt-3 pb-3.5 @min-[26rem]/bs:grid-cols-2 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:mt-2 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3">
-      <StartDateField onChange={onStartChange} start={start} />
-      <DurationField duration={duration} onChange={onDurationChange} />
+    <div
+      data-slot="billing-schedule-controls"
+      className="grid grid-cols-1 gap-3 px-4 pt-3 pb-3.5 @min-[26rem]/bs:grid-cols-2 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:mt-2 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3"
+    >
+      <StartDateField onChange={p.onStartChange} start={p.start} view={p.view} />
+      <DurationField duration={p.duration} onChange={p.onDurationChange} view={p.view} />
     </div>
   );
 }
 
 function AddProductButton({
   catalog,
-  currency,
+  view,
   onAddProduct,
 }: {
   catalog: readonly BillingCatalogItem[];
-  currency: string;
+  view: BillingView;
   onAddProduct: (item: BillingCatalogItem) => void;
 }) {
   const [open, setOpen] = useState(false);
+  if (catalog.length === 0) return null;
   const options = catalog.map((item, idx) => ({
     value: String(idx),
     label: item.name,
-    sublabel: `${currency}${formatAmount(item.price)} · ${repeatMeta(item.repeat).label}`,
+    sublabel: `${view.currency}${view.formatValue(item.price)} · ${view.labels.repeatLabels[item.repeat]}`,
   }));
   return (
     <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
       <button
         aria-expanded={open}
         className={bsActionBtn}
+        disabled={view.disabled}
         onClick={() => setOpen((v) => !v)}
         type="button"
       >
         <Plus aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        <span>添加产品</span>
+        <span>{view.labels.addProduct}</span>
       </button>
       <MenuListbox
-        ariaLabel="产品目录"
+        ariaLabel={view.labels.catalogAria}
         onClose={() => setOpen(false)}
         onSelect={(val) => {
           const item = catalog[Number(val)];
@@ -1146,39 +1353,40 @@ function AddProductButton({
   );
 }
 
-function ScheduleActionBar({
-  catalog,
-  currency,
-  hasDiscount,
-  hasMinimum,
-  onAddProduct,
-  onAddDiscount,
-  onAddMinimum,
-}: {
+function ScheduleActionBar(p: {
   catalog: readonly BillingCatalogItem[];
-  currency: string;
+  view: BillingView;
   hasDiscount: boolean;
   hasMinimum: boolean;
   onAddProduct: (item: BillingCatalogItem) => void;
   onAddDiscount: () => void;
   onAddMinimum: () => void;
 }) {
+  if (p.view.readOnly) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:my-3 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:border-t-0 group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3 group-data-[surface=classic]/bs:py-2.5">
-      <AddProductButton catalog={catalog} currency={currency} onAddProduct={onAddProduct} />
+    <div
+      data-slot="billing-schedule-actions"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:my-3 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:border-t-0 group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3 group-data-[surface=classic]/bs:py-2.5"
+    >
+      <AddProductButton catalog={p.catalog} onAddProduct={p.onAddProduct} view={p.view} />
       <div className="flex flex-wrap items-center gap-2">
         <button
           className={bsActionBtn}
-          disabled={hasDiscount}
-          onClick={onAddDiscount}
+          disabled={p.view.disabled || p.hasDiscount}
+          onClick={p.onAddDiscount}
           type="button"
         >
           <Percent aria-hidden="true" className="size-3.5 text-muted-foreground" />
-          <span>添加折扣</span>
+          <span>{p.view.labels.addDiscount}</span>
         </button>
-        <button className={bsActionBtn} disabled={hasMinimum} onClick={onAddMinimum} type="button">
+        <button
+          className={bsActionBtn}
+          disabled={p.view.disabled || p.hasMinimum}
+          onClick={p.onAddMinimum}
+          type="button"
+        >
           <Layers aria-hidden="true" className="size-3.5 text-muted-foreground" />
-          <span>添加最低消费</span>
+          <span>{p.view.labels.addMinimum}</span>
         </button>
       </div>
     </div>
@@ -1186,40 +1394,42 @@ function ScheduleActionBar({
 }
 
 function TotalsFooter({
-  currency,
+  view,
   totals,
   classic,
 }: {
-  currency: string;
+  view: BillingView;
   totals: ReturnType<typeof computeBillingTotals>;
   classic: boolean;
 }) {
-  const phaseLabel = totals.months > 0 ? `阶段总计（${totals.months} 个月）` : "阶段总计";
+  const phaseLabel =
+    totals.months > 0 ? view.labels.phaseTotalMonths(totals.months) : view.labels.phaseTotal;
   return (
     <div
       aria-live="polite"
+      data-slot="billing-schedule-footer"
       className={cn(
         "flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums",
         classic ? "px-2.5 pt-2.5 pb-1" : "border-t border-border/70 px-4 py-3",
       )}
     >
       <div className="flex items-baseline gap-2">
-        <span className="text-muted-foreground">首期账单</span>
+        <span className="text-muted-foreground">{view.labels.firstInvoice}</span>
         <strong className="text-sm font-semibold text-card-foreground">
-          {currency}
-          {formatAmount(totals.firstInvoice)}
+          {view.currency}
+          {view.formatValue(totals.firstInvoice)}
         </strong>
       </div>
       {totals.minimumApplies ? (
         <span className="rounded-md bg-card px-2 py-0.5 text-[11px] font-medium text-trail-strong ring-1 ring-trail-strong/35">
-          适用最低消费
+          {view.labels.minimumApplies}
         </span>
       ) : null}
       <div className="flex items-baseline gap-2">
         <span className="text-muted-foreground">{phaseLabel}</span>
         <strong className="text-sm font-semibold text-card-foreground">
-          {currency}
-          {formatAmount(totals.phaseTotal)}
+          {view.currency}
+          {view.formatValue(totals.phaseTotal)}
         </strong>
       </div>
     </div>
@@ -1267,68 +1477,91 @@ function createLineMutations(
   };
 }
 
-function useScheduleController(raw: BillingScheduleProps) {
-  const [phase, setPhase] = useState(raw.phase ?? "实施部署阶段");
-  const [start, setStart] = useState(raw.defaultStart ?? "2026-01-01");
-  const [duration, setDuration] = useState<BillingDuration>(raw.defaultDuration ?? "milestone");
-  const [lines, setLines] = useState<BillingScheduleLine[]>(() => normalizeLines(raw.defaultLines));
-
-  const emit = (next: BillingScheduleValue) => raw.onChange?.(next);
-  const updatePhase = (next: string) => {
-    setPhase(next);
-    emit({ phase: next, start, duration, lines });
+function initialScheduleValue(raw: BillingScheduleProps): BillingScheduleValue {
+  const d = raw.defaultValue;
+  return {
+    phase: d?.phase ?? "",
+    start: d?.start ?? "",
+    duration: d?.duration ?? "milestone",
+    lines: normalizeLines(d?.lines),
   };
-  const updateStart = (next: string) => {
-    setStart(next);
-    emit({ phase, start: next, duration, lines });
-  };
-  const updateDuration = (next: BillingDuration) => {
-    setDuration(next);
-    emit({ phase, start, duration: next, lines });
-  };
-  const updateLines = (updater: (prev: BillingScheduleLine[]) => BillingScheduleLine[]) => {
-    setLines((prev) => {
-      const next = updater(prev);
-      emit({ phase, start, duration, lines: next });
-      return next;
-    });
-  };
-  const mutations = createLineMutations(updateLines);
-
-  return { phase, start, duration, lines, updatePhase, updateStart, updateDuration, ...mutations };
 }
+
+function useScheduleController(raw: BillingScheduleProps) {
+  const [inner, setInner] = useState<BillingScheduleValue>(() => initialScheduleValue(raw));
+  const controlled = raw.value !== undefined;
+  const current = raw.value ?? inner;
+  const locked = Boolean(raw.disabled || raw.readOnly);
+
+  const commit = (next: BillingScheduleValue) => {
+    if (locked) return;
+    if (!controlled) setInner(next);
+    raw.onValueChange?.(next);
+  };
+
+  const updatePhase = (phase: string) => commit({ ...current, phase });
+  const updateStart = (start: string) => commit({ ...current, start });
+  const updateDuration = (duration: BillingDuration) => commit({ ...current, duration });
+  const updateLines = (updater: (prev: BillingScheduleLine[]) => BillingScheduleLine[]) =>
+    commit({ ...current, lines: updater(current.lines) });
+
+  return {
+    ...current,
+    updatePhase,
+    updateStart,
+    updateDuration,
+    ...createLineMutations(updateLines),
+  };
+}
+const NO_CATALOG: readonly BillingCatalogItem[] = [];
+
 function stripBillingProps(raw: BillingScheduleProps) {
   const {
     title: _t,
-    phase: _p,
     currency: _c,
     catalog: _ct,
-    defaultLines: _dl,
-    defaultStart: _ds,
-    defaultDuration: _dd,
-    onChange: _oc,
+    value: _v,
+    defaultValue: _dv,
+    onValueChange: _ovc,
     surface: _sf,
+    disabled: _d,
+    readOnly: _ro,
+    required: _rq,
+    error: _e,
+    formatValue: _fv,
+    formatDate: _fd,
+    labels: _l,
     className: _cn,
     ...rest
   } = raw;
   return rest;
 }
 
+function mergeLabels(custom?: Partial<BillingScheduleLabels>): BillingScheduleLabels {
+  if (!custom) return DEFAULT_BILLING_SCHEDULE_LABELS;
+  return {
+    ...DEFAULT_BILLING_SCHEDULE_LABELS,
+    ...custom,
+    durationLabels: { ...DEFAULT_BILLING_SCHEDULE_LABELS.durationLabels, ...custom.durationLabels },
+    repeatLabels: { ...DEFAULT_BILLING_SCHEDULE_LABELS.repeatLabels, ...custom.repeatLabels },
+    repeatUnits: { ...DEFAULT_BILLING_SCHEDULE_LABELS.repeatUnits, ...custom.repeatUnits },
+    timingLabels: { ...DEFAULT_BILLING_SCHEDULE_LABELS.timingLabels, ...custom.timingLabels },
+  };
+}
+
 function renderScheduleLine(
   line: BillingScheduleLine,
-  currency: string,
-  reduced: boolean,
+  view: BillingView,
   ctrl: ReturnType<typeof useScheduleController>,
 ) {
   if (line.kind === "product") {
     return (
       <ProductLineRow
-        currency={currency}
         key={line.id}
         line={line}
         onRemove={() => ctrl.removeLine(line.id)}
         onUpdate={(patch) => ctrl.updateProduct(line.id, patch)}
-        reduced={reduced}
+        view={view}
       />
     );
   }
@@ -1339,48 +1572,55 @@ function renderScheduleLine(
         line={line}
         onRemove={() => ctrl.removeLine(line.id)}
         onUpdate={(pct) => ctrl.updateDiscount(line.id, pct)}
-        reduced={reduced}
+        view={view}
       />
     );
   }
   return (
     <MinimumLineRow
-      currency={currency}
       key={line.id}
       line={line}
       onRemove={() => ctrl.removeLine(line.id)}
       onUpdate={(amt) => ctrl.updateMinimum(line.id, amt)}
-      reduced={reduced}
+      view={view}
     />
   );
 }
 
 function ScheduleLinesTable({
-  currency,
-  reduced,
+  view,
   ctrl,
 }: {
-  currency: string;
-  reduced: boolean;
+  view: BillingView;
   ctrl: ReturnType<typeof useScheduleController>;
 }) {
   return (
-    <div className="border-t border-border/70">
-      <table aria-label="计费明细" className="w-full border-collapse text-left">
+    <div data-slot="billing-schedule-table" className="border-t border-border/70">
+      <table aria-label={view.labels.tableAria} className="w-full border-collapse text-left">
         <thead>
           <tr className="border-b border-border/70 text-[10.5px] font-medium tracking-wider text-muted-foreground uppercase">
-            <th className="py-2 pr-2 pl-4 font-medium">项目</th>
-            <th className="hidden py-2 px-2 font-medium @min-[28rem]/bs:table-cell">重复周期</th>
-            <th className="py-2 pr-1 pl-2 text-right font-medium">价格</th>
+            <th className="py-2 pr-2 pl-4 font-medium">{view.labels.colItem}</th>
+            <th className="hidden py-2 px-2 font-medium @min-[28rem]/bs:table-cell">
+              {view.labels.colRepeat}
+            </th>
+            <th className="py-2 pr-1 pl-2 text-right font-medium">{view.labels.colPrice}</th>
             <th className="w-8 py-2 pr-2.5 pl-0">
-              <span className="sr-only">操作</span>
+              <span className="sr-only">{view.labels.colAction}</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          <AnimatePresence initial={false}>
-            {ctrl.lines.map((line) => renderScheduleLine(line, currency, reduced, ctrl))}
-          </AnimatePresence>
+          {ctrl.lines.length === 0 ? (
+            <tr>
+              <td className="px-4 py-5 text-center text-xs text-muted-foreground" colSpan={4}>
+                {view.labels.emptyLines}
+              </td>
+            </tr>
+          ) : (
+            <AnimatePresence initial={false}>
+              {ctrl.lines.map((line) => renderScheduleLine(line, view, ctrl))}
+            </AnimatePresence>
+          )}
         </tbody>
       </table>
     </div>
@@ -1390,18 +1630,23 @@ function ScheduleLinesTable({
 function ScheduleHeaderBlock({
   classic,
   title,
+  titleId,
   ctrl,
-  reduced,
+  view,
 }: {
   classic: boolean;
-  title: string;
+  title: ReactNode;
+  titleId: string;
   ctrl: ReturnType<typeof useScheduleController>;
-  reduced: boolean;
+  view: BillingView;
 }) {
   return (
-    <div className="flex flex-col gap-1 px-4 pt-4 pb-1">
+    <div data-slot="billing-schedule-header" className="flex flex-col gap-1 px-4 pt-4 pb-1">
       {!classic ? (
-        <div className="text-[15px] leading-6 font-semibold tracking-tight text-card-foreground">
+        <div
+          id={titleId}
+          className="text-[15px] leading-6 font-semibold tracking-tight text-card-foreground"
+        >
           {title}
         </div>
       ) : null}
@@ -1409,56 +1654,123 @@ function ScheduleHeaderBlock({
         duration={ctrl.duration}
         onPhaseChange={ctrl.updatePhase}
         phase={ctrl.phase}
-        reduced={reduced}
         start={ctrl.start}
+        view={view}
       />
     </div>
   );
 }
 
-export function BillingSchedule(raw: BillingScheduleProps) {
+function useBillingView(raw: BillingScheduleProps): BillingView {
   const reduced = Boolean(useReducedMotion());
+  const labels = useMemo(() => mergeLabels(raw.labels), [raw.labels]);
+  return {
+    currency: raw.currency ?? "$",
+    disabled: Boolean(raw.disabled),
+    readOnly: Boolean(raw.readOnly),
+    required: Boolean(raw.required),
+    reduced,
+    labels,
+    formatValue: raw.formatValue ?? formatAmount,
+    formatDate: raw.formatDate ?? formatShortDate,
+  };
+}
+
+function BillingErrorAlert({ id, error }: { id: string; error?: ReactNode }) {
+  if (!error) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      data-slot="billing-schedule-error"
+      className="m-0 mt-2 rounded-xl border border-solid border-destructive/40 bg-destructive/6 px-3 py-2 text-xs text-destructive"
+    >
+      {error}
+    </p>
+  );
+}
+
+function BillingCardFrame(p: {
+  classic: boolean;
+  invalid: boolean;
+  title: ReactNode;
+  titleId: string;
+  catalog: readonly BillingCatalogItem[];
+  ctrl: ReturnType<typeof useScheduleController>;
+  view: BillingView;
+}) {
+  const totals = computeBillingTotals(p.ctrl.lines, p.ctrl.duration);
+  return (
+    <div className={cn(bsFrame, p.invalid && "ring-1 ring-destructive/60")}>
+      {p.classic ? (
+        <div id={p.titleId} className="px-2.5 pt-1 pb-2 text-sm font-semibold text-card-foreground">
+          {p.title}
+        </div>
+      ) : null}
+      <div className={bsInner}>
+        <ScheduleHeaderBlock
+          classic={p.classic}
+          ctrl={p.ctrl}
+          title={p.title}
+          titleId={p.titleId}
+          view={p.view}
+        />
+        <ScheduleControlsGrid
+          duration={p.ctrl.duration}
+          onDurationChange={p.ctrl.updateDuration}
+          onStartChange={p.ctrl.updateStart}
+          start={p.ctrl.start}
+          view={p.view}
+        />
+        <ScheduleLinesTable ctrl={p.ctrl} view={p.view} />
+        <ScheduleActionBar
+          catalog={p.catalog}
+          hasDiscount={p.ctrl.lines.some((l) => l.kind === "discount")}
+          hasMinimum={p.ctrl.lines.some((l) => l.kind === "minimum")}
+          onAddDiscount={p.ctrl.addDiscount}
+          onAddMinimum={p.ctrl.addMinimum}
+          onAddProduct={p.ctrl.addProduct}
+          view={p.view}
+        />
+        {!p.classic ? <TotalsFooter classic={false} totals={totals} view={p.view} /> : null}
+      </div>
+      {p.classic ? <TotalsFooter classic totals={totals} view={p.view} /> : null}
+    </div>
+  );
+}
+
+export function BillingSchedule(raw: BillingScheduleProps) {
+  const titleId = useId();
+  const errorId = useId();
   const surface = raw.surface ?? "clean";
-  const classic = surface === "classic";
-  const title = raw.title ?? "创建计费排期";
-  const currency = raw.currency ?? "$";
-  const catalog = raw.catalog?.length ? raw.catalog : DEFAULT_CATALOG;
+  const view = useBillingView(raw);
   const ctrl = useScheduleController(raw);
-  const totals = computeBillingTotals(ctrl.lines, ctrl.duration);
+  const invalid = Boolean(raw.error);
 
   return (
     <div
       {...stripBillingProps(raw)}
+      aria-labelledby={titleId}
+      aria-invalid={invalid || undefined}
+      aria-required={view.required || undefined}
+      aria-describedby={invalid ? errorId : undefined}
       className={cn(bsRoot, raw.className)}
       data-slot="billing-schedule"
       data-surface={surface}
+      data-disabled={view.disabled ? "" : undefined}
+      data-readonly={view.readOnly ? "" : undefined}
+      data-invalid={invalid ? "" : undefined}
     >
-      <div className={bsFrame}>
-        {classic ? (
-          <div className="px-2.5 pt-1 pb-2 text-sm font-semibold text-card-foreground">{title}</div>
-        ) : null}
-        <div className={bsInner}>
-          <ScheduleHeaderBlock classic={classic} ctrl={ctrl} reduced={reduced} title={title} />
-          <ScheduleControlsGrid
-            duration={ctrl.duration}
-            onDurationChange={ctrl.updateDuration}
-            onStartChange={ctrl.updateStart}
-            start={ctrl.start}
-          />
-          <ScheduleLinesTable ctrl={ctrl} currency={currency} reduced={reduced} />
-          <ScheduleActionBar
-            catalog={catalog}
-            currency={currency}
-            hasDiscount={ctrl.lines.some((l) => l.kind === "discount")}
-            hasMinimum={ctrl.lines.some((l) => l.kind === "minimum")}
-            onAddDiscount={ctrl.addDiscount}
-            onAddMinimum={ctrl.addMinimum}
-            onAddProduct={ctrl.addProduct}
-          />
-          {!classic ? <TotalsFooter classic={false} currency={currency} totals={totals} /> : null}
-        </div>
-        {classic ? <TotalsFooter classic currency={currency} totals={totals} /> : null}
-      </div>
+      <BillingCardFrame
+        catalog={raw.catalog ?? NO_CATALOG}
+        classic={surface === "classic"}
+        ctrl={ctrl}
+        invalid={invalid}
+        title={raw.title ?? view.labels.title}
+        titleId={titleId}
+        view={view}
+      />
+      <BillingErrorAlert error={raw.error} id={errorId} />
     </div>
   );
 }

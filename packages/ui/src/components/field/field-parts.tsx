@@ -7,11 +7,12 @@ import { Field as BaseField } from "@base-ui/react/field";
 export const FieldLabel = ({
   label,
   required,
-  optional,
+  optionalLabel,
 }: {
   label: string;
   required: boolean;
-  optional: boolean;
+  /** 非必填时显示的选填提示；为空时不渲染 */
+  optionalLabel?: string;
 }) => (
   <BaseField.Label
     data-slot="field-label"
@@ -25,8 +26,10 @@ export const FieldLabel = ({
         </span>
       )}
     </span>
-    {optional && !required && (
-      <span className="text-[11px] font-normal text-muted-foreground">选填</span>
+    {optionalLabel && !required && (
+      <span data-slot="field-optional" className="text-[11px] font-normal text-muted-foreground">
+        {optionalLabel}
+      </span>
     )}
   </BaseField.Label>
 );

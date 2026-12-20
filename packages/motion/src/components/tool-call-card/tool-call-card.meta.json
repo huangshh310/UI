@@ -1,7 +1,8 @@
 {
   "name": "tool-call-card",
   "title": "Tool Call Card",
-  "description": "紧凑单行工具调用状态卡及 ToolCallGroup 汇总分组，支持实时计时、JSON 参数与结果展开复制、长内容折叠及失败重试。",
+  "description": "紧凑单行工具调用状态卡及 ToolCallGroup 汇总分组：调用记录由使用者提供并可经 adapter 转换，支持实时计时、JSON 参数与结果展开复制、长内容折叠、展开受控、失败重试回调与加载/空/错误状态。",
   "categories": ["ai"],
+  "kind": "data",
   "registryDependencies": []
 }

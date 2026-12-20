@@ -3,4 +3,6 @@
  */
 import { KeyholeZoom } from "@matt-ui/ui/catalog";
 
-export const KeyholeZoomBasic = () => <KeyholeZoom fit />;
+const KeyholeZoomBasic = () => <KeyholeZoom fit />;
+
+export default KeyholeZoomBasic;

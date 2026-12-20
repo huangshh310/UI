@@ -23,6 +23,7 @@ export const TimePicker = (props: TimePickerProps) => {
     <div
       data-slot="time-picker"
       className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
+      style={props.style}
     >
       {props.label && (
         <label

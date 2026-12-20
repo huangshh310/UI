@@ -3,4 +3,6 @@
  */
 import { SeoPreview } from "@matt-ui/ui/catalog";
 
-export const SeoPreviewBasic = () => <SeoPreview fit />;
+const SeoPreviewBasic = () => <SeoPreview fit />;
+
+export default SeoPreviewBasic;

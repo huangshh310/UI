@@ -3,4 +3,6 @@
  */
 import { SocialLoginButtons } from "@matt-ui/ui/catalog";
 
-export const SocialLoginButtonsBasic = () => <SocialLoginButtons fit />;
+const SocialLoginButtonsBasic = () => <SocialLoginButtons fit />;
+
+export default SocialLoginButtonsBasic;

@@ -2,10 +2,20 @@
 "use client";
 
 /**
- * AdvancedDataTable：内置多选分面筛选弹层、毛玻璃列显隐控制、
- * 行密度切换、斑马纹、多列骨架态、批量操作栏与 CSV 导出钩子的高级数据表格。
+ * AdvancedDataTable：内置多选分面筛选弹层、毛玻璃列显隐控制、行密度切换、斑马纹、
+ * 批量操作栏与 CSV 导出钩子的高级数据表格。行数据由使用者提供（data，可经 adapter 转换），
+ * 搜索、密度、列显隐、筛选、排序、行选择与分页均支持受控与非受控。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { type DataTableColumn } from "@/components/ui/data-table";
 import { DrawCheckbox } from "@/components/ui/draw-checkbox";
 import { cn } from "@/lib/utils";
@@ -32,7 +42,6 @@ import {
   type PaginationState,
   type Row,
   type RowSelectionState,
-  type SortingState,
   useTable,
 } from "@tanstack/react-table";
 import { cva } from "class-variance-authority";
@@ -50,7 +59,15 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 
 export const advancedTableShellVariants = cva(
   "w-full overflow-hidden font-sans text-card-foreground",
@@ -94,8 +111,6 @@ export type AdvancedDataTableDensity = "compact" | "normal" | "comfortable";
 export type AdvancedDataTableVariant = "default" | "minimal" | "elevated";
 
 export interface AdvancedTableColumn<TData> extends DataTableColumn<TData> {
-  /** 是否默认隐藏该列 */
-  defaultHidden?: boolean;
   /** 是否允许在列显隐面板中隐藏，默认 true */
   hideable?: boolean;
 }
@@ -114,40 +129,157 @@ export interface AdvancedTableBatchAction<TData> {
   onAction: (rows: TData[]) => void;
 }
 
-export interface AdvancedDataTableProps<TData> {
-  data: TData[];
+/** 分面筛选状态：分面 id → 已选选项值 */
+export type AdvancedTableFilters = Record<string, string[]>;
+
+/** 排序状态：按优先级排列的排序列 */
+export type AdvancedTableSorting = { id: string; desc: boolean }[];
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AdvancedDataTableLabels extends DataStateLabels {
+  /** 未提供 title 时表格滚动区域的无障碍名称 */
+  table: string;
+  search: string;
+  searchPlaceholder: string;
+  clearSearch: string;
+  densityGroup: string;
+  densityCompact: string;
+  densityNormal: string;
+  densityComfortable: string;
+  columns: string;
+  visibleColumns: string;
+  exportCsv: string;
+  selectedCount: (count: number) => string;
+  clearSelection: string;
+  selectAllRows: string;
+  selectRow: (rowNumber: number) => string;
+  filterBy: (facet: string) => string;
+  clearFacet: string;
+  resetFilters: string;
+  /** 搜索或筛选后无匹配行 */
+  noResults: string;
+  clearFilters: string;
+  range: (start: number, end: number, total: number) => string;
+  noMatches: string;
+  page: (page: number, pageCount: number) => string;
+  previousPage: string;
+  nextPage: string;
+}
+
+export interface AdvancedDataTableBaseProps<TData>
+  extends Omit<ComponentProps<"div">, "title" | "children">, DataStatusProps {
   columns: AdvancedTableColumn<TData>[];
   getRowId?: (row: TData, index: number) => string;
-  title?: string;
-  description?: string;
+  title?: ReactNode;
+  description?: ReactNode;
   /** 容器外观风格 */
   variant?: AdvancedDataTableVariant;
   /** 是否开启斑马纹交替底色 */
   striped?: boolean;
   /** 是否展示顶部搜索输入框，默认 true */
   searchable?: boolean;
-  /** 搜索输入框占位文案 */
-  searchPlaceholder?: string;
   /** 是否展示行密度切换器，默认 true */
   showDensityToggle?: boolean;
   /** 顶部工具栏自定义扩展操作 */
   toolbarActions?: ReactNode;
-  /** 加载骨架态 */
-  loading?: boolean;
   /** 单行点击回调（自动忽略复选框与内部按钮点击） */
   onRowClick?: (row: TData) => void;
   /** 分面筛选分组 */
   facets?: AdvancedTableFacet<TData>[];
-  /** 多选批量操作 */
+  /** 多选批量操作；提供时渲染行复选框 */
   batchActions?: AdvancedTableBatchAction<TData>[];
-  /** 默认行密度 */
-  defaultDensity?: AdvancedDataTableDensity;
   /** 导出 CSV 回调；传入时显示导出按钮，接收当前过滤后的 CSV 文本与行数据 */
   onExportCsv?: (csv: string, rows: TData[]) => void;
+  /** 每页行数，默认 5 */
   pageSize?: number;
-  emptyMessage?: string;
-  className?: string;
+  /** 受控搜索关键字 */
+  query?: string;
+  /** 非受控初始搜索关键字 */
+  defaultQuery?: string;
+  onQueryChange?: (query: string) => void;
+  /** 受控行密度 */
+  density?: AdvancedDataTableDensity;
+  /** 非受控初始行密度 */
+  defaultDensity?: AdvancedDataTableDensity;
+  onDensityChange?: (density: AdvancedDataTableDensity) => void;
+  /** 受控隐藏列 id */
+  hiddenColumns?: string[];
+  /** 非受控初始隐藏列 id */
+  defaultHiddenColumns?: string[];
+  onHiddenColumnsChange?: (ids: string[]) => void;
+  /** 受控分面筛选 */
+  filters?: AdvancedTableFilters;
+  /** 非受控初始分面筛选 */
+  defaultFilters?: AdvancedTableFilters;
+  onFiltersChange?: (filters: AdvancedTableFilters) => void;
+  /** 受控排序 */
+  sorting?: AdvancedTableSorting;
+  /** 非受控初始排序 */
+  defaultSorting?: AdvancedTableSorting;
+  onSortingChange?: (sorting: AdvancedTableSorting) => void;
+  /** 受控已选行 id（由 getRowId 决定，未提供时为行索引） */
+  selectedRowIds?: string[];
+  /** 非受控初始已选行 id */
+  defaultSelectedRowIds?: string[];
+  onSelectedRowIdsChange?: (ids: string[]) => void;
+  /** 受控页码（从 0 开始） */
+  pageIndex?: number;
+  /** 非受控初始页码（从 0 开始） */
+  defaultPageIndex?: number;
+  onPageIndexChange?: (pageIndex: number) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AdvancedDataTableLabels>;
 }
+
+export type AdvancedDataTableProps<TData, TSource = TData[]> = AdvancedDataTableBaseProps<TData> &
+  DataSourceProps<TData[], TSource>;
+export const DEFAULT_ADVANCED_DATA_TABLE_LABELS: AdvancedDataTableLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  table: "高级数据表格",
+  search: "搜索高级表格",
+  searchPlaceholder: "搜索关键字…",
+  clearSearch: "清除搜索",
+  densityGroup: "行密度",
+  densityCompact: "紧凑",
+  densityNormal: "标准",
+  densityComfortable: "宽松",
+  columns: "列显隐",
+  visibleColumns: "显示列",
+  exportCsv: "导出 CSV",
+  selectedCount: (count) => `已选 ${count} 项`,
+  clearSelection: "取消选择",
+  selectAllRows: "选择当前页全部行",
+  selectRow: (rowNumber) => `选择第 ${rowNumber} 行`,
+  filterBy: (facet) => `按${facet}筛选`,
+  clearFacet: "清除此项筛选",
+  resetFilters: "重置",
+  noResults: "暂无匹配记录",
+  clearFilters: "清空搜索与筛选",
+  range: (start, end, total) => `显示 ${start}–${end} 条，共 ${total} 条`,
+  noMatches: "共 0 条匹配记录",
+  page: (page, pageCount) => `第 ${page} / ${pageCount} 页`,
+  previousPage: "上一页",
+  nextPage: "下一页",
+};
+
+/** TanStack 状态更新器：值或基于上一值的函数 */
+type Updater<T> = T | ((prev: T) => T);
+
+/** 受控值优先；未受控时写入内部状态。每次变化都通知 onChange */
+const useControllable = <T,>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange?: (next: T) => void,
+) => {
+  const [inner, setInner] = useState(defaultValue);
+  const current = value === undefined ? inner : value;
+  const set = (updater: Updater<T>) => {
+    const next = typeof updater === "function" ? (updater as (prev: T) => T)(current) : updater;
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [current, set] as const;
+};
 const filterFn_facetMatch = (
   row: { getValue: (columnId: string) => unknown },
   columnId: string,
@@ -238,6 +370,7 @@ const AdvHead = <TData extends object>({
   selectable,
   allSelected,
   someSelected,
+  selectAllLabel,
   onToggleAll,
 }: {
   headers: Header<AdvTableFeatures, TData, unknown>[];
@@ -245,6 +378,7 @@ const AdvHead = <TData extends object>({
   selectable: boolean;
   allSelected: boolean;
   someSelected: boolean;
+  selectAllLabel: string;
   onToggleAll: (checked: boolean) => void;
 }) => (
   <thead>
@@ -253,7 +387,7 @@ const AdvHead = <TData extends object>({
         <th scope="col" className="h-10 w-11 pr-2 pl-5 text-left">
           <DrawCheckbox
             tone="signal"
-            aria-label="选择当前页全部行"
+            aria-label={selectAllLabel}
             checked={allSelected}
             indeterminate={someSelected}
             onCheckedChange={onToggleAll}
@@ -330,10 +464,12 @@ const AdvRow = <TData extends object>({
   selectable,
   striped,
   padClass,
+  selectRowLabel,
   onRowClick,
 }: {
   row: Row<AdvTableFeatures, TData>;
   rowNumber: number;
+  selectRowLabel: (rowNumber: number) => string;
   colMap: Map<string, AdvancedTableColumn<TData>>;
   selectable: boolean;
   striped: boolean;
@@ -358,7 +494,7 @@ const AdvRow = <TData extends object>({
         <td className={cn("w-11 pr-2 pl-5", padClass)}>
           <DrawCheckbox
             tone="signal"
-            aria-label={`选择第 ${rowNumber} 行`}
+            aria-label={selectRowLabel(rowNumber)}
             checked={row.getIsSelected()}
             onCheckedChange={(checked) => row.toggleSelected(checked)}
           />
@@ -375,9 +511,8 @@ interface AdvRowsProps<TData extends object> {
   colMap: Map<string, AdvancedTableColumn<TData>>;
   selectable: boolean;
   striped: boolean;
-  loading: boolean;
   padClass: string;
-  emptyMessage: string;
+  labels: AdvancedDataTableLabels;
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
   onRowClick?: (row: TData) => void;
@@ -385,16 +520,12 @@ interface AdvRowsProps<TData extends object> {
 
 const AdvRows = <TData extends object>(p: AdvRowsProps<TData>) => {
   const colSpan = p.visibleCols.length + (p.selectable ? 1 : 0);
-  if (p.loading) {
-    return (
-      <AdvLoadingRows visibleCols={p.visibleCols} selectable={p.selectable} padClass={p.padClass} />
-    );
-  }
   if (p.rows.length === 0) {
     return (
       <AdvEmptyRow
         colSpan={colSpan}
-        emptyMessage={p.emptyMessage}
+        emptyMessage={p.labels.noResults}
+        clearLabel={p.labels.clearFilters}
         hasActiveFilters={p.hasActiveFilters}
         onClearAllFilters={p.onClearAllFilters}
       />
@@ -411,151 +542,20 @@ const AdvRows = <TData extends object>(p: AdvRowsProps<TData>) => {
           selectable={p.selectable}
           striped={p.striped}
           padClass={p.padClass}
+          selectRowLabel={p.labels.selectRow}
           onRowClick={p.onRowClick}
         />
       ))}
     </>
   );
 };
-const DENSITIES: { id: AdvancedDataTableDensity; label: string }[] = [
-  { id: "compact", label: "紧凑" },
-  { id: "normal", label: "标准" },
-  { id: "comfortable", label: "宽松" },
-];
-
-const DensityToggle = ({
-  value,
-  onChange,
-}: {
-  value: AdvancedDataTableDensity;
-  onChange: (next: AdvancedDataTableDensity) => void;
-}) => (
-  <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-solid border-border bg-muted/70 p-0.5 dark:border-white/10 dark:bg-white/[0.05]">
-    {DENSITIES.map((item) => (
-      <button
-        key={item.id}
-        type="button"
-        aria-pressed={value === item.id}
-        onClick={() => onChange(item.id)}
-        className={cn(
-          "inline-flex h-full cursor-pointer items-center rounded-md border border-solid border-transparent px-2 font-sans text-xs font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-(--ui-duration-fast)",
-          ADV_FOCUS_RING,
-          value === item.id
-            ? "bg-card text-foreground shadow-xs dark:border-white/10 dark:bg-card"
-            : "bg-transparent text-muted-foreground hover:text-foreground",
-        )}
-      >
-        {item.label}
-      </button>
-    ))}
-  </div>
-);
-
-const ColumnVisibilityPopover = <TData extends object>({
-  columns,
-  hiddenIds,
-  onToggle,
-}: {
-  columns: AdvancedTableColumn<TData>[];
-  hiddenIds: Record<string, boolean>;
-  onToggle: (id: string, visible: boolean) => void;
-}) => {
-  const toggleable = columns.filter((col) => col.hideable !== false);
-  if (toggleable.length === 0) return null;
-  const hiddenCount = toggleable.filter((col) => hiddenIds[col.id]).length;
-  const visibleTotal = columns.filter((col) => !hiddenIds[col.id]).length;
-
-  return (
-    <Popover.Root>
-      <Popover.Trigger className={ADV_CTRL_BTN}>
-        <Columns3 aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        <span>列显隐</span>
-        {hiddenCount > 0 && (
-          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-secondary px-1 font-mono text-[10px] font-semibold text-secondary-foreground tabular-nums">
-            -{hiddenCount}
-          </span>
-        )}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={6} align="end" className="z-(--ui-z-popover) outline-none">
-          <Popover.Popup className={cn(ADV_POPOVER_CLASSES, "p-2.5")}>
-            <p className="m-0 mb-2 px-0.5 text-[11px] font-medium text-muted-foreground">显示列</p>
-            <div className="flex flex-col gap-2">
-              {toggleable.map((col) => {
-                const isVisible = !hiddenIds[col.id];
-                const isLastVisible = isVisible && visibleTotal <= 1;
-                return (
-                  <DrawCheckbox
-                    key={col.id}
-                    tone="signal"
-                    label={col.header}
-                    checked={isVisible}
-                    disabled={isLastVisible}
-                    onCheckedChange={(checked) => onToggle(col.id, checked)}
-                  />
-                );
-              })}
-            </div>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-};
-
-const BatchActionBar = <TData extends object>(p: {
-  selectedRows: TData[];
-  actions: AdvancedTableBatchAction<TData>[];
-  onClear: () => void;
-}) => {
-  if (p.selectedRows.length === 0 || p.actions.length === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-signal/20 bg-signal/[0.06] px-5 py-2.5 dark:border-signal/30 dark:bg-signal/12">
-      <div className="flex items-center gap-2 text-xs text-foreground">
-        <span className="inline-flex size-5 items-center justify-center rounded-full bg-signal font-mono text-[11px] font-semibold text-signal-foreground tabular-nums">
-          {p.selectedRows.length}
-        </span>
-        <span className="font-medium">已选 {p.selectedRows.length} 项</span>
-        <button
-          type="button"
-          onClick={p.onClear}
-          className={cn(
-            "cursor-pointer rounded border border-solid border-transparent bg-transparent px-1 text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground",
-            ADV_FOCUS_RING,
-          )}
-        >
-          取消选择
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {p.actions.map((action) => (
-          <button
-            key={action.id}
-            type="button"
-            onClick={() => action.onAction(p.selectedRows)}
-            className={cn(
-              "inline-flex h-7 cursor-pointer items-center rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast)",
-              ADV_FOCUS_RING,
-              action.tone === "destructive"
-                ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/18 dark:border-destructive/60"
-                : "border-border bg-card text-foreground shadow-xs hover:border-foreground/20 hover:bg-accent/60 dark:border-white/12",
-            )}
-          >
-            {action.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-};
-
 const AdvSearchInput = ({
   query,
-  placeholder,
+  labels,
   onChange,
 }: {
   query: string;
-  placeholder: string;
+  labels: AdvancedDataTableLabels;
   onChange: (next: string) => void;
 }) => (
   <div className="relative w-full min-w-0 sm:w-44 xl:w-52">
@@ -565,16 +565,16 @@ const AdvSearchInput = ({
     />
     <input
       type="search"
-      aria-label="搜索高级表格"
+      aria-label={labels.search}
       value={query}
       onChange={(event) => onChange(event.target.value)}
-      placeholder={placeholder}
+      placeholder={labels.searchPlaceholder}
       className="h-8 w-full rounded-lg border border-solid border-border bg-background pr-7 pl-8 font-sans text-xs text-foreground shadow-xs outline-none transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) placeholder:text-muted-foreground/80 hover:border-foreground/20 focus:border-ring focus:bg-card focus:ring-1 focus:ring-ring focus:ring-inset dark:border-white/12 dark:bg-card/85 dark:hover:border-white/22"
     />
     {query.length > 0 && (
       <button
         type="button"
-        aria-label="清除搜索"
+        aria-label={labels.clearSearch}
         onClick={() => onChange("")}
         className={cn(
           "absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -587,33 +587,42 @@ const AdvSearchInput = ({
   </div>
 );
 
-const ExportButton = ({ onExport }: { onExport?: () => void }) =>
+const ExportButton = ({ label, onExport }: { label: string; onExport?: () => void }) =>
   onExport ? (
     <button type="button" onClick={onExport} className={ADV_CTRL_BTN}>
       <Download aria-hidden="true" className="size-3.5 text-muted-foreground" />
-      导出 CSV
+      {label}
     </button>
   ) : null;
 
 /** 卡片标题层：仅在存在 title 或 description 时呈现，承载主操作以防工具栏拥挤 */
 const AdvancedHeaderBar = ({
   title,
+  titleId,
   description,
   toolbarActions,
+  exportLabel,
   onExport,
 }: {
-  title?: string;
-  description?: string;
+  title?: ReactNode;
+  titleId: string;
+  description?: ReactNode;
   toolbarActions?: ReactNode;
+  exportLabel: string;
   onExport?: () => void;
 }) => {
   if (!title && !description) return null;
   const hasActions = Boolean(toolbarActions || onExport);
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-solid border-border/75 px-5 py-4 dark:border-white/10">
+    <div
+      data-slot="advanced-table-header"
+      className="flex flex-wrap items-start justify-between gap-3 border-b border-solid border-border/75 px-5 py-4 dark:border-white/10"
+    >
       <div className="min-w-0">
         {title && (
-          <p className="m-0 text-sm font-semibold tracking-tight text-foreground">{title}</p>
+          <p id={titleId} className="m-0 text-sm font-semibold tracking-tight text-foreground">
+            {title}
+          </p>
         )}
         {description && (
           <p className="m-0 mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
@@ -621,7 +630,7 @@ const AdvancedHeaderBar = ({
       </div>
       {hasActions && (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ExportButton onExport={onExport} />
+          <ExportButton label={exportLabel} onExport={onExport} />
           {toolbarActions}
         </div>
       )}
@@ -632,7 +641,7 @@ const AdvancedHeaderBar = ({
 interface AdvancedControlBarProps<TData> {
   hasHeader: boolean;
   searchable: boolean;
-  searchPlaceholder: string;
+  labels: AdvancedDataTableLabels;
   showDensityToggle: boolean;
   toolbarActions?: ReactNode;
   facetControls?: ReactNode;
@@ -641,7 +650,7 @@ interface AdvancedControlBarProps<TData> {
   density: AdvancedDataTableDensity;
   onDensityChange: (next: AdvancedDataTableDensity) => void;
   columns: AdvancedTableColumn<TData>[];
-  hiddenIds: Record<string, boolean>;
+  hiddenIds: string[];
   onToggleColumn: (id: string, visible: boolean) => void;
   onExport?: () => void;
 }
@@ -650,15 +659,18 @@ const ControlBarRight = <TData extends object>(
   p: AdvancedControlBarProps<TData> & { showFallbackActions: boolean },
 ) => (
   <div className="flex shrink-0 flex-wrap items-center gap-2">
-    {p.showDensityToggle && <DensityToggle value={p.density} onChange={p.onDensityChange} />}
+    {p.showDensityToggle && (
+      <DensityToggle value={p.density} labels={p.labels} onChange={p.onDensityChange} />
+    )}
     <ColumnVisibilityPopover
       columns={p.columns}
       hiddenIds={p.hiddenIds}
+      labels={p.labels}
       onToggle={p.onToggleColumn}
     />
     {p.showFallbackActions && (
       <>
-        <ExportButton onExport={p.onExport} />
+        <ExportButton label={p.labels.exportCsv} onExport={p.onExport} />
         {p.toolbarActions}
       </>
     )}
@@ -668,11 +680,7 @@ const ControlBarRight = <TData extends object>(
 const ControlBarLeft = <TData extends object>(p: AdvancedControlBarProps<TData>) => (
   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
     {p.searchable && (
-      <AdvSearchInput
-        query={p.query}
-        placeholder={p.searchPlaceholder}
-        onChange={p.onQueryChange}
-      />
+      <AdvSearchInput query={p.query} labels={p.labels} onChange={p.onQueryChange} />
     )}
     {p.facetControls}
   </div>
@@ -687,7 +695,10 @@ const AdvancedControlBar = <TData extends object>(p: AdvancedControlBarProps<TDa
   if (!hasLeft && !hasRight) return null;
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-solid border-border/75 px-5 py-3 dark:border-white/10">
+    <div
+      data-slot="advanced-table-toolbar"
+      className="flex flex-wrap items-start justify-between gap-2.5 border-b border-solid border-border/75 px-5 py-3 dark:border-white/10"
+    >
       {hasLeft && <ControlBarLeft {...p} />}
       {hasRight && <ControlBarRight {...p} showFallbackActions={showFallbackActions} />}
     </div>
@@ -714,7 +725,7 @@ const buildCsv = <TData extends object>(
 const countOptionMatches = <TData extends object>(
   data: TData[],
   facets: AdvancedTableFacet<TData>[],
-  activeFacets: Record<string, string[]>,
+  activeFacets: AdvancedTableFilters,
   targetFacet: AdvancedTableFacet<TData>,
 ) => {
   const counts = new Map<string, number>();
@@ -734,9 +745,11 @@ const countOptionMatches = <TData extends object>(
 const SelectedBadges = ({
   options,
   selected,
+  labels,
 }: {
   options: { value: string; label: string }[];
   selected: string[];
+  labels: AdvancedDataTableLabels;
 }) => {
   if (selected.length === 0) return null;
   const picked = options.filter((o) => selected.includes(o.value));
@@ -745,7 +758,7 @@ const SelectedBadges = ({
       <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border dark:bg-white/15" />
       {picked.length > 2 ? (
         <span className="inline-flex items-center rounded bg-secondary px-1.5 py-0.5 text-[11px] leading-none font-medium text-secondary-foreground tabular-nums">
-          已选 {picked.length} 项
+          {labels.selectedCount(picked.length)}
         </span>
       ) : (
         <span className="inline-flex items-center gap-1">
@@ -801,7 +814,7 @@ const FacetOptionRow = ({
   </button>
 );
 
-const FacetClearFooter = ({ onClear }: { onClear: () => void }) => (
+const FacetClearFooter = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <div className="mt-1.5 border-t border-solid border-border/80 pt-1.5 dark:border-white/10">
     <button
       type="button"
@@ -811,7 +824,7 @@ const FacetClearFooter = ({ onClear }: { onClear: () => void }) => (
         ADV_FOCUS_RING,
       )}
     >
-      清除此项筛选
+      {label}
     </button>
   </div>
 );
@@ -820,6 +833,7 @@ const FacetPopoverItem = <TData extends object>(p: {
   facet: AdvancedTableFacet<TData>;
   selected: string[];
   counts: Map<string, number>;
+  labels: AdvancedDataTableLabels;
   onToggle: (value: string) => void;
   onClearFacet: () => void;
 }) => (
@@ -832,13 +846,13 @@ const FacetPopoverItem = <TData extends object>(p: {
     >
       <PlusCircle aria-hidden="true" className="size-3.5 text-muted-foreground" />
       <span>{p.facet.label}</span>
-      <SelectedBadges options={p.facet.options} selected={p.selected} />
+      <SelectedBadges options={p.facet.options} selected={p.selected} labels={p.labels} />
     </Popover.Trigger>
     <Popover.Portal>
       <Popover.Positioner sideOffset={6} align="start" className="z-(--ui-z-popover) outline-none">
         <Popover.Popup className={ADV_POPOVER_CLASSES}>
           <p className="m-0 px-2 pt-1 pb-1.5 text-[11px] font-medium text-muted-foreground">
-            按{p.facet.label}筛选
+            {p.labels.filterBy(p.facet.label)}
           </p>
           <div className="flex flex-col gap-0.5">
             {p.facet.options.map((opt) => (
@@ -851,7 +865,9 @@ const FacetPopoverItem = <TData extends object>(p: {
               />
             ))}
           </div>
-          {p.selected.length > 0 && <FacetClearFooter onClear={p.onClearFacet} />}
+          {p.selected.length > 0 && (
+            <FacetClearFooter label={p.labels.clearFacet} onClear={p.onClearFacet} />
+          )}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
@@ -861,7 +877,8 @@ const FacetPopoverItem = <TData extends object>(p: {
 const FacetFilterGroup = <TData extends object>(p: {
   data: TData[];
   facets: AdvancedTableFacet<TData>[];
-  activeFacets: Record<string, string[]>;
+  activeFacets: AdvancedTableFilters;
+  labels: AdvancedDataTableLabels;
   onToggle: (facetId: string, optionValue: string) => void;
   onClearFacet: (facetId: string) => void;
   onResetAll: () => void;
@@ -884,6 +901,7 @@ const FacetFilterGroup = <TData extends object>(p: {
           facet={facet}
           selected={p.activeFacets[facet.id] ?? []}
           counts={countsByFacet.get(facet.id) ?? new Map()}
+          labels={p.labels}
           onToggle={(val) => p.onToggle(facet.id, val)}
           onClearFacet={() => p.onClearFacet(facet.id)}
         />
@@ -897,7 +915,7 @@ const FacetFilterGroup = <TData extends object>(p: {
             ADV_FOCUS_RING,
           )}
         >
-          重置
+          {p.labels.resetFilters}
           <X aria-hidden="true" className="size-3.5" />
         </button>
       )}
@@ -914,33 +932,25 @@ const AdvFooterSummary = ({
   end,
   totalCount,
   selectedCount,
+  labels,
 }: {
   start: number;
   end: number;
   totalCount: number;
   selectedCount: number;
+  labels: AdvancedDataTableLabels;
 }) => (
   <div className="flex items-center gap-2 tabular-nums">
-    {totalCount > 0 ? (
-      <span>
-        显示{" "}
-        <strong className="font-medium text-foreground">
-          {start}–{end}
-        </strong>{" "}
-        条，共 <strong className="font-medium text-foreground">{totalCount}</strong> 条
-      </span>
-    ) : (
-      <span>共 0 条匹配记录</span>
-    )}
+    <span>{totalCount > 0 ? labels.range(start, end, totalCount) : labels.noMatches}</span>
     {selectedCount > 0 && (
       <span className="rounded bg-signal/12 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
-        已选 {selectedCount} 项
+        {labels.selectedCount(selectedCount)}
       </span>
     )}
   </div>
 );
 
-const AdvFooter = (props: {
+interface AdvFooterProps {
   pageIndex: number;
   pageCount: number;
   pageSize: number;
@@ -950,89 +960,65 @@ const AdvFooter = (props: {
   canNext: boolean;
   onPrev: () => void;
   onNext: () => void;
-}) => {
+  labels: AdvancedDataTableLabels;
+}
+
+const AdvPager = (props: AdvFooterProps) => (
+  <div className="flex items-center gap-1.5">
+    <span className="pr-1.5 font-mono text-xs tabular-nums">
+      {props.labels.page(props.pageIndex + 1, Math.max(1, props.pageCount))}
+    </span>
+    <button
+      type="button"
+      aria-label={props.labels.previousPage}
+      disabled={!props.canPrev}
+      onClick={props.onPrev}
+      className={PAGE_BTN}
+    >
+      <ChevronLeft aria-hidden="true" className="size-3.5" />
+    </button>
+    <button
+      type="button"
+      aria-label={props.labels.nextPage}
+      disabled={!props.canNext}
+      onClick={props.onNext}
+      className={PAGE_BTN}
+    >
+      <ChevronRight aria-hidden="true" className="size-3.5" />
+    </button>
+  </div>
+);
+
+const AdvFooter = (props: AdvFooterProps) => {
   const start = props.totalCount === 0 ? 0 : props.pageIndex * props.pageSize + 1;
   const end = Math.min(props.totalCount, (props.pageIndex + 1) * props.pageSize);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-solid border-border/75 bg-muted/25 px-5 py-3 text-xs text-muted-foreground dark:border-white/10 dark:bg-white/[0.015]">
+    <div
+      data-slot="advanced-table-footer"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-solid border-border/75 bg-muted/25 px-5 py-3 text-xs text-muted-foreground dark:border-white/10 dark:bg-white/[0.015]"
+    >
       <AdvFooterSummary
         start={start}
         end={end}
         totalCount={props.totalCount}
         selectedCount={props.selectedCount}
+        labels={props.labels}
       />
-      <div className="flex items-center gap-1.5">
-        <span className="pr-1.5 font-mono text-xs tabular-nums">
-          第 {props.pageIndex + 1} / {Math.max(1, props.pageCount)} 页
-        </span>
-        <button
-          type="button"
-          aria-label="上一页"
-          disabled={!props.canPrev}
-          onClick={props.onPrev}
-          className={PAGE_BTN}
-        >
-          <ChevronLeft aria-hidden="true" className="size-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-label="下一页"
-          disabled={!props.canNext}
-          onClick={props.onNext}
-          className={PAGE_BTN}
-        >
-          <ChevronRight aria-hidden="true" className="size-3.5" />
-        </button>
-      </div>
+      <AdvPager {...props} />
     </div>
   );
 };
-const SKELETON_WIDTHS = ["w-28", "w-24", "w-16", "w-20", "w-32"] as const;
-
-const AdvLoadingRows = <TData extends object>({
-  visibleCols,
-  selectable,
-  padClass,
-}: {
-  visibleCols: AdvancedTableColumn<TData>[];
-  selectable: boolean;
-  padClass: string;
-}) => (
-  <>
-    {[0, 1, 2, 3].map((rowIdx) => (
-      <tr key={rowIdx}>
-        {selectable && (
-          <td aria-label="加载中" className={cn("w-11 pr-2 pl-5", padClass)}>
-            <div className="size-4 animate-pulse rounded bg-secondary/80 motion-reduce:animate-none" />
-          </td>
-        )}
-        {visibleCols.map((col, colIdx) => (
-          <td key={col.id} className={cn("px-4 first:pl-5 last:pr-5", padClass)}>
-            <div
-              className={cn(
-                "h-3.5 animate-pulse rounded-md bg-secondary/80 motion-reduce:animate-none",
-                SKELETON_WIDTHS[(rowIdx + colIdx) % SKELETON_WIDTHS.length],
-                col.align === "right" && "ml-auto",
-                col.align === "center" && "mx-auto",
-              )}
-            />
-            {rowIdx === 0 && colIdx === 0 && <span className="sr-only">加载中</span>}
-          </td>
-        ))}
-      </tr>
-    ))}
-  </>
-);
-
 const AdvEmptyRow = ({
   colSpan,
   emptyMessage,
+  clearLabel,
   hasActiveFilters,
   onClearAllFilters,
 }: {
   colSpan: number;
   emptyMessage: string;
+  clearLabel: string;
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
 }) => (
@@ -1052,20 +1038,188 @@ const AdvEmptyRow = ({
               ADV_FOCUS_RING,
             )}
           >
-            清空搜索与筛选
+            {clearLabel}
           </button>
         )}
       </div>
     </td>
   </tr>
 );
+const DENSITIES = [
+  { id: "compact", label: "densityCompact" },
+  { id: "normal", label: "densityNormal" },
+  { id: "comfortable", label: "densityComfortable" },
+] as const satisfies readonly {
+  id: AdvancedDataTableDensity;
+  label: keyof AdvancedDataTableLabels;
+}[];
+
+const DensityToggle = ({
+  value,
+  labels,
+  onChange,
+}: {
+  value: AdvancedDataTableDensity;
+  labels: AdvancedDataTableLabels;
+  onChange: (next: AdvancedDataTableDensity) => void;
+}) => (
+  <fieldset
+    data-slot="advanced-table-density"
+    className="m-0 inline-flex h-8 min-w-0 shrink-0 items-center gap-0.5 rounded-lg border border-solid border-border bg-muted/70 p-0.5 dark:border-white/10 dark:bg-white/[0.05]"
+  >
+    <legend className="sr-only">{labels.densityGroup}</legend>
+    {DENSITIES.map((item) => (
+      <button
+        key={item.id}
+        type="button"
+        aria-pressed={value === item.id}
+        onClick={() => onChange(item.id)}
+        className={cn(
+          "inline-flex h-full cursor-pointer items-center rounded-md border border-solid border-transparent px-2 font-sans text-xs font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-(--ui-duration-fast)",
+          ADV_FOCUS_RING,
+          value === item.id
+            ? "bg-card text-foreground shadow-xs dark:border-white/10 dark:bg-card"
+            : "bg-transparent text-muted-foreground hover:text-foreground",
+        )}
+      >
+        {labels[item.label]}
+      </button>
+    ))}
+  </fieldset>
+);
+
+const ColumnToggleList = <TData extends object>({
+  columns,
+  toggleable,
+  hiddenIds,
+  onToggle,
+}: {
+  columns: AdvancedTableColumn<TData>[];
+  toggleable: AdvancedTableColumn<TData>[];
+  hiddenIds: string[];
+  onToggle: (id: string, visible: boolean) => void;
+}) => {
+  const visibleTotal = columns.filter((col) => !hiddenIds.includes(col.id)).length;
+  return (
+    <div className="flex flex-col gap-2">
+      {toggleable.map((col) => {
+        const isVisible = !hiddenIds.includes(col.id);
+        return (
+          <DrawCheckbox
+            key={col.id}
+            tone="signal"
+            label={col.header}
+            checked={isVisible}
+            disabled={isVisible && visibleTotal <= 1}
+            onCheckedChange={(checked) => onToggle(col.id, checked)}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+const ColumnVisibilityPopover = <TData extends object>({
+  columns,
+  hiddenIds,
+  labels,
+  onToggle,
+}: {
+  columns: AdvancedTableColumn<TData>[];
+  hiddenIds: string[];
+  labels: AdvancedDataTableLabels;
+  onToggle: (id: string, visible: boolean) => void;
+}) => {
+  const toggleable = columns.filter((col) => col.hideable !== false);
+  if (toggleable.length === 0) return null;
+  const hiddenCount = toggleable.filter((col) => hiddenIds.includes(col.id)).length;
+
+  return (
+    <Popover.Root>
+      <Popover.Trigger className={ADV_CTRL_BTN}>
+        <Columns3 aria-hidden="true" className="size-3.5 text-muted-foreground" />
+        <span>{labels.columns}</span>
+        {hiddenCount > 0 && (
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-secondary px-1 font-mono text-[10px] font-semibold text-secondary-foreground tabular-nums">
+            -{hiddenCount}
+          </span>
+        )}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={6} align="end" className="z-(--ui-z-popover) outline-none">
+          <Popover.Popup className={cn(ADV_POPOVER_CLASSES, "p-2.5")}>
+            <p className="m-0 mb-2 px-0.5 text-[11px] font-medium text-muted-foreground">
+              {labels.visibleColumns}
+            </p>
+            <ColumnToggleList
+              columns={columns}
+              toggleable={toggleable}
+              hiddenIds={hiddenIds}
+              onToggle={onToggle}
+            />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+};
+
+const BatchActionBar = <TData extends object>(p: {
+  selectedRows: TData[];
+  actions: AdvancedTableBatchAction<TData>[];
+  labels: AdvancedDataTableLabels;
+  onClear: () => void;
+}) => {
+  if (p.selectedRows.length === 0 || p.actions.length === 0) return null;
+  return (
+    <div
+      data-slot="advanced-table-batch-bar"
+      className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-signal/20 bg-signal/[0.06] px-5 py-2.5 dark:border-signal/30 dark:bg-signal/12"
+    >
+      <div className="flex items-center gap-2 text-xs text-foreground">
+        <span className="inline-flex size-5 items-center justify-center rounded-full bg-signal font-mono text-[11px] font-semibold text-signal-foreground tabular-nums">
+          {p.selectedRows.length}
+        </span>
+        <span className="font-medium">{p.labels.selectedCount(p.selectedRows.length)}</span>
+        <button
+          type="button"
+          onClick={p.onClear}
+          className={cn(
+            "cursor-pointer rounded border border-solid border-transparent bg-transparent px-1 text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground",
+            ADV_FOCUS_RING,
+          )}
+        >
+          {p.labels.clearSelection}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {p.actions.map((action) => (
+          <button
+            key={action.id}
+            type="button"
+            onClick={() => action.onAction(p.selectedRows)}
+            className={cn(
+              "inline-flex h-7 cursor-pointer items-center rounded-lg border border-solid px-2.5 font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast)",
+              ADV_FOCUS_RING,
+              action.tone === "destructive"
+                ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/18 dark:border-destructive/60"
+                : "border-border bg-card text-foreground shadow-xs hover:border-foreground/20 hover:bg-accent/60 dark:border-white/12",
+            )}
+          >
+            {action.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
 const FACET_COL_PREFIX = "__facet_";
 
 const toggleFacetOption = (
-  prev: Record<string, string[]>,
+  prev: AdvancedTableFilters,
   facetId: string,
   val: string,
-): Record<string, string[]> => {
+): AdvancedTableFilters => {
   const current = prev[facetId] ?? [];
   const next = current.includes(val) ? current.filter((item) => item !== val) : [...current, val];
   return { ...prev, [facetId]: next };
@@ -1093,24 +1247,19 @@ const buildDefs = <TData extends object>(
   return [...dataCols, ...facetCols];
 };
 
-const initHidden = <TData extends object>(columns: AdvancedTableColumn<TData>[]) =>
-  Object.fromEntries(columns.filter((c) => c.defaultHidden).map((c) => [c.id, true]));
-
 const buildVisibility = <TData extends object>(
-  hiddenIds: Record<string, boolean>,
+  hiddenIds: string[],
   facets: AdvancedTableFacet<TData>[] | undefined,
 ): ColumnVisibilityState => {
   const vis: ColumnVisibilityState = {};
-  for (const [id, hidden] of Object.entries(hiddenIds)) {
-    if (hidden) vis[id] = false;
-  }
+  for (const id of hiddenIds) vis[id] = false;
   for (const facet of facets ?? []) {
     vis[`${FACET_COL_PREFIX}${facet.id}`] = false;
   }
   return vis;
 };
 
-const buildColumnFilters = (activeFacets: Record<string, string[]>): ColumnFiltersState =>
+const buildColumnFilters = (activeFacets: AdvancedTableFilters): ColumnFiltersState =>
   Object.entries(activeFacets)
     .filter(([, vals]) => vals.length > 0)
     .map(([id, value]) => ({ id: `${FACET_COL_PREFIX}${id}`, value }));
@@ -1132,14 +1281,15 @@ const filterRowsByQuery = <TData extends object>(
 };
 
 const useAdvancedTableDerived = <TData extends object>(
-  props: AdvancedDataTableProps<TData>,
-  hiddenIds: Record<string, boolean>,
-  activeFacets: Record<string, string[]>,
+  props: AdvancedDataTableBaseProps<TData>,
+  rows: TData[],
+  hiddenIds: string[],
+  activeFacets: AdvancedTableFilters,
   query: string,
 ) => {
   const colMap = useMemo(() => new Map(props.columns.map((c) => [c.id, c])), [props.columns]);
   const visibleCols = useMemo(
-    () => props.columns.filter((c) => !hiddenIds[c.id]),
+    () => props.columns.filter((c) => !hiddenIds.includes(c.id)),
     [props.columns, hiddenIds],
   );
   const columnVisibility = useMemo(
@@ -1149,168 +1299,334 @@ const useAdvancedTableDerived = <TData extends object>(
   const columnFilters = useMemo(() => buildColumnFilters(activeFacets), [activeFacets]);
   const defs = useMemo(() => buildDefs(props.columns, props.facets), [props.columns, props.facets]);
   const facetData = useMemo(
-    () => filterRowsByQuery(props.data, visibleCols, query),
-    [props.data, visibleCols, query],
+    () => filterRowsByQuery(rows, visibleCols, query),
+    [rows, visibleCols, query],
   );
   return { colMap, visibleCols, columnVisibility, columnFilters, defs, facetData };
 };
 
+/** 隐藏或显示一列；至少保留一列可见 */
 const toggleHiddenColumn = <TData extends object>(
-  prev: Record<string, boolean>,
-  columns: AdvancedDataTableProps<TData>["columns"],
+  prev: string[],
+  columns: AdvancedTableColumn<TData>[],
   id: string,
   visible: boolean,
-) =>
-  !visible && columns.filter((c) => c.id !== id && !prev[c.id]).length === 0
-    ? prev
-    : { ...prev, [id]: !visible };
+) => {
+  if (visible) return prev.filter((item) => item !== id);
+  const othersVisible = columns.some((c) => c.id !== id && !prev.includes(c.id));
+  return othersVisible && !prev.includes(id) ? [...prev, id] : prev;
+};
 
-const useAdvancedTable = <TData extends object>(props: AdvancedDataTableProps<TData>) => {
-  const pageSize = props.pageSize ?? 5;
-  const [query, setQuery] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [density, setDensity] = useState<AdvancedDataTableDensity>(
+const toSelectionState = (ids: string[]): RowSelectionState =>
+  Object.fromEntries(ids.map((id) => [id, true]));
+
+/** 行选择与分页状态 */
+const useRowState = <TData extends object>(props: AdvancedDataTableBaseProps<TData>) => {
+  const [selectedIds, setSelectedIds] = useControllable(
+    props.selectedRowIds,
+    props.defaultSelectedRowIds ?? [],
+    props.onSelectedRowIdsChange,
+  );
+  const [pageIndex, setPageIndex] = useControllable(
+    props.pageIndex,
+    props.defaultPageIndex ?? 0,
+    props.onPageIndexChange,
+  );
+  return { selectedIds, setSelectedIds, pageIndex, setPageIndex };
+};
+
+/** 汇总全部可受控的视图状态：搜索、密度、列显隐、分面筛选、排序、行选择与分页 */
+const useAdvancedTableState = <TData extends object>(props: AdvancedDataTableBaseProps<TData>) => {
+  const [query, setQuery] = useControllable(
+    props.query,
+    props.defaultQuery ?? "",
+    props.onQueryChange,
+  );
+  const [density, setDensity] = useControllable<AdvancedDataTableDensity>(
+    props.density,
     props.defaultDensity ?? "normal",
+    props.onDensityChange,
   );
-  const [activeFacets, setActiveFacets] = useState<Record<string, string[]>>({});
-  const [hiddenIds, setHiddenIds] = useState<Record<string, boolean>>(() =>
-    initHidden(props.columns),
+  const [hiddenIds, setHiddenIds] = useControllable(
+    props.hiddenColumns,
+    props.defaultHiddenColumns ?? [],
+    props.onHiddenColumnsChange,
   );
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
-  const effectivePagination =
-    pagination.pageSize === pageSize ? pagination : { pageIndex: 0, pageSize };
-
-  const derived = useAdvancedTableDerived(props, hiddenIds, activeFacets, query);
-  const table = useTable<AdvTableFeatures, TData>({
-    features: ADV_TABLE_FEATURES,
-    data: props.data,
-    columns: derived.defs,
-    getRowId: props.getRowId ? (row, idx) => props.getRowId!(row, idx) : undefined,
-    state: {
-      sorting,
-      globalFilter: query,
-      columnFilters: derived.columnFilters,
-      columnVisibility: derived.columnVisibility,
-      rowSelection,
-      pagination: effectivePagination,
-    },
-    onSortingChange: setSorting,
-    onGlobalFilterChange: setQuery,
-    onPaginationChange: setPagination,
-    onRowSelectionChange: setRowSelection,
-  });
-
-  const toggleColumn = (id: string, visible: boolean) =>
-    setHiddenIds((prev) => toggleHiddenColumn(prev, props.columns, id, visible));
-
+  const [activeFacets, setActiveFacets] = useControllable<AdvancedTableFilters>(
+    props.filters,
+    props.defaultFilters ?? {},
+    props.onFiltersChange,
+  );
+  const [sorting, setSorting] = useControllable<AdvancedTableSorting>(
+    props.sorting,
+    props.defaultSorting ?? [],
+    props.onSortingChange,
+  );
   return {
-    table,
+    ...useRowState(props),
     query,
     setQuery,
     density,
     setDensity,
+    hiddenIds,
+    setHiddenIds,
     activeFacets,
     setActiveFacets,
-    hiddenIds,
-    toggleColumn,
-    setRowSelection,
-    ...derived,
+    sorting,
+    setSorting,
   };
 };
+
+const resolveUpdater = <T,>(updater: Updater<T>, prev: T): T =>
+  typeof updater === "function" ? (updater as (value: T) => T)(prev) : updater;
+
+const useAdvancedTable = <TData extends object>(
+  props: AdvancedDataTableBaseProps<TData>,
+  rows: TData[],
+) => {
+  const pageSize = props.pageSize ?? 5;
+  const state = useAdvancedTableState(props);
+  const derived = useAdvancedTableDerived(
+    props,
+    rows,
+    state.hiddenIds,
+    state.activeFacets,
+    state.query,
+  );
+  const rowSelection = useMemo(() => toSelectionState(state.selectedIds), [state.selectedIds]);
+  const pagination: PaginationState = { pageIndex: state.pageIndex, pageSize };
+
+  const table = useTable<AdvTableFeatures, TData>({
+    features: ADV_TABLE_FEATURES,
+    data: rows,
+    columns: derived.defs,
+    getRowId: props.getRowId,
+    state: {
+      sorting: state.sorting,
+      globalFilter: state.query,
+      columnFilters: derived.columnFilters,
+      columnVisibility: derived.columnVisibility,
+      rowSelection,
+      pagination,
+    },
+    onSortingChange: (updater) => state.setSorting(resolveUpdater(updater, state.sorting)),
+    onGlobalFilterChange: (updater) => state.setQuery(String(resolveUpdater(updater, state.query))),
+    onPaginationChange: (updater) =>
+      state.setPageIndex(resolveUpdater(updater, pagination).pageIndex),
+    onRowSelectionChange: (updater) => {
+      const next = resolveUpdater(updater, rowSelection);
+      state.setSelectedIds(Object.keys(next).filter((id) => next[id]));
+    },
+  });
+
+  const toggleColumn = (id: string, visible: boolean) =>
+    state.setHiddenIds((prev) => toggleHiddenColumn(prev, props.columns, id, visible));
+
+  return { table, ...state, toggleColumn, ...derived };
+};
+type TableState<TData extends object> = ReturnType<typeof useAdvancedTable<TData>>;
+
+interface SectionProps<TData extends object> {
+  props: AdvancedDataTableBaseProps<TData>;
+  state: TableState<TData>;
+  labels: AdvancedDataTableLabels;
+}
+
+const EMPTY_ROWS: never[] = [];
+
+/** 去掉数据来源与数据状态属性 */
+function omitSourceProps<TData extends object, TSource>(
+  props: AdvancedDataTableProps<TData, TSource>,
+) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    ...rest
+  } = props;
+  return rest;
+}
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TData extends object, TSource>(
+  props: AdvancedDataTableProps<TData, TSource>,
+) {
+  const {
+    columns: _columns,
+    getRowId: _getRowId,
+    title: _title,
+    description: _description,
+    variant: _variant,
+    striped: _striped,
+    searchable: _searchable,
+    showDensityToggle: _showDensityToggle,
+    toolbarActions: _toolbarActions,
+    onRowClick: _onRowClick,
+    facets: _facets,
+    batchActions: _batchActions,
+    onExportCsv: _onExportCsv,
+    pageSize: _pageSize,
+    query: _query,
+    defaultQuery: _defaultQuery,
+    onQueryChange: _onQueryChange,
+    density: _density,
+    defaultDensity: _defaultDensity,
+    onDensityChange: _onDensityChange,
+    hiddenColumns: _hiddenColumns,
+    defaultHiddenColumns: _defaultHiddenColumns,
+    onHiddenColumnsChange: _onHiddenColumnsChange,
+    filters: _filters,
+    defaultFilters: _defaultFilters,
+    onFiltersChange: _onFiltersChange,
+    sorting: _sorting,
+    defaultSorting: _defaultSorting,
+    onSortingChange: _onSortingChange,
+    selectedRowIds: _selectedRowIds,
+    defaultSelectedRowIds: _defaultSelectedRowIds,
+    onSelectedRowIdsChange: _onSelectedRowIdsChange,
+    pageIndex: _pageIndex,
+    defaultPageIndex: _defaultPageIndex,
+    onPageIndexChange: _onPageIndexChange,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = omitSourceProps(props);
+  return rest;
+}
+
 const AdvTableGrid = <TData extends object>({
   props,
   state,
-  selectable,
-  hasActiveFilters,
-}: {
-  props: AdvancedDataTableProps<TData>;
-  state: ReturnType<typeof useAdvancedTable<TData>>;
-  selectable: boolean;
-  hasActiveFilters: boolean;
-}) => (
-  <div
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    tabIndex={0}
-    aria-label={props.title ?? "高级数据表格"}
-    className="w-full overflow-x-auto outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-  >
-    <table className="w-full border-collapse">
-      <AdvHead
-        headers={state.table.getHeaderGroups().flatMap((group) => group.headers)}
-        colMap={state.colMap}
-        selectable={selectable}
-        allSelected={state.table.getIsAllPageRowsSelected()}
-        someSelected={state.table.getIsSomePageRowsSelected()}
-        onToggleAll={(checked) => state.table.toggleAllPageRowsSelected(checked)}
-      />
-      <tbody className="divide-y divide-border/70 dark:divide-white/7">
-        <AdvRows
-          rows={state.table.getRowModel().rows}
-          visibleCols={state.visibleCols}
+  labels,
+  titleId,
+}: SectionProps<TData> & { titleId: string }) => {
+  const selectable = (props.batchActions?.length ?? 0) > 0;
+  const hasActiveFilters =
+    state.query.length > 0 || Object.values(state.activeFacets).some((list) => list.length > 0);
+  return (
+    <div
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      data-slot="advanced-table-scroll"
+      className="w-full overflow-x-auto outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      <table
+        aria-labelledby={props.title ? titleId : undefined}
+        aria-label={props.title ? undefined : labels.table}
+        className="w-full border-collapse"
+      >
+        <AdvHead
+          headers={state.table.getHeaderGroups().flatMap((group) => group.headers)}
           colMap={state.colMap}
           selectable={selectable}
-          striped={Boolean(props.striped)}
-          loading={Boolean(props.loading)}
-          padClass={DENSITY_CELL_PADDING[state.density]}
-          emptyMessage={props.emptyMessage ?? "暂无匹配记录"}
-          hasActiveFilters={hasActiveFilters}
-          onClearAllFilters={() => {
-            state.setQuery("");
-            state.setActiveFacets({});
-          }}
-          onRowClick={props.onRowClick}
+          allSelected={state.table.getIsAllPageRowsSelected()}
+          someSelected={state.table.getIsSomePageRowsSelected()}
+          selectAllLabel={labels.selectAllRows}
+          onToggleAll={(checked) => state.table.toggleAllPageRowsSelected(checked)}
         />
-      </tbody>
-    </table>
-  </div>
-);
+        <tbody className="divide-y divide-border/70 dark:divide-white/7">
+          <AdvRows
+            rows={state.table.getRowModel().rows}
+            visibleCols={state.visibleCols}
+            colMap={state.colMap}
+            selectable={selectable}
+            striped={Boolean(props.striped)}
+            padClass={DENSITY_CELL_PADDING[state.density]}
+            labels={labels}
+            hasActiveFilters={hasActiveFilters}
+            onClearAllFilters={() => {
+              state.setQuery("");
+              state.setActiveFacets({});
+            }}
+            onRowClick={props.onRowClick}
+          />
+        </tbody>
+      </table>
+    </div>
+  );
+};
 
-const renderFacetControls = <TData extends object>(
-  props: AdvancedDataTableProps<TData>,
-  state: ReturnType<typeof useAdvancedTable<TData>>,
-) =>
+const AdvTableFooter = <TData extends object>({
+  state,
+  labels,
+}: Omit<SectionProps<TData>, "props">) => {
+  const { table } = state;
+  return (
+    <AdvFooter
+      pageIndex={table.state.pagination.pageIndex}
+      pageCount={table.getPageCount()}
+      pageSize={table.state.pagination.pageSize}
+      totalCount={table.getFilteredRowModel().rows.length}
+      selectedCount={table.getSelectedRowModel().rows.length}
+      canPrev={table.getCanPreviousPage()}
+      canNext={table.getCanNextPage()}
+      onPrev={() => table.previousPage()}
+      onNext={() => table.nextPage()}
+      labels={labels}
+    />
+  );
+};
+
+const renderFacetControls = <TData extends object>({
+  props,
+  state,
+  labels,
+}: SectionProps<TData>) =>
   props.facets?.length ? (
     <FacetFilterGroup
       data={state.facetData}
       facets={props.facets}
       activeFacets={state.activeFacets}
+      labels={labels}
       onToggle={(id, val) => state.setActiveFacets((prev) => toggleFacetOption(prev, id, val))}
       onClearFacet={(id) => state.setActiveFacets((prev) => ({ ...prev, [id]: [] }))}
       onResetAll={() => state.setActiveFacets({})}
     />
   ) : undefined;
 
+/** 提供 onExportCsv 且处于成功态时，返回导出当前过滤结果的处理函数 */
+const createExportHandler = <TData extends object>(
+  { props, state }: SectionProps<TData>,
+  settled: boolean,
+) => {
+  const onExportCsv = props.onExportCsv;
+  if (!onExportCsv || !settled) return undefined;
+  return () => {
+    const rows = state.table.getFilteredRowModel().rows.map((r) => r.original);
+    onExportCsv(buildCsv(state.visibleCols, rows), rows);
+  };
+};
+
 const AdvHeaderStack = <TData extends object>({
-  props,
-  state,
-  matchedRows,
-  selectedRows,
-}: {
-  props: AdvancedDataTableProps<TData>;
-  state: ReturnType<typeof useAdvancedTable<TData>>;
-  matchedRows: TData[];
-  selectedRows: TData[];
-}) => {
-  const onExport = props.onExportCsv
-    ? () => props.onExportCsv?.(buildCsv(state.visibleCols, matchedRows), matchedRows)
-    : undefined;
+  titleId,
+  settled,
+  ...section
+}: SectionProps<TData> & { titleId: string; settled: boolean }) => {
+  const { props, state, labels } = section;
+  const onExport = createExportHandler(section, settled);
 
   return (
     <>
       <AdvancedHeaderBar
         title={props.title}
+        titleId={titleId}
         description={props.description}
         toolbarActions={props.toolbarActions}
+        exportLabel={labels.exportCsv}
         onExport={onExport}
       />
       <AdvancedControlBar
         hasHeader={Boolean(props.title || props.description)}
         searchable={props.searchable ?? true}
-        searchPlaceholder={props.searchPlaceholder ?? "搜索关键字…"}
+        labels={labels}
         showDensityToggle={props.showDensityToggle ?? true}
         toolbarActions={props.toolbarActions}
-        facetControls={renderFacetControls(props, state)}
+        facetControls={renderFacetControls(section)}
         query={state.query}
         onQueryChange={state.setQuery}
         density={state.density}
@@ -1320,52 +1636,55 @@ const AdvHeaderStack = <TData extends object>({
         onToggleColumn={state.toggleColumn}
         onExport={onExport}
       />
-      <BatchActionBar
-        selectedRows={selectedRows}
-        actions={props.batchActions ?? []}
-        onClear={() => state.setRowSelection({})}
-      />
+      {settled && (
+        <BatchActionBar
+          selectedRows={state.table.getSelectedRowModel().rows.map((r) => r.original)}
+          actions={props.batchActions ?? []}
+          labels={labels}
+          onClear={() => state.setSelectedIds([])}
+        />
+      )}
     </>
   );
 };
 
-export const AdvancedDataTable = <TData extends object>(props: AdvancedDataTableProps<TData>) => {
-  const state = useAdvancedTable(props);
-  const matchedRows = state.table.getFilteredRowModel().rows.map((r) => r.original);
-  const selectedRows = state.table.getSelectedRowModel().rows.map((r) => r.original);
+export function AdvancedDataTable<TData extends object, TSource = TData[]>(
+  props: AdvancedDataTableProps<TData, TSource>,
+) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data?.length);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_ADVANCED_DATA_TABLE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const state = useAdvancedTable(props, data ?? EMPTY_ROWS);
+  const titleId = useId();
   const variant = props.variant ?? "default";
-  const hasActiveFilters =
-    state.query.length > 0 || Object.values(state.activeFacets).some((list) => list.length > 0);
+  const section = { props, state, labels };
 
   return (
     <div
       data-slot="advanced-data-table"
       data-variant={variant}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
       className={cn(advancedTableShellVariants({ variant }), props.className)}
+      {...nativeDivProps(props)}
     >
-      <AdvHeaderStack
-        props={props}
-        state={state}
-        matchedRows={matchedRows}
-        selectedRows={selectedRows}
-      />
-      <AdvTableGrid
-        props={props}
-        state={state}
-        selectable={(props.batchActions?.length ?? 0) > 0}
-        hasActiveFilters={hasActiveFilters}
-      />
-      <AdvFooter
-        pageIndex={state.table.state.pagination.pageIndex}
-        pageCount={state.table.getPageCount()}
-        pageSize={state.table.state.pagination.pageSize}
-        totalCount={matchedRows.length}
-        selectedCount={selectedRows.length}
-        canPrev={state.table.getCanPreviousPage()}
-        canNext={state.table.getCanNextPage()}
-        onPrev={() => state.table.previousPage()}
-        onNext={() => state.table.nextPage()}
-      />
+      <AdvHeaderStack {...section} titleId={titleId} settled={status === "success"} />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={5}
+      >
+        <AdvTableGrid {...section} titleId={titleId} />
+        <AdvTableFooter state={state} labels={labels} />
+      </DataState>
     </div>
   );
-};
+}

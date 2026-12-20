@@ -3,4 +3,6 @@
  */
 import { BottomSheetDetents } from "@matt-ui/ui/catalog";
 
-export const BottomSheetDetentsBasic = () => <BottomSheetDetents fit />;
+const BottomSheetDetentsBasic = () => <BottomSheetDetents fit />;
+
+export default BottomSheetDetentsBasic;

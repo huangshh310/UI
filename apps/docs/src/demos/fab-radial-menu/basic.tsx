@@ -3,4 +3,6 @@
  */
 import { FabRadialMenu } from "@matt-ui/ui/catalog";
 
-export const FabRadialMenuBasic = () => <FabRadialMenu fit />;
+const FabRadialMenuBasic = () => <FabRadialMenu fit />;
+
+export default FabRadialMenuBasic;

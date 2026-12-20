@@ -1,14 +1,25 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, Clock, GripVertical, ListTodo, Play, Plus, RotateCw, X } from "lucide-react";
 import { Reorder, motion, useDragControls, useReducedMotion } from "motion/react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -54,17 +65,57 @@ export interface PlanStep {
   error?: string;
 }
 
-export interface AgentPlanProps extends Omit<ComponentProps<"section">, "onChange" | "title"> {
-  steps?: readonly PlanStep[];
-  defaultSteps?: readonly PlanStep[];
-  status?: AgentPlanStatus;
-  onChange?: (steps: PlanStep[]) => void;
-  onRun?: (steps: PlanStep[]) => void;
-  onCancel?: () => void;
-  onRetry?: (stepId: string) => void;
-  title?: string;
+export interface AgentPlanData {
+  steps: readonly PlanStep[];
+  phase?: AgentPlanStatus;
   estimate?: string;
 }
+
+export interface AgentPlanLabels extends DataStateLabels {
+  defaultTitle: string;
+  stepCount: (count: string) => string;
+  keyboardHint: string;
+  addStepPlaceholder: string;
+  addStepAriaLabel: string;
+  draftHint: string;
+  cancel: string;
+  run: string;
+  rerun: string;
+  retryFromHere: string;
+  runningProgress: (current: number, total: number) => string;
+  failedStep: (index: number) => string;
+  completedSummary: (total: number) => string;
+  removeStep: (title: string) => string;
+  renameStep: (title: string) => string;
+  statusPending: string;
+  statusRunning: string;
+  statusDone: string;
+  statusFailed: string;
+  announcedAdded: (title: string) => string;
+  announcedRenamed: (title: string) => string;
+  announcedRemoved: (title: string) => string;
+  announcedMoved: (title: string, pos: number, total: number) => string;
+  announcedDone: (title: string) => string;
+  announcedFailed: (title: string) => string;
+}
+
+export interface AgentPlanBaseProps
+  extends Omit<ComponentProps<"article">, "onChange" | "title" | "children">, DataStatusProps {
+  phase?: AgentPlanStatus;
+  defaultPhase?: AgentPlanStatus;
+  onStepsChange?: (steps: PlanStep[]) => void;
+  onRun?: (steps: PlanStep[]) => void;
+  onCancel?: () => void;
+  onStepRetry?: (stepId: string) => void;
+  title?: ReactNode;
+  estimate?: ReactNode;
+  formatValue?: (value: number) => string;
+  formatDuration?: (ms: number) => string;
+  labels?: Partial<AgentPlanLabels>;
+}
+
+export type AgentPlanProps<TSource = AgentPlanData> = AgentPlanBaseProps &
+  DataSourceProps<AgentPlanData, TSource>;
 const SPOKES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
 
 function PlanSpokeSpinner({ className }: { className?: string }) {
@@ -137,10 +188,12 @@ function PlanStepBadge({
 
 function StepTitleEditor({
   title,
+  labels,
   onSave,
   onCancel,
 }: {
   title: string;
+  labels: AgentPlanLabels;
   onSave: (value: string) => void;
   onCancel: () => void;
 }) {
@@ -154,7 +207,7 @@ function StepTitleEditor({
     <input
       ref={inputRef}
       type="text"
-      aria-label={`重命名步骤：${title}`}
+      aria-label={labels.renameStep(title)}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => onSave(value)}
@@ -173,25 +226,73 @@ function StepTitleEditor({
   );
 }
 
-function StepErrorBox({ step, onRetry }: { step: PlanStep; onRetry?: (id: string) => void }) {
+function StepErrorBox({
+  step,
+  labels,
+  onStepRetry,
+}: {
+  step: PlanStep;
+  labels: AgentPlanLabels;
+  onStepRetry?: (id: string) => void;
+}) {
   return (
     <div className="mt-1.5">
       {step.error ? <p className="m-0 text-xs text-destructive">{step.error}</p> : null}
-      {onRetry ? (
-        <button type="button" onClick={() => onRetry(step.id)} className={planStyles.retryBtn}>
+      {onStepRetry ? (
+        <button type="button" onClick={() => onStepRetry(step.id)} className={planStyles.retryBtn}>
           <RotateCw className="size-3" aria-hidden="true" />
-          <span>从此处重试</span>
+          <span>{labels.retryFromHere}</span>
         </button>
       ) : null}
     </div>
   );
 }
-const STEP_STATUS_TEXT: Record<PlanStepStatus, string> = {
-  pending: "待执行",
-  running: "运行中",
-  done: "已完成",
-  failed: "失败",
+const numberFormat = new Intl.NumberFormat();
+
+export const DEFAULT_AGENT_PLAN_LABELS: AgentPlanLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "执行计划",
+  stepCount: (count) => `计划 · ${count} 个步骤`,
+  keyboardHint: "按 Enter 重命名，按 Alt 加方向键移动顺序，按 Delete 删除步骤。",
+  addStepPlaceholder: "添加步骤",
+  addStepAriaLabel: "添加步骤",
+  draftHint: "拖动排序 · 双击重命名",
+  cancel: "取消",
+  run: "运行计划",
+  rerun: "重新运行",
+  retryFromHere: "从此处重试",
+  runningProgress: (current, total) => `运行中 · 第 ${current} / ${total} 步`,
+  failedStep: (index) => `第 ${index} 步失败`,
+  completedSummary: (total) => `已完成 · 共 ${total} 步`,
+  removeStep: (title) => `删除步骤：${title}`,
+  renameStep: (title) => `重命名步骤：${title}`,
+  statusPending: "待执行",
+  statusRunning: "运行中",
+  statusDone: "已完成",
+  statusFailed: "失败",
+  announcedAdded: (title) => `已添加步骤「${title}」`,
+  announcedRenamed: (title) => `已重命名为「${title}」`,
+  announcedRemoved: (title) => `已删除步骤「${title}」`,
+  announcedMoved: (title, pos, total) => `已将「${title}」移至第 ${pos} / ${total} 位`,
+  announcedDone: (title) => `已完成「${title}」`,
+  announcedFailed: (title) => `步骤「${title}」执行失败`,
 };
+
+function stepStatusLabel(
+  status: PlanStepStatus,
+  labels: AgentPlanLabels = DEFAULT_AGENT_PLAN_LABELS,
+): string {
+  return {
+    pending: labels.statusPending,
+    running: labels.statusRunning,
+    done: labels.statusDone,
+    failed: labels.statusFailed,
+  }[status];
+}
+
+function formatPlanCount(value: number, formatValue?: (value: number) => string): string {
+  return formatValue ? formatValue(value) : numberFormat.format(value);
+}
 
 function moveStep(steps: readonly PlanStep[], from: number, to: number): PlanStep[] {
   if (from === to || from < 0 || to < 0 || from >= steps.length || to >= steps.length) {
@@ -234,7 +335,7 @@ function formatTotalSeconds(ms: number): string {
   return `${Math.floor(sec / 60)}m ${sec % 60}s`;
 }
 
-function summarizePlan(steps: readonly PlanStep[], status: AgentPlanStatus) {
+function summarizePlan(steps: readonly PlanStep[], phase: AgentPlanStatus) {
   let doneCount = 0;
   let runningIndex = -1;
   let failedIndex = -1;
@@ -251,40 +352,58 @@ function summarizePlan(steps: readonly PlanStep[], status: AgentPlanStatus) {
     runningIndex,
     failedIndex,
     activePos,
-    isDraft: status === "draft",
+    isDraft: phase === "draft",
   };
 }
 function PlanHeader({
+  titleId,
   title,
   count,
   estimate,
   isDraft,
+  showMeta,
+  labels,
+  formatValue,
 }: {
-  title: string;
+  titleId: string;
+  title: ReactNode;
   count: number;
-  estimate?: string;
+  estimate?: ReactNode;
   isDraft: boolean;
+  showMeta: boolean;
+  labels: AgentPlanLabels;
+  formatValue?: (value: number) => string;
 }) {
   return (
-    <header>
-      <div className={planStyles.meta}>
-        <span className="inline-flex items-center gap-1.5">
-          <ListTodo className="size-3.5" aria-hidden="true" />
-          <span>计划 · {count} 个步骤</span>
-        </span>
-        {isDraft && estimate ? (
-          <span className="inline-flex items-center gap-1 tabular-nums">
-            <Clock className="size-3.5" aria-hidden="true" />
-            <span>{estimate}</span>
+    <header data-slot="agent-plan-header">
+      {showMeta ? (
+        <div className={planStyles.meta}>
+          <span className="inline-flex items-center gap-1.5">
+            <ListTodo className="size-3.5" aria-hidden="true" />
+            <span>{labels.stepCount(formatPlanCount(count, formatValue))}</span>
           </span>
-        ) : null}
-      </div>
-      <h2 className={planStyles.title}>{title}</h2>
+          {isDraft && estimate ? (
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Clock className="size-3.5" aria-hidden="true" />
+              <span>{estimate}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      <h2 id={titleId} className={planStyles.title}>
+        {title}
+      </h2>
     </header>
   );
 }
 
-function PlanAddRow({ isDraft, onAdd }: { isDraft: boolean; onAdd: (title: string) => boolean }) {
+interface PlanAddRowProps {
+  isDraft: boolean;
+  labels: AgentPlanLabels;
+  onAdd: (title: string) => boolean;
+}
+
+function PlanAddRow({ isDraft, labels, onAdd }: PlanAddRowProps) {
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const reduced = useReducedMotion();
@@ -297,6 +416,7 @@ function PlanAddRow({ isDraft, onAdd }: { isDraft: boolean; onAdd: (title: strin
 
   return (
     <motion.div
+      data-slot="agent-plan-add"
       initial={false}
       animate={isDraft ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
       transition={reduced ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
@@ -314,14 +434,13 @@ function PlanAddRow({ isDraft, onAdd }: { isDraft: boolean; onAdd: (title: strin
           ref={inputRef}
           type="text"
           value={value}
-          placeholder="添加步骤"
-          aria-label="添加步骤"
+          placeholder={labels.addStepPlaceholder}
+          aria-label={labels.addStepAriaLabel}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              submit();
-            }
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            submit();
           }}
           className={planStyles.addInput}
         />
@@ -332,22 +451,22 @@ function PlanAddRow({ isDraft, onAdd }: { isDraft: boolean; onAdd: (title: strin
 
 function DraftFooter({
   steps,
+  labels,
   onRun,
   onCancel,
 }: {
   steps: readonly PlanStep[];
+  labels: AgentPlanLabels;
   onRun?: (steps: PlanStep[]) => void;
   onCancel?: () => void;
 }) {
   return (
-    <footer className={planStyles.footer}>
-      <span className="text-xs text-muted-foreground @max-[400px]:hidden">
-        拖动排序 · 双击重命名
-      </span>
+    <footer data-slot="agent-plan-footer" className={planStyles.footer}>
+      <span className="text-xs text-muted-foreground @max-[400px]:hidden">{labels.draftHint}</span>
       <div className="ml-auto flex items-center gap-1.5">
         {onCancel ? (
           <button type="button" onClick={onCancel} className={planStyles.cancelBtn}>
-            取消
+            {labels.cancel}
           </button>
         ) : null}
         {onRun ? (
@@ -357,7 +476,7 @@ function DraftFooter({
             onClick={() => onRun([...steps])}
             className={planStyles.runBtn}
           >
-            <span>运行计划</span>
+            <span>{labels.run}</span>
             <Play className="size-3 fill-current" aria-hidden="true" />
           </button>
         ) : null}
@@ -369,14 +488,16 @@ function DraftFooter({
 function DoneFooter({
   steps,
   failedIndex,
+  labels,
   onRun,
 }: {
   steps: readonly PlanStep[];
   failedIndex: number;
+  labels: AgentPlanLabels;
   onRun?: (steps: PlanStep[]) => void;
 }) {
   return (
-    <footer className={planStyles.footer}>
+    <footer data-slot="agent-plan-footer" className={planStyles.footer}>
       {failedIndex >= 0 ? (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
           <span
@@ -385,7 +506,7 @@ function DoneFooter({
           >
             <X className="size-2.5 stroke-[2.5]" />
           </span>
-          <span>第 {failedIndex + 1} 步失败</span>
+          <span>{labels.failedStep(failedIndex + 1)}</span>
         </span>
       ) : (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
@@ -395,7 +516,7 @@ function DoneFooter({
           >
             <Check className="size-2.5 stroke-[2.5]" />
           </span>
-          <span>已完成 · 共 {steps.length} 步</span>
+          <span>{labels.completedSummary(steps.length)}</span>
         </span>
       )}
       {onRun ? (
@@ -405,7 +526,7 @@ function DoneFooter({
           className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-muted px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <RotateCw className="size-3" aria-hidden="true" />
-          <span>重新运行</span>
+          <span>{labels.rerun}</span>
         </button>
       ) : null}
     </footer>
@@ -413,35 +534,39 @@ function DoneFooter({
 }
 
 function PlanFooter({
-  status,
+  phase,
   steps,
   activePos,
   failedIndex,
+  labels,
+  formatDuration,
   onRun,
   onCancel,
 }: {
-  status: AgentPlanStatus;
+  phase: AgentPlanStatus;
   steps: readonly PlanStep[];
   activePos: number;
   failedIndex: number;
+  labels: AgentPlanLabels;
+  formatDuration?: (ms: number) => string;
   onRun?: (steps: PlanStep[]) => void;
   onCancel?: () => void;
 }) {
-  const totalMs = useElapsedClock(status === "running");
-  if (status === "draft") return <DraftFooter steps={steps} onRun={onRun} onCancel={onCancel} />;
-  if (status === "done")
-    return <DoneFooter steps={steps} failedIndex={failedIndex} onRun={onRun} />;
+  const totalMs = useElapsedClock(phase === "running");
+  if (phase === "draft") {
+    return <DraftFooter steps={steps} labels={labels} onRun={onRun} onCancel={onCancel} />;
+  }
+  if (phase === "done") {
+    return <DoneFooter steps={steps} failedIndex={failedIndex} labels={labels} onRun={onRun} />;
+  }
+  const elapsedText = formatDuration ? formatDuration(totalMs) : formatTotalSeconds(totalMs);
   return (
-    <footer className={planStyles.footer}>
+    <footer data-slot="agent-plan-footer" className={planStyles.footer}>
       <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
         <PlanSpokeSpinner className="size-3.5" />
-        <span>
-          运行中 · 第 {activePos} / {steps.length} 步
-        </span>
+        <span>{labels.runningProgress(activePos, steps.length)}</span>
       </span>
-      <span className="text-xs tabular-nums text-muted-foreground">
-        {formatTotalSeconds(totalMs)}
-      </span>
+      <span className="text-xs tabular-nums text-muted-foreground">{elapsedText}</span>
     </footer>
   );
 }
@@ -450,7 +575,7 @@ interface PlanRowActions {
   onRemove: (id: string) => void;
   onMove: (from: number, to: number) => void;
   onFocusIndex: (index: number) => void;
-  onRetry?: (id: string) => void;
+  onStepRetry?: (id: string) => void;
 }
 
 interface PlanStepRowProps {
@@ -459,21 +584,29 @@ interface PlanStepRowProps {
   total: number;
   isDraft: boolean;
   hintId: string;
+  labels: AgentPlanLabels;
+  formatDuration?: (ms: number) => string;
   registerRow: (id: string, el: HTMLElement | null) => void;
   actions: PlanRowActions;
+}
+
+interface StepRightSlotProps {
+  step: PlanStep;
+  isDraft: boolean;
+  labels: AgentPlanLabels;
+  formatDuration?: (ms: number) => string;
+  onStartDrag: (event: React.PointerEvent) => void;
+  onRemove: () => void;
 }
 
 function StepRightSlot({
   step,
   isDraft,
+  labels,
+  formatDuration,
   onStartDrag,
   onRemove,
-}: {
-  step: PlanStep;
-  isDraft: boolean;
-  onStartDrag: (event: React.PointerEvent) => void;
-  onRemove: () => void;
-}) {
+}: StepRightSlotProps) {
   const status = step.status ?? "pending";
   const liveMs = useElapsedClock(!isDraft && status === "running");
   if (isDraft) {
@@ -488,7 +621,7 @@ function StepRightSlot({
         </span>
         <button
           type="button"
-          aria-label={`删除步骤：${step.title}`}
+          aria-label={labels.removeStep(step.title)}
           onClick={(e) => {
             e.stopPropagation();
             onRemove();
@@ -500,7 +633,8 @@ function StepRightSlot({
       </div>
     );
   }
-  const label = status === "running" ? formatElapsedMs(liveMs) : step.duration;
+  const formatLive = formatDuration ?? formatElapsedMs;
+  const label = status === "running" ? formatLive(liveMs) : step.duration;
   if (!label) return null;
   return (
     <span
@@ -524,39 +658,50 @@ function StepMetaLine({ detail, tool }: { detail?: string; tool?: string }) {
   );
 }
 
+interface StepContentProps {
+  step: PlanStep;
+  isDraft: boolean;
+  editing: boolean;
+  labels: AgentPlanLabels;
+  onStartEdit: () => void;
+  onSaveEdit: (next: string) => void;
+  onCancelEdit: () => void;
+  onStepRetry?: (id: string) => void;
+}
+
 function StepContent({
   step,
   isDraft,
   editing,
+  labels,
   onStartEdit,
   onSaveEdit,
   onCancelEdit,
-  onRetry,
-}: {
-  step: PlanStep;
-  isDraft: boolean;
-  editing: boolean;
-  onStartEdit: () => void;
-  onSaveEdit: (next: string) => void;
-  onCancelEdit: () => void;
-  onRetry?: (id: string) => void;
-}) {
+  onStepRetry,
+}: StepContentProps) {
   const status = step.status ?? "pending";
   return (
     <div className="min-w-0 pt-0.5">
       {editing ? (
-        <StepTitleEditor title={step.title} onSave={onSaveEdit} onCancel={onCancelEdit} />
+        <StepTitleEditor
+          title={step.title}
+          labels={labels}
+          onSave={onSaveEdit}
+          onCancel={onCancelEdit}
+        />
       ) : (
         <div
           onDoubleClick={isDraft ? onStartEdit : undefined}
           className="text-[13.5px] leading-snug font-semibold wrap-anywhere text-foreground"
         >
           {step.title}
-          {!isDraft ? <span className="sr-only">（{STEP_STATUS_TEXT[status]}）</span> : null}
+          {!isDraft ? <span className="sr-only">（{stepStatusLabel(status, labels)}）</span> : null}
         </div>
       )}
       <StepMetaLine detail={step.detail} tool={step.tool} />
-      {!isDraft && status === "failed" ? <StepErrorBox step={step} onRetry={onRetry} /> : null}
+      {!isDraft && status === "failed" ? (
+        <StepErrorBox step={step} labels={labels} onStepRetry={onStepRetry} />
+      ) : null}
     </div>
   );
 }
@@ -647,7 +792,7 @@ function RowInner({
   edit: ReturnType<typeof useRowEditing>;
   onStartDrag: (event: React.PointerEvent) => void;
 }) {
-  const { step, index, total, isDraft, actions } = p;
+  const { step, index, total, isDraft, labels, formatDuration, actions } = p;
   return (
     <>
       <StepRailGutter
@@ -660,14 +805,17 @@ function RowInner({
         step={step}
         isDraft={isDraft}
         editing={edit.editing}
+        labels={labels}
         onStartEdit={edit.start}
         onSaveEdit={edit.save}
         onCancelEdit={edit.cancel}
-        onRetry={actions.onRetry}
+        onStepRetry={actions.onStepRetry}
       />
       <StepRightSlot
         step={step}
         isDraft={isDraft}
+        labels={labels}
+        formatDuration={formatDuration}
         onStartDrag={onStartDrag}
         onRemove={() => actions.onRemove(step.id)}
       />
@@ -693,6 +841,7 @@ function PlanStepRow(p: PlanStepRowProps) {
         rowRef.current = el;
         registerRow(step.id, el);
       }}
+      data-slot="agent-plan-row"
       value={step}
       dragListener={false}
       dragControls={dragControls}
@@ -728,16 +877,28 @@ function useElapsedClock(active: boolean): number {
   return active ? elapsed : 0;
 }
 
-function usePlanState(props: AgentPlanProps) {
-  const [innerSteps, setInnerSteps] = useState<PlanStep[]>(() => [...(props.defaultSteps ?? [])]);
+interface UsePlanStateOptions {
+  sourceSteps: readonly PlanStep[];
+  onStepsChange?: (steps: PlanStep[]) => void;
+  labels: AgentPlanLabels;
+}
+
+function usePlanState({ sourceSteps, onStepsChange, labels }: UsePlanStateOptions) {
+  const [prevSource, setPrevSource] = useState<readonly PlanStep[]>(sourceSteps);
+  const [innerSteps, setInnerSteps] = useState<PlanStep[]>(() => [...sourceSteps]);
   const [announcement, setAnnouncement] = useState("");
   const counterRef = useRef(1);
-  const controlled = props.steps !== undefined;
-  const steps: readonly PlanStep[] = controlled ? props.steps! : innerSteps;
+
+  if (sourceSteps !== prevSource) {
+    setPrevSource(sourceSteps);
+    setInnerSteps([...sourceSteps]);
+  }
+
+  const steps: readonly PlanStep[] = innerSteps;
 
   const commit = (next: PlanStep[], message?: string) => {
-    if (!controlled) setInnerSteps(next);
-    props.onChange?.(next);
+    setInnerSteps(next);
+    onStepsChange?.(next);
     if (message) setAnnouncement(message);
   };
 
@@ -745,33 +906,30 @@ function usePlanState(props: AgentPlanProps) {
     const trimmed = title.trim();
     if (!trimmed) return false;
     const id = `step-${Date.now()}-${counterRef.current++}`;
-    commit(appendStep(steps, trimmed, id), `已添加步骤「${trimmed}」`);
+    commit(appendStep(steps, trimmed, id), labels.announcedAdded(trimmed));
     return true;
   };
 
   const rename = (id: string, title: string) => {
     const trimmed = title.trim();
     if (!trimmed) return;
-    commit(renameStep(steps, id, trimmed), `已重命名为「${trimmed}」`);
+    commit(renameStep(steps, id, trimmed), labels.announcedRenamed(trimmed));
   };
 
   const remove = (id: string) => {
     const found = steps.find((s) => s.id === id);
-    commit(removeStep(steps, id), found ? `已删除步骤「${found.title}」` : undefined);
+    commit(removeStep(steps, id), found ? labels.announcedRemoved(found.title) : undefined);
   };
 
   const move = (from: number, to: number) => {
     const target = steps[from];
     if (!target || from === to || to < 0 || to >= steps.length) return;
-    commit(
-      moveStep(steps, from, to),
-      `已将「${target.title}」移至第 ${to + 1} / ${steps.length} 位`,
-    );
+    commit(moveStep(steps, from, to), labels.announcedMoved(target.title, to + 1, steps.length));
   };
 
   const reorder = (next: PlanStep[]) => {
-    if (!controlled) setInnerSteps(next);
-    props.onChange?.(next);
+    setInnerSteps(next);
+    onStepsChange?.(next);
   };
 
   return { steps, announcement, setAnnouncement, add, rename, remove, move, reorder };
@@ -780,31 +938,62 @@ function usePlanState(props: AgentPlanProps) {
 function detectTransition(
   steps: readonly PlanStep[],
   prev: Map<string, string>,
+  labels: AgentPlanLabels,
   announce: (msg: string) => void,
 ) {
   for (const step of steps) {
     const cur = step.status ?? "pending";
     const before = prev.get(step.id);
     if (!before || before === cur) continue;
-    if (cur === "done") announce(`已完成「${step.title}」`);
-    else if (cur === "failed") announce(`步骤「${step.title}」执行失败`);
+    if (cur === "done") announce(labels.announcedDone(step.title));
+    else if (cur === "failed") announce(labels.announcedFailed(step.title));
   }
 }
 
 function useStatusAnnouncements(
   steps: readonly PlanStep[],
-  status: AgentPlanStatus,
+  phase: AgentPlanStatus,
+  labels: AgentPlanLabels,
   announce: (msg: string) => void,
 ) {
   const prevRef = useRef<Map<string, string>>(new Map());
   useEffect(() => {
-    if (status !== "draft") detectTransition(steps, prevRef.current, announce);
+    if (phase !== "draft") detectTransition(steps, prevRef.current, labels, announce);
     const nextMap = new Map<string, string>();
     for (const step of steps) nextMap.set(step.id, step.status ?? "pending");
     prevRef.current = nextMap;
-  }, [steps, status, announce]);
+  }, [steps, phase, labels, announce]);
 }
-function usePlanRows(state: ReturnType<typeof usePlanState>, onRetry?: (id: string) => void) {
+const EMPTY_STEPS: readonly PlanStep[] = [];
+
+function nativeSectionProps<TSource>(props: AgentPlanProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    phase: _phase,
+    defaultPhase: _defaultPhase,
+    onStepsChange: _onStepsChange,
+    onRun: _onRun,
+    onCancel: _onCancel,
+    onStepRetry: _onStepRetry,
+    title: _title,
+    estimate: _estimate,
+    formatValue: _fv,
+    formatDuration: _fd,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function usePlanRows(state: ReturnType<typeof usePlanState>, onStepRetry?: (id: string) => void) {
   const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
   const registerRow = (id: string, el: HTMLElement | null) => {
     if (el) rowRefs.current.set(id, el);
@@ -816,37 +1005,44 @@ function usePlanRows(state: ReturnType<typeof usePlanState>, onRetry?: (id: stri
     onMove: (from, to) => {
       const movedId = state.steps[from]?.id;
       state.move(from, to);
-      if (movedId) requestAnimationFrame(() => rowRefs.current.get(movedId)?.focus());
+      if (movedId) queueMicrotask(() => rowRefs.current.get(movedId)?.focus());
     },
     onFocusIndex: (idx) => {
       const target = state.steps[idx];
       if (target) rowRefs.current.get(target.id)?.focus();
     },
-    onRetry,
+    onStepRetry,
   };
   return { registerRow, actions };
 }
 
-function PlanStepList({
-  title,
-  state,
-  isDraft,
-  hintId,
-  onRetry,
-}: {
-  title: string;
+interface StepListProps {
+  titleId: string;
   state: ReturnType<typeof usePlanState>;
   isDraft: boolean;
   hintId: string;
-  onRetry?: (id: string) => void;
-}) {
-  const { registerRow, actions } = usePlanRows(state, onRetry);
+  labels: AgentPlanLabels;
+  formatDuration?: (ms: number) => string;
+  onStepRetry?: (id: string) => void;
+}
+
+function PlanStepList({
+  titleId,
+  state,
+  isDraft,
+  hintId,
+  labels,
+  formatDuration,
+  onStepRetry,
+}: StepListProps) {
+  const { registerRow, actions } = usePlanRows(state, onStepRetry);
   return (
     <Reorder.Group
+      data-slot="agent-plan-list"
       axis="y"
       values={[...state.steps]}
       onReorder={isDraft ? state.reorder : () => {}}
-      aria-label={title}
+      aria-labelledby={titleId}
       className={planStyles.list}
     >
       {state.steps.map((step, index) => (
@@ -857,6 +1053,8 @@ function PlanStepList({
           total={state.steps.length}
           isDraft={isDraft}
           hintId={hintId}
+          labels={labels}
+          formatDuration={formatDuration}
           registerRow={registerRow}
           actions={actions}
         />
@@ -865,67 +1063,141 @@ function PlanStepList({
   );
 }
 
-function splitPlanProps(props: AgentPlanProps) {
-  const {
-    steps: _s,
-    defaultSteps: _d,
-    status = "draft",
-    onChange: _oc,
-    onRun,
-    onCancel,
-    onRetry,
-    title = "执行计划",
-    estimate,
-    className,
-    ...rest
-  } = props;
-  return { status, onRun, onCancel, onRetry, title, estimate, className, rest };
+interface PlanBodyProps {
+  titleId: string;
+  phase: AgentPlanStatus;
+  state: ReturnType<typeof usePlanState>;
+  labels: AgentPlanLabels;
+  baseProps: AgentPlanBaseProps;
+  onRunSteps?: (steps: PlanStep[]) => void;
 }
 
-export function AgentPlan(props: AgentPlanProps) {
-  const { status, onRun, onCancel, onRetry, title, estimate, className, rest } =
-    splitPlanProps(props);
-  const instanceId = useId();
+function PlanBody({ titleId, phase, state, labels, baseProps, onRunSteps }: PlanBodyProps) {
   const hintId = useId();
-  const state = usePlanState(props);
-  useStatusAnnouncements(state.steps, status, state.setAnnouncement);
-  const summary = summarizePlan(state.steps, status);
+  useStatusAnnouncements(state.steps, phase, labels, state.setAnnouncement);
+  const summary = summarizePlan(state.steps, phase);
 
   return (
-    <section
-      data-slot="agent-plan"
-      aria-label={`${title} ${instanceId}`}
-      className={cn(planStyles.shell, className)}
-      {...rest}
-    >
-      <PlanHeader
-        title={title}
-        count={summary.total}
-        estimate={estimate}
-        isDraft={summary.isDraft}
-      />
+    <>
       <p id={hintId} className="sr-only">
-        按 Enter 重命名，按 Alt 加方向键移动顺序，按 Delete 删除步骤。
+        {labels.keyboardHint}
       </p>
       <PlanStepList
-        title={title}
+        titleId={titleId}
         state={state}
         isDraft={summary.isDraft}
         hintId={hintId}
-        onRetry={onRetry}
+        labels={labels}
+        formatDuration={baseProps.formatDuration}
+        onStepRetry={baseProps.onStepRetry}
       />
-      <PlanAddRow isDraft={summary.isDraft} onAdd={state.add} />
+      <PlanAddRow isDraft={summary.isDraft} labels={labels} onAdd={state.add} />
       <PlanFooter
-        status={status}
+        phase={phase}
         steps={state.steps}
         activePos={summary.activePos}
         failedIndex={summary.failedIndex}
-        onRun={onRun}
-        onCancel={onCancel}
+        labels={labels}
+        formatDuration={baseProps.formatDuration}
+        onRun={onRunSteps}
+        onCancel={baseProps.onCancel}
       />
       <output aria-live="polite" className="sr-only">
         {state.announcement}
       </output>
-    </section>
+    </>
+  );
+}
+
+function resolvePlanPhase(
+  props: Pick<AgentPlanBaseProps, "phase" | "defaultPhase">,
+  dataPhase?: AgentPlanStatus,
+): AgentPlanStatus {
+  return props.phase ?? dataPhase ?? props.defaultPhase ?? "draft";
+}
+
+function PlanDataRegion({
+  status,
+  data,
+  titleId,
+  phase,
+  state,
+  labels,
+  props,
+}: {
+  status: ReturnType<typeof resolveDataStatus>;
+  data: AgentPlanData | undefined;
+  titleId: string;
+  phase: AgentPlanStatus;
+  state: ReturnType<typeof usePlanState>;
+  labels: AgentPlanLabels;
+  props: AgentPlanBaseProps;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={4}
+    >
+      {data ? (
+        <PlanBody
+          titleId={titleId}
+          phase={phase}
+          state={state}
+          labels={labels}
+          baseProps={props}
+          onRunSteps={props.onRun}
+        />
+      ) : null}
+    </DataState>
+  );
+}
+
+export function AgentPlan<TSource = AgentPlanData>(props: AgentPlanProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data?.steps.length);
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_PLAN_LABELS, ...props.labels }), [props.labels]);
+  const titleId = useId();
+  const activePhase = resolvePlanPhase(props, data?.phase);
+  const state = usePlanState({
+    sourceSteps: data?.steps ?? EMPTY_STEPS,
+    onStepsChange: props.onStepsChange,
+    labels,
+  });
+
+  return (
+    <article
+      data-slot="agent-plan"
+      data-status={status}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      className={cn(planStyles.shell, props.className)}
+      {...nativeSectionProps(props)}
+    >
+      <PlanHeader
+        titleId={titleId}
+        title={props.title ?? labels.defaultTitle}
+        count={state.steps.length}
+        estimate={props.estimate ?? data?.estimate}
+        isDraft={activePhase === "draft"}
+        showMeta={status === "success"}
+        labels={labels}
+        formatValue={props.formatValue}
+      />
+      <PlanDataRegion
+        status={status}
+        data={data}
+        titleId={titleId}
+        phase={activePhase}
+        state={state}
+        labels={labels}
+        props={props}
+      />
+    </article>
   );
 }

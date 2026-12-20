@@ -1,24 +1,17 @@
 /**
- * FanoutGrid 的渲染层：顶栏、网格面板、详情浮层与播报区域。
+ * FanoutGrid 的渲染层：顶栏、数据状态视图、网格面板、详情浮层与播报区域。
  */
 import type { ComponentProps, ReactNode, RefObject } from "react";
+import { DataState, type DataStatus } from "../data-state/index.js";
 import { FanoutGridCells, FanoutGridTooltip } from "./fan-out-grid.cells.js";
-import { FanoutGridBar, FanoutGridEmpty } from "./fan-out-grid.header.js";
+import { FanoutGridBar, type FanoutGridBarProps } from "./fan-out-grid.header.js";
 import type { FanoutGridKeyboard, FanoutGridSelection } from "./fan-out-grid.hooks.js";
 import type { FanoutGridSummary, FanoutTipPlacement } from "./fan-out-grid.model.js";
 import { FanoutGridTray } from "./fan-out-grid.tray.js";
-import type { FanoutTask, FanoutTaskStatus } from "./fan-out-grid.types.js";
+import type { FanoutGridLabels, FanoutTask, FanoutTaskStatus } from "./fan-out-grid.types.js";
 import { fanoutGridGrid, fanoutGridMotion, fanoutGridPanel } from "./fan-out-grid.variants.js";
 
-interface FanoutGridViewBar {
-  title: string;
-  job?: string;
-  icon?: ReactNode;
-  summary: FanoutGridSummary;
-  formatCost: (amount: number) => string;
-}
-
-interface FanoutGridViewPanel {
+export interface FanoutGridViewPanel {
   tasks: readonly FanoutTask[];
   failedIds: string[];
   summary: FanoutGridSummary;
@@ -28,38 +21,36 @@ interface FanoutGridViewPanel {
   placement: FanoutTipPlacement | null;
   tipId: string;
   now: number;
+  labels: FanoutGridLabels;
   formatCost: (amount: number) => string;
+  formatDuration?: (ms: number) => string;
   panelRef: RefObject<HTMLDivElement | null>;
   gridRef: RefObject<HTMLDivElement | null>;
   tipRef: RefObject<HTMLDivElement | null>;
   onToggleFilter: (status: FanoutTaskStatus) => void;
-  onRetry?: (ids: string[]) => void;
+  onRetryFailed?: (ids: string[]) => void;
 }
 
-interface FanoutGridGridAreaProps {
-  tasks: readonly FanoutTask[];
-  selection: FanoutGridSelection;
-  keyboard: FanoutGridKeyboard;
-  filter: FanoutTaskStatus | null;
-  placement: FanoutTipPlacement | null;
-  tipId: string;
-  now: number;
-  formatCost: (amount: number) => string;
-  gridRef: RefObject<HTMLDivElement | null>;
-  tipRef: RefObject<HTMLDivElement | null>;
+export interface FanoutGridStateSlot {
+  status: DataStatus;
+  error?: ReactNode;
+  onRetry?: () => void;
+  loadingState?: ReactNode;
+  emptyState?: ReactNode;
+  errorState?: ReactNode;
 }
 
 interface FanoutGridViewProps {
   className: string;
   rootProps: Omit<ComponentProps<"div">, "children" | "className">;
-  bar: FanoutGridViewBar;
+  bar: FanoutGridBarProps;
   panel: FanoutGridViewPanel;
+  stateSlot: FanoutGridStateSlot;
   announcement: string;
 }
 
-function FanoutGridGridArea(props: FanoutGridGridAreaProps) {
-  const { tasks, selection, keyboard, filter, placement, tipId, now, formatCost, gridRef, tipRef } =
-    props;
+function FanoutGridGridArea(p: FanoutGridViewPanel) {
+  const { tasks, selection, keyboard, filter, tipId, labels, gridRef } = p;
   const activeTask = selection.activeTask;
   return (
     <>
@@ -69,7 +60,7 @@ function FanoutGridGridArea(props: FanoutGridGridAreaProps) {
         data-slot="fan-out-grid-grid"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- WAI-ARIA group 语义；fieldset 会引入表单联想
         role="group"
-        aria-label={`${tasks.length} tasks – arrow keys move, Enter keeps the details`}
+        aria-label={labels.gridAria(tasks.length)}
         aria-describedby={activeTask ? tipId : undefined}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 网格是单一 Tab 停靠点，方向键遍历格子
         tabIndex={0}
@@ -87,81 +78,63 @@ function FanoutGridGridArea(props: FanoutGridGridAreaProps) {
           onClickCell={selection.onClickCell}
         />
       </div>
-      {activeTask && (
-        <FanoutGridTooltip
-          id={tipId}
-          task={activeTask}
-          now={now}
-          formatCost={formatCost}
-          placement={placement}
-          tooltipRef={tipRef}
-        />
-      )}
+      {activeTask && <FanoutGridTooltipSlot panel={p} task={activeTask} />}
     </>
   );
 }
 
-function FanoutGridPanel(props: FanoutGridViewPanel) {
-  const {
-    tasks,
-    failedIds,
-    summary,
-    selection,
-    keyboard,
-    filter,
-    placement,
-    tipId,
-    now,
-    formatCost,
-    panelRef,
-    gridRef,
-    tipRef,
-    onToggleFilter,
-    onRetry,
-  } = props;
+function FanoutGridTooltipSlot({ panel, task }: { panel: FanoutGridViewPanel; task: FanoutTask }) {
+  const { tipId, now, labels, formatCost, formatDuration, placement, tipRef } = panel;
   return (
-    <div ref={panelRef} data-slot="fan-out-grid-panel" className={fanoutGridPanel}>
-      {tasks.length === 0 ? (
-        <FanoutGridEmpty />
-      ) : (
-        <>
-          <FanoutGridGridArea
-            tasks={tasks}
-            selection={selection}
-            keyboard={keyboard}
-            filter={filter}
-            placement={placement}
-            tipId={tipId}
-            now={now}
-            formatCost={formatCost}
-            gridRef={gridRef}
-            tipRef={tipRef}
-          />
-          <FanoutGridTray
-            summary={summary}
-            filter={filter}
-            onToggleFilter={onToggleFilter}
-            failedIds={failedIds}
-            onRetry={onRetry}
-          />
-        </>
-      )}
-    </div>
+    <FanoutGridTooltip
+      id={tipId}
+      task={task}
+      now={now}
+      labels={labels}
+      formatCost={formatCost}
+      formatDuration={formatDuration}
+      placement={placement}
+      tooltipRef={tipRef}
+    />
   );
 }
 
 export function FanoutGridView(props: FanoutGridViewProps) {
-  const { className, rootProps, bar, panel, announcement } = props;
+  const { className, rootProps, bar, panel, stateSlot, announcement } = props;
+  const { panelRef, keyboard, labels, summary, filter, onToggleFilter, failedIds, onRetryFailed } =
+    panel;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- 复合控件内部统一处理 Esc 释放详情，不额外引入地标
     <div
       data-slot="fan-out-grid"
+      data-status={stateSlot.status}
+      aria-busy={stateSlot.status === "loading" || undefined}
       className={className}
       {...rootProps}
-      onKeyDown={panel.keyboard.handleRootKeyDown}
+      onKeyDown={keyboard.handleRootKeyDown}
     >
       <FanoutGridBar {...bar} />
-      <FanoutGridPanel {...panel} />
+      <div ref={panelRef} data-slot="fan-out-grid-panel" className={fanoutGridPanel}>
+        <DataState
+          status={stateSlot.status}
+          error={stateSlot.error}
+          onRetry={stateSlot.onRetry}
+          loadingState={stateSlot.loadingState}
+          emptyState={stateSlot.emptyState}
+          errorState={stateSlot.errorState}
+          labels={labels}
+        >
+          <FanoutGridGridArea {...panel} />
+          <FanoutGridTray
+            summary={summary}
+            filter={filter}
+            labels={labels}
+            onToggleFilter={onToggleFilter}
+            failedIds={failedIds}
+            onRetryFailed={onRetryFailed}
+          />
+        </DataState>
+      </div>
       <output className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </output>

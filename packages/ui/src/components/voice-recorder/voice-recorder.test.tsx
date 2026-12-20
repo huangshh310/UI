@@ -76,8 +76,16 @@ describe("VoiceRecorder 状态机", () => {
     expect(status.className).toContain("tabular-nums");
   });
 
+  it("未提供 onCancel / onConfirm 回调时不渲染对应操作按钮", () => {
+    render(<VoiceRecorder state="recording" />);
+    expect(screen.queryByRole("button", { name: "取消录音" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "确认录音" })).toBeNull();
+  });
+
   it("idle 状态播报待录音文案，取消与确认按钮均不可用", () => {
-    render(<VoiceRecorder state="idle" />);
+    const onCancel = vi.fn<() => void>();
+    const onConfirm = vi.fn<() => void>();
+    render(<VoiceRecorder state="idle" onCancel={onCancel} onConfirm={onConfirm} />);
     expect(screen.getByRole("status").textContent).toContain("待录音");
     expect(screen.getByRole("button", { name: "取消录音" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("button", { name: "确认录音" })).toHaveProperty("disabled", true);
@@ -94,11 +102,99 @@ describe("VoiceRecorder 状态机", () => {
   });
 
   it("error 状态：role=alert 呈现错误文案，确认不可用、取消可用", () => {
-    render(<VoiceRecorder state="error" errorMessage="麦克风被占用" />);
+    const onCancel = vi.fn<() => void>();
+    const onConfirm = vi.fn<() => void>();
+    render(
+      <VoiceRecorder
+        state="error"
+        errorMessage="麦克风被占用"
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />,
+    );
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("麦克风被占用");
     expect(screen.getByRole("button", { name: "确认录音" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("button", { name: "取消录音" })).toHaveProperty("disabled", false);
+  });
+
+  it("支持表单 error、disabled、required 与 readOnly 属性", () => {
+    const onCancel = vi.fn<() => void>();
+    const onConfirm = vi.fn<() => void>();
+    const { container, rerender } = render(
+      <VoiceRecorder
+        state="recording"
+        error="权限已被拒绝"
+        required
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />,
+    );
+    const root = container.querySelector('[data-slot="voice-recorder"]');
+    expect(root?.getAttribute("aria-invalid")).toBe("true");
+    expect(root?.getAttribute("aria-required")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toBe("权限已被拒绝");
+
+    rerender(
+      <VoiceRecorder
+        state="recording"
+        disabled
+        readOnly
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />,
+    );
+    expect(root?.getAttribute("aria-disabled")).toBe("true");
+    expect(root?.getAttribute("aria-readonly")).toBe("true");
+    expect(screen.getByRole("button", { name: "取消录音" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "确认录音" })).toHaveProperty("disabled", true);
+  });
+
+  it("支持非受控 defaultState 与 onStateChange 回调", () => {
+    const onStateChange = vi.fn<(next: string) => void>();
+    const onConfirm = vi.fn<() => void>();
+    render(
+      <VoiceRecorder
+        defaultState="recording"
+        elapsedMs={5000}
+        onStateChange={onStateChange}
+        onConfirm={onConfirm}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toContain("0:05");
+    fireEvent.click(screen.getByRole("button", { name: "确认录音" }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onStateChange).toHaveBeenCalledWith("idle");
+    expect(screen.getByRole("status").textContent).toContain("待录音");
+  });
+
+  it("支持 labels 与 formatDuration 覆盖并透传 className / style", () => {
+    const onCancel = vi.fn<() => void>();
+    const onConfirm = vi.fn<() => void>();
+    const { container } = render(
+      <VoiceRecorder
+        state="recording"
+        elapsedMs={9000}
+        formatDuration={(ms) => `${Math.floor(ms / 1000)}s`}
+        labels={{
+          recording: (duration) => `Recording ${duration}`,
+          cancel: "Discard",
+          confirm: "Send voice",
+        }}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+        className="custom-recorder"
+        style={{ maxWidth: "420px" }}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Recording 9s");
+    expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send voice" })).toBeTruthy();
+    const root = container.querySelector<HTMLElement>('[data-slot="voice-recorder"]');
+    expect(root?.className).toContain("custom-recorder");
+    expect(root?.style.maxWidth).toBe("420px");
+    expect(root?.hasAttribute("labels")).toBe(false);
+    expect(root?.hasAttribute("barCount")).toBe(false);
   });
 
   it("error 状态根节点携带 data-state 供样式变红", () => {

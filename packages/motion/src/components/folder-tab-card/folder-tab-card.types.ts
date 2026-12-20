@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /** 文件夹卡片外框与材质变体 */
 export type FolderTabCardVariant = "default" | "elevated" | "tinted";
@@ -20,17 +20,23 @@ export interface FolderTabItem {
   content: ReactNode;
 }
 
-export interface FolderTabCardProps {
+/** 组件内部生成的全部文案 */
+export interface FolderTabCardLabels {
+  /** 标签列表的无障碍名称 */
+  tabList: string;
+}
+
+export interface FolderTabCardProps extends Omit<ComponentProps<"div">, "children"> {
   /** 文件夹标签页数组 */
   tabs: FolderTabItem[];
-  /** 非受控初始激活项 id */
-  defaultTabId?: string;
-  /** 受控当前激活项 id */
-  activeTabId?: string;
-  /** 标签切换回调 */
-  onTabChange?: (tabId: string) => void;
+  /** 受控的当前激活项 id */
+  activeTab?: string;
+  /** 非受控的初始激活项 id，默认第一项 */
+  defaultActiveTab?: string;
+  /** 激活项变化时调用，参数为新激活项 id */
+  onActiveTabChange?: (tabId: string) => void;
   /** 材质与层级风格：默认 / 抬升 / 钴蓝微染 */
   variant?: FolderTabCardVariant;
-  /** 自定义类名 */
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<FolderTabCardLabels>;
 }

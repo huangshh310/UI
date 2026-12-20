@@ -1,6 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * ToolCallsNetwork：LLM 与工具调用的网络瀑布流检查器。调用记录由使用者提供（data，可经 adapter 转换），
+ * 组件负责筛选、排序、时间轴概览、详情抽屉、失败调用重新发起回调与加载 / 空 / 错误状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   ArrowUpDown,
@@ -10,19 +24,28 @@ import {
   FileText,
   GitBranch,
   Globe,
+  RotateCcw,
   Search,
   Terminal,
   Wrench,
   X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ComponentProps, useId, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export function toolCallsNetworkVariants({
   surface = "clean",
 }: { surface?: ToolCallsNetworkSurface } = {}) {
   return cn(
-    "@container/tcn relative flex w-full flex-col overflow-hidden text-card-foreground",
+    "@container/tcn relative flex w-full min-w-0 flex-col overflow-hidden text-card-foreground",
     surface === "classic"
       ? "rounded-[20px] bg-muted/55 p-1.5 pt-0 ring-1 ring-border/80"
       : "rounded-2xl border border-border/80 bg-card shadow-[var(--ui-shadow-sm)]",
@@ -83,102 +106,236 @@ export interface NetworkAgent {
   color?: string;
 }
 
-export interface ToolCallsNetworkProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：调用记录与参与的智能体 */
+export interface ToolCallsNetworkData {
   calls: readonly NetworkCall[];
+  /** 智能体元数据，按 NetworkCall.agent 关联 */
   agents?: readonly NetworkAgent[];
+}
+
+/** 调用类型筛选 */
+export type NetworkFilterKey = "all" | "llm" | "tool" | "errors" | "retries";
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ToolCallsNetworkLabels extends DataStateLabels {
+  live: string;
+  filterLegend: string;
+  filterAll: string;
+  filterLlm: string;
+  filterTool: string;
+  filterErrors: string;
+  filterRetries: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  columnName: string;
+  columnSize: string;
+  columnDuration: string;
+  columnWaterfall: string;
+  listLabel: string;
+  noMatch: string;
+  callCount: (count: number) => string;
+  failedCount: (count: number) => string;
+  tokens: (value: string) => string;
+  totalSpan: (value: string) => string;
+  kindLlm: string;
+  kindTool: string;
+  statusQueued: string;
+  statusRunning: string;
+  statusDone: string;
+  statusFailed: string;
+  closeDetail: string;
+  tabRequest: string;
+  tabResponse: string;
+  tabTiming: string;
+  tabRetries: (count: number) => string;
+  copyPayload: string;
+  noPayload: string;
+  phaseQueued: string;
+  phaseWaiting: string;
+  totalDuration: string;
+  noRetries: string;
+  retryAttempt: (index: number, code?: string, error?: string) => string;
+  /** 失败调用详情中的重新发起按钮 */
+  retryCall: string;
+}
+
+export interface ToolCallsNetworkBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 当前时间基准（ms），用于计算运行中调用的耗时；省略时取所有调用的最晚结束时间 */
   now?: number;
+  /** 显示实时徽标 */
   live?: boolean;
+  /** 受控的详情抽屉调用 id；null 表示关闭 */
   openId?: string | null;
+  /** 非受控的初始详情调用 id */
   defaultOpenId?: string | null;
   onOpenChange?: (id: string | null) => void;
-  title?: string;
+  /** 受控的类型筛选 */
+  filter?: NetworkFilterKey;
+  /** 非受控的初始类型筛选 */
+  defaultFilter?: NetworkFilterKey;
+  onFilterChange?: (filter: NetworkFilterKey) => void;
+  /** 顶部标题，提供时渲染标题栏 */
+  title?: ReactNode;
   surface?: ToolCallsNetworkSurface;
+  /** 提供时失败调用的详情抽屉渲染「重新发起」按钮，回调该调用 */
+  onRetryCall?: (call: NetworkCall) => void;
+  /** 覆盖耗时格式化 */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ToolCallsNetworkLabels>;
 }
-function renderHighlightedLine(line: string, index: number) {
-  const match = /^(\s*)("[^"]+")(:\s*)(.*)$/.exec(line);
-  if (!match) {
-    return (
-      <span className="block text-muted-foreground" key={index}>
-        {line}
-      </span>
-    );
-  }
-  const [, indent, key, colon, rawVal] = match;
-  const val = rawVal ?? "";
-  const valCls = val.startsWith('"')
-    ? "text-trail-strong"
-    : /^(?:-?\d|true|false|null)/.test(val)
-      ? "text-warning"
-      : "text-muted-foreground";
+
+export type ToolCallsNetworkProps<TSource = ToolCallsNetworkData> = ToolCallsNetworkBaseProps &
+  DataSourceProps<ToolCallsNetworkData, TSource>;
+function LiveBadge({ label, compact = false }: { label: string; compact?: boolean }) {
   return (
-    <span className="block" key={index}>
-      <span>{indent}</span>
-      <span className="text-foreground">{key}</span>
-      <span className="text-muted-foreground">{colon}</span>
-      <span className={valCls}>{val}</span>
-    </span>
+    <output
+      className={cn(
+        "inline-flex items-center gap-1 rounded-md bg-trail/12 font-medium text-trail-strong",
+        compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-[11px]",
+      )}
+    >
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      <span>{label}</span>
+    </output>
   );
 }
 
-function DrawerPayloadView({
-  text,
-  copied,
-  onCopy,
+function NetworkFooter({
+  calls,
+  span,
+  showLive,
+  view,
 }: {
-  text: string;
-  copied: boolean;
-  onCopy: () => void;
+  calls: readonly NetworkCall[];
+  span: number;
+  showLive: boolean;
+  view: NetworkView;
 }) {
+  const { labels } = view;
+  const failedCount = calls.filter((c) => c.status === "failed").length;
+  const totalTokens = calls.reduce((sum, c) => sum + (c.tokensIn ?? 0) + (c.tokensOut ?? 0), 0);
+  const tokenText =
+    totalTokens >= 1000 ? `${(totalTokens / 1000).toFixed(1)}k` : String(totalTokens);
   return (
-    <div className="relative">
-      <button
-        aria-label="复制载荷"
-        className="absolute top-2 right-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-[var(--ui-shadow-xs)] transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-        onClick={onCopy}
-        type="button"
-      >
-        {copied ? (
-          <Check aria-hidden="true" className="size-3 text-success" />
-        ) : (
-          <Copy aria-hidden="true" className="size-3" />
-        )}
-      </button>
-      <pre
-        className="m-0 max-h-52 overflow-auto rounded-lg border border-border/70 bg-muted/35 p-2.5 pr-9 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 滚动代码容器需要键盘可聚焦
-        tabIndex={0}
-      >
-        <span className="sr-only select-none">{text}</span>
-        <code aria-hidden="true" className="block">
-          {text.split("\n").map(renderHighlightedLine)}
-        </code>
-      </pre>
+    <div
+      data-slot="tool-calls-network-footer"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/15 px-3 py-2 text-[11px] tabular-nums text-muted-foreground"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <span>{labels.callCount(calls.length)}</span>
+        {failedCount > 0 ? (
+          <span className="text-destructive">{labels.failedCount(failedCount)}</span>
+        ) : null}
+        {totalTokens > 0 ? <span>{labels.tokens(tokenText)}</span> : null}
+      </div>
+      <div className="flex items-center gap-2">
+        <span>{labels.totalSpan(view.format(span))}</span>
+        {showLive ? <LiveBadge compact label={labels.live} /> : null}
+      </div>
     </div>
   );
 }
 
-function DrawerTimingView({ call, duration }: { call: NetworkCall; duration: number }) {
+function NetworkCallList({
+  visibleCalls,
+  agentMap,
+  activeOpenId,
+  compact,
+  minStart,
+  span,
+  now,
+  view,
+  onToggle,
+}: {
+  visibleCalls: readonly NetworkCall[];
+  agentMap: ReadonlyMap<string, NetworkAgent>;
+  activeOpenId: string | null;
+  compact: boolean;
+  minStart: number;
+  span: number;
+  now: number;
+  view: NetworkView;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <ul aria-label={view.labels.listLabel} className="m-0 max-h-72 list-none overflow-y-auto p-0">
+      {visibleCalls.length > 0 ? (
+        visibleCalls.map((call) => (
+          <NetworkCallRow
+            agentMap={agentMap}
+            call={call}
+            compact={compact}
+            key={call.id}
+            minStart={minStart}
+            now={now}
+            onSelect={() => onToggle(call.id)}
+            selected={activeOpenId === call.id}
+            span={span}
+            view={view}
+          />
+        ))
+      ) : (
+        <li className="px-3 py-6 text-center text-xs text-muted-foreground">
+          {view.labels.noMatch}
+        </li>
+      )}
+    </ul>
+  );
+}
+
+function NetworkTitleBar({
+  title,
+  live,
+  view,
+}: {
+  title?: ReactNode;
+  live?: boolean;
+  view: NetworkView;
+}) {
+  if (!title) return null;
+  return (
+    <div
+      data-slot="tool-calls-network-title"
+      className="flex items-center justify-between border-b border-border/70 px-3 py-2 text-xs font-semibold text-foreground"
+    >
+      <span>{title}</span>
+      {live ? <LiveBadge label={view.labels.live} /> : null}
+    </div>
+  );
+}
+function DrawerTimingView({
+  call,
+  duration,
+  view,
+}: {
+  call: NetworkCall;
+  duration: number;
+  view: NetworkView;
+}) {
+  const { labels, format } = view;
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-border/70 bg-muted/25 p-2.5 tabular-nums">
       <div className="flex justify-between text-muted-foreground">
-        <span>排队等待</span>
-        <span className="text-foreground">{formatDuration(call.phases?.queued ?? 0)}</span>
+        <span>{labels.phaseQueued}</span>
+        <span className="text-foreground">{format(call.phases?.queued ?? 0)}</span>
       </div>
       <div className="flex justify-between text-muted-foreground">
-        <span>首字节等待</span>
-        <span className="text-foreground">{formatDuration(call.phases?.waiting ?? 0)}</span>
+        <span>{labels.phaseWaiting}</span>
+        <span className="text-foreground">{format(call.phases?.waiting ?? 0)}</span>
       </div>
       <div className="flex justify-between border-t border-border/60 pt-1.5 font-medium text-foreground">
-        <span>总耗时</span>
-        <span>{formatDuration(duration)}</span>
+        <span>{labels.totalDuration}</span>
+        <span>{format(duration)}</span>
       </div>
     </div>
   );
 }
 
-function DrawerRetriesView({ call }: { call: NetworkCall }) {
+function DrawerRetriesView({ call, view }: { call: NetworkCall; view: NetworkView }) {
   if (!call.retries || call.retries.length === 0) {
-    return <div className="text-muted-foreground">该调用未发生重试。</div>;
+    return <div className="text-muted-foreground">{view.labels.noRetries}</div>;
   }
   return (
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -188,36 +345,48 @@ function DrawerRetriesView({ call }: { call: NetworkCall }) {
           key={`${retry.start}-${index}`}
         >
           <span className="min-w-0 truncate text-foreground">
-            第 {index + 1} 次重试 {retry.code ? `· ${retry.code}` : ""}
-            {retry.error ? ` · ${retry.error}` : ""}
+            {view.labels.retryAttempt(index + 1, retry.code, retry.error)}
           </span>
-          <span className="shrink-0 text-muted-foreground">{formatDuration(retry.duration)}</span>
+          <span className="shrink-0 text-muted-foreground">{view.format(retry.duration)}</span>
         </li>
       ))}
     </ul>
   );
 }
 
+const STATUS_LABEL_KEYS = {
+  queued: "statusQueued",
+  running: "statusRunning",
+  done: "statusDone",
+  failed: "statusFailed",
+} as const satisfies Record<NetworkCall["status"], keyof ToolCallsNetworkLabels>;
+
 function DrawerStatusActions({
   status,
+  labels,
   onClose,
 }: {
   status: NetworkCall["status"];
+  labels: ToolCallsNetworkLabels;
   onClose: () => void;
 }) {
-  const label = status === "failed" ? "失败" : status === "running" ? "运行中" : "完成";
+  const label = labels[STATUS_LABEL_KEYS[status]];
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       <span
         className={cn(
           "rounded-md px-1.5 py-0.5 text-[10px] font-medium",
-          status === "failed" ? "bg-destructive/12 text-destructive" : "bg-success/12 text-success",
+          status === "failed"
+            ? "bg-destructive/12 text-destructive"
+            : status === "done"
+              ? "bg-success/12 text-success"
+              : "bg-muted text-muted-foreground",
         )}
       >
         {label}
       </span>
       <button
-        aria-label="关闭详情"
+        aria-label={labels.closeDetail}
         className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         onClick={onClose}
         type="button"
@@ -231,12 +400,15 @@ function DrawerStatusActions({
 function DrawerTitleRow({
   call,
   duration,
+  view,
   onClose,
 }: {
   call: NetworkCall;
   duration: number;
+  view: NetworkView;
   onClose: () => void;
 }) {
+  const { labels } = view;
   return (
     <div className="flex items-start justify-between gap-2 px-3 pt-2.5 pb-1.5">
       <div className="flex min-w-0 items-center gap-2">
@@ -246,12 +418,17 @@ function DrawerTitleRow({
         <div className="min-w-0">
           <div className="truncate text-xs font-semibold text-foreground">{call.name}</div>
           <div className="text-[11px] tabular-nums text-muted-foreground">
-            {call.kind === "llm" ? "模型调用" : "工具调用"} · {call.code ?? "200"} ·{" "}
-            {formatDuration(duration)}
+            {[
+              call.kind === "llm" ? labels.kindLlm : labels.kindTool,
+              call.code,
+              view.format(duration),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </div>
         </div>
       </div>
-      <DrawerStatusActions onClose={onClose} status={call.status} />
+      <DrawerStatusActions labels={labels} onClose={onClose} status={call.status} />
     </div>
   );
 }
@@ -259,21 +436,23 @@ function DrawerTitleRow({
 function DrawerTabs({
   call,
   tab,
+  labels,
   onTabChange,
 }: {
   call: NetworkCall;
   tab: DetailTabKey;
+  labels: ToolCallsNetworkLabels;
   onTabChange: (next: DetailTabKey) => void;
 }) {
   const tabs: readonly { key: DetailTabKey; label: string }[] = [
-    { key: "request", label: "请求" },
-    { key: "response", label: "响应" },
-    { key: "timing", label: "耗时" },
-    { key: "retries", label: `重试 (${call.retries?.length ?? 0})` },
+    { key: "request", label: labels.tabRequest },
+    { key: "response", label: labels.tabResponse },
+    { key: "timing", label: labels.tabTiming },
+    { key: "retries", label: labels.tabRetries(call.retries?.length ?? 0) },
   ];
   return (
     <div className="px-3 pb-2">
-      <div className="inline-flex items-center gap-0.5 rounded-lg bg-muted/55 p-0.5">
+      <div className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted/55 p-0.5">
         {tabs.map((item) => (
           <button
             aria-pressed={tab === item.key}
@@ -295,54 +474,87 @@ function DrawerTabs({
   );
 }
 
-function NetworkDetailDrawer({
-  call,
-  now,
-  onClose,
-}: {
-  call: NetworkCall;
-  now: number;
-  onClose: () => void;
-}) {
-  const reduced = Boolean(useReducedMotion());
-  const [tab, setTab] = useState<DetailTabKey>("request");
-  const [copied, setCopied] = useState(false);
-  const duration = callDuration(call, now);
-  const payloadText =
-    tab === "request"
-      ? formatJsonPayload(call.request)
-      : tab === "response"
-        ? formatJsonPayload(call.error ?? call.response)
-        : "";
+function RetryCallButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-md bg-card px-2 py-1 text-[11px] font-medium text-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      onClick={onClick}
+      type="button"
+    >
+      <RotateCcw aria-hidden="true" className="size-3" />
+      <span>{label}</span>
+    </button>
+  );
+}
 
-  const handleCopy = () => {
+function usePayloadCopy(payloadText: string) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = () => {
     if (!payloadText || typeof navigator === "undefined" || !navigator.clipboard) return;
     void navigator.clipboard.writeText(payloadText).then(() => {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1200);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 1200);
     });
   };
+  return { copied, copy };
+}
+
+function payloadFor(call: NetworkCall, tab: DetailTabKey, fallback: string): string {
+  if (tab === "request") return formatJsonPayload(call.request, fallback);
+  if (tab === "response") return formatJsonPayload(call.error ?? call.response, fallback);
+  return "";
+}
+
+function NetworkDetailDrawer({
+  call,
+  now,
+  view,
+  onClose,
+  onRetryCall,
+}: {
+  call: NetworkCall;
+  now: number;
+  view: NetworkView;
+  onClose: () => void;
+  onRetryCall?: (call: NetworkCall) => void;
+}) {
+  const reduced = Boolean(useReducedMotion());
+  const [tab, setTab] = useState<DetailTabKey>("request");
+  const duration = callDuration(call, now);
+  const payloadText = payloadFor(call, tab, view.labels.noPayload);
+  const { copied, copy } = usePayloadCopy(payloadText);
 
   return (
     <motion.div
-      animate={{ opacity: 1, x: 0 }}
-      className="flex flex-col border-t border-border/70 bg-card @min-[40rem]/tcn:border-t-0 @min-[40rem]/tcn:border-l"
-      initial={reduced ? false : { opacity: 0, x: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      data-slot="tool-calls-network-drawer"
+      className="flex min-w-0 flex-col border-t border-border/70 bg-card @min-[40rem]/tcn:border-t-0 @min-[40rem]/tcn:border-l"
+      initial={reduced ? false : { opacity: 0, y: 4 }}
       transition={reduced ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
     >
-      <DrawerTitleRow call={call} duration={duration} onClose={onClose} />
-      <DrawerTabs call={call} onTabChange={setTab} tab={tab} />
+      <DrawerTitleRow call={call} duration={duration} onClose={onClose} view={view} />
+      <DrawerTabs call={call} labels={view.labels} onTabChange={setTab} tab={tab} />
       <div className="px-3 pb-3 text-xs">
         {payloadText ? (
-          <DrawerPayloadView copied={copied} onCopy={handleCopy} text={payloadText} />
+          <DrawerPayloadView
+            copied={copied}
+            copyLabel={view.labels.copyPayload}
+            onCopy={copy}
+            text={payloadText}
+          />
         ) : null}
-        {tab === "timing" ? <DrawerTimingView call={call} duration={duration} /> : null}
-        {tab === "retries" ? <DrawerRetriesView call={call} /> : null}
+        {tab === "timing" ? <DrawerTimingView call={call} duration={duration} view={view} /> : null}
+        {tab === "retries" ? <DrawerRetriesView call={call} view={view} /> : null}
+        {call.status === "failed" && onRetryCall ? (
+          <RetryCallButton label={view.labels.retryCall} onClick={() => onRetryCall(call)} />
+        ) : null}
       </div>
     </motion.div>
   );
 }
-type NetworkFilterKey = "all" | "llm" | "tool" | "errors" | "retries";
 type NetworkSortKey = "start" | "name" | "size" | "duration";
 type DetailTabKey = "request" | "response" | "timing" | "retries";
 
@@ -357,7 +569,8 @@ function callSizeScore(call: NetworkCall): number {
   return call.bytes ?? 0;
 }
 
-function formatDuration(ms: number): string {
+/** 默认耗时格式：1 秒以上保留两位小数的秒，其余为毫秒 */
+export function formatNetworkDuration(ms: number): string {
   if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
   return `${Math.round(ms)}ms`;
 }
@@ -426,8 +639,8 @@ function computeBounds(
   return { minStart, maxEnd, span: Math.max(1, maxEnd - minStart) };
 }
 
-function formatJsonPayload(payload: unknown): string {
-  if (payload === undefined) return "无数据";
+function formatJsonPayload(payload: unknown, fallback: string): string {
+  if (payload === undefined) return fallback;
   if (typeof payload === "string") return payload;
   try {
     return JSON.stringify(payload, null, 2);
@@ -515,27 +728,83 @@ function AgentPixelMark({ color }: { color?: string }) {
     </span>
   );
 }
-const FILTER_OPTIONS: readonly { key: NetworkFilterKey; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "llm", label: "LLM" },
-  { key: "tool", label: "工具" },
-  { key: "errors", label: "错误" },
-  { key: "retries", label: "重试" },
+export const DEFAULT_TOOL_CALLS_NETWORK_LABELS: ToolCallsNetworkLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无调用记录",
+  live: "实时",
+  filterLegend: "按类型筛选调用",
+  filterAll: "全部",
+  filterLlm: "LLM",
+  filterTool: "工具",
+  filterErrors: "错误",
+  filterRetries: "重试",
+  searchLabel: "筛选调用",
+  searchPlaceholder: "筛选调用名称或智能体…",
+  columnName: "名称",
+  columnSize: "大小",
+  columnDuration: "耗时",
+  columnWaterfall: "瀑布流",
+  listLabel: "工具调用列表",
+  noMatch: "没有匹配的调用记录。",
+  callCount: (count) => `${count} 次调用`,
+  failedCount: (count) => `${count} 失败`,
+  tokens: (value) => `${value} tokens`,
+  totalSpan: (value) => `总跨度 ${value}`,
+  kindLlm: "模型调用",
+  kindTool: "工具调用",
+  statusQueued: "排队中",
+  statusRunning: "运行中",
+  statusDone: "完成",
+  statusFailed: "失败",
+  closeDetail: "关闭详情",
+  tabRequest: "请求",
+  tabResponse: "响应",
+  tabTiming: "耗时",
+  tabRetries: (count) => `重试 (${count})`,
+  copyPayload: "复制载荷",
+  noPayload: "无数据",
+  phaseQueued: "排队等待",
+  phaseWaiting: "首字节等待",
+  totalDuration: "总耗时",
+  noRetries: "该调用未发生重试。",
+  retryAttempt: (index, code, error) =>
+    [`第 ${index} 次重试`, code, error].filter(Boolean).join(" · "),
+  retryCall: "重新发起",
+};
+
+/** 渲染所需的文案与耗时格式化 */
+interface NetworkView {
+  labels: ToolCallsNetworkLabels;
+  format: (ms: number) => string;
+}
+/** 取值为纯文本的文案键 */
+type LabelKey = {
+  [K in keyof ToolCallsNetworkLabels]: ToolCallsNetworkLabels[K] extends string ? K : never;
+}[keyof ToolCallsNetworkLabels];
+
+const FILTER_OPTIONS: readonly { key: NetworkFilterKey; label: LabelKey }[] = [
+  { key: "all", label: "filterAll" },
+  { key: "llm", label: "filterLlm" },
+  { key: "tool", label: "filterTool" },
+  { key: "errors", label: "filterErrors" },
+  { key: "retries", label: "filterRetries" },
 ];
 
 function FilterRadioGroup({
   calls,
   filter,
+  labels,
   onFilterChange,
 }: {
   calls: readonly NetworkCall[];
   filter: NetworkFilterKey;
+  labels: ToolCallsNetworkLabels;
   onFilterChange: (next: NetworkFilterKey) => void;
 }) {
   const groupName = useId();
   return (
-    <fieldset className="m-0 inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-muted/55 p-0.5 border-0">
-      <legend className="sr-only">按类型筛选调用</legend>
+    <fieldset className="m-0 inline-flex min-w-0 max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted/55 p-0.5 border-0">
+      <legend className="sr-only">{labels.filterLegend}</legend>
       {FILTER_OPTIONS.map((opt) => {
         const count = calls.filter((c) => matchesFilter(c, opt.key)).length;
         const active = filter === opt.key;
@@ -557,7 +826,7 @@ function FilterRadioGroup({
               type="radio"
               value={opt.key}
             />
-            <span>{opt.label}</span>
+            <span>{labels[opt.label]}</span>
             <span className="text-[11px] tabular-nums text-muted-foreground">{count}</span>
           </label>
         );
@@ -571,27 +840,37 @@ function NetworkToolbar({
   filter,
   onFilterChange,
   query,
+  labels,
   onQueryChange,
 }: {
   calls: readonly NetworkCall[];
   filter: NetworkFilterKey;
   onFilterChange: (next: NetworkFilterKey) => void;
   query: string;
+  labels: ToolCallsNetworkLabels;
   onQueryChange: (next: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
-      <FilterRadioGroup calls={calls} filter={filter} onFilterChange={onFilterChange} />
-      <div className="relative min-w-40 flex-1 sm:max-w-52 sm:flex-none">
+    <div
+      data-slot="tool-calls-network-toolbar"
+      className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2"
+    >
+      <FilterRadioGroup
+        calls={calls}
+        filter={filter}
+        labels={labels}
+        onFilterChange={onFilterChange}
+      />
+      <div className="relative min-w-0 basis-40 flex-1 sm:max-w-52 sm:flex-none">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
         />
         <input
-          aria-label="筛选调用"
+          aria-label={labels.searchLabel}
           className="h-7 w-full rounded-lg border border-transparent bg-muted/55 pr-2.5 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-border focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="筛选调用名称或智能体…"
+          placeholder={labels.searchPlaceholder}
           type="search"
           value={query}
         />
@@ -638,34 +917,36 @@ function SortColButton({
 
 const FULL_COLS: readonly {
   key: NetworkSortKey;
-  label: string;
+  label: LabelKey;
   alignRight?: boolean;
   withIcon?: boolean;
 }[] = [
-  { key: "name", label: "名称", withIcon: true },
-  { key: "size", label: "大小", alignRight: true },
-  { key: "duration", label: "耗时", alignRight: true },
-  { key: "start", label: "瀑布流" },
+  { key: "name", label: "columnName", withIcon: true },
+  { key: "size", label: "columnSize", alignRight: true },
+  { key: "duration", label: "columnDuration", alignRight: true },
+  { key: "start", label: "columnWaterfall" },
 ];
 
 const COMPACT_COLS: readonly {
   key: NetworkSortKey;
-  label: string;
+  label: LabelKey;
   alignRight?: boolean;
   withIcon?: boolean;
 }[] = [
-  { key: "name", label: "名称", withIcon: true },
-  { key: "duration", label: "耗时", alignRight: true },
+  { key: "name", label: "columnName", withIcon: true },
+  { key: "duration", label: "columnDuration", alignRight: true },
 ];
 
 function NetworkColumnHeader({
   sortKey,
   onToggleSort,
   compact,
+  labels,
 }: {
   sortKey: NetworkSortKey;
   onToggleSort: (key: NetworkSortKey) => void;
   compact: boolean;
+  labels: ToolCallsNetworkLabels;
 }) {
   const cols = compact ? COMPACT_COLS : FULL_COLS;
   return (
@@ -682,7 +963,7 @@ function NetworkColumnHeader({
           active={sortKey === col.key}
           alignRight={col.alignRight}
           key={col.key}
-          label={col.label}
+          label={labels[col.label]}
           onClick={() => onToggleSort(col.key)}
           withIcon={col.withIcon}
         />
@@ -699,6 +980,7 @@ interface NetworkCallRowProps {
   minStart: number;
   span: number;
   now: number;
+  view: NetworkView;
   onSelect: () => void;
 }
 
@@ -725,16 +1007,41 @@ function CallNameCell({ call, agent }: { call: NetworkCall; agent?: NetworkAgent
   );
 }
 
+function WaterfallBarCell({
+  call,
+  left,
+  width,
+  reduced,
+}: {
+  call: NetworkCall;
+  left: number;
+  width: number;
+  reduced: boolean;
+}) {
+  return (
+    <span className="relative flex h-4 items-center">
+      <span className="h-[1px] w-full bg-border/50" />
+      <motion.span
+        animate={{ width: `${width}%`, left: `${left}%` }}
+        className={cn("absolute h-2.5 rounded-[3px]", getWaterfallBarClass(call))}
+        initial={reduced ? false : { width: 0, left: `${left}%` }}
+        transition={reduced ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
+      />
+    </span>
+  );
+}
+
 function NetworkCallRow(props: NetworkCallRowProps) {
   const reduced = Boolean(useReducedMotion());
   const { call } = props;
   const duration = callDuration(call, props.now);
   const left = ((call.start - props.minStart) / props.span) * 100;
   const width = Math.min(100 - left, Math.max(3, (duration / props.span) * 100));
-  const durationText = call.code && call.status === "failed" ? call.code : formatDuration(duration);
+  const durationText =
+    call.code && call.status === "failed" ? call.code : props.view.format(duration);
 
   return (
-    <li className="border-b border-border/45 last:border-b-0">
+    <li data-slot="tool-calls-network-row" className="border-b border-border/45 last:border-b-0">
       <button
         aria-expanded={props.selected}
         className={cn(
@@ -762,23 +1069,113 @@ function NetworkCallRow(props: NetworkCallRowProps) {
           {durationText}
         </span>
         {!props.compact ? (
-          <span className="relative flex h-4 items-center">
-            <span className="h-[1px] w-full bg-border/50" />
-            <motion.span
-              animate={{ width: `${width}%`, left: `${left}%` }}
-              className={cn("absolute h-2.5 rounded-[3px]", getWaterfallBarClass(call))}
-              initial={reduced ? false : { width: 0, left: `${left}%` }}
-              transition={reduced ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
-            />
-          </span>
+          <WaterfallBarCell call={call} left={left} width={width} reduced={reduced} />
         ) : null}
       </button>
     </li>
   );
 }
+function renderHighlightedLine(line: string, index: number) {
+  const match = /^(\s*)("[^"]+")(:\s*)(.*)$/.exec(line);
+  if (!match) {
+    return (
+      <span className="block text-muted-foreground" key={index}>
+        {line}
+      </span>
+    );
+  }
+  const [, indent, key, colon, rawVal] = match;
+  const val = rawVal ?? "";
+  const valCls = val.startsWith('"')
+    ? "text-trail-strong"
+    : /^(?:-?\d|true|false|null)/.test(val)
+      ? "text-warning"
+      : "text-muted-foreground";
+  return (
+    <span className="block" key={index}>
+      <span>{indent}</span>
+      <span className="text-foreground">{key}</span>
+      <span className="text-muted-foreground">{colon}</span>
+      <span className={valCls}>{val}</span>
+    </span>
+  );
+}
+
+function DrawerPayloadView({
+  text,
+  copied,
+  copyLabel,
+  onCopy,
+}: {
+  text: string;
+  copied: boolean;
+  copyLabel: string;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="relative min-w-0">
+      <button
+        aria-label={copyLabel}
+        className="absolute top-2 right-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-[var(--ui-shadow-xs)] transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        onClick={onCopy}
+        type="button"
+      >
+        {copied ? (
+          <Check aria-hidden="true" className="size-3 text-success" />
+        ) : (
+          <Copy aria-hidden="true" className="size-3" />
+        )}
+      </button>
+      <pre
+        className="m-0 max-h-52 max-w-full overflow-auto rounded-lg border border-border/70 bg-muted/35 p-2.5 pr-9 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 滚动代码容器需要键盘可聚焦
+        tabIndex={0}
+      >
+        <span className="sr-only select-none">{text}</span>
+        <code aria-hidden="true" className="block">
+          {text.split("\n").map(renderHighlightedLine)}
+        </code>
+      </pre>
+    </div>
+  );
+}
 function getOverviewBarColor(call: NetworkCall): string {
   if (call.status === "failed") return "bg-destructive/80";
   return call.kind === "llm" ? "bg-context-file/80" : "bg-trail/85";
+}
+
+interface NetworkOverviewStripProps {
+  calls: readonly NetworkCall[];
+  minStart: number;
+  span: number;
+  now: number;
+  live?: boolean;
+  format: (ms: number) => string;
+}
+
+const OVERVIEW_TICKS = [0.25, 0.5, 0.75] as const;
+
+function OverviewBar({
+  call,
+  idx,
+  minStart,
+  span,
+  now,
+}: {
+  call: NetworkCall;
+  idx: number;
+  minStart: number;
+  span: number;
+  now: number;
+}) {
+  const left = ((call.start - minStart) / span) * 100;
+  const width = Math.max(1.8, (callDuration(call, now) / span) * 100);
+  return (
+    <span
+      className={cn("absolute h-[3px] rounded-full", getOverviewBarColor(call))}
+      style={{ left: `${left}%`, width: `${width}%`, top: `${48 + (idx % 4) * 12}%` }}
+    />
+  );
 }
 
 function NetworkOverviewStrip({
@@ -787,42 +1184,36 @@ function NetworkOverviewStrip({
   span,
   now,
   live,
-}: {
-  calls: readonly NetworkCall[];
-  minStart: number;
-  span: number;
-  now: number;
-  live?: boolean;
-}) {
-  const ticks = [0.25, 0.5, 0.75];
+  format,
+}: NetworkOverviewStripProps) {
   return (
     <div
       aria-hidden="true"
+      data-slot="tool-calls-network-overview"
       className="relative h-12 w-full border-b border-border/70 bg-muted/20 px-3 py-1.5"
     >
       <div className="relative h-full w-full overflow-hidden rounded-md border border-border/60 bg-card/85">
-        {ticks.map((frac) => (
+        {OVERVIEW_TICKS.map((frac) => (
           <span
             className="pointer-events-none absolute inset-y-0 border-l border-border/60"
             key={frac}
             style={{ left: `${frac * 100}%` }}
           >
             <span className="absolute top-0.5 left-1 text-[9px] leading-none tabular-nums text-muted-foreground">
-              {formatDuration(Math.round(span * frac))}
+              {format(Math.round(span * frac))}
             </span>
           </span>
         ))}
-        {calls.map((call, idx) => {
-          const left = ((call.start - minStart) / span) * 100;
-          const width = Math.max(1.8, (callDuration(call, now) / span) * 100);
-          return (
-            <span
-              className={cn("absolute h-[3px] rounded-full", getOverviewBarColor(call))}
-              key={call.id}
-              style={{ left: `${left}%`, width: `${width}%`, top: `${48 + (idx % 4) * 12}%` }}
-            />
-          );
-        })}
+        {calls.map((call, idx) => (
+          <OverviewBar
+            key={call.id}
+            call={call}
+            idx={idx}
+            minStart={minStart}
+            span={span}
+            now={now}
+          />
+        ))}
         {live ? (
           <span className="pointer-events-none absolute inset-y-0 right-1 w-[1.5px] bg-trail-strong/75" />
         ) : null}
@@ -830,129 +1221,61 @@ function NetworkOverviewStrip({
     </div>
   );
 }
-function LiveBadge({ compact = false }: { compact?: boolean }) {
-  return (
-    <output
-      className={cn(
-        "inline-flex items-center gap-1 rounded-md bg-trail/12 font-medium text-trail-strong",
-        compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-[11px]",
-      )}
-    >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      <span>实时</span>
-    </output>
-  );
-}
-
-function NetworkFooter({
-  calls,
-  span,
-  showLive,
-}: {
-  calls: readonly NetworkCall[];
-  span: number;
-  showLive: boolean;
-}) {
-  const failedCount = calls.filter((c) => c.status === "failed").length;
-  const totalTokens = calls.reduce((sum, c) => sum + (c.tokensIn ?? 0) + (c.tokensOut ?? 0), 0);
-  const tokenText =
-    totalTokens >= 1000 ? `${(totalTokens / 1000).toFixed(1)}k` : String(totalTokens);
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-muted/15 px-3 py-2 text-[11px] tabular-nums text-muted-foreground">
-      <div className="flex flex-wrap items-center gap-3">
-        <span>{calls.length} 次调用</span>
-        {failedCount > 0 ? <span className="text-destructive">{failedCount} 失败</span> : null}
-        {totalTokens > 0 ? <span>{tokenText} tokens</span> : null}
-      </div>
-      <div className="flex items-center gap-2">
-        <span>总跨度 {formatDuration(span)}</span>
-        {showLive ? <LiveBadge compact /> : null}
-      </div>
-    </div>
-  );
-}
-
-function stripNetworkProps(props: ToolCallsNetworkProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: ToolCallsNetworkProps<TSource>) {
   const {
-    calls: _c,
-    agents: _a,
-    now: _n,
-    live: _l,
-    openId: _o,
-    defaultOpenId: _do,
-    onOpenChange: _oc,
-    title: _t,
-    surface: _s,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    now: _now,
+    live: _live,
+    openId: _openId,
+    defaultOpenId: _defaultOpenId,
+    onOpenChange: _onOpenChange,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    onFilterChange: _onFilterChange,
+    title: _title,
+    surface: _surface,
+    onRetryCall: _onRetryCall,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    className: _className,
     ...rest
   } = props;
   return rest;
 }
 
-function NetworkCallList({
-  visibleCalls,
-  agentMap,
-  activeOpenId,
-  compact,
-  minStart,
-  span,
-  now,
-  onToggle,
-}: {
-  visibleCalls: readonly NetworkCall[];
-  agentMap: ReadonlyMap<string, NetworkAgent>;
-  activeOpenId: string | null;
-  compact: boolean;
-  minStart: number;
-  span: number;
-  now: number;
-  onToggle: (id: string) => void;
-}) {
-  return (
-    <ul aria-label="工具调用列表" className="m-0 max-h-72 list-none overflow-y-auto p-0">
-      {visibleCalls.length > 0 ? (
-        visibleCalls.map((call) => (
-          <NetworkCallRow
-            agentMap={agentMap}
-            call={call}
-            compact={compact}
-            key={call.id}
-            minStart={minStart}
-            now={now}
-            onSelect={() => onToggle(call.id)}
-            selected={activeOpenId === call.id}
-            span={span}
-          />
-        ))
-      ) : (
-        <li className="px-3 py-6 text-center text-xs text-muted-foreground">
-          没有匹配的调用记录。
-        </li>
-      )}
-    </ul>
-  );
-}
-
-function useNetworkState(props: ToolCallsNetworkProps) {
-  const [filter, setFilter] = useState<NetworkFilterKey>("all");
+function useNetworkState(props: ToolCallsNetworkBaseProps, data: ToolCallsNetworkData) {
+  const [innerFilter, setInnerFilter] = useState<NetworkFilterKey>(props.defaultFilter ?? "all");
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<NetworkSortKey>("start");
   const [sortAsc, setSortAsc] = useState(true);
-  const [internalOpenId, setInternalOpenId] = useState<string | null>(props.defaultOpenId ?? null);
+  const [innerOpenId, setInnerOpenId] = useState<string | null>(props.defaultOpenId ?? null);
 
-  const activeOpenId = props.openId !== undefined ? props.openId : internalOpenId;
-  const bounds = useMemo(() => computeBounds(props.calls, props.now), [props.calls, props.now]);
+  const filter = props.filter ?? innerFilter;
+  const activeOpenId = props.openId === undefined ? innerOpenId : props.openId;
+  const bounds = useMemo(() => computeBounds(data.calls, props.now), [data.calls, props.now]);
   const effectiveNow = props.now ?? bounds.maxEnd;
   const visibleCalls = useMemo(
-    () => filterAndSortCalls(props.calls, filter, query, sortKey, sortAsc, effectiveNow),
-    [props.calls, filter, query, sortKey, sortAsc, effectiveNow],
+    () => filterAndSortCalls(data.calls, filter, query, sortKey, sortAsc, effectiveNow),
+    [data.calls, filter, query, sortKey, sortAsc, effectiveNow],
   );
   const agentMap = useMemo(
-    () => new Map<string, NetworkAgent>((props.agents ?? []).map((a) => [a.id, a])),
-    [props.agents],
+    () => new Map<string, NetworkAgent>((data.agents ?? []).map((a) => [a.id, a])),
+    [data.agents],
   );
+  const setFilter = (next: NetworkFilterKey) => {
+    if (props.filter === undefined) setInnerFilter(next);
+    props.onFilterChange?.(next);
+  };
   const setOpenId = (next: string | null) => {
-    if (props.openId === undefined) setInternalOpenId(next);
+    if (props.openId === undefined) setInnerOpenId(next);
     props.onOpenChange?.(next);
   };
   const toggleSort = (nextKey: NetworkSortKey) => {
@@ -975,22 +1298,14 @@ function useNetworkState(props: ToolCallsNetworkProps) {
   };
 }
 
-function NetworkTitleBar({ title, live }: { title?: string; live?: boolean }) {
-  if (!title) return null;
-  return (
-    <div className="flex items-center justify-between border-b border-border/70 px-3 py-2 text-xs font-semibold text-foreground">
-      <span>{title}</span>
-      {live ? <LiveBadge /> : null}
-    </div>
-  );
-}
-
 function NetworkScrollTable({
   s,
   compact,
+  view,
 }: {
   s: ReturnType<typeof useNetworkState>;
   compact: boolean;
+  view: NetworkView;
 }) {
   return (
     <div
@@ -999,7 +1314,12 @@ function NetworkScrollTable({
       className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className={compact ? "min-w-[14rem]" : "min-w-[23rem]"}>
-        <NetworkColumnHeader compact={compact} onToggleSort={s.toggleSort} sortKey={s.sortKey} />
+        <NetworkColumnHeader
+          compact={compact}
+          labels={view.labels}
+          onToggleSort={s.toggleSort}
+          sortKey={s.sortKey}
+        />
         <NetworkCallList
           activeOpenId={s.activeOpenId}
           agentMap={s.agentMap}
@@ -1008,6 +1328,7 @@ function NetworkScrollTable({
           now={s.effectiveNow}
           onToggle={(id) => s.setOpenId(s.activeOpenId === id ? null : id)}
           span={s.bounds.span}
+          view={view}
           visibleCalls={s.visibleCalls}
         />
       </div>
@@ -1015,65 +1336,117 @@ function NetworkScrollTable({
   );
 }
 
-function NetworkSurfaceBody({
-  props,
+function NetworkMainPane({
   s,
+  selectedCall,
+  onRetryCall,
+  view,
 }: {
-  props: ToolCallsNetworkProps;
   s: ReturnType<typeof useNetworkState>;
+  selectedCall: ToolCallsNetworkData["calls"][number] | null;
+  onRetryCall: ToolCallsNetworkBaseProps["onRetryCall"];
+  view: NetworkView;
 }) {
-  const selectedCall = props.calls.find((c) => c.id === s.activeOpenId) ?? null;
+  return (
+    <div
+      className={cn(
+        "grid min-w-0 grid-cols-1",
+        selectedCall ? "@min-[40rem]/tcn:grid-cols-[minmax(0,1fr)_18.5rem]" : "",
+      )}
+    >
+      <NetworkScrollTable compact={selectedCall !== null} s={s} view={view} />
+      {selectedCall ? (
+        <NetworkDetailDrawer
+          call={selectedCall}
+          now={s.effectiveNow}
+          onClose={() => s.setOpenId(null)}
+          onRetryCall={onRetryCall}
+          view={view}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+interface NetworkContentProps {
+  props: ToolCallsNetworkBaseProps;
+  data: ToolCallsNetworkData;
+  view: NetworkView;
+}
+
+function NetworkContent({ props, data, view }: NetworkContentProps) {
+  const s = useNetworkState(props, data);
+  const selectedCall = data.calls.find((c) => c.id === s.activeOpenId) ?? null;
   return (
     <>
-      <NetworkTitleBar live={props.live} title={props.title} />
       <NetworkToolbar
-        calls={props.calls}
+        calls={data.calls}
         filter={s.filter}
+        labels={view.labels}
         onFilterChange={s.setFilter}
         onQueryChange={s.setQuery}
         query={s.query}
       />
       <NetworkOverviewStrip
-        calls={props.calls}
+        calls={data.calls}
+        format={view.format}
         live={props.live}
         minStart={s.bounds.minStart}
         now={s.effectiveNow}
         span={s.bounds.span}
       />
-      <div
-        className={cn(
-          "grid grid-cols-1",
-          selectedCall ? "@min-[40rem]/tcn:grid-cols-[minmax(0,1fr)_18.5rem]" : "",
-        )}
-      >
-        <NetworkScrollTable compact={selectedCall !== null} s={s} />
-        {selectedCall ? (
-          <NetworkDetailDrawer
-            call={selectedCall}
-            now={s.effectiveNow}
-            onClose={() => s.setOpenId(null)}
-          />
-        ) : null}
-      </div>
+      <NetworkMainPane
+        s={s}
+        selectedCall={selectedCall}
+        onRetryCall={props.onRetryCall}
+        view={view}
+      />
       <NetworkFooter
-        calls={props.calls}
+        calls={data.calls}
         showLive={!props.title && Boolean(props.live)}
         span={s.bounds.span}
+        view={view}
       />
     </>
   );
 }
 
-export function ToolCallsNetwork(props: ToolCallsNetworkProps) {
-  const s = useNetworkState(props);
+export function ToolCallsNetwork<TSource = ToolCallsNetworkData>(
+  props: ToolCallsNetworkProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.calls.length === 0);
   const surface = props.surface ?? "clean";
-  const body = <NetworkSurfaceBody props={props} s={s} />;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TOOL_CALLS_NETWORK_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const view: NetworkView = { labels, format: props.formatDuration ?? formatNetworkDuration };
+  const body = (
+    <>
+      <NetworkTitleBar live={props.live} title={props.title} view={view} />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={5}
+      >
+        {data && <NetworkContent props={props} data={data} view={view} />}
+      </DataState>
+    </>
+  );
 
   return (
     <div
-      {...stripNetworkProps(props)}
+      {...nativeDivProps(props)}
+      aria-busy={status === "loading" || undefined}
       className={cn(toolCallsNetworkVariants({ surface }), props.className)}
       data-slot="tool-calls-network"
+      data-status={status}
       data-surface={surface}
     >
       {surface === "classic" ? (

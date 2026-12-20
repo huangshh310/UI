@@ -1,12 +1,12 @@
 import { cn } from "@matt-ui/utils";
-import {
-  formatClock,
-  type PlaybackMode,
-  type PlaybackSample,
-  type ResolvedBranch,
-} from "./rewind-branches.model.js";
+import type { PlaybackMode, PlaybackSample, ResolvedBranch } from "./rewind-branches.model.js";
 import { FORK_ARM_PX, LANE_CENTER_Y } from "./rewind-branches.parts.js";
-import type { RewindCheckpoint, RewindTask } from "./rewind-branches.types.js";
+import type {
+  RewindBranchesLabels,
+  RewindCheckpoint,
+  RewindFormatUnit,
+  RewindTask,
+} from "./rewind-branches.types.js";
 import { TONE_HEX, TONE_TASK } from "./rewind-branches.variants.js";
 
 export function isPastLane(mode: PlaybackMode, laneIndex: number, activeIndex: number) {
@@ -51,6 +51,7 @@ export function TaskBlock(props: {
   axisSec: number;
   snap: PlaybackSample;
   selected: boolean;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onSelect: () => void;
 }) {
   const { task, lane, axisSec, snap } = props;
@@ -63,7 +64,7 @@ export function TaskBlock(props: {
     <button
       type="button"
       aria-expanded={props.selected}
-      title={`${task.label} · ${formatClock(task.start)}–${formatClock(task.end)}`}
+      title={`${task.label} · ${props.formatValue(task.start, "seconds")}–${props.formatValue(task.end, "seconds")}`}
       onClick={props.onSelect}
       style={{
         left: `calc(${leftPct}% + ${padLeft}px)`,
@@ -104,11 +105,14 @@ export function CheckpointNode(props: {
   snap: PlaybackSample;
   isTarget: boolean;
   selected: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onSelect: () => void;
 }) {
-  const { cp, lane, axisSec, isTarget, selected } = props;
+  const { cp, lane, axisSec, isTarget, selected, labels, formatValue } = props;
   const vis = resolveCheckpointVisual(cp, lane, props.snap);
   if (!vis.reached) return null;
+  const clockText = formatValue(cp.at, "seconds");
   return (
     <div
       style={{ left: `${(cp.at / axisSec) * 100}%`, top: LANE_CENTER_Y }}
@@ -116,9 +120,9 @@ export function CheckpointNode(props: {
     >
       <button
         type="button"
-        aria-label={`检查点 ${cp.label}，${formatClock(cp.at)}`}
+        aria-label={labels.checkpointAriaLabel(cp.label, clockText)}
         aria-expanded={selected}
-        title={`检查点 · ${cp.label} · ${formatClock(cp.at)}`}
+        title={`${labels.checkpointPrefix(cp.label)} · ${clockText}`}
         onClick={props.onSelect}
         className="m-0 inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-ring"
       >

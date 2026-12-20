@@ -3,4 +3,6 @@
  */
 import { CouponTear } from "@matt-ui/ui/catalog";
 
-export const CouponTearBasic = () => <CouponTear fit />;
+const CouponTearBasic = () => <CouponTear fit />;
+
+export default CouponTearBasic;

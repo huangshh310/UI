@@ -7,7 +7,7 @@
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, ChevronDown, RotateCw, Search, Wrench } from "lucide-react";
 import { ConfirmOverlay, ExpandedSection } from "./agent-inbox.card-expanded.js";
-import type { AgentInboxStatus, AgentInboxTask } from "./agent-inbox.types.js";
+import type { AgentInboxLabels, AgentInboxStatus, AgentInboxTask } from "./agent-inbox.types.js";
 import { AGENT_INBOX_FOCUS_RING, AGENT_INBOX_STATUS_META } from "./agent-inbox.variants.js";
 
 /**
@@ -27,7 +27,7 @@ export const PixelSparkle = ({ className, size = 14 }: { className?: string; siz
   </svg>
 );
 
-export const StatusChip = ({ status }: { status: AgentInboxStatus }) => {
+export const StatusChip = ({ status, label }: { status: AgentInboxStatus; label: string }) => {
   const meta = AGENT_INBOX_STATUS_META[status];
   return (
     <span
@@ -37,7 +37,7 @@ export const StatusChip = ({ status }: { status: AgentInboxStatus }) => {
       )}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", meta.dot)} />
-      {meta.label}
+      {label}
     </span>
   );
 };
@@ -59,12 +59,12 @@ const MetricDivider = () => (
   <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border/70 dark:bg-white/10" />
 );
 
-const TaskMeta = ({ task }: { task: AgentInboxTask }) => (
+const TaskMeta = ({ task, failedLabel }: { task: AgentInboxTask; failedLabel: string }) => (
   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
     {task.failed ? (
-      <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
+      <span className="inline-flex items-center gap-1 font-medium text-destructive">
         <AlertCircle aria-hidden="true" className="size-3.5 fill-red-600 text-white" />
-        失败
+        {failedLabel}
       </span>
     ) : task.elapsed ? (
       <span className="inline-flex items-center gap-1 tabular-nums">
@@ -104,17 +104,22 @@ const TaskMeta = ({ task }: { task: AgentInboxTask }) => (
   </div>
 );
 
-interface AgentInboxCardProps {
+/** 卡片上的业务动作；未提供的动作不渲染入口 */
+export interface AgentInboxCardActions {
+  onApprove?: () => void;
+  onReject?: () => void;
+  onRetry?: () => void;
+  onOpen?: () => void;
+}
+
+interface AgentInboxCardProps extends AgentInboxCardActions {
   task: AgentInboxTask;
+  labels: AgentInboxLabels;
   showStatus: boolean;
   expanded: boolean;
   entering: boolean;
   confirming?: "approve" | "reject";
   onToggleSteps: () => void;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-  onOpen: () => void;
 }
 
 const CARD_CLASS =
@@ -171,30 +176,19 @@ const CardDescription = ({ task }: { task: AgentInboxTask }) => {
 const ExpandedCollapse = ({
   expanded,
   task,
-  onApprove,
-  onReject,
-  onRetry,
-  onOpen,
-}: {
+  labels,
+  ...actions
+}: AgentInboxCardActions & {
   expanded: boolean;
   task: AgentInboxTask;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-  onOpen: () => void;
+  labels: AgentInboxLabels;
 }) => (
   <div
     className="grid transition-[grid-template-rows] duration-(--ui-duration-normal) motion-reduce:transition-none"
     style={{ gridTemplateRows: expanded ? "1fr" : "0fr" }}
   >
     <div className="overflow-hidden" inert={!expanded}>
-      <ExpandedSection
-        task={task}
-        onApprove={onApprove}
-        onReject={onReject}
-        onRetry={onRetry}
-        onOpen={onOpen}
-      />
+      <ExpandedSection task={task} labels={labels} {...actions} />
     </div>
   </div>
 );
@@ -213,14 +207,16 @@ const CardBody = (p: CardBodyProps) => {
         sparkleClass={meta.sparkle}
         trailing={
           <>
-            {p.showStatus && <StatusChip status={p.task.status} />}
+            {p.showStatus && (
+              <StatusChip status={p.task.status} label={p.labels.status[p.task.status]} />
+            )}
             {p.expandable && <ExpandButton expanded={p.expanded} />}
           </>
         }
       />
       <CardDescription task={p.task} />
       <div className="mt-2.5">
-        <TaskMeta task={p.task} />
+        <TaskMeta task={p.task} failedLabel={p.labels.failed} />
       </div>
     </>
   );
@@ -232,6 +228,7 @@ const ExpandableCard = (p: AgentInboxCardProps) => {
     <article
       data-slot="agent-inbox-task"
       data-status={p.task.status}
+      data-failed={p.task.failed || undefined}
       className={cn(CARD_CLASS, p.entering && "agent-inbox-enter")}
     >
       {p.confirming && <ConfirmOverlay kind={p.confirming} />}
@@ -249,6 +246,7 @@ const ExpandableCard = (p: AgentInboxCardProps) => {
       <ExpandedCollapse
         expanded={p.expanded}
         task={p.task}
+        labels={p.labels}
         onApprove={p.onApprove}
         onReject={p.onReject}
         onRetry={p.onRetry}
@@ -265,6 +263,7 @@ export const AgentInboxCard = (p: AgentInboxCardProps) => {
     <article
       data-slot="agent-inbox-task"
       data-status={p.task.status}
+      data-failed={p.task.failed || undefined}
       className={cn(CARD_CLASS, p.entering && "agent-inbox-enter")}
     >
       {p.confirming && <ConfirmOverlay kind={p.confirming} />}
@@ -272,5 +271,3 @@ export const AgentInboxCard = (p: AgentInboxCardProps) => {
     </article>
   );
 };
-
-/** 卡片操作以任务 id 为参数，由上层统一绑定状态迁移 */

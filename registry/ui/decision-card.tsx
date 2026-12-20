@@ -1,14 +1,29 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * DecisionCard：聊天输入框上方的待决策卡片。问题列表由使用者经 data 提供（可经 adapter 转换），
+ * 组件负责分页、折叠、作答交互与加载 / 空 / 错误状态；作答经 onDecide 回传，未提供时只读展示。
+ */
+
+import {
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   type ComponentProps,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -31,7 +46,9 @@ export interface DecisionOption {
   preview?: ReactNode;
   blocks?: readonly (readonly number[])[];
 }
-export interface Decision {
+
+/** 一条待用户决定的问题 */
+export interface DecisionCardItem {
   id: string;
   question: string;
   task?: string;
@@ -39,8 +56,11 @@ export interface Decision {
   options?: readonly DecisionOption[];
   facts?: readonly { label: string; value: ReactNode }[];
 }
+
 export type DecisionAnswer = { option: string } | { text: string } | "approve" | "decline";
-export interface DecisionCardLabels {
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface DecisionCardLabels extends DataStateLabels {
   needsYou: string;
   later: string;
   show: string;
@@ -54,16 +74,38 @@ export interface DecisionCardLabels {
   waiting: (count: number) => string;
   of: (index: number, count: number) => string;
 }
-export interface DecisionCardProps extends Omit<ComponentProps<"div">, "children"> {
-  decisions: readonly Decision[];
+
+export interface DecisionCardBaseProps
+  extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  /** 作答回调；未提供时选项、审批与自定义回答只读不可提交 */
   onDecide?: (id: string, answer: DecisionAnswer) => void;
+  /** 用户点击 Later / 按 Escape 折叠卡片时回传当前问题 ID */
   onLater?: (id: string) => void;
+  /** 受控的折叠状态 */
+  folded?: boolean;
+  /** 非受控的初始折叠状态 */
   defaultFolded?: boolean;
+  onFoldedChange?: (folded: boolean) => void;
+  /** 受控的当前问题 ID */
+  activeId?: string;
+  /** 非受控的初始问题 ID */
+  defaultActiveId?: string;
+  onActiveIdChange?: (id: string) => void;
+  /** 受控的已作答问题 ID；已作答的问题不再展示 */
+  answered?: readonly string[];
+  /** 非受控的初始已作答 ID */
+  defaultAnswered?: readonly string[];
+  onAnsweredChange?: (ids: readonly string[]) => void;
+  /** 改变数值时展开卡片并聚焦当前选项 */
   reveal?: number;
+  /** 覆盖组件内部文案 */
   labels?: Partial<DecisionCardLabels>;
 }
+
+export type DecisionCardProps<TSource = DecisionCardItem[]> = DecisionCardBaseProps &
+  DataSourceProps<DecisionCardItem[], TSource>;
 interface ChoiceProps {
-  decision: Decision;
+  decision: DecisionCardItem;
   labels: DecisionCardLabels;
   draft: string;
   update: (text: string) => void;
@@ -277,7 +319,11 @@ function DecisionChoices(props: ChoiceProps) {
     </div>
   );
 }
-const defaultLabels: DecisionCardLabels = {
+export const DEFAULT_DECISION_CARD_LABELS: DecisionCardLabels = {
+  loading: "Loading decisions",
+  empty: "No decisions waiting",
+  error: "Couldn't load decisions",
+  retry: "Retry",
   needsYou: "Needs you",
   later: "Later",
   show: "Show",
@@ -292,6 +338,125 @@ const defaultLabels: DecisionCardLabels = {
   of: (i, n) => `${i} of ${n}`,
 };
 
+/** 受控 / 非受控二合一：传入 value 时以它为准，否则使用内部状态；变更总是回调 onChange */
+function useControlled<T>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange: ((next: T) => void) | undefined,
+) {
+  const [inner, setInner] = useState(defaultValue);
+  const current = value === undefined ? inner : value;
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [current, set] as const;
+}
+/** 折叠状态与焦点：展开、折叠、外部唤起与外部移除问题时把焦点放到合适的位置 */
+function useCardFocus(id: string | undefined, props: DecisionCardBaseProps) {
+  const [folded, setFolded] = useControlled(
+    props.folded,
+    props.defaultFolded ?? false,
+    props.onFoldedChange,
+  );
+  const body = useRef<HTMLDivElement>(null);
+  const request = useRef(false);
+  const within = useRef(false);
+  const previous = useRef({ id, reveal: props.reveal });
+  const { reveal } = props;
+  useLayoutEffect(() => {
+    const showing = previous.current.reveal !== reveal;
+    const removed =
+      previous.current.id !== id && within.current && document.activeElement === document.body;
+    previous.current = { id, reveal };
+    if (showing && folded) {
+      request.current = true;
+      setFolded(false);
+      return;
+    }
+    if ([showing, request.current, removed].includes(true)) {
+      request.current = false;
+      const target = folded ? "button" : '[role=option][tabindex="0"],input';
+      body.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+    }
+    // setFolded 每次渲染都是新函数，只在问题、折叠或唤起变化时运行
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, folded, reveal]);
+  const toggle = () => {
+    request.current = true;
+    setFolded(!folded);
+  };
+  const requestFocus = () => {
+    request.current = true;
+  };
+  const container = {
+    ref: body,
+    onFocusCapture: () => {
+      within.current = true;
+    },
+    onBlurCapture: (event: FocusEvent<HTMLDivElement>) => {
+      within.current = event.currentTarget.contains(event.relatedTarget);
+    },
+  };
+  return { container, folded, toggle, requestFocus };
+}
+
+/** 已作答集合：外部移除的问题同时从集合中剔除，保持集合只含现存问题 */
+function useAnswered(items: readonly DecisionCardItem[], props: DecisionCardBaseProps) {
+  const [answered, setAnswered] = useControlled<readonly string[]>(
+    props.answered,
+    props.defaultAnswered ?? [],
+    props.onAnsweredChange,
+  );
+  const open = useMemo(() => items.filter((d) => !answered.includes(d.id)), [items, answered]);
+  return { answered, setAnswered, open };
+}
+
+function useDecisions(items: readonly DecisionCardItem[], props: DecisionCardBaseProps) {
+  const labels: DecisionCardLabels = useMemo(
+    () => ({ ...DEFAULT_DECISION_CARD_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { answered, setAnswered, open } = useAnswered(items, props);
+  const [pageId, setPageId] = useControlled(
+    props.activeId,
+    props.defaultActiveId,
+    props.onActiveIdChange as ((id: string | undefined) => void) | undefined,
+  );
+  const [announcement, announce] = useState("");
+  const index = Math.max(
+    0,
+    open.findIndex((d) => d.id === pageId),
+  );
+  const decision = open[index];
+  const focus = useCardFocus(decision?.id, props);
+  const page = (by: number) => setPageId(open[(index + by + open.length) % open.length]!.id);
+  const answer = (value: DecisionAnswer, name: string) => {
+    if (!decision) return;
+    if (open.length > 1) focus.requestFocus();
+    setAnswered([...answered.filter((id) => items.some((d) => d.id === id)), decision.id]);
+    const following = (open[index + 1] ?? open[index - 1])?.id;
+    if (following) setPageId(following);
+    announce(`${name}. ${labels.waiting(open.length - 1)}`);
+    props.onDecide?.(decision.id, value);
+  };
+  const later = () => {
+    if (!decision) return;
+    focus.toggle();
+    announce(`${labels.later}. ${labels.waiting(open.length)}`);
+    props.onLater?.(decision.id);
+  };
+  return {
+    labels,
+    focus,
+    decision,
+    answer,
+    announcement,
+    header: { task: decision?.task, labels, index, count: open.length, page, later },
+  };
+}
+const EMPTY: readonly DecisionCardItem[] = [];
+
 interface CardHeaderProps {
   task?: string;
   labels: DecisionCardLabels;
@@ -302,7 +467,10 @@ interface CardHeaderProps {
 }
 function CardHeader({ task, labels, index, count, page, later }: CardHeaderProps) {
   return (
-    <div className="flex min-w-0 items-center gap-1 px-1.5 pt-1.5 pb-1 text-xs text-muted-foreground">
+    <div
+      data-slot="decision-card-header"
+      className="flex min-w-0 items-center gap-1 px-1.5 pt-1.5 pb-1 text-xs text-muted-foreground"
+    >
       <span className="shrink-0 rounded-sm bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning">
         {labels.needsYou}
       </span>
@@ -337,9 +505,9 @@ function CardHeader({ task, labels, index, count, page, later }: CardHeaderProps
   );
 }
 
-function Question({ decision, id }: { decision: Decision; id: string }) {
+function Question({ decision, id }: { decision: DecisionCardItem; id: string }) {
   return (
-    <div className="px-1.5 py-1">
+    <div data-slot="decision-card-question" className="px-1.5 py-1">
       <div id={id} className="text-sm leading-5 font-medium break-words">
         {decision.question}
       </div>
@@ -357,101 +525,12 @@ function Question({ decision, id }: { decision: Decision; id: string }) {
   );
 }
 
-function useCardFocus(id: string | undefined, defaultFolded: boolean, reveal: number | undefined) {
-  const [folded, fold] = useState(defaultFolded);
-  const body = useRef<HTMLDivElement>(null);
-  const request = useRef(false);
-  const within = useRef(false);
-  const previous = useRef({ id, reveal });
-  useLayoutEffect(() => {
-    const showing = previous.current.reveal !== reveal;
-    const removed =
-      previous.current.id !== id && within.current && document.activeElement === document.body;
-    previous.current = { id, reveal };
-    if (showing && folded) {
-      request.current = true;
-      fold(false);
-      return;
-    }
-    if ([showing, request.current, removed].includes(true)) {
-      request.current = false;
-      const target = folded ? "button" : '[role=option][tabindex="0"],input';
-      const row = body.current?.querySelector<HTMLElement>(target);
-      row?.focus({ preventScroll: true });
-    }
-  }, [id, folded, reveal]);
-  function toggle() {
-    request.current = true;
-    fold(!folded);
-  }
-  function requestFocus() {
-    request.current = true;
-  }
-  const container = {
-    ref: body,
-    onFocusCapture: () => {
-      within.current = true;
-    },
-    onBlurCapture: (event: React.FocusEvent<HTMLDivElement>) => {
-      within.current = event.currentTarget.contains(event.relatedTarget);
-    },
-  };
-  return { container, folded, toggle, requestFocus };
-}
-
-function useDecisions({
-  decisions,
-  onDecide,
-  onLater,
-  reveal,
-  defaultFolded = false,
-  labels: custom,
-}: DecisionCardProps) {
-  const labels = { ...defaultLabels, ...custom };
-  const [answered, setAnswered] = useState<string[]>([]);
-  const [pageId, setPageId] = useState<string>();
-  const [announcement, announce] = useState("");
-  const open = decisions.filter((d) => !answered.includes(d.id));
-  const index = Math.max(
-    0,
-    open.findIndex((d) => d.id === pageId),
-  );
-  const decision = open[index];
-  const focus = useCardFocus(decision?.id, defaultFolded, reveal);
-  const retained = answered.filter((id) => decisions.some((d) => d.id === id));
-  if (retained.length !== answered.length) setAnswered(retained);
-  function page(by: number) {
-    setPageId(open[(index + by + open.length) % open.length]!.id);
-  }
-  function answer(value: DecisionAnswer, name: string) {
-    if (!decision) return;
-    if (open.length > 1) focus.requestFocus();
-    setAnswered([...answered, decision.id]);
-    setPageId((open[index + 1] ?? open[index - 1])?.id);
-    announce(`${name}. ${labels.waiting(open.length - 1)}`);
-    onDecide?.(decision.id, value);
-  }
-  function later() {
-    if (!decision) return;
-    focus.toggle();
-    announce(`${labels.later}. ${labels.waiting(open.length)}`);
-    onLater?.(decision.id);
-  }
-  return {
-    labels,
-    focus,
-    decision,
-    answer,
-    announcement,
-    header: { task: decision?.task, labels, index, count: open.length, page, later },
-  };
-}
-
 interface ExpandedProps {
-  decision: Decision;
+  decision: DecisionCardItem;
   header: CardHeaderProps;
   reveal?: number;
-  answer: (choice: DecisionAnswer, name: string) => void;
+  /** 未提供 onDecide 时为 undefined，不渲染作答入口 */
+  answer?: (choice: DecisionAnswer, name: string) => void;
   folded: boolean;
   toggle: () => void;
 }
@@ -461,7 +540,10 @@ function CardPanel({ decision, header, reveal, answer, folded, toggle }: Expande
   const id = useId();
   if (folded)
     return (
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-muted-foreground">
+      <div
+        data-slot="decision-card-folded"
+        className="flex items-center justify-between gap-2 px-3 py-1.5 text-muted-foreground"
+      >
         <span>{labels.waiting(header.count)}</span>
         <button type="button" className={cardAction} onClick={toggle}>
           {labels.show}
@@ -477,69 +559,127 @@ function CardPanel({ decision, header, reveal, answer, folded, toggle }: Expande
     >
       <CardHeader {...header} />
       <Question id={id} decision={decision} />
-      <DecisionChoices
-        key={decision.id}
-        decision={decision}
-        labels={labels}
-        draft={drafts.get(decision.id) ?? ""}
-        update={(text) => setDrafts(new Map(drafts).set(decision.id, text))}
-        answer={(choice, name) => {
-          if (drafts.has(decision.id)) {
-            const next = new Map(drafts);
-            next.delete(decision.id);
-            setDrafts(next);
-          }
-          answer(choice, name);
-        }}
-      />
+      {answer && (
+        <DecisionChoices
+          key={decision.id}
+          decision={decision}
+          labels={labels}
+          draft={drafts.get(decision.id) ?? ""}
+          update={(text) => setDrafts(new Map(drafts).set(decision.id, text))}
+          answer={(choice, name) => {
+            if (drafts.has(decision.id)) {
+              const next = new Map(drafts);
+              next.delete(decision.id);
+              setDrafts(next);
+            }
+            answer(choice, name);
+          }}
+        />
+      )}
     </fieldset>
   );
 }
 
-export function DecisionCard(props: DecisionCardProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: DecisionCardProps<TSource>) {
   const {
-    decisions,
-    onDecide,
-    onLater,
-    labels: custom,
-    defaultFolded,
-    reveal,
-    className,
-    ...root
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    onDecide: _onDecide,
+    onLater: _onLater,
+    folded: _folded,
+    defaultFolded: _defaultFolded,
+    onFoldedChange: _onFoldedChange,
+    activeId: _activeId,
+    defaultActiveId: _defaultActiveId,
+    onActiveIdChange: _onActiveIdChange,
+    answered: _answered,
+    defaultAnswered: _defaultAnswered,
+    onAnsweredChange: _onAnsweredChange,
+    reveal: _reveal,
+    labels: _labels,
+    className: _className,
+    ...rest
   } = props;
-  const { focus, decision, announcement, header, answer } = useDecisions({
-    decisions,
-    onDecide,
-    onLater,
-    labels: custom,
-    defaultFolded,
-    reveal,
-  });
+  return rest;
+}
+
+function DecisionPanelShell({
+  focus,
+  decision,
+  header,
+  reveal,
+  answer,
+}: {
+  focus: ReturnType<typeof useDecisions>["focus"];
+  decision: DecisionCardItem;
+  header: CardHeaderProps;
+  reveal?: number;
+  answer?: (choice: DecisionAnswer, name: string) => void;
+}) {
+  return (
+    <div
+      {...focus.container}
+      onKeyDownCapture={(e) => {
+        if (e.key !== "Escape" || focus.folded || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        e.stopPropagation();
+        header.later();
+      }}
+    >
+      <CardPanel
+        decision={decision}
+        header={header}
+        reveal={reveal}
+        answer={answer}
+        folded={focus.folded}
+        toggle={focus.toggle}
+      />
+    </div>
+  );
+}
+
+export function DecisionCard<TSource = DecisionCardItem[]>(props: DecisionCardProps<TSource>) {
+  const items = useAdaptedData(props) ?? EMPTY;
+  const { focus, decision, announcement, header, answer, labels } = useDecisions(items, props);
+  const status = resolveDataStatus(props.status, !decision);
   return (
     <>
-      {decision && (
-        <div {...root} data-slot="decision-card" className={cn(decisionCardVariants, className)}>
-          <style>{cardMotion}</style>
-          <div
-            {...focus.container}
-            onKeyDownCapture={(e) => {
-              if (e.key !== "Escape" || focus.folded || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              e.stopPropagation();
-              header.later();
-            }}
-          >
-            <CardPanel
+      <div
+        {...nativeDivProps(props)}
+        data-slot="decision-card"
+        data-status={status}
+        aria-busy={status === "loading" || undefined}
+        className={cn(decisionCardVariants, props.className)}
+      >
+        <style>{cardMotion}</style>
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
+          skeletonRows={3}
+        >
+          {decision && (
+            <DecisionPanelShell
+              focus={focus}
               decision={decision}
               header={header}
-              reveal={reveal}
-              answer={answer}
-              folded={focus.folded}
-              toggle={focus.toggle}
+              reveal={props.reveal}
+              answer={props.onDecide ? answer : undefined}
             />
-          </div>
-        </div>
-      )}
+          )}
+        </DataState>
+      </div>
       <output className="sr-only" aria-atomic="true">
         {announcement}
       </output>

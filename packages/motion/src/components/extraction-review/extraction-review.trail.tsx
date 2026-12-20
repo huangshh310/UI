@@ -1,11 +1,16 @@
 /**
- * ExtractionReview 的「Where it came from」轨迹：输入来源、原文引用或外部调用链。
+ * ExtractionReview 的来源轨迹：输入来源、原文引用或外部调用链。
  */
 import { Code2 } from "lucide-react";
 import { cn } from "@matt-ui/utils";
 import { ExrLogo, ExrModelMark } from "./extraction-review.parts.js";
 import { exrSourceName, type ExrFieldKind } from "./extraction-review.model.js";
-import type { ReviewDoc, ReviewField, ReviewModel } from "./extraction-review.types.js";
+import type {
+  ExtractionReviewLabels,
+  ReviewDoc,
+  ReviewField,
+  ReviewModel,
+} from "./extraction-review.types.js";
 import {
   exrCall,
   exrDot,
@@ -20,18 +25,20 @@ export const ExrOriginTrail = ({
   model,
   field,
   kind,
+  labels,
 }: {
   doc: ReviewDoc;
   model: ReviewModel;
   field: ReviewField;
   kind: ExrFieldKind;
+  labels: ExtractionReviewLabels;
 }) => {
   if (kind === "empty") {
     return (
       <>
-        <p className={exrLabel}>Where it came from</p>
+        <p className={exrLabel}>{labels.whereItCameFrom}</p>
         <p className="m-0 mt-1.5 text-xs leading-[1.55] text-muted-foreground">
-          Not in the input and not looked up – left empty instead of guessed.
+          {labels.emptyExplanation}
         </p>
       </>
     );
@@ -39,28 +46,34 @@ export const ExrOriginTrail = ({
 
   return (
     <>
-      <p className={exrLabel}>Where it came from</p>
+      <p className={exrLabel}>{labels.whereItCameFrom}</p>
       <ol className={exrTrail}>
         {kind === "lookup" ? (
-          <LookupTrail model={model} field={field} />
+          <LookupTrail model={model} field={field} labels={labels} />
         ) : (
-          <InputTrail doc={doc} field={field} />
+          <InputTrail doc={doc} field={field} labels={labels} />
         )}
       </ol>
     </>
   );
 };
 
-function LookupTrail({ model, field }: { model: ReviewModel; field: ReviewField }) {
+function LookupTrail({
+  model,
+  field,
+  labels,
+}: {
+  model: ReviewModel;
+  field: ReviewField;
+  labels: ExtractionReviewLabels;
+}) {
   return (
     <>
       <li className={exrTrailItem}>
         <span className={exrDot}>
           <ExrModelMark id={model.id} />
         </span>
-        <span className={exrStep}>
-          <b className="font-medium text-foreground">{model.name}</b> looked it up
-        </span>
+        <span className={exrStep}>{labels.modelLookedUp(model.name)}</span>
       </li>
       {field.from?.call ? (
         <li className={exrTrailItem}>
@@ -76,8 +89,11 @@ function LookupTrail({ model, field }: { model: ReviewModel; field: ReviewField 
         <li className={exrTrailItem}>
           <ExrLogo logo={field.from.logo} className={exrDot} />
           <span className={exrStep} title={field.from.record}>
-            <b className="font-medium text-foreground">{field.from.source}</b>
-            {field.from.record ? ` returned ${field.from.record}` : null}
+            {field.from.record ? (
+              labels.sourceReturned(field.from.source, field.from.record)
+            ) : (
+              <b className="font-medium text-foreground">{field.from.source}</b>
+            )}
           </span>
         </li>
       ) : null}
@@ -85,8 +101,16 @@ function LookupTrail({ model, field }: { model: ReviewModel; field: ReviewField 
   );
 }
 
-function InputTrail({ field, doc }: { field: ReviewField; doc: ReviewDoc }) {
-  const sourceName = exrSourceName(field, doc);
+function InputTrail({
+  field,
+  doc,
+  labels,
+}: {
+  field: ReviewField;
+  doc: ReviewDoc;
+  labels: ExtractionReviewLabels;
+}) {
+  const sourceName = exrSourceName(field, doc, labels.defaultSourceName);
   return (
     <>
       <li className={exrTrailItem}>

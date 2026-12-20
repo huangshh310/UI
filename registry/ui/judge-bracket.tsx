@@ -1,6 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * JudgeBracket：淘汰赛评审对阵图。候选方案、裁决与评审进度由使用者经 data（可配合 adapter）提供，
+ * 组件负责渲染晋级路径、对决详情、加载 / 空 / 错误状态与采用回调；固定查看的场次支持受控与非受控。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, GitMerge, LoaderCircle, Trophy } from "lucide-react";
 import {
@@ -104,21 +118,73 @@ export interface JudgeVerdict {
   scores?: readonly [number, number];
 }
 
-export interface JudgeBracketProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：候选方案、已收到的裁决与正在评审的场次 */
+export interface JudgeBracketData {
   /** 2、4、8 或 16 份方案，首轮相邻配对 */
   contenders: readonly Contender[];
   /** 按从零开始的「轮次:场次」索引，例如 0:2 */
   verdicts?: Readonly<Record<string, JudgeVerdict>>;
+  /** 正在评审的场次键 */
   judging?: string;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface JudgeBracketLabels extends DataStateLabels {
+  /** 默认标题 */
+  title: string;
+  /** 按本轮参赛方案数（16/8/4/2）命名轮次 */
+  stage: (size: number) => string;
+  /** 非决赛场次名称；index 从 0 开始 */
+  match: (stage: string, index: number) => string;
+  judgingBadge: string;
+  champion: (name: string) => string;
+  progress: (stage: string, completed: number, total: number) => string;
+  board: (count: number, judge?: string) => string;
+  detail: string;
+  pending: string;
+  waitingPrevious: string;
+  won: string;
+  judgingBy: (judge?: string) => string;
+  notJudged: string;
+  judged: (judge?: string) => string;
+  pick: (name: string) => string;
+  srWinner: (name: string) => string;
+  srJudging: string;
+  /** 候选数量不是 2、4、8、16 时的提示 */
+  invalidCount: (count: number) => string;
+}
+
+export interface JudgeBracketBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 顶部标题，默认取 labels.title */
+  title?: string;
+  /** 评审者名称 */
   judge?: string;
+  /** 显示在标题旁的共同任务 */
   task?: string;
+  /** 受控的固定查看场次键；null 表示跟随当前评审 */
+  selectedMatch?: string | null;
+  /** 非受控的初始固定查看场次键 */
+  defaultSelectedMatch?: string | null;
+  /** 固定或取消固定查看场次时触发 */
+  onSelectedMatchChange?: (key: string | null) => void;
+  /** 覆盖得分格式，默认保留一位小数 */
+  formatScore?: (score: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<JudgeBracketLabels>;
+  /** 提供后决赛详情显示采用按钮，点击时回传原始获胜方案 */
   onPick?: (winner: Contender) => void;
 }
+
+export type JudgeBracketProps<TSource = JudgeBracketData> = JudgeBracketBaseProps &
+  DataSourceProps<JudgeBracketData, TSource>;
 interface BoardProps extends BracketModel {
   selected: BracketMatch;
   pinned: boolean;
   label: string;
   detailsId: string;
+  labels: JudgeBracketLabels;
+  formatScore: (score: number) => string;
   onSelect: (match: BracketMatch | null) => void;
 }
 
@@ -165,7 +231,13 @@ function Connections({ match, champion }: { match: BracketMatch; champion?: Cont
   );
 }
 
-function Result({ match, side }: { match: BracketMatch; side: number }) {
+interface SeatProps {
+  match: BracketMatch;
+  side: number;
+  board: BoardProps;
+}
+
+function Result({ match, side, board }: SeatProps) {
   const won = match.pair[side] === match.winner;
   const score = match.verdict?.scores?.[side];
   return (
@@ -180,7 +252,7 @@ function Result({ match, side }: { match: BracketMatch; side: number }) {
       )}
       {score != null && (
         <span data-slot="judge-score" className="shrink-0 text-xs tabular-nums">
-          {score.toFixed(1)}
+          {board.formatScore(score)}
         </span>
       )}
       {won && !match.final && (
@@ -195,12 +267,12 @@ function Result({ match, side }: { match: BracketMatch; side: number }) {
   );
 }
 
-function Seat({ match, side }: { match: BracketMatch; side: number }) {
+function Seat({ match, side, board }: SeatProps) {
   const entry = match.pair[side];
   if (!entry)
     return (
       <span className="h-[40px] w-full min-w-0 rounded-xl border border-dashed border-input/45 bg-muted/30">
-        <span className="sr-only">待定</span>
+        <span className="sr-only">{board.labels.pending}</span>
       </span>
     );
   const won = entry === match.winner;
@@ -228,7 +300,7 @@ function Seat({ match, side }: { match: BracketMatch; side: number }) {
       <span data-slot="judge-name" title={entry.name} className="min-w-0 flex-1 truncate">
         {entry.name}
       </span>
-      <Result match={match} side={side} />
+      <Result match={match} side={side} board={board} />
     </span>
   );
 }
@@ -262,9 +334,13 @@ function Match({ match, board }: { match: BracketMatch; board: BoardProps }) {
         }}
       >
         <span className="sr-only">{match.label}，</span>
-        <Seat match={match} side={0} /> <Seat match={match} side={1} />
+        <Seat match={match} side={0} board={board} /> <Seat match={match} side={1} board={board} />
         <span className="sr-only">
-          {match.winner ? `，${match.winner.name} 获胜` : match.judging ? "，评审中" : ""}
+          {match.winner
+            ? board.labels.srWinner(match.winner.name)
+            : match.judging
+              ? board.labels.srJudging
+              : ""}
         </span>
         {!match.final && <Connections match={match} champion={board.champion} />}
       </button>
@@ -305,12 +381,16 @@ function BracketBoard(board: BoardProps) {
     </fieldset>
   );
 }
-interface DetailProps extends Pick<JudgeBracketProps, "judge" | "onPick"> {
+interface DetailProps extends Pick<JudgeBracketBaseProps, "judge" | "onPick"> {
   id: string;
   match: BracketMatch;
+  labels: JudgeBracketLabels;
+  formatScore: (score: number) => string;
 }
 
-function Answer({ match, side }: { match: BracketMatch; side: number }) {
+type AnswerProps = Pick<DetailProps, "match" | "labels" | "formatScore"> & { side: number };
+
+function Answer({ match, side, labels, formatScore }: AnswerProps) {
   const entry = match.pair[side];
   const won = match.winner && match.winner === entry;
   const score = match.verdict?.scores?.[side];
@@ -322,20 +402,20 @@ function Answer({ match, side }: { match: BracketMatch; side: number }) {
           (!match.winner || won) && "text-foreground",
         )}
       >
-        <AnswerName entry={entry} />
+        <AnswerName entry={entry} labels={labels} />
         {won && (
           <span className="shrink-0 rounded-sm bg-trail/10 px-1.5 text-[11px] text-trail-strong">
-            胜出
+            {labels.won}
           </span>
         )}
-        {score != null && <span className="shrink-0 tabular-nums">{score.toFixed(1)}</span>}
+        {score != null && <span className="shrink-0 tabular-nums">{formatScore(score)}</span>}
       </div>
-      <AnswerBody entry={entry} />
+      <AnswerBody entry={entry} labels={labels} />
     </div>
   );
 }
 
-function AnswerName({ entry }: { entry?: Contender }) {
+function AnswerName({ entry, labels }: { entry?: Contender; labels: JudgeBracketLabels }) {
   return (
     <>
       {entry?.icon != null && (
@@ -343,13 +423,13 @@ function AnswerName({ entry }: { entry?: Contender }) {
           {entry.icon}
         </span>
       )}
-      <span className="min-w-0 flex-1">{entry?.name ?? "待定"}</span>
+      <span className="min-w-0 flex-1">{entry?.name ?? labels.pending}</span>
     </>
   );
 }
 
-function AnswerBody({ entry }: { entry?: Contender }) {
-  if (!entry) return <div className="mt-1">等待上一轮评审结果。</div>;
+function AnswerBody({ entry, labels }: { entry?: Contender; labels: JudgeBracketLabels }) {
+  if (!entry) return <div className="mt-1">{labels.waitingPrevious}</div>;
   return (
     <>
       {entry.meta != null && <div className="mt-0.5 text-[11.5px]">{entry.meta}</div>}
@@ -372,19 +452,19 @@ function observeAnswers(content: HTMLDivElement | null) {
   return () => observer.disconnect();
 }
 
-function judgmentStatus(match: BracketMatch, judge?: string) {
-  if (match.judging) return `${judge ?? "评审员"}正在评审…`;
-  if (!match.winner) return "尚未评审";
-  return judge ? `由${judge}评审` : "已评审";
+function judgmentStatus(match: BracketMatch, labels: JudgeBracketLabels, judge?: string) {
+  if (match.judging) return labels.judgingBy(judge);
+  if (!match.winner) return labels.notJudged;
+  return labels.judged(judge);
 }
 
-function BracketDetail({ match, judge, id, onPick }: DetailProps) {
+function BracketDetail({ match, judge, id, onPick, labels, formatScore }: DetailProps) {
   const { winner, verdict } = match;
   return (
     <section
       id={id}
       data-slot="judge-detail"
-      aria-label="对决详情"
+      aria-label={labels.detail}
       aria-live="polite"
       aria-atomic="true"
       className="mt-4 grid grid-cols-1 items-start overflow-clip rounded-2xl bg-card shadow-xs ring-1 ring-border"
@@ -392,15 +472,17 @@ function BracketDetail({ match, judge, id, onPick }: DetailProps) {
       <div ref={observeAnswers} className="min-w-0 px-3.5 py-3">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-2">
           <span className="font-medium">{match.label}</span>
-          <span className="text-xs text-muted-foreground">{judgmentStatus(match, judge)}</span>
+          <span className="text-xs text-muted-foreground">
+            {judgmentStatus(match, labels, judge)}
+          </span>
         </div>
         <div
           key={match.key}
           data-slot="judge-answers"
           className="grid min-w-0 grid-cols-1 gap-2 @min-[460px]/judge:grid-cols-2"
         >
-          <Answer match={match} side={0} />
-          <Answer match={match} side={1} />
+          <Answer match={match} side={0} labels={labels} formatScore={formatScore} />
+          <Answer match={match} side={1} labels={labels} formatScore={formatScore} />
         </div>
         {verdict?.reason != null && (
           <div className="mt-2.5 text-[12.5px] leading-[18px] whitespace-pre-wrap text-muted-foreground">
@@ -410,7 +492,7 @@ function BracketDetail({ match, judge, id, onPick }: DetailProps) {
         {match.final && winner && onPick && (
           <div className="mt-2.5 flex justify-end">
             <button type="button" className={bracketPick} onClick={() => onPick(winner)}>
-              采用{winner.name}
+              {labels.pick(winner.name)}
             </button>
           </div>
         )}
@@ -418,6 +500,40 @@ function BracketDetail({ match, judge, id, onPick }: DetailProps) {
     </section>
   );
 }
+const STAGE_NAMES: Record<number, string> = {
+  16: "八分之一决赛",
+  8: "四分之一决赛",
+  4: "半决赛",
+  2: "决赛",
+};
+
+export const DEFAULT_JUDGE_BRACKET_LABELS: JudgeBracketLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无候选方案",
+  title: "评审",
+  stage: (size) => STAGE_NAMES[size] ?? `${size} 强`,
+  match: (stage, index) => `${stage} ${index + 1}`,
+  judgingBadge: "评审中",
+  champion: (name) => `${name} 获胜`,
+  progress: (stage, completed, total) => `${stage} · ${completed}/${total}`,
+  board: (count, judge) => `${count} 份候选方案${judge ? `，由${judge}评审` : ""}`,
+  detail: "对决详情",
+  pending: "待定",
+  waitingPrevious: "等待上一轮评审结果。",
+  won: "胜出",
+  judgingBy: (judge) => `${judge ?? "评审员"}正在评审…`,
+  notJudged: "尚未评审",
+  judged: (judge) => (judge ? `由${judge}评审` : "已评审"),
+  pick: (name) => `采用${name}`,
+  srWinner: (name) => `，${name} 获胜`,
+  srJudging: "，评审中",
+  invalidCount: () => "请提供 2、4、8 或 16 份候选方案。",
+};
+
+const VALID_SIZES = new Set([2, 4, 8, 16]);
+
+const isValidBracketSize = (count: number) => VALID_SIZES.has(count);
+
 interface BracketMatch {
   key: string;
   round: number;
@@ -438,13 +554,6 @@ interface BracketModel {
   champion?: Contender;
 }
 
-const stages: Record<number, string> = {
-  16: "八分之一决赛",
-  8: "四分之一决赛",
-  4: "半决赛",
-  2: "决赛",
-};
-
 function resolveMatch(
   pair: BracketMatch["pair"],
   verdict: JudgeVerdict | undefined,
@@ -456,14 +565,15 @@ function resolveMatch(
 }
 
 function buildMatch(
-  { contenders, verdicts, judging }: JudgeBracketProps,
+  { contenders, verdicts, judging }: JudgeBracketData,
+  labels: Pick<JudgeBracketLabels, "stage" | "match">,
   round: number,
   index: number,
   previous?: BracketMatch[],
 ): BracketMatch {
   const key = `${round}:${index}`;
   const size = contenders.length / 2 ** round;
-  const stage = stages[size]!;
+  const stage = labels.stage(size);
   const slot = (i: number) => (previous ? previous[i]?.winner : contenders[i]);
   const pair = [slot(2 * index), slot(2 * index + 1)] as const;
   const result = verdicts && Object.hasOwn(verdicts, key) ? verdicts[key] : undefined;
@@ -474,21 +584,24 @@ function buildMatch(
     stage,
     pair,
     final: size === 2,
-    label: size === 2 ? stage : `${stage} ${index + 1}`,
+    label: size === 2 ? stage : labels.match(stage, index),
     ...resolveMatch(pair, result, judging === key),
   };
 }
 
-function buildBracket(props: JudgeBracketProps): BracketModel | null {
-  const { contenders } = props;
-  if (!Object.hasOwn(stages, contenders.length)) return null;
+function buildBracket(
+  data: JudgeBracketData,
+  labels: Pick<JudgeBracketLabels, "stage" | "match">,
+): BracketModel | null {
+  const { contenders } = data;
+  if (!isValidBracketSize(contenders.length)) return null;
   const rounds: BracketMatch[][] = [];
   let completed = 0;
   let current: BracketMatch | undefined;
   for (let size = contenders.length, round = 0; size > 1; size /= 2, round++) {
     const matches: BracketMatch[] = [];
     for (let index = 0; index < size / 2; index++) {
-      const match = buildMatch(props, round, index, rounds[round - 1]);
+      const match = buildMatch(data, labels, round, index, rounds[round - 1]);
       matches.push(match);
       if (match.winner) completed++;
       else if (!current || match.judging) current = match;
@@ -513,92 +626,178 @@ function adjacentMatch({ round, index }: BracketMatch, key: string) {
       return null;
   }
 }
-interface HeaderProps extends Pick<JudgeBracketProps, "title" | "task"> {
-  bracket: BracketModel;
+const defaultFormatScore = (score: number) => score.toFixed(1);
+
+interface HeaderProps extends Pick<JudgeBracketBaseProps, "title" | "task"> {
+  bracket: BracketModel | null;
   total: number;
+  labels: JudgeBracketLabels;
 }
 
-function BracketHeader({ title = "评审", task, bracket, total }: HeaderProps) {
+function HeaderProgress({
+  bracket,
+  total,
+  labels,
+}: Required<Pick<HeaderProps, "labels">> & {
+  bracket: BracketModel;
+  total: number;
+}) {
   const { champion, current, completed } = bracket;
   return (
-    <div className="mb-3 flex min-w-0 items-center gap-2">
+    <output className="ml-auto flex max-w-[65%] shrink-0 items-center gap-2.5 text-xs text-muted-foreground">
+      {current.judging && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-trail/10 px-1.5 py-0.5 text-[11px] leading-4 text-trail-strong">
+          <LoaderCircle
+            aria-hidden="true"
+            size={11}
+            className="animate-spin [animation-duration:calc(3*var(--ui-duration-slow))] motion-reduce:animate-none"
+          />
+          {labels.judgingBadge}
+        </span>
+      )}
+      <span className="min-w-0 truncate tabular-nums" title={champion?.name}>
+        {champion
+          ? labels.champion(champion.name)
+          : labels.progress(current.stage, completed, total)}
+      </span>
+    </output>
+  );
+}
+
+function BracketHeader({ title, task, bracket, total, labels }: HeaderProps) {
+  const heading = title ?? labels.title;
+  return (
+    <div data-slot="judge-header" className="mb-3 flex min-w-0 items-center gap-2">
       <GitMerge aria-hidden="true" size={16} className="shrink-0 rotate-90 text-muted-foreground" />
-      <h2 className="m-0 min-w-0 truncate text-[13px] leading-5 font-semibold" title={title}>
-        {title}
+      <h2 className="m-0 min-w-0 truncate text-[13px] leading-5 font-semibold" title={heading}>
+        {heading}
       </h2>
       {task && (
         <span title={task} className="min-w-0 flex-1 truncate text-muted-foreground">
           {task}
         </span>
       )}
-      <output className="ml-auto flex max-w-[65%] shrink-0 items-center gap-2.5 text-xs text-muted-foreground">
-        {current.judging && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-trail/10 px-1.5 py-0.5 text-[11px] leading-4 text-trail-strong">
-            <LoaderCircle
-              aria-hidden="true"
-              size={11}
-              className="animate-spin [animation-duration:calc(3*var(--ui-duration-slow))] motion-reduce:animate-none"
-            />
-            评审中
-          </span>
-        )}
-        <span className="min-w-0 truncate tabular-nums" title={champion?.name}>
-          {champion ? `${champion.name} 获胜` : `${current.stage} · ${completed}/${total}`}
-        </span>
-      </output>
+      {bracket && <HeaderProgress bracket={bracket} total={total} labels={labels} />}
     </div>
   );
 }
 
-function useBracket({ contenders, verdicts, judging }: JudgeBracketProps) {
-  const [pin, setPin] = useState<Pick<BracketMatch, "round" | "index"> | null>(null);
-  const bracket = useMemo(
-    () => buildBracket({ contenders, verdicts, judging }),
-    [contenders, verdicts, judging],
-  );
-  const match = pin && bracket?.rounds[pin.round]?.[pin.index];
+function useSelectedMatch(props: JudgeBracketBaseProps, bracket: BracketModel | null) {
+  const { selectedMatch, defaultSelectedMatch, onSelectedMatchChange } = props;
+  const [inner, setInner] = useState<string | null>(defaultSelectedMatch ?? null);
+  const key = selectedMatch === undefined ? inner : selectedMatch;
+  const match = key ? bracket?.rounds.flat().find((item) => item.key === key) : undefined;
   const pinned = match?.pair.some(Boolean) ? match : undefined;
   const select = (next: BracketMatch | null) => {
-    setPin(next && next !== pinned ? { round: next.round, index: next.index } : null);
+    const value = next && next !== pinned ? next.key : null;
+    if (selectedMatch === undefined) setInner(value);
+    onSelectedMatchChange?.(value);
   };
-  return { bracket, pinned, select };
+  return { pinned, select };
 }
 
-export function JudgeBracket({
-  contenders,
-  verdicts,
-  judging,
-  judge,
-  task,
-  onPick,
-  title,
-  className,
-  ...rest
-}: JudgeBracketProps) {
-  const { bracket, pinned, select } = useBracket({ contenders, verdicts, judging });
+interface ContentProps {
+  props: JudgeBracketBaseProps;
+  data: JudgeBracketData;
+  bracket: BracketModel | null;
+  labels: JudgeBracketLabels;
+}
+
+function BracketContent({ props, data, bracket, labels }: ContentProps) {
+  const { pinned, select } = useSelectedMatch(props, bracket);
   const detailsId = useId();
-  const count = contenders.length;
-  const root = { ...rest, "data-slot": "judge-bracket", className: cn(bracketShell, className) };
-  if (!bracket)
-    return (
-      <div {...root}>
-        <output>请提供 2、4、8 或 16 份候选方案。</output>
-      </div>
-    );
+  const count = data.contenders.length;
+  if (!bracket) return <output>{labels.invalidCount(count)}</output>;
   const selected = pinned ?? bracket.current;
+  const formatScore = props.formatScore ?? defaultFormatScore;
   return (
-    <div {...root}>
-      <style>{bracketStyles}</style>
-      <BracketHeader title={title} task={task} bracket={bracket} total={count - 1} />
+    <>
       <BracketBoard
         {...bracket}
-        label={`${count} 份候选方案${judge ? `，由${judge}评审` : ""}`}
+        label={labels.board(count, props.judge)}
         detailsId={detailsId}
         selected={selected}
         pinned={Boolean(pinned)}
+        labels={labels}
+        formatScore={formatScore}
         onSelect={select}
       />
-      <BracketDetail id={detailsId} match={selected} judge={judge} onPick={onPick} />
+      <BracketDetail
+        id={detailsId}
+        match={selected}
+        judge={props.judge}
+        labels={labels}
+        formatScore={formatScore}
+        onPick={props.onPick}
+      />
+    </>
+  );
+}
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: JudgeBracketProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    judge: _judge,
+    task: _task,
+    selectedMatch: _selectedMatch,
+    defaultSelectedMatch: _defaultSelectedMatch,
+    onSelectedMatchChange: _onSelectedMatchChange,
+    formatScore: _formatScore,
+    labels: _labels,
+    onPick: _onPick,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+export function JudgeBracket<TSource = JudgeBracketData>(props: JudgeBracketProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data?.contenders.length);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_JUDGE_BRACKET_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const bracket = useMemo(() => (data ? buildBracket(data, labels) : null), [data, labels]);
+  const settled = status === "success" ? data : undefined;
+  return (
+    <div
+      data-slot="judge-bracket"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(bracketShell, props.className)}
+      {...nativeDivProps(props)}
+    >
+      <style>{bracketStyles}</style>
+      <BracketHeader
+        title={props.title}
+        task={props.task}
+        bracket={settled ? bracket : null}
+        total={(data?.contenders.length ?? 1) - 1}
+        labels={labels}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {settled && (
+          <BracketContent props={props} data={settled} bracket={bracket} labels={labels} />
+        )}
+      </DataState>
     </div>
   );
 }

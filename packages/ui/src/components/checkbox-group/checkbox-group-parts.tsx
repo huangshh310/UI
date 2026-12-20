@@ -4,16 +4,24 @@
 import { Checkbox, CheckboxControl } from "../checkbox/index.js";
 import type { CheckboxGroupOption, CheckboxGroupProps } from "./checkbox-group.types.js";
 
-type SharedControlProps = Pick<CheckboxGroupProps, "size" | "shape" | "tone">;
+type SharedControlProps = Pick<CheckboxGroupProps, "size" | "shape" | "tone" | "readOnly">;
 
 export const ParentCheckbox = ({
   label,
   size,
   shape,
   tone,
+  readOnly,
 }: SharedControlProps & { label: string }) => (
   <label className="inline-flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-foreground select-none">
-    <CheckboxControl parent size={size} shape={shape} tone={tone} slot="checkbox-group-parent" />
+    <CheckboxControl
+      parent
+      size={size}
+      shape={shape}
+      tone={tone}
+      readOnly={readOnly}
+      slot="checkbox-group-parent"
+    />
     {label}
   </label>
 );
@@ -25,6 +33,7 @@ export const CheckboxGroupOptionItem = ({
   size,
   shape,
   tone,
+  readOnly,
 }: SharedControlProps & {
   option: CheckboxGroupOption;
   name?: string;
@@ -50,5 +59,6 @@ export const CheckboxGroupOptionItem = ({
     size={size}
     shape={shape}
     tone={tone}
+    readOnly={readOnly}
   />
 );

@@ -45,12 +45,17 @@ const useReducedMotion = (): boolean =>
     () => false,
   );
 
+const DEFAULT_TURN_CELEBRATION_LABELS = {
+  stepsList: "已完成步骤",
+} as const;
+
 export const TurnCelebration = ({
   turnId,
   completedAt,
   steps,
   variant = "steps",
   durationMs,
+  labels,
   className,
   ...props
 }: TurnCelebrationProps) => {
@@ -63,6 +68,7 @@ export const TurnCelebration = ({
   // 减弱动效：跳过全部庆祝动画，步骤直接呈现完成态（静态帧与动画收尾完全一致）
   const playing = shouldPlay && !reducedMotion;
   const seed = `turn-celebration:${turnId}`;
+  const listLabel = labels?.stepsList ?? DEFAULT_TURN_CELEBRATION_LABELS.stepsList;
 
   return (
     <div
@@ -75,9 +81,9 @@ export const TurnCelebration = ({
       {/* 关键帧样式表：React 按 precedence 去重提升，多实例只保留一份 */}
       <style precedence="matt-ui-turn-celebration">{TURN_CELEBRATION_STYLE_TEXT}</style>
       {variant === "constellation" ? (
-        <ConstellationView steps={steps} playing={playing} seed={seed} />
+        <ConstellationView steps={steps} playing={playing} seed={seed} listLabel={listLabel} />
       ) : (
-        <StepsView steps={steps} playing={playing} seed={seed} />
+        <StepsView steps={steps} playing={playing} seed={seed} listLabel={listLabel} />
       )}
     </div>
   );

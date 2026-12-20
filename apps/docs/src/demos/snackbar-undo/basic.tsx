@@ -3,4 +3,6 @@
  */
 import { SnackbarUndo } from "@matt-ui/ui/catalog";
 
-export const SnackbarUndoBasic = () => <SnackbarUndo fit />;
+const SnackbarUndoBasic = () => <SnackbarUndo fit />;
+
+export default SnackbarUndoBasic;

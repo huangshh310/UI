@@ -3,4 +3,6 @@
  */
 import { TopographicContours } from "@matt-ui/ui/catalog";
 
-export const TopographicContoursBasic = () => <TopographicContours fit />;
+const TopographicContoursBasic = () => <TopographicContours fit />;
+
+export default TopographicContoursBasic;

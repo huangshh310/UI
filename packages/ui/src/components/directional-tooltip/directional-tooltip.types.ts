@@ -36,7 +36,9 @@ export interface DirectionalTooltipProps {
   delay?: number;
   /** 受控显示状态 */
   open?: boolean;
-  /** 状态变更回调 */
+  /** 非受控模式下的初始显示状态 */
+  defaultOpen?: boolean;
+  /** 显示状态变更回调 */
   onOpenChange?: (open: boolean) => void;
   /** 是否显示指示箭头 */
   showArrow?: boolean;

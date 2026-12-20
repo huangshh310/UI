@@ -6,7 +6,7 @@
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, Check, Copy, Eye, EyeOff, Lock, LockOpen, X } from "lucide-react";
 import type { ReactNode } from "react";
-import type { LockInputRadius, LockInputSize } from "./lock-input.types.js";
+import type { LockInputLabels, LockInputRadius, LockInputSize } from "./lock-input.types.js";
 import { lockInputActionVariants } from "./lock-input.variants.js";
 
 const SHORTCUT_CLASSES =
@@ -50,6 +50,7 @@ export const FieldFooter = ({
   showCount,
   length,
   maxLength,
+  formatCount,
 }: {
   id: string;
   error?: string;
@@ -57,6 +58,7 @@ export const FieldFooter = ({
   showCount: boolean;
   length: number;
   maxLength?: number;
+  formatCount: LockInputLabels["count"];
 }) => {
   if (!error && !hint && !showCount) return null;
   const overLimit = maxLength !== undefined && length >= maxLength;
@@ -82,7 +84,7 @@ export const FieldFooter = ({
             overLimit ? "font-medium text-destructive" : "text-muted-foreground",
           )}
         >
-          {maxLength !== undefined ? `${length} / ${maxLength}` : length}
+          {formatCount(length, maxLength)}
         </span>
       )}
     </div>
@@ -93,17 +95,19 @@ const RevealButton = ({
   revealed,
   disabled,
   actionClass,
+  labels,
   onToggle,
 }: {
   revealed: boolean;
   disabled?: boolean;
   actionClass: string;
+  labels: LockInputLabels;
   onToggle: () => void;
 }) => (
   <button
     type="button"
     disabled={disabled}
-    aria-label={revealed ? "隐藏内容" : "显示内容"}
+    aria-label={revealed ? labels.conceal : labels.reveal}
     aria-pressed={revealed}
     onClick={onToggle}
     className={actionClass}
@@ -120,17 +124,19 @@ const CopyButton = ({
   copied,
   disabled,
   actionClass,
+  labels,
   onCopy,
 }: {
   copied: boolean;
   disabled?: boolean;
   actionClass: string;
+  labels: LockInputLabels;
   onCopy: () => void;
 }) => (
   <button
     type="button"
     disabled={disabled}
-    aria-label={copied ? "已复制" : "复制内容"}
+    aria-label={copied ? labels.copied : labels.copy}
     onClick={onCopy}
     className={cn(actionClass, copied && "text-foreground")}
   >
@@ -147,12 +153,14 @@ const LockControl = ({
   lockable,
   disabled,
   actionClass,
+  labels,
   onToggle,
 }: {
   isLocked: boolean;
   lockable: boolean;
   disabled?: boolean;
   actionClass: string;
+  labels: LockInputLabels;
   onToggle: () => void;
 }) => {
   if (lockable) {
@@ -161,7 +169,7 @@ const LockControl = ({
         type="button"
         disabled={disabled}
         aria-pressed={isLocked}
-        aria-label={isLocked ? "解锁编辑" : "锁定为只读"}
+        aria-label={isLocked ? labels.unlock : labels.lock}
         onClick={onToggle}
         className={cn(actionClass, isLocked && "bg-secondary text-foreground hover:bg-accent")}
       >
@@ -197,6 +205,7 @@ export interface TrailingActionsProps {
   copied: boolean;
   shortcut?: string;
   suffix?: ReactNode;
+  labels: LockInputLabels;
   onClear: () => void;
   onToggleReveal: () => void;
   onCopy: () => void;
@@ -209,7 +218,12 @@ export const TrailingActions = (props: TrailingActionsProps) => {
   return (
     <div className="flex shrink-0 items-center gap-1 empty:hidden">
       {props.showClear && (
-        <button type="button" aria-label="清空输入" onClick={props.onClear} className={actionClass}>
+        <button
+          type="button"
+          aria-label={props.labels.clear}
+          onClick={props.onClear}
+          className={actionClass}
+        >
           <X aria-hidden="true" className="size-3.5" />
         </button>
       )}
@@ -218,6 +232,7 @@ export const TrailingActions = (props: TrailingActionsProps) => {
           revealed={props.revealed}
           disabled={props.disabled}
           actionClass={actionClass}
+          labels={props.labels}
           onToggle={props.onToggleReveal}
         />
       )}
@@ -226,6 +241,7 @@ export const TrailingActions = (props: TrailingActionsProps) => {
           copied={props.copied}
           disabled={props.disabled}
           actionClass={actionClass}
+          labels={props.labels}
           onCopy={props.onCopy}
         />
       )}
@@ -236,6 +252,7 @@ export const TrailingActions = (props: TrailingActionsProps) => {
         lockable={props.lockable}
         disabled={props.disabled}
         actionClass={actionClass}
+        labels={props.labels}
         onToggle={props.onToggleLock}
       />
     </div>

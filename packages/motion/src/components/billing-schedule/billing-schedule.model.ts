@@ -1,66 +1,108 @@
 import type {
-  BillingCatalogItem,
   BillingDuration,
   BillingRepeat,
+  BillingScheduleLabels,
   BillingScheduleLine,
   BillingScheduleLineInput,
   BillingTiming,
 } from "./billing-schedule.types.js";
 
-export const DURATION_OPTIONS: readonly {
-  value: BillingDuration;
-  label: string;
-  months: number;
-}[] = [
-  { value: "milestone", label: "里程碑", months: 0 },
-  { value: "1m", label: "1 个月", months: 1 },
-  { value: "3m", label: "3 个月", months: 3 },
-  { value: "6m", label: "6 个月", months: 6 },
-  { value: "12m", label: "12 个月", months: 12 },
-];
+export const DURATION_MONTHS: Record<BillingDuration, number> = {
+  milestone: 0,
+  "1m": 1,
+  "3m": 3,
+  "6m": 6,
+  "12m": 12,
+};
 
-export const REPEAT_OPTIONS: readonly {
-  value: BillingRepeat;
-  label: string;
-  unit: string;
-}[] = [
-  { value: "once", label: "一次性", unit: "/ 次" },
-  { value: "monthly", label: "按月", unit: "/ 月" },
-  { value: "quarterly", label: "按季", unit: "/ 季" },
-  { value: "yearly", label: "按年", unit: "/ 年" },
-];
+export const DURATION_VALUES: readonly BillingDuration[] = ["milestone", "1m", "3m", "6m", "12m"];
+export const REPEAT_VALUES: readonly BillingRepeat[] = ["once", "monthly", "quarterly", "yearly"];
+export const TIMING_VALUES: readonly BillingTiming[] = ["advance", "arrears"];
 
-export const TIMING_OPTIONS: readonly { value: BillingTiming; label: string }[] = [
-  { value: "advance", label: "预付账单" },
-  { value: "arrears", label: "后付账单" },
-];
-
-export const DEFAULT_CATALOG: readonly BillingCatalogItem[] = [
-  { name: "初始化部署费", repeat: "once", price: 4999 },
-  { name: "平台企业版许可", repeat: "monthly", price: 1200 },
-  { name: "高级技术支持", repeat: "monthly", price: 350 },
-  { name: "扩展席位（10 席）", repeat: "monthly", price: 240 },
-  { name: "上线培训工作坊", repeat: "once", price: 1500 },
-];
-
-export const DEFAULT_LINES: readonly BillingScheduleLineInput[] = [
-  {
-    id: "line-setup",
-    kind: "product",
-    name: "初始化部署费",
-    repeat: "once",
-    price: 4999,
-    billed: "advance",
+export const DEFAULT_BILLING_SCHEDULE_LABELS: BillingScheduleLabels = {
+  title: "创建计费排期",
+  phasePlaceholder: "阶段名称",
+  phaseAria: "阶段名称",
+  startDate: "开始日期",
+  selectDate: "选择日期",
+  startDateAria: (formatted) => `开始日期：${formatted}`,
+  duration: "持续周期",
+  durationAria: (label) => `持续周期：${label}`,
+  durationMenuAria: "持续周期选项",
+  calendarDialogAria: "选择开始日期",
+  prevMonth: "上个月",
+  nextMonth: "下个月",
+  calendarMonth: (year, month) => `${year}年${month}月`,
+  weekdays: ["一", "二", "三", "四", "五", "六", "日"],
+  tableAria: "计费明细",
+  colItem: "项目",
+  colRepeat: "重复周期",
+  colPrice: "价格",
+  colAction: "操作",
+  emptyLines: "暂未添加计费项",
+  addProduct: "添加产品",
+  catalogAria: "产品目录",
+  addDiscount: "添加折扣",
+  addMinimum: "添加最低消费",
+  discountLabel: "折扣",
+  discountScope: "整个阶段",
+  discountSuffix: "优惠",
+  discountAria: "阶段折扣百分比",
+  minimumLabel: "最低承诺消费",
+  minimumScope: "每阶段",
+  minimumSuffix: "保底",
+  minimumAria: "最低承诺消费金额",
+  removeItem: (label) => `移除 ${label}`,
+  repeatButtonAria: (name, label) => `${name} 重复周期：${label}`,
+  repeatMenuAria: (name) => `${name} 重复周期选项`,
+  timingButtonAria: (name, label) => `${name} 计费时机：${label}`,
+  timingMenuAria: (name) => `${name} 计费时机选项`,
+  priceAria: (name) => `${name} 价格`,
+  firstInvoice: "首期账单",
+  phaseTotal: "阶段总计",
+  phaseTotalMonths: (months) => `阶段总计（${months} 个月）`,
+  minimumApplies: "适用最低消费",
+  durationLabels: {
+    milestone: "里程碑",
+    "1m": "1 个月",
+    "3m": "3 个月",
+    "6m": "6 个月",
+    "12m": "12 个月",
   },
-];
+  repeatLabels: {
+    once: "一次性",
+    monthly: "按月",
+    quarterly: "按季",
+    yearly: "按年",
+  },
+  repeatUnits: {
+    once: "/ 次",
+    monthly: "/ 月",
+    quarterly: "/ 季",
+    yearly: "/ 年",
+  },
+  timingLabels: {
+    advance: "预付账单",
+    arrears: "后付账单",
+  },
+};
 
-const WEEKDAYS_ZH = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"] as const;
+export interface BillingView {
+  currency: string;
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  reduced: boolean;
+  labels: BillingScheduleLabels;
+  formatValue: (amount: number) => string;
+  formatDate: (iso: string) => string;
+}
 
 export function normalizeLines(
   inputs?: readonly BillingScheduleLineInput[],
 ): BillingScheduleLine[] {
-  const src = inputs ?? DEFAULT_LINES;
-  return src.map((item, idx) => {
+  if (!inputs?.length) return [];
+  return inputs.map((item, idx) => {
     const id = item.id ?? `bs-line-${idx + 1}`;
     if (item.kind === "product") {
       return {
@@ -79,9 +121,16 @@ export function normalizeLines(
   });
 }
 
+export function isValidIsoDate(iso: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso);
+}
+
 export function parseIsoDate(iso: string): { y: number; m: number; d: number } {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return { y: 2026, m: 1, d: 1 };
+  if (!match) {
+    const now = new Date();
+    return { y: now.getUTCFullYear(), m: now.getUTCMonth() + 1, d: now.getUTCDate() };
+  }
   const y = Number(match[1]);
   const m = Math.min(12, Math.max(1, Number(match[2])));
   const maxD = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -120,14 +169,18 @@ export function shiftCalendarMonth(iso: string, deltaMonths: number): string {
 }
 
 export function formatShortDate(iso: string): string {
+  if (!isValidIsoDate(iso)) return "";
   const { y, m, d } = parseIsoDate(iso);
-  return `${y}年${m}月${d}日`;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
 }
 
 export function formatFullDateAria(iso: string): string {
   const { y, m, d } = parseIsoDate(iso);
-  const wd = WEEKDAYS_ZH[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? "";
-  return `${y}年${m}月${d}日 ${wd}`;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
 }
 
 export interface CalendarCell {
@@ -152,7 +205,10 @@ export function buildCalendarGrid(year: number, month: number): CalendarCell[] {
 
 export function formatAmount(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0;
-  return safe.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safe);
 }
 
 export function parseNumericText(raw: string): number {
@@ -162,19 +218,7 @@ export function parseNumericText(raw: string): number {
 }
 
 export function durationMonths(duration: BillingDuration): number {
-  return DURATION_OPTIONS.find((item) => item.value === duration)?.months ?? 0;
-}
-
-export function durationLabel(duration: BillingDuration): string {
-  return DURATION_OPTIONS.find((item) => item.value === duration)?.label ?? "里程碑";
-}
-
-export function repeatMeta(repeat: BillingRepeat) {
-  return REPEAT_OPTIONS.find((item) => item.value === repeat) ?? REPEAT_OPTIONS[0]!;
-}
-
-export function timingLabel(timing: BillingTiming): string {
-  return TIMING_OPTIONS.find((item) => item.value === timing)?.label ?? "预付账单";
+  return DURATION_MONTHS[duration] ?? 0;
 }
 
 function lineOccurrences(repeat: BillingRepeat, months: number): number {

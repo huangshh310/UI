@@ -18,7 +18,7 @@ import {
   ForecastSvgPaths,
   PointTooltip,
 } from "./token-forecast.parts.js";
-import type { ForecastEvent } from "./token-forecast.types.js";
+import type { ForecastEvent, TokenForecastLabels } from "./token-forecast.types.js";
 
 export interface ChartSvgProps {
   geo: ForecastGeometry;
@@ -27,10 +27,10 @@ export interface ChartSvgProps {
   hoveredEvent: ForecastEvent | null;
   format: (n: number) => string;
   unit: string;
-  likelyLabel: string;
-  possibleLabel: string;
+  labels: Pick<TokenForecastLabels, "likely" | "possible">;
   onHoverIdx: (idx: number | null) => void;
   onHoverEvent: (ev: ForecastEvent | null) => void;
+  onSelectEvent?: (ev: ForecastEvent) => void;
 }
 
 const ForecastEventStems = ({
@@ -194,8 +194,7 @@ const ForecastTooltipHost = ({ p }: { p: ChartSvgProps }) => {
       idx={p.hoveredIdx}
       format={p.format}
       unit={p.unit}
-      likelyLabel={p.likelyLabel}
-      possibleLabel={p.possibleLabel}
+      labels={p.labels}
     />
   );
 };
@@ -253,12 +252,13 @@ export const ForecastSvgChart = (p: ChartSvgProps) => {
     p.onHoverEvent(null);
     p.onHoverIdx(idx);
   };
-  const selectEvent = (ev: ForecastEvent | null) => {
+  const hoverEvent = (ev: ForecastEvent | null) => {
     p.onHoverIdx(null);
     p.onHoverEvent(ev);
   };
   return (
     <div
+      data-slot="token-forecast-chart"
       className="relative w-full"
       onMouseLeave={() => {
         p.onHoverIdx(null);
@@ -266,7 +266,12 @@ export const ForecastSvgChart = (p: ChartSvgProps) => {
       }}
     >
       <ForecastChartCanvas p={p} uid={uid} reducedMotion={reducedMotion} selectIdx={selectIdx} />
-      <ForecastEventPins geo={p.geo} events={p.events} onSelect={selectEvent} />
+      <ForecastEventPins
+        geo={p.geo}
+        events={p.events}
+        onHover={hoverEvent}
+        onSelect={p.onSelectEvent}
+      />
       <ForecastTooltipHost p={p} />
     </div>
   );

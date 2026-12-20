@@ -1,6 +1,7 @@
 {
   "name": "agent-finder",
   "title": "AgentFinder",
-  "description": "用文件夹浏览多智能体运行记录，查看工具请求与响应，调整图标位置并管理任务。",
-  "categories": ["ai"]
+  "description": "用文件夹浏览使用者提供的多智能体运行记录（可经 adapter 转换），查看工具请求与响应、调整图标位置，支持加载/空/错误状态与菜单操作回调。",
+  "categories": ["ai"],
+  "kind": "data"
 }

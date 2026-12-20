@@ -1,52 +1,7 @@
 /**
- * DashboardShellBlock 的样式变体与共享控制台数据配置。
+ * DashboardShellBlock 的样式变体定义。
  */
 import { cva } from "class-variance-authority";
-import type { DashboardKpiItem } from "./dashboard-shell-block.types.js";
-
-export interface DeployRow {
-  id: string;
-  service: string;
-  region: string;
-  status: string;
-  latency: string;
-  group: string;
-}
-
-export const DASHBOARD_DEFAULT_ROWS: DeployRow[] = [
-  {
-    id: "1",
-    service: "edge-gateway",
-    region: "东京",
-    status: "健康",
-    latency: "14ms",
-    group: "overview",
-  },
-  {
-    id: "2",
-    service: "registry-cdn",
-    region: "新加坡",
-    status: "健康",
-    latency: "19ms",
-    group: "registry",
-  },
-  {
-    id: "3",
-    service: "docs-worker",
-    region: "法兰克福",
-    status: "同步中",
-    latency: "28ms",
-    group: "clusters",
-  },
-];
-
-export const DASHBOARD_DEFAULT_KPIS: DashboardKpiItem[] = [
-  { label: "活跃部署", value: "24", delta: "+12%", tone: "success" },
-  { label: "平均延迟", value: "16ms", delta: "-4ms", tone: "success" },
-  { label: "可用率", value: "99.98%", delta: "SLA", tone: "secondary" },
-];
-
-export const DASHBOARD_STATUS_FILTERS = ["全部", "健康", "同步中"] as const;
 
 export const shellFrameVariants = cva(
   "flex w-full flex-col overflow-hidden rounded-[24px] border border-solid @2xl:flex-row",

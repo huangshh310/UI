@@ -19,8 +19,10 @@ export const Collapsible = ({
   className,
   triggerClassName,
   contentClassName,
+  ...rest
 }: CollapsibleProps) => (
   <BaseCollapsible.Root
+    {...rest}
     open={open}
     defaultOpen={defaultOpen}
     onOpenChange={(next) => onOpenChange?.(next)}
@@ -28,14 +30,20 @@ export const Collapsible = ({
     data-slot="collapsible"
     className={className}
   >
-    <BaseCollapsible.Trigger className={cn(collapsibleTriggerVariants(), triggerClassName)}>
+    <BaseCollapsible.Trigger
+      data-slot="collapsible-trigger"
+      className={cn(collapsibleTriggerVariants(), triggerClassName)}
+    >
       <span className="min-w-0 flex-1">{trigger}</span>
       <ChevronDown
         aria-hidden="true"
         className="size-4 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-data-panel-open:rotate-180"
       />
     </BaseCollapsible.Trigger>
-    <BaseCollapsible.Panel className={cn(collapsiblePanelVariants(), contentClassName)}>
+    <BaseCollapsible.Panel
+      data-slot="collapsible-panel"
+      className={cn(collapsiblePanelVariants(), contentClassName)}
+    >
       <div className="px-3 pb-3 pt-1">{children}</div>
     </BaseCollapsible.Panel>
   </BaseCollapsible.Root>

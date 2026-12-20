@@ -10,7 +10,7 @@ import { useState } from "react";
 
 const SEQUENCE = ["⌘", "⇧", "P"] as const;
 
-export const KeycapTeaching = () => {
+const KeycapTeaching = () => {
   const [step, setStep] = useState(0);
   const done = step >= SEQUENCE.length;
 
@@ -49,3 +49,5 @@ export const KeycapTeaching = () => {
     </div>
   );
 };
+
+export default KeycapTeaching;

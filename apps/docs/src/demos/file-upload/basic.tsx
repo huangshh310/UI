@@ -3,4 +3,6 @@
  */
 import { FileUpload } from "@matt-ui/ui/catalog";
 
-export const FileUploadBasic = () => <FileUpload fit />;
+const FileUploadBasic = () => <FileUpload fit />;
+
+export default FileUploadBasic;

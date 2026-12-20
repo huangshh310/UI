@@ -3,4 +3,6 @@
  */
 import { DotGlobe } from "@matt-ui/ui/catalog";
 
-export const DotGlobeBasic = () => <DotGlobe fit />;
+const DotGlobeBasic = () => <DotGlobe fit />;
+
+export default DotGlobeBasic;

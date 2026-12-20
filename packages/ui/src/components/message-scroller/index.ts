@@ -6,6 +6,7 @@ export type {
   MessageScrollerButtonProps,
   MessageScrollerHandle,
   MessageScrollerInitialPosition,
+  MessageScrollerLabels,
   MessageScrollerProps,
   MessageScrollerTurnDirection,
 } from "./message-scroller.types.js";

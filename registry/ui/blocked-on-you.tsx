@@ -1,12 +1,22 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { Check } from "lucide-react";
 import {
   type CSSProperties,
   type ComponentProps,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -56,23 +66,65 @@ export interface BlockedAgent {
 
 export interface BlockedSpan {
   id: string;
+  /** 所属智能体的 id */
   agent: string;
   kind: "work" | "wait";
   title: string;
   start: number | Date;
+  /** 省略表示仍在进行 */
   end?: number | Date;
+  /** 等待段的问题全文 */
   ask?: string;
 }
 
-export interface BlockedOnYouProps extends Omit<ComponentProps<"section">, "children"> {
+/** 组件数据模型：智能体泳道与它们的工作 / 等待时间段 */
+export interface BlockedOnYouData {
   agents: readonly BlockedAgent[];
   spans: readonly BlockedSpan[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface BlockedOnYouLabels extends DataStateLabels {
+  /** 默认标题 */
+  title: string;
+  pending: (count: number) => string;
+  nonePending: string;
+  totalWaited: (duration: string) => string;
+  now: string;
+  waitColumn: string;
+  working: string;
+  finished: string;
+  waiting: string;
+  answered: string;
+  requestedAt: string;
+  waitedSoFar: string;
+  waitDuration: string;
+  answeredAt: string;
+  later: string;
+  approve: string;
+  /** 工作段的无障碍描述 */
+  workBar: (agent: string, title: string, state: string) => string;
+  /** 等待段按钮的无障碍名称 */
+  waitBar: (agent: string, state: string, title: string, duration: string) => string;
+}
+
+export interface BlockedOnYouBaseProps
+  extends Omit<ComponentProps<"article">, "children">, DataStatusProps {
   now?: number | Date;
   from?: number | Date;
   to?: number | Date;
+  /** 覆盖刻度与详情中的时间格式 */
   formatTime?: (time: number) => string;
+  /** 覆盖时长格式 */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<BlockedOnYouLabels>;
+  /** 点击批准时返回原请求；未提供时详情只读，不渲染批准按钮 */
   onResolve?: (span: BlockedSpan) => void;
 }
+
+export type BlockedOnYouProps<TSource = BlockedOnYouData> = BlockedOnYouBaseProps &
+  DataSourceProps<BlockedOnYouData, TSource>;
 function BlockedMark({ lane, live }: { lane: BlockedLane; live: boolean }) {
   const { agent, index } = lane;
   let pattern = 0;
@@ -105,33 +157,33 @@ interface BlockedView {
   compact: boolean;
   track: number;
   formatTime: (t: number) => string;
-  onResolve: BlockedOnYouProps["onResolve"];
+  formatDuration: (ms: number) => string;
+  labels: BlockedOnYouLabels;
+  onResolve: BlockedOnYouBaseProps["onResolve"];
 }
 interface DetailProps {
   lane: BlockedLane;
   item: BlockedItem;
   view: BlockedView;
 }
-function BlockedFacts({
-  item,
-  formatTime,
-}: {
-  item: BlockedItem;
-  formatTime: BlockedView["formatTime"];
-}) {
+function BlockedFacts({ item, view }: { item: BlockedItem; view: BlockedView }) {
+  const { formatTime, formatDuration, labels } = view;
   return (
-    <dl className="m-0 grid grid-cols-3 gap-1 border-0 border-t border-solid border-border pt-2 text-xs leading-[18px] [&_dd]:m-0 [&_dd]:font-medium [&_dt]:text-muted-foreground">
+    <dl
+      data-slot="blocked-facts"
+      className="m-0 grid grid-cols-3 gap-1 border-0 border-t border-solid border-border pt-2 text-xs leading-[18px] [&_dd]:m-0 [&_dd]:font-medium [&_dt]:text-muted-foreground"
+    >
       <div>
-        <dt>发起</dt>
+        <dt>{labels.requestedAt}</dt>
         <dd>{formatTime(item.start)}</dd>
       </div>
       <div>
-        <dt>{item.open ? "已等待" : "等待时长"}</dt>
-        <dd>{blockedDuration(item.stop - item.start)}</dd>
+        <dt>{item.open ? labels.waitedSoFar : labels.waitDuration}</dt>
+        <dd>{formatDuration(item.stop - item.start)}</dd>
       </div>
       {!item.open && (
         <div>
-          <dt>答复</dt>
+          <dt>{labels.answeredAt}</dt>
           <dd>{formatTime(item.stop)}</dd>
         </div>
       )}
@@ -159,13 +211,13 @@ function BlockedBody({ lane, item, view }: DetailProps) {
           ) : (
             <Check aria-hidden size={12} />
           )}
-          {open ? "等待中" : "已答复"}
+          {open ? view.labels.waiting : view.labels.answered}
         </span>
       </div>
       <Popover.Description className="m-0 wrap-anywhere">
         {span.ask ?? span.title}
       </Popover.Description>
-      <BlockedFacts item={item} formatTime={view.formatTime} />
+      <BlockedFacts item={item} view={view} />
     </>
   );
 }
@@ -212,7 +264,7 @@ function BlockedDetail({ lane, item, view }: DetailProps) {
                   "bg-card text-card-foreground ring-1 ring-border hover:bg-muted",
                 )}
               >
-                稍后
+                {view.labels.later}
               </Popover.Close>
               <Popover.Close
                 ref={approve}
@@ -222,7 +274,7 @@ function BlockedDetail({ lane, item, view }: DetailProps) {
                 )}
                 onClick={() => onResolve(item.span)}
               >
-                批准
+                {view.labels.approve}
               </Popover.Close>
             </div>
           )}
@@ -245,7 +297,12 @@ function barStyle(item: BlockedItem) {
 }
 function WorkBar({ item, lane, view }: BarProps) {
   const { span, open } = item;
-  const label = `${lane.agent.name}：${span.title}，${open ? "工作中" : "已结束"}`;
+  const { labels } = view;
+  const label = labels.workBar(
+    lane.agent.name,
+    span.title,
+    open ? labels.working : labels.finished,
+  );
   return (
     <span data-slot="blocked-work" style={barStyle(item)} className={blockedWork} title={label}>
       <span className="sr-only">{label}</span>
@@ -268,7 +325,8 @@ function WorkBar({ item, lane, view }: BarProps) {
 }
 function WaitBar({ item, lane, view, from }: BarProps) {
   const { span, open } = item;
-  const time = blockedDuration(item.stop - Math.max(from, item.start));
+  const { labels } = view;
+  const time = view.formatDuration(item.stop - Math.max(from, item.start));
   const width = item.width * view.track - 2;
   const full = !view.compact && width >= 112;
   const showTime = width >= time.length * 6.5 + 12;
@@ -277,7 +335,12 @@ function WaitBar({ item, lane, view, from }: BarProps) {
       <Popover.Trigger
         data-slot="blocked-wait"
         data-live={open ? "" : undefined}
-        aria-label={`${lane.agent.name}，${open ? "等待中" : "已答复"}：${span.title} ${time}`}
+        aria-label={labels.waitBar(
+          lane.agent.name,
+          open ? labels.waiting : labels.answered,
+          span.title,
+          time,
+        )}
         style={barStyle(item)}
         className={cn(blockedWait, open && "bg-(--blocked-pink)/10")}
       >
@@ -325,11 +388,34 @@ function BlockedRow({ lane, view, from }: Omit<BarProps, "item">) {
           lane.pending && "font-medium text-(--blocked-pink)",
         )}
       >
-        {blockedDuration(lane.waited)}
+        {view.formatDuration(lane.waited)}
       </span>
     </li>
   );
 }
+export const DEFAULT_BLOCKED_ON_YOU_LABELS: BlockedOnYouLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无智能体",
+  title: "等待你确认",
+  pending: (count) => `${count} 项待处理`,
+  nonePending: "暂无待处理",
+  totalWaited: (duration) => `累计等待 ${duration}`,
+  now: "现在",
+  waitColumn: "等待",
+  working: "工作中",
+  finished: "已结束",
+  waiting: "等待中",
+  answered: "已答复",
+  requestedAt: "发起",
+  waitedSoFar: "已等待",
+  waitDuration: "等待时长",
+  answeredAt: "答复",
+  later: "稍后",
+  approve: "批准",
+  workBar: (agent, title, state) => `${agent}：${title}，${state}`,
+  waitBar: (agent, state, title, duration) => `${agent}，${state}：${title} ${duration}`,
+};
+
 const minute = 60_000;
 function blockedTime(ms: number) {
   const t = new Date(ms);
@@ -463,7 +549,10 @@ function blockedTicks(
   }
   return ticks;
 }
-function useBlockedClock(now: BlockedOnYouProps["now"]) {
+/** 与测量无关的展示配置：文案、格式化与批准回调 */
+type BlockedBaseView = Omit<BlockedView, "width" | "compact" | "track">;
+
+function useBlockedClock(now: BlockedOnYouBaseProps["now"]) {
   const [clock, setClock] = useState<number | null>(null);
   const live = now === undefined;
   useEffect(() => {
@@ -520,90 +609,165 @@ function BlockedAxis({ plan, view }: { plan: BlockedPlan; view: BlockedView }) {
           style={{ left: nowX }}
         >
           <span className="absolute left-0 -translate-x-1/2 rounded-md bg-foreground px-1.5 whitespace-nowrap text-background">
-            现在
+            {view.labels.now}
           </span>
         </div>
       )}
     </div>
   );
 }
-function BlockedHead({ title, plan }: { title: string; plan: BlockedPlan }) {
+function BlockedHead({
+  titleId,
+  title,
+  plan,
+  view,
+}: {
+  titleId: string;
+  title: ReactNode;
+  plan: BlockedPlan | null;
+  view: BlockedBaseView;
+}) {
+  const { labels } = view;
   return (
     <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">{title}</h2>
+      <h2 id={titleId} className="m-0 min-w-0 text-[13px] leading-5 font-medium wrap-anywhere">
+        {title}
+      </h2>
       <output
         aria-live="polite"
+        data-slot="blocked-summary"
         className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-5 text-muted-foreground"
       >
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-md px-1.5 font-medium",
-            plan.pending ? "bg-(--blocked-pink)/10 text-(--blocked-pink)" : "bg-muted",
-          )}
-        >
-          {plan.pending > 0 && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
-          {plan.pending ? `${plan.pending} 项待处理` : "暂无待处理"}
-        </span>
-        <span>累计等待 {blockedDuration(plan.total)}</span>
+        {plan && (
+          <>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-1.5 font-medium",
+                plan.pending ? "bg-(--blocked-pink)/10 text-(--blocked-pink)" : "bg-muted",
+              )}
+            >
+              {plan.pending > 0 && (
+                <span aria-hidden className="size-1.5 rounded-full bg-current" />
+              )}
+              {plan.pending ? labels.pending(plan.pending) : labels.nonePending}
+            </span>
+            <span>{labels.totalWaited(view.formatDuration(plan.total))}</span>
+          </>
+        )}
       </output>
     </div>
   );
 }
-function BlockedRows({ plan, view }: { plan: BlockedPlan; view: BlockedView }) {
-  if (!plan.lanes.length)
-    return <p className="m-0 py-4 text-center text-muted-foreground">暂无智能体</p>;
+function BlockedBoard({
+  plan,
+  base,
+  clock,
+}: {
+  plan: BlockedPlan;
+  base: BlockedBaseView;
+  clock: number | null;
+}) {
+  const { board, ...size } = useBlockedBoard();
+  const view: BlockedView = { ...size, ...base };
   return (
-    <ul className="m-0 list-none p-0 shadow-[inset_0_1px_var(--ui-border,var(--border))]">
-      {plan.lanes.map((lane) => (
-        <BlockedRow key={lane.agent.id} lane={lane} view={view} from={plan.from} />
-      ))}
-    </ul>
+    <div
+      data-slot="blocked-board"
+      className="relative mt-3 [--blocked-columns:24px_minmax(0,1fr)_58px] @min-[560px]:[--blocked-columns:150px_minmax(0,1fr)_58px]"
+      ref={board}
+    >
+      <div
+        aria-hidden
+        className="h-6 pt-0.5 text-right text-[11px] leading-4 text-muted-foreground"
+      >
+        {view.labels.waitColumn}
+      </div>
+      {clock !== null && <BlockedAxis plan={plan} view={view} />}
+      <ul className="m-0 list-none p-0 shadow-[inset_0_1px_var(--ui-border,var(--border))]">
+        {plan.lanes.map((lane) => (
+          <BlockedRow key={lane.agent.id} lane={lane} view={view} from={plan.from} />
+        ))}
+      </ul>
+    </div>
   );
 }
-export function BlockedOnYou({
-  agents,
-  spans,
-  from,
-  to,
-  now,
-  formatTime = blockedTime,
-  title = "等待你确认",
-  onResolve,
-  className,
-  ...rest
-}: BlockedOnYouProps) {
-  const id = useId();
-  const clock = useBlockedClock(now);
-  const { board, ...size } = useBlockedBoard();
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: BlockedOnYouProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    now: _now,
+    from: _from,
+    to: _to,
+    formatTime: _formatTime,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    onResolve: _onResolve,
+    title: _title,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+function useBlockedPlan<TSource>(props: BlockedOnYouProps<TSource>, clock: number | null) {
+  const data = useAdaptedData(props);
+  const { from, to } = props;
   const plan = useMemo(
-    () => blockedPlan(agents, spans, clock ?? -Infinity, from, to),
-    [agents, spans, clock, from, to],
+    () => (data ? blockedPlan(data.agents, data.spans, clock ?? -Infinity, from, to) : null),
+    [data, clock, from, to],
   );
-  const view = { ...size, formatTime, onResolve };
+  const status = resolveDataStatus(props.status, !data || data.agents.length === 0);
+  return { plan: status === "success" ? plan : null, status };
+}
+export function BlockedOnYou<TSource = BlockedOnYouData>(props: BlockedOnYouProps<TSource>) {
+  const titleId = useId();
+  const clock = useBlockedClock(props.now);
+  const { plan, status } = useBlockedPlan(props, clock);
+  const { labels: customLabels } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_BLOCKED_ON_YOU_LABELS, ...customLabels }),
+    [customLabels],
+  );
+  const base: BlockedBaseView = {
+    labels,
+    formatTime: props.formatTime ?? blockedTime,
+    formatDuration: props.formatDuration ?? blockedDuration,
+    onResolve: props.onResolve,
+  };
   return (
-    <section
-      aria-label={`${title} ${id}`}
+    <article
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="blocked-on-you"
-      className={cn(blockedOnYouVariants, blockedPink, className)}
-      {...rest}
+      data-status={status}
+      className={cn(blockedOnYouVariants, blockedPink, props.className)}
+      {...nativeSectionProps(props)}
     >
       <style>{blockedMotion}</style>
       <div className="px-4 pt-3 pb-3.5">
-        <BlockedHead title={title} plan={plan} />
-        <div
-          className="relative mt-3 [--blocked-columns:24px_minmax(0,1fr)_58px] @min-[560px]:[--blocked-columns:150px_minmax(0,1fr)_58px]"
-          ref={board}
+        <BlockedHead
+          titleId={titleId}
+          title={props.title ?? labels.title}
+          plan={plan}
+          view={base}
+        />
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
         >
-          <div
-            aria-hidden
-            className="h-6 pt-0.5 text-right text-[11px] leading-4 text-muted-foreground"
-          >
-            等待
-          </div>
-          {clock !== null && <BlockedAxis plan={plan} view={view} />}
-          <BlockedRows plan={plan} view={view} />
-        </div>
+          {plan && <BlockedBoard plan={plan} base={base} clock={clock} />}
+        </DataState>
       </div>
-    </section>
+    </article>
   );
 }

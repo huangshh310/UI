@@ -3,4 +3,6 @@
  */
 import { GlitchTitle } from "@matt-ui/ui/catalog";
 
-export const GlitchTitleBasic = () => <GlitchTitle fit />;
+const GlitchTitleBasic = () => <GlitchTitle fit />;
+
+export default GlitchTitleBasic;

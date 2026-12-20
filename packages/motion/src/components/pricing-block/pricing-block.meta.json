@@ -2,6 +2,7 @@
   "name": "pricing-block",
   "type": "registry:block",
   "title": "Pricing Block",
-  "description": "由 StretchSwitch 与 NumberFlow 组合而成的三档订阅定价区块，带钴蓝推荐档高亮。",
-  "categories": ["blocks"]
+  "description": "由 StretchSwitch 与 NumberFlow 组合的订阅定价区块：套餐数据由使用者提供并可经 adapter 转换，支持受控计费周期、推荐档高亮、加载/空/错误状态与选择套餐回调。",
+  "categories": ["blocks"],
+  "kind": "data"
 }

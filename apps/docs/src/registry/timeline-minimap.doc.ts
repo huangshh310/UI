@@ -1,8 +1,6 @@
 /**
  * TimelineMinimap 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import TimelineMinimapScrollSyncDemo from "@/demos/timeline-minimap/basic";
-import TimelineMinimapStripMapDemo from "@/demos/timeline-minimap/stripmap";
 import type { ComponentDoc } from "./registry.types";
 
 export const TIMELINE_MINIMAP_DOC: ComponentDoc = {
@@ -12,7 +10,6 @@ export const TIMELINE_MINIMAP_DOC: ComponentDoc = {
     "长对话边缘的迷你导航轨：每条用户 prompt 一根细刻度条，悬停/聚焦鱼眼放大、邻居按距离阶梯衰减，浮层预览摘要，点击跳转；鱼眼与预览全部直写 DOM，滚动联动可借 stripMap 直写高亮，热路径零重渲染。",
   category: "ai",
   registryName: "timeline-minimap",
-  dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { TimelineMinimap } from "@/components/ui/timeline-minimap";
 
 export function Demo() {
@@ -32,7 +29,6 @@ export function Demo() {
       description:
         "九轮长对话的受控用法：滚动视口时按回合位置推算 activeId 逐条点亮，点击刻度条平滑滚动到对应提问，悬停浮层预览提问摘要。",
       file: "timeline-minimap/basic.tsx",
-      Demo: TimelineMinimapScrollSyncDemo,
     },
     {
       slug: "stripmap",
@@ -40,7 +36,6 @@ export function Demo() {
       description:
         "自动巡检播放：高亮更新完全绕过 React——巡检循环直写刻度条的 dataset.active，播放过程组件树零重渲染，与受控 activeId 用法形成对照。",
       file: "timeline-minimap/stripmap.tsx",
-      Demo: TimelineMinimapStripMapDemo,
       directory: false,
     },
   ],

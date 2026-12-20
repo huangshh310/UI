@@ -10,7 +10,7 @@ import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode } from "r
 import { DrawCheckbox } from "../draw-checkbox/index.js";
 import type { DataTableFeatures } from "./data-table-body.js";
 import { ALIGN_CLASS } from "./data-table-parts.js";
-import type { DataTableColumn, DataTableDensity } from "./data-table.types.js";
+import type { DataTableColumn, DataTableDensity, DataTableLabels } from "./data-table.types.js";
 import { dataTableCellVariants } from "./data-table.variants.js";
 
 const isRowInteractiveTarget = (target: EventTarget | null) =>
@@ -69,25 +69,27 @@ const ExpandToggleCell = ({
   rowNumber,
   expanded,
   density,
+  labels,
   onToggle,
 }: {
   rowNumber: number;
   expanded: boolean;
   density: DataTableDensity;
+  labels: DataTableLabels;
   onToggle: () => void;
 }) => (
   <td className={cn("w-10 pr-1 pl-4", dataTableCellVariants({ density }))}>
     <button
       type="button"
       aria-expanded={expanded}
-      aria-label={expanded ? `收起第 ${rowNumber} 行详情` : `展开第 ${rowNumber} 行详情`}
+      aria-label={expanded ? labels.collapseRow(rowNumber) : labels.expandRow(rowNumber)}
       onClick={onToggle}
       className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
     >
       <ChevronRight
         aria-hidden="true"
         className={cn(
-          "size-3.5 transition-transform duration-(--ui-duration-fast)",
+          "size-3.5 transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
           expanded && "rotate-90 text-foreground",
         )}
       />
@@ -104,6 +106,7 @@ export interface DataTableRowProps<TData extends object> {
   selectable: boolean;
   colSpan: number;
   expanded: boolean;
+  labels: DataTableLabels;
   onToggleExpand?: () => void;
   renderSubRow?: (row: TData) => ReactNode;
   onRowClick?: (row: TData) => void;
@@ -113,15 +116,17 @@ const SelectRowCell = <TData extends object>({
   row,
   rowNumber,
   density,
+  labels,
 }: {
   row: Row<DataTableFeatures, TData>;
   rowNumber: number;
   density: DataTableDensity;
+  labels: DataTableLabels;
 }) => (
   <td className={cn("w-11 pr-2 pl-5", dataTableCellVariants({ density }))}>
     <DrawCheckbox
       tone="signal"
-      aria-label={`选择第 ${rowNumber} 行`}
+      aria-label={labels.selectRow(rowNumber)}
       checked={row.getIsSelected()}
       onCheckedChange={(checked) => row.toggleSelected(checked)}
     />
@@ -137,7 +142,8 @@ const buildRowClassName = (striped: boolean, clickable: boolean) =>
   );
 
 export const DataTableRow = <TData extends object>(props: DataTableRowProps<TData>) => {
-  const { row, rowNumber, columns, density, striped, selectable, expanded, renderSubRow } = props;
+  const { row, rowNumber, columns, density, striped, selectable, expanded, renderSubRow, labels } =
+    props;
   const { onClick, onKeyDown } = createDataRowInteraction(row.original, props.onRowClick);
 
   return (
@@ -155,10 +161,13 @@ export const DataTableRow = <TData extends object>(props: DataTableRowProps<TDat
             rowNumber={rowNumber}
             expanded={expanded}
             density={density}
+            labels={labels}
             onToggle={props.onToggleExpand}
           />
         )}
-        {selectable && <SelectRowCell row={row} rowNumber={rowNumber} density={density} />}
+        {selectable && (
+          <SelectRowCell row={row} rowNumber={rowNumber} density={density} labels={labels} />
+        )}
         <DataTableRowCells row={row} columns={columns} density={density} />
       </tr>
       {renderSubRow && expanded && (

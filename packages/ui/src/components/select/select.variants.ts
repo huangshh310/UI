@@ -2,6 +2,15 @@
  * Select 的样式定义：极简 1px 发丝边框质感，支持单选与多选芯片。
  */
 import { cva } from "class-variance-authority";
+import type { SelectLabels } from "./select.types.js";
+
+/** Select 默认文案，可经 labels 覆盖 */
+export const DEFAULT_SELECT_LABELS: SelectLabels = {
+  clear: "清空选择",
+  selectedCount: (count) => `已选 ${count} 项`,
+  clearAll: "清空已选",
+  empty: "暂无可选项",
+};
 
 export const selectTriggerVariants = cva(
   "group inline-flex w-full cursor-pointer items-center justify-between gap-2 border border-solid font-sans text-foreground select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50",

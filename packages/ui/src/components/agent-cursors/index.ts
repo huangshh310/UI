@@ -4,9 +4,13 @@
 export { AgentCursors } from "./agent-cursors.js";
 export { acceptSuggestion } from "./agent-cursors.model.js";
 export type {
+  AgentCursor,
+  AgentCursorsBaseProps,
+  AgentCursorsData,
+  AgentCursorsLabels,
   AgentCursorsProps,
   CursorAgent,
-  AgentCursor,
+  CursorTab,
   DocBlock,
   DocComment,
   DocSuggestion,

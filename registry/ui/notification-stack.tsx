@@ -3,10 +3,20 @@
 
 /**
  * NotificationStack：多张通知卡前后叠放，后排以缩小宽度与下移露出边缘。
+ * 通知数据由使用者提供（data，可经 adapter 转换），卡片列表始终跟随 data；
  * 点关闭或操作按钮后，最前一张向右上滑出淡出，后排卡片在过渡中依次补位；
- * 全部关闭后显示空状态。后排卡片仅作深度暗示，不参与交互与朗读。
+ * 全部关闭或无数据时进入空态，另支持加载与错误态。后排卡片仅作深度暗示，不参与交互与朗读。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, Bell, X } from "lucide-react";
 import {
@@ -14,6 +24,7 @@ import {
   type ComponentProps,
   type ReactNode,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -57,7 +68,7 @@ export interface NotificationStackItem {
   description?: ReactNode;
   /** 时间文案 */
   time?: string;
-  /** 底部操作按钮文案；提供后渲染操作按钮 */
+  /** 底部操作按钮文案；同时提供 actionHref 或 onAction 时才渲染操作入口 */
   actionLabel?: string;
   /** 提供后操作按钮渲染为链接 */
   actionHref?: string;
@@ -67,33 +78,64 @@ export interface NotificationStackItem {
   icon?: ReactNode;
 }
 
-export interface NotificationStackProps extends ComponentProps<"div"> {
-  /** 通知列表，第一项显示在最前 */
-  notifications: NotificationStackItem[];
-  /** 最多同时渲染的卡片数，默认 3 */
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface NotificationStackLabels extends DataStateLabels {
+  /** 关闭按钮的无障碍名称 */
+  dismiss: (title: string) => string;
+}
+
+export interface NotificationStackBaseProps
+  extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  /** 最多同时渲染的卡片数，默认 3，限制在 1–4 */
   maxVisible?: number;
-  /** 关闭某张卡片时触发 */
+  /** 受控的已关闭通知 id 列表 */
+  dismissedIds?: string[];
+  /** 非受控的初始已关闭通知 id 列表 */
+  defaultDismissedIds?: string[];
+  /** 卡片滑出动画结束、已关闭列表变化时触发 */
+  onDismissedIdsChange?: (ids: string[]) => void;
+  /** 关闭某张卡片（开始滑出）时触发 */
   onDismiss?: (id: string) => void;
   /** 点击卡片操作按钮时触发；按钮同时会关闭该卡片 */
   onAction?: (id: string) => void;
-  /** 全部关闭后的空状态文案 */
-  emptyLabel?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<NotificationStackLabels>;
 }
-/** 滑出动画时长；结束后才真正移除卡片 */
+
+export type NotificationStackProps<TSource = NotificationStackItem[]> = NotificationStackBaseProps &
+  DataSourceProps<NotificationStackItem[], TSource>;
+export const DEFAULT_NOTIFICATION_STACK_LABELS: NotificationStackLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "没有新通知",
+  dismiss: (title) => `关闭通知：${title}`,
+};
+/** 滑出动画时长；结束后才计入已关闭 */
 const EXIT_MS = 300;
 
+const EMPTY: NotificationStackItem[] = [];
+
+type StackOptions = Pick<
+  NotificationStackBaseProps,
+  "dismissedIds" | "defaultDismissedIds" | "onDismissedIdsChange" | "onDismiss" | "onAction"
+> & { data: NotificationStackItem[] | undefined };
+
 const useNotificationStack = ({
-  notifications,
+  data,
+  dismissedIds,
+  defaultDismissedIds,
+  onDismissedIdsChange,
   onDismiss,
   onAction,
-}: {
-  notifications: NotificationStackItem[];
-  onDismiss?: (id: string) => void;
-  onAction?: (id: string) => void;
-}) => {
-  const [items, setItems] = useState(notifications);
+}: StackOptions) => {
+  const [innerDismissed, setInnerDismissed] = useState(defaultDismissedIds ?? []);
   const [exitingIds, setExitingIds] = useState<string[]>([]);
-  const timers = useRef(new Map<string, number>());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const dismissed = dismissedIds ?? innerDismissed;
+  // 回调中读取最新的已关闭列表，避免多张卡片相继滑出时互相覆盖
+  const dismissedRef = useRef(dismissed);
+  useEffect(() => {
+    dismissedRef.current = dismissed;
+  }, [dismissed]);
 
   useEffect(
     () => () => {
@@ -102,17 +144,27 @@ const useNotificationStack = ({
     [],
   );
 
+  const items = useMemo(
+    () => (data ?? EMPTY).filter((item) => !dismissed.includes(item.id)),
+    [data, dismissed],
+  );
+
+  const commit = (id: string) => {
+    timers.current.delete(id);
+    const next = [...dismissedRef.current, id];
+    dismissedRef.current = next;
+    if (dismissedIds === undefined) setInnerDismissed(next);
+    onDismissedIdsChange?.(next);
+    setExitingIds((prev) => prev.filter((item) => item !== id));
+  };
+
   const dismiss = (id: string) => {
     if (exitingIds.includes(id)) return;
     setExitingIds((prev) => [...prev, id]);
     onDismiss?.(id);
     timers.current.set(
       id,
-      setTimeout(() => {
-        timers.current.delete(id);
-        setItems((prev) => prev.filter((item) => item.id !== id));
-        setExitingIds((prev) => prev.filter((item) => item !== id));
-      }, EXIT_MS),
+      setTimeout(() => commit(id), EXIT_MS),
     );
   };
 
@@ -152,9 +204,10 @@ const NotificationAction = ({
   onAct,
 }: {
   item: NotificationStackItem;
-  onAct: () => void;
+  onAct?: () => void;
 }) => {
-  if (!item.actionLabel) return null;
+  // 未提供链接也未提供 onAction 时，操作按钮没有业务出口，不渲染
+  if (!item.actionLabel || (!item.actionHref && !onAct)) return null;
   const actionClass = cn(
     "mt-1 inline-flex h-8 cursor-pointer items-center gap-1 self-start rounded-lg border border-solid border-border bg-card px-3 text-xs font-medium text-foreground no-underline shadow-sm transition-colors hover:bg-accent",
     NOTIFICATION_STACK_FOCUS_RING,
@@ -180,11 +233,13 @@ const CardHeader = ({
   item,
   tone,
   front,
+  dismissLabel,
   onDismiss,
 }: {
   item: NotificationStackItem;
   tone: NonNullable<NotificationStackItem["tone"]>;
   front: boolean;
+  dismissLabel: string;
   onDismiss: () => void;
 }) => (
   <div className="flex items-start justify-between gap-2">
@@ -206,7 +261,7 @@ const CardHeader = ({
     </div>
     <button
       type="button"
-      aria-label={`关闭通知：${item.title}`}
+      aria-label={dismissLabel}
       tabIndex={front ? 0 : -1}
       onClick={onDismiss}
       className={cn(
@@ -235,6 +290,7 @@ const NotificationCard = ({
   depth,
   exiting,
   total,
+  labels,
   onDismiss,
   onAct,
 }: {
@@ -242,8 +298,9 @@ const NotificationCard = ({
   depth: number;
   exiting: boolean;
   total: number;
+  labels: NotificationStackLabels;
   onDismiss: () => void;
-  onAct: () => void;
+  onAct?: () => void;
 }) => {
   const front = depth === 0 && !exiting;
   const tone = item.tone ?? "default";
@@ -264,61 +321,101 @@ const NotificationCard = ({
       )}
     >
       <CheckerDecor />
-      <CardHeader item={item} tone={tone} front={front} onDismiss={onDismiss} />
+      <CardHeader
+        item={item}
+        tone={tone}
+        front={front}
+        dismissLabel={labels.dismiss(item.title)}
+        onDismiss={onDismiss}
+      />
       <CardBody item={item} front={front} />
       <NotificationAction item={item} onAct={onAct} />
     </article>
   );
 };
 
-const EmptyNotice = ({ emptyLabel }: { emptyLabel: string }) => (
-  <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-border/80 px-4 py-6 text-center dark:border-white/12">
+const EmptyNotice = ({ label }: { label: string }) => (
+  <div
+    data-slot="notification-stack-empty"
+    className="box-border flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed border-border/80 px-4 py-6 text-center dark:border-white/12"
+  >
     <Bell aria-hidden="true" className="size-4 text-muted-foreground" />
-    <p className="m-0 text-[11px] text-muted-foreground">{emptyLabel}</p>
+    <p className="m-0 text-[11px] text-muted-foreground">{label}</p>
   </div>
 );
 
-export const NotificationStack = ({
-  notifications,
-  maxVisible = 3,
-  onDismiss,
-  onAction,
-  emptyLabel = "没有新通知",
-  className,
-  ...props
-}: NotificationStackProps) => {
-  const { items, exitingIds, dismiss, act } = useNotificationStack({
-    notifications,
-    onDismiss,
-    onAction,
-  });
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: NotificationStackProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    maxVisible: _maxVisible,
+    dismissedIds: _dismissedIds,
+    defaultDismissedIds: _defaultDismissedIds,
+    onDismissedIdsChange: _onDismissedIdsChange,
+    onDismiss: _onDismiss,
+    onAction: _onAction,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
+export function NotificationStack<TSource = NotificationStackItem[]>(
+  props: NotificationStackProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_NOTIFICATION_STACK_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { items, exitingIds, dismiss, act } = useNotificationStack({ ...props, data });
+  const status = resolveDataStatus(props.status, items.length === 0);
   const activeIds = items.filter((item) => !exitingIds.includes(item.id)).map((item) => item.id);
-  const visible = items.slice(0, Math.min(4, Math.max(1, maxVisible)));
+  const visible = items.slice(0, Math.min(4, Math.max(1, props.maxVisible ?? 3)));
 
   return (
-    <div data-slot="notification-stack" className={cn("relative w-full", className)} {...props}>
-      {visible.length === 0 ? (
-        <EmptyNotice emptyLabel={emptyLabel} />
-      ) : (
-        <div className="grid pb-7">
+    <div
+      data-slot="notification-stack"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn("relative w-full", props.className)}
+      {...nativeDivProps(props)}
+    >
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState ?? <EmptyNotice label={labels.empty} />}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        <div data-slot="notification-stack-cards" className="grid pb-7">
           {visible.map((item) => {
             const exiting = exitingIds.includes(item.id);
-            const depth = exiting ? 0 : activeIds.indexOf(item.id);
             return (
               <NotificationCard
                 key={item.id}
                 item={item}
-                depth={depth}
+                depth={exiting ? 0 : activeIds.indexOf(item.id)}
                 exiting={exiting}
                 total={visible.length}
+                labels={labels}
                 onDismiss={() => dismiss(item.id)}
-                onAct={() => act(item.id)}
+                onAct={props.onAction || item.actionHref ? () => act(item.id) : undefined}
               />
             );
           })}
         </div>
-      )}
+      </DataState>
     </div>
   );
-};
+}

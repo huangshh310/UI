@@ -2,12 +2,13 @@
 
 import { PlanUsageMeter } from "@matt-ui/motion";
 import { useState } from "react";
-import { USAGE_METER_PERIODS, USAGE_METER_PRESETS, type UsageMeterPeriodId } from "./data";
+import { USAGE_BY_PERIOD, USAGE_METER_PERIODS, type UsageMeterPeriodId } from "./data";
+
+const isPeriodId = (id: string): id is UsageMeterPeriodId => id in USAGE_BY_PERIOD;
 
 export default function PlanUsageMeterBasicDemo() {
   const [period, setPeriod] = useState<UsageMeterPeriodId>("current");
-  const [actionMsg, setActionMsg] = useState("");
-  const preset = USAGE_METER_PRESETS[period];
+  const [message, setMessage] = useState("");
 
   return (
     <div className="mx-auto grid w-full max-w-[480px] gap-2">
@@ -15,23 +16,21 @@ export default function PlanUsageMeterBasicDemo() {
         title="套餐额度用量"
         plan="Pro 团队版"
         unit="次调用"
+        data={USAGE_BY_PERIOD[period]}
         periods={USAGE_METER_PERIODS}
         period={period}
         onPeriodChange={(id) => {
-          if (id === "current" || id === "previous" || id === "7d") setPeriod(id);
-          setActionMsg("");
+          if (isPeriodId(id)) setPeriod(id);
+          setMessage("");
         }}
-        total={preset.total}
-        used={preset.used}
-        daily={preset.daily}
-        limits={preset.limits}
-        resetAt={preset.resetAt}
+        onRefresh={() => setMessage("已重新请求用量接口")}
+        onCategorySelect={(category) => setMessage(`查看「${category.label}」明细`)}
         onUpgrade={(state) =>
-          setActionMsg(state === "ok" ? "已打开套餐升级确认弹窗" : "已打开补充资源包购买面板")
+          setMessage(state === "ok" ? "打开套餐升级确认弹窗" : "打开补充资源包购买面板")
         }
         surface="clean"
       />
-      {actionMsg && <p className="m-0 text-xs text-muted-foreground">{actionMsg}</p>}
+      <output className="min-h-4 text-xs text-muted-foreground">{message}</output>
     </div>
   );
 }

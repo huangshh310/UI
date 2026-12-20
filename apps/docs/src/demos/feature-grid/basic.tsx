@@ -3,4 +3,6 @@
  */
 import { FeatureGrid } from "@matt-ui/ui/catalog";
 
-export const FeatureGridBasic = () => <FeatureGrid fit />;
+const FeatureGridBasic = () => <FeatureGrid fit />;
+
+export default FeatureGridBasic;

@@ -42,6 +42,7 @@ const SelectionLeadingIcon = ({
 interface SelectionFormProps {
   value: string;
   placeholder: string;
+  submitLabel: string;
   loading: boolean;
   surface: SelectionActionsSurface;
   onChange: (next: string) => void;
@@ -55,7 +56,11 @@ export const SelectionInstructionForm = (p: SelectionFormProps) => {
       ? "text-zinc-100 placeholder:text-zinc-400"
       : "text-foreground placeholder:text-muted-foreground";
   return (
-    <form onSubmit={p.onSubmit} className="flex min-w-0 items-center gap-1.5 pl-0.5">
+    <form
+      data-slot="selection-actions-form"
+      onSubmit={p.onSubmit}
+      className="flex min-w-0 items-center gap-1.5 pl-0.5"
+    >
       <SelectionLeadingIcon loading={p.loading} surface={p.surface} />
       <input
         type="text"
@@ -72,7 +77,7 @@ export const SelectionInstructionForm = (p: SelectionFormProps) => {
       <button
         type="submit"
         disabled={!canSubmit}
-        aria-label="提交修改指令"
+        aria-label={p.submitLabel}
         className={cn(
           selectionActionsSubmitVariants({ surface: p.surface }),
           SELECTION_ACTIONS_FOCUS_RING,
@@ -84,17 +89,8 @@ export const SelectionInstructionForm = (p: SelectionFormProps) => {
   );
 };
 
-export const SelectionCopyButton = ({
-  selectedText,
-  disabled,
-  surface,
-  onCopy,
-}: {
-  selectedText: string;
-  disabled: boolean;
-  surface: SelectionActionsSurface;
-  onCopy?: (selectedText: string) => void;
-}) => {
+/** 复制成功的短暂反馈：flash 后 1.2s 自动复位，卸载时清理计时器 */
+const useCopiedFlash = () => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
   useEffect(
@@ -103,22 +99,43 @@ export const SelectionCopyButton = ({
     },
     [],
   );
+  const flash = () => {
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopied(false), 1200);
+  };
+  return [copied, flash] as const;
+};
 
+export const SelectionCopyButton = ({
+  selectedText,
+  disabled,
+  surface,
+  copyLabel,
+  copiedLabel,
+  onCopy,
+}: {
+  selectedText: string;
+  disabled: boolean;
+  surface: SelectionActionsSurface;
+  copyLabel: string;
+  copiedLabel: string;
+  onCopy?: (selectedText: string) => void;
+}) => {
+  const [copied, flash] = useCopiedFlash();
   const handleCopy = () => {
     if (disabled) return;
     navigator.clipboard?.writeText(selectedText).catch(() => {});
     onCopy?.(selectedText);
-    setCopied(true);
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setCopied(false), 1200);
+    flash();
   };
 
   return (
     <button
       type="button"
       disabled={disabled}
-      aria-label={copied ? "已复制选中文本" : "复制选中文本"}
-      title={copied ? "已复制" : "复制选中文本"}
+      aria-label={copied ? copiedLabel : copyLabel}
+      title={copied ? copiedLabel : copyLabel}
       onMouseDown={(e) => e.preventDefault()}
       onClick={handleCopy}
       className={cn(
@@ -127,7 +144,7 @@ export const SelectionCopyButton = ({
       )}
     >
       {copied ? (
-        <Check aria-hidden="true" className="size-3.5 text-emerald-500" />
+        <Check aria-hidden="true" className="size-3.5 text-success" />
       ) : (
         <Copy aria-hidden="true" className="size-3.5 opacity-75" />
       )}

@@ -3,15 +3,15 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 function useCaseWidth(width: number) {
   const viewport = useRef<HTMLDivElement>(null);
-  const [available, setAvailable] = useState(width);
+  const [availableWidth, setAvailableWidth] = useState(width);
   const [edges, setEdges] = useState(0);
-  const scale = Math.max(0.62, Math.min(1, available / width));
-  const scrollable = width * scale > available + 1;
+  const scale = Math.max(0.62, Math.min(1, availableWidth / width));
+  const scrollable = width * scale > availableWidth + 1;
   useLayoutEffect(() => {
     const el = viewport.current!;
     if (typeof ResizeObserver === "undefined") return;
     const update = () => {
-      setAvailable(el.clientWidth);
+      setAvailableWidth(el.clientWidth);
       setEdges(caseEdges(el));
     };
     const observer = new ResizeObserver(update);

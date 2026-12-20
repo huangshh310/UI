@@ -3,8 +3,18 @@
 
 /**
  * FallbackChain：一个请求按顺序回退到多个模型，展示失败、超时、回答与跳过。
+ * 数据由使用者通过 data / adapter 提供，支持加载 / 空 / 错误状态与全部失败后的重试回调。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Bot, Clock, MessageSquare, RotateCcw, Waypoints } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -13,6 +23,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -21,7 +32,63 @@ const fbkBlockCount = 32;
 const fbkRowHeight = 60;
 const fbkRowGap = 10;
 
-const fbkFormatDuration = (ms: number) => {
+export const DEFAULT_FALLBACK_CHAIN_LABELS: FallbackChainLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无模型尝试记录",
+  request: "请求",
+  response: "响应",
+  modelsListAria: "按尝试顺序排列的模型列表",
+  timeAria: "当前总耗时",
+  costAria: "当前总费用",
+  retryAll: "重试",
+  attemptProgress: (current, total) => `尝试 ${current} / ${total}`,
+  summaryEmpty: "无可用模型",
+  summaryWaiting: "等待中",
+  summaryAnswered: "已响应",
+  summaryFailed: "全部失败",
+  summarySkipped: "全部跳过",
+  statusWaiting: "等待中",
+  statusUpNext: "下一个",
+  statusTrying: "请求中…",
+  statusFailed: "失败",
+  statusAnswered: "已响应",
+  statusAnsweredWithNote: (note) => `已响应 · ${note}`,
+  statusSkipped: "无需尝试",
+  badgeWaiting: "等待中",
+  badgeTrying: "请求中",
+  badgeFailed: "失败",
+  badgeAnswered: "已响应",
+  badgeSkipped: "无需尝试",
+  responsePending: "等待中",
+  responseDelivered: "已送达",
+  responseFailed: "失败",
+  responseReady: "已就绪",
+  responseWaitingSub: "等待中…",
+  responseFailedSub: "失败",
+  responseWaitingDesc: "等待模型返回",
+  responseFailedDesc: "没有模型成功响应",
+  responseFromModel: (model) => `来自 ${model}`,
+  triedOfTotal: (tried, total) => `${tried} / ${total}`,
+  fieldModel: "模型",
+  fieldTime: "耗时",
+  fieldCost: "费用",
+  fieldWhy: "原因",
+  fieldTriedSoFar: "已尝试",
+  fieldTotalTime: "总耗时",
+  fieldTotalCost: "总费用",
+  fieldAttempts: "尝试次数",
+  fieldOutput: "输出",
+  timeUpTo: (timeout) => `上限 ${timeout}`,
+  timeElapsedOf: (elapsed, timeout) => `${elapsed} / ${timeout}`,
+};
+
+interface FallbackChainView {
+  labels: FallbackChainLabels;
+  formatDuration: (ms: number) => string;
+  formatCost: (value: number) => string;
+}
+
+export const fbkFormatDuration = (ms: number) => {
   if (!Number.isFinite(ms) || ms <= 0) return "0ms";
   if (ms < 1000) return `${Math.round(ms)}ms`;
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
@@ -30,7 +97,7 @@ const fbkFormatDuration = (ms: number) => {
   return `${minutes}m ${seconds.toFixed(0)}s`;
 };
 
-const fbkFormatCost = (cost: number | undefined) => {
+export const fbkFormatCost = (cost: number | undefined) => {
   if (cost === undefined || !Number.isFinite(cost) || cost <= 0) return "$0";
   if (cost < 0.0001) return "<$0.0001";
   const digits = cost < 0.01 ? 4 : cost < 1 ? 3 : 2;
@@ -46,14 +113,18 @@ const fbkAttemptMs = (attempt: FallbackAttempt, now: number, startedAt?: number)
   return start !== undefined && Number.isFinite(now) ? Math.max(0, now - start) : 0;
 };
 
-const fbkAttemptStatusText = (attempt: FallbackAttempt, isNext: boolean) => {
-  if (attempt.status === "failed") return attempt.reason?.trim() || "Failed";
+const fbkAttemptStatusText = (
+  attempt: FallbackAttempt,
+  isNext: boolean,
+  labels: FallbackChainLabels = DEFAULT_FALLBACK_CHAIN_LABELS,
+) => {
+  if (attempt.status === "failed") return attempt.reason?.trim() || labels.statusFailed;
   if (attempt.status === "answered") {
-    return attempt.note ? `Answered · ${attempt.note}` : "Answered";
+    return attempt.note ? labels.statusAnsweredWithNote(attempt.note) : labels.statusAnswered;
   }
-  if (attempt.status === "trying") return "Trying…";
-  if (attempt.status === "skipped") return "Not needed";
-  return isNext ? "Up next" : "Waiting";
+  if (attempt.status === "trying") return labels.statusTrying;
+  if (attempt.status === "skipped") return labels.statusSkipped;
+  return isNext ? labels.statusUpNext : labels.statusWaiting;
 };
 
 const fbkTriedCount = (attempts: readonly FallbackAttempt[]) =>
@@ -109,21 +180,24 @@ const fbkBlocksOn = (attempt: FallbackAttempt, ms: number) => {
   return Math.round(Math.min(1, Math.max(0, ms / attempt.timeout)) * fbkBlockCount);
 };
 
-const fbkTimeRow = (attempt: FallbackAttempt, ms: number) => {
+const fbkTimeRow = (attempt: FallbackAttempt, ms: number, view: FallbackChainView) => {
   if (attempt.status === "waiting" || attempt.status === "skipped") {
-    return attempt.timeout ? `up to ${fbkFormatDuration(attempt.timeout)}` : "–";
+    return attempt.timeout ? view.labels.timeUpTo(view.formatDuration(attempt.timeout)) : "–";
   }
   const elapsed = attempt.status === "trying" || attempt.duration || attempt.startedAt ? ms : 0;
   if (attempt.timeout) {
-    return `${fbkFormatDuration(elapsed)} of ${fbkFormatDuration(attempt.timeout)}`;
+    return view.labels.timeElapsedOf(
+      view.formatDuration(elapsed),
+      view.formatDuration(attempt.timeout),
+    );
   }
-  return elapsed > 0 ? fbkFormatDuration(elapsed) : "–";
+  return elapsed > 0 ? view.formatDuration(elapsed) : "–";
 };
 
-const fbkMetaTime = (attempt: FallbackAttempt, ms: number) => {
+const fbkMetaTime = (attempt: FallbackAttempt, ms: number, view: FallbackChainView) => {
   if (attempt.status === "waiting" || attempt.status === "skipped") return "–";
   return attempt.duration || attempt.status === "trying" || attempt.startedAt
-    ? fbkFormatDuration(ms)
+    ? view.formatDuration(ms)
     : "–";
 };
 
@@ -150,13 +224,26 @@ const fbkTreePath = (index: number) => {
 const fbkOutStatus = (status: FallbackAttemptStatus) =>
   status === "answered" ? "answered" : "idle";
 
-const fbkStatusBadge = (status: FallbackAttemptStatus) => {
-  if (status === "failed") return "Failed";
-  if (status === "answered") return "Answered";
-  if (status === "trying") return "Trying";
-  if (status === "skipped") return "Not needed";
-  return "Waiting";
+const fbkStatusBadge = (
+  status: FallbackAttemptStatus,
+  labels: FallbackChainLabels = DEFAULT_FALLBACK_CHAIN_LABELS,
+) => {
+  if (status === "failed") return labels.badgeFailed;
+  if (status === "answered") return labels.badgeAnswered;
+  if (status === "trying") return labels.badgeTrying;
+  if (status === "skipped") return labels.badgeSkipped;
+  return labels.badgeWaiting;
 };
+
+function fbkResolveResponseMeta(
+  answered: FallbackAttempt | undefined,
+  failedAll: boolean,
+  view: FallbackChainView,
+): { status: "pending" | "answered" | "failed"; sub: string } {
+  if (answered) return { status: "answered", sub: answered.note ?? view.labels.responseReady };
+  if (failedAll) return { status: "failed", sub: view.labels.responseFailedSub };
+  return { status: "pending", sub: view.labels.responseWaitingSub };
+}
 export const fbkPopClass = "fbk-pop";
 /**
  * FallbackChain 的样式类名与作用域样式（含响应式容器查询与 reduced-motion 降级）。
@@ -329,9 +416,9 @@ export interface FallbackAttempt {
   duration?: number;
   /** 该模型允许的最长毫秒耗时。 */
   timeout?: number;
-  /** 本次尝试的花费（美元）。 */
+  /** 本次尝试的花费。 */
   cost?: number;
-  /** 失败原因，例如“Rate limited · 429”。 */
+  /** 失败原因，例如“限流 · 429”。 */
   reason?: string;
   /** 状态后的简短备注，例如回答的 token 数。 */
   note?: string;
@@ -339,20 +426,81 @@ export interface FallbackAttempt {
   details?: readonly FallbackDetail[];
 }
 
-export interface FallbackChainProps extends Omit<ComponentProps<"div">, "children" | "title"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换。 */
+export interface FallbackChainData {
   /** 按尝试顺序排列的模型。 */
   attempts: readonly FallbackAttempt[];
-  /** 图表左上方的请求标题。 */
-  title?: string;
   /** 请求节点上的路由名，例如 openrouter/auto。 */
   route?: string;
   request?: ChainEnd;
   response?: ChainEnd;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数。 */
+export interface FallbackChainLabels extends DataStateLabels {
+  request: string;
+  response: string;
+  modelsListAria: string;
+  timeAria: string;
+  costAria: string;
+  retryAll: string;
+  attemptProgress: (current: number, total: number) => string;
+  summaryEmpty: string;
+  summaryWaiting: string;
+  summaryAnswered: string;
+  summaryFailed: string;
+  summarySkipped: string;
+  statusWaiting: string;
+  statusUpNext: string;
+  statusTrying: string;
+  statusFailed: string;
+  statusAnswered: string;
+  statusAnsweredWithNote: (note: string) => string;
+  statusSkipped: string;
+  badgeWaiting: string;
+  badgeTrying: string;
+  badgeFailed: string;
+  badgeAnswered: string;
+  badgeSkipped: string;
+  responsePending: string;
+  responseDelivered: string;
+  responseFailed: string;
+  responseReady: string;
+  responseWaitingSub: string;
+  responseFailedSub: string;
+  responseWaitingDesc: string;
+  responseFailedDesc: string;
+  responseFromModel: (model: string) => string;
+  triedOfTotal: (tried: number, total: number) => string;
+  fieldModel: string;
+  fieldTime: string;
+  fieldCost: string;
+  fieldWhy: string;
+  fieldTriedSoFar: string;
+  fieldTotalTime: string;
+  fieldTotalCost: string;
+  fieldAttempts: string;
+  fieldOutput: string;
+  timeUpTo: (timeout: string) => string;
+  timeElapsedOf: (elapsed: string, timeout: string) => string;
+}
+
+export interface FallbackChainBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 图表左上方的请求标题。 */
+  title?: ReactNode;
   /** 受控时钟，用于运行中计时；省略时跟随真实时间。 */
   now?: number;
-  /** 所有模型失败后显示重试按钮，点击时调用。 */
-  onRetry?: () => void;
+  /** 覆盖耗时格式化（毫秒 -> 字符串）。 */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖费用数值格式化。 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案。 */
+  labels?: Partial<FallbackChainLabels>;
 }
+
+export type FallbackChainProps<TSource = FallbackChainData> = FallbackChainBaseProps &
+  DataSourceProps<FallbackChainData, TSource>;
 interface FbkLinksProps {
   kind: "in" | "out" | "tree";
   attempts: readonly FallbackAttempt[];
@@ -434,6 +582,7 @@ interface FbkEndpointProps {
   total: number;
   time: string;
   cost: string;
+  view: FallbackChainView;
 }
 
 const fbkEndpointRow = (row: FallbackDetail, key: string) => (
@@ -443,37 +592,39 @@ const fbkEndpointRow = (row: FallbackDetail, key: string) => (
   </span>
 );
 
-function endpointDetails({
-  side,
-  answeredModel,
-  route,
-  tried,
-  total,
-  cost,
-  time,
-  end,
-  status,
-  note,
-}: FbkEndpointProps) {
-  const count = tried + " of " + total;
+function endpointDetails(props: FbkEndpointProps) {
+  const { side, answeredModel, route, tried, total, cost, time, end, status, note, view } = props;
+  const { labels } = view;
+  const count = labels.triedOfTotal(tried, total);
   const details = end?.details ?? [];
-  if (side === "from")
-    return { subtitle: route, rows: [...details, { label: "Tried so far", value: count }] };
+  if (side === "from") {
+    return { subtitle: route, rows: [...details, { label: labels.fieldTriedSoFar, value: count }] };
+  }
   const rows: FallbackDetail[] = [
-    { label: "Total time", value: time },
-    { label: "Total cost", value: cost },
-    { label: "Attempts", value: count },
+    { label: labels.fieldTotalTime, value: time },
+    { label: labels.fieldTotalCost, value: cost },
+    { label: labels.fieldAttempts, value: count },
   ];
-  if (status !== "answered")
-    return { subtitle: status === "failed" ? "No model answered" : "Waiting for an answer", rows };
-  if (note) rows.push({ label: "Output", value: note });
-  return { subtitle: "from " + answeredModel, rows: rows.concat(details) };
+  if (status !== "answered") {
+    const subtitle = status === "failed" ? labels.responseFailedDesc : labels.responseWaitingDesc;
+    return { subtitle, rows };
+  }
+  if (note) rows.push({ label: labels.fieldOutput, value: note });
+  return { subtitle: labels.responseFromModel(answeredModel ?? ""), rows: rows.concat(details) };
 }
+
 function FbkEndpointPop(props: FbkEndpointProps) {
-  const { end, side, status, tooltipId } = props;
+  const { end, side, status, tooltipId, view } = props;
   if (!end) return null;
   const { subtitle, rows } = endpointDetails(props);
   const quote = side === "from" || status === "answered" ? end.text : null;
+  const { labels } = view;
+  const statusBadge = {
+    pending: labels.responsePending,
+    answered: labels.responseDelivered,
+    failed: labels.responseFailed,
+  }[status];
+
   return (
     <span className={fbkPopClass} id={tooltipId} role="tooltip">
       <span className="fbk-pop-head">
@@ -484,7 +635,7 @@ function FbkEndpointPop(props: FbkEndpointProps) {
         </span>
         {side === "to" && (
           <span className="fbk-pop-badge" data-tone={status}>
-            {{ pending: "Pending", answered: "Delivered", failed: "Failed" }[status]}
+            {statusBadge}
           </span>
         )}
       </span>
@@ -497,11 +648,13 @@ function FbkEndpointPop(props: FbkEndpointProps) {
     </span>
   );
 }
-function NodeText({ side, route, end, sub }: FbkEndpointProps) {
-  const detail = side === "from" ? (route ?? end?.name) : (sub ?? "Waiting…");
+
+function NodeText({ side, route, end, sub, view }: FbkEndpointProps) {
+  const { labels } = view;
+  const detail = side === "from" ? (route ?? end?.name) : (sub ?? labels.responseWaitingSub);
   return (
     <span className="fbk-node-text">
-      <span className="fbk-node-title">{side === "from" ? "Request" : "Response"}</span>
+      <span className="fbk-node-title">{side === "from" ? labels.request : labels.response}</span>
       {detail && (
         <span className="fbk-node-sub" title={detail}>
           {detail}
@@ -510,11 +663,14 @@ function NodeText({ side, route, end, sub }: FbkEndpointProps) {
     </span>
   );
 }
+
 function FallbackChainEndpoint(props: FbkEndpointProps) {
   const { side, end, tooltipId, status } = props;
   const Icon = side === "from" ? Waypoints : MessageSquare;
   return (
     <div
+      data-slot="fallback-chain-endpoint"
+      data-side={side}
       className={side === "from" ? fbkNodeFromClass : fbkNodeToClass}
       data-state={side === "to" ? status : undefined}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 提供端点信息时需要键盘访问提示卡。
@@ -534,6 +690,7 @@ interface FbkModelRowProps {
   now: number;
   startedAt?: number;
   tooltipId: string;
+  view: FallbackChainView;
 }
 
 const fbkModelDetailRow = (label: string, value: ReactNode, key: string) => (
@@ -553,25 +710,28 @@ function FbkModelPop({
   attempt,
   tooltipId,
   ms,
+  view,
 }: {
   attempt: FallbackAttempt;
   tooltipId: string;
   ms: number;
+  view: FallbackChainView;
 }) {
+  const { labels, formatCost } = view;
   const rows: ReactNode[] = [
-    fbkModelDetailRow("Model", attempt.model, "model"),
-    fbkModelDetailRow("Time", fbkTimeRow(attempt, ms), "time"),
+    fbkModelDetailRow(labels.fieldModel, attempt.model, "model"),
+    fbkModelDetailRow(labels.fieldTime, fbkTimeRow(attempt, ms, view), "time"),
   ];
   if (attempt.cost !== undefined) {
-    rows.push(fbkModelDetailRow("Cost", fbkFormatCost(attempt.cost), "cost"));
+    rows.push(fbkModelDetailRow(labels.fieldCost, formatCost(attempt.cost), "cost"));
   }
   fbkDetailRows(attempt.details, rows);
   if (attempt.reason?.trim()) {
-    rows.push(fbkModelDetailRow("Why", attempt.reason.trim(), "reason"));
+    rows.push(fbkModelDetailRow(labels.fieldWhy, attempt.reason.trim(), "reason"));
   }
   const headLogo = attempt.providerLogo ?? attempt.logo ?? <Bot size={16} aria-hidden />;
   const status = attempt.status;
-  const badge = fbkStatusBadge(status);
+  const badge = fbkStatusBadge(status, labels);
   const tone = status === "waiting" || status === "skipped" ? "waiting" : status;
   return (
     <span className={fbkPopClass} id={tooltipId} role="tooltip">
@@ -597,16 +757,18 @@ function FallbackChainModelRow({
   now,
   startedAt,
   tooltipId,
+  view,
 }: FbkModelRowProps) {
   const ms = fbkAttemptMs(attempt, now, startedAt);
-  const statusText = fbkAttemptStatusText(attempt, isNext);
+  const statusText = fbkAttemptStatusText(attempt, isNext, view.labels);
   const on = fbkBlocksOn(attempt, ms);
   const costText =
     attempt.status !== "waiting" && attempt.status !== "skipped" && attempt.cost !== undefined
-      ? fbkFormatCost(attempt.cost)
+      ? view.formatCost(attempt.cost)
       : "";
   return (
     <li
+      data-slot="fallback-chain-model"
       className={fbkModelClass}
       data-status={attempt.status}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 模型列表项通过键盘焦点展示请求诊断详情。
@@ -621,7 +783,7 @@ function FallbackChainModelRow({
       </span>
       <ModelLabel attempt={attempt} statusText={statusText} />
       <span className="fbk-meta">
-        <span>{fbkMetaTime(attempt, ms)}</span>
+        <span>{fbkMetaTime(attempt, ms, view)}</span>
         <span>{costText}</span>
       </span>
       <span className="fbk-blocks" aria-hidden="true">
@@ -629,7 +791,7 @@ function FallbackChainModelRow({
           <i key={block} data-on={block < on ? "true" : undefined} />
         ))}
       </span>
-      <FbkModelPop attempt={attempt} tooltipId={tooltipId} ms={ms} />
+      <FbkModelPop attempt={attempt} tooltipId={tooltipId} ms={ms} view={view} />
     </li>
   );
 }
@@ -657,31 +819,32 @@ interface FbkSummaryProps {
   attempts: readonly FallbackAttempt[];
   now: number;
   starts: ReadonlyMap<string, number>;
+  view: FallbackChainView;
 }
 
-function fbkSummaryLabel(attempts: readonly FallbackAttempt[], state: string, trying: number) {
-  if (state === "empty") return "No models";
-  if (state === "trying") {
-    return (
-      <>
-        Attempt <b>{trying + 1}</b> of {attempts.length}
-      </>
-    );
-  }
-  if (state === "answered") return "Answered";
-  if (state === "failed") return "All failed";
-  if (state === "skipped") return "All skipped";
-  return "Waiting";
+function fbkSummaryLabel(
+  attempts: readonly FallbackAttempt[],
+  state: FbkSummaryState,
+  trying: number,
+  view: FallbackChainView,
+): ReactNode {
+  const { labels } = view;
+  if (state === "empty") return labels.summaryEmpty;
+  if (state === "trying") return labels.attemptProgress(trying + 1, attempts.length);
+  if (state === "answered") return labels.summaryAnswered;
+  if (state === "failed") return labels.summaryFailed;
+  if (state === "skipped") return labels.summarySkipped;
+  return labels.summaryWaiting;
 }
 
-function FallbackChainSummary({ attempts, now, starts }: FbkSummaryProps) {
+function FallbackChainSummary({ attempts, now, starts, view }: FbkSummaryProps) {
   const reduced = useReducedMotion();
   const state = fbkSummaryState(attempts);
   const trying = fbkTryingIndex(attempts);
   const { time, cost } = fbkTotals(attempts, now, starts);
-  const label: ReactNode = fbkSummaryLabel(attempts, state, trying);
+  const label = fbkSummaryLabel(attempts, state, trying, view);
   return (
-    <output className={fbkSummaryClass} data-state={state}>
+    <output data-slot="fallback-chain-summary" className={fbkSummaryClass} data-state={state}>
       <motion.span
         key={state}
         className="fbk-state"
@@ -691,24 +854,46 @@ function FallbackChainSummary({ attempts, now, starts }: FbkSummaryProps) {
       >
         {label}
       </motion.span>
-      <span className="fbk-total" aria-label="Time so far">
+      <span className="fbk-total" aria-label={view.labels.timeAria}>
         <Clock size={12} aria-hidden />
-        {fbkFormatDuration(time)}
+        {view.formatDuration(time)}
       </span>
-      <span className="fbk-total" aria-label="Cost so far">
-        {fbkFormatCost(cost)}
+      <span className="fbk-total" aria-label={view.labels.costAria}>
+        {view.formatCost(cost)}
       </span>
     </output>
   );
 }
+function nativeDivProps<TSource>(props: FallbackChainProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    now: _now,
+    formatDuration: _formatDuration,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function useFallbackClock(attempts: readonly FallbackAttempt[], now?: number) {
   const active = attempts.find((a) => a.status === "trying");
   const [tick, set] = useState(0);
   const current = now ?? tick;
   const live = active?.id;
   const [stamp, save] = useState({ id: live, time: current });
-  if (stamp.id !== live || (!stamp.time && current && now === undefined))
+  if (stamp.id !== live || (!stamp.time && current && now === undefined)) {
     save({ id: live, time: current });
+  }
   useEffect(() => {
     if (live === undefined || now !== undefined) return;
     const interval = setInterval(() => set(Date.now()), 100);
@@ -718,37 +903,52 @@ function useFallbackClock(attempts: readonly FallbackAttempt[], now?: number) {
   if (active) starts.set(active.id, stamp.time);
   return { now: current, starts };
 }
+
+function useFallbackView(props: FallbackChainBaseProps): FallbackChainView {
+  const labels = useMemo(
+    () => ({ ...DEFAULT_FALLBACK_CHAIN_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return {
+    labels,
+    formatDuration: props.formatDuration ?? fbkFormatDuration,
+    formatCost: props.formatValue ?? fbkFormatCost,
+  };
+}
+
 interface FbkModelsProps {
   attempts: readonly FallbackAttempt[];
   nextWaiting: number;
   now: number;
   starts: ReadonlyMap<string, number>;
   uid: string;
+  view: FallbackChainView;
 }
 
-function FbkModels({ attempts, nextWaiting, now, starts, uid }: FbkModelsProps) {
+function FbkModels({ attempts, nextWaiting, now, starts, uid, view }: FbkModelsProps) {
   return (
-    <>
-      <ol className={fbkModelsClass} aria-label="Models, in the order they're tried">
-        {attempts.map((attempt, index) => (
-          <FallbackChainModelRow
-            key={attempt.id}
-            attempt={attempt}
-            index={index}
-            isNext={index === nextWaiting}
-            now={now}
-            startedAt={starts.get(attempt.id)}
-            tooltipId={`${uid}-m-${index}`}
-          />
-        ))}
-      </ol>
-      {attempts.length === 0 && <div className={fbkEmptyClass}>No models available</div>}
-    </>
+    <ol
+      data-slot="fallback-chain-models"
+      className={fbkModelsClass}
+      aria-label={view.labels.modelsListAria}
+    >
+      {attempts.map((attempt, index) => (
+        <FallbackChainModelRow
+          key={attempt.id}
+          attempt={attempt}
+          index={index}
+          isNext={index === nextWaiting}
+          now={now}
+          startedAt={starts.get(attempt.id)}
+          tooltipId={`${uid}-m-${index}`}
+          view={view}
+        />
+      ))}
+    </ol>
   );
 }
 
 interface FbkFlowProps extends FbkModelsProps {
-  attempts: readonly FallbackAttempt[];
   request?: ChainEnd;
   response?: ChainEnd;
   route?: string;
@@ -762,10 +962,9 @@ interface FbkFlowProps extends FbkModelsProps {
 
 function FbkFlow(props: FbkFlowProps) {
   const { attempts, request, response, route, responseStatus, responseSub, answered } = props;
-  const { now, starts, nextWaiting, tried, time, cost, uid } = props;
-  const empty = attempts.length === 0;
+  const { now, starts, nextWaiting, tried, time, cost, uid, view } = props;
   return (
-    <div className={fbkFlowClass} data-empty={empty ? "true" : undefined}>
+    <div data-slot="fallback-chain-flow" className={fbkFlowClass}>
       <FallbackChainEndpoint
         side="from"
         route={route}
@@ -776,8 +975,9 @@ function FbkFlow(props: FbkFlowProps) {
         total={attempts.length}
         time={time}
         cost={cost}
+        view={view}
       />
-      {!empty && <FallbackChainLinks kind="in" attempts={attempts} className={fbkLinksInClass} />}
+      <FallbackChainLinks kind="in" attempts={attempts} className={fbkLinksInClass} />
       <div className={fbkMidClass}>
         <FbkModels
           attempts={attempts}
@@ -785,9 +985,10 @@ function FbkFlow(props: FbkFlowProps) {
           now={now}
           starts={starts}
           uid={uid}
+          view={view}
         />
       </div>
-      {!empty && <FallbackChainLinks kind="out" attempts={attempts} className={fbkLinksOutClass} />}
+      <FallbackChainLinks kind="out" attempts={attempts} className={fbkLinksOutClass} />
       <FallbackChainEndpoint
         side="to"
         sub={responseSub}
@@ -800,88 +1001,127 @@ function FbkFlow(props: FbkFlowProps) {
         total={attempts.length}
         time={time}
         cost={cost}
+        view={view}
       />
-      {!empty && (
-        <FallbackChainLinks kind="tree" attempts={attempts} className={fbkLinksTreeClass} />
-      )}
+      <FallbackChainLinks kind="tree" attempts={attempts} className={fbkLinksTreeClass} />
     </div>
   );
 }
 
-export function FallbackChain({
-  attempts,
-  title = "Request",
-  route,
-  request,
-  response,
-  now,
-  onRetry,
-  className,
-  ...props
-}: FallbackChainProps) {
-  const { clock, flowProps, summaryState, failedAll } = useFlow({
-    attempts,
-    request,
-    response,
-    route,
-    now,
-  });
-  return (
-    <div
-      {...props}
-      data-slot="fallback-chain"
-      data-state={summaryState}
-      className={cn(fbkRootClass, className)}
-    >
-      <style>{fallbackChainStyles}</style>
-      <header className={fbkBarClass}>
-        <span className={fbkTitleClass} title={title}>
-          {title}
-        </span>
-        <FallbackChainSummary attempts={attempts} now={clock.now} starts={clock.starts} />
-      </header>
-      <div className={fbkCardClass}>
-        <FbkFlow {...flowProps} />
-        {failedAll && onRetry && (
-          <div className={fbkRetryWrapClass}>
-            <button type="button" className={fbkRetryClass} onClick={onRetry}>
-              <RotateCcw size={12} aria-hidden />
-              Retry
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function useFlow({ attempts, request, response, route, now }: FallbackChainProps) {
+function useFlow(
+  data: FallbackChainData | undefined,
+  now: number | undefined,
+  view: FallbackChainView,
+) {
+  const attempts = data?.attempts ?? [];
   const clock = useFallbackClock(attempts, now);
   const uid = useId();
   const summaryState = fbkSummaryState(attempts);
-  const tryingIndex = fbkTryingIndex(attempts);
-  const nextWaiting = fbkNextWaitingIndex(attempts, tryingIndex);
-  const tried = fbkTriedCount(attempts);
+  const nextWaiting = fbkNextWaitingIndex(attempts, fbkTryingIndex(attempts));
   const totals = fbkTotals(attempts, clock.now, clock.starts);
   const answered = attempts.find((attempt) => attempt.status === "answered");
   const failedAll = summaryState === "failed";
-  const responseStatus = answered ? "answered" : failedAll ? "failed" : "pending";
-  const responseSub = answered ? (answered.note ?? "Ready") : failedAll ? "Failed" : "Waiting…";
+  const res = fbkResolveResponseMeta(answered, failedAll, view);
   const flowProps: FbkFlowProps = {
     attempts,
-    request,
-    response,
-    route,
-    responseStatus,
-    responseSub,
+    request: data?.request,
+    response: data?.response,
+    route: data?.route,
+    responseStatus: res.status,
+    responseSub: res.sub,
     answered,
     nextWaiting,
-    tried,
+    tried: fbkTriedCount(attempts),
     now: clock.now,
     starts: clock.starts,
     uid,
-    time: fbkFormatDuration(totals.time),
-    cost: fbkFormatCost(totals.cost),
+    time: view.formatDuration(totals.time),
+    cost: view.formatCost(totals.cost),
+    view,
   };
-  return { flowProps, clock, summaryState, failedAll };
+  return { flowProps, clock, summaryState, failedAll, attempts };
+}
+
+function FbkCardBody({
+  props,
+  status,
+  flowProps,
+  failedAll,
+  view,
+}: {
+  props: FallbackChainBaseProps;
+  status: ReturnType<typeof resolveDataStatus>;
+  flowProps: FbkFlowProps;
+  failedAll: boolean;
+  view: FallbackChainView;
+}) {
+  return (
+    <div data-slot="fallback-chain-card" className={fbkCardClass}>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={view.labels}
+        skeletonRows={4}
+      >
+        <FbkFlow {...flowProps} />
+        {failedAll && props.onRetry && (
+          <div data-slot="fallback-chain-retry" className={fbkRetryWrapClass}>
+            <button type="button" className={fbkRetryClass} onClick={props.onRetry}>
+              <RotateCcw size={12} aria-hidden />
+              {view.labels.retryAll}
+            </button>
+          </div>
+        )}
+      </DataState>
+    </div>
+  );
+}
+
+export function FallbackChain<TSource = FallbackChainData>(props: FallbackChainProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.attempts.length === 0);
+  const view = useFallbackView(props);
+  const { clock, flowProps, summaryState, failedAll, attempts } = useFlow(data, props.now, view);
+  const title = props.title ?? view.labels.request;
+
+  return (
+    <div
+      {...nativeDivProps(props)}
+      aria-busy={status === "loading" || undefined}
+      data-slot="fallback-chain"
+      data-status={status}
+      data-state={status === "success" ? summaryState : undefined}
+      className={cn(fbkRootClass, props.className)}
+    >
+      <style>{fallbackChainStyles}</style>
+      <header data-slot="fallback-chain-header" className={fbkBarClass}>
+        <span
+          data-slot="fallback-chain-title"
+          className={fbkTitleClass}
+          title={typeof title === "string" ? title : undefined}
+        >
+          {title}
+        </span>
+        {status === "success" && (
+          <FallbackChainSummary
+            attempts={attempts}
+            now={clock.now}
+            starts={clock.starts}
+            view={view}
+          />
+        )}
+      </header>
+      <FbkCardBody
+        props={props}
+        status={status}
+        flowProps={flowProps}
+        failedAll={failedAll}
+        view={view}
+      />
+    </div>
+  );
 }

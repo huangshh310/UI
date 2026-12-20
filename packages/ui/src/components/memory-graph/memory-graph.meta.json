@@ -2,5 +2,6 @@
   "name": "memory-graph",
   "title": "Memory Graph",
   "description": "以智能体为中心，查看记忆来源、替换关系和工具访问权限。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

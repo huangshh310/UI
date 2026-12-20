@@ -13,7 +13,6 @@ import {
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import {
-  formatTraceDuration,
   type AxisTick,
   type ComputedStep,
   type InferenceTraceComputed,
@@ -158,11 +157,13 @@ const TraceStepRow = ({
   ticks,
   firstTokenPct,
   reducedMotion,
+  formatDuration,
 }: {
   item: ComputedStep;
   ticks: AxisTick[];
   firstTokenPct: number | null;
   reducedMotion: boolean;
+  formatDuration: (ms: number) => string;
 }) => (
   <li
     data-slot="inference-trace-step"
@@ -177,7 +178,7 @@ const TraceStepRow = ({
         item.state === "running" ? "font-medium text-foreground" : "text-muted-foreground",
       )}
     >
-      {item.state === "waiting" ? "–" : formatTraceDuration(item.elapsedMs)}
+      {item.state === "waiting" ? "–" : formatDuration(item.elapsedMs)}
     </span>
     <StepTrackCell
       item={item}
@@ -191,11 +192,13 @@ const TraceStepRow = ({
 export const TraceChart = ({
   computed,
   reducedMotion,
+  formatDuration,
 }: {
   computed: InferenceTraceComputed;
   reducedMotion: boolean;
+  formatDuration: (ms: number) => string;
 }) => (
-  <div className="grid grid-cols-1 min-w-0">
+  <div data-slot="inference-trace-chart" className="grid grid-cols-1 min-w-0">
     <TraceAxisHeader ticks={computed.ticks} />
     <ul className="m-0 grid grid-cols-1 min-w-0 list-none p-0">
       {computed.steps.map((item) => (
@@ -205,6 +208,7 @@ export const TraceChart = ({
           ticks={computed.ticks}
           firstTokenPct={computed.firstTokenPct}
           reducedMotion={reducedMotion}
+          formatDuration={formatDuration}
         />
       ))}
     </ul>

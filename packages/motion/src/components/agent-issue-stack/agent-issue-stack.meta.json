@@ -2,5 +2,6 @@
   "name": "agent-issue-stack",
   "title": "AgentIssueStack",
   "description": "以堆叠或上下循环的卡片查看智能体发现和处理的问题、优先级与代码变更。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

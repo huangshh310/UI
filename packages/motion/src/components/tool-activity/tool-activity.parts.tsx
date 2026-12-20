@@ -2,7 +2,14 @@
 
 import { cn } from "@matt-ui/utils";
 import type { KeyboardEvent } from "react";
-import type { ActivityDay, ActivityTool, ToolActivityProps } from "./tool-activity.types.js";
+import type { ActivityDay, ActivityTool, ToolActivityLabels } from "./tool-activity.types.js";
+
+/** 渲染所需的文案、格式化与单位 */
+export interface ActivityView {
+  labels: ToolActivityLabels;
+  format: (value: number) => string;
+  unit: string;
+}
 
 const TOOL_COLORS = [
   "var(--ui-trail)",
@@ -14,12 +21,6 @@ const TOOL_COLORS = [
   "var(--ui-context-tools)",
   "var(--ui-trail-strong)",
 ] as const;
-
-export function formatCount(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 100_000) return `${Math.round(n / 1_000)}k`;
-  return n.toLocaleString("en-US");
-}
 
 function nextCellPosition(
   key: string,
@@ -46,7 +47,7 @@ interface DotCellButtonProps {
   count: number;
   max: number;
   color: string;
-  unit: string;
+  view: ActivityView;
   focusable: boolean;
   selected: boolean;
   dimmed: boolean;
@@ -59,9 +60,15 @@ function DotCellButton(props: DotCellButtonProps) {
   return (
     <button
       type="button"
+      data-slot="tool-activity-cell"
       data-ta-cell={`${props.r}-${props.c}`}
       tabIndex={props.focusable ? 0 : -1}
-      aria-label={`${props.toolName}，${props.dayLabel}，${props.count} ${props.unit}`}
+      aria-label={props.view.labels.cell(
+        props.toolName,
+        props.dayLabel,
+        props.view.format(props.count),
+        props.view.unit,
+      )}
       aria-pressed={props.selected}
       onClick={props.onToggle}
       onKeyDown={props.onKeyDown}
@@ -95,7 +102,7 @@ function DotMatrixRow({
   rowIdx,
   days,
   max,
-  unit,
+  view,
   focusPos,
   selected,
   onSelect,
@@ -105,7 +112,7 @@ function DotMatrixRow({
   rowIdx: number;
   days: readonly ActivityDay[];
   max: number;
-  unit: string;
+  view: ActivityView;
   focusPos: { r: number; c: number };
   selected: { r: number; c: number } | null;
   onSelect: (pos: { r: number; c: number } | null) => void;
@@ -132,7 +139,7 @@ function DotMatrixRow({
           r={rowIdx}
           selected={isCellMatch(selected, rowIdx, c)}
           toolName={tool.name}
-          unit={unit}
+          view={view}
         />
       ))}
     </div>
@@ -143,7 +150,7 @@ function DotMatrixDayLabels({
   days,
   selectedCol,
 }: {
-  days: ToolActivityProps["days"];
+  days: readonly ActivityDay[];
   selectedCol?: number;
 }) {
   return (
@@ -153,7 +160,7 @@ function DotMatrixDayLabels({
     >
       {days.map((day, idx) => (
         <span
-          key={day.label}
+          key={`${idx}-${day.label}`}
           className={cn(
             selectedCol === idx
               ? "font-semibold text-card-foreground"
@@ -173,12 +180,12 @@ export interface DotMatrixProps {
   tools: readonly ActivityTool[];
   days: readonly ActivityDay[];
   toolMax: Map<string, number>;
-  unit: string;
+  view: ActivityView;
   selected: { r: number; c: number } | null;
   onSelect: (pos: { r: number; c: number } | null) => void;
 }
 
-export function DotMatrix({ tools, days, toolMax, unit, selected, onSelect }: DotMatrixProps) {
+export function DotMatrix({ tools, days, toolMax, view, selected, onSelect }: DotMatrixProps) {
   const focusPos = selected ?? { r: 0, c: Math.max(0, days.length - 1) };
   const handleKey = (e: KeyboardEvent<HTMLButtonElement>, r: number, c: number) => {
     const next = nextCellPosition(e.key, r, c, tools.length, days.length);
@@ -196,7 +203,7 @@ export function DotMatrix({ tools, days, toolMax, unit, selected, onSelect }: Do
   };
 
   return (
-    <div data-ta-grid="true" className="flex flex-col gap-2">
+    <div data-slot="tool-activity-matrix" data-ta-grid="true" className="flex flex-col gap-2">
       <div className="flex flex-col gap-2">
         {tools.map((tool, r) => (
           <DotMatrixRow
@@ -209,7 +216,7 @@ export function DotMatrix({ tools, days, toolMax, unit, selected, onSelect }: Do
             rowIdx={r}
             selected={selected}
             tool={tool}
-            unit={unit}
+            view={view}
           />
         ))}
       </div>
@@ -223,32 +230,35 @@ export function ActivityStatsCol(props: {
   total: number;
   dayCount: number;
   toolCount: number;
-  unit: string;
+  view: ActivityView;
   pickedText: string | null;
 }) {
+  const { labels, format, unit } = props.view;
   return (
-    <div className="flex flex-col gap-1 @min-[26rem]/ta:border-r @min-[26rem]/ta:border-border/60 @min-[26rem]/ta:pr-3">
+    <div
+      data-slot="tool-activity-stats"
+      className="flex flex-col gap-1 @min-[26rem]/ta:border-r @min-[26rem]/ta:border-border/60 @min-[26rem]/ta:pr-3"
+    >
       <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-card px-2 py-0.5 text-[10.5px] font-medium shadow-2xs ring-1 ring-border/80">
-        <span className="text-muted-foreground">今日</span>
+        <span className="text-muted-foreground">{labels.today}</span>
         <span className="font-semibold text-commit-release tabular-nums">
-          {formatCount(props.today)}
+          {format(props.today)}
         </span>
       </span>
       <p className="m-0 mt-1 text-xl leading-6 font-semibold tracking-tight text-card-foreground tabular-nums">
-        {formatCount(props.total)}
-        <span className="ml-1 text-xs font-normal text-muted-foreground">{props.unit}</span>
+        {format(props.total)}
+        <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span>
       </p>
       <p className="m-0 text-xs text-muted-foreground tabular-nums">
-        {props.dayCount} 天 · {props.toolCount} 个工具
+        {labels.summary(props.dayCount, props.toolCount)}
       </p>
-      {props.pickedText && (
-        <p
-          aria-live="polite"
-          className="m-0 mt-1 text-[11px] font-medium text-trail-strong tabular-nums"
-        >
-          {props.pickedText}
-        </p>
-      )}
+      <p
+        aria-live="polite"
+        data-slot="tool-activity-picked"
+        className="m-0 mt-1 text-[11px] font-medium text-trail-strong tabular-nums empty:hidden"
+      >
+        {props.pickedText}
+      </p>
     </div>
   );
 }

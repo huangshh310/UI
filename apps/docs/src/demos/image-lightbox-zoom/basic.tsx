@@ -3,4 +3,6 @@
  */
 import { ImageLightboxZoom } from "@matt-ui/ui/catalog";
 
-export const ImageLightboxZoomBasic = () => <ImageLightboxZoom fit />;
+const ImageLightboxZoomBasic = () => <ImageLightboxZoom fit />;
+
+export default ImageLightboxZoomBasic;

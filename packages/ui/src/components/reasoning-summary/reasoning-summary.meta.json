@@ -2,5 +2,6 @@
   "name": "reasoning-summary",
   "title": "Reasoning Summary",
   "description": "AI 推理耗时与模型协作摘要卡片：以按步分段彩条、双列阶段统计、多模型推理强度手风琴与可折叠引用来源/推理步骤面板呈现一次回答的完整思考过程；支持流式思考扫光、耗时/Token/费用维度切换、步骤详情展开与 Markdown 一键导出。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

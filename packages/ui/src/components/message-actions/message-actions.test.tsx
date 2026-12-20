@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MessageActions,
@@ -17,7 +17,7 @@ const VERSIONS = [
 afterEach(cleanup);
 
 describe("MessageActions", () => {
-  it("渲染完整核心 4 项操作，复制触发 onCopy 与已复制状态播报", async () => {
+  it("复制写入剪贴板并触发 onCopy 与已复制状态播报", async () => {
     const ref = createRef<HTMLDivElement>();
     const onCopy = vi.fn<(text: string) => void>();
     render(<MessageActions ref={ref} text={VERSIONS[0]} onCopy={onCopy} />);
@@ -127,7 +127,7 @@ describe("MessageActions", () => {
 
   it("朗读按钮切换 aria-pressed 与 4 柱均衡器并触发 onSpeak", async () => {
     const onSpeak = vi.fn<(speaking: boolean, text: string) => void>();
-    render(<MessageActions text={VERSIONS[0]} onSpeak={onSpeak} speakDuration={60000} />);
+    render(<MessageActions text={VERSIONS[0]} onSpeak={onSpeak} />);
 
     const speakBtn = screen.getByRole("button", { name: "朗读回复" });
     expect(speakBtn.getAttribute("aria-pressed")).toBe("false");
@@ -154,5 +154,89 @@ describe("MessageActions", () => {
 
     expect(screen.getByText(VERSIONS[0]!)).toBeTruthy();
     expect(screen.getByRole("button", { name: "自定义动作" })).toBeTruthy();
+  });
+
+  it("未提供对应回调时不渲染重新生成、赞踩与朗读入口；仅 onVoteChange 时不展开原因面板", async () => {
+    const { rerender } = render(<MessageActions text={VERSIONS[0]} />);
+    expect(screen.getByRole("button", { name: "复制回复" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "重新生成" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "赞同回复" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "朗读回复" })).toBeNull();
+
+    const onVoteChange = vi.fn<(vote: MessageFeedbackVote, version: number) => void>();
+    rerender(<MessageActions text={VERSIONS[0]} onVoteChange={onVoteChange} />);
+    const badBtn = screen.getByRole("button", { name: "不满意回复" });
+    await userEvent.click(badBtn);
+    expect(onVoteChange).toHaveBeenCalledWith("down", 0);
+    expect(badBtn.getAttribute("aria-expanded")).toBeNull();
+    expect(screen.queryByRole("button", { name: "发送" })).toBeNull();
+  });
+
+  it("受控 vote 由外部决定按下状态，defaultVote 设置初始投票", async () => {
+    const onVoteChange = vi.fn<(vote: MessageFeedbackVote, version: number) => void>();
+    const Controlled = () => {
+      const [vote, setVote] = useState<MessageFeedbackVote>("up");
+      return (
+        <MessageActions
+          text={VERSIONS[0]}
+          vote={vote}
+          onVoteChange={(next, version) => {
+            onVoteChange(next, version);
+            setVote(next === "down" ? null : next);
+          }}
+        />
+      );
+    };
+    const { unmount } = render(<Controlled />);
+    const goodBtn = screen.getByRole("button", { name: "赞同回复" });
+    const badBtn = screen.getByRole("button", { name: "不满意回复" });
+    expect(goodBtn.getAttribute("aria-pressed")).toBe("true");
+    // 外部拒绝了点踩，按钮保持未按下
+    await userEvent.click(badBtn);
+    expect(onVoteChange).toHaveBeenCalledWith("down", 0);
+    expect(badBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(goodBtn.getAttribute("aria-pressed")).toBe("false");
+    unmount();
+
+    render(<MessageActions text={VERSIONS[0]} defaultVote="down" onVoteChange={onVoteChange} />);
+    expect(screen.getByRole("button", { name: "不满意回复" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  it("labels 覆盖按钮、分组、版本与反馈面板文案", async () => {
+    render(
+      <MessageActions
+        versions={VERSIONS}
+        onRegenerate={() => {}}
+        onFeedback={() => {}}
+        labels={{
+          group: "Message actions",
+          copy: "Copy",
+          regenerate: "Regenerate",
+          versionStatus: (current, total) => `Version ${current} of ${total}`,
+          dislike: "Bad response",
+          feedbackTitle: "What went wrong?",
+          send: "Send",
+        }}
+      />,
+    );
+    expect(screen.getByRole("group", { name: "Message actions" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Regenerate" })).toBeTruthy();
+    expect(screen.getByLabelText("Version 2 of 2")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Bad response" }));
+    expect(screen.getByText("What went wrong?")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+  });
+
+  it("受控 speaking 不在内部自行翻转", async () => {
+    const onSpeak = vi.fn<(speaking: boolean, text: string) => void>();
+    render(<MessageActions text={VERSIONS[0]} speaking={false} onSpeak={onSpeak} />);
+    await userEvent.click(screen.getByRole("button", { name: "朗读回复" }));
+    expect(onSpeak).toHaveBeenCalledWith(true, VERSIONS[0]);
+    expect(screen.getByRole("button", { name: "朗读回复" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
   });
 });

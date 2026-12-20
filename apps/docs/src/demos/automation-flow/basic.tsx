@@ -3,4 +3,6 @@
  */
 import { AutomationFlow } from "@matt-ui/ui/catalog";
 
-export const AutomationFlowBasic = () => <AutomationFlow fit />;
+const AutomationFlowBasic = () => <AutomationFlow fit />;
+
+export default AutomationFlowBasic;

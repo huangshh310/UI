@@ -2,14 +2,30 @@ import { cn } from "@matt-ui/utils";
 import { ArrowUp, Command, CornerDownLeft, X, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import type { AgentSteeringProps } from "./agent-steering.types.js";
+import type {
+  AgentSteeringBaseProps,
+  AgentSteeringLabels,
+  AgentSteeringRunState,
+  SteerNote,
+} from "./agent-steering.types.js";
 import { steerButton, steerKey, steerSpring } from "./agent-steering.variants.js";
 
 type SteerComposeProps = Pick<
-  AgentSteeringProps,
-  "draft" | "onDraftChange" | "onInterrupt" | "onQueue" | "placeholder"
->;
-function SteerHint({ id, queue, interrupt }: { id: string; queue: boolean; interrupt: boolean }) {
+  AgentSteeringBaseProps,
+  "draft" | "defaultDraft" | "onDraftChange" | "onInterrupt" | "onQueue" | "placeholder"
+> & { labels: AgentSteeringLabels };
+
+function SteerHint({
+  id,
+  queue,
+  interrupt,
+  labels,
+}: {
+  id: string;
+  queue: boolean;
+  interrupt: boolean;
+  labels: AgentSteeringLabels;
+}) {
   return (
     <div
       id={id}
@@ -19,29 +35,36 @@ function SteerHint({ id, queue, interrupt }: { id: string; queue: boolean; inter
         <span className="inline-flex items-center gap-1.5">
           <kbd className={steerKey}>
             <CornerDownLeft size={10} aria-hidden />
-            <span className="sr-only">Enter</span>
+            <span className="sr-only">{labels.hintEnterKey}</span>
           </kbd>
-          下一步
+          {labels.hintQueue}
         </span>
       )}
       {interrupt && (
         <span className="inline-flex items-center gap-1">
           <kbd className={steerKey}>
             <Command size={10} aria-hidden />
-            <span className="sr-only">Command 或 Ctrl 加</span>
+            <span className="sr-only">{labels.hintModifierKey}</span>
           </kbd>
           <kbd className={steerKey}>
             <CornerDownLeft size={10} aria-hidden />
-            <span className="sr-only">Enter</span>
+            <span className="sr-only">{labels.hintEnterKey}</span>
           </kbd>
-          立即执行
+          {labels.hintInterrupt}
         </span>
       )}
     </div>
   );
 }
-function useSteerDraft({ draft, onDraftChange, onQueue, onInterrupt }: SteerComposeProps) {
-  const [local, setLocal] = useState("");
+
+function useSteerDraft({
+  draft,
+  defaultDraft = "",
+  onDraftChange,
+  onQueue,
+  onInterrupt,
+}: SteerComposeProps) {
+  const [local, setLocal] = useState(defaultDraft);
   const field = useRef<HTMLTextAreaElement>(null);
   const text = draft ?? local;
   function change(value: string) {
@@ -71,28 +94,29 @@ function useSteerDraft({ draft, onDraftChange, onQueue, onInterrupt }: SteerComp
   }
   return { text, field, change, keyDown, submit };
 }
+
 export function SteerCompose(props: SteerComposeProps) {
   const { text, field, change, keyDown, submit } = useSteerDraft(props);
   const hint = useId();
   const immediate = !props.onQueue;
   return (
-    <div className="px-(--steer-pad) py-3">
+    <div data-slot="steer-compose" className="px-(--steer-pad) py-3">
       <div className="flex items-end gap-1 rounded-lg bg-foreground/[.035] p-1.5 pl-2.5 ring-1 ring-border/60 focus-within:ring-ring">
         <textarea
           ref={field}
-          aria-label="引导智能体"
+          aria-label={props.labels.inputLabel}
           aria-describedby={hint}
           rows={1}
           value={text}
           onChange={(e) => change(e.currentTarget.value)}
           onKeyDown={keyDown}
-          placeholder={props.placeholder ?? "补充执行指令…"}
+          placeholder={props.placeholder ?? props.labels.defaultPlaceholder}
           className="my-1 max-h-28 min-h-5 min-w-0 flex-1 resize-none appearance-none border-0 bg-transparent p-0 font-sans text-[13px] leading-5 text-foreground outline-none placeholder:text-muted-foreground [field-sizing:content]"
         />
         <button
           type="button"
           disabled={!text.trim()}
-          aria-label={immediate ? "立即执行" : "加入下一步"}
+          aria-label={immediate ? props.labels.submitInterrupt : props.labels.submitQueue}
           onClick={() => submit(immediate)}
           className={cn(
             steerButton,
@@ -102,14 +126,27 @@ export function SteerCompose(props: SteerComposeProps) {
           <ArrowUp size={15} strokeWidth={2.5} aria-hidden />
         </button>
       </div>
-      <SteerHint id={hint} queue={!!props.onQueue} interrupt={!!props.onInterrupt} />
+      <SteerHint
+        id={hint}
+        queue={!!props.onQueue}
+        interrupt={!!props.onInterrupt}
+        labels={props.labels}
+      />
     </div>
   );
 }
-type SteerQueueProps = Pick<AgentSteeringProps, "queue" | "onInterrupt" | "onRemove" | "status">;
+
+interface SteerQueueProps {
+  queue?: readonly SteerNote[];
+  runState: AgentSteeringRunState;
+  labels: AgentSteeringLabels;
+  onInterrupt?: (text: string, queuedId?: string) => void;
+  onRemove?: (id: string) => void;
+}
+
 export function SteerQueue({ queue, ...actions }: SteerQueueProps) {
   if (!queue?.length) return null;
-  const done = actions.status === "done";
+  const done = actions.runState === "done";
   return (
     <div
       data-slot="steer-queue"
@@ -123,7 +160,7 @@ export function SteerQueue({ queue, ...actions }: SteerQueueProps) {
           )}
         >
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] leading-4 font-medium text-muted-foreground">
-            {done ? "未采纳的指令" : "下一步执行"}
+            {done ? actions.labels.queueDoneTitle : actions.labels.queueTitle}
             <span className="rounded-sm bg-muted px-1 tabular-nums">{queue.length}</span>
           </div>
           <SteerNotes queue={queue} {...actions} />
@@ -132,13 +169,15 @@ export function SteerQueue({ queue, ...actions }: SteerQueueProps) {
     </div>
   );
 }
+
 function SteerNotes({
   queue,
   onInterrupt,
   onRemove,
-  status,
-}: SteerQueueProps & { queue: NonNullable<SteerQueueProps["queue"]> }) {
-  const done = status === "done";
+  runState,
+  labels,
+}: SteerQueueProps & { queue: readonly SteerNote[] }) {
+  const done = runState === "done";
   return (
     <div className="grid gap-1.5">
       {queue.map((note) => (
@@ -151,18 +190,18 @@ function SteerNotes({
           <span className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere">{note.text}</span>
           {!done && onInterrupt && (
             <button
-              aria-label={`立即执行“${note.text}”`}
               type="button"
               onClick={() => onInterrupt(note.text, note.id)}
               className={cn(steerButton, "h-6 px-1.5")}
             >
+              <span className="sr-only">{labels.interruptItem(note.text)}</span>
               <Zap size={11} aria-hidden fill="currentColor" />
-              立即执行
+              <span aria-hidden="true">{labels.interrupt}</span>
             </button>
           )}
           {!done && onRemove && (
             <button
-              aria-label={`移除“${note.text}”`}
+              aria-label={labels.removeItem(note.text)}
               type="button"
               onClick={() => onRemove(note.id)}
               className={cn(steerButton, "size-6")}

@@ -1,72 +1,26 @@
 "use client";
 
-import { FeedbackMemory, type MemoryFeedback, type MemoryRule } from "@matt-ui/ui";
-import Notion from "@lobehub/icons/es/Notion";
+import { FeedbackMemory, type FeedbackMemoryData, type MemoryRule } from "@matt-ui/ui";
 import { RotateCcw } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import { IntercomLogo, SlackLogo } from "@/demos/agent-mailroom/logos";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  FEEDBACK_HISTORY,
+  LEARNED_RULES,
+  MOBILE_FEEDBACK,
+  SHORT_FEEDBACK,
+  SUGGESTED_RULE,
+  WRITER_AGENT,
+} from "./data";
 
-const inbox = { label: "Intercom", icon: <IntercomLogo /> };
-const support = { label: "#support", icon: <SlackLogo /> };
-const history: MemoryFeedback[] = [
-  {
-    id: "hello",
-    text: "Use her name, not ‘Dear customer’",
-    author: "Maya Chen",
-    source: inbox,
-    at: "Mon",
-    rule: "greeting",
-  },
-  {
-    id: "refund",
-    text: "Don't promise a refund date",
-    author: "Jonas Weber",
-    source: inbox,
-    at: "Tue",
-    rule: "refunds",
-  },
-  {
-    id: "names",
-    text: "Again ‘Dear customer’ – use names",
-    author: "Priya Raman",
-    source: support,
-    at: "Wed",
-    rule: "greeting",
-  },
-];
-const short: MemoryFeedback = {
-  id: "brief",
-  text: "Way too long, nobody reads this",
-  author: "Maya Chen",
-  source: support,
-  at: "2h",
-};
-const mobile: MemoryFeedback = {
-  id: "phone",
-  text: "Replies should fit on a phone screen",
-  author: "Jonas Weber",
-  source: { label: "Tone guide", icon: <Notion size={12} /> },
-  at: "now",
-};
-const learned: MemoryRule[] = [
-  { id: "greeting", text: "Greet customers by first name", topic: "Tone", used: 41 },
-  { id: "refunds", text: "Never promise refund dates", topic: "Refunds", used: 12 },
-];
-const suggestion: MemoryRule = {
-  id: "length",
-  text: "Keep replies under 120 words",
-  topic: "Length",
-  state: "new",
-};
-const pending = [...learned, suggestion];
-const kept: MemoryRule[] = [...learned, { ...suggestion, state: "kept" }];
-const first = [...history, { ...short, rule: "length" }];
-const all = [...first, { ...mobile, rule: "length" }];
-const frames = [
-  { feedback: history, rules: learned, delay: 1100 },
-  { feedback: [...history, short], rules: learned, delay: 2200 },
+const pending = [...LEARNED_RULES, SUGGESTED_RULE];
+const kept: MemoryRule[] = [...LEARNED_RULES, { ...SUGGESTED_RULE, state: "kept" }];
+const first = [...FEEDBACK_HISTORY, { ...SHORT_FEEDBACK, rule: "length" }];
+const all = [...first, { ...MOBILE_FEEDBACK, rule: "length" }];
+const frames: (FeedbackMemoryData & { delay: number })[] = [
+  { feedback: FEEDBACK_HISTORY, rules: LEARNED_RULES, delay: 1100 },
+  { feedback: [...FEEDBACK_HISTORY, SHORT_FEEDBACK], rules: LEARNED_RULES, delay: 2200 },
   { feedback: first, rules: pending, delay: 2200 },
-  { feedback: [...first, mobile], rules: pending, delay: 2200 },
+  { feedback: [...first, MOBILE_FEEDBACK], rules: pending, delay: 2200 },
   { feedback: all, rules: pending, delay: 4200 },
   { feedback: all, rules: kept, delay: 2600 },
 ];
@@ -109,11 +63,12 @@ function useFeedbackReplay() {
   return { root, current: frames[frame]!, takeOver, reset };
 }
 
-export const FeedbackMemoryBasic = () => {
+const FeedbackMemoryBasic = () => {
   const instanceId = useId();
   const { root, current, takeOver, reset } = useFeedbackReplay();
   const [decision, setDecision] = useState<"keep" | "forget">();
-  const rules = decision === "keep" ? kept : decision === "forget" ? learned : current.rules;
+  const rules = decision === "keep" ? kept : decision === "forget" ? LEARNED_RULES : current.rules;
+  const data = useMemo(() => ({ feedback: current.feedback, rules }), [current.feedback, rules]);
   return (
     <div
       ref={root}
@@ -121,8 +76,8 @@ export const FeedbackMemoryBasic = () => {
     >
       <FeedbackMemory
         aria-label={`Feedback memory ${instanceId}`}
-        feedback={current.feedback}
-        rules={rules}
+        agent={WRITER_AGENT}
+        data={data}
         onFocusCapture={takeOver}
         onPointerOver={(e) => {
           if (e.target instanceof Element && e.target.closest("button")) takeOver();
@@ -152,3 +107,5 @@ export const FeedbackMemoryBasic = () => {
     </div>
   );
 };
+
+export default FeedbackMemoryBasic;

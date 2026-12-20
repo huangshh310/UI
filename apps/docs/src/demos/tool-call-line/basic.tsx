@@ -3,20 +3,11 @@
 /**
  * 示例：动词×状态矩阵 —— 七种内置动词的进行时/过去时/失败收尾形态对照，
  * 右上角切换中英文案。底部两行计时实时走字（直写 DOM，不重渲染），
- * 「重新运行」把已完成的行拨回 running 观察时态翻转。
+ * 「重新运行」把已完成的行拨回 running 观察时态翻转；底部演示经 labels 覆盖动词文案。
  */
-import { ToolCallLine, type ToolCallLocale, type ToolCallVerb } from "@matt-ui/ui";
+import { ToolCallLine, type ToolCallLocale } from "@matt-ui/ui";
 import { useState } from "react";
-
-const VERBS: { verb: ToolCallVerb; object: string }[] = [
-  { verb: "run", object: "pnpm test" },
-  { verb: "search", object: "cursor pagination" },
-  { verb: "read", object: "src/pager.ts" },
-  { verb: "write", object: "src/migrate.ts" },
-  { verb: "edit", object: "src/list.tsx" },
-  { verb: "think", object: "梳理分页边界条件" },
-  { verb: "other", object: "browser_navigate" },
-];
+import { JA_VERB_LABELS, VERBS } from "./data";
 
 /** 语言切换芯片组 */
 const LocaleSwitch = ({
@@ -108,6 +99,17 @@ const LiveMetaPanel = ({ locale }: { locale: ToolCallLocale }) => {
   );
 };
 
+/** labels 覆盖：使用者提供日文时态表，优先于内置 locale */
+const CustomLabelsPanel = () => (
+  <div className="rounded-xl border border-solid border-border bg-card/60 px-4 py-3">
+    <p className="m-0 mb-2 font-mono text-[10px] tracking-wider text-muted-foreground/70 uppercase">
+      custom labels
+    </p>
+    <ToolCallLine verb="search" object="cursor pagination" status="done" labels={JA_VERB_LABELS} />
+    <ToolCallLine verb="run" object="pnpm test" status="error" labels={JA_VERB_LABELS} />
+  </div>
+);
+
 export default function ToolCallLineBasicDemo() {
   const [locale, setLocale] = useState<ToolCallLocale>("en");
   return (
@@ -115,6 +117,7 @@ export default function ToolCallLineBasicDemo() {
       <LocaleSwitch locale={locale} onPick={setLocale} />
       <TenseMatrix locale={locale} />
       <LiveMetaPanel locale={locale} />
+      <CustomLabelsPanel />
     </div>
   );
 }

@@ -3,4 +3,6 @@
  */
 import { LettersScatter } from "@matt-ui/ui/catalog";
 
-export const LettersScatterBasic = () => <LettersScatter fit />;
+const LettersScatterBasic = () => <LettersScatter fit />;
+
+export default LettersScatterBasic;

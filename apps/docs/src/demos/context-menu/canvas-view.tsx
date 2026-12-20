@@ -1,50 +1,11 @@
 "use client";
 
-import { Badge, ContextMenu, type ContextMenuActionItem } from "@matt-ui/ui";
+import { Badge, ContextMenu } from "@matt-ui/ui";
 import { useState } from "react";
-
-interface CanvasFlags {
-  grid: boolean;
-  snap: boolean;
-  ruler: boolean;
-}
-
-const buildCanvasItems = (
-  flags: CanvasFlags,
-  setFlags: React.Dispatch<React.SetStateAction<CanvasFlags>>,
-): ContextMenuActionItem[] => [
-  {
-    id: "grid",
-    label: "显示点阵参考网格",
-    shortcut: "⌘'",
-    checked: flags.grid,
-    onSelect: () => setFlags((prev) => ({ ...prev, grid: !prev.grid })),
-  },
-  {
-    id: "snap",
-    label: "开启像素吸附对齐",
-    shortcut: "⇧S",
-    checked: flags.snap,
-    onSelect: () => setFlags((prev) => ({ ...prev, snap: !prev.snap })),
-  },
-  {
-    id: "ruler",
-    label: "显示边距标尺",
-    shortcut: "⇧R",
-    checked: flags.ruler,
-    onSelect: () => setFlags((prev) => ({ ...prev, ruler: !prev.ruler })),
-  },
-  {
-    id: "reset",
-    label: "恢复默认画布视角",
-    dividerBefore: true,
-    shortcut: "⌘0",
-    onSelect: () => setFlags({ grid: true, snap: true, ruler: false }),
-  },
-];
+import { buildCanvasItems, INITIAL_CANVAS_FLAGS, type CanvasFlags } from "./data";
 
 export default function ContextMenuCanvasViewDemo() {
-  const [flags, setFlags] = useState<CanvasFlags>({ grid: true, snap: true, ruler: false });
+  const [flags, setFlags] = useState<CanvasFlags>(INITIAL_CANVAS_FLAGS);
 
   return (
     <ContextMenu items={buildCanvasItems(flags, setFlags)}>

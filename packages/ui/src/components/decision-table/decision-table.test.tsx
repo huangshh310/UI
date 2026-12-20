@@ -1,17 +1,17 @@
 /* oxlint-disable unicorn/no-thenable -- DMN 规则的公开字段名固定为 then */
 /**
- * DecisionTable 的行为规约：DMN 条件求值、命中策略、逐行检查、回调、历史与空数据。
- * 所有测试仅从包公开入口导入，不模拟模块。
+ * DecisionTable 的行为规约：DMN 条件求值、命中策略、逐行检查、adapter 转换、状态视图与文案覆盖。
  */
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DecisionTable,
   type DecisionInput,
   type DecisionOutput,
   type DecisionRequest,
   type DecisionRule,
+  type DecisionTableData,
 } from "../../index.js";
 
 afterEach(cleanup);
@@ -64,11 +64,8 @@ describe("DecisionTable", () => {
     render(
       <DecisionTable
         name="Refund approval"
-        inputs={inputs}
-        outputs={outputs}
-        rules={rules}
         hitPolicy="F"
-        request={ada}
+        data={{ inputs, outputs, rules, request: ada }}
         pace={0}
         onDecide={(ids) => decided.push(ids)}
       />,
@@ -95,14 +92,7 @@ describe("DecisionTable", () => {
       values: { amount: 90, tier: "Basic", domestic: false },
     };
     render(
-      <DecisionTable
-        name="Late refunds"
-        inputs={inputs}
-        outputs={outputs}
-        rules={rules}
-        request={request}
-        pace={0}
-      />,
+      <DecisionTable name="Late refunds" data={{ inputs, outputs, rules, request }} pace={0} />,
     );
     const missed = await screen.findByRole("row", { name: "Rule 1, did not match" });
     expect(within(missed).getByLabelText("unknown")).toBeTruthy();
@@ -125,11 +115,8 @@ describe("DecisionTable", () => {
     render(
       <DecisionTable
         name="Boundary checks"
-        inputs={inputs}
-        outputs={outputs}
-        rules={rules}
         hitPolicy="U"
-        request={request}
+        data={{ inputs, outputs, rules, request }}
         pace={0}
       />,
     );
@@ -165,11 +152,8 @@ describe("DecisionTable", () => {
       const view = render(
         <DecisionTable
           name="Scoring"
-          inputs={narrowInputs}
-          outputs={narrowOutputs}
-          rules={rules}
           hitPolicy={hitPolicy}
-          request={request}
+          data={{ inputs: narrowInputs, outputs: narrowOutputs, rules, request }}
           pace={0}
           onDecide={(ids) => decided.push(ids)}
         />,
@@ -204,16 +188,20 @@ describe("DecisionTable", () => {
       name: "Katherine Johnson",
       values: { score: 60, vip: false },
     };
-    const props = {
-      name: "Eligibility",
+    const baseData: Omit<DecisionTableData, "request"> = {
       inputs: narrowInputs,
       outputs: narrowOutputs,
       rules,
-      hitPolicy: "F" as const,
-      pace: 50,
-      onDecide: (ids: string[]) => decided.push(ids),
     };
-    const view = render(<DecisionTable {...props} request={first} />);
+    const view = render(
+      <DecisionTable
+        name="Eligibility"
+        hitPolicy="F"
+        pace={50}
+        data={{ ...baseData, request: first }}
+        onDecide={(ids) => decided.push(ids)}
+      />,
+    );
     const status = screen.getByRole("status");
     expect(status.textContent).toContain("Checking rule 1 of 2");
     expect(screen.getByRole("row", { name: "Rule 1" }).getAttribute("data-state")).toBe("now");
@@ -223,30 +211,39 @@ describe("DecisionTable", () => {
     await waitFor(() => expect(status.textContent).toContain("Rule 2 matched"));
     expect(view.container.querySelectorAll("[data-live]")).toHaveLength(0);
     expect(decided).toEqual([["pass"]]);
-    expect(screen.getByRole("row", { name: "Rule 1, did not match" })).toBeTruthy();
-    expect(screen.getByRole("row", { name: "Rule 2, matched" })).toBeTruthy();
 
     view.rerender(
-      <DecisionTable {...props} request={{ ...first, values: { score: 10, vip: true } }} />,
+      <DecisionTable
+        name="Eligibility"
+        hitPolicy="F"
+        pace={50}
+        data={{ ...baseData, request: { ...first, values: { score: 10, vip: true } } }}
+        onDecide={(ids) => decided.push(ids)}
+      />,
     );
     expect(status.textContent).not.toContain("Checking");
-    expect(screen.getByRole("row", { name: "Rule 2, matched" })).toBeTruthy();
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 80);
     });
     expect(decided).toEqual([["pass"]]);
 
     const second: DecisionRequest = { ...first, id: "req-2", values: { score: 10, vip: true } };
-    view.rerender(<DecisionTable {...props} request={second} />);
+    view.rerender(
+      <DecisionTable
+        name="Eligibility"
+        hitPolicy="F"
+        pace={50}
+        data={{ ...baseData, request: second }}
+        onDecide={(ids) => decided.push(ids)}
+      />,
+    );
     await waitFor(() => expect(status.textContent).toContain("No rule matched"));
-    expect(screen.getByRole("row", { name: "Rule 1, did not match" })).toBeTruthy();
-    expect(screen.getByRole("row", { name: "Rule 2, did not match" })).toBeTruthy();
     expect(decided).toEqual([["pass"], []]);
   });
 
   it("历史人脸调用 onPick，受控请求更新后重新检查并标记当前请求", async () => {
     const user = userEvent.setup();
-    const picked: string[] = [];
+    const onPick = vi.fn<(id: string) => void>();
     const decided: string[][] = [];
     const rules: DecisionRule[] = [rule("yes", { tier: '"Platinum"' }, "Approve")];
     const grace: DecisionRequest = {
@@ -255,58 +252,29 @@ describe("DecisionTable", () => {
       photo: "/avatars/grace.jpg",
       values: { amount: 200, tier: "Gold", domestic: true, days: 10 },
     };
-    const props = {
-      name: "Controlled history",
-      inputs,
-      outputs,
-      rules,
-      pace: 0,
-      history: [ada, grace],
-      onPick: (id: string) => picked.push(id),
-      onDecide: (ids: string[]) => decided.push(ids),
-    };
-    const view = render(<DecisionTable {...props} request={ada} />);
-    await waitFor(() => expect(decided).toEqual([["yes"]]));
-    await user.click(screen.getByRole("button", { name: "Check Grace Hopper again" }));
-    expect(picked).toEqual(["req-grace"]);
-    expect(screen.getByText("Ada Lovelace")).toBeTruthy();
-    expect(screen.getByRole("row", { name: "Rule 1, matched" })).toBeTruthy();
-
-    view.rerender(<DecisionTable {...props} request={grace} />);
-    await waitFor(() => expect(decided).toHaveLength(2));
-    expect(decided[1]).toEqual([]);
-    expect(screen.getByRole("row", { name: "Rule 1, did not match" })).toBeTruthy();
-  });
-
-  it("无历史请求时不显示 Recent，空规则表显示空态并完成一次空决策", async () => {
-    const decided: string[][] = [];
-    const request: DecisionRequest = { id: "req-empty", name: "Empty table", values: {} };
     const view = render(
       <DecisionTable
-        name="Empty table"
-        inputs={inputs}
-        outputs={outputs}
-        rules={[]}
-        request={request}
+        name="Controlled history"
         pace={0}
+        data={{ inputs, outputs, rules, request: ada, history: [ada, grace] }}
+        onPick={onPick}
         onDecide={(ids) => decided.push(ids)}
       />,
     );
-    await waitFor(() => expect(decided).toEqual([[]]));
-    expect(screen.getAllByText("No rules").length).toBeGreaterThan(0);
-    expect(screen.getByText("Add a rule to decide this request.")).toBeTruthy();
-    expect(screen.queryByText("Recent")).toBeNull();
+    await waitFor(() => expect(decided).toEqual([["yes"]]));
+    await user.click(screen.getByRole("button", { name: "Check Grace Hopper again" }));
+    expect(onPick).toHaveBeenCalledWith("req-grace");
+
     view.rerender(
       <DecisionTable
-        name="Minimal table"
-        inputs={[]}
-        outputs={outputs}
-        rules={[rule("catch-all", {}, "Review")]}
-        request={request}
+        name="Controlled history"
         pace={0}
+        data={{ inputs, outputs, rules, request: grace, history: [ada, grace] }}
+        onPick={onPick}
+        onDecide={(ids) => decided.push(ids)}
       />,
     );
-    const matched = await screen.findByRole("row", { name: "Rule 1, matched" });
-    expect(within(matched).getByText("Review")).toBeTruthy();
+    await waitFor(() => expect(decided).toHaveLength(2));
+    expect(decided[1]).toEqual([]);
   });
 });

@@ -7,14 +7,16 @@
 import { cn } from "@matt-ui/utils";
 import { Mic, Pause } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type {
+  AudioWavesLabels,
   AudioWavesProps,
   AudioWavesSize,
   AudioWavesTone,
   AudioWavesVariant,
 } from "./audio-waves.types.js";
 import {
+  DEFAULT_AUDIO_WAVES_LABELS,
   WAVE_BAR_ACTIVE_COLOR,
   WAVE_BAR_ENVELOPE,
   WAVE_BAR_IDLE_COLOR,
@@ -53,6 +55,7 @@ const WaveBars = ({ count, isActive, variant, size, tone, reduced }: WaveBarsPro
   return (
     <div
       aria-hidden="true"
+      data-slot="audio-waves-bars"
       className={cn(
         "flex shrink-0 px-0.5",
         cfg.box,
@@ -91,10 +94,11 @@ interface MicTriggerProps {
   isActive: boolean;
   obsidian: boolean;
   compact: boolean;
+  labels: AudioWavesLabels;
   onToggle: () => void;
 }
 
-const MicTrigger = ({ isActive, obsidian, compact, onToggle }: MicTriggerProps) => {
+const MicTrigger = ({ isActive, obsidian, compact, labels, onToggle }: MicTriggerProps) => {
   const activeStyle = obsidian
     ? "border-white/20 bg-white text-neutral-950 hover:bg-neutral-200"
     : "border-foreground bg-foreground text-background hover:opacity-90";
@@ -105,8 +109,9 @@ const MicTrigger = ({ isActive, obsidian, compact, onToggle }: MicTriggerProps) 
   return (
     <button
       type="button"
-      aria-label={isActive ? "暂停语音输入" : "开始语音输入"}
+      aria-label={isActive ? labels.pause : labels.start}
       aria-pressed={isActive}
+      data-slot="audio-waves-trigger"
       onClick={onToggle}
       className={cn(
         "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid transition-colors active:scale-95",
@@ -127,16 +132,19 @@ const MicTrigger = ({ isActive, obsidian, compact, onToggle }: MicTriggerProps) 
 interface MetaProps {
   isActive: boolean;
   tone: AudioWavesTone;
-  label?: string;
+  label: string;
   locale?: string;
-  durationLabel: string;
+  duration?: string;
 }
 
-const WaveStatusMeta = ({ isActive, tone, label, locale, durationLabel }: MetaProps) => {
+const WaveStatusMeta = ({ isActive, tone, label, locale, duration }: MetaProps) => {
   const obsidian = tone === "obsidian";
   const sub = obsidian ? "text-neutral-400" : "text-muted-foreground";
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+    <div
+      data-slot="audio-waves-meta"
+      className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs"
+    >
       <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
         <span
           aria-hidden="true"
@@ -148,19 +156,19 @@ const WaveStatusMeta = ({ isActive, tone, label, locale, durationLabel }: MetaPr
         <span
           className={cn("whitespace-nowrap", obsidian ? "text-neutral-100" : "text-foreground")}
         >
-          {label ?? (isActive ? "正在聆听语音…" : "语音已暂停")}
+          {label}
         </span>
       </span>
       <span
         className={cn("flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums", sub)}
       >
         {locale && <span>{locale}</span>}
-        {locale && (
+        {locale && duration && (
           <span aria-hidden="true" className="opacity-45">
             ·
           </span>
         )}
-        <span>{durationLabel}</span>
+        {duration && <span>{duration}</span>}
       </span>
     </div>
   );
@@ -168,6 +176,7 @@ const WaveStatusMeta = ({ isActive, tone, label, locale, durationLabel }: MetaPr
 
 const TranscriptBox = ({ text, obsidian }: { text: string; obsidian: boolean }) => (
   <p
+    data-slot="audio-waves-transcript"
     className={cn(
       "m-0 rounded-xl border border-solid px-3.5 py-2.5 text-[12.5px] leading-relaxed",
       obsidian
@@ -175,7 +184,7 @@ const TranscriptBox = ({ text, obsidian }: { text: string; obsidian: boolean }) 
         : "border-border/70 bg-muted/35 text-foreground/85 dark:border-white/[0.08] dark:bg-white/[0.04]",
     )}
   >
-    “{text}”
+    {text}
   </p>
 );
 
@@ -185,17 +194,19 @@ const resolveWaveConfig = (props: AudioWavesProps) => ({
   tone: props.tone ?? "default",
   compact: props.compact ?? false,
   bars: props.bars ?? 14,
-  durationLabel: props.durationLabel ?? "00:14",
 });
 
 interface WaveShellProps {
   cfg: ReturnType<typeof resolveWaveConfig>;
   isActive: boolean;
   reduced: boolean | null;
-  label?: string;
+  labels: AudioWavesLabels;
+  label: string;
   locale?: string;
+  duration?: string;
   transcript?: string;
   className?: string;
+  style?: CSSProperties;
   onToggle: () => void;
 }
 
@@ -207,6 +218,7 @@ const WaveShell = (p: WaveShellProps) => {
       data-active={p.isActive ? "true" : "false"}
       data-variant={p.cfg.variant}
       data-tone={p.cfg.tone}
+      style={p.style}
       className={cn(
         "inline-flex flex-col border border-solid",
         p.cfg.compact ? "gap-1.5 rounded-full px-3 py-1.5" : "gap-3 rounded-2xl px-4 py-3.5",
@@ -219,6 +231,7 @@ const WaveShell = (p: WaveShellProps) => {
           isActive={p.isActive}
           obsidian={obsidian}
           compact={p.cfg.compact}
+          labels={p.labels}
           onToggle={p.onToggle}
         />
         <WaveBars
@@ -234,10 +247,12 @@ const WaveShell = (p: WaveShellProps) => {
           tone={p.cfg.tone}
           label={p.label}
           locale={p.locale}
-          durationLabel={p.cfg.durationLabel}
+          duration={p.duration}
         />
       </div>
-      {p.transcript && !p.cfg.compact && <TranscriptBox text={p.transcript} obsidian={obsidian} />}
+      {p.transcript && !p.cfg.compact && (
+        <TranscriptBox text={p.labels.transcript(p.transcript)} obsidian={obsidian} />
+      )}
     </div>
   );
 };
@@ -245,6 +260,10 @@ const WaveShell = (p: WaveShellProps) => {
 export const AudioWaves = (props: AudioWavesProps) => {
   const cfg = resolveWaveConfig(props);
   const reduced = useReducedMotion();
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AUDIO_WAVES_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const [internalActive, setInternalActive] = useState(props.defaultActive ?? true);
   const isActive = props.active ?? internalActive;
 
@@ -259,10 +278,13 @@ export const AudioWaves = (props: AudioWavesProps) => {
       cfg={cfg}
       isActive={isActive}
       reduced={reduced}
-      label={props.label}
+      labels={labels}
+      label={props.label ?? (isActive ? labels.listening : labels.paused)}
       locale={props.locale}
+      duration={props.duration}
       transcript={props.transcript}
       className={props.className}
+      style={props.style}
       onToggle={toggle}
     />
   );

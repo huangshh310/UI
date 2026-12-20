@@ -3,4 +3,6 @@
  */
 import { VelocitySkewList } from "@matt-ui/ui/catalog";
 
-export const VelocitySkewListBasic = () => <VelocitySkewList fit />;
+const VelocitySkewListBasic = () => <VelocitySkewList fit />;
+
+export default VelocitySkewListBasic;

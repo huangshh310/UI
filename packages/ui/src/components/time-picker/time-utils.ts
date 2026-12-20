@@ -2,6 +2,7 @@
  * TimePicker 的纯时间逻辑：解析、格式化、步长吸附与约束判定。
  * 内部使用分钟精度的数值表示（秒以 0-59 单独保留），不依赖 Date。
  */
+import type { TimePickerLabels } from "./time-picker.types.js";
 
 export interface TimeParts {
   hour: number;
@@ -60,10 +61,10 @@ export const isValidTime = (
   return true;
 };
 
-/** 触发器展示文本：locale + 制式格式化，如「14:05」「下午2:05」 */
+/** 触发器展示文本：locale + 制式格式化，如「14:05」「下午2:05」；locale 缺省时使用运行环境语言 */
 export const formatTimeDisplay = (
   value: string,
-  opts: { locale: string; hourCycle: 12 | 24; granularity: TimeGranularity },
+  opts: { locale: string | undefined; hourCycle: 12 | 24; granularity: TimeGranularity },
 ): string | null => {
   const parts = parseTimeValue(value);
   if (!parts) return null;
@@ -155,7 +156,9 @@ export interface TimeOptions {
   granularity: TimeGranularity;
   hourCycle: 12 | 24;
   step: number;
-  locale: string;
+  locale: string | undefined;
+  /** 已合并默认值的界面文案 */
+  labels: TimePickerLabels;
   min?: string;
   max?: string;
   isTimeUnavailable?: (time: string) => boolean;

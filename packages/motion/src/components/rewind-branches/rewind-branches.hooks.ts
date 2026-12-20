@@ -7,7 +7,7 @@ import {
   stepRewindClock,
   type RunModel,
 } from "./rewind-branches.model.js";
-import type { RewindBranchesProps } from "./rewind-branches.types.js";
+import type { RewindBranch, RewindBranchesBaseProps } from "./rewind-branches.types.js";
 
 const DEFAULT_SPEEDS = [1, 2, 4] as const;
 
@@ -27,18 +27,13 @@ function useReducedMotionPref() {
   return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
 }
 
-function usePlaybackState(
-  model: RunModel,
-  initialSpeed: number,
-  autoPlay: boolean,
-  reduced: boolean,
+function useRafClock(
+  playing: boolean,
+  duration: number,
+  speed: number,
+  setClock: React.Dispatch<React.SetStateAction<number>>,
+  onFinish: () => void,
 ) {
-  const duration = model.playbackDuration;
-  const [manualPlay, setManualPlay] = useState<boolean | null>(null);
-  const [clock, setClock] = useState(() => (autoPlay ? 0 : duration));
-  const [speed, setSpeed] = useState(initialSpeed);
-  const playing = manualPlay ?? (autoPlay && !reduced);
-
   useEffect(() => {
     if (!playing || duration <= 0) return;
     let raf = 0;
@@ -48,7 +43,7 @@ function usePlaybackState(
       last = now;
       setClock((prev) => {
         if (prev + dt >= duration) {
-          setManualPlay(false);
+          onFinish();
           return duration;
         }
         return prev + dt;
@@ -57,7 +52,34 @@ function usePlaybackState(
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [playing, duration, speed]);
+  }, [playing, duration, speed, setClock, onFinish]);
+}
+
+function usePlaybackState(
+  model: RunModel,
+  controlledSpeed: number | undefined,
+  initialSpeed: number,
+  onSpeedChange: ((speed: number) => void) | undefined,
+  autoPlay: boolean,
+  reduced: boolean,
+) {
+  const duration = model.playbackDuration;
+  const [manualPlay, setManualPlay] = useState<boolean | null>(null);
+  const [clock, setClock] = useState(() => (autoPlay ? 0 : duration));
+  const [innerSpeed, setInnerSpeed] = useState(initialSpeed);
+  const speed = controlledSpeed ?? innerSpeed;
+  const playing = manualPlay ?? (autoPlay && !reduced);
+  const stopPlaying = useCallback(() => setManualPlay(false), []);
+
+  useRafClock(playing, duration, speed, setClock, stopPlaying);
+
+  const setSpeed = useCallback(
+    (next: number) => {
+      if (controlledSpeed === undefined) setInnerSpeed(next);
+      onSpeedChange?.(next);
+    },
+    [controlledSpeed, onSpeedChange],
+  );
 
   const togglePlay = useCallback(() => {
     if (playing) return setManualPlay(false);
@@ -85,17 +107,44 @@ function buildLaneView(model: RunModel, onlyWinning: boolean) {
   return { visibleLanes, rowMap };
 }
 
-function useInteractionState() {
+function useInteractionState(raw: RewindBranchesBaseProps) {
+  const {
+    lockedBranchId,
+    defaultLockedBranchId,
+    onLockedBranchIdChange,
+    onlyWinning: controlledWinning,
+    defaultOnlyWinning,
+    onOnlyWinningChange,
+  } = raw;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [lockedId, setLockedId] = useState<string | null>(null);
+  const [innerLockedId, setInnerLockedId] = useState<string | null>(defaultLockedBranchId ?? null);
   const [inspector, setInspector] = useState<InspectorTarget>(null);
-  const [onlyWinning, setOnlyWinning] = useState(false);
-  const toggleLock = useCallback((id: string) => setLockedId((p) => (p === id ? null : id)), []);
-  const toggleWinning = useCallback(() => setOnlyWinning((p) => !p), []);
+  const [innerOnlyWinning, setInnerOnlyWinning] = useState(defaultOnlyWinning ?? false);
+
+  const lockedId = lockedBranchId !== undefined ? lockedBranchId : innerLockedId;
+  const onlyWinning = controlledWinning ?? innerOnlyWinning;
+
+  const toggleLock = useCallback(
+    (id: string) => {
+      const next = lockedId === id ? null : id;
+      if (lockedBranchId === undefined) setInnerLockedId(next);
+      onLockedBranchIdChange?.(next);
+    },
+    [lockedId, lockedBranchId, onLockedBranchIdChange],
+  );
+
+  const toggleWinning = useCallback(() => {
+    const next = !onlyWinning;
+    if (controlledWinning === undefined) setInnerOnlyWinning(next);
+    onOnlyWinningChange?.(next);
+  }, [onlyWinning, controlledWinning, onOnlyWinningChange]);
+
   const clearLocks = useCallback(() => {
-    setLockedId(null);
+    if (lockedBranchId === undefined) setInnerLockedId(null);
+    onLockedBranchIdChange?.(null);
     setInspector(null);
-  }, []);
+  }, [lockedBranchId, onLockedBranchIdChange]);
+
   return {
     hoveredId,
     lockedId,
@@ -109,14 +158,16 @@ function useInteractionState() {
   };
 }
 
-export function useRewindState(raw: RewindBranchesProps) {
+export function useRewindState(branches: readonly RewindBranch[], raw: RewindBranchesBaseProps) {
   const reduced = useReducedMotionPref();
-  const ui = useInteractionState();
-  const model = useMemo(() => buildRunModel(raw.branches), [raw.branches]);
+  const ui = useInteractionState(raw);
+  const model = useMemo(() => buildRunModel(branches), [branches]);
   const speeds = raw.speeds?.length ? raw.speeds : DEFAULT_SPEEDS;
   const pb = usePlaybackState(
     model,
-    raw.speed ?? speeds[speeds.length - 1]!,
+    raw.speed,
+    raw.defaultSpeed ?? speeds[speeds.length - 1]!,
+    raw.onSpeedChange,
     raw.autoPlay ?? true,
     reduced,
   );

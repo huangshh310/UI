@@ -1,6 +1,7 @@
 {
   "name": "agent-consensus",
   "title": "AgentConsensus",
-  "description": "展示智能体的投票、改票、共识方案和异议理由。",
-  "categories": ["ai"]
+  "description": "展示智能体的投票、改票、共识方案和异议理由；支持 adapter 数据适配、色板与文案覆盖、方案选择回调以及加载 / 空 / 错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

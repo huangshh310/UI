@@ -1,6 +1,7 @@
 {
   "name": "comment-thread",
   "title": "Comment Thread",
-  "description": "在评论浮窗中向助理发出指令、展开执行明细并继续追问。支持引用回复、表情回应和标记解决。",
-  "categories": ["ai"]
+  "description": "评论浮窗：消息由使用者提供并可经 adapter 转换，支持展开助理执行明细、引用回复、表情回应、受控已解决态与加载/空/错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

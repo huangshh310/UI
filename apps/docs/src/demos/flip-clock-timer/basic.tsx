@@ -3,4 +3,6 @@
  */
 import { FlipClockTimer } from "@matt-ui/ui/catalog";
 
-export const FlipClockTimerBasic = () => <FlipClockTimer fit />;
+const FlipClockTimerBasic = () => <FlipClockTimer fit />;
+
+export default FlipClockTimerBasic;

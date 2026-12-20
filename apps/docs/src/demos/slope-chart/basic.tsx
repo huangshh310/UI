@@ -3,4 +3,6 @@
  */
 import { SlopeChart } from "@matt-ui/ui/catalog";
 
-export const SlopeChartBasic = () => <SlopeChart fit />;
+const SlopeChartBasic = () => <SlopeChart fit />;
+
+export default SlopeChartBasic;

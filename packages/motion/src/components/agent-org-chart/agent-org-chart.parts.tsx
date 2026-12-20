@@ -1,5 +1,6 @@
 import { OrgAgentTile } from "./agent-org-chart.art.js";
-import { orgStatusLabel, type OrgModel, type ResolvedEscalation } from "./agent-org-chart.model.js";
+import { orgStatusLabel, useOrgLabels } from "./agent-org-chart.context.js";
+import type { OrgModel, ResolvedEscalation } from "./agent-org-chart.model.js";
 import type { OrgEscalation, OrgTool } from "./agent-org-chart.types.js";
 import { orgStates } from "./agent-org-chart.variants.js";
 
@@ -14,11 +15,12 @@ export function EscalationBox({
   onApprove?: (esc: OrgEscalation) => void;
   onReply?: (esc: OrgEscalation) => void;
 }) {
+  const labels = useOrgLabels();
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-warning/10 p-3 ring-1 ring-warning/25">
       <div className="flex items-center gap-1.5 text-[11px] font-medium text-warning">
         <OrgAgentTile seed={item.from.id} color={color} size="xs" />
-        <span>{item.from.name} 请求确认</span>
+        <span>{labels.requestConfirm(item.from.name)}</span>
       </div>
       {item.escalation.label ? (
         <p className="text-[13px] font-medium leading-snug text-foreground">
@@ -33,7 +35,7 @@ export function EscalationBox({
               onClick={() => onReply(item.escalation)}
               className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
-              回复
+              {labels.reply}
             </button>
           ) : null}
           {onApprove ? (
@@ -43,7 +45,7 @@ export function EscalationBox({
               onClick={() => onApprove(item.escalation)}
               className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
             >
-              批准
+              {labels.approve}
             </button>
           ) : null}
         </div>
@@ -63,6 +65,7 @@ export function AgentSubList({
   model: OrgModel;
   colors: Map<string, string>;
 }) {
+  const labels = useOrgLabels();
   if (ids.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5 border-t border-border/70 pt-2.5">
@@ -87,9 +90,11 @@ export function AgentSubList({
                 </span>
               ) : null}
               {st === "waiting" ? (
-                <span className={orgStates.waitPill}>{orgStatusLabel(st)}</span>
+                <span className={orgStates.waitPill}>{orgStatusLabel(st, labels)}</span>
               ) : (
-                <span className="text-[11px] text-muted-foreground">{orgStatusLabel(st)}</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {orgStatusLabel(st, labels)}
+                </span>
               )}
             </span>
           </div>
@@ -100,10 +105,11 @@ export function AgentSubList({
 }
 
 export function AgentToolsGrid({ tools }: { tools: OrgTool[] }) {
+  const labels = useOrgLabels();
   if (tools.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5 border-t border-border/70 pt-2.5">
-      <div className="text-[11px] text-muted-foreground">使用工具</div>
+      <div className="text-[11px] text-muted-foreground">{labels.toolsTitle}</div>
       <div className="grid grid-cols-2 gap-1.5">
         {tools.map((t) => (
           <span key={t.name} className="flex items-center gap-1.5 text-xs text-foreground">

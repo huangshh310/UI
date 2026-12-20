@@ -18,14 +18,17 @@ export type MorphingButtonSize = "sm" | "md" | "lg";
 /** 圆角风格 */
 export type MorphingButtonRadius = "pill" | "default";
 
+/** 各阶段显示的文字 */
+export type MorphingButtonLabels = Record<MorphingButtonStatus, string>;
+
 /** 动画库会接管这些事件属性，不能透传给 motion.button */
 type MotionOwnedProps = "onDrag" | "onDragStart" | "onDragEnd" | "onAnimationStart" | "children";
 
 export interface MorphingButtonProps extends Omit<ComponentProps<"button">, MotionOwnedProps> {
   /** 当前阶段，由调用方控制 */
   status: MorphingButtonStatus;
-  /** 各阶段显示的文字，未提供的沿用默认值 */
-  labels?: Partial<Record<MorphingButtonStatus, string>>;
+  /** 各阶段显示的文字，未提供的沿用 DEFAULT_MORPHING_BUTTON_LABELS */
+  labels?: Partial<MorphingButtonLabels>;
   /** 待操作与处理中阶段的视觉变体，默认 primary */
   variant?: MorphingButtonVariant;
   /** 成功阶段色调，默认 signal */

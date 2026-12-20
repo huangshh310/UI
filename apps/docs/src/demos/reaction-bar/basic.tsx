@@ -5,6 +5,7 @@
  * 点击点赞：心形填充红色并 pop 弹跳，计数逐位滚动进位；再次点击滚回原值。
  */
 import { ReactionBar } from "@matt-ui/ui";
+import { ANSWER_REACTIONS } from "./data";
 
 export default function ReactionBarBasicDemo() {
   return (
@@ -12,7 +13,7 @@ export default function ReactionBarBasicDemo() {
       <p className="m-0 text-sm leading-relaxed text-foreground">
         已将 14 份会议记录压缩为 6 条决策摘要，并标注了 3 处待确认的负责人。
       </p>
-      <ReactionBar />
+      <ReactionBar reactions={ANSWER_REACTIONS} />
     </div>
   );
 }

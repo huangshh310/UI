@@ -33,7 +33,8 @@ export interface FlowLinkProps {
   /** 「+」的无障碍名称，说明加在哪里 */
   label: string;
   templates: readonly FlowTemplate[];
-  onPick: (template: FlowTemplate) => void;
+  /** 省略时（只读或没有模板）不渲染「+」 */
+  onPick?: (template: FlowTemplate) => void;
   position: "between" | "lead" | "tail" | "empty";
   locked: boolean;
 }
@@ -65,7 +66,10 @@ export function FlowTemplateMenu({
   templates,
   onPick,
   children,
-}: Pick<FlowLinkProps, "label" | "templates" | "onPick"> & { children: React.ReactNode }) {
+}: Pick<FlowLinkProps, "label" | "templates"> & {
+  onPick: (template: FlowTemplate) => void;
+  children: React.ReactNode;
+}) {
   return (
     <BaseMenu.Root>
       {children}
@@ -101,7 +105,9 @@ function PlusMenu({
   templates,
   onPick,
   locked,
-}: Pick<FlowLinkProps, "label" | "templates" | "onPick" | "locked">) {
+}: Pick<FlowLinkProps, "label" | "templates" | "locked"> & {
+  onPick: (template: FlowTemplate) => void;
+}) {
   return (
     <FlowTemplateMenu label={label} templates={templates} onPick={onPick}>
       <BaseMenu.Trigger
@@ -116,7 +122,7 @@ function PlusMenu({
   );
 }
 
-export function FlowLink({ tone, running, position, ...menu }: FlowLinkProps) {
+export function FlowLink({ tone, running, position, onPick, ...menu }: FlowLinkProps) {
   const dot = position === "between" || position === "tail";
   const line =
     tone === "skipped"
@@ -138,7 +144,7 @@ export function FlowLink({ tone, running, position, ...menu }: FlowLinkProps) {
       {running && (
         <i data-slot="flow-builder-pulse" className={flowBuilderPulse} aria-hidden="true" />
       )}
-      <PlusMenu {...menu} />
+      {onPick && <PlusMenu {...menu} onPick={onPick} />}
     </div>
   );
 }

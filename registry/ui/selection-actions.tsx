@@ -9,17 +9,7 @@
 import { cn } from "@/lib/utils";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { cva } from "class-variance-authority";
-import {
-  ArrowUp,
-  BookOpen,
-  Check,
-  ChevronDown,
-  Copy,
-  Loader2,
-  MoreHorizontal,
-  Sparkles,
-  Wand2,
-} from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Copy, Loader2, MoreHorizontal, Sparkles } from "lucide-react";
 import {
   Fragment,
   type ComponentProps,
@@ -27,9 +17,22 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
+
+/** SelectionActions 默认文案，可经 labels 覆盖 */
+export const DEFAULT_SELECTION_ACTIONS_LABELS: SelectionActionsLabels = {
+  toolbar: "选中文本智能操作",
+  more: "更多操作",
+  submit: "提交修改指令",
+  copy: "复制选中文本",
+  copied: "已复制选中文本",
+};
+
+/** 行内指令输入框的默认占位提示 */
+export const SELECTION_ACTIONS_DEFAULT_PLACEHOLDER = "描述修改意图…";
 
 export const SELECTION_ACTIONS_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -172,31 +175,53 @@ export interface SelectionActionItem {
 /** 浮条表面质感：card 跟随主题发丝卡片、obsidian 曜石暗色浮条 */
 export type SelectionActionsSurface = "card" | "obsidian";
 
+/** SelectionActions 内部生成的文案 */
+export interface SelectionActionsLabels {
+  /** 工具条的无障碍名称 */
+  toolbar: string;
+  /** 溢出菜单按钮的无障碍名称 */
+  more: string;
+  /** 指令提交按钮的无障碍名称 */
+  submit: string;
+  /** 复制按钮的无障碍名称 */
+  copy: string;
+  /** 复制成功后复制按钮的无障碍名称 */
+  copied: string;
+}
+
 export interface SelectionActionsProps extends Omit<ComponentProps<"div">, "children" | "onCopy"> {
   /** 当前选中的文本内容 */
   selectedText?: string;
   /** 可选紧凑排版切换按钮组（如加粗 / 斜体 / 行内代码） */
   formatActions?: SelectionActionItem[];
-  /** 主快捷动作列表，支持普通按钮与带 children 的下拉子菜单 */
+  /** 主快捷动作列表，支持普通按钮与带 children 的下拉子菜单；由使用者提供，缺省不渲染 */
   actions?: SelectionActionItem[];
   /** 可选溢出折叠菜单项（渲染为末尾「更多」按钮） */
   moreActions?: SelectionActionOption[];
-  /** 是否显示行内自然语言改写输入框，默认 true */
+  /** 是否显示行内自然语言改写输入框，默认 true；需同时提供 onSubmitInstruction */
   showInput?: boolean;
   /** 是否显示内置一键复制选中文本按钮，默认 false */
   showCopy?: boolean;
-  /** 行内输入框占位提示，默认 "描述修改意图…" */
+  /** 行内输入框占位提示（同时作为输入框无障碍名称），默认 "描述修改意图…" */
   placeholder?: string;
+  /** 受控的行内指令输入值 */
+  instruction?: string;
+  /** 非受控的行内指令初始值 */
+  defaultInstruction?: string;
+  /** 行内指令输入值变化回调（提交后回报空字符串） */
+  onInstructionChange?: (instruction: string) => void;
   /** 浮条表面质感，默认 "card" */
   surface?: SelectionActionsSurface;
   /** 是否处于处理中状态 */
   loading?: boolean;
-  /** 点击任意快捷动作、格式切换或子菜单项回调 */
+  /** 点击任意快捷动作、格式切换或子菜单项回调；未提供时不渲染动作按钮 */
   onAction?: (actionId: string, selectedText: string) => void;
-  /** 提交自定义自然语言指令回调 */
+  /** 提交自定义自然语言指令回调；未提供时不渲染行内输入框 */
   onSubmitInstruction?: (instruction: string, selectedText: string) => void;
-  /** 点击内置复制按钮时的回调 */
+  /** 点击内置复制按钮时的回调（组件已写入剪贴板） */
   onCopy?: (selectedText: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SelectionActionsLabels>;
 }
 interface SelectionDropdownProps {
   label: string;
@@ -301,12 +326,14 @@ const SelectionDropdownButton = (p: SelectionDropdownProps) => (
 );
 
 const SelectionOverflowMenu = ({
+  label,
   options,
   loading,
   selectedText,
   surface,
   onAction,
 }: {
+  label: string;
   options: SelectionActionOption[];
   loading: boolean;
   selectedText: string;
@@ -314,7 +341,7 @@ const SelectionOverflowMenu = ({
   onAction?: (actionId: string, selectedText: string) => void;
 }) => (
   <SelectionDropdownButton
-    label="更多操作"
+    label={label}
     icon={<MoreHorizontal aria-hidden="true" className="size-3.5 opacity-75" />}
     iconOnly
     options={options}
@@ -353,6 +380,7 @@ const SelectionLeadingIcon = ({
 interface SelectionFormProps {
   value: string;
   placeholder: string;
+  submitLabel: string;
   loading: boolean;
   surface: SelectionActionsSurface;
   onChange: (next: string) => void;
@@ -366,7 +394,11 @@ const SelectionInstructionForm = (p: SelectionFormProps) => {
       ? "text-zinc-100 placeholder:text-zinc-400"
       : "text-foreground placeholder:text-muted-foreground";
   return (
-    <form onSubmit={p.onSubmit} className="flex min-w-0 items-center gap-1.5 pl-0.5">
+    <form
+      data-slot="selection-actions-form"
+      onSubmit={p.onSubmit}
+      className="flex min-w-0 items-center gap-1.5 pl-0.5"
+    >
       <SelectionLeadingIcon loading={p.loading} surface={p.surface} />
       <input
         type="text"
@@ -383,7 +415,7 @@ const SelectionInstructionForm = (p: SelectionFormProps) => {
       <button
         type="submit"
         disabled={!canSubmit}
-        aria-label="提交修改指令"
+        aria-label={p.submitLabel}
         className={cn(
           selectionActionsSubmitVariants({ surface: p.surface }),
           SELECTION_ACTIONS_FOCUS_RING,
@@ -395,17 +427,8 @@ const SelectionInstructionForm = (p: SelectionFormProps) => {
   );
 };
 
-const SelectionCopyButton = ({
-  selectedText,
-  disabled,
-  surface,
-  onCopy,
-}: {
-  selectedText: string;
-  disabled: boolean;
-  surface: SelectionActionsSurface;
-  onCopy?: (selectedText: string) => void;
-}) => {
+/** 复制成功的短暂反馈：flash 后 1.2s 自动复位，卸载时清理计时器 */
+const useCopiedFlash = () => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
   useEffect(
@@ -414,22 +437,43 @@ const SelectionCopyButton = ({
     },
     [],
   );
+  const flash = () => {
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopied(false), 1200);
+  };
+  return [copied, flash] as const;
+};
 
+const SelectionCopyButton = ({
+  selectedText,
+  disabled,
+  surface,
+  copyLabel,
+  copiedLabel,
+  onCopy,
+}: {
+  selectedText: string;
+  disabled: boolean;
+  surface: SelectionActionsSurface;
+  copyLabel: string;
+  copiedLabel: string;
+  onCopy?: (selectedText: string) => void;
+}) => {
+  const [copied, flash] = useCopiedFlash();
   const handleCopy = () => {
     if (disabled) return;
     navigator.clipboard?.writeText(selectedText).catch(() => {});
     onCopy?.(selectedText);
-    setCopied(true);
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setCopied(false), 1200);
+    flash();
   };
 
   return (
     <button
       type="button"
       disabled={disabled}
-      aria-label={copied ? "已复制选中文本" : "复制选中文本"}
-      title={copied ? "已复制" : "复制选中文本"}
+      aria-label={copied ? copiedLabel : copyLabel}
+      title={copied ? copiedLabel : copyLabel}
       onMouseDown={(e) => e.preventDefault()}
       onClick={handleCopy}
       className={cn(
@@ -438,7 +482,7 @@ const SelectionCopyButton = ({
       )}
     >
       {copied ? (
-        <Check aria-hidden="true" className="size-3.5 text-emerald-500" />
+        <Check aria-hidden="true" className="size-3.5 text-success" />
       ) : (
         <Copy aria-hidden="true" className="size-3.5 opacity-75" />
       )}
@@ -541,19 +585,6 @@ const SelectionActionGroup = (p: ActionGroupProps) => (
     ))}
   </div>
 );
-const DEFAULT_ACTIONS: SelectionActionItem[] = [
-  {
-    id: "explain",
-    label: "解释",
-    icon: <BookOpen aria-hidden="true" className="size-3.5 opacity-70" />,
-  },
-  {
-    id: "improve",
-    label: "润色",
-    icon: <Wand2 aria-hidden="true" className="size-3.5 opacity-70" />,
-  },
-];
-
 interface UtilityGroupProps {
   showCopy: boolean;
   moreActions?: SelectionActionOption[];
@@ -561,12 +592,14 @@ interface UtilityGroupProps {
   loading: boolean;
   selectedText: string;
   surface: SelectionActionsSurface;
+  labels: SelectionActionsLabels;
   onAction?: (actionId: string, selectedText: string) => void;
   onCopy?: (selectedText: string) => void;
 }
 
 const SelectionUtilityGroup = (p: UtilityGroupProps) => {
-  const hasMore = Boolean(p.moreActions && p.moreActions.length > 0);
+  // 溢出菜单项同样是业务动作：未提供 onAction 时不渲染入口
+  const hasMore = Boolean(p.onAction && p.moreActions && p.moreActions.length > 0);
   if (!p.showCopy && !hasMore) return null;
   return (
     <>
@@ -577,11 +610,14 @@ const SelectionUtilityGroup = (p: UtilityGroupProps) => {
             selectedText={p.selectedText}
             disabled={p.loading}
             surface={p.surface}
+            copyLabel={p.labels.copy}
+            copiedLabel={p.labels.copied}
             onCopy={p.onCopy}
           />
         )}
         {hasMore && (
           <SelectionOverflowMenu
+            label={p.labels.more}
             options={p.moreActions!}
             loading={p.loading}
             selectedText={p.selectedText}
@@ -596,46 +632,69 @@ const SelectionUtilityGroup = (p: UtilityGroupProps) => {
 
 interface ToolbarSectionsProps {
   formatActions?: SelectionActionItem[];
-  actions: SelectionActionItem[];
+  actions?: SelectionActionItem[];
   moreActions?: SelectionActionOption[];
   showInput: boolean;
   showCopy: boolean;
   loading: boolean;
   selectedText: string;
   surface: SelectionActionsSurface;
+  labels: SelectionActionsLabels;
   onAction?: (actionId: string, selectedText: string) => void;
   onCopy?: (selectedText: string) => void;
 }
 
-const SelectionToolbarSections = (p: ToolbarSectionsProps) => {
-  const hasFormat = Boolean(p.formatActions && p.formatActions.length > 0);
-  const hasActions = p.actions.length > 0;
+const SelectionActionSection = ({
+  items,
+  showDivider,
+  loading,
+  selectedText,
+  surface,
+  onAction,
+}: {
+  items?: SelectionActionItem[];
+  showDivider: boolean;
+  loading: boolean;
+  selectedText: string;
+  surface: SelectionActionsSurface;
+  onAction?: (actionId: string, selectedText: string) => void;
+}) => {
+  if (!onAction || !items?.length) return null;
   return (
     <>
-      {hasFormat && (
-        <>
-          {p.showInput && <SelectionDivider surface={p.surface} />}
-          <SelectionActionGroup
-            items={p.formatActions!}
-            loading={p.loading}
-            selectedText={p.selectedText}
-            surface={p.surface}
-            onAction={p.onAction}
-          />
-        </>
-      )}
-      {hasActions && (
-        <>
-          {(p.showInput || hasFormat) && <SelectionDivider surface={p.surface} />}
-          <SelectionActionGroup
-            items={p.actions}
-            loading={p.loading}
-            selectedText={p.selectedText}
-            surface={p.surface}
-            onAction={p.onAction}
-          />
-        </>
-      )}
+      {showDivider && <SelectionDivider surface={surface} />}
+      <SelectionActionGroup
+        items={items}
+        loading={loading}
+        selectedText={selectedText}
+        surface={surface}
+        onAction={onAction}
+      />
+    </>
+  );
+};
+
+const SelectionToolbarSections = (p: ToolbarSectionsProps) => {
+  const hasFormat = Boolean(p.onAction && p.formatActions?.length);
+  const hasActions = Boolean(p.onAction && p.actions?.length);
+  return (
+    <>
+      <SelectionActionSection
+        items={p.formatActions}
+        showDivider={p.showInput}
+        loading={p.loading}
+        selectedText={p.selectedText}
+        surface={p.surface}
+        onAction={p.onAction}
+      />
+      <SelectionActionSection
+        items={p.actions}
+        showDivider={p.showInput || hasFormat}
+        loading={p.loading}
+        selectedText={p.selectedText}
+        surface={p.surface}
+        onAction={p.onAction}
+      />
       <SelectionUtilityGroup
         showCopy={p.showCopy}
         moreActions={p.moreActions}
@@ -643,6 +702,7 @@ const SelectionToolbarSections = (p: ToolbarSectionsProps) => {
         loading={p.loading}
         selectedText={p.selectedText}
         surface={p.surface}
+        labels={p.labels}
         onAction={p.onAction}
         onCopy={p.onCopy}
       />
@@ -654,16 +714,20 @@ const extractSelectionOpts = (props: SelectionActionsProps) => {
   const {
     selectedText = "",
     formatActions,
-    actions = DEFAULT_ACTIONS,
+    actions,
     moreActions,
     showInput = true,
     showCopy = false,
-    placeholder = "描述修改意图…",
+    placeholder = SELECTION_ACTIONS_DEFAULT_PLACEHOLDER,
+    instruction,
+    defaultInstruction = "",
+    onInstructionChange,
     surface = "card",
     loading = false,
     onAction,
     onSubmitInstruction,
     onCopy,
+    labels,
     className,
     ...rest
   } = props;
@@ -672,14 +736,19 @@ const extractSelectionOpts = (props: SelectionActionsProps) => {
     formatActions,
     actions,
     moreActions,
-    showInput,
+    // 行内输入框的提交是业务动作：未提供 onSubmitInstruction 时不渲染
+    showInput: showInput && Boolean(onSubmitInstruction),
     showCopy,
     placeholder,
+    instruction,
+    defaultInstruction,
+    onInstructionChange,
     surface,
     loading,
     onAction,
     onSubmitInstruction,
     onCopy,
+    labels,
     className,
     rest,
   };
@@ -707,9 +776,26 @@ const handleToolbarKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
   items[next]?.focus();
 };
 
+/** 行内指令输入值：受控时以 instruction 为准，非受控时内部维护 */
+const useInstruction = ({
+  instruction,
+  defaultInstruction,
+  onInstructionChange,
+}: Pick<SelectionActionsProps, "instruction" | "defaultInstruction" | "onInstructionChange">) => {
+  const [internal, setInternal] = useState(defaultInstruction ?? "");
+  const controlled = instruction !== undefined;
+  const value = instruction ?? internal;
+  const setValue = (next: string) => {
+    if (!controlled) setInternal(next);
+    onInstructionChange?.(next);
+  };
+  return [value, setValue] as const;
+};
+
 export const SelectionActions = (props: SelectionActionsProps) => {
   const o = extractSelectionOpts(props);
-  const [instruction, setInstruction] = useState("");
+  const labels = useMemo(() => ({ ...DEFAULT_SELECTION_ACTIONS_LABELS, ...o.labels }), [o.labels]);
+  const [instruction, setInstruction] = useInstruction(o);
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = instruction.trim();
@@ -722,7 +808,7 @@ export const SelectionActions = (props: SelectionActionsProps) => {
     <div
       role="toolbar"
       tabIndex={-1}
-      aria-label="选中文本智能操作"
+      aria-label={labels.toolbar}
       data-slot="selection-actions"
       data-surface={o.surface}
       data-loading={o.loading ? "true" : undefined}
@@ -737,13 +823,14 @@ export const SelectionActions = (props: SelectionActionsProps) => {
         <SelectionInstructionForm
           value={instruction}
           placeholder={o.placeholder}
+          submitLabel={labels.submit}
           loading={o.loading}
           surface={o.surface}
           onChange={setInstruction}
           onSubmit={handleSubmit}
         />
       )}
-      <SelectionToolbarSections {...o} />
+      <SelectionToolbarSections {...o} labels={labels} />
     </div>
   );
 };

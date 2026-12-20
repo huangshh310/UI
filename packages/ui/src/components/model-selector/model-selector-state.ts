@@ -3,15 +3,45 @@
 /**
  * ModelSelector 状态管理、多供应商过滤、1-9 数字快捷键监听与 UI 配置归一化。
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
 import { DEFAULT_EFFORT_LEVELS } from "./model-selector-effort-canvas.js";
-import { DEFAULT_MODELS, extractProviders } from "./model-selector-providers.js";
-import type { ModelOption, ModelSelectorProps, ReasoningEffort } from "./model-selector.types.js";
+import { extractProviders } from "./model-selector-providers.js";
+import type {
+  ModelOption,
+  ModelSelectorBaseProps,
+  ModelSelectorLabels,
+  ReasoningEffort,
+} from "./model-selector.types.js";
 
-const DEFAULT_HELP_TEXT = "模型在回答前的思考时长，档位越高推理越深入，但响应耗时相应增加。";
 const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
-const filterModels = (models: ModelOption[], provider: string, query: string) => {
+export const DEFAULT_MODEL_SELECTOR_LABELS: ModelSelectorLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可用模型",
+  triggerPrefix: "选择模型：",
+  placeholder: "选择模型",
+  searchAria: "搜索模型",
+  searchPlaceholder: "搜索模型、供应商或能力…",
+  clearSearch: "清空搜索",
+  providerFilter: "按供应商筛选",
+  allProviders: "全部",
+  otherProvider: "其他模型",
+  modelList: "可用模型列表",
+  groupedModelList: "按供应商分组的可用模型",
+  noMatches: "没有匹配的模型",
+  effortTitle: "推理深度",
+  effortHelpAria: "关于推理深度",
+  effortHelpText: "模型在回答前的思考时长，档位越高推理越深入，但响应耗时相应增加。",
+  effortFaster: "更快",
+  effortStronger: "更强",
+  effortFixed: "固定直答",
+  effortRecommended: "推荐",
+  thinking: "深度思考",
+  webSearch: "联网检索",
+};
+
+const filterModels = (models: readonly ModelOption[], provider: string, query: string) => {
   const byProvider = provider === "all" ? models : models.filter((m) => m.provider === provider);
   const kw = query.trim().toLowerCase();
   if (!kw) return byProvider;
@@ -30,10 +60,13 @@ const isShortcutTarget = (event: KeyboardEvent) => {
   return event.key >= "1" && event.key <= "9";
 };
 
-export const orderGroupedModels = (models: ModelOption[]): ModelOption[] => {
+export const orderGroupedModels = (
+  models: readonly ModelOption[],
+  otherLabel: string,
+): ModelOption[] => {
   const map = new Map<string, ModelOption[]>();
   for (const item of models) {
-    const key = item.provider ?? "其他模型";
+    const key = item.provider ?? otherLabel;
     const list = map.get(key) ?? [];
     list.push(item);
     map.set(key, list);
@@ -43,7 +76,7 @@ export const orderGroupedModels = (models: ModelOption[]): ModelOption[] => {
 
 export const useShortcutListener = (
   enabled: boolean,
-  filtered: ModelOption[],
+  filtered: readonly ModelOption[],
   onPick: (id: string) => void,
 ) => {
   useEffect(() => {
@@ -70,10 +103,10 @@ function useControlled<T>(controlled: T | undefined, fallback: T) {
   ] as const;
 }
 
-const resolveNextThinking = (models: ModelOption[], id: string, current: boolean) =>
+const resolveNextThinking = (models: readonly ModelOption[], id: string, current: boolean) =>
   models.find((item) => item.id === id)?.supportsReasoning === false ? false : current;
 
-const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => {
+const useSelectorValues = (props: ModelSelectorBaseProps, models: readonly ModelOption[]) => {
   const [rawId, setInnerModel] = useControlled(
     props.modelId,
     props.defaultModelId ?? models[0]?.id ?? "",
@@ -125,12 +158,22 @@ const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => 
   };
 };
 
-export const useSelectorState = (props: ModelSelectorProps) => {
-  const models = props.models ?? DEFAULT_MODELS;
-  const [open, setOpen] = useState(false);
+export const useSelectorState = (props: ModelSelectorBaseProps, models: readonly ModelOption[]) => {
+  const [open, setInnerOpen] = useControlled(props.open, props.defaultOpen ?? false);
   const [query, setQuery] = useState("");
   const [activeProvider, setActiveProvider] = useState("all");
   const v = useSelectorValues(props, models);
+  const providers = useMemo(() => extractProviders(models), [models]);
+  const filtered = useMemo(
+    () => filterModels(models, activeProvider, query),
+    [models, activeProvider, query],
+  );
+
+  const handleOpenChange = (next: boolean) => {
+    setInnerOpen(next);
+    props.onOpenChange?.(next);
+    if (!next) setQuery("");
+  };
 
   return {
     ...v,
@@ -139,30 +182,24 @@ export const useSelectorState = (props: ModelSelectorProps) => {
     setQuery,
     activeProvider,
     setActiveProvider,
-    providers: extractProviders(models),
-    filtered: filterModels(models, activeProvider, query),
-    handleOpenChange: (next: boolean) => {
-      setOpen(next);
-      if (!next) setQuery("");
-    },
+    providers,
+    filtered,
+    handleOpenChange,
     selectModel: (nextModel: string, closeOnPick: boolean) => {
       v.setModel(nextModel);
-      if (closeOnPick) {
-        setOpen(false);
-        setQuery("");
-      }
+      if (closeOnPick) handleOpenChange(false);
     },
   };
 };
 
-const resolveTriggerUi = (p: ModelSelectorProps) => ({
+const resolveTriggerUi = (p: ModelSelectorBaseProps) => ({
   variant: p.variant ?? "pill",
   size: p.size ?? "md",
   align: p.align ?? "start",
   side: p.side ?? "bottom",
 });
 
-const resolveFeatureUi = (p: ModelSelectorProps) => ({
+const resolveFeatureUi = (p: ModelSelectorBaseProps) => ({
   showProviderTabs: p.showProviderTabs ?? true,
   groupByProvider: p.groupByProvider ?? false,
   showEffort: p.showEffortSlider ?? p.showEffortToggle ?? true,
@@ -172,11 +209,12 @@ const resolveFeatureUi = (p: ModelSelectorProps) => ({
   enableShortcuts: p.enableShortcuts ?? true,
 });
 
-export const resolveSelectorUi = (p: ModelSelectorProps) => ({
+export const resolveSelectorUi = (p: ModelSelectorBaseProps, labels: ModelSelectorLabels) => ({
   ...resolveTriggerUi(p),
   ...resolveFeatureUi(p),
   effortLevels: p.effortLevels ?? DEFAULT_EFFORT_LEVELS,
   recommendedEffort: p.recommendedEffort ?? "balanced",
-  effortHelpText: p.effortHelpText ?? DEFAULT_HELP_TEXT,
-  thinkingLabel: p.thinkingLabel ?? "深度思考",
+  effortHelpText: p.effortHelpText ?? labels.effortHelpText,
+  thinkingLabel: p.thinkingLabel ?? labels.thinking,
+  labels,
 });

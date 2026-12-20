@@ -10,16 +10,32 @@ import {
   FIELDSET_ROOT_CLASS,
 } from "./fieldset.variants.js";
 
-export const Fieldset = ({ legend, description, children, disabled, className }: FieldsetProps) => (
+export const Fieldset = ({
+  legend,
+  description,
+  children,
+  disabled,
+  className,
+  style,
+}: FieldsetProps) => (
   <BaseFieldset.Root
     disabled={disabled}
     data-slot="fieldset"
     className={cn(FIELDSET_ROOT_CLASS, className)}
+    style={style}
   >
-    <div className="space-y-1">
-      <BaseFieldset.Legend className={FIELDSET_LEGEND_CLASS}>{legend}</BaseFieldset.Legend>
-      {description && <div className={FIELDSET_DESCRIPTION_CLASS}>{description}</div>}
+    <div data-slot="fieldset-header" className="space-y-1">
+      <BaseFieldset.Legend data-slot="fieldset-legend" className={FIELDSET_LEGEND_CLASS}>
+        {legend}
+      </BaseFieldset.Legend>
+      {description && (
+        <div data-slot="fieldset-description" className={FIELDSET_DESCRIPTION_CLASS}>
+          {description}
+        </div>
+      )}
     </div>
-    <div className="space-y-3">{children}</div>
+    <div data-slot="fieldset-content" className="space-y-3">
+      {children}
+    </div>
   </BaseFieldset.Root>
 );

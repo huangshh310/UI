@@ -11,18 +11,11 @@ import {
   rankWith,
   scopeEndsWith,
   scopeToField,
-  type SurfaceDataSchema,
   type SurfaceRendererEntry,
   type SurfaceRendererProps,
-  type SurfaceView,
 } from "@matt-ui/ui";
 import { useState } from "react";
-
-const PRIORITY_LEVELS = [
-  { value: "p0", label: "P0 紧急阻断", hint: "5 分钟内响应" },
-  { value: "p1", label: "P1 核心降级", hint: "30 分钟内响应" },
-  { value: "p2", label: "P2 常规巡检", hint: "下一迭代处理" },
-] as const;
+import { CUSTOM_RANK_SCHEMA, CUSTOM_RANK_VIEW, PRIORITY_LEVELS } from "./data";
 
 const PriorityChipControl = ({ node, data, disabled, onValueChange }: SurfaceRendererProps) => {
   if (node.kind !== "control") return null;
@@ -87,33 +80,7 @@ const CUSTOM_RENDERERS: SurfaceRendererEntry[] = [
   },
 ];
 
-const SCHEMA: SurfaceDataSchema = {
-  properties: {
-    priority: {
-      type: "string",
-      title: "故障响应等级",
-      default: "p1",
-      oneOf: [
-        { value: "p0", label: "P0 紧急阻断" },
-        { value: "p1", label: "P1 核心降级" },
-        { value: "p2", label: "P2 常规巡检" },
-      ],
-    },
-  },
-};
-
-const VIEW: SurfaceView = {
-  main: {
-    kind: "card",
-    head: { title: "值班告警分派单", description: "同一语义协议按注册表分值动态切换控件形态" },
-    children: [
-      { kind: "control", scope: "#/properties/priority", label: "故障响应等级" },
-      { kind: "x-slo-meter", status: "done", props: { slo: "99.99% 可用性预算" } },
-    ],
-  },
-};
-
-export const AiSurfaceCustomRank = () => {
+const AiSurfaceCustomRank = () => {
   const [useCustom, setUseCustom] = useState(true);
 
   return (
@@ -131,8 +98,8 @@ export const AiSurfaceCustomRank = () => {
         </button>
       </div>
       <AiSurface
-        schema={SCHEMA}
-        uischema={VIEW}
+        schema={CUSTOM_RANK_SCHEMA}
+        uischema={CUSTOM_RANK_VIEW}
         renderers={useCustom ? CUSTOM_RENDERERS : undefined}
       />
     </div>

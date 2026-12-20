@@ -3,4 +3,6 @@
  */
 import { AnnouncementPill } from "@matt-ui/ui/catalog";
 
-export const AnnouncementPillBasic = () => <AnnouncementPill fit />;
+const AnnouncementPillBasic = () => <AnnouncementPill fit />;
+
+export default AnnouncementPillBasic;

@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { Radio } from "@base-ui/react/radio";
@@ -8,10 +17,12 @@ import { RadioGroup } from "@base-ui/react/radio-group";
 import { ScrollArea } from "@base-ui/react/scroll-area";
 import { Info, Pause, Pencil, Play, Plus, Search, Trash2, Undo2, X } from "lucide-react";
 import {
+  createContext,
   type AnimationEvent,
   type ComponentProps,
   type ReactNode,
   type RefObject,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -19,6 +30,41 @@ import {
   useRef,
   useState,
 } from "react";
+
+/** 默认文案：可经 labels 逐项覆盖 */
+export const DEFAULT_MEMORY_PANEL_LABELS: MemoryPanelLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无记忆",
+  useMemory: "使用记忆",
+  disabledNote: "新对话中，助手将不再使用或保存记忆。已有记忆不会删除。",
+  paused: "已暂停",
+  edit: "编辑",
+  pause: "暂停",
+  resume: "恢复",
+  forget: "遗忘",
+  itemAction: (action, text) => `${action}“${text}”`,
+  list: "记忆列表",
+  emptyCategory: "此分类暂无记忆",
+  noMatch: (query) => `未找到包含“${query}”的记忆`,
+  categories: "记忆分类",
+  newCategory: "新记忆分类",
+  all: "全部",
+  defaultCategory: "其他",
+  search: "搜索记忆",
+  closeSearch: "关闭搜索",
+  newMemory: "新建记忆",
+  editMemory: "编辑记忆",
+  draftPlaceholder: "希望助手记住什么？",
+  cancel: "取消",
+  save: "保存",
+  undo: "撤销",
+  forgotten: (text) => `已遗忘“${text}”`,
+  creatingHint: "选择分类，按 Enter 保存",
+  editingHint: "Enter 保存 · Esc 取消",
+  off: "记忆已关闭",
+  countUnit: "条记忆",
+  pausedCount: (count) => `${count} 条已暂停`,
+};
 
 const panelFocus =
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
@@ -62,36 +108,113 @@ export const memoryPanelMotion = `
  [data-mp-count]{animation:matt-mp-count var(--ui-duration-normal) var(--ui-ease-out)}
  [data-mp-appear]{animation:matt-mp-appear var(--ui-duration-normal) ease-out}
 }`;
+/** 一条记忆：组件数据模型的列表条目 */
 export interface MemoryPanelItem {
   id: string;
+  /** 记忆正文 */
   text: string;
+  /** 所属分类 */
   category: string;
+  /** 来源说明，例如「来自对话」 */
   source?: string;
+  /** 已格式化的日期文本 */
   date?: string;
+  /** 暂停后下次对话不再使用 */
   paused?: boolean;
 }
 
-export interface MemoryPanelProps extends Omit<
-  ComponentProps<"fieldset">,
-  "children" | "onChange" | "onPause" | "title"
-> {
-  memories: readonly MemoryPanelItem[];
-  onChange?: (memories: MemoryPanelItem[]) => void;
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface MemoryPanelLabels extends DataStateLabels {
+  /** 总开关的可见文字与无障碍名称 */
+  useMemory: string;
+  /** 关闭总开关后的说明 */
+  disabledNote: string;
+  /** 条目元信息中的暂停徽标 */
+  paused: string;
+  edit: string;
+  pause: string;
+  resume: string;
+  forget: string;
+  /** 条目操作按钮的无障碍名称，action 为上面四个动作文案之一 */
+  itemAction: (action: string, text: string) => string;
+  /** 记忆滚动列表的无障碍名称 */
+  list: string;
+  /** 所选分类没有记忆 */
+  emptyCategory: string;
+  /** 搜索无结果 */
+  noMatch: (query: string) => string;
+  /** 分类筛选组名称 */
+  categories: string;
+  /** 新建时的分类选择组名称 */
+  newCategory: string;
+  /** 「全部」分类 */
+  all: string;
+  /** 没有任何分类时新记忆的归属分类 */
+  defaultCategory: string;
+  search: string;
+  closeSearch: string;
+  /** 新建入口与新建输入框名称 */
+  newMemory: string;
+  /** 编辑输入框名称 */
+  editMemory: string;
+  /** 输入框占位文字 */
+  draftPlaceholder: string;
+  cancel: string;
+  save: string;
+  undo: string;
+  /** 底部状态：遗忘后的提示 */
+  forgotten: (text: string) => string;
+  /** 底部状态：新建中的提示 */
+  creatingHint: string;
+  /** 底部状态：编辑中的提示 */
+  editingHint: string;
+  /** 底部状态：总开关关闭 */
+  off: string;
+  /** 底部计数后的单位 */
+  countUnit: string;
+  /** 底部暂停计数 */
+  pausedCount: (count: number) => string;
+}
+
+export interface MemoryPanelBaseProps
+  extends
+    Omit<ComponentProps<"fieldset">, "children" | "onChange" | "onPause" | "title">,
+    DataStatusProps {
+  /** 非受控的初始记忆列表（未传 data 时生效） */
+  defaultData?: readonly MemoryPanelItem[];
+  /** 新增、编辑、暂停、遗忘或撤销后的完整列表；受控时据此写回 data */
+  onDataChange?: (data: MemoryPanelItem[]) => void;
   onAdd?: (memory: MemoryPanelItem) => void;
   onEdit?: (id: string, text: string) => void;
   onPause?: (id: string, paused: boolean) => void;
   onForget?: (id: string) => void;
   onRestore?: (memory: MemoryPanelItem) => void;
+  /** 受控的总开关 */
   enabled?: boolean;
+  /** 非受控的总开关初始值 */
   defaultEnabled?: boolean;
   onEnabledChange?: (enabled: boolean) => void;
+  /** 固定展示且按此顺序排列的分类；条目中的其他分类追加在后 */
   categories?: readonly string[];
+  /** 面板标题与 fieldset 无障碍名称 */
   title?: string;
+  /** 列表最大高度（像素） */
   maxHeight?: number;
+  /** 遗忘后可撤销的时长（毫秒），0 表示不可撤销 */
   undoFor?: number;
+  /** 新增记忆的来源说明 */
   addedSource?: string;
+  /** 新增记忆的日期格式化；默认按运行环境语言显示月日 */
+  formatDate?: (date: Date) => string;
+  /** 底部行动按钮 */
   action?: { label: string; onClick: () => void };
+  /** 覆盖组件内部文案 */
+  labels?: Partial<MemoryPanelLabels>;
 }
+
+/** data 为受控记忆列表（可经 adapter 转换）；与 defaultData 二选一 */
+export type MemoryPanelProps<TSource = MemoryPanelItem[]> = MemoryPanelBaseProps &
+  DataSourceProps<MemoryPanelItem[], TSource>;
 interface CategoryProps {
   groups: Map<string, MemoryGroup>;
   selected: string | null;
@@ -127,6 +250,7 @@ function useChipScroll(index: number) {
 }
 
 function Categories({ groups, selected, choose, total }: CategoryProps) {
+  const labels = useMemoryLabels();
   const names = Array.from(groups.keys());
   const filter = total !== undefined;
   const options = filter ? [null, ...names] : names;
@@ -134,7 +258,7 @@ function Categories({ groups, selected, choose, total }: CategoryProps) {
   return (
     <RadioGroup<number>
       ref={tabs}
-      aria-label={filter ? "记忆分类" : "新记忆分类"}
+      aria-label={filter ? labels.categories : labels.newCategory}
       aria-orientation="horizontal"
       className={memoryPanelStyles.tabs}
       value={options.indexOf(selected)}
@@ -147,8 +271,8 @@ function Categories({ groups, selected, choose, total }: CategoryProps) {
           value={index}
           className={cn(memoryPanelStyles.chip, !filter && "px-1.5 text-xs")}
         >
-          <span className="max-w-40 truncate" title={name ?? "全部"}>
-            {name ?? "全部"}
+          <span className="max-w-40 truncate" title={name ?? labels.all}>
+            {name ?? labels.all}
           </span>
           {filter && (
             <span className="hidden text-xs tabular-nums @min-[360px]/mp:inline">
@@ -182,32 +306,27 @@ function useSearchFocus(searching: boolean, search: FilterProps["search"]) {
   return { close, trigger, input };
 }
 
-function MemoryFilter({ query, search, ...options }: FilterProps) {
-  const { close, trigger, input } = useSearchFocus(query !== null, search);
-  if (query === null)
-    return (
-      <div className="flex min-w-0 items-center gap-1 px-2.5 pb-2 pl-3">
-        <Categories {...options} />
-        <button
-          ref={trigger}
-          className={memoryPanelStyles.icon}
-          type="button"
-          aria-label="搜索记忆"
-          onClick={() => search("")}
-        >
-          <Search size={14} aria-hidden />
-        </button>
-      </div>
-    );
+function SearchBox({
+  input,
+  query,
+  search,
+  close,
+}: {
+  input: React.RefObject<HTMLInputElement | null>;
+  query: string;
+  search: (query: string | null) => void;
+  close: () => void;
+}) {
+  const labels = useMemoryLabels();
   return (
-    <div className="px-3 pt-1 pb-3">
+    <div data-slot="memory-panel-search" className="px-3 pt-1 pb-3">
       <div className="flex min-h-7 items-center gap-2 rounded-md bg-muted pl-2 text-muted-foreground focus-within:ring-1 focus-within:ring-ring">
         <Search size={14} aria-hidden className="shrink-0" />
         <input
           ref={input}
           className={memoryPanelStyles.input}
-          aria-label="搜索记忆"
-          placeholder="搜索记忆"
+          aria-label={labels.search}
+          placeholder={labels.search}
           value={query}
           onChange={(event) => search(event.target.value)}
           onKeyDown={(event) => {
@@ -219,13 +338,37 @@ function MemoryFilter({ query, search, ...options }: FilterProps) {
         />
         <button
           type="button"
-          aria-label="关闭搜索"
+          aria-label={labels.closeSearch}
           onClick={close}
           className={memoryPanelStyles.icon}
         >
           <X size={14} aria-hidden />
         </button>
       </div>
+    </div>
+  );
+}
+
+function MemoryFilter({ query, search, ...options }: FilterProps) {
+  const labels = useMemoryLabels();
+  const { close, trigger, input } = useSearchFocus(query !== null, search);
+  if (query !== null)
+    return <SearchBox input={input} query={query} search={search} close={close} />;
+  return (
+    <div
+      data-slot="memory-panel-filter"
+      className="flex min-w-0 items-center gap-1 px-2.5 pb-2 pl-3"
+    >
+      <Categories {...options} />
+      <button
+        ref={trigger}
+        className={memoryPanelStyles.icon}
+        type="button"
+        aria-label={labels.search}
+        onClick={() => search("")}
+      >
+        <Search size={14} aria-hidden />
+      </button>
     </div>
   );
 }
@@ -253,6 +396,7 @@ function useDraftArea() {
 }
 
 function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
+  const labels = useMemoryLabels();
   const [draft, setDraft] = useState(initial ?? "");
   const area = useDraftArea();
   const text = draft.trim();
@@ -265,8 +409,8 @@ function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
           memoryPanelStyles.input,
           "max-h-40 resize-none rounded-sm focus-visible:ring-1 focus-visible:ring-ring",
         )}
-        aria-label={initial === undefined ? "新建记忆" : "编辑记忆"}
-        placeholder="希望助手记住什么？"
+        aria-label={initial === undefined ? labels.newMemory : labels.editMemory}
+        placeholder={labels.draftPlaceholder}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -284,7 +428,7 @@ function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
         {children}
         <div className="ml-auto flex items-center gap-1">
           <button type="button" className={memoryPanelStyles.button} onClick={cancel}>
-            取消
+            {labels.cancel}
           </button>
           <button
             type="button"
@@ -292,7 +436,7 @@ function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
             disabled={!text}
             onClick={() => save(text)}
           >
-            保存
+            {labels.save}
           </button>
         </div>
       </div>
@@ -308,11 +452,15 @@ interface PanelHeaderProps {
 }
 
 function PanelHeader({ title, count, enabled, toggle, disabled }: PanelHeaderProps) {
+  const labels = useMemoryLabels();
   const note = useId();
   const control = useId();
   return (
     <>
-      <div className="flex min-h-12 min-w-0 items-center gap-2 px-4 pt-1">
+      <div
+        data-slot="memory-panel-header"
+        className="flex min-h-12 min-w-0 items-center gap-2 px-4 pt-1"
+      >
         <h2 className="m-0 truncate text-[15px] leading-5 font-medium" title={title}>
           {title}
         </h2>
@@ -328,10 +476,10 @@ function PanelHeader({ title, count, enabled, toggle, disabled }: PanelHeaderPro
           htmlFor={control}
           className="ml-auto flex min-h-7 shrink-0 cursor-pointer items-center gap-2 text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
         >
-          <span className="hidden @min-[320px]/mp:inline">使用记忆</span>
+          <span className="hidden @min-[320px]/mp:inline">{labels.useMemory}</span>
           <Switch
             id={control}
-            aria-label="使用记忆"
+            aria-label={labels.useMemory}
             aria-controls={note}
             disabled={disabled}
             size="sm"
@@ -345,7 +493,7 @@ function PanelHeader({ title, count, enabled, toggle, disabled }: PanelHeaderPro
         <div>
           <div className="mx-4 mb-2 flex items-start gap-2 rounded-lg bg-muted px-2.5 py-2 text-xs leading-4 text-muted-foreground">
             <Info size={14} aria-hidden className="mt-px shrink-0" />
-            新对话中，助手将不再使用或保存记忆。已有记忆不会删除。
+            {labels.disabledNote}
           </div>
         </div>
       </div>
@@ -368,8 +516,9 @@ function NewMemory({
   cancel,
   save,
 }: Pick<AddProps, "groups" | "selected" | "cancel" | "save">) {
+  const labels = useMemoryLabels();
   const [choice, setChoice] = useState(selected);
-  const first = groups.keys().next().value ?? "其他";
+  const first = groups.keys().next().value ?? labels.defaultCategory;
   const category = choice !== null && groups.has(choice) ? choice : first;
   return (
     <div data-mp-enter="" className="grid">
@@ -389,8 +538,9 @@ function NewMemory({
 }
 
 function AddMemory({ start, creating, ...props }: AddProps) {
+  const labels = useMemoryLabels();
   return (
-    <div className={memoryPanelStyles.divider}>
+    <div data-slot="memory-panel-add" className={memoryPanelStyles.divider}>
       {creating ? (
         <NewMemory {...props} />
       ) : (
@@ -404,7 +554,7 @@ function AddMemory({ start, creating, ...props }: AddProps) {
           onClick={start}
         >
           <Plus size={14} aria-hidden />
-          新建记忆
+          {labels.newMemory}
         </button>
       )}
     </div>
@@ -423,28 +573,29 @@ interface FooterProps {
 }
 
 function MemorySummary({ count, paused, enabled, editing, creating, forgotten }: FooterProps) {
+  const labels = useMemoryLabels();
   if (forgotten)
     return (
       <span data-mp-appear="" key={forgotten.id} title={forgotten.text}>
-        已遗忘“{forgotten.text}”
+        {labels.forgotten(forgotten.text)}
       </span>
     );
   if (creating)
     return (
       <span data-mp-appear="" key="new">
-        选择分类，按 Enter 保存
+        {labels.creatingHint}
       </span>
     );
   if (editing)
     return (
       <span data-mp-appear="" key="edit">
-        Enter 保存 · Esc 取消
+        {labels.editingHint}
       </span>
     );
   if (!enabled)
     return (
       <span data-mp-appear="" key="off">
-        记忆已关闭
+        {labels.off}
       </span>
     );
   return (
@@ -456,11 +607,11 @@ function MemorySummary({ count, paused, enabled, editing, creating, forgotten }:
       >
         {count}
       </span>{" "}
-      条记忆
+      {labels.countUnit}
       {paused > 0 && (
         <span data-mp-appear="" key={`paused-${paused}`}>
           {" "}
-          · {paused} 条已暂停
+          · {labels.pausedCount(paused)}
         </span>
       )}
     </>
@@ -468,10 +619,12 @@ function MemorySummary({ count, paused, enabled, editing, creating, forgotten }:
 }
 
 function MemoryFooter(props: FooterProps) {
+  const labels = useMemoryLabels();
   const { action, forgotten, restore } = props;
   const button = cn(memoryPanelStyles.button, "max-w-[50%] px-2.5 text-xs ring-1 ring-border");
   return (
     <div
+      data-slot="memory-panel-footer"
       className={cn(
         memoryPanelStyles.divider,
         "flex min-h-11 items-center gap-2 py-1 pr-2 pl-4 text-xs text-muted-foreground",
@@ -483,7 +636,7 @@ function MemoryFooter(props: FooterProps) {
       {forgotten ? (
         <button type="button" data-mp-undo="" className={button} onClick={restore}>
           <Undo2 size={13} aria-hidden />
-          撤销
+          {labels.undo}
         </button>
       ) : (
         action && (
@@ -504,6 +657,7 @@ interface RowProps {
 }
 
 function MemoryMeta({ item }: { item: MemoryPanelItem }) {
+  const labels = useMemoryLabels();
   return (
     <div className={memoryPanelStyles.meta}>
       {(item.source || item.date) && (
@@ -514,7 +668,7 @@ function MemoryMeta({ item }: { item: MemoryPanelItem }) {
           data-mp-appear=""
           className="rounded-sm bg-warning/10 px-1.5 py-px text-[11px] text-warning"
         >
-          已暂停
+          {labels.paused}
         </span>
       )}
     </div>
@@ -527,15 +681,16 @@ function RowButtons({
   edit,
   forget,
 }: Pick<RowProps, "item" | "actions" | "edit"> & { forget: () => void }) {
-  const toggle = item.paused ? "恢复" : "暂停";
+  const labels = useMemoryLabels();
+  const toggle = item.paused ? labels.resume : labels.pause;
   const ToggleIcon = item.paused ? Play : Pause;
   return (
     <div className={memoryPanelStyles.actions}>
       <button
         type="button"
         data-mp-edit=""
-        aria-label={`编辑“${item.text}”`}
-        title="编辑"
+        aria-label={labels.itemAction(labels.edit, item.text)}
+        title={labels.edit}
         className={memoryPanelStyles.icon}
         onClick={() => edit(item.id)}
       >
@@ -543,7 +698,7 @@ function RowButtons({
       </button>
       <button
         type="button"
-        aria-label={`${toggle}“${item.text}”`}
+        aria-label={labels.itemAction(toggle, item.text)}
         title={toggle}
         className={memoryPanelStyles.icon}
         onClick={() => actions.pause(item)}
@@ -552,8 +707,8 @@ function RowButtons({
       </button>
       <button
         type="button"
-        aria-label={`遗忘“${item.text}”`}
-        title="遗忘"
+        aria-label={labels.itemAction(labels.forget, item.text)}
+        title={labels.forget}
         className={cn(memoryPanelStyles.icon, "hover:bg-destructive/10 hover:text-destructive")}
         onClick={forget}
       >
@@ -712,17 +867,18 @@ function matchingItems(groups: Map<string, MemoryGroup>, rows: RowsProps) {
 }
 
 function MemoryList({ groups, maxHeight, enabled, ...rows }: ListProps) {
+  const labels = useMemoryLabels();
   const results = matchingItems(groups, rows);
   const instance = useId();
-  const empty = rows.selected === null ? "暂无记忆" : "此分类暂无记忆";
+  const empty = rows.selected === null ? labels.empty : labels.emptyCategory;
   return (
-    <ScrollArea.Root className="group/mp-scroll relative min-w-0">
+    <ScrollArea.Root data-slot="memory-panel-list" className="group/mp-scroll relative min-w-0">
       <ScrollArea.Viewport
         style={{ maxHeight }}
         data-mp-list=""
         tabIndex={0}
         render={<section />}
-        aria-label={`记忆列表 ${instance}`}
+        aria-label={`${labels.list} ${instance}`}
         className={cn(
           memoryPanelStyles.list,
           memoryPanelStyles.divider,
@@ -734,7 +890,7 @@ function MemoryList({ groups, maxHeight, enabled, ...rows }: ListProps) {
         ))}
         {results.size === 0 && (
           <p className="m-0 px-4 py-5 text-center text-muted-foreground [overflow-wrap:anywhere]">
-            {rows.needle ? `未找到包含“${rows.needle}”的记忆` : empty}
+            {rows.needle ? labels.noMatch(rows.needle) : empty}
           </p>
         )}
       </ScrollArea.Viewport>
@@ -744,6 +900,16 @@ function MemoryList({ groups, maxHeight, enabled, ...rows }: ListProps) {
     </ScrollArea.Root>
   );
 }
+/** 面板内部各部件共享的已合并文案 */
+const MemoryLabelsContext = createContext<MemoryPanelLabels>(DEFAULT_MEMORY_PANEL_LABELS);
+
+const useMemoryLabels = () => useContext(MemoryLabelsContext);
+
+const EMPTY: readonly MemoryPanelItem[] = [];
+
+const defaultFormatDate = (date: Date) =>
+  date.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+
 interface Forgotten {
   item: MemoryPanelItem;
   position: number;
@@ -767,14 +933,30 @@ function useUndo(undoFor: number) {
   return { last, remember };
 }
 
-function usePanelItems(props: MemoryPanelProps, undoFor: number, addedSource: string) {
-  const [local, setLocal] = useState(props.memories);
-  const items = props.onChange ? props.memories : local;
-  const change = props.onChange ?? setLocal;
+/** 记忆列表的受控 / 非受控合并：传入 data 即受控，变更只经 onDataChange 回传 */
+function useItemsState<TSource>(props: MemoryPanelProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const [local, setLocal] = useState(props.defaultData ?? EMPTY);
+  const controlled = props.data !== undefined;
+  const items = controlled ? (adapted ?? EMPTY) : local;
+  const change = (next: MemoryPanelItem[]) => {
+    if (!controlled) setLocal(next);
+    props.onDataChange?.(next);
+  };
+  return { items, change };
+}
+
+function usePanelItems<TSource>(
+  props: MemoryPanelProps<TSource>,
+  undoFor: number,
+  addedSource: string,
+) {
+  const { items, change } = useItemsState(props);
   const { last, remember } = useUndo(undoFor);
+  const formatDate = props.formatDate ?? defaultFormatDate;
   const actions: MemoryActions = {
     add(text, category) {
-      const date = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric" });
+      const date = formatDate(new Date());
       const item = { id: crypto.randomUUID(), text, category, date, source: addedSource };
       change([...items, item]);
       props.onAdd?.(item);
@@ -926,7 +1108,11 @@ function usePanelView(
   };
 }
 
-function usePanelSwitch({ defaultEnabled = true, enabled, onEnabledChange }: MemoryPanelProps) {
+function usePanelSwitch<TSource>({
+  defaultEnabled = true,
+  enabled,
+  onEnabledChange,
+}: MemoryPanelProps<TSource>) {
   const [local, setLocal] = useState(defaultEnabled);
   const active = enabled ?? local;
   const toggle = (next: boolean) => {
@@ -936,93 +1122,169 @@ function usePanelSwitch({ defaultEnabled = true, enabled, onEnabledChange }: Mem
   return { active, toggle };
 }
 
-function PanelBody(props: MemoryPanelProps) {
-  const {
-    title = "记忆",
-    undoFor = 5000,
-    addedSource = "手动添加",
-    categories,
-    maxHeight = 360,
-  } = props;
-  const { active, toggle } = usePanelSwitch(props);
-  const { items, actions, forgotten } = usePanelItems(props, undoFor, addedSource);
-  const { groups, paused } = useMemo(() => groupMemories(items, categories), [items, categories]);
-  const state = usePanelView(actions, forgotten, items);
-  const { root, view, choose, search, edit, add, commands, restore } = state;
-  const { query, creating, editing } = view;
-  const selected = view.selected !== null && groups.has(view.selected) ? view.selected : null;
-  const shared = { groups, selected };
-  const summary = { count: items.length, enabled: active };
+function PanelDataRegion<TSource>({
+  props,
+  resolved,
+  labels,
+  shared,
+  active,
+  count,
+  state,
+}: {
+  props: MemoryPanelProps<TSource>;
+  resolved: ReturnType<typeof resolveDataStatus>;
+  labels: typeof DEFAULT_MEMORY_PANEL_LABELS;
+  shared: { groups: ReturnType<typeof groupMemories>["groups"]; selected: string | null };
+  active: boolean;
+  count: number;
+  state: Omit<ReturnType<typeof usePanelView>, "root">;
+}) {
+  const { view, choose, search, edit, commands } = state;
   return (
-    <div ref={root}>
-      <PanelHeader {...summary} title={title} toggle={toggle} disabled={props.disabled} />
-      <MemoryFilter {...shared} {...{ choose, query, search }} total={items.length} />
+    <DataState
+      status={resolved}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      className={cn(memoryPanelStyles.divider, "min-h-32 px-4 py-6")}
+    >
+      <MemoryFilter {...shared} choose={choose} query={view.query} search={search} total={count} />
       <MemoryList
         {...shared}
-        maxHeight={maxHeight}
+        maxHeight={props.maxHeight ?? 360}
         enabled={active}
         actions={commands}
-        editing={editing}
+        editing={view.editing}
         edit={edit}
-        needle={query?.trim() ?? ""}
+        needle={view.query?.trim() ?? ""}
       />
-      <AddMemory {...shared} {...add} creating={creating} />
-      <MemoryFooter
-        {...summary}
-        paused={paused}
-        editing={editing !== null}
-        creating={creating}
-        forgotten={forgotten}
-        restore={restore}
-        action={props.action}
-      />
-    </div>
+    </DataState>
   );
 }
 
-function panelProps({
-  memories,
-  onChange,
-  onAdd,
-  onEdit,
-  onPause,
-  onForget,
-  onRestore,
+function PanelBottomControls({
+  shared,
+  state,
+  count,
   enabled,
-  defaultEnabled,
-  onEnabledChange,
-  categories,
-  title,
-  maxHeight,
-  undoFor,
-  addedSource,
+  paused,
+  forgotten,
   action,
-  ...native
-}: MemoryPanelProps) {
-  const panel = {
-    memories,
-    onChange,
-    onAdd,
-    onEdit,
-    onPause,
-    onForget,
-    onRestore,
-    enabled,
-    defaultEnabled,
-    onEnabledChange,
-    categories,
-    title,
-    maxHeight,
-    undoFor,
-    addedSource,
-    action,
-    disabled: native.disabled,
-  };
-  return { native, panel };
+}: {
+  shared: { groups: ReturnType<typeof groupMemories>["groups"]; selected: string | null };
+  state: Omit<ReturnType<typeof usePanelView>, "root">;
+  count: number;
+  enabled: boolean;
+  paused: number;
+  forgotten: MemoryPanelItem | undefined;
+  action: MemoryPanelProps["action"];
+}) {
+  return (
+    <>
+      <AddMemory {...shared} {...state.add} creating={state.view.creating} />
+      <MemoryFooter
+        count={count}
+        enabled={enabled}
+        paused={paused}
+        editing={state.view.editing !== null}
+        creating={state.view.creating}
+        forgotten={forgotten}
+        restore={state.restore}
+        action={action}
+      />
+    </>
+  );
 }
 
-export function MemoryPanel(props: MemoryPanelProps) {
-  const { native, panel } = panelProps(props);
+function PanelBody<TSource>(props: MemoryPanelProps<TSource>) {
+  const { title = "记忆", undoFor = 5000, addedSource = "手动添加", categories } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MEMORY_PANEL_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { active, toggle } = usePanelSwitch(props);
+  const { items, actions, forgotten } = usePanelItems(props, undoFor, addedSource);
+  const { groups, paused } = useMemo(() => groupMemories(items, categories), [items, categories]);
+  const { root, ...state } = usePanelView(actions, forgotten, items);
+  const selected =
+    state.view.selected !== null && groups.has(state.view.selected) ? state.view.selected : null;
+  const shared = { groups, selected };
+  const resolved = resolveDataStatus(props.status, items.length === 0);
+  const interactive = resolved === "success" || resolved === "empty";
+  return (
+    <MemoryLabelsContext value={labels}>
+      <div ref={root}>
+        <PanelHeader
+          count={items.length}
+          enabled={active}
+          title={title}
+          toggle={toggle}
+          disabled={props.disabled}
+        />
+        <PanelDataRegion
+          props={props}
+          resolved={resolved}
+          labels={labels}
+          shared={shared}
+          active={active}
+          count={items.length}
+          state={state}
+        />
+        {interactive && (
+          <PanelBottomControls
+            shared={shared}
+            state={state}
+            count={items.length}
+            enabled={active}
+            paused={paused}
+            forgotten={forgotten}
+            action={props.action}
+          />
+        )}
+      </div>
+    </MemoryLabelsContext>
+  );
+}
+
+function omitPanelProps<TSource>(props: MemoryPanelProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    defaultData: _defaultData,
+    onDataChange: _onDataChange,
+    onAdd: _onAdd,
+    onEdit: _onEdit,
+    onPause: _onPause,
+    onForget: _onForget,
+    onRestore: _onRestore,
+    enabled: _enabled,
+    defaultEnabled: _defaultEnabled,
+    onEnabledChange: _onEnabledChange,
+    categories: _categories,
+    title: _title,
+    maxHeight: _maxHeight,
+    undoFor: _undoFor,
+    addedSource: _addedSource,
+    formatDate: _formatDate,
+    action: _action,
+    labels: _labels,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    className: _className,
+    ...native
+  } = props;
+  return native;
+}
+
+export function MemoryPanel<TSource = MemoryPanelItem[]>(props: MemoryPanelProps<TSource>) {
+  const native = omitPanelProps(props);
   return (
     <fieldset
       aria-label={props.title ?? "记忆"}
@@ -1031,7 +1293,7 @@ export function MemoryPanel(props: MemoryPanelProps) {
       className={cn(memoryPanelStyles.root, props.className)}
     >
       <style>{memoryPanelMotion}</style>
-      <PanelBody {...panel} />
+      <PanelBody {...props} />
     </fieldset>
   );
 }

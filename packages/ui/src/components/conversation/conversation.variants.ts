@@ -2,6 +2,14 @@
  * Conversation 的样式定义：抬升卡片/柔光毛玻璃视口、方向性边缘遮罩、阅读栏宽阶梯与悬浮归位按钮。
  */
 import { cva } from "class-variance-authority";
+import type { ConversationLabels } from "./conversation.types.js";
+
+/** 默认文案 */
+export const DEFAULT_CONVERSATION_LABELS: ConversationLabels = {
+  emptyTitle: "今天想一起构建什么？",
+  scrollToBottom: "回到底部",
+  scrollToBottomUnread: (label, count) => `${label}（${count} 条新消息）`,
+};
 
 export const CONVERSATION_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";

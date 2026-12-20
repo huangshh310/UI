@@ -57,3 +57,39 @@ it("达到数量上限时给出可见反馈，删除标签或继续输入后清�
   await userEvent.click(screen.getByRole("button", { name: "移除标签 react" }));
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it("受控模式只回调新值，由使用者回写 value", async () => {
+  const onValueChange = vi.fn<(value: string[]) => void>();
+  const { rerender } = render(
+    <TagsInput label="技能" value={["react"]} onValueChange={onValueChange} />,
+  );
+  const input = screen.getByRole("textbox", { name: "技能" });
+
+  await userEvent.type(input, "vue{Enter}");
+  expect(onValueChange).toHaveBeenLastCalledWith(["react", "vue"]);
+  expect(screen.queryByText("vue")).toBeNull();
+
+  rerender(<TagsInput label="技能" value={["react", "vue"]} onValueChange={onValueChange} />);
+  expect(screen.getByText("vue")).toBeTruthy();
+});
+
+it("labels 覆盖占位、移除、清空与拒绝反馈文案", async () => {
+  render(
+    <TagsInput
+      label="Skills"
+      defaultValue={["react"]}
+      max={1}
+      clearable
+      labels={{
+        removeTag: (tag) => `Remove ${tag}`,
+        clearAll: "Clear all",
+        maxReached: (max) => `Up to ${max} tags`,
+      }}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Remove react" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Clear all" })).toBeTruthy();
+
+  await userEvent.type(screen.getByRole("textbox", { name: "Skills" }), "vue{Enter}");
+  expect(screen.getByRole("alert").textContent).toBe("Up to 1 tags");
+});

@@ -1,9 +1,6 @@
 /**
  * NeonEdgeButton 的文档数据。
  */
-import { NeonEdgeButtonBasic } from "@/demos/neon-edge-button/basic";
-import NeonEdgeButtonSizesDemo from "@/demos/neon-edge-button/sizes";
-import NeonEdgeButtonVariantsDemo from "@/demos/neon-edge-button/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const NEON_EDGE_BUTTON_DOC: ComponentDoc = {
@@ -12,7 +9,6 @@ export const NEON_EDGE_BUTTON_DOC: ComponentDoc = {
   description: "一束信号色的光沿着边框绕行的按钮，文字始终是主角。",
   category: "buttons",
   registryName: "neon-edge-button",
-  dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { NeonEdgeButton } from "@/components/ui/neon-edge-button";
 
 export function Demo() {
@@ -29,14 +25,12 @@ export function Demo() {
       name: "绕行的边缘光",
       description: "光沿边框匀速绕行，约三秒一圈。",
       file: "neon-edge-button/basic.tsx",
-      Demo: NeonEdgeButtonBasic,
     },
     {
       slug: "sizes",
       name: "三档尺寸流光描边按钮",
       description: "并排展示 sm / md / lg 三种尺寸与不同绕行速度的边框微光流动效果。",
       file: "neon-edge-button/sizes.tsx",
-      Demo: NeonEdgeButtonSizesDemo,
       directory: false,
     },
     {
@@ -44,7 +38,6 @@ export function Demo() {
       name: "表面质感与流光色调",
       description: "支持卡片表面、圆角造型与多语义流光色调，适配深浅主题。",
       file: "neon-edge-button/variants.tsx",
-      Demo: NeonEdgeButtonVariantsDemo,
       directory: false,
     },
   ],

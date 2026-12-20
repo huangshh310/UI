@@ -1,38 +1,32 @@
 "use client";
 
 /**
- * 示例：Context 嵌入 C 端对话输入栏底部，支持实时增量模拟与一键压缩上下文。
+ * 示例：Context 嵌入对话输入栏底部，支持实时增量模拟与外部压缩回调。
  */
-import { Context, type ContextSegment } from "@matt-ui/ui";
+import { Context, type ContextData } from "@matt-ui/ui";
 import { ArrowUp, Paperclip, Sparkles } from "lucide-react";
-import { useState } from "react";
-
-const BASE_SEGMENTS: ContextSegment[] = [
-  { id: "system", label: "角色与偏好", tokens: 12000, tone: "primary" },
-  { id: "history", label: "多轮对话历史", tokens: 56000, tone: "signal" },
-  { id: "sources", label: "上传 PDF 与网页", tokens: 38000, tone: "success" },
-  { id: "tools", label: "检索结果缓存", tokens: 18000, tone: "warning" },
-];
+import { useMemo, useState } from "react";
+import { COMPOSER_SEGMENTS } from "./data";
 
 const ComposerFooter = ({
-  segments,
+  data,
   onCompact,
 }: {
-  segments: ContextSegment[];
-  onCompact: (saved: number) => void;
+  data: ContextData;
+  onCompact: (current: ContextData) => void;
 }) => (
   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-solid border-border/70 pt-2.5 dark:border-white/10">
     <div className="flex items-center gap-1.5">
       <span className="inline-flex h-7 items-center gap-1 rounded-full bg-secondary/75 px-2.5 text-[11.5px] font-medium text-foreground/85 dark:bg-white/[0.08]">
         <Sparkles aria-hidden="true" className="size-3 text-muted-foreground" />
-        Claude Sonnet 4.5
+        Atlas Sonnet
       </span>
       <span className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground">
         <Paperclip aria-hidden="true" className="size-3.5" />
       </span>
     </div>
     <div className="flex items-center gap-2">
-      <Context modelName="Sonnet 4.5" size="sm" segments={segments} onCompact={onCompact} />
+      <Context size="sm" data={data} onCompact={onCompact} />
       <span className="inline-flex size-7 items-center justify-center rounded-full bg-foreground text-background">
         <ArrowUp aria-hidden="true" className="size-3.5" />
       </span>
@@ -40,17 +34,49 @@ const ComposerFooter = ({
   </div>
 );
 
+const compactSegments = (current: ContextData) => {
+  let saved = 0;
+  const segments = current.segments.map((seg) => {
+    if (seg.id !== "history" && seg.id !== "tools") return seg;
+    const reduced = Math.round(seg.tokens * 0.4);
+    saved += seg.tokens - reduced;
+    return { ...seg, tokens: reduced };
+  });
+  return { segments, saved };
+};
+
+const appendHistoryTokens = (prev: typeof COMPOSER_SEGMENTS) =>
+  prev.map((seg) =>
+    seg.id === "history" ? { ...seg, tokens: Math.min(118_000, seg.tokens + 18_000) } : seg,
+  );
+
 export default function ContextBasicDemo() {
-  const [segments, setSegments] = useState(BASE_SEGMENTS);
+  const [segments, setSegments] = useState(COMPOSER_SEGMENTS);
+  const [savedTokens, setSavedTokens] = useState<number>();
   const [notice, setNotice] = useState<string | null>(null);
 
+  const data = useMemo<ContextData>(
+    () => ({
+      maxTokens: 200_000,
+      modelName: "Atlas Sonnet",
+      costLabel: "~$0.024",
+      savedTokens,
+      segments,
+    }),
+    [segments, savedTokens],
+  );
+
   const appendTurn = () => {
-    setSegments((prev) =>
-      prev.map((seg) =>
-        seg.id === "history" ? { ...seg, tokens: Math.min(118000, seg.tokens + 18000) } : seg,
-      ),
-    );
+    setSavedTokens(undefined);
+    setSegments(appendHistoryTokens);
     setNotice("已模拟追加一轮长对话，点击环形胶囊可查看各分段占用");
+  };
+
+  const handleCompact = (current: ContextData) => {
+    const result = compactSegments(current);
+    setSegments(result.segments);
+    setSavedTokens(result.saved);
+    setNotice(`已由业务侧摘要旧对话与缓存，释放 ${(result.saved / 1000).toFixed(1)}K Token`);
   };
 
   return (
@@ -59,12 +85,7 @@ export default function ContextBasicDemo() {
         <div className="min-h-11 px-1 text-[14px] leading-relaxed text-muted-foreground/85">
           把刚才那份 Q4 复盘报告里的核心指标整理成 3 页汇报提纲…
         </div>
-        <ComposerFooter
-          segments={segments}
-          onCompact={(saved) =>
-            setNotice(`已自动摘要旧对话与缓存，释放 ${(saved / 1000).toFixed(1)}K Token`)
-          }
-        />
+        <ComposerFooter data={data} onCompact={handleCompact} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <p className="m-0 text-xs text-muted-foreground">

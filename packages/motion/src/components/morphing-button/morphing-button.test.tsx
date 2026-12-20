@@ -9,6 +9,24 @@ import { MorphingButton } from "../../index.js";
 afterEach(cleanup);
 
 describe("MorphingButton", () => {
+  it("未提供 labels 时使用中性默认文案，部分覆盖只替换对应阶段", () => {
+    const { rerender } = render(<MorphingButton status="idle" />);
+    expect(screen.getByRole("button", { name: "提交" })).toBeTruthy();
+
+    rerender(<MorphingButton status="error" labels={{ idle: "保存" }} />);
+    expect(screen.getByRole("button", { name: "操作失败" })).toBeTruthy();
+
+    rerender(<MorphingButton status="idle" labels={{ idle: "保存" }} />);
+    expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
+  });
+
+  it("透传 disabled 时不触发点击", async () => {
+    const onClick = vi.fn<() => void>();
+    render(<MorphingButton status="idle" disabled onClick={onClick} />);
+    await userEvent.click(screen.getByRole("button", { name: "提交" }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it("处理中声明 aria-busy 与 aria-disabled 并拦截点击", async () => {
     const onClick = vi.fn<() => void>();
     render(<MorphingButton status="loading" labels={{ loading: "同步中…" }} onClick={onClick} />);

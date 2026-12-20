@@ -4,32 +4,13 @@
  * CodeBlock：工作室质感代码展示原语，支持文件名栏、行号、高亮行/Diff 行、一键复制与长代码折叠。
  */
 import { cn } from "@matt-ui/utils";
-import { Check, ChevronDown, Copy, FileCode2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { FileCode2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CodeCollapseBar, CopyCodeButton } from "./code-block-parts.js";
 import { tokenizeCodeLine } from "./code-block-tokenize.js";
-import type { CodeBlockProps } from "./code-block.types.js";
+import { DEFAULT_CODE_BLOCK_LABELS } from "./code-block.model.js";
+import type { CodeBlockLabels, CodeBlockProps } from "./code-block.types.js";
 import { CODE_TOKEN_CLASS, codeBlockShellVariants } from "./code-block.variants.js";
-
-const CopyCodeButton = ({ copied, onCopy }: { copied: boolean; onCopy: () => void }) => (
-  <button
-    type="button"
-    aria-label={copied ? "已复制代码" : "复制代码"}
-    onClick={onCopy}
-    className="box-border inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border/80 bg-card px-2 font-sans text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
-  >
-    {copied ? (
-      <>
-        <Check aria-hidden="true" className="size-3.5 text-success" />
-        <span>已复制</span>
-      </>
-    ) : (
-      <>
-        <Copy aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        <span>复制</span>
-      </>
-    )}
-  </button>
-);
 
 const CodeHeader = ({
   filename,
@@ -37,12 +18,14 @@ const CodeHeader = ({
   copyable,
   copied,
   headerActions,
+  labels,
   onCopy,
 }: {
   filename?: string;
   language?: string;
   copyable: boolean;
   copied: boolean;
+  labels: CodeBlockLabels;
   headerActions?: CodeBlockProps["headerActions"];
   onCopy: () => void;
 }) => {
@@ -67,7 +50,7 @@ const CodeHeader = ({
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {headerActions}
-        {copyable && <CopyCodeButton copied={copied} onCopy={onCopy} />}
+        {copyable && <CopyCodeButton copied={copied} labels={labels} onCopy={onCopy} />}
       </div>
     </div>
   );
@@ -127,31 +110,6 @@ const CodeLineRow = ({
   </div>
 );
 
-const CodeCollapseBar = ({
-  expanded,
-  totalLines,
-  onToggle,
-}: {
-  expanded: boolean;
-  totalLines: number;
-  onToggle: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onToggle}
-    className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-solid border-border/80 bg-muted/35 py-2 font-sans text-xs font-medium text-info transition-colors hover:bg-accent outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
-  >
-    <span>{expanded ? "收起代码" : `展开全部 ${totalLines} 行`}</span>
-    <ChevronDown
-      aria-hidden="true"
-      className={cn(
-        "size-3.5 transition-transform duration-(--ui-duration-fast)",
-        expanded && "rotate-180",
-      )}
-    />
-  </button>
-);
-
 const resolveLineDiff = (
   num: number,
   added: Set<number>,
@@ -160,14 +118,14 @@ const resolveLineDiff = (
   added.has(num) ? "added" : removed.has(num) ? "removed" : undefined;
 
 const CodeViewport = ({
-  filename,
+  label,
   visibleLines,
   showLineNumbers,
   highlightSet,
   addedSet,
   removedSet,
 }: {
-  filename?: string;
+  label: string;
   visibleLines: string[];
   showLineNumbers: boolean;
   highlightSet: Set<number>;
@@ -177,7 +135,8 @@ const CodeViewport = ({
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    aria-label={filename ? `${filename} 代码内容` : "代码内容"}
+    aria-label={label}
+    data-slot="code-block-viewport"
     className="w-full overflow-x-auto py-3 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
   >
     <code className="block min-w-full">
@@ -195,69 +154,108 @@ const CodeViewport = ({
   </div>
 );
 
-const useCodeBlockState = (props: CodeBlockProps) => {
+const useExpanded = (props: CodeBlockProps) => {
+  const [inner, setInner] = useState(props.defaultExpanded ?? false);
+  const expanded = props.expanded ?? inner;
+  const toggle = () => {
+    if (props.expanded === undefined) setInner(!expanded);
+    props.onExpandedChange?.(!expanded);
+  };
+  return [expanded, toggle] as const;
+};
+
+const useCopyFeedback = (code: string, onCopied?: (code: string) => void) => {
   const [copied, setCopied] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard?.writeText(code);
+    } catch {
+      // 剪贴板不可用时不展示成功反馈，也不通知使用者
+      return;
+    }
+    onCopied?.(code);
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1800);
+  };
+  return [copied, copy] as const;
+};
+
+const useCodeBlockState = (props: CodeBlockProps) => {
+  const [copied, onCopy] = useCopyFeedback(props.code, props.onCopy);
+  const [expanded, toggleExpand] = useExpanded(props);
   const lines = useMemo(() => props.code.replace(/\r\n/g, "\n").split("\n"), [props.code]);
   const highlightSet = useMemo(() => new Set(props.highlightLines ?? []), [props.highlightLines]);
   const addedSet = useMemo(() => new Set(props.addedLines ?? []), [props.addedLines]);
   const removedSet = useMemo(() => new Set(props.removedLines ?? []), [props.removedLines]);
+  const labels = useMemo(() => ({ ...DEFAULT_CODE_BLOCK_LABELS, ...props.labels }), [props.labels]);
   const canCollapse = Boolean(props.maxVisibleLines && lines.length > props.maxVisibleLines);
   const visibleLines = canCollapse && !expanded ? lines.slice(0, props.maxVisibleLines) : lines;
-  const onCopy = () => {
-    void navigator.clipboard?.writeText(props.code);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
-  };
   return {
     copied,
     expanded,
-    toggleExpand: () => setExpanded((prev) => !prev),
+    toggleExpand,
     totalLines: lines.length,
     visibleLines,
     highlightSet,
     addedSet,
     removedSet,
     canCollapse,
+    labels,
     onCopy,
   };
 };
 
-export const CodeBlock = (props: CodeBlockProps) => {
+const nativeDivProps = (props: CodeBlockProps) => {
   const {
     code: _code,
-    language,
-    filename,
-    variant = "default",
-    showLineNumbers = true,
-    copyable = true,
+    language: _language,
+    filename: _filename,
+    variant: _variant,
+    showLineNumbers: _showLineNumbers,
+    copyable: _copyable,
     highlightLines: _h,
     addedLines: _a,
     removedLines: _r,
     maxVisibleLines: _m,
-    headerActions,
-    className,
+    expanded: _e,
+    defaultExpanded: _de,
+    onExpandedChange: _oe,
+    onCopy: _oc,
+    labels: _l,
+    headerActions: _ha,
+    className: _className,
     ...rest
   } = props;
+  return rest;
+};
+
+export const CodeBlock = (props: CodeBlockProps) => {
+  const variant = props.variant ?? "default";
+  const showLineNumbers = props.showLineNumbers ?? true;
+  const copyable = props.copyable ?? true;
   const s = useCodeBlockState(props);
 
   return (
     <div
       data-slot="code-block"
       data-variant={variant}
-      className={cn(codeBlockShellVariants({ variant }), className)}
-      {...rest}
+      className={cn(codeBlockShellVariants({ variant }), props.className)}
+      {...nativeDivProps(props)}
     >
       <CodeHeader
-        filename={filename}
-        language={language}
+        filename={props.filename}
+        language={props.language}
         copyable={copyable}
         copied={s.copied}
-        headerActions={headerActions}
-        onCopy={s.onCopy}
+        headerActions={props.headerActions}
+        labels={s.labels}
+        onCopy={() => void s.onCopy()}
       />
       <CodeViewport
-        filename={filename}
+        label={s.labels.viewport(props.filename)}
         visibleLines={s.visibleLines}
         showLineNumbers={showLineNumbers}
         highlightSet={s.highlightSet}
@@ -268,6 +266,7 @@ export const CodeBlock = (props: CodeBlockProps) => {
         <CodeCollapseBar
           expanded={s.expanded}
           totalLines={s.totalLines}
+          labels={s.labels}
           onToggle={s.toggleExpand}
         />
       )}

@@ -93,13 +93,15 @@ interface StepsViewProps {
   steps: TurnCelebrationStep[];
   playing: boolean;
   seed: string;
+  listLabel: string;
 }
 
-export const StepsView = ({ steps, playing, seed }: StepsViewProps) => {
+export const StepsView = ({ steps, playing, seed, listLabel }: StepsViewProps) => {
   const embers = playing ? emberPhases(steps.length, seed) : [];
-  const columns = Math.min(steps.length, 5);
+  const columns = Math.max(1, Math.min(steps.length, 5));
   return (
     <ol
+      aria-label={listLabel}
       data-slot="turn-celebration-list"
       className={turnCelebrationListVariants()}
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}

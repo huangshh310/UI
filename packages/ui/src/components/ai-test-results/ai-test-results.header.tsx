@@ -15,9 +15,7 @@ export function ResultStatusCircle({ failed, lg = false }: { failed: boolean; lg
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-full",
         lg ? "size-4.5" : "size-4",
-        failed
-          ? "bg-destructive/12 text-destructive"
-          : "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/18 dark:text-emerald-400",
+        failed ? "bg-destructive/12 text-destructive" : "bg-success/12 text-success",
       )}
     >
       {failed ? (
@@ -34,10 +32,11 @@ function RatioBar({ summary }: { summary: AiTestRunSummary }) {
   return (
     <div
       aria-hidden="true"
-      className="flex h-1 w-full overflow-hidden rounded-full bg-muted dark:bg-white/[0.08]"
+      data-slot="ai-test-results-ratio"
+      className="flex h-1 w-full overflow-hidden rounded-full bg-muted"
     >
-      <span style={{ width: `${(summary.passed / total) * 100}%` }} className="bg-emerald-500/85" />
-      <span style={{ width: `${(summary.failed / total) * 100}%` }} className="bg-rose-500/90" />
+      <span style={{ width: `${(summary.passed / total) * 100}%` }} className="bg-success/85" />
+      <span style={{ width: `${(summary.failed / total) * 100}%` }} className="bg-destructive/90" />
       <span
         style={{ width: `${(summary.skipped / total) * 100}%` }}
         className="bg-muted-foreground/35"
@@ -61,10 +60,11 @@ export function ResultsHeader({
 }) {
   return (
     <div
+      data-slot="ai-test-results-header"
       className={cn(
         "flex flex-col gap-2.5",
-        cardMode && open && "border-b border-solid border-border/75 dark:border-white/10",
-        cardMode ? "bg-muted/25 px-4 py-3 dark:bg-white/[0.02]" : "pb-3",
+        cardMode && open && "border-b border-solid border-border/75",
+        cardMode ? "bg-muted/25 px-4 py-3" : "pb-3",
       )}
     >
       <button

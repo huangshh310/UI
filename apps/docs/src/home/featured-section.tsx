@@ -10,8 +10,7 @@ import {
   BLOCK_ITEMS,
   COMPONENTS,
   CORE_COMPONENTS,
-  FEATURED_DIRECTORY,
-  recentComponentSlugs,
+  FEATURED_ENTRIES,
   TEMPLATE_ITEMS,
 } from "@/registry/registry";
 
@@ -24,9 +23,9 @@ const QUICK_CATEGORIES = [
 ] as const;
 
 const frameworkHref = (id: string) =>
-  id === "react" ? "/components/reasoning-effort" : `/components/reasoning-effort?framework=${id}`;
+  id === "react" ? "/components/reasoning-effort" : `/components/reasoning-effort/${id}`;
 
-const FeaturedToolbar = () => (
+const FeaturedToolbar = ({ featuredCount }: { featuredCount: number }) => (
   <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-y border-border py-3.5">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <div className="flex items-baseline gap-2.5">
@@ -37,7 +36,7 @@ const FeaturedToolbar = () => (
           精选组件
         </h2>
         <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-          {String(FEATURED_DIRECTORY.length).padStart(2, "0")} / {CORE_COMPONENTS.length}
+          {String(featuredCount).padStart(2, "0")} / {CORE_COMPONENTS.length}
         </span>
       </div>
 
@@ -73,12 +72,12 @@ const FeaturedToolbar = () => (
 
 const FULL_PARITY_COUNT = COMPONENTS.filter(({ slug }) => hasFullParityKernel(slug)).length;
 
-const CatalogFooter = () => (
+const CatalogFooter = ({ featuredCount }: { featuredCount: number }) => (
   <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
     <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-      当前展示 {FEATURED_DIRECTORY.length} 个实时交互实例，全站共收录 {CORE_COMPONENTS.length}{" "}
-      个核心组件、{BLOCK_ITEMS.length} 个区块与 {TEMPLATE_ITEMS.length} 套模板，其中{" "}
-      {FULL_PARITY_COUNT} 个支持 6 大框架共享内核。
+      当前展示 {featuredCount} 个实时交互实例，全站共收录 {CORE_COMPONENTS.length} 个核心组件、
+      {BLOCK_ITEMS.length} 个区块与 {TEMPLATE_ITEMS.length} 套模板，其中 {FULL_PARITY_COUNT} 个支持
+      6 大框架共享内核。
     </p>
 
     <div className="flex flex-wrap items-center gap-2">
@@ -103,29 +102,19 @@ const CatalogFooter = () => (
   </div>
 );
 
-export const FeaturedSection = () => {
-  const recentSlugs = recentComponentSlugs();
+export const FeaturedSection = () => (
+  <section
+    aria-labelledby="featured-title"
+    className="mx-auto max-w-[1400px] px-5 pb-18 md:px-9 md:pb-22"
+  >
+    <FeaturedToolbar featuredCount={FEATURED_ENTRIES.length} />
 
-  return (
-    <section
-      aria-labelledby="featured-title"
-      className="mx-auto max-w-[1400px] px-5 pb-18 md:px-9 md:pb-22"
-    >
-      <FeaturedToolbar />
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {FEATURED_ENTRIES.map((entry, index) => (
+        <SpecimenCard key={entry.slug} entry={entry} index={index} eager />
+      ))}
+    </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {FEATURED_DIRECTORY.map((entry, index) => (
-          <SpecimenCard
-            key={entry.component.slug}
-            entry={entry}
-            index={index}
-            isNew={recentSlugs.includes(entry.component.slug)}
-            eager
-          />
-        ))}
-      </div>
-
-      <CatalogFooter />
-    </section>
-  );
-};
+    <CatalogFooter featuredCount={FEATURED_ENTRIES.length} />
+  </section>
+);

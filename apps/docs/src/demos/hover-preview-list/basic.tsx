@@ -3,4 +3,6 @@
  */
 import { HoverPreviewList } from "@matt-ui/ui/catalog";
 
-export const HoverPreviewListBasic = () => <HoverPreviewList fit />;
+const HoverPreviewListBasic = () => <HoverPreviewList fit />;
+
+export default HoverPreviewListBasic;

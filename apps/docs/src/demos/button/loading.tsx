@@ -6,7 +6,7 @@
 import { Button } from "@matt-ui/ui";
 import { useState } from "react";
 
-export const ButtonLoading = () => {
+const ButtonLoading = () => {
   const [saving, setSaving] = useState(false);
   const [count, setCount] = useState(0);
 
@@ -27,3 +27,5 @@ export const ButtonLoading = () => {
     </div>
   );
 };
+
+export default ButtonLoading;

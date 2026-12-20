@@ -3,4 +3,6 @@
  */
 import { StaggerRevealGrid } from "@matt-ui/ui/catalog";
 
-export const StaggerRevealGridBasic = () => <StaggerRevealGrid fit />;
+const StaggerRevealGridBasic = () => <StaggerRevealGrid fit />;
+
+export default StaggerRevealGridBasic;

@@ -9,6 +9,8 @@ export interface ScrollSpringProps extends ComponentProps<"div"> {
    * false 时是普通滚动容器；从 false 切回 true 会重新绑定并钉到底部。
    */
   active?: boolean;
+  /** 跟随状态翻转回调：用户上滑解绑时为 false，回到底部重新绑定时为 true */
+  onFollowingChange?: (following: boolean) => void;
 }
 
 export interface UseScrollSpringOptions {
@@ -19,6 +21,8 @@ export interface UseScrollSpringOptions {
   ref?: RefObject<HTMLElement | null>;
   /** 是否启用流式跟随，默认 true */
   active?: boolean;
+  /** 跟随状态翻转回调：用户上滑解绑时为 false，回到底部重新绑定时为 true */
+  onFollowingChange?: (following: boolean) => void;
 }
 
 export interface ScrollSpringHandle {

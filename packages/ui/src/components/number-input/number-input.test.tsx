@@ -58,4 +58,42 @@ describe("NumberInput", () => {
     await user.click(screen.getByRole("button", { name: "增加" }));
     expect(onValueChange).toHaveBeenCalledWith(350);
   });
+
+  it("受控模式：value 由父组件决定，点击只回调新值", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(val: number | null) => void>();
+    const { rerender } = render(
+      <NumberInput label="席位" value={3} onValueChange={onValueChange} />,
+    );
+    const input = screen.getByRole("textbox", { name: "席位" }) as HTMLInputElement;
+
+    await user.click(screen.getByRole("button", { name: "增加" }));
+    expect(onValueChange).toHaveBeenCalledWith(4);
+    expect(input.value).toBe("3");
+
+    rerender(<NumberInput label="席位" value={9} onValueChange={onValueChange} />);
+    expect(input.value).toBe("9");
+  });
+
+  it("步进按钮的无障碍名称可经 labels 覆盖，根节点透传 className 与 style", () => {
+    render(
+      <NumberInput
+        label="Replicas"
+        defaultValue={2}
+        labels={{ increment: "Increase", decrement: "Decrease" }}
+        className="custom-root"
+        style={{ maxWidth: 320 }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Increase" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Decrease" })).toBeTruthy();
+    const root = document.querySelector<HTMLElement>('[data-slot="number-input"]');
+    expect(root?.classList.contains("custom-root")).toBe(true);
+    expect(root?.style.maxWidth).toBe("320px");
+  });
+
+  it("disabled 时步进按钮不可用", () => {
+    render(<NumberInput label="上限" defaultValue={1} disabled />);
+    expect(screen.getByRole("button", { name: "增加" }).hasAttribute("disabled")).toBe(true);
+  });
 });

@@ -75,6 +75,7 @@ export const Tabs = (props: TabsProps) => {
       data-variant={variant}
       data-size={size}
       className={cn("flex w-full flex-col gap-3.5", props.className)}
+      style={props.style}
     >
       <BaseTabs.List
         data-slot="tabs-list"

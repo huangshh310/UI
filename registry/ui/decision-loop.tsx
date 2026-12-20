@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * DecisionLoop：事件分流决策环。事件、动作与模型由使用者提供（data，可经 adapter 转换），
+ * 组件负责依次检查置信度阈值与业务规则、展示自动执行或人工复核的分流结果、轮播与状态视图。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   Check,
@@ -35,7 +50,7 @@ export const loopButton =
   "m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-transparent p-1 font-[inherit] text-inherit outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-default aria-disabled:text-muted-foreground";
 export const loopPanel =
   "relative z-[1] min-w-0 rounded-lg bg-card p-2.5 shadow-sm ring-1 ring-border/40";
-interface LoopField {
+export interface LoopField {
   label: string;
   value: ReactNode;
   icon?: ReactNode;
@@ -69,37 +84,90 @@ export interface LoopModel {
   logo?: ReactNode;
   details?: readonly LoopField[];
 }
-export interface DecisionLoopProps extends Omit<ComponentProps<"div">, "children"> {
+
+/** 组件数据模型：待分流事件、可自动执行的动作与做出判断的模型 */
+export interface DecisionLoopData {
   events: readonly LoopEvent[];
   actions: readonly LoopAction[];
-  rules?: readonly LoopRule[];
+  /** 打分模型；省略时以 labels.model 作为节点名称 */
   model?: LoopModel;
-  review?: Omit<LoopAction, "id">;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface DecisionLoopLabels extends DataStateLabels {
+  /** 未提供 model 时的模型节点名称 */
+  model: string;
+  /** 人工复核节点的默认名称 */
+  review: string;
+  /** 事件未提供 source 时的来源名称 */
+  request: string;
+  input: string;
+  typedOutput: string;
+  choice: string;
+  rules: string;
+  rulesHint: string;
+  scoreRule: string;
+  scoreWhy: string;
+  thenLabel: string;
+  actAlone: string;
+  elseLabel: string;
+  askPerson: string;
+  notChecked: string;
+  passed: string;
+  failed: string;
+  lower: string;
+  raise: string;
+  previous: string;
+  next: string;
+  play: string;
+  pause: string;
+  learn: string;
+  position: (index: number, total: number) => string;
+  eventCount: (count: string) => string;
+  routing: (event: string, choice: string, score: string, target: string) => string;
+}
+
+export interface DecisionLoopBaseProps
+  extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  rules?: readonly LoopRule[];
+  /** 人工复核节点；label 省略时使用 labels.review */
+  review?: Partial<Omit<LoopAction, "id">>;
   threshold?: number;
   defaultThreshold?: number;
   onThresholdChange?: (value: number) => void;
+  /** 受控的当前事件索引 */
+  activeIndex?: number;
+  /** 非受控的初始事件索引 */
+  defaultActiveIndex?: number;
+  onActiveIndexChange?: (index: number) => void;
+  /** 是否自动轮播事件；减少动态效果时默认暂停 */
   autoPlay?: boolean;
   onRoute?: (event: LoopEvent, to: string) => void;
+  /** 覆盖动作计数格式 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<DecisionLoopLabels>;
 }
+
+export type DecisionLoopProps<TSource = DecisionLoopData> = DecisionLoopBaseProps &
+  DataSourceProps<DecisionLoopData, TSource>;
 interface GuardProps {
   threshold: number;
   change: (delta: number) => void;
   rules: readonly LoopRule[];
   result: Outcome;
+  labels: DecisionLoopLabels;
 }
-function LoopGuards({ threshold, change, rules, result }: GuardProps) {
-  const checks = [
-    { id: "score", code: "score ≥", why: "Below the threshold, ask a person." },
-    ...rules,
-  ];
+function LoopGuards({ threshold, change, rules, result, labels }: GuardProps) {
+  const checks = [{ id: "score", code: labels.scoreRule, why: labels.scoreWhy }, ...rules];
   return (
-    <section className={loopPanel}>
+    <section className={loopPanel} data-slot="decision-loop-rules">
       <div className="absolute bottom-full left-1/2 hidden h-7 w-px bg-trail/40 @min-[760px]/loop:block" />
       <div className="flex items-center gap-2 px-1 py-1.5">
         <Code2 size={15} aria-hidden />
         <div>
-          <b className="block font-medium">Rules</b>
-          <span className="text-muted-foreground">Code, before anything happens</span>
+          <b className="block font-medium">{labels.rules}</b>
+          <span className="text-muted-foreground">{labels.rulesHint}</span>
         </div>
       </div>
       {checks.map((rule, i) => {
@@ -116,24 +184,30 @@ function LoopGuards({ threshold, change, rules, result }: GuardProps) {
               >
                 {i === 0 ? "IF" : "AND"}
               </span>
-              <RuleResult value={value} />
+              <RuleResult value={value} labels={labels} />
               <code className="truncate" title={rule.code}>
                 {rule.code}
               </code>
-              {i === 0 && <Threshold threshold={threshold} change={change} />}
+              {i === 0 && <Threshold threshold={threshold} change={change} labels={labels} />}
             </div>
           </div>
         );
       })}
       <div className="flex flex-wrap gap-2 rounded-b-md bg-muted/40 p-2 text-[11px]">
-        <span className="text-success">THEN</span> Act alone{" "}
-        <span className="text-muted-foreground">ELSE</span> Ask a person
+        <span className="text-success">{labels.thenLabel}</span> {labels.actAlone}{" "}
+        <span className="text-muted-foreground">{labels.elseLabel}</span> {labels.askPerson}
       </div>
     </section>
   );
 }
 
-function RuleResult({ value }: { value: boolean | null | undefined }) {
+function RuleResult({
+  value,
+  labels,
+}: {
+  value: boolean | null | undefined;
+  labels: DecisionLoopLabels;
+}) {
   const Icon = value === null ? Minus : value ? Check : X;
   return (
     <>
@@ -147,18 +221,22 @@ function RuleResult({ value }: { value: boolean | null | undefined }) {
         )}
       />
       <span className="sr-only">
-        {value === null ? "Not checked" : value ? "Passed" : "Failed"}
+        {value === null ? labels.notChecked : value ? labels.passed : labels.failed}
       </span>
     </>
   );
 }
-function Threshold({ threshold, change }: Pick<GuardProps, "threshold" | "change">) {
+function Threshold({
+  threshold,
+  change,
+  labels,
+}: Pick<GuardProps, "threshold" | "change" | "labels">) {
   return (
     <div className="ml-auto flex shrink-0 items-center rounded-md bg-muted tabular-nums">
       <button
         type="button"
         className={loopButton}
-        aria-label="Lower"
+        aria-label={labels.lower}
         aria-disabled={threshold <= 0.5}
         onClick={() => change(-0.05)}
       >
@@ -168,7 +246,7 @@ function Threshold({ threshold, change }: Pick<GuardProps, "threshold" | "change
       <button
         type="button"
         className={loopButton}
-        aria-label="Raise"
+        aria-label={labels.raise}
         aria-disabled={threshold >= 0.95}
         onClick={() => change(0.05)}
       >
@@ -212,6 +290,51 @@ const loopCount = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
+
+export const DEFAULT_DECISION_LOOP_LABELS: DecisionLoopLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  loading: "Loading events",
+  empty: "Waiting for events",
+  error: "Could not load events",
+  retry: "Retry",
+  model: "Model",
+  review: "Human review",
+  request: "Request",
+  input: "Input",
+  typedOutput: "Typed output",
+  choice: "Choice",
+  rules: "Rules",
+  rulesHint: "Code, before anything happens",
+  scoreRule: "score ≥",
+  scoreWhy: "Below the threshold, ask a person.",
+  thenLabel: "THEN",
+  actAlone: "Act alone",
+  elseLabel: "ELSE",
+  askPerson: "Ask a person",
+  notChecked: "Not checked",
+  passed: "Passed",
+  failed: "Failed",
+  lower: "Lower",
+  raise: "Raise",
+  previous: "Previous",
+  next: "Next",
+  play: "Play",
+  pause: "Pause",
+  learn: "Learn",
+  position: (index, total) => `${index} of ${total}`,
+  eventCount: (count) => `${count} events`,
+  routing: (event, choice, score, target) => `${event}: ${choice} at ${score} → ${target}`,
+};
+
+/** 默认计数格式：一万以上紧凑显示；可经 formatValue 覆盖 */
+function formatLoopCount(count: number) {
+  return count >= 10000 ? loopCount.format(count) : count.toLocaleString("en-US");
+}
+/** 节点共享的展示配置：文案与计数格式 */
+interface LoopView {
+  labels: DecisionLoopLabels;
+  format: (value: number) => string;
+}
 function Info({
   children,
   detail,
@@ -260,16 +383,21 @@ function Info({
     </div>
   );
 }
-function LoopInput({ event, children }: { event: Outcome["event"]; children: ReactNode }) {
+interface LoopInputProps {
+  event: Outcome["event"];
+  labels: DecisionLoopLabels;
+  children: ReactNode;
+}
+function LoopInput({ event, labels, children }: LoopInputProps) {
   return (
-    <section className={cn(loopPanel, "p-1.5")}>
+    <section className={cn(loopPanel, "p-1.5")} data-slot="decision-loop-input">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <span className="grid size-6 place-items-center rounded-md bg-trail/10 text-trail-strong">
           {event.source?.logo}
         </span>
         <div className="min-w-0">
-          <b className="block truncate font-medium">{event.source?.name ?? "Request"}</b>
-          <div className="text-muted-foreground">Input</div>
+          <b className="block truncate font-medium">{event.source?.name ?? labels.request}</b>
+          <div className="text-muted-foreground">{labels.input}</div>
         </div>
       </div>
       {children}
@@ -299,22 +427,20 @@ function LoopInput({ event, children }: { event: Outcome["event"]; children: Rea
     </section>
   );
 }
-function LoopScoring({
-  result,
-  actions,
-  model,
-}: {
+interface LoopScoringProps {
   result: Outcome;
   actions: readonly LoopAction[];
   model: LoopModel;
-}) {
+  labels: DecisionLoopLabels;
+}
+function LoopScoring({ result, actions, model, labels }: LoopScoringProps) {
   const scores = result.event.decision.scores;
   return (
-    <section className={loopPanel}>
+    <section className={loopPanel} data-slot="decision-loop-scoring">
       <InputPath />
-      <ModelInfo model={model} />
+      <ModelInfo model={model} labels={labels} />
       <div className="my-1 flex items-center gap-2 rounded-md bg-muted/60 p-2 text-muted-foreground">
-        Choice <b className="font-medium text-card-foreground">{result.choice?.label}</b>
+        {labels.choice} <b className="font-medium text-card-foreground">{result.choice?.label}</b>
         <span className="ml-auto rounded-sm bg-trail/10 px-1 text-trail-strong">
           {result.score.toFixed(2)}
         </span>
@@ -346,10 +472,18 @@ function LoopScoring({
     </section>
   );
 }
-function LoopActions({ actions, result }: { actions: readonly LoopAction[]; result: Outcome }) {
+function LoopActions({
+  actions,
+  result,
+  view,
+}: {
+  actions: readonly LoopAction[];
+  result: Outcome;
+  view: LoopView;
+}) {
   const reduce = useReducedMotion();
   return (
-    <div className="relative grid min-w-0 gap-3">
+    <div className="relative grid min-w-0 gap-3" data-slot="decision-loop-actions">
       {actions.map((a, i) => {
         const active = a.id === result.target;
 
@@ -382,7 +516,7 @@ function LoopActions({ actions, result }: { actions: readonly LoopAction[]; resu
                 animate={{ pathLength: reduce || !active ? 1 : [0, 1] }}
               />
             </svg>
-            <TargetDetail a={a} active={active} result={result} />
+            <TargetDetail a={a} active={active} result={result} view={view} />
           </div>
         );
       })}
@@ -390,7 +524,7 @@ function LoopActions({ actions, result }: { actions: readonly LoopAction[]; resu
   );
 }
 
-function ModelInfo({ model }: { model: LoopModel }) {
+function ModelInfo({ model, labels }: { model: LoopModel; labels: DecisionLoopLabels }) {
   return (
     <Info
       label={model.name}
@@ -416,12 +550,20 @@ function ModelInfo({ model }: { model: LoopModel }) {
         </span>
         <span className="block truncate text-muted-foreground">{model.subtitle}</span>
       </span>
-      <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[10px]">Typed output</span>
+      <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[10px]">
+        {labels.typedOutput}
+      </span>
     </Info>
   );
 }
 
-function TargetDetail({ a, active, result }: { a: LoopAction; active: boolean; result: Outcome }) {
+interface TargetDetailProps {
+  a: LoopAction;
+  active: boolean;
+  result: Outcome;
+  view: LoopView;
+}
+function TargetDetail({ a, active, result, view }: TargetDetailProps) {
   const count = a.count ?? 0;
   return (
     <Info
@@ -429,7 +571,7 @@ function TargetDetail({ a, active, result }: { a: LoopAction; active: boolean; r
       detail={
         <>
           <div>{a.via}</div>
-          <div className="mt-1">{count.toLocaleString("en-US")} events</div>
+          <div className="mt-1">{view.labels.eventCount(view.format(count))}</div>
           {active && result.event.title}
         </>
       }
@@ -442,9 +584,7 @@ function TargetDetail({ a, active, result }: { a: LoopAction; active: boolean; r
         <span className="block truncate text-muted-foreground">{a.via}</span>
       </span>
       {a.count !== undefined && (
-        <span className="text-muted-foreground tabular-nums">
-          {count >= 10000 ? loopCount.format(count) : count.toLocaleString("en-US")}
-        </span>
+        <span className="text-muted-foreground tabular-nums">{view.format(count)}</span>
       )}
     </Info>
   );
@@ -461,8 +601,22 @@ function InputPath() {
     </svg>
   );
 }
-const noRules: readonly LoopRule[] = [];
-function usePlayback(size: number, auto: boolean) {
+const subscribeMotion = () => () => {};
+
+type PlaybackOptions = Pick<
+  DecisionLoopBaseProps,
+  "activeIndex" | "defaultActiveIndex" | "onActiveIndexChange"
+>;
+
+interface Playback {
+  index: number;
+  running: boolean;
+  toggle: () => void;
+  step: (delta: number) => void;
+}
+
+/** 事件轮播：当前索引支持受控与非受控，自动播放由内部计时器推进 */
+function usePlayback(size: number, auto: boolean, options: PlaybackOptions): Playback {
   const motionPreference = useReducedMotion();
   const reduced = useSyncExternalStore(
     subscribeMotion,
@@ -470,21 +624,108 @@ function usePlayback(size: number, auto: boolean) {
     () => false,
   );
   const [play, setPlay] = useState<boolean>();
-  const [position, set] = useState(0);
+  const [inner, setInner] = useState(options.defaultActiveIndex ?? 0);
   const running = play ?? (auto && !reduced);
-  const index = position % Math.max(1, size);
+  const count = Math.max(1, size);
+  const index = (((options.activeIndex ?? inner) % count) + count) % count;
+  const { activeIndex, onActiveIndexChange } = options;
+  const go = (next: number) => {
+    if (activeIndex === undefined) setInner(next);
+    onActiveIndexChange?.(next);
+  };
+  // 每次换页后重新计时：受控模式下索引由外部回写，计时器读取的始终是最新索引
   useEffect(() => {
     if (!running || size < 2) return;
-    const timer = setInterval(() => set((n) => (n + 1) % size), 4500);
-    return () => clearInterval(timer);
-  }, [running, size]);
+    const timer = setTimeout(() => {
+      const next = (index + 1) % size;
+      if (activeIndex === undefined) setInner(next);
+      onActiveIndexChange?.(next);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [running, size, index, activeIndex, onActiveIndexChange]);
   function step(delta: number) {
     setPlay(false);
-    set((index + delta + size) % size);
+    go((index + delta + size) % size);
   }
   return { index, running, toggle: () => setPlay(!running), step };
 }
-function useNotify(result: Outcome | undefined, notify: DecisionLoopProps["onRoute"]) {
+
+interface ControlsProps extends Playback {
+  size: number;
+  labels: DecisionLoopLabels;
+}
+
+function Controls({ step, running, toggle, index, size, labels }: ControlsProps) {
+  const Icon = running ? Pause : Play;
+  return (
+    <div
+      className="absolute top-2 right-2 flex items-center gap-1 text-muted-foreground"
+      data-slot="decision-loop-controls"
+    >
+      {!running && (
+        <>
+          <button
+            type="button"
+            className={loopButton}
+            onClick={() => step(-1)}
+            aria-label={labels.previous}
+          >
+            <ChevronLeft size={12} />
+          </button>
+          <span className="sr-only">{labels.position(index + 1, size)}</span>
+          <button
+            type="button"
+            className={loopButton}
+            onClick={() => step(1)}
+            aria-label={labels.next}
+          >
+            <ChevronRight size={12} />
+          </button>
+        </>
+      )}
+      <button
+        type="button"
+        className={loopButton}
+        aria-label={running ? labels.pause : labels.play}
+        onClick={toggle}
+      >
+        <Icon size={11} fill="currentColor" aria-hidden />
+      </button>
+    </div>
+  );
+}
+const noRules: readonly LoopRule[] = [];
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: DecisionLoopProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    rules: _rules,
+    review: _review,
+    threshold: _threshold,
+    defaultThreshold: _defaultThreshold,
+    onThresholdChange: _onThresholdChange,
+    activeIndex: _activeIndex,
+    defaultActiveIndex: _defaultActiveIndex,
+    onActiveIndexChange: _onActiveIndexChange,
+    autoPlay: _autoPlay,
+    onRoute: _onRoute,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useNotify(result: Outcome | undefined, notify: DecisionLoopBaseProps["onRoute"]) {
   const last = useRef<string>("");
   useEffect(() => {
     if (!result) {
@@ -497,124 +738,45 @@ function useNotify(result: Outcome | undefined, notify: DecisionLoopProps["onRou
     notify?.(result.event, result.target);
   }, [notify, result]);
 }
-interface ControlsProps {
-  step: (d: number) => void;
-  running: boolean;
-  toggle: () => void;
-  index: number;
-  size: number;
-}
-function Controls({ step, running, toggle, index, size }: ControlsProps) {
-  const Icon = running ? Pause : Play;
-  return (
-    <div className="absolute top-2 right-2 flex items-center gap-1 text-muted-foreground">
-      {!running && (
-        <>
-          <button
-            type="button"
-            className={loopButton}
-            onClick={() => step(-1)}
-            aria-label="Previous"
-          >
-            <ChevronLeft size={12} />
-          </button>
-          <span className="sr-only">
-            {index + 1} of {size}
-          </span>
-          <button type="button" className={loopButton} onClick={() => step(1)} aria-label="Next">
-            <ChevronRight size={12} />
-          </button>
-        </>
-      )}
-      <button
-        type="button"
-        className={loopButton}
-        aria-label={running ? "Pause" : "Play"}
-        onClick={toggle}
-      >
-        <Icon size={11} fill="currentColor" aria-hidden />
-      </button>
-    </div>
-  );
-}
-export function DecisionLoop(props: DecisionLoopProps) {
-  const {
-    events,
-    actions,
-    rules = noRules,
-    model = { id: "triage", name: "Ticket triage" },
-    review = { label: "Human review" },
-    threshold,
-    defaultThreshold = 0.85,
-    onThresholdChange,
-    onRoute,
-    autoPlay = true,
-    className,
-    ...rest
-  } = props;
-  const playback = usePlayback(events.length, autoPlay);
-  const event = events[playback.index];
-  const { value, change } = useThreshold(threshold, defaultThreshold, onThresholdChange);
-  const result = useMemo(
-    () => event && evaluateLoop(event, actions, rules, value),
-    [event, actions, rules, value],
-  );
-  useNotify(result, onRoute);
-  const destinations = [...actions, { ...review, id: "review" }];
-  return (
-    <div {...rest} className={cn(decisionLoopVariants, className)} data-slot="decision-loop">
-      {result ? (
-        <>
-          <div className="relative grid items-center gap-4 @min-[760px]/loop:grid-cols-[1.25fr_1.25fr_1fr] @min-[760px]/loop:gap-10 @min-[760px]/loop:pb-10">
-            <LoopInput event={result.event}>
-              <Controls {...playback} size={events.length} />
-            </LoopInput>
-            <div className="relative grid min-w-0 gap-7">
-              <LoopScoring actions={actions} model={model} result={result} />
-              <LoopGuards rules={rules} threshold={value} change={change} result={result} />
-            </div>
-            <LoopActions result={result} actions={destinations} />
-            <LearnPath />
-          </div>
-          <RoutingStatus
-            result={result}
-            label={destinations.find((d) => d.id === result.target)?.label}
-          />
-        </>
-      ) : (
-        <output>Waiting for events</output>
-      )}
-    </div>
-  );
-}
 
-function RoutingStatus({ result, label }: { result: Outcome; label?: string }) {
-  return (
-    <output className="sr-only">
-      {result.event.title}: {result.choice?.label} at {result.score.toFixed(2)} → {label}
-    </output>
-  );
-}
-
-function useThreshold(
-  threshold: number | undefined,
-  defaultThreshold: number,
-  onThresholdChange: DecisionLoopProps["onThresholdChange"],
-) {
+function useThreshold({
+  threshold,
+  defaultThreshold = 0.85,
+  onThresholdChange,
+}: DecisionLoopBaseProps) {
   const [manual, set] = useState(defaultThreshold);
   const value = scoreBound(threshold ?? manual);
   function change(delta: number) {
     const next = scoreBound(value + delta);
     if (next === value) return;
-    set(next);
+    if (threshold === undefined) set(next);
     onThresholdChange?.(next);
   }
   return { value, change };
 }
 
-const subscribeMotion = () => () => {};
+function RoutingStatus({
+  result,
+  target,
+  labels,
+}: {
+  result: Outcome;
+  target?: string;
+  labels: DecisionLoopLabels;
+}) {
+  return (
+    <output className="sr-only">
+      {labels.routing(
+        result.event.title,
+        result.choice?.label ?? "",
+        result.score.toFixed(2),
+        target ?? "",
+      )}
+    </output>
+  );
+}
 
-function LearnPath() {
+function LearnPath({ label }: { label: string }) {
   return (
     <div
       className="pointer-events-none absolute right-[13%] bottom-3 left-[16%] hidden h-[30%] rounded-b-lg border-0 border-x border-b border-dashed border-trail/40 @min-[760px]/loop:block"
@@ -622,8 +784,95 @@ function LearnPath() {
     >
       <span className="absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1 rounded-md bg-card px-2 text-[11px] text-trail-strong">
         <CornerLeftUp size={10} />
-        Learn
+        {label}
       </span>
+    </div>
+  );
+}
+
+interface LoopStageProps {
+  data: DecisionLoopData;
+  props: DecisionLoopBaseProps;
+  view: LoopView;
+}
+
+function LoopStage({ data, props, view }: LoopStageProps) {
+  const { events, actions } = data;
+  const { labels } = view;
+  const rules = props.rules ?? noRules;
+  const playback = usePlayback(events.length, props.autoPlay ?? true, props);
+  const event = events[playback.index];
+  const { value, change } = useThreshold(props);
+  const result = useMemo(
+    () => event && evaluateLoop(event, actions, rules, value),
+    [event, actions, rules, value],
+  );
+  useNotify(result, props.onRoute);
+  const destinations: LoopAction[] = [
+    ...actions,
+    { ...props.review, label: props.review?.label ?? labels.review, id: "review" },
+  ];
+  if (!result) return null;
+  return (
+    <>
+      <div className="relative grid items-center gap-4 @min-[760px]/loop:grid-cols-[1.25fr_1.25fr_1fr] @min-[760px]/loop:gap-10 @min-[760px]/loop:pb-10">
+        <LoopInput event={result.event} labels={labels}>
+          <Controls {...playback} size={events.length} labels={labels} />
+        </LoopInput>
+        <div className="relative grid min-w-0 gap-7">
+          <LoopScoring
+            actions={actions}
+            model={data.model ?? { id: "model", name: labels.model }}
+            result={result}
+            labels={labels}
+          />
+          <LoopGuards
+            rules={rules}
+            threshold={value}
+            change={change}
+            result={result}
+            labels={labels}
+          />
+        </div>
+        <LoopActions result={result} actions={destinations} view={view} />
+        <LearnPath label={labels.learn} />
+      </div>
+      <RoutingStatus
+        result={result}
+        target={destinations.find((d) => d.id === result.target)?.label}
+        labels={labels}
+      />
+    </>
+  );
+}
+
+export function DecisionLoop<TSource = DecisionLoopData>(props: DecisionLoopProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status: DataStatus = resolveDataStatus(props.status, !data || data.events.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_DECISION_LOOP_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const view: LoopView = { labels, format: props.formatValue ?? formatLoopCount };
+  return (
+    <div
+      {...nativeDivProps(props)}
+      aria-busy={status === "loading" || undefined}
+      className={cn(decisionLoopVariants, props.className)}
+      data-slot="decision-loop"
+      data-status={status}
+    >
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        {data && <LoopStage data={data} props={props} view={view} />}
+      </DataState>
     </div>
   );
 }

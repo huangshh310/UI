@@ -3,4 +3,6 @@
  */
 import { StreamingLogFilter } from "@matt-ui/ui/catalog";
 
-export const StreamingLogFilterBasic = () => <StreamingLogFilter fit />;
+const StreamingLogFilterBasic = () => <StreamingLogFilter fit />;
+
+export default StreamingLogFilterBasic;

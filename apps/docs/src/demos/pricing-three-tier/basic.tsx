@@ -3,4 +3,6 @@
  */
 import { PricingThreeTier } from "@matt-ui/ui/catalog";
 
-export const PricingThreeTierBasic = () => <PricingThreeTier fit />;
+const PricingThreeTierBasic = () => <PricingThreeTier fit />;
+
+export default PricingThreeTierBasic;

@@ -7,8 +7,9 @@
 import { cn } from "@matt-ui/utils";
 import { Check, RotateCcw } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
+  DEFAULT_HOLD_TO_CONFIRM_LABELS,
   HOLD_BUTTON_BASE,
   HOLD_RADIUS_CLASSES,
   HOLD_SIZE_CLASSES,
@@ -18,6 +19,7 @@ import {
   RESET_BUTTON_CLASSES,
 } from "./hold-to-confirm.variants.js";
 import type {
+  HoldToConfirmLabels,
   HoldToConfirmProps,
   HoldToConfirmRadius,
   HoldToConfirmSize,
@@ -26,8 +28,6 @@ import type {
 } from "./hold-to-confirm.types.js";
 
 const DEFAULTS = {
-  label: "长按以确认执行",
-  confirmedLabel: "已确认执行",
   holdDurationMs: 900,
   tone: "signal",
   variant: "surface",
@@ -74,23 +74,39 @@ interface HoldButtonProps {
   size: HoldToConfirmSize;
   radius: HoldToConfirmRadius;
   icon?: ReactNode;
-  label: string;
-  confirmedLabel: string;
+  labels: HoldToConfirmLabels;
   holdDurationMs: number;
   reduced: boolean | null;
   onStart: () => void;
   onCancel: () => void;
 }
 
-const HoldButton = (p: HoldButtonProps) => {
+const isActivateKey = (key: string) => key === " " || key === "Enter";
+
+const resolveHoldButtonClass = (p: HoldButtonProps) => {
   const toneTokens = HOLD_TONE_CONFIG[p.tone];
+  return cn(
+    HOLD_BUTTON_BASE,
+    HOLD_SIZE_CLASSES[p.size],
+    HOLD_RADIUS_CLASSES[p.radius],
+    p.holding && "scale-[0.985] motion-reduce:scale-100",
+    p.confirmed
+      ? toneTokens.confirmed
+      : cn(
+          HOLD_VARIANT_CLASSES[p.variant],
+          p.holding && p.variant !== "solid" && toneTokens.activeBorder,
+        ),
+  );
+};
+
+const HoldButton = (p: HoldButtonProps) => {
   const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key !== " " && e.key !== "Enter") return;
+    if (!isActivateKey(e.key)) return;
     e.preventDefault();
     if (!e.repeat) p.onStart();
   };
   const handleKeyUp = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === " " || e.key === "Enter") p.onCancel();
+    if (isActivateKey(e.key)) p.onCancel();
   };
 
   return (
@@ -104,18 +120,7 @@ const HoldButton = (p: HoldButtonProps) => {
       onBlur={p.onCancel}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
-      className={cn(
-        HOLD_BUTTON_BASE,
-        HOLD_SIZE_CLASSES[p.size],
-        HOLD_RADIUS_CLASSES[p.radius],
-        p.holding && "scale-[0.985] motion-reduce:scale-100",
-        p.confirmed
-          ? toneTokens.confirmed
-          : cn(
-              HOLD_VARIANT_CLASSES[p.variant],
-              p.holding && p.variant !== "solid" && toneTokens.activeBorder,
-            ),
-      )}
+      className={resolveHoldButtonClass(p)}
     >
       {!p.confirmed && (
         <HoldFill
@@ -126,18 +131,23 @@ const HoldButton = (p: HoldButtonProps) => {
           reduced={p.reduced}
         />
       )}
-      <span className="relative z-10 inline-flex items-center gap-1.5" aria-live="polite">
+      <span
+        data-slot="hold-to-confirm-label"
+        className="relative z-10 inline-flex items-center gap-1.5"
+        aria-live="polite"
+      >
         {p.confirmed ? <Check aria-hidden="true" /> : p.icon}
-        <span>{p.confirmed ? p.confirmedLabel : p.label}</span>
+        <span>{p.confirmed ? p.labels.confirmed : p.labels.hold}</span>
       </span>
     </button>
   );
 };
 
-const ResetHoldButton = ({ onReset }: { onReset: () => void }) => (
+const ResetHoldButton = ({ label, onReset }: { label: string; onReset: () => void }) => (
   <button
     type="button"
-    aria-label="重置确认状态"
+    data-slot="hold-to-confirm-reset"
+    aria-label={label}
     onClick={onReset}
     className={RESET_BUTTON_CLASSES}
   >
@@ -145,9 +155,30 @@ const ResetHoldButton = ({ onReset }: { onReset: () => void }) => (
   </button>
 );
 
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps(props: HoldToConfirmProps) {
+  const {
+    labels: _labels,
+    holdDurationMs: _holdDurationMs,
+    tone: _tone,
+    variant: _variant,
+    size: _size,
+    radius: _radius,
+    icon: _icon,
+    confirmed: _confirmed,
+    defaultConfirmed: _defaultConfirmed,
+    onConfirmedChange: _onConfirmedChange,
+    showReset: _showReset,
+    onConfirm: _onConfirm,
+    onReset: _onReset,
+    disabled: _disabled,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 const resolveHoldProps = (p: HoldToConfirmProps) => ({
-  label: p.label ?? DEFAULTS.label,
-  confirmedLabel: p.confirmedLabel ?? DEFAULTS.confirmedLabel,
   holdDurationMs: p.holdDurationMs ?? DEFAULTS.holdDurationMs,
   tone: p.tone ?? DEFAULTS.tone,
   variant: p.variant ?? DEFAULTS.variant,
@@ -157,25 +188,37 @@ const resolveHoldProps = (p: HoldToConfirmProps) => ({
   disabled: p.disabled ?? DEFAULTS.disabled,
 });
 
-const useHoldController = ({
-  disabled,
-  holdDurationMs,
-  onConfirm,
-  onReset,
-}: {
+/** 确认状态：受控时以 confirmed 为准，非受控时由内部状态维护 */
+const useConfirmedState = (
+  p: Pick<HoldToConfirmProps, "confirmed" | "defaultConfirmed" | "onConfirmedChange">,
+) => {
+  const [inner, setInner] = useState(p.defaultConfirmed ?? false);
+  const confirmed = p.confirmed ?? inner;
+  const setConfirmed = (next: boolean) => {
+    if (p.confirmed === undefined) setInner(next);
+    p.onConfirmedChange?.(next);
+  };
+  return [confirmed, setConfirmed] as const;
+};
+
+interface HoldControllerArgs {
   disabled: boolean;
   holdDurationMs: number;
+  confirmed: boolean;
+  setConfirmed: (next: boolean) => void;
   onConfirm?: (() => void) | undefined;
   onReset?: (() => void) | undefined;
-}) => {
+}
+
+const useHoldController = (args: HoldControllerArgs) => {
+  const { disabled, holdDurationMs, confirmed } = args;
   const [holding, setHolding] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const callbacksRef = useRef({ onConfirm, onReset });
+  const argsRef = useRef(args);
 
   useEffect(() => {
-    callbacksRef.current = { onConfirm, onReset };
-  }, [onConfirm, onReset]);
+    argsRef.current = args;
+  });
   useEffect(() => {
     if (disabled && timerRef.current) {
       clearTimeout(timerRef.current);
@@ -192,8 +235,8 @@ const useHoldController = ({
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       setHolding(false);
-      setConfirmed(true);
-      callbacksRef.current.onConfirm?.();
+      argsRef.current.setConfirmed(true);
+      argsRef.current.onConfirm?.();
     }, holdDurationMs);
   };
   const cancelHold = () => {
@@ -202,17 +245,28 @@ const useHoldController = ({
     timerRef.current = null;
     setHolding(false);
   };
-  const reset = () => (setConfirmed(false), callbacksRef.current.onReset?.());
+  const reset = () => {
+    args.setConfirmed(false);
+    args.onReset?.();
+  };
 
-  return { holding: effectiveHolding, confirmed, reset, startHold, cancelHold };
+  return { holding: effectiveHolding, reset, startHold, cancelHold };
 };
 
 export const HoldToConfirm = (inputProps: HoldToConfirmProps) => {
   const p = resolveHoldProps(inputProps);
   const reduced = useReducedMotion();
-  const { holding, confirmed, reset, startHold, cancelHold } = useHoldController({
+  const { labels: labelsProp } = inputProps;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_HOLD_TO_CONFIRM_LABELS, ...labelsProp }),
+    [labelsProp],
+  );
+  const [confirmed, setConfirmed] = useConfirmedState(inputProps);
+  const { holding, reset, startHold, cancelHold } = useHoldController({
     disabled: p.disabled,
     holdDurationMs: p.holdDurationMs,
+    confirmed,
+    setConfirmed,
     onConfirm: inputProps.onConfirm,
     onReset: inputProps.onReset,
   });
@@ -227,9 +281,11 @@ export const HoldToConfirm = (inputProps: HoldToConfirmProps) => {
       data-holding={holding ? "" : undefined}
       data-confirmed={confirmed ? "" : undefined}
       className={cn("inline-flex items-center gap-2", inputProps.className)}
+      {...nativeDivProps(inputProps)}
     >
       <HoldButton
         {...p}
+        labels={labels}
         icon={inputProps.icon}
         holding={holding}
         confirmed={confirmed}
@@ -237,7 +293,7 @@ export const HoldToConfirm = (inputProps: HoldToConfirmProps) => {
         onStart={startHold}
         onCancel={cancelHold}
       />
-      {confirmed && p.showReset && <ResetHoldButton onReset={reset} />}
+      {confirmed && p.showReset && <ResetHoldButton label={labels.reset} onReset={reset} />}
     </div>
   );
 };

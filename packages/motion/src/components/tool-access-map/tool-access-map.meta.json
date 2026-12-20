@@ -1,7 +1,8 @@
 {
   "name": "tool-access-map",
   "title": "Tool Access Map",
-  "description": "以中心 Agent 与左右工具权限卡片展示各代理的可访问工具边界、最近调用耗时，并支持下钻查看调用输入输出与改参重放。",
+  "description": "以中心 Agent 与左右工具权限卡片展示各代理的可访问工具边界、最近调用耗时，支持 adapter 适配、加载/空/错误状态与下钻查看调用输入输出及改参重放。",
   "categories": ["ai"],
+  "kind": "data",
   "registryDependencies": []
 }

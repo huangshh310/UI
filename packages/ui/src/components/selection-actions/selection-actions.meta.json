@@ -2,5 +2,6 @@
   "name": "selection-actions",
   "title": "Selection Actions",
   "description": "划词选中文本的 AI 浮动微编辑条，集成自然语言改写输入、排版格式切换钮、语气/翻译下拉子菜单、一键复制与溢出更多菜单，支持浅浮条与曜石双表面。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "overlay"
 }

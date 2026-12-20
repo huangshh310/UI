@@ -7,6 +7,7 @@ export type {
   MenuGroupItem,
   MenuItemBase,
   MenuItemNode,
+  MenuLabels,
   MenuProps,
   MenuRadioGroupItem,
   MenuRadioItem,
@@ -16,6 +17,7 @@ export type {
 } from "./menu.types.js";
 export { MENU_MAX_DEPTH } from "./menu.types.js";
 export {
+  DEFAULT_MENU_LABELS,
   menuEmptyVariants,
   menuGroupLabelVariants,
   menuHeaderVariants,

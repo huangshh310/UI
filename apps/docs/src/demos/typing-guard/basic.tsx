@@ -8,31 +8,38 @@
  */
 import { TypingGuardOutlet, useTypingGuard } from "@matt-ui/ui";
 import { ShieldAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { type ApprovalRequestDemoItem, createApprovalRequest } from "./data";
 
 const BUTTON_CLASS =
   "cursor-pointer rounded-full border border-solid border-border/85 bg-card px-3 py-1 font-sans text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-secondary/70 dark:border-white/12";
 
 /** 单条审批请求卡片：允许/拒绝后从列表移除 */
-const ApprovalCard = ({ id, onResolve }: { id: string; onResolve: (id: string) => void }) => (
+const ApprovalCard = ({
+  item,
+  onResolve,
+}: {
+  item: ApprovalRequestDemoItem;
+  onResolve: (id: string) => void;
+}) => (
   <div className="flex items-center justify-between gap-3 rounded-xl border border-solid border-warning/30 bg-warning/8 px-3 py-2.5">
     <div className="flex min-w-0 items-center gap-2">
       <ShieldAlert aria-hidden="true" className="size-4 shrink-0 text-warning" />
       <span className="truncate font-sans text-[13px] text-foreground">
-        允许执行 pnpm test？（{id}）
+        允许执行 {item.command}？（{item.id}）
       </span>
     </div>
     <div className="flex shrink-0 items-center gap-1.5">
       <button
         type="button"
-        onClick={() => onResolve(id)}
+        onClick={() => onResolve(item.id)}
         className="cursor-pointer rounded-md bg-success/15 px-2 py-1 font-sans text-xs font-medium text-success transition-colors hover:bg-success/25"
       >
         允许
       </button>
       <button
         type="button"
-        onClick={() => onResolve(id)}
+        onClick={() => onResolve(item.id)}
         className="cursor-pointer rounded-md bg-destructive/10 px-2 py-1 font-sans text-xs font-medium text-destructive transition-colors hover:bg-destructive/20"
       >
         拒绝
@@ -42,16 +49,17 @@ const ApprovalCard = ({ id, onResolve }: { id: string; onResolve: (id: string) =
 );
 
 export default function TypingGuardBasicDemo() {
-  const [requestIds, setRequestIds] = useState<string[]>([]);
+  const [requests, setRequests] = useState<ApprovalRequestDemoItem[]>([]);
   const [text, setText] = useState("");
   const seq = useRef(0);
+  const requestIds = useMemo(() => requests.map((item) => item.id), [requests]);
   const guard = useTypingGuard({ requestIds });
 
   const pushRequest = () => {
     seq.current += 1;
-    setRequestIds((prev) => [...prev, `req-${seq.current}`]);
+    setRequests((prev) => [...prev, createApprovalRequest(seq.current)]);
   };
-  const resolve = (id: string) => setRequestIds((prev) => prev.filter((x) => x !== id));
+  const resolve = (id: string) => setRequests((prev) => prev.filter((item) => item.id !== id));
   const send = () => {
     guard.notifySend();
     setText("");
@@ -61,10 +69,10 @@ export default function TypingGuardBasicDemo() {
     <div className="flex w-full max-w-xl flex-col gap-3.5">
       <div className="rounded-2xl border border-solid border-border/80 bg-card p-4 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.14)] dark:border-white/10">
         <TypingGuardOutlet heldIds={guard.heldIds}>
-          {requestIds.length > 0 ? (
+          {requests.length > 0 ? (
             <div className="flex flex-col gap-2.5">
-              {requestIds.map((id) => (
-                <ApprovalCard key={id} id={id} onResolve={resolve} />
+              {requests.map((item) => (
+                <ApprovalCard key={item.id} item={item} onResolve={resolve} />
               ))}
             </div>
           ) : (

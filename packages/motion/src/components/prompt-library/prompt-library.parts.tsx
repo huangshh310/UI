@@ -3,7 +3,12 @@
 import { cn } from "@matt-ui/utils";
 import { Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { CATEGORY_TONE_VAR, type PromptTokenPart } from "./prompt-library.model.js";
+import type { ReactNode } from "react";
+import {
+  CATEGORY_TONE_VAR,
+  type PromptLibraryView,
+  type PromptTokenPart,
+} from "./prompt-library.model.js";
 import type { PromptCategoryTone, PromptTemplate } from "./prompt-library.types.js";
 import { plInlineInput } from "./prompt-library.variants.js";
 
@@ -25,13 +30,14 @@ const CategoryPill = ({ label, tone }: { label: string; tone?: PromptCategoryTon
 };
 
 interface SidebarProps {
-  title: string;
+  titleId: string;
+  title: ReactNode;
   templates: readonly PromptTemplate[];
   filtered: readonly PromptTemplate[];
   activeId: string;
   query: string;
   layoutId: string;
-  reducedMotion: boolean;
+  view: PromptLibraryView;
   onQueryChange: (q: string) => void;
   onSelect: (id: string) => void;
 }
@@ -49,7 +55,7 @@ const SidebarTemplateRow = ({
   reducedMotion: boolean;
   onSelect: (id: string) => void;
 }) => (
-  <li className="relative">
+  <li data-slot="prompt-library-item" className="relative">
     <button
       type="button"
       aria-pressed={active}
@@ -81,9 +87,14 @@ const SidebarTemplateRow = ({
 );
 
 export const PromptSidebar = (p: SidebarProps) => (
-  <div className="grid grid-cols-1 min-w-0 content-start gap-2.5 border-b border-border/70 p-3.5 @min-[33rem]/pl:border-r @min-[33rem]/pl:border-b-0">
+  <div
+    data-slot="prompt-library-sidebar"
+    className="grid min-w-0 grid-cols-1 content-start gap-2.5 border-b border-border/70 p-3.5 @min-[33rem]/pl:border-r @min-[33rem]/pl:border-b-0"
+  >
     <div className="flex items-center gap-1.5">
-      <p className="font-semibold text-foreground">{p.title}</p>
+      <p id={p.titleId} className="font-semibold text-foreground">
+        {p.title}
+      </p>
       <span className="text-xs text-muted-foreground">{p.templates.length}</span>
     </div>
     <div className="relative flex items-center">
@@ -98,8 +109,8 @@ export const PromptSidebar = (p: SidebarProps) => (
         onKeyDown={(e) => {
           if (e.key === "Escape" && p.query) p.onQueryChange("");
         }}
-        placeholder="搜索模板…"
-        aria-label="搜索提示词模板"
+        placeholder={p.view.labels.searchPlaceholder}
+        aria-label={p.view.labels.searchAria}
         className="h-7 w-full min-w-0 rounded-lg border border-border/80 bg-muted/40 pr-2.5 pl-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-(--ui-trail) focus:bg-card"
       />
     </div>
@@ -110,12 +121,14 @@ export const PromptSidebar = (p: SidebarProps) => (
           tpl={tpl}
           active={tpl.id === p.activeId}
           layoutId={p.layoutId}
-          reducedMotion={p.reducedMotion}
+          reducedMotion={p.view.reducedMotion}
           onSelect={p.onSelect}
         />
       ))}
       {p.filtered.length === 0 && (
-        <li className="px-2 py-4 text-center text-xs text-muted-foreground">未找到匹配模板</li>
+        <li className="px-2 py-4 text-center text-xs text-muted-foreground">
+          {p.view.labels.noMatches}
+        </li>
       )}
     </ul>
   </div>
@@ -125,14 +138,16 @@ const PromptPreviewBox = ({
   parts,
   values,
   focusedVar,
+  previewLabel,
 }: {
   parts: readonly PromptTokenPart[];
   values: Record<string, string>;
   focusedVar: string | null;
+  previewLabel: string;
 }) => (
   <div className="rounded-xl border border-border/75 bg-muted/40 p-3">
-    <p className="mb-1.5 text-[11px] font-medium tracking-[0.04em] uppercase text-muted-foreground group-data-[surface=classic]/pl:normal-case group-data-[surface=classic]/pl:tracking-normal">
-      预览
+    <p className="mb-1.5 text-[11px] font-medium tracking-[0.04em] text-muted-foreground uppercase group-data-[surface=classic]/pl:tracking-normal group-data-[surface=classic]/pl:normal-case">
+      {previewLabel}
     </p>
     <p data-slot="prompt-library-preview" className="m-0 leading-relaxed text-muted-foreground">
       {parts.map((part, idx) => {
@@ -181,7 +196,7 @@ const InlineVarSlot = ({
   <span className="mx-0.5 inline-grid max-w-full align-baseline">
     <span
       aria-hidden="true"
-      className="invisible col-start-1 row-start-1 whitespace-pre px-2 py-0.5 text-[13px] font-medium"
+      className="invisible col-start-1 row-start-1 px-2 py-0.5 text-[13px] font-medium whitespace-pre"
     >
       {val || name}
     </span>
@@ -207,7 +222,7 @@ interface EditorPaneProps {
   values: Record<string, string>;
   filledCount: number;
   focusedVar: string | null;
-  reducedMotion: boolean;
+  view: PromptLibraryView;
   onChangeVar: (name: string, next: string) => void;
   onFocusVar: (name: string) => void;
   onBlurVar: () => void;
@@ -218,11 +233,13 @@ const PromptEditorHeader = ({
   variables,
   values,
   filledCount,
+  view,
 }: {
   template: PromptTemplate;
   variables: readonly string[];
   values: Record<string, string>;
   filledCount: number;
+  view: PromptLibraryView;
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
     <p className="truncate font-semibold text-foreground">{template.title}</p>
@@ -240,7 +257,7 @@ const PromptEditorHeader = ({
         })}
       </span>
       <span className="text-xs text-muted-foreground">
-        {filledCount} / {variables.length} 已填写
+        {view.labels.filledProgress(filledCount, variables.length)}
       </span>
     </div>
   </div>
@@ -250,17 +267,19 @@ export const PromptEditorPane = (p: EditorPaneProps) => (
   <AnimatePresence mode="wait" initial={false}>
     <motion.div
       key={p.template.id}
-      initial={p.reducedMotion ? false : { opacity: 0, y: 4 }}
+      data-slot="prompt-library-editor"
+      initial={p.view.reducedMotion ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={p.reducedMotion ? undefined : { opacity: 0, y: -4 }}
-      transition={p.reducedMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
-      className="grid grid-cols-1 min-w-0 content-start gap-3.5 p-4"
+      exit={p.view.reducedMotion ? undefined : { opacity: 0, y: -4 }}
+      transition={p.view.reducedMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
+      className="grid min-w-0 grid-cols-1 content-start gap-3.5 p-4"
     >
       <PromptEditorHeader
         template={p.template}
         variables={p.variables}
         values={p.values}
         filledCount={p.filledCount}
+        view={p.view}
       />
       <div className="leading-[2.15] text-foreground">
         {p.parts.map((part, idx) => {
@@ -279,7 +298,12 @@ export const PromptEditorPane = (p: EditorPaneProps) => (
           );
         })}
       </div>
-      <PromptPreviewBox parts={p.parts} values={p.values} focusedVar={p.focusedVar} />
+      <PromptPreviewBox
+        parts={p.parts}
+        values={p.values}
+        focusedVar={p.focusedVar}
+        previewLabel={p.view.labels.preview}
+      />
     </motion.div>
   </AnimatePresence>
 );

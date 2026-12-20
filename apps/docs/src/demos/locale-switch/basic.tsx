@@ -3,4 +3,6 @@
  */
 import { LocaleSwitch } from "@matt-ui/ui/catalog";
 
-export const LocaleSwitchBasic = () => <LocaleSwitch fit />;
+const LocaleSwitchBasic = () => <LocaleSwitch fit />;
+
+export default LocaleSwitchBasic;

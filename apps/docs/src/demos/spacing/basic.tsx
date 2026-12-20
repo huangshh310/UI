@@ -3,4 +3,6 @@
  */
 import { Spacing } from "@matt-ui/ui/catalog";
 
-export const SpacingBasic = () => <Spacing fit />;
+const SpacingBasic = () => <Spacing fit />;
+
+export default SpacingBasic;

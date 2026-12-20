@@ -3,6 +3,9 @@
  */
 export { AgentBranches } from "./agent-branches.js";
 export type {
+  AgentBranchesBaseProps,
+  AgentBranchesData,
+  AgentBranchesLabels,
   AgentBranchesProps,
   BranchAgent,
   BranchTask,

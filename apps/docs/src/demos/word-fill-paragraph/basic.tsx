@@ -3,4 +3,6 @@
  */
 import { WordFillParagraph } from "@matt-ui/ui/catalog";
 
-export const WordFillParagraphBasic = () => <WordFillParagraph fit />;
+const WordFillParagraphBasic = () => <WordFillParagraph fit />;
+
+export default WordFillParagraphBasic;

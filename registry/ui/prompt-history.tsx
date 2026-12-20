@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * PromptHistory：类 Git 轨道的提示词版本历史面板。
+ * 版本树数据由使用者提供（data，可经 adapter 转换），组件负责轨道布局、分支编辑与切换入口、
+ * 筛选搜索（受控 / 非受控）、同父版本对比与加载 / 空 / 错误状态；编辑、切换、收藏与重试只触发回调。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   File,
@@ -23,6 +38,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -170,6 +186,7 @@ export type PromptHistorySurface = "clean" | "classic";
 
 export type PromptHistoryFilter = "all" | "active" | "files" | "pinned";
 
+/** 单条提示词；parent 指向被编辑的上一条，形成版本树 */
 export interface PromptTurn {
   id: string;
   prompt: string;
@@ -182,6 +199,13 @@ export interface PromptTurn {
   timestamp?: string;
 }
 
+/** 组件数据模型：提示词版本树与当前所在分支的末端 */
+export interface PromptHistoryData {
+  turns: readonly PromptTurn[];
+  /** 当前分支末端的提示词 id；省略时取最后一条 */
+  head?: string;
+}
+
 export interface PromptAgent {
   id: string;
   name: string;
@@ -192,33 +216,103 @@ export interface PromptDraft {
   text: string;
 }
 
-export interface PromptHistoryProps extends Omit<ComponentProps<"div">, "children"> {
-  turns: readonly PromptTurn[];
-  head?: string;
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface PromptHistoryLabels extends DataStateLabels {
+  /** 未提供 title 时的默认标题 */
+  title: string;
+  /** 未提供 agent 时的助手名称 */
+  agentName: string;
+  turnCount: (count: number) => string;
+  versionCount: (count: number) => string;
+  /** 有数据但筛选后无匹配时的提示 */
+  noMatches: string;
+  filterGroup: string;
+  filterAll: string;
+  filterActive: string;
+  filterFiles: string;
+  filterPinned: string;
+  /** 搜索框的占位与可访问名称 */
+  search: string;
+  compareTitle: string;
+  compareTarget: (version: number | null) => string;
+  switchBranch: string;
+  closeCompare: string;
+  addedFiles: (files: readonly string[]) => string;
+  removedFiles: (files: readonly string[]) => string;
+  costDelta: (cost: string, increased: boolean) => string;
+  compare: string;
+  compareHint: string;
+  retryPrompt: string;
+  pin: string;
+  unpin: string;
+  version: (version: number) => string;
+  failed: string;
+  stopped: string;
+  emptyPrompt: string;
+  replying: (agentName: string) => string;
+  fileCount: (count: number) => string;
+  openBranchHint: string;
+  editHint: string;
+  editPrompt: string;
+  sendVersion: string;
+  /** 读屏描述片段之间的分隔符 */
+  separator: string;
+}
+
+export interface PromptHistoryBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 点击当前分支上的提示词并提交修改时触发，由使用者生成新版本 */
   onEdit?: (turn: PromptTurn, prompt: string) => void;
+  /** 点击已切离分支时触发，回调该分支的末端提示词 */
   onOpen?: (turn: PromptTurn) => void;
+  /** 外部驱动的编辑草稿（例如实时同步的输入） */
   draft?: PromptDraft | null;
   agent?: PromptAgent;
+  /** 标题旁的对话名称 */
   chat?: string;
   fileIcon?: (name: string) => ReactNode;
+  /** 覆盖费用格式 */
   formatCost?: (amount: number) => string;
+  /** 面板标题；省略时取 labels.title */
   title?: string;
   surface?: PromptHistorySurface;
+  /** 显示搜索框 */
   searchable?: boolean;
+  /** 显示分支筛选 */
   filterable?: boolean;
+  /** 显示同父版本对比入口 */
   comparable?: boolean;
+  /** 受控的筛选条件 */
+  filter?: PromptHistoryFilter;
+  /** 非受控的初始筛选条件，默认 "all" */
+  defaultFilter?: PromptHistoryFilter;
+  onFilterChange?: (filter: PromptHistoryFilter) => void;
+  /** 受控的搜索关键词 */
+  query?: string;
+  /** 非受控的初始搜索关键词 */
+  defaultQuery?: string;
+  onQueryChange?: (query: string) => void;
+  /** 已收藏的提示词 id */
   pinnedIds?: readonly string[];
+  /** 提供时每行渲染收藏按钮 */
   onTogglePin?: (turn: PromptTurn) => void;
-  onRetry?: (turn: PromptTurn) => void;
+  /** 提供时失败或已中止的提示词渲染重试按钮 */
+  onRetryPrompt?: (turn: PromptTurn) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<PromptHistoryLabels>;
 }
+
+export type PromptHistoryProps<TSource = PromptHistoryData> = PromptHistoryBaseProps &
+  DataSourceProps<PromptHistoryData, TSource>;
 function PromptInlineEditor(props: {
   initialText: string;
   draftText?: string;
   focusOnMount: boolean;
   onSubmit: (text: string) => void;
   onCancel: () => void;
+  labels: Pick<PromptHistoryLabels, "editPrompt" | "sendVersion">;
 }) {
-  const { initialText, draftText, focusOnMount, onSubmit, onCancel } = props;
+  const { initialText, draftText, focusOnMount, onSubmit, onCancel, labels } = props;
   const [value, setValue] = useState(draftText ?? initialText);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const displayValue = draftText ?? value;
@@ -238,7 +332,7 @@ function PromptInlineEditor(props: {
     <form data-slot="prompt-history-edit" onSubmit={handleSubmit}>
       <input
         ref={inputRef}
-        aria-label="编辑提示词"
+        aria-label={labels.editPrompt}
         dir="auto"
         value={displayValue}
         onChange={(e) => setValue(e.target.value)}
@@ -255,21 +349,24 @@ function PromptInlineEditor(props: {
         type="submit"
         disabled={!changed}
         data-slot="prompt-history-send"
-        aria-label="作为新版本发送"
+        aria-label={labels.sendVersion}
       >
         <SendArrowGlyph />
       </button>
     </form>
   );
 }
-const FILTER_OPTIONS: readonly { id: PromptHistoryFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "active", label: "当前分支" },
-  { id: "files", label: "含变更文件" },
-  { id: "pinned", label: "已收藏" },
+const FILTER_OPTIONS: readonly {
+  id: PromptHistoryFilter;
+  label: "filterAll" | "filterActive" | "filterFiles" | "filterPinned";
+}[] = [
+  { id: "all", label: "filterAll" },
+  { id: "active", label: "filterActive" },
+  { id: "files", label: "filterFiles" },
+  { id: "pinned", label: "filterPinned" },
 ];
 
-function PromptHistoryToolbar(props: {
+interface PromptHistoryToolbarProps {
   searchable: boolean;
   filterable: boolean;
   showPinnedFilter: boolean;
@@ -277,9 +374,11 @@ function PromptHistoryToolbar(props: {
   query: string;
   onFilterChange: (next: PromptHistoryFilter) => void;
   onQueryChange: (next: string) => void;
-}) {
-  const { searchable, filterable, showPinnedFilter, filter, query, onFilterChange, onQueryChange } =
-    props;
+  labels: PromptHistoryLabels;
+}
+
+function PromptHistoryToolbar(props: PromptHistoryToolbarProps) {
+  const { searchable, filterable, showPinnedFilter, filter, query, labels } = props;
   if (!searchable && !filterable) return null;
   const visibleFilters = FILTER_OPTIONS.filter((opt) => opt.id !== "pinned" || showPinnedFilter);
 
@@ -287,7 +386,7 @@ function PromptHistoryToolbar(props: {
     <div data-slot="prompt-history-toolbar">
       {filterable && (
         <fieldset
-          aria-label="分支筛选"
+          aria-label={labels.filterGroup}
           className="m-0 flex flex-wrap items-center gap-1 border-0 p-0"
         >
           {visibleFilters.map((opt) => (
@@ -296,9 +395,10 @@ function PromptHistoryToolbar(props: {
               type="button"
               data-slot="prompt-history-filter-btn"
               data-active={filter === opt.id ? "true" : undefined}
-              onClick={() => onFilterChange(opt.id)}
+              aria-pressed={filter === opt.id}
+              onClick={() => props.onFilterChange(opt.id)}
             >
-              {opt.label}
+              {labels[opt.label]}
             </button>
           ))}
         </fieldset>
@@ -308,10 +408,10 @@ function PromptHistoryToolbar(props: {
           <Search aria-hidden="true" className="size-3 shrink-0 opacity-55" />
           <input
             type="search"
-            aria-label="搜索提示词或文件"
-            placeholder="搜索提示词或文件"
+            aria-label={labels.search}
+            placeholder={labels.search}
             value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
+            onChange={(e) => props.onQueryChange(e.target.value)}
             className="w-full min-w-0 border-0 bg-transparent p-0 text-[12px] outline-none"
             style={{ color: "var(--ph-ink)" }}
           />
@@ -353,7 +453,9 @@ function DiffPanelHeader(props: {
   version: number | null;
   onClose: () => void;
   onOpenTarget?: () => void;
+  labels: PromptHistoryLabels;
 }) {
+  const { labels } = props;
   return (
     <div className="mb-1.5 flex items-center justify-between gap-2">
       <span
@@ -361,10 +463,8 @@ function DiffPanelHeader(props: {
         style={{ color: "var(--ph-strong)" }}
       >
         <GitCompare aria-hidden="true" className="size-3.5" />
-        <span>版本对比</span>
-        <span style={{ color: "var(--ph-muted)" }}>
-          原版本 → {props.version ? `v${props.version}` : "分支版本"}
-        </span>
+        <span>{labels.compareTitle}</span>
+        <span style={{ color: "var(--ph-muted)" }}>{labels.compareTarget(props.version)}</span>
       </span>
       <div className="flex items-center gap-2">
         {props.onOpenTarget && (
@@ -374,12 +474,12 @@ function DiffPanelHeader(props: {
             className="cursor-pointer rounded px-1.5 py-0.5 text-[11px] font-medium hover:bg-[var(--ph-fill)]"
             style={{ color: "var(--ph-head)" }}
           >
-            切换到此分支
+            {labels.switchBranch}
           </button>
         )}
         <button
           type="button"
-          aria-label="关闭对比"
+          aria-label={labels.closeCompare}
           onClick={props.onClose}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded hover:bg-[var(--ph-fill)]"
           style={{ color: "var(--ph-muted)" }}
@@ -398,25 +498,28 @@ function PromptDiffPanel(props: {
   formatCost: (amount: number) => string;
   onClose: () => void;
   onOpenTarget?: () => void;
+  labels: PromptHistoryLabels;
 }) {
-  const { baseTurn, targetTurn, version, formatCost, onClose, onOpenTarget } = props;
+  const { baseTurn, targetTurn, version, formatCost, onClose, onOpenTarget, labels } = props;
   const diff = computePromptDiff(baseTurn, targetTurn);
 
   return (
-    <section data-slot="prompt-history-diff" aria-label="版本对比">
-      <DiffPanelHeader version={version} onClose={onClose} onOpenTarget={onOpenTarget} />
+    <section data-slot="prompt-history-diff" aria-label={labels.compareTitle}>
+      <DiffPanelHeader
+        version={version}
+        onClose={onClose}
+        onOpenTarget={onOpenTarget}
+        labels={labels}
+      />
       <DiffTokensParagraph tokens={diff.tokens} />
       <div
         className="mt-2 flex flex-wrap items-center gap-3 text-[11px]"
         style={{ color: "var(--ph-muted)" }}
       >
-        {diff.addedFiles.length > 0 && <span>新增文件：{diff.addedFiles.join("、")}</span>}
-        {diff.removedFiles.length > 0 && <span>移除文件：{diff.removedFiles.join("、")}</span>}
+        {diff.addedFiles.length > 0 && <span>{labels.addedFiles(diff.addedFiles)}</span>}
+        {diff.removedFiles.length > 0 && <span>{labels.removedFiles(diff.removedFiles)}</span>}
         {diff.costDelta !== null && (
-          <span>
-            费用变化：{diff.costDelta >= 0 ? "+" : "-"}
-            {formatCost(Math.abs(diff.costDelta))}
-          </span>
+          <span>{labels.costDelta(formatCost(Math.abs(diff.costDelta)), diff.costDelta >= 0)}</span>
         )}
       </div>
     </section>
@@ -939,7 +1042,8 @@ function resolveKeyTarget(key: string, rowIndex: number, count: number): number 
 
 function BoundPromptRow(props: {
   row: LaidOutTurn;
-  rootProps: PromptHistoryProps;
+  rootProps: PromptHistoryBaseProps;
+  labels: PromptHistoryLabels;
   activeTabId: string | null;
   editingId: string | null;
   pinnedSet: ReadonlySet<string>;
@@ -951,8 +1055,8 @@ function BoundPromptRow(props: {
   bindNode: (node: HTMLButtonElement | null) => void;
   onCompare: (row: LaidOutTurn) => void;
 }) {
-  const { row, rootProps, activeTabId, editingId, pinnedSet, formatCost } = props;
-  const agent = rootProps.agent ?? { id: "assistant", name: "Assistant" };
+  const { row, rootProps, labels, activeTabId, editingId, pinnedSet, formatCost } = props;
+  const agent = rootProps.agent ?? { id: "assistant", name: labels.agentName };
   const draft = rootProps.draft;
 
   return (
@@ -977,7 +1081,8 @@ function BoundPromptRow(props: {
       bindNode={props.bindNode}
       onTogglePin={rootProps.onTogglePin}
       onCompare={props.onCompare}
-      onRetry={rootProps.onRetry}
+      onRetryPrompt={rootProps.onRetryPrompt}
+      labels={labels}
     />
   );
 }
@@ -985,8 +1090,8 @@ function BoundPromptRow(props: {
 interface PromptHistoryListProps {
   headingId: string;
   layout: PromptGraphLayout;
-  totalTurnCount: number;
-  rootProps: PromptHistoryProps;
+  rootProps: PromptHistoryBaseProps;
+  labels: PromptHistoryLabels;
   editingId: string | null;
   focusId: string | null;
   pinnedSet: ReadonlySet<string>;
@@ -1038,6 +1143,7 @@ function PromptHistoryFilledList(props: PromptHistoryListProps) {
           key={row.turn.id}
           row={row}
           rootProps={rootProps}
+          labels={props.labels}
           activeTabId={activeTabId}
           editingId={editingId}
           pinnedSet={pinnedSet}
@@ -1067,13 +1173,73 @@ function PromptHistoryFilledList(props: PromptHistoryListProps) {
 function PromptHistoryList(props: PromptHistoryListProps) {
   if (props.layout.rows.length === 0) {
     return (
-      <p className="m-0 px-4 py-7 text-center text-[13px]" style={{ color: "var(--ph-muted)" }}>
-        {props.totalTurnCount === 0 ? "暂无提示词历史" : "当前筛选条件下无匹配提示词"}
+      <p
+        data-slot="prompt-history-no-matches"
+        className="m-0 px-4 py-7 text-center text-[13px]"
+        style={{ color: "var(--ph-muted)" }}
+      >
+        {props.labels.noMatches}
       </p>
     );
   }
   return <PromptHistoryFilledList {...props} />;
 }
+function sumTurnsCost(turns: readonly PromptTurn[]): number | null {
+  let total = 0;
+  let has = false;
+  for (const item of turns) {
+    if (typeof item.cost === "number" && Number.isFinite(item.cost)) {
+      total += item.cost;
+      has = true;
+    }
+  }
+  return has ? total : null;
+}
+
+function findCompareBase(turns: readonly PromptTurn[], compareRow: LaidOutTurn | null) {
+  const baseId = compareRow?.siblingOriginId;
+  if (!baseId) return null;
+  return turns.find((turn) => turn.id === baseId) ?? null;
+}
+
+export const DEFAULT_PROMPT_HISTORY_LABELS: PromptHistoryLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无提示词历史",
+  title: "Prompt History",
+  agentName: "Assistant",
+  turnCount: (count) => `${count} 条提示`,
+  versionCount: (count) => `${count} 个版本`,
+  noMatches: "当前筛选条件下无匹配提示词",
+  filterGroup: "分支筛选",
+  filterAll: "全部",
+  filterActive: "当前分支",
+  filterFiles: "含变更文件",
+  filterPinned: "已收藏",
+  search: "搜索提示词或文件",
+  compareTitle: "版本对比",
+  compareTarget: (version) => `原版本 → ${version ? `v${version}` : "分支版本"}`,
+  switchBranch: "切换到此分支",
+  closeCompare: "关闭对比",
+  addedFiles: (files) => `新增文件：${files.join("、")}`,
+  removedFiles: (files) => `移除文件：${files.join("、")}`,
+  costDelta: (cost, increased) => `费用变化：${increased ? "+" : "-"}${cost}`,
+  compare: "对比版本",
+  compareHint: "与同父上一版本对比",
+  retryPrompt: "重试该提示词",
+  pin: "收藏此提示词",
+  unpin: "取消收藏",
+  version: (version) => `版本 ${version}`,
+  failed: "失败",
+  stopped: "已中止",
+  emptyPrompt: "空提示词",
+  replying: (agentName) => `${agentName} 正在回复`,
+  fileCount: (count) => `${count} 个文件`,
+  openBranchHint: "已切离的分支，点击打开",
+  editHint: "点击编辑分支",
+  editPrompt: "编辑提示词",
+  sendVersion: "作为新版本发送",
+  separator: "，",
+};
 function PromptFilesBadge({
   files,
   writing,
@@ -1109,7 +1275,7 @@ function PromptFilesBadge({
   );
 }
 
-function PromptRowActionButtons(props: {
+interface PromptRowActionButtonsProps {
   canCompare: boolean;
   canRetry: boolean;
   canPin: boolean;
@@ -1117,14 +1283,18 @@ function PromptRowActionButtons(props: {
   onCompare?: () => void;
   onRetry?: () => void;
   onTogglePin?: () => void;
-}) {
+  labels: PromptHistoryLabels;
+}
+
+function PromptRowActionButtons(props: PromptRowActionButtonsProps) {
+  const { labels } = props;
   return (
     <>
       {props.canCompare && props.onCompare && (
         <button
           type="button"
-          aria-label="对比版本"
-          title="与同父上一版本对比"
+          aria-label={labels.compare}
+          title={labels.compareHint}
           onClick={props.onCompare}
           className="inline-flex h-[18px] cursor-pointer items-center gap-0.5 rounded px-1 text-[11px] font-medium transition-colors hover:bg-[var(--ph-fill)]"
           style={{ color: "var(--ph-muted)" }}
@@ -1135,8 +1305,8 @@ function PromptRowActionButtons(props: {
       {props.canRetry && props.onRetry && (
         <button
           type="button"
-          aria-label="重试该提示词"
-          title="重试"
+          aria-label={labels.retryPrompt}
+          title={labels.retry}
           onClick={props.onRetry}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded transition-colors hover:bg-[var(--ph-fill)]"
           style={{ color: "var(--ph-muted)" }}
@@ -1147,11 +1317,11 @@ function PromptRowActionButtons(props: {
       {props.canPin && props.onTogglePin && (
         <button
           type="button"
-          aria-label={props.isPinned ? "取消收藏" : "收藏此提示词"}
+          aria-label={props.isPinned ? labels.unpin : labels.pin}
           aria-pressed={props.isPinned}
           onClick={props.onTogglePin}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded transition-colors hover:bg-[var(--ph-fill)]"
-          style={{ color: props.isPinned ? "#e8b000" : "var(--ph-faint)" }}
+          style={{ color: props.isPinned ? "var(--ui-warning)" : "var(--ph-faint)" }}
         >
           <Star className="size-3" fill={props.isPinned ? "currentColor" : "none"} />
         </button>
@@ -1171,19 +1341,20 @@ function PromptRowMeta(props: {
   onTogglePin?: () => void;
   onCompare?: () => void;
   onRetry?: () => void;
+  labels: PromptHistoryLabels;
 }) {
-  const { row, formatCost, fileIcon } = props;
+  const { row, formatCost, fileIcon, labels } = props;
   const status = row.turn.status ?? "done";
 
   return (
     <span data-slot="prompt-history-meta">
       {row.version !== null && (
-        <span data-slot="prompt-history-version" title={`版本 ${row.version}`}>
+        <span data-slot="prompt-history-version" title={labels.version(row.version)}>
           v{row.version}
         </span>
       )}
-      {status === "failed" && <span data-slot="prompt-history-badge">失败</span>}
-      {status === "stopped" && <span style={{ color: "var(--ph-faint)" }}>已中止</span>}
+      {status === "failed" && <span data-slot="prompt-history-badge">{labels.failed}</span>}
+      {status === "stopped" && <span style={{ color: "var(--ph-faint)" }}>{labels.stopped}</span>}
       <PromptFilesBadge
         files={row.turn.files ?? []}
         writing={status === "writing"}
@@ -1197,6 +1368,7 @@ function PromptRowMeta(props: {
         onCompare={props.onCompare}
         onRetry={props.onRetry}
         onTogglePin={props.onTogglePin}
+        labels={labels}
       />
       {typeof row.turn.cost === "number" && (
         <span data-slot="prompt-history-cost">{formatCost(row.turn.cost)}</span>
@@ -1208,16 +1380,17 @@ function PromptRowMeta(props: {
 function buildPillAriaLabel(
   row: LaidOutTurn,
   agentName: string,
-  canEdit: boolean,
-  canOpen: boolean,
+  { canEdit, canOpen }: { canEdit: boolean; canOpen: boolean },
+  labels: PromptHistoryLabels,
 ): string {
-  const parts = [row.turn.prompt || "空提示词"];
-  if (row.version !== null) parts.push(`版本 ${row.version}`);
-  if (row.turn.status === "writing") parts.push(`${agentName} 正在回复`);
-  if (row.turn.files && row.turn.files.length > 0) parts.push(`${row.turn.files.length} 个文件`);
-  if (!row.isLive && canOpen) parts.push("已切离的分支，点击打开");
-  else if (row.isLive && canEdit) parts.push("点击编辑分支");
-  return parts.join("，");
+  const parts = [row.turn.prompt || labels.emptyPrompt];
+  if (row.version !== null) parts.push(labels.version(row.version));
+  if (row.turn.status === "writing") parts.push(labels.replying(agentName));
+  if (row.turn.files && row.turn.files.length > 0)
+    parts.push(labels.fileCount(row.turn.files.length));
+  if (!row.isLive && canOpen) parts.push(labels.openBranchHint);
+  else if (row.isLive && canEdit) parts.push(labels.editHint);
+  return parts.join(labels.separator);
 }
 
 function PromptPillButton(props: {
@@ -1229,8 +1402,9 @@ function PromptPillButton(props: {
   onClick?: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   bindNode: (node: HTMLButtonElement | null) => void;
+  labels: PromptHistoryLabels;
 }) {
-  const { row, agentName, tabStop, canEdit, canOpen, onClick, onKeyDown, bindNode } = props;
+  const { row, agentName, tabStop, canEdit, canOpen, onClick, onKeyDown, bindNode, labels } = props;
   const interactive = row.isLive ? canEdit : canOpen;
   const isWriting = row.turn.status === "writing";
   const tooltip = row.turn.model ? `${row.turn.prompt} · ${row.turn.model}` : row.turn.prompt;
@@ -1242,7 +1416,7 @@ function PromptPillButton(props: {
       data-slot="prompt-history-pill"
       tabIndex={tabStop ? 0 : -1}
       aria-disabled={interactive ? undefined : "true"}
-      aria-label={buildPillAriaLabel(row, agentName, canEdit, canOpen)}
+      aria-label={buildPillAriaLabel(row, agentName, { canEdit, canOpen }, labels)}
       title={tooltip}
       onClick={interactive ? onClick : undefined}
       onKeyDown={onKeyDown}
@@ -1252,7 +1426,7 @@ function PromptPillButton(props: {
         data-writing={isWriting ? "true" : undefined}
         dir="auto"
       >
-        {row.turn.prompt || <em className="font-normal opacity-50">空提示词</em>}
+        {row.turn.prompt || <em className="font-normal opacity-50">{labels.emptyPrompt}</em>}
       </span>
       {interactive && (
         <span data-slot="prompt-history-pen">
@@ -1284,14 +1458,15 @@ interface PromptHistoryRowProps {
   bindNode: (node: HTMLButtonElement | null) => void;
   onTogglePin?: (turn: PromptTurn) => void;
   onCompare?: (row: LaidOutTurn) => void;
-  onRetry?: (turn: PromptTurn) => void;
+  onRetryPrompt?: (turn: PromptTurn) => void;
+  labels: PromptHistoryLabels;
 }
 
 function PromptRowViewBody(props: PromptHistoryRowProps) {
   const { row, agentName, tabStop, canEdit, canOpen, isPinned, comparable, formatCost, fileIcon } =
     props;
   const status = row.turn.status ?? "done";
-  const retryable = Boolean(props.onRetry) && (status === "failed" || status === "stopped");
+  const retryable = Boolean(props.onRetryPrompt) && (status === "failed" || status === "stopped");
   return (
     <>
       <PromptPillButton
@@ -1303,6 +1478,7 @@ function PromptRowViewBody(props: PromptHistoryRowProps) {
         onClick={row.isLive ? props.onStartEdit : props.onOpenBranch}
         onKeyDown={props.onKeyDown}
         bindNode={props.bindNode}
+        labels={props.labels}
       />
       <PromptRowMeta
         row={row}
@@ -1314,7 +1490,8 @@ function PromptRowViewBody(props: PromptHistoryRowProps) {
         canRetry={retryable}
         onTogglePin={props.onTogglePin ? () => props.onTogglePin?.(row.turn) : undefined}
         onCompare={props.onCompare ? () => props.onCompare?.(row) : undefined}
-        onRetry={props.onRetry ? () => props.onRetry?.(row.turn) : undefined}
+        onRetry={props.onRetryPrompt ? () => props.onRetryPrompt?.(row.turn) : undefined}
+        labels={props.labels}
       />
     </>
   );
@@ -1342,6 +1519,7 @@ function PromptHistoryRow(props: PromptHistoryRowProps) {
           focusOnMount={draftText === undefined}
           onSubmit={onSubmitEdit}
           onCancel={onCancelEdit}
+          labels={props.labels}
         />
       ) : (
         <PromptRowViewBody {...props} />
@@ -1349,53 +1527,73 @@ function PromptHistoryRow(props: PromptHistoryRowProps) {
     </li>
   );
 }
-function extractRootProps(props: PromptHistoryProps) {
+const NO_TURNS: readonly PromptTurn[] = [];
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: PromptHistoryProps<TSource>) {
   const {
-    turns: _t,
-    head: _h,
-    onEdit: _oe,
-    onOpen: _oo,
-    draft: _d,
-    agent: _a,
-    chat: _c,
-    fileIcon: _fi,
-    formatCost: _fc,
-    title: _ti,
-    surface: _s,
-    searchable: _se,
-    filterable: _fl,
-    comparable: _co,
-    pinnedIds: _pi,
-    onTogglePin: _otp,
-    onRetry: _or,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    onEdit: _onEdit,
+    onOpen: _onOpen,
+    draft: _draft,
+    agent: _agent,
+    chat: _chat,
+    fileIcon: _fileIcon,
+    formatCost: _formatCost,
+    title: _title,
+    surface: _surface,
+    searchable: _searchable,
+    filterable: _filterable,
+    comparable: _comparable,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    onFilterChange: _onFilterChange,
+    query: _query,
+    defaultQuery: _defaultQuery,
+    onQueryChange: _onQueryChange,
+    pinnedIds: _pinnedIds,
+    onTogglePin: _onTogglePin,
+    onRetryPrompt: _onRetryPrompt,
+    labels: _labels,
+    className: _className,
     ...rest
   } = props;
   return rest;
 }
 
-function sumTurnsCost(turns: PromptHistoryProps["turns"]): number | null {
-  let total = 0;
-  let has = false;
-  for (const item of turns) {
-    if (typeof item.cost === "number" && Number.isFinite(item.cost)) {
-      total += item.cost;
-      has = true;
-    }
-  }
-  return has ? total : null;
+/** 受控值优先，否则使用内部状态；变化时总是通知使用者 */
+function useControllable<T>(value: T | undefined, initial: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(initial);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value ?? inner, set] as const;
+}
+
+interface HeaderSummary {
+  turnCount: number;
+  versionCount: number;
+  totalCost: number | null;
 }
 
 function PromptHistoryHeader(props: {
   headingId: string;
   title: string;
   chat?: string;
-  turnCount: number;
-  versionCount: number;
-  totalCost: number | null;
+  /** 仅成功态提供 */
+  summary?: HeaderSummary;
   formatCost: (amount: number) => string;
+  labels: PromptHistoryLabels;
 }) {
-  const { headingId, title, chat, turnCount, versionCount, totalCost, formatCost } = props;
+  const { headingId, title, chat, summary, formatCost, labels } = props;
   return (
     <header data-slot="prompt-history-head">
       <PromptHistoryHeaderMark />
@@ -1407,150 +1605,208 @@ function PromptHistoryHeader(props: {
           {chat}
         </span>
       )}
-      <span data-slot="prompt-history-sum" aria-live="polite">
-        {turnCount} 条提示
-        {versionCount > 1 && (
-          <span data-slot="prompt-history-versions"> · {versionCount} 个版本</span>
-        )}
-        {totalCost !== null && ` · ${formatCost(totalCost)}`}
-      </span>
+      {summary && (
+        <span data-slot="prompt-history-sum" aria-live="polite">
+          {labels.turnCount(summary.turnCount)}
+          {summary.versionCount > 1 && (
+            <span data-slot="prompt-history-versions">
+              {" · "}
+              {labels.versionCount(summary.versionCount)}
+            </span>
+          )}
+          {summary.totalCost !== null && ` · ${formatCost(summary.totalCost)}`}
+        </span>
+      )}
     </header>
   );
 }
 
-function usePromptHistoryView(props: PromptHistoryProps) {
-  const surface = props.surface ?? "clean";
-  const formatCost = props.formatCost ?? formatDefaultPromptCost;
+function usePromptLayouts(
+  turns: readonly PromptTurn[],
+  head: string | undefined,
+  filter: PromptHistoryFilter,
+  query: string,
+  pinnedSet: Set<string>,
+  rowHeight: number,
+) {
+  const fullLayout = useMemo(
+    () => buildPromptGraphLayout(turns, head, rowHeight),
+    [turns, head, rowHeight],
+  );
+  const layout = useMemo(
+    () =>
+      buildPromptGraphLayout(
+        filterPromptTurns(turns, head, filter, query, pinnedSet),
+        head,
+        rowHeight,
+      ),
+    [turns, head, filter, query, pinnedSet, rowHeight],
+  );
+  return { fullLayout, layout };
+}
+
+function usePromptHistoryView(data: PromptHistoryData | undefined, props: PromptHistoryBaseProps) {
+  const {
+    surface = "clean",
+    defaultFilter = "all",
+    defaultQuery = "",
+    pinnedIds = [],
+    formatCost = formatDefaultPromptCost,
+  } = props;
+  const turns = data?.turns ?? NO_TURNS;
+  const [filter, setFilter] = useControllable<PromptHistoryFilter>(
+    props.filter,
+    defaultFilter,
+    props.onFilterChange,
+  );
+  const [query, setQuery] = useControllable(props.query, defaultQuery, props.onQueryChange);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<PromptHistoryFilter>("all");
-  const [query, setQuery] = useState("");
   const [compareRow, setCompareRow] = useState<LaidOutTurn | null>(null);
-
-  const pinnedSet = new Set(props.pinnedIds ?? []);
+  const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const rowHeight = surface === "classic" ? 32 : 30;
-  const fullLayout = buildPromptGraphLayout(props.turns, props.head, rowHeight);
-  const visibleTurns = filterPromptTurns(props.turns, props.head, filter, query, pinnedSet);
-  const layout = buildPromptGraphLayout(visibleTurns, props.head, rowHeight);
-  const turnMap = new Map(props.turns.map((t) => [t.id, t]));
-  const compareBase = compareRow?.siblingOriginId
-    ? (turnMap.get(compareRow.siblingOriginId) ?? null)
-    : null;
-
-  const toggleCompare = (item: LaidOutTurn) =>
-    setCompareRow((prev) => (prev?.turn.id === item.turn.id ? null : item));
-
+  const { fullLayout, layout } = usePromptLayouts(
+    turns,
+    data?.head,
+    filter,
+    query,
+    pinnedSet,
+    rowHeight,
+  );
+  const compareBase = findCompareBase(turns, compareRow);
   return {
+    turns,
     surface,
     formatCost,
-    editingId,
-    setEditingId,
-    focusId,
-    setFocusId,
     filter,
     setFilter,
     query,
     setQuery,
+    pinnedSet,
+    editingId,
+    setEditingId,
+    focusId,
+    setFocusId,
     compareRow,
     setCompareRow,
-    toggleCompare,
-    pinnedSet,
+    compareBase,
     fullLayout,
     layout,
-    compareBase,
   };
 }
 
-function PromptHistoryDiffSection(props: {
-  enabled: boolean;
-  compareRow: LaidOutTurn | null;
-  compareBase: PromptHistoryProps["turns"][number] | null;
-  formatCost: (amount: number) => string;
-  onClose: () => void;
-  onOpen?: PromptHistoryProps["onOpen"];
-}) {
-  if (!props.enabled || !props.compareRow || !props.compareBase) return null;
-  const { compareRow, compareBase, formatCost, onClose, onOpen } = props;
+type PromptHistoryView = ReturnType<typeof usePromptHistoryView>;
+
+interface SectionProps {
+  headingId: string;
+  props: PromptHistoryBaseProps;
+  view: PromptHistoryView;
+  labels: PromptHistoryLabels;
+}
+
+function PromptHistoryDiffSection({ props, view, labels }: Omit<SectionProps, "headingId">) {
+  const { compareRow, compareBase, formatCost, setCompareRow } = view;
+  if (!props.comparable || !compareRow || !compareBase) return null;
+  const { onOpen } = props;
   return (
     <PromptDiffPanel
       baseTurn={compareBase}
       targetTurn={compareRow.turn}
       version={compareRow.version}
       formatCost={formatCost}
-      onClose={onClose}
+      onClose={() => setCompareRow(null)}
       onOpenTarget={onOpen ? () => onOpen(compareRow.branchLeaf) : undefined}
+      labels={labels}
     />
   );
 }
 
-function PromptHistoryBody({
-  headingId,
-  props,
-  view,
-}: {
-  headingId: string;
-  props: PromptHistoryProps;
-  view: ReturnType<typeof usePromptHistoryView>;
-}) {
-  const showPinned = Boolean(props.onTogglePin) || (props.pinnedIds?.length ?? 0) > 0;
+function PromptHistoryToolbarSection({ props, view, labels }: Omit<SectionProps, "headingId">) {
+  return (
+    <PromptHistoryToolbar
+      searchable={Boolean(props.searchable)}
+      filterable={Boolean(props.filterable)}
+      showPinnedFilter={Boolean(props.onTogglePin) || (props.pinnedIds?.length ?? 0) > 0}
+      filter={view.filter}
+      query={view.query}
+      onFilterChange={view.setFilter}
+      onQueryChange={view.setQuery}
+      labels={labels}
+    />
+  );
+}
+
+function PromptHistoryListSection({ headingId, props, view, labels }: SectionProps) {
   return (
     <>
-      <PromptHistoryToolbar
-        searchable={Boolean(props.searchable)}
-        filterable={Boolean(props.filterable)}
-        showPinnedFilter={showPinned}
-        filter={view.filter}
-        query={view.query}
-        onFilterChange={view.setFilter}
-        onQueryChange={view.setQuery}
-      />
       <PromptHistoryList
         headingId={headingId}
         layout={view.layout}
-        totalTurnCount={props.turns.length}
         rootProps={props}
+        labels={labels}
         editingId={view.editingId}
         focusId={view.focusId}
         pinnedSet={view.pinnedSet}
         formatCost={view.formatCost}
         setEditingId={view.setEditingId}
         setFocusId={view.setFocusId}
-        onCompare={view.toggleCompare}
+        onCompare={(row) =>
+          view.setCompareRow((prev) => (prev?.turn.id === row.turn.id ? null : row))
+        }
       />
-      <PromptHistoryDiffSection
-        enabled={Boolean(props.comparable)}
-        compareRow={view.compareRow}
-        compareBase={view.compareBase}
-        formatCost={view.formatCost}
-        onClose={() => view.setCompareRow(null)}
-        onOpen={props.onOpen}
-      />
+      <PromptHistoryDiffSection props={props} view={view} labels={labels} />
     </>
   );
 }
 
-export function PromptHistory(props: PromptHistoryProps) {
+export function PromptHistory<TSource = PromptHistoryData>(props: PromptHistoryProps<TSource>) {
   const headingId = useId();
-  const view = usePromptHistoryView(props);
+  const view = usePromptHistoryView(useAdaptedData(props), props);
+  const status = resolveDataStatus(props.status, view.turns.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_PROMPT_HISTORY_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const section = { headingId, props, view, labels };
+  const summary =
+    status === "success"
+      ? {
+          turnCount: view.turns.length,
+          versionCount: view.fullLayout.versionCount,
+          totalCost: sumTurnsCost(view.turns),
+        }
+      : undefined;
 
   return (
     <div
       data-slot="prompt-history"
       data-surface={view.surface}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
       className={cn("font-sans [&_*]:box-border", props.className)}
-      {...extractRootProps(props)}
+      {...nativeDivProps(props)}
     >
       <style>{promptHistoryStyles}</style>
       <PromptHistoryHeader
         headingId={headingId}
-        title={props.title ?? "Prompt History"}
+        title={props.title ?? labels.title}
         chat={props.chat}
-        turnCount={props.turns.length}
-        versionCount={view.fullLayout.versionCount}
-        totalCost={sumTurnsCost(props.turns)}
+        summary={summary}
         formatCost={view.formatCost}
+        labels={labels}
       />
-      <PromptHistoryBody headingId={headingId} props={props} view={view} />
+      <PromptHistoryToolbarSection {...section} />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        <PromptHistoryListSection {...section} />
+      </DataState>
     </div>
   );
 }

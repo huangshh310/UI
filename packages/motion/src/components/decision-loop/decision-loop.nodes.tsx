@@ -2,8 +2,14 @@ import { cn } from "@matt-ui/utils";
 import { Cpu, UserRound } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { loopCount, type Outcome } from "./decision-loop.model.js";
-import type { LoopAction, LoopModel } from "./decision-loop.types.js";
+import type { Outcome } from "./decision-loop.model.js";
+import type { DecisionLoopLabels, LoopAction, LoopModel } from "./decision-loop.types.js";
+
+/** 节点共享的展示配置：文案与计数格式 */
+export interface LoopView {
+  labels: DecisionLoopLabels;
+  format: (value: number) => string;
+}
 import { loopButton, loopPanel } from "./decision-loop.variants.js";
 function Info({
   children,
@@ -53,16 +59,21 @@ function Info({
     </div>
   );
 }
-export function LoopInput({ event, children }: { event: Outcome["event"]; children: ReactNode }) {
+interface LoopInputProps {
+  event: Outcome["event"];
+  labels: DecisionLoopLabels;
+  children: ReactNode;
+}
+export function LoopInput({ event, labels, children }: LoopInputProps) {
   return (
-    <section className={cn(loopPanel, "p-1.5")}>
+    <section className={cn(loopPanel, "p-1.5")} data-slot="decision-loop-input">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <span className="grid size-6 place-items-center rounded-md bg-trail/10 text-trail-strong">
           {event.source?.logo}
         </span>
         <div className="min-w-0">
-          <b className="block truncate font-medium">{event.source?.name ?? "Request"}</b>
-          <div className="text-muted-foreground">Input</div>
+          <b className="block truncate font-medium">{event.source?.name ?? labels.request}</b>
+          <div className="text-muted-foreground">{labels.input}</div>
         </div>
       </div>
       {children}
@@ -92,22 +103,20 @@ export function LoopInput({ event, children }: { event: Outcome["event"]; childr
     </section>
   );
 }
-export function LoopScoring({
-  result,
-  actions,
-  model,
-}: {
+interface LoopScoringProps {
   result: Outcome;
   actions: readonly LoopAction[];
   model: LoopModel;
-}) {
+  labels: DecisionLoopLabels;
+}
+export function LoopScoring({ result, actions, model, labels }: LoopScoringProps) {
   const scores = result.event.decision.scores;
   return (
-    <section className={loopPanel}>
+    <section className={loopPanel} data-slot="decision-loop-scoring">
       <InputPath />
-      <ModelInfo model={model} />
+      <ModelInfo model={model} labels={labels} />
       <div className="my-1 flex items-center gap-2 rounded-md bg-muted/60 p-2 text-muted-foreground">
-        Choice <b className="font-medium text-card-foreground">{result.choice?.label}</b>
+        {labels.choice} <b className="font-medium text-card-foreground">{result.choice?.label}</b>
         <span className="ml-auto rounded-sm bg-trail/10 px-1 text-trail-strong">
           {result.score.toFixed(2)}
         </span>
@@ -142,13 +151,15 @@ export function LoopScoring({
 export function LoopActions({
   actions,
   result,
+  view,
 }: {
   actions: readonly LoopAction[];
   result: Outcome;
+  view: LoopView;
 }) {
   const reduce = useReducedMotion();
   return (
-    <div className="relative grid min-w-0 gap-3">
+    <div className="relative grid min-w-0 gap-3" data-slot="decision-loop-actions">
       {actions.map((a, i) => {
         const active = a.id === result.target;
 
@@ -181,7 +192,7 @@ export function LoopActions({
                 animate={{ pathLength: reduce || !active ? 1 : [0, 1] }}
               />
             </svg>
-            <TargetDetail a={a} active={active} result={result} />
+            <TargetDetail a={a} active={active} result={result} view={view} />
           </div>
         );
       })}
@@ -189,7 +200,7 @@ export function LoopActions({
   );
 }
 
-function ModelInfo({ model }: { model: LoopModel }) {
+function ModelInfo({ model, labels }: { model: LoopModel; labels: DecisionLoopLabels }) {
   return (
     <Info
       label={model.name}
@@ -215,12 +226,20 @@ function ModelInfo({ model }: { model: LoopModel }) {
         </span>
         <span className="block truncate text-muted-foreground">{model.subtitle}</span>
       </span>
-      <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[10px]">Typed output</span>
+      <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[10px]">
+        {labels.typedOutput}
+      </span>
     </Info>
   );
 }
 
-function TargetDetail({ a, active, result }: { a: LoopAction; active: boolean; result: Outcome }) {
+interface TargetDetailProps {
+  a: LoopAction;
+  active: boolean;
+  result: Outcome;
+  view: LoopView;
+}
+function TargetDetail({ a, active, result, view }: TargetDetailProps) {
   const count = a.count ?? 0;
   return (
     <Info
@@ -228,7 +247,7 @@ function TargetDetail({ a, active, result }: { a: LoopAction; active: boolean; r
       detail={
         <>
           <div>{a.via}</div>
-          <div className="mt-1">{count.toLocaleString("en-US")} events</div>
+          <div className="mt-1">{view.labels.eventCount(view.format(count))}</div>
           {active && result.event.title}
         </>
       }
@@ -241,9 +260,7 @@ function TargetDetail({ a, active, result }: { a: LoopAction; active: boolean; r
         <span className="block truncate text-muted-foreground">{a.via}</span>
       </span>
       {a.count !== undefined && (
-        <span className="text-muted-foreground tabular-nums">
-          {count >= 10000 ? loopCount.format(count) : count.toLocaleString("en-US")}
-        </span>
+        <span className="text-muted-foreground tabular-nums">{view.format(count)}</span>
       )}
     </Info>
   );

@@ -1,6 +1,22 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * SourceMap：结构化提取字段与原始文档引用片段的溯源映射视图。
+ * 文档与字段由使用者提供（data，可经 adapter 转换）；当前文档、自动轮播与选中字段均支持受控与非受控，
+ * 并提供加载、空、错误状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, FileText, Pause, Play } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -55,7 +71,8 @@ export const SM_TONE_CLASSES = [
 ] as const;
 export type SourceMapSurface = "clean" | "classic";
 
-export interface FieldOrigin {
+/** 不在原文中的字段的外部来源 */
+export interface SourceFieldOrigin {
   source: string;
   call?: string;
   record?: string;
@@ -66,16 +83,20 @@ export interface SourceField {
   label: string;
   type: string;
   value?: string;
+  /** 原文中的引用片段；命中时与原文配色高亮 */
   quote?: string;
-  from?: FieldOrigin;
+  from?: SourceFieldOrigin;
+  /** 纠错信息：fixed 为纠正后的值 */
   flag?: { fixed?: string };
 }
 
-export interface SourceDoc {
+/** 一份输入文档及其提取字段：组件数据模型的列表条目 */
+export interface SourceMapItem {
   id: string;
   title: string;
   text: string;
   fields: readonly SourceField[];
+  /** 文档来源名称，默认 labels.inputSource */
   source?: string;
   meta?: string;
 }
@@ -86,22 +107,324 @@ export interface SourceMapModel {
   subtitle?: string;
 }
 
-export interface SourceMapProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
-  docs: readonly SourceDoc[];
-  model?: SourceMapModel;
-  autoPlay?: boolean;
-  selected?: string | null;
-  onSelect?: (field: SourceField, doc: SourceDoc) => void;
-  onFill?: (count: number, doc: SourceDoc) => void;
-  surface?: SourceMapSurface;
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface SourceMapLabels extends DataStateLabels {
+  /** 文档未提供 source 时的来源名称 */
+  inputSource: string;
+  inputCaption: string;
+  /** 未提供 model 时的提取器名称 */
+  modelName: string;
+  modelSubtitle: string;
+  prevDoc: string;
+  nextDoc: string;
+  play: string;
+  pause: string;
+  pager: (index: number, total: number) => string;
+  /** 输出卡片计数：命中原文的字段数 / 字段总数 */
+  matched: (matched: number, total: number) => string;
+  fixed: string;
+  fromSource: string;
+  notInSource: string;
 }
+
+export interface SourceMapBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onSelect">, DataStatusProps {
+  model?: SourceMapModel;
+  /** 受控的当前文档序号 */
+  docIndex?: number;
+  /** 非受控的初始文档序号 */
+  defaultDocIndex?: number;
+  /** 翻页或轮播切换文档时回调 */
+  onDocIndexChange?: (index: number) => void;
+  /** 受控的自动轮播状态 */
+  playing?: boolean;
+  /** 非受控的初始自动轮播状态 */
+  defaultPlaying?: boolean;
+  onPlayingChange?: (playing: boolean) => void;
+  /** 受控的选中字段 id，null 表示未选中 */
+  selected?: string | null;
+  /** 非受控的初始选中字段 */
+  defaultSelected?: string | null;
+  /** 选中字段变化时回调（点击字段或原文高亮片段） */
+  onSelectedChange?: (fieldId: string | null) => void;
+  /** 点击输出字段时回调该字段与所在文档 */
+  onSelect?: (field: SourceField, doc: SourceMapItem) => void;
+  surface?: SourceMapSurface;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SourceMapLabels>;
+}
+
+export type SourceMapProps<TSource = readonly SourceMapItem[]> = SourceMapBaseProps &
+  DataSourceProps<readonly SourceMapItem[], TSource>;
+interface FieldItemRowProps {
+  field: SourceField;
+  toneIdx?: number;
+  active: boolean;
+  dimmed: boolean;
+  labels: SourceMapLabels;
+  onActivate: () => void;
+  onHover: (hovering: boolean) => void;
+}
+
+function FieldValueDisplay({ field }: { field: SourceField }) {
+  if (field.flag?.fixed) {
+    return (
+      <span className="truncate font-medium text-card-foreground">
+        <span className="mr-1 text-muted-foreground line-through">{field.value}</span>
+        <span>{field.flag.fixed}</span>
+      </span>
+    );
+  }
+  return field.value ? (
+    <span className="truncate font-medium text-card-foreground">{field.value}</span>
+  ) : null;
+}
+
+function FieldItemRow({
+  field,
+  toneIdx,
+  active,
+  dimmed,
+  labels,
+  onActivate,
+  onHover,
+}: FieldItemRowProps) {
+  const inInput = toneIdx !== undefined;
+  const tone = inInput ? (SM_TONE_CLASSES[toneIdx] ?? SM_TONE_CLASSES[0]) : null;
+  return (
+    <button
+      type="button"
+      data-sm-field={field.id}
+      data-slot="source-map-field"
+      aria-pressed={active}
+      onClick={onActivate}
+      onMouseEnter={() => onHover(true)}
+      onMouseLeave={() => onHover(false)}
+      className={cn(
+        "m-0 flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-muted/45 px-2.5 py-1.5 text-start font-sans text-xs transition-[background-color,opacity] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        active && "bg-muted ring-1 ring-trail-strong/60",
+        dimmed && "opacity-40",
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span
+          className={cn(
+            "shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-medium",
+            tone ? tone.chip : "bg-muted text-muted-foreground",
+          )}
+        >
+          {field.label}
+        </span>
+        <span className="hidden text-[10.5px] text-muted-foreground @min-[26rem]/sm:inline">
+          {field.type}
+        </span>
+      </span>
+      <span className="flex min-w-0 items-center gap-2">
+        <FieldValueDisplay field={field} />
+        <FieldOriginPill field={field} inInput={inInput} labels={labels} />
+      </span>
+    </button>
+  );
+}
+
+interface InputDocCardProps {
+  doc: SourceMapItem;
+  docIndex: number;
+  totalDocs: number;
+  playing: boolean;
+  activeFieldId: string | null;
+  labels: SourceMapLabels;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onFocusField: (id: string) => void;
+}
+
+function DocPager({
+  docIndex,
+  totalDocs,
+  labels,
+  onPrev,
+  onNext,
+}: {
+  docIndex: number;
+  totalDocs: number;
+  labels: SourceMapLabels;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  if (totalDocs <= 1) return null;
+  const btnCls =
+    "m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted";
+  return (
+    <div
+      data-slot="source-map-pager"
+      className="mt-2.5 flex items-center justify-center gap-3 text-xs text-muted-foreground"
+    >
+      <button type="button" aria-label={labels.prevDoc} onClick={onPrev} className={btnCls}>
+        <ChevronLeft aria-hidden="true" size={14} />
+      </button>
+      <span className="tabular-nums">{labels.pager(docIndex + 1, totalDocs)}</span>
+      <button type="button" aria-label={labels.nextDoc} onClick={onNext} className={btnCls}>
+        <ChevronRight aria-hidden="true" size={14} />
+      </button>
+    </div>
+  );
+}
+
+function InputDocHeader({
+  source,
+  totalDocs,
+  playing,
+  labels,
+  onTogglePlay,
+}: {
+  source?: string;
+  totalDocs: number;
+  playing: boolean;
+  labels: SourceMapLabels;
+  onTogglePlay: () => void;
+}) {
+  return (
+    <div className={smCardHead}>
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-muted text-card-foreground"
+        >
+          <FileText size={13} />
+        </span>
+        <div className="min-w-0">
+          <p className="m-0 truncate text-xs font-semibold text-card-foreground">
+            {source ?? labels.inputSource}
+          </p>
+          <p className="m-0 text-[10.5px] text-muted-foreground">{labels.inputCaption}</p>
+        </div>
+      </div>
+      {totalDocs > 1 && (
+        <button
+          type="button"
+          aria-label={playing ? labels.pause : labels.play}
+          aria-pressed={playing}
+          onClick={onTogglePlay}
+          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted"
+        >
+          {playing ? <Pause aria-hidden="true" size={12} /> : <Play aria-hidden="true" size={12} />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function InputDocCard(props: InputDocCardProps) {
+  return (
+    <div data-sm-input="true" data-slot="source-map-input" className={smCard}>
+      <InputDocHeader
+        source={props.doc.source}
+        totalDocs={props.totalDocs}
+        playing={props.playing}
+        labels={props.labels}
+        onTogglePlay={props.onTogglePlay}
+      />
+      <div className={smInnerBox}>
+        <HighlightedPaper
+          activeFieldId={props.activeFieldId}
+          doc={props.doc}
+          onFocusField={props.onFocusField}
+        />
+        <DocPager
+          docIndex={props.docIndex}
+          labels={props.labels}
+          onNext={props.onNext}
+          onPrev={props.onPrev}
+          totalDocs={props.totalDocs}
+        />
+      </div>
+    </div>
+  );
+}
+
+function OutputFieldsCard(props: {
+  doc: SourceMapItem;
+  labels: SourceMapLabels;
+  modelName: string;
+  modelSubtitle: string;
+  toneMap: Map<string, number>;
+  activeFieldId: string | null;
+  onHover: (id: string | null) => void;
+  onActivate: (field: SourceField) => void;
+}) {
+  return (
+    <div data-sm-output="true" data-slot="source-map-output" className={smCard}>
+      <div className={smCardHead}>
+        <div className="min-w-0">
+          <p className="m-0 truncate text-xs font-semibold text-card-foreground">
+            {props.modelName}
+          </p>
+          <p className="m-0 text-[10.5px] text-muted-foreground">{props.modelSubtitle}</p>
+        </div>
+        <span
+          aria-live="polite"
+          className="shrink-0 rounded-md bg-card px-2 py-0.5 text-[11px] font-medium text-trail-strong ring-1 ring-trail-strong/35 tabular-nums group-data-[surface=classic]/sm:rounded-full"
+        >
+          {props.labels.matched(props.toneMap.size, props.doc.fields.length)}
+        </span>
+      </div>
+      <div className={cn(smInnerBox, "flex flex-col gap-1.5")}>
+        {props.doc.fields.map((field) => (
+          <FieldItemRow
+            key={field.id}
+            field={field}
+            toneIdx={props.toneMap.get(field.id)}
+            active={props.activeFieldId === field.id}
+            dimmed={props.activeFieldId !== null && props.activeFieldId !== field.id}
+            labels={props.labels}
+            onHover={(h) => props.onHover(h ? field.id : null)}
+            onActivate={() => props.onActivate(field)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+export const DEFAULT_SOURCE_MAP_LABELS: SourceMapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可溯源的文档",
+  inputSource: "输入文档",
+  inputCaption: "原文输入",
+  modelName: "字段提取器",
+  modelSubtitle: "结构化输出",
+  prevDoc: "上一份文档",
+  nextDoc: "下一份文档",
+  play: "自动轮播",
+  pause: "暂停轮播",
+  pager: (index, total) => `${index} / ${total}`,
+  matched: (matched, total) => `${matched}/${total} 来自原文`,
+  fixed: "已纠错",
+  fromSource: "来自原文",
+  notInSource: "未在原文中",
+};
+
+/** 受控与非受控通用状态：value 不为 undefined 时以其为准（允许 null），变更始终回调 onChange */
+const useControllable = <T,>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange: ((next: T) => void) | undefined,
+) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value === undefined ? inner : value, set] as const;
+};
 interface TextSegment {
   text: string;
   fieldId?: string;
   toneIdx?: number;
 }
 
-function buildHighlightedSegments(doc: SourceDoc): TextSegment[] {
+function buildHighlightedSegments(doc: SourceMapItem): TextSegment[] {
   const matches: { start: number; end: number; fieldId: string; toneIdx: number }[] = [];
   let toneCursor = 0;
 
@@ -134,7 +457,7 @@ function buildHighlightedSegments(doc: SourceDoc): TextSegment[] {
   return out;
 }
 
-function mapFieldToneIndices(doc: SourceDoc): Map<string, number> {
+function mapFieldToneIndices(doc: SourceMapItem): Map<string, number> {
   const map = new Map<string, number>();
   let idx = 0;
   for (const f of doc.fields) {
@@ -147,7 +470,7 @@ function mapFieldToneIndices(doc: SourceDoc): Map<string, number> {
 }
 
 function HighlightedPaper(props: {
-  doc: SourceDoc;
+  doc: SourceMapItem;
   activeFieldId: string | null;
   onFocusField: (id: string) => void;
 }) {
@@ -156,6 +479,7 @@ function HighlightedPaper(props: {
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 原文容器支持键盘纵向滚动查看长文档引用
       tabIndex={0}
+      data-slot="source-map-paper"
       className="max-h-[17rem] overflow-y-auto rounded-xl bg-muted/40 p-3 text-xs leading-6 text-card-foreground ring-1 ring-border/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[surface=classic]/sm:bg-muted/25"
     >
       <p className="m-0 font-semibold text-card-foreground">{props.doc.title}</p>
@@ -164,16 +488,17 @@ function HighlightedPaper(props: {
       )}
       <p className="m-0 whitespace-pre-wrap leading-7 text-muted-foreground">
         {segments.map((seg, i) => {
-          if (!seg.fieldId || seg.toneIdx === undefined) return <span key={i}>{seg.text}</span>;
+          const fieldId = seg.fieldId;
+          if (!fieldId || seg.toneIdx === undefined) return <span key={i}>{seg.text}</span>;
           const tone = SM_TONE_CLASSES[seg.toneIdx] ?? SM_TONE_CLASSES[0];
           const isActive = props.activeFieldId === seg.fieldId;
           const isDim = props.activeFieldId !== null && !isActive;
           return (
             <button
-              key={`${seg.fieldId}-${i}`}
-              data-sm-quote={seg.fieldId}
+              key={`${fieldId}-${i}`}
+              data-sm-quote={fieldId}
               type="button"
-              onClick={() => props.onFocusField(seg.fieldId!)}
+              onClick={() => props.onFocusField(fieldId)}
               className={cn(
                 "m-0 inline cursor-pointer appearance-none rounded px-1 py-0.5 font-sans text-xs leading-5 font-medium border-0 ring-1 transition-opacity",
                 tone.mark,
@@ -190,11 +515,19 @@ function HighlightedPaper(props: {
   );
 }
 
-function FieldOriginPill({ field, inInput }: { field: SourceField; inInput: boolean }) {
+function FieldOriginPill({
+  field,
+  inInput,
+  labels,
+}: {
+  field: SourceField;
+  inInput: boolean;
+  labels: SourceMapLabels;
+}) {
   if (field.flag) {
     return (
       <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-[10.5px] font-medium text-destructive ring-1 ring-destructive/40 group-data-[surface=classic]/sm:rounded-full">
-        已纠错
+        {labels.fixed}
       </span>
     );
   }
@@ -211,13 +544,13 @@ function FieldOriginPill({ field, inInput }: { field: SourceField; inInput: bool
   if (inInput) {
     return (
       <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-[10.5px] text-muted-foreground ring-1 ring-border group-data-[surface=classic]/sm:rounded-full">
-        来自原文
+        {labels.fromSource}
       </span>
     );
   }
   return (
     <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground group-data-[surface=classic]/sm:rounded-full">
-      未在原文中
+      {labels.notInSource}
     </span>
   );
 }
@@ -376,223 +709,69 @@ function SourceMapWires({
     </svg>
   );
 }
-interface FieldItemRowProps {
-  field: SourceField;
-  toneIdx?: number;
-  active: boolean;
-  dimmed: boolean;
-  onActivate: () => void;
-  onHover: (hovering: boolean) => void;
-}
-
-function FieldValueDisplay({ field }: { field: SourceField }) {
-  if (field.flag?.fixed) {
-    return (
-      <span className="truncate font-medium text-card-foreground">
-        <span className="mr-1 text-muted-foreground line-through">{field.value}</span>
-        <span>{field.flag.fixed}</span>
-      </span>
-    );
-  }
-  return field.value ? (
-    <span className="truncate font-medium text-card-foreground">{field.value}</span>
-  ) : null;
-}
-
-function FieldItemRow({ field, toneIdx, active, dimmed, onActivate, onHover }: FieldItemRowProps) {
-  const inInput = toneIdx !== undefined;
-  const tone = inInput ? (SM_TONE_CLASSES[toneIdx] ?? SM_TONE_CLASSES[0]) : null;
-  return (
-    <button
-      type="button"
-      data-sm-field={field.id}
-      aria-pressed={active}
-      onClick={onActivate}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-      className={cn(
-        "m-0 flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-muted/45 px-2.5 py-1.5 text-start font-sans text-xs transition-[background-color,opacity] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-        active && "bg-muted ring-1 ring-trail-strong/60",
-        dimmed && "opacity-40",
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={cn(
-            "shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-medium",
-            tone ? tone.chip : "bg-muted text-muted-foreground",
-          )}
-        >
-          {field.label}
-        </span>
-        <span className="hidden text-[10.5px] text-muted-foreground @min-[26rem]/sm:inline">
-          {field.type}
-        </span>
-      </span>
-      <span className="flex min-w-0 items-center gap-2">
-        <FieldValueDisplay field={field} />
-        <FieldOriginPill field={field} inInput={inInput} />
-      </span>
-    </button>
-  );
-}
-
-interface InputDocCardProps {
-  doc: SourceDoc;
-  docIndex: number;
-  totalDocs: number;
-  playing: boolean;
-  activeFieldId: string | null;
-  onTogglePlay: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onFocusField: (id: string) => void;
-}
-
-function DocPager({
-  docIndex,
-  totalDocs,
-  onPrev,
-  onNext,
-}: {
-  docIndex: number;
-  totalDocs: number;
-  onPrev: () => void;
-  onNext: () => void;
-}) {
-  if (totalDocs <= 1) return null;
-  const btnCls =
-    "m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted";
-  return (
-    <div className="mt-2.5 flex items-center justify-center gap-3 text-xs text-muted-foreground">
-      <button type="button" aria-label="上一份文档" onClick={onPrev} className={btnCls}>
-        <ChevronLeft size={14} />
-      </button>
-      <span className="tabular-nums">
-        {docIndex + 1} / {totalDocs}
-      </span>
-      <button type="button" aria-label="下一份文档" onClick={onNext} className={btnCls}>
-        <ChevronRight size={14} />
-      </button>
-    </div>
-  );
-}
-
-function InputDocCard(props: InputDocCardProps) {
-  return (
-    <div data-sm-input="true" className={smCard}>
-      <div className={smCardHead}>
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-muted text-card-foreground"
-          >
-            <FileText size={13} />
-          </span>
-          <div className="min-w-0">
-            <p className="m-0 truncate text-xs font-semibold text-card-foreground">
-              {props.doc.source ?? "输入文档"}
-            </p>
-            <p className="m-0 text-[10.5px] text-muted-foreground">原文输入</p>
-          </div>
-        </div>
-        {props.totalDocs > 1 && (
-          <button
-            type="button"
-            aria-label={props.playing ? "暂停轮播" : "自动轮播"}
-            onClick={props.onTogglePlay}
-            className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted"
-          >
-            {props.playing ? <Pause size={12} /> : <Play size={12} />}
-          </button>
-        )}
-      </div>
-      <div className={smInnerBox}>
-        <HighlightedPaper
-          activeFieldId={props.activeFieldId}
-          doc={props.doc}
-          onFocusField={props.onFocusField}
-        />
-        <DocPager
-          docIndex={props.docIndex}
-          onNext={props.onNext}
-          onPrev={props.onPrev}
-          totalDocs={props.totalDocs}
-        />
-      </div>
-    </div>
-  );
-}
-
-function OutputFieldsCard(props: {
-  doc: SourceDoc;
-  modelName: string;
-  modelSubtitle: string;
-  toneMap: Map<string, number>;
-  activeFieldId: string | null;
-  onHover: (id: string | null) => void;
-  onActivate: (field: SourceField) => void;
-}) {
-  return (
-    <div data-sm-output="true" className={smCard}>
-      <div className={smCardHead}>
-        <div className="min-w-0">
-          <p className="m-0 truncate text-xs font-semibold text-card-foreground">
-            {props.modelName}
-          </p>
-          <p className="m-0 text-[10.5px] text-muted-foreground">{props.modelSubtitle}</p>
-        </div>
-        <span
-          aria-live="polite"
-          className="shrink-0 rounded-md bg-card px-2 py-0.5 text-[11px] font-medium text-trail-strong ring-1 ring-trail-strong/35 tabular-nums group-data-[surface=classic]/sm:rounded-full"
-        >
-          {props.toneMap.size}/{props.doc.fields.length} 来自原文
-        </span>
-      </div>
-      <div className={cn(smInnerBox, "flex flex-col gap-1.5")}>
-        {props.doc.fields.map((field) => (
-          <FieldItemRow
-            key={field.id}
-            field={field}
-            toneIdx={props.toneMap.get(field.id)}
-            active={props.activeFieldId === field.id}
-            dimmed={props.activeFieldId !== null && props.activeFieldId !== field.id}
-            onHover={(h) => props.onHover(h ? field.id : null)}
-            onActivate={() => props.onActivate(field)}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function stripSourceMapProps(raw: SourceMapProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: SourceMapProps<TSource>) {
   const {
-    docs: _d,
-    model: _m,
-    autoPlay: _ap,
-    selected: _s,
-    onSelect: _os,
-    onFill: _of,
-    surface: _sf,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    model: _model,
+    docIndex: _docIndex,
+    defaultDocIndex: _defaultDocIndex,
+    onDocIndexChange: _onDocIndexChange,
+    playing: _playing,
+    defaultPlaying: _defaultPlaying,
+    onPlayingChange: _onPlayingChange,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    onSelect: _onSelect,
+    surface: _surface,
+    labels: _labels,
+    className: _className,
     ...rest
-  } = raw;
+  } = props;
   return rest;
 }
 
-function useSourceMapState(raw: SourceMapProps) {
-  const [docIndex, setDocIndex] = useState(0);
-  const [playing, setPlaying] = useState(raw.autoPlay ?? false);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const total = raw.docs.length;
-  const doc = raw.docs[docIndex % Math.max(1, total)];
-  const activeFieldId = raw.selected ?? hoveredId ?? pickedId;
+const EMPTY_DOCS: readonly SourceMapItem[] = [];
 
+function useSourceMapState(props: SourceMapBaseProps, docs: readonly SourceMapItem[]) {
+  const total = docs.length;
+  const [rawIndex, setDocIndex] = useControllable(
+    props.docIndex,
+    props.defaultDocIndex ?? 0,
+    props.onDocIndexChange,
+  );
+  const [playing, setPlaying] = useControllable(
+    props.playing,
+    props.defaultPlaying ?? false,
+    props.onPlayingChange,
+  );
+  const [selectedId, setSelectedId] = useControllable<string | null>(
+    props.selected,
+    props.defaultSelected ?? null,
+    props.onSelectedChange,
+  );
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const docIndex = total > 0 ? ((rawIndex % total) + total) % total : 0;
+  const doc = docs[docIndex];
+  const activeFieldId = hoveredId ?? selectedId;
+  const step = (delta: number) => setDocIndex((docIndex + delta + total) % total);
+  const toggleSelected = (id: string) => setSelectedId(selectedId === id ? null : id);
+
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  });
   useEffect(() => {
     if (!playing || total <= 1 || activeFieldId) return;
-    const timer = window.setInterval(() => setDocIndex((i) => (i + 1) % total), 4500);
+    const timer = window.setInterval(() => stepRef.current(1), 4500);
     return () => window.clearInterval(timer);
   }, [playing, total, activeFieldId]);
 
@@ -603,63 +782,94 @@ function useSourceMapState(raw: SourceMapProps) {
   return {
     doc,
     docIndex,
-    setDocIndex,
     total,
     playing,
     setPlaying,
     activeFieldId,
     setHoveredId,
-    setPickedId,
+    toggleSelected,
+    step,
     toneMap,
   };
 }
 
-export function SourceMap(raw: SourceMapProps) {
-  const s = useSourceMapState(raw);
+interface SourceMapGridProps {
+  props: SourceMapBaseProps;
+  docs: readonly SourceMapItem[];
+  labels: SourceMapLabels;
+}
+
+function SourceMapGrid({ props, docs, labels }: SourceMapGridProps) {
+  const s = useSourceMapState(props, docs);
   const gridRef = useRef<HTMLDivElement>(null);
   const reduced = Boolean(useReducedMotion());
-  if (!s.doc) return null;
   const currentDoc = s.doc;
+  if (!currentDoc) return null;
+
+  return (
+    <div ref={gridRef} data-slot="source-map-grid" className={smGrid}>
+      <SourceMapWires
+        activeFieldId={s.activeFieldId}
+        docId={currentDoc.id}
+        gridRef={gridRef}
+        reduced={reduced}
+        toneMap={s.toneMap}
+      />
+      <InputDocCard
+        activeFieldId={s.activeFieldId}
+        doc={currentDoc}
+        docIndex={s.docIndex}
+        labels={labels}
+        onFocusField={s.toggleSelected}
+        onNext={() => s.step(1)}
+        onPrev={() => s.step(-1)}
+        onTogglePlay={() => s.setPlaying(!s.playing)}
+        playing={s.playing}
+        totalDocs={s.total}
+      />
+      <OutputFieldsCard
+        activeFieldId={s.activeFieldId}
+        doc={currentDoc}
+        labels={labels}
+        modelName={props.model?.name ?? labels.modelName}
+        modelSubtitle={props.model?.subtitle ?? labels.modelSubtitle}
+        onActivate={(field) => {
+          s.toggleSelected(field.id);
+          props.onSelect?.(field, currentDoc);
+        }}
+        onHover={s.setHoveredId}
+        toneMap={s.toneMap}
+      />
+    </div>
+  );
+}
+
+export function SourceMap<TSource = readonly SourceMapItem[]>(props: SourceMapProps<TSource>) {
+  const docs = useAdaptedData(props) ?? EMPTY_DOCS;
+  const status: DataStatus = resolveDataStatus(props.status, docs.length === 0);
+  const labels = useMemo(() => ({ ...DEFAULT_SOURCE_MAP_LABELS, ...props.labels }), [props.labels]);
 
   return (
     <div
-      {...stripSourceMapProps(raw)}
+      {...nativeDivProps(props)}
+      aria-busy={status === "loading" || undefined}
       data-slot="source-map"
-      data-surface={raw.surface ?? "clean"}
-      className={cn(smRoot, raw.className)}
+      data-surface={props.surface ?? "clean"}
+      data-status={status}
+      className={cn(smRoot, props.className)}
     >
-      <div ref={gridRef} className={smGrid}>
-        <SourceMapWires
-          activeFieldId={s.activeFieldId}
-          docId={currentDoc.id}
-          gridRef={gridRef}
-          reduced={reduced}
-          toneMap={s.toneMap}
-        />
-        <InputDocCard
-          activeFieldId={s.activeFieldId}
-          doc={currentDoc}
-          docIndex={s.docIndex % s.total}
-          onFocusField={(id) => s.setPickedId((cur) => (cur === id ? null : id))}
-          onNext={() => s.setDocIndex((i) => (i + 1) % s.total)}
-          onPrev={() => s.setDocIndex((i) => (i - 1 + s.total) % s.total)}
-          onTogglePlay={() => s.setPlaying((v) => !v)}
-          playing={s.playing}
-          totalDocs={s.total}
-        />
-        <OutputFieldsCard
-          activeFieldId={s.activeFieldId}
-          doc={currentDoc}
-          modelName={raw.model?.name ?? "字段提取器"}
-          modelSubtitle={raw.model?.subtitle ?? "结构化输出"}
-          onActivate={(field) => {
-            s.setPickedId((cur) => (cur === field.id ? null : field.id));
-            raw.onSelect?.(field, currentDoc);
-          }}
-          onHover={s.setHoveredId}
-          toneMap={s.toneMap}
-        />
-      </div>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={5}
+      >
+        <SourceMapGrid props={props} docs={docs} labels={labels} />
+      </DataState>
     </div>
   );
 }

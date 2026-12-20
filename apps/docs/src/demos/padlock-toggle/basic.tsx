@@ -3,4 +3,6 @@
  */
 import { PadlockToggle } from "@matt-ui/ui/catalog";
 
-export const PadlockToggleBasic = () => <PadlockToggle fit />;
+const PadlockToggleBasic = () => <PadlockToggle fit />;
+
+export default PadlockToggleBasic;

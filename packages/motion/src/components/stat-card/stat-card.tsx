@@ -1,17 +1,33 @@
 "use client";
 
-/** StatCard：带数字滚动动画、正负趋势色标、迷你趋势图槽位与骨架加载态的指标卡片。 */
+/**
+ * StatCard：指标统计卡片。数据由使用者提供（data，可经 adapter 从自有接口数据转换），
+ * 支持数值平滑滚动、正向/反向增幅语义、迷你趋势图插槽与加载 / 空 / 错误状态视图。
+ */
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { useReducedMotion } from "motion/react";
+import { useId, useMemo } from "react";
 import {
+  DEFAULT_STAT_CARD_LABELS,
   defaultChangeFormat,
   defaultStatFormat,
   evaluateChangeSentiment,
   isSafeStatHref,
-  type ChangeSentiment,
 } from "./stat-card.model.js";
-import { useRollingNumber } from "./stat-card.parts.js";
-import type { StatCardProps } from "./stat-card.types.js";
+import { RollingStatValue, StatSparkline } from "./stat-card.parts.js";
+import type {
+  ChangeSentiment,
+  StatCardBaseProps,
+  StatCardData,
+  StatCardLabels,
+  StatCardProps,
+} from "./stat-card.types.js";
 import { scChangePill, scRoot } from "./stat-card.variants.js";
 
 const SENTIMENT_CLASSES: Record<ChangeSentiment, string> = {
@@ -20,26 +36,33 @@ const SENTIMENT_CLASSES: Record<ChangeSentiment, string> = {
   neutral: "bg-muted text-muted-foreground",
 };
 
-function stripStatCardProps(props: StatCardProps) {
+function stripStatCardProps<TSource>(props: StatCardProps<TSource>) {
   const {
-    label: _l,
-    value: _v,
-    format: _f,
-    change: _ch,
-    changeFormat: _cf,
-    changeLabel: _cl,
-    lowerIsBetter: _lb,
-    icon: _i,
-    chart: _ct,
-    layout: _ly,
-    footer: _ft,
-    loading: _ld,
-    href: _hr,
-    onClick: _oc,
-    action: _ac,
-    selected: _sl,
-    surface: _sf,
-    className: _c,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    label: _label,
+    formatValue: _formatValue,
+    formatChange: _formatChange,
+    lowerIsBetter: _lowerIsBetter,
+    icon: _icon,
+    chart: _chart,
+    sparklineVariant: _sparklineVariant,
+    sparklineColor: _sparklineColor,
+    layout: _layout,
+    footer: _footer,
+    href: _href,
+    onClick: _onClick,
+    action: _action,
+    selected: _selected,
+    surface: _surface,
+    labels: _labels,
+    className: _className,
     ...rest
   } = props;
   return rest;
@@ -47,12 +70,12 @@ function stripStatCardProps(props: StatCardProps) {
 
 const ChangeRow = ({
   change,
-  changeFormat,
+  formatChange,
   changeLabel,
   lowerIsBetter,
 }: {
   change?: number;
-  changeFormat: (n: number) => string;
+  formatChange: (change: number) => string;
   changeLabel?: string;
   lowerIsBetter: boolean;
 }) => {
@@ -62,7 +85,7 @@ const ChangeRow = ({
   const arrow = change && change !== 0 ? (change > 0 ? "▲ " : "▼ ") : "";
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div data-slot="stat-card-trend" className="flex flex-wrap items-center gap-1.5">
       {change !== undefined && (
         <span
           data-slot="stat-card-change"
@@ -70,7 +93,7 @@ const ChangeRow = ({
           className={cn(scChangePill, SENTIMENT_CLASSES[sentiment])}
         >
           {arrow}
-          {changeFormat(change)}
+          {formatChange(change)}
         </span>
       )}
       {changeLabel && <span className="text-xs text-muted-foreground">{changeLabel}</span>}
@@ -78,74 +101,91 @@ const ChangeRow = ({
   );
 };
 
-const StatCardBody = ({
-  props,
-  formattedValue,
-}: {
-  props: StatCardProps;
-  formattedValue: string;
-}) => {
-  if (props.loading) {
-    return (
-      <div className="grid gap-2.5" aria-busy="true">
-        <span className="h-7 w-24 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
-        <span className="h-4 w-32 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
-        <span className="h-10 w-full animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
-      </div>
-    );
-  }
+interface StatCardBodyProps {
+  props: StatCardBaseProps;
+  data: StatCardData;
+  labels: StatCardLabels;
+  reducedMotion: boolean;
+}
+
+const StatCardBody = ({ props, data, labels, reducedMotion }: StatCardBodyProps) => {
   const isInline = props.layout === "inline";
+  const formatValue = props.formatValue ?? defaultStatFormat;
+  const chartNode =
+    props.chart ??
+    (data.series && data.series.length > 0 ? (
+      <StatSparkline
+        data={data.series}
+        variant={props.sparklineVariant ?? "area"}
+        color={props.sparklineColor}
+        formatValue={formatValue}
+        ariaLabel={labels.sparkline}
+      />
+    ) : null);
+
   return (
     <div
+      data-slot="stat-card-body"
       className={cn(
         "grid min-w-0 gap-3",
         isInline ? "grid-cols-[minmax(0,1fr)_7.5rem] items-end" : "grid-cols-1",
       )}
     >
       <div className="grid min-w-0 gap-1.5">
-        <p
-          data-slot="stat-card-value"
+        <RollingStatValue
+          value={data.value}
+          formatValue={formatValue}
+          reducedMotion={reducedMotion}
           className="m-0 truncate text-2xl leading-none font-semibold tracking-tight text-foreground group-data-[surface=classic]/sc:text-[28px]"
-        >
-          {formattedValue}
-        </p>
+        />
         <ChangeRow
-          change={props.change}
-          changeFormat={props.changeFormat ?? defaultChangeFormat}
-          changeLabel={props.changeLabel}
+          change={data.change}
+          formatChange={props.formatChange ?? defaultChangeFormat}
+          changeLabel={data.changeLabel}
           lowerIsBetter={props.lowerIsBetter ?? false}
         />
       </div>
-      {props.chart && <div className="min-w-0">{props.chart}</div>}
+      {chartNode && (
+        <div data-slot="stat-card-chart" className="min-w-0">
+          {chartNode}
+        </div>
+      )}
     </div>
   );
 };
 
 const StatHitOverlay = ({
+  titleId,
   label,
   href,
+  data,
   onClick,
 }: {
-  label: string;
+  titleId: string;
+  label: StatCardBaseProps["label"];
   href?: string;
-  onClick?: () => void;
+  data?: StatCardData;
+  onClick?: (data: StatCardData) => void;
 }) => {
+  if (!data) return null;
   if (href) {
     return (
       <a
         href={href}
-        aria-label={label}
+        aria-labelledby={titleId}
         className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-ring"
-      />
+      >
+        <span className="sr-only">{label}</span>
+      </a>
     );
   }
   if (onClick) {
     return (
       <button
         type="button"
-        aria-label={label}
-        onClick={onClick}
-        className="absolute inset-0 cursor-pointer border-0 bg-transparent rounded-[inherit] focus-visible:outline-2 focus-visible:outline-ring"
+        aria-labelledby={titleId}
+        onClick={() => onClick(data)}
+        className="absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-ring"
       />
     );
   }
@@ -153,15 +193,17 @@ const StatHitOverlay = ({
 };
 
 const StatCardHeader = ({
+  titleId,
   icon,
   label,
   action,
 }: {
-  icon?: StatCardProps["icon"];
-  label: string;
-  action?: StatCardProps["action"];
+  titleId: string;
+  icon?: StatCardBaseProps["icon"];
+  label: StatCardBaseProps["label"];
+  action?: StatCardBaseProps["action"];
 }) => (
-  <div className="flex items-center justify-between gap-2">
+  <div data-slot="stat-card-header" className="flex items-center justify-between gap-2">
     <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
       {icon && (
         <span
@@ -171,43 +213,96 @@ const StatCardHeader = ({
           {icon}
         </span>
       )}
-      <p className="m-0 truncate text-xs font-medium">{label}</p>
+      <p id={titleId} className="m-0 truncate text-xs font-medium">
+        {label}
+      </p>
     </div>
     {action && <div className="relative z-10 shrink-0">{action}</div>}
   </div>
 );
 
-export function StatCard(props: StatCardProps) {
+const StatCardRegion = ({
+  props,
+  status,
+  settled,
+  labels,
+  reducedMotion,
+}: {
+  props: StatCardBaseProps;
+  status: DataStatus;
+  settled?: StatCardData;
+  labels: StatCardLabels;
+  reducedMotion: boolean;
+}) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+    skeletonRows={3}
+    className="min-h-24 p-2"
+  >
+    {settled && (
+      <StatCardBody props={props} data={settled} labels={labels} reducedMotion={reducedMotion} />
+    )}
+  </DataState>
+);
+
+const StatCardFooter = ({ footer }: { footer?: StatCardBaseProps["footer"] }) =>
+  footer ? (
+    <div
+      data-slot="stat-card-footer"
+      className="border-t border-border/70 pt-2 text-xs text-muted-foreground"
+    >
+      {footer}
+    </div>
+  ) : null;
+
+export function StatCard<TSource = StatCardData>(props: StatCardProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, data === undefined);
   const reducedMotion = Boolean(useReducedMotion());
-  const isNumeric = typeof props.value === "number";
-  const rolled = useRollingNumber(isNumeric ? (props.value as number) : 0, reducedMotion);
-  const formattedValue = isNumeric
-    ? (props.format ?? defaultStatFormat)(rolled)
-    : String(props.value);
+  const titleId = useId();
+  const labels = useMemo(() => ({ ...DEFAULT_STAT_CARD_LABELS, ...props.labels }), [props.labels]);
   const safeHref = isSafeStatHref(props.href) ? props.href : undefined;
-  const selectedAttr = props.selected === undefined ? undefined : String(props.selected);
+  const settled = status === "success" ? data : undefined;
+  const clickable = Boolean(settled && (safeHref || props.onClick));
 
   return (
     <article
-      aria-label={props.label}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="stat-card"
       data-surface={props.surface ?? "clean"}
-      data-selected={selectedAttr}
-      className={cn(
-        scRoot,
-        Boolean(safeHref || props.onClick) && "cursor-pointer hover:bg-muted/20",
-        props.className,
-      )}
+      data-status={status}
+      data-selected={props.selected === undefined ? undefined : String(props.selected)}
+      className={cn(scRoot, clickable && "cursor-pointer hover:bg-muted/20", props.className)}
       {...stripStatCardProps(props)}
     >
-      <StatCardHeader icon={props.icon} label={props.label} action={props.action} />
-      <StatCardBody props={props} formattedValue={formattedValue} />
-      {props.footer && (
-        <div className="border-t border-border/70 pt-2 text-xs text-muted-foreground">
-          {props.footer}
-        </div>
-      )}
-      <StatHitOverlay label={props.label} href={safeHref} onClick={props.onClick} />
+      <StatCardHeader
+        titleId={titleId}
+        icon={props.icon}
+        label={props.label}
+        action={props.action}
+      />
+      <StatCardRegion
+        props={props}
+        status={status}
+        settled={settled}
+        labels={labels}
+        reducedMotion={reducedMotion}
+      />
+      <StatCardFooter footer={props.footer} />
+      <StatHitOverlay
+        titleId={titleId}
+        label={props.label}
+        href={safeHref}
+        data={settled}
+        onClick={props.onClick}
+      />
     </article>
   );
 }

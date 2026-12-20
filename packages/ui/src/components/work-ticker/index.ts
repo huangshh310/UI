@@ -7,6 +7,11 @@ export { formatElapsed, WorkTicker, WorkTickerElapsed } from "./work-ticker.js";
 export type {
   WorkTickerElapsedProps,
   WorkTickerItem,
+  WorkTickerLabels,
   WorkTickerProps,
 } from "./work-ticker.types.js";
-export { WORK_TICKER_HOLD_MS, WORK_TICKER_TICK_MS } from "./work-ticker.variants.js";
+export {
+  DEFAULT_WORK_TICKER_LABELS,
+  WORK_TICKER_HOLD_MS,
+  WORK_TICKER_TICK_MS,
+} from "./work-ticker.variants.js";

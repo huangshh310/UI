@@ -1,9 +1,11 @@
 "use client";
 
 import { Button, ToastProvider, useToast } from "@matt-ui/ui";
+import { useState } from "react";
 
 const ToastTriggers = () => {
   const { toast } = useToast();
+  const [undone, setUndone] = useState(0);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -16,6 +18,7 @@ const ToastTriggers = () => {
             description: "全部组件通过类型检查与浏览器验证。",
             tone: "success",
             actionLabel: "撤销",
+            onAction: () => setUndone((count) => count + 1),
           })
         }
       >
@@ -34,6 +37,7 @@ const ToastTriggers = () => {
       >
         错误通知
       </Button>
+      <span className="text-xs text-muted-foreground">已撤销 {undone} 次</span>
     </div>
   );
 };

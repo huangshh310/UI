@@ -3,4 +3,6 @@
  */
 import { ToastStack } from "@matt-ui/ui/catalog";
 
-export const ToastStackBasic = () => <ToastStack fit />;
+const ToastStackBasic = () => <ToastStack fit />;
+
+export default ToastStackBasic;

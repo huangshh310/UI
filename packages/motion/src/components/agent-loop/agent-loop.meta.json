@@ -1,6 +1,7 @@
 {
   "name": "agent-loop",
   "title": "AgentLoop",
-  "description": "按计划、构建、测试、评审、发布推进的智能体运行循环,回环次数、回退原因与产物同屏展示。",
-  "categories": ["agents"]
+  "description": "按计划、构建、测试、评审、发布推进的智能体运行循环，回环次数、回退原因与产物同屏展示。",
+  "categories": ["agents"],
+  "kind": "data"
 }

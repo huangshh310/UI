@@ -3,4 +3,6 @@
  */
 import { AutoFeatureTabs } from "@matt-ui/ui/catalog";
 
-export const AutoFeatureTabsBasic = () => <AutoFeatureTabs fit />;
+const AutoFeatureTabsBasic = () => <AutoFeatureTabs fit />;
+
+export default AutoFeatureTabsBasic;

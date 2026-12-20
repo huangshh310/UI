@@ -1,4 +1,5 @@
 export { Carousel } from "./carousel.js";
+export { DEFAULT_CAROUSEL_LABELS } from "./carousel.variants.js";
 export {
   CarouselContent,
   CarouselCounter,
@@ -12,6 +13,7 @@ export type {
   CarouselCounterProps,
   CarouselDotsProps,
   CarouselItemProps,
+  CarouselLabels,
   CarouselNavButtonProps,
   CarouselOrientation,
   CarouselProps,

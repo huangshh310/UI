@@ -3,4 +3,6 @@
  */
 import { SaasHero } from "@matt-ui/ui/catalog";
 
-export const SaasHeroBasic = () => <SaasHero fit />;
+const SaasHeroBasic = () => <SaasHero fit />;
+
+export default SaasHeroBasic;

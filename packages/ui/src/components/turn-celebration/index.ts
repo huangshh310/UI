@@ -3,6 +3,7 @@
  */
 export { TurnCelebration } from "./turn-celebration.js";
 export type {
+  TurnCelebrationLabels,
   TurnCelebrationProps,
   TurnCelebrationStep,
   TurnCelebrationVariant,

@@ -45,7 +45,7 @@ const getChildren = async (
   };
 };
 
-export const CascaderAsync = () => {
+const CascaderAsync = () => {
   const [value, setValue] = useState<string | null>(null);
 
   return (
@@ -63,3 +63,5 @@ export const CascaderAsync = () => {
     </div>
   );
 };
+
+export default CascaderAsync;

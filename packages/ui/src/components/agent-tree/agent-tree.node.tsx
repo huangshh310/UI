@@ -2,13 +2,12 @@
 
 /**
  * AgentTree 节点卡：头像、名称、模型、状态徽章、任务描述、成本耗时与折叠行。
- * 有日志的节点内容区充当展开按钮，嵌套操作按钮不参与卡片切换。
  */
 import { cn } from "@matt-ui/utils";
 import { ChevronDown, Clock } from "lucide-react";
 import type { ReactNode } from "react";
 import { NodeAvatar, NodeTitleRow } from "./agent-tree.node-atoms.js";
-import type { AgentTreeNode } from "./agent-tree.types.js";
+import type { AgentTreeLabels, AgentTreeNode } from "./agent-tree.types.js";
 import { nodeCost, nodeElapsed } from "./agent-tree.utils.js";
 import { AGENT_TREE_FOCUS_RING } from "./agent-tree.variants.js";
 
@@ -16,9 +15,11 @@ export interface AgentTreeNodeViewProps {
   node: AgentTreeNode;
   collapsedIds: string[];
   onToggle: (id: string) => void;
-  onSelect?: (id: string) => void;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
   now?: number;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  formatDuration: (ms: number) => string;
+  labels: AgentTreeLabels;
   depth?: number;
   expandedLogs: string[];
   onToggleLog: (id: string) => void;
@@ -27,19 +28,21 @@ export interface AgentTreeNodeViewProps {
 const NodeMeta = ({
   node,
   now,
-  formatCost,
+  formatValue,
+  formatDuration,
   childCount,
 }: {
   node: AgentTreeNode;
   now?: number;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  formatDuration: (ms: number) => string;
   childCount: number;
 }) => {
-  const elapsed = nodeElapsed(node, now);
+  const elapsed = nodeElapsed(node, now, formatDuration);
   return (
     <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
       <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-        <span className="font-medium text-foreground/80">{formatCost(node.cost ?? 0)}</span>
+        <span className="font-medium text-foreground/80">{formatValue(node.cost ?? 0)}</span>
         {elapsed && (
           <>
             <span aria-hidden="true">·</span>
@@ -61,6 +64,7 @@ const NodeMeta = ({
 
 const NodeLogCollapse = ({ log, open }: { log: string; open: boolean }) => (
   <div
+    data-slot="agent-tree-log"
     className="grid transition-[grid-template-rows] duration-(--ui-duration-normal) motion-reduce:transition-none"
     style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
   >
@@ -77,15 +81,20 @@ const NodeFoldRow = ({
   branchCost,
   collapsed,
   onToggle,
-  formatCost,
+  formatValue,
+  labels,
 }: {
   childCount: number;
   branchCost: number;
   collapsed: boolean;
   onToggle: () => void;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  labels: AgentTreeLabels;
 }) => (
-  <div className="mt-2 flex items-center justify-between gap-2 border-t border-solid border-border/55 pt-2 dark:border-white/8">
+  <div
+    data-slot="agent-tree-fold"
+    className="mt-2 flex items-center justify-between gap-2 border-t border-solid border-border/55 pt-2 dark:border-white/8"
+  >
     <button
       type="button"
       aria-expanded={!collapsed}
@@ -95,7 +104,7 @@ const NodeFoldRow = ({
         AGENT_TREE_FOCUS_RING,
       )}
     >
-      {collapsed ? `+${childCount} 个子代理` : `收起 ${childCount} 个子代理`}
+      {collapsed ? labels.expandChildren(childCount) : labels.collapseChildren(childCount)}
       <ChevronDown
         aria-hidden="true"
         className={cn(
@@ -105,7 +114,7 @@ const NodeFoldRow = ({
       />
     </button>
     <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-      {formatCost(branchCost)}
+      {formatValue(branchCost)}
     </span>
   </div>
 );
@@ -116,17 +125,22 @@ const CARD_CLASS =
 interface NodeHeaderProps {
   node: AgentTreeNode;
   logOpen: boolean;
-  onSelect?: (id: string) => void;
+  labels: AgentTreeLabels;
+  onSelect?: (id: string, node: AgentTreeNode) => void;
   onToggleLog: (id: string) => void;
-  expandedLogs: string[];
 }
 
-/** 头像 + 标题行 + 可折叠日志，点击交互由外层决定 */
-const NodeHeader = ({ node, logOpen, onSelect, onToggleLog }: NodeHeaderProps) => (
+const NodeHeader = ({ node, logOpen, labels, onSelect, onToggleLog }: NodeHeaderProps) => (
   <div className="flex items-start gap-2.5">
     <NodeAvatar node={node} />
     <div className="min-w-0 flex-1">
-      <NodeTitleRow node={node} logOpen={logOpen} onSelect={onSelect} onToggleLog={onToggleLog} />
+      <NodeTitleRow
+        node={node}
+        logOpen={logOpen}
+        labels={labels}
+        onSelect={onSelect}
+        onToggleLog={onToggleLog}
+      />
       {node.log && <NodeLogCollapse log={node.log} open={logOpen} />}
     </div>
   </div>
@@ -136,12 +150,14 @@ const NodeChildrenFold = ({
   node,
   collapsed,
   onToggle,
-  formatCost,
+  formatValue,
+  labels,
 }: {
   node: AgentTreeNode;
   collapsed: boolean;
   onToggle: (id: string) => void;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  labels: AgentTreeLabels;
 }): ReactNode => {
   const children = node.children ?? [];
   if (children.length === 0) return null;
@@ -151,7 +167,8 @@ const NodeChildrenFold = ({
       branchCost={nodeCost(node)}
       collapsed={collapsed}
       onToggle={() => onToggle(node.id)}
-      formatCost={formatCost}
+      formatValue={formatValue}
+      labels={labels}
     />
   );
 };
@@ -162,55 +179,36 @@ export const NodeCard = ({
   onToggle,
   onSelect,
   now,
-  formatCost,
+  formatValue,
+  formatDuration,
+  labels,
   expandedLogs,
   onToggleLog,
 }: AgentTreeNodeViewProps) => {
   const logOpen = expandedLogs.includes(node.id);
-  const header = (
-    <NodeHeader
-      node={node}
-      logOpen={logOpen}
-      onSelect={onSelect}
-      onToggleLog={onToggleLog}
-      expandedLogs={expandedLogs}
-    />
+  return (
+    <article data-slot="agent-tree-node" data-status={node.status} className={CARD_CLASS}>
+      <NodeHeader
+        node={node}
+        logOpen={logOpen}
+        labels={labels}
+        onSelect={onSelect}
+        onToggleLog={onToggleLog}
+      />
+      <NodeMeta
+        node={node}
+        now={now}
+        formatValue={formatValue}
+        formatDuration={formatDuration}
+        childCount={(node.children ?? []).length}
+      />
+      <NodeChildrenFold
+        node={node}
+        collapsed={collapsedIds.includes(node.id)}
+        onToggle={onToggle}
+        formatValue={formatValue}
+        labels={labels}
+      />
+    </article>
   );
-  const meta = (
-    <NodeMeta
-      node={node}
-      now={now}
-      formatCost={formatCost}
-      childCount={(node.children ?? []).length}
-    />
-  );
-  const fold = (
-    <NodeChildrenFold
-      node={node}
-      collapsed={collapsedIds.includes(node.id)}
-      onToggle={onToggle}
-      formatCost={formatCost}
-    />
-  );
-
-  return <NodeCardFrame node={node} header={header} meta={meta} fold={fold} />;
 };
-
-/** 节点卡片外壳：无日志的节点直接排三段；有日志的节点头部与元信息包进可点击展开区 */
-const NodeCardFrame = ({
-  node,
-  header,
-  meta,
-  fold,
-}: {
-  node: AgentTreeNode;
-  header: ReactNode;
-  meta: ReactNode;
-  fold: ReactNode;
-}) => (
-  <article data-slot="agent-tree-node" data-status={node.status} className={CARD_CLASS}>
-    {header}
-    {meta}
-    {fold}
-  </article>
-);

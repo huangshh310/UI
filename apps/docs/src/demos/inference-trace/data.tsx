@@ -1,4 +1,4 @@
-import type { InferenceTraceStep } from "@matt-ui/motion";
+import type { InferenceTraceData, InferenceTraceStep } from "@matt-ui/motion";
 import { MetaIcon, QwenIcon } from "../_shared/ai-brand-icons";
 
 export const LlamaMark = () => <MetaIcon className="size-4" />;
@@ -55,7 +55,7 @@ export function computeLlamaMetrics(nowMs: number): { tokens: number; speed: num
   return { tokens, speed };
 }
 
-export const COLD_START_TRACE = {
+export const COLD_START_TRACE: InferenceTraceData = {
   model: {
     name: "Qwen 2.5 14B",
     detail: "Q4_K_M · Ollama · M3 Max",
@@ -95,7 +95,7 @@ export const COLD_START_TRACE = {
   ] satisfies InferenceTraceStep[],
 };
 
-export const WARM_CACHE_TRACE = {
+export const WARM_CACHE_TRACE: InferenceTraceData = {
   model: {
     name: "Qwen 2.5 14B",
     detail: "Q4_K_M · 常驻显存 · M3 Max",
@@ -119,4 +119,68 @@ export const WARM_CACHE_TRACE = {
     },
     { id: "stream", label: "流式输出", detail: "SSE", start: 438, end: 3950, kind: "stream" },
   ] satisfies InferenceTraceStep[],
+};
+
+/** Llama 3.1 8B 在 nowMs 时刻的推理轨迹 */
+export function buildLlamaTrace(nowMs: number): InferenceTraceData {
+  const metrics = computeLlamaMetrics(nowMs);
+  return {
+    model: { name: "Llama 3.1 8B", detail: "Q4_K_M · MacBook Pro M3 Max", icon: <LlamaMark /> },
+    steps: buildLlamaSteps(nowMs),
+    firstToken: LLAMA_FIRST_TOKEN_MS,
+    tokens: metrics.tokens,
+    speed: metrics.speed,
+  };
+}
+
+/** 推理服务返回的原始结构：字段命名由后端决定 */
+export interface OllamaTraceResponse {
+  model: string;
+  quantization: string;
+  load_duration_ms: number;
+  prompt_eval_count: number;
+  prompt_eval_duration_ms: number;
+  eval_count: number;
+  eval_duration_ms: number;
+}
+
+export const OLLAMA_TRACE_RESPONSE: OllamaTraceResponse = {
+  model: "mistral-nemo:12b",
+  quantization: "Q5_K_M",
+  load_duration_ms: 640,
+  prompt_eval_count: 812,
+  prompt_eval_duration_ms: 310,
+  eval_count: 204,
+  eval_duration_ms: 4120,
+};
+
+/** 把 Ollama 风格的计时字段转换为 InferenceTraceData */
+export const toInferenceTrace = (res: OllamaTraceResponse): InferenceTraceData => {
+  const prefillEnd = res.load_duration_ms + res.prompt_eval_duration_ms;
+  const decodeEnd = prefillEnd + res.eval_duration_ms;
+  return {
+    model: { name: res.model, detail: res.quantization },
+    firstToken: prefillEnd,
+    tokens: res.eval_count,
+    speed: res.eval_count / (res.eval_duration_ms / 1000),
+    steps: [
+      { id: "load", label: "Load", start: 0, end: res.load_duration_ms, kind: "load" },
+      {
+        id: "prefill",
+        label: "Prompt eval",
+        detail: `${res.prompt_eval_count} tokens`,
+        start: res.load_duration_ms,
+        end: prefillEnd,
+        kind: "prefill",
+      },
+      {
+        id: "decode",
+        label: "Eval",
+        detail: `${res.eval_count} tokens`,
+        start: prefillEnd,
+        end: decodeEnd,
+        kind: "decode",
+      },
+    ],
+  };
 };

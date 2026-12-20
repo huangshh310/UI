@@ -3,4 +3,6 @@
  */
 import { VoiceRecordButton } from "@matt-ui/ui/catalog";
 
-export const VoiceRecordButtonBasic = () => <VoiceRecordButton fit />;
+const VoiceRecordButtonBasic = () => <VoiceRecordButton fit />;
+
+export default VoiceRecordButtonBasic;

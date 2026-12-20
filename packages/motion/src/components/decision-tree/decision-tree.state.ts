@@ -1,15 +1,52 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
 import type {
-  DecisionTreeProps,
+  DecisionTreeBaseProps,
+  DecisionTreeItem,
+  DecisionTreeLabels,
   TreeDecisionChoice,
-  TreeDecision,
   TreeQuestion,
 } from "./decision-tree.types.js";
+
+export const DEFAULT_DECISION_TREE_LABELS: DecisionTreeLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无待处理决策",
+  title: "待决策项",
+  waitingCount: (count) => `${count} 项待处理`,
+  pagerPosition: (current, total) => `${current} / ${total}`,
+  previousDecision: "上一项决策",
+  nextDecision: "下一项决策",
+  riskHigh: "高风险",
+  riskMedium: "中风险",
+  agentPick: "推荐方案",
+  agentNote: "智能体说明",
+  followUpCount: (count) => `${count} 个选项`,
+  otherTrigger: "自定义指令…",
+  otherAria: "输入自定义指令",
+  otherPlaceholder: "告诉智能体你想改用什么处理方式…",
+  send: "发送",
+  sending: "发送中…",
+  sentReceipt: (name) => `${name} · 已发送`,
+  submitError: "发送失败，请重试。",
+  hintPick: "选择分支",
+  hintThen: "继续选择",
+  hintNext: "下一项",
+  allResolved: "全部决策已处理完成",
+};
+
 interface Receipt {
   name: string;
   answer?: string;
 }
-function useQueue(decisions: readonly TreeDecision[]) {
+
+interface UseQueueOptions {
+  decisions: readonly DecisionTreeItem[];
+  activeId?: string;
+  defaultActiveId?: string;
+  onActiveIdChange?: (id: string) => void;
+}
+
+function useQueue({ decisions, activeId, defaultActiveId, onActiveIdChange }: UseQueueOptions) {
   const [order, setOrder] = useState(() => decisions.map((d) => d.id));
   const [removed, mark] = useState<string[]>([]);
   const current = new Map(decisions.map((d) => [d.id, d]));
@@ -18,11 +55,16 @@ function useQueue(decisions: readonly TreeDecision[]) {
   const ids = order.filter((id) => current.has(id) && !removed.includes(id));
   for (const id of current.keys()) if (!removed.includes(id) && !ids.includes(id)) ids.push(id);
   if (ids.length !== order.length || ids.some((id, i) => id !== order[i])) setOrder(ids);
-  const [key, select] = useState<string>();
-  const index = Math.max(0, ids.indexOf(key ?? ""));
+  const [innerKey, setInnerKey] = useState<string | undefined>(defaultActiveId);
+  const selectedKey = activeId ?? innerKey;
+  const index = Math.max(0, ids.indexOf(selectedKey ?? ""));
   const id = ids[index];
   function step(by: number) {
-    select(ids[(index + by + ids.length) % ids.length]);
+    if (ids.length === 0) return;
+    const nextId = ids[(index + by + ids.length) % ids.length];
+    if (nextId === undefined) return;
+    if (activeId === undefined) setInnerKey(nextId);
+    onActiveIdChange?.(nextId);
   }
   function done(completed: string) {
     mark((old) => [...old, completed]);
@@ -35,9 +77,11 @@ function useQueue(decisions: readonly TreeDecision[]) {
     done,
   };
 }
+
 function useSubmit(
-  decision: TreeDecision | undefined,
-  choose: DecisionTreeProps["onChoose"],
+  decision: DecisionTreeItem | undefined,
+  choose: DecisionTreeBaseProps["onChoose"],
+  submitErrorLabel: string,
   done: (id: string) => void,
 ) {
   const [busy, wait] = useState(false);
@@ -45,17 +89,17 @@ function useSubmit(
   const [receipt, record] = useState<Receipt>();
   const [error, report] = useState("");
   async function submit(choice: TreeDecisionChoice) {
-    if (!decision || lock.current) return;
+    if (!decision || !choose || lock.current) return;
     lock.current = true;
     wait(true);
     report("");
     const name = "other" in choice ? choice.other : choice.option.label;
     try {
-      const answer = await choose?.(decision, choice);
+      const answer = await choose(decision, choice);
       record({ name, answer: answer || undefined });
       done(decision.id);
     } catch (reason) {
-      report(reason instanceof Error ? reason.message : "Could not send. Try again.");
+      report(reason instanceof Error ? reason.message : submitErrorLabel);
     } finally {
       lock.current = false;
       wait(false);
@@ -63,6 +107,7 @@ function useSubmit(
   }
   return { busy, receipt, error, submit, clear: () => report("") };
 }
+
 interface TreeKeys {
   cancel: () => void;
   step: (n: number) => void;
@@ -70,6 +115,7 @@ interface TreeKeys {
   choose: (n: number) => void;
   send: () => void;
 }
+
 function shortcuts(e: KeyboardEvent<HTMLDivElement>, actions: TreeKeys) {
   if ([e.nativeEvent.isComposing, e.ctrlKey, e.metaKey, e.altKey].includes(true)) return;
   const key = e.key.toLowerCase();
@@ -85,18 +131,30 @@ function shortcuts(e: KeyboardEvent<HTMLDivElement>, actions: TreeKeys) {
   else return;
   e.preventDefault();
 }
-function resolvePath(decision: TreeDecision | undefined, path: number[]) {
+
+function resolvePath(decision: DecisionTreeItem | undefined, path: number[]) {
   let question: TreeQuestion | undefined = decision;
   for (const index of path) question = question?.options[index]?.next;
   return question ?? decision;
 }
-function useNavigation({ decisions, onChoose }: DecisionTreeProps) {
-  const queue = useQueue(decisions);
+
+interface UseTreeArgs {
+  decisions: readonly DecisionTreeItem[];
+  activeId?: string;
+  defaultActiveId?: string;
+  onActiveIdChange?: (id: string) => void;
+  onChoose?: DecisionTreeBaseProps["onChoose"];
+  allowOther: boolean;
+  submitErrorLabel: string;
+}
+
+function useNavigation(args: UseTreeArgs) {
+  const queue = useQueue(args);
   const { decision } = queue;
   const [path, setPath] = useState<number[]>([]);
   const controls = useBranchControls();
   const { edit, hover, note } = controls;
-  const job = useSubmit(decision, onChoose, queue.done);
+  const job = useSubmit(decision, args.onChoose, args.submitErrorLabel, queue.done);
   const question = resolvePath(decision, path.slice(0, -1));
   const [last, remember] = useState(decision?.id);
   if (last !== decision?.id) {
@@ -132,6 +190,11 @@ function useNavigation({ decisions, onChoose }: DecisionTreeProps) {
     step,
   };
 }
+
+function branchOption(branch: TreeQuestion["options"][number] | undefined, child?: number) {
+  return child === undefined ? branch : branch?.next?.options[child];
+}
+
 function useBranchSelection({
   job,
   question,
@@ -173,17 +236,17 @@ function useBranchSelection({
   });
   return { select, selected };
 }
-function branchOption(branch: TreeQuestion["options"][number] | undefined, child?: number) {
-  return child === undefined ? branch : branch?.next?.options[child];
-}
-export function useTree({ decisions, ref, allowOther = true, onChoose }: DecisionTreeProps) {
-  const state = useNavigation({ decisions, onChoose });
+
+export function useTree(args: UseTreeArgs, handleRef?: DecisionTreeBaseProps["ref"]) {
+  const { allowOther, onChoose } = args;
+  const canOther = allowOther && Boolean(onChoose);
+  const state = useNavigation(args);
   const { job, question, edit, input, root, path, setPath, cancel, hover, step, peek } = state;
   const { select, selected } = useBranchSelection(state);
   function choose(index: number) {
     if (job.busy || !question) return;
     if (selected !== undefined) select(selected, index);
-    else if (allowOther && index === question.options.length) edit("");
+    else if (canOther && index === question.options.length) edit("");
     else select(index);
   }
   function escape() {
@@ -199,7 +262,7 @@ export function useTree({ decisions, ref, allowOther = true, onChoose }: Decisio
     if (text) void job.submit({ other: text });
   }
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(handleRef, () => ({
     hover,
     choose,
     setOther: edit,
@@ -211,7 +274,7 @@ export function useTree({ decisions, ref, allowOther = true, onChoose }: Decisio
   const onKeyDownCapture = (e: KeyboardEvent<HTMLDivElement>) =>
     shortcuts(e, { cancel: escape, step, peek, send, choose });
 
-  return { ...state, select, selected, send, onKeyDownCapture };
+  return { ...state, canOther, select, selected, send, onKeyDownCapture };
 }
 
 function useBranchControls() {

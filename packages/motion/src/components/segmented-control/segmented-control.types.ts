@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type SegmentedControlVariant = "default" | "glass" | "signal";
 
@@ -27,8 +27,12 @@ export interface SegmentedControlProps {
   size?: SegmentedControlSize;
   /** 是否撑满容器宽度均分各分段 */
   fullWidth?: boolean;
+  /** 禁用整个分段控制器 */
+  disabled?: boolean;
   /** 控件无障碍名称 */
   ariaLabel?: string;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }

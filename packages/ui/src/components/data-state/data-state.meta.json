@@ -1,0 +1,7 @@
+{
+  "name": "data-state",
+  "title": "Data State",
+  "description": "数据驱动组件共用的加载、空、错误状态视图与数据适配契约（DataStatus、DataSourceProps、useAdaptedData）。",
+  "categories": ["display"],
+  "kind": "effect"
+}

@@ -9,7 +9,13 @@ import type { KeyboardEvent } from "react";
 import { FlowLink, FlowTemplateMenu } from "./flow-builder.link.js";
 import { flowStatusOf } from "./flow-builder.model.js";
 import { FlowStepCard } from "./flow-builder.step.js";
-import type { FlowStatus, FlowStatusMap, FlowStep, FlowTemplate } from "./flow-builder.types.js";
+import type {
+  FlowBuilderLabels,
+  FlowStatus,
+  FlowStatusMap,
+  FlowStep,
+  FlowTemplate,
+} from "./flow-builder.types.js";
 import {
   flowBuilderElbow,
   flowBuilderElbowDown,
@@ -41,13 +47,23 @@ export interface FlowTreeContext {
   selectedId: string | null;
   elapsed: Record<string, number>;
   running: boolean;
+  /** 禁用时卡片不可选中 */
+  disabled: boolean;
   templates: readonly FlowTemplate[];
+  labels: FlowBuilderLabels;
   statusId: (id: string) => string;
   onSelect: (id: string) => void;
   onRemove?: (id: string) => void;
   onStepKeyDown: (event: KeyboardEvent<HTMLButtonElement>, id: string) => void;
-  /** 在某个位置打开「+」菜单选择模板 */
-  onInsert: (pathId: string | null, index: number, template: FlowTemplate) => void;
+  /** 在某个位置打开「+」菜单选择模板；只读时省略，不渲染「+」 */
+  onInsert?: (pathId: string | null, index: number, template: FlowTemplate) => void;
+}
+
+/** 某个位置的插入回调；只读或没有模板时返回 undefined */
+function insertAt(ctx: FlowTreeContext, pathId: string | null, index: number) {
+  const { onInsert } = ctx;
+  if (!onInsert || ctx.templates.length === 0) return undefined;
+  return (template: FlowTemplate) => onInsert(pathId, index, template);
 }
 
 /** 入线色调：skipped 灰、前一步未运行浅色、已经过点亮 */
@@ -69,7 +85,7 @@ function StepItem(props: SequenceProps & { step: FlowStep; index: number }) {
   const status = flowStatusOf(ctx.status, step, pathId);
   const previous = steps[index - 1];
   const previousStatus = previous ? flowStatusOf(ctx.status, previous, pathId) : "idle";
-  const label = previous ? `Add a step after ${previous.title}` : leadLabel;
+  const label = previous ? ctx.labels.addAfter(previous.title) : leadLabel;
   return (
     <>
       <div
@@ -87,7 +103,7 @@ function StepItem(props: SequenceProps & { step: FlowStep; index: number }) {
             locked={ctx.running}
             label={label}
             templates={ctx.templates}
-            onPick={(template) => ctx.onInsert(pathId, index, template)}
+            onPick={insertAt(ctx, pathId, index)}
             position={previous ? "between" : "lead"}
           />
         )}
@@ -95,8 +111,10 @@ function StepItem(props: SequenceProps & { step: FlowStep; index: number }) {
           step={step}
           status={status}
           selected={ctx.selectedId === step.id}
+          disabled={ctx.disabled}
           elapsed={ctx.elapsed[step.id]}
           statusId={ctx.statusId(step.id)}
+          labels={ctx.labels}
           onSelect={ctx.onSelect}
           onRemove={ctx.selectedId === step.id ? ctx.onRemove : undefined}
           onKeyDown={ctx.onStepKeyDown}
@@ -130,9 +148,9 @@ function Sequence({ steps, pathId, ctx, leadLabel }: SequenceProps) {
           tone="idle"
           running={false}
           locked={ctx.running}
-          label={last ? `Add a step after ${last.title}` : leadLabel}
+          label={last ? ctx.labels.addAfter(last.title) : leadLabel}
           templates={ctx.templates}
-          onPick={(template) => ctx.onInsert(pathId, steps.length, template)}
+          onPick={insertAt(ctx, pathId, steps.length)}
           position={last ? "tail" : "empty"}
         />
       )}
@@ -179,7 +197,7 @@ function Fork({ step, ctx }: { step: FlowStep; ctx: FlowTreeContext }) {
                 steps={path.steps}
                 pathId={path.id}
                 ctx={ctx}
-                leadLabel={`Add a step at the start of ${path.label}`}
+                leadLabel={ctx.labels.addAtPathStart(path.label)}
               />
             </div>
           );
@@ -189,17 +207,26 @@ function Fork({ step, ctx }: { step: FlowStep; ctx: FlowTreeContext }) {
   );
 }
 
-/** 空态：虚线卡片「Add a trigger」 */
+/** 空态：有触发器模板且可编辑时为虚线卡片「Add a trigger」，否则只显示空态提示 */
 function EmptyStart({
   triggers,
+  labels,
   onPick,
 }: {
   triggers: readonly FlowTemplate[];
-  onPick: (template: FlowTemplate) => void;
+  labels: FlowBuilderLabels;
+  onPick?: (template: FlowTemplate) => void;
 }) {
+  if (!onPick || triggers.length === 0) {
+    return (
+      <div data-slot="flow-builder-empty" className={cn(flowBuilderEmpty, flowBuilderDetail)}>
+        {labels.empty}
+      </div>
+    );
+  }
   return (
-    <div className={flowBuilderEmpty}>
-      <FlowTemplateMenu label="Add a trigger" templates={triggers} onPick={onPick}>
+    <div data-slot="flow-builder-empty" className={flowBuilderEmpty}>
+      <FlowTemplateMenu label={labels.addTrigger} templates={triggers} onPick={onPick}>
         <BaseMenu.Trigger
           data-slot="flow-builder-start"
           className={flowBuilderStart}
@@ -210,8 +237,8 @@ function EmptyStart({
             <Plus aria-hidden="true" />
           </span>
           <span className={flowBuilderText}>
-            <span className={flowBuilderStepTitle}>Add a trigger</span>
-            <span className={flowBuilderDetail}>What starts this workflow</span>
+            <span className={flowBuilderStepTitle}>{labels.addTrigger}</span>
+            <span className={flowBuilderDetail}>{labels.addTriggerDetail}</span>
           </span>
         </BaseMenu.Trigger>
       </FlowTemplateMenu>
@@ -228,12 +255,17 @@ export function FlowTree({
   triggers: readonly FlowTemplate[];
   ctx: FlowTreeContext;
 }) {
+  const { onInsert } = ctx;
   return (
     <div data-slot="flow-builder-flow" className={flowBuilderFlow}>
       {steps.length === 0 ? (
-        <EmptyStart triggers={triggers} onPick={(template) => ctx.onInsert(null, 0, template)} />
+        <EmptyStart
+          triggers={triggers}
+          labels={ctx.labels}
+          onPick={onInsert && ((template) => onInsert(null, 0, template))}
+        />
       ) : (
-        <Sequence steps={steps} pathId={null} ctx={ctx} leadLabel="Add a step at the start" />
+        <Sequence steps={steps} pathId={null} ctx={ctx} leadLabel={ctx.labels.addAtStart} />
       )}
     </div>
   );

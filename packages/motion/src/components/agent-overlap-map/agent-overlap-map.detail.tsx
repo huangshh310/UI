@@ -2,12 +2,12 @@ import { cn } from "@matt-ui/utils";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { OverlapPixelMark } from "./agent-overlap-map.art.js";
 import {
-  SEVERITY_TEXT,
+  severityLabel,
   type NormalizedConflict,
   type OverlapAgentNode,
   type OverlapModel,
 } from "./agent-overlap-map.model.js";
-import type { OverlapHarness } from "./agent-overlap-map.types.js";
+import type { AgentOverlapMapLabels, OverlapHarness } from "./agent-overlap-map.types.js";
 import { overlapStyles, SEVERITY_BADGE } from "./agent-overlap-map.variants.js";
 
 export interface OverlapAnchor {
@@ -73,11 +73,13 @@ function ConflictDetailBody({
   conflict,
   model,
   harnesses,
+  labels,
   titleId,
 }: {
   conflict: NormalizedConflict;
   model: OverlapModel;
   harnesses?: Readonly<Record<string, OverlapHarness>>;
+  labels: AgentOverlapMapLabels;
   titleId: string;
 }) {
   return (
@@ -92,7 +94,7 @@ function ConflictDetailBody({
           <span className="truncate">{conflict.label}</span>
         </span>
         <span className="shrink-0 text-[11px] text-muted-foreground">
-          {SEVERITY_TEXT[conflict.severity]}
+          {severityLabel(conflict.severity, labels)}
         </span>
       </div>
       <p id={titleId} className="m-0 text-[13px] leading-relaxed font-medium text-foreground">
@@ -179,23 +181,27 @@ function AgentDetailBody({
   );
 }
 
+interface DetailProps {
+  conflict: NormalizedConflict | null;
+  agent: OverlapAgentNode | null;
+  model: OverlapModel;
+  harnesses?: Readonly<Record<string, OverlapHarness>>;
+  labels: AgentOverlapMapLabels;
+  anchor: OverlapAnchor;
+  triggerRef: RefObject<HTMLElement | null>;
+  onClose: () => void;
+}
+
 export function OverlapDetail({
   conflict,
   agent,
   model,
   harnesses,
+  labels,
   anchor,
   triggerRef,
   onClose,
-}: {
-  conflict: NormalizedConflict | null;
-  agent: OverlapAgentNode | null;
-  model: OverlapModel;
-  harnesses?: Readonly<Record<string, OverlapHarness>>;
-  anchor: OverlapAnchor;
-  triggerRef: RefObject<HTMLElement | null>;
-  onClose: () => void;
-}) {
+}: DetailProps) {
   const panelRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useDetailDismiss(panelRef, triggerRef, onClose);
@@ -205,6 +211,7 @@ export function OverlapDetail({
     <dialog
       ref={panelRef}
       open
+      data-slot="agent-overlap-map-detail"
       aria-labelledby={titleId}
       style={{
         left: anchor.x,
@@ -218,6 +225,7 @@ export function OverlapDetail({
           conflict={conflict}
           model={model}
           harnesses={harnesses}
+          labels={labels}
           titleId={titleId}
         />
       ) : agent ? (

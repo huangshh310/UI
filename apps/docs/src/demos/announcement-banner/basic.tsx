@@ -3,4 +3,6 @@
  */
 import { AnnouncementBanner } from "@matt-ui/ui/catalog";
 
-export const AnnouncementBannerBasic = () => <AnnouncementBanner fit />;
+const AnnouncementBannerBasic = () => <AnnouncementBanner fit />;
+
+export default AnnouncementBannerBasic;

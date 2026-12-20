@@ -3,4 +3,6 @@
  */
 import { LiveOrdersTable } from "@matt-ui/ui/catalog";
 
-export const LiveOrdersTableBasic = () => <LiveOrdersTable fit />;
+const LiveOrdersTableBasic = () => <LiveOrdersTable fit />;
+
+export default LiveOrdersTableBasic;

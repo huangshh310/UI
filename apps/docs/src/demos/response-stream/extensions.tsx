@@ -7,6 +7,7 @@ import {
   type ResponseStreamStatus,
 } from "@matt-ui/motion";
 import { useState } from "react";
+import { EXTENSIONS_INITIAL_STEERS, EXTENSIONS_SAMPLE_TEXT } from "./data";
 
 const stateLabels: Record<ResponseStreamStatus, string> = {
   streaming: "生成中",
@@ -15,18 +16,9 @@ const stateLabels: Record<ResponseStreamStatus, string> = {
   done: "完成",
 };
 
-const sampleText = "已完成 3 个节点的健康检查：主库写入延迟维持在 12ms，从库复制延迟为 38ms。";
-
-const initialSteers: ResponseSteer[] = [
-  { id: "s1", text: "按严重程度排序", kind: "steer" },
-  { id: "q1", text: "列出需要回滚的迁移脚本", kind: "queued" },
-  { id: "q2", text: "生成值班群播报摘要", kind: "queued" },
-  { id: "q3", text: "附带最近一小时错误日志链接", kind: "queued" },
-];
-
-export function ResponseStreamExtensions() {
-  const [status, setStatus] = useState<ResponseStreamStatus>("failed");
-  const [steers, setSteers] = useState<ResponseSteer[]>(initialSteers);
+export default function ResponseStreamExtensions() {
+  const [streamStatus, setStreamStatus] = useState<ResponseStreamStatus>("failed");
+  const [steers, setSteers] = useState<ResponseSteer[]>(EXTENSIONS_INITIAL_STEERS);
 
   const handleSteer = (text: string, kind: ResponseSteerKind) => {
     setSteers((items) => [...items, { id: `m-${Date.now()}`, text, kind }]);
@@ -40,10 +32,10 @@ export function ResponseStreamExtensions() {
           <button
             key={item}
             type="button"
-            aria-pressed={status === item}
-            onClick={() => setStatus(item)}
+            aria-pressed={streamStatus === item}
+            onClick={() => setStreamStatus(item)}
             className={
-              status === item
+              streamStatus === item
                 ? "cursor-pointer rounded-md border-0 bg-foreground px-2.5 py-1 font-sans text-xs font-medium text-background focus-visible:outline-2 focus-visible:outline-ring"
                 : "cursor-pointer rounded-md border-0 bg-card px-2.5 py-1 font-sans text-xs font-medium text-muted-foreground shadow-xs ring-1 ring-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             }
@@ -53,21 +45,24 @@ export function ResponseStreamExtensions() {
         ))}
       </fieldset>
       <ResponseStream
-        text={sampleText}
-        status={status}
-        error={status === "failed" ? "上游模型连接超时，可从当前位置继续重试。" : undefined}
-        agent={{ id: "ops", name: "Ops Assistant" }}
-        steer={steers}
-        meta={{ ms: 3100, tokens: 96 }}
+        data={{
+          text: EXTENSIONS_SAMPLE_TEXT,
+          streamStatus,
+          error: streamStatus === "failed" ? "上游模型连接超时，可从当前位置继续重试。" : undefined,
+          agent: { id: "ops", name: "Ops Assistant" },
+          steer: steers,
+          meta: { ms: 3100, tokens: 96 },
+        }}
         showRate
         escToStop={false}
-        onStop={() => setStatus("stopped")}
-        onContinue={() => setStatus("streaming")}
-        onRetry={() => setStatus("done")}
-        onDismiss={() => setStatus("streaming")}
+        onStop={() => setStreamStatus("stopped")}
+        onContinue={() => setStreamStatus("streaming")}
+        onRetry={() => setStreamStatus("done")}
+        onDismiss={() => setStreamStatus("streaming")}
         onRemoveSteer={(id) => setSteers((items) => items.filter((item) => item.id !== id))}
         onSteer={handleSteer}
-        onRegenerate={() => setStatus("streaming")}
+        onCopy={() => {}}
+        onRegenerate={() => setStreamStatus("streaming")}
       />
     </div>
   );

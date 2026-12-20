@@ -8,7 +8,7 @@ import type {
   WideLayout,
 } from "./root-cause-tree.model.js";
 import { CauseCard } from "./root-cause-tree.node.js";
-import type { FailureRoot } from "./root-cause-tree.types.js";
+import type { FailureRoot, RootCauseTreeLabels } from "./root-cause-tree.types.js";
 import { rctGateBase, rctGateIdle, rctGateLit } from "./root-cause-tree.variants.js";
 
 function WideTreeSvg({ layout, reduced }: { layout: WideLayout; reduced: boolean }) {
@@ -84,6 +84,7 @@ export interface CanvasProps {
   focusedId: string;
   reduced: boolean;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
   onSelect: (id: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, id: string) => void;
 }
@@ -93,7 +94,7 @@ export function WideTreeCanvas(props: CanvasProps) {
   const resolved = summary.rootCauses.length > 0;
   const investigating = summary.checkingCount > 0;
   return (
-    <div className="relative" style={{ height: layout.height }}>
+    <div data-slot="root-cause-tree-canvas" className="relative" style={{ height: layout.height }}>
       <WideTreeSvg layout={layout} reduced={props.reduced} />
       <GateBadges gates={layout.gates} />
       {layout.nodes.map((box) => (
@@ -112,6 +113,7 @@ export function WideTreeCanvas(props: CanvasProps) {
             investigating={investigating}
             tabIndex={props.focusedId === box.item.id ? 0 : -1}
             formatTime={props.formatTime}
+            labels={props.labels}
             onSelect={props.onSelect}
             onKeyDown={props.onKeyDown}
           />
@@ -152,11 +154,11 @@ export function NarrowTreeList(props: Omit<CanvasProps, "layout" | "reduced">) {
   const resolved = summary.rootCauses.length > 0;
   const investigating = summary.checkingCount > 0;
   return (
-    <div className="flex flex-col gap-2">
+    <div data-slot="root-cause-tree-list" className="flex min-w-0 flex-col gap-2">
       {summary.flat.map((item) => (
         <div
           key={item.id}
-          className="relative flex items-center"
+          className="relative flex min-w-0 items-center"
           style={{ paddingLeft: item.depth * 18 }}
         >
           <NarrowConnector
@@ -174,6 +176,7 @@ export function NarrowTreeList(props: Omit<CanvasProps, "layout" | "reduced">) {
             investigating={investigating}
             tabIndex={props.focusedId === item.id ? 0 : -1}
             formatTime={props.formatTime}
+            labels={props.labels}
             onSelect={props.onSelect}
             onKeyDown={props.onKeyDown}
           />

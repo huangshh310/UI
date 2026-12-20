@@ -45,7 +45,7 @@ const COMPOSER_TRIGGERS: TriggerMenuSource[] = [
   },
 ];
 
-export const TriggerMenuPromptComposer = () => {
+const TriggerMenuPromptComposer = () => {
   const [lastEvent, setLastEvent] = useState("尚未触发：试着在下方输入 / 或 @");
 
   return (
@@ -69,3 +69,5 @@ export const TriggerMenuPromptComposer = () => {
     </div>
   );
 };
+
+export default TriggerMenuPromptComposer;

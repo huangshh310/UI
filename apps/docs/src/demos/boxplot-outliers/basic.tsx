@@ -3,4 +3,6 @@
  */
 import { BoxplotOutliers } from "@matt-ui/ui/catalog";
 
-export const BoxplotOutliersBasic = () => <BoxplotOutliers fit />;
+const BoxplotOutliersBasic = () => <BoxplotOutliers fit />;
+
+export default BoxplotOutliersBasic;

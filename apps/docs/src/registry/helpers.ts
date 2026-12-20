@@ -2,13 +2,7 @@
  * 零组件依赖的轻量查询常量与纯函数工具，供客户端组件安全导入，避免拉入全量 Demo 组件图。
  */
 import { REGISTRY_ADDRESS } from "@/site/constants";
-import type {
-  BlockCategoryId,
-  Category,
-  ComponentDoc,
-  EntryKind,
-  Specimen,
-} from "./registry.types";
+import type { BlockCategoryId, Category, ComponentDoc, EntryKind } from "./registry.types";
 import { UX_WEB_COMPONENT_SLUGS } from "./ux-kernel-slugs";
 
 const UX_SLUG_SET: ReadonlySet<string> = new Set(UX_WEB_COMPONENT_SLUGS);
@@ -109,16 +103,6 @@ export const entryCategoryLabel = (
   }
   return CATEGORIES.find((category) => category.id === doc.category)?.label ?? "组件";
 };
-
-/** 目录页的一个条目：示例，加上它所属的组件 */
-export interface DirectoryEntry {
-  specimen: Specimen;
-  component: ComponentDoc;
-}
-
-/** 示例在详情页上的地址 */
-export const specimenHref = ({ specimen, component }: DirectoryEntry): string =>
-  `/components/${component.slug}#${specimen.slug}`;
 
 /** 通过 CLI 安装组件的命令 */
 export const cliCommand = ({ registryName }: Pick<ComponentDoc, "registryName">): string =>

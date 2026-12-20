@@ -3,6 +3,9 @@
  */
 export { AgentConsensus } from "./agent-consensus.js";
 export type {
+  AgentConsensusBaseProps,
+  AgentConsensusData,
+  AgentConsensusLabels,
   AgentConsensusProps,
   ConsensusAgent,
   ConsensusOption,

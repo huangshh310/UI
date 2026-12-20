@@ -3,4 +3,6 @@
  */
 import { PageSpeedAudit } from "@matt-ui/ui/catalog";
 
-export const PageSpeedAuditBasic = () => <PageSpeedAudit fit />;
+const PageSpeedAuditBasic = () => <PageSpeedAudit fit />;
+
+export default PageSpeedAuditBasic;

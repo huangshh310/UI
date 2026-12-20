@@ -1,5 +1,11 @@
 import { Claude, Gemini, OpenAI } from "@lobehub/icons";
-import type { QueueJob, QueueJobKind, QueueRateLimit, QueueWorker } from "@matt-ui/motion";
+import type {
+  AgentQueueData,
+  QueueJob,
+  QueueJobKind,
+  QueueRateLimit,
+  QueueWorker,
+} from "@matt-ui/motion";
 
 export const WORKER_POOL: QueueWorker[] = [
   { id: "w1", name: "Sonnet 5.5", icon: <Claude.Color size={14} /> },
@@ -109,3 +115,100 @@ export function createInitialQueue(baseNow: number): {
     ],
   };
 }
+
+export const QUEUE_SNAPSHOT_TIME = 1_765_000_000_000;
+
+export function createStaticQueueData(): AgentQueueData {
+  const init = createInitialQueue(QUEUE_SNAPSHOT_TIME);
+  return {
+    jobs: init.jobs,
+    workers: WORKER_POOL.slice(0, 4),
+    now: QUEUE_SNAPSHOT_TIME,
+    rateLimits: init.rateLimits,
+    totals: { done: 137, failed: 3 },
+  };
+}
+
+export interface BrokerQueueResponse {
+  serverTimeMs: number;
+  summary: { completed: number; errored: number };
+  runners: { id: string; label: string }[];
+  items: {
+    key: string;
+    title: string;
+    type: QueueJobKind;
+    state: "queued" | "running" | "done" | "failed";
+    createdMs: number;
+    startedMs?: number;
+    finishedMs?: number;
+    runnerId?: string;
+    ratio?: number;
+    urgent?: boolean;
+  }[];
+}
+
+export const BROKER_QUEUE_RESPONSE: BrokerQueueResponse = {
+  serverTimeMs: QUEUE_SNAPSHOT_TIME,
+  summary: { completed: 84, errored: 1 },
+  runners: [
+    { id: "r1", label: "Worker #1" },
+    { id: "r2", label: "Worker #2" },
+  ],
+  items: [
+    {
+      key: "b1",
+      title: "生成周报摘要",
+      type: "llm",
+      state: "running",
+      createdMs: QUEUE_SNAPSHOT_TIME - 7000,
+      startedMs: QUEUE_SNAPSHOT_TIME - 3100,
+      runnerId: "r1",
+      ratio: 0.65,
+    },
+    {
+      key: "b2",
+      title: "刷新向量索引",
+      type: "tool",
+      state: "running",
+      createdMs: QUEUE_SNAPSHOT_TIME - 6000,
+      startedMs: QUEUE_SNAPSHOT_TIME - 2000,
+      runnerId: "r2",
+      ratio: 0.4,
+    },
+    {
+      key: "b3",
+      title: "校验大额退款审批",
+      type: "human",
+      state: "queued",
+      createdMs: QUEUE_SNAPSHOT_TIME - 4200,
+      urgent: true,
+    },
+    {
+      key: "b4",
+      title: "归档历史工单",
+      type: "agent",
+      state: "done",
+      createdMs: QUEUE_SNAPSHOT_TIME - 25000,
+      startedMs: QUEUE_SNAPSHOT_TIME - 22000,
+      finishedMs: QUEUE_SNAPSHOT_TIME - 18000,
+    },
+  ],
+};
+
+export const toAgentQueueData = (res: BrokerQueueResponse): AgentQueueData => ({
+  now: res.serverTimeMs,
+  totals: { done: res.summary.completed, failed: res.summary.errored },
+  workers: res.runners.map((runner) => ({ id: runner.id, name: runner.label })),
+  jobs: res.items.map((item) => ({
+    id: item.key,
+    name: item.title,
+    kind: item.type,
+    status: item.state,
+    enqueuedAt: item.createdMs,
+    startedAt: item.startedMs,
+    endedAt: item.finishedMs,
+    worker: item.runnerId,
+    progress: item.ratio,
+    priority: item.urgent ? "high" : "normal",
+  })),
+});

@@ -2,18 +2,29 @@
  * AiVoiceStage 视觉变体、声场氛围光与状态映射表。
  */
 import type { AiOrbState } from "../ai-orb/index.js";
-import type { AiVoiceStageVariant } from "./ai-voice-stage.types.js";
+import type { AiVoiceStageLabels, AiVoiceStageVariant } from "./ai-voice-stage.types.js";
 
 export const VOICE_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-export const VOICE_STATE_CYCLE: AiOrbState[] = ["listening", "thinking", "speaking"];
-
-export const VOICE_STATUS_COPY: Record<AiOrbState, string> = {
+export const DEFAULT_AI_VOICE_STAGE_LABELS: AiVoiceStageLabels = {
+  assistant: "实时语音助手",
   idle: "语音通话已暂停",
   listening: "正在聆听你的声音…",
   thinking: "正在组织回应思路…",
   speaking: "语音回复播放中…",
+  live: "LIVE",
+  paused: "PAUSED",
+  mute: "静音麦克风",
+  unmute: "取消静音",
+  showCaption: "显示实时字幕",
+  hideCaption: "隐藏实时字幕",
+  end: "结束语音会话",
+  ended: "语音会话已结束",
+  endedDescription: "可随时重新连线继续对话。",
+  reconnect: "重新连线",
+  speakerUser: "你",
+  speakerAssistant: "AI",
 };
 
 export const VOICE_STAGE_SURFACE: Record<AiVoiceStageVariant, string> = {

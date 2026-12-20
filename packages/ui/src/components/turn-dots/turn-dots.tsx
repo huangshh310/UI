@@ -70,12 +70,14 @@ export const TurnDots = ({
   phase,
   size = 15,
   label,
+  labels,
   className,
   style,
+  "aria-label": ariaLabelProp,
   ...props
 }: TurnDotsProps) => {
   const hidden = useDocumentHidden();
-  const ariaLabel = label ?? TURN_DOTS_PHASE_LABELS[phase];
+  const ariaLabel = ariaLabelProp ?? label ?? labels?.[phase] ?? TURN_DOTS_PHASE_LABELS[phase];
   const gap = size * 0.133;
 
   return (

@@ -7,7 +7,7 @@ import { LockInput } from "@matt-ui/ui";
 import { KeyRound, Link2, Sparkles } from "lucide-react";
 import { useState } from "react";
 
-export const LockInputInteractive = () => {
+const LockInputInteractive = () => {
   const [endpointLocked, setEndpointLocked] = useState(true);
 
   return (
@@ -46,3 +46,5 @@ export const LockInputInteractive = () => {
     </div>
   );
 };
+
+export default LockInputInteractive;

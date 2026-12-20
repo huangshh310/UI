@@ -2,6 +2,7 @@
 
 import { AiStackTrace } from "@matt-ui/ui";
 import { useState } from "react";
+import { SAMPLE_STACK_TRACE } from "./data";
 
 export default function AiStackTraceBasicDemo() {
   const [fixNote, setFixNote] = useState<string | null>(null);
@@ -19,6 +20,7 @@ export default function AiStackTraceBasicDemo() {
       </p>
 
       <AiStackTrace
+        data={SAMPLE_STACK_TRACE}
         onAskFix={({ name, message }) =>
           setFixNote(
             `已发起自动修复：${name} (${message}) — 将检查 ACCOUNTS_URL 8787 端口监听并补充降级重试`,

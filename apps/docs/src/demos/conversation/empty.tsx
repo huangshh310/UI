@@ -12,18 +12,7 @@ import {
   Message,
   MessageContent,
 } from "@matt-ui/ui";
-import {
-  ArrowUp,
-  AtSign,
-  Code2,
-  Cpu,
-  FileText,
-  GitBranch,
-  Globe,
-  RotateCcw,
-  Square,
-  Terminal,
-} from "lucide-react";
+import { ArrowUp, RotateCcw, Square } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -32,42 +21,17 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-
-interface AgentTurn {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  streaming?: boolean;
-}
-type ModeKey = "thinking" | "webSearch" | "attached";
-type AgentModes = Record<ModeKey, boolean>;
-
-const STARTERS = [
-  ["审查组件代码", "帮我审查 conversation.tsx 的滚动状态机", Code2],
-  ["拆解重构计划", "把流式对话容器拆成原语与组合两层", GitBranch],
-  ["排查构建报错", "flex-col 里设 h-72 为什么不滚动？", Terminal],
-  ["生成单测规约", "为贴底追踪与未读计数列 3 条断言", FileText],
-] as const;
-
-const REPLIES: Record<string, string> = {
-  "帮我审查 conversation.tsx 的滚动状态机":
-    '已完成审查：MutationObserver 与 ResizeObserver 已覆盖流式撑高与缩放，ConversationContent 声明 role="log" 并同步播报未读数。',
-  把流式对话容器拆成原语与组合两层:
-    "建议分三步：原语层专注滚动锚定与头尾插槽，组合层按需拼装 Message 与输入器，最后补齐双主题对比度与键盘回归用例。",
-  "flex-col 里设 h-72 为什么不滚动？":
-    "常见根因：子容器自带 flex-1 覆盖显式 height，或缺少 min-h-0 被内容撑开。移除默认 flex-1 并保留 min-h-0 overflow-y-auto 即可。",
-  "为贴底追踪与未读计数列 3 条断言":
-    "建议覆盖：初始贴底隐藏回底按钮与底边遮罩；上滚后触发 onAtBottomChange(false) 并浮现未读计数；点击按钮平滑归位并清零。",
-};
-
-const MODES = [
-  ["thinking", "深度思考", Cpu],
-  ["webSearch", "联网检索", Globe],
-  ["attached", "conversation.tsx", AtSign],
-] as const;
+import {
+  AGENT_MODES,
+  AGENT_REPLIES,
+  AGENT_STARTERS,
+  type AgentModes,
+  type AgentTurn,
+  type ModeKey,
+} from "./data";
 
 const resolveReply = (prompt: string, modes: AgentModes) => {
-  if (REPLIES[prompt]) return REPLIES[prompt];
+  if (AGENT_REPLIES[prompt]) return AGENT_REPLIES[prompt];
   const tags = [modes.thinking && "深度思考", modes.webSearch && "联网检索"]
     .filter(Boolean)
     .join(" · ");
@@ -154,7 +118,7 @@ const HeroToolbar = ({
 }: Omit<ComposerProps, "onSend"> & { canSend: boolean }) => (
   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
     <div className="flex flex-wrap items-center gap-1.5">
-      {MODES.map(([key, label, Icon]) => (
+      {AGENT_MODES.map(([key, label, Icon]) => (
         <button
           key={key}
           type="button"
@@ -294,7 +258,7 @@ export default function ConversationEmptyDemo() {
           <ConversationEmptyState badge="matt-ui · main" title="今天想一起构建什么？">
             <HeroComposer modes={chat.modes} onToggle={chat.toggle} onSend={chat.send} />
             <div className="mx-auto mt-3.5 flex w-full max-w-xl flex-wrap items-center justify-center gap-2">
-              {STARTERS.map(([label, prompt, Icon]) => (
+              {AGENT_STARTERS.map(([label, prompt, Icon]) => (
                 <button
                   key={label}
                   type="button"

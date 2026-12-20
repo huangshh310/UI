@@ -1,11 +1,11 @@
 import { Activity, Check, Pause } from "lucide-react";
 
 export const roadStates = {
-  "on-track": { text: "按计划", tone: "text-success", icon: Activity },
-  "at-risk": { text: "有风险", tone: "text-warning", icon: Activity },
-  "off-track": { text: "已偏离计划", tone: "text-destructive", icon: Activity },
-  waiting: { text: "待处理", tone: "text-info", icon: Pause },
-  done: { text: "已完成", tone: "text-info", icon: Check },
+  "on-track": { tone: "text-success", icon: Activity },
+  "at-risk": { tone: "text-warning", icon: Activity },
+  "off-track": { tone: "text-destructive", icon: Activity },
+  waiting: { tone: "text-info", icon: Pause },
+  done: { tone: "text-info", icon: Check },
 };
 
 export const agentRoadmapVariants =

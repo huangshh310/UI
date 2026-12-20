@@ -3,4 +3,6 @@
  */
 import { NoResultsSearch } from "@matt-ui/ui/catalog";
 
-export const NoResultsSearchBasic = () => <NoResultsSearch fit />;
+const NoResultsSearchBasic = () => <NoResultsSearch fit />;
+
+export default NoResultsSearchBasic;

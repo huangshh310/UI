@@ -1,7 +1,7 @@
 import { cn } from "@matt-ui/utils";
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { StreamMark } from "./collaboration-stream.mark.js";
-import type { StreamAgent } from "./collaboration-stream.types.js";
+import type { CollaborationStreamLabels, StreamAgent } from "./collaboration-stream.types.js";
 import { streamButton } from "./collaboration-stream.variants.js";
 
 interface StreamTabsProps {
@@ -9,8 +9,10 @@ interface StreamTabsProps {
   agents: readonly StreamAgent[];
   live: boolean;
   active: string | null;
+  labels: CollaborationStreamLabels;
   pick: (id: string | null) => void;
 }
+
 function useStreamEdges() {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState(0);
@@ -31,6 +33,7 @@ function useStreamEdges() {
   }, [measure]);
   return { ref, edges, measure };
 }
+
 function cycleTab(event: KeyboardEvent<HTMLButtonElement>, index: number, total: number) {
   const positions: Record<string, number> = {
     ArrowRight: (index + 1) % total,
@@ -45,8 +48,7 @@ function cycleTab(event: KeyboardEvent<HTMLButtonElement>, index: number, total:
   tab.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   tab.click();
 }
-const everyone = { id: "all", name: "所有人" },
-  self = { id: "you", name: "你" };
+
 function AgentFilter({
   agent,
   index,
@@ -86,11 +88,16 @@ function AgentFilter({
     </button>
   );
 }
+
 export function StreamTabs(props: StreamTabsProps) {
   const { ref, edges, measure } = useStreamEdges();
-  const tabs = [everyone, self, ...props.agents];
+  const tabs: StreamAgent[] = [
+    { id: "all", name: props.labels.everyone },
+    { id: "you", name: props.labels.self },
+    ...props.agents,
+  ];
   return (
-    <div className="flex min-w-0 items-center gap-3 pb-1">
+    <div data-slot="stream-tabs" className="flex min-w-0 items-center gap-3 pb-1">
       <div
         ref={ref}
         onScroll={measure}
@@ -115,7 +122,7 @@ export function StreamTabs(props: StreamTabsProps) {
       {props.live && (
         <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className="size-1.5 rounded-full bg-[oklch(from_var(--ui-info,var(--primary))_0.63_0.19_257)] motion-safe:animate-pulse" />
-          实时
+          {props.labels.live}
         </span>
       )}
     </div>

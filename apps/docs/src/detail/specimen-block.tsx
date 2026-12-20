@@ -1,11 +1,14 @@
 "use client";
 
 /**
- * 详情页中的一个示例：无框线卡片承载标题、视口宽度切换与「预览 / 代码」面板。
+ * 详情页中的一个示例：无框线卡片承载标题、视口宽度切换与「预览 / 代码」面板；
+ * 代码面板按文件分段（示例主文件、Demo 数据文件），每段可单独复制。
  */
 import { Tabs } from "@base-ui/react/tabs";
 import { useState, type ReactNode } from "react";
 import { SpecimenStage } from "@/gallery/specimen-stage";
+import type { SpecimenFile } from "@/registry/source";
+import { CopyButton } from "./copy-button";
 import { CODE_PANEL_CLASSES, TAB_CLASSES, TAB_LIST_CLASSES } from "./panel-tabs";
 import { type PreviewViewport, ViewportFrame, ViewportSwitcher } from "./viewport-preview";
 
@@ -14,7 +17,7 @@ interface SpecimenBlockProps {
   name: string;
   description: string;
   preview: ReactNode;
-  codeHtml: string;
+  files: SpecimenFile[];
   responsive?: boolean;
   compact?: boolean;
 }
@@ -54,7 +57,7 @@ export const SpecimenBlock = ({
   id,
   name,
   preview,
-  codeHtml,
+  files,
   responsive = false,
   compact = false,
 }: SpecimenBlockProps) => {
@@ -78,12 +81,17 @@ export const SpecimenBlock = ({
               {responsive ? <ViewportFrame viewport={viewport}>{preview}</ViewportFrame> : preview}
             </SpecimenStage>
           </Tabs.Panel>
-          <Tabs.Panel
-            value="code"
-            tabIndex={0}
-            className={`min-h-68 ${CODE_PANEL_CLASSES}`}
-            dangerouslySetInnerHTML={{ __html: codeHtml }}
-          />
+          <Tabs.Panel value="code" tabIndex={0} className={`min-h-68 ${CODE_PANEL_CLASSES}`}>
+            {files.map((file) => (
+              <div key={file.name}>
+                <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-1">
+                  <span className="font-mono text-[11px] text-muted-foreground">{file.name}</span>
+                  <CopyButton text={file.code} label={`复制 ${file.name}`} />
+                </div>
+                <div dangerouslySetInnerHTML={{ __html: file.html }} />
+              </div>
+            ))}
+          </Tabs.Panel>
         </div>
       </Tabs.Root>
     </section>

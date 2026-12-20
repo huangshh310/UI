@@ -8,7 +8,7 @@
 
 import { cn } from "@/lib/utils";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 export const INTRO_SURFACE_VARIANT: Record<IntroLoaderVariant, string> = {
   default: "bg-background/96 backdrop-blur-md dark:bg-card/94",
@@ -26,6 +26,13 @@ export const INTRO_PROGRESS_FILL: Record<IntroLoaderTone, string> = {
 
 export const INTRO_SKIP_BUTTON_CLASS =
   "absolute right-4 bottom-4 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/85 bg-background/90 px-3 py-1 font-mono text-[11px] font-medium text-muted-foreground shadow-xs outline-none transition-[border-color,color,background-color] duration-(--ui-duration-fast) hover:border-foreground/25 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring dark:border-white/12 dark:bg-white/6 dark:hover:border-white/25";
+
+/** 组件内部生成的默认文案 */
+export const DEFAULT_INTRO_LOADER_LABELS: IntroLoaderLabels = {
+  skip: "跳过 · ESC",
+  loading: "页面加载中",
+  progress: (current, total) => `正在加载（${current}/${total}）`,
+};
 export type IntroLoaderVariant = "default" | "minimal" | "spotlight";
 export type IntroLoaderTone = "neutral" | "signal";
 
@@ -34,14 +41,24 @@ export interface IntroGreeting {
   lang?: string;
 }
 
+/** 组件内部生成的全部文案 */
+export interface IntroLoaderLabels {
+  /** 跳过按钮文字 */
+  skip: string;
+  /** 读屏状态区域的无障碍名称 */
+  loading: string;
+  /** 读屏进度播报，参数为当前序号（从 1 开始）与总数 */
+  progress: (current: number, total: number) => string;
+}
+
 export interface IntroLoaderProps {
-  /** 轮播问候语或品牌词 */
-  greetings?: IntroGreeting[];
+  /** 轮播问候语或品牌词，由使用者提供；为空时不渲染遮罩 */
+  greetings: IntroGreeting[];
   /** 总展示时长（毫秒） */
   durationMs?: number;
   /** 是否处于播放激活状态 */
   active: boolean;
-  /** 播放完毕或用户跳过时回调 */
+  /** 播放完毕或用户跳过时回调；未提供时不渲染跳过按钮 */
   onComplete?: () => void;
   /** 是否覆盖全屏；文档演示可设 false 嵌入容器 */
   fullscreen?: boolean;
@@ -53,18 +70,13 @@ export interface IntroLoaderProps {
   tone?: IntroLoaderTone;
   /** 底部展示的品牌或版本说明 */
   subtitle?: string;
-  /** 跳过按钮文案 */
-  skipLabel?: string;
-  /** 自定义类名 */
+  /** 覆盖组件内部文案 */
+  labels?: Partial<IntroLoaderLabels>;
+  /** 根节点类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
-const DEFAULT_GREETINGS: IntroGreeting[] = [
-  { text: "你好", lang: "ZH" },
-  { text: "Hello", lang: "EN" },
-  { text: "Bonjour", lang: "FR" },
-  { text: "matt-ui", lang: "UI" },
-];
-
 const useIntroTimer = (
   active: boolean,
   durationMs: number,
@@ -158,9 +170,10 @@ interface LoaderCurtainProps {
   variant: IntroLoaderVariant;
   tone: IntroLoaderTone;
   subtitle?: string;
-  skipLabel: string;
-  onSkip: () => void;
+  labels: IntroLoaderLabels;
+  onSkip?: () => void;
   className?: string;
+  style?: CSSProperties;
 }
 
 const LoaderMeta = ({ lang, tone }: { lang?: string; tone: IntroLoaderTone }) => (
@@ -219,9 +232,10 @@ const LoaderCurtain = ({
   variant,
   tone,
   subtitle,
-  skipLabel,
+  labels,
   onSkip,
   className,
+  style,
 }: LoaderCurtainProps) => (
   <motion.div
     data-slot="intro-loader"
@@ -236,15 +250,21 @@ const LoaderCurtain = ({
       fullscreen ? "fixed inset-0 z-(--ui-z-modal)" : INTRO_INLINE_CLASS,
       className,
     )}
+    style={style}
   >
-    <output aria-label="页面加载中" data-variant={variant} className="sr-only">
-      {`正在加载（${step + 1}/${total}）`}
+    <output aria-label={labels.loading} data-variant={variant} className="sr-only">
+      {labels.progress(step + 1, total)}
     </output>
     {variant === "spotlight" && <SpotlightBeam />}
     <LoaderContent current={current} step={step} total={total} tone={tone} subtitle={subtitle} />
-    {skippable && (
-      <button type="button" onClick={onSkip} className={INTRO_SKIP_BUTTON_CLASS}>
-        {skipLabel}
+    {skippable && onSkip && (
+      <button
+        type="button"
+        data-slot="intro-loader-skip"
+        onClick={onSkip}
+        className={INTRO_SKIP_BUTTON_CLASS}
+      >
+        {labels.skip}
       </button>
     )}
   </motion.div>
@@ -266,7 +286,6 @@ const useIntroEscape = (active: boolean, skippable: boolean, onComplete?: () => 
 };
 
 const resolveIntroCore = (props: IntroLoaderProps) => ({
-  greetings: props.greetings ?? DEFAULT_GREETINGS,
   durationMs: props.durationMs ?? 2400,
   fullscreen: props.fullscreen ?? true,
   skippable: props.skippable ?? true,
@@ -275,21 +294,17 @@ const resolveIntroCore = (props: IntroLoaderProps) => ({
 const resolveIntroVisual = (props: IntroLoaderProps) => ({
   variant: props.variant ?? "default",
   tone: props.tone ?? "neutral",
-  skipLabel: props.skipLabel ?? "跳过 · ESC",
 });
 
 export const IntroLoader = (props: IntroLoaderProps) => {
   const core = resolveIntroCore(props);
   const visual = resolveIntroVisual(props);
-  const step = useIntroTimer(
-    props.active,
-    core.durationMs,
-    core.greetings.length,
-    props.onComplete,
-  );
+  const { greetings, labels: labelsProp } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_INTRO_LOADER_LABELS, ...labelsProp }), [labelsProp]);
+  const step = useIntroTimer(props.active, core.durationMs, greetings.length, props.onComplete);
   useIntroEscape(props.active, core.skippable, props.onComplete);
 
-  const current = core.greetings[step] ?? core.greetings[0];
+  const current = greetings[step] ?? greetings[0];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -298,15 +313,16 @@ export const IntroLoader = (props: IntroLoaderProps) => {
           <LoaderCurtain
             current={current}
             step={step}
-            total={core.greetings.length}
+            total={greetings.length}
             fullscreen={core.fullscreen}
             skippable={core.skippable}
             variant={visual.variant}
             tone={visual.tone}
             subtitle={props.subtitle}
-            skipLabel={visual.skipLabel}
-            onSkip={() => props.onComplete?.()}
+            labels={labels}
+            onSkip={props.onComplete}
             className={props.className}
+            style={props.style}
           />
         )}
       </AnimatePresence>

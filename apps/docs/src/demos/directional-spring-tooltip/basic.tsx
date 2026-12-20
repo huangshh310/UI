@@ -3,4 +3,6 @@
  */
 import { DirectionalSpringTooltip } from "@matt-ui/ui/catalog";
 
-export const DirectionalSpringTooltipBasic = () => <DirectionalSpringTooltip fit />;
+const DirectionalSpringTooltipBasic = () => <DirectionalSpringTooltip fit />;
+
+export default DirectionalSpringTooltipBasic;

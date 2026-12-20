@@ -3,4 +3,6 @@
  */
 import { EnvelopeAddress } from "@matt-ui/ui/catalog";
 
-export const EnvelopeAddressBasic = () => <EnvelopeAddress fit />;
+const EnvelopeAddressBasic = () => <EnvelopeAddress fit />;
+
+export default EnvelopeAddressBasic;

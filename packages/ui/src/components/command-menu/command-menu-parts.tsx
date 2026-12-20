@@ -17,6 +17,7 @@ import type {
   CommandMenuAssistantFallback,
   CommandMenuGroup,
   CommandMenuItem,
+  CommandMenuLabels,
   CommandMenuSurface,
 } from "./command-menu.types.js";
 import { commandMenuItemVariants } from "./command-menu.variants.js";
@@ -122,17 +123,19 @@ const AssistantFallbackGroup = ({
   query,
   config,
   surface,
+  labels,
   onRunFallback,
 }: {
   query: string;
   config: CommandMenuAssistantFallback;
   surface: CommandMenuSurface;
+  labels: CommandMenuLabels;
   onRunFallback: (id: string, query: string, label: string) => void;
 }) => {
   const trimmed = query.trim();
   if (!trimmed) return null;
   const id = config.id ?? "ask";
-  const label = config.label ? config.label(trimmed) : `询问助手关于 “${trimmed}”`;
+  const label = config.label ? config.label(trimmed) : labels.assistantPrompt(trimmed);
   const item: CommandMenuItem = {
     id,
     label,
@@ -141,7 +144,9 @@ const AssistantFallbackGroup = ({
   };
   return (
     <CommandGroup className="mb-1.5">
-      <CommandGroupLabel className="sr-only">{config.heading ?? "智能助手"}</CommandGroupLabel>
+      <CommandGroupLabel className="sr-only">
+        {config.heading ?? labels.assistantHeading}
+      </CommandGroupLabel>
       <CommandRow item={item} onRun={() => onRunFallback(id, trimmed, label)} surface={surface} />
     </CommandGroup>
   );
@@ -158,6 +163,7 @@ interface CommandPagesViewProps {
   groups: CommandMenuGroup[];
   query: string;
   surface: CommandMenuSurface;
+  labels: CommandMenuLabels;
   assistantFallback?: CommandMenuAssistantFallback | null;
   onRun: (item: CommandMenuItem) => void;
   onRunFallback: (id: string, query: string, label: string) => void;
@@ -174,6 +180,7 @@ export const CommandPagesView = (p: CommandPagesViewProps) => {
         {p.assistantFallback ? (
           <AssistantFallbackGroup
             config={p.assistantFallback}
+            labels={p.labels}
             onRunFallback={p.onRunFallback}
             query={p.query}
             surface={p.surface}

@@ -1,6 +1,7 @@
 {
   "name": "pagination",
   "title": "Pagination",
-  "description": "语义化分页导航，自动生成省略号区间、当前页高亮与上下页边界禁用。",
-  "categories": ["navigation"]
+  "description": "语义化分页导航，页码支持受控与非受控，自动生成省略号区间、当前页高亮与上下页边界禁用，文案可经 labels 覆盖。",
+  "categories": ["navigation"],
+  "kind": "control"
 }

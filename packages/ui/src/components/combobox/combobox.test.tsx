@@ -41,8 +41,8 @@ describe("Combobox", () => {
     expect((input as HTMLInputElement).value).toBe("Vite");
   });
 
-  it("没有匹配项时展示 emptyText", async () => {
-    render(<Combobox label="前端框架" options={FRAMEWORKS} emptyText="未找到匹配框架" />);
+  it("没有匹配项时展示 labels.empty", async () => {
+    render(<Combobox label="前端框架" options={FRAMEWORKS} labels={{ empty: "未找到匹配框架" }} />);
 
     const input = screen.getByRole("combobox", { name: "前端框架" });
     await userEvent.click(input);
@@ -163,7 +163,7 @@ describe("Combobox", () => {
         surface="classic"
         label="评审人"
         maxVisibleTags={2}
-        createLabel={(q) => `邀请 “${q}”`}
+        labels={{ create: (q) => `邀请 “${q}”` }}
         onCreate={(text) => {
           created.push(text);
           return { value: text.toLowerCase(), label: text, avatar: true as const };
@@ -183,5 +183,41 @@ describe("Combobox", () => {
     await userEvent.click(createBtn);
     expect(created).toEqual(["Alex Rivera"]);
     expect(screen.getByText("+2")).toBeTruthy();
+  });
+
+  it("受控 open 只回调变更，由外部决定面板展开", async () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const view = render(
+      <Combobox label="前端框架" options={FRAMEWORKS} open={false} onOpenChange={onOpenChange} />,
+    );
+    const input = screen.getByRole("combobox", { name: "前端框架" });
+    await userEvent.click(input);
+    await userEvent.type(input, "v");
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("option")).toBeNull();
+    view.rerender(
+      <Combobox label="前端框架" options={FRAMEWORKS} open onOpenChange={onOpenChange} />,
+    );
+    expect((await screen.findAllByRole("option")).length).toBeGreaterThan(0);
+  });
+
+  it("readOnly 时不提供清除入口且选择不改变值", async () => {
+    const onValueChange = vi.fn<(value: string | null) => void>();
+    render(
+      <Combobox
+        label="前端框架"
+        options={FRAMEWORKS}
+        defaultValue="vite"
+        readOnly
+        onValueChange={onValueChange}
+        labels={{ clear: "Clear", toggle: "Open" }}
+      />,
+    );
+    const input = screen.getByRole("combobox", { name: "前端框架" }) as HTMLInputElement;
+    expect(input.readOnly).toBe(true);
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    await userEvent.type(input, "x");
+    expect(input.value).toBe("Vite");
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });

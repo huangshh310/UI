@@ -1,6 +1,7 @@
 {
   "name": "model-selector",
   "title": "Model Selector",
-  "description": "多供应商 AI 模型与推理深度浮层选择器，支持供应商标签筛选、1-9 键帽快捷键、离散推理深度滑块与深度思考开关。",
-  "categories": ["ai"]
+  "description": "多供应商 AI 模型与推理深度浮层选择器：模型目录由使用者提供并可经 adapter 转换，支持供应商筛选、搜索、1-9 快捷键、离散推理深度滑块、受控状态与加载/空/错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

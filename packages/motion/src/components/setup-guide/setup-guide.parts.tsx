@@ -4,54 +4,68 @@ import { cn } from "@matt-ui/utils";
 import { Ban, ChevronDown, Circle, Minimize2, Maximize2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { isGroupComplete } from "./setup-guide.model.js";
-import type { SetupGroup, SetupGuideSurface, SetupTask } from "./setup-guide.types.js";
+import type { ReactNode } from "react";
+import type {
+  SetupGroup,
+  SetupGuideLabels,
+  SetupGuideSurface,
+  SetupTask,
+} from "./setup-guide.types.js";
 import { sgEditBtn } from "./setup-guide.variants.js";
 
-export const SetupHeader = ({
-  title,
-  minimized,
-  onEdit,
-  onToggleMinimize,
-  onClose,
-}: {
-  title: string;
+interface SetupHeaderProps {
+  titleId: string;
+  title: ReactNode;
   minimized: boolean;
+  labels: SetupGuideLabels;
   onEdit?: () => void;
   onToggleMinimize: () => void;
   onClose?: () => void;
-}) => (
-  <div className="flex items-center justify-between gap-2">
-    <p className="truncate text-sm font-semibold text-foreground">{title}</p>
-    <div className="flex shrink-0 items-center gap-1">
-      {onEdit && (
-        <button type="button" onClick={onEdit} className={sgEditBtn}>
-          编辑
-        </button>
-      )}
-      <button
-        type="button"
-        aria-label={minimized ? "展开引导" : "折叠引导"}
-        aria-expanded={!minimized}
-        onClick={onToggleMinimize}
-        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        {minimized ? (
-          <Maximize2 className="size-3.5" aria-hidden="true" />
-        ) : (
-          <Minimize2 className="size-3.5" aria-hidden="true" />
-        )}
+}
+
+const headerIconBtn =
+  "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+
+const SetupHeaderActions = ({
+  minimized,
+  labels,
+  onEdit,
+  onToggleMinimize,
+  onClose,
+}: Omit<SetupHeaderProps, "titleId" | "title">) => (
+  <div className="flex shrink-0 items-center gap-1">
+    {onEdit && (
+      <button type="button" onClick={onEdit} className={sgEditBtn}>
+        {labels.edit}
       </button>
-      {onClose && (
-        <button
-          type="button"
-          aria-label="关闭引导"
-          onClick={onClose}
-          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <X className="size-3.5" aria-hidden="true" />
-        </button>
+    )}
+    <button
+      type="button"
+      aria-label={minimized ? labels.expand : labels.collapse}
+      aria-expanded={!minimized}
+      onClick={onToggleMinimize}
+      className={headerIconBtn}
+    >
+      {minimized ? (
+        <Maximize2 className="size-3.5" aria-hidden="true" />
+      ) : (
+        <Minimize2 className="size-3.5" aria-hidden="true" />
       )}
-    </div>
+    </button>
+    {onClose && (
+      <button type="button" aria-label={labels.close} onClick={onClose} className={headerIconBtn}>
+        <X className="size-3.5" aria-hidden="true" />
+      </button>
+    )}
+  </div>
+);
+
+export const SetupHeader = ({ titleId, title, ...actions }: SetupHeaderProps) => (
+  <div data-slot="setup-guide-header" className="flex items-center justify-between gap-2">
+    <p id={titleId} className="m-0 truncate text-sm font-semibold text-foreground">
+      {title}
+    </p>
+    <SetupHeaderActions {...actions} />
   </div>
 );
 
@@ -125,7 +139,7 @@ const SetupTaskRow = ({
   reducedMotion: boolean;
   onToggle: () => void;
 }) => (
-  <li>
+  <li data-slot="setup-guide-task">
     <button
       type="button"
       disabled={locked}

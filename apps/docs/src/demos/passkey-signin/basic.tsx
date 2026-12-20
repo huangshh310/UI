@@ -3,4 +3,6 @@
  */
 import { PasskeySignin } from "@matt-ui/ui/catalog";
 
-export const PasskeySigninBasic = () => <PasskeySignin fit />;
+const PasskeySigninBasic = () => <PasskeySignin fit />;
+
+export default PasskeySigninBasic;

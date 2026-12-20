@@ -9,28 +9,7 @@ import { Trace } from "@matt-ui/ui";
 import type { TraceNode, TraceStatus } from "@matt-ui/ui";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-
-const BUILD_LOG = (
-  <div className="rounded-lg border border-solid border-border/70 bg-secondary/40 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
-    <p>▸ vite build --mode production</p>
-    <p>✓ 1,284 modules transformed in 6.2s</p>
-    <p>dist/assets/index-8f3a.js · 142.6 kB · gzip 46.1 kB</p>
-  </div>
-);
-
-const FAILED_LOG = (
-  <div className="rounded-lg border border-solid border-destructive/25 bg-destructive/6 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed">
-    <p className="text-destructive">✕ api-contract › 订单列表分页 › 响应缺少 total 字段</p>
-    <p className="text-muted-foreground">at packages/api/tests/contract/orders.test.ts:42</p>
-    <p className="text-muted-foreground">1 failed · 96 passed · 耗时 11.4s</p>
-  </div>
-);
-
-const PASS_LOG = (
-  <div className="rounded-lg border border-solid border-success/25 bg-success/8 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
-    <p className="text-success">✓ 97 passed · 0 failed · 耗时 9.7s</p>
-  </div>
-);
+import { BUILD_LOG, FAILED_LOG, PASS_LOG } from "./data";
 
 const RetryButton = ({ onRetry }: { onRetry: () => void }) => (
   <button
@@ -78,7 +57,7 @@ export default function CiPipelineDemo() {
         <span className="font-mono text-[10px] text-muted-foreground">commit 9f2c1d</span>
       </div>
       <div className="rounded-2xl border border-solid border-border/80 bg-card p-2">
-        <Trace nodes={nodes} defaultExpanded={["test"]} ariaLabel="CI 流水线步骤" />
+        <Trace data={nodes} defaultExpanded={["test"]} aria-label="CI 流水线步骤" />
       </div>
     </div>
   );

@@ -17,12 +17,14 @@ const useListScroll = (index: number, newest?: string) => {
       return;
     }
     const bounds = el.getBoundingClientRect();
-    const row = el.children[index]!.getBoundingClientRect();
+    const row = el.children[index]?.getBoundingClientRect();
+    if (!row) return;
     if (row.top < bounds.top) el.scrollTop += row.top - bounds.top;
     else if (row.bottom > bounds.bottom) el.scrollTop += row.bottom - bounds.bottom;
   }, [index, newest]);
   const onScroll = () => {
-    const el = ref.current!;
+    const el = ref.current;
+    if (!el) return;
     following.current = el.scrollHeight - el.clientHeight - el.scrollTop <= 2;
   };
   return { ref, onScroll };
@@ -43,7 +45,17 @@ const moveIndex = (key: string, index: number, last: number) => {
   }
 };
 
-const usePreview = () => {
+interface UsePreviewOptions {
+  pinnedEntryId?: string;
+  defaultPinnedEntryId?: string;
+  onPinnedEntryChange?: (id: string | undefined) => void;
+}
+
+const usePreview = ({
+  pinnedEntryId,
+  defaultPinnedEntryId,
+  onPinnedEntryChange,
+}: UsePreviewOptions) => {
   const popup = useRef<HTMLDivElement>(null);
   const attachPopup = (element: HTMLDivElement | null) => {
     popup.current = element;
@@ -55,8 +67,14 @@ const usePreview = () => {
     return true;
   };
   const [hover, setHover] = useState<string>();
-  const [pinned, setPinned] = useState<string>();
+  const [innerPinned, setInnerPinned] = useState<string | undefined>(defaultPinnedEntryId);
   const [dismissed, setDismissed] = useState(false);
+  const pinned = pinnedEntryId !== undefined ? pinnedEntryId : innerPinned;
+
+  const setPinned = (next: string | undefined) => {
+    if (pinnedEntryId === undefined) setInnerPinned(next);
+    onPinnedEntryChange?.(next);
+  };
   const dismiss = () => {
     setPinned(undefined);
     setDismissed(true);
@@ -80,7 +98,11 @@ const usePreview = () => {
   return { attachPopup, pagePopup, hover, pinned, dismissed, dismiss, highlight, release, toggle };
 };
 
-const useListKeys = (entries: readonly ContextEntry[], preview: ReturnType<typeof usePreview>) => {
+const useListKeys = (
+  entries: readonly ContextEntry[],
+  preview: ReturnType<typeof usePreview>,
+  onEntrySelect?: (entry: ContextEntry) => void,
+) => {
   const [cursor, setCursor] = useState<string>();
   const index = cursor === undefined ? -1 : entries.findIndex((entry) => entry.id === cursor);
   const scroll = useListScroll(index, entries.at(-1)?.id);
@@ -88,6 +110,7 @@ const useListKeys = (entries: readonly ContextEntry[], preview: ReturnType<typeo
     scroll.ref.current?.focus({ preventScroll: true });
     setCursor(entry.id);
     preview.toggle(entry);
+    onEntrySelect?.(entry);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const next = moveIndex(event.key, index, entries.length - 1);
@@ -111,13 +134,23 @@ const useListKeys = (entries: readonly ContextEntry[], preview: ReturnType<typeo
   return { index, select, handlers: { ...scroll, onKeyDown, onFocus, onBlur } };
 };
 
-export const useContextCompaction = (entries: readonly ContextEntry[]) => {
+export interface UseContextCompactionOptions extends UsePreviewOptions {
+  onEntrySelect?: (entry: ContextEntry) => void;
+}
+
+export const useContextCompaction = (
+  entries: readonly ContextEntry[],
+  options: UseContextCompactionOptions = {},
+) => {
   const prefix = useId();
-  const preview = usePreview();
-  const { index, select, handlers } = useListKeys(entries, preview);
+  const preview = usePreview(options);
+  const { index, select, handlers } = useListKeys(entries, preview, options.onEntrySelect);
   const [legend, setLegend] = useState<ContextEntryKind>();
-  const active = preview.pinned ?? preview.hover ?? entries[index]?.id;
-  if (active !== undefined && !entries.some((entry) => entry.id === active)) preview.release();
+  const rawActive = preview.pinned ?? preview.hover ?? entries[index]?.id;
+  const active =
+    rawActive !== undefined && entries.some((entry) => entry.id === rawActive)
+      ? rawActive
+      : undefined;
   const optionId = (i: number) => `${prefix}-${i}`;
   const matches = (entry: ContextEntry) =>
     legend

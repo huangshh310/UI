@@ -1,4 +1,46 @@
-import type { ContextMapBlock, ContextMapCompaction, ContextMapView } from "./context-map.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type {
+  ContextMapBlock,
+  ContextMapCompaction,
+  ContextMapLabels,
+  ContextMapView,
+} from "./context-map.types.js";
+
+export interface ContextMapDisplay {
+  labels: ContextMapLabels;
+  formatValue: (tokens: number) => string;
+}
+
+export const DEFAULT_CONTEXT_MAP_LABELS: ContextMapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "上下文",
+  usageAria: "上下文占用",
+  treemapAria: "上下文占用图",
+  viewBefore: "合并前",
+  viewAfter: "合并后",
+  freeLabel: "空闲",
+  freeKind: "可用空间",
+  outcomeKept: "已保留",
+  outcomeSummarized: "已汇总",
+  outcomeRemoved: "已移除",
+  statKept: (count) => `保留 ${count} 项`,
+  statSummarized: (count) => `汇总 ${count} 项`,
+  statRemoved: (count) => `移除 ${count} 项`,
+  saved: (tokens) => `已节省 ${tokens}`,
+  notCompacted: "尚未压缩，压缩后可在此对比前后用量。",
+  tokensUsage: (amount, percentage) => `${amount} tokens · ${percentage}%`,
+  tileAria: (label, amount, category, percentage, kind) =>
+    `${label} ${amount} · ${category}，${percentage}%${kind ? `，${kind}` : ""}`,
+  kinds: {
+    system: "系统提示",
+    tools: "工具",
+    memory: "记忆",
+    file: "文件",
+    chat: "对话",
+    result: "工具结果",
+    summary: "摘要",
+  },
+};
 
 export interface TreemapRect {
   x: number;
@@ -49,7 +91,7 @@ export const compactionSaved = (compaction: ContextMapCompaction): number =>
   compaction.saved ??
   Math.max(0, sumContextTokens(compaction.before) - sumContextTokens(compaction.after));
 
-export const formatContextTokens = (tokens: number): string => {
+export const formatContextMapTokens = (tokens: number): string => {
   if (tokens < 1000) return String(tokens);
   const thousands = tokens / 1000;
   return `${Number(thousands.toFixed(thousands >= 100 ? 0 : 1))}k`;

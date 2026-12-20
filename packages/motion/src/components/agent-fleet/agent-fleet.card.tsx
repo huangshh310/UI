@@ -1,15 +1,22 @@
 import { cn } from "@matt-ui/utils";
 import { Bot, Clock3 } from "lucide-react";
-import { fleetDuration, fleetProgress, type FleetSummary } from "./agent-fleet.model.js";
-import type { AgentFleetProps, FleetAgent } from "./agent-fleet.types.js";
-import { fleetCard, fleetStates, fleetTile } from "./agent-fleet.variants.js";
+import {
+  fleetDuration,
+  fleetProgress,
+  fleetStateLabel,
+  type FleetSummary,
+} from "./agent-fleet.model.js";
 import { FleetTasks } from "./agent-fleet.tasks.js";
+import type { AgentFleetBaseProps, AgentFleetLabels, FleetAgent } from "./agent-fleet.types.js";
+import { fleetCard, fleetStates, fleetTile } from "./agent-fleet.variants.js";
 
-export interface FleetView extends Pick<AgentFleetProps, "onSelect" | "onResolve"> {
+export interface FleetView extends Pick<AgentFleetBaseProps, "onSelect" | "onResolve"> {
   clock: number;
-  formatCost: (cost: number) => string;
+  formatValue: (cost: number) => string;
+  labels: AgentFleetLabels;
 }
-function FleetProgress({ stats }: { stats: FleetSummary }) {
+
+function FleetProgress({ stats, labels }: { stats: FleetSummary; labels: AgentFleetLabels }) {
   if (!stats.count) return null;
   return (
     <span className="flex min-w-0 items-center gap-1 truncate">
@@ -26,17 +33,19 @@ function FleetProgress({ stats }: { stats: FleetSummary }) {
             stroke="currentColor"
             strokeWidth="4"
             pathLength="1"
-            strokeDasharray={stats.done / stats.count + " 1"}
+            strokeDasharray={`${stats.done / stats.count} 1`}
             transform="rotate(-90 6 6)"
           />
         </svg>
       )}
-      <span className="truncate">{fleetProgress(stats)}</span>
+      <span className="truncate">{fleetProgress(stats, labels)}</span>
     </span>
   );
 }
-function FleetIdentity({ agent }: { agent: FleetAgent }) {
-  const { label, icon: Icon, tone } = fleetStates[agent.status];
+
+function FleetIdentity({ agent, labels }: { agent: FleetAgent; labels: AgentFleetLabels }) {
+  const { icon: Icon, tone } = fleetStates[agent.status];
+  const label = fleetStateLabel(agent.status, labels);
   return (
     <span className="flex w-full items-start gap-2">
       <span aria-hidden className={cn(fleetTile, "mt-0.5 size-5 [&_svg]:size-3.5")}>
@@ -68,6 +77,7 @@ function FleetIdentity({ agent }: { agent: FleetAgent }) {
     </span>
   );
 }
+
 function FleetTaskLine({ agent }: { agent: FleetAgent }) {
   return (
     <span className="flex w-full items-center gap-1.5 text-card-foreground/80">
@@ -89,6 +99,7 @@ function FleetTaskLine({ agent }: { agent: FleetAgent }) {
     </span>
   );
 }
+
 function FleetCost({ agent, view, cost }: { agent: FleetAgent; view: FleetView; cost: number }) {
   const end =
     agent.ended ??
@@ -97,11 +108,12 @@ function FleetCost({ agent, view, cost }: { agent: FleetAgent; view: FleetView; 
     agent.started !== undefined && end !== undefined ? fleetDuration(end - agent.started) : null;
   return (
     <span className="min-w-0 truncate tabular-nums">
-      <span className="font-medium text-card-foreground">{view.formatCost(cost)}</span>
-      {elapsed && " · " + elapsed}
+      <span className="font-medium text-card-foreground">{view.formatValue(cost)}</span>
+      {elapsed && ` · ${elapsed}`}
     </span>
   );
 }
+
 export function FleetContent({
   agent,
   view,
@@ -117,41 +129,61 @@ export function FleetContent({
 }) {
   return (
     <>
-      <FleetIdentity agent={agent} />
+      <FleetIdentity agent={agent} labels={view.labels} />
       <FleetTaskLine agent={agent} />
       <span className="flex h-5 w-full items-center justify-between gap-1 whitespace-nowrap text-[11px] text-muted-foreground">
-        {stats && <FleetProgress stats={stats} />}
+        {stats && <FleetProgress stats={stats} labels={view.labels} />}
         <FleetCost agent={agent} view={view} cost={cost} />
         {shortcut ? (
           <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 font-medium text-foreground shadow-xs">
             {shortcut}
           </span>
         ) : (
-          !stats && !!agent.steps?.length && <span>{agent.steps.length} 项任务</span>
+          !stats &&
+          !!agent.steps?.length && <span>{view.labels.stepCount(agent.steps.length)}</span>
         )}
       </span>
     </>
   );
 }
+
 export function FleetChild({ agent, view }: { agent: FleetAgent; view: FleetView }) {
   const needsAction = agent.status === "waiting" || agent.status === "failed";
   const shortcut =
-    needsAction && view.onResolve ? (agent.status === "waiting" ? "答复" : "处理") : undefined;
+    needsAction && view.onResolve
+      ? agent.status === "waiting"
+        ? view.labels.shortcutWaiting
+        : view.labels.shortcutFailed
+      : undefined;
   const hasDialog = needsAction || !!agent.steps?.length;
   const content = (
     <FleetContent agent={agent} view={view} shortcut={shortcut} cost={agent.cost ?? 0} />
   );
   if (hasDialog)
     return (
-      <FleetTasks agent={agent} onSelect={view.onSelect} onResolve={view.onResolve}>
+      <FleetTasks
+        agent={agent}
+        labels={view.labels}
+        onSelect={view.onSelect}
+        onResolve={view.onResolve}
+      >
         {content}
       </FleetTasks>
     );
   if (view.onSelect)
     return (
-      <button type="button" className={fleetCard} onClick={() => view.onSelect?.(agent)}>
+      <button
+        type="button"
+        data-slot="agent-fleet-node"
+        className={fleetCard}
+        onClick={() => view.onSelect?.(agent)}
+      >
         {content}
       </button>
     );
-  return <div className={fleetCard}>{content}</div>;
+  return (
+    <div data-slot="agent-fleet-node" className={fleetCard}>
+      {content}
+    </div>
+  );
 }

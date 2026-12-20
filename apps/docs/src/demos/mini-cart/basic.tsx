@@ -3,4 +3,6 @@
  */
 import { MiniCart } from "@matt-ui/ui/catalog";
 
-export const MiniCartBasic = () => <MiniCart fit />;
+const MiniCartBasic = () => <MiniCart fit />;
+
+export default MiniCartBasic;

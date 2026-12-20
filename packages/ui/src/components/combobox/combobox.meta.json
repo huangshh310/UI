@@ -2,5 +2,6 @@
   "name": "combobox",
   "title": "Combobox",
   "description": "可搜索组合选择器，支持单选与多选芯片、命中高亮、一键清空及远程异步加载态。",
+  "kind": "form",
   "categories": ["forms"]
 }

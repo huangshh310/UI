@@ -22,6 +22,13 @@ import {
   useState,
 } from "react";
 
+/** 默认文案 */
+export const DEFAULT_CONVERSATION_LABELS: ConversationLabels = {
+  emptyTitle: "今天想一起构建什么？",
+  scrollToBottom: "回到底部",
+  scrollToBottomUnread: (label, count) => `${label}（${count} 条新消息）`,
+};
+
 export const CONVERSATION_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
@@ -136,12 +143,24 @@ export type ConversationEmptyStateSize = "sm" | "md" | "lg";
 export type ConversationEmptyStateAlign = "center" | "left";
 export type ConversationScrollButtonVariant = "pill" | "icon";
 
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface ConversationLabels {
+  /** ConversationEmptyState 未传 title 时的欢迎标题 */
+  emptyTitle: string;
+  /** 回到底部按钮的文字与无障碍名称 */
+  scrollToBottom: string;
+  /** 存在未读时回到底部按钮的无障碍名称 */
+  scrollToBottomUnread: (label: string, count: number) => string;
+}
+
 export interface ConversationContextValue {
   isAtBottom: boolean;
   isAtTop: boolean;
   isScrollable: boolean;
   unreadCount: number;
   scrollToBottom: (behavior?: ScrollBehavior) => void;
+  /** 已合并默认值的文案 */
+  labels: ConversationLabels;
 }
 
 export interface ConversationProps extends ComponentProps<"div"> {
@@ -159,6 +178,8 @@ export interface ConversationProps extends ComponentProps<"div"> {
   header?: ReactNode;
   /** 固定在滚动视口底部的尾部插槽（如对话输入栏或快捷追问条） */
   footer?: ReactNode;
+  /** 覆盖组件内部文案，经上下文传给空状态与回到底部按钮 */
+  labels?: Partial<ConversationLabels>;
   /** 贴底状态变化回调 */
   onAtBottomChange?: (atBottom: boolean) => void;
 }
@@ -173,7 +194,7 @@ export interface ConversationEmptyStateProps extends Omit<ComponentProps<"div">,
   icon?: ReactNode;
   /** 可选顶部细小眉标（如当前模型或工作区分支） */
   badge?: ReactNode;
-  /** 欢迎主标题 */
+  /** 欢迎主标题，默认取 labels.emptyTitle */
   title?: ReactNode;
   /** 可选辅助引导说明 */
   description?: ReactNode;
@@ -186,8 +207,8 @@ export interface ConversationEmptyStateProps extends Omit<ComponentProps<"div">,
 export interface ConversationScrollButtonProps extends ComponentProps<"button"> {
   /** 按钮外观：pill 胶囊文案按钮、icon 极简圆形悬浮按钮，默认 pill */
   variant?: ConversationScrollButtonVariant;
-  /** 按钮文案，默认「回到底部」 */
-  label?: string;
+  /** 覆盖按钮文案；未传的键取所在 Conversation 的 labels */
+  labels?: Partial<Pick<ConversationLabels, "scrollToBottom" | "scrollToBottomUnread">>;
   /** 强制展示开关（用于受控预览），未传时仅在离开底部后显示 */
   forceVisible?: boolean;
 }
@@ -424,36 +445,66 @@ const ConversationCtx = createContext<ConversationContextValue>({
   isScrollable: false,
   unreadCount: 0,
   scrollToBottom: () => {},
+  labels: DEFAULT_CONVERSATION_LABELS,
 });
 
 export const useConversation = () => useContext(ConversationCtx);
 
-export const Conversation = ({
-  variant = "minimal",
-  fadeEdges = false,
+const useConversationState = ({
   bottomThreshold = 36,
   autoScrollOnMount = true,
   unreadCount = 0,
+  labels,
+  onAtBottomChange,
+}: Pick<
+  ConversationProps,
+  "bottomThreshold" | "autoScrollOnMount" | "unreadCount" | "labels" | "onAtBottomChange"
+>) => {
+  const stick = useStickToBottom(bottomThreshold, autoScrollOnMount, onAtBottomChange);
+  const { isAtBottom, isAtTop, isScrollable, scrollToBottom } = stick;
+  const mergedLabels = useMemo(() => ({ ...DEFAULT_CONVERSATION_LABELS, ...labels }), [labels]);
+  const ctxValue = useMemo(
+    () => ({
+      isAtBottom,
+      isAtTop,
+      isScrollable,
+      unreadCount,
+      scrollToBottom,
+      labels: mergedLabels,
+    }),
+    [isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom, mergedLabels],
+  );
+  return { stick, ctxValue };
+};
+
+export const Conversation = ({
+  variant = "minimal",
+  fadeEdges = false,
+  bottomThreshold,
+  autoScrollOnMount,
+  unreadCount,
   header,
   footer,
+  labels,
   onAtBottomChange,
   className,
   children,
   ...props
 }: ConversationProps) => {
-  const stick = useStickToBottom(bottomThreshold, autoScrollOnMount, onAtBottomChange);
-  const { isAtBottom, isAtTop, isScrollable, scrollToBottom } = stick;
-  const ctxValue = useMemo(
-    () => ({ isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom }),
-    [isAtBottom, isAtTop, isScrollable, unreadCount, scrollToBottom],
-  );
+  const { stick, ctxValue } = useConversationState({
+    bottomThreshold,
+    autoScrollOnMount,
+    unreadCount,
+    labels,
+    onAtBottomChange,
+  });
 
   return (
     <ConversationCtx.Provider value={ctxValue}>
       <div
         data-slot="conversation"
         data-variant={variant}
-        data-at-bottom={String(isAtBottom)}
+        data-at-bottom={String(stick.isAtBottom)}
         className={cn(conversationRootVariants({ variant }), className)}
         {...props}
       >
@@ -463,9 +514,9 @@ export const Conversation = ({
           contentRef={stick.contentRef}
           fadeEdges={fadeEdges}
           variant={variant}
-          isScrollable={isScrollable}
-          isAtTop={isAtTop}
-          isAtBottom={isAtBottom}
+          isScrollable={stick.isScrollable}
+          isAtTop={stick.isAtTop}
+          isAtBottom={stick.isAtBottom}
           onScroll={stick.handleScroll}
         >
           {children}
@@ -495,40 +546,43 @@ export const ConversationContent = ({
 export const ConversationEmptyState = ({
   icon,
   badge,
-  title = "今天想一起构建什么？",
+  title,
   description,
   size = "md",
   align = "center",
   className,
   children,
   ...props
-}: ConversationEmptyStateProps) => (
-  <div
-    data-slot="conversation-empty-state"
-    data-align={align}
-    className={cn(conversationEmptyVariants({ size, align }), className)}
-    {...props}
-  >
-    {icon && (
-      <span className="inline-flex size-10 items-center justify-center rounded-xl border border-solid border-border bg-card text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.06]">
-        {icon}
-      </span>
-    )}
-    {badge && (
-      <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-wide text-muted-foreground">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
-        <span>{badge}</span>
-      </span>
-    )}
-    <div className={cn("flex max-w-lg flex-col gap-1.5", align === "center" && "items-center")}>
-      <p className={conversationEmptyTitleVariants({ size })}>{title}</p>
-      {description && (
-        <p className="m-0 text-[13.5px] leading-relaxed text-muted-foreground">{description}</p>
+}: ConversationEmptyStateProps) => {
+  const { labels } = useConversation();
+  return (
+    <div
+      data-slot="conversation-empty-state"
+      data-align={align}
+      className={cn(conversationEmptyVariants({ size, align }), className)}
+      {...props}
+    >
+      {icon && (
+        <span className="inline-flex size-10 items-center justify-center rounded-xl border border-solid border-border bg-card text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.06]">
+          {icon}
+        </span>
       )}
+      {badge && (
+        <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium tracking-wide text-muted-foreground">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+          <span>{badge}</span>
+        </span>
+      )}
+      <div className={cn("flex max-w-lg flex-col gap-1.5", align === "center" && "items-center")}>
+        <p className={conversationEmptyTitleVariants({ size })}>{title ?? labels.emptyTitle}</p>
+        {description && (
+          <p className="m-0 text-[13.5px] leading-relaxed text-muted-foreground">{description}</p>
+        )}
+      </div>
+      {children && <div className="mt-4 w-full">{children}</div>}
     </div>
-    {children && <div className="mt-4 w-full">{children}</div>}
-  </div>
-);
+  );
+};
 
 const UnreadBadge = ({ count, floating }: { count: number; floating?: boolean }) =>
   count > 0 ? (
@@ -545,23 +599,28 @@ const UnreadBadge = ({ count, floating }: { count: number; floating?: boolean })
 
 export const ConversationScrollButton = ({
   variant = "pill",
-  label = "回到底部",
+  labels,
   forceVisible = false,
   className,
   onClick,
   ...props
 }: ConversationScrollButtonProps) => {
-  const { isAtBottom, unreadCount, scrollToBottom } = useConversation();
+  const ctx = useConversation();
+  const { isAtBottom, unreadCount, scrollToBottom } = ctx;
   if (isAtBottom && !forceVisible) return null;
 
-  const ariaLabel = unreadCount > 0 ? `${label}（${unreadCount} 条新消息）` : label;
+  const text = { ...ctx.labels, ...labels };
+  const label = text.scrollToBottom;
+  const ariaLabel = unreadCount > 0 ? text.scrollToBottomUnread(label, unreadCount) : label;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-4">
+    <div
+      data-slot="conversation-scroll-button-dock"
+      className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-4"
+    >
       <div className="relative inline-flex">
         <button
           type="button"
-          aria-label={ariaLabel}
           data-slot="conversation-scroll-button"
           data-variant={variant}
           onClick={(event) => {
@@ -571,10 +630,11 @@ export const ConversationScrollButton = ({
           className={cn(conversationScrollButtonVariants({ variant }), className)}
           {...props}
         >
+          <span className="sr-only">{ariaLabel}</span>
           <ArrowDown aria-hidden="true" className="size-3.5 text-foreground" />
           {variant === "pill" && (
             <>
-              <span>{label}</span>
+              <span aria-hidden="true">{label}</span>
               <UnreadBadge count={unreadCount} />
             </>
           )}

@@ -3,6 +3,7 @@ export type {
   ModelPickerAlign,
   ModelPickerEffort,
   ModelPickerGroupLayout,
+  ModelPickerLabels,
   ModelPickerProps,
   ModelPickerSide,
   ModelPickerSurface,

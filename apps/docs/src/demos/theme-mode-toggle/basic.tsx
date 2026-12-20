@@ -3,4 +3,6 @@
  */
 import { ThemeModeToggle } from "@matt-ui/ui/catalog";
 
-export const ThemeModeToggleBasic = () => <ThemeModeToggle fit />;
+const ThemeModeToggleBasic = () => <ThemeModeToggle fit />;
+
+export default ThemeModeToggleBasic;

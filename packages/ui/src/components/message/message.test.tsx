@@ -238,4 +238,69 @@ describe("MessageReceipt", () => {
     );
     expect(screen.getByText("已读")).toBeTruthy();
   });
+
+  it("labels 覆盖状态、重试、编辑、分支与回执文案，未覆盖项保留默认", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const onSave = vi.fn<(text: string) => void>();
+    const { rerender } = render(
+      <Message
+        from="assistant"
+        status="error"
+        onRetry={onRetry}
+        labels={{ error: "Generation failed", retry: "Retry" }}
+      >
+        <MessageContent>回复</MessageContent>
+      </Message>,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Generation failed");
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Message from="assistant" status="error">
+        <MessageContent>回复</MessageContent>
+      </Message>,
+    );
+    // 未提供 onRetry 时不渲染重试入口
+    expect(screen.queryByRole("button", { name: "重试生成" })).toBeNull();
+
+    rerender(
+      <Message
+        from="user"
+        labels={{
+          save: "Save",
+          cancel: "Cancel",
+          editField: "Edit message",
+          receipt: { read: "Seen" },
+          edited: "edited",
+        }}
+      >
+        <MessageEditForm defaultValue="你好" onSave={onSave} onCancel={() => {}} />
+        <MessageReceipt status="read" edited />
+      </Message>,
+    );
+    expect(screen.getByRole("textbox", { name: "Edit message" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith("你好");
+    expect(screen.getByText("Seen")).toBeTruthy();
+    expect(screen.getByText(/edited/)).toBeTruthy();
+  });
+
+  it("分支切换按钮使用 labels 中的无障碍名称", () => {
+    render(
+      <Message from="assistant" labels={{ previousBranch: "Previous", nextBranch: "Next" }}>
+        <MessageBranch>
+          <MessageBranchContent>
+            <span>A</span>
+            <span>B</span>
+          </MessageBranchContent>
+          <MessageBranchSelector />
+        </MessageBranch>
+      </Message>,
+    );
+    expect(screen.getByRole("button", { name: "Previous" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
+  });
 });

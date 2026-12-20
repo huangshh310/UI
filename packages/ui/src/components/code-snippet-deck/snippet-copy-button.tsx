@@ -6,7 +6,7 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { CodeSnippetDeckVariant } from "./code-snippet-deck.types.js";
+import type { CodeSnippetDeckLabels, CodeSnippetDeckVariant } from "./code-snippet-deck.types.js";
 
 /** 「已复制」反馈的持续时间 */
 const FEEDBACK_MS = 1600;
@@ -20,15 +20,7 @@ const copyButtonClass = (isTerminal: boolean, copied: boolean) =>
     copied && (isTerminal ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400"),
   );
 
-export const SnippetCopyButton = ({
-  text,
-  variant,
-  onCopied,
-}: {
-  text: string;
-  variant: CodeSnippetDeckVariant;
-  onCopied?: () => void;
-}) => {
+const useCopyStatus = (text: string, onCopied?: () => void) => {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -54,10 +46,26 @@ export const SnippetCopyButton = ({
     }, FEEDBACK_MS);
   };
 
+  return { copied, copy };
+};
+
+export const SnippetCopyButton = ({
+  text,
+  variant,
+  labels,
+  onCopied,
+}: {
+  text: string;
+  variant: CodeSnippetDeckVariant;
+  labels: CodeSnippetDeckLabels;
+  onCopied?: () => void;
+}) => {
+  const { copied, copy } = useCopyStatus(text, onCopied);
+
   return (
     <button
       type="button"
-      aria-label="Copy code"
+      aria-label={labels.copy}
       onClick={copy}
       className={copyButtonClass(variant === "terminal", copied)}
     >
@@ -67,7 +75,7 @@ export const SnippetCopyButton = ({
         <Copy aria-hidden="true" className="size-3.5" />
       )}
       <span aria-live="polite" className="sr-only">
-        {copied ? "Copied" : ""}
+        {copied ? labels.copied : ""}
       </span>
     </button>
   );

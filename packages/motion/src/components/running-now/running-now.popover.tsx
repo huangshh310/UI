@@ -1,5 +1,6 @@
 "use client";
 
+import { DataState, type DataStatus, type DataStatusProps } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { ChevronRight, ClipboardList } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
@@ -99,6 +100,8 @@ export function TriggerSummary({ counts, labels }: { counts: TaskCounts; labels:
 
 export interface PopoverProps {
   id: string;
+  status: DataStatus;
+  stateProps: Omit<DataStatusProps, "status">;
   headingId: string;
   align: "start" | "end";
   tasks: readonly RunningTask[];
@@ -116,25 +119,21 @@ function PopoverTaskList(
   const { tasks, labels, onPause, onResume, onOpen } = props;
   return (
     <ul
+      data-slot="running-now-list"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 列表容器支持键盘滚动浏览超长后台任务清单
       tabIndex={0}
       className={rnListFrame}
     >
-      {tasks.length === 0 ? (
-        <li className="px-3.5 py-6 text-center text-xs text-muted-foreground">{labels.idle}</li>
-      ) : (
-        tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            labels={labels}
-            onPause={onPause}
-            onResume={onResume}
-            onOpen={onOpen}
-            onSelect={(taskId) => onOpen?.(taskId)}
-          />
-        ))
-      )}
+      {tasks.map((task) => (
+        <TaskRow
+          key={task.id}
+          task={task}
+          labels={labels}
+          onPause={onPause}
+          onResume={onResume}
+          onOpen={onOpen}
+        />
+      ))}
     </ul>
   );
 }
@@ -163,7 +162,7 @@ function useViewportShift(panelRef: RefObject<HTMLDialogElement | null>) {
 }
 
 export function RunningNowPopover(props: PopoverProps) {
-  const { id, headingId, align, tasks, labels, panelRef, onOpenAll } = props;
+  const { id, headingId, align, tasks, labels, panelRef, onOpenAll, status, stateProps } = props;
   const alignCls = align === "start" ? "start-0 end-auto" : "end-0 start-auto";
   const shiftX = useViewportShift(panelRef);
 
@@ -172,27 +171,37 @@ export function RunningNowPopover(props: PopoverProps) {
       id={id}
       ref={panelRef}
       open
+      data-slot="running-now-popover"
       aria-labelledby={headingId}
       style={shiftX !== 0 ? { transform: `translateX(${shiftX}px)` } : undefined}
       className={cn(rnPopover, alignCls)}
     >
-      <div className={rnHeader}>
+      <div data-slot="running-now-header" className={rnHeader}>
         <p id={headingId} className={rnHeading}>
           {labels.heading}
-          <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
-            {tasks.length}
-          </span>
+          {status === "success" && (
+            <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
+              {tasks.length}
+            </span>
+          )}
         </p>
       </div>
-      <PopoverTaskList
-        tasks={tasks}
-        labels={labels}
-        onPause={props.onPause}
-        onResume={props.onResume}
-        onOpen={props.onOpen}
-      />
+      <DataState status={status} labels={labels} skeletonRows={3} className="p-2" {...stateProps}>
+        <PopoverTaskList
+          tasks={tasks}
+          labels={labels}
+          onPause={props.onPause}
+          onResume={props.onResume}
+          onOpen={props.onOpen}
+        />
+      </DataState>
       {onOpenAll && (
-        <button type="button" onClick={onOpenAll} className={rnFooterBtn}>
+        <button
+          type="button"
+          data-slot="running-now-open-all"
+          onClick={onOpenAll}
+          className={rnFooterBtn}
+        >
           <span className="inline-flex items-center gap-2">
             <ClipboardList size={14} aria-hidden="true" className="text-muted-foreground" />
             <span>{labels.openAll}</span>

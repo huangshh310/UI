@@ -3,4 +3,6 @@
  */
 import { GuidedSpotlight } from "@matt-ui/ui/catalog";
 
-export const GuidedSpotlightBasic = () => <GuidedSpotlight fit />;
+const GuidedSpotlightBasic = () => <GuidedSpotlight fit />;
+
+export default GuidedSpotlightBasic;

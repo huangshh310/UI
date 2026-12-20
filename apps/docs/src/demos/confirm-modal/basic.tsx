@@ -3,4 +3,6 @@
  */
 import { ConfirmModal } from "@matt-ui/ui/catalog";
 
-export const ConfirmModalBasic = () => <ConfirmModal fit />;
+const ConfirmModalBasic = () => <ConfirmModal fit />;
+
+export default ConfirmModalBasic;

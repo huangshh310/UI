@@ -3,4 +3,6 @@
  */
 import { RangeSliderBubble } from "@matt-ui/ui/catalog";
 
-export const RangeSliderBubbleBasic = () => <RangeSliderBubble fit />;
+const RangeSliderBubbleBasic = () => <RangeSliderBubble fit />;
+
+export default RangeSliderBubbleBasic;

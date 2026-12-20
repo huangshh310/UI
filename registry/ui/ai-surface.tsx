@@ -26,7 +26,15 @@ import { SpringSelect } from "@/components/ui/spring-select";
 import { Tabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type ComponentType, type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 
 export const surfaceRootVariants = cva("flex w-full min-w-0 flex-col gap-3.5 text-foreground", {
   variants: {
@@ -207,6 +215,37 @@ export type SurfaceAnswer =
   | { status: "cancelled"; actionId?: string; reason?: string }
   | { status: "unsupported"; fallbackText: string };
 
+/** AiSurface 内部生成的全部文案；含变量的文案为函数 */
+export interface AiSurfaceLabels {
+  /** 自动推导表单时的提交按钮文案 */
+  submit: string;
+  /** 自动推导表单时的取消按钮文案 */
+  cancel: string;
+  /** 下拉选择器默认占位文案 */
+  selectPlaceholder: string;
+  /** 表格空行默认文案 */
+  emptyTable: string;
+  /** 语义状态徽章文案 */
+  statusIdle: string;
+  statusPending: string;
+  statusRunning: string;
+  statusDone: string;
+  statusError: string;
+  statusCancelled: string;
+  /** Schema 同步校验提示模板 */
+  validationRequired: (label: string) => string;
+  validationNumber: (label: string) => string;
+  validationInteger: (label: string) => string;
+  validationMin: (label: string, min: number) => string;
+  validationMax: (label: string, max: number) => string;
+  validationMinLength: (label: string, min: number) => string;
+  validationMaxLength: (label: string, max: number) => string;
+  validationPatternLength: (label: string) => string;
+  validationPatternMismatch: (label: string) => string;
+  validationPatternInvalid: (label: string) => string;
+  validationEnum: (label: string) => string;
+}
+
 export interface SurfaceTesterContext {
   schema?: SurfaceDataSchema;
   propertySchema?: SurfacePropertySchema;
@@ -221,11 +260,13 @@ export interface SurfaceRendererProps {
   node: SurfaceNode;
   nodeId: string;
   disabled: boolean;
+  readOnly?: boolean;
   streaming: boolean;
   schema?: SurfaceDataSchema;
   propertySchema?: SurfacePropertySchema;
   data: Record<string, unknown>;
   errors: Record<string, string>;
+  labels?: AiSurfaceLabels;
   onValueChange: (field: string, value: unknown) => void;
   onTriggerAction: (
     actionId: string,
@@ -242,19 +283,26 @@ export interface SurfaceRendererEntry {
   renderer: ComponentType<SurfaceRendererProps>;
 }
 
-export interface AiSurfaceProps {
+export interface AiSurfaceProps extends Omit<ComponentProps<"div">, "children" | "onError"> {
   uischema?: SurfaceView;
   schema?: SurfaceDataSchema;
   data?: Record<string, unknown>;
   defaultData?: Record<string, unknown>;
   onDataChange?: (data: Record<string, unknown>, changedField: string) => void;
   errors?: Record<string, string>;
+  /** 顶层表单错误信息，提供时渲染 role="alert" 并标记容器 aria-invalid */
+  error?: ReactNode;
   renderers?: SurfaceRendererEntry[];
   streaming?: boolean;
   disabled?: boolean;
+  /** 全局只读模式，阻止内部表单控件修改值 */
+  readOnly?: boolean;
+  /** 标记表单整体必填状态 */
+  required?: boolean;
+  /** 覆盖组件内部默认文案与校验提示 */
+  labels?: Partial<AiSurfaceLabels>;
   onAction?: (event: SurfaceActionEvent) => void;
   onResolve?: (answer: SurfaceAnswer) => void;
-  className?: string;
 }
 interface SurfaceHead {
   title: string;
@@ -547,6 +595,30 @@ type SurfaceNode =
   | SurfaceExtensionNode;
 const SCOPE_PREFIX = "#/properties/";
 
+export const DEFAULT_AI_SURFACE_LABELS: AiSurfaceLabels = {
+  submit: "提交",
+  cancel: "取消",
+  selectPlaceholder: "请选择",
+  emptyTable: "暂无数据",
+  statusIdle: "待命",
+  statusPending: "等待中",
+  statusRunning: "执行中",
+  statusDone: "已完成",
+  statusError: "异常",
+  statusCancelled: "已取消",
+  validationRequired: (label) => `请填写${label}`,
+  validationNumber: (label) => `${label}必须是有效数字`,
+  validationInteger: (label) => `${label}必须是整数`,
+  validationMin: (label, min) => `${label}不能小于 ${min}`,
+  validationMax: (label, max) => `${label}不能大于 ${max}`,
+  validationMinLength: (label, min) => `${label}至少需要 ${min} 个字符`,
+  validationMaxLength: (label, max) => `${label}最多不超过 ${max} 个字符`,
+  validationPatternLength: (label) => `${label}超出格式校验长度上限`,
+  validationPatternMismatch: (label) => `${label}格式不符合要求`,
+  validationPatternInvalid: (label) => `${label}校验规则无效`,
+  validationEnum: (label) => `${label}不在允许的选项范围内`,
+};
+
 export const scopeToField = (scope: string): string =>
   scope.startsWith(SCOPE_PREFIX) ? scope.slice(SCOPE_PREFIX.length) : scope;
 
@@ -585,7 +657,10 @@ const toControlNode = (
   required: requiredSet.has(field),
 });
 
-export const deriveUiSchema = (schema: SurfaceDataSchema): SurfaceView => {
+export const deriveUiSchema = (
+  schema: SurfaceDataSchema,
+  labels: AiSurfaceLabels = DEFAULT_AI_SURFACE_LABELS,
+): SurfaceView => {
   const requiredSet = new Set(schema.required ?? []);
   const controls: SurfaceNode[] = Object.entries(schema.properties).map(([field, prop]) =>
     toControlNode(field, prop, requiredSet),
@@ -595,8 +670,8 @@ export const deriveUiSchema = (schema: SurfaceDataSchema): SurfaceView => {
     key: "form-actions",
     align: "end",
     items: [
-      { kind: "button", key: "cancel", actionId: "cancel", label: "取消", intent: "cancel" },
-      { kind: "button", key: "submit", actionId: "submit", label: "提交", intent: "submit" },
+      { kind: "button", key: "cancel", actionId: "cancel", label: labels.cancel, intent: "cancel" },
+      { kind: "button", key: "submit", actionId: "submit", label: labels.submit, intent: "submit" },
     ],
   };
 
@@ -621,12 +696,15 @@ const validateNumericRules = (
   label: string,
   prop: SurfacePropertySchema,
   value: unknown,
+  labels: AiSurfaceLabels,
 ): string | null => {
   const num = typeof value === "number" ? value : Number(value);
-  if (Number.isNaN(num)) return `${label}必须是有效数字`;
-  if (prop.type === "integer" && !Number.isInteger(num)) return `${label}必须是整数`;
-  if (prop.minimum !== undefined && num < prop.minimum) return `${label}不能小于 ${prop.minimum}`;
-  if (prop.maximum !== undefined && num > prop.maximum) return `${label}不能大于 ${prop.maximum}`;
+  if (Number.isNaN(num)) return labels.validationNumber(label);
+  if (prop.type === "integer" && !Number.isInteger(num)) return labels.validationInteger(label);
+  if (prop.minimum !== undefined && num < prop.minimum)
+    return labels.validationMin(label, prop.minimum);
+  if (prop.maximum !== undefined && num > prop.maximum)
+    return labels.validationMax(label, prop.maximum);
   return null;
 };
 
@@ -634,22 +712,23 @@ const validateStringRules = (
   label: string,
   prop: SurfacePropertySchema,
   value: unknown,
+  labels: AiSurfaceLabels,
 ): string | null => {
   const text = String(value);
   if (prop.minLength !== undefined && text.length < prop.minLength) {
-    return `${label}至少需要 ${prop.minLength} 个字符`;
+    return labels.validationMinLength(label, prop.minLength);
   }
   if (prop.maxLength !== undefined && text.length > prop.maxLength) {
-    return `${label}最多不超过 ${prop.maxLength} 个字符`;
+    return labels.validationMaxLength(label, prop.maxLength);
   }
   if (prop.pattern) {
-    if (text.length > 4096) return `${label}超出格式校验长度上限`;
+    if (text.length > 4096) return labels.validationPatternLength(label);
     try {
       if (!new RegExp(prop.pattern).test(text)) {
-        return `${label}格式不符合要求`;
+        return labels.validationPatternMismatch(label);
       }
     } catch {
-      return `${label}校验规则无效`;
+      return labels.validationPatternInvalid(label);
     }
   }
   return null;
@@ -659,10 +738,11 @@ const validateEnumRules = (
   label: string,
   prop: SurfacePropertySchema,
   value: unknown,
+  labels: AiSurfaceLabels,
 ): string | null => {
   const allowed = prop.enum ?? prop.oneOf?.map((item) => item.value);
   if (!allowed || allowed.includes(String(value))) return null;
-  return `${label}不在允许的选项范围内`;
+  return labels.validationEnum(label);
 };
 
 const validateFieldValue = (
@@ -670,28 +750,30 @@ const validateFieldValue = (
   prop: SurfacePropertySchema,
   value: unknown,
   isRequired: boolean,
+  labels: AiSurfaceLabels,
 ): string | null => {
   const label = prop.title ?? field;
-  if (isEmptyValue(value)) return isRequired ? `请填写${label}` : null;
-  const enumErr = validateEnumRules(label, prop, value);
+  if (isEmptyValue(value)) return isRequired ? labels.validationRequired(label) : null;
+  const enumErr = validateEnumRules(label, prop, value, labels);
   if (enumErr) return enumErr;
   if (prop.type === "number" || prop.type === "integer") {
-    return validateNumericRules(label, prop, value);
+    return validateNumericRules(label, prop, value, labels);
   }
-  if (prop.type === "string") return validateStringRules(label, prop, value);
+  if (prop.type === "string") return validateStringRules(label, prop, value, labels);
   return null;
 };
 
 export const validateSurfaceData = (
   schema: SurfaceDataSchema | undefined,
   data: Record<string, unknown>,
+  labels: AiSurfaceLabels = DEFAULT_AI_SURFACE_LABELS,
 ): Record<string, string> => {
   if (!schema) return {};
   const requiredSet = new Set(schema.required ?? []);
   const errors = Object.create(null) as Record<string, string>;
   for (const [field, prop] of Object.entries(schema.properties)) {
     const fieldValue = Object.hasOwn(data, field) ? data[field] : undefined;
-    const message = validateFieldValue(field, prop, fieldValue, requiredSet.has(field));
+    const message = validateFieldValue(field, prop, fieldValue, requiredSet.has(field), labels);
     if (message) errors[field] = message;
   }
   return errors;
@@ -1162,8 +1244,10 @@ const normalizeSurfaceNodes = (region: SurfaceRegionInput | undefined): SurfaceN
   return Array.isArray(region) ? region : [region];
 };
 
-const resolveSurfaceRawView = (p: AiSurfaceProps) =>
-  p.uischema ?? (p.schema ? deriveUiSchema(p.schema) : undefined);
+const resolveSurfaceRawView = (
+  p: AiSurfaceProps,
+  labels: AiSurfaceLabels = DEFAULT_AI_SURFACE_LABELS,
+) => p.uischema ?? (p.schema ? deriveUiSchema(p.schema, labels) : undefined);
 
 const useLayerEscape = (hasLayer: boolean, onResolve: AiSurfaceProps["onResolve"]) => {
   useEffect(() => {
@@ -1183,7 +1267,10 @@ const mergeSubmitValues = (
   payload?: Record<string, unknown>,
 ): Record<string, unknown> => (payload ? { ...base, ...payload } : base);
 
-const useSurfaceController = (p: AiSurfaceProps) => {
+const useSurfaceController = (
+  p: AiSurfaceProps,
+  labels: AiSurfaceLabels = DEFAULT_AI_SURFACE_LABELS,
+) => {
   const [internalData, setInternalData] = useState<Record<string, unknown>>(() =>
     deriveDefaultData(p.schema, p.defaultData),
   );
@@ -1192,6 +1279,7 @@ const useSurfaceController = (p: AiSurfaceProps) => {
   const activeErrors = p.errors ? { ...internalErrors, ...p.errors } : internalErrors;
 
   const onValueChange = (field: string, value: unknown) => {
+    if (p.readOnly || p.disabled) return;
     const next = { ...activeData, [field]: value };
     if (p.data === undefined) setInternalData(next);
     if (internalErrors[field]) {
@@ -1209,7 +1297,7 @@ const useSurfaceController = (p: AiSurfaceProps) => {
   ) => {
     if (intent === "submit") {
       if (p.streaming) return;
-      const errs = validateSurfaceData(p.schema, activeData);
+      const errs = validateSurfaceData(p.schema, activeData, labels);
       setInternalErrors(errs);
       if (Object.keys(errs).length === 0) {
         p.onResolve?.({
@@ -1235,6 +1323,8 @@ interface SurfaceDispatchEnv {
   schema: AiSurfaceProps["schema"];
   streaming: boolean;
   disabled: boolean;
+  readOnly: boolean;
+  labels: AiSurfaceLabels;
   activeData: Record<string, unknown>;
   activeErrors: Record<string, string>;
   onValueChange: SurfaceRendererProps["onValueChange"];
@@ -1262,11 +1352,13 @@ const createNodeDispatcher = (env: SurfaceDispatchEnv) => {
         node={node}
         nodeId={resolvedId}
         disabled={env.disabled || parentDisabled || ruleState.disabled}
+        readOnly={env.readOnly}
         streaming={env.streaming}
         schema={env.schema}
         propertySchema={propertySchema}
         data={env.activeData}
         errors={env.activeErrors}
+        labels={env.labels}
         onValueChange={env.onValueChange}
         onTriggerAction={env.onTriggerAction}
         renderNode={renderNode}
@@ -1319,8 +1411,19 @@ const SurfaceGridView = ({ node, nodeId, disabled, renderNode }: SurfaceRenderer
   );
 };
 
-const CardHeadStatus = ({ head }: { head: SurfaceHead }) => {
+const STATUS_LABEL_KEY: Record<SurfaceStatus, keyof AiSurfaceLabels> = {
+  idle: "statusIdle",
+  pending: "statusPending",
+  running: "statusRunning",
+  done: "statusDone",
+  error: "statusError",
+  cancelled: "statusCancelled",
+};
+
+const CardHeadStatus = ({ head, labels }: { head: SurfaceHead; labels?: AiSurfaceLabels }) => {
   const statusMeta = head.status ? SURFACE_STATUS_META[head.status] : undefined;
+  const statusLabel =
+    head.status && labels ? String(labels[STATUS_LABEL_KEY[head.status]]) : statusMeta?.label;
   return (
     <>
       {head.badge && (
@@ -1330,7 +1433,7 @@ const CardHeadStatus = ({ head }: { head: SurfaceHead }) => {
       )}
       {statusMeta && (
         <Badge size="sm" variant={statusMeta.variant} dot={statusMeta.dot} pulse={statusMeta.pulse}>
-          {statusMeta.label}
+          {statusLabel}
         </Badge>
       )}
     </>
@@ -1341,11 +1444,13 @@ const CardHeaderSection = ({
   node,
   nodeId,
   disabled,
+  labels,
   renderNode,
 }: {
   node: SurfaceCardNode;
   nodeId: string;
   disabled: boolean;
+  labels?: AiSurfaceLabels;
   renderNode: SurfaceRendererProps["renderNode"];
 }) => {
   const head = normalizeCardHead(node);
@@ -1356,7 +1461,7 @@ const CardHeaderSection = ({
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>{head.title}</CardTitle>
-            <CardHeadStatus head={head} />
+            <CardHeadStatus head={head} labels={labels} />
           </div>
           {head.description && <CardDescription>{head.description}</CardDescription>}
         </div>
@@ -1370,11 +1475,17 @@ const CardHeaderSection = ({
   );
 };
 
-const SurfaceCardView = ({ node, nodeId, disabled, renderNode }: SurfaceRendererProps) => {
+const SurfaceCardView = ({ node, nodeId, disabled, labels, renderNode }: SurfaceRendererProps) => {
   if (node.kind !== "card") return null;
   return (
     <Card data-slot="surface-card" data-node-id={nodeId} variant={node.variant ?? "default"}>
-      <CardHeaderSection node={node} nodeId={nodeId} disabled={disabled} renderNode={renderNode} />
+      <CardHeaderSection
+        node={node}
+        nodeId={nodeId}
+        disabled={disabled}
+        labels={labels}
+        renderNode={renderNode}
+      />
       {node.children && node.children.length > 0 && (
         <CardContent className="flex flex-col gap-3.5">
           {node.children.map((c, i) => renderNode(c, c.id ?? `${nodeId}.${i}`, disabled))}
@@ -1701,18 +1812,20 @@ const SurfaceTableRows = ({
   node,
   nodeId,
   clickable,
+  emptyLabel,
   onTriggerAction,
 }: {
   node: SurfaceTableNode;
   nodeId: string;
   clickable: boolean;
+  emptyLabel: string;
   onTriggerAction: SurfaceRendererProps["onTriggerAction"];
 }) => {
   if (node.rows.length === 0) {
     return (
       <tr>
         <td colSpan={node.columns.length} className="px-3.5 py-6 text-center text-muted-foreground">
-          {node.emptyMessage ?? "暂无数据"}
+          {node.emptyMessage ?? emptyLabel}
         </td>
       </tr>
     );
@@ -1737,7 +1850,21 @@ const SurfaceTableRows = ({
   );
 };
 
-const SurfaceTableView = ({ node, nodeId, disabled, onTriggerAction }: SurfaceRendererProps) => {
+const TableHeading = ({ title, description }: { title?: string; description?: string }) =>
+  title ? (
+    <div className="px-3 pt-2 pb-1.5">
+      <p className="m-0 text-xs font-semibold text-foreground">{title}</p>
+      {description && <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{description}</p>}
+    </div>
+  ) : null;
+
+const SurfaceTableView = ({
+  node,
+  nodeId,
+  disabled,
+  labels,
+  onTriggerAction,
+}: SurfaceRendererProps) => {
   if (node.kind !== "table") return null;
   const clickable = Boolean(node.rowActionId) && !disabled;
   return (
@@ -1746,14 +1873,7 @@ const SurfaceTableView = ({ node, nodeId, disabled, onTriggerAction }: SurfaceRe
       data-node-id={nodeId}
       className="overflow-hidden rounded-xl bg-muted/45 p-1"
     >
-      {node.title && (
-        <div className="px-3 pt-2 pb-1.5">
-          <p className="m-0 text-xs font-semibold text-foreground">{node.title}</p>
-          {node.description && (
-            <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{node.description}</p>
-          )}
-        </div>
-      )}
+      <TableHeading title={node.title} description={node.description} />
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead>
@@ -1773,6 +1893,7 @@ const SurfaceTableView = ({ node, nodeId, disabled, onTriggerAction }: SurfaceRe
               node={node}
               nodeId={nodeId}
               clickable={clickable}
+              emptyLabel={labels?.emptyTable ?? "暂无数据"}
               onTriggerAction={onTriggerAction}
             />
           </tbody>
@@ -1806,7 +1927,8 @@ const extractControlMeta = (node: SurfaceControlNode, p: SurfaceRendererProps) =
     required: isFieldRequired(node, field, p),
     rawValue,
     textValue: toTextValue(rawValue),
-    locked: p.disabled || Boolean(node.readOnly),
+    readOnly: Boolean(p.readOnly || node.readOnly),
+    locked: p.disabled || Boolean(p.readOnly || node.readOnly),
   };
 };
 
@@ -1906,7 +2028,7 @@ const SurfaceSelectControl = (p: SurfaceRendererProps) => {
     <div data-slot="surface-control-select">
       <SpringSelect
         label={m.label}
-        placeholder={p.node.placeholder ?? "请选择"}
+        placeholder={p.node.placeholder ?? p.labels?.selectPlaceholder ?? "请选择"}
         options={resolveEnumList(p.propertySchema)}
         value={m.textValue === "" ? null : m.textValue}
         hint={m.description}
@@ -1940,8 +2062,9 @@ const SurfaceTextareaControl = (p: SurfaceRendererProps) => {
         id={inputId}
         rows={3}
         placeholder={p.node.placeholder}
-        readOnly={p.node.readOnly}
+        readOnly={m.readOnly}
         disabled={p.disabled}
+        required={m.required}
         aria-invalid={Boolean(m.error) || undefined}
         aria-describedby={describedBy}
         value={m.textValue}
@@ -1977,8 +2100,9 @@ const SurfaceNumberControl = (p: SurfaceRendererProps) => {
         max={p.propertySchema?.maximum}
         step={step}
         placeholder={p.node.placeholder}
-        readOnly={p.node.readOnly}
+        readOnly={m.readOnly}
         disabled={p.disabled}
+        required={m.required}
         aria-invalid={Boolean(m.error) || undefined}
         aria-describedby={describedBy}
         value={m.textValue}
@@ -2015,8 +2139,9 @@ const SurfaceTextControl = (p: SurfaceRendererProps) => {
         id={inputId}
         type={resolveTextInputType(p.propertySchema?.format)}
         placeholder={p.node.placeholder}
-        readOnly={p.node.readOnly}
+        readOnly={m.readOnly}
         disabled={p.disabled}
+        required={m.required}
         aria-invalid={Boolean(m.error) || undefined}
         aria-describedby={describedBy}
         value={m.textValue}
@@ -2154,6 +2279,29 @@ export const defaultSurfaceRenderers: SurfaceRendererEntry[] = [
     renderer: SurfaceNumberControl,
   },
 ];
+function nativeDivProps(props: AiSurfaceProps) {
+  const {
+    uischema: _uischema,
+    schema: _schema,
+    data: _data,
+    defaultData: _defaultData,
+    onDataChange: _onDataChange,
+    errors: _errors,
+    error: _error,
+    renderers: _renderers,
+    streaming: _streaming,
+    disabled: _disabled,
+    readOnly: _readOnly,
+    required: _required,
+    labels: _labels,
+    onAction: _onAction,
+    onResolve: _onResolve,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 const renderNodeList = (
   nodes: SurfaceNode[],
   prefix: string,
@@ -2189,19 +2337,23 @@ const SurfaceRegions = ({
 );
 
 export const AiSurface = (props: AiSurfaceProps) => {
-  const controller = useSurfaceController(props);
-  const rawView = resolveSurfaceRawView(props);
+  const labels = useMemo(() => ({ ...DEFAULT_AI_SURFACE_LABELS, ...props.labels }), [props.labels]);
+  const controller = useSurfaceController(props, labels);
+  const rawView = resolveSurfaceRawView(props, labels);
   const derivedView = useMemo(() => (rawView ? deriveSurfaceIds(rawView) : null), [rawView]);
   const layerNodes = normalizeSurfaceNodes(derivedView?.layer);
   useLayerEscape(layerNodes.length > 0, props.onResolve);
 
   if (!derivedView) return null;
   const streaming = Boolean(props.streaming);
+  const hasError = Boolean(props.error) || Object.keys(controller.activeErrors).length > 0;
   const renderNode = createNodeDispatcher({
     registry: [FALLBACK_RENDERER_ENTRY, ...defaultSurfaceRenderers, ...(props.renderers ?? [])],
     schema: props.schema,
     streaming,
     disabled: Boolean(props.disabled),
+    readOnly: Boolean(props.readOnly),
+    labels,
     ...controller,
   });
 
@@ -2211,8 +2363,21 @@ export const AiSurface = (props: AiSurfaceProps) => {
     <div
       data-slot="ai-surface"
       data-streaming={streaming ? "true" : undefined}
+      data-readonly={props.readOnly ? "true" : undefined}
+      aria-invalid={hasError || undefined}
+      aria-required={props.required || undefined}
       className={cn("@container w-full min-w-0", props.className)}
+      {...nativeDivProps(props)}
     >
+      {props.error ? (
+        <p
+          data-slot="ai-surface-error"
+          role="alert"
+          className="m-0 mb-3 rounded-xl border border-solid border-destructive/30 bg-destructive/10 px-3.5 py-2 text-xs text-destructive"
+        >
+          {props.error}
+        </p>
+      ) : null}
       <div className={surfaceRootVariants({ hasDock: dockNodes.length > 0 })}>
         <SurfaceRegions
           mainNodes={normalizeSurfaceNodes(derivedView.main)}

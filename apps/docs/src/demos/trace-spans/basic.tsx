@@ -3,4 +3,6 @@
  */
 import { TraceSpans } from "@matt-ui/ui/catalog";
 
-export const TraceSpansBasic = () => <TraceSpans fit />;
+const TraceSpansBasic = () => <TraceSpans fit />;
+
+export default TraceSpansBasic;

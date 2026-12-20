@@ -3,8 +3,18 @@
 
 /**
  * ExtractionReview：核对智能体从文档中抽取的字段、来源连线与纠错教训。
+ * 数据由使用者提供（data，可经 adapter 从自有接口数据转换），支持受控文档/字段选择与加载/空/错误状态。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Code2, FileText, Flag } from "lucide-react";
 import { MotionConfig, useReducedMotion } from "motion/react";
@@ -116,13 +126,13 @@ export const exrCaseWrong = "exr-case-wrong min-w-0 truncate text-muted-foregrou
 export const exrCaseRight = "min-w-0 truncate font-medium text-foreground";
 export const exrCaseMeta =
   "shrink-0 whitespace-nowrap text-[11px] leading-4 text-muted-foreground tabular-nums";
-/** 文档来源：输入通道的名称与标识。 */
+/** 文档来源：输入通道的名称与标识 */
 export interface ReviewSource {
   name: string;
   logo?: ReactNode;
 }
 
-/** 字段在外部系统中的来源与调用记录。 */
+/** 字段在外部系统中的来源与调用记录 */
 export interface FieldOrigin {
   source: string;
   logo?: ReactNode;
@@ -130,7 +140,10 @@ export interface FieldOrigin {
   record?: string;
 }
 
-/** 从文档中抽取出的单个字段。 */
+/** 字段的人工核对状态 */
+export type ReviewFieldState = { status: "checked" } | { status: "wrong"; right?: string };
+
+/** 从文档中抽取出的单个字段 */
 export interface ReviewField {
   id: string;
   label: string;
@@ -138,9 +151,11 @@ export interface ReviewField {
   value: string;
   quote?: string;
   from?: FieldOrigin;
+  /** 字段的核对结果状态，由外部数据驱动 */
+  reviewState?: ReviewFieldState;
 }
 
-/** 一页待核对的来源文档。 */
+/** 一页待核对的来源文档 */
 export interface ReviewDoc {
   id: string;
   short?: string;
@@ -151,14 +166,14 @@ export interface ReviewDoc {
   fields: readonly ReviewField[];
 }
 
-/** 执行抽取的智能体，像素标记由 id 决定。 */
+/** 执行抽取的智能体，像素标记由 id 决定 */
 export interface ReviewModel {
   id: string;
   name: string;
   subtitle?: string;
 }
 
-/** 已保存的失败案例。 */
+/** 已保存的失败案例 */
 export interface FailureCase {
   id: string;
   field: string;
@@ -171,21 +186,94 @@ export interface FailureCase {
   avoided?: number;
 }
 
-/** 纠错原因及根据字段与来源生成教训文案。 */
+/** 纠错原因及根据字段与来源生成教训文案 */
 export interface ReviewReason {
   label: string;
   lesson: (field: string, source: string) => string;
 }
 
-export interface ExtractionReviewProps extends ComponentProps<"section"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface ExtractionReviewData {
   docs: readonly ReviewDoc[];
   model: ReviewModel;
   cases?: readonly FailureCase[];
-  reasons?: readonly ReviewReason[];
-  onSaveCase?: (failureCase: FailureCase, doc: ReviewDoc) => void;
-  initialDoc?: string;
-  initialField?: string;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ExtractionReviewLabels extends DataStateLabels {
+  title: string;
+  documentsNav: string;
+  fieldsList: string;
+  casesList: string;
+  casesTitle: string;
+  casesSubtitle: (modelName: string) => string;
+  casesEmpty: string;
+  fieldsEmpty: string;
+  docTextEmpty: string;
+  docTextAriaLabel: (title: string) => string;
+  inputLabel: string;
+  defaultSourceName: string;
+  reading: string;
+  readingTooltip: string;
+  fromInputCount: (matched: number, total: number) => string;
+  fromInputTooltip: string;
+  whereItCameFrom: string;
+  pickFieldHint: string;
+  emptyValue: string;
+  notInInput: string;
+  emptyExplanation: string;
+  badgeWrong: string;
+  badgeChecked: string;
+  badgeLookup: string;
+  badgeInput: string;
+  badgeEmpty: string;
+  readingSr: string;
+  markedWrongSr: string;
+  looksRight: string;
+  checkedByYou: string;
+  markAsWrong: string;
+  savedAsCase: string;
+  rightValueLabel: string;
+  whatWentWrong: string;
+  cancel: string;
+  saveCase: string;
+  modelLookedUp: (modelName: string) => string;
+  sourceReturned: (source: string, record: string) => string;
+  avoidedPrefix: string;
+  avoidedCount: (formatted: string) => string;
+  newBadge: string;
+}
+
+export interface ExtractionReviewBaseProps
+  extends Omit<ComponentProps<"section">, "children" | "title">, DataStatusProps {
+  /** 工作台标题；提供时展示在顶部，非成功态始终可见 */
+  title?: ReactNode;
+  /** 纠错原因列表；省略时使用内置默认原因 */
+  reasons?: readonly ReviewReason[];
+  /** 受控的当前文档 ID */
+  activeDocId?: string;
+  /** 非受控的初始文档 ID */
+  defaultDocId?: string;
+  /** 切换当前文档时触发 */
+  onActiveDocIdChange?: (docId: string) => void;
+  /** 受控的当前选中字段 ID；null 表示未选中 */
+  activeFieldId?: string | null;
+  /** 非受控的初始选中字段 ID */
+  defaultFieldId?: string;
+  /** 选中或取消选中字段时触发 */
+  onActiveFieldIdChange?: (fieldId: string | null) => void;
+  /** 标记字段正确时触发；未提供时不渲染确认正确按钮 */
+  onCheckField?: (field: ReviewField, doc: ReviewDoc) => void;
+  /** 保存失败案例时触发；未提供时不渲染标记错误按钮 */
+  onSaveCase?: (failureCase: FailureCase, doc: ReviewDoc) => void;
+  /** 覆盖案例数量与避免次数的数值格式 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ExtractionReviewLabels>;
+}
+
+export type ExtractionReviewProps<TSource = ExtractionReviewData> = ExtractionReviewBaseProps &
+  DataSourceProps<ExtractionReviewData, TSource>;
 interface ExrSavePayload {
   right?: string;
   reason: string;
@@ -197,12 +285,32 @@ interface FormProps {
   model: ReviewModel;
   reasons: readonly ReviewReason[];
   sourceName: string;
+  labels: ExtractionReviewLabels;
   onClose: () => void;
   onSave: (payload: ExrSavePayload) => void;
 }
-const ExrCorrectionForm = ({ field, model, reasons, sourceName, onClose, onSave }: FormProps) => {
-  const uid = useId();
-  const whyId = uid;
+
+function submitForm(
+  event: React.FormEvent<HTMLFormElement>,
+  reason: ReviewReason,
+  lesson: string,
+  onSave: (payload: ExrSavePayload) => void,
+) {
+  event.preventDefault();
+  const trimmed = String(new FormData(event.currentTarget).get("right")).trim();
+  onSave({ ...(trimmed ? { right: trimmed } : {}), reason: reason.label, lesson });
+}
+
+const ExrCorrectionForm = ({
+  field,
+  model,
+  reasons,
+  sourceName,
+  labels,
+  onClose,
+  onSave,
+}: FormProps) => {
+  const whyId = useId();
   const initialReason = exrDefaultReason(reasons, field.from);
   const [reasonLabel, setReasonLabel] = useState(initialReason.label);
   const reason = reasons.find((item) => item.label === reasonLabel) ?? initialReason;
@@ -213,26 +321,29 @@ const ExrCorrectionForm = ({ field, model, reasons, sourceName, onClose, onSave 
       className={exrForm}
       noValidate
       onKeyDownCapture={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose();
-        }
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
       }}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const trimmed = String(new FormData(event.currentTarget).get("right")).trim();
-        onSave({ ...(trimmed ? { right: trimmed } : {}), reason: reason.label, lesson });
-      }}
+      onSubmit={(event) => submitForm(event, reason, lesson, onSave)}
     >
-      <CorrectionValue field={field} />
-      <ReasonOptions {...{ whyId, model, lesson, reason, reasons, setReasonLabel }} />
+      <CorrectionValue field={field} label={labels.rightValueLabel} />
+      <ReasonOptions
+        whyId={whyId}
+        model={model}
+        lesson={lesson}
+        reason={reason}
+        reasons={reasons}
+        heading={labels.whatWentWrong}
+        setReasonLabel={setReasonLabel}
+      />
       <div className={exrFormFoot}>
         <button type="button" className={exrBtn} onClick={onClose}>
-          Cancel
+          {labels.cancel}
         </button>
         <button type="submit" className={exrSaveBtn}>
-          Save as failure case
+          {labels.saveCase}
         </button>
       </div>
     </form>
@@ -245,18 +356,19 @@ function ReasonOptions({
   lesson,
   reason,
   reasons,
+  heading,
   setReasonLabel,
 }: Pick<FormProps, "model" | "reasons"> & {
   whyId: string;
   lesson: string;
   reason: ReviewReason;
+  heading: string;
   setReasonLabel: (text: string) => void;
 }) {
   return (
     <>
-      {" "}
       <span className={exrLabel} id={whyId}>
-        What went wrong
+        {heading}
       </span>
       <div className={exrReasons} role="radiogroup" aria-labelledby={whyId}>
         {reasons.map((item) => (
@@ -282,7 +394,8 @@ function ReasonOptions({
     </>
   );
 }
-function CorrectionValue({ field }: { field: ReviewField }) {
+
+function CorrectionValue({ field, label }: { field: ReviewField; label: string }) {
   const rightId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -291,9 +404,8 @@ function CorrectionValue({ field }: { field: ReviewField }) {
 
   return (
     <>
-      {" "}
       <label className={exrLabel} htmlFor={rightId}>
-        Right value
+        {label}
       </label>
       <input
         ref={inputRef}
@@ -310,41 +422,62 @@ function CorrectionValue({ field }: { field: ReviewField }) {
 const ExrCasesCard = ({
   cases,
   modelName,
+  labels,
+  formatValue,
   freshIds,
 }: {
   cases: readonly FailureCase[];
   modelName: string;
+  labels: ExtractionReviewLabels;
+  formatValue: (value: number) => string;
   freshIds?: ReadonlySet<string>;
 }) => (
-  <div className={exrCases} data-exr-cases="">
+  <div data-slot="extraction-review-cases" className={exrCases} data-exr-cases="">
     <div className={exrCasesHead}>
       <div className="min-w-0">
-        <p className={exrCasesTitle}>Failure cases</p>
-        <span className={exrCasesSub}>{modelName} reads these before every lookup</span>
+        <p className={exrCasesTitle}>{labels.casesTitle}</p>
+        <span className={exrCasesSub}>{labels.casesSubtitle(modelName)}</span>
       </div>
-      <span className={exrCasesCount}>{cases.length}</span>
+      <span className={exrCasesCount}>{formatValue(cases.length)}</span>
     </div>
     <ul
       className={exrCasesList}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 滚动区域需要支持键盘滚动。
       tabIndex={0}
-      aria-label="Failure cases"
+      aria-label={labels.casesList}
     >
       {cases.length === 0 ? (
         <li className="px-2 py-2 text-[11px] leading-4 text-muted-foreground">
-          No failure cases yet.
+          {labels.casesEmpty}
         </li>
       ) : (
-        cases.map((item) => <FailureRow key={item.id} item={item} freshIds={freshIds} />)
+        cases.map((item) => (
+          <FailureRow
+            key={item.id}
+            item={item}
+            labels={labels}
+            formatValue={formatValue}
+            freshIds={freshIds}
+          />
+        ))
       )}
     </ul>
   </div>
 );
 
-function FailureRow({ item, freshIds }: { item: FailureCase; freshIds?: ReadonlySet<string> }) {
+function FailureRow({
+  item,
+  labels,
+  formatValue,
+  freshIds,
+}: {
+  item: FailureCase;
+  labels: ExtractionReviewLabels;
+  formatValue: (value: number) => string;
+  freshIds?: ReadonlySet<string>;
+}) {
   return (
     <li
-      key={item.id}
       className={`${exrCaseRow} exr-case-row`}
       title={item.lesson}
       data-exr-fresh={freshIds?.has(item.id) ? "" : undefined}
@@ -370,11 +503,11 @@ function FailureRow({ item, freshIds }: { item: FailureCase; freshIds?: Readonly
       <span className={exrCaseMeta}>
         {item.avoided !== undefined ? (
           <>
-            <span className="exr-avoided-word">Avoided </span>
-            {item.avoided}×
+            <span className="exr-avoided-word">{labels.avoidedPrefix}</span>
+            {labels.avoidedCount(formatValue(item.avoided))}
           </>
         ) : (
-          <span className="exr-new font-medium">New</span>
+          <span className="exr-new font-medium">{labels.newBadge}</span>
         )}
       </span>
     </li>
@@ -530,10 +663,10 @@ interface ExrDetailProps {
   model: ReviewModel;
   field: ReviewField | undefined;
   revealed: boolean;
-  state?: ExrFieldState;
   reasons: readonly ReviewReason[];
-  onCheck: (fieldId: string) => void;
-  onSave: (fieldId: string, payload: ExrSavePayload) => void;
+  labels: ExtractionReviewLabels;
+  onCheck?: (field: ReviewField) => void;
+  onSave?: (field: ReviewField, payload: ExrSavePayload) => void;
   cardRef: RefObject<HTMLDivElement | null>;
 }
 
@@ -543,20 +676,27 @@ const exrKeyHead =
   "inline-block min-w-0 max-w-[60%] truncate rounded-[5px] bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-[13px] text-muted-foreground";
 
 type DetailData = Omit<ExrDetailProps, "field"> & { field: ReviewField };
-function DetailLoading({ field, cardRef }: DetailData) {
+
+function DetailLoading({ field, labels, cardRef }: DetailData) {
   return (
-    <div ref={cardRef} className={exrDetailCard} aria-busy="true" aria-live="polite">
+    <div
+      ref={cardRef}
+      data-slot="extraction-review-detail"
+      className={exrDetailCard}
+      aria-busy="true"
+      aria-live="polite"
+    >
       <div className={exrDetailHead}>
         <code className={exrKeyHead} dir="ltr" title={field.label}>
           {field.label}
         </code>
         <span className={exrType}>{field.type}</span>
-        <span className={cn(exrBadgeBase, "exr-count")}>Reading…</span>
+        <span className={cn(exrBadgeBase, "exr-count")}>{labels.reading}</span>
       </div>
       <p className={exrDetailValue}>
         <i className="exr-skel h-4 w-24" />
       </p>
-      <p className={cn(exrLabel, "mt-2")}>Where it came from</p>
+      <p className={cn(exrLabel, "mt-2")}>{labels.whereItCameFrom}</p>
       <ol className={exrTrail} aria-hidden="true">
         <li className={exrTrailItem}>
           <i className="exr-skel exr-skel--dot" />
@@ -574,13 +714,7 @@ function DetailLoading({ field, cardRef }: DetailData) {
     </div>
   );
 }
-const labels = {
-  wrong: "Marked wrong",
-  checked: "Checked",
-  lookup: "Looked up",
-  input: "From input",
-  empty: "Not in input",
-};
+
 const tones = {
   wrong: "bg-destructive/10 text-destructive",
   checked: "bg-success/10 text-success",
@@ -589,8 +723,20 @@ const tones = {
   input: "bg-muted text-muted-foreground",
 };
 
-function ValueHeading({ field, state }: DetailData) {
+function badgeText(key: keyof typeof tones, labels: ExtractionReviewLabels): string {
+  const map: Record<keyof typeof tones, string> = {
+    wrong: labels.badgeWrong,
+    checked: labels.badgeChecked,
+    lookup: labels.badgeLookup,
+    empty: labels.badgeEmpty,
+    input: labels.badgeInput,
+  };
+  return map[key];
+}
+
+function ValueHeading({ field, labels }: Pick<DetailData, "field" | "labels">) {
   const kind = exrFieldKind(field);
+  const state = field.reviewState;
   const key = state?.status ?? kind;
   const wrong = state?.status === "wrong";
   const right = wrong ? state.right : undefined;
@@ -601,11 +747,11 @@ function ValueHeading({ field, state }: DetailData) {
           {field.label}
         </code>
         <span className={exrType}>{field.type}</span>
-        <span className={cn(exrBadgeBase, tones[key])}>{labels[key]}</span>
+        <span className={cn(exrBadgeBase, tones[key])}>{badgeText(key, labels)}</span>
       </div>
       <p className={exrDetailValue} dir="auto">
         {kind === "empty" ? (
-          <span className="text-muted-foreground">Empty</span>
+          <span className="text-muted-foreground">{labels.emptyValue}</span>
         ) : wrong ? (
           <>
             <s
@@ -629,102 +775,166 @@ function ValueHeading({ field, state }: DetailData) {
     </>
   );
 }
+
+function CheckSlot({
+  checked,
+  field,
+  labels,
+  onCheck,
+}: {
+  checked: boolean;
+  field: ReviewField;
+  labels: ExtractionReviewLabels;
+  onCheck?: (field: ReviewField) => void;
+}) {
+  if (checked) {
+    return (
+      <p className={cn(exrSaved, "text-success")}>
+        <Check aria-hidden="true" className="size-3.5 shrink-0" /> {labels.checkedByYou}
+      </p>
+    );
+  }
+  if (!onCheck) return null;
+  return (
+    <button type="button" className={exrBtn} onClick={() => onCheck(field)}>
+      <Check aria-hidden="true" className="size-3.5 shrink-0" /> {labels.looksRight}
+    </button>
+  );
+}
+
 function DetailActions({
   field,
-  state,
+  labels,
   onCheck,
+  canSave,
   markWrongRef,
   setFormOpen,
-}: Pick<DetailData, "field" | "state" | "onCheck"> & {
+}: Pick<DetailData, "field" | "labels" | "onCheck"> & {
+  canSave: boolean;
   markWrongRef: RefObject<HTMLButtonElement | null>;
   setFormOpen: (open: boolean) => void;
 }) {
-  const checked = state?.status === "checked";
-  const wrong = state?.status === "wrong";
-  return (
-    <div className={exrActions}>
-      {wrong ? (
+  const status = field.reviewState?.status;
+  if (status === "wrong") {
+    return (
+      <div className={exrActions}>
         <p
           className={cn(
             exrSaved,
             "col-span-2 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-destructive",
           )}
         >
-          <Flag aria-hidden="true" className="size-3.5 shrink-0" /> Saved as a failure case
+          <Flag aria-hidden="true" className="size-3.5 shrink-0" /> {labels.savedAsCase}
         </p>
-      ) : (
-        <>
-          {checked ? (
-            <p className={cn(exrSaved, "text-success")}>
-              <Check aria-hidden="true" className="size-3.5 shrink-0" /> Checked by you
-            </p>
-          ) : (
-            <button type="button" className={exrBtn} onClick={() => onCheck(field.id)}>
-              <Check aria-hidden="true" className="size-3.5 shrink-0" /> Looks right
-            </button>
-          )}
-          <button
-            ref={markWrongRef}
-            type="button"
-            className={exrBtn}
-            aria-expanded={false}
-            onClick={() => setFormOpen(true)}
-          >
-            <Flag aria-hidden="true" className="size-3.5 shrink-0" /> Mark as wrong
-          </button>
-        </>
+      </div>
+    );
+  }
+  const checked = status === "checked";
+  if (!checked && !onCheck && !canSave) return null;
+  return (
+    <div className={exrActions}>
+      <CheckSlot checked={checked} field={field} labels={labels} onCheck={onCheck} />
+      {canSave && (
+        <button
+          ref={markWrongRef}
+          type="button"
+          className={exrBtn}
+          aria-expanded={false}
+          onClick={() => setFormOpen(true)}
+        >
+          <Flag aria-hidden="true" className="size-3.5 shrink-0" /> {labels.markAsWrong}
+        </button>
       )}
     </div>
   );
 }
-function ExrDetailBody(props: DetailData) {
-  const { doc, field, model, state, revealed, reasons, onCheck, onSave, cardRef } = props;
+
+function ExrDetailContent({
+  doc,
+  field,
+  model,
+  reasons,
+  labels,
+  formOpen,
+  onCheck,
+  onSave,
+  markWrongRef,
+  setFormOpen,
+  closeForm,
+}: Omit<DetailData, "cardRef" | "revealed"> & {
+  formOpen: boolean;
+  markWrongRef: RefObject<HTMLButtonElement | null>;
+  setFormOpen: (open: boolean) => void;
+  closeForm: () => void;
+}) {
   const kind = exrFieldKind(field);
+  if (formOpen && onSave) {
+    return (
+      <ExrCorrectionForm
+        field={field}
+        model={model}
+        reasons={reasons}
+        sourceName={exrSourceName(field, doc, labels.defaultSourceName)}
+        labels={labels}
+        onClose={closeForm}
+        onSave={(payload) => (setFormOpen(false), onSave(field, payload))}
+      />
+    );
+  }
+  return (
+    <div className="exr-swap">
+      <ExrOriginTrail doc={doc} model={model} field={field} kind={kind} labels={labels} />
+      {kind !== "empty" && (
+        <DetailActions
+          field={field}
+          labels={labels}
+          onCheck={onCheck}
+          canSave={Boolean(onSave)}
+          markWrongRef={markWrongRef}
+          setFormOpen={setFormOpen}
+        />
+      )}
+    </div>
+  );
+}
+
+function ExrDetailBody({ cardRef, revealed, ...rest }: DetailData) {
   const [formOpen, setFormOpen] = useState(false);
   const [focusCycle, setFocusCycle] = useState(0);
   const markWrongRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!formOpen && focusCycle) markWrongRef.current?.focus();
   }, [focusCycle, formOpen]);
-  if (!revealed) return <DetailLoading {...props} />;
+  if (!revealed) return <DetailLoading {...rest} revealed={revealed} cardRef={cardRef} />;
   return (
-    <div ref={cardRef} className={exrDetailCard} aria-live="polite">
-      <ValueHeading {...props} />{" "}
-      {formOpen ? (
-        <ExrCorrectionForm
-          field={field}
-          model={model}
-          reasons={reasons}
-          sourceName={field.from?.source ?? doc.source?.name ?? "input"}
-          onClose={() => {
-            setFormOpen(false);
-            setFocusCycle((value) => value + 1);
-          }}
-          onSave={(payload) => {
-            setFormOpen(false);
-            onSave(field.id, payload);
-          }}
-        />
-      ) : (
-        <div className="exr-swap">
-          <ExrOriginTrail doc={doc} model={model} field={field} kind={kind} />
-          {kind === "empty" ? null : (
-            <DetailActions {...{ field, state, onCheck, markWrongRef, setFormOpen }} />
-          )}
-        </div>
-      )}
+    <div
+      ref={cardRef}
+      data-slot="extraction-review-detail"
+      className={exrDetailCard}
+      aria-live="polite"
+    >
+      <ValueHeading field={rest.field} labels={rest.labels} />
+      <ExrDetailContent
+        {...rest}
+        formOpen={formOpen}
+        markWrongRef={markWrongRef}
+        setFormOpen={setFormOpen}
+        closeForm={() => (setFormOpen(false), setFocusCycle((value) => value + 1))}
+      />
     </div>
   );
 }
+
 const ExrDetail = (props: ExrDetailProps) => {
-  const { doc, field, cardRef } = props;
+  const { doc, field, labels, cardRef } = props;
   if (!field) {
     return (
       <div
         ref={cardRef}
+        data-slot="extraction-review-detail"
         className="grid min-h-28 min-w-0 place-items-center rounded-xl bg-card p-5 text-center text-xs leading-5 text-muted-foreground shadow-sm ring-1 ring-border"
       >
-        Pick a field to see where it came from
+        {labels.pickFieldHint}
       </div>
     );
   }
@@ -736,24 +946,25 @@ interface FieldProps {
   doc: ReviewDoc;
   revealed: boolean;
   selected: boolean;
-  state?: ExrFieldState;
+  labels: ExtractionReviewLabels;
   onSelect: (fieldId: string) => void;
   registerRef: (fieldId: string, node: HTMLButtonElement | null) => void;
   fieldRefs: RefObject<Map<string, HTMLButtonElement>>;
 }
+
 const ExrFieldRow = ({
   field,
   index,
   doc,
   revealed,
   selected,
-  state,
+  labels,
   onSelect,
   registerRef,
   fieldRefs,
 }: FieldProps) => {
   const kind = exrFieldKind(field);
-  const markedWrong = state?.status === "wrong";
+  const markedWrong = field.reviewState?.status === "wrong";
   const attrs = fieldAttributes(field, kind, markedWrong, selected, revealed);
 
   return (
@@ -775,9 +986,9 @@ const ExrFieldRow = ({
           {field.label}
         </code>{" "}
         <span className={exrType}>{field.type}</span>
-        <FieldValue {...{ field, state, doc, revealed }} />{" "}
+        <FieldValue field={field} doc={doc} revealed={revealed} labels={labels} />{" "}
         <span className="sr-only">
-          {!revealed ? "reading" : markedWrong ? "marked wrong" : null}
+          {!revealed ? labels.readingSr : markedWrong ? labels.markedWrongSr : null}
         </span>
       </button>
     </li>
@@ -801,57 +1012,73 @@ function fieldAttributes(
     title: revealed ? exrFieldTitle(field) : undefined,
   };
 }
+
+function WrongFieldValue({ value, right }: { value: string; right?: string }) {
+  return (
+    <span className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1">
+      <s
+        className="min-w-0 truncate text-[11px] leading-4 font-normal text-muted-foreground line-through"
+        title={value}
+      >
+        {value}
+      </s>{" "}
+      {right ? (
+        <>
+          <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+          <span
+            className="min-w-0 truncate text-xs leading-4 font-semibold text-foreground"
+            title={right}
+          >
+            {right}
+          </span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 function FieldValue({
   field,
-  state,
   doc,
   revealed,
-}: Pick<FieldProps, "field" | "state" | "doc" | "revealed">) {
-  const markedWrong = state?.status === "wrong";
+  labels,
+}: Pick<FieldProps, "field" | "doc" | "revealed" | "labels">) {
+  const state = field.reviewState;
   const kind = exrFieldKind(field);
-  const right = markedWrong ? state.right : undefined;
   return (
     <>
       {" "}
       {!revealed ? (
         <i className="exr-skel ml-auto h-3 w-12" aria-hidden="true" />
-      ) : markedWrong ? (
-        <span className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1">
-          <s
-            className="min-w-0 truncate text-[11px] leading-4 font-normal text-muted-foreground line-through"
-            title={field.value}
-          >
-            {field.value}
-          </s>{" "}
-          {right ? (
-            <>
-              <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-              <span
-                className="min-w-0 truncate text-xs leading-4 font-semibold text-foreground"
-                title={right}
-              >
-                {right}
-              </span>
-            </>
-          ) : null}
-        </span>
+      ) : state?.status === "wrong" ? (
+        <WrongFieldValue value={field.value} right={state.right} />
       ) : kind === "empty" ? (
-        <span className={cn(exrValue, "font-normal text-muted-foreground")} title="Not in input">
-          Not in input
+        <span
+          className={cn(exrValue, "font-normal text-muted-foreground")}
+          title={labels.notInInput}
+        >
+          {labels.notInInput}
         </span>
       ) : (
         <span className={exrValue} title={field.value}>
           {field.value}
         </span>
       )}{" "}
-      {revealed && kind !== "empty" ? <FieldOriginTag field={field} doc={doc} /> : null}
+      {revealed && kind !== "empty" ? (
+        <FieldOriginTag field={field} doc={doc} inputLabel={labels.inputLabel} />
+      ) : null}
     </>
   );
 }
-function FieldOriginTag({ field, doc }: Pick<FieldProps, "field" | "doc">) {
+
+function FieldOriginTag({
+  field,
+  doc,
+  inputLabel,
+}: Pick<FieldProps, "field" | "doc"> & { inputLabel: string }) {
   const kind = exrFieldKind(field);
   const logo = kind === "empty" ? undefined : exrFieldLogo(field, doc);
-  const originLabel = kind === "input" ? "Input" : field.from?.source;
+  const originLabel = kind === "input" ? inputLabel : field.from?.source;
   return (
     <span className={exrFrom}>
       <ExrLogo logo={logo} className={exrMiniLogo} />
@@ -864,18 +1091,19 @@ interface FieldsProps {
   model: ReviewModel;
   filledCount: number;
   selectedId: string | null;
-  fieldStates: Readonly<Record<string, ExrFieldState>>;
+  labels: ExtractionReviewLabels;
   onSelect: (fieldId: string) => void;
   registerRef: (fieldId: string, node: HTMLButtonElement | null) => void;
   fieldRefs: RefObject<Map<string, HTMLButtonElement>>;
   cardRef: RefObject<HTMLDivElement | null>;
 }
+
 const ExrFieldsCard = ({
   doc,
   model,
   filledCount,
   selectedId,
-  fieldStates,
+  labels,
   onSelect,
   registerRef,
   fieldRefs,
@@ -885,12 +1113,18 @@ const ExrFieldsCard = ({
   const reading = doc.fields.length > 0 && filledCount < doc.fields.length;
 
   return (
-    <div ref={cardRef} className={exrOutCard} data-exr-out="">
-      <FieldHeading doc={doc} model={model} reading={reading} fromInput={fromInput} />
-      <ul className={exrFields} aria-label="Fields">
+    <div ref={cardRef} data-slot="extraction-review-fields" className={exrOutCard} data-exr-out="">
+      <FieldHeading
+        doc={doc}
+        model={model}
+        reading={reading}
+        fromInput={fromInput}
+        labels={labels}
+      />
+      <ul className={exrFields} aria-label={labels.fieldsList}>
         {doc.fields.length === 0 ? (
           <li className="px-2 py-2 text-[11px] leading-4 text-muted-foreground">
-            No fields extracted.
+            {labels.fieldsEmpty}
           </li>
         ) : (
           doc.fields.map((field, index) => (
@@ -901,7 +1135,7 @@ const ExrFieldsCard = ({
               doc={doc}
               revealed={index < filledCount}
               selected={selectedId === field.id}
-              state={fieldStates[field.id]}
+              labels={labels}
               onSelect={onSelect}
               registerRef={registerRef}
               fieldRefs={fieldRefs}
@@ -918,11 +1152,13 @@ function FieldHeading({
   model,
   reading,
   fromInput,
+  labels,
 }: {
   doc: ReviewDoc;
   model: ReviewModel;
   reading: boolean;
   fromInput: number;
+  labels: ExtractionReviewLabels;
 }) {
   return (
     <div className={exrOutHead}>
@@ -943,9 +1179,9 @@ function FieldHeading({
         className={cn(
           "exr-count ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap",
         )}
-        title={reading ? "Reading the document…" : "Fields found word for word in the input"}
+        title={reading ? labels.readingTooltip : labels.fromInputTooltip}
       >
-        {reading ? "Reading…" : `${fromInput}/${doc.fields.length} from input`}
+        {reading ? labels.reading : labels.fromInputCount(fromInput, doc.fields.length)}
       </span>
     </div>
   );
@@ -1053,7 +1289,55 @@ const ExrLinkLayer = ({ geometry, docId }: { geometry: ExrLinkGeometry; docId: s
     ) : null}
   </svg>
 );
-type ExrFieldState = { status: "checked" } | { status: "wrong"; right?: string };
+const defaultNumberFormat = new Intl.NumberFormat();
+
+export const formatExtractionCount = (value: number): string => defaultNumberFormat.format(value);
+
+export const DEFAULT_EXTRACTION_REVIEW_LABELS: ExtractionReviewLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无待核对文档",
+  title: "抽取结果核对",
+  documentsNav: "文档列表",
+  fieldsList: "抽取字段",
+  casesList: "失败案例",
+  casesTitle: "失败案例",
+  casesSubtitle: (modelName) => `${modelName} 在每次查找前都会参考这些教训`,
+  casesEmpty: "暂无失败案例。",
+  fieldsEmpty: "未抽取出任何字段。",
+  docTextEmpty: "该文档暂无正文内容。",
+  docTextAriaLabel: (title) => `${title} 正文`,
+  inputLabel: "输入原文",
+  defaultSourceName: "输入原文",
+  reading: "读取中…",
+  readingTooltip: "正在读取文档内容…",
+  fromInputCount: (matched, total) => `${matched}/${total} 来自原文`,
+  fromInputTooltip: "原文中逐词匹配的字段占比",
+  whereItCameFrom: "来源轨迹",
+  pickFieldHint: "选择一个字段以查看它的值来源",
+  emptyValue: "空值",
+  notInInput: "原文未提及",
+  emptyExplanation: "原文未提及且未触发外部查询，保持留空以避免臆测。",
+  badgeWrong: "已标错误",
+  badgeChecked: "已核对",
+  badgeLookup: "外部查询",
+  badgeInput: "来自原文",
+  badgeEmpty: "原文未提及",
+  readingSr: "读取中",
+  markedWrongSr: "已标错误",
+  looksRight: "确认正确",
+  checkedByYou: "已确认正确",
+  markAsWrong: "标记错误",
+  savedAsCase: "已保存为失败案例",
+  rightValueLabel: "正确值",
+  whatWentWrong: "错误原因",
+  cancel: "取消",
+  saveCase: "保存为失败案例",
+  modelLookedUp: (modelName) => `${modelName} 执行了外部查询`,
+  sourceReturned: (source, record) => `${source} 返回 ${record}`,
+  avoidedPrefix: "已避免 ",
+  avoidedCount: (formatted) => `${formatted} 次`,
+  newBadge: "新增",
+};
 
 const EXR_TONES = ["blue", "purple", "teal", "orange", "pink", "green"] as const;
 type ExrTone = (typeof EXR_TONES)[number];
@@ -1064,23 +1348,26 @@ const exrTone = (index: number): ExrTone => EXR_TONES[index % EXR_TONES.length] 
 const exrFieldKind = (field: ReviewField): ExrFieldKind =>
   field.from ? "lookup" : field.quote ? "input" : "empty";
 
-const exrSourceName = (field: ReviewField, doc: ReviewDoc): string =>
-  field.from?.source ?? doc.source?.name ?? "input";
+const exrSourceName = (
+  field: ReviewField,
+  doc: ReviewDoc,
+  fallback = DEFAULT_EXTRACTION_REVIEW_LABELS.defaultSourceName,
+): string => field.from?.source ?? doc.source?.name ?? fallback;
 
 const exrFieldLogo = (field: ReviewField, doc: ReviewDoc) => field.from?.logo ?? doc.source?.logo;
 
-const EXR_DEFAULT_REASONS: readonly ReviewReason[] = [
+export const EXR_DEFAULT_REASONS: readonly ReviewReason[] = [
   {
-    label: "Wrong record",
-    lesson: (field, source) => `Match the ${source} record to the input before taking ${field}`,
+    label: "记录匹配错误",
+    lesson: (field, source) => `提取 ${field} 前需先将 ${source} 记录与输入原文核对一致`,
   },
   {
-    label: "Out of date",
-    lesson: (field, source) => `Read ${field} fresh from ${source} – don't reuse an older answer`,
+    label: "数据已过期",
+    lesson: (field, source) => `从 ${source} 实时读取 ${field}，避免复用历史缓存结果`,
   },
   {
-    label: "Misread",
-    lesson: (field) => `Copy ${field} exactly as it stands – don't round or reformat it`,
+    label: "原文误读",
+    lesson: (field) => `严格按原文提取 ${field}，不要随意取整或改写格式`,
   },
 ];
 
@@ -1173,62 +1460,71 @@ interface PaperProps {
   doc: ReviewDoc;
   filledCount: number;
   selectedId: string | null;
+  labels: ExtractionReviewLabels;
   quoteRefs: RefObject<Map<string, HTMLElement>>;
   cardRef: RefObject<HTMLDivElement | null>;
 }
-const ExrPaper = ({ doc, filledCount, selectedId, quoteRefs, cardRef }: PaperProps) => {
-  const sourceName = doc.source?.name ?? "Input";
 
+function PaperHeader({ doc, labels }: { doc: ReviewDoc; labels: ExtractionReviewLabels }) {
+  const sourceName = doc.source?.name ?? labels.defaultSourceName;
   return (
-    <div ref={cardRef} className={exrDocCard} data-exr-doc="">
-      <div className={exrDocHead}>
-        <ExrLogo logo={doc.source?.logo} className={exrLogo} />
-        <div className={exrWho}>
-          <b className={exrWhoName} title={sourceName}>
-            {sourceName}
-          </b>
-          <span className={exrWhoSub}>Input</span>
-        </div>
-      </div>
-      <div className={exrPaper}>
-        <div
-          className={exrPaperScroll}
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 滚动区域需要支持键盘滚动。
-          tabIndex={0}
-          aria-label={`${doc.title} text`}
-        >
-          <p
-            className="m-0 truncate text-xs leading-4 font-medium text-foreground"
-            title={doc.title}
-          >
-            {doc.title}
-          </p>
-          {doc.meta ? (
-            <p
-              className="m-0 mt-0.5 truncate text-[11px] leading-4 text-muted-foreground"
-              title={doc.meta}
-            >
-              {doc.meta}
-            </p>
-          ) : null}
-          <Highlights
-            doc={doc}
-            selectedId={selectedId}
-            quoteRefs={quoteRefs}
-            filledCount={filledCount}
-          />
-        </div>
+    <div className={exrDocHead}>
+      <ExrLogo logo={doc.source?.logo} className={exrLogo} />
+      <div className={exrWho}>
+        <b className={exrWhoName} title={sourceName}>
+          {sourceName}
+        </b>
+        <span className={exrWhoSub}>{labels.inputLabel}</span>
       </div>
     </div>
   );
-};
+}
 
-function Highlights({ doc, selectedId, quoteRefs, filledCount }: Omit<PaperProps, "cardRef">) {
+const ExrPaper = ({ doc, filledCount, selectedId, labels, quoteRefs, cardRef }: PaperProps) => (
+  <div ref={cardRef} data-slot="extraction-review-paper" className={exrDocCard} data-exr-doc="">
+    <PaperHeader doc={doc} labels={labels} />
+    <div className={exrPaper}>
+      <div
+        className={exrPaperScroll}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 滚动区域需要支持键盘滚动。
+        tabIndex={0}
+        aria-label={labels.docTextAriaLabel(doc.title)}
+      >
+        <p className="m-0 truncate text-xs leading-4 font-medium text-foreground" title={doc.title}>
+          {doc.title}
+        </p>
+        {doc.meta ? (
+          <p
+            className="m-0 mt-0.5 truncate text-[11px] leading-4 text-muted-foreground"
+            title={doc.meta}
+          >
+            {doc.meta}
+          </p>
+        ) : null}
+        <Highlights
+          doc={doc}
+          selectedId={selectedId}
+          labels={labels}
+          quoteRefs={quoteRefs}
+          filledCount={filledCount}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+function Highlights({
+  doc,
+  selectedId,
+  labels,
+  quoteRefs,
+  filledCount,
+}: Omit<PaperProps, "cardRef">) {
   const segments = useMemo(() => exrHighlight(doc.text, doc.fields), [doc.text, doc.fields]);
   return (
     <p className={exrPaperText}>
       {doc.text.length === 0 ? (
-        <span className="text-muted-foreground">No text in this document.</span>
+        <span className="text-muted-foreground">{labels.docTextEmpty}</span>
       ) : (
         segments.map((segment, index) => {
           if (segment.fieldId === undefined || segment.fieldIndex === undefined) {
@@ -1285,17 +1581,18 @@ interface SourceMapProps {
   model: ReviewModel;
   filledCount: number;
   selectedId: string | null;
-  fieldStates: Readonly<Record<string, ExrFieldState>>;
+  labels: ExtractionReviewLabels;
   onSelect: (fieldId: string) => void;
   registerRef: (fieldId: string, node: HTMLButtonElement | null) => void;
   outCardRef?: RefObject<HTMLDivElement | null>;
 }
+
 const ExrSourceMap = ({
   doc,
   model,
   filledCount,
   selectedId,
-  fieldStates,
+  labels,
   onSelect,
   registerRef,
   outCardRef,
@@ -1311,6 +1608,7 @@ const ExrSourceMap = ({
         doc={doc}
         filledCount={filledCount}
         selectedId={selectedId}
+        labels={labels}
         quoteRefs={quoteRefs}
         cardRef={docRef}
       />
@@ -1319,7 +1617,7 @@ const ExrSourceMap = ({
         model={model}
         filledCount={filledCount}
         selectedId={selectedId}
-        fieldStates={fieldStates}
+        labels={labels}
         onSelect={onSelect}
         registerRef={registerRef}
         fieldRefs={fieldRefs}
@@ -1353,7 +1651,6 @@ function useSourceGeometry(
     outRef,
     quoteRefs,
     fieldRefs,
-
     fields: doc.fields,
     filledCount,
   });
@@ -1365,18 +1662,20 @@ const ExrOriginTrail = ({
   model,
   field,
   kind,
+  labels,
 }: {
   doc: ReviewDoc;
   model: ReviewModel;
   field: ReviewField;
   kind: ExrFieldKind;
+  labels: ExtractionReviewLabels;
 }) => {
   if (kind === "empty") {
     return (
       <>
-        <p className={exrLabel}>Where it came from</p>
+        <p className={exrLabel}>{labels.whereItCameFrom}</p>
         <p className="m-0 mt-1.5 text-xs leading-[1.55] text-muted-foreground">
-          Not in the input and not looked up – left empty instead of guessed.
+          {labels.emptyExplanation}
         </p>
       </>
     );
@@ -1384,28 +1683,34 @@ const ExrOriginTrail = ({
 
   return (
     <>
-      <p className={exrLabel}>Where it came from</p>
+      <p className={exrLabel}>{labels.whereItCameFrom}</p>
       <ol className={exrTrail}>
         {kind === "lookup" ? (
-          <LookupTrail model={model} field={field} />
+          <LookupTrail model={model} field={field} labels={labels} />
         ) : (
-          <InputTrail doc={doc} field={field} />
+          <InputTrail doc={doc} field={field} labels={labels} />
         )}
       </ol>
     </>
   );
 };
 
-function LookupTrail({ model, field }: { model: ReviewModel; field: ReviewField }) {
+function LookupTrail({
+  model,
+  field,
+  labels,
+}: {
+  model: ReviewModel;
+  field: ReviewField;
+  labels: ExtractionReviewLabels;
+}) {
   return (
     <>
       <li className={exrTrailItem}>
         <span className={exrDot}>
           <ExrModelMark id={model.id} />
         </span>
-        <span className={exrStep}>
-          <b className="font-medium text-foreground">{model.name}</b> looked it up
-        </span>
+        <span className={exrStep}>{labels.modelLookedUp(model.name)}</span>
       </li>
       {field.from?.call ? (
         <li className={exrTrailItem}>
@@ -1421,8 +1726,11 @@ function LookupTrail({ model, field }: { model: ReviewModel; field: ReviewField 
         <li className={exrTrailItem}>
           <ExrLogo logo={field.from.logo} className={exrDot} />
           <span className={exrStep} title={field.from.record}>
-            <b className="font-medium text-foreground">{field.from.source}</b>
-            {field.from.record ? ` returned ${field.from.record}` : null}
+            {field.from.record ? (
+              labels.sourceReturned(field.from.source, field.from.record)
+            ) : (
+              <b className="font-medium text-foreground">{field.from.source}</b>
+            )}
           </span>
         </li>
       ) : null}
@@ -1430,8 +1738,16 @@ function LookupTrail({ model, field }: { model: ReviewModel; field: ReviewField 
   );
 }
 
-function InputTrail({ field, doc }: { field: ReviewField; doc: ReviewDoc }) {
-  const sourceName = exrSourceName(field, doc);
+function InputTrail({
+  field,
+  doc,
+  labels,
+}: {
+  field: ReviewField;
+  doc: ReviewDoc;
+  labels: ExtractionReviewLabels;
+}) {
+  const sourceName = exrSourceName(field, doc, labels.defaultSourceName);
   return (
     <>
       <li className={exrTrailItem}>
@@ -1653,30 +1969,27 @@ const ExrWireLayer = ({
   </svg>
 );
 const EXR_FILL_MS = 380;
-const EMPTY_CASES: readonly FailureCase[] = [];
-const EMPTY_STATES: Readonly<Record<string, ExrFieldState>> = {};
+const subscribeMotion = () => () => {};
 
-interface WorkspaceProps {
-  doc: ReviewDoc;
-  model: ReviewModel;
-  initialField?: string;
-  fieldStates: Readonly<Record<string, ExrFieldState>>;
-  activeReasons: readonly ReviewReason[];
-  checkField: (id: string) => void;
-  saveCase: (id: string, payload: ExrSavePayload) => void;
-}
 function DocTabs({
   docs,
   activeDocId,
+  navLabel,
   selectDoc,
 }: {
   docs: readonly ReviewDoc[];
   activeDocId: string;
+  navLabel: string;
   selectDoc: (id: string) => void;
 }) {
   const uid = useId();
   return (
-    <nav aria-label={"Documents " + uid} id={uid} className={exrTabBar}>
+    <nav
+      data-slot="extraction-review-tabs"
+      aria-label={`${navLabel} ${uid}`}
+      id={uid}
+      className={exrTabBar}
+    >
       <ul className={exrTabList}>
         {docs.map((item) => {
           const current = item.id === activeDocId;
@@ -1699,7 +2012,8 @@ function DocTabs({
     </nav>
   );
 }
-function useFieldSelection(doc: ReviewDoc, initialField?: string) {
+
+function useRevealProgress(total: number) {
   const motionPreference = useReducedMotion();
   const reduced = useSyncExternalStore(
     subscribeMotion,
@@ -1707,10 +2021,6 @@ function useFieldSelection(doc: ReviewDoc, initialField?: string) {
     () => false,
   );
   const [progress, update] = useState(0);
-  const fields = doc.fields;
-  const total = fields.length;
-  const [pick, setPick] = useState<string | null | undefined>(initialField);
-  const filledCount = reduced ? total : Math.min(progress, total);
   useEffect(() => {
     if (reduced || !total) return;
     let count = 0;
@@ -1721,16 +2031,43 @@ function useFieldSelection(doc: ReviewDoc, initialField?: string) {
     }, EXR_FILL_MS);
     return () => clearInterval(timer);
   }, [total, reduced]);
-  const selectedFieldId =
-    pick === undefined ? (fields[Math.max(0, filledCount - 1)]?.id ?? null) : pick;
-  const index = fields.findIndex((f) => f.id === selectedFieldId);
-  const selectedField = fields[index];
-  const selectedRevealed = index >= 0 && index < filledCount;
-  function selectField(id: string) {
-    setPick(selectedFieldId === id ? null : id);
-  }
-  return { selectedFieldId, filledCount, selectedField, selectedRevealed, selectField };
+  return reduced ? total : Math.min(progress, total);
 }
+
+function useFieldSelection({
+  doc,
+  controlledFieldId,
+  defaultFieldId,
+  onFieldChange,
+}: {
+  doc: ReviewDoc;
+  controlledFieldId?: string | null;
+  defaultFieldId?: string;
+  onFieldChange?: (fieldId: string | null) => void;
+}) {
+  const fields = doc.fields;
+  const filledCount = useRevealProgress(fields.length);
+  const [pick, setPick] = useState<string | null | undefined>(defaultFieldId);
+  const effectivePick = controlledFieldId !== undefined ? controlledFieldId : pick;
+  const selectedFieldId =
+    effectivePick === undefined
+      ? (fields[Math.max(0, filledCount - 1)]?.id ?? null)
+      : effectivePick;
+  const index = fields.findIndex((f) => f.id === selectedFieldId);
+  const selectField = (id: string) => {
+    const next = selectedFieldId === id ? null : id;
+    if (controlledFieldId === undefined) setPick(next);
+    onFieldChange?.(next);
+  };
+  return {
+    selectedFieldId,
+    filledCount,
+    selectedField: fields[index],
+    selectedRevealed: index >= 0 && index < filledCount,
+    selectField,
+  };
+}
+
 function useMapRefs(doc: ReviewDoc, selectedId: string | null, filledCount: number) {
   const mainRef = useRef<HTMLDivElement>(null);
   const outCardRef = useRef<HTMLDivElement>(null);
@@ -1751,37 +2088,75 @@ function useMapRefs(doc: ReviewDoc, selectedId: string | null, filledCount: numb
     filledCount,
     fields: doc.fields,
   });
-  function focusField(id: string) {
-    fieldButtonRefs.current.get(id)?.focus();
-  }
-  return { mainRef, outCardRef, detailRef, registerField, linkGeometry, focusField };
+
+  return {
+    mainRef,
+    outCardRef,
+    detailRef,
+    registerField,
+    linkGeometry,
+    focusField: (id: string) => fieldButtonRefs.current.get(id)?.focus(),
+  };
 }
-function Workspace({
-  doc,
-  model,
-  initialField,
-  fieldStates,
-  activeReasons,
-  checkField,
-  saveCase,
-}: WorkspaceProps) {
-  const { selectedFieldId, filledCount, selectedField, selectedRevealed, selectField } =
-    useFieldSelection(doc, initialField);
+
+interface WorkspaceProps {
+  doc: ReviewDoc;
+  model: ReviewModel;
+  controlledFieldId?: string | null;
+  defaultFieldId?: string;
+  onFieldChange?: (fieldId: string | null) => void;
+  activeReasons: readonly ReviewReason[];
+  labels: ExtractionReviewLabels;
+  onCheckField?: (field: ReviewField, doc: ReviewDoc) => void;
+  onSaveCase?: (failureCase: FailureCase, doc: ReviewDoc) => void;
+}
+
+function buildFailureCase(
+  doc: ReviewDoc,
+  field: ReviewField,
+  payload: ExrSavePayload,
+  seq: number,
+  defaultSourceName: string,
+): FailureCase {
+  return {
+    id: `exr-${doc.id}-${field.id}-${seq}`,
+    field: field.label,
+    source: exrSourceName(field, doc, defaultSourceName),
+    wrong: field.value,
+    ...payload,
+    logo: exrFieldLogo(field, doc),
+  };
+}
+
+function Workspace(props: WorkspaceProps) {
+  const { doc, model, activeReasons, labels, onCheckField, onSaveCase } = props;
+  const caseSeq = useRef(0);
+  const sel = useFieldSelection(props);
   const { mainRef, outCardRef, detailRef, registerField, linkGeometry, focusField } = useMapRefs(
     doc,
-    selectedFieldId,
-    filledCount,
+    sel.selectedFieldId,
+    sel.filledCount,
   );
+  const handleSave = onSaveCase
+    ? (field: ReviewField, payload: ExrSavePayload) => {
+        onSaveCase(
+          buildFailureCase(doc, field, payload, ++caseSeq.current, labels.defaultSourceName),
+          doc,
+        );
+        focusField(field.id);
+      }
+    : undefined;
+
   return (
-    <div ref={mainRef} className={exrMain}>
+    <div ref={mainRef} data-slot="extraction-review-workspace" className={exrMain}>
       <div className="min-w-0">
         <ExrSourceMap
           doc={doc}
           model={model}
-          filledCount={filledCount}
-          selectedId={selectedFieldId}
-          fieldStates={fieldStates}
-          onSelect={selectField}
+          filledCount={sel.filledCount}
+          selectedId={sel.selectedFieldId}
+          labels={labels}
+          onSelect={sel.selectField}
           registerRef={registerField}
           outCardRef={outCardRef}
         />
@@ -1790,15 +2165,12 @@ function Workspace({
         <ExrDetail
           doc={doc}
           model={model}
-          field={selectedField}
-          revealed={selectedRevealed}
-          state={selectedField ? fieldStates[selectedField.id] : undefined}
+          field={sel.selectedField}
+          revealed={sel.selectedRevealed}
           reasons={activeReasons}
-          onCheck={checkField}
-          onSave={(id, payload) => {
-            saveCase(id, payload);
-            focusField(id);
-          }}
+          labels={labels}
+          onCheck={onCheckField ? (field) => onCheckField(field, doc) : undefined}
+          onSave={handleSave}
           cardRef={detailRef}
         />
       </div>
@@ -1806,98 +2178,168 @@ function Workspace({
     </div>
   );
 }
-function useCases(
-  doc: ReviewDoc | undefined,
-  cases: readonly FailureCase[],
-  onSaveCase: ExtractionReviewProps["onSaveCase"],
-) {
-  const [reviews, setReviews] = useState<Record<string, Record<string, ExrFieldState>>>({});
-  const [savedCases, setSavedCases] = useState<FailureCase[]>([]);
-  const caseSeq = useRef(0);
-  const freshIds = useMemo(() => new Set(savedCases.map((c) => c.id)), [savedCases]);
-  const mergedCases = useMemo(() => {
-    const seen = new Set<string>();
-    const merged: FailureCase[] = [];
-    for (const item of savedCases.concat(cases)) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      merged.push(item);
-    }
-    return merged;
-  }, [savedCases, cases]);
+const EMPTY_CASES: readonly FailureCase[] = [];
 
-  const fieldStates = doc && Object.hasOwn(reviews, doc.id) ? reviews[doc.id]! : EMPTY_STATES;
-  function review(id: string, state: ExrFieldState) {
-    if (doc) setReviews((prev) => ({ ...prev, [doc.id]: { ...fieldStates, [id]: state } }));
-  }
-  function checkField(id: string) {
-    review(id, { status: "checked" });
-  }
-  function saveCase(fieldId: string, payload: ExrSavePayload) {
-    if (!doc) return;
-    const field = doc.fields.find((f) => f.id === fieldId);
-    if (!field) return;
-    const failureCase: FailureCase = {
-      id: "exr-" + doc.id + "-" + fieldId + "-" + ++caseSeq.current,
-      field: field.label,
-      source: exrSourceName(field, doc),
-      wrong: field.value,
-      ...payload,
-      logo: exrFieldLogo(field, doc),
-    };
-    setSavedCases((prev) => [failureCase, ...prev]);
-    review(fieldId, { status: "wrong", right: payload.right });
-    onSaveCase?.(failureCase, doc);
-  }
-  return { mergedCases, freshIds, fieldStates, checkField, saveCase };
+function nativeSectionProps<TSource>(props: ExtractionReviewProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    reasons: _reasons,
+    activeDocId: _activeDocId,
+    defaultDocId: _defaultDocId,
+    onActiveDocIdChange: _onActiveDocIdChange,
+    activeFieldId: _activeFieldId,
+    defaultFieldId: _defaultFieldId,
+    onActiveFieldIdChange: _onActiveFieldIdChange,
+    onCheckField: _onCheckField,
+    onSaveCase: _onSaveCase,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    "aria-label": _ariaLabel,
+    ...rest
+  } = props;
+  return rest;
 }
-export const ExtractionReview = ({
-  docs,
-  model,
-  cases = EMPTY_CASES,
-  reasons,
-  onSaveCase,
-  initialDoc,
-  initialField,
-  className,
-  "aria-label": ariaLabel,
-  ...props
-}: ExtractionReviewProps) => {
+
+function ReviewHeader({ title }: { title: ReactNode }) {
+  return (
+    <header
+      data-slot="extraction-review-header"
+      className="flex items-center justify-between gap-2 px-1"
+    >
+      <h2 className="m-0 text-sm font-medium text-foreground">{title}</h2>
+    </header>
+  );
+}
+
+function useReviewState<TSource>(props: ExtractionReviewProps<TSource>) {
+  const data = useAdaptedData(props);
+  const isEmpty = !data || data.docs.length === 0;
+  const dataStatus = resolveDataStatus(props.status, isEmpty);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_EXTRACTION_REVIEW_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const [innerDocId, setInnerDocId] = useState(props.defaultDocId);
+  const activeKey = props.activeDocId ?? innerDocId;
+  const doc = data ? (data.docs.find((d) => d.id === activeKey) ?? data.docs[0]) : undefined;
+  const selectDoc = (id: string) => {
+    if (props.activeDocId === undefined) setInnerDocId(id);
+    props.onActiveDocIdChange?.(id);
+  };
+  return {
+    data,
+    doc,
+    activeKey,
+    dataStatus,
+    labels,
+    selectDoc,
+    activeReasons: props.reasons?.length ? props.reasons : EXR_DEFAULT_REASONS,
+    formatValue: props.formatValue ?? formatExtractionCount,
+  };
+}
+
+function ReviewBody<TSource>({
+  props,
+  data,
+  doc,
+  activeKey,
+  labels,
+  activeReasons,
+  formatValue,
+  selectDoc,
+}: {
+  props: ExtractionReviewProps<TSource>;
+  data: ExtractionReviewData;
+  doc: ReviewDoc;
+  activeKey: string | undefined;
+  labels: ExtractionReviewLabels;
+  activeReasons: typeof EXR_DEFAULT_REASONS;
+  formatValue: (value: number) => string;
+  selectDoc: (id: string) => void;
+}) {
+  return (
+    <>
+      <DocTabs
+        docs={data.docs}
+        activeDocId={doc.id}
+        navLabel={labels.documentsNav}
+        selectDoc={selectDoc}
+      />
+      <Workspace
+        key={doc.id}
+        doc={doc}
+        model={data.model}
+        controlledFieldId={props.activeFieldId}
+        defaultFieldId={activeKey === props.defaultDocId ? props.defaultFieldId : undefined}
+        onFieldChange={props.onActiveFieldIdChange}
+        activeReasons={activeReasons}
+        labels={labels}
+        onCheckField={props.onCheckField}
+        onSaveCase={props.onSaveCase}
+      />
+      <ExrCasesCard
+        cases={data.cases ?? EMPTY_CASES}
+        modelName={data.model.name}
+        labels={labels}
+        formatValue={formatValue}
+      />
+    </>
+  );
+}
+
+export function ExtractionReview<TSource = ExtractionReviewData>(
+  props: ExtractionReviewProps<TSource>,
+) {
   const uid = useId();
-  const [key, selectDoc] = useState(initialDoc);
-  const doc = docs.find((d) => d.id === key) ?? docs[0];
-  const { mergedCases, freshIds, ...actions } = useCases(doc, cases, onSaveCase);
-  const activeReasons = reasons?.length ? reasons : EXR_DEFAULT_REASONS;
+  const state = useReviewState(props);
+  const showHeader = props.title !== undefined || state.dataStatus !== "success";
+
   return (
     <MotionConfig reducedMotion="user">
       <section
-        {...props}
+        {...nativeSectionProps(props)}
         data-slot="extraction-review"
-        aria-label={ariaLabel ?? "Extraction review " + uid}
-        className={cn(exrRoot, className)}
+        data-status={state.dataStatus}
+        aria-busy={state.dataStatus === "loading" || undefined}
+        aria-label={props["aria-label"] ?? `${state.labels.title} ${uid}`}
+        className={cn(exrRoot, props.className)}
       >
         <style>{exrCss}</style>
-        {doc ? (
-          <>
-            <DocTabs docs={docs} activeDocId={doc.id} selectDoc={selectDoc} />
-            <Workspace
-              key={doc.id}
-              doc={doc}
-              model={model}
-              initialField={key === initialDoc ? initialField : undefined}
-              activeReasons={activeReasons}
-              {...actions}
+        {showHeader && <ReviewHeader title={props.title ?? state.labels.title} />}
+        <DataState
+          status={state.dataStatus}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={state.labels}
+          skeletonRows={4}
+          className={cn(exrCard, "p-6")}
+        >
+          {state.data && state.doc && (
+            <ReviewBody
+              props={props}
+              data={state.data}
+              doc={state.doc}
+              activeKey={state.activeKey}
+              labels={state.labels}
+              activeReasons={state.activeReasons}
+              formatValue={state.formatValue}
+              selectDoc={state.selectDoc}
             />
-            <ExrCasesCard cases={mergedCases} modelName={model.name} freshIds={freshIds} />
-          </>
-        ) : (
-          <div className={cn(exrCard, "p-6 text-center text-xs text-muted-foreground")}>
-            No documents to review yet.
-          </div>
-        )}
+          )}
+        </DataState>
       </section>
     </MotionConfig>
   );
-};
-
-const subscribeMotion = () => () => {};
+}

@@ -1,8 +1,22 @@
 /**
- * Waterfall 样式变体定义：仅使用 --ui-* 设计 Token 静态类名与布局变量，去框线留白排布。
+ * Waterfall 样式变体与默认文案：仅使用 --ui-* 设计 Token 静态类名与布局变量，去框线留白排布。
  */
 import { cva } from "class-variance-authority";
-import type { WaterfallSpanTone } from "./waterfall.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { WaterfallLabels, WaterfallSpanTone } from "./waterfall.types.js";
+
+export const DEFAULT_WATERFALL_LABELS: WaterfallLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无调用步骤",
+  title: "调用追踪",
+  region: "调用耗时瀑布流",
+  expandAll: "全部展开",
+  collapseAll: "全部折叠",
+  nameColumn: "调用步骤",
+  metaColumn: "指标",
+  timelineColumn: "时间轴",
+  noMeta: "—",
+};
 
 export const waterfallGridVariants = cva("grid items-center", {
   variants: {

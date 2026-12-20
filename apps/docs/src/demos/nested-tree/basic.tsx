@@ -3,4 +3,6 @@
  */
 import { NestedTree } from "@matt-ui/ui/catalog";
 
-export const NestedTreeBasic = () => <NestedTree fit />;
+const NestedTreeBasic = () => <NestedTree fit />;
+
+export default NestedTreeBasic;

@@ -88,4 +88,50 @@ describe("DatePicker", () => {
     expect(await screen.findByRole("combobox", { name: "选择年份" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "周" })).toBeTruthy();
   });
+
+  it("浮层开合支持受控模式，文案与日期格式可覆盖", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const { rerender } = render(
+      <DatePicker
+        aria-label="Due date"
+        open={false}
+        onOpenChange={onOpenChange}
+        defaultValue={new Date(2026, 10, 12)}
+        formatDate={(date) => `D${date.getDate()}`}
+        labels={{ clear: "Clear date" }}
+      />,
+    );
+
+    expect(screen.getByText("D12")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear date" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Due date/ }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("grid")).toBeNull();
+
+    rerender(
+      <DatePicker
+        aria-label="Due date"
+        open
+        onOpenChange={onOpenChange}
+        defaultValue={new Date(2026, 10, 12)}
+        labels={{ placeholder: "Pick a day" }}
+      />,
+    );
+    expect(await screen.findByRole("grid")).toBeTruthy();
+  });
+
+  it("未传 placeholder 时占位文案取自 labels", () => {
+    render(
+      <DatePicker mode="range" aria-label="Trip" labels={{ rangePlaceholder: "Pick dates" }} />,
+    );
+    expect(screen.getByText("Pick dates")).toBeTruthy();
+  });
+
+  it("required 时在触发按钮上使用 data-required 而非非法的 aria-required", () => {
+    render(<DatePicker label="必填日期" required />);
+    const trigger = screen.getByRole("button", { name: /必填日期/ });
+    expect(trigger.getAttribute("aria-required")).toBeNull();
+    expect(trigger.getAttribute("data-required")).toBe("true");
+  });
 });

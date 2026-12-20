@@ -3,4 +3,6 @@
  */
 import { TypewriterRotatingWords } from "@matt-ui/ui/catalog";
 
-export const TypewriterRotatingWordsBasic = () => <TypewriterRotatingWords fit />;
+const TypewriterRotatingWordsBasic = () => <TypewriterRotatingWords fit />;
+
+export default TypewriterRotatingWordsBasic;

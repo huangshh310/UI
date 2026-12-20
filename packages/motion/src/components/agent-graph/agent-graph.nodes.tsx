@@ -2,9 +2,15 @@ import { cn } from "@matt-ui/utils";
 import { UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import type { GraphPoint } from "./agent-graph.layout.js";
-import type { GraphEntry, GraphModel } from "./agent-graph.model.js";
-import type { GraphNode } from "./agent-graph.types.js";
-import { graphStates, graphKinds, graphTile, graphButton } from "./agent-graph.variants.js";
+import {
+  graphKindLabel,
+  graphStateLabel,
+  type GraphEntry,
+  type GraphModel,
+} from "./agent-graph.model.js";
+import type { AgentGraphLabels, GraphNode } from "./agent-graph.types.js";
+import { graphButton, graphStates, graphTile } from "./agent-graph.variants.js";
+
 export function GraphIcon({ node }: { node: GraphNode }) {
   if (node.icon) return node.icon;
   if (node.kind === "user") return <UserRound />;
@@ -15,38 +21,48 @@ export function GraphIcon({ node }: { node: GraphNode }) {
     .join("")
     .toUpperCase();
 }
-function nodeName({ node, count }: GraphEntry, small: boolean) {
-  const { name, detail } = captionText(node, small);
-  const status = node.status && graphStates[node.status].text;
-  return [
-    [name, detail].filter(Boolean).join(" "),
-    name !== node.name && node.name,
-    graphKinds[node.kind],
-    status !== detail && status,
-    node.doing,
-    "近一分钟 " + count + " 次调用",
-  ]
-    .filter(Boolean)
-    .join("，");
-}
-interface GraphCaptionProps {
-  node: GraphNode;
-  point: GraphPoint;
-  small: boolean;
-  width: number;
-}
-function captionText(node: GraphNode, small: boolean) {
+
+function captionText(node: GraphNode, small: boolean, labels: AgentGraphLabels) {
   const urgent = node.status === "waiting" || node.status === "error";
-  const status = graphStates[node.status ?? "idle"];
-  const detail = urgent ? status.text : !small && node.kind === "agent" ? node.detail : null;
+  const statusKey = node.status ?? "idle";
+  const status = graphStates[statusKey];
+  const detail = urgent
+    ? graphStateLabel(statusKey, labels)
+    : !small && node.kind === "agent"
+      ? node.detail
+      : null;
   return {
     detail,
     tone: urgent ? status.tone : "text-muted-foreground",
     name: small ? (node.short ?? node.name) : node.name,
   };
 }
-function GraphCaption({ node, point, small, width }: GraphCaptionProps) {
-  const { detail, tone, name } = captionText(node, small);
+
+function nodeName({ node, count }: GraphEntry, small: boolean, labels: AgentGraphLabels) {
+  const { name, detail } = captionText(node, small, labels);
+  const status = node.status && graphStateLabel(node.status, labels);
+  return [
+    [name, detail].filter(Boolean).join(" "),
+    name !== node.name && node.name,
+    graphKindLabel(node.kind, labels),
+    status !== detail && status,
+    node.doing,
+    labels.recentCallsCount(count),
+  ]
+    .filter(Boolean)
+    .join("，");
+}
+
+interface GraphCaptionProps {
+  node: GraphNode;
+  point: GraphPoint;
+  small: boolean;
+  width: number;
+  labels: AgentGraphLabels;
+}
+
+function GraphCaption({ node, point, small, width, labels }: GraphCaptionProps) {
+  const { detail, tone, name } = captionText(node, small, labels);
   const limit = Math.min(small ? 64 : 108, 2 * Math.min(point.x, width - point.x) - 4);
   const gap = point.size + 6;
   return (
@@ -74,6 +90,7 @@ function GraphCaption({ node, point, small, width }: GraphCaptionProps) {
     </span>
   );
 }
+
 function NodeMark({ node }: { node: GraphNode }) {
   const { icon: Badge, tone } = graphStates[node.status ?? "idle"];
   return (
@@ -99,6 +116,7 @@ function NodeMark({ node }: { node: GraphNode }) {
     </span>
   );
 }
+
 export interface GraphInteraction {
   selected: string | null;
   highlight: string | null;
@@ -108,38 +126,52 @@ export interface GraphInteraction {
   buttons: Map<string, HTMLButtonElement>;
   dialogId: string;
 }
+
 interface GraphNodesProps {
   model: GraphModel;
   points: Map<string, GraphPoint>;
   small: boolean;
   width: number;
   reduced: boolean;
+  labels: AgentGraphLabels;
   interaction: GraphInteraction;
 }
+
 interface NodeButtonProps {
   entry: GraphEntry;
   point: GraphPoint;
   view: GraphNodesProps;
 }
+
+function WorkingAura() {
+  return (
+    <span
+      aria-hidden
+      className="absolute -inset-1.5 animate-pulse rounded-[inherit] bg-(--graph-blue)/10 motion-reduce:animate-none"
+    />
+  );
+}
+
 function NodeButton({ entry, point, view }: NodeButtonProps) {
   const { node } = entry;
   const { id, status } = node;
-  const { interaction: ui, reduced } = view;
+  const { interaction: ui, reduced, labels } = view;
   const selected = id === ui.selected;
   const dimmed = ui.highlight !== null && ui.highlight !== id && !entry.peers.has(ui.highlight);
   const { size, x, y, lead } = point;
+  const bindRef = (el: HTMLButtonElement | null) => {
+    if (el) ui.buttons.set(id, el);
+    else ui.buttons.delete(id);
+  };
   return (
     <motion.button
       type="button"
+      data-slot="agent-graph-node"
       data-graph-node={id}
-      aria-label={nodeName(entry, view.small)}
       aria-expanded={selected}
       aria-haspopup="dialog"
       aria-controls={selected ? ui.dialogId : undefined}
-      ref={(element) => {
-        if (element) ui.buttons.set(id, element);
-        else ui.buttons.delete(id);
-      }}
+      ref={bindRef}
       onMouseEnter={() => ui.hover(id)}
       onMouseLeave={() => ui.hover(null)}
       onFocus={() => ui.focus(id)}
@@ -156,17 +188,20 @@ function NodeButton({ entry, point, view }: NodeButtonProps) {
         lead && "rounded-2xl",
       )}
     >
-      {status === "working" && (
-        <span
-          aria-hidden
-          className="absolute -inset-1.5 animate-pulse rounded-[inherit] bg-(--graph-blue)/10 motion-reduce:animate-none"
-        />
-      )}
+      <span className="sr-only">{nodeName(entry, view.small, labels)}</span>
+      {status === "working" && <WorkingAura />}
       <NodeMark node={node} />
-      <GraphCaption node={node} point={point} small={view.small} width={view.width} />
+      <GraphCaption
+        node={node}
+        point={point}
+        small={view.small}
+        width={view.width}
+        labels={labels}
+      />
     </motion.button>
   );
 }
+
 export function GraphNodes(view: GraphNodesProps) {
   return (
     <>
@@ -181,21 +216,23 @@ export function GraphNodes(view: GraphNodesProps) {
     </>
   );
 }
+
 export function GraphDescription({
   model,
   format,
+  labels,
 }: {
   model: GraphModel;
   format: (n: number) => string;
+  labels: AgentGraphLabels;
 }) {
   return (
     <ul className="sr-only">
       {Array.from(model.entries.values(), (entry) => (
         <li key={entry.node.id}>
-          {nodeName(entry, false)}。费用 {format(entry.node.cost ?? 0)}。
-          {Array.from(
-            entry.sent,
-            ([id, count]) => "调用" + model.entries.get(id)!.node.name + " " + count + " 次",
+          {nodeName(entry, false, labels)}。{labels.descriptionCost(format(entry.node.cost ?? 0))}。
+          {Array.from(entry.sent, ([id, count]) =>
+            labels.descriptionCallTarget(model.entries.get(id)!.node.name, count),
           ).join("，")}
         </li>
       ))}

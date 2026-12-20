@@ -1,7 +1,47 @@
 /**
- * ConflictRadar 的纯函数：重叠判定、行状态、计数与文案。
+ * ConflictRadar 的纯函数与默认文案：重叠判定、行状态、计数与文案。
  */
-import type { RadarAgent, RadarEdit, RadarFile, RadarFileState } from "./conflict-radar.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type {
+  ConflictRadarLabels,
+  RadarAgent,
+  RadarEdit,
+  RadarFile,
+  RadarFileState,
+} from "./conflict-radar.types.js";
+
+export const DEFAULT_CONFLICT_RADAR_LABELS: ConflictRadarLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "Parallel work",
+  table: "Files by agent",
+  fileHeader: "File",
+  legendChanged: "Changed",
+  legendConflict: "Conflict",
+  legendKept: "Kept",
+  cellChanged: "Changed",
+  cellConflict: "Conflict",
+  cellKept: "Kept",
+  cellLeftOut: "Left out",
+  cellWriting: "Writing…",
+  cellNoChange: (agentName) => `${agentName} no change`,
+  cellOverlaps: (names) => `overlaps ${names}`,
+  rowConflictPrefix: "Conflict: ",
+  rowKeptPrefix: "Kept: ",
+  agentRunning: "Running",
+  agentDone: "Done",
+  statFile: (count) => (count === 1 ? "File" : "Files"),
+  statConflict: (count) => (count === 1 ? "Conflict" : "Conflicts"),
+  statKept: "Kept",
+  lines: (from, to) => (from === to ? `Line ${from}` : `lines ${from}–${to}`),
+  pickSettled: "Settled",
+  pickPrompt: "Pick a way",
+  pickWaysLabel: (path) => `Ways to settle ${path}`,
+  watching: (count) => `Watching ${count} agent${count === 1 ? "" : "s"} for overlaps`,
+  mergeMerged: "Merged",
+  mergeUnresolved: (count) => `${count} conflict${count > 1 ? "s" : ""} to settle`,
+  mergeWaiting: (count) => `Waiting for ${count} agent${count > 1 ? "s" : ""}`,
+  mergeReady: (branches) => `Merge ${branches} branches`,
+};
 
 const overlaps = (a: RadarEdit, b: RadarEdit): boolean =>
   a.agentId !== b.agentId && a.lines[0] <= b.lines[1] && b.lines[0] <= a.lines[1];
@@ -37,9 +77,6 @@ export const overlapNames = (file: RadarFile, agentId: string, agents: RadarAgen
   }
   return [...names];
 };
-
-export const linesLabel = ([from, to]: [number, number]): string =>
-  from === to ? `Line ${from}` : `lines ${from}–${to}`;
 
 /** 冲突行所有重叠编辑的并集区间，用于 pick 头部的 where */
 export const conflictSpan = (file: RadarFile): [number, number] => {
@@ -84,9 +121,10 @@ export const mergeLabel = (
   running: number,
   branches: number,
   merged: boolean,
+  labels: ConflictRadarLabels,
 ): string => {
-  if (merged) return "Merged";
-  if (unresolved > 0) return `${unresolved} conflict${unresolved > 1 ? "s" : ""} to settle`;
-  if (running > 0) return `Waiting for ${running} agent${running > 1 ? "s" : ""}`;
-  return `Merge ${branches} branches`;
+  if (merged) return labels.mergeMerged;
+  if (unresolved > 0) return labels.mergeUnresolved(unresolved);
+  if (running > 0) return labels.mergeWaiting(running);
+  return labels.mergeReady(branches);
 };

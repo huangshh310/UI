@@ -3,4 +3,6 @@
  */
 import { ProductDropdownMenu } from "@matt-ui/ui/catalog";
 
-export const ProductDropdownMenuBasic = () => <ProductDropdownMenu fit />;
+const ProductDropdownMenuBasic = () => <ProductDropdownMenu fit />;
+
+export default ProductDropdownMenuBasic;

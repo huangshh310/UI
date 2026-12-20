@@ -12,14 +12,7 @@ import {
   TimelineSeparator,
   TimelineTitle,
 } from "@matt-ui/ui";
-
-const MILESTONES = [
-  { version: "v1.0", title: "首个公开版本", date: "2025-03" },
-  { version: "v1.5", title: "深色模式", date: "2025-07" },
-  { version: "v2.0", title: "全新设计令牌", date: "2025-11" },
-  { version: "v2.4", title: "无障碍审计", date: "2026-12" },
-  { version: "v3.0", title: "跨框架内核", date: "规划中" },
-];
+import { MILESTONES } from "./data";
 
 export default function TimelineHorizontalDemo() {
   return (

@@ -12,7 +12,11 @@ import {
   startEffortVisualLoop,
   type EffortSpringState,
 } from "./model-selector-effort-canvas.js";
-import type { EffortLevelOption, ReasoningEffort } from "./model-selector.types.js";
+import type {
+  EffortLevelOption,
+  ModelSelectorLabels,
+  ReasoningEffort,
+} from "./model-selector.types.js";
 import { MODEL_SELECTOR_FOCUS_RING } from "./model-selector.variants.js";
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -59,14 +63,14 @@ const useSpringEffortVisual = ({
   }, [trackRef, canvasRef, thumbRef, stops, targetRatio, targetViolet, dragging]);
 };
 
-const EffortHelpBadge = ({ helpText }: { helpText: string }) => {
+const EffortHelpBadge = ({ helpText, helpAria }: { helpText: string; helpAria: string }) => {
   const [shown, setShown] = useState(false);
 
   return (
     <div className="relative ms-auto flex items-center">
       <button
         type="button"
-        aria-label="关于推理深度"
+        aria-label={helpAria}
         aria-expanded={shown}
         onClick={() => setShown((prev) => !prev)}
         onMouseEnter={() => setShown(true)}
@@ -96,28 +100,30 @@ const EffortHeader = ({
   isViolet,
   disabled,
   helpText,
+  labels,
 }: {
   label: string;
   isViolet: boolean;
   disabled: boolean;
   helpText: string;
+  labels: ModelSelectorLabels;
 }) => (
   <>
     <div className="flex items-center gap-1.5 text-xs">
-      <span className="text-muted-foreground">推理深度</span>
+      <span className="text-muted-foreground">{labels.effortTitle}</span>
       <span
         className={cn(
           "font-medium transition-colors duration-(--ui-duration-normal)",
           isViolet && !disabled ? "text-violet-600 dark:text-violet-400" : "text-foreground",
         )}
       >
-        {disabled ? "固定直答" : label}
+        {disabled ? labels.effortFixed : label}
       </span>
-      <EffortHelpBadge helpText={helpText} />
+      <EffortHelpBadge helpText={helpText} helpAria={labels.effortHelpAria} />
     </div>
     <div className="-mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
-      <span>更快</span>
-      <span>更强</span>
+      <span>{labels.effortFaster}</span>
+      <span>{labels.effortStronger}</span>
     </div>
   </>
 );
@@ -126,6 +132,7 @@ interface EffortTrackProps {
   levels: EffortLevelOption[];
   activeIdx: number;
   label: string;
+  effortTitle: string;
   ratio: number;
   isViolet: boolean;
   disabled: boolean;
@@ -160,11 +167,14 @@ const useEffortPointerDrag = (p: EffortTrackProps) => {
 };
 
 const EffortHiddenInput = (
-  p: Pick<EffortTrackProps, "levels" | "activeIdx" | "label" | "disabled" | "onChange">,
+  p: Pick<
+    EffortTrackProps,
+    "levels" | "activeIdx" | "label" | "effortTitle" | "disabled" | "onChange"
+  >,
 ) => (
   <input
     type="range"
-    aria-label="推理深度"
+    aria-label={p.effortTitle}
     aria-valuetext={p.label}
     min={0}
     max={Math.max(0, p.levels.length - 1)}
@@ -235,6 +245,7 @@ export interface EffortSliderProps {
   value: ReasoningEffort;
   recommended?: ReasoningEffort;
   helpText: string;
+  labels: ModelSelectorLabels;
   disabled?: boolean;
   onChange: (next: ReasoningEffort) => void;
 }
@@ -245,6 +256,7 @@ export const EffortSliderSection = (p: EffortSliderProps) => {
 
   return (
     <div
+      data-slot="model-selector-effort"
       className={cn(
         "flex flex-col gap-2 border-t border-solid border-border/80 px-3 pt-2.5 pb-2 dark:border-white/10",
         disabled && "opacity-55",
@@ -255,11 +267,13 @@ export const EffortSliderSection = (p: EffortSliderProps) => {
         isViolet={m.isViolet}
         disabled={disabled}
         helpText={p.helpText}
+        labels={p.labels}
       />
       <EffortTrack
         levels={p.levels}
         activeIdx={m.activeIdx}
         label={m.current.label}
+        effortTitle={p.labels.effortTitle}
         ratio={m.ratio}
         isViolet={m.isViolet}
         disabled={disabled}
@@ -271,7 +285,7 @@ export const EffortSliderSection = (p: EffortSliderProps) => {
             style={{ left: `calc((100% - 2rem) * ${m.recRatio} + 1rem)` }}
             className="absolute -translate-x-1/2 whitespace-nowrap"
           >
-            推荐
+            {p.labels.effortRecommended}
           </span>
         </div>
       )}

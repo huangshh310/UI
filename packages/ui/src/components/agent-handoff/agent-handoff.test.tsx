@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentHandoff } from "../../index.js";
-import type { AgentHandoffAgent, AgentHandoffGroup } from "../../index.js";
+import type { AgentHandoffAgent, AgentHandoffData, AgentHandoffGroup } from "../../index.js";
 
 afterEach(cleanup);
 
@@ -57,11 +57,13 @@ const HANDOFFS: AgentHandoffGroup[] = [
   },
 ];
 
+const DATA: AgentHandoffData = { agents: AGENTS, handoffs: HANDOFFS };
+
 describe("AgentHandoff", () => {
   it("渲染代理接力链、交接记录与传递/丢失区块", () => {
-    render(<AgentHandoff agents={AGENTS} handoffs={HANDOFFS} />);
+    render(<AgentHandoff data={DATA} />);
 
-    expect(screen.getByRole("region", { name: /代理接力/ })).toBeTruthy();
+    expect(screen.getByRole("article", { name: /代理接力/ })).toBeTruthy();
     expect(screen.getAllByText("Researcher").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Writer").length).toBeGreaterThan(0);
     expect(screen.getByText("初稿 v1")).toBeTruthy();
@@ -79,14 +81,7 @@ describe("AgentHandoff", () => {
     const onAssign = vi.fn<(id: string) => void>();
     const onRestore = vi.fn<(id: string) => void>();
 
-    render(
-      <AgentHandoff
-        agents={AGENTS}
-        handoffs={HANDOFFS}
-        onAssign={onAssign}
-        onRestore={onRestore}
-      />,
-    );
+    render(<AgentHandoff data={DATA} onAssign={onAssign} onRestore={onRestore} />);
     await user.click(screen.getByRole("button", { name: "分配任务" }));
     expect(onAssign).toHaveBeenCalledWith("reviewer");
 
@@ -96,7 +91,7 @@ describe("AgentHandoff", () => {
 
   it("交接腿头部可折叠展开交接明细", async () => {
     const user = userEvent.setup();
-    render(<AgentHandoff agents={AGENTS} handoffs={HANDOFFS} />);
+    render(<AgentHandoff data={DATA} />);
 
     const toggle = screen.getByRole("button", { name: /Researcher\s*Writer/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -114,7 +109,7 @@ describe("AgentHandoff", () => {
 
   it("hover 交接腿时高亮该段与两端代理卡片", async () => {
     const user = userEvent.setup();
-    render(<AgentHandoff agents={AGENTS} handoffs={HANDOFFS} />);
+    render(<AgentHandoff data={DATA} />);
 
     const leg = document.querySelector("[data-handoff-leg='r-w']") as HTMLElement;
     const researcher = document.querySelector("[data-handoff-agent='researcher'] article");
@@ -137,25 +132,103 @@ describe("AgentHandoff", () => {
   it("终点代理支持 done 完成态徽章", () => {
     render(
       <AgentHandoff
-        agents={[
-          {
-            id: "researcher",
-            name: "Researcher",
-            status: "done",
-            description: "已完成全部检索。",
-          },
-          { id: "writer", name: "Writer", status: "idle", description: "等待初稿。" },
-        ]}
-        handoffs={[
-          {
-            id: "r-w",
-            from: "researcher",
-            to: "writer",
-            items: [{ id: "brief", label: "发布简报", kind: "file" }],
-          },
-        ]}
+        data={{
+          agents: [
+            {
+              id: "researcher",
+              name: "Researcher",
+              status: "done",
+              description: "已完成全部检索。",
+            },
+            { id: "writer", name: "Writer", status: "idle", description: "等待初稿。" },
+          ],
+          handoffs: [
+            {
+              id: "r-w",
+              from: "researcher",
+              to: "writer",
+              items: [{ id: "brief", label: "发布简报", kind: "file" }],
+            },
+          ],
+        }}
       />,
     );
     expect(screen.getByText("已完成")).toBeTruthy();
+  });
+
+  it("未提供回调时不渲染分配与恢复入口", () => {
+    render(<AgentHandoff data={DATA} />);
+    expect(screen.queryByRole("button", { name: "分配任务" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "恢复" })).toBeNull();
+  });
+
+  it("通过 adapter 把自有接口数据转换为组件数据模型", () => {
+    interface RunResponse {
+      steps: { key: string; who: string }[];
+    }
+    const response: RunResponse = {
+      steps: [
+        { key: "a", who: "Planner" },
+        { key: "b", who: "Coder" },
+      ],
+    };
+    render(
+      <AgentHandoff
+        data={response}
+        adapter={(source: RunResponse) => ({
+          agents: source.steps.map((step) => ({
+            id: step.key,
+            name: step.who,
+            status: "idle" as const,
+            description: `${step.who} 的职责`,
+          })),
+          handoffs: [{ id: "a-b", from: "a", to: "b", items: [] }],
+        })}
+      />,
+    );
+    expect(screen.getAllByText("Planner").length).toBeGreaterThan(0);
+    expect(screen.getByText("2 位代理 · 1 次交接")).toBeTruthy();
+    expect(screen.getByText("本次交接没有记录条目。")).toBeTruthy();
+  });
+
+  it("缺少数据时展示空态，标题保持可见，状态文案可经 labels 覆盖", () => {
+    render(<AgentHandoff title="发布接力" labels={{ empty: "还没有代理参与" }} />);
+    expect(screen.getByRole("article", { name: "发布接力" })).toBeTruthy();
+    expect(screen.getByText("还没有代理参与")).toBeTruthy();
+  });
+
+  it("加载态标记 aria-busy，错误态展示错误信息并回调重试", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<AgentHandoff status="loading" data={DATA} />);
+    expect(screen.getByRole("article", { name: "代理接力" }).getAttribute("aria-busy")).toBe(
+      "true",
+    );
+
+    rerender(<AgentHandoff status="error" error="接力服务不可用" onRetry={onRetry} />);
+    expect(screen.getByRole("alert").textContent).toContain("接力服务不可用");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("labels 与格式化函数覆盖内部文案和数值", () => {
+    render(
+      <AgentHandoff
+        data={DATA}
+        onAssign={() => {}}
+        formatCost={(cost) => `¥${(cost * 7).toFixed(1)}`}
+        formatDuration={(seconds) => `${Math.round(seconds)} 秒`}
+        labels={{
+          assign: "Assign",
+          summary: (agents, handoffs) => `${agents} agents / ${handoffs} handoffs`,
+          status: { idle: "Idle", working: "Busy", done: "Done" },
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Assign" })).toBeTruthy();
+    expect(screen.getByText("3 agents / 2 handoffs")).toBeTruthy();
+    expect(screen.getByText("¥9.3")).toBeTruthy();
+    expect(screen.getByText("12 秒")).toBeTruthy();
+    expect(screen.getAllByText("Busy").length).toBe(2);
   });
 });

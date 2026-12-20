@@ -3,9 +3,10 @@
 
 /**
  * SettingsBlock：组合 Card、SpringSelect、DrawCheckbox、AvatarStack 与 Button 的分节设置区块。
+ * 区域选项与协作成员由使用者经 data（可配 adapter）提供，偏好值支持受控与非受控。
  */
 
-import { AvatarStack } from "@/components/ui/avatar-stack";
+import { AvatarStack, type AvatarStackItem } from "@/components/ui/avatar-stack";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,45 +17,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { DrawCheckbox } from "@/components/ui/draw-checkbox";
 import { Separator } from "@/components/ui/separator";
 import { SpringSelect, type SpringSelectOption } from "@/components/ui/spring-select";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { BellRing, Check, Globe, RotateCcw, ShieldCheck } from "lucide-react";
-import { useState } from "react";
-
-export const SETTINGS_REGION_OPTIONS: SpringSelectOption[] = [
-  {
-    value: "ap-northeast-1",
-    label: "东京（ap-northeast-1）",
-    description: "亚太低延迟首选边缘节点",
-    badge: "14ms",
-    dot: "success",
-  },
-  {
-    value: "ap-southeast-1",
-    label: "新加坡（ap-southeast-1）",
-    description: "东南亚跨区均衡节点",
-    badge: "19ms",
-    dot: "success",
-  },
-  {
-    value: "eu-central-1",
-    label: "法兰克福（eu-central-1）",
-    description: "欧洲合规与 GDPR 数据驻留",
-    badge: "28ms",
-    dot: "signal",
-  },
-];
-
-export const SETTINGS_MEMBERS = [
-  { id: "1", name: "林知远", role: "管理员", initials: "林", status: "online" as const },
-  { id: "2", name: "周宁", role: "架构师", initials: "周", status: "online" as const },
-  { id: "3", name: "陈屿", role: "设计师", initials: "陈" },
-  { id: "4", name: "许澄", role: "测试", initials: "许" },
-  { id: "5", name: "陆川", role: "开发", initials: "陆" },
-];
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 export const settingsCardVariants = cva("w-full max-w-3xl border border-solid", {
   variants: {
@@ -95,66 +74,114 @@ export const settingsSectionVariants = cva("transition-colors", {
 });
 export type SettingsBlockVariant = "default" | "elevated" | "sectioned";
 
+/** 可选部署区域：沿用 SpringSelect 选项结构（label、description、badge、dot 等） */
+export type SettingsBlockRegion = SpringSelectOption;
+
+/** 协作成员：沿用 AvatarStack 条目结构，status 为 "online" 时计入在线人数 */
+export type SettingsBlockMember = AvatarStackItem;
+
+/** SettingsBlock 的数据模型：由使用者提供的区域选项与协作成员 */
+export interface SettingsBlockData {
+  /** 可选部署区域 */
+  regions: SettingsBlockRegion[];
+  /** 拥有发布权限的协作成员；为空时不渲染成员分节 */
+  members: SettingsBlockMember[];
+}
+
+/** 工作区偏好的表单值 */
 export interface WorkspaceSettingsState {
   region: string;
   releaseAlert: boolean;
   auditAlert: boolean;
 }
 
-export interface SettingsBlockProps {
+/** SettingsBlock 内部生成的文案；继承数据状态文案 */
+export interface SettingsBlockLabels extends DataStateLabels {
+  regionTitle: string;
+  regionDescription: string;
+  /** 区域选择器的可见标签与可访问名称 */
+  regionField: string;
+  membersTitle: string;
+  membersOnline: (count: number) => string;
+  membersSummary: (count: number) => string;
+  notificationsTitle: string;
+  releaseAlert: string;
+  releaseAlertDescription: string;
+  auditAlert: string;
+  auditAlertDescription: string;
+  /** 保存栏：存在未保存更改 */
+  dirty: string;
+  /** 保存栏：保存成功 */
+  saved: string;
+  /** 保存栏：无更改时的提示 */
+  idle: string;
+  reset: string;
+  save: string;
+}
+
+export interface SettingsBlockBaseProps
+  extends
+    Omit<ComponentProps<"div">, "title" | "children" | "defaultValue" | "onChange" | "onReset">,
+    DataStatusProps {
   /** 面板视觉风格：标准发丝单卡、浮层阴影或分节卡片组 */
   variant?: SettingsBlockVariant;
   /** 面板标题 */
-  title?: string;
+  title?: ReactNode;
   /** 面板副标题描述 */
-  description?: string;
-  /** 受控偏好状态；传入后组件仅作为受控视图，保存/变更由外部接管 */
+  description?: ReactNode;
+  /** 受控偏好值 */
   value?: WorkspaceSettingsState;
-  /** 草稿变更回调 */
-  onChange?: (state: WorkspaceSettingsState) => void;
-  /** 默认部署区域 */
-  defaultRegion?: string;
-  /** 默认发布状态告警开关 */
-  defaultReleaseAlert?: boolean;
-  /** 默认无障碍回归巡检开关 */
-  defaultAuditAlert?: boolean;
+  /** 非受控初始偏好值，未指定的字段：region 为 ""，告警开关为 true */
+  defaultValue?: Partial<WorkspaceSettingsState>;
+  /** 偏好值变化回调（编辑与重置都会触发） */
+  onValueChange?: (value: WorkspaceSettingsState) => void;
   /** 紧凑密度模式 */
   compact?: boolean;
-  /** 保存回调 */
-  onSave?: (state: WorkspaceSettingsState) => void;
-  /** 重置回调 */
-  onReset?: () => void;
-  /** 自定义容器类名 */
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SettingsBlockLabels>;
+  /** 点击保存时回调当前偏好值；未提供时不渲染保存栏 */
+  onSave?: (value: WorkspaceSettingsState) => void;
+  /** 重置到上次保存的值后回调 */
+  onReset?: (value: WorkspaceSettingsState) => void;
 }
+
+export type SettingsBlockProps<TSource = SettingsBlockData> = SettingsBlockBaseProps &
+  DataSourceProps<SettingsBlockData, TSource>;
 const RegionSection = ({
   region,
+  regions,
   variant,
   compact,
+  labels,
   onChange,
 }: {
   region: string;
+  regions: SettingsBlockRegion[];
   variant: SettingsBlockVariant;
   compact: boolean;
+  labels: SettingsBlockLabels;
   onChange: (next: string) => void;
 }) => (
   <div
+    data-slot="settings-block-region"
     className={cn(
       "grid grid-cols-1 items-center gap-3 sm:grid-cols-3",
       settingsSectionVariants({ variant, compact }),
     )}
   >
     <div>
-      <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">默认部署区域</p>
-      <p className="m-0 mt-0.5 text-xs text-muted-foreground">用于新建边缘函数与静态站点。</p>
+      <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">
+        {labels.regionTitle}
+      </p>
+      <p className="m-0 mt-0.5 text-xs text-muted-foreground">{labels.regionDescription}</p>
     </div>
     <div className="sm:col-span-2">
       <SpringSelect
-        label="部署区域"
+        label={labels.regionField}
         size={compact ? "sm" : "md"}
         prefix={<Globe aria-hidden="true" className="size-4" />}
-        options={SETTINGS_REGION_OPTIONS}
-        value={region}
+        options={regions}
+        value={region || null}
         onValueChange={(next) => next && onChange(next)}
       />
     </div>
@@ -162,15 +189,20 @@ const RegionSection = ({
 );
 
 const CollaboratorsSection = ({
+  members,
   variant,
   compact,
+  labels,
 }: {
+  members: SettingsBlockMember[];
   variant: SettingsBlockVariant;
   compact: boolean;
+  labels: SettingsBlockLabels;
 }) => {
-  const onlineCount = SETTINGS_MEMBERS.filter((m) => "status" in m && m.status === "online").length;
+  const onlineCount = members.filter((m) => m.status === "online").length;
   return (
     <div
+      data-slot="settings-block-members"
       className={cn(
         "flex flex-wrap items-center justify-between gap-3",
         settingsSectionVariants({ variant, compact }),
@@ -178,60 +210,78 @@ const CollaboratorsSection = ({
     >
       <div>
         <div className="flex items-center gap-2">
-          <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">协作成员</p>
-          <Badge variant="success" size="sm" dot>
-            {onlineCount} 人在线
-          </Badge>
+          <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">
+            {labels.membersTitle}
+          </p>
+          {onlineCount > 0 && (
+            <Badge variant="success" size="sm" dot>
+              {labels.membersOnline(onlineCount)}
+            </Badge>
+          )}
         </div>
         <p className="m-0 mt-0.5 text-xs text-muted-foreground">
-          当前共 {SETTINGS_MEMBERS.length} 位拥有发布权限的成员。
+          {labels.membersSummary(members.length)}
         </p>
       </div>
-      <AvatarStack items={SETTINGS_MEMBERS} max={4} size="sm" />
+      <AvatarStack
+        items={members.map((m) => ({
+          ...m,
+          initials: m.initials ?? Array.from(m.name.trim())[0]?.toUpperCase(),
+        }))}
+        max={4}
+        size="sm"
+      />
     </div>
   );
 };
+
+interface NotificationRowsProps {
+  releaseAlert: boolean;
+  auditAlert: boolean;
+  variant: SettingsBlockVariant;
+  compact: boolean;
+  labels: SettingsBlockLabels;
+  onReleaseChange: (next: boolean) => void;
+  onAuditChange: (next: boolean) => void;
+}
 
 const NotificationRows = ({
   releaseAlert,
   auditAlert,
   variant,
   compact,
+  labels,
   onReleaseChange,
   onAuditChange,
-}: {
-  releaseAlert: boolean;
-  auditAlert: boolean;
-  variant: SettingsBlockVariant;
-  compact: boolean;
-  onReleaseChange: (next: boolean) => void;
-  onAuditChange: (next: boolean) => void;
-}) => {
-  const itemVariant = variant === "sectioned" ? "card" : "tile";
+}: NotificationRowsProps) => {
+  const shared = {
+    variant: variant === "sectioned" ? "card" : "tile",
+    controlPosition: "right",
+    size: compact ? "sm" : "md",
+  } as const;
   return (
-    <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2.5")}>
+    <div
+      data-slot="settings-block-notifications"
+      className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2.5")}
+    >
       <div className="px-1">
         <p className="m-0 text-xs font-medium tracking-[-0.01em] text-muted-foreground">
-          通知与质量门禁
+          {labels.notificationsTitle}
         </p>
       </div>
       <DrawCheckbox
-        variant={itemVariant}
-        controlPosition="right"
-        size={compact ? "sm" : "md"}
+        {...shared}
         icon={<BellRing aria-hidden="true" className="size-4" />}
-        label="发布状态告警"
-        description="生产构建失败或回滚时第一时间通知。"
+        label={labels.releaseAlert}
+        description={labels.releaseAlertDescription}
         checked={releaseAlert}
         onCheckedChange={onReleaseChange}
       />
       <DrawCheckbox
-        variant={itemVariant}
-        controlPosition="right"
-        size={compact ? "sm" : "md"}
+        {...shared}
         icon={<ShieldCheck aria-hidden="true" className="size-4" />}
-        label="无障碍回归巡检"
-        description="每日构建后自动发送双主题 axe 对比度摘要。"
+        label={labels.auditAlert}
+        description={labels.auditAlertDescription}
         checked={auditAlert}
         onCheckedChange={onAuditChange}
       />
@@ -239,143 +289,313 @@ const NotificationRows = ({
   );
 };
 
+const FooterStatus = ({
+  dirty,
+  saved,
+  labels,
+}: {
+  dirty: boolean;
+  saved: boolean;
+  labels: SettingsBlockLabels;
+}) => {
+  if (dirty) {
+    return (
+      <>
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
+        <span>{labels.dirty}</span>
+      </>
+    );
+  }
+  if (saved) {
+    return (
+      <>
+        <Check aria-hidden="true" className="size-3.5 text-success" />
+        <span>{labels.saved}</span>
+      </>
+    );
+  }
+  return <span>{labels.idle}</span>;
+};
+
 const SettingsFooter = ({
   dirty,
   saved,
+  labels,
   onReset,
   onSave,
 }: {
   dirty: boolean;
   saved: boolean;
+  labels: SettingsBlockLabels;
   onReset: () => void;
   onSave: () => void;
 }) => (
-  <CardFooter muted className="flex-wrap gap-3 border-border/80 dark:border-white/10">
+  <CardFooter
+    data-slot="settings-block-footer"
+    muted
+    className="flex-wrap gap-3 border-border/80 dark:border-white/10"
+  >
     <output className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-      {dirty ? (
-        <>
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-          <span>有未保存的更改</span>
-        </>
-      ) : saved ? (
-        <>
-          <Check aria-hidden="true" className="size-3.5 text-success" />
-          <span>设置已保存</span>
-        </>
-      ) : (
-        <span>更改将在保存后立即生效</span>
-      )}
+      <FooterStatus dirty={dirty} saved={saved} labels={labels} />
     </output>
     <div className="flex items-center gap-2">
       {dirty && (
         <Button size="sm" variant="ghost" radius="pill" onClick={onReset}>
           <RotateCcw aria-hidden="true" className="size-3.5" />
-          <span>重置</span>
+          <span>{labels.reset}</span>
         </Button>
       )}
       <Button size="sm" variant="primary" radius="pill" disabled={!dirty} onClick={onSave}>
-        保存设置
+        {labels.save}
       </Button>
     </div>
   </CardFooter>
 );
+export const DEFAULT_SETTINGS_BLOCK_LABELS: SettingsBlockLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可配置的区域与成员",
+  regionTitle: "默认部署区域",
+  regionDescription: "用于新建边缘函数与静态站点。",
+  regionField: "部署区域",
+  membersTitle: "协作成员",
+  membersOnline: (count) => `${count} 人在线`,
+  membersSummary: (count) => `当前共 ${count} 位拥有发布权限的成员。`,
+  notificationsTitle: "通知与质量门禁",
+  releaseAlert: "发布状态告警",
+  releaseAlertDescription: "生产构建失败或回滚时第一时间通知。",
+  auditAlert: "无障碍回归巡检",
+  auditAlertDescription: "每日构建后自动发送双主题 axe 对比度摘要。",
+  dirty: "有未保存的更改",
+  saved: "设置已保存",
+  idle: "更改将在保存后立即生效",
+  reset: "重置",
+  save: "保存设置",
+};
+
 const isSameSettings = (a: WorkspaceSettingsState, b: WorkspaceSettingsState) =>
   a.region === b.region && a.releaseAlert === b.releaseAlert && a.auditAlert === b.auditAlert;
 
-const resolveSettingsConfig = (props: SettingsBlockProps) => ({
-  variant: props.variant ?? "default",
-  title: props.title ?? "工作区偏好设置",
-  description: props.description ?? "统一配置部署默认区域、成员权限与构建通知策略。",
-  compact: props.compact ?? false,
-  initial: {
-    region: props.defaultRegion ?? "ap-northeast-1",
-    releaseAlert: props.defaultReleaseAlert ?? true,
-    auditAlert: props.defaultAuditAlert ?? true,
-  },
-});
+type DraftOptions = Pick<
+  SettingsBlockBaseProps,
+  "value" | "defaultValue" | "onValueChange" | "onSave" | "onReset"
+>;
 
-const SettingsBody = ({
-  draft,
-  variant,
-  compact,
-  onUpdate,
-}: {
+/**
+ * 草稿与已保存快照：受控时草稿即 value。
+ * 外部替换 value（不是本组件刚回报的值，例如异步载入了服务端配置）时，
+ * 已保存快照同步为该值，避免重置回到过期的初始快照。
+ */
+const useSettingsDraft = ({
+  value,
+  defaultValue,
+  onValueChange,
+  onSave,
+  onReset,
+}: DraftOptions) => {
+  const [inner, setInner] = useState<WorkspaceSettingsState>(() => ({
+    region: "",
+    releaseAlert: true,
+    auditAlert: true,
+    ...defaultValue,
+  }));
+  const draft = value ?? inner;
+  const [committed, setCommitted] = useState(draft);
+  const [saved, setSaved] = useState(false);
+  const [emitted, setEmitted] = useState<WorkspaceSettingsState>();
+  const [seenValue, setSeenValue] = useState(value);
+
+  if (value !== seenValue) {
+    setSeenValue(value);
+    if (value && !(emitted && isSameSettings(value, emitted))) {
+      setCommitted(value);
+      setSaved(false);
+    }
+  }
+
+  const emit = (next: WorkspaceSettingsState) => {
+    if (value === undefined) setInner(next);
+    setEmitted(next);
+    setSaved(false);
+    onValueChange?.(next);
+  };
+
+  return {
+    draft,
+    saved,
+    dirty: !isSameSettings(draft, committed),
+    update: (patch: Partial<WorkspaceSettingsState>) => emit({ ...draft, ...patch }),
+    reset: () => {
+      emit(committed);
+      onReset?.(committed);
+    },
+    save: () => {
+      setCommitted(draft);
+      setSaved(true);
+      onSave?.(draft);
+    },
+  };
+};
+interface SettingsBodyProps {
+  data: SettingsBlockData;
   draft: WorkspaceSettingsState;
-  variant: SettingsBlockProps["variant"];
+  variant: SettingsBlockVariant;
   compact: boolean;
+  labels: SettingsBlockLabels;
   onUpdate: (patch: Partial<WorkspaceSettingsState>) => void;
-}) => {
-  const resolvedVariant = variant ?? "default";
-  const isSectioned = resolvedVariant === "sectioned";
+}
 
+const SettingsBody = ({ data, draft, variant, compact, labels, onUpdate }: SettingsBodyProps) => {
+  const divider = variant !== "sectioned" && <Separator />;
   return (
-    <CardContent className={cn("flex flex-col", compact ? "gap-3.5 px-5 py-2.5" : "gap-5")}>
+    <div className={cn("flex flex-col", compact ? "gap-3.5" : "gap-5")}>
       <RegionSection
         region={draft.region}
-        variant={resolvedVariant}
+        regions={data.regions}
+        variant={variant}
         compact={compact}
+        labels={labels}
         onChange={(region) => onUpdate({ region })}
       />
-      {!isSectioned && <Separator />}
-      <CollaboratorsSection variant={resolvedVariant} compact={compact} />
-      {!isSectioned && <Separator />}
+      {data.members.length > 0 && (
+        <>
+          {divider}
+          <CollaboratorsSection
+            members={data.members}
+            variant={variant}
+            compact={compact}
+            labels={labels}
+          />
+        </>
+      )}
+      {divider}
       <NotificationRows
         releaseAlert={draft.releaseAlert}
         auditAlert={draft.auditAlert}
-        variant={resolvedVariant}
+        variant={variant}
         compact={compact}
+        labels={labels}
         onReleaseChange={(releaseAlert) => onUpdate({ releaseAlert })}
         onAuditChange={(auditAlert) => onUpdate({ auditAlert })}
       />
-    </CardContent>
+    </div>
   );
 };
 
-export const SettingsBlock = (props: SettingsBlockProps) => {
-  const cfg = resolveSettingsConfig(props);
-  const [innerDraft, setInnerDraft] = useState<WorkspaceSettingsState>(cfg.initial);
-  const [committed, setCommitted] = useState<WorkspaceSettingsState>(props.value ?? cfg.initial);
-  const [saved, setSaved] = useState(false);
-  const draft = props.value ?? innerDraft;
+/** 剥离组件自有属性，其余原生属性透传到根节点 */
+const nativeProps = <TSource,>(props: SettingsBlockProps<TSource>) => {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    variant: _variant,
+    title: _title,
+    description: _description,
+    value: _value,
+    defaultValue: _defaultValue,
+    onValueChange: _onValueChange,
+    compact: _compact,
+    labels: _labels,
+    onSave: _onSave,
+    onReset: _onReset,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+};
 
-  const handleUpdate = (patch: Partial<WorkspaceSettingsState>) => {
-    const next = { ...draft, ...patch };
-    if (props.value === undefined) setInnerDraft(next);
-    setSaved(false);
-    props.onChange?.(next);
-  };
+const SettingsHeader = ({
+  title,
+  description,
+  compact,
+}: Pick<SettingsBlockProps, "title" | "description"> & { compact: boolean }) =>
+  title || description ? (
+    <CardHeader className={cn(compact && "px-5 pt-5 pb-2")}>
+      {title && <CardTitle>{title}</CardTitle>}
+      {description && <CardDescription>{description}</CardDescription>}
+    </CardHeader>
+  ) : null;
+
+/** 数据区域：非成功态由 DataState 渲染状态视图，成功态渲染设置分节 */
+const SettingsDataRegion = ({
+  props,
+  status,
+  compact,
+  labels,
+  children,
+}: {
+  props: DataStatusProps;
+  status: DataStatus;
+  compact: boolean;
+  labels: SettingsBlockLabels;
+  children: ReactNode;
+}) => (
+  <CardContent className={cn(compact && "px-5 py-2.5")}>
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={4}
+    >
+      {children}
+    </DataState>
+  </CardContent>
+);
+
+export function SettingsBlock<TSource = SettingsBlockData>(props: SettingsBlockProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(
+    props.status,
+    !data || (data.regions.length === 0 && data.members.length === 0),
+  );
+  const variant = props.variant ?? "default";
+  const compact = props.compact ?? false;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_SETTINGS_BLOCK_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const settings = useSettingsDraft(props);
+  const ready = status === "success" ? data : undefined;
 
   return (
     <Card
+      {...nativeProps(props)}
       data-slot="settings-block"
-      data-variant={cfg.variant}
-      className={cn(settingsCardVariants({ variant: cfg.variant }), props.className)}
+      data-variant={variant}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(settingsCardVariants({ variant }), props.className)}
     >
-      <CardHeader className={cn(cfg.compact && "px-5 pt-5 pb-2")}>
-        <CardTitle>{cfg.title}</CardTitle>
-        <CardDescription>{cfg.description}</CardDescription>
-      </CardHeader>
-      <SettingsBody
-        draft={draft}
-        variant={cfg.variant}
-        compact={cfg.compact}
-        onUpdate={handleUpdate}
-      />
-      <SettingsFooter
-        dirty={!isSameSettings(draft, committed)}
-        saved={saved}
-        onReset={() => {
-          if (props.value === undefined) setInnerDraft(committed);
-          setSaved(false);
-          props.onChange?.(committed);
-          props.onReset?.();
-        }}
-        onSave={() => {
-          setCommitted(draft);
-          setSaved(true);
-          props.onSave?.(draft);
-        }}
-      />
+      <SettingsHeader title={props.title} description={props.description} compact={compact} />
+      <SettingsDataRegion props={props} status={status} compact={compact} labels={labels}>
+        {ready && (
+          <SettingsBody
+            data={ready}
+            draft={settings.draft}
+            variant={variant}
+            compact={compact}
+            labels={labels}
+            onUpdate={settings.update}
+          />
+        )}
+      </SettingsDataRegion>
+      {ready && props.onSave && (
+        <SettingsFooter
+          dirty={settings.dirty}
+          saved={settings.saved}
+          labels={labels}
+          onReset={settings.reset}
+          onSave={settings.save}
+        />
+      )}
     </Card>
   );
-};
+}

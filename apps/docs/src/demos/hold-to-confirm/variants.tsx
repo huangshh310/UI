@@ -10,8 +10,7 @@ export default function HoldToConfirmVariantsDemo() {
         variant="solid"
         tone="emerald"
         icon={<ShieldCheck aria-hidden="true" />}
-        label="长按签发证书"
-        confirmedLabel="证书已签发"
+        labels={{ hold: "长按签发证书", confirmed: "证书已签发" }}
       />
       <HoldToConfirm
         variant="outline"
@@ -19,8 +18,7 @@ export default function HoldToConfirmVariantsDemo() {
         size="sm"
         radius="default"
         icon={<Trash2 aria-hidden="true" />}
-        label="长按删除密钥"
-        confirmedLabel="密钥已删除"
+        labels={{ hold: "长按删除密钥", confirmed: "密钥已删除" }}
       />
     </div>
   );

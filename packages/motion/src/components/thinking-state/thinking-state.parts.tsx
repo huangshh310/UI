@@ -4,7 +4,7 @@ import { cn } from "@matt-ui/utils";
 import { Check, Globe } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
-import type { ThinkingSource, ThinkingStep } from "./thinking-state.types.js";
+import type { ThinkingSource, ThinkingStateLabels, ThinkingStep } from "./thinking-state.types.js";
 import { tsMoreBtn, tsSourceChip } from "./thinking-state.variants.js";
 
 const PIXELS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
@@ -75,7 +75,9 @@ function SourceBadge({ source }: { source: ThinkingSource }) {
   );
 }
 
-function StepSources({ step }: { step: ThinkingStep }) {
+type SourceLabels = Pick<ThinkingStateLabels, "moreSources" | "lessSources">;
+
+function StepSources({ step, labels }: { step: ThinkingStep; labels: SourceLabels }) {
   const [expanded, setExpanded] = useState(false);
   const base = step.sources ?? [];
   const extra = step.moreSources ?? [];
@@ -89,7 +91,7 @@ function StepSources({ step }: { step: ThinkingStep }) {
       ))}
       {extra.length > 0 && (
         <button type="button" onClick={() => setExpanded((v) => !v)} className={tsMoreBtn}>
-          {expanded ? "收起" : `+${extra.length} 更多`}
+          {expanded ? labels.lessSources : labels.moreSources(extra.length)}
         </button>
       )}
     </div>
@@ -126,8 +128,9 @@ export function TimelineStepRow(props: {
   active: boolean;
   hasNext: boolean;
   reduced: boolean;
+  labels: SourceLabels;
 }) {
-  const { step, active, hasNext, reduced } = props;
+  const { step, active, hasNext, reduced, labels } = props;
   return (
     <motion.li
       initial={reduced ? false : { opacity: 0, y: 6 }}
@@ -158,7 +161,7 @@ export function TimelineStepRow(props: {
             />
           ) : null}
         </p>
-        <StepSources step={step} />
+        <StepSources step={step} labels={labels} />
       </div>
     </motion.li>
   );

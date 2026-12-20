@@ -3,4 +3,6 @@
  */
 import { SwipeCardStack } from "@matt-ui/ui/catalog";
 
-export const SwipeCardStackBasic = () => <SwipeCardStack fit />;
+const SwipeCardStackBasic = () => <SwipeCardStack fit />;
+
+export default SwipeCardStackBasic;

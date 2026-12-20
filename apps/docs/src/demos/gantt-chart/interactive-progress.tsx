@@ -1,40 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { Button, GanttChart, type GanttTask } from "@matt-ui/ui";
-
-const INITIAL_TASKS: GanttTask[] = [
-  {
-    id: "p-1",
-    title: "柴窑薪材备料",
-    start: new Date(2026, 6, 1),
-    end: new Date(2026, 6, 10),
-    progress: 80,
-    tone: "success",
-    assignee: "陈松",
-  },
-  {
-    id: "p-2",
-    title: "粗陶花器群组塑形",
-    start: new Date(2026, 6, 6),
-    end: new Date(2026, 6, 19),
-    progress: 40,
-    tone: "signal",
-    assignee: "林砚",
-  },
-  {
-    id: "p-3",
-    title: "展墙肌理灰泥批刮",
-    start: new Date(2026, 6, 14),
-    end: new Date(2026, 6, 26),
-    progress: 20,
-    tone: "info",
-    assignee: "周白",
-  },
-];
+import { useState } from "react";
+import { GANTT_INTERACTIVE_TASKS } from "./data";
 
 export default function GanttChartInteractiveProgressDemo() {
-  const [tasks, setTasks] = useState<GanttTask[]>(INITIAL_TASKS);
+  const [tasks, setTasks] = useState<GanttTask[]>(GANTT_INTERACTIVE_TASKS);
   const [selectedId, setSelectedId] = useState<string | null>("p-2");
 
   const bumpProgress = (delta: number) => {
@@ -65,9 +36,9 @@ export default function GanttChartInteractiveProgressDemo() {
       </div>
       <GanttChart
         heading="受控进度联动演示"
-        tasks={tasks}
+        data={{ tasks }}
         selectedTaskId={selectedId}
-        onTaskClick={(task) => setSelectedId(task.id)}
+        onSelectedTaskChange={setSelectedId}
         today={new Date(2026, 6, 12)}
       />
     </div>

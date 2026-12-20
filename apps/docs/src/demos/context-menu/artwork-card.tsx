@@ -1,46 +1,8 @@
 "use client";
 
-import { Card, CardContent, CardMedia, ContextMenu, type ContextMenuActionItem } from "@matt-ui/ui";
-import { Copy, Download, Share2, Sparkles, Trash2 } from "lucide-react";
+import { Card, CardContent, CardMedia, ContextMenu } from "@matt-ui/ui";
 import { useState } from "react";
-
-const buildArtworkItems = (onNotice: (text: string) => void): ContextMenuActionItem[] => [
-  {
-    id: "preset",
-    label: "应用青釉滤镜",
-    icon: <Sparkles className="size-3.5" />,
-    onSelect: () => onNotice("已应用青釉胶片预设"),
-  },
-  {
-    id: "copy",
-    label: "复制高清原图",
-    icon: <Copy className="size-3.5" />,
-    shortcut: "⌘C",
-    onSelect: () => onNotice("已复制 2400×1600 原图到剪贴板"),
-  },
-  {
-    id: "share",
-    label: "生成审校分享链接",
-    icon: <Share2 className="size-3.5" />,
-    onSelect: () => onNotice("已生成 7 天有效审校链接"),
-  },
-  {
-    id: "download",
-    label: "导出 TIFF 归档",
-    icon: <Download className="size-3.5" />,
-    shortcut: "⌘E",
-    onSelect: () => onNotice("正在导出 coast-archive.tiff"),
-  },
-  {
-    id: "delete",
-    label: "移入废纸篓",
-    icon: <Trash2 className="size-3.5" />,
-    dividerBefore: true,
-    destructive: true,
-    shortcut: "⌫",
-    onSelect: () => onNotice("已将样本移入废纸篓"),
-  },
-];
+import { buildArtworkItems } from "./data";
 
 export default function ContextMenuArtworkCardDemo() {
   const [notice, setNotice] = useState("在摄影样本卡片上右键呼出动作菜单");

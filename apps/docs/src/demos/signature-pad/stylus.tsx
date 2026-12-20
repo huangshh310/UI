@@ -51,7 +51,7 @@ export default function SignaturePadStylusDemo() {
             readOnly
             defaultValue={SAMPLE_STROKE}
             className="h-28"
-            ariaLabel="存档签名"
+            aria-label="存档签名"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -60,7 +60,7 @@ export default function SignaturePadStylusDemo() {
             disabled
             defaultValue={SAMPLE_STROKE}
             className="h-28"
-            ariaLabel="已锁定签名"
+            aria-label="已锁定签名"
           />
         </div>
       </div>

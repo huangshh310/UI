@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApprovalCard } from "../../index.js";
+import { ApprovalCard, type ApprovalStatus } from "../../index.js";
 
 afterEach(() => {
   cleanup();
@@ -101,5 +101,34 @@ describe("ApprovalCard", () => {
     expect(onEdit).toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: /批准/ }));
     expect(onApprove).toHaveBeenCalledWith({ always: true });
+  });
+  it("支持 labels 覆盖文案，defaultStatus 与 onStatusChange 生效", async () => {
+    const user = userEvent.setup();
+    const onStatusChange = vi.fn<(status: ApprovalStatus) => void>();
+    const { container, rerender } = render(
+      <ApprovalCard
+        {...props}
+        risk="high"
+        onStatusChange={onStatusChange}
+        labels={{
+          approve: "Confirm",
+          deny: "Cancel",
+          always: "Always allow",
+          approved: "Confirmed",
+          risk: { low: "Low", medium: "Med", high: "High" },
+          riskSuffix: " risk",
+          announceApproved: (title) => `Confirmed: ${title}`,
+        }}
+      />,
+    );
+    expect(screen.getByText("High")).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Always allow" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Confirm/ }));
+    expect(onStatusChange).toHaveBeenCalledWith("approved");
+    expect(resolved(container)?.textContent).toContain("Confirmed");
+    expect(screen.getByRole("status").textContent).toBe("Confirmed: 发送活动邮件");
+
+    rerender(<ApprovalCard {...props} defaultStatus="denied" key="preset" />);
+    expect(resolved(container)?.textContent).toContain("已拒绝");
   });
 });

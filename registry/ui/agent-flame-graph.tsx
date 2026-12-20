@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * AgentFlameGraph：以火焰图展示使用者提供的调用树（data，可经 adapter 转换）。
+ * 组件负责按耗时 / Token / 费用缩放、检索、放大、加载 / 空 / 错误状态与失败调用重试回调。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ChevronRight, Cpu, Play, RotateCw, Search, Terminal, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -66,13 +81,17 @@ export const flameStyles = `
 }
 `;
 export type FlameMetric = "time" | "tokens" | "cost";
+/** 调用类型 */
+export type FlameKind = "agent" | "llm" | "tool";
+/** 调用状态 */
+export type FlameStatus = "running" | "done" | "failed";
 export interface FlameNode {
   id: string;
   name: string;
-  kind: "agent" | "llm" | "tool";
+  kind: FlameKind;
   start: number;
   end?: number | undefined;
-  status?: "running" | "done" | "failed";
+  status?: FlameStatus;
   tokens?: number;
   cost?: number;
   model?: string;
@@ -83,8 +102,43 @@ export interface FlameNode {
   color?: string;
   children?: readonly FlameNode[];
 }
-export interface AgentFlameGraphProps extends Omit<ComponentProps<"div">, "children"> {
-  root: FlameNode;
+/** 组件数据模型：调用树的根节点 */
+export type AgentFlameGraphData = FlameNode;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentFlameGraphLabels extends DataStateLabels {
+  /** 默认标题 */
+  title: string;
+  /** 路径首段（根调用）名称 */
+  root: string;
+  metrics: Record<FlameMetric, string>;
+  kinds: Record<FlameKind, string>;
+  states: Record<FlameStatus, string>;
+  /** 带单位的 Token 数 */
+  tokens: (formatted: string) => string;
+  live: string;
+  metricGroup: string;
+  path: string;
+  search: string;
+  searchPlaceholder: string;
+  clearSearch: string;
+  zoomHint: string;
+  /** 搜索结果摘要 */
+  matches: (count: number, metric: string, share: number) => string;
+  callStack: string;
+  noUsage: string;
+  totalTime: string;
+  selfTime: string;
+  cost: string;
+  retry: string;
+  /** 重试按钮旁的快捷键提示前缀 */
+  retryShortcut: string;
+}
+
+export interface AgentFlameGraphBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 标题；省略时使用 labels.title */
+  title?: ReactNode;
   now?: number;
   startedAt?: number;
   metric?: FlameMetric;
@@ -96,10 +150,16 @@ export interface AgentFlameGraphProps extends Omit<ComponentProps<"div">, "child
   query?: string;
   defaultQuery?: string;
   onQueryChange?: (query: string) => void;
-  onRetry?: (node: FlameNode) => void;
-  rootLabel?: string;
-  formatCost?: (amount: number) => string;
+  /** 提供时失败调用显示重试按钮并响应 R 键 */
+  onRetryNode?: (node: FlameNode) => void;
+  /** 覆盖耗时、Token 与费用的展示格式 */
+  formatValue?: (value: number, metric: FlameMetric) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentFlameGraphLabels>;
 }
+
+export type AgentFlameGraphProps<TSource = AgentFlameGraphData> = AgentFlameGraphBaseProps &
+  DataSourceProps<AgentFlameGraphData, TSource>;
 interface FlameAnchor {
   id: string;
   element: HTMLElement;
@@ -108,17 +168,18 @@ interface CardProps {
   frame: FlameFrame;
   formats: FlameFormats;
   anchor: FlameAnchor;
-  retry: AgentFlameGraphProps["onRetry"];
+  retry: AgentFlameGraphBaseProps["onRetryNode"];
   back: () => void;
+  labels: AgentFlameGraphLabels;
 }
-function CallStats({ frame, formats }: Pick<CardProps, "frame" | "formats">) {
+function CallStats({ frame, formats, labels }: Pick<CardProps, "frame" | "formats" | "labels">) {
   const self = flameSelf(frame);
   const share = frame.time ? Math.round((100 * self) / frame.time) : 0;
   const fields = [
-    ["总耗时", formats.time(frame.time)],
-    ["自身耗时", `${formats.time(self)} · ${share}%`],
-    ["Token", frame.tokens ? formats.tokens(frame.tokens) : "–"],
-    ["费用", frame.cost ? formats.cost(frame.cost) : "–"],
+    [labels.totalTime, formats.time(frame.time)],
+    [labels.selfTime, `${formats.time(self)} · ${share}%`],
+    [labels.metrics.tokens, frame.tokens ? formats.tokens(frame.tokens) : "–"],
+    [labels.cost, frame.cost ? formats.cost(frame.cost) : "–"],
   ];
   return (
     <dl className="m-0 grid grid-cols-2 gap-x-2 gap-y-1.5">
@@ -131,7 +192,12 @@ function CallStats({ frame, formats }: Pick<CardProps, "frame" | "formats">) {
     </dl>
   );
 }
-function RetryAction({ frame, back, retry }: Pick<CardProps, "frame" | "back" | "retry">) {
+function RetryAction({
+  frame,
+  back,
+  retry,
+  labels,
+}: Pick<CardProps, "frame" | "back" | "retry" | "labels">) {
   const { node, status } = frame;
   return (
     <>
@@ -154,10 +220,10 @@ function RetryAction({ frame, back, retry }: Pick<CardProps, "frame" | "back" | 
             }}
           >
             <RotateCw size={12} aria-hidden="true" />
-            重试
+            {labels.retry}
           </button>
           <span className="text-muted-foreground">
-            或按 <kbd className="rounded-sm bg-muted px-1 font-mono">R</kbd>
+            {labels.retryShortcut} <kbd className="rounded-sm bg-muted px-1 font-mono">R</kbd>
           </span>
         </div>
       )}
@@ -195,11 +261,11 @@ function useCardPosition(anchor: FlameAnchor) {
   }, [anchor]);
   return ref;
 }
-function FlameCard({ frame, formats, anchor, retry, back }: CardProps) {
+function FlameCard({ frame, formats, anchor, retry, back, labels }: CardProps) {
   const { node, status } = frame;
   const reduced = useReducedMotion();
   const ref = useCardPosition(anchor);
-  const subtitle = [flameKinds[node.kind], node.model ?? node.tool].filter(Boolean).join(" · ");
+  const subtitle = [labels.kinds[node.kind], node.model ?? node.tool].filter(Boolean).join(" · ");
   return (
     <div
       data-flame-card=""
@@ -226,18 +292,18 @@ function FlameCard({ frame, formats, anchor, retry, back }: CardProps) {
           </div>
           {status !== "done" && (
             <span className={status === "failed" ? "text-destructive" : "text-(--fg-blue)"}>
-              {flameStates[status]}
+              {labels.states[status]}
             </span>
           )}
         </div>
-        <CallStats frame={frame} formats={formats} />
+        <CallStats frame={frame} formats={formats} labels={labels} />
         {node.error && (
           <div className="rounded-md bg-destructive/10 px-2 py-1.5 text-destructive">
             {node.error}
           </div>
         )}
         {node.detail && <div className="text-muted-foreground">{node.detail}</div>}
-        <RetryAction frame={frame} back={back} retry={retry} />
+        <RetryAction frame={frame} back={back} retry={retry} labels={labels} />
       </motion.div>
     </div>
   );
@@ -268,18 +334,42 @@ function FlameIcon({ node }: { node: FlameNode }) {
     </span>
   );
 }
-const flameMetrics = { time: "耗时", tokens: "Token", cost: "费用" };
-const flameKinds = { agent: "智能体", llm: "模型调用", tool: "工具调用" };
-const flameStates = { running: "运行中", done: "已完成", failed: "失败" };
-const dollarCost = (value: number) => `$${value.toFixed(value > 0 && value < 0.01 ? 3 : 2)}`;
-function flameTime(ms: number) {
+const FLAME_METRICS: readonly FlameMetric[] = ["time", "tokens", "cost"];
+
+export const DEFAULT_AGENT_FLAME_GRAPH_LABELS: AgentFlameGraphLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无调用记录",
+  title: "调用分析",
+  root: "运行",
+  metrics: { time: "耗时", tokens: "Token", cost: "费用" },
+  kinds: { agent: "智能体", llm: "模型调用", tool: "工具调用" },
+  states: { running: "运行中", done: "已完成", failed: "失败" },
+  tokens: (formatted) => `${formatted} tokens`,
+  live: "实时",
+  metricGroup: "调用块宽度",
+  path: "调用路径",
+  search: "搜索调用",
+  searchPlaceholder: "搜索",
+  clearSearch: "清除搜索",
+  zoomHint: "点击调用块放大",
+  matches: (count, metric, share) => `${count} 项 · ${metric} ${share}%`,
+  callStack: "调用栈",
+  noUsage: "暂无可显示的用量",
+  totalTime: "总耗时",
+  selfTime: "自身耗时",
+  cost: "费用",
+  retry: "重试",
+  retryShortcut: "或按",
+};
+export const dollarCost = (value: number) => `$${value.toFixed(value > 0 && value < 0.01 ? 3 : 2)}`;
+export function flameTime(ms: number) {
   if (ms < 1000) return `${Math.round(ms)}ms`;
   if (ms < 10000) return `${(ms / 1000).toFixed(1)}s`;
   const seconds = Math.round(ms / 1000);
   if (seconds < 60) return `${seconds}s`;
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
 }
-function flameTokens(value: number) {
+export function flameTokens(value: number) {
   if (value < 1000) return String(Math.round(value));
   const [unit, divisor] = value >= 1e6 ? (["M", 1e6] as const) : (["K", 1000] as const);
   return `${Number((value / divisor).toFixed(1))}${unit}`;
@@ -289,7 +379,7 @@ interface FlameFrame {
   node: FlameNode;
   parent: FlameFrame | null;
   children: FlameFrame[];
-  status: keyof typeof flameStates;
+  status: FlameStatus;
   time: number;
   tokens: number;
   cost: number;
@@ -432,16 +522,17 @@ interface MetricsProps {
   onBack: React.KeyboardEventHandler<HTMLElement>;
   metric: FlameMetric;
   setMetric: (key: FlameMetric) => void;
+  labels: AgentFlameGraphLabels;
 }
-function MetricPicker({ metric, setMetric, onBack }: MetricsProps) {
+function MetricPicker({ metric, setMetric, onBack, labels }: MetricsProps) {
   const group = useId();
   return (
     <div
       role="radiogroup"
-      aria-label="调用块宽度"
+      aria-label={labels.metricGroup}
       className="flex h-7 shrink-0 rounded-lg bg-foreground/5 p-0.5 text-muted-foreground"
     >
-      {(Object.keys(flameMetrics) as FlameMetric[]).map((key) => (
+      {FLAME_METRICS.map((key) => (
         <label
           key={key}
           className="relative flex min-w-0 cursor-pointer items-center justify-center rounded-md px-4 has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-ring"
@@ -454,7 +545,7 @@ function MetricPicker({ metric, setMetric, onBack }: MetricsProps) {
             onKeyDown={onBack}
             onChange={() => setMetric(key)}
           />
-          {flameMetrics[key]}
+          {labels.metrics[key]}
         </label>
       ))}
     </div>
@@ -463,14 +554,14 @@ function MetricPicker({ metric, setMetric, onBack }: MetricsProps) {
 interface PathProps {
   onBack: React.KeyboardEventHandler<HTMLElement>;
   path: FlameFrame[];
-  rootLabel: string;
+  labels: AgentFlameGraphLabels;
   zoom: (id: string | null) => void;
 }
-function FlamePath({ path, rootLabel, zoom, onBack }: PathProps) {
-  const id = useId();
+function FlamePath({ path, labels, zoom, onBack }: PathProps) {
+  const navId = useId();
   return (
     <nav
-      aria-label={`调用路径 ${id}`}
+      aria-label={`${labels.path} ${navId}`}
       className="flex min-w-0 items-center gap-1 text-muted-foreground"
     >
       {path.map(({ node }, index) => {
@@ -498,7 +589,7 @@ function FlamePath({ path, rootLabel, zoom, onBack }: PathProps) {
                 onClick={() => zoom(index ? node.id : null)}
               >
                 {index ? <FlameIcon node={node} /> : <Play size={10} aria-hidden="true" />}
-                <span className="truncate">{index ? node.name : rootLabel}</span>
+                <span className="truncate">{index ? node.name : labels.root}</span>
               </button>
             </span>
           </span>
@@ -508,7 +599,7 @@ function FlamePath({ path, rootLabel, zoom, onBack }: PathProps) {
   );
 }
 interface ToolbarProps extends PathProps, MetricsProps {
-  title: string;
+  title: ReactNode;
   formats: FlameFormats;
   query: string;
   setQuery: (next: string) => void;
@@ -516,7 +607,7 @@ interface ToolbarProps extends PathProps, MetricsProps {
 }
 type SearchState = ReturnType<typeof useFlameSearch>;
 function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState }) {
-  const { title, path, formats } = props;
+  const { title, path, formats, labels } = props;
   const root = path[0]!;
   const { toggle, open, setOpen, close, input } = state;
   return (
@@ -530,12 +621,12 @@ function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState
           {root.status === "running" && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-(--fg-blue)/10 px-1.5 text-xs font-normal text-(--fg-blue)">
               <span className="size-1.5 rounded-full bg-current" />
-              实时
+              {labels.live}
             </span>
           )}
         </div>
         <div className="truncate text-muted-foreground">
-          {formats.time(root.time)} · {formats.tokens(root.tokens)} tokens ·{" "}
+          {formats.time(root.time)} · {labels.tokens(formats.tokens(root.tokens))} ·{" "}
           {formats.cost(root.cost)}
         </div>
       </div>
@@ -543,7 +634,7 @@ function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState
         ref={toggle}
         data-open-search=""
         type="button"
-        aria-label="搜索调用"
+        aria-label={labels.search}
         onKeyDown={props.onBack}
         aria-expanded={open}
         className={cn(flameButton, "hidden size-7 bg-muted")}
@@ -560,7 +651,7 @@ function GraphHeader({ props, state }: { props: ToolbarProps; state: SearchState
   );
 }
 function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState }) {
-  const { query, setQuery } = props;
+  const { query, setQuery, labels } = props;
   const { open, close, input } = state;
   return (
     <div
@@ -572,8 +663,8 @@ function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState
       <input
         ref={input}
         role="searchbox"
-        aria-label="搜索调用"
-        placeholder="搜索"
+        aria-label={labels.search}
+        placeholder={labels.searchPlaceholder}
         className="m-0 w-full min-w-0 appearance-none border-0 bg-transparent p-0 font-[inherit] text-xs text-foreground outline-none placeholder:text-muted-foreground"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -585,7 +676,7 @@ function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState
         <button
           type="button"
           className={cn(flameButton, "size-5")}
-          aria-label="清除搜索"
+          aria-label={labels.clearSearch}
           onClick={close}
         >
           <X size={13} />
@@ -606,7 +697,7 @@ function useFlameSearch(setQuery: ToolbarProps["setQuery"]) {
   return { input, toggle, open, setOpen, close };
 }
 function FlameToolbar(props: ToolbarProps) {
-  const { path, result, metric } = props;
+  const { path, result, metric, labels } = props;
   const state = useFlameSearch(props.setQuery);
   return (
     <>
@@ -615,11 +706,11 @@ function FlameToolbar(props: ToolbarProps) {
         <FlamePath {...props} />
         {path.length === 1 && !result && (
           <span data-hint="" className="truncate text-muted-foreground">
-            点击调用块放大
+            {labels.zoomHint}
           </span>
         )}
         <output className="ml-auto shrink-0 text-muted-foreground">
-          {result && `${result.matches.size} 项 · ${flameMetrics[metric]} ${result.share}%`}
+          {result && labels.matches(result.matches.size, labels.metrics[metric], result.share)}
         </output>
         <GraphSearch props={props} state={state} />
       </div>
@@ -633,19 +724,23 @@ interface GraphProps {
   formats: FlameFormats;
   matches: Set<string> | undefined;
   zoom: (id: string | null) => void;
-  retry: AgentFlameGraphProps["onRetry"];
+  retry: AgentFlameGraphBaseProps["onRetryNode"];
+  labels: AgentFlameGraphLabels;
 }
-function blockName(frame: FlameFrame, formats: FlameFormats, metric: FlameMetric) {
+function blockName(
+  frame: FlameFrame,
+  { formats, metric, labels }: Pick<GraphProps, "formats" | "metric" | "labels">,
+) {
   const { node, status, time, tokens, cost } = frame;
   const amounts = {
     time: formats.time(time),
-    tokens: `${formats.tokens(tokens)} tokens`,
+    tokens: labels.tokens(formats.tokens(tokens)),
     cost: formats.cost(cost),
   };
   return [
     `${node.name} ${amounts[metric]}`,
-    flameKinds[node.kind],
-    flameStates[status],
+    labels.kinds[node.kind],
+    labels.states[status],
     metric !== "time" && amounts.time,
     metric !== "tokens" && amounts.tokens,
     metric !== "cost" && amounts.cost,
@@ -747,12 +842,16 @@ function BlockCaption({
   const { node } = frame;
   return (
     <>
-      {" "}
-      <span data-caption="" className="relative z-1 min-w-0 flex-1 items-center gap-1 px-1.5">
+      <span
+        aria-hidden="true"
+        data-caption=""
+        className="relative z-1 min-w-0 flex-1 items-center gap-1 px-1.5"
+      >
         <FlameIcon node={node} />
         <span className="truncate">{node.name}</span>
       </span>
       <span
+        aria-hidden="true"
         data-amount=""
         className="relative z-1 mr-0.5 shrink-0 rounded-sm bg-card/90 px-1 text-muted-foreground"
       >
@@ -786,7 +885,6 @@ function CallBlock({
         type="button"
         role="treeitem"
         aria-level={row + 1}
-        aria-label={blockName(frame, formats, metric)}
         tabIndex={state.active === frame ? 0 : -1}
         data-flame-kind={kind}
         data-match={matches?.has(node.id)}
@@ -806,13 +904,14 @@ function CallBlock({
           props.zoom(frame === props.layout.scope ? (frame.parent?.node.id ?? null) : node.id);
         }}
       >
+        <span className="sr-only">{blockName(frame, props)}</span>
         <BlockCaption frame={frame} metric={metric} formats={formats} />
       </button>
     </div>
   );
 }
 function FlameTree(props: GraphProps) {
-  const { layout, retry, formats } = props;
+  const { layout, retry, formats, labels } = props;
   const state = useBlockFocus(layout);
   const { target, anchor, show, tree } = state;
   const hasValue = layout.scope[props.metric] > 0;
@@ -832,7 +931,7 @@ function FlameTree(props: GraphProps) {
         role="tree"
         tabIndex={-1}
         onKeyDown={props.onBack}
-        aria-label="调用栈"
+        aria-label={labels.callStack}
         className="absolute inset-x-0 top-6 h-[220px] overflow-x-hidden overflow-y-auto overscroll-contain"
         onPointerDown={(event) => {
           if (event.target === event.currentTarget) show(null);
@@ -844,7 +943,7 @@ function FlameTree(props: GraphProps) {
       </div>
       {!hasValue && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">
-          暂无可显示的用量
+          {labels.noUsage}
         </div>
       )}
       {target && anchor && (
@@ -853,6 +952,7 @@ function FlameTree(props: GraphProps) {
           formats={formats}
           anchor={anchor}
           retry={retry}
+          labels={labels}
           back={() => state.focus(target)}
         />
       )}
@@ -871,11 +971,7 @@ function useFlameValue<T>(
   };
   return [value === undefined ? local : value, update] as const;
 }
-function useElapsed(
-  root: AgentFlameGraphProps["root"],
-  now: number | undefined,
-  startedAt: number | undefined,
-) {
+function useElapsed(root: FlameNode, now: number | undefined, startedAt: number | undefined) {
   const [elapsed, setElapsed] = useState(0);
   const liveId = now === undefined && root.end === undefined ? root.id : undefined;
   useEffect(() => {
@@ -888,39 +984,51 @@ function useElapsed(
   }, [liveId, startedAt]);
   return now ?? root.end ?? elapsed;
 }
-function useGraph(props: AgentFlameGraphProps) {
-  const {
-    root,
-    now,
-    startedAt,
-    metric,
-    defaultMetric = "time",
-    onMetricChange,
-    zoomId,
-    defaultZoomId = null,
-    onZoomChange,
-    query,
-    defaultQuery = "",
-    onQueryChange,
-    formatCost = dollarCost,
-    ...rest
-  } = props;
-  const [unit, setMetric] = useFlameValue(metric, defaultMetric, onMetricChange);
-  const [selection, setZoom] = useFlameValue(zoomId, defaultZoomId, onZoomChange);
-  const [term, setQuery] = useFlameValue(query, defaultQuery, onQueryChange);
-  const elapsed = useElapsed(root, now, startedAt);
-  const frame = useMemo(() => flameRoot(root, elapsed), [root, elapsed]);
-  const layout = useMemo(() => flameLayout(frame, selection, unit), [frame, selection, unit]);
-  const result = useMemo(() => flameSearch(frame, term, unit), [frame, term, unit]);
-  const formats = { time: flameTime, tokens: flameTokens, cost: formatCost };
-  const zoom = (id: string | null) => setZoom(id === root.id ? null : id);
-  return { rest, metric: unit, setMetric, query: term, setQuery, zoom, layout, result, formats };
+function useFormats(formatValue: AgentFlameGraphBaseProps["formatValue"]): FlameFormats {
+  return useMemo(
+    () =>
+      formatValue
+        ? {
+            time: (value) => formatValue(value, "time"),
+            tokens: (value) => formatValue(value, "tokens"),
+            cost: (value) => formatValue(value, "cost"),
+          }
+        : { time: flameTime, tokens: flameTokens, cost: dollarCost },
+    [formatValue],
+  );
 }
-export function AgentFlameGraph(props: AgentFlameGraphProps) {
-  const {
-    rest: { onRetry, title = "调用分析", rootLabel = "运行", className, ...rest },
-    ...graph
-  } = useGraph(props);
+function useGraph(root: FlameNode, props: AgentFlameGraphBaseProps, labels: AgentFlameGraphLabels) {
+  const [metric, setMetric] = useFlameValue(
+    props.metric,
+    props.defaultMetric ?? "time",
+    props.onMetricChange,
+  );
+  const [selection, setZoom] = useFlameValue(
+    props.zoomId,
+    props.defaultZoomId ?? null,
+    props.onZoomChange,
+  );
+  const [query, setQuery] = useFlameValue(
+    props.query,
+    props.defaultQuery ?? "",
+    props.onQueryChange,
+  );
+  const elapsed = useElapsed(root, props.now, props.startedAt);
+  const frame = useMemo(() => flameRoot(root, elapsed), [root, elapsed]);
+  const layout = useMemo(() => flameLayout(frame, selection, metric), [frame, selection, metric]);
+  const result = useMemo(() => flameSearch(frame, query, metric), [frame, query, metric]);
+  const formats = useFormats(props.formatValue);
+  const zoom = (id: string | null) => setZoom(id === root.id ? null : id);
+  return { metric, setMetric, query, setQuery, zoom, layout, result, formats, labels };
+}
+
+interface ContentProps {
+  root: FlameNode;
+  props: AgentFlameGraphBaseProps;
+  labels: AgentFlameGraphLabels;
+}
+function FlameContent({ root, props, labels }: ContentProps) {
+  const graph = useGraph(root, props, labels);
   const { layout, result } = graph;
   function keyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.defaultPrevented || !layout.scope.parent) return;
@@ -930,20 +1038,104 @@ export function AgentFlameGraph(props: AgentFlameGraphProps) {
     graph.zoom(layout.scope.parent.node.id);
   }
   return (
-    <div
-      {...rest}
-      data-slot="agent-flame-graph"
-      className={cn(agentFlameGraphVariants, "pb-3", className)}
-    >
-      <style>{flameStyles}</style>
+    <>
       <FlameToolbar
         {...graph}
         onBack={keyDown}
         path={layout.path}
-        title={title}
-        rootLabel={rootLabel}
+        title={props.title ?? labels.title}
       />
-      <FlameTree {...graph} onBack={keyDown} matches={result?.matches} retry={onRetry} />
+      <FlameTree {...graph} onBack={keyDown} matches={result?.matches} retry={props.onRetryNode} />
+    </>
+  );
+}
+
+const FlameStatusView = ({
+  status,
+  props,
+  labels,
+}: {
+  status: DataStatus;
+  props: AgentFlameGraphBaseProps;
+  labels: AgentFlameGraphLabels;
+}) => (
+  <>
+    <div
+      data-flame-top=""
+      className="flex min-h-[66px] items-center border-0 border-b border-solid border-border px-4 py-3 text-[13px] leading-[18px] font-medium"
+    >
+      <span className="truncate">{props.title ?? labels.title}</span>
+    </div>
+    <DataState
+      className="mx-3 mt-3 min-h-[244px]"
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+    />
+  </>
+);
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: AgentFlameGraphProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    now: _now,
+    startedAt: _startedAt,
+    metric: _metric,
+    defaultMetric: _defaultMetric,
+    onMetricChange: _onMetricChange,
+    zoomId: _zoomId,
+    defaultZoomId: _defaultZoomId,
+    onZoomChange: _onZoomChange,
+    query: _query,
+    defaultQuery: _defaultQuery,
+    onQueryChange: _onQueryChange,
+    onRetryNode: _onRetryNode,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+export function AgentFlameGraph<TSource = AgentFlameGraphData>(
+  props: AgentFlameGraphProps<TSource>,
+) {
+  const root = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, root === undefined);
+  const { labels: custom } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_FLAME_GRAPH_LABELS, ...custom }), [custom]);
+  return (
+    <div
+      {...nativeDivProps(props)}
+      data-slot="agent-flame-graph"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentFlameGraphVariants, "pb-3", props.className)}
+    >
+      <style>{flameStyles}</style>
+      {status === "success" && root ? (
+        <FlameContent root={root} props={props} labels={labels} />
+      ) : (
+        <FlameStatusView
+          status={status === "success" ? "empty" : status}
+          props={props}
+          labels={labels}
+        />
+      )}
     </div>
   );
 }

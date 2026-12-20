@@ -103,8 +103,10 @@ export interface FlowKeyboardOptions {
   steps: readonly FlowStep[];
   rootRef: RefObject<HTMLDivElement | null>;
   onSelect: (id: string | null) => void;
+  /** 只读时传入空操作 */
   onMove: (id: string, delta: -1 | 1) => void;
   onRemove?: (id: string) => void;
+  /** 只读时传入空操作 */
   onUndo: () => void;
 }
 

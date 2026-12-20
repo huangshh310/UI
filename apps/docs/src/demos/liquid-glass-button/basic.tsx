@@ -3,4 +3,6 @@
  */
 import { LiquidGlassButton } from "@matt-ui/ui/catalog";
 
-export const LiquidGlassButtonBasic = () => <LiquidGlassButton fit />;
+const LiquidGlassButtonBasic = () => <LiquidGlassButton fit />;
+
+export default LiquidGlassButtonBasic;

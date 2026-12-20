@@ -3,4 +3,6 @@
  */
 import { ColorSwatchPicker } from "@matt-ui/ui/catalog";
 
-export const ColorSwatchPickerBasic = () => <ColorSwatchPicker fit />;
+const ColorSwatchPickerBasic = () => <ColorSwatchPicker fit />;
+
+export default ColorSwatchPickerBasic;

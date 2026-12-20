@@ -5,7 +5,6 @@ import { useState } from "react";
 
 export default function PaginationVariantsDemo() {
   const [pillPage, setPillPage] = useState(3);
-  const [minimalPage, setMinimalPage] = useState(4);
 
   return (
     <div className="flex flex-col items-center gap-5">
@@ -16,15 +15,14 @@ export default function PaginationVariantsDemo() {
         page={pillPage}
         totalPages={16}
         onPageChange={setPillPage}
-        ariaLabel="胶囊分页导航"
+        aria-label="胶囊分页导航"
       />
       <Pagination
         variant="minimal"
         size="md"
-        page={minimalPage}
+        defaultPage={4}
         totalPages={12}
-        onPageChange={setMinimalPage}
-        ariaLabel="极简分页导航"
+        aria-label="极简分页导航"
       />
     </div>
   );

@@ -101,24 +101,44 @@ afterEach(() => {
   cleanup();
 });
 
+/** 已从 UxElement 迁移为原生 React 组件的 catalog 条目 */
+const NATIVE_CATALOG_COMPONENTS = new Set<string>(["AdventDoors"]);
+
+const checkNativeComponent = (name: string, Component: UxComponent): string | null => {
+  const { container, unmount } = render(<Component />);
+  const root = container.firstElementChild;
+  const slotRoot = container.querySelector<HTMLElement>("[data-slot]");
+  unmount();
+  if (!root) return `${name}: 未渲染根节点`;
+  if (!slotRoot) return `${name}: 缺少 data-slot 语义根节点`;
+  if (container.firstElementChild !== null) return `${name}: 卸载后未清空渲染节点`;
+  return null;
+};
+
+const checkUxComponent = (name: string, Component: UxComponent): string | null => {
+  const { container, unmount } = render(<Component reducedMotion />);
+  const host = container.querySelector<HTMLElement>("[data-ux-id]");
+  const uxId = host?.dataset.uxId;
+  if (!host || !uxId) {
+    unmount();
+    return `${name}: 缺少 data-ux-id 宿主节点`;
+  }
+  const root = host.querySelector(`.ux.u${uxId}`);
+  const styleTag = document.querySelector(`style[data-matt-ux="u${uxId}"]`);
+  unmount();
+  if (!root) return `${name}: 缺少 .ux.u${uxId} 根节点`;
+  if (!styleTag) return `${name}: 缺少 style[data-matt-ux="u${uxId}"]`;
+  if (document.querySelector(`style[data-matt-ux="u${uxId}"]`)) {
+    return `${name}: 卸载后未回收 style[data-matt-ux="u${uxId}"]`;
+  }
+  return null;
+};
+
 const checkSingleComponent = (name: string, Component: UxComponent): string | null => {
   try {
-    const { container, unmount } = render(<Component reducedMotion />);
-    const host = container.querySelector<HTMLElement>("[data-ux-id]");
-    const uxId = host?.dataset.uxId;
-    if (!host || !uxId) {
-      unmount();
-      return `${name}: 缺少 data-ux-id 宿主节点`;
-    }
-    const root = host.querySelector(`.ux.u${uxId}`);
-    const styleTag = document.querySelector(`style[data-matt-ux="u${uxId}"]`);
-    unmount();
-    if (!root) return `${name}: 缺少 .ux.u${uxId} 根节点`;
-    if (!styleTag) return `${name}: 缺少 style[data-matt-ux="u${uxId}"]`;
-    if (document.querySelector(`style[data-matt-ux="u${uxId}"]`)) {
-      return `${name}: 卸载后未回收 style[data-matt-ux="u${uxId}"]`;
-    }
-    return null;
+    return NATIVE_CATALOG_COMPONENTS.has(name)
+      ? checkNativeComponent(name, Component)
+      : checkUxComponent(name, Component);
   } catch (error) {
     return `${name}: ${error instanceof Error ? error.message : String(error)}`;
   }

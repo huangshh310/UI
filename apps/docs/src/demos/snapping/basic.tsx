@@ -3,4 +3,6 @@
  */
 import { Snapping } from "@matt-ui/ui/catalog";
 
-export const SnappingBasic = () => <Snapping fit />;
+const SnappingBasic = () => <Snapping fit />;
+
+export default SnappingBasic;

@@ -15,10 +15,15 @@ import {
   pickLabelSide,
   stationAriaText,
   stationState,
-  type DerivedStationState,
   type NormalizedMetro,
 } from "./agent-metro-map.model.js";
-import type { MetroLabelSide, MetroLine, MetroStation } from "./agent-metro-map.types.js";
+import type {
+  AgentMetroMapLabels,
+  MetroLabelSide,
+  MetroLine,
+  MetroStation,
+  MetroStationState,
+} from "./agent-metro-map.types.js";
 
 function labelCoords(p: Point, side: MetroLabelSide) {
   if (side === "above") return { x: p.x, y: p.y - 13, anchor: "middle" as const };
@@ -27,7 +32,7 @@ function labelCoords(p: Point, side: MetroLabelSide) {
   return { x: p.x, y: p.y + 18, anchor: "middle" as const };
 }
 
-function stationStroke(state: DerivedStationState, interchange: boolean, lineColor: string) {
+function stationStroke(state: MetroStationState, interchange: boolean, lineColor: string) {
   if (state === "failed")
     return { stroke: "var(--ui-destructive)", opacity: 1, halo: "var(--ui-destructive)" };
   if (state === "waiting")
@@ -179,8 +184,9 @@ function MetroTrainsLayer(props: {
 function MetroHitButtons(props: {
   metro: NormalizedMetro;
   layout: MetroLayout;
+  labels: AgentMetroMapLabels;
   selectedStationId?: string;
-  onSelectStation: (station: MetroStation, trigger: HTMLElement) => void;
+  onSelectStation: (station: MetroStation) => void;
 }) {
   return (
     <>
@@ -203,10 +209,10 @@ function MetroHitButtons(props: {
               "absolute z-1 m-0 size-7 -translate-1/2 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring",
               selected && "ring-2 ring-ring",
             )}
-            onClick={(event) => props.onSelectStation(station, event.currentTarget)}
+            onClick={() => props.onSelectStation(station)}
           >
             <span className="sr-only">
-              {stationAriaText(station, passing, stationState(station, passing))}
+              {stationAriaText(station, passing, stationState(station, passing), props.labels)}
             </span>
           </button>
         );
@@ -217,9 +223,10 @@ function MetroHitButtons(props: {
 
 export function MetroCanvas(props: {
   metro: NormalizedMetro;
+  labels: AgentMetroMapLabels;
   focusLines: Set<string> | null;
   selectedStationId?: string;
-  onSelectStation: (station: MetroStation, trigger: HTMLElement) => void;
+  onSelectStation: (station: MetroStation) => void;
 }) {
   const reduced = Boolean(useReducedMotion());
   const layout = useMemo(() => buildMetroLayout(props.metro.stations), [props.metro.stations]);
@@ -256,6 +263,7 @@ export function MetroCanvas(props: {
       <MetroHitButtons
         metro={props.metro}
         layout={layout}
+        labels={props.labels}
         selectedStationId={props.selectedStationId}
         onSelectStation={props.onSelectStation}
       />

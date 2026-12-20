@@ -4,9 +4,14 @@ import { ArrowUpRight, Trash2, X } from "lucide-react";
 import { Switch } from "../switch/index.js";
 import { AgentPanel, EntryLink, type GraphAgentProps } from "./memory-graph.add.js";
 import { ArtifactMark, ToolMark } from "./memory-graph.icons.js";
-import { isOutdated, toolTime, type GraphView } from "./memory-graph.model.js";
+import { isOutdated, toolTime, type GraphRuntime, type GraphView } from "./memory-graph.model.js";
 import { graphPanelStyle } from "./memory-graph.panel.variants.js";
-import type { Memory, MemoryArtifact, MemoryGraphProps, MemoryTool } from "./memory-graph.types.js";
+import type {
+  Memory,
+  MemoryArtifact,
+  MemoryGraphLabels,
+  MemoryTool,
+} from "./memory-graph.types.js";
 
 interface GraphPanelProps extends GraphAgentProps {
   view: GraphView;
@@ -53,13 +58,15 @@ function PanelArtifact({ artifact }: { artifact: MemoryArtifact }) {
   );
 }
 
-function MemoryHeading({ memory, graph }: { memory: Memory; graph: MemoryGraphProps }) {
+function MemoryHeading({ memory, graph }: { memory: Memory; graph: GraphRuntime }) {
   return (
     <>
       <div className="flex min-h-5 flex-wrap items-center gap-1 pe-7 pointer-coarse:min-h-8 pointer-coarse:pe-9">
-        <span className={graphPanelStyle.badge}>{memory.tag || "记忆"}</span>
+        <span className={graphPanelStyle.badge}>{memory.tag || graph.labels.memoryBadge}</span>
         {isOutdated(memory, graph.memories) && (
-          <span className={cn(graphPanelStyle.badge, "bg-warning/10 text-warning")}>已过时</span>
+          <span className={cn(graphPanelStyle.badge, "bg-warning/10 text-warning")}>
+            {graph.labels.outdated}
+          </span>
         )}
       </div>
       <Popover.Title className="m-0 text-[13px] leading-[18px] font-medium whitespace-pre-wrap">
@@ -91,47 +98,72 @@ function ToolHeading({ tool }: { tool: MemoryTool }) {
   );
 }
 
-function relationLabel(entry: GraphEntry, item: Memory, related?: Set<string>) {
-  if (!("text" in entry)) return item.via === entry.id ? "来自此工具" : undefined;
+function relationLabel(
+  entry: GraphEntry,
+  item: Memory,
+  labels: MemoryGraphLabels,
+  related?: Set<string>,
+) {
+  if (!("text" in entry)) return item.via === entry.id ? labels.relationFromTool : undefined;
   if (item.id === entry.id) return;
-  if (item.replaces === entry.id) return "更新为";
-  if (entry.replaces === item.id) return "替代了";
-  if (related?.has(item.id) || item.related?.includes(entry.id)) return "关联记忆";
+  if (item.replaces === entry.id) return labels.relationUpdatedTo;
+  if (entry.replaces === item.id) return labels.relationReplaces;
+  if (related?.has(item.id) || item.related?.includes(entry.id)) return labels.relationRelated;
 }
 
 function PanelRelations({ entry, graph, open }: Omit<DetailProps, "close">) {
+  const { labels } = graph;
   const links = [];
   const memory = "text" in entry;
   const via = memory && entry.via && graph.tools.find((tool) => tool.id === entry.via);
-  if (via) links.push(<EntryLink key="via" entry={via} label="来源工具" open={open} />);
+  if (via) {
+    links.push(
+      <EntryLink
+        key="via"
+        entry={via}
+        label={labels.relationSourceTool}
+        disabledLabel={labels.disabled}
+        open={open}
+      />,
+    );
+  }
   const related = memory && entry.related ? new Set(entry.related) : undefined;
   for (const item of graph.memories) {
-    const label = relationLabel(entry, item, related);
-    if (label)
-      links.push(<EntryLink key={`m-${item.id}`} entry={item} label={label} open={open} />);
+    const label = relationLabel(entry, item, labels, related);
+    if (label) {
+      links.push(
+        <EntryLink
+          key={`m-${item.id}`}
+          entry={item}
+          label={label}
+          disabledLabel={labels.disabled}
+          open={open}
+        />,
+      );
+    }
   }
   return links.length ? <div className="-mx-1">{links}</div> : null;
 }
 
-function entryTime(entry: GraphEntry, graph: MemoryGraphProps) {
+function entryTime(entry: GraphEntry, graph: GraphRuntime) {
   const memory = "text" in entry;
   const ms = memory ? entry.learned : entry.used;
   if (ms === undefined || !Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return;
-  const relative = !memory && toolTime(ms, graph.now);
-  const date = relative || graph.formatDate?.(ms) || new Date(ms).toLocaleDateString("zh-CN");
-  return memory ? `记录于 ${date}` : `上次使用 ${date}`;
+  const relative = !memory && toolTime(ms, graph.now, graph.labels);
+  const date = relative || graph.formatDate?.(ms) || new Date(ms).toLocaleDateString();
+  return memory ? graph.labels.learnedAt(date) : graph.labels.lastUsedAt(date);
 }
 
-function entryCount(entry: GraphEntry) {
+function entryCount(entry: GraphEntry, labels: MemoryGraphLabels) {
   const memory = "text" in entry;
   const count = memory ? entry.uses : entry.calls;
   if (count === undefined || !Number.isSafeInteger(count) || count < 0) return;
-  return `${memory ? "使用" : "调用"} ${count} 次`;
+  return memory ? labels.memoryUses(count) : labels.toolCalls(count);
 }
 
 function PanelStats({ entry, graph, close }: Omit<DetailProps, "open">) {
   const time = entryTime(entry, graph);
-  const count = entryCount(entry);
+  const count = entryCount(entry, graph.labels);
   const { onForget } = graph;
   const forget =
     "text" in entry && onForget
@@ -150,7 +182,7 @@ function PanelStats({ entry, graph, close }: Omit<DetailProps, "open">) {
       {forget && (
         <button type="button" className={graphPanelStyle.forget} onClick={forget}>
           <Trash2 aria-hidden="true" className="size-3" />
-          遗忘
+          {graph.labels.forget}
         </button>
       )}
     </div>
@@ -159,7 +191,7 @@ function PanelStats({ entry, graph, close }: Omit<DetailProps, "open">) {
 
 function EntryDetail({ entry, graph, open, close }: DetailProps) {
   const memory = "text" in entry;
-  const { onToggle } = graph;
+  const { onToggle, labels } = graph;
   return (
     <>
       {memory ? <MemoryHeading graph={graph} memory={entry} /> : <ToolHeading tool={entry} />}
@@ -167,13 +199,13 @@ function EntryDetail({ entry, graph, open, close }: DetailProps) {
       {onToggle ? (
         <Switch
           size="sm"
-          label={memory ? "使用这条记忆" : "允许访问"}
+          label={memory ? labels.enableMemory : labels.allowToolAccess}
           checked={!entry.disabled}
           onCheckedChange={(value) => onToggle(memory ? "memory" : "tool", entry.id, value)}
           className={graphPanelStyle.toggle}
         />
       ) : (
-        entry.disabled && <span className="text-muted-foreground">已停用</span>
+        entry.disabled && <span className="text-muted-foreground">{labels.disabled}</span>
       )}
       <PanelStats entry={entry} graph={graph} close={close} />
     </>
@@ -181,6 +213,7 @@ function EntryDetail({ entry, graph, open, close }: DetailProps) {
 }
 
 function PanelContent({ graph, view, open, close }: GraphPanelProps) {
+  const { labels } = graph;
   if (view.kind === "agent") return <AgentPanel graph={graph} open={open} close={close} />;
   if (view.kind === "more") {
     const memory = view.side === "memory";
@@ -188,20 +221,23 @@ function PanelContent({ graph, view, open, close }: GraphPanelProps) {
     return (
       <>
         <Popover.Title className={graphPanelStyle.title}>
-          {memory ? "更多记忆" : "更多工具"}
+          {memory ? labels.moreMemoriesTitle : labels.moreToolsTitle}
         </Popover.Title>
         <div className="-mx-1">
           {items.map((entry) => (
-            <EntryLink key={entry.id} entry={entry} open={open} />
+            <EntryLink key={entry.id} entry={entry} disabledLabel={labels.disabled} open={open} />
           ))}
-          {items.length === 0 && <span className="px-1 text-muted-foreground">暂无更多内容</span>}
+          {items.length === 0 && (
+            <span className="px-1 text-muted-foreground">{labels.noMoreItems}</span>
+          )}
         </div>
       </>
     );
   }
   const items = view.kind === "memory" ? graph.memories : graph.tools;
   const entry = items.find((item) => item.id === view.id);
-  if (!entry) return <Popover.Title className={graphPanelStyle.title}>该条目已移除</Popover.Title>;
+  if (!entry)
+    return <Popover.Title className={graphPanelStyle.title}>{labels.entryRemoved}</Popover.Title>;
   return <EntryDetail entry={entry} graph={graph} open={open} close={close} />;
 }
 
@@ -210,7 +246,7 @@ export function GraphPanel(props: GraphPanelProps) {
     <div className={graphPanelStyle.body}>
       <button
         type="button"
-        aria-label="关闭"
+        aria-label={props.graph.labels.close}
         className={graphPanelStyle.close}
         onClick={props.close}
       >

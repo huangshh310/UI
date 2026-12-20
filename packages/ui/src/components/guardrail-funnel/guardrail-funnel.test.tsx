@@ -1,8 +1,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GuardrailFunnel, type GuardrailRangeOption, type GuardrailStage } from "../../index.js";
+import {
+  GuardrailFunnel,
+  type GuardrailFunnelData,
+  type GuardrailRangeOption,
+  type GuardrailStage,
+} from "../../index.js";
 
 const RANGES: GuardrailRangeOption[] = [
   { id: "1h", label: "1h" },
@@ -105,6 +110,8 @@ const STAGES: GuardrailStage[] = [
   },
 ];
 
+const DATA: GuardrailFunnelData = { stages: STAGES };
+
 afterEach(cleanup);
 
 describe("GuardrailFunnel", () => {
@@ -118,7 +125,7 @@ describe("GuardrailFunnel", () => {
         live
         ranges={RANGES}
         defaultRange="24h"
-        stages={STAGES}
+        data={DATA}
       />,
     );
 
@@ -131,26 +138,22 @@ describe("GuardrailFunnel", () => {
     const options = screen.getAllByRole("option");
     expect(listbox).toBeTruthy();
     expect(options).toHaveLength(STAGES.length);
-    // 默认选中首个带拦截样本的阶段（输入检查）
     expect(options[1]?.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("提示词注入")).toBeTruthy();
   });
 
   it("点击阶段切换详情面板，固定槽位数防止高度跳动，且脱敏样本不将原始敏感值写入 DOM", async () => {
     const { container } = render(
-      <GuardrailFunnel stages={STAGES} defaultStage="tools" detailSlots={3} />,
+      <GuardrailFunnel data={DATA} defaultStage="tools" detailSlots={3} />,
     );
 
-    // 固定 3 个槽位
     expect(container.querySelectorAll('[data-slot="guardrail-detail-slot"]')).toHaveLength(3);
     expect(screen.getByText("超过 ¥500 上限")).toBeTruthy();
 
-    // 切到敏感信息脱敏：DOM 中只存在脱敏后的掩码文本，绝不包含原始卡号
     await userEvent.click(screen.getByRole("option", { name: /敏感信息脱敏/ }));
     expect(screen.getByText("•••• •••• •••• 4242")).toBeTruthy();
     expect(container.textContent).not.toContain("4111-2222-3333-4242");
 
-    // 切到最终送达：自动切换为 parts 构成拆解条，仍保持 3 个槽位
     await userEvent.click(screen.getByRole("option", { name: /最终送达/ }));
     expect(screen.getByText("原样放行")).toBeTruthy();
     expect(screen.getByText("脱敏后送达")).toBeTruthy();
@@ -159,47 +162,69 @@ describe("GuardrailFunnel", () => {
 
   it("键盘支持方向键游走预览、Enter 锁定选中、Escape 恢复锁定阶段", async () => {
     const onStageChange = vi.fn<(stageId: string) => void>();
-    render(<GuardrailFunnel stages={STAGES} defaultStage="tools" onStageChange={onStageChange} />);
+    render(<GuardrailFunnel data={DATA} defaultStage="tools" onStageChange={onStageChange} />);
 
     const listbox = screen.getByRole("listbox");
     listbox.focus();
 
-    // ArrowUp 游走到敏感信息脱敏（仅预览，尚未锁定）
     await userEvent.keyboard("{ArrowUp}");
     expect(screen.getByText("银行卡号")).toBeTruthy();
     expect(onStageChange).not.toHaveBeenCalled();
 
-    // Escape 返回锁定阶段（工具权限校验）
     await userEvent.keyboard("{Escape}");
     expect(screen.getByText("超过 ¥500 上限")).toBeTruthy();
 
-    // Home 跳到首阶段并按 Enter 锁定
     await userEvent.keyboard("{Home}{Enter}");
     expect(onStageChange).toHaveBeenCalledWith("requests");
     expect(screen.getByText("协作频道")).toBeTruthy();
   });
 
-  it("点击人工放行按钮触发 onAction，切换为已放行状态并播报", async () => {
+  it("未提供 onAction 时不渲染动作按钮；提供 onAction 后触发回调并由受控数据呈现已放行", async () => {
+    const { unmount } = render(<GuardrailFunnel data={DATA} defaultStage="tools" />);
+    expect(screen.queryByRole("button", { name: "单次放行" })).toBeNull();
+    unmount();
+
     const onAction = vi.fn<(stageId: string, exampleId: string) => void>();
-    render(<GuardrailFunnel stages={STAGES} defaultStage="tools" onAction={onAction} />);
+    function Harness() {
+      const [resolved, setResolved] = useState<string[]>([]);
+      const stages = STAGES.map((stage) => ({
+        ...stage,
+        examples: stage.examples?.map((ex) => ({
+          ...ex,
+          resolved: resolved.includes(`${stage.id}:${ex.id}`),
+        })),
+      }));
+      return (
+        <GuardrailFunnel
+          data={{ stages }}
+          defaultStage="tools"
+          onAction={(stageId, exampleId) => {
+            onAction(stageId, exampleId);
+            setResolved((prev) => [...prev, `${stageId}:${exampleId}`]);
+          }}
+        />
+      );
+    }
 
-    const allowBtn = screen.getByRole("button", { name: "单次放行" });
-    await userEvent.click(allowBtn);
-
+    render(<Harness />);
+    await userEvent.click(screen.getByRole("button", { name: "单次放行" }));
     expect(onAction).toHaveBeenCalledWith("tools", "tool-1");
     expect(screen.getByText("已由你放行")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "单次放行" })).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("已由你放行");
   });
 
-  it("时间范围分段控制器支持点击切换并触发 onRangeChange", async () => {
+  it("支持受控 stage 与 range 模式，点击触发对应回调", async () => {
     const onRangeChange = vi.fn<(rangeId: string) => void>();
-    render(
+    const onStageChange = vi.fn<(stageId: string) => void>();
+    const { rerender } = render(
       <GuardrailFunnel
-        stages={STAGES}
+        data={DATA}
         ranges={RANGES}
-        defaultRange="24h"
+        range="24h"
         onRangeChange={onRangeChange}
+        stage="tools"
+        onStageChange={onStageChange}
       />,
     );
 
@@ -209,6 +234,88 @@ describe("GuardrailFunnel", () => {
 
     await userEvent.click(radio7d);
     expect(onRangeChange).toHaveBeenCalledWith("7d");
+    expect(radio24h.getAttribute("aria-checked")).toBe("true");
+
+    await userEvent.click(screen.getByRole("option", { name: /最终送达/ }));
+    expect(onStageChange).toHaveBeenCalledWith("delivered");
+    expect(screen.getByText("超过 ¥500 上限")).toBeTruthy();
+
+    rerender(
+      <GuardrailFunnel
+        data={DATA}
+        ranges={RANGES}
+        range="7d"
+        onRangeChange={onRangeChange}
+        stage="delivered"
+        onStageChange={onStageChange}
+      />,
+    );
     expect(radio7d.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("原样放行")).toBeTruthy();
+  });
+
+  it("支持 adapter 转换自有接口数据、formatValue 与 labels 覆盖", () => {
+    interface RawPipeline {
+      steps: { key: string; name: string; ok: number; denied?: number }[];
+    }
+    const raw: RawPipeline = {
+      steps: [
+        { key: "in", name: "Ingress", ok: 5000 },
+        { key: "check", name: "Policy Check", ok: 4600, denied: 400 },
+      ],
+    };
+    render(
+      <GuardrailFunnel
+        agent="Support Bot"
+        live
+        data={raw}
+        adapter={(source: RawPipeline): GuardrailFunnelData => ({
+          stages: source.steps.map((s) => ({
+            id: s.key,
+            label: s.name,
+            passed: s.ok,
+            blocked: s.denied,
+          })),
+        })}
+        formatValue={(v) => `${v} req`}
+        labels={{ title: "Safety Funnel", live: "Live", blocked: "blocked" }}
+      />,
+    );
+
+    expect(screen.getByText("Safety Funnel")).toBeTruthy();
+    expect(screen.getByText("Live")).toBeTruthy();
+    expect(screen.getByText("5000 req")).toBeTruthy();
+    expect(screen.getByText("400 req blocked")).toBeTruthy();
+  });
+
+  it("空数据自动进入空态，loading/error 状态保持标题栏可见并支持 onRetry", async () => {
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<GuardrailFunnel title="安全护栏" agent="客服智能体" />);
+    expect(screen.getByText("安全护栏")).toBeTruthy();
+    expect(screen.getByText("客服智能体")).toBeTruthy();
+    expect(screen.getByText("暂无数据")).toBeTruthy();
+
+    rerender(
+      <GuardrailFunnel
+        title="安全护栏"
+        status="loading"
+        labels={{ loading: "正在读取护栏指标" }}
+      />,
+    );
+    expect(screen.getByText("安全护栏")).toBeTruthy();
+    expect(screen.getByText("正在读取护栏指标")).toBeTruthy();
+
+    rerender(
+      <GuardrailFunnel
+        title="安全护栏"
+        status="error"
+        error="护栏服务超时"
+        onRetry={onRetry}
+        labels={{ retry: "重新加载" }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("护栏服务超时");
+    await userEvent.click(screen.getByRole("button", { name: "重新加载" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,4 +1,9 @@
-import type { UsageCompany, UsageTaskKindConfig, UsageValues } from "@matt-ui/motion";
+import type {
+  ModelUsageData,
+  UsageCompany,
+  UsageTaskKindConfig,
+  UsageValues,
+} from "@matt-ui/motion";
 import { BarChart3, Code2, FlaskConical, Search } from "lucide-react";
 import { ClaudeIcon, GeminiIcon, OpenAiIcon, XaiIcon } from "../_shared/ai-brand-icons";
 
@@ -108,3 +113,72 @@ export const USAGE_PREVIOUS: UsageValues = {
   cost: 534.0,
   requests: 51800,
 };
+
+export const MODEL_USAGE_DATA: ModelUsageData = {
+  companies: USAGE_COMPANIES,
+  previous: USAGE_PREVIOUS,
+  since: "近 30 天",
+};
+
+export const MODEL_USAGE_BILLING_DATA: ModelUsageData = {
+  companies: USAGE_COMPANIES,
+  previous: USAGE_PREVIOUS,
+  since: "本月账单周期",
+};
+
+export interface BillingSummaryResponse {
+  periodNote: string;
+  prevTokens: number;
+  prevUsd: number;
+  prevCalls: number;
+  providers: {
+    code: string;
+    display: string;
+    deployments: { id: string; label: string; tok: number; usd: number; calls: number }[];
+  }[];
+}
+
+export const BILLING_SUMMARY_RESPONSE: BillingSummaryResponse = {
+  periodNote: "vs last sprint",
+  prevTokens: 18_500_000,
+  prevUsd: 210,
+  prevCalls: 19_200,
+  providers: [
+    {
+      code: "anthropic",
+      display: "Anthropic",
+      deployments: [
+        { id: "c4", label: "Claude Sonnet 4", tok: 12_400_000, usd: 158, calls: 11_400 },
+        { id: "h35", label: "Claude Haiku", tok: 4_100_000, usd: 19, calls: 8_200 },
+      ],
+    },
+    {
+      code: "openai",
+      display: "OpenAI",
+      deployments: [{ id: "g41", label: "GPT-4.1", tok: 7_200_000, usd: 88, calls: 6_300 }],
+    },
+    {
+      code: "google",
+      display: "Google",
+      deployments: [
+        { id: "gem25", label: "Gemini 2.5 Pro", tok: 5_100_000, usd: 44, calls: 4_900 },
+      ],
+    },
+  ],
+};
+
+export function toModelUsageData(res: BillingSummaryResponse): ModelUsageData {
+  return {
+    since: res.periodNote,
+    previous: { tokens: res.prevTokens, cost: res.prevUsd, requests: res.prevCalls },
+    companies: res.providers.map((p) => ({
+      id: p.code,
+      name: p.display,
+      models: p.deployments.map((d) => ({
+        id: d.id,
+        name: d.label,
+        usage: { tokens: d.tok, cost: d.usd, requests: d.calls },
+      })),
+    })),
+  };
+}

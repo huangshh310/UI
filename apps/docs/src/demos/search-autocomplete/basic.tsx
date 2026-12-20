@@ -3,4 +3,6 @@
  */
 import { SearchAutocomplete } from "@matt-ui/ui/catalog";
 
-export const SearchAutocompleteBasic = () => <SearchAutocomplete fit />;
+const SearchAutocompleteBasic = () => <SearchAutocomplete fit />;
+
+export default SearchAutocompleteBasic;

@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { SendArrowGlyph } from "./prompt-history.icons.js";
+import type { PromptHistoryLabels } from "./prompt-history.types.js";
 
 export function PromptInlineEditor(props: {
   initialText: string;
@@ -9,8 +10,9 @@ export function PromptInlineEditor(props: {
   focusOnMount: boolean;
   onSubmit: (text: string) => void;
   onCancel: () => void;
+  labels: Pick<PromptHistoryLabels, "editPrompt" | "sendVersion">;
 }) {
-  const { initialText, draftText, focusOnMount, onSubmit, onCancel } = props;
+  const { initialText, draftText, focusOnMount, onSubmit, onCancel, labels } = props;
   const [value, setValue] = useState(draftText ?? initialText);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const displayValue = draftText ?? value;
@@ -30,7 +32,7 @@ export function PromptInlineEditor(props: {
     <form data-slot="prompt-history-edit" onSubmit={handleSubmit}>
       <input
         ref={inputRef}
-        aria-label="编辑提示词"
+        aria-label={labels.editPrompt}
         dir="auto"
         value={displayValue}
         onChange={(e) => setValue(e.target.value)}
@@ -47,7 +49,7 @@ export function PromptInlineEditor(props: {
         type="submit"
         disabled={!changed}
         data-slot="prompt-history-send"
-        aria-label="作为新版本发送"
+        aria-label={labels.sendVersion}
       >
         <SendArrowGlyph />
       </button>

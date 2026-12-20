@@ -6,13 +6,17 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, CircleX, LoaderCircle } from "lucide-react";
-import type { CommentThreadDetail, CommentThreadMessage } from "./comment-thread.types.js";
+import type {
+  CommentThreadDetail,
+  CommentThreadLabels,
+  CommentThreadMessage,
+} from "./comment-thread.types.js";
 import { COMMENT_THREAD_FOCUS } from "./comment-thread.variants.js";
 
 const STATUS_META = {
-  thinking: { label: "正在整理回复…", tone: "text-muted-foreground" },
-  done: { label: "已完成", tone: "text-foreground" },
-  error: { label: "处理失败", tone: "text-destructive" },
+  thinking: { label: "statusThinking", tone: "text-muted-foreground" },
+  done: { label: "statusDone", tone: "text-foreground" },
+  error: { label: "statusError", tone: "text-destructive" },
 } as const;
 
 const StatusIcon = ({ status }: { status: NonNullable<CommentThreadMessage["status"]> }) => {
@@ -40,10 +44,12 @@ export const CommentThreadStatusRow = ({
   hasDetails,
   open,
   controlsId,
+  labels,
   onToggle,
 }: {
   status: NonNullable<CommentThreadMessage["status"]>;
   statusLabel?: string;
+  labels: CommentThreadLabels;
   hasDetails: boolean;
   open: boolean;
   controlsId: string;
@@ -65,7 +71,7 @@ export const CommentThreadStatusRow = ({
     <span className="grid size-4 shrink-0 place-items-center">
       <StatusIcon status={status} />
     </span>
-    <span className="min-w-0 truncate">{statusLabel ?? STATUS_META[status].label}</span>
+    <span className="min-w-0 truncate">{statusLabel ?? labels[STATUS_META[status].label]}</span>
     {hasDetails && (
       <ChevronDown
         aria-hidden="true"

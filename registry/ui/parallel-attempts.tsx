@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * ParallelAttempts：同一任务多路并行尝试的评分优胜面板。尝试数据由使用者提供（data，可经 adapter 转换），
+ * 组件负责渲染进度流光、费用汇总、最优标记、采用切换（受控 / 非受控）与加载 / 空 / 错误状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import {
@@ -9,6 +24,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -176,39 +192,93 @@ export type ParallelAttemptStatus = "running" | "done" | "failed";
 
 export type ParallelAttemptsSurface = "clean" | "classic";
 
-export interface ParallelAttempt {
+/** 单条并行尝试 */
+export interface ParallelAttemptsItem {
   id: string;
   name: string;
   approach?: string;
   model?: string;
   icon?: ReactNode;
   status: ParallelAttemptStatus;
+  /** 进度 0~1；省略时按状态推导 */
   progress?: number;
+  /** 运行中的当前步骤 */
   step?: string;
   score?: number;
+  /** 结束后的结论说明 */
   note?: string;
+  /** 耗时文案 */
   took?: string;
   cost?: number;
 }
 
-export interface ParallelAttemptsProps extends Omit<ComponentProps<"div">, "children"> {
-  attempts: readonly ParallelAttempt[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ParallelAttemptsLabels extends DataStateLabels {
+  /** 未传 title 时的默认标题 */
+  title: (count: number) => string;
+  /** 汇总「N / M 已完成」中的后缀 */
+  finished: string;
+  /** 最优徽标 */
+  best: string;
+  /** 失败状态 */
+  failed: string;
+  /** 运行中且未提供 step 时的占位 */
+  running: string;
+  /** 已采用按钮文字 */
+  picked: string;
+  /** 采用按钮文字 */
+  pick: string;
+  /** 已采用按钮的无障碍名称 */
+  pickedAria: (name: string, score?: number) => string;
+  /** 采用按钮的无障碍名称 */
+  pickAria: (name: string, score?: number) => string;
+}
+
+export interface ParallelAttemptsBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 头部的任务摘要 */
   task?: string;
-  title?: string;
+  /** 面板标题；省略时使用 labels.title(条数) */
+  title?: ReactNode;
+  /** 受控的采用方案 id */
   picked?: string | null;
+  /** 非受控的初始采用方案 id；省略时自动采用最高分已完成方案 */
   defaultPicked?: string | null;
-  onPick?: (attempt: ParallelAttempt) => void;
+  /** 切换采用方案时触发 */
+  onPick?: (attempt: ParallelAttemptsItem) => void;
+  /** 覆盖费用格式化 */
   formatCost?: (amount: number) => string;
   surface?: ParallelAttemptsSurface;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ParallelAttemptsLabels>;
 }
-function clampProgress(attempt: ParallelAttempt): number {
+
+export type ParallelAttemptsProps<TSource = readonly ParallelAttemptsItem[]> =
+  ParallelAttemptsBaseProps & DataSourceProps<readonly ParallelAttemptsItem[], TSource>;
+const scoreSuffix = (score?: number) => (typeof score === "number" ? `，得分 ${score}` : "");
+
+export const DEFAULT_PARALLEL_ATTEMPTS_LABELS: ParallelAttemptsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无并行尝试记录",
+  title: (count) => `Best of ${count}`,
+  finished: "已完成",
+  best: "最优",
+  failed: "失败",
+  running: "执行中…",
+  picked: "已采用",
+  pick: "使用此方案",
+  pickedAria: (name, score) => `已采用 ${name}${scoreSuffix(score)}`,
+  pickAria: (name, score) => `使用 ${name}${scoreSuffix(score)}`,
+};
+
+function clampProgress(attempt: ParallelAttemptsItem): number {
   if (typeof attempt.progress === "number" && Number.isFinite(attempt.progress)) {
     return Math.min(1, Math.max(0, attempt.progress));
   }
   return attempt.status === "done" ? 1 : 0;
 }
 
-function findBestAttemptId(attempts: readonly ParallelAttempt[]): string | null {
+function findBestAttemptId(attempts: readonly ParallelAttemptsItem[]): string | null {
   let bestId: string | null = null;
   let bestScore = -Infinity;
   for (const item of attempts) {
@@ -221,7 +291,7 @@ function findBestAttemptId(attempts: readonly ParallelAttempt[]): string | null 
   return bestId;
 }
 
-function countFinishedAttempts(attempts: readonly ParallelAttempt[]): number {
+function countFinishedAttempts(attempts: readonly ParallelAttemptsItem[]): number {
   let count = 0;
   for (const item of attempts) {
     if (item.status === "done" || item.status === "failed") count += 1;
@@ -229,7 +299,7 @@ function countFinishedAttempts(attempts: readonly ParallelAttempt[]): number {
   return count;
 }
 
-function sumAttemptCost(attempts: readonly ParallelAttempt[]): number | null {
+function sumAttemptCost(attempts: readonly ParallelAttemptsItem[]): number | null {
   let total = 0;
   let hasCost = false;
   for (const item of attempts) {
@@ -246,7 +316,7 @@ function formatDefaultCost(amount: number): string {
 }
 
 function resolvePickedAttemptId(
-  attempts: readonly ParallelAttempt[],
+  attempts: readonly ParallelAttemptsItem[],
   controlledPicked: string | null | undefined,
   internalPicked: string | null,
   bestId: string | null,
@@ -260,7 +330,7 @@ function resolvePickedAttemptId(
 }
 
 function buildAttemptMeta(
-  attempt: ParallelAttempt,
+  attempt: ParallelAttemptsItem,
   formatCost: (amount: number) => string,
 ): string {
   const parts: string[] = [];
@@ -271,11 +341,12 @@ function buildAttemptMeta(
   return parts.join(" · ");
 }
 interface ParallelAttemptRowProps {
-  attempt: ParallelAttempt;
+  attempt: ParallelAttemptsItem;
   index: number;
   isBest: boolean;
   isPicked: boolean;
   isQuiet: boolean;
+  labels: ParallelAttemptsLabels;
   formatCost: (amount: number) => string;
   onPick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
@@ -286,10 +357,12 @@ function AttemptScoreDisplay({
   attempt,
   progress,
   isBest,
+  labels,
 }: {
-  attempt: ParallelAttempt;
+  attempt: ParallelAttemptsItem;
   progress: number;
   isBest: boolean;
+  labels: ParallelAttemptsLabels;
 }) {
   if (attempt.status === "running") {
     return (
@@ -301,32 +374,32 @@ function AttemptScoreDisplay({
   if (attempt.status === "failed") {
     return (
       <span data-slot="parallel-attempts-score">
-        <span style={{ color: "var(--pa-failed-ink)" }}>失败</span>
+        <span style={{ color: "var(--pa-failed-ink)" }}>{labels.failed}</span>
       </span>
     );
   }
   return (
     <span data-slot="parallel-attempts-score">
-      {isBest && <span data-slot="parallel-attempts-best">最优</span>}
+      {isBest && <span data-slot="parallel-attempts-best">{labels.best}</span>}
       <span>{attempt.score ?? "—"}</span>
     </span>
   );
 }
 
 function AttemptMetaAndAction(props: {
-  attempt: ParallelAttempt;
+  attempt: ParallelAttemptsItem;
   isPicked: boolean;
   metaText: string;
+  labels: ParallelAttemptsLabels;
   onPick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   onButtonNode: (node: HTMLButtonElement | null) => void;
 }) {
-  const { attempt, isPicked, metaText, onPick, onKeyDown, onButtonNode } = props;
+  const { attempt, isPicked, metaText, labels, onPick, onKeyDown, onButtonNode } = props;
   const canPick = attempt.status === "done";
-  const scorePart = typeof attempt.score === "number" ? `，得分 ${attempt.score}` : "";
   const ariaLabel = isPicked
-    ? `已采用 ${attempt.name}${scorePart}`
-    : `使用 ${attempt.name}${scorePart}`;
+    ? labels.pickedAria(attempt.name, attempt.score)
+    : labels.pickAria(attempt.name, attempt.score);
 
   return (
     <span data-slot="parallel-attempts-meta-slot">
@@ -347,16 +420,22 @@ function AttemptMetaAndAction(props: {
           onKeyDown={onKeyDown}
         >
           {isPicked && <Check aria-hidden="true" className="size-3 shrink-0" strokeWidth={2.4} />}
-          <span>{isPicked ? "已采用" : "使用此方案"}</span>
+          <span>{isPicked ? labels.picked : labels.pick}</span>
         </button>
       )}
     </span>
   );
 }
 
-function AttemptWhoInfo({ attempt }: { attempt: ParallelAttempt }) {
+function AttemptWhoInfo({
+  attempt,
+  runningLabel,
+}: {
+  attempt: ParallelAttemptsItem;
+  runningLabel: string;
+}) {
   const lineText =
-    attempt.status === "running" ? (attempt.step ?? "执行中…") : (attempt.note ?? "");
+    attempt.status === "running" ? (attempt.step ?? runningLabel) : (attempt.note ?? "");
   const nameTitle = attempt.approach ? `${attempt.name} · ${attempt.approach}` : attempt.name;
   return (
     <div data-slot="parallel-attempts-who">
@@ -388,8 +467,7 @@ function AttemptWhoInfo({ attempt }: { attempt: ParallelAttempt }) {
 }
 
 function ParallelAttemptRow(props: ParallelAttemptRowProps) {
-  const { attempt, index, isBest, isPicked, isQuiet, formatCost, onPick, onKeyDown, onButtonNode } =
-    props;
+  const { attempt, index, isBest, isPicked, isQuiet, labels, formatCost } = props;
   const progress = clampProgress(attempt);
   const metaText = buildAttemptMeta(attempt, formatCost);
   const fallbackInitial = attempt.name.trim().charAt(0).toUpperCase() || "A";
@@ -407,19 +485,25 @@ function ParallelAttemptRow(props: ParallelAttemptRowProps) {
       <span data-slot="parallel-attempts-icon" aria-hidden="true">
         {attempt.icon ?? fallbackInitial}
       </span>
-      <AttemptWhoInfo attempt={attempt} />
+      <AttemptWhoInfo attempt={attempt} runningLabel={labels.running} />
       <div data-slot="parallel-attempts-lane" aria-hidden="true">
         <span data-slot="parallel-attempts-fill" />
       </div>
       <div data-slot="parallel-attempts-end">
-        <AttemptScoreDisplay attempt={attempt} progress={progress} isBest={isBest} />
+        <AttemptScoreDisplay
+          attempt={attempt}
+          progress={progress}
+          isBest={isBest}
+          labels={labels}
+        />
         <AttemptMetaAndAction
           attempt={attempt}
           isPicked={isPicked}
           metaText={metaText}
-          onPick={onPick}
-          onKeyDown={onKeyDown}
-          onButtonNode={onButtonNode}
+          labels={labels}
+          onPick={props.onPick}
+          onKeyDown={props.onKeyDown}
+          onButtonNode={props.onButtonNode}
         />
       </div>
     </div>
@@ -440,9 +524,9 @@ function ParallelAttemptsMark() {
 function stepAttemptFocus(
   event: KeyboardEvent<HTMLButtonElement>,
   currentId: string,
-  doneAttempts: readonly ParallelAttempt[],
+  doneAttempts: readonly ParallelAttemptsItem[],
   btnRefs: React.RefObject<Record<string, HTMLButtonElement | null>>,
-  onPick: (attempt: ParallelAttempt) => void,
+  onPick: (attempt: ParallelAttemptsItem) => void,
 ) {
   const delta =
     event.key === "ArrowDown" || event.key === "ArrowRight"
@@ -459,9 +543,17 @@ function stepAttemptFocus(
   btnRefs.current[next.id]?.focus();
 }
 
-function extractRootProps(props: ParallelAttemptsProps) {
+function extractRootProps<TSource>(props: ParallelAttemptsProps<TSource>) {
   const {
-    attempts: _a,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    labels: _labels,
     task: _t,
     title: _ti,
     picked: _p,
@@ -477,14 +569,14 @@ function extractRootProps(props: ParallelAttemptsProps) {
 
 function ParallelAttemptsHeader(props: {
   headingId: string;
-  title: string;
+  title: ReactNode;
   task?: string;
-  finishedCount: number;
-  totalCount: number;
-  totalCost: number | null;
+  attempts: readonly ParallelAttemptsItem[] | undefined;
+  finishedLabel: string;
   formatCost: (amount: number) => string;
 }) {
-  const { headingId, title, task, finishedCount, totalCount, totalCost, formatCost } = props;
+  const { headingId, title, task, attempts, finishedLabel, formatCost } = props;
+  const totalCost = attempts ? sumAttemptCost(attempts) : null;
   return (
     <header data-slot="parallel-attempts-bar">
       <ParallelAttemptsMark />
@@ -496,37 +588,33 @@ function ParallelAttemptsHeader(props: {
           {task}
         </span>
       )}
-      <span data-slot="parallel-attempts-sum">
-        <span>
-          <b>{finishedCount}</b> / {totalCount} 已完成
-        </span>
-        {totalCost !== null && (
+      {attempts && (
+        <span data-slot="parallel-attempts-sum">
           <span>
-            <b>{formatCost(totalCost)}</b>
+            <b>{countFinishedAttempts(attempts)}</b> / {attempts.length} {finishedLabel}
           </span>
-        )}
-      </span>
+          {totalCost !== null && (
+            <span>
+              <b>{formatCost(totalCost)}</b>
+            </span>
+          )}
+        </span>
+      )}
     </header>
   );
 }
 
 function ParallelAttemptsBody(props: {
   headingId: string;
-  attempts: readonly ParallelAttempt[];
+  attempts: readonly ParallelAttemptsItem[];
   bestId: string | null;
   activePickedId: string | null;
+  labels: ParallelAttemptsLabels;
   formatCost: (amount: number) => string;
-  onPick: (attempt: ParallelAttempt) => void;
+  onPick: (attempt: ParallelAttemptsItem) => void;
 }) {
-  const { headingId, attempts, bestId, activePickedId, formatCost, onPick } = props;
+  const { headingId, attempts, bestId, activePickedId, labels, formatCost, onPick } = props;
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  if (attempts.length === 0) {
-    return (
-      <div className="rounded-[10px] bg-muted/50 px-4 py-8 text-center text-[13px] text-muted-foreground">
-        暂无并行尝试记录
-      </div>
-    );
-  }
   const doneAttempts = attempts.filter((item) => item.status === "done");
   return (
     <div data-slot="parallel-attempts-panel" role="radiogroup" aria-labelledby={headingId}>
@@ -538,6 +626,7 @@ function ParallelAttemptsBody(props: {
           isBest={bestId === attempt.id}
           isPicked={activePickedId === attempt.id}
           isQuiet={activePickedId !== null && activePickedId !== attempt.id}
+          labels={labels}
           formatCost={formatCost}
           onPick={() => onPick(attempt)}
           onKeyDown={(e) => stepAttemptFocus(e, attempt.id, doneAttempts, btnRefs, onPick)}
@@ -550,52 +639,103 @@ function ParallelAttemptsBody(props: {
   );
 }
 
-export function ParallelAttempts(props: ParallelAttemptsProps) {
-  const {
-    attempts,
-    task,
-    title = `Best of ${attempts.length}`,
-    picked,
-    defaultPicked = null,
-    onPick,
-    formatCost = formatDefaultCost,
-    surface = "clean",
-    className,
-  } = props;
-  const headingId = useId();
-  const [internalPicked, setInternalPicked] = useState<string | null>(defaultPicked);
-  const bestId = findBestAttemptId(attempts);
-  const activePickedId = resolvePickedAttemptId(attempts, picked, internalPicked, bestId);
+const EMPTY: readonly ParallelAttemptsItem[] = [];
 
-  const handlePick = (attempt: ParallelAttempt) => {
+function usePickedAttempt<TSource>(
+  props: ParallelAttemptsProps<TSource>,
+  attempts: readonly ParallelAttemptsItem[],
+) {
+  const { picked, defaultPicked = null, onPick } = props;
+  const [internalPicked, setInternalPicked] = useState<string | null>(defaultPicked);
+  const bestId = useMemo(() => findBestAttemptId(attempts), [attempts]);
+  const activePickedId = resolvePickedAttemptId(attempts, picked, internalPicked, bestId);
+  const handlePick = (attempt: ParallelAttemptsItem) => {
     if (picked === undefined) setInternalPicked(attempt.id);
     onPick?.(attempt);
   };
+  return { bestId, activePickedId, handlePick };
+}
 
+interface RegionProps<TSource> {
+  props: ParallelAttemptsProps<TSource>;
+  attempts: readonly ParallelAttemptsItem[];
+  status: DataStatus;
+  headingId: string;
+  labels: ParallelAttemptsLabels;
+  formatCost: (amount: number) => string;
+}
+
+function ParallelAttemptsRegion<TSource>({
+  props,
+  attempts,
+  status,
+  headingId,
+  labels,
+  formatCost,
+}: RegionProps<TSource>) {
+  const { bestId, activePickedId, handlePick } = usePickedAttempt(props, attempts);
   return (
-    <div
-      data-slot="parallel-attempts"
-      data-surface={surface}
-      className={cn("font-sans [&_*]:box-border", className)}
-      {...extractRootProps(props)}
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
     >
-      <style>{parallelAttemptsStyles}</style>
-      <ParallelAttemptsHeader
-        headingId={headingId}
-        title={title}
-        task={task}
-        finishedCount={countFinishedAttempts(attempts)}
-        totalCount={attempts.length}
-        totalCost={sumAttemptCost(attempts)}
-        formatCost={formatCost}
-      />
       <ParallelAttemptsBody
         headingId={headingId}
         attempts={attempts}
         bestId={bestId}
         activePickedId={activePickedId}
+        labels={labels}
         formatCost={formatCost}
         onPick={handlePick}
+      />
+    </DataState>
+  );
+}
+
+export function ParallelAttempts<TSource = readonly ParallelAttemptsItem[]>(
+  props: ParallelAttemptsProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const attempts = data ?? EMPTY;
+  const status = resolveDataStatus(props.status, attempts.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_PARALLEL_ATTEMPTS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const formatCost = props.formatCost ?? formatDefaultCost;
+  const surface = props.surface ?? "clean";
+  const headingId = useId();
+
+  return (
+    <div
+      data-slot="parallel-attempts"
+      data-surface={surface}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn("font-sans [&_*]:box-border", props.className)}
+      {...extractRootProps(props)}
+    >
+      <style>{parallelAttemptsStyles}</style>
+      <ParallelAttemptsHeader
+        headingId={headingId}
+        title={props.title ?? labels.title(attempts.length)}
+        task={props.task}
+        attempts={status === "success" ? attempts : undefined}
+        finishedLabel={labels.finished}
+        formatCost={formatCost}
+      />
+      <ParallelAttemptsRegion
+        props={props}
+        attempts={attempts}
+        status={status}
+        headingId={headingId}
+        labels={labels}
+        formatCost={formatCost}
       />
     </div>
   );

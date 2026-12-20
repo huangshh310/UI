@@ -31,7 +31,7 @@ const RingProgress = ({ ratio }: { ratio: number }) => (
     strokeLinecap="round"
     strokeDasharray={CIRCUMFERENCE}
     strokeDashoffset={CIRCUMFERENCE * (1 - ratio)}
-    className="stroke-amber-600 transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none dark:stroke-amber-400"
+    className="stroke-warning transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none"
   />
 );
 
@@ -75,13 +75,13 @@ export const CountdownChip = ({
 );
 
 /** 倒计时归零后的过期徽标 */
-export const ExpiredChip = () => (
+export const ExpiredChip = ({ label }: { label: string }) => (
   <span
     data-slot="ai-approval-countdown"
     data-expired="true"
     className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-muted-foreground"
   >
     <Clock aria-hidden="true" className="size-3" />
-    <span className="text-[11px] font-medium leading-none">已过期</span>
+    <span className="text-[11px] font-medium leading-none">{label}</span>
   </span>
 );

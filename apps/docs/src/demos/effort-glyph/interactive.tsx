@@ -10,7 +10,7 @@ import { useState } from "react";
 
 const LEVELS = ["off", "low", "medium", "high", "ultra"] as const;
 
-export const EffortGlyphInteractive = () => {
+const EffortGlyphInteractive = () => {
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("medium");
   const [fast, setFast] = useState(false);
 
@@ -59,3 +59,5 @@ export const EffortGlyphInteractive = () => {
     </div>
   );
 };
+
+export default EffortGlyphInteractive;

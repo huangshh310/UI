@@ -1,30 +1,51 @@
-import TraceAgentRunDemo from "@/demos/trace/agent-run";
-import TraceCiPipelineDemo from "@/demos/trace/ci-pipeline";
-import TraceSubagentsDemo from "@/demos/trace/subagents";
 import type { ComponentDoc } from "./registry.types";
 
 export const TRACE_DOC: ComponentDoc = {
   slug: "trace",
   name: "Trace",
   description:
-    "可展开的步骤轨迹：数据驱动呈现智能体推理、工具调用或 CI 流水线各阶段的状态、详情与嵌套子步骤。",
+    "可展开的步骤轨迹：数据由使用者提供并可经 adapter 从自有接口转换，呈现智能体推理、工具调用或 CI 流水线各阶段的状态、详情与嵌套子步骤；支持受控展开、加载 / 空 / 错误状态与可覆盖的状态文案。",
   category: "ai",
   registryName: "trace",
-  dependencies: ["class-variance-authority", "lucide-react"],
-  usage: `import { Trace } from "@/components/ui/trace";
+  usage: `import { Trace, type TraceNode } from "@/components/ui/trace";
 
-const nodes = [
-  { id: "search", title: "搜索相关文件", status: "success" },
-  {
-    id: "test",
-    title: "运行测试",
-    status: "failed",
-    detail: <pre>2 个用例未通过</pre>,
-  },
-];
+// 业务接口返回的原始结构，字段命名由你的后端决定
+interface JobResponse {
+  key: string;
+  name: string;
+  state: "queued" | "in_progress" | "passed" | "failed";
+  log?: string;
+}
 
-export function Demo() {
-  return <Trace nodes={nodes} defaultExpanded={["test"]} />;
+const STATUS = { queued: "pending", in_progress: "running", passed: "success", failed: "failed" } as const;
+
+const toTraceNodes = (jobs: JobResponse[]): TraceNode[] =>
+  jobs.map((job) => ({
+    id: job.key,
+    title: job.name,
+    status: STATUS[job.state],
+    detail: job.log ? <pre>{job.log}</pre> : undefined,
+  }));
+
+export function PipelineTrace({ jobs, isLoading, error, refetch }: {
+  jobs?: JobResponse[];
+  isLoading: boolean;
+  error?: string;
+  refetch: () => void;
+}) {
+  const [expanded, setExpanded] = useState<string[]>([]);
+  return (
+    <Trace
+      aria-label="CI 流水线"
+      data={jobs}
+      adapter={toTraceNodes}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={refetch}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+    />
+  );
 }`,
   createdAt: "2026-12-09",
   specimens: [
@@ -33,7 +54,6 @@ export function Demo() {
       name: "智能体运行轨迹",
       description: "一次完整的修复流程：搜索、读取、测试失败默认展开 diff 与日志、修复步骤运行中。",
       file: "trace/agent-run.tsx",
-      Demo: TraceAgentRunDemo,
     },
     {
       slug: "ci-pipeline",
@@ -41,52 +61,112 @@ export function Demo() {
       description:
         "四个流水线任务，失败项默认展开日志；行尾重试按钮演示失败 → 运行中 → 成功的状态迁移，点击不触发展开。",
       file: "trace/ci-pipeline.tsx",
-      Demo: TraceCiPipelineDemo,
     },
     {
       slug: "subagents",
       name: "并行子代理",
       description: "父步骤嵌套三个并行子代理，受控展开状态配合缩进参考线呈现层级。",
       file: "trace/subagents.tsx",
-      Demo: TraceSubagentsDemo,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description:
+        "status 驱动步骤区域的加载骨架、空态与带重试的错误态；标题栏在各状态下保持可见。",
+      file: "trace/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入自有接口结构",
+      description:
+        "data 直接传入后端流水线原始响应，adapter 递归转换为 TraceNode[]；同时演示 labels 覆盖状态徽章。",
+      file: "trace/adapter.tsx",
+      directory: false,
     },
   ],
   api: [
-    { name: "nodes", type: "TraceNode[]", defaultValue: "必填", description: "递归步骤节点数组" },
     {
-      name: "expanded / defaultExpanded",
+      name: "data",
+      type: "TraceNode[] | TSource",
+      defaultValue: "—",
+      description:
+        "步骤节点数组：id、title、status，可选 icon、detail、children、defaultExpanded、actions；缺省或为空时进入空态。",
+    },
+    {
+      name: "adapter",
+      type: "(source: TSource) => TraceNode[]",
+      defaultValue: "—",
+      description: "把自有接口数据转换为 TraceNode[]；提供时 data 可以是任意结构。",
+    },
+    {
+      name: "status",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时有节点为 success，无节点为 empty。",
+    },
+    { name: "error", type: "ReactNode", defaultValue: "—", description: "错误态展示的错误信息。" },
+    {
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
+    },
+    {
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态卡片",
+      description: "替换默认空态。",
+    },
+    {
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
+    },
+    {
+      name: "expanded",
       type: "string[]",
       defaultValue: "—",
-      description: "受控 / 非受控展开的节点 id 列表，节点级 defaultExpanded 布尔标记同样生效",
+      description: "受控展开的节点 id 列表。",
     },
+    {
+      name: "defaultExpanded",
+      type: "string[]",
+      defaultValue: "[]",
+      description: "非受控默认展开的节点 id 列表，与节点级 defaultExpanded 标记合并。",
+    },
+    {
+      name: "labels",
+      type: "Partial<TraceLabels>",
+      defaultValue: "中文默认文案",
+      description:
+        "覆盖内部文案：pending、running、success、failed 状态徽章，region 根容器名称，以及 loading、empty、error、retry 状态文案。",
+    },
+    {
+      name: "aria-label",
+      type: "string",
+      defaultValue: "labels.region",
+      description: "根容器无障碍名称。",
+    },
+    { name: "className", type: "string", defaultValue: "—", description: "根节点附加类名。" },
     {
       name: "onExpandedChange",
       type: "(expanded: string[]) => void",
       defaultValue: "—",
-      description: "展开集合变化回调",
+      description: "展开集合变化回调；受控模式下由使用者据此更新 expanded。",
     },
     {
-      name: "node.detail / node.children",
-      type: "ReactNode / TraceNode[]",
+      name: "onRetry",
+      type: "() => void",
       defaultValue: "—",
-      description: "展开后的详情内容与嵌套子步骤；两者皆无的行不呈现展开交互",
-    },
-    {
-      name: "node.actions",
-      type: "ReactNode",
-      defaultValue: "—",
-      description: "行尾自定义操作区（如重试按钮），点击不触发展开",
-    },
-    {
-      name: "ariaLabel",
-      type: "string",
-      defaultValue: '"步骤轨迹"',
-      description: "根容器无障碍名称",
+      description: "提供时错误态渲染重试按钮。",
     },
   ],
   accessibility: [
+    "根容器为具名 region（aria-label 或 labels.region），加载态标记 aria-busy，错误态以 role=alert 播报。",
     "可展开行使用原生 button 承载 aria-expanded 与 aria-controls，键盘 Enter / Space 均可切换。",
-    "运行中、失败、排队等状态除颜色外均有文字徽章与差异化图标，色弱用户可分辨。",
+    "运行中、失败、排队等状态除颜色外均有文字徽章与差异化图标，色弱用户可分辨；徽章文案可经 labels 本地化。",
     "运行中的旋转指示与 chevron 展开动画均遵循 prefers-reduced-motion 降级为静态。",
   ],
 };

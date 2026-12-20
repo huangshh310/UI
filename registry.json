@@ -486,11 +486,12 @@
       "name": "activity-feed-block",
       "type": "registry:block",
       "title": "Activity Feed Block",
-      "description": "由 Card、Tabs、Badge、EmptyState 与 Button 组合的分类通知中心与系统审计动态流区块。",
+      "description": "由 Card、Tabs、Badge 与 Button 组合的分类通知中心与审计动态流区块：动态数据由使用者提供并可经 adapter 转换，支持分类页签受控、加载/空/错误状态与已读回调。",
       "categories": ["blocks"],
       "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/badge",
         "huangshh310/UI/button",
         "huangshh310/UI/card",
@@ -850,7 +851,7 @@
       "name": "advanced-data-table",
       "type": "registry:ui",
       "title": "Advanced Data Table",
-      "description": "支持分面筛选、列显隐、行密度切换、批量操作栏与 CSV 导出的高级数据表格。",
+      "description": "支持分面筛选、列显隐、行密度切换、批量操作栏与 CSV 导出的高级数据表格：行数据由使用者提供并可经 adapter 转换，视图状态受控与非受控，内置加载/空/错误状态。",
       "categories": ["charts"],
       "dependencies": [
         "class-variance-authority@0.7.1",
@@ -860,6 +861,7 @@
       ],
       "registryDependencies": [
         "utils",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/data-table",
         "huangshh310/UI/draw-checkbox"
       ],
@@ -977,11 +979,11 @@
     {
       "name": "advent-doors",
       "type": "registry:ui",
-      "title": "One-door-a-day advent calendar",
-      "description": "倒数日历中可按日期推开今日及之前的小门查看惊喜，未到日期的小门会带锁抖动。",
+      "title": "Advent Doors",
+      "description": "数据驱动的倒数日历：门的编号、惊喜内容、插图与配色由使用者提供，到期的门可推开，未到日期的门抖动提示，开启状态支持受控与非受控。",
       "categories": ["motion"],
       "dependencies": [],
-      "registryDependencies": ["utils", "huangshh310/UI/ux-element"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/advent-doors.tsx",
@@ -1097,10 +1099,10 @@
       "name": "agent-activity-log",
       "type": "registry:ui",
       "title": "AgentActivityLog",
-      "description": "按时间展示多位智能体的执行记录，追踪并行任务的分支与合并，在日志内处理审批。",
+      "description": "按时间展示多位智能体的执行记录，追踪并行任务的分支与合并，在日志内处理审批；支持 adapter 数据适配与加载 / 空 / 错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-activity-log.tsx",
@@ -1216,10 +1218,14 @@
       "name": "agent-board",
       "type": "registry:ui",
       "title": "AgentBoard",
-      "description": "按智能体、项目和产出展示工作关系，实时更新活动记录、数量与待审核事项。",
+      "description": "按智能体、项目和产出展示工作关系，支持 adapter 数据适配、受控选中联动、待审核回调与加载 / 空 / 错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/rolling-number"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/data-state",
+        "huangshh310/UI/rolling-number"
+      ],
       "files": [
         {
           "path": "registry/ui/agent-board.tsx",
@@ -1335,10 +1341,10 @@
       "name": "agent-branches",
       "type": "registry:ui",
       "title": "AgentBranches",
-      "description": "回放智能体并行任务的分叉、等待、汇合和上下文用量。",
+      "description": "回放智能体并行任务的分叉、等待、汇合和上下文用量；支持 adapter 数据适配、受控播放与高亮状态以及加载 / 空 / 错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-branches.tsx",
@@ -1454,10 +1460,10 @@
       "name": "agent-checkpoints",
       "type": "registry:ui",
       "title": "AgentCheckpoints",
-      "description": "按时间展示智能体检查点，回退时保留历史分支并标出当前路径。",
+      "description": "按时间展示智能体检查点，回退时保留历史分支并标出当前路径；支持 adapter 数据适配、受控当前位置、回退回调与加载 / 空 / 错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-checkpoints.tsx",
@@ -1573,10 +1579,10 @@
       "name": "agent-consensus",
       "type": "registry:ui",
       "title": "AgentConsensus",
-      "description": "展示智能体的投票、改票、共识方案和异议理由。",
+      "description": "展示智能体的投票、改票、共识方案和异议理由；支持 adapter 数据适配、色板与文案覆盖、方案选择回调以及加载 / 空 / 错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-consensus.tsx",
@@ -1695,7 +1701,7 @@
       "description": "通过分层卡片展示智能体团队的任务、交接和上下文用量，支持项目切换与人工干预。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-crew.tsx",
@@ -1813,8 +1819,8 @@
       "title": "AgentCursors",
       "description": "在文档和表格中展示智能体的实时光标、选区、修改建议与评论。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-cursors.tsx",
@@ -1930,10 +1936,10 @@
       "name": "agent-finder",
       "type": "registry:ui",
       "title": "AgentFinder",
-      "description": "用文件夹浏览多智能体运行记录，查看工具请求与响应，调整图标位置并管理任务。",
+      "description": "用文件夹浏览使用者提供的多智能体运行记录（可经 adapter 转换），查看工具请求与响应、调整图标位置，支持加载/空/错误状态与菜单操作回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-finder.tsx",
@@ -2052,7 +2058,7 @@
       "description": "展示多个智能体的检查进度和最新发现，支持按智能体筛选并打开问题详情。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-findings.tsx",
@@ -2168,10 +2174,10 @@
       "name": "agent-flame-graph",
       "type": "registry:ui",
       "title": "AgentFlameGraph",
-      "description": "以火焰图展示智能体、模型和工具调用，按耗时、Token 或费用缩放、检索和重试。",
+      "description": "以火焰图展示使用者提供的智能体、模型和工具调用树（可经 adapter 转换），按耗时、Token 或费用缩放、检索，支持加载/空/错误状态与失败调用重试回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-flame-graph.tsx",
@@ -2289,8 +2295,8 @@
       "title": "AgentFleet",
       "description": "汇总多组智能体的费用、耗时和运行状态，按分支查看任务步骤、处理审批和失败重试。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0", "@base-ui/react@1.9.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-fleet.tsx",
@@ -2409,7 +2415,7 @@
       "description": "展示智能体与工具之间的调用关系、响应、异常及实时费用。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-graph.tsx",
@@ -2525,10 +2531,10 @@
       "name": "agent-handoff",
       "type": "registry:ui",
       "title": "Agent Handoff",
-      "description": "任务像接力一样在多个代理之间传递：每位代理显示模型、成本与当前任务，交接卡列出带走的条目，丢失项可单独恢复。",
+      "description": "任务像接力一样在多个代理之间传递：数据由使用者提供并可经 adapter 转换，每位代理显示模型、成本与当前任务，交接卡列出带走的条目，支持加载/空/错误状态与分配、恢复回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-handoff.tsx",
@@ -2644,10 +2650,10 @@
       "name": "agent-inbox",
       "type": "registry:ui",
       "title": "Agent Inbox",
-      "description": "三列看板式的智能体任务收件箱：列头像素星号与计数，任务卡含实时时长、步骤与工具指标；卡片可展开最近步骤，批准后显示确认对勾并以滑入动画迁移到已完成列，重试回到运行中；支持看板 / 列表双视图。",
+      "description": "三列看板式的智能体任务收件箱：任务由使用者提供并可经 adapter 转换，列头像素星号与计数，任务卡含实时时长、步骤与工具指标；批准、拒绝、重试与打开经回调交给使用者，数据更新后卡片以滑入动画换栏；支持看板 / 列表双视图、受控展开与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/live-clock"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/live-clock"],
       "files": [
         {
           "path": "registry/ui/agent-inbox.tsx",
@@ -2766,7 +2772,7 @@
       "description": "以堆叠或上下循环的卡片查看智能体发现和处理的问题、优先级与代码变更。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-issue-stack.tsx",
@@ -2885,7 +2891,7 @@
       "description": "在同一时间轴查看多个智能体的并行任务、跨泳道交接和待审批请求。",
       "categories": ["ai"],
       "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-lanes.tsx",
@@ -3001,10 +3007,10 @@
       "name": "agent-ledger",
       "type": "registry:ui",
       "title": "AgentLedger",
-      "description": "智能体系统变更账簿,每条变更带撤销,依赖级联高亮与不可撤销提示。",
+      "description": "智能体系统变更账簿，每条变更带撤销、依赖级联高亮与不可撤销提示。",
       "categories": ["agents"],
-      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-ledger.tsx",
@@ -3120,10 +3126,10 @@
       "name": "agent-loop",
       "type": "registry:ui",
       "title": "AgentLoop",
-      "description": "按计划、构建、测试、评审、发布推进的智能体运行循环,回环次数、回退原因与产物同屏展示。",
+      "description": "按计划、构建、测试、评审、发布推进的智能体运行循环，回环次数、回退原因与产物同屏展示。",
       "categories": ["agents"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-loop.tsx",
@@ -3239,10 +3245,10 @@
       "name": "agent-mailroom",
       "type": "registry:ui",
       "title": "AgentMailroom",
-      "description": "多通道收件分拣看板:分拣助手自动阅读邮件、会话与工单,沿连线路由到各团队助手或转交人工确认。",
+      "description": "多通道收件分拣看板：分拣助手自动阅读邮件、会话与工单，沿连线路由到各团队助手或转交人工确认。",
       "categories": ["agents"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-mailroom.tsx",
@@ -3358,10 +3364,10 @@
       "name": "agent-metro-map",
       "type": "registry:ui",
       "title": "AgentMetroMap",
-      "description": "多智能体运行地铁线路图:每位助手一条线路、每个步骤一座站点,换乘站汇合交接,像素列车沿线推进并支持审批站点。",
+      "description": "多智能体运行地铁线路图:站点与线路由使用者提供并可经 adapter 转换,换乘站汇合交接,像素列车沿线推进,支持受控详情选择、审批回调与加载/空/错误状态。",
       "categories": ["agents"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-metro-map.tsx",
@@ -3477,9 +3483,9 @@
       "name": "agent-org-chart",
       "type": "registry:ui",
       "title": "Agent Org Chart",
-      "description": "展示人类负责人与 AI 智能体汇报关系的组织架构图，支持升级请求沿汇报线逐级传递与审批操作。",
+      "description": "展示人类负责人与 AI 智能体汇报关系的组织架构图：节点与升级请求由使用者提供并可经 adapter 转换，支持升级请求沿汇报线传递、受控详情选择、审批与回复回调及加载/空/错误状态。",
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-org-chart.tsx",
@@ -3597,7 +3603,7 @@
       "title": "Agent Overlap Map",
       "description": "展示多位成员的 AI 智能体之间的文件、配置与任务冲突图谱，按紧急度分色并以曲线连接相关智能体。",
       "dependencies": [],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-overlap-map.tsx",
@@ -3715,7 +3721,7 @@
       "title": "Agent Plan",
       "description": "智能体分步执行计划卡片，支持在运行前重命名、拖拽排序、增删步骤，运行中实时展示计时、进度与失败重试。",
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-plan.tsx",
@@ -3833,7 +3839,7 @@
       "title": "Agent Queue",
       "description": "智能体实时任务队列监控面板，展示排队积压、工作槽并发执行、限流暂停、背压告警、吞吐统计与深度趋势图。",
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-queue.tsx",
@@ -3949,10 +3955,10 @@
       "name": "agent-recap",
       "type": "registry:ui",
       "title": "Agent Recap",
-      "description": "按时间回放离线期间的智能体活动，分栏查看待处理、失败和已完成的任务，支持审批、重试、撤销与重做。",
+      "description": "按时间回放离线期间的智能体活动：事件由使用者提供并可经 adapter 转换，分栏查看待处理、失败和已完成的任务；审批、重试、撤销与重做经回调交给使用者，支持加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-recap.tsx",
@@ -4068,10 +4074,10 @@
       "name": "agent-roadmap",
       "type": "registry:ui",
       "title": "Agent Roadmap",
-      "description": "按日或周展示智能体任务排期、进度、里程碑和前置依赖，查看预计延期与待办操作。",
+      "description": "按日或周展示智能体任务排期、进度、里程碑和前置依赖：泳道由使用者提供并可经 adapter 转换，查看预计延期与待办操作，支持加载/空/错误状态与日期格式、文案覆盖。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-roadmap.tsx",
@@ -4309,7 +4315,7 @@
       "description": "按消息顺序展示用户、智能体和工具之间的调用、回复、并行任务与失败重试。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-sequence.tsx",
@@ -4428,7 +4434,7 @@
       "description": "展示智能体的状态转换、停留时间、重试路径与人工审批。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-state-machine.tsx",
@@ -4546,7 +4552,7 @@
       "title": "Agent Steering",
       "description": "在智能体运行时追加指令、调整执行时机并追踪每条指令对应的计划步骤。",
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-steering.tsx",
@@ -4781,10 +4787,10 @@
       "name": "agent-time-split",
       "type": "registry:ui",
       "title": "Agent Time Split",
-      "description": "用分段刻度展示智能体的总耗时、各项时长与占比，支持实时更新和键盘聚焦。",
+      "description": "用分段刻度展示智能体的总耗时、各项时长与占比，支持 adapter 适配、加载/空/错误状态、实时更新与键盘聚焦。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-time-split.tsx",
@@ -4900,10 +4906,10 @@
       "name": "agent-timing",
       "type": "registry:ui",
       "title": "Agent Timing",
-      "description": "在同一时间轴上查看多个智能体的思考、工具调用、等待和任务交接。",
+      "description": "在同一时间轴上查看多个智能体的思考、工具调用、等待和任务交接，支持 adapter 适配、加载/空/错误状态与键盘导航。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/agent-timing.tsx",
@@ -5019,10 +5025,10 @@
       "name": "agent-tree",
       "type": "registry:ui",
       "title": "Agent Tree",
-      "description": "编排者与子代理的实时层级树：顶部汇总运行 / 排队 / 失败 / 完成计数与总成本，节点卡显示模型、任务、成本与耗时；浅蓝圆角正交折线横向连接子代理，分支可折叠为一行汇总，运行中节点的耗时每秒递增。",
+      "description": "编排者与子代理的实时层级树：支持 adapter 适配、加载/空/错误状态、状态汇总、总成本、可折叠分支与实时耗时递增。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/live-clock"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/live-clock"],
       "files": [
         {
           "path": "registry/ui/agent-tree.tsx",
@@ -5138,10 +5144,10 @@
       "name": "agent-workbench",
       "type": "registry:ui",
       "title": "Agent Workbench",
-      "description": "展示请求人、智能体工作进度、附件与工具调用，支持查看各项详情。",
+      "description": "展示请求人、智能体工作进度、附件与工具调用：数据由使用者提供并可经 adapter 转换，支持受控详情卡、打开文件与工具回调及加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/button"],
       "files": [
         {
           "path": "registry/ui/agent-workbench.tsx",
@@ -5260,7 +5266,7 @@
       "description": "极简克制的 AI 智能体工具调用轨迹与推理时间线，支持复合子部件、参数/代码/输出明细抽屉与一键全部展开收起。",
       "categories": ["ai", "motion"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-agent-activity.tsx",
@@ -5381,11 +5387,12 @@
       "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/ai-orb",
-        "huangshh310/UI/ai-reasoning",
         "huangshh310/UI/audio-waves",
         "huangshh310/UI/number-flow",
-        "huangshh310/UI/segmented-control"
+        "huangshh310/UI/segmented-control",
+        "huangshh310/UI/ai-reasoning"
       ],
       "files": [
         {
@@ -5505,7 +5512,7 @@
       "description": "自主智能体多步任务规划与执行进度追踪器，支持工具标签、进度动画与步进推进。",
       "categories": ["ai", "motion"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-agent-plan.tsx",
@@ -5621,7 +5628,7 @@
       "name": "ai-approval-card",
       "type": "registry:ui",
       "title": "AI Approval Card",
-      "description": "人机协同（Human-in-the-Loop）敏感动作审批与问卷确认卡片。",
+      "description": "人机协同（Human-in-the-Loop）敏感动作审批卡片：审批内容由使用者提供，审批状态、授权策略与始终允许均支持受控与非受控。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils", "huangshh310/UI/button"],
@@ -5740,10 +5747,10 @@
       "name": "ai-artifact",
       "type": "registry:ui",
       "title": "AI Artifact",
-      "description": "AI 生成代码与交互预览分栏产物卡片，支持版本标记、预览/源码切换与一键复制。",
+      "description": "AI 生成代码与交互预览分栏产物卡片：源码由使用者提供并可经 adapter 转换，支持受控版本与预览/源码切换、一键复制、下载回调与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-artifact.tsx",
@@ -5864,6 +5871,7 @@
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/ai-loading-state",
         "huangshh310/UI/thinking-orb"
       ],
@@ -5982,10 +5990,10 @@
       "name": "ai-citation",
       "type": "registry:ui",
       "title": "AI Citation",
-      "description": "行内角标引用胶囊与 RAG 检索上下文卡片，支持点击切换知识片段与匹配度评分。",
+      "description": "行内角标引用胶囊与 RAG 检索上下文卡片，支持 adapter 适配、加载/空/错误状态、受控来源切换、匹配度评分与安全外链。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-citation.tsx",
@@ -6101,10 +6109,10 @@
       "name": "ai-diff-review",
       "type": "registry:ui",
       "title": "AI Diff Review",
-      "description": "AI 代码与配置变更行级审阅卡片，支持单行勾选采纳与一键应用。",
+      "description": "AI 代码与配置变更行级审阅卡片，支持 adapter 适配、加载/空/错误状态、受控行级勾选与显式应用/放弃回调。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/button"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/button"],
       "files": [
         {
           "path": "registry/ui/ai-diff-review.tsx",
@@ -6934,10 +6942,10 @@
       "name": "ai-reasoning",
       "type": "registry:ui",
       "title": "AI Reasoning",
-      "description": "AI 深度思考与思维链（Chain-of-Thought）可折叠推理轨迹卡片。",
+      "description": "AI 深度思考与思维链（Chain-of-Thought）可折叠推理轨迹卡片：步骤数据由使用者提供并可经 adapter 转换，支持推理阶段、加载/空/错误状态与受控展开。",
       "categories": ["ai", "motion"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-reasoning.tsx",
@@ -7053,10 +7061,10 @@
       "name": "ai-response",
       "type": "registry:ui",
       "title": "AI Response",
-      "description": "流式 AI 回复容器，内置安全 Markdown 渲染、工具调用折叠摘要、参考来源卡片与反馈操作栏。",
+      "description": "流式 AI 回复容器，支持 data / adapter 接入、加载/空/错误态、零 innerHTML 安全 Markdown 渲染、工具调用折叠摘要、参考来源卡片与反馈操作栏。",
       "categories": ["ai", "motion"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-response.tsx",
@@ -7175,7 +7183,7 @@
       "description": "智能体错误堆栈与源码上下文面板，支持命令退出码条、高亮源码行、框架帧折叠、Caused by 根因链与一键请求修复。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-stack-trace.tsx",
@@ -7294,7 +7302,7 @@
       "description": "并行子代理执行面板，展示发光运行微球、排队态、工具调用次数、模型标签与逐条/批量停止操作。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/thinking-orb"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/thinking-orb"],
       "files": [
         {
           "path": "registry/ui/ai-subagents.tsx",
@@ -7673,10 +7681,10 @@
       "name": "ai-test-results",
       "type": "registry:ui",
       "title": "AI Test Results",
-      "description": "智能体测试报告面板，支持通过/失败/跳过汇总、状态筛选、文件级分组与失败断言 Expected/Received Diff。",
+      "description": "智能体测试报告面板：数据由使用者提供并可经 adapter 转换，支持通过/失败/跳过汇总、受控筛选、文件级分组、失败断言 Expected/Received Diff 与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/ai-test-results.tsx",
@@ -8268,10 +8276,10 @@
       "name": "ai-workspace-block",
       "type": "registry:block",
       "title": "AI Workspace Block",
-      "description": "由 PromptInput、Badge、Button 与多会话侧栏组合的 AI 对话与提示词工作台区块。",
+      "description": "多会话 AI 对话与提示词工作台区块：会话数据由使用者提供并可经 adapter 转换，支持受控会话/模型/草稿、发送与新建回调及加载/空/错误状态。",
       "categories": ["blocks"],
-      "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/prompt-input"],
+      "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/prompt-input"],
       "files": [
         {
           "path": "registry/ui/ai-workspace-block.tsx",
@@ -9461,7 +9469,7 @@
       "description": "把智能体运行中的待审批请求叠成卡片堆，逐张批准、拒绝或修改，并保留已决定记录。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/approval-gates.tsx",
@@ -10178,8 +10186,8 @@
       "registryDependencies": [
         "utils",
         "huangshh310/UI/button",
-        "huangshh310/UI/card",
         "huangshh310/UI/lock-input",
+        "huangshh310/UI/card",
         "huangshh310/UI/separator"
       ],
       "files": [
@@ -10896,9 +10904,10 @@
       "name": "autonomy-dial",
       "type": "registry:ui",
       "title": "Autonomy Dial",
-      "description": "三档自主度控制面板，展示智能体自主执行与需确认的操作列表，支持逐项锁定始终询问。",
+      "description": "三档自主度控制面板，展示智能体自主执行与需确认的操作列表，支持逐项锁定始终询问、adapter 数据适配与加载/空/错误状态。",
+      "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/autonomy-dial.tsx",
@@ -11853,7 +11862,7 @@
       "title": "Away Summary",
       "description": "对话线程中的离开期间摘要卡片，汇总待决定、失败与已完成任务，支持单行快捷操作与一键折叠为分隔线。",
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/away-summary.tsx",
@@ -12566,7 +12575,7 @@
       "title": "Belief Trail",
       "description": "按阅读顺序展示每份资料如何改变智能体的判断，标明变化幅度、结论和置信度。",
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/belief-trail.tsx",
@@ -13039,7 +13048,8 @@
       "name": "billing-schedule",
       "type": "registry:ui",
       "title": "Billing Schedule",
-      "description": "可交互的阶段计费排期构建器，支持开始日期日历、周期选择、产品目录追加、重复周期、预付/后付时机、阶段折扣、最低承诺消费与实时汇总计算。",
+      "description": "可交互的阶段计费排期表单构建器，支持开始日期日历、持续周期、产品目录追加、重复周期、预付/后付时机、阶段折扣、最低承诺消费与实时汇总计算。",
+      "categories": ["forms"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
@@ -13162,13 +13172,14 @@
       "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
-        "huangshh310/UI/alert",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/badge",
         "huangshh310/UI/button",
         "huangshh310/UI/card",
         "huangshh310/UI/data-table",
         "huangshh310/UI/progress",
-        "huangshh310/UI/separator"
+        "huangshh310/UI/separator",
+        "huangshh310/UI/alert"
       ],
       "files": [
         {
@@ -13645,7 +13656,7 @@
       "description": "在智能体时间轴上查看工作与等待时长，直接处理待审批请求。",
       "categories": ["ai"],
       "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/blocked-on-you.tsx",
@@ -15189,9 +15200,10 @@
       "name": "breakdown-chart",
       "type": "registry:ui",
       "title": "Breakdown Chart",
-      "description": "带指标、分组与堆叠维度选择器的堆叠柱状分布图，支持柱体与数据表双向悬停联动、悬浮明细提示卡片以及可点击切换的图例过滤。",
+      "description": "带指标、分组与堆叠维度选择器的堆叠柱状分布图，支持 adapter 数据适配、受控维度切换、柱体与数据表联动、图例过滤及加载/空/错误状态。",
+      "categories": ["charts"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/breakdown-chart.tsx",
@@ -17338,7 +17350,7 @@
       "description": "按阶段展示案件材料、任务依赖和里程碑，支持可选任务规划与人工审批。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/case-model.tsx",
@@ -17575,8 +17587,8 @@
       "title": "Change Summary",
       "description": "每行一个指标的变化汇总：大号数值、按好坏着色的趋势箭头与百分比，数值滚动 tween，hover 浮现基期值，可挂迷你走势。",
       "categories": ["ai"],
-      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/change-summary.tsx",
@@ -20079,7 +20091,7 @@
       "description": "将回答中的句子与资料逐条关联，展开来源即可核对或复制带有重点标记的原文。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/cited-answer.tsx",
@@ -21035,7 +21047,7 @@
       "description": "展示智能体间的对话、任务交接、附件和待回复问题，支持提及和定向回复。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/collaboration-stream.tsx",
@@ -22115,10 +22127,10 @@
       "name": "comment-thread",
       "type": "registry:ui",
       "title": "Comment Thread",
-      "description": "在评论浮窗中向助理发出指令、展开执行明细并继续追问。支持引用回复、表情回应和标记解决。",
+      "description": "评论浮窗：消息由使用者提供并可经 adapter 转换，支持展开助理执行明细、引用回复、表情回应、受控已解决态与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/comment-thread.tsx",
@@ -22234,10 +22246,15 @@
       "name": "comments-panel",
       "type": "registry:ui",
       "title": "Comments Panel",
-      "description": "带筛选、可运行与撤销 /edit 指令、逐条解决和固定输入区的评论列表面板。",
+      "description": "评论列表面板：评论由使用者提供并可经 adapter 转换，支持受控筛选与排序、运行与撤销 /edit 指令、逐条解决、固定输入区与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/avatar", "huangshh310/UI/menu"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/data-state",
+        "huangshh310/UI/avatar",
+        "huangshh310/UI/menu"
+      ],
       "files": [
         {
           "path": "registry/ui/comments-panel.tsx",
@@ -22356,7 +22373,7 @@
       "description": "一条蓝色轨迹串起分支上的提交：单行信息、变更类型与相对时间，展开看作者、可复制哈希与文件增删行，合并提交折叠它带进来的子提交。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/menu"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/menu"],
       "files": [
         {
           "path": "registry/ui/commit-trail.tsx",
@@ -22472,9 +22489,9 @@
       "name": "compact-breakdown",
       "type": "registry:ui",
       "title": "Compact Breakdown",
-      "description": "紧凑构成拆解卡片，支持多周期切换、大数字平滑滚动、保序伸缩堆叠条、按值降序排名滑移列表、双向悬停/焦点联动及 Clean / Classic 双表面样式。",
+      "description": "紧凑构成拆解卡片：分项数据由使用者提供并可经 adapter 转换，支持多周期切换、大数字平滑滚动、保序伸缩堆叠条、按值降序排名列表、双向悬停/焦点联动、加载/空/错误状态与分项选择回调。",
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/compact-breakdown.tsx",
@@ -23185,10 +23202,10 @@
       "name": "conflict-radar",
       "type": "registry:ui",
       "title": "Conflict Radar",
-      "description": "每个智能体一列、每个文件一行的并行编辑雷达：重叠编辑标为冲突并连线，点击冲突行比较各智能体的一句话方案，全部选定且完成后 Merge。",
+      "description": "每个智能体一列、每个文件一行的并行编辑雷达：重叠编辑标为冲突并连线，点击冲突行比较各智能体的一句话方案，全部选定且完成后触发合并回调。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/conflict-radar.tsx",
@@ -23423,14 +23440,14 @@
       "name": "context",
       "type": "registry:ui",
       "title": "Context",
-      "description": "AI 上下文窗口环形微胶囊与分段 Token 占用浮层检查器，支持一键压缩上下文。",
+      "description": "AI 上下文窗口环形微胶囊与分段 Token 占用检查器：数据由使用者提供并可经 adapter 转换，支持分段高亮、加载 / 空 / 错误状态与压缩回调。",
       "categories": ["ai"],
       "dependencies": [
         "class-variance-authority@0.7.1",
-        "lucide-react@1.73.0",
-        "@base-ui/react@1.9.0"
+        "@base-ui/react@1.9.0",
+        "lucide-react@1.73.0"
       ],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/context.tsx",
@@ -23546,10 +23563,10 @@
       "name": "context-compaction",
       "type": "registry:ui",
       "title": "Context Compaction",
-      "description": "按 token 用量展示上下文窗口，标记压缩阈值和正在合并的记录，可从摘要回看原始条目。",
+      "description": "按 token 用量展示上下文窗口：数据由使用者提供并可经 adapter 转换，标记压缩阈值与正在合并的记录，支持摘要回看与加载 / 空 / 错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/context-compaction.tsx",
@@ -23665,10 +23682,10 @@
       "name": "context-map",
       "type": "registry:ui",
       "title": "Context Map",
-      "description": "用矩形树图展示上下文窗口被系统提示、工具、记忆、文件与对话占用的比例；支持合并前后对照、选中查看详情与空闲空间虚线保留。",
+      "description": "用矩形树图展示上下文窗口占用比例：数据由使用者提供并可经 adapter 转换，支持压缩前后对照、块详情查看与加载 / 空 / 错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/context-map.tsx",
@@ -24022,10 +24039,10 @@
       "name": "context-ring",
       "type": "registry:ui",
       "title": "ContextRing",
-      "description": "上下文窗口用量的微型环形表盘：水位语义着色、配速刻度与明细浮层，无数据渲染空环。",
+      "description": "上下文窗口用量的微型环形表盘：水位语义着色、配速刻度与明细浮层，支持数据适配与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/context-ring.tsx",
@@ -24141,10 +24158,10 @@
       "name": "context-window",
       "type": "registry:ui",
       "title": "Context Window",
-      "description": "查看上下文占用，移除文件并压缩对话。",
+      "description": "查看上下文占用，支持数据适配、状态视图、移除文件与压缩对话回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/context-window.tsx",
@@ -25450,10 +25467,10 @@
       "name": "cost-waterfall",
       "type": "registry:ui",
       "title": "Cost Waterfall",
-      "description": "按步骤查看智能体费用、输入输出用量与调用详情。",
+      "description": "按步骤查看智能体费用、输入输出用量与调用详情，支持数据适配与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/cost-waterfall.tsx",
@@ -25807,9 +25824,9 @@
       "name": "critical-path",
       "type": "registry:ui",
       "title": "Critical Path",
-      "description": "按智能体泳道展示任务依赖和关键路径，拖动任务调整耗时与分工，比较运行结束时间。",
+      "description": "按智能体泳道展示任务依赖和关键路径：泳道与任务由使用者提供并可经 adapter 转换，拖动任务调整耗时与分工（受控/非受控），比较运行结束时间，支持加载/空/错误状态。",
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/critical-path.tsx",
@@ -26401,11 +26418,12 @@
       "name": "dashboard-shell-block",
       "type": "registry:block",
       "title": "Dashboard Shell Block",
-      "description": "由 Breadcrumb、CommandMenu、Card、Badge 与 DataTable 拼装而成的可折叠控制台骨架。",
+      "description": "由 Breadcrumb、CommandMenu、Card、Badge 与 DataTable 拼装而成的可折叠控制台骨架，支持数据适配与状态视图。",
       "categories": ["blocks"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/badge",
         "huangshh310/UI/breadcrumb",
         "huangshh310/UI/button",
@@ -26644,17 +26662,141 @@
       }
     },
     {
+      "name": "data-state",
+      "type": "registry:ui",
+      "title": "Data State",
+      "description": "数据驱动组件共用的加载、空、错误状态视图与数据适配契约（DataStatus、DataSourceProps、useAdaptedData）。",
+      "categories": ["display"],
+      "dependencies": ["lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/button", "huangshh310/UI/empty-state"],
+      "files": [
+        {
+          "path": "registry/ui/data-state.tsx",
+          "type": "registry:ui",
+          "target": "@ui/data-state.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "data-table",
       "type": "registry:ui",
       "title": "Data Table",
-      "description": "声明式数据表格，支持列排序、全局搜索、分页、行选择、骨架加载与空状态提示。",
+      "description": "声明式数据表格：数据由使用者提供并可经 adapter 转换，支持列排序、全局搜索、分页、行选择、可展开子行与加载 / 空 / 错误状态。",
       "categories": ["charts"],
       "dependencies": [
         "class-variance-authority@0.7.1",
         "@tanstack/react-table@9.3.1",
         "lucide-react@1.73.0"
       ],
-      "registryDependencies": ["utils", "huangshh310/UI/draw-checkbox"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/data-state",
+        "huangshh310/UI/button",
+        "huangshh310/UI/draw-checkbox"
+      ],
       "files": [
         {
           "path": "registry/ui/data-table.tsx",
@@ -26896,7 +27038,7 @@
       "description": "聊天输入框上方的待决策卡片，支持选项、预览、审批与自定义回答。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/decision-card.tsx",
@@ -27015,7 +27157,7 @@
       "description": "白卡列表承载等待拍板的决策：每项给出两个快捷答案，回答后闪现绿色确认并整行折叠收起、计数递减，全部答完进入空态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/decision-inbox.tsx",
@@ -27131,10 +27273,10 @@
       "name": "decision-loop",
       "type": "registry:ui",
       "title": "Decision Loop",
-      "description": "展示事件、模型置信度、顺序规则、自动执行或人工复核与结果反馈。",
+      "description": "事件分流决策环：事件、动作与模型由使用者提供并可经 adapter 转换，依次检查置信度阈值与业务规则，展示自动执行或人工复核的分流结果，阈值与当前事件均支持受控，含加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/decision-loop.tsx",
@@ -27250,10 +27392,10 @@
       "name": "decision-pipeline",
       "type": "registry:ui",
       "title": "Decision Pipeline",
-      "description": "按步骤展示结构化模型调用、传递值与运行成本。",
+      "description": "按步骤展示结构化模型调用、传递值与运行成本：步骤与请求由使用者提供并可经 adapter 转换，当前请求与展开阶段支持受控，含加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/decision-pipeline.tsx",
@@ -27372,7 +27514,7 @@
       "description": "按 DMN 决策表逐行检查请求，高亮命中规则并给出输出与逐项条件解释。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/decision-table.tsx",
@@ -27488,10 +27630,10 @@
       "name": "decision-tree",
       "type": "registry:ui",
       "title": "Decision Tree",
-      "description": "分支展示决策、后果和风险注释，支持自定义指令与分层选择。",
+      "description": "分支展示智能体决策、后果与风险注释，支持 adapter 数据适配、自定义指令、分层选择、受控当前项及加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/decision-tree.tsx",
@@ -27607,10 +27749,10 @@
       "name": "deep-research-progress",
       "type": "registry:ui",
       "title": "Deep Research Progress",
-      "description": "跟踪来源阅读、报告撰写和引用关系，支持按章节深入研究。",
+      "description": "深度研究进度与引用视图：来源与报告章节由使用者提供并可经 adapter 转换，支持来源聚焦与受控选中、按章节深入研究、加载/空/错误状态与文案覆盖。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/deep-research-progress.tsx",
@@ -27726,10 +27868,10 @@
       "name": "delegate-board",
       "type": "registry:ui",
       "title": "Delegate Board",
-      "description": "手动或自动分配智能体任务，预览队列、预计完成时间和费用。",
+      "description": "智能体任务分配看板：智能体与任务数据由使用者提供并可经 adapter 转换，支持手动拖拽与自动派发模式、预计完成时间与费用预览及加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/delegate-board.tsx",
@@ -28801,10 +28943,10 @@
       "name": "diff-timeline",
       "type": "registry:ui",
       "title": "Diff Timeline",
-      "description": "以叠加面积曲线与逐文件差异条回放智能体运行：新增与删除随时间累积、净值虚线贯穿其间，悬停或键盘浏览每条编辑的差异，实时模式播报当前文件并点亮端点。",
+      "description": "以叠加面积曲线与逐文件差异条回放智能体运行：新增与删除随时间累积、净值虚线贯穿其间，悬停或键盘浏览每条编辑的差异，支持数据适配与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/diff-timeline.tsx",
@@ -30467,7 +30609,7 @@
       "name": "drag-to-confirm",
       "type": "registry:ui",
       "title": "Drag to Confirm",
-      "description": "需拖动至终点才能确认关键操作的滑动确认条，同时提供键盘无障碍替代方式。",
+      "description": "需拖动至终点才能确认关键操作的滑动确认条，支持受控状态、加载与禁用态及键盘无障碍确认。",
       "categories": ["buttons"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
@@ -31664,7 +31806,7 @@
       "description": "智能体起草的邮件卡片：订阅摘要、循环切换的收件人、可移除附件、行内编辑正文与三档语气切换；发送后变形为绿色确认行，丢弃后可撤回。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/email-draft.tsx",
@@ -32973,7 +33115,7 @@
       "description": "多视图交互日程日历：支持月/周/日/议程四种视图切换、多色事件胶囊、底部快览详情条与新建日程触发，零第三方日期库依赖。",
       "categories": ["display"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/event-calendar.tsx",
@@ -33684,10 +33826,10 @@
       "name": "extraction-review",
       "type": "registry:ui",
       "title": "Extraction Review",
-      "description": "核对智能体从文档中抽取的字段：展示原文高亮与来源调用连线，支持标记正确或纠错并沉淀为失败案例教训。",
+      "description": "文档抽取结果核对工作台：文档、字段与失败案例由使用者提供并可经 adapter 转换，展示原文高亮与来源连线，支持受控文档/字段切换、核对与纠错回调及加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/extraction-review.tsx",
@@ -33922,10 +34064,10 @@
       "name": "fallback-chain",
       "type": "registry:ui",
       "title": "Fallback Chain",
-      "description": "一个请求按顺序回退到多个模型，展示失败、超时、回答与跳过，并在全部失败后重试。",
+      "description": "一个请求按顺序回退到多个模型，展示失败、超时、回答与跳过，支持 adapter 数据转换、加载/空/错误状态与全部失败后重试。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/fallback-chain.tsx",
@@ -34041,10 +34183,10 @@
       "name": "fan-out-grid",
       "type": "registry:ui",
       "title": "FanoutGrid",
-      "description": "把一次大任务分发给多个 worker 的实时网格：每个任务是一格，汇总进度、费用与剩余时间，支持筛选、重试与键盘详情。",
+      "description": "把一次大任务分发给多个 worker 的实时网格：每个任务是一格，汇总进度、费用与剩余时间，支持数据适配、状态视图、筛选、重试与键盘详情。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/fan-out-grid.tsx",
@@ -34636,10 +34778,10 @@
       "name": "feedback-memory",
       "type": "registry:ui",
       "title": "Feedback Memory",
-      "description": "追溯反馈与学习规则的关系，逐条决定是否保留新规则。",
+      "description": "追溯反馈与学习规则的关系：数据由使用者提供并可经 adapter 转换，支持加载/空/错误状态，保留与忘记新规则交给回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/feedback-memory.tsx",
@@ -35350,13 +35492,14 @@
       "name": "file-manager-block",
       "type": "registry:block",
       "title": "File Manager Block",
-      "description": "由 AnimatedFileUpload 与 SelectionBasket 组合的文件资产管理区块，含目录卡与批量操作。",
+      "description": "文件资产管理区块：文件数据由使用者提供并可经 adapter 转换，含目录筛选卡、可受控勾选、SelectionBasket 批量删除回调、上传面板回调与加载/空/错误状态。",
       "categories": ["blocks"],
       "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
-        "huangshh310/UI/selection-basket",
-        "huangshh310/UI/animated-file-upload"
+        "huangshh310/UI/data-state",
+        "huangshh310/UI/animated-file-upload",
+        "huangshh310/UI/selection-basket"
       ],
       "files": [
         {
@@ -38338,10 +38481,10 @@
       "name": "gantt-chart",
       "type": "registry:ui",
       "title": "GanttChart",
-      "description": "分组式项目甘特图：支持按日/按周/按月刻度切换、可折叠任务泳道、进度填充条、菱形里程碑、今日基准线与底部详情快览。",
+      "description": "分组式项目甘特图：支持数据适配、加载/空/错误状态、按日/按周/按月刻度切换、可折叠任务泳道、进度填充条、菱形里程碑、今日基准线与底部详情快览。",
       "categories": ["display"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/gantt-chart.tsx",
@@ -40004,10 +40147,10 @@
       "name": "guardrail-funnel",
       "type": "registry:ui",
       "title": "Guardrail Funnel",
-      "description": "以居中阶梯漏斗展示智能体流量经由输入检查、敏感信息脱敏、工具权限校验与输出检查的通过与拦截分布，并支持同屏查看样本与人工放行。",
+      "description": "以居中阶梯漏斗展示智能体流量经由输入检查、敏感信息脱敏、工具权限校验与输出检查的通过与拦截分布，支持 adapter 数据适配、加载/空/错误状态与人工放行回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/guardrail-funnel.tsx",
@@ -40480,10 +40623,10 @@
       "name": "handoff-relay",
       "type": "registry:ui",
       "title": "Handoff Relay",
-      "description": "以接力轨道与实时日志回放多智能体之间的任务交接过程，支持点选任意智能体在顶层检查器查看持棒耗时、步数、费用与交接上下文。",
+      "description": "以接力轨道与实时日志回放多智能体之间的任务交接过程，数据由使用者提供并可经 adapter 转换，支持加载/空/错误状态、受控与非受控时钟与交接回调。",
       "categories": ["ai"],
       "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/handoff-relay.tsx",
@@ -40599,10 +40742,10 @@
       "name": "handoff-swimlanes",
       "type": "registry:ui",
       "title": "Handoff Swimlanes",
-      "description": "以跨参与者横向泳道图可视化多智能体、成员与工具之间的并行任务、交接流向与就地审批门，点击任意泳道或节点在顶层检查器查看上下文与统计。",
+      "description": "以跨参与者横向泳道图可视化多智能体、成员与工具之间的并行任务、交接流向与就地审批门，数据由使用者提供并可经 adapter 转换，支持加载/空/错误状态与审批回调。",
       "categories": ["ai"],
       "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/handoff-swimlanes.tsx",
@@ -40718,13 +40861,14 @@
       "name": "hero-bento-block",
       "type": "registry:block",
       "title": "Hero Bento Block",
-      "description": "由 Badge、Button、AvatarStack、SpotlightCard 与 Progress 组合的落地页首屏与 Bento 特性网格区块。",
+      "description": "落地页首屏与 Bento 特性网格区块：首屏文案经内容槽传入，特性卡与背书成员由使用者经 data（可配合 adapter）提供，支持加载/空/错误状态与主次操作回调。",
       "categories": ["blocks"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
         "huangshh310/UI/avatar-stack",
         "huangshh310/UI/badge",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/button",
         "huangshh310/UI/progress",
         "huangshh310/UI/spotlight-card"
@@ -42870,7 +43014,7 @@
       "description": "将本地模型的权重加载、分词、预填充、KV 缓存、解码与流式输出绘制在同一时间轴瀑布图中，直观呈现首字延迟（TTFT）与吞吐速率（tok/s）。",
       "categories": ["ai", "charts"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/inference-trace.tsx",
@@ -43343,7 +43487,7 @@
       "name": "inline-diff",
       "type": "registry:ui",
       "title": "Inline Diff",
-      "description": "在段落内逐项审阅改写建议，支持键盘采纳、拒绝、批量处理和撤销。",
+      "description": "在段落内逐项审阅改写建议，支持键盘采纳、拒绝、批量处理和撤销；审阅决定可受控，文案可经 labels 覆盖，支持禁用、只读与错误提示。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
       "registryDependencies": ["utils"],
@@ -44657,10 +44801,10 @@
       "name": "judge-bracket",
       "type": "registry:ui",
       "title": "Judge Bracket",
-      "description": "将多份候选输出按轮次两两评审，实时展示晋级路径、评分与裁决理由，并可采用最终胜出的方案。",
+      "description": "将多份候选输出按轮次两两评审，实时展示晋级路径、评分与裁决理由；数据经 data（可配合 adapter）提供，支持加载/空/错误状态、受控查看场次、文案覆盖与采用回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/judge-bracket.tsx",
@@ -44779,7 +44923,7 @@
       "description": "极简可组合看板组件：支持卡片跨列/同列自由拖放与占位预览、整列手柄重排、自适应白底列与等高框架列双风格、自定义卡片渲染与键盘无障碍操作。",
       "categories": ["display"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/kanban.tsx",
@@ -45969,7 +46113,7 @@
       "description": "按时段展示智能体响应延迟的 p50 至 p95 范围，标出超过目标的部分，支持逐时查看实际延迟与运行次数。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/latency-range.tsx",
@@ -49658,7 +49802,7 @@
       "description": "以智能体为中心，查看记忆来源、替换关系和工具访问权限。",
       "categories": ["ai"],
       "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/switch"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/switch"],
       "files": [
         {
           "path": "registry/ui/memory-graph.tsx",
@@ -49777,7 +49921,7 @@
       "description": "按分类管理助手记忆，支持搜索、编辑、暂停、遗忘与撤销。",
       "categories": ["ai"],
       "dependencies": ["@base-ui/react@1.9.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/switch"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/switch"],
       "files": [
         {
           "path": "registry/ui/memory-panel.tsx",
@@ -51444,10 +51588,10 @@
       "name": "model-fit",
       "type": "registry:ui",
       "title": "Model Fit",
-      "description": "展示多款本地开源模型在本机可用内存下的占用比例与适配度，切换 Q4 / Q5 / Q8 / F16 量化精度时实时重算并更新状态色与汇总计数。",
+      "description": "本地模型显存适配评估卡：数据由使用者提供并可经 adapter 转换，支持 Q4/Q5/Q8/F16 量化切换、状态色分级、加载/空/错误态与自定义数值格式。",
       "categories": ["ai", "charts"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/model-fit.tsx",
@@ -51563,7 +51707,7 @@
       "name": "model-picker",
       "type": "registry:ui",
       "title": "Model Picker",
-      "description": "面向 AI 聊天输入框的轻量模型选择菜单：悬停或键盘遍历模型时三列五段评分条交错填满并淡出非目标行，底部实时呈现按思考强度换算的首字耗时与百万 token 价格，内置深度思考展开式推理强度滑块与联网搜索开关。",
+      "description": "面向 AI 聊天输入框的轻量模型选择控件：悬停或键盘遍历模型时三列五段评分条交错填满并淡出非目标行，底部实时呈现按思考强度换算的首字耗时与百万 token 价格，支持深度思考推理强度、联网搜索、多分组切换与表单校验态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
@@ -51682,10 +51826,10 @@
       "name": "model-pull",
       "type": "registry:ui",
       "title": "Model Pull",
-      "description": "展示本地大模型分片拉取、摘要校验、载入显存、就绪运行与失败重试的全生命周期分层进度卡片。",
+      "description": "展示本地大模型分片拉取、摘要校验、载入显存、就绪运行与失败重试的全生命周期分层进度卡片，支持 adapter 数据转换与加载/空/错误状态。",
       "categories": ["ai", "feedback"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/model-pull.tsx",
@@ -51801,10 +51945,10 @@
       "name": "model-router",
       "type": "registry:ui",
       "title": "Model Router",
-      "description": "AI 网关多模型流量分流与策略发布面板：通过光束流向图直观呈现按比例分配的流量路径，支持切换成本/均衡/质量策略并实时对比综合成本差异，内置故障回退规则配置与一键部署/撤销流程。",
+      "description": "AI 网关多模型流量分流与策略发布面板：模型、策略与线上配置由使用者提供并可经 adapter 转换，支持策略对比、故障回退配置、受控草稿策略、异步部署回调及加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/model-router.tsx",
@@ -51920,14 +52064,14 @@
       "name": "model-selector",
       "type": "registry:ui",
       "title": "Model Selector",
-      "description": "多供应商 AI 模型与推理深度浮层选择器，支持供应商标签筛选、1-9 键帽快捷键、离散推理深度滑块与深度思考开关。",
+      "description": "多供应商 AI 模型与推理深度浮层选择器：模型目录由使用者提供并可经 adapter 转换，支持供应商筛选、搜索、1-9 快捷键、离散推理深度滑块、受控状态与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": [
         "class-variance-authority@0.7.1",
         "lucide-react@1.73.0",
         "@base-ui/react@1.9.0"
       ],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/model-selector.tsx",
@@ -52043,10 +52187,10 @@
       "name": "model-usage",
       "type": "registry:ui",
       "title": "Model Usage",
-      "description": "按 AI 厂商堆叠展示各模型在 Token、费用与请求数三个维度的用量，悬停柱状图联动展示模型占比浮卡与任务分布。",
+      "description": "按 AI 厂商堆叠展示各模型在 Token、费用与请求数三个维度的用量，支持 adapter 数据转换、加载/空/错误状态与悬停联动任务分布。",
       "categories": ["ai", "charts"],
-      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/model-usage.tsx",
@@ -54066,10 +54210,10 @@
       "name": "notification-stack",
       "type": "registry:ui",
       "title": "Notification Stack",
-      "description": "多张通知卡前后叠放，最前一张完整可读；关闭后下一张平滑升到前排，后排卡片不参与交互与朗读。",
+      "description": "多张通知卡前后叠放，最前一张完整可读：通知数据由使用者提供并可经 adapter 转换，支持受控关闭列表、操作回调与加载/空/错误状态；后排卡片不参与交互与朗读。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/notification-stack.tsx",
@@ -55864,7 +56008,7 @@
       "name": "pagination",
       "type": "registry:ui",
       "title": "Pagination",
-      "description": "语义化分页导航，自动生成省略号区间、当前页高亮与上下页边界禁用。",
+      "description": "语义化分页导航，页码支持受控与非受控，自动生成省略号区间、当前页高亮与上下页边界禁用，文案可经 labels 覆盖。",
       "categories": ["navigation"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
@@ -56459,10 +56603,10 @@
       "name": "parallel-attempts",
       "type": "registry:ui",
       "title": "Parallel Attempts",
-      "description": "多路并行尝试与评分优胜面板：同一任务并行运行多个模型或策略，实时展示进度条流光与费用统计，完成后自动高亮最优方案并支持人工切换采用。",
+      "description": "多路并行尝试与评分优胜面板：尝试数据由使用者提供并可经 adapter 转换，实时展示进度条流光与费用统计，完成后自动高亮最优方案并支持受控/非受控切换采用，具备加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/parallel-attempts.tsx",
@@ -58125,10 +58269,10 @@
       "name": "permission-request",
       "type": "registry:ui",
       "title": "Permission Request",
-      "description": "Agent 细粒度权限审批卡片：清晰展示发起者、目标工具、风险等级、原因与变更预览，支持按次/限时/永久授权及键盘快捷审批，决策后折叠为单行状态条并附带限时倒计时进度条与一键撤销。",
+      "description": "Agent 细粒度权限审批卡片：审批请求数据由使用者提供并可经 adapter 转换，展示发起者、目标工具、风险等级、原因与影响预览，支持按次/限时/永久授权、受控状态、决策回调及加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/permission-request.tsx",
@@ -58244,10 +58388,10 @@
       "name": "petri-net",
       "type": "registry:ui",
       "title": "Petri Net",
-      "description": "用库所中的令牌展示智能体的并行工作与汇合条件，支持自动演示、手动触发步骤和就地审批。",
+      "description": "用库所中的令牌展示智能体的并行工作与汇合条件：拓扑与初始标记由使用者提供并可经 adapter 转换，支持自动演示、受控暂停/继续、手动触发与审批回调及加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/petri-net.tsx",
@@ -59434,10 +59578,10 @@
       "name": "plan-usage-meter",
       "type": "registry:ui",
       "title": "Usage Meter",
-      "description": "套餐额度与 AI 积分仪表卡，支持多周期切换、按分类堆叠用量条、每日趋势柱图、计划限额告警与近上限自适应升级按钮。",
+      "description": "套餐额度与分类用量仪表卡：数据由使用者提供并可经 adapter 转换，支持周期切换、堆叠用量条、每日趋势、限额告警、加载/空/错误状态与升级、刷新回调。",
       "categories": ["charts", "ai"],
-      "dependencies": ["motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/plan-usage-meter.tsx",
@@ -59553,10 +59697,10 @@
       "name": "plan-vs-actual",
       "type": "registry:ui",
       "title": "Plan vs Actual",
-      "description": "将步骤的计划时段与实际进度叠放在同一时间轴上，按依赖更新预计完成时间，突出超时和费用偏差。",
+      "description": "将步骤的计划时段与实际进度叠放在同一时间轴上：步骤数据由使用者提供并可经 adapter 转换，按依赖更新预计完成时间，突出超时和费用偏差，支持加载/空/错误状态与文案覆盖。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/plan-vs-actual.tsx",
@@ -60505,11 +60649,12 @@
       "name": "pricing-block",
       "type": "registry:block",
       "title": "Pricing Block",
-      "description": "由 StretchSwitch 与 NumberFlow 组合而成的三档订阅定价区块，带钴蓝推荐档高亮。",
+      "description": "由 StretchSwitch 与 NumberFlow 组合的订阅定价区块：套餐数据由使用者提供并可经 adapter 转换，支持受控计费周期、推荐档高亮、加载/空/错误状态与选择套餐回调。",
       "categories": ["blocks"],
       "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/number-flow",
         "huangshh310/UI/stretch-switch"
       ],
@@ -61818,10 +61963,10 @@
       "name": "progress-tracker",
       "type": "registry:ui",
       "title": "Progress Tracker",
-      "description": "带进度条、百分比与自绘勾选的引导式清单：步骤可点击切换完成态，也可 autoPlay 自动推进并在全部完成时回调。",
+      "description": "带进度条、百分比与自绘勾选的引导式清单：步骤数据由使用者提供并可经 adapter 转换，完成态支持受控与非受控，可 autoPlay 自动推进并在全部完成时回调，支持加载/空/错误状态与文案覆盖。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/progress-tracker.tsx",
@@ -61937,10 +62082,10 @@
       "name": "project-card",
       "type": "registry:ui",
       "title": "Project Card",
-      "description": "悬停或点击静默展开的项目进度卡片，包含按子任务分段的进度圆环、成员筛选、原位状态选择器与子任务勾选清单。",
+      "description": "悬停或点击展开的项目进度卡片，包含按子任务分段的进度圆环、成员筛选、原位状态选择器与子任务勾选清单，支持 adapter 数据转换与加载/空/错误状态。",
       "categories": ["display"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/project-card.tsx",
@@ -62175,10 +62320,10 @@
       "name": "prompt-history",
       "type": "registry:ui",
       "title": "Prompt History",
-      "description": "类 Git 轨道的对话提示词版本历史面板：编辑任意提示词即在轨道分叉生成新版本，旧分支自动淡出保留且可一键切回；可选开启分支筛选搜索、同父版本词级 Diff 对比、收藏标记与失败重试。",
+      "description": "类 Git 轨道的对话提示词版本历史面板：版本树数据由使用者提供并可经 adapter 转换，编辑任意提示词经回调生成新版本，旧分支淡出保留且可经回调切回；可选分支筛选搜索（受控/非受控）、同父版本词级 Diff 对比、收藏与失败重试，支持加载/空/错误状态与文案覆盖。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/prompt-history.tsx",
@@ -62294,7 +62439,7 @@
       "name": "prompt-input",
       "type": "registry:ui",
       "title": "Prompt Input",
-      "description": "面向 AI 对话的自适应多行指令输入器，支持附件标签、模型切换、中文输入法防误触与生成中停止。",
+      "description": "面向 AI 对话的自适应多行指令输入器：支持受控与非受控文本/模型选择、斜杠快捷指令、附件与上下文标签、disabled/readOnly/required/error 表单契约、文案覆盖与生成中停止。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
@@ -62413,10 +62558,10 @@
       "name": "prompt-library",
       "type": "registry:ui",
       "title": "Prompt Library",
-      "description": "可检索的提示词模板库，支持在句子行内填写变量、实时组装预览、Token 估算、一键复制与全量填写后触发使用。",
+      "description": "可检索的提示词模板库，支持 adapter 数据转换、加载/空/错误状态、句内行内变量填写、实时组装预览、Token 估算与复制、使用回调。",
       "categories": ["ai", "forms"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/prompt-library.tsx",
@@ -62532,10 +62677,10 @@
       "name": "prompt-queue",
       "type": "registry:ui",
       "title": "Prompt Queue",
-      "description": "流式生成期间吸附于输入框上方的弹簧待发消息队列，支持立即插队发送、取回编辑与移除。",
+      "description": "流式生成期间吸附于输入框上方的弹簧待发消息队列，支持数据适配、状态视图、立即插队发送、取回编辑与移除。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/prompt-queue.tsx",
@@ -63960,7 +64105,7 @@
       "name": "radio-group",
       "type": "registry:ui",
       "title": "RadioGroup",
-      "description": "共享一个值的一组单选项，支持方向键漫游和卡片式选项。",
+      "description": "共享一个值的一组单选项，支持受控与非受控、方向键漫游、卡片式选项、只读、必填与错误提示。",
       "categories": ["forms"],
       "dependencies": ["class-variance-authority@0.7.1", "@base-ui/react@1.9.0"],
       "registryDependencies": ["utils"],
@@ -64439,7 +64584,7 @@
       "description": "AI Agent API 限流排期面板：将全天 Token/min 负载建模为 S 型爬坡与半衰期衰减曲线，斜线红色标识超限区间，支持逐行拖拽与键盘微调任务时间、参数弹层编辑以及一键错峰排期与冲突自动移位建议。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/rate-limit-planner.tsx",
@@ -65395,7 +65540,7 @@
       "description": "AI 推理耗时与模型协作摘要卡片：以按步分段彩条、双列阶段统计、多模型推理强度手风琴与可折叠引用来源/推理步骤面板呈现一次回答的完整思考过程；支持流式思考扫光、耗时/Token/费用维度切换、步骤详情展开与 Markdown 一键导出。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/reasoning-summary.tsx",
@@ -66585,7 +66730,7 @@
       "description": "多智能体协作代码仓库矩形树图：按代码行数、改动量或 Token 权重布局目录与文件，直观呈现各 Agent 的实时编辑扫光、虚线读取、变更统计与多方写入冲突警示，支持 Agent 筛选、路径搜索、目录深度下钻与文件详情检视。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/repo-map.tsx",
@@ -66939,10 +67084,10 @@
       "name": "rerank-list",
       "type": "registry:ui",
       "title": "Rerank List",
-      "description": "逐条对比检索相似度和重排相关性，查看排名变化、片段原文及进入提示词的结果。",
+      "description": "逐条对比检索相似度和重排相关性，支持数据适配、状态视图、排名变化回放、片段原文查看与 Top K 调节。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/rerank-list.tsx",
@@ -67058,7 +67203,7 @@
       "name": "resizable-panels",
       "type": "registry:ui",
       "title": "Resizable Panels",
-      "description": "可拖拽分栏布局面板，支持水平/垂直切分、最小最大尺寸约束与键盘方向键无障碍调节。",
+      "description": "可拖拽分栏布局面板，支持水平/垂直切分、最小最大尺寸约束、受控与非受控布局与键盘方向键无障碍调节。",
       "categories": ["navigation"],
       "dependencies": [
         "class-variance-authority@0.7.1",
@@ -67300,10 +67445,10 @@
       "name": "response-stream",
       "type": "registry:ui",
       "title": "Response Stream",
-      "description": "展示单条 AI 流式回答的完整生命周期（生成中、已停止、失败、完成），支持断点续写、重试、纠偏与排队指令芯片、转向分隔线、代码块复制与速率统计。",
+      "description": "展示单条 AI 流式回答的完整生命周期（生成中、已停止、失败、完成），支持数据适配、状态视图、断点续写、重试、纠偏与排队指令芯片、转向分隔线、代码块复制与速率统计。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/response-stream.tsx",
@@ -67776,10 +67921,10 @@
       "name": "review-center",
       "type": "registry:ui",
       "title": "Review Center",
-      "description": "面向高吞吐人机协同审批的双栏工作台，支持按风险排序、筛选与检索、多文件代码 Diff、执行步骤、结构化字段编辑、存疑片段批注、快捷拒绝理由、跳过与撤销。",
+      "description": "面向高吞吐人机协同审批的双栏工作台，支持数据适配、状态视图、按风险排序、筛选与检索、多文件代码 Diff、执行步骤、结构化字段编辑、存疑片段批注、快捷拒绝理由、跳过与撤销。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/review-center.tsx",
@@ -68133,10 +68278,10 @@
       "name": "rewind-branches",
       "type": "registry:ui",
       "title": "Rewind Branches",
-      "description": "以 Git 分叉图展示 AI Agent 运行、失败回退到检查点并分叉重试的完整时间线，呈现丢弃的旧路径虚线与三段式上下文窗口变化。",
+      "description": "以 Git 分叉图展示 AI Agent 运行、失败回退到检查点并分叉重试的完整时间线，支持数据适配、状态视图、丢弃路径虚线与三段式上下文窗口变化。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/rewind-branches.tsx",
@@ -68847,10 +68992,10 @@
       "name": "root-cause-tree",
       "type": "registry:ui",
       "title": "Root Cause Tree",
-      "description": "以故障树（OR/AND 门控）呈现 AI Agent 逐项排查假设、排除干扰并自底向上点亮根因路径的全过程，配套可交互的证据面板与修复动作。",
+      "description": "以故障树（OR/AND 门控）呈现 AI Agent 逐项排查假设、排除干扰并自底向上点亮根因路径的过程：数据由使用者提供并可经 adapter 转换，配套证据面板、加载/空/错误状态与修复回调。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/root-cause-tree.tsx",
@@ -69204,7 +69349,7 @@
       "name": "run-transit",
       "type": "registry:ui",
       "title": "Run Transit",
-      "description": "以航线迁移卡片呈现 AI Agent 的单任务迁移进度、起止端点、预计剩余/耗时胶囊与像素标识进度条。",
+      "description": "以航线迁移卡片呈现单个任务的迁移进度、起止端点、预计剩余/耗时胶囊与像素标识进度条；文案与时长格式可覆盖，动作按钮仅在提供 onAction 时渲染。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
@@ -69323,7 +69468,7 @@
       "name": "run-window",
       "type": "registry:ui",
       "title": "Run Window",
-      "description": "在时间标尺上以可拖拽缩放的窗口块展示 AI Agent 允许运行的时段、当前时刻线与倒计时状态。",
+      "description": "在时间标尺上以可拖拽缩放的窗口块调整任务允许运行的时段，支持受控/非受控窗口值、禁用/只读/错误提示、当前时刻线与可覆盖的文案和时间格式。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
@@ -69442,10 +69587,10 @@
       "name": "running-now",
       "type": "registry:ui",
       "title": "Running Now",
-      "description": "顶栏或侧边栏后台任务状态胶囊与展开浮层，展示每个 Agent 任务的扇形步骤进度、暂停/继续与待处理快捷打开。",
+      "description": "顶栏或侧边栏后台任务状态胶囊与展开浮层：任务数据由使用者提供并可经 adapter 转换，展示每个任务的扇形步骤进度、加载/空/错误状态，暂停、继续与打开动作只经回调触发。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/running-now.tsx",
@@ -69918,9 +70063,9 @@
       "name": "schedule-calendar",
       "type": "registry:ui",
       "title": "Schedule Calendar",
-      "description": "支持日 / 周 / 月 / 年四视图切换的交互日程日历，提供时间轴网格、当前时间线、重叠事件分列、短日程虚线卡片、日视图迷你月历与会议详情侧栏及 Clean / Classic 双表面样式。",
+      "description": "支持日 / 周 / 月 / 年四视图切换的交互日程日历：数据由使用者提供并可经 adapter 转换，提供时间轴网格、当前时间线、重叠事件分列、短日程虚线卡片、日视图迷你月历、会议详情侧栏及加载/空/错误状态。",
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/schedule-calendar.tsx",
@@ -70155,10 +70300,10 @@
       "name": "scheduled-runs",
       "type": "registry:ui",
       "title": "Scheduled Runs",
-      "description": "按时段配额将 Agent 任务自动或手动排入多日 Session 网格，支持超额跨时段自动拆分、Agent 筛选与时段重排。",
+      "description": "按时段配额将使用者提供的任务自动或手动排入多日网格：支持 adapter、加载/空/错误状态、超额跨时段自动拆分、受控的模式与代理筛选，以及放置、移动、移出排期回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/scheduled-runs.tsx",
@@ -72178,7 +72323,7 @@
       "name": "segmented-control",
       "type": "registry:ui",
       "title": "Segmented Control",
-      "description": "内凹轨道配物理抬升弹簧滑块的分段控制器，支持键盘左右方向键切换与徽章提示。",
+      "description": "内凹轨道配物理抬升弹簧滑块的分段控制器，支持受控与非受控选中值、整体与单项禁用、键盘左右方向键切换与徽章提示。",
       "categories": ["navigation", "motion"],
       "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
@@ -72662,7 +72807,7 @@
       "name": "selection-basket",
       "type": "registry:ui",
       "title": "Selection Basket",
-      "description": "底部悬浮多选动作栏，带钴蓝计数跳动徽章、全选清空控制与无障碍实时播报。",
+      "description": "底部悬浮多选动作栏，带钴蓝计数跳动徽章、全选清空控制、可覆盖文案与无障碍实时播报。",
       "categories": ["overlays"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
@@ -72781,10 +72926,10 @@
       "name": "self-review-loop",
       "type": "registry:ui",
       "title": "Self-Review Loop",
-      "description": "展示 Writer 与 Critic 代理多轮起草和评分迭代的同心螺旋闭环卡片，实时呈现轮次评语、分值增益与阈值通过状态。",
+      "description": "展示起草与评审代理多轮起草和评分迭代的同心螺旋闭环卡片：轮次数据由使用者提供并可经 adapter 转换，呈现轮次评语、分值增益、阈值通过状态、加载/空/错误状态与轮次点击回调。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/self-review-loop.tsx",
@@ -73262,8 +73407,9 @@
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
-        "huangshh310/UI/spring-select",
         "huangshh310/UI/avatar-stack",
+        "huangshh310/UI/data-state",
+        "huangshh310/UI/spring-select",
         "huangshh310/UI/badge",
         "huangshh310/UI/button",
         "huangshh310/UI/card",
@@ -73623,10 +73769,10 @@
       "name": "setup-guide",
       "type": "registry:ui",
       "title": "Setup Guide",
-      "description": "带总进度条与按序解锁折叠分组的新手初始化引导面板，组内任务全部完成后自动加删除线并平滑展开下一未完成分组。",
+      "description": "带总进度条与按序解锁折叠分组的初始化引导面板：任务分组由使用者提供并可经 adapter 转换，完成状态、展开分组与折叠均支持受控，组内全部完成后自动划除并展开下一未完成分组，含加载/空/错误状态。",
       "categories": ["feedback"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/setup-guide.tsx",
@@ -76840,7 +76986,7 @@
       "name": "sortable",
       "type": "registry:ui",
       "title": "Sortable",
-      "description": "拖拽与键盘双通道可重排列表，支持网格平铺布局、物理弹簧落位、Space 拿起、方向键换位与 Esc 取消。",
+      "description": "拖拽与键盘双通道可重排列表：条目由使用者提供并可经 adapter 转换，顺序支持受控与非受控，含网格平铺布局、物理弹簧落位、Space 拿起、方向键换位与 Esc 取消、可覆盖的读屏文案及加载/空/错误状态。",
       "categories": ["navigation"],
       "dependencies": [
         "@ui-sdk/core@0.1.0-beta.13",
@@ -76848,7 +76994,7 @@
         "lucide-react@1.73.0",
         "motion@14.14.0"
       ],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/sortable.tsx",
@@ -76964,10 +77110,10 @@
       "name": "source-map",
       "type": "registry:ui",
       "title": "Source Map",
-      "description": "展示结构化提取字段与原始文档引用片段的溯源映射视图，按色配对原文高亮、外部查询来源与缺失字段标注。",
+      "description": "展示结构化提取字段与原始文档引用片段的溯源映射视图：文档由使用者提供并可经 adapter 转换，按色配对原文高亮、外部查询来源与缺失字段标注，当前文档、轮播与选中字段支持受控，含加载/空/错误状态。",
       "categories": ["ai"],
-      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/source-map.tsx",
@@ -78396,10 +78542,10 @@
       "name": "spotlight-search",
       "type": "registry:ui",
       "title": "Spotlight Search",
-      "description": "轻量聚焦搜索弹层，支持分类快速筛选、最近搜索记录、结果预览分栏与弹性进出场。",
+      "description": "轻量聚焦搜索弹层：数据由使用者提供并可经 adapter 转换，支持分类快速筛选、最近搜索记录、结果预览分栏、加载/空/错误状态与弹性进出场。",
       "categories": ["overlays"],
       "dependencies": ["lucide-react@1.73.0", "@base-ui/react@1.9.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/spotlight-search.tsx",
@@ -79824,10 +79970,10 @@
       "name": "stat-card",
       "type": "registry:ui",
       "title": "Stat Card",
-      "description": "展示核心指标数值与同比变化卡片，支持数字平滑滚动、反转语义（越低越好）、迷你面积/柱状图、堆叠与并排布局及加载骨架态。",
+      "description": "展示核心指标数值与同比变化卡片：数据由使用者提供并可经 adapter 转换，支持数值平滑滚动、反转语义（越低越好）、迷你面积/柱状图、堆叠与并排布局及加载/空/错误状态。",
       "categories": ["charts", "display"],
       "dependencies": ["motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/stat-card.tsx",
@@ -79943,10 +80089,10 @@
       "name": "stats-overview-block",
       "type": "registry:block",
       "title": "Stats Overview Block",
-      "description": "由 NumberFlow 滚动数字与周期分段切换组合的多维度业务 KPI 指标概览区块。",
+      "description": "多维度业务 KPI 指标概览区块：数据由使用者提供并可经 adapter 转换，支持 NumberFlow 滚动数字、平滑面积微图、周期切换与加载/空/错误状态。",
       "categories": ["blocks"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/number-flow"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state", "huangshh310/UI/number-flow"],
       "files": [
         {
           "path": "registry/ui/stats-overview-block.tsx",
@@ -81969,7 +82115,7 @@
       "description": "无外框 AI 灵感启动卡与流式追问胶囊组，支持分类筛选与复合子部件拼装。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/suggestion.tsx",
@@ -83401,7 +83547,7 @@
       "description": "以时序图可视化 Prompt 注入污染在多代理与工具调用间的传播路径，高亮受污染生命线与护栏拦截节点。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/taint-flow.tsx",
@@ -83636,11 +83782,12 @@
       "name": "team-members-block",
       "type": "registry:block",
       "title": "Team Members Block",
-      "description": "由 Card、AvatarStack、SpringSelect、SettleModal 与 EmptyState 组合的团队成员与角色权限管理区块。",
+      "description": "团队成员与角色权限管理区块：成员数据由使用者提供并可经 adapter 转换，支持搜索与角色筛选、加载/空/错误状态以及邀请、改角色、移除回调。",
       "categories": ["blocks"],
       "dependencies": ["lucide-react@1.73.0"],
       "registryDependencies": [
         "utils",
+        "huangshh310/UI/data-state",
         "huangshh310/UI/button",
         "huangshh310/UI/settle-modal",
         "huangshh310/UI/spring-select",
@@ -85433,7 +85580,7 @@
       "description": "展示 AI 思考全过程的实时工作面板，包含计时标题栏、可展开搜索来源芯片与逐条生长的推理时间线。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/thinking-state.tsx",
@@ -85549,10 +85696,10 @@
       "name": "threat-model",
       "type": "registry:ui",
       "title": "Threat Model",
-      "description": "面向 AI Agent 的信任边界数据流图，展示节点间数据类别、加密状态、未脱敏个人数据风险告警与一键标记修复。",
+      "description": "面向 AI Agent 的信任边界数据流威胁建模图：数据由使用者提供并可经 adapter 转换，展示节点间数据类别、加密状态、未脱敏个人数据风险告警与风险处置回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/threat-model.tsx",
@@ -86508,7 +86655,11 @@
       "description": "灰托盘白卡中的短提示网格：每条提示带一个可执行动作，完成后原地标记，列表可在卡片内滚动并可整体关闭。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils", "huangshh310/UI/rolling-number"],
+      "registryDependencies": [
+        "utils",
+        "huangshh310/UI/data-state",
+        "huangshh310/UI/rolling-number"
+      ],
       "files": [
         {
           "path": "registry/ui/tips-panel.tsx",
@@ -87338,10 +87489,10 @@
       "name": "token-budget",
       "type": "registry:ui",
       "title": "Token Budget",
-      "description": "Agent 单次运行 Token 消耗与预算上限对比柱状图卡片，按模型着色并高亮粉红超限段，支持键盘漫游与详情提示。",
+      "description": "Agent 单次运行 Token 消耗与预算上限对比柱状图卡片：数据由使用者提供并可经 adapter 转换，按模型着色并高亮超限段，支持键盘漫游、加载/空/错误状态与操作回调。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/token-budget.tsx",
@@ -87457,10 +87608,10 @@
       "name": "token-flow",
       "type": "registry:ui",
       "title": "Token Flow",
-      "description": "三列卡片式桑基流向图，可视化来源（Sources）经模型（Models）流向结果（Outcomes）的 Token 与费用分布及重试浪费。",
+      "description": "三列卡片式桑基流向图：数据由使用者提供并可经 adapter 转换，可视化来源、模型与结果的 Token 与费用分布，支持口径切换、节点联动高亮与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/token-flow.tsx",
@@ -87576,10 +87727,10 @@
       "name": "token-forecast",
       "type": "registry:ui",
       "title": "Token Forecast",
-      "description": "展示智能体每周 Token 用量曲线、模型接入里程碑事件标记与双层置信扇形预测，附带本周、预测与接入后增幅指标卡。",
+      "description": "展示智能体每周 Token 用量曲线、模型接入里程碑事件标记与双层置信扇形预测，支持 adapter 数据适配、加载/空/错误状态与周期切换。",
       "categories": ["ai", "charts"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/token-forecast.tsx",
@@ -87818,10 +87969,10 @@
       "name": "tool-access-map",
       "type": "registry:ui",
       "title": "Tool Access Map",
-      "description": "以中心 Agent 与左右工具权限卡片展示各代理的可访问工具边界、最近调用耗时，并支持下钻查看调用输入输出与改参重放。",
+      "description": "以中心 Agent 与左右工具权限卡片展示各代理的可访问工具边界、最近调用耗时，支持 adapter 适配、加载/空/错误状态与下钻查看调用输入输出及改参重放。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/tool-access-map.tsx",
@@ -87937,10 +88088,10 @@
       "name": "tool-activity",
       "type": "registry:ui",
       "title": "Tool Activity",
-      "description": "按天展示 AI Agent 对各工具调用频次的彩色点阵活跃度磁贴，支持今日汇总、累计计数与键盘/点击下钻详情。",
+      "description": "按天展示 AI Agent 对各工具调用频次的彩色点阵活跃度磁贴：数据由使用者提供并可经 adapter 转换，支持今日汇总、累计计数、键盘/点击下钻（选中可受控）、加载/空/错误状态与动作回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/tool-activity.tsx",
@@ -88175,10 +88326,10 @@
       "name": "tool-call-card",
       "type": "registry:ui",
       "title": "Tool Call Card",
-      "description": "紧凑单行工具调用状态卡及 ToolCallGroup 汇总分组，支持实时计时、JSON 参数与结果展开复制、长内容折叠及失败重试。",
+      "description": "紧凑单行工具调用状态卡及 ToolCallGroup 汇总分组：调用记录由使用者提供并可经 adapter 转换，支持实时计时、JSON 参数与结果展开复制、长内容折叠、展开受控、失败重试回调与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/tool-call-card.tsx",
@@ -88413,10 +88564,10 @@
       "name": "tool-calls-network",
       "type": "registry:ui",
       "title": "Tool Calls Network",
-      "description": "面向 LLM 与工具调用的网络瀑布流检查器，支持类型与错误筛选、排序、时间轴概览以及请求/响应/耗时/重试详情面板。",
+      "description": "面向 LLM 与工具调用的网络瀑布流检查器：调用记录由使用者提供并可经 adapter 转换，支持类型与错误筛选（可受控）、排序、时间轴概览、请求/响应/耗时/重试详情面板、失败调用重新发起回调与加载/空/错误状态。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/tool-calls-network.tsx",
@@ -89011,7 +89162,7 @@
       "description": "可展开的步骤轨迹，呈现智能体推理、工具调用或 CI 流水线各阶段的状态与详情。",
       "categories": ["ai"],
       "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/trace.tsx",
@@ -89246,10 +89397,10 @@
       "name": "trace-waterfall",
       "type": "registry:ui",
       "title": "Trace Waterfall",
-      "description": "把一次智能体运行拆成时间轴条带：LLM、工具与子代理的耗时、成本与状态一目了然，可展开查看模型、错误与输入输出，并标出最慢调用。",
+      "description": "把一次智能体运行拆成时间轴条带：数据由使用者提供并可经 adapter 转换，LLM、工具与子代理的耗时、成本与状态一目了然，可展开查看模型、错误与输入输出，标出最慢调用，支持加载/空/错误状态与文案覆盖。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/trace-waterfall.tsx",
@@ -89484,7 +89635,7 @@
       "name": "tree",
       "type": "registry:ui",
       "title": "Tree",
-      "description": "层级树形视图，支持三态复选级联勾选、受控展开、异步子节点加载与完整 WAI-ARIA 键盘导航。",
+      "description": "层级树形视图，支持三态复选级联勾选、受控/非受控的选中、展开与勾选、异步子节点加载与行内重试、可覆盖文案与完整 WAI-ARIA 键盘导航。",
       "categories": ["navigation"],
       "dependencies": [
         "class-variance-authority@0.7.1",
@@ -89845,7 +89996,7 @@
       "name": "trigger-menu",
       "type": "registry:ui",
       "title": "TriggerMenu",
-      "description": "光标跟随式上下文与指令触发浮层：键入 @、/ 或 # 时在输入光标处实时检索文件引用、斜杠指令与参数补全，可直接挂载于 PromptInput。",
+      "description": "光标跟随式上下文与指令触发浮层：键入 @、/ 或 # 时在输入光标处实时检索使用者提供的文件引用、斜杠指令与参数补全，支持受控文本与浮层、必填/只读/错误提示与文案覆盖，可直接挂载于 PromptInput。",
       "categories": ["ai", "forms"],
       "dependencies": [
         "class-variance-authority@0.7.1",
@@ -90565,7 +90716,7 @@
       "title": "Typewriter Button",
       "description": "按字符逐字展开标签文案的打字机动效按钮。",
       "categories": ["buttons"],
-      "dependencies": ["class-variance-authority@0.7.1"],
+      "dependencies": ["class-variance-authority@0.7.1", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -92824,10 +92975,10 @@
       "name": "voice-session",
       "type": "registry:ui",
       "title": "Voice Session",
-      "description": "实时语音会话监控面板，展示说话人双轨波形、端到端响应延迟分解、预算状态、字幕记录与插话控制。",
+      "description": "实时语音会话监控面板：数据由使用者提供并可经 adapter 转换，展示双轨波形、端到端响应延迟分解、预算状态、字幕记录、加载/空/错误态与暂停/插话控制。",
       "categories": ["ai"],
       "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/voice-session.tsx",
@@ -93181,14 +93332,14 @@
       "name": "waterfall",
       "type": "registry:ui",
       "title": "Waterfall",
-      "description": "智能体多步调用耗时火焰图与嵌套追踪瀑布流，支持树表键盘导航、里程碑标记与时间窗口缩放。",
+      "description": "智能体多步调用耗时火焰图与嵌套追踪瀑布流：数据由使用者提供并可经 adapter 转换，支持树表键盘导航、里程碑标记、时间窗口缩放、受控选中与展开、加载/空/错误状态与文案覆盖。",
       "categories": ["ai", "data-display"],
       "dependencies": [
         "class-variance-authority@0.7.1",
         "@ui-sdk/react@0.1.0-beta.13",
         "lucide-react@1.73.0"
       ],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/waterfall.tsx",
@@ -94613,10 +94764,10 @@
       "name": "workflow-run-timeline",
       "type": "registry:ui",
       "title": "Workflow Run Timeline",
-      "description": "多日时间轴自动化工作流运行轨道图，按阶段着色展示各次运行、当前时刻标线、人工审批等待提示与未来计划运行。",
+      "description": "多日时间轴自动化工作流运行轨道图，支持 adapter 数据适配、加载/空/错误状态、按阶段着色展示各次运行、当前时刻标线、人工审批等待提示与未来计划运行。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/workflow-run-timeline.tsx",
@@ -94732,10 +94883,10 @@
       "name": "writing-assistant",
       "type": "registry:ui",
       "title": "Writing Assistant",
-      "description": "带柔和渐变光晕、快捷建议芯片、流式回复与语音听写动效的嵌入式 AI 写作助手卡片。",
+      "description": "嵌入式 AI 写作助手对话卡片：数据由使用者提供并可经 adapter 转换，支持快捷建议芯片、流式回复展示、加载/空/错误状态以及发送、重置与语音听写回调。",
       "categories": ["ai"],
       "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
-      "registryDependencies": ["utils"],
+      "registryDependencies": ["utils", "huangshh310/UI/data-state"],
       "files": [
         {
           "path": "registry/ui/writing-assistant.tsx",

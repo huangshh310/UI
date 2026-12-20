@@ -3,4 +3,6 @@
  */
 import { DetailExpand } from "@matt-ui/ui/catalog";
 
-export const DetailExpandBasic = () => <DetailExpand fit />;
+const DetailExpandBasic = () => <DetailExpand fit />;
+
+export default DetailExpandBasic;

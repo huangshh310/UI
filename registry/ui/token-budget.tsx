@@ -1,10 +1,26 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Coins } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { type ComponentProps, type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 
 export const tbRoot =
   "group/tb @container/tb mx-auto w-full max-w-[31.25rem] font-sans text-card-foreground";
@@ -45,50 +61,54 @@ export interface BudgetModel {
   color?: string;
 }
 
-export interface TokenBudgetProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface TokenBudgetData {
   runs: readonly BudgetRun[];
   limit: number;
   models: readonly BudgetModel[];
-  title?: string;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface TokenBudgetLabels extends DataStateLabels {
+  defaultTitle: string;
+  action: string;
+  avgUnit: string;
+  limitTag: string;
+  overCount: (count: number) => string;
+  withinBudget: string;
+  unknownModel: string;
+  runFallback: (index: number) => string;
+  overBy: (diff: string) => string;
+  barAriaLabel: (name: string, model: string, value: string, over: boolean) => string;
+  moreModels: (count: number) => string;
+}
+
+export interface TokenBudgetBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "title">, DataStatusProps {
+  /** 卡片标题，非成功态下保持可见 */
+  title?: ReactNode;
+  /** 标题左侧自定义图标 */
   icon?: ReactNode;
-  actionLabel?: string;
-  onAction?: () => void;
-  formatTokens?: (n: number) => string;
+  /** 外观风格 */
   surface?: TokenBudgetSurface;
-}
-const MODEL_PALETTE = [
-  "var(--ui-kept)",
-  "var(--ui-trail)",
-  "var(--ui-context-file)",
-  "var(--ui-context-tools)",
-  "var(--ui-context-tool)",
-] as const;
-
-function defaultFormatTokens(n: number): string {
-  const safe = Math.max(0, Number.isFinite(n) ? n : 0);
-  if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  if (safe >= 1_000) return `${Math.round(safe / 1_000)}k`;
-  return String(Math.round(safe));
-}
-
-function buildModelColorMap(models: readonly BudgetModel[]): Map<string, string> {
-  const map = new Map<string, string>();
-  models.forEach((m, idx) => {
-    map.set(
-      m.id,
-      m.color ?? MODEL_PALETTE[idx % MODEL_PALETTE.length] ?? "var(--ui-muted-foreground)",
-    );
-  });
-  return map;
+  /** 模型未指定 color 时依次使用的颜色列表 */
+  palette?: readonly string[];
+  /** 受控的当前选中运行 ID */
+  selectedRunId?: string | null;
+  /** 非受控的初始选中运行 ID */
+  defaultSelectedRunId?: string | null;
+  /** 选中柱条变更时回调（取消选中时为 null） */
+  onSelectedRunIdChange?: (runId: string | null, run: BudgetRun | null) => void;
+  /** 标题栏右上角动作按钮回调；未提供时不渲染该按钮 */
+  onAction?: () => void;
+  /** 覆盖 Token 数值格式化 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TokenBudgetLabels>;
 }
 
-function computeChartScale(runs: readonly BudgetRun[], limit: number): number {
-  // oxlint-disable-next-line unicorn/no-array-sort -- tsconfig 编译目标为 ES2022，不含 toSorted 类型声明
-  const sorted = runs.map((r) => Math.max(0, r.tokens)).sort((a, b) => a - b);
-  const p90 = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
-  return Math.max(limit * 1.25, p90 * 1.15, 1);
-}
-
+export type TokenBudgetProps<TSource = TokenBudgetData> = TokenBudgetBaseProps &
+  DataSourceProps<TokenBudgetData, TSource>;
 function resolveNextBar(key: string, idx: number, total: number): number | "escape" | null {
   if (key === "Escape") return "escape";
   if (key === "Home") return 0;
@@ -111,6 +131,7 @@ interface BarColumnProps {
   dimmed: boolean;
   focusable: boolean;
   format: (n: number) => string;
+  labels: TokenBudgetLabels;
   onToggle: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }
@@ -122,8 +143,8 @@ function computeBarMetrics(p: BarColumnProps) {
   const overPct = over ? Math.min(100 - p.limitPct, ((safe - p.limit) / p.maxScale) * 100) : 0;
   const edgeFade = p.totalRuns > 12 && p.idx < 3 ? 0.35 + p.idx * 0.2 : 1;
   const opacity = p.dimmed ? 0.24 : edgeFade;
-  const name = p.run.label ?? `运行 #${p.idx + 1}`;
-  const aria = `${name}，${p.modelLabel}，${p.format(safe)}${over ? "，超出预算上限" : ""}`;
+  const name = p.run.label ?? p.labels.runFallback(p.idx);
+  const aria = p.labels.barAriaLabel(name, p.modelLabel, p.format(safe), over);
   return { over, basePct, overPct, opacity, aria };
 }
 
@@ -135,6 +156,7 @@ function BarColumn(p: BarColumnProps & { reduced: boolean }) {
   return (
     <button
       type="button"
+      data-slot="token-budget-bar"
       data-tb-bar={p.idx}
       tabIndex={p.focusable ? 0 : -1}
       aria-label={m.aria}
@@ -182,6 +204,7 @@ interface BudgetBarsProps {
   selectedIdx: number | null;
   onSelect: (idx: number | null) => void;
   format: (n: number) => string;
+  labels: TokenBudgetLabels;
 }
 
 function handleBarNav(
@@ -204,26 +227,33 @@ function handleBarNav(
   target?.focus();
 }
 
+function BudgetYAxis({ limitLabel, limitPct }: { limitLabel: string; limitPct: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-full w-8 shrink-0 flex-col justify-between text-[10.5px] tabular-nums"
+    >
+      <span
+        style={{ transform: `translateY(${Math.max(0, 100 - limitPct) * 0.35}px)` }}
+        className="font-medium text-commit-release"
+      >
+        {limitLabel}
+      </span>
+      <span className="text-muted-foreground">0</span>
+    </div>
+  );
+}
+
 function BudgetBars(props: BudgetBarsProps) {
-  const { runs, limit, maxScale, colorMap, modelNames, selectedIdx, onSelect, format } = props;
+  const { runs, limit, maxScale, colorMap, modelNames, selectedIdx, onSelect, format, labels } =
+    props;
   const reduced = Boolean(useReducedMotion());
   const limitPct = Math.min(88, (limit / maxScale) * 100);
   const focusIdx = selectedIdx ?? Math.max(0, runs.length - 1);
 
   return (
-    <div className="relative flex h-[4.5rem] items-end gap-2 pt-1">
-      <div
-        aria-hidden="true"
-        className="flex h-full w-8 shrink-0 flex-col justify-between text-[10.5px] tabular-nums"
-      >
-        <span
-          style={{ transform: `translateY(${Math.max(0, 100 - limitPct) * 0.35}px)` }}
-          className="font-medium text-commit-release"
-        >
-          {format(limit)}
-        </span>
-        <span className="text-muted-foreground">0</span>
-      </div>
+    <div data-slot="token-budget-bars" className="relative flex h-[4.5rem] items-end gap-2 pt-1">
+      <BudgetYAxis limitLabel={format(limit)} limitPct={limitPct} />
       <div className="relative flex h-full min-w-0 flex-1 items-end gap-[3px]">
         <span
           aria-hidden="true"
@@ -238,10 +268,11 @@ function BudgetBars(props: BudgetBarsProps) {
             focusable={idx === focusIdx}
             format={format}
             idx={idx}
+            labels={labels}
             limit={limit}
             limitPct={limitPct}
             maxScale={maxScale}
-            modelLabel={(run.model && modelNames.get(run.model)) ?? "未知模型"}
+            modelLabel={(run.model && modelNames.get(run.model)) ?? labels.unknownModel}
             onKeyDown={(e) => handleBarNav(e, idx, runs.length, onSelect)}
             onToggle={() => onSelect(selectedIdx === idx ? null : idx)}
             reduced={reduced}
@@ -258,16 +289,22 @@ function BudgetBars(props: BudgetBarsProps) {
 function BudgetLegend({
   models,
   colorMap,
+  labels,
 }: {
   models: readonly BudgetModel[];
   colorMap: Map<string, string>;
+  labels: TokenBudgetLabels;
 }) {
+  if (models.length === 0) return null;
   const maxVisible = models.length > 4 ? 3 : 4;
   const shown = models.slice(0, maxVisible);
   const overflow = models.length - shown.length;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] text-muted-foreground">
+    <div
+      data-slot="token-budget-legend"
+      className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] text-muted-foreground"
+    >
       {shown.map((m) => (
         <span key={m.id} className="inline-flex items-center gap-1.5">
           <span
@@ -278,29 +315,85 @@ function BudgetLegend({
           <span>{m.name}</span>
         </span>
       ))}
-      {overflow > 0 && <span className="tabular-nums">+{overflow} 更多</span>}
+      {overflow > 0 && <span className="tabular-nums">{labels.moreModels(overflow)}</span>}
     </div>
   );
+}
+export const DEFAULT_MODEL_PALETTE = [
+  "var(--ui-kept)",
+  "var(--ui-trail)",
+  "var(--ui-context-file)",
+  "var(--ui-context-tools)",
+  "var(--ui-context-tool)",
+] as const;
+
+export const DEFAULT_TOKEN_BUDGET_LABELS: TokenBudgetLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无运行消耗记录",
+  defaultTitle: "Token 预算",
+  action: "查看",
+  avgUnit: "均值 / 次",
+  limitTag: "上限",
+  overCount: (count) => `${count} 次超限`,
+  withinBudget: "全部在预算内",
+  unknownModel: "未知模型",
+  runFallback: (index) => `运行 #${index + 1}`,
+  overBy: (diff) => `（超出 ${diff}）`,
+  barAriaLabel: (name, model, value, over) =>
+    `${name}，${model}，${value}${over ? "，超出预算上限" : ""}`,
+  moreModels: (count) => `+${count} 更多`,
+};
+
+export function defaultFormatTokens(n: number): string {
+  const safe = Math.max(0, Number.isFinite(n) ? n : 0);
+  if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (safe >= 1_000) return `${Math.round(safe / 1_000)}k`;
+  return String(Math.round(safe));
+}
+
+export function buildModelColorMap(
+  models: readonly BudgetModel[],
+  palette: readonly string[] = DEFAULT_MODEL_PALETTE,
+): Map<string, string> {
+  const colors = palette.length > 0 ? palette : DEFAULT_MODEL_PALETTE;
+  const map = new Map<string, string>();
+  models.forEach((m, idx) => {
+    map.set(m.id, m.color ?? colors[idx % colors.length] ?? "var(--ui-muted-foreground)");
+  });
+  return map;
+}
+
+export function computeChartScale(runs: readonly BudgetRun[], limit: number): number {
+  // oxlint-disable-next-line unicorn/no-array-sort -- tsconfig 编译目标为 ES2022，不含 toSorted 类型声明
+  const sorted = runs.map((r) => Math.max(0, r.tokens)).sort((a, b) => a - b);
+  const p90 = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
+  return Math.max(limit * 1.25, p90 * 1.15, 1);
+}
+
+export function computeAvg(runs: readonly BudgetRun[]): number {
+  if (runs.length === 0) return 0;
+  return runs.reduce((acc, item) => acc + Math.max(0, item.tokens), 0) / runs.length;
 }
 function SummaryStrip(props: {
   avg: number;
   limit: number;
   overCount: number;
   format: (n: number) => string;
+  labels: TokenBudgetLabels;
 }) {
-  const { avg, limit, overCount, format } = props;
+  const { avg, limit, overCount, format, labels } = props;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-baseline gap-1.5">
         <span className="text-[1.35rem] leading-none font-semibold tracking-tight text-card-foreground tabular-nums">
           {format(avg)}
         </span>
-        <span className="text-xs text-muted-foreground">均值 / 次</span>
+        <span className="text-xs text-muted-foreground">{labels.avgUnit}</span>
       </div>
       <div className="hidden flex-1 items-center gap-2 @min-[24rem]/tb:flex">
         <span aria-hidden="true" className="h-px flex-1 bg-border/80" />
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card px-2 py-0.5 text-[10.5px] font-medium tracking-wide ring-1 ring-border">
-          <span className="text-muted-foreground">上限</span>
+          <span className="text-muted-foreground">{labels.limitTag}</span>
           <span aria-hidden="true" className="text-muted-foreground">
             ·
           </span>
@@ -314,7 +407,7 @@ function SummaryStrip(props: {
           overCount > 0 ? "text-commit-release" : "text-muted-foreground",
         )}
       >
-        {overCount > 0 ? `${overCount} 次超限` : "全部在预算内"}
+        {overCount > 0 ? labels.overCount(overCount) : labels.withinBudget}
       </span>
     </div>
   );
@@ -326,15 +419,17 @@ function SelectedRunNotice(props: {
   limit: number;
   modelName: string;
   format: (n: number) => string;
+  labels: TokenBudgetLabels;
 }) {
   const over = props.run.tokens > props.limit;
   return (
     <div
+      data-slot="token-budget-detail"
       aria-live="polite"
       className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/65 px-2.5 py-1.5 text-xs ring-1 ring-border/70"
     >
       <span className="font-medium text-card-foreground">
-        {props.run.label ?? `运行 #${props.index + 1}`}
+        {props.run.label ?? props.labels.runFallback(props.index)}
         <span className="ml-1.5 font-normal text-muted-foreground">· {props.modelName}</span>
       </span>
       <span
@@ -344,25 +439,29 @@ function SelectedRunNotice(props: {
         )}
       >
         {props.format(props.run.tokens)}
-        {over ? `（超出 ${props.format(props.run.tokens - props.limit)}）` : ""}
+        {over ? props.labels.overBy(props.format(props.run.tokens - props.limit)) : ""}
       </span>
     </div>
   );
 }
 
 function BudgetHeader(props: {
-  title: string;
+  titleId: string;
+  title: ReactNode;
   icon?: ReactNode;
   actionLabel: string;
   onAction?: () => void;
 }) {
   return (
-    <div className={tbHeader}>
+    <div data-slot="token-budget-header" className={tbHeader}>
       <div className="flex min-w-0 items-center gap-2">
         <span aria-hidden="true" className={tbIconBadge}>
           {props.icon ?? <Coins size={13} />}
         </span>
-        <span className="truncate text-[13.5px] leading-5 font-semibold text-card-foreground">
+        <span
+          id={props.titleId}
+          className="truncate text-[13.5px] leading-5 font-semibold text-card-foreground"
+        >
           {props.title}
         </span>
       </div>
@@ -376,95 +475,151 @@ function BudgetHeader(props: {
   );
 }
 
-function stripBudgetProps(raw: TokenBudgetProps) {
+function stripBudgetProps<TSource>(raw: TokenBudgetProps<TSource>) {
   const {
-    runs: _r,
-    limit: _l,
-    models: _m,
-    title: _t,
-    icon: _i,
-    actionLabel: _al,
-    onAction: _oa,
-    formatTokens: _ft,
-    surface: _sf,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    icon: _icon,
+    surface: _surface,
+    palette: _palette,
+    selectedRunId: _selectedRunId,
+    defaultSelectedRunId: _defaultSelectedRunId,
+    onSelectedRunIdChange: _onSelectedRunIdChange,
+    onAction: _onAction,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
     ...rest
   } = raw;
   return rest;
 }
 
-function computeAvg(runs: readonly BudgetRun[]): number {
-  if (runs.length === 0) return 0;
-  return runs.reduce((acc, item) => acc + Math.max(0, item.tokens), 0) / runs.length;
+function useSelectedRun(props: TokenBudgetBaseProps, runs: readonly BudgetRun[]) {
+  const [innerId, setInnerId] = useState<string | null>(props.defaultSelectedRunId ?? null);
+  const selectedId = props.selectedRunId !== undefined ? props.selectedRunId : innerId;
+  const selectedIdx = useMemo(() => {
+    if (!selectedId) return null;
+    const idx = runs.findIndex((r) => r.id === selectedId);
+    return idx >= 0 ? idx : null;
+  }, [runs, selectedId]);
+
+  const selectIdx = (idx: number | null) => {
+    const run = idx !== null ? (runs[idx] ?? null) : null;
+    const nextId = run ? run.id : null;
+    if (props.selectedRunId === undefined) setInnerId(nextId);
+    props.onSelectedRunIdChange?.(nextId, run);
+  };
+
+  return { selectedIdx, selectIdx };
 }
 
-function BudgetBodyPanel({
-  raw,
-  selectedIdx,
-  onSelect,
+function useBudgetDerived(data: TokenBudgetData, palette: readonly string[] | undefined) {
+  const colorMap = useMemo(() => buildModelColorMap(data.models, palette), [data.models, palette]);
+  const modelNames = useMemo(() => new Map(data.models.map((m) => [m.id, m.name])), [data.models]);
+  const overCount = useMemo(
+    () => data.runs.filter((r) => r.tokens > data.limit).length,
+    [data.runs, data.limit],
+  );
+  const maxScale = useMemo(() => computeChartScale(data.runs, data.limit), [data.runs, data.limit]);
+  return { colorMap, modelNames, overCount, maxScale };
+}
+
+function BudgetBodyContent({
+  data,
+  props,
+  labels,
 }: {
-  raw: TokenBudgetProps;
-  selectedIdx: number | null;
-  onSelect: (idx: number | null) => void;
+  data: TokenBudgetData;
+  props: TokenBudgetBaseProps;
+  labels: TokenBudgetLabels;
 }) {
-  const format = raw.formatTokens ?? defaultFormatTokens;
-  const colorMap = useMemo(() => buildModelColorMap(raw.models), [raw.models]);
-  const modelNames = useMemo(() => new Map(raw.models.map((m) => [m.id, m.name])), [raw.models]);
-  const activeRun = selectedIdx !== null ? raw.runs[selectedIdx] : undefined;
-  const overCount = raw.runs.filter((r) => r.tokens > raw.limit).length;
-  const maxScale = computeChartScale(raw.runs, raw.limit);
+  const { selectedIdx, selectIdx } = useSelectedRun(props, data.runs);
+  const format = props.formatValue ?? defaultFormatTokens;
+  const { colorMap, modelNames, overCount, maxScale } = useBudgetDerived(data, props.palette);
+  const activeRun = selectedIdx !== null ? data.runs[selectedIdx] : undefined;
 
   return (
-    <div className={tbBody}>
+    <>
       <SummaryStrip
-        avg={computeAvg(raw.runs)}
+        avg={computeAvg(data.runs)}
         format={format}
-        limit={raw.limit}
+        limit={data.limit}
         overCount={overCount}
+        labels={labels}
       />
       <BudgetBars
         colorMap={colorMap}
         format={format}
-        limit={raw.limit}
+        labels={labels}
+        limit={data.limit}
         maxScale={maxScale}
         modelNames={modelNames}
-        onSelect={onSelect}
-        runs={raw.runs}
+        onSelect={selectIdx}
+        runs={data.runs}
         selectedIdx={selectedIdx}
       />
       {activeRun && selectedIdx !== null && (
         <SelectedRunNotice
           format={format}
           index={selectedIdx}
-          limit={raw.limit}
-          modelName={(activeRun.model && modelNames.get(activeRun.model)) ?? "未知模型"}
+          labels={labels}
+          limit={data.limit}
+          modelName={(activeRun.model && modelNames.get(activeRun.model)) ?? labels.unknownModel}
           run={activeRun}
         />
       )}
-      <BudgetLegend colorMap={colorMap} models={raw.models} />
-    </div>
+      <BudgetLegend colorMap={colorMap} labels={labels} models={data.models} />
+    </>
   );
 }
 
-export function TokenBudget(raw: TokenBudgetProps) {
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+export function TokenBudget<TSource = TokenBudgetData>(raw: TokenBudgetProps<TSource>) {
+  const adapted = useAdaptedData(raw);
+  const isEmpty = !adapted || adapted.runs.length === 0;
+  const status = resolveDataStatus(raw.status, isEmpty);
+  const titleId = useId();
+  const labels = useMemo(() => ({ ...DEFAULT_TOKEN_BUDGET_LABELS, ...raw.labels }), [raw.labels]);
 
   return (
-    <div
+    <article
       {...stripBudgetProps(raw)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="token-budget"
       data-surface={raw.surface ?? "clean"}
+      data-status={status}
       className={cn(tbRoot, raw.className)}
     >
-      <div className={tbFrame}>
+      <div data-slot="token-budget-frame" className={tbFrame}>
         <BudgetHeader
-          actionLabel={raw.actionLabel ?? "查看"}
+          titleId={titleId}
+          actionLabel={labels.action}
           icon={raw.icon}
           onAction={raw.onAction}
-          title={raw.title ?? "Token 预算"}
+          title={raw.title ?? labels.defaultTitle}
         />
-        <BudgetBodyPanel onSelect={setSelectedIdx} raw={raw} selectedIdx={selectedIdx} />
+        <div data-slot="token-budget-body" className={tbBody}>
+          <DataState
+            status={status}
+            error={raw.error}
+            onRetry={raw.onRetry}
+            loadingState={raw.loadingState}
+            emptyState={raw.emptyState}
+            errorState={raw.errorState}
+            labels={labels}
+            skeletonRows={3}
+          >
+            {adapted && <BudgetBodyContent data={adapted} props={raw} labels={labels} />}
+          </DataState>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

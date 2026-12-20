@@ -3,4 +3,6 @@
  */
 import { PasswordStrength } from "@matt-ui/ui/catalog";
 
-export const PasswordStrengthBasic = () => <PasswordStrength fit />;
+const PasswordStrengthBasic = () => <PasswordStrength fit />;
+
+export default PasswordStrengthBasic;

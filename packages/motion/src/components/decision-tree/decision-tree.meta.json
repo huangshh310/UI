@@ -1,8 +1,9 @@
 {
   "name": "decision-tree",
   "title": "Decision Tree",
-  "description": "分支展示决策、后果和风险注释，支持自定义指令与分层选择。",
+  "description": "分支展示智能体决策、后果与风险注释，支持 adapter 数据适配、自定义指令、分层选择、受控当前项及加载/空/错误状态。",
   "category": "ai",
-  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data",
+  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"]
 }

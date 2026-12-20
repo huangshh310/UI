@@ -3,4 +3,6 @@
  */
 import { SplitPane } from "@matt-ui/ui/catalog";
 
-export const SplitPaneBasic = () => <SplitPane fit />;
+const SplitPaneBasic = () => <SplitPane fit />;
+
+export default SplitPaneBasic;

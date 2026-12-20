@@ -3,4 +3,6 @@
  */
 import { GlowBorderCta } from "@matt-ui/ui/catalog";
 
-export const GlowBorderCtaBasic = () => <GlowBorderCta fit />;
+const GlowBorderCtaBasic = () => <GlowBorderCta fit />;
+
+export default GlowBorderCtaBasic;

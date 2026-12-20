@@ -10,11 +10,7 @@ import type {
   SwimGraphModel,
 } from "./handoff-swimlanes.model.js";
 import type { SwimTask, SwimTaskStatus, SwimlanesSurface } from "./handoff-swimlanes.types.js";
-import {
-  swimSurfaceStyles,
-  swimTaskStatusStyle,
-  swimToneStyles,
-} from "./handoff-swimlanes.variants.js";
+import { swimSurfaceStyles, swimToneStyles, type SwimView } from "./handoff-swimlanes.variants.js";
 
 const GATE_RING_CLASS: Record<SwimTaskStatus, string> = {
   waiting: "bg-context-tools/15 text-warning ring-context-tools/70",
@@ -161,29 +157,26 @@ function SwimNodeFace({
   );
 }
 
-export function SwimNodeButton({
-  node,
-  model,
-  metrics,
-  surface,
-  onSelect,
-  onApprove,
-  onReject,
-}: {
+interface SwimNodeButtonProps {
   node: PositionedSwimTask;
   model: SwimGraphModel;
   metrics: SwimCanvasMetrics;
   surface: SwimlanesSurface;
-  onSelect?: (task: SwimTask | null) => void;
+  view: SwimView;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onApprove?: (task: SwimTask) => void;
   onReject?: (task: SwimTask) => void;
-}) {
+}
+
+export function SwimNodeButton(p: SwimNodeButtonProps) {
+  const { node, model, metrics, surface, view, open, onOpenChange } = p;
   const laneInfo = model.laneById.get(node.task.lane)!;
   const center = getNodeCenter(node.column, node.laneIndex, metrics);
-  const ariaLabel = `${node.task.title}，${laneInfo.lane.name}，${swimTaskStatusStyle[node.status].label}`;
+  const ariaLabel = `${node.task.title}，${laneInfo.lane.name}，${view.labels.taskStatus[node.status]}`;
 
   return (
-    <BasePopover.Root onOpenChange={(open) => onSelect?.(open ? node.task : null)}>
+    <BasePopover.Root open={open} onOpenChange={onOpenChange}>
       <BasePopover.Trigger
         aria-label={ariaLabel}
         data-slot="swim-node"
@@ -204,8 +197,9 @@ export function SwimNodeButton({
         node={node}
         model={model}
         surface={surface}
-        onApprove={onApprove}
-        onReject={onReject}
+        view={view}
+        onApprove={p.onApprove}
+        onReject={p.onReject}
       />
     </BasePopover.Root>
   );

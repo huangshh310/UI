@@ -1,10 +1,24 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * EventCalendar：月 / 周 / 日 / 议程四视图的日程表。日程由使用者提供（data，可经 adapter 转换），
+ * 组件负责视图切换、翻页、选中详情与加载 / 空 / 错误状态；视图、日期与选中日程均支持受控与非受控。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Tag, X } from "lucide-react";
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from "react";
 
 export const eventCalendarShellVariants = cva(
   [
@@ -48,7 +62,11 @@ export type EventCalendarView = "month" | "week" | "day" | "agenda";
 
 export type EventCalendarTone = "signal" | "info" | "success" | "warning" | "destructive";
 
-export interface CalendarEvent {
+/** 日期格式：month 年月标题、day 完整日期、short 月日、badge 月日加星期、time 时刻 */
+export type EventCalendarDateFormat = "month" | "day" | "short" | "badge" | "time";
+
+/** 一条日程 */
+export interface EventCalendarItem {
   /** 唯一标识 */
   id: string;
   /** 日程标题 */
@@ -69,9 +87,43 @@ export interface CalendarEvent {
   description?: string;
 }
 
-export interface EventCalendarProps extends Omit<ComponentProps<"section">, "defaultValue"> {
-  /** 日程事件列表 */
-  events: CalendarEvent[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface EventCalendarLabels extends DataStateLabels {
+  /** 日历区域的可访问名称 */
+  region: string;
+  /** 回到今天按钮 */
+  today: string;
+  /** 上一期按钮的可访问名称 */
+  previous: string;
+  /** 下一期按钮的可访问名称 */
+  next: string;
+  /** 视图切换分组的说明 */
+  viewGroup: string;
+  /** 各视图按钮文字 */
+  viewMonth: string;
+  viewWeek: string;
+  viewDay: string;
+  viewAgenda: string;
+  /** 新建日程按钮 */
+  createEvent: string;
+  /** 关闭详情按钮的可访问名称 */
+  closeDetail: string;
+  /** 全天日程的时间文案 */
+  allDay: string;
+  /** 周一至周日的星期名称 */
+  weekdays: readonly [string, string, string, string, string, string, string];
+  /** 日视图的日程计数 */
+  dayCount: (count: number) => string;
+  /** 日视图当日无日程 */
+  dayEmpty: string;
+  /** 议程视图当月无日程 */
+  agendaEmpty: string;
+  /** 月视图单元格溢出计数的可访问名称 */
+  more: (count: number) => string;
+}
+
+export interface EventCalendarBaseProps
+  extends Omit<ComponentProps<"article">, "defaultValue" | "children">, DataStatusProps {
   /** 受控视图模式 */
   view?: EventCalendarView;
   /** 非受控初始视图（默认 "month"） */
@@ -80,32 +132,36 @@ export interface EventCalendarProps extends Omit<ComponentProps<"section">, "def
   onViewChange?: (view: EventCalendarView) => void;
   /** 受控基准日期 */
   date?: Date;
-  /** 非受控初始日期（默认 2026-05-12 或首个事件日期） */
+  /** 非受控初始日期（默认 today） */
   defaultDate?: Date;
   /** 日期翻页或回到今天时的回调 */
   onDateChange?: (date: Date) => void;
-  /** 参照“今天”的日期（用于高亮与跳转，避免 SSR 水合不一致） */
+  /** 参照「今天」的日期，用于高亮与回到今天；省略时取当前时间（SSR 场景建议显式传入避免水合差异） */
   today?: Date;
-  /** 点击日程胶囊时的回调 */
-  onEventClick?: (event: CalendarEvent) => void;
-  /** 点击新建日程按钮时的回调（提供后显示新建按钮） */
+  /** 受控的选中日程 id；null 表示未选中 */
+  selectedEventId?: string | null;
+  /** 非受控的初始选中日程 id */
+  defaultSelectedEventId?: string | null;
+  /** 选中日程变化时触发；再次点击已选日程或关闭详情时为 null */
+  onSelectedEventChange?: (id: string | null) => void;
+  /** 点击日程时的回调 */
+  onEventClick?: (event: EventCalendarItem) => void;
+  /** 点击新建日程按钮时的回调（提供后显示新建按钮），回传当前基准日期 */
   onCreateEvent?: (date: Date) => void;
   /** 面板密度 */
   size?: "default" | "compact";
   /** 是否在底部展示选中日程的快速详情条（默认 true） */
   showDetailPanel?: boolean;
-  /** 自定义标题文案（省略时自动显示当前年月/周次） */
-  heading?: string;
+  /** 自定义标题（省略时按视图显示当前年月、周次或日期） */
+  heading?: ReactNode;
+  /** 覆盖日期与时刻格式化；默认实现不依赖运行环境地区 */
+  formatDate?: (date: Date, format: EventCalendarDateFormat) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<EventCalendarLabels>;
 }
-const CALENDAR_WEEKDAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
 
-const EVENT_VIEW_OPTIONS: ReadonlyArray<{ id: EventCalendarView; label: string }> = [
-  { id: "month", label: "月" },
-  { id: "week", label: "周" },
-  { id: "day", label: "日" },
-  { id: "agenda", label: "议程" },
-];
-
+export type EventCalendarProps<TSource = EventCalendarItem[]> = EventCalendarBaseProps &
+  DataSourceProps<EventCalendarItem[], TSource>;
 function ecStartOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
@@ -147,14 +203,14 @@ function ecGetWeekDays(anchor: Date): Date[] {
   return Array.from({ length: 7 }, (_, idx) => ecAddDays(monday, idx));
 }
 
-function ecEventCoversDay(event: CalendarEvent, day: Date): boolean {
+function ecEventCoversDay(event: EventCalendarItem, day: Date): boolean {
   const target = ecStartOfDay(day).getTime();
   const start = ecStartOfDay(event.start).getTime();
   const end = ecStartOfDay(event.end ?? event.start).getTime();
   return target >= start && target <= end;
 }
 
-function ecSortEvents(events: CalendarEvent[]): CalendarEvent[] {
+function ecSortEvents(events: EventCalendarItem[]): EventCalendarItem[] {
   // oxlint-disable-next-line unicorn/no-array-sort -- tsconfig lib 目标为 ES2022，克隆后使用 sort 保持兼容
   return [...events].sort((a, b) => {
     const dayDiff = ecStartOfDay(a.start).getTime() - ecStartOfDay(b.start).getTime();
@@ -165,48 +221,31 @@ function ecSortEvents(events: CalendarEvent[]): CalendarEvent[] {
   });
 }
 
-function ecPadTwo(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-function ecFormatTime(date: Date): string {
-  return `${ecPadTwo(date.getHours())}:${ecPadTwo(date.getMinutes())}`;
-}
-
-function ecFormatTimeRange(event: CalendarEvent): string {
-  if (event.allDay) return "全天";
-  const startText = ecFormatTime(event.start);
-  if (!event.end) return startText;
-  return `${startText} – ${ecFormatTime(event.end)}`;
-}
-
-function ecFormatHeaderTitle(anchor: Date, view: EventCalendarView): string {
-  const y = anchor.getFullYear();
-  const m = anchor.getMonth() + 1;
-  const d = anchor.getDate();
-  if (view === "day") return `${y}年${m}月${d}日`;
+function ecFormatHeaderTitle(
+  anchor: Date,
+  view: EventCalendarView,
+  formatDate: (date: Date, format: "month" | "day" | "short") => string,
+): string {
+  if (view === "day") return formatDate(anchor, "day");
   if (view === "week") {
     const days = ecGetWeekDays(anchor);
     const first = days[0];
     const last = days[6];
-    if (!first || !last) return `${y}年${m}月`;
-    return `${y}年${first.getMonth() + 1}月${first.getDate()}日 – ${last.getMonth() + 1}月${last.getDate()}日`;
+    if (!first || !last) return formatDate(anchor, "month");
+    return `${formatDate(first, "day")} – ${formatDate(last, "short")}`;
   }
-  return `${y}年${m}月`;
-}
-
-function ecFormatDayBadge(date: Date): string {
-  const weekday = CALENDAR_WEEKDAYS[(date.getDay() + 6) % 7] ?? "";
-  return `${date.getMonth() + 1}月${date.getDate()}日 ${weekday}`;
+  return formatDate(anchor, "month");
 }
 function DayEventCard({
   ev,
   selected,
   onSelect,
+  text,
 }: {
-  ev: CalendarEvent;
+  ev: EventCalendarItem;
   selected: boolean;
-  onSelect: (ev: CalendarEvent) => void;
+  onSelect: (ev: EventCalendarItem) => void;
+  text: EventCalendarText;
 }) {
   return (
     <button
@@ -229,7 +268,7 @@ function DayEventCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-foreground">{ev.title}</span>
         <span className="font-mono text-xs text-muted-foreground tabular-nums">
-          {ecFormatTimeRange(ev)}
+          {ecFormatTimeRange(ev, text)}
         </span>
       </div>
       {ev.location || ev.description ? (
@@ -246,17 +285,18 @@ function EventCalendarDayView({
   events,
   selectedId,
   onSelectEvent,
+  text,
 }: EventCalendarViewProps) {
   const dayEvents = ecSortEvents(events.filter((ev) => ecEventCoversDay(ev, anchorDate)));
   return (
     <div data-slot="event-calendar-day" className="flex flex-col gap-2.5 p-4">
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{ecFormatDayBadge(anchorDate)}</span>
-        <span className="font-mono tabular-nums">{dayEvents.length} 项日程</span>
+        <span>{text.formatDate(anchorDate, "badge")}</span>
+        <span className="font-mono tabular-nums">{text.labels.dayCount(dayEvents.length)}</span>
       </div>
       {dayEvents.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-10 text-center text-xs text-muted-foreground">
-          当日暂无排期，可点击「新建日程」安排工作室时段。
+          {text.labels.dayEmpty}
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -266,6 +306,7 @@ function EventCalendarDayView({
               ev={ev}
               selected={selectedId === ev.id}
               onSelect={onSelectEvent}
+              text={text}
             />
           ))}
         </div>
@@ -278,10 +319,12 @@ function AgendaEventRow({
   event,
   selected,
   onSelect,
+  text,
 }: {
-  event: CalendarEvent;
+  event: EventCalendarItem;
   selected: boolean;
-  onSelect: (ev: CalendarEvent) => void;
+  onSelect: (ev: EventCalendarItem) => void;
+  text: EventCalendarText;
 }) {
   return (
     <button
@@ -294,9 +337,10 @@ function AgendaEventRow({
       )}
     >
       <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-        {ecFormatDayBadge(event.start)}
+        {text.formatDate(event.start, "badge")}
       </span>
       <span
+        aria-hidden="true"
         className={cn("size-2 shrink-0 rounded-full", eventDotToneMap[event.tone ?? "signal"])}
       />
       <span className="min-w-0 flex-1 truncate font-medium text-foreground">{event.title}</span>
@@ -307,7 +351,7 @@ function AgendaEventRow({
         </span>
       ) : null}
       <span className="shrink-0 rounded-full border border-border/70 bg-background px-2 py-0.5 font-mono text-[11px] text-foreground tabular-nums">
-        {ecFormatTimeRange(event)}
+        {ecFormatTimeRange(event, text)}
       </span>
     </button>
   );
@@ -318,6 +362,7 @@ function EventCalendarAgendaView({
   events,
   selectedId,
   onSelectEvent,
+  text,
 }: EventCalendarViewProps) {
   const monthEvents = ecSortEvents(
     events.filter(
@@ -332,7 +377,7 @@ function EventCalendarAgendaView({
         data-slot="event-calendar-agenda"
         className="px-4 py-10 text-center text-xs text-muted-foreground"
       >
-        本月暂无日程安排。
+        {text.labels.agendaEmpty}
       </div>
     );
   }
@@ -344,6 +389,7 @@ function EventCalendarAgendaView({
           event={ev}
           selected={selectedId === ev.id}
           onSelect={onSelectEvent}
+          text={text}
         />
       ))}
     </div>
@@ -354,17 +400,22 @@ function EventCalendarNavPills({
   activeView,
   todayDate,
   onSetDate,
+  text,
 }: {
   activeDate: Date;
   activeView: EventCalendarView;
   todayDate: Date;
   onSetDate: (next: Date) => void;
+  text: EventCalendarText;
 }) {
   return (
-    <div className="ml-1 inline-flex items-center rounded-full border border-border/75 bg-background p-0.5 shadow-2xs">
+    <div
+      data-slot="event-calendar-nav"
+      className="ml-1 inline-flex items-center rounded-full border border-border/75 bg-background p-0.5 shadow-2xs"
+    >
       <button
         type="button"
-        aria-label="上一期"
+        aria-label={text.labels.previous}
         onClick={() => onSetDate(ecShiftDate(activeDate, activeView, -1))}
         className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -375,11 +426,11 @@ function EventCalendarNavPills({
         onClick={() => onSetDate(todayDate)}
         className="rounded-full px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        今天
+        {text.labels.today}
       </button>
       <button
         type="button"
-        aria-label="下一期"
+        aria-label={text.labels.next}
         onClick={() => onSetDate(ecShiftDate(activeDate, activeView, 1))}
         className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -394,17 +445,19 @@ function EventCalendarViewSwitch({
   activeDate,
   onSetView,
   onCreateEvent,
+  text,
 }: {
   activeView: EventCalendarView;
   activeDate: Date;
   onSetView: (next: EventCalendarView) => void;
   onCreateEvent?: (date: Date) => void;
+  text: EventCalendarText;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <fieldset className="m-0 inline-flex items-center rounded-full border border-border/75 bg-background p-0.5 shadow-2xs">
-        <legend className="sr-only">切换日程视图</legend>
-        {EVENT_VIEW_OPTIONS.map((option) => (
+        <legend className="sr-only">{text.labels.viewGroup}</legend>
+        {ecViewOptions(text.labels).map((option) => (
           <button
             key={option.id}
             type="button"
@@ -428,7 +481,7 @@ function EventCalendarViewSwitch({
           className="inline-flex items-center gap-1 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-signal-foreground shadow-2xs transition-colors hover:bg-signal/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Plus className="size-3.5" aria-hidden="true" />
-          新建日程
+          {text.labels.createEvent}
         </button>
       ) : null}
     </div>
@@ -439,25 +492,31 @@ function EventCalendarToolbar(props: {
   activeDate: Date;
   activeView: EventCalendarView;
   todayDate: Date;
-  heading?: string;
+  heading?: ReactNode;
   onSetDate: (next: Date) => void;
   onSetView: (next: EventCalendarView) => void;
   onCreateEvent?: (date: Date) => void;
+  text: EventCalendarText;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/75 bg-muted/20 px-4 py-3">
+    <header
+      data-slot="event-calendar-toolbar"
+      className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/75 bg-muted/20 px-4 py-3"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex size-8 items-center justify-center rounded-xl border border-border/70 bg-background text-foreground shadow-2xs">
           <CalendarDays className="size-4" aria-hidden="true" />
         </span>
         <p className="font-mono text-sm font-semibold tracking-tight text-foreground tabular-nums">
-          {props.heading ?? ecFormatHeaderTitle(props.activeDate, props.activeView)}
+          {props.heading ??
+            ecFormatHeaderTitle(props.activeDate, props.activeView, props.text.formatDate)}
         </p>
         <EventCalendarNavPills
           activeDate={props.activeDate}
           activeView={props.activeView}
           todayDate={props.todayDate}
           onSetDate={props.onSetDate}
+          text={props.text}
         />
       </div>
       <EventCalendarViewSwitch
@@ -465,12 +524,13 @@ function EventCalendarToolbar(props: {
         activeDate={props.activeDate}
         onSetView={props.onSetView}
         onCreateEvent={props.onCreateEvent}
+        text={props.text}
       />
     </header>
   );
 }
 
-function DetailStripMeta({ event }: { event: CalendarEvent }) {
+function DetailStripMeta({ event, text }: { event: EventCalendarItem; text: EventCalendarText }) {
   return (
     <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -485,7 +545,7 @@ function DetailStripMeta({ event }: { event: CalendarEvent }) {
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1 font-mono tabular-nums">
           <Clock className="size-3.5" aria-hidden="true" />
-          {ecFormatDayBadge(event.start)} · {ecFormatTimeRange(event)}
+          {text.formatDate(event.start, "badge")} · {ecFormatTimeRange(event, text)}
         </span>
         {event.location ? (
           <span className="inline-flex items-center gap-1">
@@ -504,9 +564,11 @@ function DetailStripMeta({ event }: { event: CalendarEvent }) {
 function EventCalendarDetailStrip({
   event,
   onClose,
+  text,
 }: {
-  event: CalendarEvent;
+  event: EventCalendarItem;
   onClose: () => void;
+  text: EventCalendarText;
 }) {
   return (
     <div
@@ -521,12 +583,12 @@ function EventCalendarDetailStrip({
           )}
           aria-hidden="true"
         />
-        <DetailStripMeta event={event} />
+        <DetailStripMeta event={event} text={text} />
       </div>
       <button
         type="button"
         onClick={onClose}
-        aria-label="关闭日程详情"
+        aria-label={text.labels.closeDetail}
         className="inline-flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="size-3.5" aria-hidden="true" />
@@ -537,23 +599,33 @@ function EventCalendarDetailStrip({
 interface EventCalendarViewProps {
   anchorDate: Date;
   todayDate: Date;
-  events: CalendarEvent[];
+  events: EventCalendarItem[];
   selectedId: string | null;
   compact: boolean;
-  onSelectEvent: (event: CalendarEvent) => void;
+  onSelectEvent: (event: EventCalendarItem) => void;
+  text: EventCalendarText;
 }
 
 interface EventPillProps {
-  event: CalendarEvent;
+  event: EventCalendarItem;
   selected: boolean;
   compact: boolean;
   stacked?: boolean;
-  onSelect: (ev: CalendarEvent) => void;
+  onSelect: (ev: EventCalendarItem) => void;
+  text: EventCalendarText;
 }
 
-function EventPillButton({ event, selected, compact, stacked = false, onSelect }: EventPillProps) {
+function EventPillButton({
+  event,
+  selected,
+  compact,
+  stacked = false,
+  onSelect,
+  text,
+}: EventPillProps) {
   const tone = event.tone ?? "signal";
-  const timeText = ecFormatTimeRange(event).split(" ")[0];
+  const range = ecFormatTimeRange(event, text);
+  const timeText = event.allDay ? text.labels.allDay : text.formatDate(event.start, "time");
   const dot = (
     <span
       className={cn("size-1.5 shrink-0 rounded-full", eventDotToneMap[tone])}
@@ -563,7 +635,7 @@ function EventPillButton({ event, selected, compact, stacked = false, onSelect }
   return (
     <button
       type="button"
-      title={`${event.title} · ${ecFormatTimeRange(event)}`}
+      title={`${event.title} · ${range}`}
       onClick={() => onSelect(event)}
       aria-pressed={selected}
       className={cn(
@@ -598,10 +670,11 @@ interface MonthDayCellProps {
   day: Date;
   inMonth: boolean;
   isToday: boolean;
-  dayEvents: CalendarEvent[];
+  dayEvents: EventCalendarItem[];
   selectedId: string | null;
   compact: boolean;
-  onSelectEvent: (event: CalendarEvent) => void;
+  onSelectEvent: (event: EventCalendarItem) => void;
+  text: EventCalendarText;
 }
 
 function MonthDayCell(p: MonthDayCellProps) {
@@ -631,7 +704,10 @@ function MonthDayCell(p: MonthDayCellProps) {
           {p.day.getDate()}
         </span>
         {overflow > 0 ? (
-          <span className="text-[11px] font-medium text-muted-foreground">+{overflow}</span>
+          <span className="text-[11px] font-medium text-muted-foreground">
+            <span aria-hidden="true">+{overflow}</span>
+            <span className="sr-only">{p.text.labels.more(overflow)}</span>
+          </span>
         ) : null}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
@@ -642,6 +718,7 @@ function MonthDayCell(p: MonthDayCellProps) {
             selected={p.selectedId === ev.id}
             compact={p.compact}
             onSelect={p.onSelectEvent}
+            text={p.text}
           />
         ))}
       </div>
@@ -655,7 +732,7 @@ function EventCalendarMonthView(props: EventCalendarViewProps) {
     <div data-slot="event-calendar-month" className="w-full overflow-x-auto">
       <div className="min-w-[540px]">
         <div className="grid grid-cols-7 border-b border-border/70 bg-muted/35">
-          {CALENDAR_WEEKDAYS.map((name) => (
+          {props.text.labels.weekdays.map((name) => (
             <div
               key={name}
               className="px-2 py-2 text-center text-xs font-medium text-muted-foreground"
@@ -675,9 +752,61 @@ function EventCalendarMonthView(props: EventCalendarViewProps) {
               selectedId={props.selectedId}
               compact={props.compact}
               onSelectEvent={props.onSelectEvent}
+              text={props.text}
             />
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface WeekDayColumnProps {
+  day: Date;
+  weekdayLabel?: string;
+  isToday: boolean;
+  dayEvents: EventCalendarItem[];
+  selectedId: string | null;
+  compact: boolean;
+  onSelectEvent: (event: EventCalendarItem) => void;
+  text: EventCalendarText;
+}
+
+function WeekDayColumn(p: WeekDayColumnProps) {
+  return (
+    <div className="flex min-h-[216px] min-w-0 flex-col">
+      <div
+        className={cn(
+          "flex flex-col items-center gap-0.5 border-b border-border/70 px-2 py-2.5",
+          p.isToday ? "bg-signal/10" : "bg-muted/25",
+        )}
+      >
+        <span className="text-[11px] text-muted-foreground">{p.weekdayLabel}</span>
+        <span
+          className={cn(
+            "inline-flex size-7 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums",
+            p.isToday ? "bg-signal text-signal-foreground" : "text-foreground",
+          )}
+        >
+          {p.day.getDate()}
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-1.5">
+        {p.dayEvents.length === 0 ? (
+          <span className="py-4 text-center text-[11px] text-muted-foreground">—</span>
+        ) : (
+          p.dayEvents.map((ev) => (
+            <EventPillButton
+              key={ev.id}
+              event={ev}
+              selected={p.selectedId === ev.id}
+              compact={p.compact}
+              stacked
+              onSelect={p.onSelectEvent}
+              text={p.text}
+            />
+          ))
+        )}
       </div>
     </div>
   );
@@ -688,107 +817,177 @@ function EventCalendarWeekView(props: EventCalendarViewProps) {
   return (
     <div data-slot="event-calendar-week" className="w-full overflow-x-auto">
       <div className="grid min-w-[600px] grid-cols-7 divide-x divide-border/60">
-        {weekDays.map((day, idx) => {
-          const isToday = ecIsSameDay(day, props.todayDate);
-          const dayEvents = ecSortEvents(props.events.filter((ev) => ecEventCoversDay(ev, day)));
-          return (
-            <div key={day.toISOString()} className="flex min-h-[216px] min-w-0 flex-col">
-              <div
-                className={cn(
-                  "flex flex-col items-center gap-0.5 border-b border-border/70 px-2 py-2.5",
-                  isToday ? "bg-signal/10" : "bg-muted/25",
-                )}
-              >
-                <span className="text-[11px] text-muted-foreground">{CALENDAR_WEEKDAYS[idx]}</span>
-                <span
-                  className={cn(
-                    "inline-flex size-7 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums",
-                    isToday ? "bg-signal text-signal-foreground" : "text-foreground",
-                  )}
-                >
-                  {day.getDate()}
-                </span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-1.5">
-                {dayEvents.length === 0 ? (
-                  <span className="py-4 text-center text-[11px] text-muted-foreground">—</span>
-                ) : (
-                  dayEvents.map((ev) => (
-                    <EventPillButton
-                      key={ev.id}
-                      event={ev}
-                      selected={props.selectedId === ev.id}
-                      compact={props.compact}
-                      stacked
-                      onSelect={props.onSelectEvent}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {weekDays.map((day, idx) => (
+          <WeekDayColumn
+            key={day.toISOString()}
+            day={day}
+            weekdayLabel={props.text.labels.weekdays[idx]}
+            isToday={ecIsSameDay(day, props.todayDate)}
+            dayEvents={ecSortEvents(props.events.filter((ev) => ecEventCoversDay(ev, day)))}
+            selectedId={props.selectedId}
+            compact={props.compact}
+            onSelectEvent={props.onSelectEvent}
+            text={props.text}
+          />
+        ))}
       </div>
     </div>
   );
 }
-const EC_DEFAULT_DATE = new Date(2026, 4, 12);
+export const DEFAULT_EVENT_CALENDAR_LABELS: EventCalendarLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无日程",
+  region: "事件日程表",
+  today: "今天",
+  previous: "上一期",
+  next: "下一期",
+  viewGroup: "切换日程视图",
+  viewMonth: "月",
+  viewWeek: "周",
+  viewDay: "日",
+  viewAgenda: "议程",
+  createEvent: "新建日程",
+  closeDetail: "关闭日程详情",
+  allDay: "全天",
+  weekdays: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+  dayCount: (count) => `${count} 项日程`,
+  dayEmpty: "当日暂无排期。",
+  agendaEmpty: "本月暂无日程安排。",
+  more: (count) => `还有 ${count} 项日程`,
+};
 
-function splitEventCalendarProps(props: EventCalendarProps) {
-  const {
-    events,
-    size = "default",
-    showDetailPanel = true,
-    heading,
-    onCreateEvent,
-    className,
-    "aria-label": ariaLabel,
-    view: _v,
-    defaultView: _dv,
-    onViewChange: _ov,
-    date: _d,
-    defaultDate: _dd,
-    onDateChange: _od,
-    today: _t,
-    onEventClick: _oe,
-    ...rest
-  } = props;
-  return { events, size, showDetailPanel, heading, onCreateEvent, className, ariaLabel, rest };
+/** 渲染层共用的文案与格式化函数 */
+interface EventCalendarText {
+  labels: EventCalendarLabels;
+  formatDate: (date: Date, format: EventCalendarDateFormat) => string;
 }
 
-function useEventCalendarState(props: EventCalendarProps) {
-  const initialDate = props.defaultDate ?? props.events[0]?.start ?? EC_DEFAULT_DATE;
-  const [internalView, setInternalView] = useState<EventCalendarView>(props.defaultView ?? "month");
-  const [internalDate, setInternalDate] = useState<Date>(() => ecStartOfDay(initialDate));
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+const padTwo = (n: number): string => String(n).padStart(2, "0");
 
-  const activeView = props.view ?? internalView;
-  const activeDate = props.date ?? internalDate;
-  const todayDate = props.today ?? initialDate;
+/** 周一为 0 的星期序号 */
+const ecWeekdayIndex = (date: Date): number => (date.getDay() + 6) % 7;
 
-  const setView = (next: EventCalendarView) => {
-    if (props.view === undefined) setInternalView(next);
-    props.onViewChange?.(next);
+/** 默认日期格式：与运行环境地区无关的固定中文样式 */
+const createDefaultFormatDate =
+  (weekdays: EventCalendarLabels["weekdays"]) =>
+  (date: Date, format: EventCalendarDateFormat): string => {
+    const y = date.getFullYear();
+    const m = date.getMonth() + 1;
+    const d = date.getDate();
+    switch (format) {
+      case "month":
+        return `${y}年${m}月`;
+      case "day":
+        return `${y}年${m}月${d}日`;
+      case "short":
+        return `${m}月${d}日`;
+      case "badge":
+        return `${m}月${d}日 ${weekdays[ecWeekdayIndex(date)] ?? ""}`;
+      default:
+        return `${padTwo(date.getHours())}:${padTwo(date.getMinutes())}`;
+    }
   };
-  const setDate = (next: Date) => {
-    const normalized = ecStartOfDay(next);
-    if (props.date === undefined) setInternalDate(normalized);
-    props.onDateChange?.(normalized);
-  };
-  const onSelectEvent = (event: CalendarEvent) => {
-    setSelectedId((prev) => (prev === event.id ? null : event.id));
+
+const ecViewOptions = (
+  labels: EventCalendarLabels,
+): ReadonlyArray<{ id: EventCalendarView; label: string }> => [
+  { id: "month", label: labels.viewMonth },
+  { id: "week", label: labels.viewWeek },
+  { id: "day", label: labels.viewDay },
+  { id: "agenda", label: labels.viewAgenda },
+];
+
+function ecFormatTimeRange(event: EventCalendarItem, text: EventCalendarText): string {
+  if (event.allDay) return text.labels.allDay;
+  const startText = text.formatDate(event.start, "time");
+  if (!event.end) return startText;
+  return `${startText} – ${text.formatDate(event.end, "time")}`;
+}
+const EMPTY_EVENTS: EventCalendarItem[] = [];
+
+/** 受控/非受控通用状态：controlled 为 undefined 时走内部状态 */
+const useControllable = <T,>(
+  controlled: T | undefined,
+  initial: T,
+  onChange?: (next: T) => void,
+): [T, (next: T) => void] => {
+  const [inner, setInner] = useState(initial);
+  const set = useCallback(
+    (next: T) => {
+      if (controlled === undefined) setInner(next);
+      onChange?.(next);
+    },
+    [controlled, onChange],
+  );
+  return [controlled === undefined ? inner : controlled, set];
+};
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: EventCalendarProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    view: _view,
+    defaultView: _defaultView,
+    onViewChange: _onViewChange,
+    date: _date,
+    defaultDate: _defaultDate,
+    onDateChange: _onDateChange,
+    today: _today,
+    selectedEventId: _selectedEventId,
+    defaultSelectedEventId: _defaultSelectedEventId,
+    onSelectedEventChange: _onSelectedEventChange,
+    onEventClick: _onEventClick,
+    onCreateEvent: _onCreateEvent,
+    size: _size,
+    showDetailPanel: _showDetailPanel,
+    heading: _heading,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useEventCalendarState(props: EventCalendarBaseProps) {
+  const [now] = useState(() => new Date());
+  const todayDate = ecStartOfDay(props.today ?? now);
+  const [view, setView] = useControllable<EventCalendarView>(
+    props.view,
+    props.defaultView ?? "month",
+    props.onViewChange,
+  );
+  const [date, setRawDate] = useControllable<Date>(
+    props.date,
+    ecStartOfDay(props.defaultDate ?? todayDate),
+    props.onDateChange,
+  );
+  const [selectedId, setSelectedId] = useControllable<string | null>(
+    props.selectedEventId,
+    props.defaultSelectedEventId ?? null,
+    props.onSelectedEventChange,
+  );
+  const onSelectEvent = (event: EventCalendarItem) => {
+    setSelectedId(selectedId === event.id ? null : event.id);
     props.onEventClick?.(event);
   };
-  return {
-    activeView,
-    activeDate,
-    todayDate,
-    selectedId,
-    setSelectedId,
-    setView,
-    setDate,
-    onSelectEvent,
-  };
+  const setDate = (next: Date) => setRawDate(ecStartOfDay(next));
+  return { view, date, todayDate, selectedId, setSelectedId, setView, setDate, onSelectEvent };
+}
+
+function useCalendarText(props: EventCalendarBaseProps): EventCalendarText {
+  const { labels: labelsProp, formatDate } = props;
+  return useMemo(() => {
+    const labels = { ...DEFAULT_EVENT_CALENDAR_LABELS, ...labelsProp };
+    return { labels, formatDate: formatDate ?? createDefaultFormatDate(labels.weekdays) };
+  }, [labelsProp, formatDate]);
 }
 
 function EventCalendarActiveBody({
@@ -804,44 +1003,109 @@ function EventCalendarActiveBody({
   return <EventCalendarMonthView {...viewProps} />;
 }
 
-export function EventCalendar(props: EventCalendarProps) {
-  const { events, size, showDetailPanel, heading, onCreateEvent, className, ariaLabel, rest } =
-    splitEventCalendarProps(props);
-  const landmarkId = useId();
-  const state = useEventCalendarState(props);
-  const selectedEvent = showDetailPanel
-    ? (events.find((ev) => ev.id === state.selectedId) ?? null)
-    : null;
+function resolveSelectedEvent(
+  events: EventCalendarItem[],
+  selectedId: string | null,
+  showDetailPanel: boolean | undefined,
+  status: ReturnType<typeof resolveDataStatus>,
+) {
+  if (showDetailPanel === false || status !== "success") return null;
+  return events.find((ev) => ev.id === selectedId) ?? null;
+}
+
+interface EventCalendarContentProps<TSource> {
+  props: EventCalendarProps<TSource>;
+  status: ReturnType<typeof resolveDataStatus>;
+  events: EventCalendarItem[];
+  size: "default" | "compact";
+  text: EventCalendarText;
+  state: ReturnType<typeof useEventCalendarState>;
+}
+
+function EventCalendarContent<TSource>({
+  props,
+  status,
+  events,
+  size,
+  text,
+  state,
+}: EventCalendarContentProps<TSource>) {
+  const selectedEvent = resolveSelectedEvent(
+    events,
+    state.selectedId,
+    props.showDetailPanel,
+    status,
+  );
   const viewProps: EventCalendarViewProps = {
-    anchorDate: state.activeDate,
+    anchorDate: state.date,
     todayDate: state.todayDate,
     events,
     selectedId: state.selectedId,
     compact: size === "compact",
     onSelectEvent: state.onSelectEvent,
+    text,
   };
+  return (
+    <>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={text.labels}
+        skeletonRows={6}
+        className="m-4 w-auto"
+      >
+        <EventCalendarActiveBody view={state.view} viewProps={viewProps} />
+      </DataState>
+      {selectedEvent ? (
+        <EventCalendarDetailStrip
+          event={selectedEvent}
+          onClose={() => state.setSelectedId(null)}
+          text={text}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function EventCalendar<TSource = EventCalendarItem[]>(props: EventCalendarProps<TSource>) {
+  const events = useAdaptedData(props) ?? EMPTY_EVENTS;
+  const status = resolveDataStatus(props.status, events.length === 0);
+  const size = props.size ?? "default";
+  const text = useCalendarText(props);
+  const state = useEventCalendarState(props);
 
   return (
-    <section
+    <article
       data-slot="event-calendar"
-      data-view={state.activeView}
-      aria-label={ariaLabel ?? `事件日程表 ${landmarkId}`}
-      className={cn(eventCalendarShellVariants({ size }), className)}
-      {...rest}
+      data-view={state.view}
+      data-status={status}
+      aria-label={text.labels.region}
+      aria-busy={status === "loading" || undefined}
+      className={cn(eventCalendarShellVariants({ size }), props.className)}
+      {...nativeSectionProps(props)}
     >
       <EventCalendarToolbar
-        activeDate={state.activeDate}
-        activeView={state.activeView}
+        activeDate={state.date}
+        activeView={state.view}
         todayDate={state.todayDate}
-        heading={heading}
+        heading={props.heading}
         onSetDate={state.setDate}
         onSetView={state.setView}
-        onCreateEvent={onCreateEvent}
+        onCreateEvent={props.onCreateEvent}
+        text={text}
       />
-      <EventCalendarActiveBody view={state.activeView} viewProps={viewProps} />
-      {selectedEvent ? (
-        <EventCalendarDetailStrip event={selectedEvent} onClose={() => state.setSelectedId(null)} />
-      ) : null}
-    </section>
+      <EventCalendarContent
+        props={props}
+        status={status}
+        events={events}
+        size={size}
+        text={text}
+        state={state}
+      />
+    </article>
   );
 }

@@ -1,31 +1,42 @@
 import { cn } from "@matt-ui/utils";
+import type { ReactNode } from "react";
 import { PixelMark } from "./context-compaction.details.js";
-import type { ContextCompactionProps } from "./context-compaction.types.js";
-import { tokenLabel } from "./context-compaction.utils.js";
+import type { ContextEntry } from "./context-compaction.types.js";
+import type { CompactionView } from "./context-compaction.utils.js";
 import { compactionSweep, entryColors } from "./context-compaction.variants.js";
 import type { useContextCompaction } from "./use-context-compaction.js";
 
-interface MeterProps extends Pick<ContextCompactionProps, "entries" | "limit" | "title" | "model"> {
+export interface CompactionHeadingProps {
+  title: ReactNode;
+  model?: string;
+  busySize: number;
+  share?: number;
   threshold: number;
-  busy: ReadonlySet<string>;
-  state: ReturnType<typeof useContextCompaction>;
+  view: CompactionView;
 }
 
-const MeterHeading = ({ title, model, busy, threshold, share }: MeterProps & { share: number }) => (
-  <div className="flex h-5 items-center gap-2">
+export const CompactionHeading = ({
+  title,
+  model,
+  busySize,
+  share,
+  threshold,
+  view,
+}: CompactionHeadingProps) => (
+  <div data-slot="context-compaction-header" className="flex h-5 items-center gap-2">
     <span className="min-w-0 truncate font-medium">{title}</span>
     {model && (
       <span
         className={cn(
           "max-w-[40%] truncate rounded-md bg-foreground/5 px-1.5 text-xs leading-5 text-muted-foreground",
-          busy.size > 0 && "hidden @[380px]:block",
+          busySize > 0 && "hidden @[380px]:block",
         )}
       >
         {model}
       </span>
     )}
     <span className="ml-auto flex shrink-0 items-center gap-3.5 tabular-nums">
-      {busy.size > 0 && (
+      {busySize > 0 && (
         <span
           aria-hidden="true"
           className="flex items-center gap-1.5 rounded-md bg-trail/10 px-2 text-xs leading-5 text-trail-strong"
@@ -33,15 +44,26 @@ const MeterHeading = ({ title, model, busy, threshold, share }: MeterProps & { s
           <span className="inline-flex motion-safe:animate-[matt-compact-pulse_calc(var(--ui-duration-slow)*2)_infinite]">
             <PixelMark agent />
           </span>
-          Compacting {busy.size}
+          {view.labels.compactingCount(busySize)}
         </span>
       )}
-      <span className={cn("text-xs font-medium", share >= threshold && "text-warning")}>
-        {Math.round(share * 100)}%
-      </span>
+      {share !== undefined && (
+        <span className={cn("text-xs font-medium", share >= threshold && "text-warning")}>
+          {Math.round(share * 100)}%
+        </span>
+      )}
     </span>
   </div>
 );
+
+interface MeterProps {
+  entries: readonly ContextEntry[];
+  limit: number;
+  threshold: number;
+  busy: ReadonlySet<string>;
+  state: ReturnType<typeof useContextCompaction>;
+  view: CompactionView;
+}
 
 const ThresholdMark = ({ threshold }: { threshold: number }) => (
   <svg
@@ -99,29 +121,33 @@ const MeterSlices = ({
 );
 
 export const CompactionMeter = (props: MeterProps) => {
-  const { entries, limit, threshold } = props;
+  const { entries, limit, threshold, view } = props;
   const used = entries.reduce((sum, entry) => sum + entry.tokens, 0);
   const remaining = Math.max(0, limit - used);
   const value = Math.min(used, limit);
+  const usedText = view.formatValue(used);
+  const limitText = view.formatValue(limit);
   return (
-    <div className="px-4 pt-3.5 pb-2">
-      <MeterHeading {...props} share={used / limit} />
+    <div data-slot="context-compaction-meter" className="px-4 pb-2">
       <meter
         className="sr-only"
-        aria-label="Context usage"
+        aria-label={view.labels.meterAria}
         min={0}
         max={limit}
         value={value}
-        aria-valuetext={`${tokenLabel(used)} of ${tokenLabel(limit)} tokens`}
+        aria-valuetext={view.labels.meterValueText(usedText, limitText)}
       />
       <MeterSlices {...props} remaining={remaining} />
       <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs text-muted-foreground tabular-nums">
         <span>
-          <span className="font-medium text-card-foreground">{tokenLabel(used)}</span> of{" "}
-          {tokenLabel(limit)}
+          <span className="font-medium text-card-foreground">{usedText}</span>{" "}
+          {view.labels.ofLimit(limitText)}
         </span>
         <span>
-          {tokenLabel(remaining)} left · compacts at {tokenLabel(Math.round(limit * threshold))}
+          {view.labels.remainingAndThreshold(
+            view.formatValue(remaining),
+            view.formatValue(Math.round(limit * threshold)),
+          )}
         </span>
       </div>
     </div>

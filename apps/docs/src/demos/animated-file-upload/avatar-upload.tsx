@@ -3,12 +3,7 @@
 import { AnimatedFileUpload } from "@matt-ui/motion";
 import { Avatar, Button, Card, CardContent } from "@matt-ui/ui";
 import { useState } from "react";
-
-const SAMPLE_COVERS = [
-  { label: "青瓷", src: "/demos/ai-image-reveal/ceramic.jpg" },
-  { label: "海岸", src: "/demos/ai-image-reveal/coast.jpg" },
-  { label: "庭院", src: "/demos/ai-image-reveal/courtyard.jpg" },
-] as const;
+import { SAMPLE_COVERS } from "./data";
 
 export default function AnimatedFileUploadAvatarUploadDemo() {
   const [src, setSrc] = useState<string>(SAMPLE_COVERS[0].src);

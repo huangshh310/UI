@@ -47,4 +47,27 @@ describe("Alert", () => {
     await user.click(screen.getByRole("button", { name: "关闭提示" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it("非受控 defaultOpen 与受控 open：关闭只经 onOpenChange 上报", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const { rerender } = render(<Alert title="隐藏" defaultOpen={false} dismissible />);
+    expect(screen.queryByText("隐藏")).toBeNull();
+
+    rerender(<Alert title="受控提示" open onOpenChange={onOpenChange} />);
+    await user.click(screen.getByRole("button", { name: "关闭提示" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.getByText("受控提示")).toBeTruthy();
+
+    rerender(<Alert title="受控提示" open={false} onOpenChange={onOpenChange} />);
+    expect(screen.queryByText("受控提示")).toBeNull();
+  });
+
+  it("labels 覆盖关闭按钮名称，原生属性透传到根节点", () => {
+    render(
+      <Alert title="Notice" id="maintenance" dismissible labels={{ dismiss: "Dismiss notice" }} />,
+    );
+    expect(screen.getByRole("button", { name: "Dismiss notice" })).toBeTruthy();
+    expect(document.getElementById("maintenance")?.getAttribute("data-slot")).toBe("alert");
+  });
 });

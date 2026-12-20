@@ -11,14 +11,13 @@ import {
   type RefObject,
 } from "react";
 import {
-  fanoutAnnouncement,
   fanoutColumns,
   fanoutNextIndex,
   fanoutProgressStep,
   fanoutTipPlacement,
   type FanoutTipPlacement,
 } from "./fan-out-grid.model.js";
-import type { FanoutTask } from "./fan-out-grid.types.js";
+import type { FanoutGridLabels, FanoutTask } from "./fan-out-grid.types.js";
 
 const FANOUT_ACTIVATION_KEYS: readonly string[] = ["Enter", " ", "Spacebar"];
 
@@ -39,39 +38,58 @@ export interface FanoutGridKeyboard {
   handleGridBlur: (event: FocusEvent<HTMLDivElement>) => void;
 }
 
-export function useFanoutSelection(
+export interface FanoutSelectionOptions {
+  tasks: readonly FanoutTask[];
+  selectedTaskId?: string | null;
+  defaultSelectedTaskId?: string | null;
+  onSelect?: (task: FanoutTask | null) => void;
+  gridRef: RefObject<HTMLDivElement | null>;
+}
+
+function resolveActiveTask(
   tasks: readonly FanoutTask[],
-  onSelect: ((task: FanoutTask | null) => void) | undefined,
-  gridRef: RefObject<HTMLDivElement | null>,
-): FanoutGridSelection {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [pinned, setPinned] = useState(false);
-  const found = activeId === null ? -1 : tasks.findIndex((task) => task.id === activeId);
+  pinnedId: string | null,
+  hoverId: string | null,
+) {
+  const effectiveId = pinnedId ?? hoverId;
+  const found = effectiveId === null ? -1 : tasks.findIndex((task) => task.id === effectiveId);
   const activeIndex = found >= 0 ? found : null;
   const activeTask = found >= 0 ? tasks[found] : undefined;
-  const isPinned = pinned && activeTask !== undefined;
-  const setActiveIndex = (index: number | null) => {
-    setActiveId(index === null ? null : (tasks[index]?.id ?? null));
+  return { activeIndex, activeTask, isPinned: pinnedId !== null && activeTask !== undefined };
+}
+
+export function useFanoutSelection({
+  tasks,
+  selectedTaskId,
+  defaultSelectedTaskId = null,
+  onSelect,
+  gridRef,
+}: FanoutSelectionOptions): FanoutGridSelection {
+  const [hoverId, setHoverId] = useState<string | null>(defaultSelectedTaskId);
+  const [innerPinned, setInnerPinned] = useState(defaultSelectedTaskId !== null);
+  const controlled = selectedTaskId !== undefined;
+  const pinnedId = controlled ? selectedTaskId : innerPinned ? hoverId : null;
+  const { activeIndex, activeTask, isPinned } = resolveActiveTask(tasks, pinnedId, hoverId);
+
+  const setActiveIndex = (index: number | null) =>
+    setHoverId(index === null ? null : (tasks[index]?.id ?? null));
+  const setPinned = (value: boolean) => {
+    if (!controlled) setInnerPinned(value);
   };
   const onHover = (index: number) => {
-    if (!isPinned && tasks[index]) setActiveId(tasks[index].id);
+    if (!isPinned && tasks[index]) setHoverId(tasks[index].id);
   };
   const onLeave = (index: number) => {
-    if (!isPinned && activeIndex === index) setActiveId(null);
+    if (!isPinned && activeIndex === index) setHoverId(null);
   };
   const onClickCell = (index: number) => {
     gridRef.current?.focus({ preventScroll: true });
     const task = tasks[index];
     if (!task) return;
-    if (isPinned && activeIndex === index) {
-      setActiveId(null);
-      setPinned(false);
-      onSelect?.(null);
-      return;
-    }
-    setActiveId(task.id);
-    setPinned(true);
-    onSelect?.(task);
+    const unpin = isPinned && activeIndex === index;
+    setHoverId(unpin ? null : task.id);
+    setPinned(!unpin);
+    onSelect?.(unpin ? null : task);
   };
   return {
     activeIndex,
@@ -129,8 +147,10 @@ export function useFanoutAnnouncement(
   tasks: readonly FanoutTask[],
   done: number,
   failed: number,
+  labels: FanoutGridLabels,
 ): string {
-  const [announcement, setAnnouncement] = useState(() => fanoutAnnouncement(tasks, done, failed));
+  const format = labels.progressAnnouncement;
+  const [announcement, setAnnouncement] = useState(() => format(done, tasks.length, failed));
   const stepRef = useRef(fanoutProgressStep(tasks, done));
   const finishedRef = useRef(tasks.length > 0 && done === tasks.length);
   const countRef = useRef(tasks.length);
@@ -150,9 +170,9 @@ export function useFanoutAnnouncement(
       stepRef.current = step;
       finishedRef.current = finished;
       // oxlint-disable-next-line react/set-state-in-effect -- 进度播报按 10% 步进节流，需要跨渲染保留上一档位
-      setAnnouncement(fanoutAnnouncement(tasks, done, failed));
+      setAnnouncement(format(done, tasks.length, failed));
     }
-  }, [tasks, done, failed]);
+  }, [tasks, done, failed, format]);
   return announcement;
 }
 
@@ -195,13 +215,21 @@ export function useFanoutPlacement(
 
 export function useFanoutInteraction(
   tasks: readonly FanoutTask[],
+  selectedTaskId: string | null | undefined,
+  defaultSelectedTaskId: string | null | undefined,
   onSelect: ((task: FanoutTask | null) => void) | undefined,
 ) {
   const gridRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const refs = { gridRef, panelRef, tipRef };
-  const selection = useFanoutSelection(tasks, onSelect, gridRef);
+  const selection = useFanoutSelection({
+    tasks,
+    selectedTaskId,
+    defaultSelectedTaskId,
+    onSelect,
+    gridRef,
+  });
   const keyboard = useFanoutKeyboard(tasks, selection, onSelect, gridRef);
   const placement = useFanoutPlacement(selection, refs);
   return { selection, keyboard, placement, gridRef, panelRef, tipRef };

@@ -24,6 +24,21 @@ describe("Tabs", () => {
     expect(screen.getByText("Token 面板内容")).toBeTruthy();
   });
 
+  it("受控模式只回调目标值，由使用者回写 value", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(val: string) => void>();
+    const { rerender } = render(
+      <Tabs items={ITEMS} value="overview" onValueChange={onValueChange} />,
+    );
+
+    await user.click(screen.getByRole("tab", { name: /Token/ }));
+    expect(onValueChange).toHaveBeenLastCalledWith("tokens");
+    expect(screen.getByRole("tab", { name: "概览" }).getAttribute("aria-selected")).toBe("true");
+
+    rerender(<Tabs items={ITEMS} value="tokens" onValueChange={onValueChange} />);
+    expect(screen.getByRole("tab", { name: /Token/ }).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("支持 line / enclosed / card 变体、尺寸规格与等宽分布", () => {
     const { container } = render(
       <Tabs items={ITEMS} variant="enclosed" size="lg" fullWidth defaultValue="overview" />,

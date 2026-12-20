@@ -13,6 +13,7 @@ import { cn } from "@matt-ui/utils";
 import { buildDitherFrames } from "./dither-frames.js";
 import type { DitherLoaderProps } from "./dither-loader.types.js";
 import {
+  DEFAULT_DITHER_LOADER_LABELS,
   DITHER_GRID,
   DITHER_LOADER_STYLE_TEXT,
   DITHER_LOADER_TONE_CLASS,
@@ -24,7 +25,7 @@ const FRAMES = buildDitherFrames();
 export const DitherLoader = ({
   size = 20,
   tone = "muted",
-  label = "加载中",
+  labels,
   className,
   ...props
 }: DitherLoaderProps) => (
@@ -36,7 +37,7 @@ export const DitherLoader = ({
     <svg
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- output 语义是计算结果而非加载状态，spinner 的加载语义必须由 role=status 表达
       role="status"
-      aria-label={label}
+      aria-label={labels?.loading ?? DEFAULT_DITHER_LOADER_LABELS.loading}
       width={size}
       height={size}
       viewBox={`0 0 ${DITHER_GRID} ${DITHER_GRID}`}

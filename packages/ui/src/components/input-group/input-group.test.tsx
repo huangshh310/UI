@@ -2,8 +2,9 @@
  * InputGroup 的行为规约。
  * 只覆盖组件自己做出的行为决定；视觉细节与真实浏览器渲染由展示站端到端测试覆盖。
  */
-import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   InputGroup,
   InputGroupAddon,
@@ -119,5 +120,44 @@ describe("InputGroup", () => {
     expect(button?.getAttribute("type")).toBe("button");
     expect(button?.getAttribute("data-size")).toBe("xs");
     expect(button?.className).toContain("h-6");
+  });
+
+  it("组内控件支持受控值：输入只经 onValueChange 回传", async () => {
+    const onValueChange = vi.fn<(value: string) => void>();
+    render(
+      <InputGroup>
+        <InputGroupInput aria-label="关键词" value="ui" onValueChange={onValueChange} />
+      </InputGroup>,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("关键词");
+
+    await userEvent.type(input, "x");
+
+    expect(onValueChange).toHaveBeenLastCalledWith("uix");
+    expect(input.value).toBe("ui");
+  });
+
+  it("控件禁用、必填与错误属性原样透传，外壳与附加区按控件状态呈现", () => {
+    const { container } = render(
+      <InputGroup>
+        <InputGroupAddon>
+          <InputGroupText>https://</InputGroupText>
+        </InputGroupAddon>
+        <InputGroupInput aria-label="域名" disabled required aria-invalid />
+      </InputGroup>,
+    );
+    const input = screen.getByLabelText<HTMLInputElement>("域名");
+    expect(input.disabled).toBe(true);
+    expect(input.required).toBe(true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+
+    const group = container.querySelector('[data-slot="input-group"]');
+    expect(group?.className).toContain(
+      "has-[[data-slot=input-group-control]:disabled]:cursor-not-allowed",
+    );
+    const addon = container.querySelector('[data-slot="input-group-addon"]');
+    expect(addon?.className).toContain(
+      "group-has-[[data-slot=input-group-control]:disabled]/input-group:opacity-50",
+    );
   });
 });

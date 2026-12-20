@@ -3,4 +3,6 @@
  */
 import { EmptyStateFloat } from "@matt-ui/ui/catalog";
 
-export const EmptyStateFloatBasic = () => <EmptyStateFloat fit />;
+const EmptyStateFloatBasic = () => <EmptyStateFloat fit />;
+
+export default EmptyStateFloatBasic;

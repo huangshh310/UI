@@ -1,15 +1,10 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Copy, CornerDownRight, Play, RotateCcw, X } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AgentPixelMark } from "./run-controls.composer.js";
-import {
-  countUnits,
-  formatElapsed,
-  splitAnswerWithSteers,
-  statusLabelText,
-} from "./run-controls.helpers.js";
-import type { RunAgent, RunStatus, RunSteer } from "./run-controls.types.js";
+import { countUnits, splitAnswerWithSteers, statusLabelText } from "./run-controls.helpers.js";
+import type { RunAgent, RunControlsLabels, RunStatus, RunSteer } from "./run-controls.types.js";
 import { rcGhostBtn, rcPrimaryBtn, rcStage } from "./run-controls.variants.js";
 
 function ThinkingDots({ reduced }: { reduced: boolean }) {
@@ -76,30 +71,41 @@ function AnswerBody({
   );
 }
 
-function CopyAnswerBtn({ answer }: { answer: string }) {
+function CopyAnswerBtn({
+  answer,
+  labels,
+  onCopy,
+}: {
+  answer: string;
+  labels: RunControlsLabels;
+  onCopy?: (answer: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
     void navigator.clipboard.writeText(answer).then(() => {
       setCopied(true);
+      onCopy?.(answer);
       window.setTimeout(() => setCopied(false), 1500);
     });
   };
   return (
     <button type="button" onClick={handleCopy} className={rcGhostBtn}>
       {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-      <span>{copied ? "已复制" : "复制"}</span>
+      <span>{copied ? labels.copied : labels.copy}</span>
     </button>
   );
 }
 
-function StoppedFooter(props: {
-  status: "stopped" | "error";
-  answer: string;
+interface FooterActionProps {
+  labels: RunControlsLabels;
   onResume?: () => void;
   onRetry?: () => void;
   onDismiss?: () => void;
-}) {
+}
+
+function StoppedFooter(props: FooterActionProps & { status: "stopped" | "error"; answer: string }) {
+  const { labels } = props;
   const count = countUnits(props.answer);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -109,25 +115,25 @@ function StoppedFooter(props: {
           props.status === "error" ? "text-destructive" : "text-muted-foreground",
         )}
       >
-        {props.status === "error" ? `运行中断 · 已输出 ${count} 词` : `已停止 · 共 ${count} 词`}
+        {props.status === "error" ? labels.errorSummary(count) : labels.stoppedSummary(count)}
       </span>
       <div className="flex items-center gap-1">
         {props.onResume && (
           <button type="button" onClick={props.onResume} className={rcPrimaryBtn}>
             <Play size={11} aria-hidden="true" />
-            <span>继续</span>
+            <span>{labels.resume}</span>
           </button>
         )}
         {props.onRetry && (
           <button type="button" onClick={props.onRetry} className={rcGhostBtn}>
             <RotateCcw size={12} aria-hidden="true" />
-            <span>重试</span>
+            <span>{labels.retry}</span>
           </button>
         )}
         {props.onDismiss && (
           <button type="button" onClick={props.onDismiss} className={rcGhostBtn}>
             <X size={12} aria-hidden="true" />
-            <span>清除</span>
+            <span>{labels.dismiss}</span>
           </button>
         )}
       </div>
@@ -135,14 +141,16 @@ function StoppedFooter(props: {
   );
 }
 
-function StageFooter(props: {
-  status: RunStatus;
-  answer: string;
-  took?: number;
-  onResume?: () => void;
-  onRetry?: () => void;
-  onDismiss?: () => void;
-}) {
+function StageFooter(
+  props: FooterActionProps & {
+    status: RunStatus;
+    answer: string;
+    took?: number;
+    formatElapsed: (seconds: number) => string;
+    onCopy?: (answer: string) => void;
+  },
+) {
+  const { labels } = props;
   if (props.status === "running") {
     return (
       <div className="flex items-center justify-between gap-2 pt-2 text-xs text-muted-foreground">
@@ -150,7 +158,7 @@ function StageFooter(props: {
           <kbd className="rounded-[5px] bg-muted px-1.5 py-0.5 font-sans text-[11px] leading-none font-medium text-card-foreground ring-1 ring-border">
             Esc
           </kbd>
-          <span>停止运行</span>
+          <span>{labels.escStop}</span>
         </span>
       </div>
     );
@@ -158,36 +166,79 @@ function StageFooter(props: {
   if (props.status === "stopped" || props.status === "error") {
     return <StoppedFooter {...props} status={props.status} />;
   }
-  if (props.status === "done") {
-    return (
-      <div className="flex items-center justify-between gap-2 pt-2">
-        <span className="text-xs text-muted-foreground">
-          {props.took !== undefined ? `完成 · 耗时 ${formatElapsed(props.took)}` : "已完成"}
-        </span>
-        <div className="flex items-center gap-1">
-          {props.answer && <CopyAnswerBtn answer={props.answer} />}
-          {props.onRetry && (
-            <button type="button" onClick={props.onRetry} className={rcGhostBtn}>
-              <RotateCcw size={12} aria-hidden="true" />
-              <span>重试</span>
-            </button>
-          )}
-        </div>
+  if (props.status !== "done") return null;
+  return (
+    <div className="flex items-center justify-between gap-2 pt-2">
+      <span className="text-xs text-muted-foreground">
+        {props.took !== undefined ? labels.doneTook(props.formatElapsed(props.took)) : labels.done}
+      </span>
+      <div className="flex items-center gap-1">
+        {props.answer && (
+          <CopyAnswerBtn answer={props.answer} labels={labels} onCopy={props.onCopy} />
+        )}
+        {props.onRetry && (
+          <button type="button" onClick={props.onRetry} className={rcGhostBtn}>
+            <RotateCcw size={12} aria-hidden="true" />
+            <span>{labels.retry}</span>
+          </button>
+        )}
       </div>
-    );
-  }
-  return null;
+    </div>
+  );
 }
 
-function ConversationTurn(props: {
-  agent: RunAgent;
+interface StageProps {
+  agent?: RunAgent;
   prompt?: string;
   answer: string;
   status: RunStatus;
+  error?: ReactNode;
   steers?: readonly RunSteer[];
+  took?: number;
   reduced: boolean;
+  formatElapsed: (seconds: number) => string;
+  labels: RunControlsLabels;
+  onResume?: () => void;
+  onRetry?: () => void;
+  onDismiss?: () => void;
+  onCopy?: (answer: string) => void;
+}
+
+function AgentHeaderRow({
+  agent,
+  status,
+  hasAnswer,
+  reduced,
+  labels,
+}: {
+  agent?: RunAgent;
+  status: RunStatus;
+  hasAnswer: boolean;
+  reduced: boolean;
+  labels: RunControlsLabels;
 }) {
-  const { agent, prompt, answer, status } = props;
+  return (
+    <div className="flex items-center gap-2">
+      {agent && (
+        <>
+          <AgentPixelMark agentId={agent.id} busy={status === "running"} reduced={reduced} />
+          <span
+            title={agent.name}
+            className="max-w-[65%] truncate text-[13px] font-semibold text-card-foreground"
+          >
+            {agent.name}
+          </span>
+        </>
+      )}
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {statusLabelText(status, hasAnswer, labels)}
+      </span>
+    </div>
+  );
+}
+
+function ConversationTurn(props: StageProps) {
+  const { agent, prompt, answer, status, error, labels } = props;
   return (
     <>
       {prompt && (
@@ -198,61 +249,57 @@ function ConversationTurn(props: {
         </div>
       )}
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <AgentPixelMark agentId={agent.id} busy={status === "running"} reduced={props.reduced} />
-          <span
-            title={agent.name}
-            className="max-w-[65%] truncate text-[13px] font-semibold text-card-foreground"
-          >
-            {agent.name}
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {statusLabelText(status, Boolean(answer))}
-          </span>
-        </div>
+        <AgentHeaderRow
+          agent={agent}
+          status={status}
+          hasAnswer={Boolean(answer)}
+          reduced={props.reduced}
+          labels={labels}
+        />
         <AnswerBody answer={answer} steers={props.steers} status={status} reduced={props.reduced} />
+        {status === "error" && error && (
+          <p
+            role="alert"
+            data-slot="run-controls-error"
+            className="m-0 rounded-lg border border-solid border-destructive/35 bg-destructive/[0.06] px-3 py-2 text-xs text-destructive"
+          >
+            {error}
+          </p>
+        )}
       </div>
     </>
   );
 }
 
-function IdleStage({ agent, reduced }: { agent: RunAgent; reduced: boolean }) {
-  return (
-    <div className={cn(rcStage, "items-center justify-center text-center")}>
-      <div className="flex max-w-[20rem] flex-col items-center gap-2.5">
-        <AgentPixelMark agentId={agent.id} busy={false} size={18} reduced={reduced} />
-        <p className="m-0 text-[13px] leading-5 text-muted-foreground">
-          向 {agent.name} 提问 — 执行途中可随时纠偏、排队或停止。
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export function ConversationStage(props: {
-  agent: RunAgent;
-  prompt?: string;
-  answer: string;
-  status: RunStatus;
-  steers?: readonly RunSteer[];
-  took?: number;
-  reduced: boolean;
-  onResume?: () => void;
-  onRetry?: () => void;
-  onDismiss?: () => void;
-}) {
+export function ConversationStage(props: StageProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { agent, prompt, answer, status } = props;
+  const { agent, prompt, answer, status, labels } = props;
 
   useEffect(() => {
     const el = scrollRef.current;
     if (el && status === "running" && answer.length >= 0) el.scrollTop = el.scrollHeight;
   }, [answer, status]);
 
-  if (!prompt && status === "idle") return <IdleStage agent={agent} reduced={props.reduced} />;
+  if (!prompt && status === "idle") {
+    return (
+      <div
+        data-slot="run-controls-stage"
+        className={cn(rcStage, "items-center justify-center text-center")}
+      >
+        <div className="flex max-w-[20rem] flex-col items-center gap-2.5">
+          {agent && (
+            <AgentPixelMark agentId={agent.id} busy={false} size={18} reduced={props.reduced} />
+          )}
+          <p className="m-0 text-[13px] leading-5 text-muted-foreground">
+            {labels.idleHint(agent?.name)}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={rcStage}>
+    <div data-slot="run-controls-stage" className={rcStage}>
       <div
         ref={scrollRef}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 固定高度对话滚动区需支持键盘聚焦滚动
@@ -261,14 +308,7 @@ export function ConversationStage(props: {
       >
         <ConversationTurn {...props} />
       </div>
-      <StageFooter
-        status={status}
-        answer={answer}
-        took={props.took}
-        onResume={props.onResume}
-        onRetry={props.onRetry}
-        onDismiss={props.onDismiss}
-      />
+      <StageFooter {...props} />
     </div>
   );
 }

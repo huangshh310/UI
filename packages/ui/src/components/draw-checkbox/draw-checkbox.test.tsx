@@ -103,4 +103,22 @@ describe("DrawCheckbox", () => {
     expect(box.getAttribute("aria-invalid")).toBe("true");
     expect(box.getAttribute("aria-describedby")).toBe(alert.id);
   });
+
+  it("defaultChecked 非受控初始勾选，readOnly 时不响应点击，style 透传到整行", async () => {
+    const onCheckedChange = vi.fn<(checked: boolean) => void>();
+    render(
+      <>
+        <DrawCheckbox label="默认开启" defaultChecked style={{ maxWidth: 280 }} />
+        <DrawCheckbox label="只读项" checked readOnly onCheckedChange={onCheckedChange} />
+      </>,
+    );
+
+    const box = screen.getByRole("checkbox", { name: "默认开启" });
+    expect(box.getAttribute("aria-checked")).toBe("true");
+    const row = box.closest('[data-slot="draw-checkbox-item"]') as HTMLElement;
+    expect(row.style.maxWidth).toBe("280px");
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "只读项" }));
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
 });

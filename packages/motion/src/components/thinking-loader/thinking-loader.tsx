@@ -2,11 +2,11 @@
 
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { DEFAULT_THINKING_LOADER_LABELS } from "./thinking-loader.model.js";
 import type { ThinkingLoaderProps } from "./thinking-loader.types.js";
 import { tlRoot, tlSurfaceMap } from "./thinking-loader.variants.js";
 
-const DEFAULT_PHASES = ["思考中", "检索资料", "阅读来源", "生成回复"] as const;
 const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
 
 function subscribeMotion(listener: () => void) {
@@ -100,16 +100,9 @@ function DoneCheck({
   );
 }
 
-function usePhaseClock(
-  phases: readonly string[],
-  interval: number,
-  controlledPhase: number | undefined,
-  loop: boolean,
-  done: boolean,
-) {
-  const [idx, setIdx] = useState(0);
+/** 从挂载起计时到 done 为止的思考耗时（秒） */
+function useElapsedSeconds(done: boolean) {
   const [elapsedSec, setElapsedSec] = useState(1);
-
   useEffect(() => {
     if (done) return;
     const started = Date.now();
@@ -118,30 +111,41 @@ function usePhaseClock(
     }, 500);
     return () => window.clearInterval(tick);
   }, [done]);
-
-  useEffect(() => {
-    if (done || controlledPhase !== undefined || phases.length <= 1) return;
-    const ms = Math.max(200, interval);
-    const timer = window.setInterval(() => {
-      setIdx((prev) => (prev + 1 >= phases.length ? (loop ? 0 : prev) : prev + 1));
-    }, ms);
-    return () => window.clearInterval(timer);
-  }, [done, controlledPhase, interval, loop, phases.length]);
-
-  const rawIdx = controlledPhase ?? idx;
-  const safeIndex = Math.max(0, Math.min(phases.length - 1, rawIdx));
-  return { activePhase: phases[safeIndex] ?? "", elapsedSec };
+  return elapsedSec;
 }
 
-function resolveDisplayLabel(
-  done: boolean,
-  activePhase: string,
-  elapsedSec: number,
-  doneLabel?: string | ((seconds: number) => string),
-): string {
-  if (!done) return activePhase;
-  if (typeof doneLabel === "function") return doneLabel(elapsedSec);
-  return doneLabel ?? `已思考 ${elapsedSec} 秒`;
+const nextPhase = (current: number, count: number, loop: boolean) => {
+  if (current + 1 < count) return current + 1;
+  return loop ? 0 : current;
+};
+
+/** 阶段的受控 / 非受控合一：定时推进时非受控写入内部状态，并上报 onPhaseChange */
+function usePhaseClock(raw: ThinkingLoaderProps, phases: readonly string[], opts: LoaderOpts) {
+  const [inner, setInner] = useState(raw.defaultPhase ?? 0);
+  const current = raw.phase ?? inner;
+  const latest = useRef({ current, raw });
+  useEffect(() => {
+    latest.current = { current, raw };
+  });
+  const { done, interval, loop } = opts;
+
+  useEffect(() => {
+    if (done || phases.length <= 1) return;
+    const timer = window.setInterval(
+      () => {
+        const { current: from, raw: props } = latest.current;
+        const next = nextPhase(from, phases.length, loop);
+        if (next === from) return;
+        if (props.phase === undefined) setInner(next);
+        props.onPhaseChange?.(next);
+      },
+      Math.max(200, interval),
+    );
+    return () => window.clearInterval(timer);
+  }, [done, interval, loop, phases.length]);
+
+  const safeIndex = Math.max(0, Math.min(phases.length - 1, current));
+  return phases[safeIndex] ?? "";
 }
 
 function AnimatedPhaseText({
@@ -154,7 +158,10 @@ function AnimatedPhaseText({
   reduced: boolean;
 }) {
   return (
-    <span className="relative inline-flex min-w-0 items-center overflow-hidden">
+    <span
+      data-slot="thinking-loader-text"
+      className="relative inline-flex min-w-0 items-center overflow-hidden"
+    >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={label}
@@ -193,9 +200,12 @@ function stripLoaderProps(raw: ThinkingLoaderProps) {
     phases: _p,
     interval: _i,
     phase: _ph,
+    defaultPhase: _dph,
+    onPhaseChange: _oph,
     loop: _l,
     done: _d,
-    doneLabel: _dl,
+    elapsedSeconds: _es,
+    labels: _lb,
     size: _sz,
     variant: _v,
     surface: _sf,
@@ -210,7 +220,6 @@ function resolveLoaderOpts(raw: ThinkingLoaderProps) {
   const variant = raw.variant ?? "pill";
   const size = raw.size ?? "md";
   return {
-    phases: raw.phases?.length ? raw.phases : DEFAULT_PHASES,
     done: raw.done ?? false,
     interval: raw.interval ?? 2200,
     loop: raw.loop ?? false,
@@ -221,17 +230,19 @@ function resolveLoaderOpts(raw: ThinkingLoaderProps) {
   };
 }
 
+type LoaderOpts = ReturnType<typeof resolveLoaderOpts>;
+
 export function ThinkingLoader(raw: ThinkingLoaderProps) {
   const reduced = useReducedMotionPref();
   const opts = resolveLoaderOpts(raw);
-  const { activePhase, elapsedSec } = usePhaseClock(
-    opts.phases,
-    opts.interval,
-    raw.phase,
-    opts.loop,
-    opts.done,
+  const labels = useMemo(
+    () => ({ ...DEFAULT_THINKING_LOADER_LABELS, ...raw.labels }),
+    [raw.labels],
   );
-  const label = resolveDisplayLabel(opts.done, activePhase, elapsedSec, raw.doneLabel);
+  const phases = raw.phases?.length ? raw.phases : labels.phases;
+  const activePhase = usePhaseClock(raw, phases, opts);
+  const measured = useElapsedSeconds(opts.done);
+  const label = opts.done ? labels.done(raw.elapsedSeconds ?? measured) : activePhase;
 
   return (
     <output

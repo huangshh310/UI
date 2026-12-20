@@ -19,14 +19,16 @@ export const ApprovalCountdownBadge = ({
   remaining,
   expired,
   hovered,
+  expiredLabel,
 }: {
   countdown?: number;
   remaining: number;
   expired: boolean;
   hovered: boolean;
+  expiredLabel: string;
 }) => {
   if (countdown === undefined) return null;
-  if (expired) return <ExpiredChip />;
+  if (expired) return <ExpiredChip label={expiredLabel} />;
   return <CountdownChip remaining={remaining} total={countdown} paused={hovered} />;
 };
 
@@ -53,6 +55,7 @@ const ApprovalPendingCard = ({
         description={cfg.description}
         agentName={props.agentName}
         riskLevel={cfg.riskLevel}
+        riskLabel={cfg.labels.risk(cfg.riskLevel)}
         compact={compact}
         countdown={countdown}
       />
@@ -62,6 +65,8 @@ const ApprovalPendingCard = ({
         riskLevel={cfg.riskLevel}
         compact={compact}
         disabled={disabled}
+        loading={cfg.loading}
+        labels={cfg.labels}
         onReject={state.reject}
         onApprove={state.approve}
       />
@@ -127,6 +132,7 @@ const DecisionRow = ({ props, cfg, state, selectedLabel, decisionRef }: Approval
       optionLabel={selectedLabel}
       allowReset={cfg.allowReset}
       disabled={cfg.disabled}
+      labels={cfg.labels}
       onReset={state.reset}
     />
   </div>

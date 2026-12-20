@@ -3,6 +3,12 @@
  * 动画时序常量同时服务 CSS 过渡与 JS 调度，两处必须保持一致。
  */
 import { cva } from "class-variance-authority";
+import type { WorkTickerLabels } from "./work-ticker.types.js";
+
+/** WorkTicker 默认文案 */
+export const DEFAULT_WORK_TICKER_LABELS: WorkTickerLabels = {
+  empty: "",
+};
 
 /** 滚动轮换动画时长（毫秒）：旧行向上滑出、新行自下方滑入 */
 export const WORK_TICKER_TICK_MS = 340;

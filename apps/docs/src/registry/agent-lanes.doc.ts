@@ -1,96 +1,194 @@
-import { AgentLanesBasic } from "@/demos/agent-lanes/basic";
 import type { ComponentDoc } from "./registry.types";
+
 export const AGENT_LANES_DOC: ComponentDoc = {
   slug: "agent-lanes",
   name: "Agent Lanes",
   category: "ai",
   registryName: "agent-lanes",
-  description: "在共享时间轴上查看多个智能体的并行任务、交接和审批。",
-  dependencies: ["@base-ui/react", "lucide-react", "motion", "clsx", "tailwind-merge"],
+  description:
+    "在共享时间轴上查看多个智能体的并行任务、交接和审批。通过 data 与 adapter 接入外部任务流，支持加载/空/错误态，审批与打开动作完全交由使用者回调处理。",
   createdAt: "2026-12-13",
-  usage: `import { AgentLanes, type LaneAgent, type LaneTask } from "@/components/ui/agent-lanes";
+  usage: `import { AgentLanes, type AgentLanesData } from "@/components/ui/agent-lanes";
 
-const agents: LaneAgent[] = [
-  { id: "research", name: "调研助手" },
-  { id: "writer", name: "文案助手" },
-];
-const tasks: LaneTask[] = [
-  { id: "survey", agentId: "research", title: "竞品调研", start: 0, end: 600000, status: "done", handoffTo: "draft" },
-  { id: "draft", agentId: "writer", title: "更新文案", start: 660000, status: "waiting", ask: "发布新文案？" },
-];
+interface ScheduleResponse {
+  runners: { id: string; name: string }[];
+  jobs: { id: string; runnerId: string; title: string; status: "done" | "running" | "waiting" | "failed"; start: number; end?: number }[];
+}
 
-export function Demo() {
-  return <AgentLanes agents={agents} tasks={tasks} now={1800000} />;
+const toLanesData = (res: ScheduleResponse): AgentLanesData => ({
+  agents: res.runners,
+  tasks: res.jobs.map((job) => ({
+    id: job.id,
+    agentId: job.runnerId,
+    title: job.title,
+    status: job.status,
+    start: job.start,
+    end: job.end,
+  })),
+});
+
+export function LanesPanel({ response, isLoading, error, refetch }: {
+  response?: ScheduleResponse;
+  isLoading: boolean;
+  error?: string;
+  refetch: () => void;
+}) {
+  return (
+    <AgentLanes
+      title="智能体时间轴"
+      data={response}
+      adapter={toLanesData}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={refetch}
+      onApprove={(task) => approveTask(task.id)}
+      onReject={(task) => rejectTask(task.id)}
+      onOpen={(task) => openTaskDetail(task.id)}
+    />
+  );
 }`,
   specimens: [
     {
       slug: "basic",
       name: "定价页上线协作",
       description:
-        "示例加速回放最近 30 分钟的任务。悬停查看摘要，点击运维助手的待确认任务模拟批准或拒绝。虚线表示任务交接。",
+        "加速回放最近 30 分钟的任务。悬停查看摘要，点击运维助手的待确认任务经回调批准或拒绝，虚线表示跨泳道交接。",
       file: "agent-lanes/basic.tsx",
-      Demo: AgentLanesBasic,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description: "status 驱动加载骨架、空态与错误态，顶部标题栏与时间窗口标签始终可见。",
+      file: "agent-lanes/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入自有调度接口",
+      description:
+        "data 接收原始调度响应并经 adapter 转换，演示 formatValue、labels 覆盖与审批/打开事件回调。",
+      file: "agent-lanes/adapter.tsx",
+      directory: false,
     },
   ],
   api: [
     {
-      name: "agents",
-      type: "readonly LaneAgent[]",
-      defaultValue: "必填",
-      description: "每项提供唯一 id、name，model 与 avatar 可选。每个智能体占一行。",
+      name: "data",
+      type: "AgentLanesData | TSource",
+      defaultValue: "—",
+      description: "泳道数据（包含 agents 与 tasks）或原始数据源；缺省或无智能体时进入空态。",
     },
     {
-      name: "tasks",
-      type: "readonly LaneTask[]",
-      defaultValue: "必填",
-      description:
-        "每项提供唯一 id、agentId、title、status 和开始时间 start。end 省略时延伸至当前时刻。时间单位为毫秒。",
+      name: "adapter",
+      type: "(source: TSource) => AgentLanesData",
+      defaultValue: "—",
+      description: "将自有接口结构转换为 AgentLanesData。",
     },
     {
       name: "status",
-      type: "'done' | 'running' | 'waiting' | 'failed'",
-      defaultValue: "必填",
-      description: "任务状态：已完成、运行中、待确认或失败。",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时按数据是否为空推导。",
     },
     {
-      name: "handoffTo",
-      type: "string",
-      defaultValue: "省略",
-      description: "目标任务 id，也可传目标智能体 id 来连接后续首个任务。",
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误态展示的错误信息。",
     },
     {
-      name: "ask / summary / tools",
-      type: "string / string | string[] / ReactNode[]",
-      defaultValue: "省略",
-      description: "审批问题、任务摘要和工具图标。",
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
     },
     {
-      name: "now / span",
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态卡片",
+      description: "替换默认空态。",
+    },
+    {
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
+    },
+    {
+      name: "title",
+      type: "ReactNode",
+      defaultValue: '"智能体"',
+      description: "顶部栏标题，在非成功态保持可见。",
+    },
+    {
+      name: "span",
       type: "number",
-      defaultValue: "系统时间 / 1800000",
-      description: "当前时间与可见时间范围，单位毫秒。不传 now 时每秒刷新。",
+      defaultValue: "1800000",
+      description: "可见时间窗口范围（毫秒）。",
     },
     {
-      name: "onApprove / onReject",
+      name: "now",
+      type: "number",
+      defaultValue: "系统时间",
+      description: "当前时间参照（毫秒）；省略时每秒刷新。",
+    },
+    {
+      name: "openTaskId",
+      type: "string | null",
+      defaultValue: "—",
+      description: "受控的当前展开任务浮层 id。",
+    },
+    {
+      name: "defaultOpenTaskId",
+      type: "string | null",
+      defaultValue: "null",
+      description: "非受控的初始展开任务浮层 id。",
+    },
+    {
+      name: "formatValue",
+      type: "(ms: number) => string",
+      defaultValue: "按秒/分钟格式",
+      description: "覆盖任务耗时与时间窗口时长格式化。",
+    },
+    {
+      name: "labels",
+      type: "Partial<AgentLanesLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖状态、按钮、时间轴刻度与无障碍文案。",
+    },
+    {
+      name: "onRetry",
+      type: "() => void",
+      defaultValue: "—",
+      description: "提供时错误态渲染重试按钮。",
+    },
+    {
+      name: "onOpenTaskIdChange",
+      type: "(taskId: string | null) => void",
+      defaultValue: "—",
+      description: "任务浮层打开或关闭时触发。",
+    },
+    {
+      name: "onApprove",
       type: "(task: LaneTask) => void",
-      defaultValue: "省略",
-      description: "处理审批时回传任务。未提供对应回调时，批准后继续运行，拒绝后标为失败。",
+      defaultValue: "—",
+      description: "批准待确认任务时触发；未提供时不渲染批准按钮。",
+    },
+    {
+      name: "onReject",
+      type: "(task: LaneTask) => void",
+      defaultValue: "—",
+      description: "拒绝待确认任务时触发；未提供时不渲染拒绝按钮。",
     },
     {
       name: "onOpen",
       type: "(task: LaneTask) => void",
-      defaultValue: "省略",
-      description: "传入后，非审批任务的浮层显示打开按钮。",
-    },
-    {
-      name: "title / className",
-      type: "string",
-      defaultValue: "智能体 / 省略",
-      description: "标题和根元素附加样式。",
+      defaultValue: "—",
+      description: "点击非审批任务浮层的打开按钮时触发；未提供时不渲染打开按钮。",
     },
   ],
   accessibility: [
     "使用 Tab 依次访问各泳道的任务，回车打开摘要或审批窗口。",
-    "审批窗口默认聚焦批准按钮，Esc 关闭并返回原任务。待确认数量变化时礼貌播报。",
+    "存在审批操作时默认聚焦主操作按钮，Esc 关闭并返回原任务；加载态标记 aria-busy，错误态以 role=alert 播报。",
   ],
 };

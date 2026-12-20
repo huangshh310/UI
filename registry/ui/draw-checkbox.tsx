@@ -16,7 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { AlertCircle } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 
 /** 兼容既有公开导出；视觉定义的唯一来源是 CheckboxControl。 */
 export const drawCheckboxBoxVariants = checkboxControlVariants;
@@ -154,10 +154,10 @@ export interface DrawCheckboxProps {
   tone?: DrawCheckboxTone;
   /** 复选框位于文案左侧还是右侧（卡片/设置行常用 right） */
   controlPosition?: DrawCheckboxControlPosition;
-  /** 复选框旁的标签文字 */
-  label?: string;
-  /** 标签下方的补充说明 */
-  description?: string;
+  /** 复选框旁的标签内容，同时作为复选框的可访问名称 */
+  label?: ReactNode;
+  /** 标签下方的补充说明，经 aria-describedby 关联 */
+  description?: ReactNode;
   /** 左侧图标或徽标（适合 card / pill / tile 变体） */
   icon?: ReactNode;
   /** 标签旁的轻盈徽章（如「推荐」「新功能」「PRO」） */
@@ -167,7 +167,7 @@ export interface DrawCheckboxProps {
   /** 待办清单划线模式：勾选后文案柔和淡出并添加删除线 */
   strikethrough?: boolean;
   /** 错误提示文案；传入后自动标记 aria-invalid 并播报 alert */
-  error?: string;
+  error?: ReactNode;
   /** 受控勾选状态 */
   checked?: boolean;
   /** 非受控初始勾选状态，默认否 */
@@ -178,7 +178,10 @@ export interface DrawCheckboxProps {
   readOnly?: boolean;
   required?: boolean;
   onCheckedChange?: (checked: boolean) => void;
+  /** 追加到根节点（有标签时为整行，否则为复选框本体）的类名 */
   className?: string;
+  /** 追加到根节点的内联样式 */
+  style?: CSSProperties;
   "aria-label"?: string;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
@@ -244,18 +247,25 @@ const LabelContent = ({
 }: {
   labelId?: string;
   descriptionId?: string;
-  label: string;
-  description?: string;
+  label: ReactNode;
+  description?: ReactNode;
   badge?: ReactNode;
   size: DrawCheckboxSize;
 }) => (
   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span id={labelId} className={drawCheckboxTitleVariants({ size })}>
+      <span
+        id={labelId}
+        data-slot="draw-checkbox-label"
+        className={drawCheckboxTitleVariants({ size })}
+      >
         {label}
       </span>
       {badge && (
-        <span className="inline-flex items-center rounded-full border border-solid border-border/80 bg-secondary px-2 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground">
+        <span
+          data-slot="draw-checkbox-badge"
+          className="inline-flex items-center rounded-full border border-solid border-border/80 bg-secondary px-2 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground"
+        >
           {badge}
         </span>
       )}
@@ -263,6 +273,7 @@ const LabelContent = ({
     {description && (
       <span
         id={descriptionId}
+        data-slot="draw-checkbox-description"
         className="text-xs leading-relaxed text-muted-foreground transition-opacity duration-(--ui-duration-fast) group-data-strikethrough/item:group-has-[[data-checked]]/item:opacity-60"
       >
         {description}
@@ -273,14 +284,22 @@ const LabelContent = ({
 
 const TrailingMeta = ({ trailing }: { trailing?: ReactNode }) =>
   trailing ? (
-    <span className="shrink-0 font-mono text-xs font-medium text-muted-foreground tabular-nums">
+    <span
+      data-slot="draw-checkbox-trailing"
+      className="shrink-0 font-mono text-xs font-medium text-muted-foreground tabular-nums"
+    >
       {trailing}
     </span>
   ) : null;
 
-const CheckboxError = ({ id, error }: { id: string; error?: string }) =>
+const CheckboxError = ({ id, error }: { id: string; error?: ReactNode }) =>
   error ? (
-    <p id={id} role="alert" className={cn("m-0 flex items-start gap-1.5 text-xs text-destructive")}>
+    <p
+      id={id}
+      role="alert"
+      data-slot="draw-checkbox-error"
+      className={cn("m-0 flex items-start gap-1.5 text-xs text-destructive")}
+    >
       <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       <span>{error}</span>
     </p>
@@ -312,10 +331,36 @@ const stripVisualProps = (props: DrawCheckboxProps) => {
     indeterminate: _indet,
     onCheckedChange: _onChange,
     className: _className,
+    style: _style,
     "aria-label": _ariaLabel,
     ...checkboxProps
   } = props;
   return checkboxProps;
+};
+
+const buildControlAria = (
+  props: DrawCheckboxProps,
+  labelId: string,
+  descriptionId: string,
+  errorId: string,
+) => {
+  const invalid = Boolean(props.error);
+  const describedBy =
+    [
+      props["aria-describedby"],
+      props.description ? descriptionId : undefined,
+      invalid ? errorId : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  return {
+    invalid,
+    "aria-label": props.label ? undefined : props["aria-label"],
+    "aria-labelledby": props.label ? labelId : props["aria-labelledby"],
+    "aria-invalid": invalid || undefined,
+    "aria-describedby": describedBy,
+    "data-invalid": invalid ? "" : undefined,
+  };
 };
 
 const CheckboxControl = ({
@@ -334,32 +379,26 @@ const CheckboxControl = ({
   alignStart: boolean;
 }) => {
   const { shape, size, tone, indeterminate } = resolveConfig(props);
-  const invalid = Boolean(props.error);
-  const describedBy =
-    [
-      props["aria-describedby"],
-      props.description ? descriptionId : undefined,
-      invalid ? errorId : undefined,
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const { invalid: _invalid, ...ariaProps } = buildControlAria(
+    props,
+    labelId,
+    descriptionId,
+    errorId,
+  );
 
   return (
     <StandardCheckboxControl
       {...stripVisualProps(props)}
+      {...ariaProps}
       id={controlId}
       indeterminate={indeterminate}
-      aria-label={props.label ? undefined : props["aria-label"]}
-      aria-labelledby={props.label ? labelId : props["aria-labelledby"]}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedBy}
       onCheckedChange={props.onCheckedChange}
       slot="draw-checkbox"
       size={size}
       shape={shape}
       tone={tone}
-      data-invalid={invalid ? "" : undefined}
       className={cn(alignStart && "mt-0.5", !props.label && props.className)}
+      style={props.label ? undefined : props.style}
     >
       <CheckGlyph indeterminate={indeterminate} size={size} />
     </StandardCheckboxControl>
@@ -392,13 +431,14 @@ const LabeledCheckbox = ({
       data-invalid={props.error ? "" : undefined}
       data-strikethrough={props.strikethrough ? "" : undefined}
       className={cn(drawCheckboxItemVariants({ variant, tone, align }), props.className)}
+      style={props.style}
     >
       {controlPosition === "left" && control}
       <LeadingIcon icon={props.icon} variant={variant} />
       <LabelContent
         labelId={labelId}
         descriptionId={descriptionId}
-        label={props.label ?? ""}
+        label={props.label}
         description={props.description}
         badge={props.badge}
         size={size}
@@ -445,7 +485,10 @@ export const DrawCheckbox = (props: DrawCheckboxProps) => {
 
   const isInline = !props.label || variant === "default" || variant === "pill";
   return (
-    <div className={cn("flex flex-col gap-1.5", isInline && "inline-flex")}>
+    <div
+      data-slot="draw-checkbox-field"
+      className={cn("flex flex-col gap-1.5", isInline && "inline-flex")}
+    >
       {body}
       <CheckboxError id={errorId} error={props.error} />
     </div>

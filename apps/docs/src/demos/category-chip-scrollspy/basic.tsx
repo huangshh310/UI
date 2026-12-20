@@ -3,4 +3,6 @@
  */
 import { CategoryChipScrollspy } from "@matt-ui/ui/catalog";
 
-export const CategoryChipScrollspyBasic = () => <CategoryChipScrollspy fit />;
+const CategoryChipScrollspyBasic = () => <CategoryChipScrollspy fit />;
+
+export default CategoryChipScrollspyBasic;

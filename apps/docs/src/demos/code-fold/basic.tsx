@@ -3,4 +3,6 @@
  */
 import { CodeFold } from "@matt-ui/ui/catalog";
 
-export const CodeFoldBasic = () => <CodeFold fit />;
+const CodeFoldBasic = () => <CodeFold fit />;
+
+export default CodeFoldBasic;

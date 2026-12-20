@@ -20,6 +20,7 @@ export type {
   MessageContentProps,
   MessageContextValue,
   MessageEditFormProps,
+  MessageLabels,
   MessageProps,
   MessageReceiptProps,
   MessageReceiptStatus,
@@ -28,3 +29,4 @@ export type {
   MessageStatus,
   MessageVariant,
 } from "./message.types.js";
+export { DEFAULT_MESSAGE_LABELS } from "./message.variants.js";

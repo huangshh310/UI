@@ -7,7 +7,7 @@ export default function PeekCardProfileDemo() {
     <p className="m-0 text-sm text-muted-foreground">
       该次变更由{" "}
       <PeekCard
-        triggerLabel="@zhiyuan.lin"
+        labels={{ trigger: "@zhiyuan.lin" }}
         href="#profile-preview"
         size="sm"
         title="林知远"

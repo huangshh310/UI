@@ -9,24 +9,26 @@ interface StepDisplay extends PlanDisplay {
   active: boolean;
 }
 
-function stepDescription({ row, formatTime, formatCost }: StepDisplay) {
+function stepDescription({ row, formatTime, formatCost, labels }: StepDisplay) {
   const { step, state, elapsed, delta } = row;
-  const details = [step.title, `计划耗时 ${formatTime(step.plan)}`];
-  if (state === "waiting") details.push(`等待中，预计 ${formatTime(row.start)} 开始`);
-  else details.push(`${state === "done" ? "已完成" : "运行中"}，已用 ${formatTime(elapsed)}`);
+  const details = [step.title, labels.stepPlan(formatTime(step.plan))];
+  if (state === "waiting") details.push(labels.stepWaiting(formatTime(row.start)));
+  else details.push((state === "done" ? labels.stepDone : labels.stepRunning)(formatTime(elapsed)));
   if (delta !== 0) {
-    details.push(`${delta > 0 ? "超时" : "提前"} ${planDifference(delta, formatTime)}`);
+    details.push(
+      (delta > 0 ? labels.stepOver : labels.stepAhead)(planDifference(delta, formatTime)),
+    );
   }
-  if (step.cost !== undefined) details.push(`费用 ${formatCost(step.cost)}`);
-  if (step.planCost !== undefined) details.push(`预算 ${formatCost(step.planCost)}`);
-  return details.join("，");
+  if (step.cost !== undefined) details.push(labels.stepCost(formatCost(step.cost)));
+  if (step.planCost !== undefined) details.push(labels.budget(formatCost(step.planCost)));
+  return details.join(labels.separator);
 }
 
-function stepDependencies({ before, after }: PlanRow) {
+function stepDependencies({ before, after }: PlanRow, labels: StepDisplay["labels"]) {
   const details = [];
-  if (before.length) details.push(`依赖 ${before.map((item) => item.step.title).join("、")}`);
-  if (after.length) details.push(`后续 ${after.map((item) => item.step.title).join("、")}`);
-  return details.join("，");
+  if (before.length) details.push(labels.dependsOn(before.map((item) => item.step.title)));
+  if (after.length) details.push(labels.followedBy(after.map((item) => item.step.title)));
+  return details.join(labels.separator);
 }
 
 function StepName({ row: { step, state } }: { row: PlanRow }) {
@@ -94,7 +96,7 @@ function StepBars({ row, schedule: { percent }, active }: StepDisplay) {
   );
 }
 
-function StepValues({ row, formatCost, formatTime, active, schedule }: StepDisplay) {
+function StepValues({ row, formatCost, formatTime, active, schedule, labels }: StepDisplay) {
   const { step, finish, elapsed, delta, state } = row;
   const cost = step.cost ?? step.planCost;
   const showCost = active && cost !== undefined;
@@ -119,8 +121,7 @@ function StepValues({ row, formatCost, formatTime, active, schedule }: StepDispl
         )}
         {showCost && (
           <span className="ml-1 text-muted-foreground">
-            {step.cost === undefined && "预算 "}
-            {formatCost(cost)}
+            {step.cost === undefined ? labels.budget(formatCost(cost)) : formatCost(cost)}
           </span>
         )}
       </span>
@@ -136,7 +137,7 @@ interface PlanItemProps extends StepDisplay {
 export const PlanItem = memo(function PlanItem({ onHover, onFocus, ...display }: PlanItemProps) {
   const { row, active } = display;
   const descriptionId = useId();
-  const dependencies = stepDependencies(row);
+  const dependencies = stepDependencies(row, display.labels);
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 聚焦与悬停均展示依赖关系，保留列表项语义
     <li

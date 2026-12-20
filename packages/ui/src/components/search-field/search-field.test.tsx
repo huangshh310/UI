@@ -25,4 +25,33 @@ describe("SearchField", () => {
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "清空搜索" })).toBeNull();
   });
+
+  it("受控模式只回报新值，清空按钮名称可经 labels 覆盖", async () => {
+    const onValueChange = vi.fn<(value: string) => void>();
+    render(
+      <SearchField
+        label="Search"
+        value="docs"
+        onValueChange={onValueChange}
+        labels={{ clear: "Clear search" }}
+      />,
+    );
+    const input = screen.getByRole("searchbox", { name: "Search" }) as HTMLInputElement;
+
+    await userEvent.type(input, "x");
+    expect(onValueChange).toHaveBeenLastCalledWith("docsx");
+    expect(input.value).toBe("docs");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("");
+    expect(input.value).toBe("docs");
+  });
+
+  it("只读或禁用时不渲染清空按钮，错误提示关联到输入框", () => {
+    render(<SearchField label="Search" defaultValue="docs" readOnly error="Required" />);
+    const input = screen.getByRole("searchbox", { name: "Search" });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBeTruthy();
+  });
 });

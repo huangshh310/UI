@@ -1,6 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * AgentRoadmap：智能体任务排期。泳道由使用者提供（data，可经 adapter 转换），组件按日或周绘制进度、
+ * 里程碑与依赖，详情中展示待办；待办操作经 onAction 交给使用者。数据区域支持加载 / 空 / 错误状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Activity, Check, Pause } from "lucide-react";
 import {
@@ -19,11 +33,11 @@ import {
 } from "react";
 
 export const roadStates = {
-  "on-track": { text: "按计划", tone: "text-success", icon: Activity },
-  "at-risk": { text: "有风险", tone: "text-warning", icon: Activity },
-  "off-track": { text: "已偏离计划", tone: "text-destructive", icon: Activity },
-  waiting: { text: "待处理", tone: "text-info", icon: Pause },
-  done: { text: "已完成", tone: "text-info", icon: Check },
+  "on-track": { tone: "text-success", icon: Activity },
+  "at-risk": { tone: "text-warning", icon: Activity },
+  "off-track": { tone: "text-destructive", icon: Activity },
+  waiting: { tone: "text-info", icon: Pause },
+  done: { tone: "text-info", icon: Check },
 };
 
 export const agentRoadmapVariants =
@@ -52,35 +66,83 @@ export const roadMotion = `
   [data-slot=road-working] rect:nth-child(3n) {animation-delay:calc(-1 * var(--ui-duration-slow))}
   [data-slot=road-detail] {animation:matt-road-show var(--ui-duration-fast) ease-out}
 }`;
-export type RoadmapHealth = "on-track" | "at-risk" | "off-track" | "waiting" | "done";
+export type AgentRoadmapHealth = "on-track" | "at-risk" | "off-track" | "waiting" | "done";
 
-export interface RoadmapLane {
+/** 一条排期泳道 */
+export interface AgentRoadmapItem {
   id: string;
   name: string;
   agent: { id: string; name: string; color?: string };
+  /** 开始日期（YYYY-MM-DD） */
   start: string;
+  /** 目标日期 */
   target: string;
+  /** 预计或实际完成日期 */
   projected?: string;
+  /** 进度 0~1 */
   progress: number;
   progressLabel?: string;
+  /** 每周进度快照，用于详情中的进度曲线 */
   history?: readonly number[];
-  health?: RoadmapHealth;
+  /** 健康度；省略时按进度、待办与延期推导 */
+  health?: AgentRoadmapHealth;
+  /** 当前状态说明 */
   status?: string;
   working?: boolean;
+  /** 待办：提供 onAction 时渲染操作按钮 */
   needs?: { text: string; action: string };
+  /** 前置泳道 id */
   after?: string | readonly string[];
   milestones?: readonly { date: string; label: string }[];
   icon?: ReactNode;
 }
 
-export interface AgentRoadmapProps extends Omit<ComponentProps<"div">, "children"> {
-  lanes: readonly RoadmapLane[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentRoadmapLabels extends DataStateLabels {
+  /** 标题栏的延期与待处理统计 */
+  lateCount: (count: number) => string;
+  waitingCount: (count: number) => string;
+  /** 健康度徽章 */
+  health: Record<AgentRoadmapHealth, string>;
+  /** 详情中百分比后的「已完成」 */
+  completed: string;
+  /** 泳道无障碍名称里的完成度 */
+  completedPercent: (percent: string) => string;
+  /** 泳道无障碍名称里的目标日期 */
+  targetOn: (date: string) => string;
+  /** 延期时长 */
+  delay: (days: number) => string;
+  /** 延期描述 */
+  lateBy: (delay: string) => string;
+  current: string;
+  targetDate: string;
+  projectedDone: string;
+  actualDone: string;
+  /** 时间轴的月份标签；跨年的 1 月 showYear 为 true */
+  month: (year: number, month: number, showYear: boolean) => string;
+}
+
+export interface AgentRoadmapBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 标题，默认「路线图」；传 null 隐藏标题栏 */
+  title?: ReactNode;
+  /** 时间轴起止日期；省略时按数据前后各留 7 天 */
   from?: string;
   to?: string;
+  /** 今天的日期，默认本地今天 */
   today?: string;
-  onAction?: (lane: RoadmapLane) => void;
-  onOpen?: (lane: RoadmapLane) => void;
+  /** 覆盖日期格式化，默认「5月15日」 */
+  formatDate?: (date: Date) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentRoadmapLabels>;
+  /** 点击待办操作按钮；未提供时不渲染按钮 */
+  onAction?: (lane: AgentRoadmapItem) => void;
+  /** 打开泳道详情 */
+  onOpen?: (lane: AgentRoadmapItem) => void;
 }
+
+export type AgentRoadmapProps<TSource = AgentRoadmapItem[]> = AgentRoadmapBaseProps &
+  DataSourceProps<AgentRoadmapItem[], TSource>;
 function roadPace(row: RoadRow, history: readonly number[], today: number) {
   const elapsed = Math.max(1, today - row.start);
   const full = Math.max(1, row.end - row.start, elapsed);
@@ -147,9 +209,9 @@ function RoadPace({ row, today }: { row: RoadRow; today: number }) {
   );
 }
 
-function RoadSummary({ row }: { row: RoadRow }) {
+function RoadSummary({ row, text: { labels } }: { row: RoadRow; text: RoadText }) {
   const { lane, health, percent } = row;
-  const { icon: Icon, text, tone } = roadStates[health];
+  const { icon: Icon, tone } = roadStates[health];
   return (
     <>
       <div className="flex items-center gap-2">
@@ -157,37 +219,40 @@ function RoadSummary({ row }: { row: RoadRow }) {
         <bdi className="min-w-0 flex-1 truncate text-[13px] font-medium">{lane.agent.name}</bdi>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-current/5 px-1.5 py-0.5 text-[11px]">
           <Icon size={11} aria-hidden className={cn(tone, "brightness-150 dark:brightness-75")} />
-          {text}
+          {labels.health[health]}
         </span>
       </div>
       <p className="m-0 mt-1.5 wrap-anywhere text-background/75">
-        <strong className="font-medium text-background tabular-nums">{percent}</strong> 已完成
+        <strong className="font-medium text-background tabular-nums">{percent}</strong>{" "}
+        {labels.completed}
         {lane.progressLabel && ` · ${lane.progressLabel}`}
       </p>
     </>
   );
 }
 
-function RoadDates({ row }: { row: RoadRow }) {
+function RoadDates({ row, text: { labels, date } }: { row: RoadRow; text: RoadText }) {
   const { lane, projected, target, health } = row;
   return (
     <dl className="m-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-0 border-t border-solid border-current/15 pt-2 text-end [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-start [&_dt]:text-background/75">
       {lane.status && (
         <>
-          <dt>当前</dt>
+          <dt>{labels.current}</dt>
           <dd>{lane.status}</dd>
         </>
       )}
-      <dt>目标日期</dt>
+      <dt>{labels.targetDate}</dt>
       <dd>
-        <time dateTime={lane.target}>{roadDate(target)}</time>
+        <time dateTime={lane.target}>{date(target)}</time>
       </dd>
       {lane.projected && projected !== target && (
         <>
-          <dt>{health === "done" ? "实际完成" : "预计完成"}</dt>
+          <dt>{health === "done" ? labels.actualDone : labels.projectedDone}</dt>
           <dd>
-            <time dateTime={lane.projected}>{roadDate(projected)}</time>
-            {row.late > 0 && <span className={lateTone}> · 延期 {row.delay}</span>}
+            <time dateTime={lane.projected}>{date(projected)}</time>
+            {row.late > 0 && (
+              <span className={lateTone}> · {labels.lateBy(labels.delay(row.late))}</span>
+            )}
           </dd>
         </>
       )}
@@ -195,9 +260,10 @@ function RoadDates({ row }: { row: RoadRow }) {
   );
 }
 
-interface DetailProps extends Pick<AgentRoadmapProps, "onAction"> {
+interface DetailProps extends Pick<AgentRoadmapBaseProps, "onAction"> {
   id: string;
   row: RoadRow;
+  text: RoadText;
   today: number;
   anchor: number;
   areaHeight: number;
@@ -223,7 +289,7 @@ function useRoadCardPosition(y: number, areaHeight: number) {
   return { content, top };
 }
 
-function RoadDetail({ id, row, today, onAction, anchor, areaHeight, ref }: DetailProps) {
+function RoadDetail({ id, row, text, today, onAction, anchor, areaHeight, ref }: DetailProps) {
   const { lane } = row;
   const { content, top } = useRoadCardPosition(row.y, areaHeight);
   return (
@@ -239,9 +305,9 @@ function RoadDetail({ id, row, today, onAction, anchor, areaHeight, ref }: Detai
     >
       <legend className="sr-only">{lane.name}</legend>
       <div ref={content}>
-        <RoadSummary row={row} />
+        <RoadSummary row={row} text={text} />
         <RoadPace row={row} today={today} />
-        <RoadDates row={row} />
+        <RoadDates row={row} text={text} />
         {lane.needs && (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-primary/20 p-2">
             <span className="min-w-0 flex-1 wrap-anywhere">{lane.needs.text}</span>
@@ -260,21 +326,49 @@ function RoadDetail({ id, row, today, onAction, anchor, areaHeight, ref }: Detai
     </fieldset>
   );
 }
+export const DEFAULT_AGENT_ROADMAP_LABELS: AgentRoadmapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无排期",
+  lateCount: (count) => `${count} 项延期`,
+  waitingCount: (count) => `${count} 项待处理`,
+  health: {
+    "on-track": "按计划",
+    "at-risk": "有风险",
+    "off-track": "已偏离计划",
+    waiting: "待处理",
+    done: "已完成",
+  },
+  completed: "已完成",
+  completedPercent: (percent) => `已完成 ${percent}`,
+  targetOn: (date) => `目标 ${date}`,
+  delay: (days) => (days >= 14 && days % 7 === 0 ? `${days / 7} 周` : `${days} 天`),
+  lateBy: (delay) => `延期 ${delay}`,
+  current: "当前",
+  targetDate: "目标日期",
+  projectedDone: "预计完成",
+  actualDone: "实际完成",
+  month: (year, month, showYear) => `${showYear ? `${year}年` : ""}${month}月`,
+};
+
+/** 组件内部共享的文案与日期格式化（参数为自 1970-01-01 起的天数） */
+interface RoadText {
+  labels: AgentRoadmapLabels;
+  date: (day: number) => string;
+}
 const dayMs = 86400000;
 const roadDay = (date: string) => Date.parse(date) / dayMs;
 const localToday = () => {
   const now = new Date();
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / dayMs;
 };
-function roadDate(day: number) {
-  const date = new Date(day * dayMs);
-  return `${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
-}
+/** 默认日期格式：按 UTC 日历取月日 */
+const formatRoadDate = (date: Date) => `${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
+const roadDayDate = (day: number) => new Date(day * dayMs);
 const roadRatio = (value: number) => Math.max(0, Math.min(1, value));
 const roadRow = 62;
 const roadTop = 104;
 
-function roadHealth(lane: RoadmapLane, late: number): RoadmapHealth {
+function roadHealth(lane: AgentRoadmapItem, late: number): AgentRoadmapHealth {
   if (lane.health) return lane.health;
   if (lane.progress >= 1) return "done";
   if (lane.needs) return "waiting";
@@ -282,12 +376,11 @@ function roadHealth(lane: RoadmapLane, late: number): RoadmapHealth {
   return late > 0 ? "at-risk" : "on-track";
 }
 
-function roadTask(lane: RoadmapLane) {
+function roadTask(lane: AgentRoadmapItem) {
   const start = roadDay(lane.start);
   const target = roadDay(lane.target);
   const projected = lane.projected ? roadDay(lane.projected) : target;
   const late = Math.max(0, projected - target);
-  const delay = late >= 14 && late % 7 === 0 ? `${late / 7} 周` : `${late} 天`;
   const progress = roadRatio(lane.progress);
   const health = roadHealth(lane, late);
   return {
@@ -296,7 +389,6 @@ function roadTask(lane: RoadmapLane) {
     target,
     projected,
     late,
-    delay,
     progress,
     health,
     end: Math.max(target, projected),
@@ -319,7 +411,8 @@ function roadTicks(first: number, last: number, daily: boolean) {
     const next = Date.UTC(year, month, 1) / dayMs;
     months.push({
       day,
-      label: `${month === 1 ? `${year}年` : ""}${month}月`,
+      year,
+      month,
       days: Math.min(next, last + 1) - day,
     });
     day = next;
@@ -328,7 +421,7 @@ function roadTicks(first: number, last: number, daily: boolean) {
 }
 
 function roadCalendar(
-  lanes: readonly RoadmapLane[],
+  lanes: readonly AgentRoadmapItem[],
   from: string | undefined,
   to: string | undefined,
   today: number,
@@ -410,7 +503,12 @@ function roadLinks(rows: readonly RoadRow[]) {
     });
   });
 }
-function useRoadViewport({ lanes, from, to, today }: AgentRoadmapProps) {
+function useRoadViewport({
+  lanes,
+  from,
+  to,
+  today,
+}: Pick<AgentRoadmapBaseProps, "from" | "to" | "today"> & { lanes: readonly AgentRoadmapItem[] }) {
   const day = today ? roadDay(today) : localToday();
   const calendar = useMemo(() => roadCalendar(lanes, from, to, day), [lanes, from, to, day]);
   const viewport = useRef<HTMLDivElement>(null);
@@ -493,7 +591,7 @@ function useRoadDismiss(
 function useRoadNavigation(
   layout: RoadLayout,
   viewport: RefObject<HTMLDivElement | null>,
-  onOpen: AgentRoadmapProps["onOpen"],
+  onOpen: AgentRoadmapBaseProps["onOpen"],
 ) {
   const [focusId, setFocusId] = useState<string>();
   const [openId, setOpenId] = useState<string>();
@@ -534,9 +632,10 @@ function useRoadNavigation(
 interface RoadAxisProps {
   calendar: RoadCalendar;
   layout: RoadLayout;
+  text: RoadText;
 }
 
-function RoadAxis({ calendar, layout }: RoadAxisProps) {
+function RoadAxis({ calendar, layout, text }: RoadAxisProps) {
   const { x, unit, todayX, width } = layout;
   const tickOffset = calendar.daily ? unit / 2 : 0;
   const dateX = Math.min(width - 30, Math.max(30, todayX));
@@ -546,13 +645,13 @@ function RoadAxis({ calendar, layout }: RoadAxisProps) {
       aria-hidden
       className="pointer-events-none absolute inset-0 text-[11px] text-muted-foreground tabular-nums select-none"
     >
-      {calendar.months.map(({ day, label, days }) => (
+      {calendar.months.map(({ day, year, month, days }) => (
         <span
           key={day}
           className="absolute inset-y-4 bottom-0 border-0 border-l border-dashed border-border/45 pl-1.5 font-medium whitespace-nowrap"
           style={{ left: x(day) }}
         >
-          {days * unit >= 32 && label}
+          {days * unit >= 32 && text.labels.month(year, month, month === 1)}
         </span>
       ))}
       {calendar.ticks.map(({ day, label }) => (
@@ -575,7 +674,7 @@ function RoadAxis({ calendar, layout }: RoadAxisProps) {
             className="absolute top-[37px] -translate-x-1/2 rounded-sm bg-foreground px-1.5 py-px font-medium whitespace-nowrap text-background"
             style={{ left: dateX }}
           >
-            {roadDate(calendar.today)}
+            {text.date(calendar.today)}
           </span>
         </>
       )}
@@ -611,7 +710,7 @@ function RoadConnections({
   );
 }
 
-function RoadMark({ agent, working }: { agent: RoadmapLane["agent"]; working?: boolean }) {
+function RoadMark({ agent, working }: { agent: AgentRoadmapItem["agent"]; working?: boolean }) {
   let seed = 0;
   for (const char of agent.id) seed = (Math.imul(31, seed) + char.charCodeAt(0)) | 0;
   const pattern = [0b101010101, 0b111101111, 0b101111101, 0b111010111, 0b010010111, 0b111111111][
@@ -744,25 +843,31 @@ interface RoadTrackProps extends ComponentProps<"button"> {
   row: RoadRow;
   dimmed: boolean;
   width: number;
+  text: RoadText;
 }
 
-function RoadTrack({ row, dimmed, width, ...props }: RoadTrackProps) {
-  const { lane, health, percent, target, late, delay } = row;
+/** 泳道按钮的无障碍名称：名称、健康度、完成度、负责人、目标日期、延期与里程碑 */
+function roadSummary(row: RoadRow, { labels, date }: RoadText) {
+  const { lane, health, percent, target, late } = row;
   const summary = [
     lane.name,
-    roadStates[health].text,
-    `已完成 ${percent}`,
+    labels.health[health],
+    labels.completedPercent(percent),
     lane.agent.name,
-    `目标 ${roadDate(target)}`,
+    labels.targetOn(date(target)),
   ];
-  if (late) summary.push(`延期 ${delay}`);
+  if (late) summary.push(labels.lateBy(labels.delay(late)));
   for (const milestone of lane.milestones ?? [])
-    summary.push(`${milestone.label} ${roadDate(roadDay(milestone.date))}`);
+    summary.push(`${milestone.label} ${date(roadDay(milestone.date))}`);
+  return summary.join("，");
+}
+
+function RoadTrack({ row, dimmed, width, text, ...props }: RoadTrackProps) {
   return (
     <button
       type="button"
       {...props}
-      aria-label={summary.join("，")}
+      aria-label={roadSummary(row, text)}
       data-slot="road-lane"
       className={cn(roadButton, dimmed && "opacity-45 hover:opacity-85")}
       style={
@@ -792,14 +897,23 @@ function RoadTrack({ row, dimmed, width, ...props }: RoadTrackProps) {
     </button>
   );
 }
-function RoadHeader({ title, rows }: { title: string; rows: RoadLayout["rows"] }) {
+interface RoadHeaderProps {
+  titleId: string;
+  title: ReactNode;
+  rows: RoadLayout["rows"];
+  text: RoadText;
+}
+
+function RoadHeader({ titleId, title, rows, text: { labels } }: RoadHeaderProps) {
   const late = rows.filter((row) => row.late > 0 && row.health !== "done").length;
   const waiting = rows.filter((row) => row.health === "waiting" || row.lane.needs).length;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-      <h2 className="m-0 mr-auto text-sm font-medium wrap-anywhere">{title}</h2>
-      {late > 0 && <span className="text-destructive">{late} 项延期</span>}
-      {waiting > 0 && <span className="text-muted-foreground">{waiting} 项待处理</span>}
+    <div data-slot="road-header" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+      <h2 id={titleId} className="m-0 mr-auto text-sm font-medium wrap-anywhere">
+        {title}
+      </h2>
+      {late > 0 && <span className="text-destructive">{labels.lateCount(late)}</span>}
+      {waiting > 0 && <span className="text-muted-foreground">{labels.waitingCount(waiting)}</span>}
     </div>
   );
 }
@@ -810,9 +924,10 @@ interface RoadBodyProps {
   view: RoadView;
   nav: RoadNavigation;
   cardId: string;
+  text: RoadText;
 }
 
-function RoadBody({ view, nav, cardId }: RoadBodyProps) {
+function RoadBody({ view, nav, cardId, text }: RoadBodyProps) {
   const { viewport, calendar, layout, setScroll } = view;
   const { rows, width, height } = layout;
   return (
@@ -833,13 +948,14 @@ function RoadBody({ view, nav, cardId }: RoadBodyProps) {
           } as CSSProperties
         }
       >
-        <RoadAxis calendar={calendar} layout={layout} />
+        <RoadAxis calendar={calendar} layout={layout} text={text} />
         <RoadConnections rows={rows} selected={nav.selected?.lane.id} />
         {rows.map((row) => (
           <RoadTrack
             key={row.lane.id}
             row={row}
             width={width}
+            text={text}
             dimmed={!!nav.selected && nav.selected !== row}
             tabIndex={nav.active === row ? 0 : -1}
             aria-expanded={nav.selected === row}
@@ -857,8 +973,9 @@ function RoadOverlay({
   view,
   nav,
   cardId,
+  text,
   onAction,
-}: RoadBodyProps & Pick<AgentRoadmapProps, "onAction">) {
+}: RoadBodyProps & Pick<AgentRoadmapBaseProps, "onAction">) {
   const { width, scroll, layout, calendar } = view;
   const { selected, detailRef } = nav;
   return (
@@ -880,6 +997,7 @@ function RoadOverlay({
           key={selected.lane.id}
           id={cardId}
           row={selected}
+          text={text}
           today={calendar.today}
           ref={detailRef}
           areaHeight={layout.height}
@@ -897,34 +1015,89 @@ function RoadOverlay({
   );
 }
 
-export function AgentRoadmap({
-  title = "路线图",
-  lanes,
-  from,
-  to,
-  today,
-  onOpen,
-  onAction,
-  className,
-  ...props
-}: AgentRoadmapProps) {
+const NO_LANES: AgentRoadmapItem[] = [];
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: AgentRoadmapProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    from: _from,
+    to: _to,
+    today: _today,
+    formatDate: _formatDate,
+    labels: _labels,
+    onOpen: _onOpen,
+    onAction: _onAction,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useRoadText({ labels, formatDate }: AgentRoadmapBaseProps): RoadText {
+  return useMemo(() => {
+    const format = formatDate ?? formatRoadDate;
+    return {
+      labels: { ...DEFAULT_AGENT_ROADMAP_LABELS, ...labels },
+      date: (day: number) => format(roadDayDate(day)),
+    };
+  }, [labels, formatDate]);
+}
+
+export function AgentRoadmap<TSource = AgentRoadmapItem[]>(props: AgentRoadmapProps<TSource>) {
   const cardId = useId();
-  const view = useRoadViewport({ lanes, from, to, today });
-  const nav = useRoadNavigation(view.layout, view.viewport, onOpen);
+  const titleId = useId();
+  const lanes = useAdaptedData(props) ?? NO_LANES;
+  const text = useRoadText(props);
+  const view = useRoadViewport({ lanes, from: props.from, to: props.to, today: props.today });
+  const nav = useRoadNavigation(view.layout, view.viewport, props.onOpen);
   const { rows } = view.layout;
+  const status = resolveDataStatus(props.status, rows.length === 0);
+  const title = props.title === undefined ? "路线图" : props.title;
   return (
-    <div data-slot="agent-roadmap" className={cn(agentRoadmapVariants, className)} {...props}>
+    <div
+      aria-busy={status === "loading" || undefined}
+      data-slot="agent-roadmap"
+      data-status={status}
+      className={cn(agentRoadmapVariants, props.className)}
+      {...nativeDivProps(props)}
+    >
       <style>{roadMotion}</style>
-      {title && <RoadHeader title={title} rows={rows} />}
+      {title && (
+        <RoadHeader
+          titleId={titleId}
+          title={title}
+          rows={status === "success" ? rows : []}
+          text={text}
+        />
+      )}
       <div className={roadSurface} dir="ltr" onKeyDownCapture={nav.keyDown}>
-        {rows.length ? (
-          <>
-            <RoadBody view={view} nav={nav} cardId={cardId} />
-            <RoadOverlay view={view} nav={nav} cardId={cardId} onAction={onAction} />
-          </>
-        ) : (
-          <p className="m-0 py-10 text-center text-muted-foreground">暂无排期</p>
-        )}
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={text.labels}
+        >
+          <RoadBody view={view} nav={nav} cardId={cardId} text={text} />
+          <RoadOverlay
+            view={view}
+            nav={nav}
+            cardId={cardId}
+            text={text}
+            onAction={props.onAction}
+          />
+        </DataState>
       </div>
     </div>
   );

@@ -3,4 +3,6 @@
  */
 import { ScatterSelection } from "@matt-ui/ui/catalog";
 
-export const ScatterSelectionBasic = () => <ScatterSelection fit />;
+const ScatterSelectionBasic = () => <ScatterSelection fit />;
+
+export default ScatterSelectionBasic;

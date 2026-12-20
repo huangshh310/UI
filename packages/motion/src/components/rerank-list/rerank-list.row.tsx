@@ -3,7 +3,7 @@ import { FileText, Triangle } from "lucide-react";
 import { motion } from "motion/react";
 import { useId, type KeyboardEvent } from "react";
 import type { RankedChunk, RerankPlayback } from "./rerank-list.state.js";
-import type { RerankChunk } from "./rerank-list.types.js";
+import type { RerankChunk, RerankListLabels } from "./rerank-list.types.js";
 import {
   rerankBar,
   rerankExpandedItem,
@@ -16,6 +16,8 @@ interface ChunkRowProps {
   playback: RerankPlayback;
   topK: number;
   reduced: boolean;
+  labels: RerankListLabels;
+  formatValue: (value: number) => string;
 }
 
 function ChunkText({ chunk, excluded }: { chunk: RerankChunk; excluded: boolean }) {
@@ -38,7 +40,11 @@ function ChunkText({ chunk, excluded }: { chunk: RerankChunk; excluded: boolean 
         <bdi className="truncate text-[0.8125rem] font-medium group-data-[surface=classic]/rerank:font-semibold">
           {chunk.title}
         </bdi>
-        {chunk.snippet && <bdi className="truncate text-muted-foreground">{chunk.snippet}</bdi>}
+        {chunk.snippet && (
+          <bdi aria-hidden="true" className="truncate text-muted-foreground">
+            {chunk.snippet}
+          </bdi>
+        )}
       </span>
     </>
   );
@@ -46,15 +52,15 @@ function ChunkText({ chunk, excluded }: { chunk: RerankChunk; excluded: boolean 
 
 interface ChunkScoreProps {
   score: string;
+  rawScore: number;
   relevant: boolean;
   delta: number;
   excluded: boolean;
 }
 
-function ChunkScore({ score, delta, relevant, excluded }: ChunkScoreProps) {
-  const numeric = Number(score);
+function ChunkScore({ score, rawScore, delta, relevant, excluded }: ChunkScoreProps) {
   return (
-    <span dir="ltr" className="flex shrink-0 items-center gap-2.5 tabular-nums">
+    <span aria-hidden="true" dir="ltr" className="flex shrink-0 items-center gap-2.5 tabular-nums">
       <span className="hidden w-7 items-center justify-end gap-0.5 text-muted-foreground @min-[26rem]/rerank:flex">
         {delta !== 0 && (
           <>
@@ -71,12 +77,12 @@ function ChunkScore({ score, delta, relevant, excluded }: ChunkScoreProps) {
         <span
           className={cn(
             rerankBar,
-            numeric > 0 && "min-w-1.5",
+            rawScore > 0 && "min-w-1.5",
             relevant && !excluded
               ? "bg-trail/20 inset-ring-trail/35"
               : "bg-foreground/10 inset-ring-foreground/10",
           )}
-          style={{ width: `${Math.max(0, Math.min(1, numeric)) * 100}%` }}
+          style={{ width: `${Math.max(0, Math.min(1, rawScore)) * 100}%` }}
         />
       </span>
       <span className={cn("w-8 text-end", !relevant && "text-muted-foreground")}>{score}</span>
@@ -84,12 +90,51 @@ function ChunkScore({ score, delta, relevant, excluded }: ChunkScoreProps) {
   );
 }
 
-function ChunkDetails({ id, entry }: { id: string; entry: RankedChunk }) {
+function ChunkScoreCards({
+  entry,
+  labels,
+  formatValue,
+}: {
+  entry: RankedChunk;
+  labels: RerankListLabels;
+  formatValue: (value: number) => string;
+}) {
   const { chunk, initialRank, finalRank } = entry;
   return (
+    <div className="grid grid-cols-1 gap-1.5 tabular-nums @min-[22rem]/rerank:grid-cols-2">
+      <div className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-2.5 py-1.5 dark:bg-background/45">
+        <span>
+          {labels.similarity} {formatValue(chunk.similarity)}
+        </span>
+        <span>{labels.rank(initialRank)}</span>
+      </div>
+      <div className="flex items-center justify-between gap-2 rounded-md bg-trail/[0.06] px-2.5 py-1.5 text-trail-strong ring-1 ring-trail/20 dark:bg-trail/10">
+        <span>
+          {labels.relevance} {formatValue(chunk.relevance)}
+        </span>
+        <span>{labels.rank(finalRank)}</span>
+      </div>
+    </div>
+  );
+}
+
+function ChunkDetails({
+  id,
+  entry,
+  labels,
+  formatValue,
+}: {
+  id: string;
+  entry: RankedChunk;
+  labels: RerankListLabels;
+  formatValue: (value: number) => string;
+}) {
+  const { chunk } = entry;
+  return (
     <article
-      aria-label={`${chunk.title}详情`}
+      aria-label={labels.detailAriaLabel(chunk.title)}
       id={id}
+      data-slot="rerank-list-detail"
       className="grid gap-2.5 border-0 border-t border-solid border-border px-3 py-2.5 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]"
     >
       <div className="grid gap-1">
@@ -103,19 +148,10 @@ function ChunkDetails({ id, entry }: { id: string; entry: RankedChunk }) {
         </div>
         {chunk.snippet && <bdi className="text-muted-foreground">{chunk.snippet}</bdi>}
       </div>
-      <div className="grid grid-cols-1 gap-1.5 tabular-nums @min-[22rem]/rerank:grid-cols-2">
-        <div className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-2.5 py-1.5 dark:bg-background/45">
-          <span>相似度 {chunk.similarity.toFixed(2)}</span>
-          <span>第 {initialRank} 名</span>
-        </div>
-        <div className="flex items-center justify-between gap-2 rounded-md bg-trail/[0.06] px-2.5 py-1.5 text-trail-strong ring-1 ring-trail/20 dark:bg-trail/10">
-          <span>相关性 {chunk.relevance.toFixed(2)}</span>
-          <span>第 {finalRank} 名</span>
-        </div>
-      </div>
+      <ChunkScoreCards entry={entry} labels={labels} formatValue={formatValue} />
       {chunk.reason && (
         <div className="flex items-baseline gap-2 border-0 border-t border-solid border-border pt-2 text-card-foreground">
-          <span className="shrink-0 text-muted-foreground">依据</span>
+          <span className="shrink-0 text-muted-foreground">{labels.reason}</span>
           <bdi>{chunk.reason}</bdi>
         </div>
       )}
@@ -123,14 +159,20 @@ function ChunkDetails({ id, entry }: { id: string; entry: RankedChunk }) {
   );
 }
 
-function chunkLabel(entry: RankedChunk, rank: number, score: ChunkScoreProps, done: boolean) {
+function chunkLabel(
+  entry: RankedChunk,
+  rank: number,
+  score: ChunkScoreProps,
+  done: boolean,
+  labels: RerankListLabels,
+) {
   const { chunk } = entry;
   const { delta, relevant, excluded } = score;
-  const parts = [`第 ${rank} 名`, chunk.title, chunk.source?.name];
-  parts.push(`${relevant ? "相关性" : "相似度"} ${score.score}`);
+  const parts = [labels.rank(rank), chunk.title, chunk.source?.name];
+  parts.push(`${relevant ? labels.relevance : labels.similarity} ${score.score}`);
   if (done) {
-    if (delta) parts.push(`${delta > 0 ? "上升" : "下降"} ${Math.abs(delta)} 名`);
-    parts.push(excluded ? "未入选" : "已入选");
+    if (delta) parts.push(delta > 0 ? labels.rankUp(delta) : labels.rankDown(Math.abs(delta)));
+    parts.push(excluded ? labels.excluded : labels.included);
   }
   return parts.filter(Boolean).join("，");
 }
@@ -174,34 +216,41 @@ function rowStyle(done: boolean, excluded: boolean, current: boolean, open: bool
   return current ? "bg-linear-to-r from-trail/10 to-transparent" : "hover:bg-card/70";
 }
 
-function chunkScore(entry: RankedChunk, step: number | null, topK: number): ChunkScoreProps {
+function chunkScore(
+  entry: RankedChunk,
+  step: number | null,
+  topK: number,
+  formatValue: (value: number) => string,
+): ChunkScoreProps {
   const { chunk, initialRank, finalRank } = entry;
   const relevant = step === null || initialRank <= step;
+  const rawScore = relevant ? chunk.relevance : chunk.similarity;
   return {
     relevant,
+    rawScore,
     excluded: step === null && finalRank > topK,
     delta: step === null ? initialRank - finalRank : 0,
-    score: (relevant ? chunk.relevance : chunk.similarity).toFixed(2),
+    score: formatValue(rawScore),
   };
 }
 
-export function ChunkRow({ entry, topK, playback, reduced }: ChunkRowProps) {
+export function ChunkRow({ entry, topK, playback, reduced, labels, formatValue }: ChunkRowProps) {
   const detailId = useId();
   const { chunk, initialRank, finalRank } = entry;
   const { step, expanded, inspect, focused, setFocused } = playback;
   const done = step === null;
   const rank = done ? finalRank : initialRank;
   const open = expanded === chunk.id;
-  const score = chunkScore(entry, step, topK);
+  const score = chunkScore(entry, step, topK, formatValue);
   return (
     <motion.li
       layout={reduced ? false : "position"}
       layoutDependency={done}
+      data-slot="rerank-list-row"
       className={open ? rerankExpandedItem : undefined}
     >
       <button
         type="button"
-        aria-label={chunkLabel(entry, rank, score, done)}
         aria-expanded={open}
         aria-controls={open ? detailId : undefined}
         title={[chunk.title, chunk.snippet].filter(Boolean).join("\n")}
@@ -211,13 +260,18 @@ export function ChunkRow({ entry, topK, playback, reduced }: ChunkRowProps) {
         onKeyDown={(event) => navigateChunk(event, rank, playback)}
         onClick={() => inspect(open ? null : chunk.id)}
       >
-        <span dir="ltr" className="min-w-4 shrink-0 text-end tabular-nums">
+        <span className="sr-only">{chunkLabel(entry, rank, score, done, labels)}</span>
+        <span aria-hidden="true" dir="ltr" className="min-w-4 shrink-0 text-end tabular-nums">
           {rank}
         </span>
-        <ChunkText chunk={chunk} excluded={score.excluded} />
+        <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-2">
+          <ChunkText chunk={chunk} excluded={score.excluded} />
+        </span>
         <ChunkScore {...score} />
       </button>
-      {open && <ChunkDetails id={detailId} entry={entry} />}
+      {open && (
+        <ChunkDetails id={detailId} entry={entry} labels={labels} formatValue={formatValue} />
+      )}
     </motion.li>
   );
 }

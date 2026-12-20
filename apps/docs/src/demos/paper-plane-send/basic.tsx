@@ -3,4 +3,6 @@
  */
 import { PaperPlaneSend } from "@matt-ui/ui/catalog";
 
-export const PaperPlaneSendBasic = () => <PaperPlaneSend fit />;
+const PaperPlaneSendBasic = () => <PaperPlaneSend fit />;
+
+export default PaperPlaneSendBasic;

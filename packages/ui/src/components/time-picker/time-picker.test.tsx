@@ -35,7 +35,13 @@ describe("TimePicker", () => {
     const user = userEvent.setup();
     render(
       <form data-testid="form">
-        <TimePicker label="提醒时间" name="remind" defaultValue="14:30" hourCycle={12} />
+        <TimePicker
+          label="提醒时间"
+          name="remind"
+          defaultValue="14:30"
+          hourCycle={12}
+          locale="zh-CN"
+        />
       </form>,
     );
     const input = screen.getByRole("combobox") as HTMLInputElement;
@@ -202,5 +208,43 @@ describe("TimePicker", () => {
     await user.clear(input);
     await user.keyboard("{Enter}");
     expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("labels 覆盖底栏、清空与错误文案，formatValue 覆盖展示格式", async () => {
+    const user = userEvent.setup();
+    render(
+      <TimePicker
+        label="Start"
+        defaultValue="09:30"
+        showNow
+        formatValue={(value) => `at ${value}`}
+        labels={{ now: "Now", done: "Done", clear: "Clear time", invalidFormat: "Bad time" }}
+      />,
+    );
+    const input = screen.getByRole("combobox") as HTMLInputElement;
+    expect(input.value).toBe("at 09:30");
+    expect(screen.getByRole("button", { name: "Clear time" })).toBeTruthy();
+
+    await user.click(input);
+    expect(await screen.findByRole("button", { name: "Now" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+
+    await typeAndCommit(user, input, "abc");
+    expect(screen.getByRole("alert").textContent).toBe("Bad time");
+  });
+
+  it("浮层打开状态支持受控并回调 onOpenChange", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const { rerender } = render(
+      <TimePicker label="受控" open={false} showNow onOpenChange={onOpenChange} />,
+    );
+    await user.click(screen.getByRole("combobox"));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("button", { name: "现在" })).toBeNull();
+
+    rerender(<TimePicker label="受控" open showNow onOpenChange={onOpenChange} />);
+    expect(await screen.findByRole("button", { name: "现在" })).toBeTruthy();
+    expect(screen.getByRole("combobox").getAttribute("aria-expanded")).toBe("true");
   });
 });

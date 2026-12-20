@@ -3,4 +3,6 @@
  */
 import { MarkerHighlight } from "@matt-ui/ui/catalog";
 
-export const MarkerHighlightBasic = () => <MarkerHighlight fit />;
+const MarkerHighlightBasic = () => <MarkerHighlight fit />;
+
+export default MarkerHighlightBasic;

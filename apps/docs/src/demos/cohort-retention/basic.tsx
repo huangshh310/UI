@@ -3,4 +3,6 @@
  */
 import { CohortRetention } from "@matt-ui/ui/catalog";
 
-export const CohortRetentionBasic = () => <CohortRetention fit />;
+const CohortRetentionBasic = () => <CohortRetention fit />;
+
+export default CohortRetentionBasic;

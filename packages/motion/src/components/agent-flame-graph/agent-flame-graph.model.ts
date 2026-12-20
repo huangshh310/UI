@@ -1,8 +1,38 @@
-import type { FlameMetric, FlameNode } from "./agent-flame-graph.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  AgentFlameGraphLabels,
+  FlameMetric,
+  FlameNode,
+  FlameStatus,
+} from "./agent-flame-graph.types.js";
 
-export const flameMetrics = { time: "耗时", tokens: "Token", cost: "费用" };
-export const flameKinds = { agent: "智能体", llm: "模型调用", tool: "工具调用" };
-export const flameStates = { running: "运行中", done: "已完成", failed: "失败" };
+export const FLAME_METRICS: readonly FlameMetric[] = ["time", "tokens", "cost"];
+
+export const DEFAULT_AGENT_FLAME_GRAPH_LABELS: AgentFlameGraphLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无调用记录",
+  title: "调用分析",
+  root: "运行",
+  metrics: { time: "耗时", tokens: "Token", cost: "费用" },
+  kinds: { agent: "智能体", llm: "模型调用", tool: "工具调用" },
+  states: { running: "运行中", done: "已完成", failed: "失败" },
+  tokens: (formatted) => `${formatted} tokens`,
+  live: "实时",
+  metricGroup: "调用块宽度",
+  path: "调用路径",
+  search: "搜索调用",
+  searchPlaceholder: "搜索",
+  clearSearch: "清除搜索",
+  zoomHint: "点击调用块放大",
+  matches: (count, metric, share) => `${count} 项 · ${metric} ${share}%`,
+  callStack: "调用栈",
+  noUsage: "暂无可显示的用量",
+  totalTime: "总耗时",
+  selfTime: "自身耗时",
+  cost: "费用",
+  retry: "重试",
+  retryShortcut: "或按",
+};
 export const dollarCost = (value: number) => `$${value.toFixed(value > 0 && value < 0.01 ? 3 : 2)}`;
 export function flameTime(ms: number) {
   if (ms < 1000) return `${Math.round(ms)}ms`;
@@ -21,7 +51,7 @@ export interface FlameFrame {
   node: FlameNode;
   parent: FlameFrame | null;
   children: FlameFrame[];
-  status: keyof typeof flameStates;
+  status: FlameStatus;
   time: number;
   tokens: number;
   cost: number;

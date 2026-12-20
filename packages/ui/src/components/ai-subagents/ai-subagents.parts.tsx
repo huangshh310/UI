@@ -5,7 +5,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, CircleSlash2, Square, X } from "lucide-react";
-import type { AiSubagentItem, AiSubagentStatus } from "./ai-subagents.types.js";
+import type { AiSubagentItem, AiSubagentsLabels, AiSubagentStatus } from "./ai-subagents.types.js";
 import { SUBAGENT_FOCUS_RING } from "./ai-subagents.variants.js";
 
 function StatusOrb({ status }: { status: AiSubagentStatus }) {
@@ -55,10 +55,13 @@ function StatusOrb({ status }: { status: AiSubagentStatus }) {
   );
 }
 
-function SubagentDetails({ agent }: { agent: AiSubagentItem }) {
+function SubagentDetails({ agent, labels }: { agent: AiSubagentItem; labels: AiSubagentsLabels }) {
   if (!agent.steps?.length && !agent.summary) return null;
   return (
-    <div className="mt-2.5 ml-[7.5px] space-y-2 border-l border-solid border-border/80 pl-4 text-xs dark:border-white/10">
+    <div
+      data-slot="ai-subagents-details"
+      className="mt-2.5 ml-[7.5px] space-y-2 border-l border-solid border-border/80 pl-4 text-xs dark:border-white/10"
+    >
       {agent.steps?.map((step) => (
         <div key={step.id} className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -83,7 +86,7 @@ function SubagentDetails({ agent }: { agent: AiSubagentItem }) {
             ) : null}
           </div>
           <span className="shrink-0 text-[10.5px] text-muted-foreground">
-            {step.status === "done" ? "完成" : "进行中"}
+            {step.status === "done" ? labels.stepDone : labels.stepRunning}
           </span>
         </div>
       ))}
@@ -101,8 +104,9 @@ interface SubagentRowButtonsProps {
   hasDetails: boolean;
   canStop: boolean;
   expanded: boolean;
+  labels: AiSubagentsLabels;
   onToggle: () => void;
-  onStop: () => void;
+  onStop?: () => void;
 }
 
 function SubagentRowButtons({
@@ -110,6 +114,7 @@ function SubagentRowButtons({
   hasDetails,
   canStop,
   expanded,
+  labels,
   onToggle,
   onStop,
 }: SubagentRowButtonsProps) {
@@ -120,7 +125,7 @@ function SubagentRowButtons({
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
-          aria-label={`${expanded ? "收起" : "展开"}子代理 ${task}`}
+          aria-label={expanded ? labels.collapseAgent(task) : labels.expandAgent(task)}
           className={cn(
             "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
             SUBAGENT_FOCUS_RING,
@@ -135,11 +140,11 @@ function SubagentRowButtons({
           />
         </button>
       ) : null}
-      {canStop ? (
+      {canStop && onStop ? (
         <button
           type="button"
           onClick={onStop}
-          aria-label={`停止子代理 ${task}`}
+          aria-label={labels.stopAgent(task)}
           className={cn(
             "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive",
             SUBAGENT_FOCUS_RING,
@@ -179,22 +184,35 @@ function SubagentRowInfo({ agent }: { agent: AiSubagentItem }) {
 interface SubagentRowProps {
   agent: AiSubagentItem;
   expanded: boolean;
+  labels: AiSubagentsLabels;
+  formatValue: (value: number) => string;
   onToggle: () => void;
-  onStop: () => void;
+  onStop?: () => void;
 }
 
-export function SubagentRow({ agent, expanded, onToggle, onStop }: SubagentRowProps) {
+export function SubagentRow({
+  agent,
+  expanded,
+  labels,
+  formatValue,
+  onToggle,
+  onStop,
+}: SubagentRowProps) {
   const canStop = agent.status === "running" || agent.status === "queued";
   const hasDetails = Boolean(agent.steps?.length || agent.summary);
 
   return (
-    <div className="rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/35 dark:hover:bg-white/[0.03]">
+    <div
+      data-slot="ai-subagents-row"
+      data-agent-status={agent.status}
+      className="rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/35 dark:hover:bg-white/[0.03]"
+    >
       <div className="flex items-start justify-between gap-3">
         <SubagentRowInfo agent={agent} />
         <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
           {agent.toolUses ? (
             <span className="hidden font-mono text-[10.5px] text-muted-foreground tabular-nums sm:inline">
-              {agent.toolUses} 次工具调用
+              {labels.toolUses(formatValue(agent.toolUses))}
             </span>
           ) : null}
           <span className="rounded-md border border-solid border-border/80 bg-muted/50 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground/85 dark:border-white/10 dark:bg-white/[0.06]">
@@ -205,12 +223,13 @@ export function SubagentRow({ agent, expanded, onToggle, onStop }: SubagentRowPr
             hasDetails={hasDetails}
             canStop={canStop}
             expanded={expanded}
+            labels={labels}
             onToggle={onToggle}
             onStop={onStop}
           />
         </div>
       </div>
-      {expanded ? <SubagentDetails agent={agent} /> : null}
+      {expanded ? <SubagentDetails agent={agent} labels={labels} /> : null}
     </div>
   );
 }

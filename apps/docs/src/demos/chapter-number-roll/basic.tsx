@@ -3,4 +3,6 @@
  */
 import { ChapterNumberRoll } from "@matt-ui/ui/catalog";
 
-export const ChapterNumberRollBasic = () => <ChapterNumberRoll fit />;
+const ChapterNumberRollBasic = () => <ChapterNumberRoll fit />;
+
+export default ChapterNumberRollBasic;

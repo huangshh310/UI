@@ -1,6 +1,8 @@
 /**
  * AgentCrew 的样式定义。
  */
+import type { CrewAgentStatus } from "./agent-crew.types.js";
+
 export const agentCrewVariants =
   "@container box-border flex w-full min-w-0 flex-col gap-4 font-sans text-[13px] leading-4 text-foreground [&_*]:box-border";
 export const crewFocus =
@@ -10,13 +12,13 @@ export const crewCardClass =
 export const crewPalette = [255, 295, 225, 160, 40, 345].map(
   (hue) => `oklch(from var(--ui-primary,var(--primary)) calc(l + 0.07) c ${hue})`,
 );
-export const crewStatus = {
-  active: { name: "工作中", style: "bg-primary/10 text-info" },
-  idle: { name: "空闲", style: "bg-muted text-muted-foreground" },
-  paused: { name: "已暂停", style: "bg-muted text-muted-foreground" },
-  waiting: { name: "待确认", style: "bg-warning/10 text-warning" },
-  done: { name: "已完成", style: "bg-success/10 text-success" },
-  failed: { name: "失败", style: "bg-destructive/10 text-destructive" },
+export const crewStatusStyle: Record<CrewAgentStatus, string> = {
+  active: "bg-primary/10 text-info",
+  idle: "bg-muted text-muted-foreground",
+  paused: "bg-muted text-muted-foreground",
+  waiting: "bg-warning/10 text-warning",
+  done: "bg-success/10 text-success",
+  failed: "bg-destructive/10 text-destructive",
 };
 
 export const crewMotion = `

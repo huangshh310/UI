@@ -1,0 +1,237 @@
+/**
+ * RewindBranches 示例数据。正式组件不内置任何运行分支数据，这里的数据只服务于展示站示例。
+ */
+import type { RewindBranch } from "@matt-ui/motion";
+
+export const REWIND_DEMO_BRANCHES: RewindBranch[] = [
+  {
+    id: "attempt-1",
+    name: "尝试 1",
+    tone: "blue",
+    costUsd: 0.14,
+    tasks: [
+      {
+        id: "r1",
+        label: "读取表结构",
+        start: 0,
+        end: 6,
+        tokens: 12_000,
+        detail: "扫描 billing_invoices 与 subscriptions 两张表的索引与外键约束。",
+      },
+      {
+        id: "r2",
+        label: "编写迁移脚本",
+        start: 6,
+        end: 14,
+        tokens: 21_000,
+        detail: "生成新增 v2_price_id 列与外键的 SQL 迁移脚本并保存至 migrations/0042.sql。",
+      },
+      {
+        id: "r3",
+        label: "执行迁移",
+        start: 14,
+        end: 20,
+        tokens: 9_000,
+        detail: "在测试库执行 DDL 变更，耗时 6 秒。",
+      },
+      {
+        id: "r4",
+        label: "删除旧列",
+        start: 20,
+        end: 25,
+        failed: true,
+        tokens: 7_000,
+        detail: "提前移除旧列 legacy_plan_id 后触发全量集成测试。",
+        error: "12 项计费回调单测失败：历史订单仍读取 legacy_plan_id 且未完成双写回填。",
+      },
+    ],
+    checkpoints: [
+      {
+        id: "cp-schema",
+        at: 6,
+        label: "表结构已读取",
+        filesChanged: 0,
+        summary: "已缓存当前数据库 Schema 快照，尚未写入任何迁移文件。",
+      },
+      {
+        id: "cp-written",
+        at: 14,
+        label: "迁移已写入",
+        filesChanged: 2,
+        summary: "保留 0042.sql 新增列脚本与类型定义，未执行破坏性删列操作。",
+        reason: "回退至删列前检查点，改为先补充历史订单回填脚本，避免破坏旧回调。",
+      },
+    ],
+    result: { ok: false, label: "12 项失败" },
+  },
+  {
+    id: "attempt-2",
+    name: "尝试 2",
+    parent: "attempt-1",
+    checkpoint: "cp-written",
+    tone: "purple",
+    costUsd: 0.19,
+    tasks: [
+      {
+        id: "r5",
+        label: "补充回填脚本",
+        start: 14,
+        end: 21,
+        tokens: 10_000,
+        detail: "编写全表 UPDATE 回填语句，将历史订单映射至新价格表。",
+      },
+      {
+        id: "r6",
+        label: "执行迁移",
+        start: 21,
+        end: 26,
+        tokens: 12_000,
+        detail: "在仿真数据规模（180 万行）下执行全量回填。",
+      },
+      {
+        id: "r7",
+        label: "回归测试",
+        start: 26,
+        end: 30,
+        failed: true,
+        tokens: 11_000,
+        detail: "等待回填锁释放后执行并发写入测试。",
+        error: "事务锁等待超过 30s 超时：单条大事务 UPDATE 锁住了热账单行。",
+      },
+    ],
+    checkpoints: [
+      {
+        id: "cp-backfill",
+        at: 21,
+        label: "回填已准备",
+        filesChanged: 4,
+        summary: "已具备回填逻辑与校验查询，尚未在仿真库提交全表事务。",
+        reason: "回退至回填执行前，改为按 5,000 行分批限流写入以消除锁超时。",
+      },
+    ],
+    result: { ok: false, label: "超时" },
+  },
+  {
+    id: "attempt-3",
+    name: "尝试 3",
+    parent: "attempt-2",
+    checkpoint: "cp-backfill",
+    tone: "teal",
+    costUsd: 0.16,
+    tasks: [
+      {
+        id: "r8",
+        label: "分批限流回填",
+        start: 21,
+        end: 27,
+        tokens: 11_000,
+        detail: "按主键游标每批 5,000 行提交并间隔 50ms，零表锁阻塞。",
+      },
+      {
+        id: "r9",
+        label: "校验与回归",
+        start: 27,
+        end: 33,
+        tokens: 9_000,
+        detail: "核对 180 万条账单映射一致性，142 项回归测试全部通过。",
+      },
+    ],
+    result: { ok: true, label: "全部通过" },
+  },
+];
+
+export const PARALLEL_BRANCHES: RewindBranch[] = [
+  {
+    id: "base",
+    name: "主尝试",
+    tone: "blue",
+    costUsd: 0.11,
+    tasks: [
+      {
+        id: "p1",
+        label: "复现慢查询",
+        start: 0,
+        end: 7,
+        tokens: 15_000,
+        detail: "定位订单列表页 P99 达 1.8s，执行计划退化为全表扫描。",
+      },
+      {
+        id: "p2",
+        label: "直接加单列索引",
+        start: 7,
+        end: 15,
+        failed: true,
+        tokens: 18_000,
+        error: "仅索引 status 列区分度不足，排序仍触发 filesort（P99 1.1s 未达标）。",
+      },
+    ],
+    checkpoints: [
+      {
+        id: "cp-repro",
+        at: 7,
+        label: "慢查询已复现",
+        filesChanged: 1,
+        summary: "已保留压测脚本与 EXPLAIN 基线，可从此处尝试不同索引与缓存方案。",
+        reason: "从同一检查点分别验证联合索引与物化视图两种优化策略。",
+      },
+    ],
+    result: { ok: false, label: "P99 偏高" },
+  },
+  {
+    id: "strategy-a",
+    name: "策略 A · 物化视图",
+    parent: "base",
+    checkpoint: "cp-repro",
+    tone: "orange",
+    costUsd: 0.17,
+    tasks: [
+      {
+        id: "p3",
+        label: "建立物化视图",
+        start: 7,
+        end: 16,
+        tokens: 22_000,
+        detail: "引入定时刷新的汇总视图并改写查询接口。",
+      },
+      {
+        id: "p4",
+        label: "压测与延迟核对",
+        start: 16,
+        end: 23,
+        failed: true,
+        tokens: 14_000,
+        error: "读写延迟达 8s，不满足实时账单状态强一致要求。",
+      },
+    ],
+    result: { ok: false, label: "延迟超标" },
+  },
+  {
+    id: "strategy-b",
+    name: "策略 B · 覆盖索引",
+    parent: "base",
+    checkpoint: "cp-repro",
+    tone: "teal",
+    costUsd: 0.12,
+    tasks: [
+      {
+        id: "p5",
+        label: "联合覆盖索引",
+        start: 7,
+        end: 14,
+        tokens: 13_000,
+        detail: "建立 (tenant_id, status, created_at DESC) 联合索引覆盖查询字段。",
+      },
+      {
+        id: "p6",
+        label: "基准压测",
+        start: 14,
+        end: 20,
+        tokens: 11_000,
+        detail: "P99 降至 34ms，零数据延迟，写入开销增加小于 2%。",
+      },
+    ],
+    result: { ok: true, label: "34ms 通过" },
+  },
+];
+
+export { TRACE_RUN_PAYLOADS, toRewindBranches, type TraceRunPayload } from "./data-adapter";

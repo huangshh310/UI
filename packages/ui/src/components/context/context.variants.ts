@@ -16,7 +16,7 @@ export const CONTEXT_TONE_BAR: Record<ContextSegmentTone, string> = {
 };
 
 export const CONTEXT_POPOVER_SURFACE =
-  "w-84 origin-(--transform-origin) overflow-hidden rounded-2xl border border-solid border-border/85 bg-popover/98 text-popover-foreground shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-(--ui-ease-out) outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 dark:border-white/12 dark:shadow-[0_24px_54px_-12px_rgba(0,0,0,0.72)]";
+  "w-84 origin-(--transform-origin) overflow-hidden rounded-2xl border border-solid border-border/85 bg-popover/98 text-popover-foreground shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-(--ui-ease-out) outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/12 dark:shadow-[0_24px_54px_-12px_rgba(0,0,0,0.72)]";
 
 export const contextTriggerVariants = cva(
   `inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid font-mono font-medium text-foreground tabular-nums select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) data-popup-open:border-foreground/25 data-popup-open:bg-accent/65 ${CONTEXT_FOCUS_RING}`,
@@ -59,5 +59,3 @@ export const contextInlineVariants = cva(
     },
   },
 );
-
-export const formatContextTokens = (n: number) => `${(n / 1000).toFixed(1)}K`;

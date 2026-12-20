@@ -1,14 +1,14 @@
 "use client";
 
 import { Undo2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { formatPlannerCost } from "./rate-limit-planner.labels.js";
 import {
   formatClockMinutes,
-  formatRateCompact,
   formatTokensCompact,
   fromWindowRel,
 } from "./rate-limit-planner.math.js";
-import { METRIC_META } from "./rate-limit-planner.metrics.js";
-import type { RateLimitMetric } from "./rate-limit-planner.types.js";
+import type { RateLimitMetric, RateLimitPlannerLabels } from "./rate-limit-planner.types.js";
 
 function SpreadWaveGlyph() {
   return (
@@ -34,19 +34,22 @@ export function buildBadgeLabel(
   peakRatio: number,
   firstOver: { startRel: number; endRel: number } | undefined,
   startHour: number,
+  labels: RateLimitPlannerLabels,
 ): string {
   const pct = Math.round(peakRatio * 100);
   if (status === "over" && firstOver) {
     const from = formatClockMinutes(fromWindowRel(firstOver.startRel, startHour));
     const to = formatClockMinutes(fromWindowRel(firstOver.endRel, startHour));
-    return `超出上限 · ${from}–${to}`;
+    return labels.badgeOver(from, to);
   }
-  if (status === "close") return `接近上限 · 峰值 ${pct}%`;
-  return `正常裕度 · 峰值 ${pct}%`;
+  if (status === "close") return labels.badgeClose(pct);
+  return labels.badgeOk(pct);
 }
 
 interface HeaderProps {
-  title: string;
+  titleId: string;
+  title: ReactNode;
+  showMetrics: boolean;
   runCount: number;
   totalTokens: number;
   baseLimit: number;
@@ -57,56 +60,77 @@ interface HeaderProps {
   badgeText: string;
   hasMovable: boolean;
   canUndo: boolean;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onUndo: () => void;
   onSpreadOut: () => void;
   onPreviewSpread: (active: boolean) => void;
 }
 
+function HeaderActions(props: HeaderProps) {
+  const { labels } = props;
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <span
+        data-testid="rate-limit-badge"
+        data-slot="rate-limit-planner-badge"
+        data-state={props.status === "ok" ? undefined : props.status}
+      >
+        {props.badgeText}
+      </span>
+      {props.canUndo && (
+        <button type="button" data-slot="rate-limit-planner-undo" onClick={props.onUndo}>
+          <Undo2 className="size-3.5" aria-hidden="true" />
+          <span>{labels.undo}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        data-slot="rate-limit-planner-spread"
+        disabled={!props.hasMovable}
+        onClick={props.onSpreadOut}
+        onPointerEnter={() => props.onPreviewSpread(true)}
+        onPointerLeave={() => props.onPreviewSpread(false)}
+        onFocus={() => props.onPreviewSpread(true)}
+        onBlur={() => props.onPreviewSpread(false)}
+      >
+        <SpreadWaveGlyph />
+        <span>{labels.spreadOut}</span>
+      </button>
+    </div>
+  );
+}
+
 export function RateLimitPlannerHeader(props: HeaderProps) {
+  const { labels, formatValue } = props;
   const costText =
     props.costPerMillionTokens !== undefined
-      ? ` · 预估 $${((props.totalTokens / 1_000_000) * props.costPerMillionTokens).toFixed(2)} · 均值 ${Math.round(props.avgUtilization * 100)}%`
+      ? labels.costEstimate(
+          formatPlannerCost((props.totalTokens / 1_000_000) * props.costPerMillionTokens),
+          Math.round(props.avgUtilization * 100),
+        )
       : "";
-  const unit = METRIC_META[props.metric].shortUnit;
+  const unit = labels.metricShortUnits[props.metric];
 
   return (
     <div data-slot="rate-limit-planner-head">
       <div className="min-w-0">
-        <h3 data-slot="rate-limit-planner-title">{props.title}</h3>
-        <p className="mt-0.5 text-[12px] leading-[18px]" style={{ color: "var(--rlp-muted)" }}>
-          {props.runCount} 个任务 · {formatTokensCompact(props.totalTokens)} tokens ·{" "}
-          {formatRateCompact(props.baseLimit)} {unit}
-          {costText}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <span
-          data-testid="rate-limit-badge"
-          data-slot="rate-limit-planner-badge"
-          data-state={props.status === "ok" ? undefined : props.status}
-        >
-          {props.badgeText}
-        </span>
-        {props.canUndo && (
-          <button type="button" data-slot="rate-limit-planner-undo" onClick={props.onUndo}>
-            <Undo2 className="size-3.5" aria-hidden="true" />
-            <span>撤销</span>
-          </button>
+        <h3 id={props.titleId} data-slot="rate-limit-planner-title">
+          {props.title}
+        </h3>
+        {props.showMetrics && (
+          <p className="mt-0.5 text-[12px] leading-[18px]" style={{ color: "var(--rlp-muted)" }}>
+            {labels.summaryLine(
+              props.runCount,
+              formatTokensCompact(props.totalTokens),
+              formatValue(props.baseLimit),
+              unit,
+            )}
+            {costText}
+          </p>
         )}
-        <button
-          type="button"
-          data-slot="rate-limit-planner-spread"
-          disabled={!props.hasMovable}
-          onClick={props.onSpreadOut}
-          onPointerEnter={() => props.onPreviewSpread(true)}
-          onPointerLeave={() => props.onPreviewSpread(false)}
-          onFocus={() => props.onPreviewSpread(true)}
-          onBlur={() => props.onPreviewSpread(false)}
-        >
-          <SpreadWaveGlyph />
-          <span>错峰排期</span>
-        </button>
       </div>
+      {props.showMetrics && <HeaderActions {...props} />}
     </div>
   );
 }
@@ -118,6 +142,7 @@ interface FooterProps {
   fixStart: number | null;
   altPoolId: string | null;
   altPoolLabel: string | null;
+  labels: RateLimitPlannerLabels;
   onApplyFix: (id: string, start: number) => void;
   onSwitchPool: (id: string, poolId: string) => void;
   onPreviewFix: (active: boolean) => void;
@@ -125,6 +150,7 @@ interface FooterProps {
 }
 
 export function RateLimitPlannerFooter(props: FooterProps) {
+  const { labels } = props;
   return (
     <div data-slot="rate-limit-planner-foot">
       <p
@@ -147,7 +173,7 @@ export function RateLimitPlannerFooter(props: FooterProps) {
               onFocus={() => props.onPreviewPool(true)}
               onBlur={() => props.onPreviewPool(false)}
             >
-              转至 {props.altPoolLabel}
+              {labels.switchPoolTo(props.altPoolLabel)}
             </button>
           )}
           {props.fixStart !== null && (
@@ -160,7 +186,7 @@ export function RateLimitPlannerFooter(props: FooterProps) {
               onFocus={() => props.onPreviewFix(true)}
               onBlur={() => props.onPreviewFix(false)}
             >
-              移至 {formatClockMinutes(props.fixStart)}
+              {labels.moveTo(formatClockMinutes(props.fixStart))}
             </button>
           )}
         </div>

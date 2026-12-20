@@ -1,13 +1,64 @@
 "use client";
-import { cn } from "@matt-ui/utils";
-import { Sparkles } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { groupTasks, type BoardActions, type Dispatch } from "./delegate-board.model.js";
-import { Queues } from "./delegate-board.queues.js";
-import type { DelegateBoardProps, DelegateMode, DelegateTask } from "./delegate-board.types.js";
-import { boardAction, delegateBoardVariants } from "./delegate-board.variants.js";
 
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+/**
+ * DelegateBoard：智能体任务分配看板。
+ * 数据由使用者提供（data，可经 adapter 从自有接口数据转换），
+ * 支持手动拖拽/键盘指派、自动派发模式、预计完成时间与费用预览及加载/空/错误状态。
+ */
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
+import { cn } from "@matt-ui/utils";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { BoardHeader } from "./delegate-board.header.js";
+import {
+  DEFAULT_DELEGATE_BOARD_LABELS,
+  formatDelegateAmount,
+  formatDelegateTime,
+  groupTasks,
+  type BoardActions,
+  type Dispatch,
+} from "./delegate-board.model.js";
+import { Queues } from "./delegate-board.queues.js";
+import type {
+  DelegateBoardData,
+  DelegateBoardLabels,
+  DelegateBoardProps,
+  DelegateMode,
+  DelegateSuggestion,
+  DelegateTask,
+} from "./delegate-board.types.js";
+import { delegateBoardVariants } from "./delegate-board.variants.js";
+
+function nativeDivProps<TSource>(props: DelegateBoardProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    now: _now,
+    mode: _mode,
+    defaultMode: _defaultMode,
+    onModeChange: _onModeChange,
+    onAssign: _onAssign,
+    suggestion: _suggestion,
+    formatValue: _formatValue,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function useClock(now: number | undefined) {
   const [time, tick] = useState<number>();
   useEffect(() => {
@@ -21,6 +72,7 @@ function useClock(now: number | undefined) {
   }, [now]);
   return now ?? time;
 }
+
 function useAuto(next: Dispatch | undefined, assign: BoardActions["assign"]) {
   const scheduled = useRef(assign);
   useEffect(() => {
@@ -32,6 +84,7 @@ function useAuto(next: Dispatch | undefined, assign: BoardActions["assign"]) {
     return () => clearTimeout(timer);
   }, [next]);
 }
+
 function useTaskFocus() {
   const root = useRef<HTMLDivElement>(null);
   const pending = useRef<string | null>(null);
@@ -43,138 +96,181 @@ function useTaskFocus() {
     item?.focus({ preventScroll: true });
     pending.current = null;
   });
-  function requestFocus(id: string) {
-    pending.current = id;
-  }
-  return { root, requestFocus };
+  return {
+    root,
+    requestFocus: (id: string) => {
+      pending.current = id;
+    },
+  };
 }
-function useAllocation(
-  { agents, tasks, onAssign, now, formatCost = dollars.format, suggestion }: DelegateBoardProps,
-  automatic: boolean,
-) {
-  const [moves, setMoves] = useState(new Map<string, string | null>());
+
+interface AllocationArgs {
+  data: DelegateBoardData;
+  onAssign?: (taskId: string, agentId: string | null) => void;
+  now?: number;
+  formatValue: (amount: number) => string;
+  formatDate: (date: Date, options: { nextDay: boolean }) => string;
+  labels: DelegateBoardLabels;
+  suggestion?: DelegateSuggestion | null;
+  automatic: boolean;
+}
+
+function resolveSelected(
+  picked: Dispatch | undefined,
+  suggestion: DelegateSuggestion | null | undefined,
+  data: DelegateBoardData,
+): Dispatch | undefined {
+  if (picked) return picked;
+  const suggested = data.tasks.find((t) => t.id === suggestion?.taskId);
+  if (!suggested) return undefined;
+  return { task: suggested, target: data.agents.findIndex((a) => a.id === suggestion?.agentId) };
+}
+
+function useAllocation(args: AllocationArgs) {
+  const { data, onAssign, now, formatValue, formatDate, labels, suggestion, automatic } = args;
   const [picked, setPicked] = useState<Dispatch>();
-  const [status, say] = useState("");
-  const view = useMemo(() => groupTasks(agents, tasks, moves), [agents, tasks, moves]);
+  const [announcement, say] = useState("");
+  const view = useMemo(() => groupTasks(data.agents, data.tasks), [data.agents, data.tasks]);
   const { root, requestFocus } = useTaskFocus();
+  const interactive = Boolean(onAssign);
+
   function assign(task: DelegateTask, target: number) {
-    const agent = agents[target];
-    const id = agent?.id ?? null;
+    if (!onAssign) return;
+    const agent = data.agents[target];
     setPicked(undefined);
     if (!automatic) requestFocus(task.id);
-    if (onAssign) onAssign(task.id, id);
-    else setMoves(new Map(moves).set(task.id, id));
-    say(task.title + " → " + (agent?.name ?? "Unassigned"));
+    onAssign(task.id, agent?.id ?? null);
+    say(labels.assignedAnnouncement(task.title, agent?.name ?? labels.unassignedTarget));
   }
   function pick(task: DelegateTask, target: number) {
-    if (picked?.task === task && picked.target === target) return;
+    if (!interactive || (picked?.task === task && picked.target === target)) return;
     setPicked({ task, target });
-    say(
-      "Picked up " + task.title + ". Choose an agent with the arrow keys, Enter to hand it over.",
-    );
+    say(labels.pickedAnnouncement(task.title));
   }
-  useAuto(automatic && !picked ? view.auto : undefined, assign);
-  const suggested = tasks.find((t) => t.id === suggestion?.taskId);
-  const selected =
-    picked ??
-    (suggested
-      ? { task: suggested, target: agents.findIndex((a) => a.id === suggestion?.agentId) }
-      : undefined);
+  useAuto(interactive && automatic && !picked ? view.auto : undefined, assign);
   const actions: BoardActions = {
-    selected,
+    interactive,
+    selected: resolveSelected(picked, suggestion, data),
     assign,
     pick,
-    cancel: () => {
-      setPicked(undefined);
-      say("Assignment cancelled");
-    },
+    cancel: () => (setPicked(undefined), say(labels.cancelledAnnouncement)),
     instructions: useId(),
     now: useClock(now),
-    price: formatCost,
+    formatValue,
+    formatDate,
+    labels,
     automatic,
   };
-  return { view, actions, status, root };
+  return { view, actions, announcement, root };
 }
-function BoardHeader({
-  title,
-  automatic,
-  toggle,
-}: {
-  title: string;
-  automatic: boolean;
-  toggle: () => void;
-}) {
+
+function BoardBody(props: AllocationArgs) {
+  const { view, actions, root, announcement } = useAllocation(props);
   return (
-    <div className="flex items-center gap-2 border-0 border-b border-solid border-border px-4 py-3">
-      <Sparkles aria-hidden size={14} className="shrink-0 text-info" />
-      <span className="truncate text-sm font-medium">{title}</span>
-      <span className="hidden truncate text-muted-foreground @min-[560px]/delegate:block">
-        {automatic ? "New tasks go to whoever is free first" : "Drag a task onto an agent"}
+    <div ref={root}>
+      <Queues view={view} actions={actions} />
+      <span className="sr-only" id={actions.instructions}>
+        {props.labels.instructions}
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={automatic}
-        className={cn(boardAction, "ml-auto")}
-        onClick={toggle}
-      >
-        Auto
-        <span
-          aria-hidden
-          className={cn(
-            "flex h-4 w-7 items-center rounded-full p-0.5",
-            automatic ? "bg-info" : "bg-input",
-          )}
-        >
-          <span
-            className={cn(
-              "size-3 rounded-full bg-card shadow-sm transition-transform motion-reduce:transition-none",
-              automatic && "translate-x-3",
-            )}
-          />
-        </span>
-      </button>
+      <output className="sr-only">{announcement}</output>
     </div>
   );
 }
-export function DelegateBoard(props: DelegateBoardProps) {
-  const {
-    agents,
-    tasks,
-    mode,
-    defaultMode = "manual",
-    onModeChange,
-    now,
-    onAssign,
-    formatCost,
-    suggestion,
-    title = "Delegate",
-    className,
-    ...rest
-  } = props;
-  const [internal, setMode] = useState<DelegateMode>(defaultMode);
-  const automatic = (mode ?? internal) === "auto";
-  const { view, actions, root, status } = useAllocation(
-    { agents, tasks, now, onAssign, formatCost, suggestion },
-    automatic,
-  );
-  function toggle() {
-    const value = automatic ? "manual" : "auto";
-    setMode(value);
-    onModeChange?.(value);
-    actions.cancel();
-  }
+
+function useBoardMode(
+  mode: DelegateMode | undefined,
+  defaultMode: DelegateMode | undefined,
+  onModeChange: ((next: DelegateMode) => void) | undefined,
+) {
+  const [internalMode, setInternalMode] = useState<DelegateMode>(defaultMode ?? "manual");
+  const currentMode = mode ?? internalMode;
+  const toggle = () => {
+    const next: DelegateMode = currentMode === "auto" ? "manual" : "auto";
+    if (mode === undefined) setInternalMode(next);
+    onModeChange?.(next);
+  };
+  return { currentMode, automatic: currentMode === "auto", toggle };
+}
+
+function BoardRegion<TSource>({
+  props,
+  data,
+  dataStatus,
+  labels,
+  automatic,
+}: {
+  props: DelegateBoardProps<TSource>;
+  data: DelegateBoardData | undefined;
+  dataStatus: DataStatus;
+  labels: DelegateBoardLabels;
+  automatic: boolean;
+}) {
   return (
-    <div {...rest} data-slot="delegate-board" className={cn(delegateBoardVariants, className)}>
-      <div ref={root}>
-        <BoardHeader title={title} automatic={automatic} toggle={toggle} />
-        <Queues view={view} actions={actions} />
-      </div>
-      <span className="sr-only" id={actions.instructions}>
-        Drag to an agent or press Enter, choose with arrow keys and press Enter again. Number keys
-        assign directly.
-      </span>
-      <output className="sr-only">{status}</output>
+    <DataState
+      status={dataStatus}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={4}
+      className="px-4 py-6"
+    >
+      {data && (
+        <BoardBody
+          data={data}
+          onAssign={props.onAssign}
+          now={props.now}
+          formatValue={props.formatValue ?? formatDelegateAmount}
+          formatDate={props.formatDate ?? formatDelegateTime}
+          labels={labels}
+          suggestion={props.suggestion}
+          automatic={automatic}
+        />
+      )}
+    </DataState>
+  );
+}
+
+export function DelegateBoard<TSource = DelegateBoardData>(props: DelegateBoardProps<TSource>) {
+  const data = useAdaptedData(props);
+  const isEmpty = !data || (data.agents.length === 0 && data.tasks.length === 0);
+  const dataStatus = resolveDataStatus(props.status, isEmpty);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_DELEGATE_BOARD_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { currentMode, automatic, toggle } = useBoardMode(
+    props.mode,
+    props.defaultMode,
+    props.onModeChange,
+  );
+
+  return (
+    <div
+      {...nativeDivProps(props)}
+      data-slot="delegate-board"
+      data-status={dataStatus}
+      data-mode={currentMode}
+      aria-busy={dataStatus === "loading" || undefined}
+      className={cn(delegateBoardVariants, props.className)}
+    >
+      <BoardHeader
+        title={props.title ?? labels.title}
+        automatic={automatic}
+        interactive={Boolean(props.onAssign)}
+        dataStatus={dataStatus}
+        labels={labels}
+        toggle={toggle}
+      />
+      <BoardRegion
+        props={props}
+        data={data}
+        dataStatus={dataStatus}
+        labels={labels}
+        automatic={automatic}
+      />
     </div>
   );
 }

@@ -3,4 +3,6 @@
  */
 import { FloatingLabelField } from "@matt-ui/ui/catalog";
 
-export const FloatingLabelFieldBasic = () => <FloatingLabelField fit />;
+const FloatingLabelFieldBasic = () => <FloatingLabelField fit />;
+
+export default FloatingLabelFieldBasic;

@@ -26,6 +26,7 @@ import {
 } from "./reasoning-effort-core-spring.js";
 import { EffortRadioStrip, MatrixTickerBar } from "./reasoning-effort-strip.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
+import { useEffortLabels } from "./reasoning-effort.labels.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
 
 const RACK_NUMERALS = ["I", "II", "III", "IV"] as const;
@@ -73,6 +74,17 @@ const RackRockerHardware = ({
   </>
 );
 
+interface RackBevelToggleProps {
+  opt: ReasoningEffortOption;
+  idx: number;
+  count: number;
+  activeIdx: number;
+  disabled: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onSelect: () => void;
+  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
+}
+
 const RackBevelToggle = ({
   opt,
   idx,
@@ -82,20 +94,12 @@ const RackBevelToggle = ({
   buttonRef,
   onSelect,
   onKeyDown,
-}: {
-  opt: ReasoningEffortOption;
-  idx: number;
-  count: number;
-  activeIdx: number;
-  disabled: boolean;
-  buttonRef: (el: HTMLButtonElement | null) => void;
-  onSelect: () => void;
-  onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
-}) => {
+}: RackBevelToggleProps) => {
   const active = idx === activeIdx;
   const engaged = idx <= activeIdx;
   const ledRgb = sampleEffortRgb(idx, count);
   const delayMs = engaged ? idx * 32 : Math.max(0, count - 1 - idx) * 24;
+  const labels = useEffortLabels();
 
   return (
     <button
@@ -103,7 +107,7 @@ const RackBevelToggle = ({
       type="button"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role="radio"
-      aria-label={`阶段 ${RACK_NUMERALS[idx] ?? idx + 1}：${opt.label}`}
+      aria-label={labels.rackStage(RACK_NUMERALS[idx] ?? String(idx + 1), opt.label)}
       aria-checked={active}
       tabIndex={active ? 0 : -1}
       data-engaged={engaged ? "true" : "false"}
@@ -135,6 +139,7 @@ export interface ReasoningTactileProps {
 
 export const ReasoningEffortRack = (p: ReasoningTactileProps) => {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labels = useEffortLabels();
   const activeIdx = Math.max(
     0,
     p.options.findIndex((o) => o.value === p.current),
@@ -157,7 +162,7 @@ export const ReasoningEffortRack = (p: ReasoningTactileProps) => {
           {opt.label} · {opt.tokenBudget ?? "—"} · {opt.latency}
         </span>
       </div>
-      <div role="radiogroup" aria-label="航空拨片档位" className="grid grid-cols-4 gap-2">
+      <div role="radiogroup" aria-label={labels.rack} className="grid grid-cols-4 gap-2">
         {p.options.map((item, idx) => (
           <RackBevelToggle
             key={item.value}
@@ -218,7 +223,7 @@ const MatrixZoneStrip = ({
     options={options}
     activeIdx={activeIdx}
     disabled={disabled}
-    label="点阵脉冲档位"
+    label={useEffortLabels().matrix}
     surfaceClass="grid grid-cols-4 border-t border-solid border-white/[0.08] bg-[#10131c]"
     buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2 font-mono transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
     activeClass="bg-white/[0.09] text-white"

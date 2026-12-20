@@ -3,4 +3,6 @@
  */
 import { IntegrationOrbit } from "@matt-ui/ui/catalog";
 
-export const IntegrationOrbitBasic = () => <IntegrationOrbit fit />;
+const IntegrationOrbitBasic = () => <IntegrationOrbit fit />;
+
+export default IntegrationOrbitBasic;

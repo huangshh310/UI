@@ -3,4 +3,6 @@
  */
 import { ScratchCard } from "@matt-ui/ui/catalog";
 
-export const ScratchCardBasic = () => <ScratchCard fit />;
+const ScratchCardBasic = () => <ScratchCard fit />;
+
+export default ScratchCardBasic;

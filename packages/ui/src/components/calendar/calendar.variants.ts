@@ -2,6 +2,17 @@
  * Calendar 的样式定义：极简发丝卡片、三种网格尺寸与圆角，单焦点环。
  */
 import { cva } from "class-variance-authority";
+import type { CalendarLabels } from "./calendar.types.js";
+
+export const DEFAULT_CALENDAR_LABELS: CalendarLabels = {
+  previousMonth: "上个月",
+  nextMonth: "下个月",
+  selectYear: "选择年份",
+  selectMonth: "选择月份",
+  yearOption: (year) => `${year}年`,
+  weekNumber: "周",
+  today: "回到今天",
+};
 
 export const calendarRootVariants = cva("w-fit font-sans text-card-foreground select-none", {
   variants: {

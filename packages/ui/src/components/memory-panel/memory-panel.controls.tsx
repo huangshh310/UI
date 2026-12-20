@@ -3,7 +3,7 @@ import { RadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "@matt-ui/utils";
 import { Search, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { MemoryGroup } from "./memory-panel.model.js";
+import { useMemoryLabels, type MemoryGroup } from "./memory-panel.model.js";
 import { memoryPanelStyles } from "./memory-panel.variants.js";
 
 export interface CategoryProps {
@@ -41,6 +41,7 @@ function useChipScroll(index: number) {
 }
 
 export function Categories({ groups, selected, choose, total }: CategoryProps) {
+  const labels = useMemoryLabels();
   const names = Array.from(groups.keys());
   const filter = total !== undefined;
   const options = filter ? [null, ...names] : names;
@@ -48,7 +49,7 @@ export function Categories({ groups, selected, choose, total }: CategoryProps) {
   return (
     <RadioGroup<number>
       ref={tabs}
-      aria-label={filter ? "记忆分类" : "新记忆分类"}
+      aria-label={filter ? labels.categories : labels.newCategory}
       aria-orientation="horizontal"
       className={memoryPanelStyles.tabs}
       value={options.indexOf(selected)}
@@ -61,8 +62,8 @@ export function Categories({ groups, selected, choose, total }: CategoryProps) {
           value={index}
           className={cn(memoryPanelStyles.chip, !filter && "px-1.5 text-xs")}
         >
-          <span className="max-w-40 truncate" title={name ?? "全部"}>
-            {name ?? "全部"}
+          <span className="max-w-40 truncate" title={name ?? labels.all}>
+            {name ?? labels.all}
           </span>
           {filter && (
             <span className="hidden text-xs tabular-nums @min-[360px]/mp:inline">
@@ -96,32 +97,27 @@ function useSearchFocus(searching: boolean, search: FilterProps["search"]) {
   return { close, trigger, input };
 }
 
-export function MemoryFilter({ query, search, ...options }: FilterProps) {
-  const { close, trigger, input } = useSearchFocus(query !== null, search);
-  if (query === null)
-    return (
-      <div className="flex min-w-0 items-center gap-1 px-2.5 pb-2 pl-3">
-        <Categories {...options} />
-        <button
-          ref={trigger}
-          className={memoryPanelStyles.icon}
-          type="button"
-          aria-label="搜索记忆"
-          onClick={() => search("")}
-        >
-          <Search size={14} aria-hidden />
-        </button>
-      </div>
-    );
+function SearchBox({
+  input,
+  query,
+  search,
+  close,
+}: {
+  input: React.RefObject<HTMLInputElement | null>;
+  query: string;
+  search: (query: string | null) => void;
+  close: () => void;
+}) {
+  const labels = useMemoryLabels();
   return (
-    <div className="px-3 pt-1 pb-3">
+    <div data-slot="memory-panel-search" className="px-3 pt-1 pb-3">
       <div className="flex min-h-7 items-center gap-2 rounded-md bg-muted pl-2 text-muted-foreground focus-within:ring-1 focus-within:ring-ring">
         <Search size={14} aria-hidden className="shrink-0" />
         <input
           ref={input}
           className={memoryPanelStyles.input}
-          aria-label="搜索记忆"
-          placeholder="搜索记忆"
+          aria-label={labels.search}
+          placeholder={labels.search}
           value={query}
           onChange={(event) => search(event.target.value)}
           onKeyDown={(event) => {
@@ -133,13 +129,37 @@ export function MemoryFilter({ query, search, ...options }: FilterProps) {
         />
         <button
           type="button"
-          aria-label="关闭搜索"
+          aria-label={labels.closeSearch}
           onClick={close}
           className={memoryPanelStyles.icon}
         >
           <X size={14} aria-hidden />
         </button>
       </div>
+    </div>
+  );
+}
+
+export function MemoryFilter({ query, search, ...options }: FilterProps) {
+  const labels = useMemoryLabels();
+  const { close, trigger, input } = useSearchFocus(query !== null, search);
+  if (query !== null)
+    return <SearchBox input={input} query={query} search={search} close={close} />;
+  return (
+    <div
+      data-slot="memory-panel-filter"
+      className="flex min-w-0 items-center gap-1 px-2.5 pb-2 pl-3"
+    >
+      <Categories {...options} />
+      <button
+        ref={trigger}
+        className={memoryPanelStyles.icon}
+        type="button"
+        aria-label={labels.search}
+        onClick={() => search("")}
+      >
+        <Search size={14} aria-hidden />
+      </button>
     </div>
   );
 }
@@ -167,6 +187,7 @@ function useDraftArea() {
 }
 
 export function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
+  const labels = useMemoryLabels();
   const [draft, setDraft] = useState(initial ?? "");
   const area = useDraftArea();
   const text = draft.trim();
@@ -179,8 +200,8 @@ export function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
           memoryPanelStyles.input,
           "max-h-40 resize-none rounded-sm focus-visible:ring-1 focus-visible:ring-ring",
         )}
-        aria-label={initial === undefined ? "新建记忆" : "编辑记忆"}
-        placeholder="希望助手记住什么？"
+        aria-label={initial === undefined ? labels.newMemory : labels.editMemory}
+        placeholder={labels.draftPlaceholder}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -198,7 +219,7 @@ export function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
         {children}
         <div className="ml-auto flex items-center gap-1">
           <button type="button" className={memoryPanelStyles.button} onClick={cancel}>
-            取消
+            {labels.cancel}
           </button>
           <button
             type="button"
@@ -206,7 +227,7 @@ export function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
             disabled={!text}
             onClick={() => save(text)}
           >
-            保存
+            {labels.save}
           </button>
         </div>
       </div>

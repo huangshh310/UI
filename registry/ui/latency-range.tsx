@@ -1,6 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * LatencyRange：按时段展示 p50 至 p95 延迟范围的卡片。数据由使用者提供（data，可经 adapter 转换），
+ * 组件负责渲染当前读数、超标提示、可键盘查看的范围图，以及加载 / 空 / 错误状态与行动按钮回调。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Activity, ArrowRight } from "lucide-react";
 import {
@@ -26,34 +40,64 @@ export const latencyRangeVariants = {
   bar: "absolute left-0 h-full -translate-x-1/2 overflow-hidden transition-[clip-path,scale,opacity,background-color] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none starting:scale-y-0",
   tip: "pointer-events-none absolute z-(--ui-z-tooltip) w-32 max-w-full rounded-lg bg-popover px-2.5 py-2 text-xs leading-[18px] text-popover-foreground shadow-md ring-1 ring-border [overflow-wrap:anywhere]",
 };
-export interface LatencyPoint {
+/** 一个时段的延迟读数：组件数据模型的列表条目 */
+export interface LatencyRangeItem {
   /** 唯一时段标签，也用于实时更新时追踪所选数据。 */
   label: string;
   /** 响应延迟中位数，单位为毫秒。 */
   p50: number;
   /** 第 95 百分位响应延迟，单位为毫秒。 */
   p95: number;
+  /** 该时段的运行次数，提供时在详情提示中展示。 */
   runs?: number;
 }
 
-export interface LatencyRangeProps extends Omit<ComponentProps<"div">, "children"> {
-  /** 从旧到新排列，最后一个有效时段作为当前读数。 */
-  points: readonly LatencyPoint[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface LatencyRangeLabels extends DataStateLabels {
+  /** 当前读数徽标前缀 */
+  current: string;
+  /** 最新时段 p95 超过目标时的状态句 */
+  overTarget: string;
+  /** 最新时段 p95 未超过目标时的状态句 */
+  stable: string;
+  /** 详情提示中的运行次数 */
+  runs: (runs: number) => string;
+  /** 图表滑块的无障碍名称 */
+  chart: (title: string, count: number, target: string) => string;
+  /** 标题栏行动按钮文字 */
+  action: string;
+}
+
+export interface LatencyRangeBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
   /** p95 目标上限，单位为毫秒。 */
   target: number;
+  /** 卡片标题，同时作为图表无障碍名称的前缀。 */
   title?: string;
+  /** 标题左侧图标。 */
   icon?: ReactNode;
-  actionLabel?: string;
+  /** 提供时标题栏渲染行动按钮（如打开详细记录），点击时调用。 */
   onAction?: () => void;
-  formatMs?: (ms: number) => string;
+  /** 覆盖毫秒数值的展示格式。 */
+  formatValue?: (ms: number) => string;
+  /** 覆盖组件内部文案。 */
+  labels?: Partial<LatencyRangeLabels>;
 }
-interface LatencyChartProps extends Pick<LatencyRangeProps, "points" | "target" | "formatMs"> {
+
+/** data 从旧到新排列，最后一个有效时段作为当前读数；可经 adapter 从自有接口数据转换。 */
+export type LatencyRangeProps<TSource = LatencyRangeItem[]> = LatencyRangeBaseProps &
+  DataSourceProps<LatencyRangeItem[], TSource>;
+interface LatencyChartProps {
+  points: readonly LatencyRangeItem[];
+  target: number;
+  formatValue?: (ms: number) => string;
+  labels: LatencyRangeLabels;
   title: string;
   ceiling: number;
 }
 
 interface LatencyBarProps {
-  point: LatencyPoint;
+  point: LatencyRangeItem;
   x: number;
   count: number;
   ceiling: number;
@@ -103,7 +147,7 @@ function LatencyBar({ point, x, count, ceiling, targetY, latest, dimmed }: Laten
   );
 }
 
-function LatencyTicks({ points, active }: { points: readonly LatencyPoint[]; active: number }) {
+function LatencyTicks({ points, active }: { points: readonly LatencyRangeItem[]; active: number }) {
   const count = points.length;
   const long = points.some(({ label }) => label.length > 4);
   const step = Math.ceil(count / (long ? 2 : 4));
@@ -151,7 +195,7 @@ function latencyKeyIndex(key: string, active: number, last: number) {
   }
 }
 
-function useLatencySelection(points: readonly LatencyPoint[]) {
+function useLatencySelection(points: readonly LatencyRangeItem[]) {
   const plot = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [selection, setSelection] = useState<string | null>(null);
@@ -230,13 +274,17 @@ function LatencyPlot({
   );
 }
 
-interface LatencyTipProps extends Pick<LatencyChartProps, "ceiling" | "target" | "formatMs"> {
+interface LatencyTipProps extends Pick<
+  LatencyChartProps,
+  "ceiling" | "target" | "formatValue" | "labels"
+> {
   tipId: string;
-  point: LatencyPoint;
+  point: LatencyRangeItem;
   x: number;
 }
 
-function LatencyTip({ tipId, point, x, target, ceiling, formatMs = latencyMs }: LatencyTipProps) {
+function LatencyTip(tip: LatencyTipProps) {
+  const { tipId, point, x, target, ceiling, labels, formatValue = latencyMs } = tip;
   return (
     <div className="pointer-events-none absolute inset-x-2.5 top-4 h-24 @min-[400px]:inset-x-3.5">
       <div
@@ -252,7 +300,7 @@ function LatencyTip({ tipId, point, x, target, ceiling, formatMs = latencyMs }: 
         <div className="font-medium">
           {latencyTime(point.label)}
           {point.runs != null && Number.isFinite(point.runs) && point.runs >= 0 && (
-            <span className="font-normal text-muted-foreground"> · {point.runs} 次</span>
+            <span className="font-normal text-muted-foreground"> · {labels.runs(point.runs)}</span>
           )}
         </div>
         <div className="flex justify-between gap-2">
@@ -260,21 +308,21 @@ function LatencyTip({ tipId, point, x, target, ceiling, formatMs = latencyMs }: 
           <span
             className={cn("text-right font-medium", point.p95 > target && "text-commit-release")}
           >
-            {formatMs(point.p95)}
+            {formatValue(point.p95)}
           </span>
         </div>
         <div className="flex justify-between gap-2">
           <span className="text-muted-foreground">p50</span>
-          <span className="text-right font-medium">{formatMs(point.p50)}</span>
+          <span className="text-right font-medium">{formatValue(point.p50)}</span>
         </div>
-        {point.p95 > target && <span className="sr-only">超过目标</span>}
+        {point.p95 > target && <span className="sr-only">{labels.overTarget}</span>}
       </div>
     </div>
   );
 }
 
 function LatencyChart(props: LatencyChartProps) {
-  const { points, target, title, formatMs = latencyMs } = props;
+  const { points, target, title, labels, formatValue = latencyMs } = props;
   const tipId = useId();
   const { plot, active, inspect, navigate, clear, setHover, select } = useLatencySelection(points);
   const count = points.length;
@@ -290,7 +338,7 @@ function LatencyChart(props: LatencyChartProps) {
       <LatencyTicks points={points} active={active} />
       <input
         type="range"
-        aria-label={`${title}，${count} 个时段，p95 目标 ${formatMs(target)}，使用左右方向键查看各时段`}
+        aria-label={labels.chart(title, count, formatValue(target))}
         min={1}
         max={count}
         value={current + 1}
@@ -324,15 +372,15 @@ function latencyMs(ms: number) {
   return ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`;
 }
 
-function latencyInterval({ p50, p95 }: LatencyPoint, format?: (ms: number) => string) {
+function latencyInterval({ p50, p95 }: LatencyRangeItem, format?: (ms: number) => string) {
   if (format) return `${format(p50)} – ${format(p95)}`;
   return p95 < 1000
     ? `${Math.round(p50)} – ${Math.round(p95)}ms`
     : `${(p50 / 1000).toFixed(1)} – ${(p95 / 1000).toFixed(1)}s`;
 }
 
-function latencySeries(points: readonly LatencyPoint[], target: number) {
-  const series: LatencyPoint[] = [];
+function latencySeries(points: readonly LatencyRangeItem[], target: number) {
+  const series: LatencyRangeItem[] = [];
   const peaks: number[] = [];
   for (const point of points) {
     const { p50, p95 } = point;
@@ -348,31 +396,47 @@ function latencySeries(points: readonly LatencyPoint[], target: number) {
   const ceiling = Math.max(1, Math.max(usual, target) * 1.25);
   return { series, ceiling };
 }
-type LatencyPanelProps = Pick<LatencyRangeProps, "points" | "target" | "formatMs"> & {
-  title: string;
+
+export const DEFAULT_LATENCY_RANGE_LABELS: LatencyRangeLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无延迟数据",
+  current: "当前",
+  overTarget: "超过目标",
+  stable: "范围稳定",
+  runs: (runs) => `${runs} 次`,
+  chart: (title, count, target) =>
+    `${title}，${count} 个时段，p95 目标 ${target}，使用左右方向键查看各时段`,
+  action: "打开",
 };
+interface LatencyPanelProps {
+  series: LatencyRangeItem[];
+  ceiling: number;
+  target: number;
+  title: string;
+  labels: LatencyRangeLabels;
+  formatValue?: (ms: number) => string;
+}
 
-function LatencyPanel({ points, target, title, formatMs }: LatencyPanelProps) {
-  const { series, ceiling } = useMemo(() => latencySeries(points, target), [points, target]);
-  const latest = series.at(-1);
-
-  return latest ? (
+function LatencyPanel({ series, ceiling, target, title, labels, formatValue }: LatencyPanelProps) {
+  const latest = series.at(-1)!;
+  const over = latest.p95 > target;
+  return (
     <div className="col-span-full row-start-2 grid min-h-[150px] grid-cols-[42%_minmax(0,1fr)] rounded-xl bg-card text-card-foreground tabular-nums shadow-xs ring-1 ring-border @min-[400px]:grid-cols-[40%_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col items-start justify-center border-0 border-r border-solid border-border px-2.5 py-3 [overflow-wrap:anywhere] @min-[400px]:px-4.5">
         <span className="mb-2.5 max-w-full rounded-sm px-2 py-0.5 text-[11px] leading-4 font-medium ring-1 ring-border">
-          当前 <span className="text-muted-foreground">·</span>{" "}
-          <span className="text-commit-release">{(formatMs ?? latencyMs)(latest.p95)}</span>
+          {labels.current} <span className="text-muted-foreground">·</span>{" "}
+          <span className="text-commit-release">{(formatValue ?? latencyMs)(latest.p95)}</span>
         </span>
         <div className="text-[15px] leading-6 font-medium tracking-tight @min-[400px]:text-lg">
-          {latencyInterval(latest, formatMs)}
+          {latencyInterval(latest, formatValue)}
         </div>
         <div
           className={cn(
             "mt-0.5 text-xs leading-4",
-            latest.p95 > target ? "text-commit-release" : "text-muted-foreground",
+            over ? "text-commit-release" : "text-muted-foreground",
           )}
         >
-          {latest.p95 > target ? "超过目标" : "范围稳定"}
+          {over ? labels.overTarget : labels.stable}
         </div>
       </div>
       <LatencyChart
@@ -380,44 +444,91 @@ function LatencyPanel({ points, target, title, formatMs }: LatencyPanelProps) {
         points={series}
         target={target}
         ceiling={ceiling}
-        formatMs={formatMs}
+        labels={labels}
+        formatValue={formatValue}
       />
-    </div>
-  ) : (
-    <div className="col-span-full row-start-2 grid min-h-[150px] place-items-center rounded-xl bg-card text-muted-foreground">
-      暂无延迟数据
     </div>
   );
 }
 
-export function LatencyRange({
-  points,
-  target,
-  title = "延迟范围",
-  icon = <Activity className="size-4" />,
-  actionLabel = "打开",
-  onAction,
-  formatMs,
-  className,
-  ...props
-}: LatencyRangeProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: LatencyRangeProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    target: _target,
+    title: _title,
+    icon: _icon,
+    onAction: _onAction,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const LatencyHeader = ({ icon, title }: { icon: LatencyRangeProps["icon"]; title: string }) => (
+  <div className="col-start-1 row-start-1 flex min-h-12 min-w-0 items-center gap-2.5 px-3">
+    <span
+      aria-hidden="true"
+      className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-(--ui-ltrc-pink) shadow-xs ring-1 ring-border"
+    >
+      {icon ?? <Activity className="size-4" />}
+    </span>
+    <h2 className="m-0 truncate text-sm leading-5 font-medium" title={title}>
+      {title}
+    </h2>
+  </div>
+);
+
+export function LatencyRange<TSource = LatencyRangeItem[]>(props: LatencyRangeProps<TSource>) {
+  const { target, title = "延迟范围", icon, onAction, formatValue } = props;
+  const data = useAdaptedData(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_LATENCY_RANGE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { series, ceiling } = useMemo(() => latencySeries(data ?? [], target), [data, target]);
+  const status = resolveDataStatus(props.status, series.length === 0);
+
   return (
-    <div data-slot="latency-range" className={cn(latencyRangeVariants.frame, className)} {...props}>
-      <div className="col-start-1 row-start-1 flex min-h-12 min-w-0 items-center gap-2.5 px-3">
-        <span
-          aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-(--ui-ltrc-pink) shadow-xs ring-1 ring-border"
-        >
-          {icon}
-        </span>
-        <h2 className="m-0 truncate text-sm leading-5 font-medium" title={title}>
-          {title}
-        </h2>
-      </div>
-      <LatencyPanel points={points} target={target} title={title} formatMs={formatMs} />
+    <div
+      data-slot="latency-range"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(latencyRangeVariants.frame, props.className)}
+      {...nativeDivProps(props)}
+    >
+      <LatencyHeader icon={icon} title={title} />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="col-span-full row-start-2 min-h-[150px] bg-card text-muted-foreground"
+      >
+        <LatencyPanel
+          series={series}
+          ceiling={ceiling}
+          target={target}
+          title={title}
+          labels={labels}
+          formatValue={formatValue}
+        />
+      </DataState>
       {onAction && (
         <button type="button" className={latencyRangeVariants.action} onClick={() => onAction()}>
-          <span className="truncate">{actionLabel}</span>
+          <span className="truncate">{labels.action}</span>
           <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       )}

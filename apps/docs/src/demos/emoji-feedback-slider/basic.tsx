@@ -3,4 +3,6 @@
  */
 import { EmojiFeedbackSlider } from "@matt-ui/ui/catalog";
 
-export const EmojiFeedbackSliderBasic = () => <EmojiFeedbackSlider fit />;
+const EmojiFeedbackSliderBasic = () => <EmojiFeedbackSlider fit />;
+
+export default EmojiFeedbackSliderBasic;

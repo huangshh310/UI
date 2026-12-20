@@ -3,4 +3,6 @@
  */
 import { SpectrumColorPicker } from "@matt-ui/ui/catalog";
 
-export const SpectrumColorPickerBasic = () => <SpectrumColorPicker fit />;
+const SpectrumColorPickerBasic = () => <SpectrumColorPicker fit />;
+
+export default SpectrumColorPickerBasic;

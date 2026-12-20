@@ -1,6 +1,7 @@
 {
   "name": "ai-approval-card",
   "title": "AI Approval Card",
-  "description": "人机协同（Human-in-the-Loop）敏感动作审批与问卷确认卡片。",
-  "categories": ["ai"]
+  "description": "人机协同（Human-in-the-Loop）敏感动作审批卡片：审批内容由使用者提供，审批状态、授权策略与始终允许均支持受控与非受控。",
+  "categories": ["ai"],
+  "kind": "form"
 }

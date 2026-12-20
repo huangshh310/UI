@@ -3,4 +3,6 @@
  */
 import { PhotoTrail } from "@matt-ui/ui/catalog";
 
-export const PhotoTrailBasic = () => <PhotoTrail fit />;
+const PhotoTrailBasic = () => <PhotoTrail fit />;
+
+export default PhotoTrailBasic;

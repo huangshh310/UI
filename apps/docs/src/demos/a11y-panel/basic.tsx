@@ -3,4 +3,6 @@
  */
 import { A11yPanel } from "@matt-ui/ui/catalog";
 
-export const A11yPanelBasic = () => <A11yPanel fit />;
+const A11yPanelBasic = () => <A11yPanel fit />;
+
+export default A11yPanelBasic;

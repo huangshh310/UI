@@ -3,13 +3,8 @@
 import { ListTree } from "lucide-react";
 import type { CSSProperties } from "react";
 import { BadgeGlyph, KindGlyph } from "./reasoning-summary.icons.js";
-import {
-  computeStepMs,
-  formatCompactTokens,
-  formatDurationMs,
-  formatUsd,
-  resolveKindMeta,
-} from "./reasoning-summary.model.js";
+import { type ReasoningSummaryView, useSummaryView } from "./reasoning-summary.labels.js";
+import { computeStepMs, resolveKindMeta } from "./reasoning-summary.model.js";
 import { SourcesPanel } from "./reasoning-summary.sources.js";
 import type {
   ReasonKindConfig,
@@ -19,11 +14,16 @@ import type {
   ReasoningMetricMode,
 } from "./reasoning-summary.types.js";
 
-function formatStepMetric(step: ReasonStep, ms: number, mode: ReasoningMetricMode): string {
+function formatStepMetric(
+  step: ReasonStep,
+  ms: number,
+  mode: ReasoningMetricMode,
+  { labels, format }: ReasoningSummaryView,
+): string {
   if (mode === "tokens" && step.tokens !== undefined)
-    return `${formatCompactTokens(step.tokens)} tok`;
-  if (mode === "cost" && step.cost !== undefined) return formatUsd(step.cost);
-  return formatDurationMs(ms);
+    return `${format(step.tokens, "tokens")} ${labels.tokensShortUnit}`;
+  if (mode === "cost" && step.cost !== undefined) return format(step.cost, "cost");
+  return format(ms, "duration");
 }
 
 interface StepRowProps {
@@ -68,6 +68,7 @@ function StepTitleCell({
 }
 
 function StepRow({ step, meta, ms, model, metricMode, isOpen, onToggle }: StepRowProps) {
+  const view = useSummaryView();
   return (
     <li className="grid gap-1">
       <div className="flex min-h-[30px] items-center gap-2">
@@ -90,7 +91,7 @@ function StepRow({ step, meta, ms, model, metricMode, isOpen, onToggle }: StepRo
         )}
         {model && <BadgeGlyph name={model.name} icon={model.icon} />}
         <span className="shrink-0 font-medium" style={{ color: "var(--rs-strong)" }}>
-          {formatStepMetric(step, ms, metricMode)}
+          {formatStepMetric(step, ms, metricMode, view)}
         </span>
       </div>
       {step.detail && isOpen && (
@@ -132,10 +133,14 @@ function StepsPanel({
 }: StepsPanelProps) {
   const modelMap = new Map(models.map((m) => [m.id, m]));
   const visible = lockedKind ? steps.filter((s) => s.kind === lockedKind) : steps;
+  const { labels } = useSummaryView();
   return (
     <div id={id} data-slot="reasoning-summary-more" data-open={open ? "true" : undefined}>
       <div>
-        <ol aria-label="推理步骤" className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]">
+        <ol
+          aria-label={labels.stepsList}
+          className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]"
+        >
           {visible.map((step) => (
             <StepRow
               key={step.id}
@@ -174,6 +179,7 @@ function FooterTriggerRow({
   onTogglePanel,
 }: FooterTriggerRowProps) {
   const stackSources = sources.slice(0, 4);
+  const { labels, format } = useSummaryView();
   return (
     <div className="flex items-center justify-between gap-2">
       {totalSourceCount > 0 ? (
@@ -191,17 +197,17 @@ function FooterTriggerRow({
               ))}
             </span>
           )}
-          <span>已检索 {totalSourceCount.toLocaleString("en-US")} 处来源</span>
+          <span>{labels.sourcesSummary(format(totalSourceCount, "count"))}</span>
         </button>
       ) : (
         <span className="text-[12px]" style={{ color: "var(--rs-muted)" }}>
-          共 {stepCount} 个步骤
+          {labels.stepsSummary(stepCount)}
         </span>
       )}
       <button
         type="button"
         data-slot="reasoning-summary-foot-btn"
-        aria-label="展开推理步骤"
+        aria-label={labels.expandSteps}
         aria-expanded={openPanel === "steps"}
         aria-controls={stepsId}
         onClick={() => onTogglePanel("steps")}

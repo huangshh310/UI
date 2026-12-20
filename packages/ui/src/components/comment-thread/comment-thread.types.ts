@@ -3,6 +3,7 @@
  * 支持引用回复、智能体执行状态与可折叠明细、表情回应与已解决态。
  */
 import type { ComponentProps, ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "../data-state/index.js";
 
 /** 评论作者 */
 export interface CommentThreadAuthor {
@@ -70,34 +71,71 @@ export interface CommentThreadMessage {
   reactions?: CommentThreadReaction[];
 }
 
-/** onReply 的返回值：同步消息、异步消息或空（只发布用户回复） */
-export type CommentThreadReplyResult =
-  CommentThreadMessage | Promise<CommentThreadMessage | void> | void;
+/** 组件数据模型：线程中的全部消息，由使用者提供并维护 */
+export type CommentThreadData = CommentThreadMessage[];
 
-export interface CommentThreadProps extends Omit<ComponentProps<"article">, "title" | "onReply"> {
-  /** 受控消息列表；传入后新回复不会自动追加，由消费方更新该数组 */
-  messages?: CommentThreadMessage[];
-  /** 非受控初始消息；组件在本地追加用户回复与 onReply 返回的智能体回复 */
-  initialMessages?: CommentThreadMessage[];
-  /** 当前回复者，默认「你」 */
-  currentUser?: CommentThreadAuthor;
+/** onReply 的返回值：返回 Promise 时组件在等待期间展示输入中状态，拒绝时展示错误提示 */
+export type CommentThreadReplyResult = Promise<void> | void;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface CommentThreadLabels extends DataStateLabels {
+  /** 未传 title 时的默认标题 */
+  title: string;
+  messageCount: (count: number) => string;
+  resolve: string;
+  resolved: string;
+  close: string;
+  /** 消息记录区的无障碍名称 */
+  log: string;
+  /** 智能体输入中时作者行的时间位文案 */
+  typing: string;
+  /** 智能体输入中的读屏文案 */
+  typingAnnouncement: string;
+  /** 输入框占位；assistant 为智能体名称 */
+  replyPlaceholder: (assistant: string | undefined) => string;
+  /** 输入框的无障碍名称 */
+  replyInput: string;
+  send: string;
+  replyingTo: (author: string) => string;
+  cancelQuote: string;
+  replyError: string;
+  quoteMessage: (author: string) => string;
+  reaction: (emoji: string, count: number, mine: boolean) => string;
+  statusThinking: string;
+  statusDone: string;
+  statusError: string;
+  justNow: string;
+  minutesAgo: (minutes: number) => string;
+  hoursAgo: (hours: number) => string;
+  daysAgo: (days: number) => string;
+}
+
+export interface CommentThreadBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "onReply">, DataStatusProps {
   /** 智能体；用于输入框占位提示与等待回复时的输入中状态 */
   assistant?: CommentThreadAuthor;
-  /** 线程标题，默认「评论」 */
+  /** 线程标题，默认 labels.title */
   title?: ReactNode;
-  /** 输入框占位文案；缺省时根据 assistant 生成 */
-  replyPlaceholder?: string;
   /**
-   * 提交回复时触发。返回一条消息（或 Promise）时，组件在非受控模式下追加为智能体回复；
-   * 返回空则只发布用户回复。第二个参数是当前引用，没有引用时为 null。
+   * 提交回复时触发，第二个参数是当前引用，没有引用时为 null；未提供时不渲染回复框与引用按钮。
+   * 新消息由使用者追加到 data；返回 Promise 时等待期间展示输入中状态，拒绝时展示错误提示。
    */
   onReply?: (body: string, quote: CommentThreadQuote | null) => CommentThreadReplyResult;
-  /** 切换表情回应时触发，active 为切换后的状态 */
+  /** 切换表情回应时触发，active 为切换后的状态；未提供时表情回应只读展示 */
   onReact?: (messageId: string, emoji: string, active: boolean) => void;
+  /** 受控已解决态 */
+  resolved?: boolean;
+  /** 非受控初始已解决态，默认 false */
+  defaultResolved?: boolean;
   /** 提供后标题区显示解决按钮；点击切换已解决态并回传新状态 */
   onResolveChange?: (resolved: boolean) => void;
-  /** 初始已解决态（非受控），默认 false */
-  defaultResolved?: boolean;
   /** 提供后标题区显示关闭按钮 */
   onClose?: () => void;
+  /** 覆盖超过 30 天的消息日期格式 */
+  formatDate?: (date: Date) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CommentThreadLabels>;
 }
+
+export type CommentThreadProps<TSource = CommentThreadData> = CommentThreadBaseProps &
+  DataSourceProps<CommentThreadData, TSource>;

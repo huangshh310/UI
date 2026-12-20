@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * DataTable 内部子部件：分层工具栏、表头排序单元格、多列加载骨架与分页底栏。
+ * DataTable 内部子部件：分层工具栏、表头排序单元格与分页底栏。
  */
 import { cn } from "@matt-ui/utils";
 import {
@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { DataTableColumn } from "./data-table.types.js";
+import type { DataTableLabels } from "./data-table.types.js";
 
 const FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -26,8 +26,6 @@ const PAGE_BTN_CLASSES = cn(
   "disabled:pointer-events-none disabled:opacity-40",
 );
 
-const SKELETON_WIDTHS = ["w-28", "w-24", "w-16", "w-20", "w-32"] as const;
-
 export const ALIGN_CLASS = {
   left: "text-left",
   center: "text-center",
@@ -37,10 +35,12 @@ export const ALIGN_CLASS = {
 const TableSearchInput = ({
   query,
   placeholder,
+  labels,
   onChange,
 }: {
   query: string;
   placeholder: string;
+  labels: DataTableLabels;
   onChange: (next: string) => void;
 }) => (
   <div className="relative w-full min-w-0 sm:w-56">
@@ -50,7 +50,7 @@ const TableSearchInput = ({
     />
     <input
       type="search"
-      aria-label="搜索表格"
+      aria-label={labels.search}
       value={query}
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
@@ -62,7 +62,7 @@ const TableSearchInput = ({
     {query.length > 0 && (
       <button
         type="button"
-        aria-label="清除搜索"
+        aria-label={labels.clearSearch}
         onClick={() => onChange("")}
         className={cn(
           "absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -75,7 +75,7 @@ const TableSearchInput = ({
   </div>
 );
 
-const ToolbarTitle = ({ title, description }: { title?: string; description?: string }) => {
+const ToolbarTitle = ({ title, description }: { title?: ReactNode; description?: ReactNode }) => {
   if (!title && !description) return null;
   return (
     <div className="min-w-0">
@@ -88,18 +88,20 @@ const ToolbarTitle = ({ title, description }: { title?: string; description?: st
 };
 
 interface TableToolbarProps {
-  title?: string;
-  description?: string;
+  title?: ReactNode;
+  description?: ReactNode;
   searchable: boolean;
   searchPlaceholder: string;
   query: string;
   onQueryChange: (next: string) => void;
   totalCount: number;
+  settled: boolean;
   toolbarActions?: ReactNode;
+  labels: DataTableLabels;
 }
 
 const SplitTableToolbar = (p: TableToolbarProps) => (
-  <>
+  <div data-slot="data-table-toolbar">
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-solid border-border/75 px-5 py-4 dark:border-white/10">
       <ToolbarTitle title={p.title} description={p.description} />
       <div className="flex shrink-0 flex-wrap items-center gap-2">{p.toolbarActions}</div>
@@ -108,13 +110,37 @@ const SplitTableToolbar = (p: TableToolbarProps) => (
       <TableSearchInput
         query={p.query}
         placeholder={p.searchPlaceholder}
+        labels={p.labels}
         onChange={p.onQueryChange}
       />
-      <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-        共 {p.totalCount} 条
-      </span>
+      {p.settled && (
+        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+          {p.labels.totalCount(p.totalCount)}
+        </span>
+      )}
     </div>
-  </>
+  </div>
+);
+
+const ToolbarControls = (p: TableToolbarProps) => (
+  <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+    {p.searchable && (
+      <>
+        <TableSearchInput
+          query={p.query}
+          placeholder={p.searchPlaceholder}
+          labels={p.labels}
+          onChange={p.onQueryChange}
+        />
+        {p.settled && (
+          <span className="shrink-0 rounded-md bg-muted px-2 py-1 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+            {p.labels.compactTotalCount(p.totalCount)}
+          </span>
+        )}
+      </>
+    )}
+    {p.toolbarActions}
+  </div>
 );
 
 export const TableToolbar = (p: TableToolbarProps) => {
@@ -124,25 +150,12 @@ export const TableToolbar = (p: TableToolbarProps) => {
   if (hasHeading && p.searchable && p.toolbarActions) return <SplitTableToolbar {...p} />;
 
   return (
-    <div className="flex flex-col gap-3 border-b border-solid border-border/75 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+    <div
+      data-slot="data-table-toolbar"
+      className="flex flex-col gap-3 border-b border-solid border-border/75 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10"
+    >
       <ToolbarTitle title={p.title} description={p.description} />
-      {hasControls && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          {p.searchable && (
-            <>
-              <TableSearchInput
-                query={p.query}
-                placeholder={p.searchPlaceholder}
-                onChange={p.onQueryChange}
-              />
-              <span className="shrink-0 rounded-md bg-muted px-2 py-1 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
-                {p.totalCount} 条
-              </span>
-            </>
-          )}
-          {p.toolbarActions}
-        </div>
-      )}
+      {hasControls && <ToolbarControls {...p} />}
     </div>
   );
 };
@@ -182,41 +195,6 @@ export const SortHeaderButton = ({
   </button>
 );
 
-export const TableLoadingRows = <TData extends object>({
-  columns,
-  selectable,
-  cellClass,
-}: {
-  columns: DataTableColumn<TData>[];
-  selectable: boolean;
-  cellClass: string;
-}) => (
-  <>
-    {[0, 1, 2, 3].map((rowIdx) => (
-      <tr key={rowIdx}>
-        {selectable && (
-          <td aria-label="加载中" className="w-11 py-3 pr-2 pl-5">
-            <div className="size-4 animate-pulse rounded bg-secondary/80 motion-reduce:animate-none" />
-          </td>
-        )}
-        {columns.map((col, colIdx) => (
-          <td key={col.id} className={cellClass}>
-            <div
-              className={cn(
-                "h-3.5 animate-pulse rounded-md bg-secondary/80 motion-reduce:animate-none",
-                SKELETON_WIDTHS[(rowIdx + colIdx) % SKELETON_WIDTHS.length],
-                col.align === "right" && "ml-auto",
-                col.align === "center" && "mx-auto",
-              )}
-            />
-            {rowIdx === 0 && colIdx === 0 && <span className="sr-only">加载中</span>}
-          </td>
-        ))}
-      </tr>
-    ))}
-  </>
-);
-
 interface TablePaginationProps {
   pageIndex: number;
   pageCount: number;
@@ -225,6 +203,7 @@ interface TablePaginationProps {
   selectedCount: number;
   canPrev: boolean;
   canNext: boolean;
+  labels: DataTableLabels;
   onPrev: () => void;
   onNext: () => void;
 }
@@ -235,28 +214,25 @@ export const TablePagination = (props: TablePaginationProps) => {
   const end = Math.min(props.totalCount, (props.pageIndex + 1) * props.pageSize);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-solid border-border/75 bg-muted/25 px-5 py-3 text-xs text-muted-foreground dark:border-white/10 dark:bg-white/[0.015]">
+    <div
+      data-slot="data-table-pagination"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-solid border-border/75 bg-muted/25 px-5 py-3 text-xs text-muted-foreground dark:border-white/10 dark:bg-white/[0.015]"
+    >
       <div className="flex items-center gap-2 tabular-nums">
-        <span>
-          显示{" "}
-          <strong className="font-medium text-foreground">
-            {start}–{end}
-          </strong>{" "}
-          条，共 <strong className="font-medium text-foreground">{props.totalCount}</strong> 条
-        </span>
+        <span>{props.labels.range(start, end, props.totalCount)}</span>
         {props.selectedCount > 0 && (
           <span className="rounded bg-signal/12 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
-            已选 {props.selectedCount} 项
+            {props.labels.selectedCount(props.selectedCount)}
           </span>
         )}
       </div>
       <div className="flex items-center gap-1.5">
         <span className="pr-1.5 font-mono text-xs tabular-nums">
-          第 {props.pageIndex + 1} / {Math.max(1, props.pageCount)} 页
+          {props.labels.page(props.pageIndex + 1, Math.max(1, props.pageCount))}
         </span>
         <button
           type="button"
-          aria-label="上一页"
+          aria-label={props.labels.previousPage}
           disabled={!props.canPrev}
           onClick={props.onPrev}
           className={PAGE_BTN_CLASSES}
@@ -265,7 +241,7 @@ export const TablePagination = (props: TablePaginationProps) => {
         </button>
         <button
           type="button"
-          aria-label="下一页"
+          aria-label={props.labels.nextPage}
           disabled={!props.canNext}
           onClick={props.onNext}
           className={PAGE_BTN_CLASSES}

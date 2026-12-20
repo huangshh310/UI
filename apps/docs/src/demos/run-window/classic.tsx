@@ -10,8 +10,7 @@ const PHASES = [
   { now: 900, label: "已完成" },
 ] as const;
 
-export function RunWindowClassic() {
-  const [span, setSpan] = useState<[number, number]>([630, 840]);
+export default function RunWindowClassic() {
   const [phaseIdx, setPhaseIdx] = useState(1);
   const current = PHASES[phaseIdx] ?? PHASES[1];
 
@@ -23,12 +22,10 @@ export function RunWindowClassic() {
         label="全量索引重建"
         agent={{ id: "indexer", name: "索引代理" }}
         range={RANGE}
-        start={span[0]}
-        end={span[1]}
+        defaultValue={[630, 840]}
         now={current.now}
         step={15}
-        actionLabel={`时段：${current.label}`}
-        onChange={(nextStart: number, nextEnd: number) => setSpan([nextStart, nextEnd])}
+        labels={{ action: `时段：${current.label}` }}
         onAction={() => setPhaseIdx((i) => (i + 1) % PHASES.length)}
       />
     </div>

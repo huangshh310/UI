@@ -6,15 +6,7 @@
 import { AiLoadingState, type AiLoadingPattern } from "@matt-ui/ui";
 import { Pause, Play } from "lucide-react";
 import { useState } from "react";
-
-const PATTERNS: { id: AiLoadingPattern; label: string; verb: string; detail: string }[] = [
-  { id: "drive", label: "Drive", verb: "推演中", detail: "正在分析 6 个关联模块与类型契约" },
-  { id: "dots", label: "Dots", verb: "检索中", detail: "正在扫描 18 份设计规范与语义 Token" },
-  { id: "orbit", label: "Orbit", verb: "规划中", detail: "正在编排多步骤工具调用与校验顺序" },
-  { id: "surfer", label: "Surfer", verb: "生成中", detail: "正在流式组织结构化回答与代码示例" },
-];
-
-const LIVE_STEPS = ["正在梳理上下文", "正在核对类型契约", "正在组织结构化回答"];
+import { LIVE_LOADING_STEPS, LOADING_PATTERNS } from "./data";
 
 const PatternControls = ({
   pattern,
@@ -29,7 +21,7 @@ const PatternControls = ({
 }) => (
   <div className="flex flex-wrap items-center justify-center gap-2">
     <div className="inline-flex items-center gap-0.5 rounded-full border border-solid border-border bg-muted/65 p-1 dark:border-white/10 dark:bg-white/[0.04]">
-      {PATTERNS.map((item) => {
+      {LOADING_PATTERNS.map((item) => {
         const active = item.id === pattern;
         return (
           <button
@@ -67,7 +59,7 @@ const PatternControls = ({
 export default function AiLoadingStateBasicDemo() {
   const [pattern, setPattern] = useState<AiLoadingPattern>("orbit");
   const [paused, setPaused] = useState(false);
-  const current = PATTERNS.find((item) => item.id === pattern) ?? PATTERNS[0]!;
+  const current = LOADING_PATTERNS.find((item) => item.id === pattern) ?? LOADING_PATTERNS[0]!;
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-6 py-2">
@@ -77,7 +69,7 @@ export default function AiLoadingStateBasicDemo() {
           pattern={pattern}
           variant="inline"
           size="md"
-          steps={LIVE_STEPS}
+          steps={LIVE_LOADING_STEPS}
           paused={paused}
         />
         <AiLoadingState

@@ -3,4 +3,6 @@
  */
 import { DomainConnect } from "@matt-ui/ui/catalog";
 
-export const DomainConnectBasic = () => <DomainConnect fit />;
+const DomainConnectBasic = () => <DomainConnect fit />;
+
+export default DomainConnectBasic;

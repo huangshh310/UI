@@ -3,4 +3,6 @@
  */
 import { PlatformDownload } from "@matt-ui/ui/catalog";
 
-export const PlatformDownloadBasic = () => <PlatformDownload fit />;
+const PlatformDownloadBasic = () => <PlatformDownload fit />;
+
+export default PlatformDownloadBasic;

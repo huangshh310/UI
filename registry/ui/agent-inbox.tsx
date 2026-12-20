@@ -3,9 +3,19 @@
 
 /**
  * AgentInbox：按「需要你 / 运行中 / 已完成」分栏的智能体任务收件箱。
- * 卡片可展开最近步骤；批准或拒绝先显示确认徽标，再以滑入动画移入已完成，重试移回运行中。
+ * 任务由使用者提供（data，可经 adapter 转换）；卡片可展开最近步骤，批准、拒绝、重试与打开只回调使用者，
+ * 使用者更新数据后卡片以滑入动画换栏；数据区域支持加载 / 空 / 错误状态。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { useLiveNow } from "@/components/ui/live-clock";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
@@ -21,15 +31,22 @@ import {
   Search,
   Wrench,
 } from "lucide-react";
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const agentInboxVariants = cva(
   "@container flex w-full flex-col gap-4 rounded-2xl border border-solid border-border/70 bg-secondary/40 p-4 font-sans text-foreground dark:border-white/8 dark:bg-white/[0.03]",
 );
 
 export interface AgentInboxStatusMeta {
-  /** 列名（中文） */
-  label: string;
   /** 状态圆点 */
   dot: string;
   /** 状态徽章 */
@@ -40,19 +57,16 @@ export interface AgentInboxStatusMeta {
 
 export const AGENT_INBOX_STATUS_META: Record<AgentInboxStatus, AgentInboxStatusMeta> = {
   "needs-you": {
-    label: "需要你",
     dot: "bg-violet-500",
     chip: "bg-violet-500/12 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
     sparkle: "text-violet-500",
   },
   running: {
-    label: "运行中",
     dot: "bg-sky-500",
     chip: "bg-sky-500/12 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
     sparkle: "text-sky-500",
   },
   done: {
-    label: "已完成",
     dot: "bg-emerald-500",
     chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
     sparkle: "text-emerald-500",
@@ -125,28 +139,61 @@ export interface AgentInboxTask {
   failed?: boolean;
 }
 
-export interface AgentInboxProps extends Omit<ComponentProps<"section">, "title"> {
-  /** 任务列表 */
-  tasks: AgentInboxTask[];
+/** 业务动作回调：返回 Promise 时等待其完成后再显示确认徽标，失败时不显示 */
+export type AgentInboxTaskAction = (id: string) => void | Promise<void>;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentInboxLabels extends DataStateLabels {
+  /** 视图切换组的无障碍名称 */
+  viewGroup: string;
+  /** 视图名称 */
+  view: Record<AgentInboxView, string>;
+  /** 分栏名与列表视图的状态徽章 */
+  status: Record<AgentInboxStatus, string>;
+  /** 分栏没有任务时的提示 */
+  columnEmpty: string;
+  /** 失败标记 */
+  failed: string;
+  approve: string;
+  reject: string;
+  retry: string;
+  open: string;
+}
+
+export interface AgentInboxBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
   /** 面板标题，默认「智能体收件箱」 */
-  title?: string;
+  title?: ReactNode;
   /** 面包屑前缀，默认「Agents」 */
-  crumb?: string;
+  crumb?: ReactNode;
   /** 受控视图 */
   view?: AgentInboxView;
   /** 非受控初始视图，默认 board */
   defaultView?: AgentInboxView;
   /** 视图切换时触发 */
   onViewChange?: (view: AgentInboxView) => void;
-  /** 批准「需要你」的任务 */
-  onApprove?: (id: string) => void;
-  /** 拒绝「需要你」的任务 */
-  onReject?: (id: string) => void;
-  /** 重试任务 */
-  onRetry?: (id: string) => void;
-  /** 打开任务详情 */
+  /** 受控的已展开任务 id */
+  expanded?: string[];
+  /** 非受控的初始展开任务 id */
+  defaultExpanded?: string[];
+  /** 展开或收起任务卡时触发 */
+  onExpandedChange?: (expanded: string[]) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentInboxLabels>;
+  /** 覆盖运行中任务实时时长（秒）的格式化，默认 `1m 05s` */
+  formatElapsed?: (seconds: number) => string;
+  /** 批准「需要你」的任务；未提供时不渲染批准按钮。任务状态迁移由使用者更新 data 完成 */
+  onApprove?: AgentInboxTaskAction;
+  /** 拒绝「需要你」的任务；未提供时不渲染拒绝按钮 */
+  onReject?: AgentInboxTaskAction;
+  /** 重试失败或运行中的任务；未提供时不渲染重试按钮 */
+  onRetryTask?: AgentInboxTaskAction;
+  /** 打开任务详情；未提供时不渲染打开按钮 */
   onOpen?: (id: string) => void;
 }
+
+export type AgentInboxProps<TSource = AgentInboxTask[]> = AgentInboxBaseProps &
+  DataSourceProps<AgentInboxTask[], TSource>;
 const stepText = (step: AgentInboxStep) => (typeof step === "string" ? step : step.label);
 const stepTime = (step: AgentInboxStep) => (typeof step === "string" ? undefined : step.time);
 
@@ -164,7 +211,7 @@ const StepTimeline = ({ steps }: { steps: AgentInboxStep[] }) => (
         key={index}
         className="flex items-start justify-between gap-3 border-b border-solid border-border/40 py-1.5 text-[11px] leading-snug last:border-b-0 dark:border-white/6"
       >
-        <span className="flex min-w-0 items-start gap-2 text-foreground/85">
+        <span className="flex min-w-0 items-start gap-2 text-foreground">
           <span
             aria-hidden="true"
             className="mt-[5px] size-1 shrink-0 rounded-full bg-muted-foreground/50"
@@ -172,7 +219,7 @@ const StepTimeline = ({ steps }: { steps: AgentInboxStep[] }) => (
           <span className="min-w-0">{stepText(step)}</span>
         </span>
         {stepTime(step) && (
-          <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80 tabular-nums">
+          <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
             {stepTime(step)}
           </span>
         )}
@@ -181,74 +228,77 @@ const StepTimeline = ({ steps }: { steps: AgentInboxStep[] }) => (
   </ol>
 );
 
+const ActionButton = ({
+  className,
+  onClick,
+  children,
+}: {
+  className: string;
+  onClick?: () => void;
+  children: React.ReactNode;
+}) =>
+  onClick ? (
+    <button type="button" onClick={onClick} className={cn(className, AGENT_INBOX_FOCUS_RING)}>
+      {children}
+    </button>
+  ) : null;
+
 const NeedsYouActions = ({
   failed,
+  labels,
   onApprove,
   onReject,
   onRetry,
-}: {
-  failed?: boolean;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-}) => (
+}: AgentInboxCardActions & { failed?: boolean; labels: AgentInboxLabels }) => (
   <>
-    <button type="button" onClick={onReject} className={cn(outline, AGENT_INBOX_FOCUS_RING)}>
-      拒绝
-    </button>
+    <ActionButton className={outline} onClick={onReject}>
+      {labels.reject}
+    </ActionButton>
     {failed && (
-      <button type="button" onClick={onRetry} className={cn(quiet, AGENT_INBOX_FOCUS_RING)}>
-        重试
-      </button>
+      <ActionButton className={quiet} onClick={onRetry}>
+        {labels.retry}
+      </ActionButton>
     )}
-    <button type="button" onClick={onApprove} className={cn(primary, AGENT_INBOX_FOCUS_RING)}>
+    <ActionButton className={primary} onClick={onApprove}>
       <Check aria-hidden="true" className="size-3.5" />
-      批准
-    </button>
+      {labels.approve}
+    </ActionButton>
   </>
 );
 
 const ProgressActions = ({
   retryable,
+  labels,
   onRetry,
   onOpen,
-}: {
-  retryable: boolean;
-  onRetry: () => void;
-  onOpen: () => void;
-}) => (
+}: AgentInboxCardActions & { retryable: boolean; labels: AgentInboxLabels }) => (
   <>
     {retryable && (
-      <button type="button" onClick={onRetry} className={cn(quiet, AGENT_INBOX_FOCUS_RING)}>
-        重试
-      </button>
+      <ActionButton className={quiet} onClick={onRetry}>
+        {labels.retry}
+      </ActionButton>
     )}
-    <button type="button" onClick={onOpen} className={cn(quiet, AGENT_INBOX_FOCUS_RING)}>
+    <ActionButton className={quiet} onClick={onOpen}>
       <ArrowUpRight aria-hidden="true" className="size-3.5" />
-      打开
-    </button>
+      {labels.open}
+    </ActionButton>
   </>
 );
 
 const ExpandedSection = ({
   task,
-  onApprove,
-  onReject,
-  onRetry,
-  onOpen,
-}: {
-  task: AgentInboxTask;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-  onOpen: () => void;
-}) => {
+  labels,
+  ...actions
+}: AgentInboxCardActions & { task: AgentInboxTask; labels: AgentInboxLabels }) => {
   const steps = task.steps ?? [];
   const needsYou = task.status === "needs-you";
   return (
-    <div className="mt-3 border-t border-solid border-border/60 pt-2.5 dark:border-white/8">
+    <div
+      data-slot="agent-inbox-details"
+      className="mt-3 border-t border-solid border-border/60 pt-2.5 dark:border-white/8"
+    >
       {task.model && (
-        <p className="m-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/90">
+        <p className="m-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
           {task.modelIcon}
           {task.model}
         </p>
@@ -256,17 +306,12 @@ const ExpandedSection = ({
       {steps.length > 0 && <StepTimeline steps={steps} />}
       <div className="mt-2 flex items-center justify-end gap-1.5">
         {needsYou ? (
-          <NeedsYouActions
-            failed={task.failed}
-            onApprove={onApprove}
-            onReject={onReject}
-            onRetry={onRetry}
-          />
+          <NeedsYouActions failed={task.failed} labels={labels} {...actions} />
         ) : (
           <ProgressActions
             retryable={task.status === "running" || task.failed === true}
-            onRetry={onRetry}
-            onOpen={onOpen}
+            labels={labels}
+            {...actions}
           />
         )}
       </div>
@@ -311,7 +356,7 @@ const PixelSparkle = ({ className, size = 14 }: { className?: string; size?: num
   </svg>
 );
 
-const StatusChip = ({ status }: { status: AgentInboxStatus }) => {
+const StatusChip = ({ status, label }: { status: AgentInboxStatus; label: string }) => {
   const meta = AGENT_INBOX_STATUS_META[status];
   return (
     <span
@@ -321,7 +366,7 @@ const StatusChip = ({ status }: { status: AgentInboxStatus }) => {
       )}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", meta.dot)} />
-      {meta.label}
+      {label}
     </span>
   );
 };
@@ -343,12 +388,12 @@ const MetricDivider = () => (
   <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border/70 dark:bg-white/10" />
 );
 
-const TaskMeta = ({ task }: { task: AgentInboxTask }) => (
+const TaskMeta = ({ task, failedLabel }: { task: AgentInboxTask; failedLabel: string }) => (
   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
     {task.failed ? (
-      <span className="inline-flex items-center gap-1 font-medium text-red-600 dark:text-red-400">
+      <span className="inline-flex items-center gap-1 font-medium text-destructive">
         <AlertCircle aria-hidden="true" className="size-3.5 fill-red-600 text-white" />
-        失败
+        {failedLabel}
       </span>
     ) : task.elapsed ? (
       <span className="inline-flex items-center gap-1 tabular-nums">
@@ -388,17 +433,22 @@ const TaskMeta = ({ task }: { task: AgentInboxTask }) => (
   </div>
 );
 
-interface AgentInboxCardProps {
+/** 卡片上的业务动作；未提供的动作不渲染入口 */
+interface AgentInboxCardActions {
+  onApprove?: () => void;
+  onReject?: () => void;
+  onRetry?: () => void;
+  onOpen?: () => void;
+}
+
+interface AgentInboxCardProps extends AgentInboxCardActions {
   task: AgentInboxTask;
+  labels: AgentInboxLabels;
   showStatus: boolean;
   expanded: boolean;
   entering: boolean;
   confirming?: "approve" | "reject";
   onToggleSteps: () => void;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-  onOpen: () => void;
 }
 
 const CARD_CLASS =
@@ -455,30 +505,19 @@ const CardDescription = ({ task }: { task: AgentInboxTask }) => {
 const ExpandedCollapse = ({
   expanded,
   task,
-  onApprove,
-  onReject,
-  onRetry,
-  onOpen,
-}: {
+  labels,
+  ...actions
+}: AgentInboxCardActions & {
   expanded: boolean;
   task: AgentInboxTask;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-  onOpen: () => void;
+  labels: AgentInboxLabels;
 }) => (
   <div
     className="grid transition-[grid-template-rows] duration-(--ui-duration-normal) motion-reduce:transition-none"
     style={{ gridTemplateRows: expanded ? "1fr" : "0fr" }}
   >
     <div className="overflow-hidden" inert={!expanded}>
-      <ExpandedSection
-        task={task}
-        onApprove={onApprove}
-        onReject={onReject}
-        onRetry={onRetry}
-        onOpen={onOpen}
-      />
+      <ExpandedSection task={task} labels={labels} {...actions} />
     </div>
   </div>
 );
@@ -497,14 +536,16 @@ const CardBody = (p: CardBodyProps) => {
         sparkleClass={meta.sparkle}
         trailing={
           <>
-            {p.showStatus && <StatusChip status={p.task.status} />}
+            {p.showStatus && (
+              <StatusChip status={p.task.status} label={p.labels.status[p.task.status]} />
+            )}
             {p.expandable && <ExpandButton expanded={p.expanded} />}
           </>
         }
       />
       <CardDescription task={p.task} />
       <div className="mt-2.5">
-        <TaskMeta task={p.task} />
+        <TaskMeta task={p.task} failedLabel={p.labels.failed} />
       </div>
     </>
   );
@@ -516,6 +557,7 @@ const ExpandableCard = (p: AgentInboxCardProps) => {
     <article
       data-slot="agent-inbox-task"
       data-status={p.task.status}
+      data-failed={p.task.failed || undefined}
       className={cn(CARD_CLASS, p.entering && "agent-inbox-enter")}
     >
       {p.confirming && <ConfirmOverlay kind={p.confirming} />}
@@ -533,6 +575,7 @@ const ExpandableCard = (p: AgentInboxCardProps) => {
       <ExpandedCollapse
         expanded={p.expanded}
         task={p.task}
+        labels={p.labels}
         onApprove={p.onApprove}
         onReject={p.onReject}
         onRetry={p.onRetry}
@@ -549,6 +592,7 @@ const AgentInboxCard = (p: AgentInboxCardProps) => {
     <article
       data-slot="agent-inbox-task"
       data-status={p.task.status}
+      data-failed={p.task.failed || undefined}
       className={cn(CARD_CLASS, p.entering && "agent-inbox-enter")}
     >
       {p.confirming && <ConfirmOverlay kind={p.confirming} />}
@@ -556,34 +600,49 @@ const AgentInboxCard = (p: AgentInboxCardProps) => {
     </article>
   );
 };
+export const DEFAULT_AGENT_INBOX_LABELS: AgentInboxLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无任务",
+  viewGroup: "视图",
+  view: { board: "看板", list: "列表" },
+  status: { "needs-you": "需要你", running: "运行中", done: "已完成" },
+  columnEmpty: "暂无任务",
+  failed: "失败",
+  approve: "批准",
+  reject: "拒绝",
+  retry: "重试",
+  open: "打开",
+};
 
-/** 卡片操作以任务 id 为参数，由上层统一绑定状态迁移 */
+const formatInboxElapsed = (seconds: number) =>
+  `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
+const VIEW_ITEMS = [
+  { id: "board", icon: Columns3 },
+  { id: "list", icon: List },
+] as const;
+
 const ViewToggle = ({
   view,
+  labels,
   onChange,
 }: {
   view: AgentInboxView;
+  labels: AgentInboxLabels;
   onChange: (view: AgentInboxView) => void;
 }) => (
   <div
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 分段切换是 WAI-ARIA group；fieldset 会引入错误的表单联想
     role="group"
-    aria-label="视图"
+    aria-label={labels.viewGroup}
     className="inline-flex items-center rounded-full border border-solid border-border/60 bg-muted/70 p-1 dark:border-white/8"
   >
-    {(
-      [
-        { id: "board", label: "看板", icon: Columns3 },
-        { id: "list", label: "列表", icon: List },
-      ] as const
-    ).map((item) => {
+    {VIEW_ITEMS.map((item) => {
       const Icon = item.icon;
       const active = item.id === view;
       return (
         <button
           key={item.id}
           type="button"
-          aria-label={item.label}
           aria-pressed={active}
           onClick={() => onChange(item.id)}
           className={cn(
@@ -595,7 +654,7 @@ const ViewToggle = ({
           )}
         >
           <Icon aria-hidden="true" className="size-3.5" />
-          {item.label}
+          {labels.view[item.id]}
         </button>
       );
     })}
@@ -603,25 +662,32 @@ const ViewToggle = ({
 );
 
 const AgentInboxHeader = ({
+  titleId,
   title,
   crumb,
   view,
+  labels,
   onViewChange,
 }: {
-  title: string;
-  crumb: string;
+  titleId: string;
+  title: ReactNode;
+  crumb: ReactNode;
   view: AgentInboxView;
+  labels: AgentInboxLabels;
   onViewChange: (view: AgentInboxView) => void;
 }) => (
-  <header className="flex flex-wrap items-center justify-between gap-2 px-1">
-    <h2 className="m-0 flex min-w-0 items-baseline gap-1.5 text-sm tracking-tight">
+  <header
+    data-slot="agent-inbox-header"
+    className="flex flex-wrap items-center justify-between gap-2 px-1"
+  >
+    <h2 id={titleId} className="m-0 flex min-w-0 items-baseline gap-1.5 text-sm tracking-tight">
       <span className="shrink-0 font-normal text-muted-foreground">{crumb}</span>
-      <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground/70">
+      <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground">
         /
       </span>
       <span className="truncate font-medium text-foreground">{title}</span>
     </h2>
-    <ViewToggle view={view} onChange={onViewChange} />
+    <ViewToggle view={view} labels={labels} onChange={onViewChange} />
   </header>
 );
 
@@ -631,9 +697,14 @@ interface TaskListProps {
   tasks: AgentInboxTask[];
   expandedIds: string[];
   enteringIds: string[];
-  confirming: Record<string, "approve" | "reject">;
+  confirming: Record<string, AgentInboxDecision>;
   actions: AgentInboxActions;
+  labels: AgentInboxLabels;
 }
+
+/** 把以任务 id 为参数的动作绑定到单张卡片；未提供的动作保持 undefined */
+const bindTask = (id: string, action: ((id: string) => void) | undefined) =>
+  action && (() => action(id));
 
 const TaskCardItem = ({
   task,
@@ -642,33 +713,40 @@ const TaskCardItem = ({
   enteringIds,
   confirming,
   actions,
+  labels,
 }: {
   task: AgentInboxTask;
   showStatus: boolean;
 } & Omit<TaskListProps, "tasks">) => (
   <AgentInboxCard
     task={task}
+    labels={labels}
     showStatus={showStatus}
     expanded={expandedIds.includes(task.id)}
     entering={enteringIds.includes(task.id)}
     confirming={confirming[task.id]}
     onToggleSteps={() => actions.onToggleSteps(task.id)}
-    onApprove={() => actions.onApprove(task.id)}
-    onReject={() => actions.onReject(task.id)}
-    onRetry={() => actions.onRetry(task.id)}
-    onOpen={() => actions.onOpen(task.id)}
+    onApprove={bindTask(task.id, actions.onApprove)}
+    onReject={bindTask(task.id, actions.onReject)}
+    onRetry={bindTask(task.id, actions.onRetry)}
+    onOpen={bindTask(task.id, actions.onOpen)}
   />
 );
 
 const AgentInboxBoard = (props: TaskListProps) => (
-  <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
+  <div data-slot="agent-inbox-board" className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
     {STATUS_ORDER.map((status) => {
       const columnTasks = props.tasks.filter((task) => task.status === status);
       return (
-        <AgentInboxColumn key={status} status={status} count={columnTasks.length}>
+        <AgentInboxColumn
+          key={status}
+          status={status}
+          label={props.labels.status[status]}
+          count={columnTasks.length}
+        >
           {columnTasks.length === 0 ? (
             <p className="m-0 rounded-xl border border-dashed border-border/70 px-3 py-4 text-center text-[11px] text-muted-foreground dark:border-white/10">
-              暂无任务
+              {props.labels.columnEmpty}
             </p>
           ) : (
             columnTasks.map((task) => (
@@ -682,7 +760,7 @@ const AgentInboxBoard = (props: TaskListProps) => (
 );
 
 const AgentInboxList = (props: TaskListProps) => (
-  <div className="flex flex-col gap-2">
+  <div data-slot="agent-inbox-list" className="flex flex-col gap-2">
     {props.tasks.map((task) => (
       <TaskCardItem key={task.id} task={task} showStatus {...props} />
     ))}
@@ -691,65 +769,57 @@ const AgentInboxList = (props: TaskListProps) => (
 
 const AgentInboxColumn = ({
   status,
+  label,
   count,
   children,
 }: {
   status: AgentInboxStatus;
+  label: string;
   count: number;
   children: ReactNode;
 }) => {
-  const landmarkId = useId();
+  const labelId = useId();
   const meta = AGENT_INBOX_STATUS_META[status];
   return (
-    <section
-      aria-label={`${meta.label} ${landmarkId}`}
+    <article
+      aria-labelledby={labelId}
+      data-slot="agent-inbox-column"
+      data-status={status}
       className="flex min-w-0 flex-col gap-2.5 rounded-xl bg-muted/45 p-2.5 dark:bg-white/[0.04]"
     >
       <header className="relative flex items-center justify-between px-1.5 pt-0.5">
         <PixelSparkle size={11} className={meta.sparkle} />
-        <span className="absolute left-1/2 -translate-x-1/2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          {meta.label}
+        <span
+          id={labelId}
+          className="absolute left-1/2 -translate-x-1/2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+        >
+          {label}
         </span>
         <span className="rounded-full bg-card px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-muted-foreground shadow-sm tabular-nums dark:bg-white/8 dark:shadow-none">
           {count}
         </span>
       </header>
       <div className="flex flex-col gap-3">{children}</div>
-    </section>
+    </article>
   );
 };
-/** 卡片操作以任务 id 为参数，由状态钩子统一绑定状态迁移 */
+/** 卡片操作以任务 id 为参数；未提供对应回调的动作为 undefined，卡片不渲染其入口 */
 interface AgentInboxActions {
   onToggleSteps: (id: string) => void;
-  onApprove: (id: string) => void;
-  onReject: (id: string) => void;
-  onRetry: (id: string) => void;
-  onOpen: (id: string) => void;
-}
-
-interface AgentInboxCallbacks {
   onApprove?: (id: string) => void;
   onReject?: (id: string) => void;
   onRetry?: (id: string) => void;
   onOpen?: (id: string) => void;
 }
 
-/** 确认徽标停留时长；之后卡片换栏并播放滑入动画 */
+type AgentInboxDecision = "approve" | "reject";
+
+/** 确认徽标停留时长 */
 const AGENT_INBOX_CONFIRM_MS = 480;
-/** 滑入动画清理时长 */
+/** 换栏滑入动画清理时长 */
 const AGENT_INBOX_ENTER_MS = 420;
 
-const resolveElapsed = (task: AgentInboxTask, now: number | undefined): string | undefined => {
-  if (task.status !== "running" || task.startedAt === undefined || now === undefined) {
-    return task.elapsed;
-  }
-  const total = Math.max(0, Math.floor((now - task.startedAt) / 1000));
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
-};
-
-/** 定时器池：迁移与确认动画的延迟回调统一注册，卸载时全部清理 */
+/** 定时器池：确认与滑入动画的延迟回调统一注册，卸载时全部清理 */
 const useTimerPool = () => {
   const timers = useRef<number[]>([]);
   useEffect(() => {
@@ -758,136 +828,220 @@ const useTimerPool = () => {
       pending.forEach((id) => clearTimeout(id));
     };
   }, []);
-  return (fn: () => void, ms: number) => {
+  return useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
       timers.current = timers.current.filter((item) => item !== id);
       fn();
     }, ms);
     timers.current.push(id);
-  };
+  }, []);
 };
 
-const useInboxActions = ({
-  setExpanded,
-  migrate,
-  confirmThenMove,
-  callbacks,
-}: {
-  setExpanded: React.Dispatch<React.SetStateAction<string[]>>;
-  migrate: (id: string, status: AgentInboxStatus) => void;
-  confirmThenMove: (id: string, kind: "approve" | "reject", notify?: (id: string) => void) => void;
-  callbacks: AgentInboxCallbacks;
-}): AgentInboxActions => ({
-  onToggleSteps: (id) =>
-    setExpanded((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id])),
-  onApprove: (id) => confirmThenMove(id, "approve", callbacks.onApprove),
-  onReject: (id) => confirmThenMove(id, "reject", callbacks.onReject),
-  onRetry: (id) => {
-    callbacks.onRetry?.(id);
-    migrate(id, "running");
-  },
-  onOpen: (id) => callbacks.onOpen?.(id),
-});
+type Schedule = ReturnType<typeof useTimerPool>;
+
+const useControllable = <T,>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange?: (next: T) => void,
+) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value ?? inner, set] as const;
+};
+
+/** data 中任务状态发生变化（例如使用者在批准回调里把任务标为 done）时播放滑入动画 */
+const useEnteringIds = (tasks: AgentInboxTask[], schedule: Schedule) => {
+  const previous = useRef(new Map<string, AgentInboxStatus>());
+  const [entering, setEntering] = useState<string[]>([]);
+  useEffect(() => {
+    const changed = tasks
+      .filter((task) => {
+        const before = previous.current.get(task.id);
+        return before !== undefined && before !== task.status;
+      })
+      .map((task) => task.id);
+    previous.current = new Map(tasks.map((task) => [task.id, task.status]));
+    if (changed.length === 0) return;
+    setEntering((prev) => [...new Set([...prev, ...changed])]);
+    schedule(
+      () => setEntering((prev) => prev.filter((id) => !changed.includes(id))),
+      AGENT_INBOX_ENTER_MS,
+    );
+  }, [tasks, schedule]);
+  return entering;
+};
+
+/** 业务回调完成后显示确认徽标；回调返回的 Promise 失败时不显示，错误由使用者自行处理 */
+const useDecisions = (schedule: Schedule) => {
+  const [confirming, setConfirming] = useState<Record<string, AgentInboxDecision>>({});
+  const bind = (kind: AgentInboxDecision, action: AgentInboxTaskAction | undefined) =>
+    action &&
+    ((id: string) => {
+      void Promise.resolve(action(id)).then(
+        () => {
+          setConfirming((prev) => ({ ...prev, [id]: kind }));
+          schedule(() => setConfirming(({ [id]: _done, ...rest }) => rest), AGENT_INBOX_CONFIRM_MS);
+        },
+        () => undefined,
+      );
+    });
+  return { confirming, bind };
+};
+
+const useResolvedTasks = (tasks: AgentInboxTask[], formatElapsed: (seconds: number) => string) => {
+  const hasLive = tasks.some((task) => task.status === "running" && task.startedAt !== undefined);
+  const now = useLiveNow(hasLive);
+  return useMemo(
+    () =>
+      tasks.map((task) =>
+        task.status !== "running" || task.startedAt === undefined || now === undefined
+          ? task
+          : {
+              ...task,
+              elapsed: formatElapsed(Math.max(0, Math.floor((now - task.startedAt) / 1000))),
+            },
+      ),
+    [tasks, now, formatElapsed],
+  );
+};
 
 const useAgentInbox = (
   tasks: AgentInboxTask[],
-  defaultView: AgentInboxView,
-  callbacks: AgentInboxCallbacks,
+  props: AgentInboxBaseProps,
+  formatElapsed: (seconds: number) => string,
 ) => {
-  const [statuses, setStatuses] = useState<Record<string, AgentInboxStatus>>({});
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const [confirming, setConfirming] = useState<Record<string, "approve" | "reject">>({});
-  const [entering, setEntering] = useState<string[]>([]);
-  const [innerView, setInnerView] = useState<AgentInboxView>(defaultView);
   const schedule = useTimerPool();
-
-  const hasLive = tasks.some(
-    (task) => (statuses[task.id] ?? task.status) === "running" && task.startedAt !== undefined,
+  const [view, setView] = useControllable<AgentInboxView>(
+    props.view,
+    props.defaultView ?? "board",
+    props.onViewChange,
   );
-  const now = useLiveNow(hasLive);
+  const [expanded, setExpanded] = useControllable(
+    props.expanded,
+    props.defaultExpanded ?? [],
+    props.onExpandedChange,
+  );
+  const entering = useEnteringIds(tasks, schedule);
+  const { confirming, bind } = useDecisions(schedule);
+  const resolved = useResolvedTasks(tasks, formatElapsed);
 
-  const resolved = tasks.map((task) => {
-    const status = statuses[task.id] ?? task.status;
-    return { ...task, status, elapsed: resolveElapsed({ ...task, status }, now) };
-  });
-
-  const migrate = (id: string, status: AgentInboxStatus) => {
-    setEntering((prev) => (prev.includes(id) ? prev : [...prev, id]));
-    setStatuses((prev) => ({ ...prev, [id]: status }));
-    schedule(() => setEntering((prev) => prev.filter((item) => item !== id)), AGENT_INBOX_ENTER_MS);
+  const actions: AgentInboxActions = {
+    onToggleSteps: (id) =>
+      setExpanded(
+        expanded.includes(id) ? expanded.filter((item) => item !== id) : [...expanded, id],
+      ),
+    onApprove: bind("approve", props.onApprove),
+    onReject: bind("reject", props.onReject),
+    onRetry: props.onRetryTask && ((id) => void props.onRetryTask?.(id)),
+    onOpen: props.onOpen,
   };
 
-  const confirmThenMove = (
-    id: string,
-    kind: "approve" | "reject",
-    notify?: (id: string) => void,
-  ) => {
-    notify?.(id);
-    setConfirming((prev) => ({ ...prev, [id]: kind }));
-    schedule(() => {
-      setConfirming((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-      migrate(id, "done");
-    }, AGENT_INBOX_CONFIRM_MS);
-  };
-
-  const actions = useInboxActions({
-    setExpanded,
-    migrate,
-    confirmThenMove,
-    callbacks,
-  });
-
-  return { resolved, expanded, confirming, entering, actions, innerView, setInnerView };
+  return { resolved, expanded, confirming, entering, actions, view, setView };
 };
-export const AgentInbox = ({
-  tasks,
-  title = "智能体收件箱",
-  crumb = "Agents",
-  view,
-  defaultView = "board",
-  onViewChange,
-  onApprove,
-  onReject,
-  onRetry,
-  onOpen,
-  className,
-  ...props
-}: AgentInboxProps) => {
-  const landmarkId = useId();
-  const state = useAgentInbox(tasks, defaultView, { onApprove, onReject, onRetry, onOpen });
-  const activeView = view ?? state.innerView;
+const NO_TASKS: AgentInboxTask[] = [];
 
-  const changeView = (next: AgentInboxView) => {
-    if (view === undefined) state.setInnerView(next);
-    onViewChange?.(next);
-  };
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeArticleProps<TSource>(props: AgentInboxProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    crumb: _crumb,
+    view: _view,
+    defaultView: _defaultView,
+    onViewChange: _onViewChange,
+    expanded: _expanded,
+    defaultExpanded: _defaultExpanded,
+    onExpandedChange: _onExpandedChange,
+    labels: _labels,
+    formatElapsed: _formatElapsed,
+    onApprove: _onApprove,
+    onReject: _onReject,
+    onRetryTask: _onRetryTask,
+    onOpen: _onOpen,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
+function AgentInboxBody<TSource>({
+  props,
+  status,
+  state,
+  labels,
+}: {
+  props: AgentInboxProps<TSource>;
+  status: ReturnType<typeof resolveDataStatus>;
+  state: ReturnType<typeof useAgentInbox>;
+  labels: typeof DEFAULT_AGENT_INBOX_LABELS;
+}) {
   const listProps = {
     tasks: state.resolved,
     expandedIds: state.expanded,
     enteringIds: state.entering,
     confirming: state.confirming,
     actions: state.actions,
+    labels,
   };
-
   return (
-    <section
-      data-slot="agent-inbox"
-      aria-label={`${title} ${landmarkId}`}
-      className={cn(agentInboxVariants(), className)}
-      {...props}
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
     >
-      <style id={AGENT_INBOX_STYLE_ID}>{AGENT_INBOX_CSS}</style>
-      <AgentInboxHeader title={title} crumb={crumb} view={activeView} onViewChange={changeView} />
-      {activeView === "board" ? (
+      {state.view === "board" ? (
         <AgentInboxBoard {...listProps} />
       ) : (
         <AgentInboxList {...listProps} />
       )}
-    </section>
+    </DataState>
   );
-};
+}
+
+export function AgentInbox<TSource = AgentInboxTask[]>(props: AgentInboxProps<TSource>) {
+  const tasks = useAdaptedData(props) ?? NO_TASKS;
+  const status = resolveDataStatus(props.status, tasks.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_INBOX_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const titleId = useId();
+  const state = useAgentInbox(tasks, props, props.formatElapsed ?? formatInboxElapsed);
+
+  return (
+    <article
+      data-slot="agent-inbox"
+      data-status={status}
+      data-view={state.view}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentInboxVariants(), props.className)}
+      {...nativeArticleProps(props)}
+    >
+      <style id={AGENT_INBOX_STYLE_ID}>{AGENT_INBOX_CSS}</style>
+      <AgentInboxHeader
+        titleId={titleId}
+        title={props.title ?? "智能体收件箱"}
+        crumb={props.crumb ?? "Agents"}
+        view={state.view}
+        labels={labels}
+        onViewChange={state.setView}
+      />
+      <AgentInboxBody props={props} status={status} state={state} labels={labels} />
+    </article>
+  );
+}

@@ -3,4 +3,6 @@
  */
 import { NetworkHopTest } from "@matt-ui/ui/catalog";
 
-export const NetworkHopTestBasic = () => <NetworkHopTest fit />;
+const NetworkHopTestBasic = () => <NetworkHopTest fit />;
+
+export default NetworkHopTestBasic;

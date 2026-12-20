@@ -2,38 +2,46 @@ import { cn } from "@matt-ui/utils";
 import { ArrowUpDown, Search } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
-import {
-  callDuration,
-  formatCallSize,
-  formatDuration,
-  matchesFilter,
-} from "./tool-calls-network.helpers.js";
-import type { NetworkFilterKey, NetworkSortKey } from "./tool-calls-network.helpers.js";
+import { callDuration, formatCallSize, matchesFilter } from "./tool-calls-network.helpers.js";
+import type { NetworkSortKey } from "./tool-calls-network.helpers.js";
 import { AgentPixelMark, CallBrandIcon } from "./tool-calls-network.icons.js";
-import type { NetworkAgent, NetworkCall } from "./tool-calls-network.types.js";
+import type { NetworkView } from "./tool-calls-network.model.js";
+import type {
+  NetworkAgent,
+  NetworkCall,
+  NetworkFilterKey,
+  ToolCallsNetworkLabels,
+} from "./tool-calls-network.types.js";
 import { networkStatusDotVariants } from "./tool-calls-network.variants.js";
 
-const FILTER_OPTIONS: readonly { key: NetworkFilterKey; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "llm", label: "LLM" },
-  { key: "tool", label: "工具" },
-  { key: "errors", label: "错误" },
-  { key: "retries", label: "重试" },
+/** 取值为纯文本的文案键 */
+type LabelKey = {
+  [K in keyof ToolCallsNetworkLabels]: ToolCallsNetworkLabels[K] extends string ? K : never;
+}[keyof ToolCallsNetworkLabels];
+
+const FILTER_OPTIONS: readonly { key: NetworkFilterKey; label: LabelKey }[] = [
+  { key: "all", label: "filterAll" },
+  { key: "llm", label: "filterLlm" },
+  { key: "tool", label: "filterTool" },
+  { key: "errors", label: "filterErrors" },
+  { key: "retries", label: "filterRetries" },
 ];
 
 function FilterRadioGroup({
   calls,
   filter,
+  labels,
   onFilterChange,
 }: {
   calls: readonly NetworkCall[];
   filter: NetworkFilterKey;
+  labels: ToolCallsNetworkLabels;
   onFilterChange: (next: NetworkFilterKey) => void;
 }) {
   const groupName = useId();
   return (
-    <fieldset className="m-0 inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-muted/55 p-0.5 border-0">
-      <legend className="sr-only">按类型筛选调用</legend>
+    <fieldset className="m-0 inline-flex min-w-0 max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted/55 p-0.5 border-0">
+      <legend className="sr-only">{labels.filterLegend}</legend>
       {FILTER_OPTIONS.map((opt) => {
         const count = calls.filter((c) => matchesFilter(c, opt.key)).length;
         const active = filter === opt.key;
@@ -55,7 +63,7 @@ function FilterRadioGroup({
               type="radio"
               value={opt.key}
             />
-            <span>{opt.label}</span>
+            <span>{labels[opt.label]}</span>
             <span className="text-[11px] tabular-nums text-muted-foreground">{count}</span>
           </label>
         );
@@ -69,27 +77,37 @@ export function NetworkToolbar({
   filter,
   onFilterChange,
   query,
+  labels,
   onQueryChange,
 }: {
   calls: readonly NetworkCall[];
   filter: NetworkFilterKey;
   onFilterChange: (next: NetworkFilterKey) => void;
   query: string;
+  labels: ToolCallsNetworkLabels;
   onQueryChange: (next: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
-      <FilterRadioGroup calls={calls} filter={filter} onFilterChange={onFilterChange} />
-      <div className="relative min-w-40 flex-1 sm:max-w-52 sm:flex-none">
+    <div
+      data-slot="tool-calls-network-toolbar"
+      className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2"
+    >
+      <FilterRadioGroup
+        calls={calls}
+        filter={filter}
+        labels={labels}
+        onFilterChange={onFilterChange}
+      />
+      <div className="relative min-w-0 basis-40 flex-1 sm:max-w-52 sm:flex-none">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
         />
         <input
-          aria-label="筛选调用"
+          aria-label={labels.searchLabel}
           className="h-7 w-full rounded-lg border border-transparent bg-muted/55 pr-2.5 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-border focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="筛选调用名称或智能体…"
+          placeholder={labels.searchPlaceholder}
           type="search"
           value={query}
         />
@@ -138,34 +156,36 @@ function SortColButton({
 
 const FULL_COLS: readonly {
   key: NetworkSortKey;
-  label: string;
+  label: LabelKey;
   alignRight?: boolean;
   withIcon?: boolean;
 }[] = [
-  { key: "name", label: "名称", withIcon: true },
-  { key: "size", label: "大小", alignRight: true },
-  { key: "duration", label: "耗时", alignRight: true },
-  { key: "start", label: "瀑布流" },
+  { key: "name", label: "columnName", withIcon: true },
+  { key: "size", label: "columnSize", alignRight: true },
+  { key: "duration", label: "columnDuration", alignRight: true },
+  { key: "start", label: "columnWaterfall" },
 ];
 
 const COMPACT_COLS: readonly {
   key: NetworkSortKey;
-  label: string;
+  label: LabelKey;
   alignRight?: boolean;
   withIcon?: boolean;
 }[] = [
-  { key: "name", label: "名称", withIcon: true },
-  { key: "duration", label: "耗时", alignRight: true },
+  { key: "name", label: "columnName", withIcon: true },
+  { key: "duration", label: "columnDuration", alignRight: true },
 ];
 
 export function NetworkColumnHeader({
   sortKey,
   onToggleSort,
   compact,
+  labels,
 }: {
   sortKey: NetworkSortKey;
   onToggleSort: (key: NetworkSortKey) => void;
   compact: boolean;
+  labels: ToolCallsNetworkLabels;
 }) {
   const cols = compact ? COMPACT_COLS : FULL_COLS;
   return (
@@ -182,7 +202,7 @@ export function NetworkColumnHeader({
           active={sortKey === col.key}
           alignRight={col.alignRight}
           key={col.key}
-          label={col.label}
+          label={labels[col.label]}
           onClick={() => onToggleSort(col.key)}
           withIcon={col.withIcon}
         />
@@ -199,6 +219,7 @@ interface NetworkCallRowProps {
   minStart: number;
   span: number;
   now: number;
+  view: NetworkView;
   onSelect: () => void;
 }
 
@@ -225,16 +246,41 @@ function CallNameCell({ call, agent }: { call: NetworkCall; agent?: NetworkAgent
   );
 }
 
+function WaterfallBarCell({
+  call,
+  left,
+  width,
+  reduced,
+}: {
+  call: NetworkCall;
+  left: number;
+  width: number;
+  reduced: boolean;
+}) {
+  return (
+    <span className="relative flex h-4 items-center">
+      <span className="h-[1px] w-full bg-border/50" />
+      <motion.span
+        animate={{ width: `${width}%`, left: `${left}%` }}
+        className={cn("absolute h-2.5 rounded-[3px]", getWaterfallBarClass(call))}
+        initial={reduced ? false : { width: 0, left: `${left}%` }}
+        transition={reduced ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
+      />
+    </span>
+  );
+}
+
 export function NetworkCallRow(props: NetworkCallRowProps) {
   const reduced = Boolean(useReducedMotion());
   const { call } = props;
   const duration = callDuration(call, props.now);
   const left = ((call.start - props.minStart) / props.span) * 100;
   const width = Math.min(100 - left, Math.max(3, (duration / props.span) * 100));
-  const durationText = call.code && call.status === "failed" ? call.code : formatDuration(duration);
+  const durationText =
+    call.code && call.status === "failed" ? call.code : props.view.format(duration);
 
   return (
-    <li className="border-b border-border/45 last:border-b-0">
+    <li data-slot="tool-calls-network-row" className="border-b border-border/45 last:border-b-0">
       <button
         aria-expanded={props.selected}
         className={cn(
@@ -262,15 +308,7 @@ export function NetworkCallRow(props: NetworkCallRowProps) {
           {durationText}
         </span>
         {!props.compact ? (
-          <span className="relative flex h-4 items-center">
-            <span className="h-[1px] w-full bg-border/50" />
-            <motion.span
-              animate={{ width: `${width}%`, left: `${left}%` }}
-              className={cn("absolute h-2.5 rounded-[3px]", getWaterfallBarClass(call))}
-              initial={reduced ? false : { width: 0, left: `${left}%` }}
-              transition={reduced ? { duration: 0 } : { duration: 0.28, ease: "easeOut" }}
-            />
-          </span>
+          <WaterfallBarCell call={call} left={left} width={width} reduced={reduced} />
         ) : null}
       </button>
     </li>

@@ -2,7 +2,7 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Inbox } from "lucide-react";
-import { type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 
 export const emptyStateVariants = cva(
   "flex w-full flex-col items-center justify-center text-center",
@@ -22,7 +22,7 @@ export const emptyStateVariants = cva(
 );
 export type EmptyStateVariant = "default" | "card" | "dashed" | "compact";
 
-export interface EmptyStateProps {
+export interface EmptyStateProps extends Omit<ComponentProps<"div">, "title" | "children"> {
   /** 容器视觉形态 */
   variant?: EmptyStateVariant;
   /** 顶部图标槽 */
@@ -30,17 +30,15 @@ export interface EmptyStateProps {
   /** 自定义插画槽（传入时替代默认图标徽章） */
   illustration?: ReactNode;
   /** 空态标题 */
-  title: string;
+  title: ReactNode;
   /** 空态补充说明 */
-  description?: string;
+  description?: ReactNode;
   /** 主操作按钮 */
   action?: ReactNode;
   /** 次操作按钮 */
   secondaryAction?: ReactNode;
   /** 紧凑模式（用于表格或侧边栏内嵌） */
   compact?: boolean;
-  /** 自定义类名 */
-  className?: string;
 }
 const EmptyStateVisual = ({
   icon,
@@ -88,6 +86,7 @@ const EmptyStateActions = ({
   if (!action && !secondaryAction) return null;
   return (
     <div
+      data-slot="empty-state-actions"
       className={cn(
         "flex flex-wrap items-center justify-center gap-2",
         isCompact ? "mt-4" : "mt-5",
@@ -109,6 +108,7 @@ export const EmptyState = ({
   secondaryAction,
   compact = false,
   className,
+  ...props
 }: EmptyStateProps) => {
   const resolvedVariant = variant ?? (compact ? "compact" : "default");
   const isCompact = compact || resolvedVariant === "compact";
@@ -123,9 +123,11 @@ export const EmptyState = ({
         compactOverride && "px-5 py-7",
         className,
       )}
+      {...props}
     >
       <EmptyStateVisual icon={icon} illustration={illustration} isCompact={isCompact} />
       <p
+        data-slot="empty-state-title"
         className={cn(
           "m-0 font-sans font-semibold tracking-[-0.015em] text-foreground",
           isCompact ? "mt-3.5 text-sm" : "mt-4 text-[15px]",
@@ -134,7 +136,10 @@ export const EmptyState = ({
         {title}
       </p>
       {description && (
-        <p className="m-0 mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground">
+        <p
+          data-slot="empty-state-description"
+          className="m-0 mt-1.5 max-w-xs text-xs leading-relaxed text-muted-foreground"
+        >
           {description}
         </p>
       )}

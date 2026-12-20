@@ -13,7 +13,7 @@ import {
 } from "@ui-sdk/react/tree";
 import { Check, ChevronRight, FileText, Folder, FolderOpen, Loader2, Minus } from "lucide-react";
 import type { FailedMap } from "./tree-data.js";
-import type { TreeDensity, TreeNode, TreeSurface } from "./tree.types.js";
+import type { TreeDensity, TreeLabels, TreeNode, TreeSurface } from "./tree.types.js";
 import {
   treeCheckboxClass,
   treeGroupVariants,
@@ -24,7 +24,7 @@ import {
 export interface BranchContext {
   density: TreeDensity;
   surface: TreeSurface;
-  emptyText: string;
+  labels: TreeLabels;
   showGuides: boolean;
   checkable: boolean;
   lazy: boolean;
@@ -120,7 +120,9 @@ function TreeGroupBody({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
   }
   if (Array.isArray(node.children) && node.children.length === 0 && !node.hasChildren) {
     return (
-      <div className="px-2 py-1 text-xs text-muted-foreground select-none">{ctx.emptyText}</div>
+      <div data-slot="tree-empty" className="px-2 py-1 text-xs text-muted-foreground select-none">
+        {ctx.labels.empty}
+      </div>
     );
   }
   return null;
@@ -138,15 +140,11 @@ function TreeRowEntry({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
         {isBranch ? <TreeRowIndicator /> : <span aria-hidden="true" className="size-4 shrink-0" />}
         {ctx.checkable && <TreeRowCheckbox />}
         <TreeRowContent node={node} isBranch={isBranch} surface={ctx.surface} />
+        {/* 行内提示是 treeitem 名称的一部分而非嵌套按钮：点击冒泡到整行、或在该行按展开键都会重新加载 */}
         {showRetry && (
-          <button
-            type="button"
-            data-slot="tree-retry-hint"
-            tabIndex={-1}
-            className={treeRetryHintClass}
-          >
-            加载失败，点击重试
-          </button>
+          <span data-slot="tree-retry-hint" className={treeRetryHintClass}>
+            {ctx.labels.loadFailed}
+          </span>
         )}
       </TreeItemLabel>
       {isBranch && (

@@ -3,4 +3,6 @@
  */
 import { CookiePreferences } from "@matt-ui/ui/catalog";
 
-export const CookiePreferencesBasic = () => <CookiePreferences fit />;
+const CookiePreferencesBasic = () => <CookiePreferences fit />;
+
+export default CookiePreferencesBasic;

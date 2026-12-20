@@ -3,7 +3,13 @@
 import { cn } from "@matt-ui/utils";
 import { ArrowLeft, Play } from "lucide-react";
 import { useState } from "react";
-import type { AccessTool, AccessToolCall, MapAgent } from "./tool-access-map.types.js";
+import type {
+  AccessTool,
+  AccessToolCall,
+  MapAgent,
+  ToolAccessMapLabels,
+  ToolAccessReplayPayload,
+} from "./tool-access-map.types.js";
 
 function formatJson(v: unknown): string {
   try {
@@ -16,23 +22,27 @@ function formatJson(v: unknown): string {
 function CallInputReadonly({
   call,
   canReplay,
+  labels,
   onStartEdit,
 }: {
   call: AccessToolCall;
   canReplay: boolean;
+  labels: ToolAccessMapLabels;
   onStartEdit: () => void;
 }) {
   return (
     <>
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-muted-foreground">输入参数</span>
+        <span className="text-[11px] font-semibold text-muted-foreground">
+          {labels.inputHeading}
+        </span>
         {canReplay && (
           <button
             type="button"
             onClick={onStartEdit}
             className="m-0 cursor-pointer appearance-none rounded-md border-0 bg-muted px-2 py-0.5 text-[11px] font-medium text-card-foreground hover:bg-muted/80"
           >
-            编辑输入
+            {labels.editInput}
           </button>
         )}
       </div>
@@ -48,6 +58,7 @@ interface CallInputEditorProps {
   editing: boolean;
   draft: string;
   canReplay: boolean;
+  labels: ToolAccessMapLabels;
   onDraftChange: (v: string) => void;
   onStartEdit: () => void;
   onCancel: () => void;
@@ -60,6 +71,7 @@ function CallInputEditor(props: CallInputEditorProps) {
       <CallInputReadonly
         call={props.call}
         canReplay={props.canReplay}
+        labels={props.labels}
         onStartEdit={props.onStartEdit}
       />
     );
@@ -67,7 +79,7 @@ function CallInputEditor(props: CallInputEditorProps) {
   return (
     <div className="flex flex-col gap-2">
       <textarea
-        aria-label="编辑重放参数"
+        aria-label={props.labels.editInputAria}
         value={props.draft}
         onChange={(e) => props.onDraftChange(e.target.value)}
         rows={4}
@@ -80,14 +92,14 @@ function CallInputEditor(props: CallInputEditorProps) {
           className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-trail-strong px-2.5 py-1 text-xs font-medium text-white"
         >
           <Play size={11} aria-hidden="true" />
-          <span>重放调用</span>
+          <span>{props.labels.replay}</span>
         </button>
         <button
           type="button"
           onClick={props.onCancel}
           className="m-0 cursor-pointer appearance-none rounded-md border-0 bg-muted px-2.5 py-1 text-xs text-muted-foreground"
         >
-          取消
+          {props.labels.cancel}
         </button>
       </div>
     </div>
@@ -97,10 +109,14 @@ function CallInputEditor(props: CallInputEditorProps) {
 function CallListSidebar({
   calls,
   currentId,
+  labels,
+  formatValue,
   onPick,
 }: {
   calls: readonly AccessToolCall[];
   currentId: string;
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
   onPick: (id: string) => void;
 }) {
   return (
@@ -118,35 +134,39 @@ function CallListSidebar({
               : "bg-transparent text-muted-foreground hover:bg-muted/50",
           )}
         >
-          <span>调用 #{idx + 1}</span>
-          <span className="tabular-nums">{c.at ?? `${c.durationMs ?? 0}ms`}</span>
+          <span>{labels.callIndex(idx + 1)}</span>
+          <span className="tabular-nums">{c.at ?? formatValue(c.durationMs ?? 0)}</span>
         </button>
       ))}
     </div>
   );
 }
 
-function formatCallOutput(call: AccessToolCall): string {
-  if (call.error) return `错误：${call.error}`;
+function formatCallOutput(call: AccessToolCall, labels: ToolAccessMapLabels): string {
+  if (call.error) return labels.callError(call.error);
   if (call.output !== undefined) return formatJson(call.output);
-  return "等待返回结果…";
+  return labels.waitingOutput;
 }
 
 interface ToolCallsDrawerProps {
   tool: AccessTool;
   agent: MapAgent;
   calls: readonly AccessToolCall[];
+  labels: ToolAccessMapLabels;
+  formatValue: (ms: number) => string;
   onBack: () => void;
-  onReplay?: (call: AccessToolCall, input: string, tool: AccessTool, agent: MapAgent) => void;
+  onReplay?: (payload: ToolAccessReplayPayload) => void;
 }
 
 function DrawerTopBar({
   toolName,
   count,
+  labels,
   onBack,
 }: {
   toolName: string;
   count: number;
+  labels: ToolAccessMapLabels;
   onBack: () => void;
 }) {
   return (
@@ -157,58 +177,120 @@ function DrawerTopBar({
         className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-xs font-medium text-trail-strong hover:underline"
       >
         <ArrowLeft size={13} aria-hidden="true" />
-        <span>返回权限地图</span>
+        <span>{labels.backToMap}</span>
       </button>
       <span className="text-xs font-semibold text-card-foreground">
-        {toolName} · {count} 次调用
+        {labels.drawerTitle(toolName, count)}
       </span>
     </div>
   );
 }
 
-export function ToolCallsDrawer(props: ToolCallsDrawerProps) {
-  const [selectedId, setSelectedId] = useState(props.calls.at(-1)?.id ?? null);
+function CallDetailPanel({
+  current,
+  tool,
+  agent,
+  labels,
+  editing,
+  draft,
+  onReplay,
+  onCancel,
+  onDraftChange,
+  onStartEdit,
+  onFinishEdit,
+}: {
+  current: AccessToolCall;
+  tool: AccessTool;
+  agent: MapAgent;
+  labels: ToolAccessMapLabels;
+  editing: boolean;
+  draft: string;
+  onReplay?: (payload: ToolAccessReplayPayload) => void;
+  onCancel: () => void;
+  onDraftChange: (v: string) => void;
+  onStartEdit: () => void;
+  onFinishEdit: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <CallInputEditor
+        call={current}
+        canReplay={Boolean(onReplay)}
+        draft={draft}
+        editing={editing}
+        labels={labels}
+        onCancel={onCancel}
+        onDraftChange={onDraftChange}
+        onStartEdit={onStartEdit}
+        onSubmit={() => {
+          onReplay?.({ call: current, input: draft, tool, agent });
+          onFinishEdit();
+        }}
+      />
+      <span className="text-[11px] font-semibold text-muted-foreground">
+        {labels.outputHeading}
+      </span>
+      <pre className="m-0 overflow-x-auto rounded-lg bg-muted/55 p-2 font-mono text-[11px] leading-5 text-card-foreground">
+        {formatCallOutput(current, labels)}
+      </pre>
+    </div>
+  );
+}
+
+function useDrawerState(calls: readonly AccessToolCall[]) {
+  const [selectedId, setSelectedId] = useState(calls.at(-1)?.id ?? null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const current = props.calls.find((c) => c.id === selectedId) ?? props.calls.at(-1);
+  const current = calls.find((c) => c.id === selectedId) ?? calls.at(-1);
+  const pickCall = (id: string) => {
+    setSelectedId(id);
+    setEditing(false);
+  };
+  const startEdit = () => {
+    if (!current) return;
+    setDraft(formatJson(current.input));
+    setEditing(true);
+  };
+  return { current, editing, draft, setDraft, setEditing, pickCall, startEdit };
+}
 
+export function ToolCallsDrawer(props: ToolCallsDrawerProps) {
+  const s = useDrawerState(props.calls);
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-card p-3.5 ring-1 ring-border">
-      <DrawerTopBar count={props.calls.length} onBack={props.onBack} toolName={props.tool.name} />
-      {!current ? (
-        <p className="m-0 py-6 text-center text-xs text-muted-foreground">该代理尚未调用此工具</p>
+    <div
+      data-slot="tool-access-map-drawer"
+      className="flex flex-col gap-3 rounded-xl bg-card p-3.5 ring-1 ring-border"
+    >
+      <DrawerTopBar
+        count={props.calls.length}
+        labels={props.labels}
+        onBack={props.onBack}
+        toolName={props.tool.name}
+      />
+      {!s.current ? (
+        <p className="m-0 py-6 text-center text-xs text-muted-foreground">{props.labels.noCalls}</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 @min-[34rem]/tam:grid-cols-[11rem_minmax(0,1fr)]">
           <CallListSidebar
             calls={props.calls}
-            currentId={current.id}
-            onPick={(id) => {
-              setSelectedId(id);
-              setEditing(false);
-            }}
+            currentId={s.current.id}
+            formatValue={props.formatValue}
+            labels={props.labels}
+            onPick={s.pickCall}
           />
-          <div className="flex flex-col gap-2">
-            <CallInputEditor
-              call={current}
-              canReplay={Boolean(props.onReplay)}
-              draft={draft}
-              editing={editing}
-              onCancel={() => setEditing(false)}
-              onDraftChange={setDraft}
-              onStartEdit={() => {
-                setDraft(formatJson(current.input));
-                setEditing(true);
-              }}
-              onSubmit={() => {
-                props.onReplay?.(current, draft, props.tool, props.agent);
-                setEditing(false);
-              }}
-            />
-            <span className="text-[11px] font-semibold text-muted-foreground">返回结果</span>
-            <pre className="m-0 overflow-x-auto rounded-lg bg-muted/55 p-2 font-mono text-[11px] leading-5 text-card-foreground">
-              {formatCallOutput(current)}
-            </pre>
-          </div>
+          <CallDetailPanel
+            agent={props.agent}
+            current={s.current}
+            draft={s.draft}
+            editing={s.editing}
+            labels={props.labels}
+            onCancel={() => s.setEditing(false)}
+            onDraftChange={s.setDraft}
+            onFinishEdit={() => s.setEditing(false)}
+            onReplay={props.onReplay}
+            onStartEdit={s.startEdit}
+            tool={props.tool}
+          />
         </div>
       )}
     </div>

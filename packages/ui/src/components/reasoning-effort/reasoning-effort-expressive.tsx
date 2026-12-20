@@ -21,6 +21,7 @@ import {
 } from "./reasoning-effort-core-spring.js";
 import { EffortRadioStrip } from "./reasoning-effort-strip.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
+import { useEffortLabels } from "./reasoning-effort.labels.js";
 import { REASONING_EFFORT_FOCUS_RING } from "./reasoning-effort.variants.js";
 
 const useSpectrumLoop = (
@@ -67,7 +68,7 @@ const SpectrumTouchStrip = ({ options, activeIdx, disabled, onSelect }: Spectrum
     options={options}
     activeIdx={activeIdx}
     disabled={disabled}
-    label="共振频谱档位"
+    label={useEffortLabels().spectrum}
     showTopGlow
     surfaceClass="relative grid grid-cols-4 border-t border-solid border-white/10 bg-[#0c0e14]"
     buttonClass="flex cursor-pointer flex-col items-center gap-0.5 border-0 border-r border-solid border-white/[0.06] bg-transparent px-2 py-2.5 font-sans transition-colors last:border-r-0 disabled:cursor-not-allowed disabled:opacity-45"
@@ -218,10 +219,11 @@ const OrbitNotchRail = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labels = useEffortLabels();
   return (
     <div
       role="radiogroup"
-      aria-label="星轨跃迁档位"
+      aria-label={labels.orbit}
       className="flex w-full min-w-0 flex-1 flex-col gap-1"
     >
       {options.map((opt, idx) => (

@@ -3,4 +3,6 @@
  */
 import { BreadcrumbOverflow } from "@matt-ui/ui/catalog";
 
-export const BreadcrumbOverflowBasic = () => <BreadcrumbOverflow fit />;
+const BreadcrumbOverflowBasic = () => <BreadcrumbOverflow fit />;
+
+export default BreadcrumbOverflowBasic;

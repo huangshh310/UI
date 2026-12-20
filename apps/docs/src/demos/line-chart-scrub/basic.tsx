@@ -3,4 +3,6 @@
  */
 import { LineChartScrub } from "@matt-ui/ui/catalog";
 
-export const LineChartScrubBasic = () => <LineChartScrub fit />;
+const LineChartScrubBasic = () => <LineChartScrub fit />;
+
+export default LineChartScrubBasic;

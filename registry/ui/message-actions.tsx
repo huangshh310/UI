@@ -21,9 +21,44 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
+
+/** MessageActions 的默认文案 */
+export const DEFAULT_MESSAGE_ACTIONS_LABELS: MessageActionsLabels = {
+  group: "消息操作",
+  copy: "复制回复",
+  copied: "已复制",
+  copyTip: "复制",
+  regenerate: "重新生成",
+  regenerating: "正在重新生成",
+  previousVersion: "上一版本",
+  nextVersion: "下一版本",
+  versionStatus: (current, total) => `版本 ${current} / ${total}`,
+  like: "赞同回复",
+  likeTip: "有帮助",
+  dislike: "不满意回复",
+  dislikeTip: "不满意",
+  speak: "朗读回复",
+  stopSpeaking: "停止朗读",
+  speakTip: "朗读",
+  stopTip: "停止",
+  feedbackTitle: "哪里不够理想？",
+  closeFeedback: "关闭反馈",
+  customReason: "补充原因",
+  customReasonPlaceholder: "补充具体问题，回车提交",
+  send: "发送",
+  thanks: "感谢反馈",
+  announceCopied: "已复制到剪贴板",
+  announceRegenerating: "正在重新生成回复",
+  announceLiked: "已赞同回复",
+  announceDisliked: "已标记不满意",
+  announceVoteCleared: "已取消评价",
+  announceSpeaking: "正在朗读回复",
+  announceSpeakingStopped: "已停止朗读",
+};
 
 export const DEFAULT_FEEDBACK_REASONS: readonly MessageFeedbackReason[] = [
   { id: "inaccurate", label: "不准确" },
@@ -167,6 +202,40 @@ export interface MessageVersionTextProps extends ComponentProps<"div"> {
   versionKey?: string | number;
 }
 
+/** MessageActions 内部生成的全部文案；Tip 为悬停气泡，announce 前缀为读屏播报 */
+export interface MessageActionsLabels {
+  group: string;
+  copy: string;
+  copied: string;
+  copyTip: string;
+  regenerate: string;
+  regenerating: string;
+  previousVersion: string;
+  nextVersion: string;
+  versionStatus: (current: number, total: number) => string;
+  like: string;
+  likeTip: string;
+  dislike: string;
+  dislikeTip: string;
+  speak: string;
+  stopSpeaking: string;
+  speakTip: string;
+  stopTip: string;
+  feedbackTitle: string;
+  closeFeedback: string;
+  customReason: string;
+  customReasonPlaceholder: string;
+  send: string;
+  thanks: string;
+  announceCopied: string;
+  announceRegenerating: string;
+  announceLiked: string;
+  announceDisliked: string;
+  announceVoteCleared: string;
+  announceSpeaking: string;
+  announceSpeakingStopped: string;
+}
+
 export interface MessageActionsProps extends Omit<ComponentProps<"div">, "onCopy"> {
   /** 当前消息纯文本；传入 text 或任意声明式交互回调时启用完整工具栏模式 */
   text?: string;
@@ -186,26 +255,33 @@ export interface MessageActionsProps extends Omit<ComponentProps<"div">, "onCopy
   defaultVersion?: number;
   /** 切换版本回调 */
   onVersionChange?: (index: number) => void;
-  /** 复制按钮回调 */
+  /** 复制按钮回调（复制到剪贴板由组件完成） */
   onCopy?: (text: string) => void;
-  /** 重新生成回调 */
+  /** 重新生成回调；未提供时不渲染重新生成按钮 */
   onRegenerate?: () => void;
   /** 受控重新生成进行中状态（图标持续旋转并保持操作栏常亮） */
   regenerating?: boolean;
-  /** 投票与原因提交回调（点踩即时触发一次，提交原因后携 detail 再触发一次） */
+  /** 受控当前版本的投票状态 */
+  vote?: MessageFeedbackVote;
+  /** 非受控初始版本的投票状态 */
+  defaultVote?: MessageFeedbackVote;
+  /** 投票变化回调，携带所属版本索引 */
+  onVoteChange?: (vote: MessageFeedbackVote, version: number) => void;
+  /**
+   * 投票与原因提交回调（投票即时触发一次，提交原因后携 detail 再触发一次）。
+   * 未提供时不展开原因面板；onFeedback 与 onVoteChange 都未提供时不渲染赞踩按钮。
+   */
   onFeedback?: (vote: MessageFeedbackVote, detail?: MessageFeedbackDetail) => void;
   /** 自定义点踩原因列表 */
   reasons?: readonly MessageFeedbackReason[];
-  /** 朗读状态切换回调 */
-  onSpeak?: (speaking: boolean, text: string) => void;
-  /** 受控朗读状态 */
+  /** 受控朗读状态；朗读结束时由使用者置回 false */
   speaking?: boolean;
-  /** 非受控模拟朗读时长（ms），默认按文本长度估算且至少 2600ms */
-  speakDuration?: number;
-  /** 反馈面板标题，默认「哪里不够理想？」 */
-  feedbackTitle?: string;
-  /** 操作栏无障碍分组名称，默认「消息操作」 */
-  label?: string;
+  /** 非受控初始朗读状态 */
+  defaultSpeaking?: boolean;
+  /** 朗读状态切换回调；未提供时不渲染朗读按钮 */
+  onSpeak?: (speaking: boolean, text: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<MessageActionsLabels>;
   /** 核心操作右侧的扩展槽（如分享、分支或更多菜单） */
   extraActions?: ReactNode;
 }
@@ -277,8 +353,8 @@ function CopyActionButton({
   const styles = messageActionsSurfaceStyles[surface];
   return (
     <ActionIconBtn
-      label={controller.copied ? "已复制" : "复制回复"}
-      tip={controller.copied ? "已复制" : "复制"}
+      label={controller.copied ? controller.labels.copied : controller.labels.copy}
+      tip={controller.copied ? controller.labels.copied : controller.labels.copyTip}
       forceTip={controller.copied}
       surface={surface}
       onClick={controller.onCopyClick}
@@ -295,14 +371,13 @@ function CopyActionButton({
 }
 
 function VersionSwitcher({
-  versionIndex,
-  versionCount,
+  controller,
   onStep,
 }: {
-  versionIndex: number;
-  versionCount: number;
+  controller: MessageActionsController;
   onStep: (delta: number) => void;
 }) {
+  const { versionIndex, versionCount, labels } = controller;
   const btnCls =
     "m-0 inline-flex h-7 w-5 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35";
 
@@ -313,7 +388,7 @@ function VersionSwitcher({
     >
       <button
         type="button"
-        aria-label="上一版本"
+        aria-label={labels.previousVersion}
         disabled={versionIndex <= 0}
         onClick={() => onStep(-1)}
         className={btnCls}
@@ -321,7 +396,7 @@ function VersionSwitcher({
         <ChevronLeft aria-hidden="true" className="size-3.5" />
       </button>
       <span
-        aria-label={`版本 ${versionIndex + 1} / ${versionCount}`}
+        aria-label={labels.versionStatus(versionIndex + 1, versionCount)}
         className="px-0.5 font-medium"
       >
         <span className="text-foreground">{versionIndex + 1}</span>
@@ -330,7 +405,7 @@ function VersionSwitcher({
       </span>
       <button
         type="button"
-        aria-label="下一版本"
+        aria-label={labels.nextVersion}
         disabled={versionIndex >= versionCount - 1}
         onClick={() => onStep(1)}
         className={btnCls}
@@ -344,32 +419,52 @@ function VersionSwitcher({
 function RegenerateActionGroup({
   controller,
   surface,
+  showButton,
 }: {
   controller: MessageActionsController;
   surface: MessageActionsSurface;
+  showButton: boolean;
 }) {
+  const { labels } = controller;
   return (
     <span className="inline-flex items-center">
-      <ActionIconBtn
-        label={controller.spinning ? "正在重新生成" : "重新生成"}
-        tip="重新生成"
-        surface={surface}
-        onClick={controller.onRegenerateClick}
-      >
-        <RotateCw
-          aria-hidden="true"
-          data-slot={controller.spinning ? "message-action-spin" : undefined}
-          className="size-3.5"
-        />
-      </ActionIconBtn>
+      {showButton && (
+        <ActionIconBtn
+          label={controller.spinning ? labels.regenerating : labels.regenerate}
+          tip={labels.regenerate}
+          surface={surface}
+          onClick={controller.onRegenerateClick}
+        >
+          <RotateCw
+            aria-hidden="true"
+            data-slot={controller.spinning ? "message-action-spin" : undefined}
+            className="size-3.5"
+          />
+        </ActionIconBtn>
+      )}
       {controller.versionCount >= 2 && (
-        <VersionSwitcher
-          versionIndex={controller.versionIndex}
-          versionCount={controller.versionCount}
-          onStep={controller.onStepVersion}
-        />
+        <VersionSwitcher controller={controller} onStep={controller.onStepVersion} />
       )}
     </span>
+  );
+}
+
+function VoteGlyph({
+  direction,
+  active,
+  popping,
+}: {
+  direction: "up" | "down";
+  active: boolean;
+  popping: boolean;
+}) {
+  const Icon = direction === "up" ? ThumbsUp : ThumbsDown;
+  return (
+    <Icon
+      aria-hidden="true"
+      data-slot={popping ? "message-action-pop" : undefined}
+      className={cn("size-3.5", active && "fill-current")}
+    />
   );
 }
 
@@ -381,9 +476,10 @@ function VoteActionButtons({
 }: {
   controller: MessageActionsController;
   surface: MessageActionsSurface;
-  panelId: string;
+  panelId?: string;
   badBtnRef: Ref<HTMLButtonElement>;
 }) {
+  const { labels } = controller;
   const activeCls = messageActionsSurfaceStyles[surface].iconBtnActive;
   const isUp = controller.vote === "up";
   const isDown = controller.vote === "down";
@@ -391,35 +487,27 @@ function VoteActionButtons({
   return (
     <>
       <ActionIconBtn
-        label="赞同回复"
-        tip="有帮助"
+        label={labels.like}
+        tip={labels.likeTip}
         pressed={isUp}
         activeClass={isUp ? activeCls : undefined}
         surface={surface}
         onClick={() => controller.onVoteClick("up")}
       >
-        <ThumbsUp
-          aria-hidden="true"
-          data-slot={controller.popVote === "up" ? "message-action-pop" : undefined}
-          className={cn("size-3.5", isUp && "fill-current")}
-        />
+        <VoteGlyph direction="up" active={isUp} popping={controller.popVote === "up"} />
       </ActionIconBtn>
       <ActionIconBtn
         ref={badBtnRef}
-        label="不满意回复"
-        tip="不满意"
+        label={labels.dislike}
+        tip={labels.dislikeTip}
         pressed={isDown}
-        expanded={controller.drawerOpen}
+        expanded={panelId ? controller.drawerOpen : undefined}
         controls={panelId}
         activeClass={isDown ? activeCls : undefined}
         surface={surface}
         onClick={() => controller.onVoteClick("down")}
       >
-        <ThumbsDown
-          aria-hidden="true"
-          data-slot={controller.popVote === "down" ? "message-action-pop" : undefined}
-          className={cn("size-3.5", isDown && "fill-current")}
-        />
+        <VoteGlyph direction="down" active={isDown} popping={controller.popVote === "down"} />
       </ActionIconBtn>
     </>
   );
@@ -442,8 +530,8 @@ function SpeakActionButton({
   const styles = messageActionsSurfaceStyles[surface];
   return (
     <ActionIconBtn
-      label={controller.speaking ? "停止朗读" : "朗读回复"}
-      tip={controller.speaking ? "停止" : "朗读"}
+      label={controller.speaking ? controller.labels.stopSpeaking : controller.labels.speak}
+      tip={controller.speaking ? controller.labels.stopTip : controller.labels.speakTip}
       pressed={controller.speaking}
       activeClass={controller.speaking ? styles.speakActive : undefined}
       surface={surface}
@@ -466,12 +554,152 @@ function SpeakActionButton({
     </ActionIconBtn>
   );
 }
+type Announce = (msg: string) => void;
+
+function useVersionVotes(versionIndex: number, initialIndex: number, props: MessageActionsProps) {
+  const [votes, setVotes] = useState<Record<number, MessageFeedbackVote>>(() =>
+    props.defaultVote ? { [initialIndex]: props.defaultVote } : {},
+  );
+  const [popVote, setPopVote] = useState<"up" | "down" | null>(null);
+  const popTimer = useResettableTimer();
+  const vote = props.vote !== undefined ? props.vote : (votes[versionIndex] ?? null);
+  const { vote: controlledVote, onVoteChange } = props;
+
+  const toggleVote = useCallback(
+    (target: "up" | "down"): MessageFeedbackVote => {
+      const next: MessageFeedbackVote = vote === target ? null : target;
+      if (controlledVote === undefined) setVotes((prev) => ({ ...prev, [versionIndex]: next }));
+      onVoteChange?.(next, versionIndex);
+      if (next) {
+        setPopVote(next);
+        popTimer.schedule(() => setPopVote(null), 320);
+      }
+      return next;
+    },
+    [controlledVote, onVoteChange, popTimer, versionIndex, vote],
+  );
+
+  return { vote, popVote, toggleVote };
+}
+
+function resolveFeedbackSubmission(
+  reasons: readonly MessageFeedbackReason[],
+  selectedReasonId: string | null,
+  customText: string,
+  versionIndex: number,
+) {
+  const reason = reasons.find((item) => item.id === selectedReasonId);
+  const trimmed = customText.trim();
+  if (!reason || (reason.requiresInput && trimmed.length === 0)) return null;
+  return {
+    version: versionIndex,
+    reasonId: reason.id,
+    reasonLabel: reason.label,
+    customText: reason.requiresInput ? trimmed : undefined,
+  };
+}
+
+const EMPTY_FEEDBACK_DRAFT = {
+  open: false,
+  reasonId: null as string | null,
+  customText: "",
+  thanks: false,
+};
+
+function useFeedbackDrawerForm(
+  versionIndex: number,
+  reasons: readonly MessageFeedbackReason[],
+  onFeedback: MessageActionsProps["onFeedback"],
+  announce: { set: Announce; labels: MessageActionsLabels },
+) {
+  const [draft, setDraft] = useState(EMPTY_FEEDBACK_DRAFT);
+  const thanksTimer = useResettableTimer();
+
+  const openDrawer = useCallback((open: boolean) => {
+    setDraft({ ...EMPTY_FEEDBACK_DRAFT, open });
+  }, []);
+
+  const onSelectReason = useCallback((id: string) => {
+    setDraft((prev) => ({ ...prev, reasonId: prev.reasonId === id ? null : id }));
+  }, []);
+
+  const onCustomTextChange = useCallback((value: string) => {
+    setDraft((prev) => ({ ...prev, customText: value }));
+  }, []);
+
+  const onSubmitFeedback = useCallback(() => {
+    const payload = resolveFeedbackSubmission(
+      reasons,
+      draft.reasonId,
+      draft.customText,
+      versionIndex,
+    );
+    if (!payload || !onFeedback) return;
+    onFeedback("down", payload);
+    setDraft((prev) => ({ ...prev, thanks: true }));
+    announce.set(announce.labels.thanks);
+    thanksTimer.schedule(() => setDraft(EMPTY_FEEDBACK_DRAFT), 950);
+  }, [announce, draft.customText, draft.reasonId, onFeedback, reasons, thanksTimer, versionIndex]);
+
+  const onCloseDrawer = useCallback(() => {
+    setDraft((prev) => ({ ...prev, open: false }));
+  }, []);
+
+  return { draft, openDrawer, onSelectReason, onCustomTextChange, onSubmitFeedback, onCloseDrawer };
+}
+
+const resolveVoteAnnouncement = (vote: MessageFeedbackVote, labels: MessageActionsLabels) =>
+  vote === "up"
+    ? labels.announceLiked
+    : vote === "down"
+      ? labels.announceDisliked
+      : labels.announceVoteCleared;
+
+function useFeedbackState(
+  versionIndex: number,
+  initialIndex: number,
+  reasons: readonly MessageFeedbackReason[],
+  props: MessageActionsProps,
+  announce: { set: Announce; labels: MessageActionsLabels },
+) {
+  const { vote, popVote, toggleVote } = useVersionVotes(versionIndex, initialIndex, props);
+  const form = useFeedbackDrawerForm(versionIndex, reasons, props.onFeedback, announce);
+  const { openDrawer } = form;
+  const { onFeedback } = props;
+
+  const onVoteClick = useCallback(
+    (target: "up" | "down") => {
+      const next = toggleVote(target);
+      // 原因面板会提交反馈，只在提供 onFeedback 时展开
+      openDrawer(next === "down" && onFeedback !== undefined);
+      onFeedback?.(next, { version: versionIndex });
+      announce.set(resolveVoteAnnouncement(next, announce.labels));
+    },
+    [announce, onFeedback, openDrawer, toggleVote, versionIndex],
+  );
+
+  return {
+    vote,
+    popVote,
+    drawerOpen: form.draft.open,
+    selectedReasonId: form.draft.reasonId,
+    customText: form.draft.customText,
+    thanksVisible: form.draft.thanks,
+    onVoteClick,
+    onSelectReason: form.onSelectReason,
+    onCustomTextChange: form.onCustomTextChange,
+    onSubmitFeedback: form.onSubmitFeedback,
+    onCloseDrawer: form.onCloseDrawer,
+  };
+}
 function FeedbackSubmitControl({
   thanksVisible,
   canSend,
   surface,
+  labels,
   onSubmit,
 }: {
+  labels: MessageActionsLabels;
   thanksVisible: boolean;
   canSend: boolean;
   surface: MessageActionsSurface;
@@ -484,7 +712,7 @@ function FeedbackSubmitControl({
         className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full bg-kept/16 px-3 text-[12px] font-medium text-success ring-1 ring-kept/30 ring-inset @max-[320px]:w-full"
       >
         <Check aria-hidden="true" className="size-3.5 stroke-[2.5]" />
-        <span>感谢反馈</span>
+        <span>{labels.thanks}</span>
       </span>
     );
   }
@@ -496,7 +724,7 @@ function FeedbackSubmitControl({
       onClick={onSubmit}
       className={messageActionsSurfaceStyles[surface].sendBtn}
     >
-      发送
+      {labels.send}
     </button>
   );
 }
@@ -532,9 +760,11 @@ function FeedbackReasonChips({
 function FeedbackCustomInput({
   value,
   canSend,
+  labels,
   onChange,
   onSubmit,
 }: {
+  labels: MessageActionsLabels;
   value: string;
   canSend: boolean;
   onChange: (next: string) => void;
@@ -551,8 +781,8 @@ function FeedbackCustomInput({
           onSubmit();
         }
       }}
-      aria-label="补充原因"
-      placeholder="补充具体问题，回车提交"
+      aria-label={labels.customReason}
+      placeholder={labels.customReasonPlaceholder}
       className="h-8.5 w-full rounded-lg border border-solid border-border bg-background px-2.5 font-sans text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
     />
   );
@@ -561,15 +791,14 @@ function FeedbackCustomInput({
 function FeedbackDrawerInner({
   controller,
   surface,
-  title,
   onCloseAndReturnFocus,
 }: {
   controller: MessageActionsController;
   surface: MessageActionsSurface;
-  title: string;
   onCloseAndReturnFocus: () => void;
 }) {
   const styles = messageActionsSurfaceStyles[surface];
+  const { labels } = controller;
   const activeReason = controller.reasons.find((r) => r.id === controller.selectedReasonId);
   const needsInput = Boolean(activeReason?.requiresInput);
   const canSend = Boolean(activeReason) && (!needsInput || controller.customText.trim().length > 0);
@@ -577,10 +806,10 @@ function FeedbackDrawerInner({
   return (
     <div className={styles.drawerCard}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-semibold text-foreground">{title}</span>
+        <span className="text-[13px] font-semibold text-foreground">{labels.feedbackTitle}</span>
         <button
           type="button"
-          aria-label="关闭反馈"
+          aria-label={labels.closeFeedback}
           onClick={onCloseAndReturnFocus}
           className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -594,6 +823,7 @@ function FeedbackDrawerInner({
           thanksVisible={controller.thanksVisible}
           canSend={canSend}
           surface={surface}
+          labels={labels}
           onSubmit={controller.onSubmitFeedback}
         />
       </div>
@@ -602,6 +832,7 @@ function FeedbackDrawerInner({
         <FeedbackCustomInput
           value={controller.customText}
           canSend={canSend}
+          labels={labels}
           onChange={controller.onCustomTextChange}
           onSubmit={controller.onSubmitFeedback}
         />
@@ -614,13 +845,11 @@ function MessageFeedbackDrawer({
   panelId,
   controller,
   surface,
-  title,
   badBtnRef,
 }: {
   panelId: string;
   controller: MessageActionsController;
   surface: MessageActionsSurface;
-  title: string;
   badBtnRef: RefObject<HTMLButtonElement | null>;
 }) {
   const closeAndReturn = () => {
@@ -652,7 +881,6 @@ function MessageFeedbackDrawer({
         <FeedbackDrawerInner
           controller={controller}
           surface={surface}
-          title={title}
           onCloseAndReturnFocus={closeAndReturn}
         />
       </div>
@@ -660,6 +888,7 @@ function MessageFeedbackDrawer({
   );
 }
 interface MessageActionsController {
+  labels: MessageActionsLabels;
   activeText: string;
   versionCount: number;
   versionIndex: number;
@@ -686,26 +915,9 @@ interface MessageActionsController {
   onSpeakClick: () => void;
 }
 
-function useResettableTimer() {
-  const ref = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clear = useCallback(() => {
-    if (ref.current) clearTimeout(ref.current);
-    ref.current = null;
-  }, []);
-  const schedule = useCallback(
-    (fn: () => void, ms: number) => {
-      clear();
-      ref.current = setTimeout(fn, ms);
-    },
-    [clear],
-  );
-  useEffect(() => clear, [clear]);
-  return { schedule, clear };
-}
-
-function estimateSpeakMs(text: string, override?: number): number {
-  if (override !== undefined && override > 0) return override;
-  return Math.max(2600, Math.min(18000, text.length * 75));
+interface AnnounceApi {
+  set: (msg: string) => void;
+  labels: MessageActionsLabels;
 }
 
 function resolveVersionMeta(props: MessageActionsProps) {
@@ -722,212 +934,70 @@ function resolveVersionMeta(props: MessageActionsProps) {
   return { versionTexts, versionCount, initialIndex };
 }
 
-function useCopyAndRegen(
-  activeText: string,
-  props: MessageActionsProps,
-  setAnnounce: (msg: string) => void,
-) {
+function useCopyAndRegen(activeText: string, props: MessageActionsProps, announce: AnnounceApi) {
   const [copied, setCopied] = useState(false);
   const [pulseSpin, setPulseSpin] = useState(false);
   const copyTimer = useResettableTimer();
   const spinTimer = useResettableTimer();
+  const { onCopy, onRegenerate, regenerating } = props;
 
   const onCopyClick = useCallback(() => {
     navigator.clipboard?.writeText(activeText).catch(() => {});
-    props.onCopy?.(activeText);
+    onCopy?.(activeText);
     setCopied(true);
-    setAnnounce("已复制到剪贴板");
+    announce.set(announce.labels.announceCopied);
     copyTimer.schedule(() => setCopied(false), 1600);
-  }, [activeText, copyTimer, props, setAnnounce]);
+  }, [activeText, announce, copyTimer, onCopy]);
 
   const onRegenerateClick = useCallback(() => {
-    props.onRegenerate?.();
-    if (props.regenerating === undefined) {
+    onRegenerate?.();
+    if (regenerating === undefined) {
       setPulseSpin(true);
       spinTimer.schedule(() => setPulseSpin(false), 650);
     }
-    setAnnounce("正在重新生成回复");
-  }, [props, setAnnounce, spinTimer]);
+    announce.set(announce.labels.announceRegenerating);
+  }, [announce, onRegenerate, regenerating, spinTimer]);
 
   return {
     copied,
-    spinning: Boolean(props.regenerating || pulseSpin),
+    spinning: Boolean(regenerating || pulseSpin),
     onCopyClick,
     onRegenerateClick,
   };
 }
 
-function useSpeakState(
-  activeText: string,
-  props: MessageActionsProps,
-  setAnnounce: (msg: string) => void,
-) {
-  const [innerSpeaking, setInnerSpeaking] = useState(false);
-  const speakTimer = useResettableTimer();
+function useSpeakState(activeText: string, props: MessageActionsProps, announce: AnnounceApi) {
+  const [innerSpeaking, setInnerSpeaking] = useState(props.defaultSpeaking ?? false);
   const speaking = props.speaking ?? innerSpeaking;
+  const { speaking: controlled, onSpeak } = props;
 
   const onSpeakClick = useCallback(() => {
     const next = !speaking;
-    speakTimer.clear();
-    if (props.speaking === undefined) {
-      setInnerSpeaking(next);
-      if (next) {
-        speakTimer.schedule(
-          () => setInnerSpeaking(false),
-          estimateSpeakMs(activeText, props.speakDuration),
-        );
-      }
-    }
-    props.onSpeak?.(next, activeText);
-    setAnnounce(next ? "正在朗读回复" : "已停止朗读");
-  }, [activeText, props, setAnnounce, speakTimer, speaking]);
+    if (controlled === undefined) setInnerSpeaking(next);
+    onSpeak?.(next, activeText);
+    announce.set(next ? announce.labels.announceSpeaking : announce.labels.announceSpeakingStopped);
+  }, [activeText, announce, controlled, onSpeak, speaking]);
 
   return { speaking, onSpeakClick };
-}
-
-function useVersionVotes(versionIndex: number) {
-  const [votes, setVotes] = useState<Record<number, MessageFeedbackVote>>({});
-  const [popVote, setPopVote] = useState<"up" | "down" | null>(null);
-  const popTimer = useResettableTimer();
-  const vote = votes[versionIndex] ?? null;
-
-  const toggleVote = useCallback(
-    (target: "up" | "down"): MessageFeedbackVote => {
-      const next: MessageFeedbackVote = vote === target ? null : target;
-      setVotes((prev) => ({ ...prev, [versionIndex]: next }));
-      if (next) {
-        setPopVote(next);
-        popTimer.schedule(() => setPopVote(null), 320);
-      }
-      return next;
-    },
-    [popTimer, versionIndex, vote],
-  );
-
-  return { vote, popVote, toggleVote };
-}
-
-function resolveFeedbackSubmission(
-  reasons: readonly MessageFeedbackReason[],
-  selectedReasonId: string | null,
-  customText: string,
-  versionIndex: number,
-) {
-  const reason = reasons.find((item) => item.id === selectedReasonId);
-  const trimmed = customText.trim();
-  if (!reason || (reason.requiresInput && trimmed.length === 0)) return null;
-  return {
-    version: versionIndex,
-    reasonId: reason.id,
-    reasonLabel: reason.label,
-    customText: reason.requiresInput ? trimmed : undefined,
-  };
-}
-
-const EMPTY_FEEDBACK_DRAFT = {
-  open: false,
-  reasonId: null as string | null,
-  customText: "",
-  thanks: false,
-};
-
-function useFeedbackDrawerForm(
-  versionIndex: number,
-  reasons: readonly MessageFeedbackReason[],
-  onFeedback: MessageActionsProps["onFeedback"],
-  setAnnounce: (msg: string) => void,
-) {
-  const [draft, setDraft] = useState(EMPTY_FEEDBACK_DRAFT);
-  const thanksTimer = useResettableTimer();
-
-  const openDrawer = useCallback((open: boolean) => {
-    setDraft({ ...EMPTY_FEEDBACK_DRAFT, open });
-  }, []);
-
-  const onSelectReason = useCallback((id: string) => {
-    setDraft((prev) => ({ ...prev, reasonId: prev.reasonId === id ? null : id }));
-  }, []);
-
-  const onCustomTextChange = useCallback((value: string) => {
-    setDraft((prev) => ({ ...prev, customText: value }));
-  }, []);
-
-  const onSubmitFeedback = useCallback(() => {
-    const payload = resolveFeedbackSubmission(
-      reasons,
-      draft.reasonId,
-      draft.customText,
-      versionIndex,
-    );
-    if (!payload) return;
-    onFeedback?.("down", payload);
-    setDraft((prev) => ({ ...prev, thanks: true }));
-    setAnnounce("感谢反馈");
-    thanksTimer.schedule(() => setDraft(EMPTY_FEEDBACK_DRAFT), 950);
-  }, [
-    draft.customText,
-    draft.reasonId,
-    onFeedback,
-    reasons,
-    setAnnounce,
-    thanksTimer,
-    versionIndex,
-  ]);
-
-  const onCloseDrawer = useCallback(() => {
-    setDraft((prev) => ({ ...prev, open: false }));
-  }, []);
-
-  return { draft, openDrawer, onSelectReason, onCustomTextChange, onSubmitFeedback, onCloseDrawer };
-}
-
-function useFeedbackState(
-  versionIndex: number,
-  reasons: readonly MessageFeedbackReason[],
-  onFeedback: MessageActionsProps["onFeedback"],
-  setAnnounce: (msg: string) => void,
-) {
-  const { vote, popVote, toggleVote } = useVersionVotes(versionIndex);
-  const form = useFeedbackDrawerForm(versionIndex, reasons, onFeedback, setAnnounce);
-  const { openDrawer } = form;
-
-  const onVoteClick = useCallback(
-    (target: "up" | "down") => {
-      const next = toggleVote(target);
-      openDrawer(next === "down");
-      onFeedback?.(next, { version: versionIndex });
-      setAnnounce(next === "up" ? "已赞同回复" : next === "down" ? "已标记不满意" : "已取消评价");
-    },
-    [onFeedback, openDrawer, setAnnounce, toggleVote, versionIndex],
-  );
-
-  return {
-    vote,
-    popVote,
-    drawerOpen: form.draft.open,
-    selectedReasonId: form.draft.reasonId,
-    customText: form.draft.customText,
-    thanksVisible: form.draft.thanks,
-    onVoteClick,
-    onSelectReason: form.onSelectReason,
-    onCustomTextChange: form.onCustomTextChange,
-    onSubmitFeedback: form.onSubmitFeedback,
-    onCloseDrawer: form.onCloseDrawer,
-  };
 }
 
 function useMessageActionsController(props: MessageActionsProps): MessageActionsController {
   const { versionTexts, versionCount, initialIndex } = resolveVersionMeta(props);
   const [innerVersion, setInnerVersion] = useState(initialIndex);
-  const [announce, setAnnounce] = useState("");
+  const [announceText, setAnnounce] = useState("");
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MESSAGE_ACTIONS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const announce = useMemo<AnnounceApi>(() => ({ set: setAnnounce, labels }), [labels]);
   const rawVersion = props.version ?? innerVersion;
   const versionIndex = Math.max(0, Math.min(versionCount - 1, rawVersion));
   const activeText = props.text ?? versionTexts?.[versionIndex] ?? "";
   const reasons = props.reasons ?? DEFAULT_FEEDBACK_REASONS;
 
-  const copyRegen = useCopyAndRegen(activeText, props, setAnnounce);
-  const speakState = useSpeakState(activeText, props, setAnnounce);
-  const feedbackState = useFeedbackState(versionIndex, reasons, props.onFeedback, setAnnounce);
+  const copyRegen = useCopyAndRegen(activeText, props, announce);
+  const speakState = useSpeakState(activeText, props, announce);
+  const feedbackState = useFeedbackState(versionIndex, initialIndex, reasons, props, announce);
 
   const onStepVersion = useCallback(
     (delta: number) => {
@@ -936,15 +1006,16 @@ function useMessageActionsController(props: MessageActionsProps): MessageActions
       if (props.version === undefined) setInnerVersion(next);
       feedbackState.onCloseDrawer();
       props.onVersionChange?.(next);
-      setAnnounce(`版本 ${next + 1} / ${versionCount}`);
+      setAnnounce(labels.versionStatus(next + 1, versionCount));
     },
-    [feedbackState, props, versionCount, versionIndex],
+    [feedbackState, labels, props, versionCount, versionIndex],
   );
 
   const engaged =
     copyRegen.copied || copyRegen.spinning || feedbackState.drawerOpen || speakState.speaking;
 
   return {
+    labels,
     activeText,
     versionCount,
     versionIndex,
@@ -952,10 +1023,26 @@ function useMessageActionsController(props: MessageActionsProps): MessageActions
     ...feedbackState,
     ...speakState,
     engaged,
-    announce,
+    announce: announceText,
     reasons,
     onStepVersion,
   };
+}
+function useResettableTimer() {
+  const ref = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clear = useCallback(() => {
+    if (ref.current) clearTimeout(ref.current);
+    ref.current = null;
+  }, []);
+  const schedule = useCallback(
+    (fn: () => void, ms: number) => {
+      clear();
+      ref.current = setTimeout(fn, ms);
+    },
+    [clear],
+  );
+  useEffect(() => clear, [clear]);
+  return { schedule, clear };
 }
 const DEFAULT_ACTIONS: readonly MessageActionItemKey[] = [
   "copy",
@@ -972,6 +1059,7 @@ function isDeclarativeMode(props: MessageActionsProps): boolean {
     props.onCopy !== undefined ||
     props.onRegenerate !== undefined ||
     props.onFeedback !== undefined ||
+    props.onVoteChange !== undefined ||
     props.onSpeak !== undefined
   );
 }
@@ -990,13 +1078,15 @@ function extractDivProps(props: MessageActionsProps) {
     onCopy: _oc,
     onRegenerate: _or,
     regenerating: _rg,
+    vote: _vt,
+    defaultVote: _dvt,
+    onVoteChange: _ovtc,
     onFeedback: _of,
     reasons: _rs,
     onSpeak: _os,
     speaking: _sp,
-    speakDuration: _sd,
-    feedbackTitle: _ft,
-    label: _lb,
+    defaultSpeaking: _dsp,
+    labels: _lbs,
     extraActions: _ea,
     className: _cn,
     children: _ch,
@@ -1011,7 +1101,11 @@ function ActionSlotItem({
   surface,
   panelId,
   badBtnRef,
+  canRegenerate,
+  hasDrawer,
 }: {
+  canRegenerate: boolean;
+  hasDrawer: boolean;
   actionKey: MessageActionItemKey;
   controller: ReturnType<typeof useMessageActionsController>;
   surface: "clean" | "classic";
@@ -1022,14 +1116,16 @@ function ActionSlotItem({
     return <CopyActionButton controller={controller} surface={surface} />;
   }
   if (actionKey === "regenerate") {
-    return <RegenerateActionGroup controller={controller} surface={surface} />;
+    return (
+      <RegenerateActionGroup controller={controller} surface={surface} showButton={canRegenerate} />
+    );
   }
   if (actionKey === "feedback") {
     return (
       <VoteActionButtons
         controller={controller}
         surface={surface}
-        panelId={panelId}
+        panelId={hasDrawer ? panelId : undefined}
         badBtnRef={badBtnRef}
       />
     );
@@ -1037,9 +1133,23 @@ function ActionSlotItem({
   return <SpeakActionButton controller={controller} surface={surface} />;
 }
 
+/** 业务动作只在提供对应回调时渲染入口；复制由组件写入剪贴板，始终可用 */
+function isActionAvailable(key: MessageActionItemKey, props: MessageActionsProps): boolean {
+  if (key === "regenerate") return props.onRegenerate !== undefined || hasVersions(props);
+  if (key === "feedback") return props.onFeedback !== undefined || props.onVoteChange !== undefined;
+  if (key === "speak") return props.onSpeak !== undefined;
+  return true;
+}
+
+function hasVersions(props: MessageActionsProps): boolean {
+  const { versions } = props;
+  if (typeof versions === "number") return versions >= 2;
+  return (versions?.length ?? 0) >= 2;
+}
+
 function DeclarativeMessageActions(props: MessageActionsProps) {
   const surface = props.surface ?? "clean";
-  const actions = props.actions ?? DEFAULT_ACTIONS;
+  const actions = (props.actions ?? DEFAULT_ACTIONS).filter((key) => isActionAvailable(key, props));
   const quiet = props.quiet ?? props.revealOnHover ?? true;
   const panelId = useId();
   const badBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -1057,7 +1167,7 @@ function DeclarativeMessageActions(props: MessageActionsProps) {
     >
       <style>{messageActionsMotion}</style>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 工具栏按钮分组采用 WAI-ARIA group；fieldset 会引入表单语义 */}
-      <div role="group" aria-label={props.label ?? "消息操作"} className={styles.bar}>
+      <div role="group" aria-label={controller.labels.group} className={styles.bar}>
         {actions.map((key) => (
           <ActionSlotItem
             key={key}
@@ -1066,16 +1176,17 @@ function DeclarativeMessageActions(props: MessageActionsProps) {
             surface={surface}
             panelId={panelId}
             badBtnRef={badBtnRef}
+            canRegenerate={props.onRegenerate !== undefined}
+            hasDrawer={props.onFeedback !== undefined}
           />
         ))}
         {props.extraActions}
       </div>
-      {actions.includes("feedback") && (
+      {actions.includes("feedback") && props.onFeedback && (
         <MessageFeedbackDrawer
           panelId={panelId}
           controller={controller}
           surface={surface}
-          title={props.feedbackTitle ?? "哪里不够理想？"}
           badBtnRef={badBtnRef}
         />
       )}

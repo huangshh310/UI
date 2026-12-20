@@ -10,6 +10,7 @@ import {
   PAD_T,
   type ForecastGeometry,
 } from "./token-forecast.model.js";
+import type { TokenForecastLabels } from "./token-forecast.types.js";
 
 export const ForecastSvgDefs = ({
   gradId,
@@ -150,29 +151,25 @@ function formatSignedPct(n: number): string {
 
 export interface ForecastKpiProps {
   geo: ForecastGeometry;
-  usedLabel: string;
-  forecastLabel: string;
+  labels: Pick<TokenForecastLabels, "used" | "forecast" | "sinceEvent">;
   unit: string;
   format: (n: number) => string;
 }
 
-export const ForecastKpiStrip = ({
-  geo,
-  usedLabel,
-  forecastLabel,
-  unit,
-  format,
-}: ForecastKpiProps) => (
-  <div className="grid grid-cols-1 gap-2 @min-[26rem]/tkf:grid-cols-3">
+export const ForecastKpiStrip = ({ geo, labels, unit, format }: ForecastKpiProps) => (
+  <div
+    data-slot="token-forecast-kpi"
+    className="grid grid-cols-1 gap-2 @min-[26rem]/tkf:grid-cols-3"
+  >
     <div className="rounded-xl bg-muted/55 px-3 py-2.5">
-      <p className="m-0 text-[11px] text-muted-foreground">{usedLabel}</p>
+      <p className="m-0 text-[11px] text-muted-foreground">{labels.used}</p>
       <p className="m-0 mt-1 flex items-baseline gap-1">
         <strong className="text-lg font-semibold text-foreground">{format(geo.usedNow)}</strong>
         <span className="text-xs text-muted-foreground">{unit}</span>
       </p>
     </div>
     <div className="rounded-xl bg-muted/55 px-3 py-2.5">
-      <p className="m-0 text-[11px] text-muted-foreground">{forecastLabel}</p>
+      <p className="m-0 text-[11px] text-muted-foreground">{labels.forecast}</p>
       <p className="m-0 mt-1 flex flex-wrap items-baseline gap-1.5">
         <strong className="text-lg font-semibold text-foreground">{format(geo.forecastEnd)}</strong>
         <span className="text-xs text-muted-foreground">{unit}</span>
@@ -182,9 +179,11 @@ export const ForecastKpiStrip = ({
         </span>
       </p>
     </div>
-    {geo.sinceLastEventPct !== null && (
+    {geo.sinceLastEventPct !== null && geo.lastEventLabel && (
       <div className="rounded-xl bg-muted/55 px-3 py-2.5">
-        <p className="m-0 truncate text-[11px] text-muted-foreground">自{geo.lastEventLabel}</p>
+        <p className="m-0 truncate text-[11px] text-muted-foreground">
+          {labels.sinceEvent(geo.lastEventLabel)}
+        </p>
         <p
           className={cn("m-0 mt-1 flex items-center gap-1.5 text-lg font-semibold text-foreground")}
         >

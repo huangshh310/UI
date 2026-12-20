@@ -3,4 +3,6 @@
  */
 import { TileFlipWave } from "@matt-ui/ui/catalog";
 
-export const TileFlipWaveBasic = () => <TileFlipWave fit />;
+const TileFlipWaveBasic = () => <TileFlipWave fit />;
+
+export default TileFlipWaveBasic;

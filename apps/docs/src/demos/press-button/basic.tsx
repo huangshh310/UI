@@ -3,7 +3,7 @@
  */
 import { PressButton } from "@matt-ui/ui";
 
-export const PressButtonBasic = () => (
+const PressButtonBasic = () => (
   <div className="flex flex-wrap items-center justify-center gap-3">
     <PressButton>按住试试</PressButton>
     <PressButton variant="outline" pressStrength={0.06}>
@@ -14,3 +14,5 @@ export const PressButtonBasic = () => (
     </PressButton>
   </div>
 );
+
+export default PressButtonBasic;

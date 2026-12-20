@@ -5,8 +5,8 @@
 import { cn } from "@matt-ui/utils";
 import { Check, LoaderCircle, Trash2, X } from "lucide-react";
 import type { KeyboardEvent } from "react";
-import { FLOW_KIND_LABEL, flowSeconds } from "./flow-builder.model.js";
-import type { FlowStatus, FlowStep } from "./flow-builder.types.js";
+import { flowKindLabel, flowStatusLabel } from "./flow-builder.model.js";
+import type { FlowBuilderLabels, FlowStatus, FlowStep } from "./flow-builder.types.js";
 import { FlowIcon, FlowMark } from "./flow-builder.marks.js";
 import {
   FLOW_STATUS_META,
@@ -37,19 +37,31 @@ export interface FlowStepCardProps {
   step: FlowStep;
   status: FlowStatus;
   selected: boolean;
+  disabled: boolean;
   /** 已耗时（ms）；未运行为 undefined */
   elapsed?: number;
   statusId: string;
+  labels: FlowBuilderLabels;
   onSelect: (id: string) => void;
   onRemove?: (id: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, id: string) => void;
 }
 
-function StatusTag({ step, status, id }: { step: FlowStep; status: FlowStatus; id: string }) {
+function StatusTag({
+  step,
+  status,
+  id,
+  labels,
+}: {
+  step: FlowStep;
+  status: FlowStatus;
+  id: string;
+  labels: FlowBuilderLabels;
+}) {
   if (status === "idle") {
     return (
       <span id={id} className={cn(flowBuilderTag, flowBuilderTagIdle)}>
-        {FLOW_KIND_LABEL[step.kind]}
+        {flowKindLabel(step.kind, labels)}
       </span>
     );
   }
@@ -59,12 +71,16 @@ function StatusTag({ step, status, id }: { step: FlowStep; status: FlowStatus; i
       {status === "running" && <LoaderCircle aria-hidden="true" />}
       {status === "done" && <Check aria-hidden="true" />}
       {status === "failed" && <X aria-hidden="true" />}
-      {meta.label}
+      {flowStatusLabel(status, labels)}
     </span>
   );
 }
 
-function Meter({ status, elapsed }: Pick<FlowStepCardProps, "status" | "elapsed">) {
+function Meter({
+  status,
+  elapsed,
+  labels,
+}: Pick<FlowStepCardProps, "status" | "elapsed" | "labels">) {
   return (
     <span className={flowBuilderMeterRow} aria-hidden="true">
       <span className={flowBuilderMeter}>
@@ -75,7 +91,9 @@ function Meter({ status, elapsed }: Pick<FlowStepCardProps, "status" | "elapsed"
           />
         )}
       </span>
-      <span className={flowBuilderNum}>{elapsed === undefined ? "–" : flowSeconds(elapsed)}</span>
+      <span className={flowBuilderNum}>
+        {elapsed === undefined ? "–" : labels.elapsed(elapsed)}
+      </span>
     </span>
   );
 }
@@ -87,7 +105,7 @@ function tileClass(kind: FlowStep["kind"], skipped: boolean) {
 }
 
 function CardFace(props: FlowStepCardProps) {
-  const { step, status, elapsed, statusId } = props;
+  const { step, status, elapsed, statusId, labels } = props;
   const icon = step.icon ?? (step.kind === "branch" ? "branch" : "flash");
   const skipped = status === "skipped";
   return (
@@ -109,7 +127,7 @@ function CardFace(props: FlowStepCardProps) {
             </span>
           )}
         </span>
-        <StatusTag key={status} step={step} status={status} id={statusId} />
+        <StatusTag key={status} step={step} status={status} id={statusId} labels={labels} />
       </span>
       {step.note && (
         <span className={flowBuilderNote} dir="auto">
@@ -123,13 +141,14 @@ function CardFace(props: FlowStepCardProps) {
           )}
         </span>
       )}
-      <Meter status={status} elapsed={elapsed} />
+      <Meter status={status} elapsed={elapsed} labels={labels} />
     </span>
   );
 }
 
 export function FlowStepCard(props: FlowStepCardProps) {
-  const { step, status, selected, statusId, onSelect, onRemove, onKeyDown } = props;
+  const { step, status, selected, disabled, statusId, labels, onSelect, onRemove, onKeyDown } =
+    props;
   return (
     <div
       data-slot="flow-builder-step"
@@ -142,6 +161,7 @@ export function FlowStepCard(props: FlowStepCardProps) {
         type="button"
         data-slot="flow-builder-card"
         className={cn(flowBuilderCard, "group")}
+        disabled={disabled}
         aria-pressed={selected}
         aria-describedby={statusId}
         title={step.detail ? `${step.title} – ${step.detail}` : step.title}
@@ -155,8 +175,8 @@ export function FlowStepCard(props: FlowStepCardProps) {
           type="button"
           data-slot="flow-builder-delete"
           className={flowBuilderDelete}
-          aria-label={`Delete ${step.title}`}
-          title="Delete step"
+          aria-label={labels.deleteStep(step.title)}
+          title={labels.deleteHint}
           onClick={() => onRemove(step.id)}
         >
           <Trash2 aria-hidden="true" />

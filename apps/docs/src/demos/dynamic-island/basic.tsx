@@ -3,4 +3,6 @@
  */
 import { DynamicIsland } from "@matt-ui/ui/catalog";
 
-export const DynamicIslandBasic = () => <DynamicIsland fit />;
+const DynamicIslandBasic = () => <DynamicIsland fit />;
+
+export default DynamicIslandBasic;

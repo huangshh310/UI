@@ -1,7 +1,8 @@
 {
   "name": "running-now",
   "title": "Running Now",
-  "description": "顶栏或侧边栏后台任务状态胶囊与展开浮层，展示每个 Agent 任务的扇形步骤进度、暂停/继续与待处理快捷打开。",
+  "description": "顶栏或侧边栏后台任务状态胶囊与展开浮层：任务数据由使用者提供并可经 adapter 转换，展示每个任务的扇形步骤进度、加载/空/错误状态，暂停、继续与打开动作只经回调触发。",
   "categories": ["ai"],
-  "registryDependencies": []
+  "registryDependencies": [],
+  "kind": "data"
 }

@@ -3,4 +3,6 @@
  */
 import { IndexScrubber } from "@matt-ui/ui/catalog";
 
-export const IndexScrubberBasic = () => <IndexScrubber fit />;
+const IndexScrubberBasic = () => <IndexScrubber fit />;
+
+export default IndexScrubberBasic;

@@ -3,4 +3,6 @@
  */
 import { PipCornerThrow } from "@matt-ui/ui/catalog";
 
-export const PipCornerThrowBasic = () => <PipCornerThrow fit />;
+const PipCornerThrowBasic = () => <PipCornerThrow fit />;
+
+export default PipCornerThrowBasic;

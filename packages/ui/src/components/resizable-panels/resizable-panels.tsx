@@ -7,7 +7,8 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { cn } from "@matt-ui/utils";
 import { GripHorizontal, GripVertical } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
+import { DEFAULT_RESIZABLE_PANELS_LABELS } from "./resizable-panels.model.js";
 import type { ResizableHandleStyle, ResizablePanelsProps } from "./resizable-panels.types.js";
 import {
   resizableDotsGripVariants,
@@ -50,13 +51,49 @@ const HandleGrip = ({
 const PanelDivider = ({
   orientation,
   handleStyle,
+  label,
 }: {
   orientation: "horizontal" | "vertical";
   handleStyle: ResizableHandleStyle;
+  label: string;
 }) => (
-  <ResizableHandle aria-label="调整面板比例" className={resizableHandleVariants({ orientation })}>
+  <ResizableHandle
+    aria-label={label}
+    data-slot="resizable-handle"
+    className={resizableHandleVariants({ orientation })}
+  >
     <HandleGrip orientation={orientation} handleStyle={handleStyle} />
   </ResizableHandle>
+);
+
+const PanelItem = ({
+  panel,
+  showDivider,
+  orientation,
+  handleStyle,
+  handleLabel,
+}: {
+  panel: ResizablePanelsProps["panels"][number];
+  showDivider: boolean;
+  orientation: "horizontal" | "vertical";
+  handleStyle: ResizableHandleStyle;
+  handleLabel: string;
+}) => (
+  <Fragment>
+    <ResizablePanel
+      id={panel.id}
+      defaultSize={panel.defaultSize}
+      minSize={panel.minSize}
+      maxSize={panel.maxSize}
+      data-slot="resizable-panel"
+      className="min-h-0 min-w-0 overflow-auto"
+    >
+      {panel.content}
+    </ResizablePanel>
+    {showDivider && (
+      <PanelDivider orientation={orientation} handleStyle={handleStyle} label={handleLabel} />
+    )}
+  </Fragment>
 );
 
 export const ResizablePanels = ({
@@ -64,33 +101,40 @@ export const ResizablePanels = ({
   variant = "card",
   handleStyle = "pill",
   panels,
+  layout,
+  defaultLayout,
   step = 5,
   onLayoutChange,
+  onLayoutCommit,
+  labels,
   className,
-}: ResizablePanelsProps) => (
-  <Resizable
-    orientation={orientation}
-    step={step}
-    onLayoutChange={(layout) => onLayoutChange?.(layout)}
-    data-variant={variant}
-    data-handle-style={handleStyle}
-    className={cn(resizableRootVariants({ variant, orientation }), className)}
-  >
-    {panels.map((panel, idx) => (
-      <Fragment key={panel.id}>
-        <ResizablePanel
-          id={panel.id}
-          defaultSize={panel.defaultSize}
-          minSize={panel.minSize}
-          maxSize={panel.maxSize}
-          className="min-h-0 min-w-0 overflow-auto"
-        >
-          {panel.content}
-        </ResizablePanel>
-        {idx < panels.length - 1 && (
-          <PanelDivider orientation={orientation} handleStyle={handleStyle} />
-        )}
-      </Fragment>
-    ))}
-  </Resizable>
-);
+  style,
+}: ResizablePanelsProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_RESIZABLE_PANELS_LABELS, ...labels }), [labels]);
+  return (
+    <Resizable
+      orientation={orientation}
+      step={step}
+      layout={layout}
+      defaultLayout={defaultLayout}
+      onLayoutChange={(next) => onLayoutChange?.(next)}
+      onLayoutCommit={(next) => onLayoutCommit?.(next)}
+      data-slot="resizable-panels"
+      data-variant={variant}
+      data-handle-style={handleStyle}
+      className={cn(resizableRootVariants({ variant, orientation }), className)}
+      style={style}
+    >
+      {panels.map((panel, idx) => (
+        <PanelItem
+          key={panel.id}
+          panel={panel}
+          showDivider={idx < panels.length - 1}
+          orientation={orientation}
+          handleStyle={handleStyle}
+          handleLabel={text.handle(idx)}
+        />
+      ))}
+    </Resizable>
+  );
+};

@@ -11,7 +11,7 @@ export default function AudioWavesCompactDemo() {
         variant="bars"
         bars={18}
         label="暗色演播室转写"
-        durationLabel="01:04"
+        duration="01:04"
         className="w-full"
       />
       <AudioWaves
@@ -21,7 +21,7 @@ export default function AudioWavesCompactDemo() {
         variant="dots"
         bars={10}
         label="输入框内联口述"
-        durationLabel="00:09"
+        duration="00:09"
       />
     </div>
   );

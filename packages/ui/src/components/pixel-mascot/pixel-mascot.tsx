@@ -21,9 +21,9 @@ import type { PixelMascotFace } from "./pixel-mascot-face.js";
 import { pixelMascotFace } from "./pixel-mascot-face.js";
 import type { PixelMascotMood, PixelMascotProps } from "./pixel-mascot.types.js";
 import {
+  DEFAULT_PIXEL_MASCOT_LABELS,
   PIXEL_MASCOT_BLINK_PHASES,
   PIXEL_MASCOT_GRID,
-  PIXEL_MASCOT_MOOD_LABELS,
   PIXEL_MASCOT_STYLE_TEXT,
 } from "./pixel-mascot.variants.js";
 
@@ -145,6 +145,7 @@ export const PixelMascot = ({
   mood = "idle",
   size = 28,
   label,
+  labels,
   className,
   ...props
 }: PixelMascotProps) => {
@@ -165,7 +166,7 @@ export const PixelMascot = ({
       <svg
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- svg 不是文档级 img 元素，role=img 才能把整幅像素画当作一个吉祥物图标报出
         role="img"
-        aria-label={label ?? PIXEL_MASCOT_MOOD_LABELS[mood]}
+        aria-label={label ?? labels?.[mood] ?? DEFAULT_PIXEL_MASCOT_LABELS[mood]}
         width={size}
         height={size}
         viewBox={`0 0 ${PIXEL_MASCOT_GRID} ${PIXEL_MASCOT_GRID}`}

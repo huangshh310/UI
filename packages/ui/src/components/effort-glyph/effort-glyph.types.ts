@@ -1,10 +1,17 @@
 /**
  * EffortGlyph 的类型定义。
  */
+import type { CSSProperties } from "react";
 
 /** 内置档位标尺：off/none 为关闭档，其余按推理强度递增 */
 export type EffortGlyphLevel =
   "off" | "none" | "low" | "medium" | "high" | "xhigh" | "ultra" | "max" | (string & {});
+
+/** 组件内部生成的文案 */
+export interface EffortGlyphLabels {
+  /** 默认可访问名称模板 */
+  level: (level: EffortGlyphLevel) => string;
+}
 
 export interface EffortGlyphProps {
   /**
@@ -21,7 +28,10 @@ export interface EffortGlyphProps {
   size?: "xs" | "sm" | "md";
   /** 着色语义：inherit 跟随当前文字色（默认）、muted 弱化、signal 信号色 */
   tone?: "inherit" | "muted" | "signal";
-  /** 覆盖可访问名称；默认读取「推理强度 {level}」 */
-  label?: string;
+  /** 覆盖默认文案（可访问名称模板） */
+  labels?: Partial<EffortGlyphLabels>;
+  /** 单个实例的可访问名称，优先于 labels.level */
+  "aria-label"?: string;
   className?: string;
+  style?: CSSProperties;
 }

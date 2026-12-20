@@ -3,4 +3,6 @@
  */
 import { BookCallButton } from "@matt-ui/ui";
 
-export const BookCallButtonBasic = () => <BookCallButton />;
+const BookCallButtonBasic = () => <BookCallButton />;
+
+export default BookCallButtonBasic;

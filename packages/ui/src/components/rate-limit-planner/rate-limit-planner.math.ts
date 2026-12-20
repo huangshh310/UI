@@ -3,6 +3,7 @@ import {
   DAY_MINUTES,
   normalizeBlackoutWindows,
   type RelativeSpan,
+  resolveRunColor,
   resolveRunPeakForMetric,
   resolveRunStartBounds,
   safeNumber,
@@ -23,13 +24,12 @@ export {
   formatRateCompact,
   formatTokensCompact,
   fromWindowRel,
+  resolveRunColor,
   SAMPLE_COUNT,
   SAMPLE_STEP,
   safeNumber,
   toWindowRel,
 } from "./rate-limit-planner.metrics.js";
-
-const RUN_PALETTE = ["#0190fe", "#a651f0", "#13b3a0", "#ee3e9e", "#f28a2e", "#5fc88a"];
 
 export interface OverflowWindow {
   startRel: number;
@@ -80,10 +80,6 @@ export interface DayLoadProfile {
   overflowWindows: OverflowWindow[];
   status: "ok" | "close" | "over";
   runLayouts: ComputedRunLayout[];
-}
-
-export function resolveRunColor(run: PlannedRun, index: number): string {
-  return run.color ?? RUN_PALETTE[index % RUN_PALETTE.length] ?? "#0190fe";
 }
 
 export function computeRunSpan(run: PlannedRun): number {
@@ -222,8 +218,9 @@ function buildRunLayouts(args: {
   startHour: number;
   nowRel: number | null;
   overflowWindows: readonly OverflowWindow[];
+  palette?: readonly string[];
 }): ComputedRunLayout[] {
-  const { runs, startHour, nowRel, overflowWindows } = args;
+  const { runs, startHour, nowRel, overflowWindows, palette } = args;
   return runs.map((run, idx) => {
     const relStart = toWindowRel(run.start, startHour);
     const span = Math.max(20, Math.min(computeRunSpan(run), DAY_MINUTES - relStart));
@@ -238,7 +235,7 @@ function buildRunLayouts(args: {
       : null;
     return {
       run,
-      color: resolveRunColor(run, idx),
+      color: resolveRunColor(run, idx, palette),
       relStart,
       span,
       leftPct: (relStart / DAY_MINUTES) * 100,
@@ -264,6 +261,7 @@ export interface DayProfileParams {
   limitSchedule?: readonly RateLimitScheduleSegment[];
   blackoutWindows?: readonly RateLimitBlackoutWindow[];
   capacityScale?: number;
+  palette?: readonly string[];
 }
 
 export function computeDayProfile(params: DayProfileParams): DayLoadProfile {
@@ -286,9 +284,11 @@ export function computeDayProfile(params: DayProfileParams): DayLoadProfile {
   );
   const overflowWindows = collectOverflowWindows(series.total, limitSeries);
   const actualSamples = metric === "tpm" ? sampleActualSeries(params.actual, nowRel) : null;
-  const maxLimit = Math.max(...limitSeries, baseLimit);
-  const maxActual = actualSamples ? Math.max(...actualSamples, 0) : 0;
-  const maxY = Math.max(maxLimit * 1.28, series.peakValue * 1.14, maxActual * 1.14);
+  const maxY = Math.max(
+    Math.max(...limitSeries, baseLimit) * 1.28,
+    series.peakValue * 1.14,
+    (actualSamples ? Math.max(...actualSamples, 0) : 0) * 1.14,
+  );
   const status = overflowWindows.length > 0 ? "over" : series.peakRatio > buffer ? "close" : "ok";
   const blackoutSpans = normalizeBlackoutWindows(params.blackoutWindows, params.startHour);
   const runLayouts = buildRunLayouts({
@@ -296,6 +296,7 @@ export function computeDayProfile(params: DayProfileParams): DayLoadProfile {
     startHour: params.startHour,
     nowRel,
     overflowWindows,
+    palette: params.palette,
   });
 
   return {

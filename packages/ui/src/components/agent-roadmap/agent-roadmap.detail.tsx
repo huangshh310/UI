@@ -1,8 +1,9 @@
 import { cn } from "@matt-ui/utils";
 import { useId, useLayoutEffect, useRef, useState, type Ref } from "react";
-import { roadDate, roadRatio, type RoadRow } from "./agent-roadmap.model.js";
+import type { RoadText } from "./agent-roadmap.labels.js";
+import { roadRatio, type RoadRow } from "./agent-roadmap.model.js";
 import { RoadMark } from "./agent-roadmap.track.js";
-import type { AgentRoadmapProps } from "./agent-roadmap.types.js";
+import type { AgentRoadmapBaseProps } from "./agent-roadmap.types.js";
 import { roadPanel, roadStates } from "./agent-roadmap.variants.js";
 
 function roadPace(row: RoadRow, history: readonly number[], today: number) {
@@ -71,9 +72,9 @@ function RoadPace({ row, today }: { row: RoadRow; today: number }) {
   );
 }
 
-function RoadSummary({ row }: { row: RoadRow }) {
+function RoadSummary({ row, text: { labels } }: { row: RoadRow; text: RoadText }) {
   const { lane, health, percent } = row;
-  const { icon: Icon, text, tone } = roadStates[health];
+  const { icon: Icon, tone } = roadStates[health];
   return (
     <>
       <div className="flex items-center gap-2">
@@ -81,37 +82,40 @@ function RoadSummary({ row }: { row: RoadRow }) {
         <bdi className="min-w-0 flex-1 truncate text-[13px] font-medium">{lane.agent.name}</bdi>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-current/5 px-1.5 py-0.5 text-[11px]">
           <Icon size={11} aria-hidden className={cn(tone, "brightness-150 dark:brightness-75")} />
-          {text}
+          {labels.health[health]}
         </span>
       </div>
       <p className="m-0 mt-1.5 wrap-anywhere text-background/75">
-        <strong className="font-medium text-background tabular-nums">{percent}</strong> 已完成
+        <strong className="font-medium text-background tabular-nums">{percent}</strong>{" "}
+        {labels.completed}
         {lane.progressLabel && ` · ${lane.progressLabel}`}
       </p>
     </>
   );
 }
 
-function RoadDates({ row }: { row: RoadRow }) {
+function RoadDates({ row, text: { labels, date } }: { row: RoadRow; text: RoadText }) {
   const { lane, projected, target, health } = row;
   return (
     <dl className="m-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-0 border-t border-solid border-current/15 pt-2 text-end [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-start [&_dt]:text-background/75">
       {lane.status && (
         <>
-          <dt>当前</dt>
+          <dt>{labels.current}</dt>
           <dd>{lane.status}</dd>
         </>
       )}
-      <dt>目标日期</dt>
+      <dt>{labels.targetDate}</dt>
       <dd>
-        <time dateTime={lane.target}>{roadDate(target)}</time>
+        <time dateTime={lane.target}>{date(target)}</time>
       </dd>
       {lane.projected && projected !== target && (
         <>
-          <dt>{health === "done" ? "实际完成" : "预计完成"}</dt>
+          <dt>{health === "done" ? labels.actualDone : labels.projectedDone}</dt>
           <dd>
-            <time dateTime={lane.projected}>{roadDate(projected)}</time>
-            {row.late > 0 && <span className={lateTone}> · 延期 {row.delay}</span>}
+            <time dateTime={lane.projected}>{date(projected)}</time>
+            {row.late > 0 && (
+              <span className={lateTone}> · {labels.lateBy(labels.delay(row.late))}</span>
+            )}
           </dd>
         </>
       )}
@@ -119,9 +123,10 @@ function RoadDates({ row }: { row: RoadRow }) {
   );
 }
 
-interface DetailProps extends Pick<AgentRoadmapProps, "onAction"> {
+interface DetailProps extends Pick<AgentRoadmapBaseProps, "onAction"> {
   id: string;
   row: RoadRow;
+  text: RoadText;
   today: number;
   anchor: number;
   areaHeight: number;
@@ -147,7 +152,16 @@ function useRoadCardPosition(y: number, areaHeight: number) {
   return { content, top };
 }
 
-export function RoadDetail({ id, row, today, onAction, anchor, areaHeight, ref }: DetailProps) {
+export function RoadDetail({
+  id,
+  row,
+  text,
+  today,
+  onAction,
+  anchor,
+  areaHeight,
+  ref,
+}: DetailProps) {
   const { lane } = row;
   const { content, top } = useRoadCardPosition(row.y, areaHeight);
   return (
@@ -163,9 +177,9 @@ export function RoadDetail({ id, row, today, onAction, anchor, areaHeight, ref }
     >
       <legend className="sr-only">{lane.name}</legend>
       <div ref={content}>
-        <RoadSummary row={row} />
+        <RoadSummary row={row} text={text} />
         <RoadPace row={row} today={today} />
-        <RoadDates row={row} />
+        <RoadDates row={row} text={text} />
         {lane.needs && (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-primary/20 p-2">
             <span className="min-w-0 flex-1 wrap-anywhere">{lane.needs.text}</span>

@@ -2,28 +2,27 @@
 
 import type { CSSProperties } from "react";
 import { BadgeGlyph, EffortMeter } from "./reasoning-summary.icons.js";
-import {
-  type AggregatedModel,
-  effortLabel,
-  formatCompactTokens,
-  formatDurationMs,
-  formatUsd,
-} from "./reasoning-summary.model.js";
+import { type ReasoningSummaryView, useSummaryView } from "./reasoning-summary.labels.js";
+import type { AggregatedModel } from "./reasoning-summary.model.js";
 import type { ReasoningMetricMode } from "./reasoning-summary.types.js";
 
-function formatModelMetric(item: AggregatedModel, mode: ReasoningMetricMode): string {
-  if (mode === "tokens") return `${formatCompactTokens(item.totalTokens)} tok`;
-  if (mode === "cost") return item.model.cost !== undefined ? formatUsd(item.model.cost) : "$0.00";
-  return formatDurationMs(item.ms);
+function formatModelMetric(
+  item: AggregatedModel,
+  mode: ReasoningMetricMode,
+  { labels, format }: ReasoningSummaryView,
+): string {
+  if (mode === "tokens") return `${format(item.totalTokens, "tokens")} ${labels.tokensShortUnit}`;
+  if (mode === "cost") return format(item.model.cost ?? 0, "cost");
+  return format(item.ms, "duration");
 }
 
-function buildModelFacts(item: AggregatedModel): string {
+function buildModelFacts(item: AggregatedModel, { labels, format }: ReasoningSummaryView): string {
   return [
     item.model.provider,
-    `${item.stepCount} 步`,
-    item.totalTokens > 0 ? `${formatCompactTokens(item.totalTokens)} tokens` : null,
-    item.cachedPct !== null ? `缓存 ${item.cachedPct}%` : null,
-    item.model.cost !== undefined ? formatUsd(item.model.cost) : null,
+    labels.modelSteps(item.stepCount),
+    item.totalTokens > 0 ? `${format(item.totalTokens, "tokens")} ${labels.tokensUnit}` : null,
+    item.cachedPct !== null ? labels.modelCached(item.cachedPct) : null,
+    item.model.cost !== undefined ? format(item.model.cost, "cost") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -38,7 +37,7 @@ function ModelDetailDrawer({
   panelId: string;
   open: boolean;
 }) {
-  const facts = buildModelFacts(item);
+  const facts = buildModelFacts(item, useSummaryView());
   return (
     <div id={panelId} data-slot="reasoning-summary-more" data-open={open ? "true" : undefined}>
       <div>
@@ -80,7 +79,8 @@ function ReasoningModelRow({
   onToggle,
   onHover,
 }: ModelRowProps) {
-  const roleLabel = item.model.role ?? "推理";
+  const view = useSummaryView();
+  const roleLabel = item.model.role ?? view.labels.defaultRole;
   const timeCls = item.model.role ? "shrink-0 font-medium" : "ml-auto shrink-0 font-medium";
   return (
     <div>
@@ -90,7 +90,7 @@ function ReasoningModelRow({
         data-dim={dimmed ? "true" : undefined}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`${item.model.name}，${roleLabel}，${formatDurationMs(item.ms)}，${effortLabel(item.model.effort)}`}
+        aria-label={`${item.model.name}，${roleLabel}，${view.format(item.ms, "duration")}，${view.labels.effort(item.model.effort)}`}
         onClick={onToggle}
         onPointerEnter={() => onHover(true)}
         onPointerLeave={() => onHover(false)}
@@ -112,7 +112,7 @@ function ReasoningModelRow({
           </span>
         )}
         <span className={timeCls} style={{ color: "var(--rs-strong)" }}>
-          {formatModelMetric(item, metricMode)}
+          {formatModelMetric(item, metricMode, view)}
         </span>
       </button>
       <ModelDetailDrawer item={item} panelId={panelId} open={open} />

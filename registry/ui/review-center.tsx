@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
@@ -154,6 +163,8 @@ export interface ReviewItem {
   sources?: readonly ReviewCenterSource[];
 }
 
+export type ReviewCenterData = readonly ReviewItem[];
+
 export interface ReviewDecisionResult {
   decision: "approve" | "reject";
   reason?: string;
@@ -181,10 +192,55 @@ export interface ReviewCenterHandle {
   select: (id: string) => void;
 }
 
-export interface ReviewCenterProps extends Omit<ComponentProps<"div">, "ref" | "children"> {
+export interface ReviewCenterLabels extends DataStateLabels {
+  title: string;
+  riskHigh: string;
+  riskMedium: string;
+  allCaughtUpTitle: string;
+  allCaughtUpDescription: (reviewed: number, total: number) => string;
+  reasoning: string;
+  reviewedSuffix: string;
+  longestWait: (age: string) => string;
+  justNow: string;
+  approved: string;
+  approvedEdited: string;
+  rejected: string;
+  rejectedWithReason: (reason: string) => string;
+  undo: string;
+  filterAll: string;
+  filterHigh: string;
+  filterUnsure: string;
+  searchPlaceholder: string;
+  searchAriaLabel: string;
+  queueAriaLabel: string;
+  skippedTag: string;
+  noMatchingItems: string;
+  approve: string;
+  edit: string;
+  reject: string;
+  skip: string;
+  saveAndApprove: string;
+  cancel: string;
+  reasonLabel: string;
+  customReasonPlaceholder: string;
+  customReasonAriaLabel: string;
+  confirmReject: string;
+  bodyLabel: string;
+  editBodyAriaLabel: string;
+  flagCount: (count: number) => string;
+  flaggedAriaLabel: (text: string) => string;
+  agentNoteTitle: string;
+  closeNote: string;
+  announcedDecision: (decision: "approve" | "reject", pending: number) => string;
+  defaultReasons: readonly string[];
+}
+
+export interface ReviewCenterBaseProps
+  extends Omit<ComponentProps<"div">, "ref" | "children" | "title">, DataStatusProps {
   ref?: Ref<ReviewCenterHandle>;
-  items: readonly ReviewItem[];
-  title?: string;
+  /** 兼容旧用法的待审列表；推荐使用 data + adapter */
+  items?: readonly ReviewItem[];
+  title?: ReactNode;
   reviewed?: number;
   total?: number;
   sla?: number;
@@ -192,14 +248,204 @@ export interface ReviewCenterProps extends Omit<ComponentProps<"div">, "ref" | "
   lowConfidence?: number;
   reasons?: readonly string[];
   order?: ReviewOrder;
+  /** 受控筛选态 */
   filter?: ReviewFilter;
+  /** 非受控初始筛选态 */
   defaultFilter?: ReviewFilter;
+  /** 受控选中项 ID */
+  selectedId?: string | null;
+  /** 非受控初始选中项 ID */
+  defaultSelectedId?: string | null;
+  /** 受控搜索词 */
+  search?: string;
+  /** 非受控初始搜索词 */
+  defaultSearch?: string;
   searchable?: boolean;
   surface?: ReviewSurface;
+  /** 覆盖等待时长或创建时间的展示格式 */
+  formatDate?: (createdAt: number, now: number) => string;
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<ReviewCenterLabels>;
   onFilterChange?: (filter: ReviewFilter) => void;
+  onSelectedIdChange?: (id: string | null) => void;
+  onSearchChange?: (search: string) => void;
   onDecide?: (item: ReviewItem, result: ReviewDecisionResult) => void;
   onUndo?: (item: ReviewItem, result: ReviewDecisionResult) => void;
   onSkip?: (item: ReviewItem) => void;
+}
+
+export type ReviewCenterProps<TSource = ReviewCenterData> = ReviewCenterBaseProps &
+  DataSourceProps<ReviewCenterData, TSource>;
+function riskBadge(risk: ReviewRisk, labels: ReviewCenterLabels) {
+  if (risk === "low") return null;
+  const high = risk === "high";
+  return (
+    <span
+      className={cn(
+        "rounded-sm px-1.5 py-0.5 text-xs leading-4 font-medium",
+        high ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-warning",
+      )}
+    >
+      {high ? labels.riskHigh : labels.riskMedium}
+    </span>
+  );
+}
+
+function EmptyCaughtUp({
+  reviewed,
+  total,
+  labels,
+}: {
+  reviewed: number;
+  total: number;
+  labels: ReviewCenterLabels;
+}) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+      <span className="inline-flex size-11 items-center justify-center rounded-xl bg-success/10 text-success ring-1 ring-success/25">
+        <ShieldCheck size={20} aria-hidden="true" />
+      </span>
+      <h2 className="m-0 text-sm font-semibold text-card-foreground">{labels.allCaughtUpTitle}</h2>
+      <p className="m-0 max-w-64 text-xs leading-5 text-muted-foreground">
+        {labels.allCaughtUpDescription(reviewed, total)}
+      </p>
+    </div>
+  );
+}
+
+function ItemMeta({
+  item,
+  flagCount,
+  labels,
+  onCycleFlag,
+}: {
+  item: ReviewItem;
+  flagCount: number;
+  labels: ReviewCenterLabels;
+  onCycleFlag: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <span className={rvcIconBox} aria-hidden="true">
+        {item.icon ?? <ShieldCheck />}
+      </span>
+      <div className="flex min-w-0 flex-col">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs leading-4 font-semibold text-card-foreground">{item.agent}</span>
+          {riskBadge(item.risk, labels)}
+        </div>
+        {item.model && (
+          <span className="text-xs leading-4 text-muted-foreground">{item.model}</span>
+        )}
+      </div>
+      <FlagCountHint count={flagCount} labels={labels} onCycle={onCycleFlag} />
+    </div>
+  );
+}
+
+function ActiveDetailHeading({ item, labels }: { item: ReviewItem; labels: ReviewCenterLabels }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 className="m-0 text-base leading-6 font-semibold text-card-foreground">{item.title}</h2>
+      {item.reasoning && (
+        <p className="m-0 text-xs leading-5 text-muted-foreground">
+          <strong className="font-medium text-card-foreground">{labels.reasoning}</strong>{" "}
+          {item.reasoning}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface ActiveDetailProps {
+  state: ReviewState;
+  item: ReviewItem;
+  labels: ReviewCenterLabels;
+}
+
+function ActiveDetail({ state, item, labels }: ActiveDetailProps) {
+  return (
+    <motion.div
+      key={item.id}
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.14 }}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 详情滚动区支持键盘滚动
+      tabIndex={0}
+      className={rvcDetailScroll}
+    >
+      <ItemMeta
+        item={item}
+        flagCount={state.flags.length}
+        labels={labels}
+        onCycleFlag={state.cycleFlag}
+      />
+      <ActiveDetailHeading item={item} labels={labels} />
+      <ProposalContent
+        item={item}
+        editing={state.mode === "edit"}
+        draft={state.draft}
+        activeFlag={state.activeFlag}
+        labels={labels}
+        onSelectFlag={state.setActiveFlag}
+        onFieldChange={(key, value) =>
+          state.setDraft((prev) => ({ ...prev, fields: { ...prev.fields, [key]: value } }))
+        }
+        onTextChange={(value) => state.setDraft((prev) => ({ ...prev, text: value }))}
+      />
+      {state.activeFlag && (
+        <AgentNoteCard
+          flag={state.activeFlag}
+          labels={labels}
+          onClose={() => state.setActiveFlag(null)}
+        />
+      )}
+    </motion.div>
+  );
+}
+
+interface DetailPaneProps {
+  state: ReviewState;
+  reasons: readonly string[];
+  labels: ReviewCenterLabels;
+  canDecide: boolean;
+  canSkip: boolean;
+}
+
+function DetailPane({ state, reasons, labels, canDecide, canSkip }: DetailPaneProps) {
+  return (
+    <div data-slot="review-center-detail" className={rvcDetailPane}>
+      <AnimatePresence mode="wait" initial={false}>
+        {state.current ? (
+          <ActiveDetail state={state} item={state.current} labels={labels} />
+        ) : (
+          <EmptyCaughtUp
+            key="empty"
+            reviewed={state.reviewedCount}
+            total={state.totalCount}
+            labels={labels}
+          />
+        )}
+      </AnimatePresence>
+      <ReviewFooter
+        mode={state.mode}
+        disabled={!state.current}
+        canEdit={Boolean(state.current && canEditItem(state.current))}
+        canDecide={canDecide}
+        canSkip={canSkip}
+        reasons={reasons}
+        labels={labels}
+        onApprove={state.approve}
+        onEdit={state.edit}
+        onSave={state.save}
+        onOpenReject={() => state.setMode("reject")}
+        onReject={state.reject}
+        onSkip={state.skip}
+        onCancel={() => state.setMode("view")}
+      />
+    </div>
+  );
 }
 function diffRowClass(kind: "add" | "del" | "ctx" | "hunk") {
   if (kind === "add") return "bg-success/10 text-card-foreground";
@@ -308,10 +554,12 @@ function FilesView({
 function FlaggedText({
   value,
   activeFlag,
+  labels,
   onSelectFlag,
 }: {
   value?: ReviewText;
   activeFlag: ReviewFlaggedSpan | null;
+  labels: ReviewCenterLabels;
   onSelectFlag: (flag: ReviewFlaggedSpan) => void;
 }) {
   const parts = toTextParts(value);
@@ -325,7 +573,7 @@ function FlaggedText({
           <button
             key={index}
             type="button"
-            aria-label={`存疑片段：${part.text}`}
+            aria-label={labels.flaggedAriaLabel(part.text)}
             aria-pressed={active}
             onClick={() => onSelectFlag(part)}
             className={cn(rvcFlag, active && rvcFlagActive)}
@@ -338,21 +586,29 @@ function FlaggedText({
   );
 }
 
-function AgentNoteCard({ flag, onClose }: { flag: ReviewFlaggedSpan; onClose: () => void }) {
+function AgentNoteCard({
+  flag,
+  labels,
+  onClose,
+}: {
+  flag: ReviewFlaggedSpan;
+  labels: ReviewCenterLabels;
+  onClose: () => void;
+}) {
   return (
     <div
       role="tooltip"
-      aria-label="Agent 批注"
+      aria-label={labels.agentNoteTitle}
       className="flex flex-col gap-1.5 rounded-lg bg-foreground px-3 py-2.5 text-xs leading-4 text-background shadow-md"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <AlertTriangle size={12} aria-hidden="true" className="text-warning" />
-          <span>Agent 批注</span>
+          <span>{labels.agentNoteTitle}</span>
         </span>
         <button
           type="button"
-          aria-label="关闭批注"
+          aria-label={labels.closeNote}
           onClick={onClose}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-background/80 hover:text-background focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -368,58 +624,61 @@ function AgentNoteCard({ flag, onClose }: { flag: ReviewFlaggedSpan; onClose: ()
     </div>
   );
 }
-function actionItems(props: {
+interface DefaultActionProps {
   disabled: boolean;
   canEdit: boolean;
+  canDecide: boolean;
+  canSkip: boolean;
+  labels: ReviewCenterLabels;
   onApprove: () => void;
   onEdit: () => void;
   onOpenReject: () => void;
   onSkip: () => void;
-}) {
-  return [
-    {
-      key: "A",
-      label: "批准",
-      icon: Check,
-      onClick: props.onApprove,
-      disabled: props.disabled,
-      primary: true,
-    },
-    {
-      key: "E",
-      label: "编辑",
-      icon: Pencil,
-      onClick: props.onEdit,
-      disabled: props.disabled || !props.canEdit,
-      primary: false,
-    },
-    {
-      key: "R",
-      label: "拒绝",
-      icon: X,
-      onClick: props.onOpenReject,
-      disabled: props.disabled,
-      primary: false,
-    },
-    {
-      key: "S",
-      label: "跳过",
-      icon: ChevronRight,
-      onClick: props.onSkip,
-      disabled: props.disabled,
-      primary: false,
-    },
-  ];
 }
 
-function DefaultActions(props: {
-  disabled: boolean;
-  canEdit: boolean;
-  onApprove: () => void;
-  onEdit: () => void;
-  onOpenReject: () => void;
-  onSkip: () => void;
-}) {
+function actionItems(p: DefaultActionProps) {
+  const list = p.canDecide
+    ? [
+        {
+          key: "A",
+          label: p.labels.approve,
+          icon: Check,
+          onClick: p.onApprove,
+          disabled: p.disabled,
+          primary: true,
+        },
+        {
+          key: "E",
+          label: p.labels.edit,
+          icon: Pencil,
+          onClick: p.onEdit,
+          disabled: p.disabled || !p.canEdit,
+          primary: false,
+        },
+        {
+          key: "R",
+          label: p.labels.reject,
+          icon: X,
+          onClick: p.onOpenReject,
+          disabled: p.disabled,
+          primary: false,
+        },
+      ]
+    : [];
+  if (p.canSkip) {
+    list.push({
+      key: "S",
+      label: p.labels.skip,
+      icon: ChevronRight,
+      onClick: p.onSkip,
+      disabled: p.disabled,
+      primary: false,
+    });
+  }
+  return list;
+}
+
+function DefaultActions(props: DefaultActionProps) {
   return (
     <>
       {actionItems(props).map(({ key, label, icon: Icon, onClick, disabled, primary }) => (
@@ -443,7 +702,15 @@ function DefaultActions(props: {
   );
 }
 
-function EditActions({ onSave, onCancel }: { onSave: () => void; onCancel: () => void }) {
+function EditActions({
+  labels,
+  onSave,
+  onCancel,
+}: {
+  labels: ReviewCenterLabels;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
   return (
     <>
       <button
@@ -452,7 +719,7 @@ function EditActions({ onSave, onCancel }: { onSave: () => void; onCancel: () =>
         className={cn(rvcBtn, rvcBtnPrimary, "min-w-0 flex-1 @min-[40rem]/review:flex-none")}
       >
         <Check size={12} aria-hidden="true" />
-        <span>修改后批准</span>
+        <span>{labels.saveAndApprove}</span>
         <kbd className={rvcKeycapPrimary}>⌘↵</kbd>
       </button>
       <button
@@ -460,21 +727,19 @@ function EditActions({ onSave, onCancel }: { onSave: () => void; onCancel: () =>
         onClick={onCancel}
         className={cn(rvcBtn, "min-w-0 flex-1 @min-[40rem]/review:flex-none")}
       >
-        <span>取消</span>
+        <span>{labels.cancel}</span>
         <kbd className={rvcKeycap}>Esc</kbd>
       </button>
     </>
   );
 }
 
-function RejectPicker({
-  reasons,
+function CustomReasonForm({
+  labels,
   onReject,
-  onCancel,
 }: {
-  reasons: readonly string[];
+  labels: ReviewCenterLabels;
   onReject: (reason?: string) => void;
-  onCancel: () => void;
 }) {
   const [custom, setCustom] = useState("");
   const submitCustom = (event: FormEvent) => {
@@ -483,9 +748,34 @@ function RejectPicker({
     if (note) onReject(note);
   };
   return (
+    <form onSubmit={submitCustom} className="flex items-center gap-1.5">
+      <input
+        type="text"
+        value={custom}
+        onChange={(event) => setCustom(event.target.value)}
+        placeholder={labels.customReasonPlaceholder}
+        aria-label={labels.customReasonAriaLabel}
+        className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+      />
+      <button type="submit" disabled={!custom.trim()} className={rvcBtn}>
+        {labels.confirmReject}
+      </button>
+    </form>
+  );
+}
+
+interface RejectPickerProps {
+  reasons: readonly string[];
+  labels: ReviewCenterLabels;
+  onReject: (reason?: string) => void;
+  onCancel: () => void;
+}
+
+function RejectPicker({ reasons, labels, onReject, onCancel }: RejectPickerProps) {
+  return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs text-muted-foreground">原因</span>
+        <span className="text-xs text-muted-foreground">{labels.reasonLabel}</span>
         {reasons.map((reason, index) => (
           <button key={reason} type="button" onClick={() => onReject(reason)} className={rvcBtn}>
             <kbd className={rvcKeycap}>{index + 1}</kbd>
@@ -500,55 +790,85 @@ function RejectPicker({
           Esc
         </button>
       </div>
-      <form onSubmit={submitCustom} className="flex items-center gap-1.5">
-        <input
-          type="text"
-          value={custom}
-          onChange={(event) => setCustom(event.target.value)}
-          placeholder="或输入自定义拒绝原因…"
-          aria-label="自定义拒绝原因"
-          className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
-        />
-        <button type="submit" disabled={!custom.trim()} className={rvcBtn}>
-          确认拒绝
-        </button>
-      </form>
+      <CustomReasonForm labels={labels} onReject={onReject} />
     </div>
   );
 }
 
-function ReviewFooter(props: {
+interface ReviewFooterProps extends DefaultActionProps {
   mode: "view" | "edit" | "reject";
-  disabled: boolean;
-  canEdit: boolean;
   reasons: readonly string[];
-  onApprove: () => void;
-  onEdit: () => void;
   onSave: () => void;
-  onOpenReject: () => void;
   onReject: (reason?: string) => void;
-  onSkip: () => void;
   onCancel: () => void;
-}) {
+}
+
+function ReviewFooter(props: ReviewFooterProps) {
+  if (!props.canDecide && !props.canSkip) return null;
   return (
-    <footer className={rvcFooter}>
-      {props.mode === "edit" && <EditActions onSave={props.onSave} onCancel={props.onCancel} />}
-      {props.mode === "reject" && (
-        <RejectPicker reasons={props.reasons} onReject={props.onReject} onCancel={props.onCancel} />
+    <footer data-slot="review-center-footer" className={rvcFooter}>
+      {props.mode === "edit" && props.canDecide && (
+        <EditActions labels={props.labels} onSave={props.onSave} onCancel={props.onCancel} />
       )}
-      {props.mode === "view" && (
-        <DefaultActions
-          disabled={props.disabled}
-          canEdit={props.canEdit}
-          onApprove={props.onApprove}
-          onEdit={props.onEdit}
-          onOpenReject={props.onOpenReject}
-          onSkip={props.onSkip}
+      {props.mode === "reject" && props.canDecide && (
+        <RejectPicker
+          reasons={props.reasons}
+          labels={props.labels}
+          onReject={props.onReject}
+          onCancel={props.onCancel}
         />
       )}
+      {props.mode === "view" && <DefaultActions {...props} />}
     </footer>
   );
 }
+const DEFAULT_REVIEW_CENTER_LABELS: ReviewCenterLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "当前暂无待审批项",
+  title: "审阅中心",
+  riskHigh: "高风险",
+  riskMedium: "中风险",
+  allCaughtUpTitle: "全部审阅完成",
+  allCaughtUpDescription: (reviewed, total) =>
+    `已完成 ${reviewed} / ${total} 项审批，新的待审项会自动出现在左侧队列。`,
+  reasoning: "依据",
+  reviewedSuffix: "已审",
+  longestWait: (age) => `最长等待 ${age}`,
+  justNow: "刚刚",
+  approved: "已批准",
+  approvedEdited: "已修改并批准",
+  rejected: "已拒绝",
+  rejectedWithReason: (reason) => `已拒绝 · ${reason}`,
+  undo: "撤销",
+  filterAll: "全部",
+  filterHigh: "高风险",
+  filterUnsure: "存疑",
+  searchPlaceholder: "检索待审项…",
+  searchAriaLabel: "检索待审项",
+  queueAriaLabel: "待审队列",
+  skippedTag: " · 已跳过",
+  noMatchingItems: "当前筛选下无待审项",
+  approve: "批准",
+  edit: "编辑",
+  reject: "拒绝",
+  skip: "跳过",
+  saveAndApprove: "修改后批准",
+  cancel: "取消",
+  reasonLabel: "原因",
+  customReasonPlaceholder: "或输入自定义拒绝原因…",
+  customReasonAriaLabel: "自定义拒绝原因",
+  confirmReject: "确认拒绝",
+  bodyLabel: "内容",
+  editBodyAriaLabel: "编辑内容",
+  flagCount: (count) => `${count} 处存疑`,
+  flaggedAriaLabel: (text) => `存疑片段：${text}`,
+  agentNoteTitle: "Agent 批注",
+  closeNote: "关闭批注",
+  announcedDecision: (decision, pending) =>
+    `${decision === "approve" ? "已批准" : "已拒绝"}，当前待审 ${pending} 项`,
+  defaultReasons: ["信息有误", "风险过高", "未获授权", "其他"],
+};
+
 const RISK_WEIGHT: Record<ReviewRisk, number> = {
   high: 0,
   medium: 1,
@@ -618,9 +938,9 @@ function filterQueue(
   });
 }
 
-function formatWaitAge(createdAt: number, now: number): string {
+function formatWaitAge(createdAt: number, now: number, justNow = "刚刚"): string {
   const minutes = Math.max(0, Math.floor((now - createdAt) / 60_000));
-  if (minutes === 0) return "刚刚";
+  if (minutes === 0) return justNow;
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -670,135 +990,39 @@ function parseDiffLines(diff: string, start = 1): DiffLine[] {
     return { kind: "ctx", num: String(lineNo++), content: text };
   });
 }
-function StepTitle({
-  step,
-  activeFlag,
-  onSelectFlag,
-}: {
-  step: ReviewStep;
-  activeFlag: ReviewFlaggedSpan | null;
-  onSelectFlag: (flag: ReviewFlaggedSpan) => void;
-}) {
-  if (!step.note) {
-    return <span className="text-xs leading-5 font-medium text-card-foreground">{step.title}</span>;
-  }
-  return (
-    <button
-      type="button"
-      onClick={() => onSelectFlag({ text: step.title, note: step.note! })}
-      aria-pressed={activeFlag?.text === step.title}
-      className="cursor-pointer rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-1 py-0 text-start font-sans text-xs leading-5 font-medium text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      {step.title}
-    </button>
-  );
-}
-
-function StepRow({
-  step,
-  index,
-  activeFlag,
-  onSelectFlag,
-}: {
-  step: ReviewStep;
-  index: number;
-  activeFlag: ReviewFlaggedSpan | null;
-  onSelectFlag: (flag: ReviewFlaggedSpan) => void;
-}) {
-  const warn = Boolean(step.flagged || step.note);
-  const badgeClass = warn
-    ? "bg-warning/15 text-warning ring-warning/40"
-    : "bg-muted text-muted-foreground ring-border";
-  return (
-    <li className="flex items-start gap-2.5">
-      <span
-        className={cn(
-          "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums ring-1",
-          badgeClass,
-        )}
-      >
-        {index + 1}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <StepTitle step={step} activeFlag={activeFlag} onSelectFlag={onSelectFlag} />
-          {step.tool && (
-            <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs leading-4 text-muted-foreground">
-              {step.icon}
-              {step.tool}
-            </span>
-          )}
-        </div>
-        {step.detail && (
-          <p className="m-0 text-xs leading-5 text-muted-foreground">
-            <FlaggedText value={step.detail} activeFlag={activeFlag} onSelectFlag={onSelectFlag} />
-          </p>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function StepsView({
-  steps,
-  activeFlag,
-  onSelectFlag,
-}: {
-  steps: readonly ReviewStep[];
-  activeFlag: ReviewFlaggedSpan | null;
-  onSelectFlag: (flag: ReviewFlaggedSpan) => void;
-}) {
-  return (
-    <ol className="m-0 flex list-none flex-col gap-2 p-0">
-      {steps.map((step, index) => (
-        <StepRow
-          key={step.title}
-          step={step}
-          index={index}
-          activeFlag={activeFlag}
-          onSelectFlag={onSelectFlag}
-        />
-      ))}
-    </ol>
-  );
-}
-
-function FieldsView({
-  fields,
-  editing,
-  draft,
-  activeFlag,
-  onSelectFlag,
-  onFieldChange,
-}: {
+interface FieldsViewProps {
   fields: readonly ReviewCenterField[];
   editing: boolean;
   draft: ReviewDraft;
   activeFlag: ReviewFlaggedSpan | null;
+  labels: ReviewCenterLabels;
   onSelectFlag: (flag: ReviewFlaggedSpan) => void;
   onFieldChange: (id: string, value: string) => void;
-}) {
+}
+
+function FieldsView(p: FieldsViewProps) {
   return (
     <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-2.5 @min-[26rem]/review:grid-cols-2">
-      {fields.map((field, index) => {
+      {p.fields.map((field, index) => {
         const key = fieldId(field, index);
         return (
           <div key={key} className="flex min-w-0 flex-col gap-1">
             <dt className="text-xs leading-4 text-muted-foreground">{field.label}</dt>
             <dd className="m-0 text-sm leading-5 font-medium text-card-foreground">
-              {editing ? (
+              {p.editing ? (
                 <input
                   type="text"
                   aria-label={field.label}
-                  value={draft.fields?.[key] ?? flattenReviewText(field.value)}
-                  onChange={(event) => onFieldChange(key, event.target.value)}
+                  value={p.draft.fields?.[key] ?? flattenReviewText(field.value)}
+                  onChange={(event) => p.onFieldChange(key, event.target.value)}
                   className="h-8 w-full rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
                 />
               ) : (
                 <FlaggedText
                   value={field.value}
-                  activeFlag={activeFlag}
-                  onSelectFlag={onSelectFlag}
+                  activeFlag={p.activeFlag}
+                  labels={p.labels}
+                  onSelectFlag={p.onSelectFlag}
                 />
               )}
             </dd>
@@ -809,28 +1033,34 @@ function FieldsView({
   );
 }
 
+interface BodyViewProps {
+  item: ReviewItem;
+  editing: boolean;
+  draft: ReviewDraft;
+  activeFlag: ReviewFlaggedSpan | null;
+  labels: ReviewCenterLabels;
+  onSelectFlag: (flag: ReviewFlaggedSpan) => void;
+  onTextChange: (value: string) => void;
+}
+
 function BodyView({
   item,
   editing,
   draft,
   activeFlag,
+  labels,
   onSelectFlag,
   onTextChange,
-}: {
-  item: ReviewItem;
-  editing: boolean;
-  draft: ReviewDraft;
-  activeFlag: ReviewFlaggedSpan | null;
-  onSelectFlag: (flag: ReviewFlaggedSpan) => void;
-  onTextChange: (value: string) => void;
-}) {
+}: BodyViewProps) {
   if (editing) {
     return (
       <label className="flex flex-col gap-1">
-        <span className="text-xs leading-4 text-muted-foreground">{item.bodyLabel ?? "内容"}</span>
+        <span className="text-xs leading-4 text-muted-foreground">
+          {item.bodyLabel ?? labels.bodyLabel}
+        </span>
         <textarea
           rows={4}
-          aria-label={item.bodyLabel ?? "编辑内容"}
+          aria-label={item.bodyLabel ?? labels.editBodyAriaLabel}
           value={draft.text ?? flattenReviewText(item.body)}
           onChange={(event) => onTextChange(event.target.value)}
           className="w-full resize-y rounded-lg border-0 bg-card p-2.5 font-sans text-xs leading-5 text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
@@ -851,7 +1081,12 @@ function BodyView({
   }
   return (
     <div className="rounded-lg bg-muted/45 px-3 py-2.5 text-sm leading-6 text-card-foreground ring-1 ring-border [overflow-wrap:anywhere] dark:bg-background/50">
-      <FlaggedText value={item.body} activeFlag={activeFlag} onSelectFlag={onSelectFlag} />
+      <FlaggedText
+        value={item.body}
+        activeFlag={activeFlag}
+        labels={labels}
+        onSelectFlag={onSelectFlag}
+      />
     </div>
   );
 }
@@ -873,38 +1108,23 @@ function SourcesRow({ sources }: { sources?: readonly ReviewCenterSource[] }) {
   );
 }
 
-function ProposalContent(props: {
+interface ProposalContentProps {
   item: ReviewItem;
   editing: boolean;
   draft: ReviewDraft;
   activeFlag: ReviewFlaggedSpan | null;
+  labels: ReviewCenterLabels;
   onSelectFlag: (flag: ReviewFlaggedSpan) => void;
   onFieldChange: (id: string, value: string) => void;
   onTextChange: (value: string) => void;
-}) {
+}
+
+function ProposalContent(props: ProposalContentProps) {
   const { item } = props;
   return (
     <div className="flex flex-col gap-3">
-      {item.fields && item.fields.length > 0 && (
-        <FieldsView
-          fields={item.fields}
-          editing={props.editing}
-          draft={props.draft}
-          activeFlag={props.activeFlag}
-          onSelectFlag={props.onSelectFlag}
-          onFieldChange={props.onFieldChange}
-        />
-      )}
-      {item.body !== undefined && (
-        <BodyView
-          item={item}
-          editing={props.editing}
-          draft={props.draft}
-          activeFlag={props.activeFlag}
-          onSelectFlag={props.onSelectFlag}
-          onTextChange={props.onTextChange}
-        />
-      )}
+      {item.fields && item.fields.length > 0 && <FieldsView {...props} fields={item.fields} />}
+      {item.body !== undefined && <BodyView {...props} />}
       {item.files && item.files.length > 0 && (
         <FilesView
           files={item.files}
@@ -916,6 +1136,7 @@ function ProposalContent(props: {
         <StepsView
           steps={item.steps}
           activeFlag={props.activeFlag}
+          labels={props.labels}
           onSelectFlag={props.onSelectFlag}
         />
       )}
@@ -924,7 +1145,15 @@ function ProposalContent(props: {
   );
 }
 
-function FlagCountHint({ count, onCycle }: { count: number; onCycle: () => void }) {
+function FlagCountHint({
+  count,
+  labels,
+  onCycle,
+}: {
+  count: number;
+  labels: ReviewCenterLabels;
+  onCycle: () => void;
+}) {
   if (count <= 0) return null;
   return (
     <button
@@ -933,7 +1162,7 @@ function FlagCountHint({ count, onCycle }: { count: number; onCycle: () => void 
       className="ms-auto inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-warning/15 px-1.5 py-0.5 font-sans text-xs leading-4 font-medium text-warning hover:bg-warning/25 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <AlertTriangle size={11} aria-hidden="true" />
-      <span>{count} 处存疑</span>
+      <span>{labels.flagCount(count)}</span>
     </button>
   );
 }
@@ -949,12 +1178,20 @@ interface LastBanner {
   reason?: string;
 }
 
-function lastLabel(last: LastBanner) {
-  if (last.decision === "approve") return last.edited ? "已修改并批准" : "已批准";
-  return last.reason ? `已拒绝 · ${last.reason}` : "已拒绝";
+function lastLabel(last: LastBanner, labels: ReviewCenterLabels) {
+  if (last.decision === "approve") return last.edited ? labels.approvedEdited : labels.approved;
+  return last.reason ? labels.rejectedWithReason(last.reason) : labels.rejected;
 }
 
-function LastResultBadge({ last, onUndo }: { last: LastBanner; onUndo: () => void }) {
+function LastResultBadge({
+  last,
+  labels,
+  onUndo,
+}: {
+  last: LastBanner;
+  labels: ReviewCenterLabels;
+  onUndo?: () => void;
+}) {
   const ok = last.decision === "approve";
   return (
     <div className="flex items-center gap-2 text-xs">
@@ -965,55 +1202,65 @@ function LastResultBadge({ last, onUndo }: { last: LastBanner; onUndo: () => voi
         )}
       >
         {ok ? <Check size={12} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}
-        <span>{lastLabel(last)}</span>
+        <span>{lastLabel(last, labels)}</span>
       </span>
-      <button
-        type="button"
-        onClick={onUndo}
-        className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-card px-2 font-sans text-xs font-medium text-card-foreground shadow-xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Undo2 size={11} aria-hidden="true" />
-        <span>撤销</span>
-        <kbd className={rvcKeycap}>Z</kbd>
-      </button>
+      {onUndo && (
+        <button
+          type="button"
+          onClick={onUndo}
+          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-card px-2 font-sans text-xs font-medium text-card-foreground shadow-xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Undo2 size={11} aria-hidden="true" />
+          <span>{labels.undo}</span>
+          <kbd className={rvcKeycap}>Z</kbd>
+        </button>
+      )}
     </div>
   );
 }
 
 function ReviewHeader(props: {
-  title: string;
+  title: ReactNode;
   reviewedCount: number;
   totalCount: number;
   oldestAge: string | null;
   oldestTone: "ok" | "warn" | "breach";
   last: LastBanner | null;
-  onUndo: () => void;
+  labels: ReviewCenterLabels;
+  showProgress: boolean;
+  onUndo?: () => void;
 }) {
   const ratio = props.totalCount > 0 ? Math.min(1, props.reviewedCount / props.totalCount) : 1;
   return (
-    <header className={rvcHeader}>
+    <header data-slot="review-center-header" className={rvcHeader}>
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
         <span className="inline-flex items-center gap-1.5 text-sm leading-5 font-semibold text-card-foreground">
           <ShieldCheck size={15} aria-hidden="true" className="text-trail-strong" />
           <span>{props.title}</span>
         </span>
-        <span className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-muted @min-[26rem]/review:block">
-          <span
-            className="block h-full rounded-full bg-trail transition-[width] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none"
-            style={{ width: `${ratio * 100}%` }}
-          />
-        </span>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          <strong className="font-semibold text-card-foreground">{props.reviewedCount}</strong> /{" "}
-          {props.totalCount} 已审
-        </span>
-        {props.oldestAge && (
+        {props.showProgress && (
+          <>
+            <span className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-muted @min-[26rem]/review:block">
+              <span
+                className="block h-full rounded-full bg-trail transition-[width] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none"
+                style={{ width: `${ratio * 100}%` }}
+              />
+            </span>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              <strong className="font-semibold text-card-foreground">{props.reviewedCount}</strong>{" "}
+              / {props.totalCount} {props.labels.reviewedSuffix}
+            </span>
+          </>
+        )}
+        {props.showProgress && props.oldestAge && (
           <span className={cn("text-xs tabular-nums", slaColor(props.oldestTone))}>
-            最长等待 {props.oldestAge}
+            {props.labels.longestWait(props.oldestAge)}
           </span>
         )}
       </div>
-      {props.last && <LastResultBadge last={props.last} onUndo={props.onUndo} />}
+      {props.showProgress && props.last && (
+        <LastResultBadge last={props.last} labels={props.labels} onUndo={props.onUndo} />
+      )}
     </header>
   );
 }
@@ -1021,16 +1268,18 @@ function ReviewHeader(props: {
 function FilterStrip({
   filter,
   counts,
+  labels,
   onChange,
 }: {
   filter: ReviewFilter;
   counts: { all: number; high: number; unsure: number };
+  labels: ReviewCenterLabels;
   onChange: (filter: ReviewFilter) => void;
 }) {
   const options: { key: ReviewFilter; label: string; count: number }[] = [
-    { key: "all", label: "全部", count: counts.all },
-    { key: "high", label: "高风险", count: counts.high },
-    { key: "unsure", label: "存疑", count: counts.unsure },
+    { key: "all", label: labels.filterAll, count: counts.all },
+    { key: "high", label: labels.filterHigh, count: counts.high },
+    { key: "unsure", label: labels.filterUnsure, count: counts.unsure },
   ];
   return (
     <div className="flex items-center gap-1 px-2 pt-2">
@@ -1050,7 +1299,15 @@ function FilterStrip({
   );
 }
 
-function QueueSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function QueueSearch({
+  value,
+  labels,
+  onChange,
+}: {
+  value: string;
+  labels: ReviewCenterLabels;
+  onChange: (value: string) => void;
+}) {
   return (
     <div className="px-2 pt-2">
       <label className="flex h-7 items-center gap-1.5 rounded-md bg-muted/70 px-2 ring-1 ring-border focus-within:outline-2 focus-within:outline-ring dark:bg-background/50">
@@ -1059,8 +1316,8 @@ function QueueSearch({ value, onChange }: { value: string; onChange: (value: str
           type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="检索待审项…"
-          aria-label="检索待审项"
+          placeholder={labels.searchPlaceholder}
+          aria-label={labels.searchAriaLabel}
           className="w-full min-w-0 border-0 bg-transparent font-sans text-xs text-card-foreground outline-none placeholder:text-muted-foreground"
         />
       </label>
@@ -1074,6 +1331,8 @@ function QueueRow({
   skipped,
   now,
   sla,
+  labels,
+  formatDate,
   onSelect,
 }: {
   item: ReviewItem;
@@ -1081,9 +1340,11 @@ function QueueRow({
   skipped: boolean;
   now: number;
   sla: number;
+  labels: ReviewCenterLabels;
+  formatDate: (createdAt: number, now: number) => string;
   onSelect: () => void;
 }) {
-  const wait = formatWaitAge(item.createdAt, now);
+  const wait = formatDate(item.createdAt, now);
   const tone = getSlaTone(item.createdAt, now, sla);
   return (
     <motion.li layout="position" transition={{ duration: 0.18 }}>
@@ -1103,7 +1364,7 @@ function QueueRow({
           </span>
           <span className="truncate text-xs text-muted-foreground">
             {item.type}
-            {skipped ? " · 已跳过" : ""}
+            {skipped ? labels.skippedTag : ""}
           </span>
         </span>
       </button>
@@ -1111,7 +1372,7 @@ function QueueRow({
   );
 }
 
-function ReviewQueue(props: {
+interface ReviewQueueProps {
   items: readonly ReviewItem[];
   selectedId: string | null;
   skippedIds: ReadonlySet<string>;
@@ -1121,16 +1382,27 @@ function ReviewQueue(props: {
   search: string;
   now: number;
   sla: number;
+  labels: ReviewCenterLabels;
+  formatDate: (createdAt: number, now: number) => string;
   onFilterChange: (filter: ReviewFilter) => void;
   onSearchChange: (value: string) => void;
   onSelect: (id: string) => void;
-}) {
+}
+
+function ReviewQueue(props: ReviewQueueProps) {
   return (
-    <div className={rvcQueuePane}>
-      <FilterStrip filter={props.filter} counts={props.counts} onChange={props.onFilterChange} />
-      {props.searchable && <QueueSearch value={props.search} onChange={props.onSearchChange} />}
+    <div data-slot="review-center-queue" className={rvcQueuePane}>
+      <FilterStrip
+        filter={props.filter}
+        counts={props.counts}
+        labels={props.labels}
+        onChange={props.onFilterChange}
+      />
+      {props.searchable && (
+        <QueueSearch value={props.search} labels={props.labels} onChange={props.onSearchChange} />
+      )}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 队列滚动区支持键盘滚动 */}
-      <ul aria-label="待审队列" tabIndex={0} className={rvcQueueList}>
+      <ul aria-label={props.labels.queueAriaLabel} tabIndex={0} className={rvcQueueList}>
         {props.items.map((item) => (
           <QueueRow
             key={item.id}
@@ -1139,11 +1411,15 @@ function ReviewQueue(props: {
             skipped={props.skippedIds.has(item.id)}
             now={props.now}
             sla={props.sla}
+            labels={props.labels}
+            formatDate={props.formatDate}
             onSelect={() => props.onSelect(item.id)}
           />
         ))}
         {props.items.length === 0 && (
-          <li className="py-6 text-center text-xs text-muted-foreground">当前筛选下无待审项</li>
+          <li className="py-6 text-center text-xs text-muted-foreground">
+            {props.labels.noMatchingItems}
+          </li>
         )}
       </ul>
     </div>
@@ -1154,14 +1430,16 @@ function isTypingTarget(target: EventTarget | null) {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-const VIEW_KEYS: Record<string, (state: ReviewState) => void> = {
+const VIEW_KEYS: Record<string, (state: ReviewState, canDecide: boolean) => void> = {
   j: (s) => s.step(1),
   arrowdown: (s) => s.step(1),
   k: (s) => s.step(-1),
   arrowup: (s) => s.step(-1),
   a: (s) => s.approve(),
   e: (s) => s.edit(),
-  r: (s) => s.setMode("reject"),
+  r: (s, canDecide) => {
+    if (canDecide) s.setMode("reject");
+  },
   s: (s) => s.skip(),
   f: (s) => s.cycleFlag(),
   z: (s) => s.undo(),
@@ -1172,7 +1450,12 @@ function handleEscape(state: ReviewState) {
   else if (state.mode !== "view") state.setMode("view");
 }
 
-function handleModeKey(event: KeyboardEvent, state: ReviewState, reasons: readonly string[]) {
+function handleModeKey(
+  event: KeyboardEvent,
+  state: ReviewState,
+  reasons: readonly string[],
+  canDecide: boolean,
+) {
   if (state.mode === "reject") {
     const idx = Number(event.key) - 1;
     if (idx >= 0 && idx < reasons.length) state.reject(reasons[idx]);
@@ -1181,32 +1464,43 @@ function handleModeKey(event: KeyboardEvent, state: ReviewState, reasons: readon
   const key = event.key.toLowerCase();
   if (state.mode !== "view" || !Object.hasOwn(VIEW_KEYS, key)) return;
   if (key === "arrowdown" || key === "arrowup") event.preventDefault();
-  VIEW_KEYS[key]!(state);
+  VIEW_KEYS[key]!(state, canDecide);
 }
 
-function handleCenterKey(event: KeyboardEvent, state: ReviewState, reasons: readonly string[]) {
+function handleCenterKey(
+  event: KeyboardEvent,
+  state: ReviewState,
+  reasons: readonly string[],
+  canDecide: boolean,
+) {
   if (event.key === "Escape") return handleEscape(state);
   if (state.mode === "edit" && (event.metaKey || event.ctrlKey) && event.key === "Enter") {
     event.preventDefault();
     return state.save();
   }
-  if (!isTypingTarget(event.target)) handleModeKey(event, state, reasons);
+  if (!isTypingTarget(event.target)) handleModeKey(event, state, reasons, canDecide);
 }
 
 function useWorkspaceShortcuts(
   rootRef: RefObject<HTMLElement | null>,
   state: ReviewState,
   reasons: readonly string[],
+  canDecide: boolean,
 ) {
-  const latestRef = useRef({ state, reasons });
+  const latestRef = useRef({ state, reasons, canDecide });
   useEffect(() => {
-    latestRef.current = { state, reasons };
+    latestRef.current = { state, reasons, canDecide };
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const root = rootRef.current;
       if (!root || !(event.target instanceof Node) || !root.contains(event.target)) return;
-      handleCenterKey(event, latestRef.current.state, latestRef.current.reasons);
+      handleCenterKey(
+        event,
+        latestRef.current.state,
+        latestRef.current.reasons,
+        latestRef.current.canDecide,
+      );
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1223,11 +1517,16 @@ function useClock(controlled?: number) {
   return controlled ?? tick;
 }
 
-function oldestInfo(pending: readonly ReviewItem[], now: number, sla: number) {
+function oldestInfo(
+  pending: readonly ReviewItem[],
+  now: number,
+  sla: number,
+  formatDate: (createdAt: number, now: number) => string,
+) {
   if (!pending.length) return { age: null, tone: "ok" as const };
   const oldest = pending.reduce((acc, item) => (item.createdAt < acc.createdAt ? item : acc));
   return {
-    age: formatWaitAge(oldest.createdAt, now),
+    age: formatDate(oldest.createdAt, now),
     tone: getSlaTone(oldest.createdAt, now, sla),
   };
 }
@@ -1237,7 +1536,7 @@ interface HistoryEntry {
 }
 
 interface ActionParams {
-  props: ReviewCenterProps;
+  props: ReviewCenterBaseProps;
   visible: readonly ReviewItem[];
   current: ReviewItem | null;
   history: readonly HistoryEntry[];
@@ -1274,7 +1573,7 @@ function buildEditedResult(item: ReviewItem, draft: ReviewDraft): ReviewDecision
 function computeQueue(
   items: readonly ReviewItem[],
   decidedIds: ReadonlySet<string>,
-  order: ReviewCenterProps["order"],
+  order: ReviewCenterBaseProps["order"],
   filter: ReviewFilter,
   lowConf: number,
   search: string,
@@ -1293,12 +1592,14 @@ function computeQueue(
 
 function makeCommitAndUndo(p: ActionParams, resetView: () => void, select: (id: string) => void) {
   const commit = (item: ReviewItem, result: ReviewDecisionResult) => {
+    if (!p.props.onDecide) return;
     p.setDecidedIds((prev) => new Set(prev).add(item.id));
     p.setHistory((prev) => [...prev, { item, result }]);
-    p.props.onDecide?.(item, result);
+    p.props.onDecide(item, result);
     resetView();
   };
   const undo = () => {
+    if (!p.props.onUndo) return;
     const entry = p.history[p.history.length - 1];
     if (!entry) return;
     p.setHistory((prev) => prev.slice(0, -1));
@@ -1307,7 +1608,7 @@ function makeCommitAndUndo(p: ActionParams, resetView: () => void, select: (id: 
       next.delete(entry.item.id);
       return next;
     });
-    p.props.onUndo?.(entry.item, entry.result);
+    p.props.onUndo(entry.item, entry.result);
     select(entry.item.id);
   };
   return { commit, undo };
@@ -1346,14 +1647,14 @@ function createActions(p: ActionParams) {
     reject: (reason?: string) => p.current && commit(p.current, { decision: "reject", reason }),
     save: () => p.current && commit(p.current, buildEditedResult(p.current, p.draft)),
     edit: () => {
-      if (!p.current || !canEditItem(p.current)) return;
+      if (!p.props.onDecide || !p.current || !canEditItem(p.current)) return;
       p.setDraft(createInitialDraft(p.current));
       p.setMode("edit");
     },
     skip: () => {
-      if (!p.current) return;
+      if (!p.props.onSkip || !p.current) return;
       p.setSkippedIds((prev) => new Set(prev).add(p.current!.id));
-      p.props.onSkip?.(p.current);
+      p.props.onSkip(p.current);
       step(1);
       resetView();
     },
@@ -1361,10 +1662,12 @@ function createActions(p: ActionParams) {
   };
 }
 
-function useReviewStores(props: ReviewCenterProps) {
+function useReviewStores(props: ReviewCenterBaseProps) {
   const [innerFilter, setInnerFilter] = useState<ReviewFilter>(props.defaultFilter ?? "all");
-  const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [innerSearch, setInnerSearch] = useState(props.defaultSearch ?? "");
+  const [innerSelectedId, setInnerSelectedId] = useState<string | null>(
+    props.defaultSelectedId ?? null,
+  );
   const [decidedIds, setDecidedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -1372,9 +1675,19 @@ function useReviewStores(props: ReviewCenterProps) {
   const [draft, setDraft] = useState<ReviewDraft>({});
   const [activeFlag, setActiveFlag] = useState<ReviewFlaggedSpan | null>(null);
   const filter = props.filter ?? innerFilter;
+  const search = props.search ?? innerSearch;
+  const selectedId = props.selectedId !== undefined ? props.selectedId : innerSelectedId;
   const setFilter = (next: ReviewFilter) => {
     if (props.filter === undefined) setInnerFilter(next);
     props.onFilterChange?.(next);
+  };
+  const setSearch = (next: string) => {
+    if (props.search === undefined) setInnerSearch(next);
+    props.onSearchChange?.(next);
+  };
+  const setSelectedId = (next: string | null) => {
+    if (props.selectedId === undefined) setInnerSelectedId(next);
+    props.onSelectedIdChange?.(next);
   };
   return {
     filter,
@@ -1398,23 +1711,20 @@ function useReviewStores(props: ReviewCenterProps) {
   };
 }
 
-function useReviewState(props: ReviewCenterProps, ref?: Ref<ReviewCenterHandle>) {
+function useReviewState(
+  items: readonly ReviewItem[],
+  props: ReviewCenterBaseProps,
+  ref?: Ref<ReviewCenterHandle>,
+) {
   const lowConf = props.lowConfidence ?? 0.7;
   const store = useReviewStores(props);
   const { pending, counts, visible } = useMemo(
-    () =>
-      computeQueue(props.items, store.decidedIds, props.order, store.filter, lowConf, store.search),
-    [props.items, store.decidedIds, props.order, store.filter, lowConf, store.search],
+    () => computeQueue(items, store.decidedIds, props.order, store.filter, lowConf, store.search),
+    [items, store.decidedIds, props.order, store.filter, lowConf, store.search],
   );
   const current = visible.find((item) => item.id === store.selectedId) ?? visible[0] ?? null;
   const flags = useMemo(() => (current ? collectItemFlags(current) : []), [current]);
-  const actions = createActions({
-    props,
-    visible,
-    current,
-    flags,
-    ...store,
-  });
+  const actions = createActions({ props, visible, current, flags, ...store });
   useImperativeHandle(ref, () => ({
     approve: actions.approve,
     reject: actions.reject,
@@ -1446,219 +1756,265 @@ function useReviewState(props: ReviewCenterProps, ref?: Ref<ReviewCenterHandle>)
 }
 
 type ReviewState = ReturnType<typeof useReviewState>;
-const DEFAULT_REASONS = ["信息有误", "风险过高", "未获授权", "其他"];
+interface StepRowProps {
+  step: ReviewStep;
+  index: number;
+  activeFlag: ReviewFlaggedSpan | null;
+  labels: ReviewCenterLabels;
+  onSelectFlag: (flag: ReviewFlaggedSpan) => void;
+}
 
-function riskBadge(risk: ReviewRisk) {
-  if (risk === "low") return null;
-  const high = risk === "high";
+function StepTitle({
+  step,
+  activeFlag,
+  onSelectFlag,
+}: Pick<StepRowProps, "step" | "activeFlag" | "onSelectFlag">) {
+  if (!step.note) {
+    return <span className="text-xs leading-5 font-medium text-card-foreground">{step.title}</span>;
+  }
   return (
-    <span
-      className={cn(
-        "rounded-sm px-1.5 py-0.5 text-xs leading-4 font-medium",
-        high ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-warning",
-      )}
+    <button
+      type="button"
+      onClick={() => onSelectFlag({ text: step.title, note: step.note! })}
+      aria-pressed={activeFlag?.text === step.title}
+      className="cursor-pointer rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-1 py-0 text-start font-sans text-xs leading-5 font-medium text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
-      {high ? "高风险" : "中风险"}
-    </span>
+      {step.title}
+    </button>
   );
 }
 
-function EmptyCaughtUp({ reviewed, total }: { reviewed: number; total: number }) {
+function StepRow({ step, index, activeFlag, labels, onSelectFlag }: StepRowProps) {
+  const warn = Boolean(step.flagged || step.note);
+  const badgeClass = warn
+    ? "bg-warning/15 text-warning ring-warning/40"
+    : "bg-muted text-muted-foreground ring-border";
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-      <span className="inline-flex size-11 items-center justify-center rounded-xl bg-success/10 text-success ring-1 ring-success/25">
-        <ShieldCheck size={20} aria-hidden="true" />
-      </span>
-      <h2 className="m-0 text-sm font-semibold text-card-foreground">全部审阅完成</h2>
-      <p className="m-0 max-w-64 text-xs leading-5 text-muted-foreground">
-        已完成 {reviewed} / {total} 项审批，新的待审项会自动出现在左侧队列。
-      </p>
-    </div>
-  );
-}
-
-function ItemMeta({
-  item,
-  flagCount,
-  onCycleFlag,
-}: {
-  item: ReviewItem;
-  flagCount: number;
-  onCycleFlag: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <span className={rvcIconBox} aria-hidden="true">
-        {item.icon ?? <ShieldCheck />}
-      </span>
-      <div className="flex min-w-0 flex-col">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs leading-4 font-semibold text-card-foreground">{item.agent}</span>
-          {riskBadge(item.risk)}
-        </div>
-        {item.model && (
-          <span className="text-xs leading-4 text-muted-foreground">{item.model}</span>
+    <li className="flex items-start gap-2.5">
+      <span
+        className={cn(
+          "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums ring-1",
+          badgeClass,
         )}
-      </div>
-      <FlagCountHint count={flagCount} onCycle={onCycleFlag} />
-    </div>
-  );
-}
-
-function ActiveDetail({ state, item }: { state: ReviewState; item: ReviewItem }) {
-  return (
-    <motion.div
-      key={item.id}
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -4 }}
-      transition={{ duration: 0.14 }}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 详情滚动区支持键盘滚动
-      tabIndex={0}
-      className={rvcDetailScroll}
-    >
-      <ItemMeta item={item} flagCount={state.flags.length} onCycleFlag={state.cycleFlag} />
-      <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-base leading-6 font-semibold text-card-foreground">{item.title}</h2>
-        {item.reasoning && (
+      >
+        {index + 1}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StepTitle step={step} activeFlag={activeFlag} onSelectFlag={onSelectFlag} />
+          {step.tool && (
+            <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs leading-4 text-muted-foreground">
+              {step.icon}
+              {step.tool}
+            </span>
+          )}
+        </div>
+        {step.detail && (
           <p className="m-0 text-xs leading-5 text-muted-foreground">
-            <strong className="font-medium text-card-foreground">依据</strong> {item.reasoning}
+            <FlaggedText
+              value={step.detail}
+              activeFlag={activeFlag}
+              labels={labels}
+              onSelectFlag={onSelectFlag}
+            />
           </p>
         )}
       </div>
-      <ProposalContent
-        item={item}
-        editing={state.mode === "edit"}
-        draft={state.draft}
-        activeFlag={state.activeFlag}
-        onSelectFlag={state.setActiveFlag}
-        onFieldChange={(key, value) =>
-          state.setDraft((prev) => ({ ...prev, fields: { ...prev.fields, [key]: value } }))
-        }
-        onTextChange={(value) => state.setDraft((prev) => ({ ...prev, text: value }))}
-      />
-      {state.activeFlag && (
-        <AgentNoteCard flag={state.activeFlag} onClose={() => state.setActiveFlag(null)} />
-      )}
-    </motion.div>
+    </li>
   );
 }
 
-function DetailPane({ state, reasons }: { state: ReviewState; reasons: readonly string[] }) {
+function StepsView({
+  steps,
+  activeFlag,
+  labels,
+  onSelectFlag,
+}: {
+  steps: readonly ReviewStep[];
+  activeFlag: ReviewFlaggedSpan | null;
+  labels: ReviewCenterLabels;
+  onSelectFlag: (flag: ReviewFlaggedSpan) => void;
+}) {
   return (
-    <div className={rvcDetailPane}>
-      <AnimatePresence mode="wait" initial={false}>
-        {state.current ? (
-          <ActiveDetail state={state} item={state.current} />
-        ) : (
-          <EmptyCaughtUp key="empty" reviewed={state.reviewedCount} total={state.totalCount} />
-        )}
-      </AnimatePresence>
-      <ReviewFooter
-        mode={state.mode}
-        disabled={!state.current}
-        canEdit={Boolean(state.current && canEditItem(state.current))}
-        reasons={reasons}
-        onApprove={state.approve}
-        onEdit={state.edit}
-        onSave={state.save}
-        onOpenReject={() => state.setMode("reject")}
-        onReject={state.reject}
-        onSkip={state.skip}
-        onCancel={() => state.setMode("view")}
-      />
-    </div>
+    <ol className="m-0 flex list-none flex-col gap-2 p-0">
+      {steps.map((step, index) => (
+        <StepRow
+          key={step.title}
+          step={step}
+          index={index}
+          activeFlag={activeFlag}
+          labels={labels}
+          onSelectFlag={onSelectFlag}
+        />
+      ))}
+    </ol>
   );
 }
-
-const CUSTOM_KEYS = new Set([
-  "ref",
-  "items",
-  "title",
-  "reviewed",
-  "total",
-  "sla",
-  "now",
-  "lowConfidence",
-  "reasons",
-  "order",
-  "filter",
-  "defaultFilter",
-  "searchable",
-  "surface",
-  "onFilterChange",
-  "onDecide",
-  "onUndo",
-  "onSkip",
-  "className",
-]);
-
-function filterSectionProps(props: ReviewCenterProps) {
-  const rest: Record<string, unknown> = Object.create(null);
-  for (const [key, value] of Object.entries(props)) {
-    if (!CUSTOM_KEYS.has(key)) rest[key] = value;
-  }
+function nativeDivProps<TSource>(props: Omit<ReviewCenterProps<TSource>, "ref">) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    items: _items,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    reviewed: _reviewed,
+    total: _total,
+    sla: _sla,
+    now: _now,
+    lowConfidence: _lowConfidence,
+    reasons: _reasons,
+    order: _order,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    selectedId: _selectedId,
+    defaultSelectedId: _defaultSelectedId,
+    search: _search,
+    defaultSearch: _defaultSearch,
+    searchable: _searchable,
+    surface: _surface,
+    formatDate: _formatDate,
+    labels: _labels,
+    onFilterChange: _onFilterChange,
+    onSelectedIdChange: _onSelectedIdChange,
+    onSearchChange: _onSearchChange,
+    onDecide: _onDecide,
+    onUndo: _onUndo,
+    onSkip: _onSkip,
+    className: _className,
+    ...rest
+  } = props;
   return rest;
 }
 
-function statusAnnouncement(state: ReviewState) {
-  if (!state.last) return "";
-  return `${state.last.decision === "approve" ? "已批准" : "已拒绝"}，当前待审 ${state.pending.length} 项`;
+interface WorkspaceBodyProps {
+  props: ReviewCenterBaseProps;
+  state: ReviewState;
+  now: number;
+  sla: number;
+  reasons: readonly string[];
+  labels: ReviewCenterLabels;
+  formatDate: (createdAt: number, now: number) => string;
 }
 
-function resolveMeta(restProps: ReviewCenterProps) {
-  return {
-    sla: restProps.sla ?? 1_800_000,
-    reasons: restProps.reasons ?? DEFAULT_REASONS,
-    title: restProps.title ?? "审阅中心",
-  };
-}
-
-export function ReviewCenter({ ref, ...restProps }: ReviewCenterProps) {
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const state = useReviewState(restProps, ref);
-  const now = useClock(restProps.now);
-  const meta = resolveMeta(restProps);
-  const oldest = oldestInfo(state.pending, now, meta.sla);
-  useWorkspaceShortcuts(rootRef, state, meta.reasons);
-  const sectionProps = filterSectionProps(restProps);
-
+function ReviewWorkspaceBody({
+  props,
+  state,
+  status,
+  now,
+  sla,
+  reasons,
+  labels,
+  formatDate,
+}: WorkspaceBodyProps & { status: "loading" | "empty" | "error" | "success" }) {
   return (
-    <div
-      {...sectionProps}
-      ref={rootRef}
-      data-slot="review-center"
-      data-surface={restProps.surface ?? "clean"}
-      className={cn(rvcRoot, restProps.className)}
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={5}
+      className="min-h-64 p-6"
     >
-      <ReviewHeader
-        title={meta.title}
-        reviewedCount={state.reviewedCount}
-        totalCount={state.totalCount}
-        oldestAge={oldest.age}
-        oldestTone={oldest.tone}
-        last={state.last}
-        onUndo={state.undo}
-      />
-      <div className={rvcLayout}>
+      <div data-slot="review-center-layout" className={rvcLayout}>
         <ReviewQueue
           items={state.visible}
           selectedId={state.current?.id ?? null}
           skippedIds={state.skippedIds}
           filter={state.filter}
           counts={state.counts}
-          searchable={Boolean(restProps.searchable)}
+          searchable={Boolean(props.searchable)}
           search={state.search}
           now={now}
-          sla={meta.sla}
+          sla={sla}
+          labels={labels}
+          formatDate={formatDate}
           onFilterChange={state.setFilter}
           onSearchChange={state.setSearch}
           onSelect={state.select}
         />
-        <DetailPane state={state} reasons={meta.reasons} />
+        <DetailPane
+          state={state}
+          reasons={reasons}
+          labels={labels}
+          canDecide={Boolean(props.onDecide)}
+          canSkip={Boolean(props.onSkip)}
+        />
       </div>
+    </DataState>
+  );
+}
+
+function useReviewView<TSource>(props: ReviewCenterProps<TSource>) {
+  const { ref, ...restProps } = props;
+  const adapted = useAdaptedData(restProps);
+  const items = adapted ?? restProps.items ?? [];
+  const status = resolveDataStatus(restProps.status, items.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_REVIEW_CENTER_LABELS, ...restProps.labels }),
+    [restProps.labels],
+  );
+  const formatDate = useMemo(
+    () =>
+      restProps.formatDate ??
+      ((createdAt: number, nowMs: number) => formatWaitAge(createdAt, nowMs, labels.justNow)),
+    [restProps.formatDate, labels.justNow],
+  );
+  const state = useReviewState(items, restProps, ref);
+  const now = useClock(restProps.now);
+  const sla = restProps.sla ?? 1_800_000;
+  const reasons = restProps.reasons ?? labels.defaultReasons;
+  const oldest = oldestInfo(state.pending, now, sla, formatDate);
+  return { restProps, status, labels, formatDate, state, now, sla, reasons, oldest };
+}
+
+export function ReviewCenter<TSource = ReviewCenterData>(props: ReviewCenterProps<TSource>) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const v = useReviewView(props);
+  useWorkspaceShortcuts(rootRef, v.state, v.reasons, Boolean(v.restProps.onDecide));
+
+  return (
+    <div
+      {...nativeDivProps(v.restProps)}
+      ref={rootRef}
+      aria-busy={v.status === "loading" || undefined}
+      data-slot="review-center"
+      data-surface={v.restProps.surface ?? "clean"}
+      data-status={v.status}
+      className={cn(rvcRoot, v.restProps.className)}
+    >
+      <ReviewHeader
+        title={v.restProps.title ?? v.labels.title}
+        reviewedCount={v.state.reviewedCount}
+        totalCount={v.state.totalCount}
+        oldestAge={v.oldest.age}
+        oldestTone={v.oldest.tone}
+        last={v.state.last}
+        labels={v.labels}
+        showProgress={v.status === "success"}
+        onUndo={v.restProps.onUndo ? v.state.undo : undefined}
+      />
+      <ReviewWorkspaceBody
+        props={v.restProps}
+        state={v.state}
+        status={v.status}
+        now={v.now}
+        sla={v.sla}
+        reasons={v.reasons}
+        labels={v.labels}
+        formatDate={v.formatDate}
+      />
       <output className="sr-only" aria-live="polite" aria-atomic="true">
-        {statusAnnouncement(state)}
+        {v.state.last
+          ? v.labels.announcedDecision(v.state.last.decision, v.state.pending.length)
+          : ""}
       </output>
     </div>
   );

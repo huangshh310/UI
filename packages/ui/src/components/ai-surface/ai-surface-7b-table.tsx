@@ -75,18 +75,20 @@ const SurfaceTableRows = ({
   node,
   nodeId,
   clickable,
+  emptyLabel,
   onTriggerAction,
 }: {
   node: SurfaceTableNode;
   nodeId: string;
   clickable: boolean;
+  emptyLabel: string;
   onTriggerAction: SurfaceRendererProps["onTriggerAction"];
 }) => {
   if (node.rows.length === 0) {
     return (
       <tr>
         <td colSpan={node.columns.length} className="px-3.5 py-6 text-center text-muted-foreground">
-          {node.emptyMessage ?? "暂无数据"}
+          {node.emptyMessage ?? emptyLabel}
         </td>
       </tr>
     );
@@ -111,10 +113,19 @@ const SurfaceTableRows = ({
   );
 };
 
+const TableHeading = ({ title, description }: { title?: string; description?: string }) =>
+  title ? (
+    <div className="px-3 pt-2 pb-1.5">
+      <p className="m-0 text-xs font-semibold text-foreground">{title}</p>
+      {description && <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{description}</p>}
+    </div>
+  ) : null;
+
 export const SurfaceTableView = ({
   node,
   nodeId,
   disabled,
+  labels,
   onTriggerAction,
 }: SurfaceRendererProps) => {
   if (node.kind !== "table") return null;
@@ -125,14 +136,7 @@ export const SurfaceTableView = ({
       data-node-id={nodeId}
       className="overflow-hidden rounded-xl bg-muted/45 p-1"
     >
-      {node.title && (
-        <div className="px-3 pt-2 pb-1.5">
-          <p className="m-0 text-xs font-semibold text-foreground">{node.title}</p>
-          {node.description && (
-            <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{node.description}</p>
-          )}
-        </div>
-      )}
+      <TableHeading title={node.title} description={node.description} />
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs">
           <thead>
@@ -152,6 +156,7 @@ export const SurfaceTableView = ({
               node={node}
               nodeId={nodeId}
               clickable={clickable}
+              emptyLabel={labels?.emptyTable ?? "暂无数据"}
               onTriggerAction={onTriggerAction}
             />
           </tbody>

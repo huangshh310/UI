@@ -4,16 +4,18 @@
  * 示例：AiReasoning 极简无框内联披露形态（inline），无缝贴合 C 端对话正文上方。
  */
 import { AiReasoning } from "@matt-ui/motion";
+import { KYOTO_TRIP_STEPS } from "./data";
 
 export default function AiReasoningInlineDemo() {
   return (
     <div className="flex w-full max-w-xl flex-col gap-3 rounded-2xl border border-solid border-border/80 bg-card p-5 shadow-xs dark:border-white/10">
       <AiReasoning
+        data={KYOTO_TRIP_STEPS}
         variant="inline"
-        status="completed"
+        phase="completed"
         title="已完成深度思考"
-        durationLabel="2.1s"
-        tokensLabel="312 tok"
+        duration="2.1s"
+        tokens="312 tok"
         defaultExpanded
       />
       <p className="m-0 text-[14.5px] leading-[1.78] text-foreground/90">

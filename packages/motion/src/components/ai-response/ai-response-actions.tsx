@@ -2,44 +2,43 @@
 
 /**
  * AiResponse 底部操作按钮栏：复制回复、重新生成与赞踩反馈按钮。
+ * 重新生成与反馈只在提供回调时渲染；投票状态由根组件统一管理（受控 / 非受控）。
  */
 import { cn } from "@matt-ui/utils";
 import { Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { copyTextToClipboard } from "./ai-response-safe.js";
+import type { AiResponseFeedback, AiResponseLabels } from "./ai-response.types.js";
 import { AI_RESPONSE_ACTION_BTN } from "./ai-response.variants.js";
+
+const VOTED_CLASS =
+  "border-border/70 bg-secondary text-foreground dark:border-white/10 dark:bg-white/12";
 
 const FeedbackButtons = ({
   vote,
+  labels,
   onVote,
 }: {
-  vote: "up" | "down" | null;
-  onVote: (next: "up" | "down") => void;
+  vote: AiResponseFeedback | null;
+  labels: AiResponseLabels;
+  onVote: (next: AiResponseFeedback) => void;
 }) => (
   <>
     <button
       type="button"
       onClick={() => onVote("up")}
-      aria-label="有帮助"
+      aria-label={labels.feedbackUp}
       aria-pressed={vote === "up"}
-      className={cn(
-        AI_RESPONSE_ACTION_BTN,
-        vote === "up" &&
-          "border-border/70 bg-secondary text-foreground dark:border-white/10 dark:bg-white/12",
-      )}
+      className={cn(AI_RESPONSE_ACTION_BTN, vote === "up" && VOTED_CLASS)}
     >
       <ThumbsUp className="size-3.5" />
     </button>
     <button
       type="button"
       onClick={() => onVote("down")}
-      aria-label="需改进"
+      aria-label={labels.feedbackDown}
       aria-pressed={vote === "down"}
-      className={cn(
-        AI_RESPONSE_ACTION_BTN,
-        vote === "down" &&
-          "border-border/70 bg-secondary text-foreground dark:border-white/10 dark:bg-white/12",
-      )}
+      className={cn(AI_RESPONSE_ACTION_BTN, vote === "down" && VOTED_CLASS)}
     >
       <ThumbsDown className="size-3.5" />
     </button>
@@ -66,23 +65,70 @@ const useCopyFeedbackTimer = () => {
   return { copied, flashCopied };
 };
 
+export const MarkdownCodeBlock = ({
+  lang,
+  code,
+  copyLabel,
+}: {
+  lang: string;
+  code: string;
+  copyLabel: string;
+}) => {
+  const { copied, flashCopied } = useCopyFeedbackTimer();
+  const handleCopy = async () => {
+    const ok = await copyTextToClipboard(code);
+    if (ok) flashCopied();
+  };
+  return (
+    <div className="my-3.5 overflow-hidden rounded-xl border border-solid border-border/80 bg-muted/35 dark:border-white/10 dark:bg-black/30">
+      <div className="flex items-center justify-between border-b border-solid border-border/70 bg-muted/45 px-3.5 py-1.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+        <span className="font-mono text-[11px] font-medium text-muted-foreground">
+          {lang || "code"}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={copyLabel}
+          className={cn(AI_RESPONSE_ACTION_BTN, "size-6 rounded-md border-0")}
+        >
+          {copied ? (
+            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <Copy className="size-3.5" />
+          )}
+        </button>
+      </div>
+      <pre
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="m-0 overflow-x-auto px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+};
+
 interface ResponseActionBarProps {
   content: string;
+  labels: AiResponseLabels;
+  feedback: AiResponseFeedback | null;
+  onFeedbackChange?: (type: AiResponseFeedback) => void;
   onRegenerate?: () => void;
-  onFeedback?: (type: "up" | "down") => void;
   onCopy?: (content: string) => void;
   className?: string;
 }
 
 export const ResponseActionBar = ({
   content,
+  labels,
+  feedback,
+  onFeedbackChange,
   onRegenerate,
-  onFeedback,
   onCopy,
   className,
 }: ResponseActionBarProps) => {
   const { copied, flashCopied } = useCopyFeedbackTimer();
-  const [vote, setVote] = useState<"up" | "down" | null>(null);
 
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(content);
@@ -91,17 +137,12 @@ export const ResponseActionBar = ({
     onCopy?.(content);
   };
 
-  const handleVote = (next: "up" | "down") => {
-    setVote(next);
-    onFeedback?.(next);
-  };
-
   return (
-    <div className={cn("mt-3 flex items-center gap-1", className)}>
+    <div data-slot="ai-response-actions" className={cn("mt-3 flex items-center gap-1", className)}>
       <button
         type="button"
         onClick={handleCopy}
-        aria-label="复制回复内容"
+        aria-label={labels.copy}
         className={AI_RESPONSE_ACTION_BTN}
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -110,13 +151,15 @@ export const ResponseActionBar = ({
         <button
           type="button"
           onClick={onRegenerate}
-          aria-label="重新生成"
+          aria-label={labels.regenerate}
           className={AI_RESPONSE_ACTION_BTN}
         >
           <RotateCcw className="size-3.5" />
         </button>
       )}
-      {onFeedback && <FeedbackButtons vote={vote} onVote={handleVote} />}
+      {onFeedbackChange && (
+        <FeedbackButtons vote={feedback} labels={labels} onVote={onFeedbackChange} />
+      )}
     </div>
   );
 };

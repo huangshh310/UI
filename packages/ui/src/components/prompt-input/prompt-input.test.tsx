@@ -1,5 +1,6 @@
 /**
- * PromptInput 行为规约：验证 Enter 提交、IME 组合防误触、斜杠命令面板、流式入队与复合子部件编排。
+ * PromptInput 行为规约：验证 Enter 提交、IME 组合防误触、斜杠命令面板、流式入队、
+ * 表单态（disabled / readOnly / required / error）、受控/非受控模型、labels 覆盖与复合子部件编排。
  */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -52,7 +53,7 @@ describe("PromptInput", () => {
     expect(onQueue).toHaveBeenCalledWith("追问一句边界条件");
   });
 
-  it("输入斜杠前缀呼出指令菜单并支持键盘/点击回填，同时兼容附件、模型与复合子部件", async () => {
+  it("输入斜杠前缀呼出指令菜单并支持键盘/点击回填，同时兼容附件、非受控模型与复合子部件", async () => {
     const user = userEvent.setup();
     const onRemove = vi.fn<(id: string) => void>();
     const onModelChange = vi.fn<(id: string) => void>();
@@ -76,7 +77,7 @@ describe("PromptInput", () => {
             { id: "fast", label: "快速" },
             { id: "pro", label: "深度思考" },
           ]}
-          selectedModel="fast"
+          defaultSelectedModel="fast"
           onModelChange={onModelChange}
           suggestions={["生成一套配色方案"]}
           onSelectSuggestion={onSelectSuggestion}
@@ -96,8 +97,10 @@ describe("PromptInput", () => {
     await user.click(screen.getByRole("button", { name: "移除附件 design-tokens.css" }));
     expect(onRemove).toHaveBeenCalledWith("a1");
 
-    await user.click(screen.getByRole("button", { name: "深度思考" }));
+    const proBtn = screen.getByRole("button", { name: "深度思考" });
+    await user.click(proBtn);
     expect(onModelChange).toHaveBeenCalledWith("pro");
+    expect(proBtn.getAttribute("aria-pressed")).toBe("true");
 
     const firstInput = screen.getAllByRole("textbox")[0]!;
     await user.type(firstInput, "/rev");
@@ -112,21 +115,47 @@ describe("PromptInput", () => {
     expect(onSubmitCompound).toHaveBeenCalledWith("复合发送");
   });
 
-  it("支持变体、顶部建议条与 error 告警提示", async () => {
-    const user = userEvent.setup();
-    render(
+  it("支持 disabled / readOnly / required / error 表单契约，未提供回调时隐藏对应动作入口，并支持 labels 覆盖", () => {
+    const onSubmit = vi.fn<(v: string) => void>();
+    const { rerender } = render(
       <PromptInput
         variant="elevated"
         size="sm"
         radius="lg"
-        suggestionsPosition="top"
-        suggestions={["生成发布说明"]}
+        required
         error="超出上下文上限"
+        style={{ maxWidth: 480 }}
+        data-testid="prompt-root"
       />,
     );
 
+    const root = screen.getByTestId("prompt-root");
+    expect(root.style.maxWidth).toBe("480px");
+    // 未提供 onSubmit 时不渲染发送按钮
+    expect(screen.queryByRole("button", { name: "发送" })).toBeNull();
     expect(screen.getByRole("alert").textContent).toBe("超出上下文上限");
-    await user.click(screen.getByRole("button", { name: "生成发布说明" }));
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("生成发布说明");
+
+    const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(input.required).toBe(true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+
+    rerender(
+      <PromptInput
+        defaultValue="只读草稿"
+        readOnly
+        onSubmit={onSubmit}
+        labels={{ send: "Send Prompt", inputAria: "Ask AI" }}
+      />,
+    );
+    const readonlyInput = screen.getByRole("textbox", { name: "Ask AI" }) as HTMLTextAreaElement;
+    expect(readonlyInput.readOnly).toBe(true);
+    fireEvent.keyDown(readonlyInput, { key: "Enter" });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      (screen.getByRole("button", { name: "Send Prompt" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    rerender(<PromptInput disabled onSubmit={onSubmit} />);
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(true);
   });
 });

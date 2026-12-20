@@ -17,6 +17,7 @@ import { Badge } from "../badge/index.js";
 import { Combobox, type ComboboxOption } from "../combobox/index.js";
 import { DataTable, type DataTableColumn } from "../data-table/index.js";
 import { Progress } from "../progress/index.js";
+import { useAgentSurfaceLabels } from "./ai-surface-agent-0-labels.js";
 
 const hasSortableColumns = (cols: SurfaceTableColumn[]) =>
   cols.some((col) => Boolean(col.sortable));
@@ -67,10 +68,12 @@ export const AgentDataTableView = ({
   node,
   nodeId,
   disabled,
+  readOnly,
   onTriggerAction,
 }: SurfaceRendererProps) => {
   if (node.kind !== "table") return null;
   const actionId = node.rowActionId;
+  const locked = disabled || Boolean(readOnly);
   return (
     <div data-slot="agent-surface-data-table" data-node-id={nodeId}>
       <DataTable
@@ -83,7 +86,7 @@ export const AgentDataTableView = ({
         selectable={node.selectable}
         emptyMessage={node.emptyMessage}
         onRowClick={
-          !disabled && actionId
+          !locked && actionId
             ? (row) => onTriggerAction(actionId, nodeId, undefined, row)
             : undefined
         }
@@ -118,25 +121,27 @@ const resolveComboboxMeta = (node: SurfaceControlNode, p: SurfaceRendererProps) 
     hint: node.description ?? p.propertySchema?.description,
     error: p.errors[field],
     required: Boolean(node.required || p.schema?.required?.includes(field)),
-    locked: p.disabled || Boolean(node.readOnly),
+    readOnly: Boolean(p.readOnly || node.readOnly),
     value: resolveComboboxValue(p.data[field]),
   };
 };
 
 export const AgentComboboxControl = (p: SurfaceRendererProps) => {
+  const labels = useAgentSurfaceLabels();
   if (p.node.kind !== "control") return null;
   const m = resolveComboboxMeta(p.node, p);
   return (
     <div data-slot="agent-surface-combobox" data-node-id={p.nodeId}>
       <Combobox
         label={m.label}
-        placeholder={p.node.placeholder ?? "搜索并选择"}
+        placeholder={p.node.placeholder ?? labels.comboboxPlaceholder}
         options={toComboboxOptions(p.propertySchema)}
         value={m.value}
         hint={m.hint}
         error={m.error}
         required={m.required}
-        disabled={m.locked}
+        disabled={p.disabled}
+        readOnly={m.readOnly}
         showSearchIcon
         onValueChange={(val) => p.onValueChange(m.field, val ?? "")}
       />

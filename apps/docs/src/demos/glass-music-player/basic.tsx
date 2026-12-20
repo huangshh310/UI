@@ -3,4 +3,6 @@
  */
 import { GlassMusicPlayer } from "@matt-ui/ui/catalog";
 
-export const GlassMusicPlayerBasic = () => <GlassMusicPlayer fit />;
+const GlassMusicPlayerBasic = () => <GlassMusicPlayer fit />;
+
+export default GlassMusicPlayerBasic;

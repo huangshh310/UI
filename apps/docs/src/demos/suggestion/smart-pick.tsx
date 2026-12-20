@@ -7,33 +7,7 @@
 import { Suggestions, type SuggestionItem } from "@matt-ui/ui";
 import { Check, Undo2 } from "lucide-react";
 import { useState } from "react";
-
-const RECOMMENDATIONS: SuggestionItem[] = [
-  {
-    id: "incremental",
-    category: "推荐",
-    label: "增量同步",
-    description: "只传输差异块，峰值带宽预计下降 62%，改动集中在同步服务。",
-    badge: "强信号 3/3",
-    prompt: "采用增量同步方案，先给出差异块协议与回滚步骤。",
-  },
-  {
-    id: "batch",
-    category: "推荐",
-    label: "批量合并",
-    description: "把 5 分钟窗口内的写入合并，吞吐提升 28%，延迟略微上升。",
-    badge: "信号 2/3",
-    prompt: "评估批量合并方案的延迟代价与补偿策略。",
-  },
-  {
-    id: "mirror",
-    category: "推荐",
-    label: "区域镜像",
-    description: "按区域就近写入，跨区延迟归零，存储成本翻倍。",
-    badge: "信号 1/3",
-    prompt: "对比区域镜像方案的存储成本与一致性风险。",
-  },
-];
+import { RECOMMENDATIONS } from "./data";
 
 const Receipt = ({ item, onUndo }: { item: SuggestionItem; onUndo: () => void }) => (
   <output className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-solid border-border bg-card/70 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
@@ -78,7 +52,7 @@ export default function SuggestionSmartPickDemo() {
           <Suggestions
             variant="cards"
             surface="default"
-            items={RECOMMENDATIONS}
+            data={RECOMMENDATIONS}
             showCategoryFilter={false}
             onSelect={(_prompt, item) => setAccepted(item ?? null)}
           />

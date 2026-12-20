@@ -1,19 +1,15 @@
 /**
  * Table 的文档数据。
  */
-import TableBasicDemo from "@/demos/table/basic";
-import TableDenseDemo from "@/demos/table/dense";
-import TableInteractiveRowsDemo from "@/demos/table/interactive-rows";
 import type { ComponentDoc } from "./registry.types";
 
 export const TABLE_DOC: ComponentDoc = {
   slug: "table",
   name: "Table",
   description:
-    "语义化数据表格基元：组合式 Table / TableHeader / TableBody / TableFooter / TableRow / TableHead / TableCell / TableCaption 八件套，自带可聚焦的横向滚动容器、紧凑/舒适密度与行悬停选中样式。",
+    "语义化数据表格基元：组合式 Table / TableHeader / TableBody / TableFooter / TableRow / TableHead / TableCell / TableCaption 八件套，自带可聚焦的横向滚动容器、紧凑/舒适密度与行悬停选中样式。行数据与空 / 加载 / 错误态由使用者在 TableBody 内组合（可用 DataState）；需要排序、分页与内置状态时使用 DataTable。",
   category: "display",
   registryName: "table",
-  dependencies: ["class-variance-authority"],
   usage: `import {
   Table,
   TableBody,
@@ -51,7 +47,6 @@ export function Demo() {
       description:
         "caption 补充表格说明、金额列右对齐 tabular-nums，footer 以加重分隔线承载合计行。",
       file: "table/basic.tsx",
-      Demo: TableBasicDemo,
     },
     {
       slug: "interactive-rows",
@@ -59,7 +54,14 @@ export function Demo() {
       description:
         '点击行通过 data-state="selected" 切换选中高亮，行内数量输入用 stopPropagation 隔离事件，行点击逻辑完全由使用方控制。',
       file: "table/interactive-rows.tsx",
-      Demo: TableInteractiveRowsDemo,
+    },
+    {
+      slug: "states",
+      name: "空、加载与错误态的归属",
+      description:
+        "Table 不内置数据状态：在 TableBody 内以跨列单元格包裹 DataState 呈现加载骨架、空态与带重试的错误态。",
+      file: "table/states.tsx",
+      directory: false,
     },
     {
       slug: "dense",
@@ -67,7 +69,6 @@ export function Demo() {
       description:
         'density="compact" 收紧行高与字号，状态徽章以内联语义色元素呈现，适合后台高密度列表场景。',
       file: "table/dense.tsx",
-      Demo: TableDenseDemo,
       directory: false,
     },
   ],
@@ -85,16 +86,16 @@ export function Demo() {
       description: "framed 带圆角边框容器，plain 仅保留行分隔线",
     },
     {
-      name: "interactive（TableRow）",
+      name: "interactive",
       type: "boolean",
       defaultValue: "false",
-      description: "标记可交互行：指针光标与悬停反馈，点击行为由使用方 onClick 决定",
+      description: "TableRow 属性：标记可交互行，指针光标与悬停反馈，点击行为由使用方 onClick 决定",
     },
     {
-      name: "className 等原生属性",
-      type: "ComponentProps<对应标签>",
+      name: "className",
+      type: "string",
       defaultValue: "—",
-      description: "每个 part 透传 ref 与全部原生 table/thead/tbody/tfoot/tr/th/td/caption 属性",
+      description: "每个 part 经 cn 合并类名，并透传 ref 与对应原生标签的全部属性",
     },
   ],
   accessibility: [

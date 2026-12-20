@@ -3,4 +3,6 @@
  */
 import { PaletteGenerator } from "@matt-ui/ui/catalog";
 
-export const PaletteGeneratorBasic = () => <PaletteGenerator fit />;
+const PaletteGeneratorBasic = () => <PaletteGenerator fit />;
+
+export default PaletteGeneratorBasic;

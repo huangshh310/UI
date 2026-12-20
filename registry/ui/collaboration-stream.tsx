@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import {
@@ -49,50 +58,116 @@ export interface StreamAgent {
   model?: string;
   avatar?: ReactNode;
 }
+
 export interface StreamAttachment {
   label: string;
   kind?: "file" | "folder" | "table" | "link" | "tool" | "image" | "code" | "document";
   preview?: ReactNode;
   meta?: string;
 }
+
 export interface StreamDetails {
   facts?: readonly { label: string; value: ReactNode }[];
   items?: readonly { label: string; detail?: string; icon?: ReactNode }[];
 }
+
 export interface StreamMessage {
   id: string;
   from: string;
   to: string;
   kind: "ask" | "reply" | "handoff" | "share" | "question" | "spawn";
   text: string;
-  at?: string;
+  at?: Date | string | number;
   replyTo?: string;
   typing?: boolean;
   attachments?: readonly StreamAttachment[];
   details?: StreamDetails;
 }
+
 export interface StreamSend {
   text: string;
   to: string[];
   replyTo?: string;
 }
-export interface CollaborationStreamProps extends Omit<ComponentProps<"div">, "children"> {
+
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface CollaborationStreamData {
   agents: readonly StreamAgent[];
   messages: readonly StreamMessage[];
-  task?: string;
-  live?: boolean;
-  selected?: string | null;
-  onSelectedChange?: (id: string | null) => void;
-  focusAgent?: string | null;
-  onFocusAgentChange?: (id: string | null) => void;
-  onSend?: (value: StreamSend) => void;
-  placeholder?: string;
-  logos?: Readonly<Record<string, ReactNode>>;
-  maxHeight?: number;
 }
+
+/** CollaborationStream 内部生成的全部文案；含变量的文案为函数 */
+export interface CollaborationStreamLabels extends DataStateLabels {
+  defaultTitle: string;
+  everyone: string;
+  self: string;
+  live: string;
+  handoffBadge: string;
+  awaitingReplyBadge: string;
+  replyButton: string;
+  replyToSenderAria: (sender: string) => string;
+  sentToPrefix: string;
+  viewOriginalMessage: string;
+  openAttachmentAria: (label: string) => string;
+  typingAria: string;
+  typingIndicator: string;
+  spawnedText: (from: string, to: string) => string;
+  sentToText: (from: string, to: string) => string;
+  unreadMessages: (count: number) => string;
+  composerAria: string;
+  composerPlaceholder: string;
+  replyPlaceholder: (sender: string) => string;
+  replyingPrefix: string;
+  cancelReplyAria: string;
+  sendingToPrefix: string;
+  sendingToEveryone: string;
+  mentionButtonAria: string;
+  mentionListboxAria: string;
+  sendAria: string;
+  closePreviewAria: string;
+  noPreviewContent: string;
+}
+
+export interface CollaborationStreamBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "title">, DataStatusProps {
+  /** 可选对话标题，用于构成区域无障碍名称 */
+  title?: string;
+  /** 可选任务名称，拼接在无障碍名称中 */
+  task?: string;
+  /** 是否开启实时流式模式 */
+  live?: boolean;
+  /** 受控选中消息 id */
+  selected?: string | null;
+  /** 非受控初始选中消息 id */
+  defaultSelected?: string | null;
+  /** 选中消息变化回调 */
+  onSelectedChange?: (id: string | null) => void;
+  /** 受控筛选参与者 id */
+  focusAgent?: string | null;
+  /** 非受控初始筛选参与者 id */
+  defaultFocusAgent?: string | null;
+  /** 筛选参与者变化回调 */
+  onFocusAgentChange?: (id: string | null) => void;
+  /** 发送消息回调；未提供时不渲染输入框 */
+  onSend?: (value: StreamSend) => void;
+  /** 输入框占位文本 */
+  placeholder?: string;
+  /** 按名称在正文中渲染品牌/工具图标 */
+  logos?: Readonly<Record<string, ReactNode>>;
+  /** 消息区域最大高度（像素） */
+  maxHeight?: number;
+  /** 覆盖消息时间的展示格式 */
+  formatDate?: (value: Date | string | number) => string;
+  /** 覆盖组件内部默认文案 */
+  labels?: Partial<CollaborationStreamLabels>;
+}
+
+export type CollaborationStreamProps<TSource = CollaborationStreamData> =
+  CollaborationStreamBaseProps & DataSourceProps<CollaborationStreamData, TSource>;
 type StreamComposerProps = {
   agents: readonly StreamAgent[];
   reply: StreamMessage | null;
+  labels: CollaborationStreamLabels;
   onCancel: () => void;
   onSend: (value: StreamSend) => void;
   placeholder: string;
@@ -129,6 +204,7 @@ function streamRecipients(
   for (const agent of mentioned) if (agent.id !== reply?.from) to.push(agent.id);
   return to;
 }
+
 function useStreamField(reply: StreamMessage | null) {
   const field = useRef<HTMLTextAreaElement>(null);
   const insertionEnd = useRef<number | null>(null);
@@ -161,6 +237,7 @@ function useStreamField(reply: StreamMessage | null) {
 
   return { field, text, setText, mention, setMention, pick, index, setIndex };
 }
+
 function useComposer(props: StreamComposerProps) {
   const { agents, reply, onCancel, onSend } = props;
   const draft = useStreamField(reply);
@@ -186,7 +263,9 @@ function useComposer(props: StreamComposerProps) {
 
   return { ...props, ...draft, choices, selected, open, body, to, listId, send };
 }
+
 type Draft = ReturnType<typeof useComposer>;
+
 function navigateMentions(event: KeyboardEvent<HTMLTextAreaElement>, state: Draft) {
   const { choices, selected, setIndex, pick, setMention } = state;
   const key = event.key;
@@ -204,9 +283,10 @@ function navigateMentions(event: KeyboardEvent<HTMLTextAreaElement>, state: Draf
 
   return false;
 }
+
 function StreamEditor({ state }: { state: Draft }) {
-  const { reply, agents, field, open, selected, listId, text } = state;
-  const replyName = reply && streamAgentName(agents, reply.from);
+  const { reply, agents, field, open, selected, listId, text, labels } = state;
+  const replyName = reply ? streamAgentName(agents, reply.from, labels) : "";
   return (
     <div className="relative mx-1 grid min-h-10 text-[13px] leading-5">
       <div
@@ -218,12 +298,12 @@ function StreamEditor({ state }: { state: Draft }) {
         {"\u200b"}
       </div>
       <textarea
-        aria-label="消息"
+        aria-label={labels.composerAria}
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${selected}` : undefined}
         aria-autocomplete="list"
         ref={field}
-        placeholder={reply ? `回复${replyName}…` : state.placeholder}
+        placeholder={reply ? labels.replyPlaceholder(replyName) : state.placeholder}
         rows={2}
         dir="auto"
         value={text}
@@ -248,19 +328,20 @@ function StreamEditor({ state }: { state: Draft }) {
     </div>
   );
 }
+
 function ReplyContext({ state }: { state: Draft }) {
-  const { reply, agents, onCancel, field } = state;
+  const { reply, agents, labels, onCancel, field } = state;
   if (!reply) return null;
-  const replyName = streamAgentName(agents, reply.from);
+  const replyName = streamAgentName(agents, reply.from, labels);
   return (
     <div className="rounded-lg bg-muted px-2 py-1 text-xs leading-[18px] text-muted-foreground">
       <div className="flex items-center gap-1">
-        <span className="shrink-0">回复</span>
+        <span className="shrink-0">{labels.replyingPrefix}</span>
         <StreamMark agents={agents} id={reply.from} size={10} />
         <span className="truncate text-foreground">{replyName}</span>
         <button
           type="button"
-          aria-label="取消回复"
+          aria-label={labels.cancelReplyAria}
           className={cn(
             streamButton,
             "-my-0.5 -mr-1 ml-auto size-6 shrink-0 justify-center rounded-md hover:bg-background hover:text-foreground",
@@ -277,30 +358,32 @@ function ReplyContext({ state }: { state: Draft }) {
     </div>
   );
 }
+
 function StreamRecipients({ state }: { state: Draft }) {
-  const { to, agents } = state;
+  const { to, agents, labels } = state;
   return (
     <div
       className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap"
       aria-live="polite"
     >
-      {to.length ? "发送给" : "发送给所有人"}
+      {to.length ? labels.sendingToPrefix : labels.sendingToEveryone}
       {to.map((id) => (
         <span key={id} className="inline-flex min-w-0 items-center gap-1 text-foreground">
           <StreamMark agents={agents} id={id} size={10} />
-          <span className="truncate">{streamAgentName(agents, id)}</span>
+          <span className="truncate">{streamAgentName(agents, id, labels)}</span>
         </span>
       ))}
     </div>
   );
 }
+
 function StreamActions({ state }: { state: Draft }) {
-  const { agents, open, listId, setMention, setIndex, field, body, send } = state;
+  const { agents, open, listId, setMention, setIndex, field, body, send, labels } = state;
   return (
     <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
       <button
         type="button"
-        aria-label="提及智能体"
+        aria-label={labels.mentionButtonAria}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -321,7 +404,7 @@ function StreamActions({ state }: { state: Draft }) {
       <StreamRecipients state={state} />
       <button
         type="button"
-        aria-label="发送"
+        aria-label={labels.sendAria}
         className={cn(
           streamButton,
           "size-7 shrink-0 justify-center rounded-full bg-foreground text-background motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast) hover:bg-foreground/85 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground",
@@ -334,6 +417,7 @@ function StreamActions({ state }: { state: Draft }) {
     </div>
   );
 }
+
 function StreamComposer(props: StreamComposerProps) {
   const state = useComposer(props);
   const {
@@ -348,6 +432,7 @@ function StreamComposer(props: StreamComposerProps) {
     setMention,
     onCancel,
     field,
+    labels,
   } = state;
   return (
     <div
@@ -367,6 +452,7 @@ function StreamComposer(props: StreamComposerProps) {
           agents={agents}
           choices={choices}
           listId={listId}
+          listboxLabel={labels.mentionListboxAria}
           selected={selected}
           onHighlight={setIndex}
           onPick={pick}
@@ -473,6 +559,44 @@ function StreamDetail({ facts, items }: StreamDetails) {
     </div>
   );
 }
+const DEFAULT_COLLABORATION_STREAM_LABELS: CollaborationStreamLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "智能体对话",
+  everyone: "所有人",
+  self: "你",
+  live: "实时",
+  handoffBadge: "交接",
+  awaitingReplyBadge: "待你回复",
+  replyButton: "回复",
+  replyToSenderAria: (sender) => `回复${sender}`,
+  sentToPrefix: "发给",
+  viewOriginalMessage: "查看原消息",
+  openAttachmentAria: (label) => `打开 ${label}`,
+  typingAria: "正在输入",
+  typingIndicator: "正在输入…",
+  spawnedText: (from, to) => `${from} 启动了 ${to}`,
+  sentToText: (from, to) => `${from} 发给 ${to}`,
+  unreadMessages: (count) => `${count} 条新消息`,
+  composerAria: "消息",
+  composerPlaceholder: "给智能体发消息，输入 @ 提及成员",
+  replyPlaceholder: (sender) => `回复${sender}…`,
+  replyingPrefix: "回复",
+  cancelReplyAria: "取消回复",
+  sendingToPrefix: "发送给",
+  sendingToEveryone: "发送给所有人",
+  mentionButtonAria: "提及智能体",
+  mentionListboxAria: "提及智能体",
+  sendAria: "发送",
+  closePreviewAria: "关闭预览",
+  noPreviewContent: "暂无预览内容",
+};
+
+function defaultStreamFormatDate(value: Date | string | number): string {
+  if (typeof value === "string") return value;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(date);
+}
 interface LogProps {
   messages: readonly StreamMessage[];
   label: string;
@@ -482,6 +606,7 @@ interface LogProps {
   active: string | null;
   events: Omit<StreamEvents, "jump">;
 }
+
 function useStreamScroll(props: LogProps, ref: RefObject<HTMLDivElement | null>) {
   const follow = useRef(true);
   const [seen, setSeen] = useState<string>();
@@ -508,6 +633,7 @@ function useStreamScroll(props: LogProps, ref: RefObject<HTMLDivElement | null>)
     : 0;
   return { unread, above, measure, bottom };
 }
+
 function revealStreamRow(el: HTMLElement, row: HTMLElement) {
   const viewport = el.getBoundingClientRect();
   const box = row.getBoundingClientRect();
@@ -517,6 +643,7 @@ function revealStreamRow(el: HTMLElement, row: HTMLElement) {
     el.scrollTop += Math.min(end - viewport.bottom + 16, box.top - viewport.top - 8);
   else if (box.top < viewport.top + 12) el.scrollTop += box.top - viewport.top - 12;
 }
+
 function useStreamNavigation(
   props: LogProps,
   ref: RefObject<HTMLDivElement | null>,
@@ -541,6 +668,7 @@ function useStreamNavigation(
   }, [ref, positions, selected]);
   return { positions, current, setFocus, jump };
 }
+
 function navigateLog(
   e: KeyboardEvent<HTMLDivElement>,
   props: LogProps,
@@ -564,6 +692,7 @@ function navigateLog(
   e.preventDefault();
   jump(props.messages[keys[e.key]!]!.id);
 }
+
 function renderMessages(props: LogProps, nav: ReturnType<typeof useStreamNavigation>) {
   const { messages, active, selected } = props;
   const events = { ...props.events, jump: nav.jump };
@@ -588,6 +717,7 @@ function renderMessages(props: LogProps, nav: ReturnType<typeof useStreamNavigat
     );
   });
 }
+
 function StreamLog(props: LogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const scroll = useStreamScroll(props, ref);
@@ -630,7 +760,7 @@ function StreamLog(props: LogProps) {
           )}
         >
           <ArrowDown aria-hidden size={13} />
-          {scroll.unread} 条新消息
+          {props.events.labels.unreadMessages(scroll.unread)}
         </button>
       )}
     </div>
@@ -645,9 +775,13 @@ const ink = [
   "text-success",
   "text-destructive",
 ];
-function streamAgentName(agents: readonly StreamAgent[], id: string) {
-  if (id === "you") return "你";
-  if (id === "all") return "所有人";
+function streamAgentName(
+  agents: readonly StreamAgent[],
+  id: string,
+  labels?: Pick<CollaborationStreamLabels, "self" | "everyone">,
+) {
+  if (id === "you") return labels?.self ?? "你";
+  if (id === "all") return labels?.everyone ?? "所有人";
   return agents.find((agent) => agent.id === id)?.name ?? id;
 }
 function StreamMark({
@@ -714,10 +848,12 @@ interface MentionProps {
   agents: readonly StreamAgent[];
   choices: readonly StreamAgent[];
   listId: string;
+  listboxLabel: string;
   selected: number;
   onHighlight: (index: number) => void;
   onPick: (agent: StreamAgent) => void;
 }
+
 function useMentionScroll(selected: number) {
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -731,7 +867,16 @@ function useMentionScroll(selected: number) {
 
   return list;
 }
-function StreamMentions({ agents, choices, listId, selected, onHighlight, onPick }: MentionProps) {
+
+function StreamMentions({
+  agents,
+  choices,
+  listId,
+  listboxLabel,
+  selected,
+  onHighlight,
+  onPick,
+}: MentionProps) {
   const list = useMentionScroll(selected);
   return (
     <div
@@ -739,8 +884,7 @@ function StreamMentions({ agents, choices, listId, selected, onHighlight, onPick
       id={listId}
       data-slot="stream-mentions"
       {...{ role: "listbox" }}
-      aria-label="提及智能体"
-
+      aria-label={listboxLabel}
       className="absolute bottom-[calc(100%-2px)] left-2 z-(--ui-z-overlay) m-0 flex max-h-48 w-[220px] max-w-[calc(100%-16px)] list-none flex-col gap-px overflow-y-auto overscroll-contain rounded-xl bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-border"
     >
       {choices.map((agent, index) => (
@@ -753,7 +897,7 @@ function StreamMentions({ agents, choices, listId, selected, onHighlight, onPick
           onMouseDown={(event) => event.preventDefault()}
           onMouseEnter={() => onHighlight(index)}
           onClick={() => onPick(agent)}
-          className="flex w-full appearance-none border-0 bg-transparent text-left font-sans text-inherit h-[30px] shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 text-[12.5px] aria-selected:bg-accent aria-selected:text-accent-foreground"
+          className="flex h-[30px] w-full shrink-0 cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left font-sans text-[12.5px] text-inherit aria-selected:bg-accent aria-selected:text-accent-foreground"
         >
           <StreamMark agents={agents} id={agent.id} size={14} />
           <span className="truncate">{agent.name}</span>
@@ -767,12 +911,16 @@ function StreamMentions({ agents, choices, listId, selected, onHighlight, onPick
     </div>
   );
 }
-interface StreamEvents extends Pick<CollaborationStreamProps, "agents" | "logos"> {
+interface StreamEvents extends Pick<CollaborationStreamBaseProps, "logos"> {
+  agents: readonly StreamAgent[];
+  labels: CollaborationStreamLabels;
+  formatDate: (value: Date | string | number) => string;
   pick: (id: string | null) => void;
   jump: (id: string) => void;
   reply?: (message: StreamMessage) => void;
   preview: (message: StreamMessage, file: StreamAttachment) => void;
 }
+
 interface MessageProps {
   index: number;
   events: StreamEvents;
@@ -782,48 +930,52 @@ interface MessageProps {
   selected: boolean;
   dimmed: boolean;
 }
+
 function MessageHeader({ message, events, current }: MessageProps) {
-  const sender = streamAgentName(events.agents, message.from);
+  const { labels, formatDate } = events;
+  const sender = streamAgentName(events.agents, message.from, labels);
   const question = message.to === "you" && message.kind === "question";
+  const formattedAt = message.at !== undefined ? formatDate(message.at) : undefined;
   return (
     <div className="order-first flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
       <span className="truncate font-medium">{sender}</span>
       {message.kind === "handoff" && (
         <span className="rounded-sm bg-foreground/[.05] px-1.5 text-[11px] leading-[18px] text-muted-foreground">
-          交接
+          {labels.handoffBadge}
         </span>
       )}
       {question && (
         <span className="rounded-sm bg-warning/10 px-1.5 text-[11px] leading-[18px] text-warning">
-          待你回复
+          {labels.awaitingReplyBadge}
         </span>
       )}
       {question && events.reply && !message.typing && (
         <button
           type="button"
           tabIndex={current ? 0 : -1}
-          aria-label={`回复${sender}`}
+          aria-label={labels.replyToSenderAria(sender)}
           className={cn(
             streamButton,
             "rounded-sm px-1.5 text-[11px] leading-[18px] text-muted-foreground hover:bg-foreground/[.06]",
           )}
           onClick={() => events.reply?.(message)}
         >
-          回复
+          {labels.replyButton}
         </button>
       )}
-      {message.at && (
+      {formattedAt && (
         <span className="ml-auto pl-3 text-[12px] leading-4 text-muted-foreground tabular-nums">
-          {message.at}
+          {formattedAt}
         </span>
       )}
     </div>
   );
 }
+
 function MessageTarget({ message, events, quoted, current }: MessageProps) {
-  const { agents } = events;
-  const recipient = streamAgentName(agents, message.to);
-  const author = quoted && streamAgentName(agents, quoted.from);
+  const { agents, labels } = events;
+  const recipient = streamAgentName(agents, message.to, labels);
+  const author = quoted && streamAgentName(agents, quoted.from, labels);
   const tray = cn(
     streamTray,
     "order-first",
@@ -833,7 +985,7 @@ function MessageTarget({ message, events, quoted, current }: MessageProps) {
     <span className="flex max-w-full items-center gap-1.5 font-medium">
       {(!quoted || quoted.from === message.to) && (
         <>
-          <span className="font-normal">发给</span>
+          <span className="font-normal">{labels.sentToPrefix}</span>
           {message.to !== "all" && <StreamMark agents={agents} id={message.to} size={10} />}
           <bdi className="truncate">{recipient}</bdi>
         </>
@@ -854,12 +1006,13 @@ function MessageTarget({ message, events, quoted, current }: MessageProps) {
       className={cn(streamButton, tray, "hover:bg-foreground/[.075]")}
       onClick={() => events.jump(quoted.id)}
     >
-      <span className="sr-only">查看原消息</span>
+      <span className="sr-only">{labels.viewOriginalMessage}</span>
       {address}
       <span className="block max-w-full truncate text-[12px] leading-[17px]">{quoted.text}</span>
     </button>
   );
 }
+
 function MessageFiles({ message, events, current }: MessageProps) {
   if (!message.attachments?.length) return null;
   return (
@@ -869,7 +1022,7 @@ function MessageFiles({ message, events, current }: MessageProps) {
           key={i}
           type="button"
           tabIndex={current ? 0 : -1}
-          aria-label={`打开 ${item.label}`}
+          aria-label={events.labels.openAttachmentAria(item.label)}
           title={item.label}
           className={cn(
             streamButton,
@@ -887,12 +1040,15 @@ function MessageFiles({ message, events, current }: MessageProps) {
     </div>
   );
 }
+
 function StreamToggle({ props, label }: { props: MessageProps; label: string }) {
   const { message, current, selected, events } = props;
+  const { labels, formatDate } = events;
+  const formattedAt = message.at !== undefined ? formatDate(message.at) : undefined;
   return (
     <button
       type="button"
-      aria-label={[label, message.at, message.typing ? "正在输入" : message.text]
+      aria-label={[label, formattedAt, message.typing ? labels.typingAria : message.text]
         .filter(Boolean)
         .join("，")}
       tabIndex={current ? 0 : -1}
@@ -915,7 +1071,7 @@ function StreamToggle({ props, label }: { props: MessageProps; label: string }) 
           )}
         >
           {message.typing ? (
-            <span data-slot="stream-typing">正在输入…</span>
+            <span data-slot="stream-typing">{labels.typingIndicator}</span>
           ) : (
             <MessageText text={message.text} logos={events.logos} />
           )}
@@ -924,6 +1080,7 @@ function StreamToggle({ props, label }: { props: MessageProps; label: string }) 
     </button>
   );
 }
+
 function MessageBody(props: MessageProps & { label: string }) {
   const { message, events, selected } = props;
   const own = message.from === "you";
@@ -964,12 +1121,13 @@ function MessageBody(props: MessageProps & { label: string }) {
     </>
   );
 }
+
 function StreamRow(props: MessageProps) {
   const { message, events, dimmed, selected } = props;
   const spawn = message.kind === "spawn";
-  const from = streamAgentName(events.agents, message.from);
-  const to = streamAgentName(events.agents, message.to);
-  const label = `${from}${spawn ? " 启动了 " : " 发给 "}${to}`;
+  const from = streamAgentName(events.agents, message.from, events.labels);
+  const to = streamAgentName(events.agents, message.to, events.labels);
+  const label = spawn ? events.labels.spawnedText(from, to) : events.labels.sentToText(from, to);
   return (
     <article
       data-index={props.index}
@@ -996,10 +1154,19 @@ type StreamPreviewProps = {
   agents: readonly StreamAgent[];
   message?: StreamMessage;
   attachment: StreamAttachment | null;
+  labels: CollaborationStreamLabels;
+  formatDate: (value: Date | string | number) => string;
   onClose: () => void;
 };
 
-function StreamPreview({ agents, message, attachment, onClose }: StreamPreviewProps) {
+function StreamPreview({
+  agents,
+  message,
+  attachment,
+  labels,
+  formatDate,
+  onClose,
+}: StreamPreviewProps) {
   const container = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   return (
@@ -1022,9 +1189,11 @@ function StreamPreview({ agents, message, attachment, onClose }: StreamPreviewPr
                 agents={agents}
                 message={message}
                 attachment={attachment}
+                labels={labels}
+                formatDate={formatDate}
                 close={close}
               />
-              <FileContents attachment={attachment} />
+              <FileContents attachment={attachment} emptyLabel={labels.noPreviewContent} />
             </BaseDialog.Popup>
           </BaseDialog.Viewport>
         </BaseDialog.Portal>
@@ -1033,13 +1202,44 @@ function StreamPreview({ agents, message, attachment, onClose }: StreamPreviewPr
   );
 }
 
+function PreviewDescription({
+  agents,
+  message,
+  meta,
+  labels,
+  formatDate,
+}: {
+  agents: readonly StreamAgent[];
+  message?: StreamMessage;
+  meta?: string;
+  labels: CollaborationStreamLabels;
+  formatDate: (value: Date | string | number) => string;
+}) {
+  if (!message && !meta) return null;
+  const formattedAt = message?.at !== undefined ? formatDate(message.at) : undefined;
+  return (
+    <BaseDialog.Description className="m-0 truncate text-xs leading-4 text-muted-foreground">
+      {message && (
+        <>
+          <StreamMark agents={agents} id={message.from} size={10} />{" "}
+          {streamAgentName(agents, message.from, labels)}
+          {formattedAt && ` · ${formattedAt}`}
+        </>
+      )}
+      {message && meta && " · "}
+      {meta}
+    </BaseDialog.Description>
+  );
+}
+
 function PreviewHeading({
   agents,
   message,
   attachment,
+  labels,
+  formatDate,
   close,
 }: Omit<StreamPreviewProps, "onClose"> & { close: RefObject<HTMLButtonElement | null> }) {
-  const meta = attachment?.meta;
   return (
     <div className="flex shrink-0 items-center gap-2.5 py-3 pr-3 pl-3.5">
       <span className="inline-grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
@@ -1049,23 +1249,17 @@ function PreviewHeading({
         <BaseDialog.Title className="m-0 truncate text-[13px] leading-5 font-medium">
           {attachment?.label}
         </BaseDialog.Title>
-        {(message || meta) && (
-          <BaseDialog.Description className="m-0 truncate text-xs leading-4 text-muted-foreground">
-            {message && (
-              <>
-                <StreamMark agents={agents} id={message.from} size={10} />{" "}
-                {streamAgentName(agents, message.from)}
-                {message.at && ` · ${message.at}`}
-              </>
-            )}
-            {message && meta && " · "}
-            {meta}
-          </BaseDialog.Description>
-        )}
+        <PreviewDescription
+          agents={agents}
+          message={message}
+          meta={attachment?.meta}
+          labels={labels}
+          formatDate={formatDate}
+        />
       </div>
       <BaseDialog.Close
         ref={close}
-        aria-label="关闭预览"
+        aria-label={labels.closePreviewAria}
         className={cn(
           streamButton,
           "size-7 shrink-0 justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -1076,7 +1270,11 @@ function PreviewHeading({
     </div>
   );
 }
-function FileContents({ attachment }: Pick<StreamPreviewProps, "attachment">) {
+
+function FileContents({
+  attachment,
+  emptyLabel,
+}: Pick<StreamPreviewProps, "attachment"> & { emptyLabel: string }) {
   return (
     <div
       {...{ tabIndex: 0 }}
@@ -1086,7 +1284,7 @@ function FileContents({ attachment }: Pick<StreamPreviewProps, "attachment">) {
         <div className="whitespace-pre-wrap">{attachment.preview}</div>
       ) : (
         (attachment?.preview ?? (
-          <div className="py-6 text-center text-muted-foreground">暂无预览内容</div>
+          <div className="py-6 text-center text-muted-foreground">{emptyLabel}</div>
         ))
       )}
     </div>
@@ -1097,8 +1295,10 @@ interface StreamTabsProps {
   agents: readonly StreamAgent[];
   live: boolean;
   active: string | null;
+  labels: CollaborationStreamLabels;
   pick: (id: string | null) => void;
 }
+
 function useStreamEdges() {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState(0);
@@ -1119,6 +1319,7 @@ function useStreamEdges() {
   }, [measure]);
   return { ref, edges, measure };
 }
+
 function cycleTab(event: KeyboardEvent<HTMLButtonElement>, index: number, total: number) {
   const positions: Record<string, number> = {
     ArrowRight: (index + 1) % total,
@@ -1133,8 +1334,7 @@ function cycleTab(event: KeyboardEvent<HTMLButtonElement>, index: number, total:
   tab.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   tab.click();
 }
-const everyone = { id: "all", name: "所有人" },
-  self = { id: "you", name: "你" };
+
 function AgentFilter({
   agent,
   index,
@@ -1174,11 +1374,16 @@ function AgentFilter({
     </button>
   );
 }
+
 function StreamTabs(props: StreamTabsProps) {
   const { ref, edges, measure } = useStreamEdges();
-  const tabs = [everyone, self, ...props.agents];
+  const tabs: StreamAgent[] = [
+    { id: "all", name: props.labels.everyone },
+    { id: "you", name: props.labels.self },
+    ...props.agents,
+  ];
   return (
-    <div className="flex min-w-0 items-center gap-3 pb-1">
+    <div data-slot="stream-tabs" className="flex min-w-0 items-center gap-3 pb-1">
       <div
         ref={ref}
         onScroll={measure}
@@ -1203,17 +1408,52 @@ function StreamTabs(props: StreamTabsProps) {
       {props.live && (
         <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className="size-1.5 rounded-full bg-[oklch(from_var(--ui-info,var(--primary))_0.63_0.19_257)] motion-safe:animate-pulse" />
-          实时
+          {props.labels.live}
         </span>
       )}
     </div>
   );
 }
+const EMPTY_AGENTS: readonly StreamAgent[] = [];
+const EMPTY_MESSAGES: readonly StreamMessage[] = [];
+
+function nativeDivProps<TSource>(props: CollaborationStreamProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    task: _task,
+    live: _live,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    focusAgent: _focusAgent,
+    defaultFocusAgent: _defaultFocusAgent,
+    onFocusAgentChange: _onFocusAgentChange,
+    onSend: _onSend,
+    placeholder: _placeholder,
+    logos: _logos,
+    maxHeight: _maxHeight,
+    formatDate: _formatDate,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function useStreamChoice(
   controlled: string | null | undefined,
+  defaultValue: string | null | undefined,
   notify: ((id: string | null) => void) | undefined,
 ) {
-  const [internal, setInternal] = useState<string | null>(null);
+  const [internal, setInternal] = useState<string | null>(defaultValue ?? null);
   const value = controlled === undefined ? internal : controlled;
   function change(next: string | null) {
     if (next === value) return;
@@ -1222,10 +1462,23 @@ function useStreamChoice(
   }
   return [value, change] as const;
 }
-function useStreamSelection(props: CollaborationStreamProps) {
-  const [selected, select] = useStreamChoice(props.selected, props.onSelectedChange);
-  const [focus, setFocus] = useStreamChoice(props.focusAgent, props.onFocusAgentChange);
-  const active = focus === "you" || props.agents.some((a) => a.id === focus) ? focus : null;
+
+function useStreamSelection(
+  props: CollaborationStreamBaseProps,
+  agents: readonly StreamAgent[],
+  messages: readonly StreamMessage[],
+) {
+  const [selected, select] = useStreamChoice(
+    props.selected,
+    props.defaultSelected,
+    props.onSelectedChange,
+  );
+  const [focus, setFocus] = useStreamChoice(
+    props.focusAgent,
+    props.defaultFocusAgent,
+    props.onFocusAgentChange,
+  );
+  const active = focus === "you" || agents.some((a) => a.id === focus) ? focus : null;
   function pick(id: string | null) {
     setFocus(null);
     select(id);
@@ -1235,115 +1488,131 @@ function useStreamSelection(props: CollaborationStreamProps) {
     setFocus(id);
   }
   return {
-    selected: props.messages.some((m) => m.id === selected) ? selected : null,
+    selected: messages.some((m) => m.id === selected) ? selected : null,
     active,
     pick,
     filter,
   };
 }
-function useStreamOptions(props: CollaborationStreamProps) {
-  const {
-    agents,
-    messages,
-    task,
-    title = "智能体对话",
-    live = false,
-    maxHeight = 520,
-    placeholder = "给智能体发消息，输入 @ 提及成员",
-    onSend,
-    logos,
-    className,
-    selected,
-    onSelectedChange,
-    focusAgent,
-    onFocusAgentChange,
-    ...rest
-  } = props;
-  const selection = useStreamSelection({
-    agents,
-    messages,
-    selected,
-    onSelectedChange,
-    focusAgent,
-    onFocusAgentChange,
-  });
-  return {
-    agents,
-    messages,
-    task,
-    title,
-    live,
-    maxHeight,
-    placeholder,
-    onSend,
-    logos,
-    className,
-    rest,
-    selection,
-  };
-}
-function useStreamView(props: CollaborationStreamProps) {
-  const options = useStreamOptions(props);
-  const { agents, onSend, selection } = options;
+
+function useStreamView<TSource>(props: CollaborationStreamProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const agents = adapted?.agents ?? EMPTY_AGENTS;
+  const messages = adapted?.messages ?? EMPTY_MESSAGES;
+  const status = resolveDataStatus(props.status, !adapted || messages.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_COLLABORATION_STREAM_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const formatDate = props.formatDate ?? defaultStreamFormatDate;
+  const selection = useStreamSelection(props, agents, messages);
   const [reply, setReply] = useState<StreamMessage | null>(null);
   const [file, setFile] = useState<{ message: StreamMessage; attachment: StreamAttachment } | null>(
     null,
   );
-  const label = options.task ? `${options.title} · ${options.task}` : options.title;
+  const title = props.title ?? labels.defaultTitle;
+  const label = props.task ? `${title} · ${props.task}` : title;
   const events = {
     agents,
-    logos: options.logos,
+    labels,
+    formatDate,
+    logos: props.logos,
     pick: selection.pick,
-    reply: onSend ? setReply : undefined,
-    preview,
+    reply: props.onSend ? setReply : undefined,
+    preview: (message: StreamMessage, attachment: StreamAttachment) =>
+      setFile({ message, attachment }),
   };
-  const attachmentProps = {
+  return {
     agents,
-    message: file?.message,
-    attachment: file?.attachment ?? null,
-    onClose: () => setFile(null),
+    messages,
+    status,
+    labels,
+    formatDate,
+    selection,
+    reply,
+    setReply,
+    file,
+    setFile,
+    label,
+    events,
   };
-  function preview(message: StreamMessage, attachment: StreamAttachment) {
-    setFile({ message, attachment });
-  }
-  return { options, events, attachmentProps, label, reply, setReply };
 }
-export function CollaborationStream(props: CollaborationStreamProps) {
-  const { options, events, attachmentProps, label, reply, setReply } = useStreamView(props);
-  const { agents, messages, live, onSend, selection } = options;
+
+function StreamDataRegion({
+  props,
+  view,
+  live,
+}: {
+  props: CollaborationStreamBaseProps;
+  view: ReturnType<typeof useStreamView>;
+  live: boolean;
+}) {
+  return (
+    <DataState
+      status={view.status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+    >
+      <StreamLog
+        messages={view.messages}
+        label={view.label}
+        live={live}
+        maxHeight={props.maxHeight ?? 520}
+        selected={view.selection.selected}
+        active={view.selection.active}
+        events={view.events}
+      />
+    </DataState>
+  );
+}
+
+export function CollaborationStream<TSource = CollaborationStreamData>(
+  props: CollaborationStreamProps<TSource>,
+) {
+  const view = useStreamView(props);
+  const live = props.live ?? false;
+
   return (
     <div
-      {...options.rest}
+      {...nativeDivProps(props)}
+      aria-busy={view.status === "loading" || undefined}
       data-slot="collaboration-stream"
-      className={cn(collaborationStreamVariants, options.className)}
+      data-status={view.status}
+      className={cn(collaborationStreamVariants, props.className)}
     >
       <style>{streamMotion}</style>
       <StreamTabs
-        label={label}
-        agents={agents}
+        label={view.label}
+        agents={view.agents}
         live={live}
-        active={selection.active}
-        pick={selection.filter}
+        active={view.selection.active}
+        labels={view.labels}
+        pick={view.selection.filter}
       />
-      <StreamLog
-        messages={messages}
-        label={label}
-        live={live}
-        maxHeight={options.maxHeight}
-        selected={selection.selected}
-        active={selection.active}
-        events={events}
-      />
-      {onSend && (
+      <StreamDataRegion props={props} view={view} live={live} />
+      {props.onSend && (
         <StreamComposer
-          agents={agents}
-          reply={reply}
-          onCancel={() => setReply(null)}
-          onSend={onSend}
-          placeholder={options.placeholder}
+          agents={view.agents}
+          reply={view.reply}
+          labels={view.labels}
+          onCancel={() => view.setReply(null)}
+          onSend={props.onSend}
+          placeholder={props.placeholder ?? view.labels.composerPlaceholder}
         />
       )}
-      <StreamPreview {...attachmentProps} />
+      <StreamPreview
+        agents={view.agents}
+        message={view.file?.message}
+        attachment={view.file?.attachment ?? null}
+        labels={view.labels}
+        formatDate={view.formatDate}
+        onClose={() => view.setFile(null)}
+      />
     </div>
   );
 }

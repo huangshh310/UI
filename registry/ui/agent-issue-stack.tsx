@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   ChevronLeft,
@@ -19,22 +29,49 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 
 export const issueContainer =
   "@container/issue mx-auto w-full max-w-[360px] min-w-0 font-sans text-xs leading-4 text-muted-foreground [&_*]:box-border";
+
 export const issueSurface =
   "absolute overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-border";
+
 export const issueArrow =
   "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card p-0 text-card-foreground shadow-xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:bg-accent motion-reduce:transition-none";
-export const issueLevels = {
-  urgent: { text: "紧急", bars: 3 },
-  high: { text: "高", bars: 3 },
-  medium: { text: "中", bars: 2 },
-  low: { text: "低", bars: 1 },
+
+export const issueLevelBars = {
+  urgent: 3,
+  high: 3,
+  medium: 2,
+  low: 1,
 };
+export type AgentIssuePriority = "urgent" | "high" | "medium" | "low";
+
+export type AgentIssueRefKind = "pr" | "merged" | "branch";
+
+export type AgentIssueStackVariant = "stack" | "cycle";
+
+export interface AgentIssueRef {
+  kind: AgentIssueRefKind;
+  label: string;
+}
+
+export interface AgentIssueDiff {
+  add: number;
+  del: number;
+}
+
+export interface AgentIssueOwner {
+  id: string;
+  name: string;
+  color?: string;
+  working?: boolean;
+}
+
 export interface AgentIssue {
   id: string;
   title: string;
@@ -42,25 +79,61 @@ export interface AgentIssue {
   icon?: ReactNode;
   color?: string;
   time?: string;
-  ref?: { kind: "pr" | "merged" | "branch"; label: string };
-  priority?: "urgent" | "high" | "medium" | "low";
+  ref?: AgentIssueRef;
+  priority?: AgentIssuePriority;
   users?: number;
-  diff?: { add: number; del: number };
-  owner?: { id: string; name: string; color?: string; working?: boolean };
+  diff?: AgentIssueDiff;
+  owner?: AgentIssueOwner;
 }
-export interface AgentIssueStackProps extends Omit<
-  ComponentProps<"section">,
-  "children" | "onChange"
-> {
-  issues: readonly AgentIssue[];
-  variant?: "stack" | "cycle";
+
+export type AgentIssueStackItem = AgentIssue;
+
+export type AgentIssueStackData = readonly AgentIssue[];
+
+export interface AgentIssueStackLabels extends DataStateLabels {
+  regionLabel: string;
+  carouselRoleDescription: string;
+  slideRoleDescription: string;
+  slideLabel: (position: number, total: number, title: string) => string;
+  previousIssue: string;
+  nextIssue: string;
+  priorityLabel: string;
+  priorityTitle: (level: string) => string;
+  priorityUrgent: string;
+  priorityHigh: string;
+  priorityMedium: string;
+  priorityLow: string;
+  impactUsersTitle: (count: string) => string;
+  impactUsersPrefix: string;
+  diffTitle: (add: string, del: string) => string;
+  diffPrefix: string;
+  ownerWorking: (name: string) => string;
+}
+
+export interface AgentIssueStackBaseProps
+  extends Omit<ComponentProps<"section">, "children" | "onChange" | "title">, DataStatusProps {
+  title?: ReactNode;
+  variant?: AgentIssueStackVariant;
   autoPlay?: boolean;
   interval?: number;
   label?: string;
+  activeId?: string;
+  defaultActiveId?: string;
+  onActiveIdChange?: (id: string) => void;
   onChange?: (issue: AgentIssue, index: number) => void;
+  formatValue?: (value: number) => string;
+  labels?: Partial<AgentIssueStackLabels>;
 }
+
+export type AgentIssueStackProps<TSource = AgentIssueStackData> = AgentIssueStackBaseProps &
+  DataSourceProps<AgentIssueStackData, TSource>;
 const issueRefs = { pr: GitPullRequest, merged: GitMerge, branch: GitBranch };
-const issueAmounts = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+interface IssueViewConfig {
+  labels: AgentIssueStackLabels;
+  formatValue: (value: number) => string;
+}
+
 function IssueTile({ issue }: { issue: AgentIssue }) {
   return (
     <span
@@ -75,6 +148,7 @@ function IssueTile({ issue }: { issue: AgentIssue }) {
     </span>
   );
 }
+
 function IssueReference({ item }: { item: NonNullable<AgentIssue["ref"]> }) {
   const Icon = issueRefs[item.kind];
   return (
@@ -84,10 +158,18 @@ function IssueReference({ item }: { item: NonNullable<AgentIssue["ref"]> }) {
     </span>
   );
 }
-function IssuePriority({ priority }: { priority: NonNullable<AgentIssue["priority"]> }) {
-  const { text, bars } = issueLevels[priority];
+
+function IssuePriority({
+  priority,
+  labels,
+}: {
+  priority: NonNullable<AgentIssue["priority"]>;
+  labels: AgentIssueStackLabels;
+}) {
+  const text = issuePriorityLabel(priority, labels);
+  const bars = issueLevelBars[priority];
   return (
-    <span className="inline-flex items-center gap-1.5" title={"优先级：" + text}>
+    <span className="inline-flex items-center gap-1.5" title={labels.priorityTitle(text)}>
       <svg
         aria-hidden
         width="14"
@@ -108,33 +190,46 @@ function IssuePriority({ priority }: { priority: NonNullable<AgentIssue["priorit
           />
         ))}
       </svg>
-      <span className="sr-only">优先级：</span>
+      <span className="sr-only">{labels.priorityLabel}</span>
       {text}
     </span>
   );
 }
-function IssueImpact({ issue }: { issue: AgentIssue }) {
-  if (issue.users !== undefined)
+
+function IssueImpact({ issue, view }: { issue: AgentIssue; view: IssueViewConfig }) {
+  if (issue.users !== undefined) {
+    const formatted = view.formatValue(issue.users);
     return (
-      <span className="inline-flex items-center gap-1" title={"影响 " + issue.users + " 位用户"}>
+      <span
+        className="inline-flex items-center gap-1"
+        title={view.labels.impactUsersTitle(formatted)}
+      >
         <Users size={13} aria-hidden />
-        <span className="sr-only">影响用户：</span>
-        {issueAmounts.format(issue.users)}
+        <span className="sr-only">{view.labels.impactUsersPrefix}</span>
+        {formatted}
       </span>
     );
+  }
   if (!issue.diff) return null;
-  const { add, del } = issue.diff;
+  const addText = view.formatValue(issue.diff.add);
+  const delText = view.formatValue(issue.diff.del);
   return (
-    <span className="tabular-nums" title={"新增 " + add + " 行，删除 " + del + " 行"}>
-      <span className="sr-only">代码变更：</span>+{issueAmounts.format(add)} −
-      {issueAmounts.format(del)}
+    <span className="tabular-nums" title={view.labels.diffTitle(addText, delText)}>
+      <span className="sr-only">{view.labels.diffPrefix}</span>+{addText} −{delText}
     </span>
   );
 }
-function IssueOwner({ owner }: { owner: NonNullable<AgentIssue["owner"]> }) {
+
+function IssueOwner({
+  owner,
+  labels,
+}: {
+  owner: NonNullable<AgentIssue["owner"]>;
+  labels: AgentIssueStackLabels;
+}) {
   let seed = 5381;
   for (let i = 0; i < owner.id.length; i++) seed = (seed * 33) ^ owner.id.charCodeAt(i);
-  const label = owner.name + (owner.working ? " 处理中" : "");
+  const label = owner.working ? labels.ownerWorking(owner.name) : owner.name;
   return (
     <span title={label} className="ml-auto flex min-w-0 items-center gap-1.5">
       <span className="truncate">{label}</span>
@@ -166,6 +261,7 @@ function IssueOwner({ owner }: { owner: NonNullable<AgentIssue["owner"]> }) {
     </span>
   );
 }
+
 function IssueStrip({ issue }: { issue: AgentIssue }) {
   return (
     <div data-issue-strip="" className="flex h-11 w-full items-center gap-2 px-2.5">
@@ -181,9 +277,10 @@ function IssueStrip({ issue }: { issue: AgentIssue }) {
     </div>
   );
 }
-function IssueCard({ issue }: { issue: AgentIssue }) {
+
+function IssueCard({ issue, view }: { issue: AgentIssue; view: IssueViewConfig }) {
   return (
-    <div className="flex h-[164px] w-full flex-col px-4 py-3.5">
+    <div data-slot="agent-issue-stack-card" className="flex h-[164px] w-full flex-col px-4 py-3.5">
       <div className="flex items-center gap-2">
         <IssueTile issue={issue} />
         {issue.ref && <IssueReference item={issue.ref} />}
@@ -199,9 +296,9 @@ function IssueCard({ issue }: { issue: AgentIssue }) {
         {issue.text}
       </div>
       <div className="mt-auto flex items-center gap-2.5 whitespace-nowrap">
-        <IssuePriority priority={issue.priority ?? "medium"} />
-        <IssueImpact issue={issue} />
-        {issue.owner && <IssueOwner owner={issue.owner} />}
+        <IssuePriority priority={issue.priority ?? "medium"} labels={view.labels} />
+        <IssueImpact issue={issue} view={view} />
+        {issue.owner && <IssueOwner owner={issue.owner} labels={view.labels} />}
       </div>
     </div>
   );
@@ -211,14 +308,18 @@ interface IssueLayersProps {
   index: number;
   cycle: boolean;
   reduced: boolean;
+  view: IssueViewConfig;
 }
+
 interface IssueSlideProps {
   issue: AgentIssue;
   label: string;
   offset: number;
   reduced: boolean;
+  view: IssueViewConfig;
 }
-function StackLayer({ issue, label, offset, reduced }: IssueSlideProps) {
+
+function StackLayer({ issue, label, offset, reduced, view }: IssueSlideProps) {
   const active = offset === 0;
   const present = useIsPresent();
   const visible = active && present;
@@ -230,7 +331,7 @@ function StackLayer({ issue, label, offset, reduced }: IssueSlideProps) {
   const out = { y: 28, scale: 0.96, opacity: 0 };
   return (
     <motion.article
-      aria-roledescription="幻灯片"
+      aria-roledescription={view.labels.slideRoleDescription}
       aria-label={label}
       aria-hidden={!visible}
       className={cn(
@@ -252,19 +353,20 @@ function StackLayer({ issue, label, offset, reduced }: IssueSlideProps) {
         animate={{ opacity: active ? 1 : 0 }}
         transition={{ duration: reduced ? 0 : 0.22 }}
       >
-        <IssueCard issue={issue} />
+        <IssueCard issue={issue} view={view} />
       </motion.div>
     </motion.article>
   );
 }
-function CycleLayer({ issue, label, offset, reduced }: IssueSlideProps) {
+
+function CycleLayer({ issue, label, offset, reduced, view }: IssueSlideProps) {
   const present = useIsPresent();
   const active = offset === 0;
   const outside = { y: offset > 0 ? -22 : 22, scale: 0.94, opacity: 0 };
   const fade = { duration: reduced ? 0 : 0.28 };
   return (
     <motion.article
-      aria-roledescription="幻灯片"
+      aria-roledescription={view.labels.slideRoleDescription}
       aria-label={label}
       aria-hidden={!active || !present}
       className={cn(
@@ -291,20 +393,23 @@ function CycleLayer({ issue, label, offset, reduced }: IssueSlideProps) {
         <IssueStrip issue={issue} />
       </motion.div>
       <motion.div initial={false} animate={{ opacity: active ? 1 : 0 }} transition={fade}>
-        <IssueCard issue={issue} />
+        <IssueCard issue={issue} view={view} />
       </motion.div>
     </motion.article>
   );
 }
+
 function issueOffsets(count: number, cycle: boolean) {
   if (cycle) return count > 2 ? [-1, 1, 0] : [1, 0];
   return [3, 2, 1, 0].slice(Math.max(0, 4 - count));
 }
-function IssueLayers({ issues, index, cycle, reduced }: IssueLayersProps) {
+
+function IssueLayers({ issues, index, cycle, reduced, view }: IssueLayersProps) {
   const count = issues.length;
   const Layer = cycle ? CycleLayer : StackLayer;
   return (
     <div
+      data-slot="agent-issue-stack-layers"
       className={cn(
         "relative isolate",
         cycle ? "h-[268px]" : count === 1 ? "h-[164px]" : "h-[194px]",
@@ -317,10 +422,11 @@ function IssueLayers({ issues, index, cycle, reduced }: IssueLayersProps) {
           return (
             <Layer
               key={issue.id}
-              label={"第 " + (position + 1) + " 项，共 " + count + " 项：" + issue.title}
+              label={view.labels.slideLabel(position + 1, count, issue.title)}
               issue={issue}
               offset={offset}
               reduced={reduced}
+              view={view}
             />
           );
         })}
@@ -328,6 +434,76 @@ function IssueLayers({ issues, index, cycle, reduced }: IssueLayersProps) {
     </div>
   );
 }
+export const DEFAULT_AGENT_ISSUE_STACK_LABELS: AgentIssueStackLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无问题记录",
+  regionLabel: "智能体问题",
+  carouselRoleDescription: "轮播",
+  slideRoleDescription: "幻灯片",
+  slideLabel: (position, total, title) => `第 ${position} 项，共 ${total} 项：${title}`,
+  previousIssue: "上一个问题",
+  nextIssue: "下一个问题",
+  priorityLabel: "优先级：",
+  priorityTitle: (level) => `优先级：${level}`,
+  priorityUrgent: "紧急",
+  priorityHigh: "高",
+  priorityMedium: "中",
+  priorityLow: "低",
+  impactUsersTitle: (count) => `影响 ${count} 位用户`,
+  impactUsersPrefix: "影响用户：",
+  diffTitle: (add, del) => `新增 ${add} 行，删除 ${del} 行`,
+  diffPrefix: "代码变更：",
+  ownerWorking: (name) => `${name} 处理中`,
+};
+
+export function formatIssueValue(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `${Number((value / 1_000_000).toFixed(1))}M`;
+  if (abs >= 1_000) return `${Number((value / 1_000).toFixed(1))}K`;
+  return String(value);
+}
+
+function issuePriorityLabel(priority: AgentIssuePriority, labels: AgentIssueStackLabels): string {
+  switch (priority) {
+    case "urgent":
+      return labels.priorityUrgent;
+    case "high":
+      return labels.priorityHigh;
+    case "medium":
+      return labels.priorityMedium;
+    case "low":
+      return labels.priorityLow;
+  }
+}
+const EMPTY_ISSUES: readonly AgentIssue[] = [];
+
+function nativeSectionProps<TSource>(props: AgentIssueStackProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    variant: _variant,
+    autoPlay: _autoPlay,
+    interval: _interval,
+    label: _label,
+    activeId: _activeId,
+    defaultActiveId: _defaultActiveId,
+    onActiveIdChange: _onActiveIdChange,
+    onChange: _onChange,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 function useIssueEnvironment(enabled: boolean, paused: boolean) {
   const [hidden, setHidden] = useState(true);
   const [reduced, setReduced] = useState(true);
@@ -347,6 +523,7 @@ function useIssueEnvironment(enabled: boolean, paused: boolean) {
   }, []);
   return { playing: enabled && !hidden && !reduced && !paused, reduced };
 }
+
 function useIssueRotation(playing: boolean, delay: number, advance: () => void) {
   const callback = useRef(advance);
   useLayoutEffect(() => {
@@ -358,66 +535,85 @@ function useIssueRotation(playing: boolean, delay: number, advance: () => void) 
     return () => clearInterval(timer);
   }, [playing, delay]);
 }
+
 function isModifiedKey(event: KeyboardEvent<HTMLElement>) {
   return event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey;
 }
+
+function nextIndexForKey(key: string, index: number, count: number): number | null {
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowDown":
+      return index + 1;
+    case "ArrowLeft":
+    case "ArrowUp":
+      return index - 1;
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    default:
+      return null;
+  }
+}
+
 function useIssueSelection(
-  issues: AgentIssueStackProps["issues"],
-  onChange: AgentIssueStackProps["onChange"],
+  issues: readonly AgentIssue[],
+  props: Pick<
+    AgentIssueStackBaseProps,
+    "activeId" | "defaultActiveId" | "onActiveIdChange" | "onChange"
+  >,
 ) {
-  const [id, setId] = useState(issues[0]?.id);
+  const [innerId, setInnerId] = useState(props.defaultActiveId ?? issues[0]?.id);
+  const controlled = props.activeId !== undefined;
+  const activeId = controlled ? props.activeId : innerId;
   const index = Math.max(
     0,
-    issues.findIndex((item) => item.id === id),
+    issues.findIndex((item) => item.id === activeId),
   );
   const current = issues[index];
-  if (id !== current?.id) setId(current?.id);
+  if (!controlled && innerId !== current?.id) setInnerId(current?.id);
+
   function move(target: number) {
+    if (issues.length === 0) return;
     const next = (target + issues.length) % issues.length;
     if (next === index) return;
     const issue = issues[next]!;
-    setId(issue.id);
-    onChange?.(issue, next);
+    if (!controlled) setInnerId(issue.id);
+    props.onActiveIdChange?.(issue.id);
+    props.onChange?.(issue, next);
   }
+
   function key(event: KeyboardEvent<HTMLElement>) {
-    if (isModifiedKey(event)) return;
-    switch (event.key) {
-      case "ArrowRight":
-      case "ArrowDown":
-        move(index + 1);
-        break;
-      case "ArrowLeft":
-      case "ArrowUp":
-        move(index - 1);
-        break;
-      case "Home":
-        move(0);
-        break;
-      case "End":
-        move(issues.length - 1);
-        break;
-      default:
-        return;
-    }
+    if (isModifiedKey(event) || issues.length <= 1) return;
+    const target = nextIndexForKey(event.key, index, issues.length);
+    if (target === null) return;
+    move(target);
     event.preventDefault();
     event.stopPropagation();
   }
   return { index, move, key };
 }
+
 function IssueNavigation({
   index,
   count,
   move,
+  labels,
 }: {
   index: number;
   count: number;
   move: (target: number) => void;
+  labels: AgentIssueStackLabels;
 }) {
   return (
-    <div className="mt-3.5 flex items-center justify-center gap-3">
+    <div
+      data-slot="agent-issue-stack-nav"
+      className="mt-3.5 flex items-center justify-center gap-3"
+    >
       <button
         type="button"
-        aria-label="上一个问题"
+        aria-label={labels.previousIssue}
         className={issueArrow}
         onClick={() => move(index - 1)}
       >
@@ -428,7 +624,7 @@ function IssueNavigation({
       </span>
       <button
         type="button"
-        aria-label="下一个问题"
+        aria-label={labels.nextIssue}
         className={issueArrow}
         onClick={() => move(index + 1)}
       >
@@ -437,17 +633,19 @@ function IssueNavigation({
     </div>
   );
 }
+
 function useIssueControls(
-  props: AgentIssueStackProps,
+  props: AgentIssueStackBaseProps,
+  interactive: boolean,
   key: (event: KeyboardEvent<HTMLElement>) => void,
 ) {
   const [hovered, hover] = useState(false);
   const [focused, focus] = useState(false);
   const controls: Pick<
-    AgentIssueStackProps,
+    AgentIssueStackBaseProps,
     "onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur" | "onKeyDown" | "tabIndex"
   > = {
-    tabIndex: props.issues.length > 1 ? 0 : undefined,
+    tabIndex: interactive ? 0 : undefined,
     onMouseEnter(event) {
       hover(true);
       props.onMouseEnter?.(event);
@@ -471,44 +669,90 @@ function useIssueControls(
   };
   return { paused: hovered || focused, controls };
 }
-function IssueCarousel(input: AgentIssueStackProps) {
+
+function useIssueStackState<TSource>(props: AgentIssueStackProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const issues = adapted ?? EMPTY_ISSUES;
+  const status: DataStatus = resolveDataStatus(props.status, issues.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_ISSUE_STACK_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const view: IssueViewConfig = { labels, formatValue: props.formatValue ?? formatIssueValue };
+  const multiple = status === "success" && issues.length > 1;
+  const cycle = props.variant === "cycle" && multiple;
+  const { index, move, key } = useIssueSelection(issues, props);
+  const { paused, controls } = useIssueControls(props, multiple, key);
+  const autoPlayEnabled = multiple && props.autoPlay !== false;
+  const { playing, reduced } = useIssueEnvironment(autoPlayEnabled, paused);
+  useIssueRotation(playing, props.interval ?? 3200, () => move(index + 1));
+  return { issues, status, labels, view, multiple, cycle, index, move, controls, playing, reduced };
+}
+
+function IssueStackBody({ state }: { state: ReturnType<typeof useIssueStackState<unknown>> }) {
+  return (
+    <>
+      <div aria-live={state.playing ? "off" : "polite"} aria-atomic="true">
+        <IssueLayers
+          issues={state.issues}
+          index={state.index}
+          cycle={state.cycle}
+          reduced={state.reduced}
+          view={state.view}
+        />
+      </div>
+      {state.multiple && !state.cycle && (
+        <IssueNavigation
+          index={state.index}
+          count={state.issues.length}
+          move={state.move}
+          labels={state.labels}
+        />
+      )}
+    </>
+  );
+}
+
+export function AgentIssueStack<TSource = AgentIssueStackData>(
+  props: AgentIssueStackProps<TSource>,
+) {
   const instanceId = useId();
-  const {
-    issues,
-    variant = "stack",
-    autoPlay = true,
-    interval = 3200,
-    label = "智能体问题",
-    onChange,
-    className,
-    ...props
-  } = input;
-  const { index, move, key } = useIssueSelection(issues, onChange);
-  const { paused, controls } = useIssueControls(input, key);
-  const multiple = issues.length > 1;
-  const cycle = variant === "cycle" && multiple;
-  const { playing, reduced } = useIssueEnvironment(multiple && autoPlay, paused);
-  useIssueRotation(playing, interval, () => move(index + 1));
+  const state = useIssueStackState(props);
   return (
     <section
-      {...props}
-      {...controls}
+      {...nativeSectionProps(props)}
+      {...state.controls}
       data-slot="agent-issue-stack"
-      aria-label={`${label} ${instanceId}`}
-      aria-roledescription="轮播"
+      data-status={state.status}
+      aria-busy={state.status === "loading" || undefined}
+      aria-label={`${props.label ?? state.labels.regionLabel} ${instanceId}`}
+      aria-roledescription={state.labels.carouselRoleDescription}
       className={cn(
         issueContainer,
         "rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        className,
+        props.className,
       )}
     >
-      <div aria-live={playing ? "off" : "polite"} aria-atomic="true">
-        <IssueLayers issues={issues} index={index} cycle={cycle} reduced={reduced} />
-      </div>
-      {multiple && !cycle && <IssueNavigation index={index} count={issues.length} move={move} />}
+      {props.title && (
+        <div
+          data-slot="agent-issue-stack-header"
+          className="mb-2.5 text-[13px] leading-5 font-medium text-foreground"
+        >
+          {props.title}
+        </div>
+      )}
+      <DataState
+        status={state.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={state.labels}
+        skeletonRows={3}
+      >
+        <IssueStackBody state={state} />
+      </DataState>
     </section>
   );
-}
-export function AgentIssueStack(props: AgentIssueStackProps) {
-  return props.issues.length ? <IssueCarousel {...props} /> : null;
 }

@@ -25,6 +25,10 @@ import {
   useMemo,
 } from "react";
 
+export const DEFAULT_FORM_LABELS: FormLabels = {
+  optional: "选填",
+};
+
 export const formVariants = cva("flex w-full max-w-md flex-col font-sans", {
   variants: {
     variant: {
@@ -110,6 +114,12 @@ export type FormFieldLayout = "vertical" | "horizontal";
 export type FormRadioOrientation = "vertical" | "horizontal";
 export type FormRadioItemVariant = "card" | "compact" | "minimal";
 
+/** Form 子部件内部生成的文案 */
+export interface FormLabels {
+  /** FormLabel optional 时显示的选填徽标 */
+  optional: string;
+}
+
 export interface FormProps extends Omit<ComponentProps<"form">, "onSubmit"> {
   /** 校验时机，默认 onSubmit */
   validationMode?: FormValidationMode;
@@ -127,6 +137,8 @@ export interface FormProps extends Omit<ComponentProps<"form">, "onSubmit"> {
   controlSize?: FormControlSize;
   /** 透传给内部输入框的默认圆角 */
   controlRadius?: FormControlRadius;
+  /** 覆盖表单内部文案，作用于全部子部件 */
+  labels?: Partial<FormLabels>;
 }
 
 export interface FormFieldProps extends ComponentProps<"div"> {
@@ -147,6 +159,8 @@ export interface FormLabelProps extends ComponentProps<"label"> {
   required?: boolean;
   /** 选填徽标提示，帮助区分非必填字段 */
   optional?: boolean;
+  /** 覆盖本标签的内部文案；优先于外层 Form 的 labels */
+  labels?: Partial<FormLabels>;
 }
 
 export interface FormInputProps extends Omit<ComponentProps<"input">, "size"> {
@@ -217,12 +231,14 @@ interface FormStyleContextValue {
   controlVariant: FormControlVariant;
   controlSize: FormControlSize;
   controlRadius: FormControlRadius;
+  labels: FormLabels;
 }
 
 const FormStyleContext = createContext<FormStyleContextValue>({
   controlVariant: "default",
   controlSize: "md",
   controlRadius: "md",
+  labels: DEFAULT_FORM_LABELS,
 });
 
 const useFormStyle = () => useContext(FormStyleContext);
@@ -345,13 +361,19 @@ export const Form = ({
   controlVariant = "default",
   controlSize = "md",
   controlRadius = "md",
+  labels,
   className,
   children,
   ...props
 }: FormProps) => {
   const styleValue = useMemo(
-    () => ({ controlVariant, controlSize, controlRadius }),
-    [controlVariant, controlSize, controlRadius],
+    () => ({
+      controlVariant,
+      controlSize,
+      controlRadius,
+      labels: { ...DEFAULT_FORM_LABELS, ...labels },
+    }),
+    [controlVariant, controlSize, controlRadius, labels],
   );
   return (
     <FormStyleContext.Provider value={styleValue}>
@@ -396,31 +418,40 @@ export const FormField = ({
 export const FormLabel = ({
   required = false,
   optional = false,
+  labels,
   className,
   children,
   ...props
-}: FormLabelProps) => (
-  <Field.Label
-    data-slot="form-label"
-    className={cn(
-      "inline-flex items-center gap-1.5 text-[13px] font-medium tracking-tight text-foreground",
-      className,
-    )}
-    {...props}
-  >
-    <span>
-      {children}
-      {required && (
-        <span aria-hidden="true" className="ml-0.5 text-destructive">
-          *
+}: FormLabelProps) => {
+  const ctx = useFormStyle();
+  return (
+    <Field.Label
+      data-slot="form-label"
+      className={cn(
+        "inline-flex items-center gap-1.5 text-[13px] font-medium tracking-tight text-foreground",
+        className,
+      )}
+      {...props}
+    >
+      <span>
+        {children}
+        {required && (
+          <span aria-hidden="true" className="ml-0.5 text-destructive">
+            *
+          </span>
+        )}
+      </span>
+      {optional && !required && (
+        <span
+          data-slot="form-label-optional"
+          className="text-[11px] font-normal text-muted-foreground"
+        >
+          {labels?.optional ?? ctx.labels.optional}
         </span>
       )}
-    </span>
-    {optional && !required && (
-      <span className="text-[11px] font-normal text-muted-foreground">选填</span>
-    )}
-  </Field.Label>
-);
+    </Field.Label>
+  );
+};
 
 export const FormDescription = ({ className, ...props }: FormDescriptionProps) => (
   <Field.Description

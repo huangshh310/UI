@@ -6,7 +6,6 @@ export const timingTipClass =
   "pointer-events-none absolute z-(--ui-z-popover) box-border grid w-[170px] max-w-full gap-0.5 rounded-xl bg-popover/95 px-3 py-2 text-xs leading-4 wrap-anywhere text-popover-foreground shadow-md ring-1 ring-border backdrop-blur-sm";
 export const timingInk =
   "color-mix(in oklch,currentColor 58%,var(--ui-card-foreground,var(--foreground)))";
-export const timingStates = { thinking: "思考中", tool: "工具调用", waiting: "等待确认" };
 const timingHues = [254, 305, 219, 162, 350, 60];
 export function timingColor(index: number) {
   const hue = timingHues[index % timingHues.length];

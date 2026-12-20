@@ -26,6 +26,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -102,15 +103,62 @@ export const MESSAGE_RECEIPT_CLASS =
   "flex items-center gap-1 font-sans text-[11px] leading-4 text-muted-foreground/85 tabular-nums";
 
 export const MESSAGE_RECEIPT_ICON_CLASS = "size-3 shrink-0";
+
+/** Message 的默认文案 */
+export const DEFAULT_MESSAGE_LABELS: MessageLabels = {
+  stopped: "已停止生成",
+  error: "回复生成中断，请重试。",
+  retry: "重试生成",
+  copied: "已复制",
+  editField: "编辑消息内容",
+  editHint: "⌘↵ 保存 · Esc 取消",
+  cancel: "取消",
+  save: "保存并重发",
+  previousBranch: "上一分支版本",
+  nextBranch: "下一分支版本",
+  receipt: { sending: "发送中…", sent: "已送达", read: "已读" },
+  edited: "已编辑",
+};
 export type MessageRole = "user" | "assistant" | "system";
 export type MessageStatus = "ready" | "streaming" | "stopped" | "error";
 export type MessageVariant = "default" | "compact" | "flat";
 export type MessageActionTone = "default" | "destructive";
 
+export type MessageReceiptStatus = "sending" | "sent" | "read";
+
+/** Message 及其子部件内部生成的全部文案 */
+export interface MessageLabels {
+  /** status="stopped" 时的提示 */
+  stopped: string;
+  /** status="error" 且未提供 errorMessage 时的提示 */
+  error: string;
+  /** 错误态重试按钮 */
+  retry: string;
+  /** MessageAction 复制成功后的无障碍名称 */
+  copied: string;
+  /** 编辑框无障碍名称 */
+  editField: string;
+  /** 编辑框快捷键提示 */
+  editHint: string;
+  /** 编辑取消按钮 */
+  cancel: string;
+  /** 编辑提交按钮 */
+  save: string;
+  /** 分支切换：上一版本 */
+  previousBranch: string;
+  /** 分支切换：下一版本 */
+  nextBranch: string;
+  /** 回执状态文案 */
+  receipt: Record<MessageReceiptStatus, string>;
+  /** 回执「已编辑」标记 */
+  edited: string;
+}
+
 export interface MessageContextValue {
   from: MessageRole;
   status: MessageStatus;
   variant: MessageVariant;
+  labels: MessageLabels;
   errorMessage?: string;
   onRetry?: () => void;
 }
@@ -132,8 +180,12 @@ export interface MessageProps extends ComponentProps<"article"> {
   avatar?: ReactNode;
   /** status="error" 时展示的错误说明 */
   errorMessage?: string;
-  /** status="error" 时点击重试的回调 */
+  /** status="error" 时点击重试的回调；未提供时不渲染重试按钮 */
   onRetry?: () => void;
+  /** 覆盖 Message 及子部件（编辑、分支、回执、复制反馈）的内部文案 */
+  labels?: Partial<Omit<MessageLabels, "receipt">> & {
+    receipt?: Partial<MessageLabels["receipt"]>;
+  };
 }
 
 export type { MessageActionsProps };
@@ -173,12 +225,8 @@ export interface MessageEditFormProps {
   onSave: (nextText: string) => void;
   /** 取消编辑回调 */
   onCancel: () => void;
-  /** 提交按钮文案，默认「保存并重发」 */
-  submitLabel?: string;
   className?: string;
 }
-
-export type MessageReceiptStatus = "sending" | "sent" | "read";
 
 export interface MessageStreamingTextProps extends ComponentProps<"span"> {
   /** 完整目标文本；增长为前缀续写时不重置，非前缀变化时重置重新打字 */
@@ -203,6 +251,7 @@ const MessageCtx = createContext<MessageContextValue>({
   from: "assistant",
   status: "ready",
   variant: "default",
+  labels: DEFAULT_MESSAGE_LABELS,
 });
 
 interface BranchContextValue {
@@ -272,6 +321,7 @@ export const MessageBranchContent = ({
 
 export const MessageBranchSelector = ({ className, ...props }: MessageBranchSelectorProps) => {
   const { branch, total, setBranch } = useContext(BranchCtx);
+  const { labels } = useContext(MessageCtx);
   if (total <= 1) return null;
 
   return (
@@ -285,7 +335,7 @@ export const MessageBranchSelector = ({ className, ...props }: MessageBranchSele
     >
       <button
         type="button"
-        aria-label="上一分支版本"
+        aria-label={labels.previousBranch}
         onClick={() => setBranch(branch - 1)}
         className={MESSAGE_PAGER_BTN}
       >
@@ -296,7 +346,7 @@ export const MessageBranchSelector = ({ className, ...props }: MessageBranchSele
       </span>
       <button
         type="button"
-        aria-label="下一分支版本"
+        aria-label={labels.nextBranch}
         onClick={() => setBranch(branch + 1)}
         className={MESSAGE_PAGER_BTN}
       >
@@ -308,17 +358,17 @@ export const MessageBranchSelector = ({ className, ...props }: MessageBranchSele
 
 const EditFormFooter = ({
   canSave,
-  submitLabel,
+  labels,
   onCancel,
   onSave,
 }: {
   canSave: boolean;
-  submitLabel: string;
+  labels: MessageLabels;
   onCancel: () => void;
   onSave: () => void;
 }) => (
   <div className="flex items-center justify-between gap-2">
-    <span className="font-mono text-[10px] text-muted-foreground">⌘↵ 保存 · Esc 取消</span>
+    <span className="font-mono text-[10px] text-muted-foreground">{labels.editHint}</span>
     <div className="flex items-center gap-1.5">
       <button
         type="button"
@@ -328,7 +378,7 @@ const EditFormFooter = ({
           MESSAGE_FOCUS_RING,
         )}
       >
-        取消
+        {labels.cancel}
       </button>
       <button
         type="button"
@@ -339,7 +389,7 @@ const EditFormFooter = ({
           MESSAGE_FOCUS_RING,
         )}
       >
-        {submitLabel}
+        {labels.save}
       </button>
     </div>
   </div>
@@ -349,10 +399,9 @@ export const MessageEditForm = ({
   defaultValue,
   onSave,
   onCancel,
-  submitLabel = "保存并重发",
   className,
 }: MessageEditFormProps) => {
-  const { from, variant } = useContext(MessageCtx);
+  const { from, variant, labels } = useContext(MessageCtx);
   const [text, setText] = useState(defaultValue);
   const canSave = text.trim().length > 0;
   const alignRight = from === "user" && variant !== "flat";
@@ -380,7 +429,7 @@ export const MessageEditForm = ({
     >
       <textarea
         rows={2}
-        aria-label="编辑消息内容"
+        aria-label={labels.editField}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={handleKeyDown}
@@ -388,7 +437,7 @@ export const MessageEditForm = ({
       />
       <EditFormFooter
         canSave={canSave}
-        submitLabel={submitLabel}
+        labels={labels}
         onCancel={onCancel}
         onSave={() => canSave && onSave(text.trim())}
       />
@@ -451,12 +500,6 @@ export const MessageStreamingText = ({
   );
 };
 
-const RECEIPT_LABEL: Record<MessageReceiptStatus, string> = {
-  sending: "发送中…",
-  sent: "已送达",
-  read: "已读",
-};
-
 const ReceiptIcon = ({ status }: { status: MessageReceiptStatus }) => {
   if (status === "sending") {
     return <Clock3 aria-hidden="true" className={MESSAGE_RECEIPT_ICON_CLASS} />;
@@ -477,7 +520,7 @@ export const MessageReceipt = ({
   className,
   ...props
 }: MessageReceiptProps) => {
-  const { from, variant } = useContext(MessageCtx);
+  const { from, variant, labels } = useContext(MessageCtx);
   const alignRight = from === "user" && variant !== "flat";
   return (
     <div
@@ -487,13 +530,20 @@ export const MessageReceipt = ({
     >
       <ReceiptIcon status={status} />
       <span>
-        {RECEIPT_LABEL[status]}
+        {labels.receipt[status]}
         {time ? ` ${time}` : ""}
       </span>
-      {edited && <span className="text-muted-foreground/70">· 已编辑</span>}
+      {edited && <span className="text-muted-foreground/70">· {labels.edited}</span>}
     </div>
   );
 };
+/** 合并文案覆盖；receipt 为嵌套对象，单独浅合并以支持只覆盖其中一项 */
+const mergeMessageLabels = (labels: MessageProps["labels"]): MessageLabels => ({
+  ...DEFAULT_MESSAGE_LABELS,
+  ...labels,
+  receipt: { ...DEFAULT_MESSAGE_LABELS.receipt, ...labels?.receipt },
+});
+
 const hasMessageMeta = (p: Pick<MessageProps, "author" | "model" | "timestamp" | "avatar">) =>
   Boolean(p.author || p.model || p.timestamp || p.avatar);
 
@@ -526,14 +576,18 @@ const MessageMetaHeader = (
 
 const MessageStatusFeedback = ({
   status,
+  labels,
   errorMessage,
   onRetry,
-}: Pick<MessageContextValue, "status" | "errorMessage" | "onRetry">) => {
+}: Pick<MessageContextValue, "status" | "labels" | "errorMessage" | "onRetry">) => {
   if (status === "stopped") {
     return (
-      <div className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 font-sans text-[11px] text-muted-foreground dark:bg-white/8">
+      <div
+        data-slot="message-stopped"
+        className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 font-sans text-[11px] text-muted-foreground dark:bg-white/8"
+      >
         <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/75" />
-        <span>已停止生成</span>
+        <span>{labels.stopped}</span>
       </div>
     );
   }
@@ -541,15 +595,17 @@ const MessageStatusFeedback = ({
     return (
       <div
         role="alert"
+        data-slot="message-error"
         className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-xs text-foreground dark:border-destructive/50 dark:bg-destructive/14"
       >
         <span className="inline-flex items-center gap-2">
           <AlertCircle aria-hidden="true" className="size-3.5 shrink-0 text-destructive" />
-          <span>{errorMessage ?? "回复生成中断，请重试。"}</span>
+          <span>{errorMessage ?? labels.error}</span>
         </span>
         {onRetry && (
           <button
             type="button"
+            data-slot="message-retry"
             onClick={onRetry}
             className={cn(
               "inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) hover:bg-accent/60 dark:border-white/10",
@@ -557,7 +613,7 @@ const MessageStatusFeedback = ({
             )}
           >
             <RotateCcw aria-hidden="true" className="size-3" />
-            <span>重试生成</span>
+            <span>{labels.retry}</span>
           </button>
         )}
       </div>
@@ -566,49 +622,74 @@ const MessageStatusFeedback = ({
   return null;
 };
 
-export const Message = ({
-  from,
-  status = "ready",
-  variant = "default",
+type MessageArticleProps = Omit<
+  MessageProps,
+  "from" | "status" | "variant" | "errorMessage" | "onRetry" | "labels"
+> & { ctx: MessageContextValue };
+
+const MessageArticle = ({
+  ctx,
   author,
   model,
   timestamp,
   avatar,
-  errorMessage,
-  onRetry,
   className,
   children,
   ...props
-}: MessageProps) => (
-  <MessageCtx.Provider value={{ from, status, variant, errorMessage, onRetry }}>
-    <article
-      data-slot="message"
-      data-from={from}
-      data-status={status}
-      data-variant={variant}
-      className={cn(
-        "group/message flex w-full flex-col gap-1.5 font-sans",
-        from === "user" && variant !== "flat" && "items-end",
-        from === "system" && "items-center",
-        className,
-      )}
-      {...props}
-    >
-      <MessageMetaHeader
-        from={from}
-        variant={variant}
-        author={author}
-        model={model}
-        timestamp={timestamp}
-        avatar={avatar}
+}: MessageArticleProps) => (
+  <article
+    data-slot="message"
+    data-from={ctx.from}
+    data-status={ctx.status}
+    data-variant={ctx.variant}
+    className={cn(
+      "group/message flex w-full flex-col gap-1.5 font-sans",
+      ctx.from === "user" && ctx.variant !== "flat" && "items-end",
+      ctx.from === "system" && "items-center",
+      className,
+    )}
+    {...props}
+  >
+    <MessageMetaHeader
+      from={ctx.from}
+      variant={ctx.variant}
+      author={author}
+      model={model}
+      timestamp={timestamp}
+      avatar={avatar}
+    />
+    {children}
+    {ctx.from === "assistant" && (
+      <MessageStatusFeedback
+        status={ctx.status}
+        labels={ctx.labels}
+        errorMessage={ctx.errorMessage}
+        onRetry={ctx.onRetry}
       />
-      {children}
-      {from === "assistant" && (
-        <MessageStatusFeedback status={status} errorMessage={errorMessage} onRetry={onRetry} />
-      )}
-    </article>
-  </MessageCtx.Provider>
+    )}
+  </article>
 );
+
+export const Message = ({
+  from,
+  status = "ready",
+  variant = "default",
+  errorMessage,
+  onRetry,
+  labels: labelsProp,
+  ...rest
+}: MessageProps) => {
+  const labels = useMemo(() => mergeMessageLabels(labelsProp), [labelsProp]);
+  const ctx = useMemo<MessageContextValue>(
+    () => ({ from, status, variant, labels, errorMessage, onRetry }),
+    [from, status, variant, labels, errorMessage, onRetry],
+  );
+  return (
+    <MessageCtx.Provider value={ctx}>
+      <MessageArticle ctx={ctx} {...rest} />
+    </MessageCtx.Provider>
+  );
+};
 
 export const MessageContent = ({ className, children, ...props }: MessageContentProps) => {
   const { from, status, variant } = useContext(MessageCtx);
@@ -640,6 +721,7 @@ export const MessageAction = ({
   children,
   ...props
 }: MessageActionProps) => {
+  const { labels } = useContext(MessageCtx);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -666,7 +748,7 @@ export const MessageAction = ({
   return (
     <button
       type="button"
-      aria-label={copied ? "已复制" : label}
+      aria-label={copied ? labels.copied : label}
       aria-pressed={active}
       data-slot="message-action"
       onClick={handleClick}

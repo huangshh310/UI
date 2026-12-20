@@ -2,39 +2,109 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { AgentCard, GraphColumn } from "./memory-graph.cards.js";
 import {
   graphAnchor,
   graphNodes,
+  mergeMemoryGraphLabels,
   useGraphActivity,
-  type GraphView,
-  type GraphPulse,
   type GraphNode,
+  type GraphPulse,
+  type GraphRuntime,
+  type GraphView,
 } from "./memory-graph.model.js";
 import { GraphPanel } from "./memory-graph.panel.js";
 import { GraphPaths } from "./memory-graph.paths.js";
-import type { MemoryGraphProps, Memory } from "./memory-graph.types.js";
+import type { Memory, MemoryGraphData, MemoryGraphProps } from "./memory-graph.types.js";
 import { graphCss, graphStyle } from "./memory-graph.variants.js";
 
-function useSelection(graph: MemoryGraphProps) {
-  const [view, setView] = useState<GraphView | null>(null);
+function nativeSectionProps<TSource>(props: MemoryGraphProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    using: _using,
+    recalling: _recalling,
+    title: _title,
+    now: _now,
+    formatDate: _formatDate,
+    catalog: _catalog,
+    selectedMemoryId: _selectedMemoryId,
+    defaultSelectedMemoryId: _defaultSelectedMemoryId,
+    labels: _labels,
+    onSelect: _onSelect,
+    onToggle: _onToggle,
+    onForget: _onForget,
+    onAddTool: _onAddTool,
+    onAddFiles: _onAddFiles,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function resolveView(
+  selectedMemoryId: string | null | undefined,
+  innerView: GraphView | null,
+): GraphView | null {
+  if (selectedMemoryId === undefined) return innerView;
+  if (selectedMemoryId !== null) return { kind: "memory", id: selectedMemoryId };
+  return innerView?.kind === "memory" ? null : innerView;
+}
+
+function notifyControlledSelect(
+  next: GraphView | null,
+  memories: readonly Memory[],
+  currentMemory: Memory | undefined,
+  setInnerView: (view: GraphView | null) => void,
+  onSelect: GraphRuntime["onSelect"],
+) {
+  if (next?.kind === "memory") {
+    setInnerView(null);
+    const target = memories.find((item) => item.id === next.id) ?? null;
+    if (target?.id !== currentMemory?.id) onSelect?.(target);
+    return;
+  }
+  setInnerView(next);
+  if (currentMemory) onSelect?.(null);
+}
+
+function useSelection(graph: GraphRuntime) {
+  const isControlled = graph.selectedMemoryId !== undefined;
+  const [innerView, setInnerView] = useState<GraphView | null>(() =>
+    graph.defaultSelectedMemoryId ? { kind: "memory", id: graph.defaultSelectedMemoryId } : null,
+  );
+  const view = resolveView(graph.selectedMemoryId, innerView);
   const anchor = view && graphAnchor(graph, view);
   const memory =
     view?.kind === "memory" ? graph.memories.find((item) => item.id === view.id) : undefined;
-  if (view && !anchor) setView(null);
+  if (!isControlled && view && !anchor) setInnerView(null);
   const { onSelect } = graph;
-  const previous = useRef<string | undefined>(undefined);
+  const previous = useRef<string | undefined>(memory?.id);
+
   useEffect(() => {
-    if (previous.current === memory?.id) return;
+    if (isControlled || previous.current === memory?.id) return;
     previous.current = memory?.id;
     onSelect?.(memory ?? null);
-  }, [memory, onSelect]);
-  return { view, anchor, memory, select: setView };
+  }, [isControlled, memory, onSelect]);
+
+  const select = (next: GraphView | null) => {
+    if (!isControlled) setInnerView(next);
+    else notifyControlledSelect(next, graph.memories, memory, setInnerView, onSelect);
+  };
+
+  return { view, anchor, memory, select };
 }
 
 function useAgentStatus(
-  graph: MemoryGraphProps,
+  graph: GraphRuntime,
   using: Set<string>,
   recalling: Set<string>,
   pulse: GraphPulse,
@@ -46,19 +116,21 @@ function useAgentStatus(
     const timer = setTimeout(() => setFinished(pulse.version), 1800);
     return () => clearTimeout(timer);
   }, [learning, pulse.version]);
-  if (learning) return "正在学习新记忆";
-  if (using.size)
-    return `正在使用${graph.tools
+  if (learning) return graph.labels.learning;
+  if (using.size) {
+    const names = graph.tools
       .filter((t) => using.has(t.id))
       .map((t) => t.name)
-      .join("、")}`;
-  if (recalling.size) return `正在回忆 ${recalling.size} 条记忆`;
+      .join("、");
+    return graph.labels.usingTools(names);
+  }
+  if (recalling.size) return graph.labels.recallingCount(recalling.size);
   return undefined;
 }
 
 interface GraphScene {
   prefix: string;
-  graph: MemoryGraphProps;
+  graph: GraphRuntime;
   left: GraphNode[];
   right: GraphNode[];
   selected?: Memory;
@@ -69,7 +141,7 @@ interface GraphScene {
 
 function GraphStage({ prefix, graph, left, right, selected, flash, status, using }: GraphScene) {
   const [hover, inspect] = useState<Memory>();
-  const common = { prefix, now: graph.now, flash, inspect };
+  const common = { prefix, now: graph.now, flash, labels: graph.labels, inspect };
   return (
     <div data-mg-stage="" className={graphStyle.stage}>
       <GraphColumn {...common} nodes={left} side="memory" total={graph.memories.length} />
@@ -80,7 +152,7 @@ function GraphStage({ prefix, graph, left, right, selected, flash, status, using
   );
 }
 
-function GraphSurface({ graph }: { graph: MemoryGraphProps }) {
+function GraphSurface({ graph }: { graph: GraphRuntime }) {
   const prefix = useId();
   const { activity, pulse } = useGraphActivity(graph);
   const status = useAgentStatus(graph, activity.using, activity.recalling, pulse);
@@ -127,48 +199,7 @@ function GraphSurface({ graph }: { graph: MemoryGraphProps }) {
   );
 }
 
-function separateGraph({
-  agent,
-  memories,
-  tools,
-  title,
-  now,
-  formatDate,
-  catalog,
-  onAddTool,
-  onAddFiles,
-  onToggle,
-  onSelect,
-  onForget,
-  using,
-  recalling,
-  ...props
-}: MemoryGraphProps) {
-  return {
-    graph: {
-      agent,
-      memories,
-      tools,
-      title,
-      now,
-      formatDate,
-      catalog,
-      onAddTool,
-      onAddFiles,
-      onToggle,
-      onSelect,
-      onForget,
-      using,
-      recalling,
-    },
-    props,
-  };
-}
-
-export function MemoryGraph(input: MemoryGraphProps) {
-  const instance = useId();
-  const { graph, props } = separateGraph(input);
-  const { agent, memories, tools, title, now } = graph;
+function useLiveNow(now: number | undefined) {
   const [clock, setClock] = useState(now);
   useEffect(() => {
     if (now !== undefined) return;
@@ -177,26 +208,77 @@ export function MemoryGraph(input: MemoryGraphProps) {
     const timer = setInterval(update, 60000);
     return () => clearInterval(timer);
   }, [now]);
-  const heading = title ?? `${agent.name}的记忆与工具`;
-  graph.now = now ?? clock;
+  return now ?? clock;
+}
+
+function buildGraphRuntime<TSource>(
+  input: MemoryGraphProps<TSource>,
+  adapted: MemoryGraphData | undefined,
+  liveNow: number | undefined,
+  labels: GraphRuntime["labels"],
+): GraphRuntime | undefined {
+  if (!adapted) return undefined;
+  return {
+    ...adapted,
+    using: input.using,
+    recalling: input.recalling,
+    title: input.title,
+    now: liveNow,
+    formatDate: input.formatDate,
+    catalog: input.catalog,
+    selectedMemoryId: input.selectedMemoryId,
+    defaultSelectedMemoryId: input.defaultSelectedMemoryId,
+    onSelect: input.onSelect,
+    onToggle: input.onToggle,
+    onForget: input.onForget,
+    onAddTool: input.onAddTool,
+    onAddFiles: input.onAddFiles,
+    labels,
+  };
+}
+
+export function MemoryGraph<TSource = MemoryGraphData>(input: MemoryGraphProps<TSource>) {
+  const instance = useId();
+  const adapted = useAdaptedData(input);
+  const status = resolveDataStatus(input.status, adapted === undefined);
+  const labels = useMemo(() => mergeMemoryGraphLabels(input.labels), [input.labels]);
+  const liveNow = useLiveNow(input.now);
+  const heading = input.title ?? (adapted ? labels.agentTitle(adapted.agent.name) : labels.title);
+  const runtime = buildGraphRuntime(input, adapted, liveNow, labels);
+
   return (
     <section
       aria-label={`${heading} ${instance}`}
-      {...props}
+      aria-busy={status === "loading" || undefined}
+      {...nativeSectionProps(input)}
       data-slot="memory-graph"
-      className={cn(graphStyle.root, props.className)}
+      data-status={status}
+      className={cn(graphStyle.root, input.className)}
     >
       <style>{graphCss}</style>
       <div className="flex min-h-8 flex-wrap items-start justify-between gap-x-3 gap-y-1 pb-3">
         <span className="min-w-0 truncate font-medium" title={heading}>
           {heading}
         </span>
-        <span className="flex gap-3 text-xs leading-[18px] text-muted-foreground">
-          <span>{memories.length} 条记忆</span>
-          <span>{tools.length} 个工具</span>
-        </span>
+        {status === "success" && adapted && (
+          <span className="flex gap-3 text-xs leading-[18px] text-muted-foreground">
+            <span>{labels.memoryCount(adapted.memories.length)}</span>
+            <span>{labels.toolCount(adapted.tools.length)}</span>
+          </span>
+        )}
       </div>
-      <GraphSurface key={agent.id} graph={graph} />
+      <DataState
+        status={status}
+        error={input.error}
+        onRetry={input.onRetry}
+        loadingState={input.loadingState}
+        emptyState={input.emptyState}
+        errorState={input.errorState}
+        labels={labels}
+        skeletonRows={4}
+      >
+        {runtime && <GraphSurface key={runtime.agent.id} graph={runtime} />}
+      </DataState>
     </section>
   );
 }

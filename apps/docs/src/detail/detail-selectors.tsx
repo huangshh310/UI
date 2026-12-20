@@ -2,36 +2,43 @@
 import type { ReactNode } from "react";
 import { KernelPreview } from "@/detail/kernel-preview";
 import { MissingFrameworkCard } from "@/detail/missing-framework-card";
+import { DemoRenderer } from "@/gallery/demo-renderer";
 import { KERNEL_PACKAGE } from "@/registry/framework-docs";
 import type { FrameworkDoc } from "@/registry/framework-docs/types";
-import { supportedFrameworks, type FrameworkId } from "@/registry/framework-support";
+import type { FrameworkId } from "@/registry/framework-support";
 import { entryKind, SECTION_BLOCK_SLUGS } from "@/registry/helpers";
 import { installPrompt } from "@/registry/install-prompt";
 import type { ComponentDoc } from "@/registry/registry.types";
 import {
   highlightCode,
-  highlightComponentSource,
-  highlightWebComponentSource,
+  readComponentSource,
+  readWebComponentSource,
+  type SourceDocument,
 } from "@/registry/source";
 
 const missingUsage = (component: ComponentDoc, framework: FrameworkId): string =>
   `// ${component.name} 的 ${framework} 用法尚未登记。\n// 这里不会回退展示 canonical React 示例。`;
 
-export const highlightDetail = async (
+export const detailUsage = async (
   component: ComponentDoc,
   framework: FrameworkId,
   kernel?: FrameworkDoc,
-): Promise<{ usageHtml: string; sourceHtml: string }> => {
-  const usage =
+): Promise<{ code: string; html: string }> => {
+  const code =
     framework === "react" ? component.usage : (kernel?.usage ?? missingUsage(component, framework));
-  const source =
-    framework === "react"
-      ? highlightComponentSource(component.registryName)
-      : kernel
-        ? highlightWebComponentSource(kernel.sourceFiles)
-        : highlightCode("// 共享内核文档尚未登记，暂不展示可能误导的源码。");
-  const [usageHtml, sourceHtml] = await Promise.all([highlightCode(usage), source]);
-  return { usageHtml, sourceHtml };
+  return { code, html: await highlightCode(code) };
+};
+
+/** 「源码」页签的内容：体积占详情页负载的大头，经 /code/<slug>/<framework> 静态 JSON 按需下载 */
+export const detailSource = async (
+  component: ComponentDoc,
+  framework: FrameworkId,
+  kernel?: FrameworkDoc,
+): Promise<SourceDocument> => {
+  if (framework === "react") return readComponentSource(component.registryName);
+  if (kernel) return readWebComponentSource(kernel.sourceFiles);
+  const code = "// 共享内核文档尚未登记，暂不展示可能误导的源码。";
+  return { path: "", code, html: await highlightCode(code) };
 };
 
 export const detailPreview = (
@@ -39,8 +46,8 @@ export const detailPreview = (
   framework: FrameworkId,
   kernel?: FrameworkDoc,
 ): ReactNode => {
-  const Hero = component.specimens[0]?.Demo;
-  if (framework === "react") return Hero ? <Hero /> : null;
+  const hero = component.specimens[0];
+  if (framework === "react") return hero ? <DemoRenderer file={hero.file} /> : null;
   if (!kernel) return <MissingFrameworkCard title="预览" />;
   return <KernelPreview markup={kernel.markup} />;
 };
@@ -66,9 +73,6 @@ export const detailPrompt = (
   kernel?: FrameworkDoc,
 ): string =>
   framework === "react" ? installPrompt(component) : frameworkPrompt(component, kernel);
-
-export const resolveFramework = (slug: string, requested?: FrameworkId): FrameworkId =>
-  requested && supportedFrameworks(slug).includes(requested) ? requested : "react";
 
 export const isResponsiveDetail = (component: ComponentDoc): boolean => {
   const kind = entryKind(component);

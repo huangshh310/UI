@@ -41,6 +41,12 @@ export interface UseTurnCelebrationResult {
   markPlayed: () => void;
 }
 
+/** 组件内部生成的无障碍文案 */
+export interface TurnCelebrationLabels {
+  /** 已完成步骤列表的默认无障碍名称 */
+  stepsList: string;
+}
+
 export interface TurnCelebrationProps extends Omit<ComponentProps<"div">, "children"> {
   /**
    * 回合唯一 id，一次性播放记录按 id 记忆。
@@ -55,4 +61,6 @@ export interface TurnCelebrationProps extends Omit<ComponentProps<"div">, "child
   variant?: TurnCelebrationVariant;
   /** 播放窗口时长（毫秒）上限；缺省按步骤数与编排节奏自动推导 */
   durationMs?: number;
+  /** 覆盖组件内部默认无障碍文案 */
+  labels?: Partial<TurnCelebrationLabels>;
 }

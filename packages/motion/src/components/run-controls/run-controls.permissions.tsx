@@ -1,8 +1,8 @@
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, Pencil, Shield, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useId, useRef, type KeyboardEvent } from "react";
-import type { RunMode, RunPermission } from "./run-controls.types.js";
+import { useEffect, useId, useRef, type KeyboardEvent, type RefObject } from "react";
+import type { RunControlsLabels, RunMode, RunPermission } from "./run-controls.types.js";
 import { rcSegGroup, rcSegItem } from "./run-controls.variants.js";
 
 interface PermissionOption {
@@ -12,11 +12,18 @@ interface PermissionOption {
   danger?: boolean;
 }
 
-const PERMISSION_OPTIONS: readonly PermissionOption[] = [
-  { value: "ask", label: "每次确认", desc: "执行每项改动前先询问" },
-  { value: "edits", label: "自动编辑", desc: "自动修改文件，其余操作仍询问" },
-  { value: "full", label: "完全权限", desc: "直接运行命令与改动，无需确认", danger: true },
-];
+function buildPermissionOptions(labels: RunControlsLabels): readonly PermissionOption[] {
+  return [
+    { value: "ask", label: labels.permissionAsk, desc: labels.permissionAskDesc },
+    { value: "edits", label: labels.permissionEdits, desc: labels.permissionEditsDesc },
+    {
+      value: "full",
+      label: labels.permissionFull,
+      desc: labels.permissionFullDesc,
+      danger: true,
+    },
+  ];
+}
 
 function PermissionIcon({ value, size = 13 }: { value: RunPermission; size?: number }) {
   if (value === "edits") return <Pencil size={size} aria-hidden="true" className="shrink-0" />;
@@ -26,21 +33,22 @@ function PermissionIcon({ value, size = 13 }: { value: RunPermission; size?: num
 
 export function ModeSwitch({
   mode,
+  labels,
   onChange,
 }: {
   mode: RunMode;
+  labels: RunControlsLabels;
   onChange: (next: RunMode) => void;
 }) {
   const groupName = useId();
+  const options = [
+    ["chat", labels.chat],
+    ["act", labels.act],
+  ] as const;
   return (
-    <fieldset className={cn("m-0 border-0 p-0", rcSegGroup)}>
-      <legend className="sr-only">运行模式</legend>
-      {(
-        [
-          ["chat", "对话"],
-          ["act", "执行"],
-        ] as const
-      ).map(([val, label]) => {
+    <fieldset data-slot="run-controls-mode" className={cn("m-0 border-0 p-0", rcSegGroup)}>
+      <legend className="sr-only">{labels.modeGroup}</legend>
+      {options.map(([val, label]) => {
         const active = mode === val;
         return (
           <label
@@ -117,7 +125,7 @@ function PermissionMenuItem({
 }
 
 function useOutsideClose(
-  ref: React.RefObject<HTMLDivElement | null>,
+  ref: RefObject<HTMLDivElement | null>,
   open: boolean,
   onClose: () => void,
 ) {
@@ -132,12 +140,16 @@ function useOutsideClose(
 }
 
 function PermissionMenuList({
+  options,
   permission,
+  groupLabel,
   reduced,
   onSelect,
   onClose,
 }: {
+  options: readonly PermissionOption[];
   permission: RunPermission;
+  groupLabel: string;
   reduced: boolean;
   onSelect: (next: RunPermission) => void;
   onClose: () => void;
@@ -149,7 +161,7 @@ function PermissionMenuList({
 
   const handleMenuKey = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
     if (e.key === "Escape") return (e.preventDefault(), onClose());
-    const nextIdx = nextMenuIndex(e.key, idx, PERMISSION_OPTIONS.length);
+    const nextIdx = nextMenuIndex(e.key, idx, options.length);
     if (nextIdx < 0) return;
     e.preventDefault();
     const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]');
@@ -160,14 +172,14 @@ function PermissionMenuList({
     <motion.div
       ref={menuRef}
       role="menu"
-      aria-label="代理权限级别"
+      aria-label={groupLabel}
       initial={reduced ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
       transition={reduced ? { duration: 0 } : { duration: 0.14 }}
       className="absolute bottom-full left-0 z-20 mb-2 w-60 rounded-xl bg-popover p-1.5 text-popover-foreground shadow-lg ring-1 ring-border"
     >
-      {PERMISSION_OPTIONS.map((opt, idx) => (
+      {options.map((opt, idx) => (
         <PermissionMenuItem
           key={opt.value}
           opt={opt}
@@ -180,21 +192,29 @@ function PermissionMenuList({
   );
 }
 
-export function PermissionMenu(props: {
+interface PermissionMenuProps {
   permission: RunPermission;
   disabled: boolean;
   open: boolean;
   reduced: boolean;
+  labels: RunControlsLabels;
   onOpenChange: (next: boolean) => void;
   onChange: (next: RunPermission) => void;
-}) {
-  const { permission, disabled, open, onOpenChange } = props;
+}
+
+export function PermissionMenu(props: PermissionMenuProps) {
+  const { permission, disabled, open, reduced, labels, onOpenChange, onChange } = props;
   const wrapRef = useRef<HTMLDivElement>(null);
-  const current = PERMISSION_OPTIONS.find((o) => o.value === permission) ?? PERMISSION_OPTIONS[0]!;
+  const options = buildPermissionOptions(labels);
+  const current = options.find((o) => o.value === permission) ?? options[0]!;
   useOutsideClose(wrapRef, open, () => onOpenChange(false));
+  const tone =
+    current.danger && !disabled
+      ? "text-destructive"
+      : "text-muted-foreground hover:text-foreground";
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} data-slot="run-controls-permission" className="relative">
       <button
         type="button"
         disabled={disabled}
@@ -203,22 +223,24 @@ export function PermissionMenu(props: {
         onClick={() => onOpenChange(!open)}
         className={cn(
           "m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 font-sans text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45",
-          current.danger && !disabled
-            ? "text-destructive"
-            : "text-muted-foreground hover:text-foreground",
+          tone,
         )}
       >
         <PermissionIcon value={permission} />
         <span className="hidden @min-[26rem]/rc:inline">{current.label}</span>
-        <span className="sr-only @min-[26rem]/rc:hidden">权限：{current.label}</span>
+        <span className="sr-only @min-[26rem]/rc:hidden">
+          {labels.permissionCurrent(current.label)}
+        </span>
         <ChevronDown size={11} aria-hidden="true" className="shrink-0 opacity-70" />
       </button>
       <AnimatePresence>
         {open && !disabled && (
           <PermissionMenuList
+            options={options}
             permission={permission}
-            reduced={props.reduced}
-            onSelect={props.onChange}
+            groupLabel={labels.permissionGroup}
+            reduced={reduced}
+            onSelect={onChange}
             onClose={() => onOpenChange(false)}
           />
         )}
@@ -227,15 +249,17 @@ export function PermissionMenu(props: {
   );
 }
 
-export function ContextRing({ value }: { value?: number }) {
+export function ContextRing({ value, labels }: { value?: number; labels: RunControlsLabels }) {
   if (value === undefined) return null;
   const clamped = Math.max(0, Math.min(1, value));
   const pct = Math.round(clamped * 100);
   const warn = clamped >= 0.8;
   const circ = 2 * Math.PI * 6;
+  const usageText = labels.contextUsage(pct);
   return (
     <span
-      title={`上下文窗口已占用 ${pct}%`}
+      data-slot="run-controls-context"
+      title={usageText}
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 text-xs tabular-nums",
         warn ? "font-medium text-warning" : "text-muted-foreground",
@@ -256,7 +280,7 @@ export function ContextRing({ value }: { value?: number }) {
         />
       </svg>
       <span className="hidden @min-[26rem]/rc:inline">{pct}%</span>
-      <span className="sr-only @min-[26rem]/rc:hidden">上下文占用 {pct}%</span>
+      <span className="sr-only @min-[26rem]/rc:hidden">{usageText}</span>
     </span>
   );
 }

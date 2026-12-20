@@ -1,14 +1,67 @@
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
 import type {
+  ModelRouterLabels,
   RouterFallback,
   RouterModel,
   RouterPolicy,
   RouterStrategy,
 } from "./model-router.types.js";
 
-const DEFAULT_ROUTE_COLORS = ["#f04438", "#e8b000", "#5fc88a", "#0190fe", "#8b5cf6", "#ec4899"];
+export const DEFAULT_ROUTE_COLORS: readonly string[] = [
+  "#f04438",
+  "#e8b000",
+  "#5fc88a",
+  "#0190fe",
+  "#8b5cf6",
+  "#ec4899",
+];
 
-export function resolveModelColor(model: RouterModel, index: number): string {
-  return model.color ?? DEFAULT_ROUTE_COLORS[index % DEFAULT_ROUTE_COLORS.length] ?? "#0190fe";
+export const DEFAULT_MODEL_ROUTER_LABELS: ModelRouterLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可路由的模型",
+  title: "模型路由器",
+  strategyGroup: "路由策略",
+  blendedCost: "综合成本",
+  costUnit: "/ 1K tokens",
+  liveStrategy: "线上策略",
+  unsavedChanges: "未保存变更",
+  deltaVsLive: (delta) => `${delta > 0 ? `+${delta}%` : `${delta}%`} 较线上`,
+  routeColumn: "路由",
+  shareColumn: "占比",
+  p95Column: "p95",
+  costColumn: (symbol) => `${symbol} / 1K`,
+  latencyUnit: "s",
+  fallbackSwitch: "故障回退",
+  fallbackLabel: "回退",
+  fallbackFromLabel: "当故障模型失败时",
+  fallbackFromHeading: "当该模型失败时",
+  fallbackToLabel: "自动切换至",
+  fallbackToHeading: "自动切换至",
+  revert: "撤销",
+  deploy: "部署策略",
+  deploying: "部署中",
+  deployed: "已部署",
+  footerDeploying: (version) => `策略 v${version} · 部署中…`,
+  footerDirty: (version) => `策略 v${version} · 未保存变更`,
+  footerDeployed: (version, env) => `策略 v${version} · 已部署至${env ? ` ${env}` : ""}`,
+  footerLive: (version, env) => `策略 v${version} · 线上运行中${env ? ` ${env}` : ""}`,
+  announceStrategy: (label) => `已切换策略为 ${label}`,
+  announceFallbackEnabled: "已开启故障回退",
+  announceFallbackDisabled: "已关闭故障回退",
+  announceFallbackFrom: "已更新回退触发模型",
+  announceFallbackTo: "已更新回退目标模型",
+  announceReverted: "已撤销未保存变更",
+  announceDeploying: "正在部署路由策略",
+  announceDeployed: "路由策略已部署",
+};
+
+export function resolveModelColor(
+  model: RouterModel,
+  index: number,
+  palette: readonly string[] = DEFAULT_ROUTE_COLORS,
+): string {
+  const source = palette.length > 0 ? palette : DEFAULT_ROUTE_COLORS;
+  return model.color ?? source[index % source.length] ?? "#0190fe";
 }
 
 function readShareValue(rawMap: Record<string, number> | undefined, modelId: string): number {
@@ -123,8 +176,18 @@ export function isPolicyEqual(a: RouterPolicy, b: RouterPolicy): boolean {
   );
 }
 
-export function formatTokenPrice(cost: number, currencySymbol: string): string {
-  return `${currencySymbol}${cost.toFixed(4)}`;
+const DEFAULT_COST_FORMATTER = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+export function formatTokenPrice(
+  cost: number,
+  currencySymbol: string,
+  formatValue?: (value: number, symbol: string) => string,
+): string {
+  if (formatValue) return formatValue(cost, currencySymbol);
+  return `${currencySymbol}${DEFAULT_COST_FORMATTER.format(cost)}`;
 }
 
 export function buildRoutePath(

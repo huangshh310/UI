@@ -2,5 +2,6 @@
   "name": "progress",
   "title": "Progress",
   "description": "极细线性无障碍进度条，支持确定进度、不确定流光态、多语义色调与等宽百分比读数。",
-  "categories": ["display"]
+  "categories": ["display"],
+  "kind": "effect"
 }

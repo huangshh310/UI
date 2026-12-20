@@ -6,7 +6,7 @@
 import { OtpInput } from "@matt-ui/motion";
 import { useState } from "react";
 
-export const OtpInputBasic = () => {
+const OtpInputBasic = () => {
   const [code, setCode] = useState("");
   const [completed, setCompleted] = useState<string | null>(null);
 
@@ -31,3 +31,5 @@ export const OtpInputBasic = () => {
     </div>
   );
 };
+
+export default OtpInputBasic;

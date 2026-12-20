@@ -12,14 +12,14 @@ export default function CompactBreakdownClassicDemo() {
     <div className="flex w-full justify-center py-2">
       <CompactBreakdown
         delta={current.delta}
-        format={formatCurrency}
-        items={current.items}
+        data={current.items}
+        formatValue={formatCurrency}
         onPeriodChange={setPeriod}
         period={period}
         periods={REVENUE_PERIODS}
         surface="classic"
         title="渠道收入分布"
-        totalLabel="总收入"
+        labels={{ total: "总收入" }}
       />
     </div>
   );

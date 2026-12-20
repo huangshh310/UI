@@ -48,15 +48,21 @@ export const MenusAndPreviews: StoryObj = {
           </Button>
         </DirectionalTooltip>
         <OriginDropdown
-          label="OriginDropdown"
+          labels={{ trigger: "OriginDropdown" }}
           items={[
-            { kind: "action", id: "edit", label: "编辑", shortcut: "⌘E" },
+            { kind: "action", id: "edit", label: "编辑", shortcut: "⌘E", onSelect: () => {} },
             { kind: "separator" },
-            { kind: "action", id: "del", label: "删除", tone: "destructive" },
+            {
+              kind: "action",
+              id: "del",
+              label: "删除",
+              tone: "destructive",
+              onSelect: () => {},
+            },
           ]}
         />
         <PeekCard
-          triggerLabel="ORD-2026-089"
+          labels={{ trigger: "ORD-2026-089" }}
           title="ORD-2026-089"
           value="¥1,290.00"
           status="已结算"
@@ -83,7 +89,7 @@ export const CommandAndAux: StoryObj = {
       />
       <SpotlightSearch
         triggerLabel="SpotlightSearch"
-        items={[{ id: "1", title: "Button", category: "基础", description: "核心按钮" }]}
+        data={[{ id: "1", title: "Button", category: "基础", description: "核心按钮" }]}
       />
       <SelectionBasket
         count={2}
@@ -91,7 +97,14 @@ export const CommandAndAux: StoryObj = {
         actions={[{ id: "archive", label: "归档", onClick: () => {} }]}
         onClear={() => {}}
       />
-      <IntroLoader active fullscreen={false} />
+      <IntroLoader
+        active
+        fullscreen={false}
+        greetings={[
+          { text: "你好", lang: "zh-CN" },
+          { text: "Hello", lang: "en" },
+        ]}
+      />
     </div>
   ),
 };

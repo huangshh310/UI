@@ -3,4 +3,6 @@
  */
 import { RecentPurchaseToast } from "@matt-ui/ui/catalog";
 
-export const RecentPurchaseToastBasic = () => <RecentPurchaseToast fit />;
+const RecentPurchaseToastBasic = () => <RecentPurchaseToast fit />;
+
+export default RecentPurchaseToastBasic;

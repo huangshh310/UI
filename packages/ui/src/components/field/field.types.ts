@@ -1,10 +1,16 @@
 /**
  * Field 的类型定义。
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type FieldValidationMode = "onSubmit" | "onBlur" | "onChange";
 export type FieldLayout = "vertical" | "horizontal";
+
+/** Field 内部生成的文案 */
+export interface FieldLabels {
+  /** optional 为 true 时标签旁的提示 */
+  optional: string;
+}
 
 export interface FieldProps {
   /** 字段名称，用于表单提交与校验错误映射 */
@@ -25,7 +31,10 @@ export interface FieldProps {
   disabled?: boolean;
   /** 视觉必填星号；真实约束仍应放在 control 上 */
   required?: boolean;
-  /** 显示“选填”说明 */
+  /** 显示「选填」说明，文案经 labels.optional 覆盖 */
   optional?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<FieldLabels>;
   className?: string;
+  style?: CSSProperties;
 }

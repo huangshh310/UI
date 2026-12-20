@@ -1,5 +1,20 @@
-import { useEffect, useState } from "react";
-import type { MemoryPanelItem, MemoryPanelProps } from "./memory-panel.types.js";
+/**
+ * MemoryPanel 的数据与状态模型：受控 / 非受控列表、撤销窗口、分组与文案上下文。
+ */
+import { createContext, useContext, useEffect, useState } from "react";
+import { useAdaptedData } from "../data-state/index.js";
+import type { MemoryPanelItem, MemoryPanelLabels, MemoryPanelProps } from "./memory-panel.types.js";
+import { DEFAULT_MEMORY_PANEL_LABELS } from "./memory-panel.variants.js";
+
+/** 面板内部各部件共享的已合并文案 */
+export const MemoryLabelsContext = createContext<MemoryPanelLabels>(DEFAULT_MEMORY_PANEL_LABELS);
+
+export const useMemoryLabels = () => useContext(MemoryLabelsContext);
+
+const EMPTY: readonly MemoryPanelItem[] = [];
+
+const defaultFormatDate = (date: Date) =>
+  date.toLocaleDateString(undefined, { month: "long", day: "numeric" });
 
 interface Forgotten {
   item: MemoryPanelItem;
@@ -24,14 +39,30 @@ function useUndo(undoFor: number) {
   return { last, remember };
 }
 
-export function usePanelItems(props: MemoryPanelProps, undoFor: number, addedSource: string) {
-  const [local, setLocal] = useState(props.memories);
-  const items = props.onChange ? props.memories : local;
-  const change = props.onChange ?? setLocal;
+/** 记忆列表的受控 / 非受控合并：传入 data 即受控，变更只经 onDataChange 回传 */
+function useItemsState<TSource>(props: MemoryPanelProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const [local, setLocal] = useState(props.defaultData ?? EMPTY);
+  const controlled = props.data !== undefined;
+  const items = controlled ? (adapted ?? EMPTY) : local;
+  const change = (next: MemoryPanelItem[]) => {
+    if (!controlled) setLocal(next);
+    props.onDataChange?.(next);
+  };
+  return { items, change };
+}
+
+export function usePanelItems<TSource>(
+  props: MemoryPanelProps<TSource>,
+  undoFor: number,
+  addedSource: string,
+) {
+  const { items, change } = useItemsState(props);
   const { last, remember } = useUndo(undoFor);
+  const formatDate = props.formatDate ?? defaultFormatDate;
   const actions: MemoryActions = {
     add(text, category) {
-      const date = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric" });
+      const date = formatDate(new Date());
       const item = { id: crypto.randomUUID(), text, category, date, source: addedSource };
       change([...items, item]);
       props.onAdd?.(item);

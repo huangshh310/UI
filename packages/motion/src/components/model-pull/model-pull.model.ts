@@ -1,4 +1,39 @@
-import type { ModelPullPhase, PullLayer, PullLayerStatus } from "./model-pull.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  ModelPullLabels,
+  ModelPullPhase,
+  PullLayer,
+  PullLayerStatus,
+} from "./model-pull.types.js";
+
+export const DEFAULT_MODEL_PULL_LABELS: ModelPullLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无模型拉取任务",
+  defaultTitle: "模型拉取进度",
+  phasePulling: "拉取",
+  phaseVerifying: "校验",
+  phaseLoading: "载入",
+  phaseReady: "就绪",
+  badgePulling: (pct) => `拉取中 ${pct}%`,
+  badgeVerifying: "校验中",
+  badgeLoading: (pct) => `载入中 ${pct}%`,
+  badgeReady: "就绪",
+  badgeFailed: "失败",
+  etaRemaining: (eta) => `剩余 ${eta}`,
+  verifiedProgress: (verified, total) => `已校验 ${verified} / ${total}`,
+  loadingVram: "载入显存",
+  runModel: "运行模型",
+  retryPull: "重试",
+  interrupted: "下载已中断",
+};
+
+export interface ModelPullView {
+  labels: ModelPullLabels;
+  formatBytes: (bytes: number) => string;
+  formatSpeed: (bytesPerSec: number) => string;
+  formatEta: (seconds: number) => string;
+  reducedMotion: boolean;
+}
 
 export function formatBytes(bytes: number): string {
   const safe = Math.max(0, bytes);

@@ -3,4 +3,6 @@
  */
 import { FillProgressDownload } from "@matt-ui/ui/catalog";
 
-export const FillProgressDownloadBasic = () => <FillProgressDownload fit />;
+const FillProgressDownloadBasic = () => <FillProgressDownload fit />;
+
+export default FillProgressDownloadBasic;

@@ -5,6 +5,7 @@ import { ResultPill, type InspectorTarget } from "./rewind-branches.inspector.js
 import type { PlaybackSample, ResolvedBranch } from "./rewind-branches.model.js";
 import { CheckpointNode, isPastLane, TaskBlock } from "./rewind-branches.nodes.js";
 import { FORK_ARM_PX, PixelMark } from "./rewind-branches.parts.js";
+import type { RewindBranchesLabels, RewindFormatUnit } from "./rewind-branches.types.js";
 
 function AttemptButton(props: {
   lane: ResolvedBranch;
@@ -53,6 +54,7 @@ function LaneTasks(props: {
   axisSec: number;
   snap: PlaybackSample;
   inspector: InspectorTarget;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onInspect: (next: InspectorTarget) => void;
 }) {
   const { lane, snap, inspector } = props;
@@ -73,6 +75,7 @@ function LaneTasks(props: {
         axisSec={props.axisSec}
         snap={snap}
         selected={selected}
+        formatValue={props.formatValue}
         onSelect={() =>
           props.onInspect(
             selected ? null : { kind: "task", branchId: lane.branch.id, taskId: task.id },
@@ -88,6 +91,8 @@ function LaneCheckpoints(props: {
   axisSec: number;
   snap: PlaybackSample;
   inspector: InspectorTarget;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onInspect: (next: InspectorTarget) => void;
 }) {
   const { lane, snap, inspector } = props;
@@ -109,6 +114,8 @@ function LaneCheckpoints(props: {
           lane.index === snap.targetBranchIndex
         }
         selected={selected}
+        labels={props.labels}
+        formatValue={props.formatValue}
         onSelect={() =>
           props.onInspect(
             selected ? null : { kind: "checkpoint", branchId: lane.branch.id, checkpointId: cp.id },
@@ -148,6 +155,8 @@ export interface LaneRowProps {
   lockedId: string | null;
   inspector: InspectorTarget;
   reduced: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onHoverBranch: (id: string | null) => void;
   onToggleLock: (id: string) => void;
   onInspect: (next: InspectorTarget) => void;
@@ -167,36 +176,20 @@ export function LaneRow(props: LaneRowProps) {
       className="absolute inset-x-0 z-[2]"
     >
       <AttemptButton
-        lane={lane}
-        agentId={props.agentId}
+        {...props}
         leftExpr={view.leftExpr}
         busy={view.busy}
         locked={props.lockedId === lane.branch.id}
-        reduced={props.reduced}
-        onHoverBranch={props.onHoverBranch}
-        onToggleLock={props.onToggleLock}
-        onKeyNav={props.onKeyNav}
       />
-      <LaneTasks
-        lane={lane}
-        axisSec={axisSec}
-        snap={snap}
-        inspector={props.inspector}
-        onInspect={props.onInspect}
-      />
-      <LaneCheckpoints
-        lane={lane}
-        axisSec={axisSec}
-        snap={snap}
-        inspector={props.inspector}
-        onInspect={props.onInspect}
-      />
+      <LaneTasks {...props} />
+      <LaneCheckpoints {...props} />
       {view.showRes && lane.branch.result && (
         <ResultPill
           result={lane.branch.result}
           leftPct={(lane.endAt / axisSec) * 100}
           delta={lane.siblingDelta}
           reduced={props.reduced}
+          formatValue={props.formatValue}
         />
       )}
     </motion.div>

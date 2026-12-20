@@ -3,4 +3,6 @@
  */
 import { CanaryRollout } from "@matt-ui/ui/catalog";
 
-export const CanaryRolloutBasic = () => <CanaryRollout fit />;
+const CanaryRolloutBasic = () => <CanaryRollout fit />;
+
+export default CanaryRolloutBasic;

@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { handleSlashKey, matchSlashCommands } from "./prompt-parts.js";
 import type {
+  PromptInputLabels,
   PromptInputProps,
   PromptInputSize,
   PromptSlashCommand,
 } from "./prompt-input.types.js";
+import { handleSlashKey, matchSlashCommands } from "./prompt-parts.js";
 
 const isExternalMenuHandlingKey = (event: KeyboardEvent<HTMLTextAreaElement>): boolean =>
   event.nativeEvent.isComposing ||
@@ -31,6 +32,30 @@ const dispatchPromptAction = (
   if (props.value === undefined) clearInner();
 };
 
+const resolveSlashState = (
+  editable: boolean,
+  text: string,
+  commands: PromptSlashCommand[] | undefined,
+  dismissedSlashText: string | null,
+  slashIdx: number,
+) => {
+  if (!editable || dismissedSlashText === text) return { matchedSlash: [], safeSlashIdx: 0 };
+  const matchedSlash = matchSlashCommands(text, commands ?? []);
+  const safeSlashIdx = matchedSlash.length > 0 ? slashIdx % matchedSlash.length : 0;
+  return { matchedSlash, safeSlashIdx };
+};
+
+const resolveSubmitFlags = (
+  props: PromptInputProps,
+  editable: boolean,
+  hasText: boolean,
+  status: NonNullable<PromptInputProps["status"]>,
+) => ({
+  canSubmit: editable && hasText && status === "idle" && Boolean(props.onSubmit),
+  canQueue: editable && hasText && status === "streaming" && Boolean(props.onQueue),
+  hasSubmitAction: Boolean(props.onSubmit || props.onQueue),
+});
+
 const derivePromptState = (
   props: PromptInputProps,
   inner: string,
@@ -39,13 +64,36 @@ const derivePromptState = (
 ) => {
   const text = props.value ?? inner;
   const status = props.status ?? "idle";
+  const disabled = Boolean(props.disabled) || status === "disabled";
+  const readOnly = Boolean(props.readOnly);
+  const editable = !disabled && !readOnly;
   const trimmed = text.trim();
-  const canSubmit = trimmed.length > 0 && status === "idle";
-  const canQueue = trimmed.length > 0 && status === "streaming" && Boolean(props.onQueue);
-  const rawMatched = matchSlashCommands(text, props.slashCommands ?? []);
-  const matchedSlash = dismissedSlashText === text ? [] : rawMatched;
-  const safeSlashIdx = matchedSlash.length > 0 ? slashIdx % matchedSlash.length : 0;
-  return { text, status, trimmed, canSubmit, canQueue, matchedSlash, safeSlashIdx };
+  const slash = resolveSlashState(
+    editable,
+    text,
+    props.slashCommands,
+    dismissedSlashText,
+    slashIdx,
+  );
+  return {
+    text,
+    status,
+    disabled,
+    readOnly,
+    trimmed,
+    ...resolveSubmitFlags(props, editable, trimmed.length > 0, status),
+    ...slash,
+  };
+};
+
+const useSelectedModel = (props: PromptInputProps) => {
+  const [innerModel, setInnerModel] = useState(props.defaultSelectedModel ?? props.models?.[0]?.id);
+  const selectedModel = props.selectedModel ?? innerModel;
+  const selectModel = (id: string) => {
+    if (props.selectedModel === undefined) setInnerModel(id);
+    props.onModelChange?.(id);
+  };
+  return { selectedModel, selectModel };
 };
 
 export const usePromptController = (props: PromptInputProps) => {
@@ -54,8 +102,10 @@ export const usePromptController = (props: PromptInputProps) => {
   const [slashIdx, setSlashIdx] = useState(0);
   const [dismissedSlashText, setDismissedSlashText] = useState<string | null>(null);
   const s = derivePromptState(props, inner, slashIdx, dismissedSlashText);
+  const modelState = useSelectedModel(props);
 
   const updateText = (next: string) => {
+    if (s.disabled || s.readOnly) return;
     if (props.value === undefined) setInner(next);
     setSlashIdx(0);
     setDismissedSlashText(null);
@@ -86,12 +136,11 @@ export const usePromptController = (props: PromptInputProps) => {
   const registerTextarea = useCallback((node: HTMLTextAreaElement | null) => {
     textareaRef.current = node;
   }, []);
-  const focusInput = () => textareaRef.current?.focus();
-
   return {
     ...s,
+    ...modelState,
     registerTextarea,
-    focusInput,
+    focusInput: () => textareaRef.current?.focus(),
     updateText,
     applySlash,
     submitOrQueue,
@@ -104,29 +153,46 @@ export const usePromptContextValue = (
   c: ReturnType<typeof usePromptController>,
   size: PromptInputSize,
   invalid: boolean,
+  labels: PromptInputLabels,
   describedBy?: string,
 ) => {
-  const { maxLength, placeholder, onStop } = props;
-  const ariaLabel = props["aria-label"] ?? "指令输入框";
-  const resolvedPlaceholder = placeholder ?? "输入你的问题，或键入 / 呼出快捷指令…";
+  const { maxLength, placeholder, onStop, required } = props;
+  const ariaLabel = props["aria-label"] ?? labels.inputAria;
+  const resolvedPlaceholder = placeholder ?? labels.placeholder;
   return useMemo(
     () => ({
       text: c.text,
       status: c.status,
       size,
+      disabled: c.disabled,
+      readOnly: c.readOnly,
+      required: Boolean(required),
       canSubmit: c.canSubmit,
       canQueue: c.canQueue,
+      hasSubmitAction: c.hasSubmitAction,
       invalid,
       describedBy,
       maxLength,
       placeholder: resolvedPlaceholder,
       ariaLabel,
+      labels,
       registerTextarea: c.registerTextarea,
       updateText: c.updateText,
       submitOrQueue: c.submitOrQueue,
       onStop,
       onKeyDown: c.onKeyDown,
     }),
-    [c, size, invalid, describedBy, maxLength, resolvedPlaceholder, ariaLabel, onStop],
+    [
+      c,
+      size,
+      required,
+      invalid,
+      describedBy,
+      maxLength,
+      resolvedPlaceholder,
+      ariaLabel,
+      labels,
+      onStop,
+    ],
   );
 };

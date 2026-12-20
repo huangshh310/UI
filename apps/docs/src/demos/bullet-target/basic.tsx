@@ -3,4 +3,6 @@
  */
 import { BulletTarget } from "@matt-ui/ui/catalog";
 
-export const BulletTargetBasic = () => <BulletTarget fit />;
+const BulletTargetBasic = () => <BulletTarget fit />;
+
+export default BulletTargetBasic;

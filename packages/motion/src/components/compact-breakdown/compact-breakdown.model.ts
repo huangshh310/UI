@@ -1,7 +1,26 @@
-import type { CompactBreakdownItem, CompactBreakdownSurface } from "./compact-breakdown.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  CompactBreakdownItem,
+  CompactBreakdownLabels,
+  CompactBreakdownSurface,
+} from "./compact-breakdown.types.js";
+
+export const DEFAULT_COMPACT_BREAKDOWN_LABELS: CompactBreakdownLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无分项数据",
+  total: "总计",
+  periodGroup: "统计周期",
+  largest: "最大占比：",
+  totalSummary: (label, value, delta) =>
+    delta === undefined
+      ? `${label}：${value}`
+      : `${label}：${value}，环比 ${delta >= 0 ? "+" : ""}${delta}%`,
+  itemSummary: (label, value, share) => `${label}：${value}，占比 ${share}%`,
+};
 
 export interface NormalizedBreakdownItem {
   key: string;
+  source: CompactBreakdownItem;
   label: string;
   value: number;
   share: number;
@@ -35,6 +54,7 @@ export const CLASSIC_CB_PALETTE = [
   "var(--ui-context-tool)",
 ] as const;
 
+/** 默认数值格式：千分位整数；可经 formatValue 覆盖 */
 export function defaultFormatCompactNumber(value: number): string {
   return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(Math.round(value));
 }
@@ -51,6 +71,7 @@ export function buildCompactBreakdownModel(
     const share = total > 0 ? Math.round((val / total) * 100) : 0;
     return {
       key: item.id ?? item.label,
+      source: item,
       label: item.label,
       value: val,
       share,

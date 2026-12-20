@@ -1,27 +1,38 @@
 /**
  * Morphing Button 的文档数据。
  */
-import { MorphingButtonBasic } from "@/demos/morphing-button/basic";
-import MorphingButtonErrorDemo from "@/demos/morphing-button/error";
-import MorphingButtonVariantsDemo from "@/demos/morphing-button/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const MORPHING_BUTTON_DOC: ComponentDoc = {
   slug: "morphing-button",
   name: "Morphing Button",
-  description: "在待操作、处理中、成功、失败四个阶段之间平滑变形的按钮。",
+  description:
+    "在待操作、处理中、成功、失败四个阶段之间平滑变形的按钮。阶段由调用方经 status 控制，各阶段文字经 labels 提供，组件不内置业务动作文案。",
   category: "buttons",
   registryName: "morphing-button",
-  dependencies: ["motion", "lucide-react", "clsx", "tailwind-merge"],
-  usage: `import { MorphingButton } from "@/components/ui/morphing-button";
+  usage: `import { useState } from "react";
+import { MorphingButton, type MorphingButtonStatus } from "@/components/ui/morphing-button";
 
-export function Demo() {
+export function SaveButton({ save }: { save: () => Promise<void> }) {
+  const [status, setStatus] = useState<MorphingButtonStatus>("idle");
+
+  const handleClick = async () => {
+    setStatus("loading");
+    try {
+      await save();
+      setStatus("success");
+    } catch {
+      setStatus("error");
+    }
+  };
+
   return (
     <MorphingButton
       status={status}
+      labels={{ idle: "保存更改", loading: "保存中…", success: "已保存", error: "保存失败" }}
       variant="signal"
       successTone="emerald"
-      onClick={save}
+      onClick={handleClick}
     />
   );
 }`,
@@ -32,14 +43,12 @@ export function Demo() {
       name: "阶段变形",
       description: "点击后依次经过处理中与成功，宽度平滑过渡。",
       file: "morphing-button/basic.tsx",
-      Demo: MorphingButtonBasic,
     },
     {
       slug: "error",
       name: "加载失败态与重试流程",
       description: "演示 idle → loading → error 形态转换及一键重置闭环。",
       file: "morphing-button/error.tsx",
-      Demo: MorphingButtonErrorDemo,
       directory: false,
     },
     {
@@ -47,7 +56,6 @@ export function Demo() {
       name: "多变体、成功色调与前置图标",
       description: "结合 signal / outline 变体、emerald 成功态与 idleIcon 构建 C 端提交体验。",
       file: "morphing-button/variants.tsx",
-      Demo: MorphingButtonVariantsDemo,
       directory: false,
     },
   ],
@@ -60,9 +68,9 @@ export function Demo() {
     },
     {
       name: "labels",
-      type: "Partial<Record<Status, string>>",
-      defaultValue: "-",
-      description: "各阶段的文字。",
+      type: "Partial<MorphingButtonLabels>",
+      defaultValue: "DEFAULT_MORPHING_BUTTON_LABELS",
+      description: "各阶段的文字（idle、loading、success、error），未提供的阶段沿用中性默认文案。",
     },
     {
       name: "variant",
@@ -93,6 +101,18 @@ export function Demo() {
       type: "ReactNode",
       defaultValue: "-",
       description: "待操作阶段显示在文字前的图标。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "原生禁用，透传到 button。",
+    },
+    {
+      name: "onClick",
+      type: "(event: MouseEvent<HTMLButtonElement>) => void",
+      defaultValue: "-",
+      description: "点击回调；处理中阶段不触发。",
     },
   ],
   accessibility: [

@@ -1,14 +1,64 @@
 /**
- * ExtractionReview 的内部模型：色调、字段分类、原文高亮切分与默认原因。
+ * ExtractionReview 的内部模型：色调、字段分类、原文高亮切分、默认文案与默认原因。
  */
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
+  ExtractionReviewLabels,
   FieldOrigin,
   ReviewDoc,
   ReviewField,
   ReviewReason,
 } from "./extraction-review.types.js";
 
-export type ExrFieldState = { status: "checked" } | { status: "wrong"; right?: string };
+const defaultNumberFormat = new Intl.NumberFormat();
+
+export const formatExtractionCount = (value: number): string => defaultNumberFormat.format(value);
+
+export const DEFAULT_EXTRACTION_REVIEW_LABELS: ExtractionReviewLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无待核对文档",
+  title: "抽取结果核对",
+  documentsNav: "文档列表",
+  fieldsList: "抽取字段",
+  casesList: "失败案例",
+  casesTitle: "失败案例",
+  casesSubtitle: (modelName) => `${modelName} 在每次查找前都会参考这些教训`,
+  casesEmpty: "暂无失败案例。",
+  fieldsEmpty: "未抽取出任何字段。",
+  docTextEmpty: "该文档暂无正文内容。",
+  docTextAriaLabel: (title) => `${title} 正文`,
+  inputLabel: "输入原文",
+  defaultSourceName: "输入原文",
+  reading: "读取中…",
+  readingTooltip: "正在读取文档内容…",
+  fromInputCount: (matched, total) => `${matched}/${total} 来自原文`,
+  fromInputTooltip: "原文中逐词匹配的字段占比",
+  whereItCameFrom: "来源轨迹",
+  pickFieldHint: "选择一个字段以查看它的值来源",
+  emptyValue: "空值",
+  notInInput: "原文未提及",
+  emptyExplanation: "原文未提及且未触发外部查询，保持留空以避免臆测。",
+  badgeWrong: "已标错误",
+  badgeChecked: "已核对",
+  badgeLookup: "外部查询",
+  badgeInput: "来自原文",
+  badgeEmpty: "原文未提及",
+  readingSr: "读取中",
+  markedWrongSr: "已标错误",
+  looksRight: "确认正确",
+  checkedByYou: "已确认正确",
+  markAsWrong: "标记错误",
+  savedAsCase: "已保存为失败案例",
+  rightValueLabel: "正确值",
+  whatWentWrong: "错误原因",
+  cancel: "取消",
+  saveCase: "保存为失败案例",
+  modelLookedUp: (modelName) => `${modelName} 执行了外部查询`,
+  sourceReturned: (source, record) => `${source} 返回 ${record}`,
+  avoidedPrefix: "已避免 ",
+  avoidedCount: (formatted) => `${formatted} 次`,
+  newBadge: "新增",
+};
 
 export const EXR_TONES = ["blue", "purple", "teal", "orange", "pink", "green"] as const;
 export type ExrTone = (typeof EXR_TONES)[number];
@@ -19,24 +69,27 @@ export const exrTone = (index: number): ExrTone => EXR_TONES[index % EXR_TONES.l
 export const exrFieldKind = (field: ReviewField): ExrFieldKind =>
   field.from ? "lookup" : field.quote ? "input" : "empty";
 
-export const exrSourceName = (field: ReviewField, doc: ReviewDoc): string =>
-  field.from?.source ?? doc.source?.name ?? "input";
+export const exrSourceName = (
+  field: ReviewField,
+  doc: ReviewDoc,
+  fallback = DEFAULT_EXTRACTION_REVIEW_LABELS.defaultSourceName,
+): string => field.from?.source ?? doc.source?.name ?? fallback;
 
 export const exrFieldLogo = (field: ReviewField, doc: ReviewDoc) =>
   field.from?.logo ?? doc.source?.logo;
 
 export const EXR_DEFAULT_REASONS: readonly ReviewReason[] = [
   {
-    label: "Wrong record",
-    lesson: (field, source) => `Match the ${source} record to the input before taking ${field}`,
+    label: "记录匹配错误",
+    lesson: (field, source) => `提取 ${field} 前需先将 ${source} 记录与输入原文核对一致`,
   },
   {
-    label: "Out of date",
-    lesson: (field, source) => `Read ${field} fresh from ${source} – don't reuse an older answer`,
+    label: "数据已过期",
+    lesson: (field, source) => `从 ${source} 实时读取 ${field}，避免复用历史缓存结果`,
   },
   {
-    label: "Misread",
-    lesson: (field) => `Copy ${field} exactly as it stands – don't round or reformat it`,
+    label: "原文误读",
+    lesson: (field) => `严格按原文提取 ${field}，不要随意取整或改写格式`,
   },
 ];
 

@@ -6,7 +6,7 @@
 import { LockInput } from "@matt-ui/ui";
 import { AtSign, Search } from "lucide-react";
 
-export const LockInputVariants = () => (
+const LockInputVariants = () => (
   <div className="grid w-full max-w-2xl grid-cols-1 gap-5 sm:grid-cols-2">
     <LockInput
       label="卡片描边 · default"
@@ -52,3 +52,5 @@ export const LockInputVariants = () => (
     />
   </div>
 );
+
+export default LockInputVariants;

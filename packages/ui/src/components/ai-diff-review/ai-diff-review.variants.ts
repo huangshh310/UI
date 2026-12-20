@@ -1,8 +1,13 @@
 /**
- * AiDiffReview 视觉变体与内置示例差异行。
+ * AiDiffReview 视觉变体与默认文案。
  */
 import { cva } from "class-variance-authority";
-import type { AiDiffLine, AiDiffLineType, AiDiffReviewTheme } from "./ai-diff-review.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type {
+  AiDiffLineType,
+  AiDiffReviewLabels,
+  AiDiffReviewTheme,
+} from "./ai-diff-review.types.js";
 
 export const diffReviewShellVariants = cva(
   "w-full overflow-hidden rounded-[22px] border border-solid",
@@ -21,13 +26,19 @@ export const diffReviewShellVariants = cva(
   },
 );
 
-export const DIFF_DEFAULT_LINES: AiDiffLine[] = [
-  { id: "d1", lineNumber: 14, type: "context", content: "  --ui-shadow-sm:" },
-  { id: "d2", lineNumber: 15, type: "remove", content: "    0 1px 2px 0 rgba(0, 0, 0, 0.05);" },
-  { id: "d3", lineNumber: 15, type: "add", content: "    inset 0 1px 0 0 var(--ui-specular)," },
-  { id: "d4", lineNumber: 16, type: "add", content: "    inset 0 -1px 0 0 var(--ui-bevel)," },
-  { id: "d5", lineNumber: 17, type: "context", content: "    0 3px 8px -2px rgba(0, 0, 0, 0.06);" },
-];
+export const DEFAULT_AI_DIFF_REVIEW_LABELS: AiDiffReviewLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无待审阅变更",
+  title: "变更审阅",
+  selectAll: "全选",
+  deselectAll: "全不选",
+  acceptLine: (lineNumber) => `采纳第 ${lineNumber} 行变更`,
+  selectedCount: (selected, total) => `已勾选 ${selected} / ${total} 处变更`,
+  appliedStatus: "已应用变更",
+  apply: (count) => `应用 ${count} 处变更`,
+  rejectAll: "放弃",
+  reset: "重新审阅",
+};
 
 export const DIFF_ROW_STYLE: Record<AiDiffReviewTheme, Record<AiDiffLineType, string>> = {
   obsidian: {

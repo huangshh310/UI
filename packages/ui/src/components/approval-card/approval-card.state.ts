@@ -8,6 +8,7 @@ import type {
 function useApprovalStatus(
   controlled: ApprovalStatus | undefined,
   initial: ApprovalStatus,
+  onChange: ((status: ApprovalStatus) => void) | undefined,
   root: RefObject<HTMLFieldSetElement | null>,
   row: RefObject<HTMLDivElement | null>,
 ) {
@@ -18,8 +19,9 @@ function useApprovalStatus(
     (next: ApprovalStatus) => {
       focusRow.current = Boolean(root.current?.contains(document.activeElement));
       if (controlled === undefined) setInner(next);
+      onChange?.(next);
     },
-    [controlled, root],
+    [controlled, onChange, root],
   );
   useEffect(() => {
     if (status === "pending" || !focusRow.current) return;
@@ -103,22 +105,24 @@ export function useApprovalDecision(
   const { status, pending, settle } = useApprovalStatus(
     input.status,
     input.defaultStatus ?? "pending",
+    input.onStatusChange,
     root,
     row,
   );
+  const { onDeny, onExpire } = input;
   const { busy, approve } = useApprovalSubmit(always, input.onApprove, settle);
   const deny = useCallback(
     (reason: ApprovalDenyReason) => {
       settle("denied");
-      input.onDeny?.({ reason });
+      onDeny?.({ reason });
     },
-    [settle, input],
+    [settle, onDeny],
   );
   useApprovalEvents({ root, pending, busy, paused: setPaused, approve, deny });
   const timeout = useCallback(() => {
-    input.onExpire?.();
+    onExpire?.();
     deny("timeout");
-  }, [input, deny]);
+  }, [onExpire, deny]);
   return {
     status,
     pending,

@@ -11,6 +11,7 @@ export type {
   PromptContextRef,
   PromptInputFooterProps,
   PromptInputHeaderProps,
+  PromptInputLabels,
   PromptInputProps,
   PromptInputRadius,
   PromptInputSize,

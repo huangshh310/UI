@@ -3,4 +3,6 @@
  */
 import { KanbanDrag } from "@matt-ui/ui/catalog";
 
-export const KanbanDragBasic = () => <KanbanDrag fit />;
+const KanbanDragBasic = () => <KanbanDrag fit />;
+
+export default KanbanDragBasic;

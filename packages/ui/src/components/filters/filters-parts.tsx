@@ -7,11 +7,12 @@ import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, Plus, X } from "lucide-react";
 import { useState } from "react";
-import { getDefaultOperators, OPERATOR_LABELS } from "./filters-logic.js";
+import { getDefaultOperators, operatorLabel } from "./filters-logic.js";
 import type {
   FilterFieldConfig,
   FilterOperator,
   FilterRule,
+  FiltersLabels,
   FiltersSize,
 } from "./filters.types.js";
 import {
@@ -20,23 +21,33 @@ import {
   filterPillVariants,
 } from "./filters.variants.js";
 
+/** 胶囊内各部件共享的文案与禁用状态 */
+export interface FilterPartView {
+  labels: FiltersLabels;
+  disabled: boolean;
+}
+
 const OperatorPicker = ({
   field,
   operator,
   onSelect,
+  view,
 }: {
   field: FilterFieldConfig;
   operator: FilterOperator;
   onSelect: (op: FilterOperator) => void;
+  view: FilterPartView;
 }) => {
   const [open, setOpen] = useState(false);
+  const current = operatorLabel(operator, view.labels);
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        aria-label={`${field.label} 运算符：${OPERATOR_LABELS[operator]}`}
-        className="inline-flex cursor-pointer items-center border-0 border-r border-solid border-border/75 bg-muted/35 px-2 font-sans text-inherit text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+        aria-label={view.labels.operatorTrigger(field.label, current)}
+        disabled={view.disabled}
+        className="inline-flex cursor-pointer items-center border-0 border-r border-solid border-border/75 bg-muted/35 px-2 font-sans text-inherit text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {OPERATOR_LABELS[operator]}
+        {current}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
@@ -55,7 +66,7 @@ const OperatorPicker = ({
                 }}
                 className={FILTER_OPTION_BTN_CLASS}
               >
-                <span>{OPERATOR_LABELS[op]}</span>
+                <span>{operatorLabel(op, view.labels)}</span>
                 {op === operator && <Check aria-hidden="true" className="size-3.5 text-info" />}
               </button>
             ))}
@@ -71,11 +82,13 @@ const ValuePopupBody = ({
   value,
   onChange,
   onClose,
+  labels,
 }: {
   field: FilterFieldConfig;
   value: string;
   onChange: (next: string) => void;
   onClose: () => void;
+  labels: FiltersLabels;
 }) =>
   field.type === "select" ? (
     <div className="flex flex-col gap-0.5">
@@ -98,9 +111,9 @@ const ValuePopupBody = ({
     <div className="p-1">
       <input
         type={field.type === "number" ? "number" : "text"}
-        aria-label={`编辑 ${field.label} 筛选值`}
+        aria-label={labels.editValue(field.label)}
         value={value}
-        placeholder={field.placeholder ?? "输入筛选值…"}
+        placeholder={field.placeholder ?? labels.valuePlaceholder}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") onClose();
@@ -110,28 +123,33 @@ const ValuePopupBody = ({
     </div>
   );
 
-const formatRuleValue = (field: FilterFieldConfig, value: string) => {
+const formatRuleValue = (field: FilterFieldConfig, value: string, labels: FiltersLabels) => {
   if (field.type === "select") {
-    return field.options?.find((opt) => opt.value === value)?.label ?? "选择值";
+    return field.options?.find((opt) => opt.value === value)?.label ?? labels.selectValue;
   }
-  return value || field.placeholder || "输入值";
+  return value || field.placeholder || labels.inputValue;
 };
 
 const ValueEditor = ({
   field,
   value,
   onChange,
+  view,
 }: {
   field: FilterFieldConfig;
   value: string;
   onChange: (next: string) => void;
+  view: FilterPartView;
 }) => {
   const [open, setOpen] = useState(false);
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="inline-flex max-w-40 cursor-pointer items-center gap-1 border-0 border-r border-solid border-border/75 bg-transparent px-2.5 font-sans text-inherit font-medium text-foreground transition-colors hover:bg-accent outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset">
+      <Popover.Trigger
+        disabled={view.disabled}
+        className="inline-flex max-w-40 cursor-pointer items-center gap-1 border-0 border-r border-solid border-border/75 bg-transparent px-2.5 font-sans text-inherit font-medium text-foreground transition-colors hover:bg-accent outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-60"
+      >
         <span className={cn("truncate", !value && "font-normal text-muted-foreground")}>
-          {formatRuleValue(field, value)}
+          {formatRuleValue(field, value, view.labels)}
         </span>
         <ChevronDown aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
       </Popover.Trigger>
@@ -147,6 +165,7 @@ const ValueEditor = ({
               value={value}
               onChange={onChange}
               onClose={() => setOpen(false)}
+              labels={view.labels}
             />
           </Popover.Popup>
         </Popover.Positioner>
@@ -161,12 +180,14 @@ export const FilterPill = ({
   size,
   onUpdate,
   onRemove,
+  view,
 }: {
   rule: FilterRule;
   field: FilterFieldConfig;
   size: FiltersSize;
   onUpdate: (patch: Partial<FilterRule>) => void;
   onRemove: () => void;
+  view: FilterPartView;
 }) => (
   <div data-slot="filter-pill" className={filterPillVariants({ size })}>
     <span className="inline-flex items-center gap-1.5 border-r border-solid border-border/75 bg-muted/45 px-2.5 font-medium text-foreground">
@@ -184,13 +205,20 @@ export const FilterPill = ({
       field={field}
       operator={rule.operator}
       onSelect={(operator) => onUpdate({ operator })}
+      view={view}
     />
-    <ValueEditor field={field} value={rule.value} onChange={(value) => onUpdate({ value })} />
+    <ValueEditor
+      field={field}
+      value={rule.value}
+      onChange={(value) => onUpdate({ value })}
+      view={view}
+    />
     <button
       type="button"
-      aria-label={`移除 ${field.label} 筛选`}
+      aria-label={view.labels.remove(field.label)}
+      disabled={view.disabled}
       onClick={onRemove}
-      className="inline-flex cursor-pointer items-center justify-center border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+      className="inline-flex cursor-pointer items-center justify-center border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-60"
     >
       <X aria-hidden="true" className="size-3.5" />
     </button>
@@ -215,26 +243,27 @@ const FieldMenuOption = ({ field, onPick }: { field: FilterFieldConfig; onPick: 
 
 export const AddFilterMenu = ({
   fields,
-  label,
   size,
   onAdd,
+  view,
 }: {
   fields: FilterFieldConfig[];
-  label: string;
   size: FiltersSize;
   onAdd: (field: FilterFieldConfig) => void;
+  view: FilterPartView;
 }) => {
   const [open, setOpen] = useState(false);
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
+        disabled={view.disabled}
         className={cn(
-          "box-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-card font-sans font-medium text-foreground transition-colors duration-(--ui-duration-fast) hover:border-signal/55 hover:bg-signal/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "box-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-card font-sans font-medium text-foreground transition-colors duration-(--ui-duration-fast) hover:border-signal/55 hover:bg-signal/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
           size === "sm" ? "h-7 px-2.5 text-[11px]" : "h-8 px-3 text-xs",
         )}
       >
         <Plus aria-hidden="true" className="size-3.5 text-info" />
-        <span>{label}</span>
+        <span>{view.labels.add}</span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner

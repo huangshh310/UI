@@ -1,6 +1,21 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+/**
+ * AgentRecap：回放离线期间的智能体活动。事件由使用者提供（data，可经 adapter 转换），
+ * 组件按时间绘制活动曲线，分栏展示待处理、失败与已完成事件；处理、查看、撤销与重做经回调交给使用者，
+ * 回调成功后卡片才切换为已处理状态。数据区域支持加载 / 空 / 错误状态。
+ */
+
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   Check,
@@ -20,9 +35,9 @@ import {
 } from "react";
 
 export const recapKinds = {
-  needs: { label: "待处理", icon: UserRound, dot: "bg-warning" },
-  failed: { label: "失败", icon: TriangleAlert, dot: "bg-destructive" },
-  done: { label: "已完成", icon: CircleCheck, dot: "bg-muted-foreground" },
+  needs: { icon: UserRound, dot: "bg-warning" },
+  failed: { icon: TriangleAlert, dot: "bg-destructive" },
+  done: { icon: CircleCheck, dot: "bg-muted-foreground" },
 };
 
 export const agentRecapVariants =
@@ -33,7 +48,7 @@ export const recapCard =
   "relative flex h-[90px] min-w-0 flex-col justify-between rounded-xl border border-solid border-border bg-card p-2 shadow-xs transition-shadow duration-(--ui-duration-fast) hover:shadow-sm focus-within:shadow-sm motion-reduce:transition-none";
 export const recapAnimations = `
 @keyframes matt-recap-sweep { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
-@keyframes matt-recap-enter { from { opacity: 0; transform: translateY(4px); filter: blur(3px) } }
+@keyframes matt-recap-enter { from { transform: translateY(4px) } }
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="agent-recap"][data-replay="true"] [data-slot="recap-curve"] {
     animation: matt-recap-sweep var(--recap-replay) cubic-bezier(.333, 1, .667, 1) backwards;
@@ -44,100 +59,164 @@ export const recapAnimations = `
   }
   [data-slot="recap-card"]:focus-within { opacity: 1 !important; transform: none !important; filter: none !important }
 }`;
-type RecapTime = Date | string | number;
+export type AgentRecapTime = Date | string | number;
 
-export interface RecapEvent {
+/** 事件分类：待处理、失败、已完成 */
+export type AgentRecapKind = "needs" | "failed" | "done";
+
+/** 一条离线期间的智能体事件 */
+export interface AgentRecapItem {
   id: string;
-  at: RecapTime;
-  kind: "needs" | "failed" | "done";
+  /** 发生时间；落在 since ~ until 之外的事件不展示 */
+  at: AgentRecapTime;
+  kind: AgentRecapKind;
   title: string;
   detail?: string;
   logo?: ReactNode;
+  /** 批量处理的数量 */
   count?: number;
+  /** 主操作按钮文字，默认失败为「重试」、待处理为「处理」 */
   action?: string;
+  /** 主操作成功后的标签，默认失败为「已修复」、待处理为「已处理」 */
   doneLabel?: string;
 }
 
-export interface AgentRecapProps extends Omit<ComponentProps<"section">, "children"> {
-  events: readonly RecapEvent[];
-  since: RecapTime;
-  until?: RecapTime;
-  limit?: number;
-  replay?: number;
-  locale?: string;
-  onAction?: (event: RecapEvent, action: "primary" | "review") => void | Promise<unknown>;
-  onUndo?: (event: RecapEvent) => void | Promise<unknown>;
-  onRedo?: (event: RecapEvent) => void | Promise<unknown>;
+/** 主操作类型：primary 为处理 / 重试，review 为查看详情 */
+export type AgentRecapAction = "primary" | "review";
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentRecapLabels extends DataStateLabels {
+  /** 分类名：统计、分栏标题共用 */
+  kind: Record<AgentRecapKind, string>;
+  /** 分栏为空时的提示 */
+  laneEmpty: (kindLabel: string) => string;
+  /** 「自 {时间} 起」的前缀与后缀 */
+  sincePrefix: string;
+  sinceSuffix: string;
+  /** 离线时长 */
+  duration: (hours: number, minutes: number) => string;
+  /** 主操作默认文字 */
+  retryItem: string;
+  handle: string;
+  review: string;
+  reviewLoading: string;
+  pending: string;
+  undo: string;
+  redo: string;
+  /** 结果标签 */
+  fixed: string;
+  handled: string;
+  completed: string;
+  undone: string;
+  redone: string;
+  actionFailed: string;
+  /** 按钮的无障碍名称与操作结果播报 */
+  actionName: (action: string, title: string) => string;
 }
-interface RecapActions extends Pick<AgentRecapProps, "onAction" | "onUndo" | "onRedo"> {
+
+export interface AgentRecapBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "title">, DataStatusProps {
+  /** 标题，默认「你离开期间」 */
+  title?: ReactNode;
+  /** 离线开始时间 */
+  since: AgentRecapTime;
+  /** 离线结束时间，默认组件挂载时刻 */
+  until?: AgentRecapTime;
+  /** 每栏最多展示的卡片数，默认 3 */
+  limit?: number;
+  /** 回放动画时长（毫秒），0 关闭，默认 1800 */
+  replay?: number;
+  /** 默认时间与数字格式使用的地区，省略时使用运行环境地区 */
+  locale?: string;
+  /** 覆盖时间格式化 */
+  formatDate?: (date: Date) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentRecapLabels>;
+  /** 待处理与失败事件的主操作、待处理事件的查看；返回 Promise 时等待完成，失败时不改变卡片 */
+  onAction?: (item: AgentRecapItem, action: AgentRecapAction) => void | Promise<unknown>;
+  /** 撤销已处理或已完成的事件；未提供时不渲染撤销按钮 */
+  onUndo?: (item: AgentRecapItem) => void | Promise<unknown>;
+  /** 重做已撤销的完成事件；未提供时不渲染重做按钮 */
+  onRedo?: (item: AgentRecapItem) => void | Promise<unknown>;
+}
+
+export type AgentRecapProps<TSource = AgentRecapItem[]> = AgentRecapBaseProps &
+  DataSourceProps<AgentRecapItem[], TSource>;
+interface RecapActions extends Pick<AgentRecapBaseProps, "onAction" | "onUndo" | "onRedo"> {
   announce: (text: string) => void;
-  toggle: (event: RecapEvent) => void;
+  toggle: (event: AgentRecapItem) => void;
   hover: (id: string | null) => void;
   focus: (id: string | null) => void;
 }
 
 interface RecapCardProps {
-  item: RecapItem;
+  item: RecapPoint;
   changed: boolean;
   actions: RecapActions;
   number: Intl.NumberFormat;
+  labels: AgentRecapLabels;
 }
 
-function recapLabels(event: RecapEvent, changed: boolean) {
+function recapLabels(event: AgentRecapItem, changed: boolean, text: AgentRecapLabels) {
   if (event.kind === "done") {
     return changed
-      ? { label: "重做", tag: "已撤销", result: "已重做" }
-      : { label: "撤销", tag: "已完成", result: "已撤销" };
+      ? { label: text.redo, tag: text.undone, result: text.redone }
+      : { label: text.undo, tag: text.completed, result: text.undone };
   }
   const failed = event.kind === "failed";
-  const result = event.doneLabel ?? (failed ? "已修复" : "已处理");
-  if (changed) return { label: "撤销", tag: result, result: "已撤销" };
-  return { label: event.action ?? (failed ? "重试" : "处理"), tag: null, result };
+  const result = event.doneLabel ?? (failed ? text.fixed : text.handled);
+  if (changed) return { label: text.undo, tag: result, result: text.undone };
+  return { label: event.action ?? (failed ? text.retryItem : text.handle), tag: null, result };
 }
 
-function runRecapAction(
-  actions: RecapActions,
-  event: RecapEvent,
-  changed: boolean,
-  review: boolean,
-) {
-  if (review) return actions.onAction?.(event, "review");
-  if (event.kind === "done" && changed) return actions.onRedo?.(event);
-  if (changed || event.kind === "done") return actions.onUndo?.(event);
-  return actions.onAction?.(event, "primary");
+/** 主按钮对应的业务回调；未提供时主按钮不渲染 */
+function primaryHandler(actions: RecapActions, event: AgentRecapItem, changed: boolean) {
+  const { onAction, onUndo, onRedo } = actions;
+  if (event.kind === "done") return changed ? onRedo : onUndo;
+  if (changed) return onUndo;
+  return onAction && ((item: AgentRecapItem) => onAction(item, "primary"));
 }
 
-function useRecapAction({ item: { event }, actions, changed }: RecapCardProps) {
+function useRecapAction({ item: { event }, actions, changed, labels: text }: RecapCardProps) {
   const [pending, setPending] = useState<"review" | "primary" | null>(null);
   const [error, setError] = useState(false);
-  const labels = recapLabels(event, changed);
+  const labels = recapLabels(event, changed, text);
+  const primary = primaryHandler(actions, event, changed);
   async function run(action: "review" | "primary") {
-    if (pending) return;
+    const handler =
+      action === "review" ? (item: AgentRecapItem) => actions.onAction?.(item, "review") : primary;
+    if (pending || !handler) return;
     setError(false);
-    const review = action === "review";
     try {
-      const work = runRecapAction(actions, event, changed, review);
+      const work = handler(event);
       if (work) {
         setPending(action);
         await work;
       }
     } catch {
       setError(true);
-      actions.announce(`操作失败：${event.title}`);
+      actions.announce(text.actionName(text.actionFailed, event.title));
       return;
     } finally {
       setPending(null);
     }
-    if (!review) {
+    if (action === "primary") {
       actions.toggle(event);
-      actions.announce(`${labels.result}：${event.title}`);
+      actions.announce(text.actionName(labels.result, event.title));
     }
   }
-  return { pending, error, run, ...labels };
+  return { pending, error, run, hasPrimary: Boolean(primary), ...labels };
 }
 
-function RecapTag({ error, tag, undone }: { error: boolean; tag: string | null; undone: boolean }) {
-  if (error) return <span className="truncate text-destructive">操作失败</span>;
+interface RecapTagProps {
+  error: boolean;
+  tag: string | null;
+  undone: boolean;
+  failedLabel: string;
+}
+
+function RecapTag({ error, tag, undone, failedLabel }: RecapTagProps) {
+  if (error) return <span className="truncate text-destructive">{failedLabel}</span>;
   if (!tag) return null;
   return (
     <span
@@ -151,7 +230,7 @@ function RecapTag({ error, tag, undone }: { error: boolean; tag: string | null; 
   );
 }
 
-function RecapPending() {
+function RecapPending({ label }: { label: string }) {
   return (
     <>
       <LoaderCircle
@@ -159,7 +238,7 @@ function RecapPending() {
         size={12}
         className="mr-1 inline-block align-middle motion-safe:animate-spin"
       />
-      处理中
+      {label}
     </>
   );
 }
@@ -169,7 +248,8 @@ function RecapControls(props: RecapCardProps) {
     item: { event },
     changed,
   } = props;
-  const { pending, error, run, label, tag } = useRecapAction(props);
+  const { labels: text } = props;
+  const { pending, error, run, label, tag, hasPrimary } = useRecapAction(props);
   const undone = event.kind === "done" && changed;
   const focusEvents = {
     onFocus: () => props.actions.focus(event.id),
@@ -177,34 +257,36 @@ function RecapControls(props: RecapCardProps) {
   };
   return (
     <div className="flex items-center gap-1" aria-busy={!!pending}>
-      <RecapTag error={error} tag={tag} undone={undone} />
+      <RecapTag error={error} tag={tag} undone={undone} failedLabel={text.actionFailed} />
       <span className="ml-auto" />
       {event.kind === "needs" && !changed && props.actions.onAction && (
         <button
           {...focusEvents}
           type="button"
           className={recapButton}
-          aria-label={`查看：${event.title}`}
+          aria-label={text.actionName(text.review, event.title)}
           aria-disabled={!!pending}
           onClick={() => void run("review")}
         >
-          {pending === "review" ? "加载中" : "查看"}
+          {pending === "review" ? text.reviewLoading : text.review}
         </button>
       )}
-      <button
-        {...focusEvents}
-        type="button"
-        className={cn(
-          recapButton,
-          !tag &&
-            "border border-solid border-border bg-card font-medium text-card-foreground shadow-sm dark:bg-accent",
-        )}
-        aria-label={`${label}：${event.title}`}
-        aria-disabled={!!pending}
-        onClick={() => void run("primary")}
-      >
-        {pending === "primary" ? <RecapPending /> : label}
-      </button>
+      {hasPrimary && (
+        <button
+          {...focusEvents}
+          type="button"
+          className={cn(
+            recapButton,
+            !tag &&
+              "border border-solid border-border bg-card font-medium text-card-foreground shadow-sm dark:bg-accent",
+          )}
+          aria-label={text.actionName(label, event.title)}
+          aria-disabled={!!pending}
+          onClick={() => void run("primary")}
+        >
+          {pending === "primary" ? <RecapPending label={text.pending} /> : label}
+        </button>
+      )}
     </div>
   );
 }
@@ -274,7 +356,7 @@ function RecapCard(props: RecapCardProps) {
 const samples = 400;
 const baseline = 92;
 
-function buildRecapCurve(items: readonly RecapItem[]) {
+function buildRecapCurve(items: readonly RecapPoint[]) {
   const heights = new Float64Array(samples + 1);
   for (const { position, event } of items) {
     const peak = Math.round(position * samples);
@@ -375,7 +457,7 @@ function RecapHint({ dot }: { dot: RecapDot }) {
 }
 
 interface RecapChartProps {
-  items: readonly RecapItem[];
+  items: readonly RecapPoint[];
   period: RecapPeriod;
   active: string | null;
   changed: ReadonlyMap<string, RecapKind>;
@@ -413,33 +495,62 @@ function RecapChart({ items, period, active, changed }: RecapChartProps) {
     </div>
   );
 }
-type RecapKind = RecapEvent["kind"];
-interface RecapItem {
-  event: RecapEvent;
+export const DEFAULT_AGENT_RECAP_LABELS: AgentRecapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "离开期间没有智能体活动",
+  kind: { needs: "待处理", failed: "失败", done: "已完成" },
+  laneEmpty: (kindLabel) => `暂无${kindLabel}任务`,
+  sincePrefix: "自",
+  sinceSuffix: "起",
+  duration: (hours, minutes) =>
+    [hours && `${hours} 小时`, (!hours || minutes) && `${minutes} 分钟`].filter(Boolean).join(" "),
+  retryItem: "重试",
+  handle: "处理",
+  review: "查看",
+  reviewLoading: "加载中",
+  pending: "处理中",
+  undo: "撤销",
+  redo: "重做",
+  fixed: "已修复",
+  handled: "已处理",
+  completed: "已完成",
+  undone: "已撤销",
+  redone: "已重做",
+  actionFailed: "操作失败",
+  actionName: (action, title) => `${action}：${title}`,
+};
+type RecapKind = AgentRecapItem["kind"];
+interface RecapPoint {
+  event: AgentRecapItem;
   date: Date;
   time: string;
   position: number;
   delay: number;
 }
 
-function recapPeriod(start: number, end: number, locale: string) {
-  const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+interface RecapFormat {
+  locale?: string;
+  formatDate?: (date: Date) => string;
+  labels: AgentRecapLabels;
+}
+
+/** 离线区间：时间与数字格式化、时长文案 */
+function recapPeriod(start: number, end: number, { locale, formatDate, labels }: RecapFormat) {
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+  const clock = {
+    format: (value: Date | number) =>
+      formatDate ? formatDate(new Date(value)) : time.format(value),
+  };
   const number = new Intl.NumberFormat(locale);
   const minutes = Math.floor((end - start) / 60000);
-  const hours = Math.floor(minutes / 60);
-  const duration = [
-    hours && `${number.format(hours)} 小时`,
-    (!hours || minutes % 60) && `${number.format(minutes % 60)} 分钟`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const duration = labels.duration(Math.floor(minutes / 60), minutes % 60);
   return { start, end, clock, number, duration };
 }
 
 type RecapPeriod = ReturnType<typeof recapPeriod>;
 
-function recapItems(events: readonly RecapEvent[], period: RecapPeriod, replay: number) {
-  const items: RecapItem[] = [];
+function recapItems(events: readonly AgentRecapItem[], period: RecapPeriod, replay: number) {
+  const items: RecapPoint[] = [];
   const { start, end, clock } = period;
   for (const event of events) {
     const date = new Date(event.at);
@@ -455,11 +566,11 @@ function recapItems(events: readonly RecapEvent[], period: RecapPeriod, replay: 
 }
 
 function recapBoard(
-  items: readonly RecapItem[],
+  items: readonly RecapPoint[],
   changed: ReadonlyMap<string, RecapKind>,
   limit: number,
 ) {
-  const lanes: Record<RecapKind, RecapItem[]> = { needs: [], failed: [], done: [] };
+  const lanes: Record<RecapKind, RecapPoint[]> = { needs: [], failed: [], done: [] };
   const counts = { needs: 0, failed: 0, done: 0 };
   let completed = 0;
   for (const item of items) {
@@ -475,16 +586,46 @@ function recapBoard(
 }
 type Board = ReturnType<typeof recapBoard>;
 
+const KINDS = ["needs", "failed", "done"] as const;
+const NO_ITEMS: AgentRecapItem[] = [];
+
 interface RecapHeaderProps {
   heading: string;
-  title: string;
+  title: ReactNode;
   period: RecapPeriod;
-  board: Board;
+  board?: Board;
+  labels: AgentRecapLabels;
 }
 
-function RecapHeader({ heading, title, period, board }: RecapHeaderProps) {
+function RecapCounts({
+  period,
+  board,
+  labels,
+}: Required<Omit<RecapHeaderProps, "heading" | "title">>) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2 text-muted-foreground">
+    <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
+      {(["done", "needs", "failed"] as const).map((kind) => {
+        const Icon = recapKinds[kind].icon;
+        return (
+          <span key={kind} className="inline-flex items-center gap-1 whitespace-nowrap">
+            <Icon size={13} aria-hidden />
+            <span className="font-medium text-card-foreground tabular-nums">
+              {period.number.format(kind === "done" ? board.completed : board.counts[kind])}
+            </span>
+            {labels.kind[kind]}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function RecapHeader({ heading, title, period, board, labels }: RecapHeaderProps) {
+  return (
+    <div
+      data-slot="recap-header"
+      className="flex flex-wrap items-start justify-between gap-2 text-muted-foreground"
+    >
       <div className="min-w-0">
         <h2
           className="m-0 text-[15px] leading-6 font-medium wrap-anywhere text-card-foreground"
@@ -494,31 +635,18 @@ function RecapHeader({ heading, title, period, board }: RecapHeaderProps) {
         </h2>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
           <span>
-            自{" "}
+            {labels.sincePrefix}{" "}
             <time dateTime={new Date(period.start).toISOString()}>
               {period.clock.format(period.start)}
             </time>{" "}
-            起
+            {labels.sinceSuffix}
           </span>
           <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
             {period.duration}
           </span>
         </div>
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
-        {(["done", "needs", "failed"] as const).map((kind) => {
-          const { label, icon: Icon } = recapKinds[kind];
-          return (
-            <span key={kind} className="inline-flex items-center gap-1 whitespace-nowrap">
-              <Icon size={13} aria-hidden />
-              <span className="font-medium text-card-foreground tabular-nums">
-                {period.number.format(kind === "done" ? board.completed : board.counts[kind])}
-              </span>
-              {label}
-            </span>
-          );
-        })}
-      </div>
+      {board && <RecapCounts period={period} board={board} labels={labels} />}
     </div>
   );
 }
@@ -529,14 +657,17 @@ interface RecapLaneProps {
   actions: RecapActions;
   changed: ReadonlyMap<string, RecapKind>;
   number: Intl.NumberFormat;
+  labels: AgentRecapLabels;
 }
 
-function RecapLane({ kind, board, actions, changed, number }: RecapLaneProps) {
-  const { label, icon: Icon } = recapKinds[kind];
+function RecapLane({ kind, board, actions, changed, number, labels }: RecapLaneProps) {
+  const Icon = recapKinds[kind].icon;
+  const label = labels.kind[kind];
   const items = board.lanes[kind];
   return (
     <div
       data-slot="recap-lane"
+      data-kind={kind}
       className="min-w-0 rounded-2xl bg-muted/65 p-1 text-muted-foreground dark:bg-background/70"
     >
       <h3 className="m-0 flex h-8 items-center gap-2 px-2.5 text-xs font-medium">
@@ -555,22 +686,24 @@ function RecapLane({ kind, board, actions, changed, number }: RecapLaneProps) {
               actions={actions}
               changed={changed.get(item.event.id) === kind}
               number={number}
+              labels={labels}
             />
           ))}
         </ul>
       ) : (
-        <p className="m-0 py-6 text-center">暂无{label}任务</p>
+        <p className="m-0 py-6 text-center">{labels.laneEmpty(label)}</p>
       )}
     </div>
   );
 }
 
+/** 回调成功后的已处理 / 已撤销标记、联动高亮与读屏播报 */
 function useRecapState() {
   const [changed, setChanged] = useState(() => new Map<string, RecapKind>());
   const [hovered, hover] = useState<string | null>(null);
   const [focused, focus] = useState<string | null>(null);
   const [message, announce] = useState("");
-  function toggle({ id, kind }: RecapEvent) {
+  function toggle({ id, kind }: AgentRecapItem) {
     setChanged((previous) => {
       const next = new Map(previous);
       if (next.get(id) === kind) next.delete(id);
@@ -586,81 +719,142 @@ function useRecapState() {
   };
 }
 
-function useRecapData(props: AgentRecapProps) {
+function useRecapPeriod<TSource>(props: AgentRecapProps<TSource>, labels: AgentRecapLabels) {
   const [opened] = useState(Date.now);
-  const {
-    events,
-    since,
-    until = opened,
-    title = "你离开期间",
-    limit = 3,
-    replay = 1800,
-    locale = "zh-CN",
-    onAction,
-    onUndo,
-    onRedo,
-    className,
-    style,
-    ...rest
-  } = props;
-  const start = new Date(since).getTime();
-  const end = Math.max(start, new Date(until).getTime());
-  const period = useMemo(() => recapPeriod(start, end, locale), [start, end, locale]);
+  const start = new Date(props.since).getTime();
+  const end = Math.max(start, new Date(props.until ?? opened).getTime());
+  const { locale, formatDate } = props;
+  return useMemo(
+    () => recapPeriod(start, end, { locale, formatDate, labels }),
+    [start, end, locale, formatDate, labels],
+  );
+}
+
+function useRecapData<TSource>(props: AgentRecapProps<TSource>) {
+  const events = useAdaptedData(props) ?? NO_ITEMS;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_RECAP_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const replay = props.replay ?? 1800;
+  const period = useRecapPeriod(props, labels);
   const items = useMemo(() => recapItems(events, period, replay), [events, period, replay]);
   const { changed, active, message, actions } = useRecapState();
-  const slots = Math.max(1, Math.floor(limit));
+  const slots = Math.max(1, Math.floor(props.limit ?? 3));
   const board = useMemo(() => recapBoard(items, changed, slots), [items, changed, slots]);
+  const { onAction, onUndo, onRedo } = props;
   return {
+    events,
+    labels,
     items,
-    title,
     board,
     changed,
     period,
     active,
     message,
-    className,
-    rest,
     replay,
     actions: { ...actions, onAction, onUndo, onRedo },
     style: {
       "--recap-replay": `${replay}ms`,
       "--recap-height": `${36 + slots * 94}px`,
-      ...style,
+      ...props.style,
     } as CSSProperties,
   };
 }
 
-export function AgentRecap(props: AgentRecapProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeArticleProps<TSource>(props: AgentRecapProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    since: _since,
+    until: _until,
+    limit: _limit,
+    replay: _replay,
+    locale: _locale,
+    formatDate: _formatDate,
+    labels: _labels,
+    onAction: _onAction,
+    onUndo: _onUndo,
+    onRedo: _onRedo,
+    className: _className,
+    style: _style,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function RecapLanes({ board, actions, changed, number, labels }: Omit<RecapLaneProps, "kind">) {
+  return (
+    <div className="grid grid-cols-1 gap-2 @min-[608px]:min-h-(--recap-height) @min-[608px]:grid-cols-3">
+      {KINDS.map((kind) => (
+        <RecapLane
+          key={kind}
+          kind={kind}
+          board={board}
+          actions={actions}
+          changed={changed}
+          number={number}
+          labels={labels}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function AgentRecap<TSource = AgentRecapItem[]>(props: AgentRecapProps<TSource>) {
   const heading = useId();
   const data = useRecapData(props);
-  const { period, board, items, changed, active, actions } = data;
+  const { period, board, items, changed, active, actions, labels } = data;
+  const status = resolveDataStatus(props.status, data.events.length === 0);
+  const success = status === "success";
   return (
-    <section
+    <article
       data-slot="agent-recap"
+      data-status={status}
       aria-labelledby={props["aria-label"] ? undefined : heading}
-      data-replay={data.replay > 0}
-      className={cn(agentRecapVariants, data.className)}
+      aria-busy={status === "loading" || undefined}
+      data-replay={success && data.replay > 0}
+      className={cn(agentRecapVariants, props.className)}
       style={data.style}
-      {...data.rest}
+      {...nativeArticleProps(props)}
     >
-      {data.replay > 0 && <style>{recapAnimations}</style>}
-      <RecapHeader heading={heading} title={data.title} period={period} board={board} />
-      <RecapChart items={items} period={period} active={active} changed={changed} />
-      <div className="grid grid-cols-1 gap-2 @min-[608px]:min-h-(--recap-height) @min-[608px]:grid-cols-3">
-        {(["needs", "failed", "done"] as const).map((kind) => (
-          <RecapLane
-            key={kind}
-            kind={kind}
-            board={board}
-            actions={actions}
-            changed={changed}
-            number={period.number}
-          />
-        ))}
-      </div>
+      {success && data.replay > 0 && <style>{recapAnimations}</style>}
+      <RecapHeader
+        heading={heading}
+        title={props.title ?? "你离开期间"}
+        period={period}
+        board={success ? board : undefined}
+        labels={labels}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        <RecapChart items={items} period={period} active={active} changed={changed} />
+        <RecapLanes
+          board={board}
+          actions={actions}
+          changed={changed}
+          number={period.number}
+          labels={labels}
+        />
+      </DataState>
       <output aria-live="polite" className="sr-only">
         {data.message}
       </output>
-    </section>
+    </article>
   );
 }

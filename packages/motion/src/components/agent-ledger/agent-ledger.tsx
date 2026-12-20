@@ -1,42 +1,92 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ScrollText } from "lucide-react";
-import { cn } from "@matt-ui/utils";
-import { LedgerRow } from "./agent-ledger.row.js";
-import { ledgerStates } from "./agent-ledger.variants.js";
 import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
+import { cn } from "@matt-ui/utils";
+import { useEffect, useId, useMemo, useState } from "react";
+import { LedgerHeader, LedgerList } from "./agent-ledger.list.js";
+import {
+  DEFAULT_AGENT_LEDGER_LABELS,
   ledgerDependents,
-  ledgerDependencyUndone,
   ledgerRedoClosure,
+  ledgerRelativeTime,
   ledgerUndoClosure,
   sortLedgerEntries,
 } from "./agent-ledger.model.js";
-import type { AgentLedgerProps, LedgerEntry } from "./agent-ledger.types.js";
+import type { LedgerRowView } from "./agent-ledger.row.js";
+import type {
+  AgentLedgerBaseProps,
+  AgentLedgerData,
+  AgentLedgerLabels,
+  AgentLedgerProps,
+  LedgerEntry,
+} from "./agent-ledger.types.js";
+import { ledgerStates } from "./agent-ledger.variants.js";
+
+const EMPTY_ENTRIES: readonly LedgerEntry[] = [];
+
+function nativeArticleProps<TSource>(props: AgentLedgerProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    agent: _agent,
+    now: _now,
+    undone: _undone,
+    defaultUndone: _defaultUndone,
+    onUndoneChange: _onUndoneChange,
+    onUndo: _onUndo,
+    onRedo: _onRedo,
+    pointAt: _pointAt,
+    defaultPointAt: _defaultPointAt,
+    onPointAtChange: _onPointAtChange,
+    formatDate: _formatDate,
+    title: _title,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
 function useLedgerUndone(
-  props: Pick<AgentLedgerProps, "entries" | "undone" | "defaultUndone" | "onUndo" | "onRedo">,
+  entries: readonly LedgerEntry[],
+  props: Pick<
+    AgentLedgerBaseProps,
+    "undone" | "defaultUndone" | "onUndoneChange" | "onUndo" | "onRedo"
+  >,
 ) {
   const controlled = props.undone !== undefined;
   const [innerUndone, setInnerUndone] = useState<readonly string[]>(props.defaultUndone ?? []);
-  const undoneIds = controlled ? props.undone : innerUndone;
+  const undoneIds = controlled ? props.undone! : innerUndone;
   const undoneSet = useMemo(() => new Set(undoneIds), [undoneIds]);
 
   const handleUndo = (id: string) => {
-    const closure = ledgerUndoClosure(props.entries, id);
+    const closure = ledgerUndoClosure(entries, id);
     if (closure.length === 0) return;
     const ids = closure.map((item) => item.id);
-    if (!controlled) setInnerUndone((prev) => [...new Set([...prev, ...ids])]);
+    const nextUndone = [...new Set([...undoneIds, ...ids])];
+    if (!controlled) setInnerUndone(nextUndone);
+    props.onUndoneChange?.(nextUndone);
     props.onUndo?.(ids);
   };
   const handleRedo = (id: string) => {
-    const closure = ledgerRedoClosure(props.entries, id, undoneSet);
+    const closure = ledgerRedoClosure(entries, id, undoneSet);
     if (closure.length === 0) return;
     const ids = closure.map((item) => item.id);
-    if (!controlled) {
-      const drop = new Set(ids);
-      setInnerUndone((prev) => prev.filter((item) => !drop.has(item)));
-    }
+    const drop = new Set(ids);
+    const nextUndone = undoneIds.filter((item) => !drop.has(item));
+    if (!controlled) setInnerUndone(nextUndone);
+    props.onUndoneChange?.(nextUndone);
     props.onRedo?.(ids);
   };
   return { undoneSet, handleUndo, handleRedo };
@@ -60,130 +110,126 @@ function useLedgerCascade(
   }, [entries, pointed, undoneSet]);
 }
 
-interface LedgerRowsProps {
-  sorted: readonly LedgerEntry[];
-  entries: readonly LedgerEntry[];
-  now: number;
-  undoneSet: ReadonlySet<string>;
-  cascade: ReadonlySet<string> | null;
-  pointedId: string | null;
-  lockedPoint: boolean;
-  onUndo: (id: string) => void;
-  onRedo: (id: string) => void;
-  onPoint: (id: string | null) => void;
-}
-
-function LedgerRows(props: LedgerRowsProps) {
-  return (
-    <>
-      {props.sorted.map((entry) => {
-        const dependents = ledgerDependents(props.entries, entry.id).filter(
-          (item) => item.reversible !== false,
-        );
-        const inCascade = props.cascade !== null && props.cascade.has(entry.id);
-        const blockedPreview =
-          inCascade && entry.reversible === false && props.pointedId !== entry.id;
-        return (
-          <LedgerRow
-            key={entry.id}
-            entry={entry}
-            now={props.now}
-            state={{
-              undone: props.undoneSet.has(entry.id),
-              blocked:
-                ledgerDependencyUndone(props.entries, entry, props.undoneSet) || blockedPreview,
-              pointed: inCascade,
-              origin: props.pointedId === entry.id,
-              dependentCount: dependents.length,
-            }}
-            onUndo={props.onUndo}
-            onRedo={props.onRedo}
-            onPoint={props.lockedPoint ? noopPoint : props.onPoint}
-          />
-        );
-      })}
-    </>
-  );
-}
-
-function noopPoint() {}
-
-function useLedgerTime(now: number | undefined) {
+function useLedgerTime(now: number | undefined, active: boolean) {
   const [time, setTime] = useState(0);
   useEffect(() => {
-    if (now !== undefined) return;
+    if (now !== undefined || !active) return;
     const update = () => setTime(Date.now());
     update();
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [now]);
+  }, [now, active]);
   return now ?? time;
 }
 
-function LedgerHeader(props: { title: string; agent?: string; total: number; undone: number }) {
-  return (
-    <header className={ledgerStates.header}>
-      <span className={ledgerStates.headerIcon}>
-        <ScrollText aria-hidden="true" />
-      </span>
-      <h2 className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">
-        {props.title}
-      </h2>
-      {props.agent ? (
-        <span className="min-w-0 truncate text-[13px] text-muted-foreground @max-[420px]:hidden">
-          {props.agent}
-        </span>
-      ) : null}
-      <span className="ml-auto flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
-        <span>{props.total} 项变更</span>
-        {props.undone > 0 ? <span>· {props.undone} 项已撤销</span> : null}
-      </span>
-    </header>
-  );
+function useLedgerPoint(
+  pointAt: string | null | undefined,
+  defaultPointAt: string | null | undefined,
+  onPointAtChange: ((id: string | null) => void) | undefined,
+) {
+  const [innerPoint, setInnerPoint] = useState<string | null>(defaultPointAt ?? null);
+  const controlled = pointAt !== undefined;
+  const pointed = controlled ? pointAt : innerPoint;
+  const setPointed = (id: string | null) => {
+    if (!controlled) setInnerPoint(id);
+    onPointAtChange?.(id);
+  };
+  return { pointed, setPointed };
 }
 
-export function AgentLedger({
-  entries,
-  agent,
-  now,
-  pointAt,
-  title = "变更账簿",
-  className,
-  ...undoProps
-}: AgentLedgerProps) {
+function buildLedgerView(props: AgentLedgerBaseProps, labels: AgentLedgerLabels): LedgerRowView {
+  const formatDate =
+    props.formatDate ?? ((at: number, now: number) => ledgerRelativeTime(at, now, labels));
+  return {
+    labels,
+    formatDate,
+    canUndo: Boolean(props.onUndo || props.onUndoneChange),
+    canRedo: Boolean(props.onRedo || props.onUndoneChange),
+  };
+}
+
+function useLedgerState<TSource>(props: AgentLedgerProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const entries = adapted ?? EMPTY_ENTRIES;
+  const status: DataStatus = resolveDataStatus(props.status, entries.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_LEDGER_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const sorted = useMemo(() => sortLedgerEntries(entries), [entries]);
-  const clock = useLedgerTime(now);
-  const { undoneSet, handleUndo, handleRedo } = useLedgerUndone({ entries, ...undoProps });
-  const [hovered, setHovered] = useState<string | null>(null);
-  const pointed = pointAt !== undefined ? pointAt : hovered;
+  const clock = useLedgerTime(props.now, status === "success");
+  const { undoneSet, handleUndo, handleRedo } = useLedgerUndone(entries, props);
+  const { pointed, setPointed } = useLedgerPoint(
+    props.pointAt,
+    props.defaultPointAt,
+    props.onPointAtChange,
+  );
   const cascade = useLedgerCascade(entries, undoneSet, pointed);
   const undoneCount = entries.filter((entry) => undoneSet.has(entry.id)).length;
-  const runUndo = (id: string) => {
-    if (pointAt === undefined) setHovered(null);
-    handleUndo(id);
+  const resolvedTitle = props.title ?? labels.title;
+  const listLabel = typeof resolvedTitle === "string" ? resolvedTitle : labels.listLabel;
+  return {
+    resolvedTitle,
+    total: entries.length,
+    status,
+    labels,
+    undoneCount,
+    listProps: {
+      listLabel,
+      sorted,
+      entries,
+      now: clock,
+      undoneSet,
+      cascade,
+      pointedId: pointed ?? null,
+      view: buildLedgerView(props, labels),
+      onUndo: (id: string) => {
+        setPointed(null);
+        handleUndo(id);
+      },
+      onRedo: (id: string) => {
+        setPointed(null);
+        handleRedo(id);
+      },
+      onPoint: setPointed,
+    },
   };
-  const runRedo = (id: string) => {
-    if (pointAt === undefined) setHovered(null);
-    handleRedo(id);
-  };
+}
 
+export function AgentLedger<TSource = AgentLedgerData>(props: AgentLedgerProps<TSource>) {
+  const state = useLedgerState(props);
+  const titleId = useId();
   return (
-    <section data-slot="agent-ledger" className={cn(ledgerStates.shell, className)}>
-      <LedgerHeader title={title} agent={agent} total={entries.length} undone={undoneCount} />
-      <ol aria-label={title} className={ledgerStates.list}>
-        <LedgerRows
-          sorted={sorted}
-          entries={entries}
-          now={clock}
-          undoneSet={undoneSet}
-          cascade={cascade}
-          pointedId={pointed ?? null}
-          lockedPoint={pointAt !== undefined}
-          onUndo={runUndo}
-          onRedo={runRedo}
-          onPoint={setHovered}
-        />
-      </ol>
-    </section>
+    <article
+      {...nativeArticleProps(props)}
+      aria-labelledby={titleId}
+      aria-busy={state.status === "loading" || undefined}
+      data-slot="agent-ledger"
+      data-status={state.status}
+      className={cn(ledgerStates.shell, props.className)}
+    >
+      <LedgerHeader
+        titleId={titleId}
+        title={state.resolvedTitle}
+        agent={props.agent}
+        total={state.total}
+        undone={state.undoneCount}
+        labels={state.labels}
+        showCounts={state.status === "success"}
+      />
+      <DataState
+        status={state.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={state.labels}
+        skeletonRows={4}
+        className="p-4"
+      >
+        <LedgerList {...state.listProps} />
+      </DataState>
+    </article>
   );
 }

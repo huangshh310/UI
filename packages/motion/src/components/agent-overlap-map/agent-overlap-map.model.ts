@@ -1,4 +1,6 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
+  AgentOverlapMapLabels,
   OverlapConflict,
   OverlapPerson,
   OverlapSeverity,
@@ -35,11 +37,34 @@ export interface OverlapModel {
 const AGENT_HUES = [278, 224, 342, 260, 162, 54, 206, 194, 238, 320];
 const SEVERITY_RANK: Record<OverlapSeverity, number> = { high: 0, medium: 1, low: 2 };
 
-export const SEVERITY_TEXT: Record<OverlapSeverity, string> = {
-  high: "需决策",
-  medium: "需关注",
-  low: "轻微",
+const numberFormat = new Intl.NumberFormat();
+
+export const DEFAULT_AGENT_OVERLAP_MAP_LABELS: AgentOverlapMapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "智能体冲突图谱",
+  severityHigh: "需决策",
+  severityMedium: "需关注",
+  severityLow: "轻微",
+  noConflicts: "当前无重叠冲突 — 所有智能体均保持同步",
+  inSyncSummary: (names) => `${names} 已同步`,
+  agentConflictsSr: (personName, count) => `（${personName}，${count} 项冲突）`,
+  conflictSr: (severity, title) => `（${severity}：${title}）`,
 };
+
+export function severityLabel(
+  severity: OverlapSeverity,
+  labels: AgentOverlapMapLabels = DEFAULT_AGENT_OVERLAP_MAP_LABELS,
+): string {
+  return {
+    high: labels.severityHigh,
+    medium: labels.severityMedium,
+    low: labels.severityLow,
+  }[severity];
+}
+
+export function formatOverlapCount(value: number, formatValue?: (value: number) => string): string {
+  return formatValue ? formatValue(value) : numberFormat.format(value);
+}
 
 function sortedBy<T>(items: readonly T[], compare: (a: T, b: T) => number): T[] {
   const out = [...items];

@@ -1,4 +1,9 @@
-import type { ForecastEvent, ForecastPeriodOption, ForecastPoint } from "@matt-ui/motion";
+import type {
+  ForecastEvent,
+  ForecastPeriodOption,
+  ForecastPoint,
+  TokenForecastData,
+} from "@matt-ui/motion";
 import { ClaudeIcon, OpenAiIcon } from "../_shared/ai-brand-icons";
 
 export const FORECAST_PERIODS: ForecastPeriodOption[] = [
@@ -57,3 +62,48 @@ export const FORECAST_EVENTS_12M: ForecastEvent[] = [
     logo: <OpenAiIcon className="size-3.5 text-foreground" />,
   },
 ];
+
+export const FORECAST_DATA_6M: TokenForecastData = {
+  points: FORECAST_POINTS_6M,
+  events: FORECAST_EVENTS_6M,
+};
+
+export const FORECAST_DATA_12M: TokenForecastData = {
+  points: FORECAST_POINTS_12M,
+  events: FORECAST_EVENTS_12M,
+};
+
+export interface BillingForecastResponse {
+  series: {
+    month: string;
+    actualM?: number;
+    estimateM?: number;
+    ciLowM?: number;
+    ciHighM?: number;
+  }[];
+  rollouts: { idx: number; title: string }[];
+}
+
+export const BILLING_FORECAST_RESPONSE: BillingForecastResponse = {
+  series: [
+    { month: "Jul", actualM: 12 },
+    { month: "Aug", actualM: 19 },
+    { month: "Sep", actualM: 28 },
+    { month: "Oct", actualM: 36, estimateM: 36, ciLowM: 36, ciHighM: 36 },
+    { month: "Nov", estimateM: 48, ciLowM: 42, ciHighM: 55 },
+    { month: "Dec", estimateM: 62, ciLowM: 51, ciHighM: 75 },
+  ],
+  rollouts: [{ idx: 1, title: "Multi-agent routing" }],
+};
+
+export const toTokenForecastData = (res: BillingForecastResponse): TokenForecastData => ({
+  points: res.series.map((row) => ({
+    label: row.month,
+    tick: row.month,
+    value: row.actualM,
+    forecast: row.estimateM,
+    low: row.ciLowM,
+    high: row.ciHighM,
+  })),
+  events: res.rollouts.map((item) => ({ at: item.idx, label: item.title })),
+});

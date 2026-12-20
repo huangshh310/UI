@@ -1,7 +1,6 @@
 /**
  * 为交互组件构造统一的 ComponentDoc 文档结构。
  */
-import type { ComponentType } from "react";
 import type { CategoryId, ComponentDoc, Specimen } from "@/registry/registry.types";
 
 export interface UxDocInput {
@@ -11,7 +10,6 @@ export interface UxDocInput {
   summary: string;
   hint: string;
   category: CategoryId;
-  Demo: ComponentType;
   extraSpecimens?: Specimen[];
 }
 
@@ -55,7 +53,6 @@ export const createUxDoc = ({
   summary,
   hint,
   category,
-  Demo,
   extraSpecimens = [],
 }: UxDocInput): ComponentDoc => ({
   slug,
@@ -64,7 +61,6 @@ export const createUxDoc = ({
   category,
   kind: "block",
   registryName: slug,
-  dependencies: ["clsx", "tailwind-merge"],
   usage: `import { ${pascal} } from "@/components/ui/${slug}";
 
 export function Demo() {
@@ -77,7 +73,6 @@ export function Demo() {
       name: "交互预览",
       description: hint || summary,
       file: `${slug}/basic.tsx`,
-      Demo,
     },
     ...extraSpecimens,
   ],

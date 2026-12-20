@@ -2,12 +2,13 @@
 
 import type { DragEvent, KeyboardEvent, ReactNode } from "react";
 import { cn } from "@matt-ui/utils";
-import type { KanbanBadgeStyle, KanbanCardItem, KanbanColumnItem } from "./kanban.types.js";
-import {
-  kanbanPriorityLabelMap,
-  kbPriorityBadgeClass,
-  kbSafeAvatarUrl,
-} from "./kanban.variants.js";
+import type {
+  KanbanBadgeStyle,
+  KanbanCardItem,
+  KanbanColumnItem,
+  KanbanLabels,
+} from "./kanban.types.js";
+import { kbPriorityBadgeClass, kbSafeAvatarUrl } from "./kanban.variants.js";
 
 function KanbanCardFooterRow({ card }: { card: KanbanCardItem }) {
   const avatarSrc = kbSafeAvatarUrl(card.avatarUrl);
@@ -40,9 +41,11 @@ function KanbanCardFooterRow({ card }: { card: KanbanCardItem }) {
 function DefaultKanbanCardContent({
   card,
   badgeStyle,
+  priorityLabels,
 }: {
   card: KanbanCardItem;
   badgeStyle: KanbanBadgeStyle;
+  priorityLabels: KanbanLabels["priority"];
 }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -57,7 +60,7 @@ function DefaultKanbanCardContent({
               kbPriorityBadgeClass(card.priority, badgeStyle),
             )}
           >
-            {kanbanPriorityLabelMap[card.priority]}
+            {priorityLabels[card.priority]}
           </span>
         ) : null}
       </div>
@@ -71,6 +74,7 @@ export interface KanbanCardViewProps {
   prevColumn?: KanbanColumnItem;
   nextColumn?: KanbanColumnItem;
   badgeStyle: KanbanBadgeStyle;
+  labels: KanbanLabels;
   showPlaceholder: boolean;
   compact: boolean;
   dragging: boolean;
@@ -119,7 +123,7 @@ export function KanbanCardView(p: KanbanCardViewProps) {
         data-dragging={p.dragging || undefined}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG 2.1.1：卡片支持键盘聚焦与方向键流转
         tabIndex={0}
-        aria-label={`${p.card.title}（按左右方向键或拖拽切换列）`}
+        aria-label={p.labels.card(p.card.title)}
         draggable
         onClick={() => p.onCardClick?.(p.card)}
         onKeyDown={(ev) => handleCardKey(ev, p)}
@@ -136,7 +140,11 @@ export function KanbanCardView(p: KanbanCardViewProps) {
         {p.renderCard ? (
           p.renderCard(p.card)
         ) : (
-          <DefaultKanbanCardContent card={p.card} badgeStyle={p.badgeStyle} />
+          <DefaultKanbanCardContent
+            card={p.card}
+            badgeStyle={p.badgeStyle}
+            priorityLabels={p.labels.priority}
+          />
         )}
       </article>
     </div>

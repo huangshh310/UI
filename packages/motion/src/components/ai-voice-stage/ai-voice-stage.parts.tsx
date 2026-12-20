@@ -1,12 +1,13 @@
 "use client";
 
 /**
- * AiVoiceStage 内部展示与控制子部件：顶栏、居中实时字幕流、悬浮通话控制岛与结束重连卡。
+ * AiVoiceStage 内部展示与控制子部件：顶栏、居中实时字幕流、悬浮通话控制岛与结束卡。
  */
 import { cn } from "@matt-ui/utils";
-import { Captions, Mic, MicOff, PhoneOff, RotateCcw, Sparkles } from "lucide-react";
-import type { ReactNode } from "react";
+import { Captions, Mic, MicOff, PhoneOff, RotateCcw } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 import type { AiOrbState } from "../ai-orb/index.js";
+import type { AiVoiceSpeaker, AiVoiceStageLabels } from "./ai-voice-stage.types.js";
 import {
   VOICE_DOCK_BTN,
   VOICE_FOCUS_RING,
@@ -54,68 +55,77 @@ const dockTones = (obsidian: boolean) => ({
 
 export interface VoiceControlsProps {
   muted: boolean;
-  showCaption: boolean;
+  captionVisible: boolean;
+  /** 是否有字幕可切换；无字幕时不渲染字幕开关 */
+  hasCaption: boolean;
   obsidian: boolean;
+  labels: AiVoiceStageLabels;
   onToggleMute: () => void;
-  onCycleState: () => void;
   onToggleCaption: () => void;
-  onEnd: () => void;
+  /** 未提供时不渲染结束按钮 */
+  onEnd?: () => void;
 }
 
 export const VoiceControls = (p: VoiceControlsProps) => {
   const t = dockTones(p.obsidian);
   return (
     <div
+      data-slot="ai-voice-stage-controls"
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-full border border-solid p-1.5 backdrop-blur-md",
         t.wrap,
       )}
     >
       <CircleAction
-        label={p.muted ? "取消静音" : "静音麦克风"}
+        label={p.muted ? p.labels.unmute : p.labels.mute}
         pressed={p.muted}
         toneClass={p.muted ? t.muted : t.neutral}
         onClick={p.onToggleMute}
       >
         {p.muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
       </CircleAction>
-      <CircleAction label="切换语音状态" toneClass={t.neutral} onClick={p.onCycleState}>
-        <Sparkles className="size-4" />
-      </CircleAction>
-      <CircleAction
-        label={p.showCaption ? "隐藏实时字幕" : "显示实时字幕"}
-        pressed={p.showCaption}
-        toneClass={p.showCaption ? t.neutral : t.captionOff}
-        onClick={p.onToggleCaption}
-      >
-        <Captions className="size-4" />
-      </CircleAction>
-      <CircleAction label="结束语音会话" toneClass={t.end} onClick={p.onEnd}>
-        <PhoneOff className="size-4" />
-      </CircleAction>
+      {p.hasCaption && (
+        <CircleAction
+          label={p.captionVisible ? p.labels.hideCaption : p.labels.showCaption}
+          pressed={p.captionVisible}
+          toneClass={p.captionVisible ? t.neutral : t.captionOff}
+          onClick={p.onToggleCaption}
+        >
+          <Captions className="size-4" />
+        </CircleAction>
+      )}
+      {p.onEnd && (
+        <CircleAction label={p.labels.end} toneClass={t.end} onClick={p.onEnd}>
+          <PhoneOff className="size-4" />
+        </CircleAction>
+      )}
     </div>
   );
 };
 
 export interface StageHeaderProps {
   assistantName: string;
-  modelLabel?: string;
-  durationLabel?: string;
+  model?: string;
+  duration?: string;
   state: AiOrbState;
   obsidian: boolean;
+  labels: AiVoiceStageLabels;
 }
 
 export const StageHeader = ({
   assistantName,
-  modelLabel,
-  durationLabel,
+  model,
+  duration,
   state,
   obsidian,
+  labels,
 }: StageHeaderProps) => {
-  const paused = state === "idle";
   const sub = obsidian ? "text-neutral-300" : "text-muted-foreground";
   return (
-    <div className="relative flex w-full items-center justify-between gap-3 text-xs">
+    <div
+      data-slot="ai-voice-stage-header"
+      className="relative flex w-full items-center justify-between gap-3 text-xs"
+    >
       <div className="flex min-w-0 items-center gap-2.5">
         <span
           className={cn(
@@ -125,7 +135,7 @@ export const StageHeader = ({
         >
           {assistantName}
         </span>
-        {modelLabel && (
+        {model && (
           <span
             className={cn(
               "truncate rounded-full border border-solid px-2 py-0.5 font-mono text-[10px]",
@@ -134,7 +144,7 @@ export const StageHeader = ({
                 : "border-border/75 bg-muted/55 text-muted-foreground dark:border-white/10 dark:bg-white/[0.04]",
             )}
           >
-            {modelLabel}
+            {model}
           </span>
         )}
       </div>
@@ -143,28 +153,30 @@ export const StageHeader = ({
           className={cn("inline-flex items-center gap-1.5 font-mono text-[11px] font-medium", sub)}
         >
           <span aria-hidden="true" className={cn("size-1.5 rounded-full", VOICE_LIVE_DOT[state])} />
-          <span>{paused ? "PAUSED" : "LIVE"}</span>
+          <span>{state === "idle" ? labels.paused : labels.live}</span>
         </span>
-        {durationLabel && (
-          <span className={cn("font-mono text-[11px] tabular-nums", sub)}>{durationLabel}</span>
+        {duration && (
+          <span className={cn("font-mono text-[11px] tabular-nums", sub)}>{duration}</span>
         )}
       </div>
     </div>
   );
 };
 
-export const EndedCard = ({
-  obsidian,
-  onReconnect,
-  className,
-}: {
+interface EndedCardProps {
   obsidian: boolean;
-  onReconnect: () => void;
+  labels: AiVoiceStageLabels;
+  /** 未提供时不渲染重新连线按钮 */
+  onReconnect?: () => void;
   className?: string;
-}) => (
+  style?: CSSProperties;
+}
+
+export const EndedCard = ({ obsidian, labels, onReconnect, className, style }: EndedCardProps) => (
   <div
     data-slot="ai-voice-stage"
     data-state="ended"
+    style={style}
     className={cn(
       "flex w-full max-w-xl flex-col items-center justify-center gap-3 border border-solid px-8 py-12 text-center",
       obsidian ? VOICE_STAGE_SURFACE.obsidian : VOICE_STAGE_SURFACE.card,
@@ -177,28 +189,32 @@ export const EndedCard = ({
         obsidian ? "text-neutral-100" : "text-foreground",
       )}
     >
-      语音会话已结束
+      {labels.ended}
     </p>
-    <p
-      className={cn(
-        "m-0 text-xs leading-relaxed",
-        obsidian ? "text-neutral-300" : "text-muted-foreground",
-      )}
-    >
-      本次通话记录已自动保存，随时可继续对话。
-    </p>
-    <button
-      type="button"
-      onClick={onReconnect}
-      className={cn(
-        "mt-1.5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-transparent px-4 font-sans text-xs font-medium transition-opacity hover:opacity-90",
-        obsidian ? "bg-neutral-100 text-neutral-950" : "bg-foreground text-background",
-        VOICE_FOCUS_RING,
-      )}
-    >
-      <RotateCcw aria-hidden="true" className="size-3.5" />
-      <span>重新连线</span>
-    </button>
+    {labels.endedDescription && (
+      <p
+        className={cn(
+          "m-0 text-xs leading-relaxed",
+          obsidian ? "text-neutral-300" : "text-muted-foreground",
+        )}
+      >
+        {labels.endedDescription}
+      </p>
+    )}
+    {onReconnect && (
+      <button
+        type="button"
+        onClick={onReconnect}
+        className={cn(
+          "mt-1.5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-transparent px-4 font-sans text-xs font-medium transition-opacity hover:opacity-90",
+          obsidian ? "bg-neutral-100 text-neutral-950" : "bg-foreground text-background",
+          VOICE_FOCUS_RING,
+        )}
+      >
+        <RotateCcw aria-hidden="true" className="size-3.5" />
+        <span>{labels.reconnect}</span>
+      </button>
+    )}
   </div>
 );
 
@@ -206,12 +222,15 @@ export const StageCaption = ({
   caption,
   speaker,
   obsidian,
+  labels,
 }: {
   caption: string;
-  speaker: "assistant" | "user";
+  speaker: AiVoiceSpeaker;
   obsidian: boolean;
+  labels: AiVoiceStageLabels;
 }) => (
   <div
+    data-slot="ai-voice-stage-caption"
     className={cn(
       "relative flex w-full max-w-md flex-col items-center gap-2 border-t border-solid px-2 pt-4 pb-1 text-center",
       obsidian ? "border-white/10" : "border-border/65 dark:border-white/10",
@@ -225,7 +244,7 @@ export const StageCaption = ({
           : "border-border/80 bg-muted/75 text-foreground dark:border-white/12 dark:bg-white/[0.06]",
       )}
     >
-      {speaker === "user" ? "你" : "AI"}
+      {speaker === "user" ? labels.speakerUser : labels.speakerAssistant}
     </span>
     <p
       className={cn(

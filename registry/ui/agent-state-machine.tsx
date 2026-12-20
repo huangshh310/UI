@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { ArrowRight, Check, Circle, CircleX, Clock3, Target, Wrench, X } from "lucide-react";
@@ -53,18 +63,26 @@ export function machineSurface(kind: MachineState["kind"]) {
       return "bg-[oklch(from_var(--ui-info,var(--info))_l_c_250/0.04)] ring-[oklch(from_var(--ui-info,var(--info))_l_c_250/0.42)] shadow-[color:oklch(from_var(--ui-info,var(--info))_l_c_250/0.18)]";
   }
 }
+export type MachineStateKind = "normal" | "waiting" | "error" | "final";
+
+export interface MachineTool {
+  name: string;
+  logo?: ReactNode;
+}
+
 export interface MachineState {
   id: string;
   label: string;
-  kind?: "normal" | "waiting" | "error" | "final";
+  kind?: MachineStateKind;
   description?: string;
   color?: string;
-  tools?: readonly { name: string; logo?: ReactNode }[];
+  tools?: readonly MachineTool[];
   time?: number;
   visits?: number;
   col?: number;
   row?: number;
 }
+
 export interface MachineTransition {
   id?: string;
   from: string;
@@ -73,19 +91,76 @@ export interface MachineTransition {
   count?: number;
   detail?: string;
 }
-export interface AgentStateMachineProps extends Omit<
-  ComponentProps<"div">,
-  "children" | "onSelect"
-> {
+
+export interface MachineAgent {
+  id?: string;
+  name: string;
+  model?: string;
+  logo?: ReactNode;
+}
+
+export type MachineSelection = { state: MachineState } | { transition: MachineTransition } | null;
+
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface AgentStateMachineData {
   states: readonly MachineState[];
   transitions: readonly MachineTransition[];
+  /** 当前所处状态 id */
   current?: string;
-  agent?: { id?: string; name: string; model?: string; logo?: ReactNode };
-  onApprove?: (state: MachineState) => void;
-  onReject?: (state: MachineState) => void;
-  onSelect?: (value: { state: MachineState } | { transition: MachineTransition } | null) => void;
-  formatTime?: (ms: number) => string;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentStateMachineLabels extends DataStateLabels {
+  unreached: string;
+  currentState: string;
+  currentBadge: string;
+  runningState: (label: string) => string;
+  totalTransitions: (formattedCount: string) => string;
+  transitionAria: (label: string, from: string, to: string, count: string) => string;
+  badgeState: string;
+  badgeTransition: string;
+  statCount: string;
+  statShare: string;
+  statDuration: string;
+  statVisits: string;
+  emptyValue: string;
+  approve: string;
+  reject: string;
+  closeDetail: string;
+  durationSeconds: (seconds: number) => string;
+  durationMinutes: (minutes: number, seconds: string) => string;
+}
+
+export interface AgentStateMachineBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onSelect" | "title">, DataStatusProps {
+  /** 顶部标题；传入时优先替代 agent.name */
+  title?: ReactNode;
+  /** 顶部显示的智能体与模型信息 */
+  agent?: MachineAgent;
+  /** 当前状态 id；提供时优先于 data.current */
+  current?: string;
+  /** 受控的当前选中项（状态 id、转换 id 或内部键）；null 表示关闭详情 */
+  selected?: string | null;
+  /** 非受控的初始选中项 */
+  defaultSelected?: string | null;
+  /** 选中项键变化时触发 */
+  onSelectedChange?: (key: string | null) => void;
+  /** 当前状态为 waiting 时批准操作回调；未提供时不渲染批准按钮 */
+  onApprove?: (state: MachineState) => void;
+  /** 当前状态为 waiting 时拒绝操作回调；未提供时不渲染拒绝按钮 */
+  onReject?: (state: MachineState) => void;
+  /** 打开状态或转换详情时回调数据，关闭时回调 null */
+  onSelect?: (value: MachineSelection) => void;
+  /** 覆盖停留时长格式化 */
+  formatTime?: (ms: number) => string;
+  /** 覆盖计数与转换次数格式化 */
+  formatValue?: (value: number, compact?: boolean) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentStateMachineLabels>;
+}
+
+export type AgentStateMachineProps<TSource = AgentStateMachineData> = AgentStateMachineBaseProps &
+  DataSourceProps<AgentStateMachineData, TSource>;
 function MachinePixels({ seed, working }: { seed: string; working: boolean }) {
   const pattern = Array.from(seed).reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) & 511, 0) | 341;
   return (
@@ -104,6 +179,7 @@ function MachinePixels({ seed, working }: { seed: string; working: boolean }) {
     </svg>
   );
 }
+
 function MachineTools({ tools }: { tools: NonNullable<MachineState["tools"]> }) {
   const clipped = tools.length > 3;
   const tile =
@@ -119,6 +195,7 @@ function MachineTools({ tools }: { tools: NonNullable<MachineState["tools"]> }) 
     </span>
   );
 }
+
 function MachineIcon({ state, now }: { state: MachineState; now: boolean }) {
   const kind = state.kind ?? "normal";
   const Icon = { normal: Circle, waiting: Clock3, error: CircleX, final: Target }[kind];
@@ -132,7 +209,18 @@ function MachineIcon({ state, now }: { state: MachineState; now: boolean }) {
     />
   );
 }
-function MachineCard({ node, now }: { node: MachineNode; now: boolean }) {
+
+function MachineCard({
+  node,
+  now,
+  labels,
+  formatValue,
+}: {
+  node: MachineNode;
+  now: boolean;
+  labels: AgentStateMachineLabels;
+  formatValue: (value: number, compact?: boolean) => string;
+}) {
   const { state, visits, time } = node;
   const reached = !!visits || now || !!time;
   return (
@@ -150,29 +238,38 @@ function MachineCard({ node, now }: { node: MachineNode; now: boolean }) {
       >
         <span className="shrink-0 whitespace-nowrap">
           {reached
-            ? [time, visits ? machineCount(visits, true) : ""].filter(Boolean).join(" · ") ||
-              "当前状态"
-            : "未到达"}
+            ? [time, visits ? machineCount(visits, formatValue, true) : ""]
+                .filter(Boolean)
+                .join(" · ") || labels.currentState
+            : labels.unreached}
         </span>
         {!!state.tools?.length && <MachineTools tools={state.tools} />}
       </span>
     </span>
   );
 }
+
 function MachineHeading({
   agent,
   title,
   active,
   total,
+  labels,
+  formatValue,
 }: {
-  agent: AgentStateMachineProps["agent"];
-  title?: string;
+  agent: AgentStateMachineBaseProps["agent"];
+  title?: ReactNode;
   active?: MachineNode;
-  total: number;
+  total: number | null;
+  labels: AgentStateMachineLabels;
+  formatValue: (value: number, compact?: boolean) => string;
 }) {
   const name = title ?? agent?.name;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-5 pt-5 text-xs leading-4 text-muted-foreground">
+    <div
+      data-slot="agent-state-machine-header"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-5 pt-5 text-xs leading-4 text-muted-foreground"
+    >
       {agent && <MachinePixels seed={agent.id ?? agent.name} working={false} />}
       {name && (
         <bdi className="max-w-full truncate text-[13px] font-medium text-foreground">{name}</bdi>
@@ -185,16 +282,25 @@ function MachineHeading({
           <bdi className="truncate">{agent.model}</bdi>
         </span>
       )}
-      <span className="ml-auto whitespace-nowrap tabular-nums">
-        {total.toLocaleString("en-US")} 次转换
-      </span>
-      <MachineStatus state={active?.state} />
+      {total !== null && (
+        <span className="ml-auto whitespace-nowrap tabular-nums">
+          {labels.totalTransitions(formatValue(total, false))}
+        </span>
+      )}
+      <MachineStatus state={active?.state} labels={labels} />
     </div>
   );
 }
-function MachineStatus({ state }: { state?: MachineState }) {
+
+function MachineStatus({
+  state,
+  labels,
+}: {
+  state?: MachineState;
+  labels: AgentStateMachineLabels;
+}) {
   const kind = state?.kind ?? "normal";
-  const status = kind === "normal" ? `运行中 · ${state?.label}` : state?.label;
+  const status = state ? (kind === "normal" ? labels.runningState(state.label) : state.label) : "";
   return (
     <output
       aria-live="polite"
@@ -207,16 +313,19 @@ function MachineStatus({ state }: { state?: MachineState }) {
       {kind === "normal" && (
         <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
       )}
-      <bdi className="truncate">{state && status}</bdi>
+      <bdi className="truncate">{status}</bdi>
     </output>
   );
 }
-type MachineActions = Pick<AgentStateMachineProps, "onApprove" | "onReject" | "current">;
-type MachineItem = MachineNode | MachineEdge;
+type MachineActions = Pick<AgentStateMachineBaseProps, "onApprove" | "onReject" | "current">;
+
 type MachineControl = MachineActions & {
-  selected?: string;
+  selectedKey?: string;
   select: (item: MachineItem | null) => void;
+  labels: AgentStateMachineLabels;
+  formatValue: (value: number, compact?: boolean) => string;
 };
+
 function MachineStats({ left, right }: { left: [string, string]; right: [string, string] }) {
   return (
     <dl className="m-0 mt-3 grid grid-cols-2 gap-2 tabular-nums">
@@ -229,7 +338,16 @@ function MachineStats({ left, right }: { left: [string, string]; right: [string,
     </dl>
   );
 }
-function EdgeDetails({ edge }: { edge: MachineEdge }) {
+
+function EdgeDetails({
+  edge,
+  labels,
+  formatValue,
+}: {
+  edge: MachineEdge;
+  labels: AgentStateMachineLabels;
+  formatValue: (value: number, compact?: boolean) => string;
+}) {
   const { from, to, count, transition } = edge;
   return (
     <>
@@ -240,13 +358,28 @@ function EdgeDetails({ edge }: { edge: MachineEdge }) {
       </div>
       {transition.detail && <p className="m-0 mt-2 text-muted-foreground">{transition.detail}</p>}
       <MachineStats
-        left={["经过次数", machineCount(count)]}
-        right={["转出占比", from.total ? `${Math.round((count * 100) / from.total)}%` : "暂无"]}
+        left={[labels.statCount, machineCount(count, formatValue)]}
+        right={[
+          labels.statShare,
+          from.total ? `${Math.round((count * 100) / from.total)}%` : labels.emptyValue,
+        ]}
       />
     </>
   );
 }
-function StateDetails({ node, ...actions }: MachineActions & { node: MachineNode }) {
+
+function StateDetails({
+  node,
+  labels,
+  formatValue,
+  current,
+  onApprove,
+  onReject,
+}: MachineActions & {
+  node: MachineNode;
+  labels: AgentStateMachineLabels;
+  formatValue: (value: number, compact?: boolean) => string;
+}) {
   const { state, time, visits, exits } = node;
   return (
     <>
@@ -260,8 +393,8 @@ function StateDetails({ node, ...actions }: MachineActions & { node: MachineNode
         </div>
       ))}
       <MachineStats
-        left={["停留时间", time || "暂无"]}
-        right={["进入次数", machineCount(visits)]}
+        left={[labels.statDuration, time || labels.emptyValue]}
+        right={[labels.statVisits, machineCount(visits, formatValue)]}
       />
       {exits.length > 0 && (
         <div className="mt-3 grid gap-2 border-0 border-t border-solid border-border pt-2">
@@ -271,19 +404,28 @@ function StateDetails({ node, ...actions }: MachineActions & { node: MachineNode
               <ArrowRight size={11} className="shrink-0 text-muted-foreground" aria-hidden />
               <bdi>{edge.to.state.label}</bdi>
               <span className="ml-auto text-muted-foreground tabular-nums">
-                {machineCount(edge.count)}
+                {machineCount(edge.count, formatValue)}
               </span>
             </div>
           ))}
         </div>
       )}
-      {actions.current === state.id && state.kind === "waiting" && (
-        <MachineApproval node={node} {...actions} />
+      {current === state.id && state.kind === "waiting" && (
+        <MachineApproval node={node} labels={labels} onApprove={onApprove} onReject={onReject} />
       )}
     </>
   );
 }
-function MachineApproval({ node, onApprove, onReject }: MachineActions & { node: MachineNode }) {
+
+function MachineApproval({
+  node,
+  labels,
+  onApprove,
+  onReject,
+}: Pick<MachineActions, "onApprove" | "onReject"> & {
+  node: MachineNode;
+  labels: AgentStateMachineLabels;
+}) {
   if (!onApprove && !onReject) return null;
   const { state } = node;
   const action =
@@ -296,7 +438,7 @@ function MachineApproval({ node, onApprove, onReject }: MachineActions & { node:
           onClick={() => onApprove(state)}
         >
           <Check size={13} aria-hidden />
-          批准
+          {labels.approve}
         </Popover.Close>
       )}
       {onReject && (
@@ -304,12 +446,50 @@ function MachineApproval({ node, onApprove, onReject }: MachineActions & { node:
           className={cn(action, "bg-muted text-foreground")}
           onClick={() => onReject(state)}
         >
-          拒绝
+          {labels.reject}
         </Popover.Close>
       )}
     </div>
   );
 }
+
+function MachineDetailBody({ item, control }: { item: MachineItem; control: MachineControl }) {
+  const { labels, formatValue } = control;
+  const state = "state" in item ? item.state : null;
+  const isCurrent = state && state.id === control.current;
+  return (
+    <>
+      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span className="rounded-md bg-muted px-1.5 py-0.5">
+          {state ? labels.badgeState : labels.badgeTransition}
+        </span>
+        {isCurrent && <span className={machineTone(state.kind)}>{labels.currentBadge}</span>}
+      </div>
+      <Popover.Title className="m-0 mt-2 text-[13px] leading-5 font-medium">
+        <bdi>{"state" in item ? item.state.label : item.transition.label}</bdi>
+      </Popover.Title>
+      {"state" in item ? (
+        <StateDetails
+          node={item}
+          current={control.current}
+          onApprove={control.onApprove}
+          onReject={control.onReject}
+          labels={labels}
+          formatValue={formatValue}
+        />
+      ) : (
+        <EdgeDetails edge={item} labels={labels} formatValue={formatValue} />
+      )}
+      <Popover.Close
+        aria-label={labels.closeDetail}
+        className="absolute top-2 right-2 grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X size={13} />
+      </Popover.Close>
+    </>
+  );
+}
+
 function MachineDetail({
   item,
   control,
@@ -319,11 +499,9 @@ function MachineDetail({
   control: MachineControl;
   trigger: ReactElement;
 }) {
-  const state = "state" in item ? item.state : null;
-  const current = state && state.id === control.current;
   return (
     <Popover.Root
-      open={control.selected === item.key}
+      open={control.selectedKey === item.key}
       onOpenChange={(open) => control.select(open ? item : null)}
     >
       <Popover.Trigger render={trigger} />
@@ -334,41 +512,60 @@ function MachineDetail({
             className={machinePanel}
             initialFocus={(kind) => kind === "keyboard"}
           >
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="rounded-md bg-muted px-1.5 py-0.5">{state ? "状态" : "转换"}</span>
-              {current && <span className={machineTone(state.kind)}>当前</span>}
-            </div>
-            <Popover.Title className="m-0 mt-2 text-[13px] leading-5 font-medium">
-              <bdi>{"state" in item ? item.state.label : item.transition.label}</bdi>
-            </Popover.Title>
-            {"state" in item ? (
-              <StateDetails node={item} {...control} />
-            ) : (
-              <EdgeDetails edge={item} />
-            )}
-            <Popover.Close
-              aria-label="关闭"
-              className="absolute top-2 right-2 grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X size={13} />
-            </Popover.Close>
+            <MachineDetailBody item={item} control={control} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
   );
 }
-function machineTime(ms: number) {
+const DEFAULT_AGENT_STATE_MACHINE_LABELS: AgentStateMachineLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  unreached: "未到达",
+  currentState: "当前状态",
+  currentBadge: "当前",
+  runningState: (label) => `运行中 · ${label}`,
+  totalTransitions: (formattedCount) => `${formattedCount} 次转换`,
+  transitionAria: (label, from, to, count) => `${label}：${from} → ${to}，${count}`,
+  badgeState: "状态",
+  badgeTransition: "转换",
+  statCount: "经过次数",
+  statShare: "转出占比",
+  statDuration: "停留时间",
+  statVisits: "进入次数",
+  emptyValue: "暂无",
+  approve: "批准",
+  reject: "拒绝",
+  closeDetail: "关闭",
+  durationSeconds: (seconds) => `${seconds} 秒`,
+  durationMinutes: (minutes, seconds) => `${minutes} 分 ${seconds} 秒`,
+};
+
+function machineTime(ms: number, labels: AgentStateMachineLabels) {
   const seconds = Math.floor(ms / 1000);
   return seconds < 60
-    ? `${seconds} 秒`
-    : `${Math.floor(seconds / 60)} 分 ${String(seconds % 60).padStart(2, "0")} 秒`;
+    ? labels.durationSeconds(seconds)
+    : labels.durationMinutes(Math.floor(seconds / 60), String(seconds % 60).padStart(2, "0"));
 }
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-const machineCount = (n: number, short = false) =>
-  `${short && n >= 10000 ? compact.format(n) : n.toLocaleString("en-US")}×`;
+
+const compactNumber = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const plainNumber = new Intl.NumberFormat();
+
+const defaultMachineValue = (value: number, short = false) =>
+  short && value >= 10000 ? compactNumber.format(value) : plainNumber.format(value);
+
+const machineCount = (
+  n: number,
+  formatValue: (value: number, compact?: boolean) => string,
+  short = false,
+) => `${formatValue(n, short)}×`;
+
 const numberOf = (n: number | undefined) =>
   n !== undefined && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+
 type MachineNode = {
   state: MachineState;
   key: string;
@@ -381,6 +578,7 @@ type MachineNode = {
   exits: MachineEdge[];
   total: number;
 };
+
 type MachineEdge = {
   transition: MachineTransition;
   key: string;
@@ -412,6 +610,7 @@ function makeNodes(states: readonly MachineState[], format: (ms: number) => stri
   }
   return nodes;
 }
+
 function makeEdges(nodes: Map<string, MachineNode>, transitions: readonly MachineTransition[]) {
   const edges = new Map<string, MachineEdge>();
   for (const transition of transitions) {
@@ -485,6 +684,7 @@ function machineLayout(
   const height = inset + bottom * 116 + 58 + (low ? 76 : 40);
   return { nodes, edges, map, width: available, height, scale: width / available };
 }
+
 type MachineLayout = ReturnType<typeof machineLayout>;
 type Point = [number, number];
 function corners(points: Point[]) {
@@ -672,63 +872,142 @@ function MachineLines({
     </svg>
   );
 }
+type MachineItem = MachineNode | MachineEdge;
+
 function useMachineSize() {
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(804);
   useLayoutEffect(() => {
-    if (typeof ResizeObserver === "undefined") return;
+    if (typeof ResizeObserver === "undefined" || !container.current) return;
     const observer = new ResizeObserver((entries) => {
       const size = entries[0]?.contentRect.width;
       if (size) setWidth(size);
     });
-    observer.observe(container.current!);
+    observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
   return { container, width };
 }
-type Item = MachineNode | MachineEdge;
-function useMachineSelection(model: MachineLayout, onSelect: AgentStateMachineProps["onSelect"]) {
-  const [selected, setSelected] = useState<string>();
+
+function lookupItem(model: MachineLayout, id: string | null | undefined): MachineItem | undefined {
+  if (!id) return undefined;
+  return (
+    model.nodes.find((n) => n.key === id || n.state.id === id) ??
+    model.edges.find((e) => e.key === id || e.transition.id === id)
+  );
+}
+
+function useMachineSelection(
+  model: MachineLayout,
+  options: Pick<
+    AgentStateMachineBaseProps,
+    "selected" | "defaultSelected" | "onSelectedChange" | "onSelect"
+  >,
+) {
+  const { selected, defaultSelected, onSelectedChange, onSelect } = options;
+  const [innerSelected, setInnerSelected] = useState<string | null>(defaultSelected ?? null);
   const [hover, setHover] = useState<string>();
-  const key = hover ?? selected;
-  const lookup = (id: string) =>
-    model.nodes.find((n) => n.key === id) ?? model.edges.find((e) => e.key === id);
-  const active = key ? lookup(key) : undefined;
-  if (selected && !lookup(selected)) setSelected(undefined);
-  function select(item: Item | null) {
-    setSelected(item?.key);
+  const rawSelected = selected === undefined ? innerSelected : selected;
+  const selectedItem = lookupItem(model, rawSelected);
+  const active = hover ? lookupItem(model, hover) : selectedItem;
+
+  function select(item: MachineItem | null) {
+    const nextKey = item?.key ?? null;
+    if (selected === undefined) setInnerSelected(nextKey);
+    onSelectedChange?.(nextKey);
     onSelect?.(
       !item ? null : "state" in item ? { state: item.state } : { transition: item.transition },
     );
   }
-  function events(item: Item) {
+  function events(item: MachineItem) {
     return { onMouseEnter: () => setHover(item.key), onMouseLeave: () => setHover(undefined) };
   }
-  return { active, selected, select, events };
+  return { active, selectedKey: selectedItem?.key, select, events };
 }
-function nodeLabel(node: MachineNode, now: boolean) {
-  const stats = [node.time, node.visits ? machineCount(node.visits, true) : ""]
+
+function useMachineRuntime(
+  props: AgentStateMachineBaseProps,
+  data: AgentStateMachineData | undefined,
+  width: number,
+) {
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_STATE_MACHINE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const formatTime = useMemo(
+    () => props.formatTime ?? ((ms: number) => machineTime(ms, labels)),
+    [props.formatTime, labels],
+  );
+  const formatValue = props.formatValue ?? defaultMachineValue;
+  const model = useMemo(
+    () => machineLayout(data?.states ?? [], data?.transitions ?? [], width, formatTime),
+    [data?.states, data?.transitions, width, formatTime],
+  );
+  const selection = useMachineSelection(model, props);
+  const current = props.current ?? data?.current;
+  return { labels, formatValue, model, selection, current };
+}
+function nativeDivProps<TSource>(props: AgentStateMachineProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    agent: _agent,
+    current: _current,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    onApprove: _onApprove,
+    onReject: _onReject,
+    onSelect: _onSelect,
+    formatTime: _formatTime,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function nodeLabel(
+  node: MachineNode,
+  now: boolean,
+  labels: AgentStateMachineLabels,
+  formatValue: (value: number, compact?: boolean) => string,
+) {
+  const stats = [node.time, node.visits ? machineCount(node.visits, formatValue, true) : ""]
     .filter(Boolean)
     .join(" · ");
-  return [node.state.label, stats || (!now ? "未到达" : ""), now ? "当前状态" : ""]
+  return [node.state.label, stats || (!now ? labels.unreached : ""), now ? labels.currentState : ""]
     .filter(Boolean)
     .join(" ");
 }
-function related(node: MachineNode, active: Item | undefined) {
+
+function related(node: MachineNode, active: MachineItem | undefined) {
   if (!active || active === node) return true;
   if ("from" in active) return node === active.from || node === active.to;
   return node.exits.some((e) => e.to === active) || active.exits.some((e) => e.to === node);
 }
 
-type Control = ReturnType<typeof useMachineSelection> &
-  Pick<AgentStateMachineProps, "current" | "onApprove" | "onReject">;
-function MachineDiagram({ model, control }: { model: MachineLayout; control: Control }) {
+type DiagramControl = MachineControl & {
+  active?: MachineItem;
+  events: (item: MachineItem) => { onMouseEnter: () => void; onMouseLeave: () => void };
+};
+
+function MachineDiagram({ model, control }: { model: MachineLayout; control: DiagramControl }) {
   const { active, current } = control;
   const paths = useMemo(() => machinePaths(model), [model]);
   const first = model.nodes[0];
-  if (!first) return <p className="m-0 py-10 text-center text-muted-foreground">暂无状态</p>;
+  if (!first) return null;
   return (
     <div
+      data-slot="agent-state-machine-diagram"
       className="relative w-full overflow-clip"
       dir="ltr"
       style={{ height: model.height * model.scale }}
@@ -744,8 +1023,9 @@ function MachineDiagram({ model, control }: { model: MachineLayout; control: Con
     </div>
   );
 }
-function MachineNodes({ model, control }: { model: MachineLayout; control: Control }) {
-  const { active, current, events } = control;
+
+function MachineNodes({ model, control }: { model: MachineLayout; control: DiagramControl }) {
+  const { active, current, events, labels, formatValue } = control;
   return model.nodes.map((node) => {
     const now = node.state.id === current;
     return (
@@ -757,7 +1037,6 @@ function MachineNodes({ model, control }: { model: MachineLayout; control: Contr
           <button
             type="button"
             data-slot="machine-node"
-            aria-label={nodeLabel(node, now)}
             aria-current={now ? "step" : undefined}
             {...events(node)}
             className={cn(
@@ -769,23 +1048,25 @@ function MachineNodes({ model, control }: { model: MachineLayout; control: Contr
             )}
             style={{ left: node.x - 75, top: node.y - 29 }}
           >
-            <MachineCard node={node} now={now} />
+            <span className="sr-only">{nodeLabel(node, now, labels, formatValue)}</span>
+            <MachineCard node={node} now={now} labels={labels} formatValue={formatValue} />
           </button>
         }
       />
     );
   });
 }
+
 function MachineCounts({
   paths,
   control,
 }: {
   paths: ReturnType<typeof machinePaths>;
-  control: Control;
+  control: DiagramControl;
 }) {
-  const { active, events } = control;
+  const { active, events, labels, formatValue } = control;
   return paths.map(({ edge, x, y }) => {
-    const count = machineCount(edge.count, true);
+    const count = machineCount(edge.count, formatValue, true);
     const dim = active && active !== edge && active !== edge.from && active !== edge.to;
     return (
       <MachineDetail
@@ -796,7 +1077,6 @@ function MachineCounts({
           <button
             type="button"
             data-slot="machine-count"
-            aria-label={`${edge.transition.label}：${edge.from.state.label} → ${edge.to.state.label}，${count}`}
             {...events(edge)}
             className={cn(
               machineTrigger,
@@ -805,48 +1085,92 @@ function MachineCounts({
             )}
             style={{ left: x, top: y }}
           >
-            {count}
+            <span className="sr-only">
+              {labels.transitionAria(
+                edge.transition.label,
+                edge.from.state.label,
+                edge.to.state.label,
+                count,
+              )}
+            </span>
+            <span aria-hidden="true">{count}</span>
           </button>
         }
       />
     );
   });
 }
-export function AgentStateMachine({
-  states,
-  transitions,
-  agent,
-  title,
-  current,
-  formatTime = machineTime,
-  onSelect,
-  onApprove,
-  onReject,
-  className,
-  ...props
-}: AgentStateMachineProps) {
-  const { container, width } = useMachineSize();
-  const model = useMemo(
-    () => machineLayout(states, transitions, width, formatTime),
-    [states, transitions, width, formatTime],
+
+function MachineDataRegion({
+  props,
+  status,
+  settled,
+  control,
+}: {
+  props: AgentStateMachineBaseProps;
+  status: DataStatus;
+  settled: MachineLayout | null;
+  control: DiagramControl;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={control.labels}
+      skeletonRows={4}
+      className="px-5 py-6"
+    >
+      {settled && <MachineDiagram model={settled} control={control} />}
+    </DataState>
   );
-  const selection = useMachineSelection(model, onSelect);
-  const active = current === undefined ? undefined : model.map.get(current);
+}
+
+export function AgentStateMachine<TSource = AgentStateMachineData>(
+  props: AgentStateMachineProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.states.length === 0);
+  const { container, width } = useMachineSize();
+  const rt = useMachineRuntime(props, data, width);
+  const settled = status === "success" ? rt.model : null;
+  const active = settled && rt.current !== undefined ? settled.map.get(rt.current) : undefined;
+  const total = settled ? settled.nodes.reduce((sum, node) => sum + node.total, 0) : null;
+
   return (
     <div
       data-slot="agent-state-machine"
-      className={cn(agentStateMachineVariants, className)}
-      {...props}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(agentStateMachineVariants, props.className)}
+      {...nativeDivProps(props)}
     >
       <style>{machineMotion}</style>
       <div ref={container}>
         <MachineHeading
-          agent={agent}
-          title={title}
+          agent={props.agent}
+          title={props.title}
           active={active}
-          total={model.nodes.reduce((sum, node) => sum + node.total, 0)}
+          total={total}
+          labels={rt.labels}
+          formatValue={rt.formatValue}
         />
-        <MachineDiagram model={model} control={{ ...selection, current, onApprove, onReject }} />
+        <MachineDataRegion
+          props={props}
+          status={status}
+          settled={settled}
+          control={{
+            ...rt.selection,
+            current: rt.current,
+            onApprove: props.onApprove,
+            onReject: props.onReject,
+            labels: rt.labels,
+            formatValue: rt.formatValue,
+          }}
+        />
       </div>
     </div>
   );

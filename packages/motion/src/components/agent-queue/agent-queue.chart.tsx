@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { DepthPoint } from "./agent-queue.model.js";
-import type { QueueRateLimit } from "./agent-queue.types.js";
+import type { AgentQueueLabels, QueueRateLimit } from "./agent-queue.types.js";
 import { queueStyles } from "./agent-queue.variants.js";
 
 const W = 620;
@@ -146,6 +146,7 @@ export function QueueDepthChart(p: {
   windowMs: number;
   backpressure?: number;
   rateLimits?: readonly QueueRateLimit[];
+  labels: AgentQueueLabels;
 }) {
   const gradId = useId();
   const maxY = Math.ceil(Math.max(4, p.peak, p.backpressure ?? 0) / 4) * 4;
@@ -155,10 +156,10 @@ export function QueueDepthChart(p: {
     p.backpressure !== undefined
       ? PAD_T + (H - PAD_T - PAD_B) * (1 - Math.min(1, p.backpressure / maxY))
       : null;
-  const summary = `队列深度：当前等待 ${p.waiting} 项，峰值 ${p.peak} 项，均值 ${p.avg} 项${bands.length > 0 ? `，包含 ${bands.length} 段限流窗口` : ""}`;
+  const summary = p.labels.chartSummary(p.waiting, p.peak, p.avg, bands.length);
   return (
-    <div className="mt-5 border-t border-border/60 pt-4">
-      <div className={queueStyles.sectionTitle}>队列深度</div>
+    <div data-slot="agent-queue-chart" className="mt-5 border-t border-border/60 pt-4">
+      <div className={queueStyles.sectionTitle}>{p.labels.chartTitle}</div>
       <div className="mt-2">
         <DepthSvg
           gradId={gradId}
@@ -174,8 +175,8 @@ export function QueueDepthChart(p: {
           className="mt-1 flex justify-between pl-6 text-[11px] tabular-nums text-muted-foreground"
           aria-hidden="true"
         >
-          <span>{Math.round(p.windowMs / 1000)}s 前</span>
-          <span>现在</span>
+          <span>{p.labels.chartAgo(Math.round(p.windowMs / 1000))}</span>
+          <span>{p.labels.chartNow}</span>
         </div>
       </div>
     </div>

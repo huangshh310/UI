@@ -1,7 +1,6 @@
 /**
  * Avatar 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { AvatarBasic } from "@/demos/avatar/basic";
 import type { ComponentDoc } from "./registry.types";
 
 export const AVATAR_DOC: ComponentDoc = {
@@ -10,7 +9,6 @@ export const AVATAR_DOC: ComponentDoc = {
   description: "用户或实体头像，图片不可用时回退到姓名缩写。",
   category: "display",
   registryName: "avatar",
-  dependencies: ["@base-ui/react", "clsx", "tailwind-merge"],
   usage: `import { Avatar } from "@/components/ui/avatar";
 
 export function Demo() {
@@ -23,7 +21,6 @@ export function Demo() {
       name: "基本用法",
       description: "不同尺寸的头像与姓名缩写 fallback。",
       file: "avatar/basic.tsx",
-      Demo: AvatarBasic,
     },
   ],
   api: [

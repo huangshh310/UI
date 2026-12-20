@@ -6,7 +6,7 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Copy, RotateCcw, Terminal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { AiApprovalOption } from "./ai-approval-card.types.js";
+import type { AiApprovalCardLabels, AiApprovalOption } from "./ai-approval-card.types.js";
 
 const APPROVAL_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -14,10 +14,10 @@ const APPROVAL_FOCUS_RING =
 const CMD_OPERATORS = new Set(["&&", "||", "|", ";", ">", ">>"]);
 
 const classifyCmdToken = (token: string, expectCmd: boolean): string => {
-  if (CMD_OPERATORS.has(token)) return "font-semibold text-emerald-700 dark:text-emerald-400";
+  if (CMD_OPERATORS.has(token)) return "font-semibold text-success";
   if (expectCmd) return "font-semibold text-foreground";
-  if (token.startsWith("-")) return "text-amber-700 dark:text-amber-300";
-  if (/^["'].*["']$/.test(token)) return "text-emerald-700 dark:text-emerald-300";
+  if (token.startsWith("-")) return "text-warning";
+  if (/^["'].*["']$/.test(token)) return "text-success";
   return "text-foreground/85";
 };
 
@@ -57,10 +57,18 @@ const useCopyCommand = (command: string) => {
   return { copied, copy };
 };
 
-const TerminalCopyButton = ({ copied, onCopy }: { copied: boolean; onCopy: () => void }) => (
+const TerminalCopyButton = ({
+  copied,
+  labels,
+  onCopy,
+}: {
+  copied: boolean;
+  labels: AiApprovalCardLabels;
+  onCopy: () => void;
+}) => (
   <button
     type="button"
-    aria-label={copied ? "已复制命令" : "复制命令"}
+    aria-label={copied ? labels.copiedCommand : labels.copyCommand}
     onClick={onCopy}
     className={cn(
       "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-1.5 font-sans text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
@@ -68,25 +76,27 @@ const TerminalCopyButton = ({ copied, onCopy }: { copied: boolean; onCopy: () =>
     )}
   >
     {copied ? (
-      <Check aria-hidden="true" className="size-3 text-emerald-600 dark:text-emerald-400" />
+      <Check aria-hidden="true" className="size-3 text-success" />
     ) : (
       <Copy aria-hidden="true" className="size-3" />
     )}
-    <span>{copied ? "已复制" : "复制"}</span>
+    <span>{copied ? labels.copied : labels.copy}</span>
   </button>
 );
 
 export const ApprovalCommandTerminal = ({
   command,
   workingDir,
+  labels,
 }: {
   command?: string;
   workingDir?: string;
+  labels: AiApprovalCardLabels;
 }) => {
   const { copied, copy } = useCopyCommand(command ?? "");
   if (!command && !workingDir) return null;
   return (
-    <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-secondary/55 text-foreground dark:border-white/10 dark:bg-zinc-950">
+    <div className="overflow-hidden rounded-xl border border-solid border-border/80 bg-secondary/55 text-foreground dark:border-white/10 dark:bg-background">
       <div
         className={cn(
           "flex items-center justify-between gap-2 px-3.5 py-2",
@@ -95,9 +105,9 @@ export const ApprovalCommandTerminal = ({
       >
         <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-muted-foreground">
           <Terminal aria-hidden="true" className="size-3 shrink-0 text-foreground/70" />
-          <span className="truncate">{workingDir ?? "shell"}</span>
+          <span className="truncate">{workingDir ?? labels.shell}</span>
         </div>
-        {command && <TerminalCopyButton copied={copied} onCopy={copy} />}
+        {command && <TerminalCopyButton copied={copied} labels={labels} onCopy={copy} />}
       </div>
       {command && (
         <div
@@ -124,7 +134,7 @@ export const ApprovalOptionList = ({
   onSelect,
 }: {
   options: AiApprovalOption[];
-  selectedId: string;
+  selectedId: string | undefined;
   disabled?: boolean;
   onSelect: (id: string) => void;
 }) => (
@@ -172,9 +182,7 @@ const DecisionBadge = ({ approved }: { approved: boolean }) => (
     aria-hidden="true"
     className={cn(
       "inline-flex size-5 shrink-0 items-center justify-center rounded-full",
-      approved
-        ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-        : "bg-muted text-muted-foreground",
+      approved ? "bg-success/15 text-success" : "bg-muted text-muted-foreground",
     )}
   >
     {approved ? <Check className="size-3" /> : <X className="size-3" />}
@@ -187,6 +195,7 @@ interface ApprovalDecisionCardProps {
   optionLabel: string;
   allowReset?: boolean;
   disabled?: boolean;
+  labels: AiApprovalCardLabels;
   onReset: () => void;
 }
 
@@ -204,7 +213,7 @@ export const ApprovalDecisionCard = (p: ApprovalDecisionCardProps) => {
           {p.title}
         </p>
         <span className="m-0 truncate text-[11px] text-muted-foreground">
-          {approved ? "已批准执行" : "已拒绝执行"} · 刚刚
+          {approved ? p.labels.approved : p.labels.rejected} · {p.labels.resolvedAt}
           {p.optionLabel && ` · ${p.optionLabel}`}
         </span>
       </div>
@@ -219,7 +228,7 @@ export const ApprovalDecisionCard = (p: ApprovalDecisionCardProps) => {
           onClick={p.onReset}
         >
           <RotateCcw aria-hidden="true" className="size-3" />
-          <span>重审</span>
+          <span>{p.labels.reset}</span>
         </button>
       )}
     </div>

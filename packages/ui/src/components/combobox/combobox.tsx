@@ -7,6 +7,7 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { cn } from "@matt-ui/utils";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { DEFAULT_COMBOBOX_LABELS, normalizeComboboxConfig } from "./combobox.model.js";
 import {
   ComboboxFeedback,
   ComboboxLabel,
@@ -21,11 +22,11 @@ import {
   matchComboboxOption,
 } from "./combobox.helpers.js";
 import type {
+  ComboboxLabels,
   ComboboxMultipleProps,
   ComboboxOption,
   ComboboxProps,
   ComboboxSingleProps,
-  ComboboxSurface,
 } from "./combobox.types.js";
 import { comboboxGroupVariants } from "./combobox.variants.js";
 
@@ -39,36 +40,11 @@ const findOptions = (options: readonly ComboboxOption[], vals: readonly string[]
         .filter((item): item is ComboboxOption => Boolean(item))
     : [];
 
-const SURFACE_DEFAULTS = {
-  default: { size: "md" as const, radius: "md" as const, clearable: true, showFooter: false },
-  clean: { size: "sm" as const, radius: "md" as const, clearable: false, showFooter: true },
-  classic: { size: "md" as const, radius: "lg" as const, clearable: false, showFooter: true },
-};
-
-const normalizeConfig = (props: ComboboxProps) => {
-  const surface: ComboboxSurface = props.surface ?? "default";
-  const preset = SURFACE_DEFAULTS[surface];
-  return {
-    surface,
-    placeholder: props.placeholder ?? "输入关键词搜索…",
-    emptyText: props.emptyText ?? "没有匹配项",
-    variant: props.variant ?? "default",
-    size: props.size ?? preset.size,
-    radius: props.radius ?? preset.radius,
-    showSearchIcon: Boolean(props.showSearchIcon),
-    loading: Boolean(props.loading),
-    clearable: props.clearable ?? preset.clearable,
-    showFooter: props.showFooter ?? preset.showFooter,
-    invalid: Boolean(props.error),
-    createLabel: props.createLabel ?? ((text: string) => `创建 “${text}”`),
-  };
-};
-
 function useComboboxOptionsModel(
   baseOptions: readonly ComboboxOption[],
   query: string,
   creatable: boolean | undefined,
-  createLabel: (text: string) => string,
+  createLabel: ComboboxLabels["create"],
 ) {
   const [createdOptions, setCreatedOptions] = useState<ComboboxOption[]>([]);
   const allOptions = useMemo(
@@ -106,11 +82,25 @@ function makeCreateKeyHandler(
   };
 }
 
-function useSingleComboboxState(props: ComboboxSingleProps) {
+type RootExtras = { describedBy?: string; text: ComboboxLabels };
+
+const sharedRootProps = (props: ComboboxSingleProps | ComboboxMultipleProps) => ({
+  open: props.open,
+  defaultOpen: props.defaultOpen,
+  onOpenChange: (next: boolean) => props.onOpenChange?.(next),
+  disabled: props.disabled,
+  readOnly: props.readOnly,
+  filter: matchComboboxOption,
+  isItemEqualToValue: (a: ComboboxOption | null, b: ComboboxOption | null) => a?.value === b?.value,
+  name: props.name,
+  required: props.required,
+});
+
+function useSingleComboboxState(props: ComboboxSingleProps & RootExtras) {
   const [query, setQuery] = useState("");
   const [innerValue, setInnerValue] = useState<string | null>(props.defaultValue ?? null);
-  const config = normalizeConfig(props);
-  const model = useComboboxOptionsModel(props.options, query, props.creatable, config.createLabel);
+  const config = normalizeComboboxConfig(props, props.text);
+  const model = useComboboxOptionsModel(props.options, query, props.creatable, props.text.create);
   const selectedOpt = findOption(
     model.allOptions,
     props.value !== undefined ? props.value : innerValue,
@@ -128,23 +118,18 @@ function useSingleComboboxState(props: ComboboxSingleProps) {
   return { query, setQuery, config, model, selectedOpt, commit, handleCreate };
 }
 
-const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string }) => {
+const SingleComboboxRoot = (props: ComboboxSingleProps & RootExtras) => {
   const inputId = useId();
   const s = useSingleComboboxState(props);
   return (
     <BaseCombobox.Root
-      defaultOpen={props.defaultOpen}
-      disabled={props.disabled}
-      filter={matchComboboxOption}
-      isItemEqualToValue={(a, b) => a?.value === b?.value}
+      {...sharedRootProps(props)}
       items={s.model.rootItems}
-      name={props.name}
       onInputValueChange={(next) => {
         s.setQuery(next);
         props.onInputValueChange?.(next);
       }}
       onValueChange={(next) => s.commit(next?.value ?? null)}
-      required={props.required}
       value={s.selectedOpt}
     >
       <ComboboxLabel htmlFor={inputId} label={props.label} />
@@ -155,6 +140,7 @@ const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string 
         groupClassName={comboboxGroupVariants(s.config)}
         id={inputId}
         invalid={s.config.invalid}
+        labels={s.config.labels}
         onKeyDown={makeCreateKeyHandler(s.model.canCreate, s.model.hasMatches, s.handleCreate)}
         placeholder={s.config.placeholder}
         prefix={props.prefix}
@@ -162,7 +148,7 @@ const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string 
       />
       <ComboboxPopup
         createActionLabel={s.model.createActionLabel}
-        emptyText={s.config.emptyText}
+        labels={s.config.labels}
         grouped={s.model.grouped}
         loading={s.config.loading}
         multiple={false}
@@ -177,12 +163,12 @@ const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string 
   );
 };
 
-function useMultipleComboboxState(props: ComboboxMultipleProps) {
+function useMultipleComboboxState(props: ComboboxMultipleProps & RootExtras) {
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
   const [innerValues, setInnerValues] = useState<string[]>(props.defaultValue ?? []);
-  const config = normalizeConfig(props);
-  const model = useComboboxOptionsModel(props.options, query, props.creatable, config.createLabel);
+  const config = normalizeComboboxConfig(props, props.text);
+  const model = useComboboxOptionsModel(props.options, query, props.creatable, props.text.create);
   const currentVals = props.value !== undefined ? props.value : innerValues;
   const selectedOpts = findOptions(model.allOptions, currentVals);
   const commit = (nextVals: string[]) => {
@@ -208,7 +194,7 @@ function useMultipleComboboxState(props: ComboboxMultipleProps) {
   };
 }
 
-const MultipleComboboxRoot = (props: ComboboxMultipleProps & { describedBy?: string }) => {
+const MultipleComboboxRoot = (props: ComboboxMultipleProps & RootExtras) => {
   const inputId = useId();
   const s = useMultipleComboboxState(props);
   const onKeyDown = makeCreateKeyHandler(s.model.canCreate, s.model.hasMatches, s.handleCreate);
@@ -219,16 +205,11 @@ const MultipleComboboxRoot = (props: ComboboxMultipleProps & { describedBy?: str
   return (
     <BaseCombobox.Root
       multiple
-      defaultOpen={props.defaultOpen}
-      disabled={props.disabled}
-      filter={matchComboboxOption}
+      {...sharedRootProps(props)}
       inputValue={s.query}
-      isItemEqualToValue={(a, b) => a?.value === b?.value}
       items={s.model.rootItems}
-      name={props.name}
       onInputValueChange={handleInput}
       onValueChange={(next) => s.commit(next.map((item) => item.value))}
-      required={props.required}
       value={s.selectedOpts}
     >
       <ComboboxLabel htmlFor={inputId} label={props.label} />
@@ -260,19 +241,22 @@ const MultipleComboboxRoot = (props: ComboboxMultipleProps & { describedBy?: str
 export const Combobox = (props: ComboboxProps) => {
   const messageId = useId();
   const describedBy = props.error || props.hint ? messageId : undefined;
+  const text = useMemo(() => ({ ...DEFAULT_COMBOBOX_LABELS, ...props.labels }), [props.labels]);
   return (
     <div
       data-slot="combobox"
       data-surface={props.surface ?? "default"}
+      data-readonly={props.readOnly ? "" : undefined}
+      style={props.style}
       className={cn(
         "@container/cbx-field flex w-full max-w-xs flex-col gap-1.5 font-sans",
         props.className,
       )}
     >
       {props.multiple ? (
-        <MultipleComboboxRoot {...props} describedBy={describedBy} />
+        <MultipleComboboxRoot {...props} describedBy={describedBy} text={text} />
       ) : (
-        <SingleComboboxRoot {...props} describedBy={describedBy} />
+        <SingleComboboxRoot {...props} describedBy={describedBy} text={text} />
       )}
       <ComboboxFeedback id={messageId} hint={props.hint} error={props.error} />
     </div>

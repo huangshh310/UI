@@ -1,12 +1,20 @@
 /**
  * OtpInput 的类型定义。
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type OtpValidationType = "numeric" | "alpha" | "alphanumeric" | "none";
 export type OtpInputVariant = "default" | "grouped" | "filled" | "underline";
 export type OtpInputSize = "sm" | "md" | "lg";
 export type OtpInputStatus = "default" | "success" | "error";
+
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface OtpInputLabels {
+  /** 未提供 label 与 aria-label 时的输入组无障碍名称 */
+  group: string;
+  /** 第 2 位起各槽位的无障碍名称，position 从 1 开始 */
+  slot: (position: number, length: number) => string;
+}
 
 export interface OtpInputProps {
   id?: string;
@@ -23,12 +31,12 @@ export interface OtpInputProps {
   size?: OtpInputSize;
   /** 视觉反馈状态 */
   status?: OtpInputStatus;
-  /** 组标签文本 */
-  label?: string;
-  /** 下方辅助提示文案 */
-  hint?: string;
-  /** 错误提示文案（传入时自动进入错误态并设置 aria-invalid） */
-  error?: string;
+  /** 可见的组标签；省略时以 aria-label 或 labels.group 作为隐藏标签 */
+  label?: ReactNode;
+  /** 下方辅助提示 */
+  hint?: ReactNode;
+  /** 错误提示（传入时自动进入错误态并设置 aria-invalid） */
+  error?: ReactNode;
   /** 受控值 */
   value?: string;
   /** 非受控初始值 */
@@ -45,6 +53,9 @@ export interface OtpInputProps {
   onValueChange?: (value: string) => void;
   /** 填满全部槽位时触发 */
   onComplete?: (value: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<OtpInputLabels>;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }

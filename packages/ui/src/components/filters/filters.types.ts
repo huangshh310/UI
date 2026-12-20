@@ -23,7 +23,7 @@ export interface FilterFieldConfig {
   options?: FilterOption[];
   /** 允许的运算符，未传时按字段类型自动推导 */
   operators?: FilterOperator[];
-  /** 文本/数值输入占位提示 */
+  /** 文本/数值输入占位提示，未传时使用 labels.valuePlaceholder */
   placeholder?: string;
 }
 
@@ -36,6 +36,36 @@ export interface FilterRule {
 
 export type FiltersSize = "default" | "sm";
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface FiltersLabels {
+  /** 添加筛选按钮 */
+  add: string;
+  /** 清空筛选按钮 */
+  clear: string;
+  /** 运算符「是」 */
+  operatorIs: string;
+  /** 运算符「不是」 */
+  operatorIsNot: string;
+  /** 运算符「包含」 */
+  operatorContains: string;
+  /** 运算符「大于」 */
+  operatorGt: string;
+  /** 运算符「小于」 */
+  operatorLt: string;
+  /** 运算符切换按钮的可访问名称 */
+  operatorTrigger: (field: string, operator: string) => string;
+  /** 值输入框的可访问名称 */
+  editValue: (field: string) => string;
+  /** 值输入框的默认占位提示 */
+  valuePlaceholder: string;
+  /** 枚举字段尚未选值时胶囊中的提示 */
+  selectValue: string;
+  /** 文本/数值字段尚未输入时胶囊中的提示 */
+  inputValue: string;
+  /** 移除按钮的可访问名称 */
+  remove: (field: string) => string;
+}
+
 export interface FiltersProps extends Omit<ComponentProps<"div">, "children"> {
   /** 可筛选字段定义列表 */
   fields: FilterFieldConfig[];
@@ -47,8 +77,8 @@ export interface FiltersProps extends Omit<ComponentProps<"div">, "children"> {
   onRulesChange?: (rules: FilterRule[]) => void;
   /** 胶囊尺寸规格 */
   size?: FiltersSize;
-  /** 添加按钮文案，默认「添加筛选」 */
-  addLabel?: string;
-  /** 清空按钮文案，默认「清空筛选」 */
-  clearLabel?: string;
+  /** 禁用全部添加、编辑、移除与清空操作 */
+  disabled?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<FiltersLabels>;
 }

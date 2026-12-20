@@ -1,6 +1,7 @@
 {
   "name": "schedule-calendar",
   "title": "Schedule Calendar",
-  "description": "支持日 / 周 / 月 / 年四视图切换的交互日程日历，提供时间轴网格、当前时间线、重叠事件分列、短日程虚线卡片、日视图迷你月历与会议详情侧栏及 Clean / Classic 双表面样式。",
-  "category": "display"
+  "description": "支持日 / 周 / 月 / 年四视图切换的交互日程日历：数据由使用者提供并可经 adapter 转换，提供时间轴网格、当前时间线、重叠事件分列、短日程虚线卡片、日视图迷你月历、会议详情侧栏及加载/空/错误状态。",
+  "category": "display",
+  "kind": "data"
 }

@@ -3,4 +3,6 @@
  */
 import { VoiceInputButton } from "@matt-ui/ui/catalog";
 
-export const VoiceInputButtonBasic = () => <VoiceInputButton fit />;
+const VoiceInputButtonBasic = () => <VoiceInputButton fit />;
+
+export default VoiceInputButtonBasic;

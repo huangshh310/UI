@@ -1,27 +1,39 @@
 /**
  * Drag to Confirm 的文档数据。
  */
-import { DragToConfirmBasic } from "@/demos/drag-to-confirm/basic";
-import DragToConfirmReleaseDemo from "@/demos/drag-to-confirm/release";
-import DragToConfirmVariantsDemo from "@/demos/drag-to-confirm/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const DRAG_TO_CONFIRM_DOC: ComponentDoc = {
   slug: "drag-to-confirm",
   name: "Drag to Confirm",
-  description: "必须把滑块拖到尽头才会确认的滑轨，用于删除、转账这类关键操作。",
+  description: "必须把滑块拖到尽头才会确认的滑轨，支持受控状态、加载与禁用态，用于关键操作防误触。",
   category: "buttons",
   registryName: "drag-to-confirm",
-  dependencies: ["motion", "lucide-react", "clsx", "tailwind-merge"],
   usage: `import { DragToConfirm } from "@/components/ui/drag-to-confirm";
+import { useState } from "react";
 
-export function Demo() {
+export function DeleteAction({ onDelete }: { onDelete: () => Promise<void> }) {
+  const [loading, setLoading] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+
+  const handleConfirm = async () => {
+    setLoading(true);
+    try {
+      await onDelete();
+      setConfirmed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <DragToConfirm
       tone="destructive"
-      label="滑动以删除项目"
-      confirmedLabel="已删除"
-      onConfirm={remove}
+      confirmed={confirmed}
+      loading={loading}
+      labels={{ slide: "滑动以删除项目", loading: "正在删除…", confirmed: "已删除" }}
+      onConfirmedChange={setConfirmed}
+      onConfirm={handleConfirm}
     />
   );
 }`,
@@ -32,14 +44,12 @@ export function Demo() {
       name: "拖动确认",
       description: "拖过九成后松手即确认，否则弹回起点。",
       file: "drag-to-confirm/basic.tsx",
-      Demo: DragToConfirmBasic,
     },
     {
       slug: "release",
-      name: "生产回滚滑动确认与回调",
-      description: "演示高危回滚场景的警示色调拖拽确认、完成回调与纯键盘 Enter 等效操作。",
+      name: "受控状态与加载态回滚确认",
+      description: "演示受控 confirmed 与 loading 锁定、高危色调拖拽确认与纯键盘 Enter 等效操作。",
       file: "drag-to-confirm/release.tsx",
-      Demo: DragToConfirmReleaseDemo,
       directory: false,
     },
     {
@@ -47,22 +57,40 @@ export function Demo() {
       name: "语义色调、毛玻璃材质与尺寸",
       description: "对比 emerald 支付场景与 destructive 高危注销场景的材质与尺寸组合。",
       file: "drag-to-confirm/variants.tsx",
-      Demo: DragToConfirmVariantsDemo,
       directory: false,
     },
   ],
   api: [
     {
+      name: "labels",
+      type: "Partial<DragToConfirmLabels>",
+      defaultValue: "中文默认文案",
+      description:
+        "覆盖内部文案：slide（滑动提示）、confirmed（确认后文字）、loading（加载中文案）、handleAriaLabel（滑块读屏模板）。",
+    },
+    {
       name: "label",
       type: "string",
-      defaultValue: `"Slide to confirm"`,
-      description: "轨道上的提示，也是滑块的可访问名称。",
+      defaultValue: "—",
+      description: "轨道提示文字的快捷写法，等价于 labels.slide。",
     },
     {
       name: "confirmedLabel",
       type: "string",
-      defaultValue: `"Confirmed"`,
-      description: "确认后的文字。",
+      defaultValue: "—",
+      description: "确认后文字的快捷写法，等价于 labels.confirmed。",
+    },
+    {
+      name: "confirmed",
+      type: "boolean",
+      defaultValue: "—",
+      description: "受控的确认状态。",
+    },
+    {
+      name: "defaultConfirmed",
+      type: "boolean",
+      defaultValue: "false",
+      description: "非受控时的初始确认状态。",
     },
     {
       name: "tone",
@@ -88,13 +116,11 @@ export function Demo() {
       defaultValue: "ArrowRight",
       description: "自定义滑块未确认时的图标。",
     },
-    { name: "onConfirm", type: "() => void", defaultValue: "-", description: "确认时调用。" },
-    { name: "onReset", type: "() => void", defaultValue: "-", description: "自动复位时调用。" },
     {
       name: "autoResetDelay",
       type: "number",
       defaultValue: "2500",
-      description: "确认后多久自动复位，0 表示不复位。",
+      description: "非受控确认后多久自动复位（毫秒），0 表示不复位。",
     },
     {
       name: "haptics",
@@ -102,10 +128,40 @@ export function Demo() {
       defaultValue: "true",
       description: "跨过确认阈值与确认时触发设备震动反馈（支持 Vibration API 的设备生效）。",
     },
+    {
+      name: "loading",
+      type: "boolean",
+      defaultValue: "false",
+      description: "加载状态：锁定滑块、展示旋转指示器并标记 aria-busy。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用状态：阻止拖拽与键盘确认。",
+    },
+    {
+      name: "onConfirm",
+      type: "() => void",
+      defaultValue: "—",
+      description: "滑块到达终点或键盘确认时调用。",
+    },
+    {
+      name: "onConfirmedChange",
+      type: "(confirmed: boolean) => void",
+      defaultValue: "—",
+      description: "确认状态变化时调用：确认时为 true，复位时为 false。",
+    },
+    {
+      name: "onReset",
+      type: "() => void",
+      defaultValue: "—",
+      description: "自动复位时调用。",
+    },
   ],
   accessibility: [
     "键盘用户聚焦滑块后按 Enter 或空格即可确认，不必拖动。",
-    "确认结果通过播报区告知屏幕阅读器。",
-    "用户要求减少动态效果时滑块直接到位。",
+    "确认与加载结果通过 aria-live 播报区告知屏幕阅读器，加载态同步标记 aria-busy。",
+    "用户要求减少动态效果时滑块直接到位且加载指示器停止旋转。",
   ],
 };

@@ -6,11 +6,11 @@ import {
   formatQueueDuration,
   jobRunMs,
   jobWaitMs,
-  KIND_LABEL,
-  PRIORITY_LABEL,
-  STATUS_LABEL,
+  queueKindLabel,
+  queuePriorityLabel,
+  queueStatusLabel,
 } from "./agent-queue.model.js";
-import type { QueueJob, QueueWorker } from "./agent-queue.types.js";
+import type { AgentQueueLabels, QueueJob, QueueWorker } from "./agent-queue.types.js";
 import { queueStyles } from "./agent-queue.variants.js";
 
 export interface QueueAnchor {
@@ -62,24 +62,32 @@ function DetailStatsGrid({
   job,
   workerName,
   now,
+  labels,
+  formatDuration,
 }: {
   job: QueueJob;
   workerName?: string;
   now: number;
+  labels: AgentQueueLabels;
+  formatDuration?: (ms: number) => string;
 }) {
   const attempt = job.attempt ?? 1;
+  const fmtDur = formatDuration ?? formatQueueDuration;
   return (
     <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl bg-muted/55 p-3">
-      <StatCell label="已等待" value={formatQueueDuration(jobWaitMs(job, now))} />
+      <StatCell label={labels.detailWaited} value={fmtDur(jobWaitMs(job, now))} />
       {job.startedAt !== undefined ? (
-        <StatCell label="已运行" value={formatQueueDuration(jobRunMs(job, now))} />
+        <StatCell label={labels.detailRan} value={fmtDur(jobRunMs(job, now))} />
       ) : null}
-      {workerName ? <StatCell label="工作槽" value={workerName} /> : null}
-      <StatCell label="优先级" value={PRIORITY_LABEL[job.priority ?? "normal"]} />
+      {workerName ? <StatCell label={labels.detailWorker} value={workerName} /> : null}
+      <StatCell
+        label={labels.detailPriority}
+        value={queuePriorityLabel(job.priority ?? "normal", labels)}
+      />
       {job.maxAttempts || attempt > 1 ? (
         <StatCell
-          label="尝试次数"
-          value={job.maxAttempts ? `第 ${attempt} / ${job.maxAttempts} 次` : `第 ${attempt} 次`}
+          label={labels.detailAttempts}
+          value={labels.detailAttemptValue(attempt, job.maxAttempts)}
         />
       ) : null}
     </div>
@@ -89,13 +97,16 @@ function DetailStatsGrid({
 function DialogHeader({
   job,
   titleId,
+  labels,
   onClose,
 }: {
   job: QueueJob;
   titleId: string;
+  labels: AgentQueueLabels;
   onClose: () => void;
 }) {
-  const subtitle = job.detail ? `${KIND_LABEL[job.kind]} · ${job.detail}` : KIND_LABEL[job.kind];
+  const kindText = queueKindLabel(job.kind, labels);
+  const subtitle = job.detail ? `${kindText} · ${job.detail}` : kindText;
   const badgeTone =
     job.status === "failed"
       ? "bg-destructive/15 text-destructive"
@@ -112,11 +123,11 @@ function DialogHeader({
         <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</div>
       </div>
       <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium", badgeTone)}>
-        {STATUS_LABEL[job.status]}
+        {queueStatusLabel(job.status, labels)}
       </span>
       <button
         type="button"
-        aria-label="关闭任务详情"
+        aria-label={labels.detailClose}
         onClick={onClose}
         className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -128,10 +139,12 @@ function DialogHeader({
 
 function DialogActions({
   job,
+  labels,
   onPromote,
   onCancel,
 }: {
   job: QueueJob;
+  labels: AgentQueueLabels;
   onPromote?: (job: QueueJob) => void;
   onCancel?: (job: QueueJob) => void;
 }) {
@@ -147,7 +160,7 @@ function DialogActions({
           className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-muted px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowUpToLine className="size-3" aria-hidden="true" />
-          <span>移至队首</span>
+          <span>{labels.actionPromote}</span>
         </button>
       ) : null}
       {canCancel ? (
@@ -157,23 +170,27 @@ function DialogActions({
           className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border-0 bg-destructive/12 px-2.5 text-xs font-medium text-destructive transition-colors outline-none hover:bg-destructive/20 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3" aria-hidden="true" />
-          <span>取消任务</span>
+          <span>{labels.actionCancel}</span>
         </button>
       ) : null}
     </div>
   );
 }
 
-export function QueueJobDialog(p: {
+interface QueueJobDialogProps {
   job: QueueJob | null;
   workers: readonly QueueWorker[];
   now: number;
+  labels: AgentQueueLabels;
+  formatDuration?: (ms: number) => string;
   anchor: QueueAnchor;
   triggerRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onPromote?: (job: QueueJob) => void;
   onCancel?: (job: QueueJob) => void;
-}) {
+}
+
+export function QueueJobDialog(p: QueueJobDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useQueueDialogDismiss(dialogRef, p.triggerRef, p.onClose);
@@ -184,6 +201,7 @@ export function QueueJobDialog(p: {
     <dialog
       ref={dialogRef}
       open
+      data-slot="agent-queue-dialog"
       aria-labelledby={titleId}
       style={{
         left: p.anchor.x,
@@ -195,18 +213,25 @@ export function QueueJobDialog(p: {
       <DialogHeader
         job={p.job}
         titleId={titleId}
+        labels={p.labels}
         onClose={() => {
           p.onClose();
           p.triggerRef.current?.focus();
         }}
       />
-      <DetailStatsGrid job={p.job} workerName={workerName} now={p.now} />
+      <DetailStatsGrid
+        job={p.job}
+        workerName={workerName}
+        now={p.now}
+        labels={p.labels}
+        formatDuration={p.formatDuration}
+      />
       {p.job.error ? (
         <p className="m-0 mt-2.5 rounded-lg bg-destructive/10 px-2.5 py-2 text-xs text-destructive">
           {p.job.error}
         </p>
       ) : null}
-      <DialogActions job={p.job} onPromote={p.onPromote} onCancel={p.onCancel} />
+      <DialogActions job={p.job} labels={p.labels} onPromote={p.onPromote} onCancel={p.onCancel} />
     </dialog>
   );
 }

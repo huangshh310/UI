@@ -34,11 +34,17 @@ export interface RuleEvaluation {
 }
 
 /** 把请求值格式化为请求芯片与明细卡片中的文本。 */
-export function formatRequestValue(input: DecisionInput, value: DecisionValue): string {
+export function formatRequestValue(
+  input: DecisionInput,
+  value: DecisionValue,
+  formatValue?: (value: DecisionValue, input: DecisionInput) => string,
+): string {
   if (value === null || value === undefined) return "–";
-  if (input.format) {
+  const formatter =
+    input.format ?? (formatValue ? (v: DecisionValue) => formatValue(v, input) : undefined);
+  if (formatter) {
     try {
-      const formatted = input.format(value);
+      const formatted = formatter(value);
       if (formatted !== null && formatted !== undefined) return String(formatted);
     } catch {
       // 格式化函数出错时退回原始文本，避免阻断整张表。
@@ -52,6 +58,7 @@ export function evaluateRule(
   inputs: readonly DecisionInput[],
   rule: DecisionRule,
   request: DecisionRequest,
+  formatValue?: (value: DecisionValue, input: DecisionInput) => string,
 ): RuleEvaluation {
   const cells = inputs.map((input): ConditionCell => {
     const hasCondition = Object.hasOwn(rule.when, input.id);
@@ -69,7 +76,7 @@ export function evaluateRule(
       any,
       chips,
       display,
-      formatted: formatRequestValue(input, value),
+      formatted: formatRequestValue(input, value, formatValue),
       result,
       value,
     };
@@ -82,7 +89,8 @@ export function evaluateRules(
   inputs: readonly DecisionInput[],
   rules: readonly DecisionRule[],
   request: DecisionRequest | undefined,
+  formatValue?: (value: DecisionValue, input: DecisionInput) => string,
 ): RuleEvaluation[] {
   const safeRequest: DecisionRequest = request ?? { id: "", name: "", values: {} };
-  return rules.map((rule) => evaluateRule(inputs, rule, safeRequest));
+  return rules.map((rule) => evaluateRule(inputs, rule, safeRequest, formatValue));
 }

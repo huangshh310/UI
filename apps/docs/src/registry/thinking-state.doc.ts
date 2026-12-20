@@ -1,5 +1,3 @@
-import { ThinkingStateBasic } from "@/demos/thinking-state/basic";
-import { ThinkingStateClassic } from "@/demos/thinking-state/classic";
 import type { ComponentDoc } from "./registry.types";
 
 export const THINKING_STATE_DOC: ComponentDoc = {
@@ -8,18 +6,42 @@ export const THINKING_STATE_DOC: ComponentDoc = {
   category: "ai",
   registryName: "thinking-state",
   createdAt: "2026-12-20",
-  dependencies: ["lucide-react", "motion", "clsx", "tailwind-merge"],
   description:
-    "分步推理与资料检索过程面板，逐步推进思维步骤、展示已查阅来源徽章与可扩展引用，并在完成后支持折叠汇总。",
-  usage: `import { ThinkingState } from "@/components/ui/thinking-state";
+    "分步推理与资料检索过程面板：思考步骤由使用者提供并可经 adapter 从推理事件流转换，逐条展开步骤、展示来源徽章与可扩展引用，时间线展开状态支持受控，并内置加载 / 空 / 错误状态。",
+  usage: `import { ThinkingState, type ThinkingStep } from "@/components/ui/thinking-state";
 
-export function Demo() {
+// 推理服务返回的原始事件，字段命名由你的后端决定
+interface ReasoningEvent {
+  seq: number;
+  summary: string;
+  citations: { title: string; url: string }[];
+}
+
+const toSteps = (events: ReasoningEvent[]): ThinkingStep[] =>
+  events.map((e) => ({
+    id: String(e.seq),
+    label: e.summary,
+    sources: e.citations.map((c) => ({ label: c.title, href: c.url })),
+  }));
+
+export function Reasoning({ events, isLoading, error, retry }: {
+  events?: ReasoningEvent[];
+  isLoading: boolean;
+  error?: string;
+  retry: () => void;
+}) {
+  const [expanded, setExpanded] = useState(true);
   return (
     <ThinkingState
-      steps={[
-        { id: "s1", label: "检索知识库", sources: [{ label: "接口文档", href: "https://example.com" }] },
-        { id: "s2", label: "整理结论" },
-      ]}
+      data={events}
+      adapter={toSteps}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={retry}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+      collapseOnDone
+      onDone={(seconds) => track("reasoning_done", seconds)}
     />
   );
 }`,
@@ -27,47 +49,142 @@ export function Demo() {
     {
       slug: "basic",
       name: "Clean · 分步推进与来源胶囊",
-      description: "自动推进各推理步骤并渲染来源链接胶囊，支持点击展开更多来源与折叠面板。",
+      description:
+        "逐条推进推理步骤并渲染来源链接胶囊，点击展开更多来源；完成时 onDone 回调思考耗时。",
       file: "thinking-state/basic.tsx",
-      Demo: ThinkingStateBasic,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description:
+        "status 驱动时间线区域的加载骨架、空态与带重试的错误态；标题栏在各状态下保持可见。",
+      file: "thinking-state/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入推理事件流",
+      description:
+        "data 直接传入推理服务原始事件，adapter 转换为 ThinkingStep[]；同时演示 labels 英文化。",
+      file: "thinking-state/adapter.tsx",
+      directory: false,
     },
     {
       slug: "classic",
-      name: "Classic · 托盘式推理记录",
-      description: "Classic 外观下的分步推理面板，适合嵌入消息流与诊断助手卡片。",
+      name: "Classic · 受控展开与完成收起",
+      description:
+        "Classic 外观；expanded / onExpandedChange 受控，collapseOnDone 完成时经回调收起时间线。",
       file: "thinking-state/classic.tsx",
-      Demo: ThinkingStateClassic,
       directory: false,
     },
   ],
   api: [
     {
-      name: "steps",
-      type: "readonly ThinkingStep[]",
-      defaultValue: "必填",
-      description: "推理步骤列表，每步可附带 sources 与 moreSources。",
+      name: "data",
+      type: "ThinkingStep[] | TSource",
+      defaultValue: "—",
+      description: "思考步骤：label、可选 sources 与 moreSources；缺省或为空时进入空态。",
     },
     {
-      name: "stepMs / loop",
-      type: "number / boolean",
-      defaultValue: "1200 / false",
-      description: "每步推进间隔毫秒数及是否循环演示。",
+      name: "adapter",
+      type: "(source: TSource) => ThinkingStep[]",
+      defaultValue: "—",
+      description: "把自有接口数据转换为 ThinkingStep[]；提供时 data 可以是任意结构。",
     },
     {
-      name: "collapseOnDone / doneLabel",
-      type: "boolean / string",
-      defaultValue: "true / '思考完成'",
-      description: "完成后是否自动折叠与汇总标题文本。",
+      name: "status",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时有数据为 success，无数据为 empty。",
     },
     {
-      name: "onDone / surface",
-      type: "(seconds: number) => void / 'clean' | 'classic'",
-      defaultValue: "undefined / 'clean'",
-      description: "全部步骤完成回调与外观模式。",
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误态展示的错误信息。",
+    },
+    {
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
+    },
+    {
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态提示",
+      description: "替换默认空态。",
+    },
+    {
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
+    },
+    {
+      name: "stepMs",
+      type: "number",
+      defaultValue: "1300",
+      description: "步骤逐条出现的间隔（毫秒）；0 表示一次性展示全部并直接完成。",
+    },
+    {
+      name: "loop",
+      type: "boolean",
+      defaultValue: "false",
+      description: "完成后是否在 2.8 秒后从头重播。",
+    },
+    {
+      name: "collapseOnDone",
+      type: "boolean",
+      defaultValue: "false",
+      description: "完成时自动收起时间线（经 onExpandedChange 上报）。",
+    },
+    {
+      name: "expanded",
+      type: "boolean",
+      defaultValue: "—",
+      description: "受控的时间线展开状态。",
+    },
+    {
+      name: "defaultExpanded",
+      type: "boolean",
+      defaultValue: "true",
+      description: "非受控的初始展开状态。",
+    },
+    {
+      name: "surface",
+      type: '"clean" | "classic"',
+      defaultValue: '"clean"',
+      description: "外观风格。",
+    },
+    {
+      name: "labels",
+      type: "Partial<ThinkingStateLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖计时标题、完成行、更多来源与状态文案。",
+    },
+    {
+      name: "onRetry",
+      type: "() => void",
+      defaultValue: "—",
+      description: "提供时错误态渲染重试按钮。",
+    },
+    {
+      name: "onExpandedChange",
+      type: "(expanded: boolean) => void",
+      defaultValue: "—",
+      description: "点击标题栏或 collapseOnDone 收起时触发。",
+    },
+    {
+      name: "onDone",
+      type: "(seconds: number) => void",
+      defaultValue: "—",
+      description: "全部步骤展示完成时触发，参数为思考耗时（秒）。",
     },
   ],
   accessibility: [
-    "所有外部来源链接均执行 http:/https: 协议白名单校验，自动过滤不安全协议。",
-    "折叠触发器使用原生 button 并声明 aria-expanded，步骤状态通过文本明确表达。",
+    "标题栏为原生按钮，以 aria-expanded / aria-controls 关联时间线；时间线以 aria-live=polite 播报新步骤。",
+    "来源链接只允许 http(s) 协议并在新窗口打开；加载态标记 aria-busy，错误态以 role=alert 播报并可重试。",
+    "遵循 prefers-reduced-motion，关闭步骤入场、扫光与像素点动效。",
   ],
 };

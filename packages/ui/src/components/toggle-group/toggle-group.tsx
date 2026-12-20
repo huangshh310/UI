@@ -19,6 +19,7 @@ export const ToggleGroup = ({
   disabled,
   size = "default",
   className,
+  style,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
 }: ToggleGroupProps) => (
@@ -33,6 +34,7 @@ export const ToggleGroup = ({
     aria-labelledby={ariaLabelledBy}
     data-slot="toggle-group"
     className={cn(toggleGroupVariants({ orientation }), className)}
+    style={style}
   >
     {options.map((option) => (
       <BaseToggle
@@ -40,6 +42,7 @@ export const ToggleGroup = ({
         value={option.value}
         disabled={option.disabled}
         aria-label={option.ariaLabel}
+        data-slot="toggle-group-item"
         className={toggleGroupItemVariants({ size })}
       >
         {option.label}

@@ -3,4 +3,6 @@
  */
 import { BentoFeatures } from "@matt-ui/ui/catalog";
 
-export const BentoFeaturesBasic = () => <BentoFeatures fit />;
+const BentoFeaturesBasic = () => <BentoFeatures fit />;
+
+export default BentoFeaturesBasic;

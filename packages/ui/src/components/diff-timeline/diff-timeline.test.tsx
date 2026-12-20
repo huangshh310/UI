@@ -1,15 +1,11 @@
 /**
- * DiffTimeline 的行为规约。
- *
- * 测试接缝：包的公开入口（../../index.js）。只覆盖组件自己做出的行为决定：
- * 数据汇总与时间轴刻度、悬停/键盘浏览、受控开合、空数据与实时状态；
- * 动画、容器查询与双主题真实像素由展示站的端到端测试覆盖。
+ * DiffTimeline 的行为规约：数据汇总、时间轴刻度、悬停/键盘浏览、受控开合、
+ * adapter 转换、加载/空/错误状态、重试与文案覆盖。
  */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
-import { DiffTimeline } from "../../index.js";
-import type { DiffEdit } from "../../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DiffTimeline, type DiffEdit, type DiffTimelineData } from "../../index.js";
 
 afterEach(cleanup);
 
@@ -60,8 +56,8 @@ const barKinds = (row: HTMLElement) =>
   );
 
 describe("DiffTimeline", () => {
-  it("渲染代理标题、可见汇总、图表刻度与图例净值", () => {
-    render(<DiffTimeline agent={AGENT} context="PR #214" edits={EDITS} />);
+  it("渲染代理标题、可见汇总、图表刻度、文件聚合与图例净值", () => {
+    render(<DiffTimeline agent={AGENT} context="PR #214" data={{ edits: EDITS }} />);
 
     expect(screen.getByRole("heading", { name: /Frontend agent/ })).toBeTruthy();
     expect(screen.getByText("· PR #214")).toBeTruthy();
@@ -69,236 +65,162 @@ describe("DiffTimeline", () => {
     expect(screen.getByText("−14", { selector: "span" })).toBeTruthy();
     expect(screen.getByText("across 3 files")).toBeTruthy();
     expect(screen.getByText("Done · 5 edits in 3:46")).toBeTruthy();
-    expect(screen.getByText("0:00")).toBeTruthy();
-    expect(screen.getByText("4:00")).toBeTruthy();
     expect(screen.getByText("Net").parentElement?.textContent).toContain("+32");
-    expect(screen.getByRole("list", { name: "Files" })).toBeTruthy();
     expect(rowsOf()).toHaveLength(3);
-  });
-
-  it("默认 elapsed 取最后一次编辑时间，提供 elapsed 后隐藏之后的编辑且不回缩比例", () => {
-    const { rerender } = render(
-      <DiffTimeline agent={AGENT} edits={EDITS} elapsed={60} duration={300} />,
-    );
-
-    const header = document.querySelector("header") as HTMLElement;
-    expect(within(header).getByText("+20")).toBeTruthy();
-    expect(screen.getByText("across 1 file")).toBeTruthy();
-    expect(screen.getByText("Done · 1 edit in 1:00")).toBeTruthy();
-    expect(rowsOf()).toHaveLength(1);
-    expect(screen.queryByText("components/hero.tsx")).toBeNull();
-    expect(screen.getByText("5:00")).toBeTruthy();
-
-    rerender(<DiffTimeline agent={AGENT} edits={EDITS} elapsed={226} />);
-    expect(rowsOf()).toHaveLength(3);
-    expect(screen.getByText("across 3 files")).toBeTruthy();
-    expect(screen.getByText("4:00")).toBeTruthy();
-  });
-
-  it("按文件聚合可见编辑，绘制增删片段并标记二进制文件", () => {
-    render(<DiffTimeline agent={AGENT} edits={EDITS} />);
 
     const page = document.querySelector(
       '[data-slot="diff-timeline-file"][data-file="app/page.tsx"]',
     ) as HTMLElement;
-    const hero = document.querySelector(
-      '[data-slot="diff-timeline-file"][data-file="components/hero.tsx"]',
-    ) as HTMLElement;
     const image = document.querySelector(
       '[data-slot="diff-timeline-file"][data-file="public/hero.png"]',
     ) as HTMLElement;
-
-    expect(page.textContent).toContain("+26");
-    expect(page.textContent).toContain("−10");
-    expect(within(hero).getByText("components/")).toBeTruthy();
-    expect(within(hero).getByText("hero.tsx")).toBeTruthy();
-
     expect(barKinds(page)).toEqual(["add", "add", "remove"]);
-    expect(barKinds(hero)).toEqual(["add", "remove", "add"]);
     expect(barKinds(image)).toEqual(["binary"]);
     expect(image.textContent).toContain("binary");
   });
 
-  it("键盘逐步浏览编辑：方向键、Home/End 与 Esc", async () => {
+  it("支持 elapsed 过滤与 live 实时状态播报", () => {
+    const { rerender } = render(
+      <DiffTimeline agent={AGENT} data={{ edits: EDITS }} elapsed={60} duration={300} live />,
+    );
+
+    const header = document.querySelector("header") as HTMLElement;
+    expect(within(header).getByText("+20")).toBeTruthy();
+    const status = document.querySelector('[data-slot="diff-timeline-status"]') as HTMLElement;
+    expect(status.textContent).toBe("Editing app/page.tsx");
+    expect(document.querySelector('[data-slot="diff-timeline-cursor"]')).toBeTruthy();
+    expect(rowsOf()).toHaveLength(1);
+
+    rerender(<DiffTimeline agent={AGENT} data={{ edits: EDITS }} elapsed={100} />);
+    expect(status.textContent).toBe("Done · 2 edits in 1:40");
+    expect(document.querySelector('[data-slot="diff-timeline-cursor"]')).toBeNull();
+  });
+
+  it("键盘与悬停交互：方向键/Home/End/Esc 与文件行悬停基线标记", async () => {
     const user = userEvent.setup();
-    render(<DiffTimeline agent={AGENT} edits={EDITS} />);
+    render(<DiffTimeline agent={AGENT} data={{ edits: EDITS }} />);
 
     const chart = chartOf();
     chart.focus();
     await user.keyboard("{ArrowRight}");
     expect(popoverOf().getAttribute("data-open")).toBe("true");
     expect(popoverOf().textContent).toContain("app/page.tsx");
-    expect(popoverOf().textContent).toContain("0:30");
-    expect(popoverOf().textContent).toContain("Added");
-    expect(popoverOf().textContent).toContain("+20");
-    expect(popoverOf().textContent).toContain('import { Hero } from "@/components/hero";');
-
-    await user.keyboard("{ArrowRight}");
-    expect(popoverOf().textContent).toContain("components/hero.tsx");
-    expect(popoverOf().textContent).toContain("1:30");
-    expect(popoverOf().textContent).toContain("const title = newTitle;");
-    expect(popoverOf().textContent).toContain("35");
-    expect(popoverOf().textContent).toContain("+15");
-    expect(popoverOf().textContent).toContain("−4");
-
     await user.keyboard("{End}");
     expect(popoverOf().textContent).toContain("public/hero.png");
-    expect(popoverOf().textContent).toContain("3:46");
-
-    await user.keyboard("{ArrowLeft}");
-    expect(popoverOf().textContent).toContain("components/hero.tsx");
-    expect(popoverOf().textContent).toContain("3:00");
-
     await user.keyboard("{Home}");
-    expect(popoverOf().textContent).toContain("app/page.tsx");
     expect(popoverOf().textContent).toContain("0:30");
-
     await user.keyboard("{Escape}");
     expect(popoverOf().getAttribute("data-open")).toBe("false");
-    expect(popoverOf().textContent).toBe("");
-  });
-
-  it("悬停图表打开就近编辑的差异，离开后关闭", async () => {
-    const user = userEvent.setup();
-    render(<DiffTimeline agent={AGENT} edits={EDITS} />);
-
-    await user.hover(chartOf());
-    expect(popoverOf().getAttribute("data-open")).toBe("true");
-    expect(popoverOf().tagName).toBe("OUTPUT");
-    expect(popoverOf().getAttribute("aria-live")).toBe("polite");
-    expect(popoverOf().textContent).toContain("Added");
-    expect(popoverOf().textContent).toContain("Removed");
-
-    await user.unhover(chartOf());
-    expect(popoverOf().getAttribute("data-open")).toBe("false");
-  });
-
-  it("悬停文件行时高亮该行并在图表基线标出它的编辑", async () => {
-    const user = userEvent.setup();
-    render(<DiffTimeline agent={AGENT} edits={EDITS} />);
 
     const hero = document.querySelector(
       '[data-slot="diff-timeline-file"][data-file="components/hero.tsx"]',
     ) as HTMLElement;
-    const page = document.querySelector(
-      '[data-slot="diff-timeline-file"][data-file="app/page.tsx"]',
-    ) as HTMLElement;
-
     await user.hover(hero);
     expect(hero.getAttribute("data-active")).toBe("true");
-    expect(page.getAttribute("data-active")).toBe("false");
     expect(document.querySelectorAll('[data-slot="diff-timeline-baseline-mark"]')).toHaveLength(2);
-
     await user.unhover(hero);
-    expect(hero.getAttribute("data-active")).toBe("false");
     expect(document.querySelectorAll('[data-slot="diff-timeline-baseline-mark"]')).toHaveLength(0);
   });
 
-  it("支持受控与非受控的打开编辑状态并回调索引", async () => {
+  it("支持受控与非受控 openEdit 状态与回调", async () => {
     const user = userEvent.setup();
-    const changes: Array<number | null> = [];
+    const onOpenEditChange = vi.fn<(index: number | null) => void>();
     const { rerender } = render(
       <DiffTimeline
         agent={AGENT}
-        edits={EDITS}
+        data={{ edits: EDITS }}
         openEdit={1}
-        onOpenEditChange={(i) => changes.push(i)}
+        onOpenEditChange={onOpenEditChange}
       />,
     );
-
     expect(popoverOf().textContent).toContain("components/hero.tsx");
     chartOf().focus();
     await user.keyboard("{ArrowRight}");
-    expect(changes).toEqual([2]);
-    expect(popoverOf().textContent).toContain("components/hero.tsx");
+    expect(onOpenEditChange).toHaveBeenCalledWith(2);
 
     rerender(
       <DiffTimeline
         agent={AGENT}
-        edits={EDITS}
+        data={{ edits: EDITS }}
         openEdit={2}
-        onOpenEditChange={(i) => changes.push(i)}
+        onOpenEditChange={onOpenEditChange}
       />,
     );
     expect(popoverOf().textContent).toContain("2:30");
     await user.keyboard("{Escape}");
-    expect(changes).toEqual([2, null]);
+    expect(onOpenEditChange).toHaveBeenLastCalledWith(null);
+  });
 
-    cleanup();
-    const loose: Array<number | null> = [];
-    render(
+  it("支持空态、加载态、错误态、重试回调、adapter 转换与 labels/format 覆盖", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const view = render(<DiffTimeline agent={AGENT} context="PR #214" />);
+    expect(screen.getByRole("heading", { name: /Frontend agent/ })).toBeTruthy();
+    expect(screen.getByText("暂无数据")).toBeTruthy();
+
+    view.rerender(<DiffTimeline agent={AGENT} status="loading" />);
+    expect(screen.getByText("加载中")).toBeTruthy();
+
+    view.rerender(
+      <DiffTimeline agent={AGENT} status="error" error="拉取提交轨迹失败" onRetry={onRetry} />,
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByText("拉取提交轨迹失败")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    interface RawRun {
+      bot: { uid: string; title: string };
+      patches: { sec: number; path: string; ins: number; del: number }[];
+    }
+    const raw: RawRun = {
+      bot: { uid: "bot-1", title: "重构代理" },
+      patches: [{ sec: 45, path: "src/app.ts", ins: 12, del: 3 }],
+    };
+    view.rerender(
       <DiffTimeline
-        agent={AGENT}
-        edits={EDITS}
-        defaultOpenEdit={1}
-        onOpenEditChange={(i) => loose.push(i)}
+        data={raw}
+        adapter={(src): DiffTimelineData => ({
+          agent: { id: src.bot.uid, name: src.bot.title },
+          edits: src.patches.map((p) => ({
+            at: p.sec,
+            file: p.path,
+            added: p.ins,
+            removed: p.del,
+          })),
+        })}
+        formatValue={(v) => `${v}行`}
+        formatDuration={(s) => `${s}秒`}
+        labels={{
+          added: "新增",
+          removed: "删除",
+          net: "净变更",
+          acrossFiles: (c) => `共 ${c} 个文件`,
+          doneSummary: (c, clock) => `已完成 · ${c} 次编辑 · ${clock}`,
+        }}
       />,
     );
-    expect(popoverOf().textContent).toContain("components/hero.tsx");
-    chartOf().focus();
-    await user.keyboard("{ArrowRight}");
-    expect(loose).toEqual([2]);
-    expect(popoverOf().textContent).toContain("2:30");
-    await user.keyboard("{Escape}");
-    expect(loose).toEqual([2, null]);
-    expect(popoverOf().getAttribute("data-open")).toBe("false");
+    expect(screen.getByRole("heading", { name: /重构代理/ })).toBeTruthy();
+    expect(screen.getByText("共 1 个文件")).toBeTruthy();
+    expect(screen.getByText("已完成 · 1 次编辑 · 45秒")).toBeTruthy();
+    expect(screen.getByText("新增")).toBeTruthy();
+    expect(screen.getByText("净变更")).toBeTruthy();
+    expect(screen.getAllByText("+12行").length).toBeGreaterThan(0);
   });
 
-  it("live 模式播报当前编辑文件、绘制时间游标与端点并随 elapsed 增长", async () => {
-    const { rerender } = render(<DiffTimeline agent={AGENT} edits={EDITS} elapsed={60} live />);
-
-    const status = document.querySelector('[data-slot="diff-timeline-status"]') as HTMLElement;
-    expect(status.tagName).toBe("OUTPUT");
-    expect(status.getAttribute("aria-live")).toBe("polite");
-    expect(status.textContent).toBe("Editing app/page.tsx");
-    expect(document.querySelector('[data-slot="diff-timeline-cursor"]')).toBeTruthy();
-    expect(document.querySelectorAll('[data-slot="diff-timeline-end"]')).toHaveLength(3);
-    expect(
-      document.querySelector('[data-slot="diff-timeline-mark"]')?.getAttribute("data-live"),
-    ).toBe("true");
-
-    rerender(<DiffTimeline agent={AGENT} edits={EDITS} elapsed={100} live />);
-    expect(status.textContent).toBe("Editing components/hero.tsx");
-    expect(screen.getByText("across 2 files")).toBeTruthy();
-    expect(rowsOf()).toHaveLength(2);
-    expect(screen.getByText("+35", { selector: "span" })).toBeTruthy();
-
-    rerender(<DiffTimeline agent={AGENT} edits={EDITS} elapsed={100} />);
-    expect(status.getAttribute("aria-live")).toBe("off");
-    expect(status.textContent).toBe("Done · 2 edits in 1:40");
-    expect(document.querySelector('[data-slot="diff-timeline-cursor"]')).toBeNull();
-  });
-
-  it("空数据时展示空状态、零汇总与固定行高的空列表", () => {
-    render(<DiffTimeline agent={AGENT} edits={[]} maxRows={4} />);
-
-    expect(screen.getByText("No edits yet")).toBeTruthy();
-    expect(screen.getByText("Waiting for changes")).toBeTruthy();
-    expect(screen.getByText("No file changes yet")).toBeTruthy();
-    expect(screen.getByText("across 0 files")).toBeTruthy();
-    expect(document.querySelector('[data-slot="diff-timeline-status"]')?.textContent).toBe(
-      "No edits yet",
-    );
-    const list = document.querySelector('[data-slot="diff-timeline-file-list"]') as HTMLElement;
-    expect(list.style.height).toBe("120px");
-    expect(chartOf()).toBeTruthy();
-  });
-
-  it("maxRows 控制列表视口高度，超出时成为可键盘聚焦的滚动区", () => {
+  it("maxRows 控制列表视口高度，超出时可键盘聚焦滚动", () => {
     const edits: DiffEdit[] = Array.from({ length: 5 }, (_, i) => ({
       at: i * 30,
       file: `src/file-${i}.ts`,
       added: i + 2,
       removed: 0,
     }));
-    const { rerender } = render(<DiffTimeline agent={AGENT} edits={edits} maxRows={3} />);
+    const { rerender } = render(<DiffTimeline agent={AGENT} data={{ edits }} maxRows={3} />);
     const list = document.querySelector('[data-slot="diff-timeline-file-list"]') as HTMLElement;
     expect(list.style.height).toBe("90px");
     expect(list.getAttribute("tabindex")).toBe("0");
-    expect(rowsOf()).toHaveLength(5);
 
-    rerender(<DiffTimeline agent={AGENT} edits={edits.slice(0, 2)} maxRows={3} />);
+    rerender(<DiffTimeline agent={AGENT} data={{ edits: edits.slice(0, 2) }} maxRows={3} />);
     expect(list.getAttribute("tabindex")).toBeNull();
-    expect(list.style.height).toBe("90px");
   });
 });

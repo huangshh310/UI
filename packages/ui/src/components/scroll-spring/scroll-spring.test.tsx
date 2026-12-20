@@ -150,9 +150,10 @@ describe("ScrollSpring 容器", () => {
     expect(viewport.getAttribute("data-following")).toBe("false");
   });
 
-  it("解绑后滚动回底部附近自动重新绑定", () => {
+  it("解绑后滚动回底部附近自动重新绑定，并经 onFollowingChange 回报翻转", () => {
+    const onFollowingChange = vi.fn<(following: boolean) => void>();
     render(
-      <ScrollSpring>
+      <ScrollSpring onFollowingChange={onFollowingChange}>
         <div>内容</div>
       </ScrollSpring>,
     );
@@ -162,12 +163,14 @@ describe("ScrollSpring 容器", () => {
       viewport.dispatchEvent(new WheelEvent("wheel", { deltaY: -80, bubbles: true }));
     });
     expect(viewport.getAttribute("data-following")).toBe("false");
+    expect(onFollowingChange).toHaveBeenLastCalledWith(false);
     // 用户滚动到距底 10px（阈值内）→ 重新绑定
     act(() => {
       viewport.scrollTop = 790;
       viewport.dispatchEvent(new Event("scroll"));
     });
     expect(viewport.getAttribute("data-following")).toBe("true");
+    expect(onFollowingChange).toHaveBeenLastCalledWith(true);
   });
 
   it("解绑后远离底部的滚动不会重新绑定", () => {

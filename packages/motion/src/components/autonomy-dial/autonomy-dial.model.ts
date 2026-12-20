@@ -1,4 +1,5 @@
-import type { AgentAction, AutonomyLevel } from "./autonomy-dial.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type { AutonomyDialItem, AutonomyDialLabels, AutonomyLevel } from "./autonomy-dial.types.js";
 
 export interface AutonomyLevelSpec {
   value: AutonomyLevel;
@@ -6,23 +7,37 @@ export interface AutonomyLevelSpec {
   description: string;
 }
 
-export const AUTONOMY_LEVELS: readonly AutonomyLevelSpec[] = [
-  {
-    value: 0,
-    label: "始终询问",
-    description: "所有操作执行前都需要你的确认",
-  },
-  {
-    value: 1,
-    label: "风险时询问",
-    description: "安全操作自主执行，有风险操作等待确认",
-  },
-  {
-    value: 2,
-    label: "全自动",
-    description: "除已锁定项外，全部操作自主执行",
-  },
-];
+export const DEFAULT_AUTONOMY_DIAL_LABELS: AutonomyDialLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可配置的操作权限",
+  title: "智能体权限",
+  subtitle: "可在不询问的情况下执行的操作",
+  levelGroup: "自主度",
+  levelAlwaysAsk: "始终询问",
+  levelAlwaysAskDesc: "所有操作执行前都需要你的确认",
+  levelAskRisky: "风险时询问",
+  levelAskRiskyDesc: "安全操作自主执行，有风险操作等待确认",
+  levelFullAuto: "全自动",
+  levelFullAutoDesc: "除已锁定项外，全部操作自主执行",
+  autoHeading: "自主执行",
+  autoEmpty: "所有操作均会先向你确认",
+  askHeading: "先询问你",
+  askEmpty: "所有操作均由智能体自主执行",
+  riskRisky: "风险",
+  riskDestructive: "破坏性",
+  pinAction: (label) => `锁定为始终询问：${label}`,
+  unpinAction: (label) => `${label}：已锁定为始终询问，点击解锁`,
+  summary: (levelLabel, autoCount, askCount) =>
+    `${levelLabel}：${autoCount} 项自主执行，${askCount} 项先询问你`,
+};
+
+export function resolveAutonomyLevels(labels: AutonomyDialLabels): readonly AutonomyLevelSpec[] {
+  return [
+    { value: 0, label: labels.levelAlwaysAsk, description: labels.levelAlwaysAskDesc },
+    { value: 1, label: labels.levelAskRisky, description: labels.levelAskRiskyDesc },
+    { value: 2, label: labels.levelFullAuto, description: labels.levelFullAutoDesc },
+  ];
+}
 
 export function clampAutonomyLevel(level: number): AutonomyLevel {
   if (level <= 0) return 0;
@@ -43,7 +58,7 @@ export function nextAutonomyLevel(current: AutonomyLevel, key: string): Autonomy
 }
 
 export function runsOnItsOwn(
-  action: AgentAction,
+  action: AutonomyDialItem,
   level: AutonomyLevel,
   pinnedSet: ReadonlySet<string>,
 ): boolean {
@@ -54,12 +69,12 @@ export function runsOnItsOwn(
 }
 
 export function partitionActions(
-  actions: readonly AgentAction[],
+  actions: readonly AutonomyDialItem[],
   level: AutonomyLevel,
   pinnedSet: ReadonlySet<string>,
-): { auto: AgentAction[]; ask: AgentAction[] } {
-  const auto: AgentAction[] = [];
-  const ask: AgentAction[] = [];
+): { auto: AutonomyDialItem[]; ask: AutonomyDialItem[] } {
+  const auto: AutonomyDialItem[] = [];
+  const ask: AutonomyDialItem[] = [];
   for (const action of actions) {
     if (runsOnItsOwn(action, level, pinnedSet)) {
       auto.push(action);
@@ -77,7 +92,13 @@ export function togglePinnedId(current: readonly string[], id: string): string[]
   return [...current, id];
 }
 
-export function autonomySummary(level: AutonomyLevel, autoCount: number, askCount: number): string {
-  const label = AUTONOMY_LEVELS[level]?.label ?? "";
-  return `${label}：${autoCount} 项自主执行，${askCount} 项先询问你`;
+export function autonomySummary(
+  level: AutonomyLevel,
+  autoCount: number,
+  askCount: number,
+  labels: AutonomyDialLabels = DEFAULT_AUTONOMY_DIAL_LABELS,
+): string {
+  const levels = resolveAutonomyLevels(labels);
+  const label = levels[level]?.label ?? "";
+  return labels.summary(label, autoCount, askCount);
 }

@@ -3,4 +3,6 @@
  */
 import { WindRose } from "@matt-ui/ui/catalog";
 
-export const WindRoseBasic = () => <WindRose fit />;
+const WindRoseBasic = () => <WindRose fit />;
+
+export default WindRoseBasic;

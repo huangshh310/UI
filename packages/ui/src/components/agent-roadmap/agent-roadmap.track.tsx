@@ -1,22 +1,23 @@
 import { cn } from "@matt-ui/utils";
 import { useMemo, type ComponentProps, type CSSProperties } from "react";
+import type { RoadText } from "./agent-roadmap.labels.js";
 import {
-  roadDate,
   roadDay,
   roadLinks,
   type RoadCalendar,
   type RoadLayout,
   type RoadRow,
 } from "./agent-roadmap.model.js";
-import type { RoadmapLane } from "./agent-roadmap.types.js";
+import type { AgentRoadmapItem } from "./agent-roadmap.types.js";
 import { roadButton, roadStates, roadStripes } from "./agent-roadmap.variants.js";
 
 interface RoadAxisProps {
   calendar: RoadCalendar;
   layout: RoadLayout;
+  text: RoadText;
 }
 
-export function RoadAxis({ calendar, layout }: RoadAxisProps) {
+export function RoadAxis({ calendar, layout, text }: RoadAxisProps) {
   const { x, unit, todayX, width } = layout;
   const tickOffset = calendar.daily ? unit / 2 : 0;
   const dateX = Math.min(width - 30, Math.max(30, todayX));
@@ -26,13 +27,13 @@ export function RoadAxis({ calendar, layout }: RoadAxisProps) {
       aria-hidden
       className="pointer-events-none absolute inset-0 text-[11px] text-muted-foreground tabular-nums select-none"
     >
-      {calendar.months.map(({ day, label, days }) => (
+      {calendar.months.map(({ day, year, month, days }) => (
         <span
           key={day}
           className="absolute inset-y-4 bottom-0 border-0 border-l border-dashed border-border/45 pl-1.5 font-medium whitespace-nowrap"
           style={{ left: x(day) }}
         >
-          {days * unit >= 32 && label}
+          {days * unit >= 32 && text.labels.month(year, month, month === 1)}
         </span>
       ))}
       {calendar.ticks.map(({ day, label }) => (
@@ -55,7 +56,7 @@ export function RoadAxis({ calendar, layout }: RoadAxisProps) {
             className="absolute top-[37px] -translate-x-1/2 rounded-sm bg-foreground px-1.5 py-px font-medium whitespace-nowrap text-background"
             style={{ left: dateX }}
           >
-            {roadDate(calendar.today)}
+            {text.date(calendar.today)}
           </span>
         </>
       )}
@@ -91,7 +92,13 @@ export function RoadConnections({
   );
 }
 
-export function RoadMark({ agent, working }: { agent: RoadmapLane["agent"]; working?: boolean }) {
+export function RoadMark({
+  agent,
+  working,
+}: {
+  agent: AgentRoadmapItem["agent"];
+  working?: boolean;
+}) {
   let seed = 0;
   for (const char of agent.id) seed = (Math.imul(31, seed) + char.charCodeAt(0)) | 0;
   const pattern = [0b101010101, 0b111101111, 0b101111101, 0b111010111, 0b010010111, 0b111111111][
@@ -224,25 +231,31 @@ interface RoadTrackProps extends ComponentProps<"button"> {
   row: RoadRow;
   dimmed: boolean;
   width: number;
+  text: RoadText;
 }
 
-export function RoadTrack({ row, dimmed, width, ...props }: RoadTrackProps) {
-  const { lane, health, percent, target, late, delay } = row;
+/** 泳道按钮的无障碍名称：名称、健康度、完成度、负责人、目标日期、延期与里程碑 */
+function roadSummary(row: RoadRow, { labels, date }: RoadText) {
+  const { lane, health, percent, target, late } = row;
   const summary = [
     lane.name,
-    roadStates[health].text,
-    `已完成 ${percent}`,
+    labels.health[health],
+    labels.completedPercent(percent),
     lane.agent.name,
-    `目标 ${roadDate(target)}`,
+    labels.targetOn(date(target)),
   ];
-  if (late) summary.push(`延期 ${delay}`);
+  if (late) summary.push(labels.lateBy(labels.delay(late)));
   for (const milestone of lane.milestones ?? [])
-    summary.push(`${milestone.label} ${roadDate(roadDay(milestone.date))}`);
+    summary.push(`${milestone.label} ${date(roadDay(milestone.date))}`);
+  return summary.join("，");
+}
+
+export function RoadTrack({ row, dimmed, width, text, ...props }: RoadTrackProps) {
   return (
     <button
       type="button"
       {...props}
-      aria-label={summary.join("，")}
+      aria-label={roadSummary(row, text)}
       data-slot="road-lane"
       className={cn(roadButton, dimmed && "opacity-45 hover:opacity-85")}
       style={

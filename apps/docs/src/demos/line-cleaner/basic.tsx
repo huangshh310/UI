@@ -3,4 +3,6 @@
  */
 import { LineCleaner } from "@matt-ui/ui/catalog";
 
-export const LineCleanerBasic = () => <LineCleaner fit />;
+const LineCleanerBasic = () => <LineCleaner fit />;
+
+export default LineCleanerBasic;

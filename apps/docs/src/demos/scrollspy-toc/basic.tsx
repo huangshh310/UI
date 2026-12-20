@@ -3,4 +3,6 @@
  */
 import { ScrollspyToc } from "@matt-ui/ui/catalog";
 
-export const ScrollspyTocBasic = () => <ScrollspyToc fit />;
+const ScrollspyTocBasic = () => <ScrollspyToc fit />;
+
+export default ScrollspyTocBasic;

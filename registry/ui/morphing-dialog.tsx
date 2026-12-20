@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowUpRight, X } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId, useMemo } from "react";
 
 export const MORPHING_SIZE_MAP: Record<MorphingDialogSize, string> = {
   sm: "max-w-sm",
@@ -44,8 +44,19 @@ export const MORPHING_PANEL_CLASS =
 
 export const MORPHING_CLOSE_CLASS =
   "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-[background-color,color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/60 hover:bg-accent/80 hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-white/10 dark:hover:bg-white/10";
+
+/** 默认文案 */
+export const DEFAULT_MORPHING_DIALOG_LABELS: MorphingDialogLabels = {
+  close: "关闭弹窗",
+};
 export type MorphingDialogSize = "sm" | "md" | "lg";
 export type MorphingDialogTagTone = "neutral" | "signal" | "success" | "warning";
+
+/** 组件内部生成的文案 */
+export interface MorphingDialogLabels {
+  /** 关闭按钮的无障碍名称 */
+  close: string;
+}
 
 export interface MorphingDialogProps {
   /** 受控开关状态 */
@@ -54,35 +65,40 @@ export interface MorphingDialogProps {
   defaultOpen?: boolean;
   /** 开关状态变化回调 */
   onOpenChange?: (open: boolean) => void;
-  /** 卡片与弹窗共享的标题 */
-  title: string;
+  /** 卡片与弹窗共享的标题，同时作为弹窗的可访问名称 */
+  title: ReactNode;
   /** 卡片与弹窗共享的副标题 */
-  subtitle?: string;
+  subtitle?: ReactNode;
   /** 顶部小标签 */
-  tag?: string;
+  tag?: ReactNode;
   /** 顶部标签语义色调 */
   tagTone?: MorphingDialogTagTone;
   /** 可选徽章图标（在卡片与弹窗头部共享展示） */
   icon?: ReactNode;
   /** 触发卡片底部的紧凑元信息摘要 */
-  meta?: string;
+  meta?: ReactNode;
   /** 展开后弹窗的最大宽度预设 */
   size?: MorphingDialogSize;
   /** 展开后展示的详细正文 */
   children?: ReactNode;
   /** 展开后的底部操作区 */
   footer?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<MorphingDialogLabels>;
   /** 触发卡片自定义类名 */
   triggerClassName?: string;
   /** 弹窗面板自定义类名 */
   className?: string;
+  /** 弹窗面板内联样式 */
+  style?: CSSProperties;
 }
 const SPRING = { type: "spring" as const, stiffness: 380, damping: 32, mass: 0.85 };
 
-const MorphTag = ({ tag, tone }: { tag: string; tone: MorphingDialogTagTone }) => {
+const MorphTag = ({ tag, tone }: { tag: ReactNode; tone: MorphingDialogTagTone }) => {
   const styles = MORPHING_TAG_MAP[tone];
   return (
     <span
+      data-slot="morphing-dialog-tag"
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border border-solid px-2.5 py-0.5 font-mono text-[11px] font-medium",
         styles.pill,
@@ -100,7 +116,7 @@ const MorphTriggerTopRow = ({
   tagTone,
 }: {
   icon?: MorphingDialogProps["icon"];
-  tag?: string;
+  tag?: ReactNode;
   tagTone: MorphingDialogTagTone;
 }) => (
   <div className="flex w-full items-center justify-between gap-2">
@@ -169,6 +185,12 @@ const MorphTriggerCard = ({
   </Dialog.Trigger>
 );
 
+type MorphHeaderProps = Pick<MorphingDialogProps, "title" | "subtitle" | "tag" | "icon"> & {
+  layoutKey: string;
+  tagTone: MorphingDialogTagTone;
+  closeLabel: string;
+};
+
 const MorphHeader = ({
   layoutKey,
   title,
@@ -176,11 +198,9 @@ const MorphHeader = ({
   tag,
   tagTone,
   icon,
-}: Pick<MorphingDialogProps, "title" | "subtitle" | "tag" | "icon"> & {
-  layoutKey: string;
-  tagTone: MorphingDialogTagTone;
-}) => (
-  <div className="flex items-start justify-between gap-4">
+  closeLabel,
+}: MorphHeaderProps) => (
+  <div data-slot="morphing-dialog-header" className="flex items-start justify-between gap-4">
     <div className="min-w-0">
       {(tag || icon) && (
         <div className="mb-2.5 flex items-center gap-2">
@@ -211,57 +231,65 @@ const MorphHeader = ({
         </Dialog.Description>
       )}
     </div>
-    <Dialog.Close aria-label="关闭弹窗" className={MORPHING_CLOSE_CLASS}>
+    <Dialog.Close
+      aria-label={closeLabel}
+      data-slot="morphing-dialog-close"
+      className={MORPHING_CLOSE_CLASS}
+    >
       <X aria-hidden="true" className="size-4" />
     </Dialog.Close>
   </div>
 );
 
-const MorphExpandedPanel = ({
-  layoutKey,
-  title,
-  subtitle,
-  tag,
-  tagTone,
-  icon,
-  size,
-  children,
-  footer,
-  className,
-}: Pick<
+type MorphExpandedPanelProps = Pick<
   MorphingDialogProps,
-  "title" | "subtitle" | "tag" | "icon" | "children" | "footer" | "className"
+  "title" | "subtitle" | "tag" | "icon" | "children" | "footer" | "className" | "style"
 > & {
   layoutKey: string;
   tagTone: MorphingDialogTagTone;
   size: MorphingDialogSize;
-}) => (
+  labels: MorphingDialogLabels;
+};
+
+const MorphExpandedPanel = (props: MorphExpandedPanelProps) => (
   <div className="pointer-events-none fixed inset-0 z-(--ui-z-modal) flex items-center justify-center p-4">
     <Dialog.Popup
       render={
         <motion.div
-          layoutId={`morph-card-${layoutKey}`}
+          layoutId={`morph-card-${props.layoutKey}`}
           transition={SPRING}
           data-slot="morphing-dialog"
-          data-size={size}
-          className={cn(MORPHING_PANEL_CLASS, MORPHING_SIZE_MAP[size], className)}
+          data-size={props.size}
+          className={cn(MORPHING_PANEL_CLASS, MORPHING_SIZE_MAP[props.size], props.className)}
+          style={props.style}
         />
       }
     >
       <MorphHeader
-        layoutKey={layoutKey}
-        title={title}
-        subtitle={subtitle}
-        tag={tag}
-        tagTone={tagTone}
-        icon={icon}
+        layoutKey={props.layoutKey}
+        title={props.title}
+        subtitle={props.subtitle}
+        tag={props.tag}
+        tagTone={props.tagTone}
+        icon={props.icon}
+        closeLabel={props.labels.close}
       />
-      {children && (
-        <div className="mt-4 rounded-xl border border-solid border-border/75 bg-secondary/35 p-3.5 text-sm leading-relaxed text-foreground dark:border-white/8 dark:bg-white/[0.03]">
-          {children}
+      {props.children && (
+        <div
+          data-slot="morphing-dialog-body"
+          className="mt-4 rounded-xl border border-solid border-border/75 bg-secondary/35 p-3.5 text-sm leading-relaxed text-foreground dark:border-white/8 dark:bg-white/[0.03]"
+        >
+          {props.children}
         </div>
       )}
-      {footer && <div className="mt-4 flex items-center justify-end gap-2">{footer}</div>}
+      {props.footer && (
+        <div
+          data-slot="morphing-dialog-footer"
+          className="mt-4 flex items-center justify-end gap-2"
+        >
+          {props.footer}
+        </div>
+      )}
     </Dialog.Popup>
   </div>
 );
@@ -270,13 +298,17 @@ export const MorphingDialog = (props: MorphingDialogProps) => {
   const layoutKey = useId();
   const tagTone = props.tagTone ?? "neutral";
   const size = props.size ?? "md";
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MORPHING_DIALOG_LABELS, ...props.labels }),
+    [props.labels],
+  );
 
   return (
     <MotionConfig reducedMotion="user">
       <Dialog.Root
         open={props.open}
         defaultOpen={props.defaultOpen}
-        onOpenChange={(next) => props.onOpenChange?.(next)}
+        onOpenChange={(next: boolean) => props.onOpenChange?.(next)}
       >
         <MorphTriggerCard
           layoutKey={layoutKey}
@@ -300,6 +332,8 @@ export const MorphingDialog = (props: MorphingDialogProps) => {
             size={size}
             footer={props.footer}
             className={props.className}
+            style={props.style}
+            labels={labels}
           >
             {props.children}
           </MorphExpandedPanel>

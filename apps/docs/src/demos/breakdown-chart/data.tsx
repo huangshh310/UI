@@ -1,4 +1,9 @@
-import type { BreakdownDimension, BreakdownMeasure, BreakdownRecord } from "@matt-ui/motion";
+import type {
+  BreakdownChartData,
+  BreakdownDimension,
+  BreakdownMeasure,
+  BreakdownRecord,
+} from "@matt-ui/motion";
 import { Ban, CheckSquare, Circle, Clock, Eye, Inbox } from "lucide-react";
 
 export const SPRINT_DIMENSIONS: readonly BreakdownDimension[] = [
@@ -157,3 +162,62 @@ export const SPRINT_RECORDS: readonly BreakdownRecord[] = (() => {
   }
   return list;
 })();
+
+export const SPRINT_BREAKDOWN_DATA: BreakdownChartData = {
+  records: SPRINT_RECORDS,
+  dimensions: SPRINT_DIMENSIONS,
+  measures: SPRINT_MEASURES,
+};
+
+export interface IncidentApiResponse {
+  quarter: string;
+  entries: {
+    service: "api" | "web" | "worker" | "billing";
+    severity: "sev1" | "sev2" | "sev3";
+    downtimeMinutes: number;
+  }[];
+}
+
+export const INCIDENT_API_RESPONSE: IncidentApiResponse = {
+  quarter: "Q4 Reliability Report",
+  entries: [
+    { service: "api", severity: "sev1", downtimeMinutes: 35 },
+    { service: "api", severity: "sev2", downtimeMinutes: 20 },
+    { service: "api", severity: "sev3", downtimeMinutes: 12 },
+    { service: "web", severity: "sev2", downtimeMinutes: 18 },
+    { service: "web", severity: "sev3", downtimeMinutes: 9 },
+    { service: "worker", severity: "sev1", downtimeMinutes: 24 },
+    { service: "worker", severity: "sev2", downtimeMinutes: 14 },
+    { service: "billing", severity: "sev1", downtimeMinutes: 16 },
+    { service: "billing", severity: "sev3", downtimeMinutes: 6 },
+  ],
+};
+
+export const toBreakdownData = (res: IncidentApiResponse): BreakdownChartData => ({
+  dimensions: [
+    {
+      key: "service",
+      label: "Service",
+      values: [
+        { value: "api", label: "API" },
+        { value: "web", label: "Web" },
+        { value: "worker", label: "Worker" },
+        { value: "billing", label: "Billing" },
+      ],
+    },
+    {
+      key: "severity",
+      label: "Severity",
+      values: [
+        { value: "sev1", label: "SEV-1" },
+        { value: "sev2", label: "SEV-2" },
+        { value: "sev3", label: "SEV-3" },
+      ],
+    },
+  ],
+  measures: [
+    { key: "minutes", label: "Downtime", unit: "min", field: "downtimeMinutes" },
+    { key: "incidents", label: "Incidents", unit: "events" },
+  ],
+  records: res.entries,
+});

@@ -1,33 +1,7 @@
 "use client";
 
 import { AdvancedDataTable, Badge, type AdvancedTableColumn } from "@matt-ui/ui";
-
-interface AuditRow {
-  id: string;
-  route: string;
-  theme: "浅色" | "深色";
-  violations: number;
-  duration: string;
-}
-
-const AUDIT_ROWS: AuditRow[] = [
-  { id: "1", route: "/components/sheet", theme: "浅色", violations: 0, duration: "1.1s" },
-  { id: "2", route: "/components/sheet", theme: "深色", violations: 0, duration: "1.2s" },
-  {
-    id: "3",
-    route: "/components/team-members-block",
-    theme: "浅色",
-    violations: 0,
-    duration: "1.4s",
-  },
-  {
-    id: "4",
-    route: "/components/team-members-block",
-    theme: "深色",
-    violations: 0,
-    duration: "1.3s",
-  },
-];
+import { AUDIT_ROWS, type AuditRow } from "./data";
 
 const AUDIT_COLS: AdvancedTableColumn<AuditRow>[] = [
   { id: "route", header: "路由", accessor: (r) => r.route, sortable: true, hideable: false },

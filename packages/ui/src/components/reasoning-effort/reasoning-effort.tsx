@@ -8,7 +8,7 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Check } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { handleRadioArrowKey } from "./reasoning-effort-core-spring.js";
 import { ReasoningEffortDial } from "./reasoning-effort-dial.js";
 import { ReasoningEffortOrbit, ReasoningEffortSpectrum } from "./reasoning-effort-expressive.js";
@@ -26,6 +26,11 @@ import type {
   ReasoningEffortProps,
   ReasoningEffortVariant,
 } from "./reasoning-effort.types.js";
+import {
+  DEFAULT_REASONING_EFFORT_LABELS,
+  ReasoningEffortLabelsContext,
+  useEffortLabels,
+} from "./reasoning-effort.labels.js";
 import {
   DEFAULT_REASONING_OPTIONS,
   REASONING_EFFORT_FOCUS_RING,
@@ -80,10 +85,11 @@ const CardsGrid = ({
   onSelect: (value: ReasoningEffortLevel) => void;
 }) => {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labels = useEffortLabels();
   return (
     <div
       role="radiogroup"
-      aria-label="推理深度对比卡片"
+      aria-label={labels.cards}
       className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4"
     >
       {options.map((opt, idx) => {
@@ -132,11 +138,11 @@ const extractEffortOpts = (props: ReasoningEffortProps) => {
     defaultValue = "medium",
     variant = "segmented",
     modelLabel = "4.7",
-    budgetLabel = "思考预算",
     showMeta = false,
     disabled = false,
     options = DEFAULT_REASONING_OPTIONS,
     onValueChange,
+    labels,
     className,
     ...rest
   } = props;
@@ -145,11 +151,11 @@ const extractEffortOpts = (props: ReasoningEffortProps) => {
     defaultValue,
     variant,
     modelLabel,
-    budgetLabel,
     showMeta,
     disabled,
     options,
     onValueChange,
+    labels,
     className,
     rest,
   };
@@ -175,7 +181,7 @@ const renderVariantBody = (
     segmented: () => <ReasoningEffortSegmented {...base} showMeta={o.showMeta} />,
     popover: () => <ReasoningEffortPopover {...base} showMeta={o.showMeta} />,
     icon: () => <ReasoningEffortIcon {...base} />,
-    budget: () => <ReasoningEffortBudget {...base} budgetLabel={o.budgetLabel} />,
+    budget: () => <ReasoningEffortBudget {...base} />,
     cards: () => <CardsGrid {...base} />,
     dial: () => <ReasoningEffortDial {...base} />,
     spectrum: () => <ReasoningEffortSpectrum {...base} />,
@@ -190,6 +196,7 @@ export const ReasoningEffortPicker = (props: ReasoningEffortProps) => {
   const o = extractEffortOpts(props);
   const [internal, setInternal] = useState<ReasoningEffortLevel>(o.defaultValue);
   const current = o.value ?? internal;
+  const labels = useMemo(() => ({ ...DEFAULT_REASONING_EFFORT_LABELS, ...o.labels }), [o.labels]);
 
   const select = (next: ReasoningEffortLevel) => {
     if (o.disabled) return;
@@ -199,14 +206,16 @@ export const ReasoningEffortPicker = (props: ReasoningEffortProps) => {
 
   return (
     <fieldset
-      aria-label="推理深度"
+      aria-label={labels.group}
       data-slot="reasoning-effort"
       data-variant={o.variant}
       data-value={current}
       className={cn("m-0 min-w-0 border-0 p-0", FIELDSET_LAYOUT[o.variant], o.className)}
       {...o.rest}
     >
-      {renderVariantBody(o, current, select)}
+      <ReasoningEffortLabelsContext value={labels}>
+        {renderVariantBody(o, current, select)}
+      </ReasoningEffortLabelsContext>
     </fieldset>
   );
 };

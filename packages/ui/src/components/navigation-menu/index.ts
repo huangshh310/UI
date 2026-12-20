@@ -3,5 +3,6 @@ export { NavigationMenu } from "./navigation-menu.js";
 export type {
   NavigationMenuEntry,
   NavigationMenuLinkItem,
+  NavigationMenuNavigateItem,
   NavigationMenuProps,
 } from "./navigation-menu.types.js";

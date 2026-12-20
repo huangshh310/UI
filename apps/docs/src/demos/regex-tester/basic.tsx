@@ -3,4 +3,6 @@
  */
 import { RegexTester } from "@matt-ui/ui/catalog";
 
-export const RegexTesterBasic = () => <RegexTester fit />;
+const RegexTesterBasic = () => <RegexTester fit />;
+
+export default RegexTesterBasic;

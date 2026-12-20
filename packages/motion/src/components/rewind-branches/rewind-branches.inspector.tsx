@@ -1,13 +1,14 @@
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, Bookmark, Check, FileCode2, GitBranch, RotateCcw, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  formatClock,
-  formatTokens,
-  type ResolvedBranch,
-  type SiblingDelta,
-} from "./rewind-branches.model.js";
-import type { RewindCheckpoint, RewindResult, RewindTask } from "./rewind-branches.types.js";
+import type { ResolvedBranch, SiblingDelta } from "./rewind-branches.model.js";
+import type {
+  RewindBranchesLabels,
+  RewindCheckpoint,
+  RewindFormatUnit,
+  RewindResult,
+  RewindTask,
+} from "./rewind-branches.types.js";
 import { rwbChipBtn, rwbInspector } from "./rewind-branches.variants.js";
 
 export type InspectorTarget =
@@ -27,15 +28,15 @@ function resolveTarget(lanes: readonly ResolvedBranch[], target: InspectorTarget
   return cp ? { kind: "checkpoint" as const, lane, cp } : null;
 }
 
-function TaskDetail({
-  lane,
-  task,
-  onClose,
-}: {
+interface TaskDetailProps {
   lane: ResolvedBranch;
   task: RewindTask;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onClose: () => void;
-}) {
+}
+
+function TaskDetail({ lane, task, labels, formatValue, onClose }: TaskDetailProps) {
   const gone = lane.cutoffAt !== null && task.start >= lane.cutoffAt;
   return (
     <div className="flex flex-col gap-1.5">
@@ -50,20 +51,25 @@ function TaskDetail({
             {lane.branch.name} · {task.label}
           </span>
           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-            {formatClock(task.start)}–{formatClock(task.end)}
+            {formatValue(task.start, "seconds")}–{formatValue(task.end, "seconds")}
           </span>
           {task.tokens ? (
             <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-              · {formatTokens(task.tokens)}
+              · {formatValue(task.tokens, "tokens")}
             </span>
           ) : null}
           {gone && (
             <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-              已回退丢弃
+              {labels.discardedBadge}
             </span>
           )}
         </div>
-        <button type="button" aria-label="关闭详情" onClick={onClose} className={rwbChipBtn}>
+        <button
+          type="button"
+          aria-label={labels.closeDetail}
+          onClick={onClose}
+          className={rwbChipBtn}
+        >
           <X size={11} aria-hidden="true" />
         </button>
       </div>
@@ -80,11 +86,13 @@ function TaskDetail({
 function CheckpointActions({
   branchId,
   cpId,
+  labels,
   onRewind,
   onClose,
 }: {
   branchId: string;
   cpId: string;
+  labels: RewindBranchesLabels;
   onRewind?: (branchId: string, checkpointId: string) => void;
   onClose: () => void;
 }) {
@@ -97,50 +105,64 @@ function CheckpointActions({
           className="m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-warning/14 px-2 font-sans text-[11px] leading-4 font-medium text-warning ring-1 ring-warning/35 transition-colors hover:bg-warning/20 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full"
         >
           <RotateCcw size={11} aria-hidden="true" />
-          从此检查点重新运行
+          {labels.rerunFromCheckpoint}
         </button>
       )}
-      <button type="button" aria-label="关闭详情" onClick={onClose} className={rwbChipBtn}>
+      <button
+        type="button"
+        aria-label={labels.closeDetail}
+        onClick={onClose}
+        className={rwbChipBtn}
+      >
         <X size={11} aria-hidden="true" />
       </button>
     </div>
   );
 }
 
+interface CheckpointDetailProps {
+  lane: ResolvedBranch;
+  cp: RewindCheckpoint;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
+  onRewind?: (branchId: string, checkpointId: string) => void;
+  onClose: () => void;
+}
+
 function CheckpointDetail({
   lane,
   cp,
+  labels,
+  formatValue,
   onRewind,
   onClose,
-}: {
-  lane: ResolvedBranch;
-  cp: RewindCheckpoint;
-  onRewind?: (branchId: string, checkpointId: string) => void;
-  onClose: () => void;
-}) {
+}: CheckpointDetailProps) {
   const used = lane.usedCpIds.has(cp.id);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Bookmark size={13} aria-hidden="true" className="shrink-0 text-warning" />
-          <span className="truncate font-medium text-card-foreground">检查点 · {cp.label}</span>
+          <span className="truncate font-medium text-card-foreground">
+            {labels.checkpointPrefix(cp.label)}
+          </span>
           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-            {lane.branch.name} · {formatClock(cp.at)}
+            {lane.branch.name} · {formatValue(cp.at, "seconds")}
           </span>
           {cp.filesChanged !== undefined && (
             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
               <FileCode2 size={11} aria-hidden="true" />
-              {cp.filesChanged} 个文件
+              {labels.filesChanged(cp.filesChanged)}
             </span>
           )}
           <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {used ? "已触发分叉" : "未触发回退"}
+            {used ? labels.checkpointForked : labels.checkpointUnused}
           </span>
         </div>
         <CheckpointActions
           branchId={lane.branch.id}
           cpId={cp.id}
+          labels={labels}
           onRewind={onRewind}
           onClose={onClose}
         />
@@ -156,13 +178,17 @@ function CheckpointDetail({
   );
 }
 
-export function DetailInspector(props: {
+interface DetailInspectorProps {
   lanes: readonly ResolvedBranch[];
   target: InspectorTarget;
   reduced: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onRewind?: (branchId: string, checkpointId: string) => void;
   onClose: () => void;
-}) {
+}
+
+export function DetailInspector(props: DetailInspectorProps) {
   const resolved = resolveTarget(props.lanes, props.target);
   return (
     <AnimatePresence initial={false}>
@@ -173,6 +199,7 @@ export function DetailInspector(props: {
               ? `t-${resolved.task.id}`
               : `c-${resolved.lane.branch.id}-${resolved.cp.id}`
           }
+          data-slot="rewind-branches-inspector"
           initial={props.reduced ? false : { height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           exit={props.reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
@@ -181,11 +208,19 @@ export function DetailInspector(props: {
         >
           <div className={rwbInspector}>
             {resolved.kind === "task" ? (
-              <TaskDetail lane={resolved.lane} task={resolved.task} onClose={props.onClose} />
+              <TaskDetail
+                lane={resolved.lane}
+                task={resolved.task}
+                labels={props.labels}
+                formatValue={props.formatValue}
+                onClose={props.onClose}
+              />
             ) : (
               <CheckpointDetail
                 lane={resolved.lane}
                 cp={resolved.cp}
+                labels={props.labels}
+                formatValue={props.formatValue}
                 onRewind={props.onRewind}
                 onClose={props.onClose}
               />
@@ -197,11 +232,16 @@ export function DetailInspector(props: {
   );
 }
 
-function formatDelta(delta: SiblingDelta) {
+function formatDelta(
+  delta: SiblingDelta,
+  formatValue: (value: number, unit: RewindFormatUnit) => string,
+) {
   const parts: string[] = [];
   if (delta.deltaSec !== 0) parts.push(`${delta.deltaSec > 0 ? "+" : ""}${delta.deltaSec}s`);
   if (delta.deltaTokens !== 0) {
-    parts.push(`${delta.deltaTokens > 0 ? "+" : "-"}${formatTokens(Math.abs(delta.deltaTokens))}`);
+    parts.push(
+      `${delta.deltaTokens > 0 ? "+" : "-"}${formatValue(Math.abs(delta.deltaTokens), "tokens")}`,
+    );
   }
   return parts.join(" · ");
 }
@@ -211,13 +251,15 @@ export function ResultPill({
   leftPct,
   delta,
   reduced,
+  formatValue,
 }: {
   result: RewindResult;
   leftPct: number;
   delta: SiblingDelta | null;
   reduced: boolean;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
-  const deltaText = delta ? formatDelta(delta) : "";
+  const deltaText = delta ? formatDelta(delta, formatValue) : "";
   return (
     <motion.span
       initial={reduced ? false : { opacity: 0, x: -4 }}

@@ -4,5 +4,6 @@
   "description": "按 DMN 决策表逐行检查请求，高亮命中规则并给出输出与逐项条件解释。",
   "category": "ai",
   "dependencies": ["@matt-ui/utils", "lucide-react"],
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

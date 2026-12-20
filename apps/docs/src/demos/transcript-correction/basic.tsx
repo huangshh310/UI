@@ -3,4 +3,6 @@
  */
 import { TranscriptCorrection } from "@matt-ui/ui/catalog";
 
-export const TranscriptCorrectionBasic = () => <TranscriptCorrection fit />;
+const TranscriptCorrectionBasic = () => <TranscriptCorrection fit />;
+
+export default TranscriptCorrectionBasic;

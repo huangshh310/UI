@@ -1,7 +1,8 @@
 {
   "name": "permission-request",
   "title": "Permission Request",
-  "description": "Agent 细粒度权限审批卡片：清晰展示发起者、目标工具、风险等级、原因与变更预览，支持按次/限时/永久授权及键盘快捷审批，决策后折叠为单行状态条并附带限时倒计时进度条与一键撤销。",
+  "description": "Agent 细粒度权限审批卡片：审批请求数据由使用者提供并可经 adapter 转换，展示发起者、目标工具、风险等级、原因与影响预览，支持按次/限时/永久授权、受控状态、决策回调及加载/空/错误状态。",
   "categories": ["ai"],
-  "registryDependencies": ["utils"]
+  "registryDependencies": ["utils"],
+  "kind": "data"
 }

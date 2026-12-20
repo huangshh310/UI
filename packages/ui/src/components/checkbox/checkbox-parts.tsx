@@ -40,7 +40,7 @@ export const CheckboxLabelBody = ({
 );
 
 export const CheckboxError = ({ id, error }: { id: string; error: string }) => (
-  <p id={id} role="alert" className="m-0 text-xs text-destructive">
+  <p id={id} role="alert" data-slot="checkbox-error" className="m-0 text-xs text-destructive">
     {error}
   </p>
 );

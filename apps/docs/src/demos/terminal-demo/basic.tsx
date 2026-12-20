@@ -3,4 +3,6 @@
  */
 import { TerminalDemo } from "@matt-ui/ui/catalog";
 
-export const TerminalDemoBasic = () => <TerminalDemo fit />;
+const TerminalDemoBasic = () => <TerminalDemo fit />;
+
+export default TerminalDemoBasic;

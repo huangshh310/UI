@@ -2,7 +2,7 @@
  * DrawCheckbox 的类型定义。
  */
 import type { VariantProps } from "class-variance-authority";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CheckboxShape, CheckboxSize, CheckboxTone } from "../checkbox/index.js";
 import type { drawCheckboxItemVariants } from "./draw-checkbox.variants.js";
 
@@ -28,10 +28,10 @@ export interface DrawCheckboxProps {
   tone?: DrawCheckboxTone;
   /** 复选框位于文案左侧还是右侧（卡片/设置行常用 right） */
   controlPosition?: DrawCheckboxControlPosition;
-  /** 复选框旁的标签文字 */
-  label?: string;
-  /** 标签下方的补充说明 */
-  description?: string;
+  /** 复选框旁的标签内容，同时作为复选框的可访问名称 */
+  label?: ReactNode;
+  /** 标签下方的补充说明，经 aria-describedby 关联 */
+  description?: ReactNode;
   /** 左侧图标或徽标（适合 card / pill / tile 变体） */
   icon?: ReactNode;
   /** 标签旁的轻盈徽章（如「推荐」「新功能」「PRO」） */
@@ -41,7 +41,7 @@ export interface DrawCheckboxProps {
   /** 待办清单划线模式：勾选后文案柔和淡出并添加删除线 */
   strikethrough?: boolean;
   /** 错误提示文案；传入后自动标记 aria-invalid 并播报 alert */
-  error?: string;
+  error?: ReactNode;
   /** 受控勾选状态 */
   checked?: boolean;
   /** 非受控初始勾选状态，默认否 */
@@ -52,7 +52,10 @@ export interface DrawCheckboxProps {
   readOnly?: boolean;
   required?: boolean;
   onCheckedChange?: (checked: boolean) => void;
+  /** 追加到根节点（有标签时为整行，否则为复选框本体）的类名 */
   className?: string;
+  /** 追加到根节点的内联样式 */
+  style?: CSSProperties;
   "aria-label"?: string;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;

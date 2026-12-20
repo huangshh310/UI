@@ -3,4 +3,6 @@
  */
 import { BlurInQuote } from "@matt-ui/ui/catalog";
 
-export const BlurInQuoteBasic = () => <BlurInQuote fit />;
+const BlurInQuoteBasic = () => <BlurInQuote fit />;
+
+export default BlurInQuoteBasic;

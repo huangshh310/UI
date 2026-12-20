@@ -3,4 +3,6 @@
  */
 import { PinKeypad } from "@matt-ui/ui/catalog";
 
-export const PinKeypadBasic = () => <PinKeypad fit />;
+const PinKeypadBasic = () => <PinKeypad fit />;
+
+export default PinKeypadBasic;

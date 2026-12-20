@@ -29,3 +29,6 @@ tests/consumer-fixture/pnpm-lock.yaml
 
 # Storybook 的静态构建产物
 storybook-static/
+
+# 展示站示例按需加载映射：dev / build / typecheck 前由 apps/docs/scripts/generate-demo-loaders.mjs 生成
+apps/docs/src/demos/demo-loaders.generated.ts

@@ -9,6 +9,7 @@ import {
   type WebComponentKernelSlug,
 } from "../framework-support";
 import { KERNEL_COMPONENT_DOCS } from "./components";
+import { UX_KERNEL_DOCS } from "./ux";
 import type {
   FrameworkDoc,
   KernelComponentDoc,
@@ -238,7 +239,7 @@ export const frameworkDoc = (slug: string, framework: FrameworkId): FrameworkDoc
   if (framework === "react") return undefined;
   if (!hasWebComponentKernel(slug)) return undefined;
   const kernel = isUxWebComponentSlug(slug)
-    ? buildUxKernelDoc(slug)
+    ? (UX_KERNEL_DOCS[slug] ?? buildUxKernelDoc(slug))
     : KERNEL_COMPONENT_DOCS[slug as WebComponentKernelSlug];
   const id: KernelFrameworkId = framework;
   return {

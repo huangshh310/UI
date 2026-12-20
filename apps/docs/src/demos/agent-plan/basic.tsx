@@ -1,37 +1,13 @@
 "use client";
 
-import { AgentPlan, type AgentPlanStatus, type PlanStep } from "@matt-ui/motion";
-import { useEffect, useRef, useState } from "react";
-
-const INITIAL_STEPS: PlanStep[] = [
-  {
-    id: "q3-arr",
-    title: "拉取 Q3 营收与 ARR",
-    detail: "月度营收、ARR 与净留存率",
-    tool: "stripe.query",
-  },
-  {
-    id: "launches",
-    title: "汇总本季度产品发布",
-    detail: "已上线项目与采用率",
-    tool: "linear.search",
-  },
-  {
-    id: "slides",
-    title: "生成 KPI 演示文稿",
-    detail: "在董事会模板中生成 6 张图表",
-    tool: "slides.create",
-  },
-  {
-    id: "memo",
-    title: "起草董事会备忘录",
-    detail: "一页汇总成果、风险与待决策项",
-    tool: "docs.write",
-  },
-  { id: "review", title: "发送草稿给 Maya 审阅", tool: "gmail.draft" },
-];
-
-const DURATIONS = ["1.3s", "1.1s", "1.4s", "0.9s", "0.7s"];
+import {
+  AgentPlan,
+  type AgentPlanData,
+  type AgentPlanStatus,
+  type PlanStep,
+} from "@matt-ui/motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { INITIAL_PLAN_STEPS, PLAN_STEP_DURATIONS } from "./data";
 
 function markStepDone(prev: PlanStep[], index: number, dur: string): PlanStep[] {
   return prev.map((s, idx) => {
@@ -59,7 +35,7 @@ function scheduleSteps(
   startIndex: number,
   failAt: number,
   setSteps: React.Dispatch<React.SetStateAction<PlanStep[]>>,
-  setStatus: React.Dispatch<React.SetStateAction<AgentPlanStatus>>,
+  setPhase: React.Dispatch<React.SetStateAction<AgentPlanStatus>>,
 ): number[] {
   const fast =
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -72,11 +48,13 @@ function scheduleSteps(
     const id = window.setTimeout(() => {
       if (isFail) {
         setSteps((prev) => markStepFailed(prev, i));
-        setStatus("done");
+        setPhase("done");
         return;
       }
-      setSteps((prev) => markStepDone(prev, i, DURATIONS[i % DURATIONS.length]!));
-      if (i + 1 >= list.length) setStatus("done");
+      setSteps((prev) =>
+        markStepDone(prev, i, PLAN_STEP_DURATIONS[i % PLAN_STEP_DURATIONS.length]!),
+      );
+      if (i + 1 >= list.length) setPhase("done");
     }, offset);
     ids.push(id);
     if (isFail) break;
@@ -85,8 +63,8 @@ function scheduleSteps(
 }
 
 function usePlanDemoController() {
-  const [steps, setSteps] = useState<PlanStep[]>(INITIAL_STEPS);
-  const [status, setStatus] = useState<AgentPlanStatus>("draft");
+  const [steps, setSteps] = useState<PlanStep[]>(INITIAL_PLAN_STEPS);
+  const [phase, setPhase] = useState<AgentPlanStatus>("draft");
   const [note, setNote] = useState("");
   const timersRef = useRef<number[]>([]);
   const failedOnceRef = useRef(false);
@@ -100,7 +78,7 @@ function usePlanDemoController() {
 
   const executeFrom = (list: PlanStep[], startIndex: number, allowFail: boolean) => {
     clear();
-    setStatus("running");
+    setPhase("running");
     setNote("");
     setSteps(
       list.map((s, idx) =>
@@ -116,42 +94,45 @@ function usePlanDemoController() {
     );
     const failAt = allowFail && list.length >= 4 && !failedOnceRef.current ? 3 : -1;
     if (failAt >= 0) failedOnceRef.current = true;
-    timersRef.current = scheduleSteps(list, startIndex, failAt, setSteps, setStatus);
+    timersRef.current = scheduleSteps(list, startIndex, failAt, setSteps, setPhase);
   };
 
   const reset = () => {
     clear();
     failedOnceRef.current = false;
-    setSteps(INITIAL_STEPS);
-    setStatus("draft");
+    setSteps(INITIAL_PLAN_STEPS);
+    setPhase("draft");
     setNote("");
   };
 
-  return { steps, setSteps, status, note, clear, setNote, executeFrom, reset };
+  return { steps, setSteps, phase, note, clear, setNote, executeFrom, reset };
 }
 
-export function AgentPlanBasic() {
+export default function AgentPlanBasic() {
   const demo = usePlanDemoController();
+  const data = useMemo<AgentPlanData>(
+    () => ({ steps: demo.steps, estimate: "~2 分钟" }),
+    [demo.steps],
+  );
 
   return (
     <div className="flex w-full flex-col items-center gap-3 rounded-2xl bg-muted/35 p-4 sm:p-8">
       <AgentPlan
         title="准备 Q3 董事会汇报"
-        estimate="~2 分钟"
-        steps={demo.steps}
-        status={demo.status}
-        onChange={demo.setSteps}
+        data={data}
+        phase={demo.phase}
+        onStepsChange={demo.setSteps}
         onRun={(final) => demo.executeFrom(final, 0, true)}
         onCancel={() => {
           demo.clear();
           demo.setNote("已取消本次计划");
         }}
-        onRetry={(id) => {
+        onStepRetry={(id) => {
           const idx = demo.steps.findIndex((s) => s.id === id);
           if (idx >= 0) demo.executeFrom(demo.steps, idx, false);
         }}
       />
-      {demo.status !== "draft" || demo.note ? (
+      {demo.phase !== "draft" || demo.note ? (
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           {demo.note ? <span>{demo.note}</span> : null}
           <button

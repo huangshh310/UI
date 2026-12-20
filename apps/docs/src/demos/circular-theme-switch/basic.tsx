@@ -3,4 +3,6 @@
  */
 import { CircularThemeSwitch } from "@matt-ui/ui/catalog";
 
-export const CircularThemeSwitchBasic = () => <CircularThemeSwitch fit />;
+const CircularThemeSwitchBasic = () => <CircularThemeSwitch fit />;
+
+export default CircularThemeSwitchBasic;

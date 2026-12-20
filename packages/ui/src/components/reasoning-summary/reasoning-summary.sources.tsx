@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { BadgeGlyph } from "./reasoning-summary.icons.js";
 import { isSafeHttpUrl } from "./reasoning-summary.model.js";
 import type { ReasonSource } from "./reasoning-summary.types.js";
+import { useSummaryView } from "./reasoning-summary.labels.js";
 
 function SourceRow({ src }: { src: ReasonSource }) {
   const safe = isSafeHttpUrl(src.href);
@@ -48,16 +49,20 @@ export function SourcesPanel({
   sources: readonly ReasonSource[];
   extraCount: number;
 }) {
+  const { labels } = useSummaryView();
   return (
     <div id={id} data-slot="reasoning-summary-more" data-open={open ? "true" : undefined}>
       <div>
-        <ul aria-label="引用来源" className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]">
+        <ul
+          aria-label={labels.sourcesList}
+          className="m-0 grid list-none gap-1 pt-2 pl-0 text-[12px]"
+        >
           {sources.map((src, idx) => (
             <SourceRow key={src.id ?? `${src.name}-${idx}`} src={src} />
           ))}
           {extraCount > 0 && (
             <li className="pt-1 pl-7 text-[11.5px]" style={{ color: "var(--rs-muted)" }}>
-              +{extraCount} 项来源
+              {labels.moreSources(extraCount)}
             </li>
           )}
         </ul>

@@ -1,7 +1,6 @@
 /**
  * Switch 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { SwitchBasic } from "@/demos/switch/basic";
 import type { ComponentDoc } from "./registry.types";
 
 export const SWITCH_DOC: ComponentDoc = {
@@ -10,11 +9,12 @@ export const SWITCH_DOC: ComponentDoc = {
   description: "二元设置开关。支持标签、说明、受控状态和表单隐藏输入。",
   category: "forms",
   registryName: "switch",
-  dependencies: ["@base-ui/react", "class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { Switch } from "@/components/ui/switch";
+import { useState } from "react";
 
 export function Demo() {
-  return <Switch label="自动保存" defaultChecked />;
+  const [checked, setChecked] = useState(true);
+  return <Switch label="自动保存" checked={checked} onCheckedChange={setChecked} />;
 }`,
   createdAt: "2026-12-05",
   specimens: [
@@ -23,7 +23,6 @@ export function Demo() {
       name: "基本用法",
       description: "点击标签或按空格切换开关。",
       file: "switch/basic.tsx",
-      Demo: SwitchBasic,
     },
   ],
   api: [
@@ -56,6 +55,36 @@ export function Demo() {
       type: "(checked: boolean) => void",
       defaultValue: "—",
       description: "状态变化回调。",
+    },
+    {
+      name: "size",
+      type: '"sm" | "md"',
+      defaultValue: '"md"',
+      description: "轨道与拇指尺寸。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用开关。",
+    },
+    {
+      name: "readOnly",
+      type: "boolean",
+      defaultValue: "false",
+      description: "只读：保留焦点但不可切换。",
+    },
+    {
+      name: "required",
+      type: "boolean",
+      defaultValue: "false",
+      description: "表单必填。",
+    },
+    {
+      name: "name",
+      type: "string",
+      defaultValue: "—",
+      description: "提供后渲染隐藏表单输入参与提交。",
     },
   ],
   accessibility: [

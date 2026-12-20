@@ -74,7 +74,7 @@ export const UiSdkPrimitives: StoryObj = {
         ]}
       />
       <Sortable
-        items={[
+        data={[
           { id: "1", title: "步骤一" },
           { id: "2", title: "步骤二" },
           { id: "3", title: "步骤三" },

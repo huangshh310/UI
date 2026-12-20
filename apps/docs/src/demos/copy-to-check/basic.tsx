@@ -3,4 +3,6 @@
  */
 import { CopyToCheck } from "@matt-ui/ui/catalog";
 
-export const CopyToCheckBasic = () => <CopyToCheck fit />;
+const CopyToCheckBasic = () => <CopyToCheck fit />;
+
+export default CopyToCheckBasic;

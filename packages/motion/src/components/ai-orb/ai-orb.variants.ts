@@ -1,7 +1,7 @@
 /**
  * AiOrb 的光学材质配色与动效参数映射表（纯静态 Tailwind 字面量，无 CVA 依赖）。
  */
-import type { AiOrbSize, AiOrbState, AiOrbTone } from "./ai-orb.types.js";
+import type { AiOrbLabels, AiOrbSize, AiOrbState, AiOrbTone } from "./ai-orb.types.js";
 
 export interface AuroraPalette {
   base: string;
@@ -31,7 +31,8 @@ export interface RingPalette {
 export const ORB_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
-export const ORB_STATE_LABEL: Record<AiOrbState, string> = {
+/** 四种状态的默认无障碍名称与胶囊文案，可经 labels 覆盖 */
+export const DEFAULT_AI_ORB_LABELS: AiOrbLabels = {
   idle: "AI 待命",
   thinking: "深度思考中…",
   listening: "正在聆听…",

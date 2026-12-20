@@ -17,6 +17,7 @@ import type {
   SplitButtonVariant,
 } from "./split-button.types.js";
 import {
+  DEFAULT_SPLIT_BUTTON_LABELS,
   SPLIT_DIVIDER_CLASSES,
   splitGroupVariants,
   splitSegmentVariants,
@@ -27,6 +28,7 @@ const POPUP_CLASSES =
 
 const SplitMenuItem = ({ action }: { action: SplitButtonAction }) => (
   <Menu.Item
+    data-slot="split-button-item"
     disabled={action.disabled}
     onClick={action.onSelect}
     className={cn(
@@ -61,9 +63,11 @@ const SplitMenuItem = ({ action }: { action: SplitButtonAction }) => (
   </Menu.Item>
 );
 
-interface SplitDropdownProps {
+interface SplitDropdownProps extends Pick<
+  SplitButtonProps,
+  "open" | "defaultOpen" | "onOpenChange" | "labels"
+> {
   actions: SplitButtonAction[];
-  menuLabel: string;
   disabled: boolean;
   variant: SplitButtonVariant;
   size: SplitButtonSize;
@@ -72,16 +76,24 @@ interface SplitDropdownProps {
 
 const SplitDropdown = ({
   actions,
-  menuLabel,
+  labels,
   disabled,
   variant,
   size,
   radius,
+  open,
+  defaultOpen,
+  onOpenChange,
 }: SplitDropdownProps) => (
-  <Menu.Root>
+  <Menu.Root
+    open={open}
+    defaultOpen={defaultOpen}
+    onOpenChange={onOpenChange && ((next) => onOpenChange(next))}
+  >
     <Menu.Trigger
+      data-slot="split-button-trigger"
       disabled={disabled}
-      aria-label={menuLabel}
+      aria-label={labels?.menu ?? DEFAULT_SPLIT_BUTTON_LABELS.menu}
       className={splitSegmentVariants({ variant, size, radius, part: "trigger" })}
     >
       <ChevronDown
@@ -91,7 +103,7 @@ const SplitDropdown = ({
     </Menu.Trigger>
     <Menu.Portal>
       <Menu.Positioner align="end" sideOffset={6} className="z-(--ui-z-dropdown) outline-none">
-        <Menu.Popup className={POPUP_CLASSES}>
+        <Menu.Popup data-slot="split-button-menu" className={POPUP_CLASSES}>
           {actions.map((action) => (
             <SplitMenuItem key={action.id} action={action} />
           ))}
@@ -127,6 +139,7 @@ const SplitPrimaryButton = ({
 }: SplitPrimaryButtonProps) => (
   <button
     type="button"
+    data-slot="split-button-primary"
     disabled={disabled}
     aria-busy={loading || undefined}
     aria-disabled={loading || undefined}
@@ -151,9 +164,10 @@ export const SplitButton = ({
   size = "md",
   radius = "pill",
   loading = false,
-  menuLabel = "More actions",
   disabled = false,
   className,
+  style,
+  ...menu
 }: SplitButtonProps) => {
   const dividerClass = getDividerClass(variant);
 
@@ -163,6 +177,7 @@ export const SplitButton = ({
       data-variant={variant}
       data-size={size}
       data-radius={radius}
+      style={style}
       className={cn(splitGroupVariants({ variant, radius, size }), className)}
     >
       <SplitPrimaryButton
@@ -179,8 +194,8 @@ export const SplitButton = ({
         <span aria-hidden="true" className={cn("w-px shrink-0 self-stretch", dividerClass)} />
       )}
       <SplitDropdown
+        {...menu}
         actions={actions}
-        menuLabel={menuLabel}
         disabled={disabled || loading}
         variant={variant}
         size={size}

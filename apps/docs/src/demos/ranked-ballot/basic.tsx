@@ -3,4 +3,6 @@
  */
 import { RankedBallot } from "@matt-ui/ui/catalog";
 
-export const RankedBallotBasic = () => <RankedBallot fit />;
+const RankedBallotBasic = () => <RankedBallot fit />;
+
+export default RankedBallotBasic;

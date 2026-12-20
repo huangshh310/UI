@@ -7,64 +7,13 @@ import {
   type AdvancedTableFacet,
 } from "@matt-ui/ui";
 import { useState } from "react";
-
-interface StudioAsset {
-  id: string;
-  name: string;
-  craft: "青釉" | "玻璃" | "摄影";
-  edition: string;
-  status: "在展" | "已藏" | "烧制中";
-  studio: string;
-}
-
-const ASSETS: StudioAsset[] = [
-  {
-    id: "a1",
-    name: "雨后青灰茶则",
-    craft: "青釉",
-    edition: "1/12",
-    status: "在展",
-    studio: "景德镇三号窑",
-  },
-  {
-    id: "a2",
-    name: "海岸灰雾银盐冲印",
-    craft: "摄影",
-    edition: "3/10",
-    status: "在展",
-    studio: "暗房二室",
-  },
-  {
-    id: "a3",
-    name: "磨砂晨露闻香杯",
-    craft: "玻璃",
-    edition: "6/20",
-    status: "已藏",
-    studio: "吹制工坊",
-  },
-  {
-    id: "a4",
-    name: "草木灰冰裂花器",
-    craft: "青釉",
-    edition: "1/5",
-    status: "烧制中",
-    studio: "景德镇三号窑",
-  },
-  {
-    id: "a5",
-    name: "静谧庭院胶片版画",
-    craft: "摄影",
-    edition: "2/8",
-    status: "已藏",
-    studio: "暗房二室",
-  },
-];
+import { ASSETS, type StudioAsset } from "./data";
 
 const COLUMNS: AdvancedTableColumn<StudioAsset>[] = [
   { id: "name", header: "作品名称", accessor: (r) => r.name, sortable: true },
   { id: "craft", header: "媒介工艺", accessor: (r) => r.craft },
   { id: "edition", header: "版数", accessor: (r) => r.edition, align: "right" },
-  { id: "studio", header: "所属工坊", accessor: (r) => r.studio, defaultHidden: true },
+  { id: "studio", header: "所属工坊", accessor: (r) => r.studio },
   {
     id: "status",
     header: "当前状态",
@@ -111,6 +60,7 @@ export default function AdvancedDataTableStudioInventoryDemo() {
         columns={COLUMNS}
         facets={FACETS}
         getRowId={(r) => r.id}
+        defaultHiddenColumns={["studio"]}
         variant="elevated"
         striped
         onExportCsv={(_csv, rows) => setNotice(`已导出 ${rows.length} 条作品档案 CSV`)}

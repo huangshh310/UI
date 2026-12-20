@@ -16,9 +16,18 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
+
+/** Select 默认文案，可经 labels 覆盖 */
+export const DEFAULT_SELECT_LABELS: SelectLabels = {
+  clear: "清空选择",
+  selectedCount: (count) => `已选 ${count} 项`,
+  clearAll: "清空已选",
+  empty: "暂无可选项",
+};
 
 export const selectTriggerVariants = cva(
   "group inline-flex w-full cursor-pointer items-center justify-between gap-2 border border-solid font-sans text-foreground select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50",
@@ -144,6 +153,18 @@ export type SelectRadius = NonNullable<VariantProps<typeof selectTriggerVariants
 export type SelectTone = NonNullable<VariantProps<typeof selectItemVariants>["tone"]>;
 export type SelectDot = NonNullable<VariantProps<typeof selectDotVariants>["dot"]>;
 
+/** Select 内部生成的文案 */
+export interface SelectLabels {
+  /** 触发器内清空按钮的无障碍名称 */
+  clear: string;
+  /** 多选面板底栏的已选计数 */
+  selectedCount: (count: number) => string;
+  /** 多选面板底栏的清空按钮文字 */
+  clearAll: string;
+  /** options 为空时面板内的提示 */
+  empty: string;
+}
+
 export interface SelectOption {
   value: string;
   label: string;
@@ -185,6 +206,10 @@ interface SelectBaseProps {
   popupHeader?: ReactNode;
   /** 下拉面板底部信息栏 */
   popupFooter?: ReactNode;
+  /** options 为空时面板内的自定义空态，缺省显示 labels.empty */
+  emptyState?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SelectLabels>;
   /** 内部动效模式：standard 为平稳展开，spring 供 SpringSelect 使用 */
   motion?: "standard" | "spring";
   /** 下方辅助提示文案 */
@@ -359,15 +384,26 @@ const OptionListContent = ({
   );
 };
 
-const MultiSelectionFooter = ({ count, onClear }: { count: number; onClear: () => void }) => (
-  <div className="flex items-center justify-between border-t border-solid border-border/65 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-    <span className="tabular-nums">已选 {count} 项</span>
+const MultiSelectionFooter = ({
+  count,
+  labels,
+  onClear,
+}: {
+  count: number;
+  labels: SelectLabels;
+  onClear: () => void;
+}) => (
+  <div
+    data-slot="select-selection-footer"
+    className="flex items-center justify-between border-t border-solid border-border/65 px-2.5 py-1.5 text-[11px] text-muted-foreground"
+  >
+    <span className="tabular-nums">{labels.selectedCount(count)}</span>
     <button
       type="button"
       onClick={onClear}
       className="cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
     >
-      清空已选
+      {labels.clearAll}
     </button>
   </div>
 );
@@ -379,10 +415,34 @@ interface SelectDropdownProps {
   motion: "standard" | "spring";
   multiple: boolean;
   selectedCount: number;
+  labels: SelectLabels;
+  emptyState?: ReactNode;
   onClearAll?: () => void;
   popupHeader?: ReactNode;
   popupFooter?: ReactNode;
 }
+
+/** 面板底栏：自定义 popupFooter 优先，否则多选且有选中项时显示计数与清空 */
+const DropdownFooter = ({
+  popupFooter,
+  multiple,
+  selectedCount,
+  labels,
+  onClearAll,
+}: Pick<
+  SelectDropdownProps,
+  "popupFooter" | "multiple" | "selectedCount" | "labels" | "onClearAll"
+>) => {
+  if (popupFooter) {
+    return (
+      <div className="border-t border-solid border-border/65 px-3 py-1.5 text-[11px] text-muted-foreground">
+        {popupFooter}
+      </div>
+    );
+  }
+  if (!multiple || selectedCount === 0 || !onClearAll) return null;
+  return <MultiSelectionFooter count={selectedCount} labels={labels} onClear={onClearAll} />;
+};
 
 const SelectDropdown = ({
   options,
@@ -391,6 +451,8 @@ const SelectDropdown = ({
   motion,
   multiple,
   selectedCount,
+  labels,
+  emptyState,
   onClearAll,
   popupHeader,
   popupFooter,
@@ -410,17 +472,24 @@ const SelectDropdown = ({
           </div>
         )}
         <BaseSelect.List className="max-h-64 overflow-y-auto p-1 outline-none">
-          <OptionListContent options={options} tone={tone} multiple={multiple} />
+          {options.length > 0 ? (
+            <OptionListContent options={options} tone={tone} multiple={multiple} />
+          ) : (
+            <div
+              data-slot="select-empty"
+              className="px-2.5 py-3 text-center text-xs text-muted-foreground"
+            >
+              {emptyState ?? labels.empty}
+            </div>
+          )}
         </BaseSelect.List>
-        {popupFooter ? (
-          <div className="border-t border-solid border-border/65 px-3 py-1.5 text-[11px] text-muted-foreground">
-            {popupFooter}
-          </div>
-        ) : (
-          multiple &&
-          selectedCount > 0 &&
-          onClearAll && <MultiSelectionFooter count={selectedCount} onClear={onClearAll} />
-        )}
+        <DropdownFooter
+          popupFooter={popupFooter}
+          multiple={multiple}
+          selectedCount={selectedCount}
+          labels={labels}
+          onClearAll={onClearAll}
+        />
       </BaseSelect.Popup>
     </BaseSelect.Positioner>
   </BaseSelect.Portal>
@@ -537,10 +606,17 @@ const MultipleValueView = ({
     </span>
   );
 };
-const ClearButton = ({ onClear }: { onClear: () => void }) => (
+/** 内部透传的解析结果：描述 id 与合并后的文案 */
+interface ResolvedExtras {
+  describedBy?: string;
+  text: SelectLabels;
+}
+
+const ClearButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空选择"
+    data-slot="select-clear"
+    aria-label={label}
     onClick={onClear}
     className="absolute top-1/2 right-8 inline-flex size-4.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid"
   >
@@ -573,6 +649,7 @@ interface TriggerShellProps {
   describedBy?: string;
   invalid: boolean;
   showClear: boolean;
+  clearLabel: string;
   onClear: () => void;
   valueNode: ReactNode;
 }
@@ -594,7 +671,7 @@ const SelectTriggerShell = ({ bindTrigger, ...props }: TriggerShellProps) => (
         />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
-    {props.showClear && <ClearButton onClear={props.onClear} />}
+    {props.showClear && <ClearButton label={props.clearLabel} onClear={props.onClear} />}
   </div>
 );
 
@@ -647,7 +724,7 @@ const SelectSurface = ({
   onClear,
   valueNode,
 }: {
-  props: SelectProps & { describedBy?: string };
+  props: SelectProps & ResolvedExtras;
   cfg: ReturnType<typeof normalizeConfig>;
   bindTrigger: RefCallback<HTMLButtonElement>;
   multiple: boolean;
@@ -665,6 +742,7 @@ const SelectSurface = ({
       describedBy={props.describedBy}
       invalid={cfg.invalid}
       showClear={showClear}
+      clearLabel={props.text.clear}
       onClear={onClear}
       valueNode={valueNode}
     />
@@ -675,6 +753,8 @@ const SelectSurface = ({
       motion={cfg.motion}
       multiple={multiple}
       selectedCount={selectedCount}
+      labels={props.text}
+      emptyState={props.emptyState}
       onClearAll={multiple ? onClear : undefined}
       popupHeader={props.popupHeader}
       popupFooter={props.popupFooter}
@@ -682,7 +762,7 @@ const SelectSurface = ({
   </>
 );
 
-const SingleSelect = (props: SelectSingleProps & { describedBy?: string }) => {
+const SingleSelect = (props: SelectSingleProps & ResolvedExtras) => {
   const cfg = normalizeConfig(props);
   const { current, update } = useSingleValue(props);
   const { bindTrigger, focusTrigger } = useSelectTrigger(props.value !== undefined, () =>
@@ -724,7 +804,7 @@ const SingleSelect = (props: SelectSingleProps & { describedBy?: string }) => {
   );
 };
 
-const MultipleSelect = (props: SelectMultipleProps & { describedBy?: string }) => {
+const MultipleSelect = (props: SelectMultipleProps & ResolvedExtras) => {
   const cfg = normalizeConfig(props);
   const { current, update } = useMultipleValue(props);
   const { bindTrigger, focusTrigger } = useSelectTrigger(props.value !== undefined, () =>
@@ -772,15 +852,16 @@ const MultipleSelect = (props: SelectMultipleProps & { describedBy?: string }) =
 export const Select = (props: SelectProps) => {
   const messageId = useId();
   const describedBy = props.error || props.hint ? messageId : undefined;
+  const text = useMemo(() => ({ ...DEFAULT_SELECT_LABELS, ...props.labels }), [props.labels]);
   return (
     <div
       data-slot="select"
       className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
     >
       {props.multiple ? (
-        <MultipleSelect {...props} describedBy={describedBy} />
+        <MultipleSelect {...props} describedBy={describedBy} text={text} />
       ) : (
-        <SingleSelect {...props} describedBy={describedBy} />
+        <SingleSelect {...props} describedBy={describedBy} text={text} />
       )}
       <FieldFeedback id={messageId} hint={props.hint} error={props.error} />
     </div>

@@ -1,31 +1,7 @@
 /**
- * FileManagerBlock 的静态样式查找表与默认示例文件列表（不依赖 cva）。
+ * FileManagerBlock 的静态样式查找表（不依赖 cva）。
  */
-import type { FileManagerBlockVariant, ManagedFileEntry } from "./file-manager-block.types.js";
-
-export const DEFAULT_MANAGED_FILES: ManagedFileEntry[] = [
-  {
-    id: "1",
-    name: "design-tokens.css",
-    folder: "Token 主题",
-    sizeLabel: "18 KB",
-    updatedAt: "2 分钟前",
-  },
-  {
-    id: "2",
-    name: "registry.json",
-    folder: "Registry 清单",
-    sizeLabel: "42 KB",
-    updatedAt: "15 分钟前",
-  },
-  {
-    id: "3",
-    name: "component-roadmap.md",
-    folder: "架构文档",
-    sizeLabel: "11 KB",
-    updatedAt: "1 小时前",
-  },
-];
+import type { FileManagerBlockVariant } from "./file-manager-block.types.js";
 
 export const FILE_MANAGER_CONTAINER_STYLES: Record<FileManagerBlockVariant, string> = {
   default: "border-border/80 bg-card shadow-xs dark:border-white/10",

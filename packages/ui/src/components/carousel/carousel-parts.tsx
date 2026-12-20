@@ -11,6 +11,7 @@ import type {
   CarouselCounterProps,
   CarouselDotsProps,
   CarouselItemProps,
+  CarouselLabels,
   CarouselNavButtonProps,
   CarouselOrientation,
 } from "./carousel.types.js";
@@ -25,6 +26,7 @@ export interface CarouselContextValue {
   currentIndex: number;
   count: number;
   loop: boolean;
+  labels: CarouselLabels;
   canPrev: boolean;
   canNext: boolean;
   trackRef: React.RefObject<HTMLDivElement | null>;
@@ -128,12 +130,12 @@ export const CarouselPrevious = ({
   onClick,
   ...props
 }: CarouselNavButtonProps) => {
-  const { orientation, canPrev, prev } = useCarouselContext();
+  const { orientation, canPrev, prev, labels } = useCarouselContext();
   return (
     <button
       type="button"
       data-slot="carousel-previous"
-      aria-label="上一张"
+      aria-label={labels.previous}
       disabled={!canPrev || props.disabled}
       onClick={(event) => {
         onClick?.(event);
@@ -158,12 +160,12 @@ export const CarouselNext = ({
   onClick,
   ...props
 }: CarouselNavButtonProps) => {
-  const { orientation, canNext, next } = useCarouselContext();
+  const { orientation, canNext, next, labels } = useCarouselContext();
   return (
     <button
       type="button"
       data-slot="carousel-next"
-      aria-label="下一张"
+      aria-label={labels.next}
       disabled={!canNext || props.disabled}
       onClick={(event) => {
         onClick?.(event);
@@ -183,7 +185,7 @@ export const CarouselNext = ({
 };
 
 export const CarouselDots = ({ className, ...props }: CarouselDotsProps) => {
-  const { count, currentIndex, goTo } = useCarouselContext();
+  const { count, currentIndex, goTo, labels } = useCarouselContext();
   if (count <= 1) return null;
   return (
     <div
@@ -195,7 +197,8 @@ export const CarouselDots = ({ className, ...props }: CarouselDotsProps) => {
         <button
           key={idx}
           type="button"
-          aria-label={`切换到第 ${idx + 1} 张`}
+          data-slot="carousel-dot"
+          aria-label={labels.goTo(idx + 1, count)}
           aria-current={idx === currentIndex ? "true" : undefined}
           onClick={() => goTo(idx)}
           className={carouselDotVariants({ active: idx === currentIndex })}

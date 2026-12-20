@@ -1,106 +1,121 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- 决策表使用 CSS Grid 与容器查询排布，保留 WAI-ARIA table 语义 */
 /**
- * DecisionTable 的视图编排：把检查状态、规则交互、明细浮层与页脚组合起来。
+ * DecisionTable 的视图编排：把数据适配、状态视图、检查状态、规则交互、明细浮层与页脚组合起来。
  */
 import { cn } from "@matt-ui/utils";
-import { useCallback, useId, useMemo, useRef, type CSSProperties } from "react";
-import { HIT_POLICY_LABELS, TableHead } from "./decision-table.cells.js";
-import { evaluateRules, type RuleEvaluation } from "./decision-table.dmn.js";
+import { useCallback, useId, useMemo, useRef } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
+import { TableHead } from "./decision-table.cells.js";
+import { evaluateRules } from "./decision-table.dmn.js";
 import { DecisionFooter } from "./decision-table.footer.js";
 import { DecisionHeader, RequestBar } from "./decision-table.head.js";
 import { useRuleInteraction } from "./decision-table.interaction.js";
+import {
+  buildDecisionGrid,
+  liveInputIndex,
+  mergeDecisionLabels,
+  normalizeTableData,
+  resolvePolicy,
+} from "./decision-table.model.js";
 import { RuleDetailCard, RuleRow } from "./decision-table.rows.js";
 import {
   useDecisionCheck,
   useDetailPosition,
   useHorizontalOverflow,
-  type CheckSnapshot,
 } from "./decision-table.state.js";
 import type {
-  DecisionHitPolicy,
-  DecisionInput,
-  DecisionOutput,
+  DecisionTableBaseProps,
+  DecisionTableData,
   DecisionTableProps,
 } from "./decision-table.types.js";
 import {
   decisionTableStyle,
   decisionTableVariants,
-  dmnEmpty,
-  dmnEmptyHint,
-  dmnEmptyTitle,
   dmnFrame,
   dmnTable,
 } from "./decision-table.variants.js";
 
-function assignRef(ref: DecisionTableProps["ref"], node: HTMLElement | null): void {
+function assignRef(ref: DecisionTableBaseProps["ref"], node: HTMLElement | null): void {
   if (typeof ref === "function") ref(node);
   else if (ref) ref.current = node;
 }
 
-function resolvePolicy(policy: DecisionHitPolicy | undefined): DecisionHitPolicy {
-  if (policy && Object.hasOwn(HIT_POLICY_LABELS, policy)) return policy;
-  return "F";
+function nativeSectionProps<TSource>(props: DecisionTableProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    className: _className,
+    ref: _ref,
+    "aria-label": _ariaLabel,
+    name: _name,
+    hitPolicy: _hitPolicy,
+    agent: _agent,
+    version: _version,
+    openRule: _openRule,
+    defaultOpenRule: _defaultOpenRule,
+    onOpenRuleChange: _onOpenRuleChange,
+    onPick: _onPick,
+    onDecide: _onDecide,
+    pace: _pace,
+    formatValue: _formatValue,
+    labels: _labels,
+    ...rest
+  } = props;
+  return rest;
 }
 
-function trackWeight(width: number | undefined): number {
-  if (width === undefined) return 1;
-  return Number.isFinite(width) && width > 0 ? Math.max(0.25, width) : 1;
-}
-
-function buildGrid(
-  inputs: readonly DecisionInput[],
-  outputs: readonly DecisionOutput[],
-): CSSProperties {
-  const inputTracks = inputs.map((input) => `minmax(84px, ${trackWeight(input.width)}fr)`);
-  const outputTracks = outputs.map((output) => `minmax(96px, ${trackWeight(output.width)}fr)`);
-  const compact = ["34px", ...inputTracks, ...outputTracks];
-  const full = [...compact, "minmax(140px, 1.25fr)"];
-  const compactMin = 34 + inputs.length * 84 + outputs.length * 96;
-  const style = {
-    "--dt-cols": full.join(" "),
-    "--dt-cols-compact": compact.join(" "),
-    "--dt-min-full": `${compactMin + 140}px`,
-    "--dt-min-compact": `${compactMin}px`,
+function useTableModel<TSource>(props: DecisionTableProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const labels = useMemo(() => mergeDecisionLabels(props.labels), [props.labels]);
+  const model = useMemo(() => normalizeTableData(adapted), [adapted]);
+  const status = resolveDataStatus(props.status, adapted === undefined || model.rules.length === 0);
+  const policy = resolvePolicy(props.hitPolicy ?? model.hitPolicy);
+  const evaluations = useMemo(
+    () => evaluateRules(model.inputs, model.rules, model.request, props.formatValue),
+    [model.inputs, model.rules, model.request, props.formatValue],
+  );
+  const gridStyle = useMemo(
+    () => buildDecisionGrid(model.inputs, model.outputs),
+    [model.inputs, model.outputs],
+  );
+  return {
+    ...model,
+    labels,
+    status,
+    policy,
+    evaluations,
+    gridStyle,
+    label: props.name || labels.title,
+    agent: props.agent ?? model.agent,
+    version: props.version ?? model.version,
   };
-  return style as CSSProperties;
 }
 
-function liveInputIndex(
-  snapshot: CheckSnapshot,
-  evaluations: readonly RuleEvaluation[],
-): number | null {
-  if (snapshot.phase !== "checking") return null;
-  const index = snapshot.active ?? 0;
-  const evaluation = evaluations[index];
-  if (!evaluation || snapshot.rows[index] !== "now") return null;
-  const revealed = snapshot.revealed[index] ?? 0;
-  const stopAt = evaluation.matched
-    ? evaluation.cells.length
-    : Math.max(0, evaluation.firstFail + 1);
-  return revealed < stopAt ? revealed : null;
-}
-
-function useTableController(props: DecisionTableProps) {
+function useTableController<TSource>(props: DecisionTableProps<TSource>) {
   const uid = useId();
   const rootRef = useRef<HTMLElement | null>(null);
-  const policy = resolvePolicy(props.hitPolicy);
-  const evaluations = useMemo(
-    () => evaluateRules(props.inputs, props.rules, props.request),
-    [props.inputs, props.rules, props.request],
-  );
+  const model = useTableModel(props);
   const snapshot = useDecisionCheck({
-    request: props.request,
-    evaluations,
-    hitPolicy: policy,
+    request: model.status === "success" ? model.request : undefined,
+    evaluations: model.evaluations,
+    hitPolicy: model.policy,
     pace: props.pace ?? 420,
     onDecide: props.onDecide,
   });
-  const interaction = useRuleInteraction(rootRef, props.rules.length);
+  const interaction = useRuleInteraction({
+    rootRef,
+    count: model.rules.length,
+    openRule: props.openRule,
+    defaultOpenRule: props.defaultOpenRule,
+    onOpenRuleChange: props.onOpenRuleChange,
+  });
   const position = useDetailPosition(rootRef, interaction.activeOpen);
-  const gridStyle = useMemo(
-    () => buildGrid(props.inputs, props.outputs),
-    [props.inputs, props.outputs],
-  );
   const bindRoot = useCallback(
     (node: HTMLElement | null) => {
       rootRef.current = node;
@@ -109,18 +124,13 @@ function useTableController(props: DecisionTableProps) {
     [props.ref],
   );
   const openEvaluation =
-    interaction.activeOpen === null ? null : evaluations[interaction.activeOpen];
+    interaction.activeOpen === null ? null : model.evaluations[interaction.activeOpen];
   return {
-    inputs: props.inputs,
-    outputs: props.outputs,
-    label: props.name || "Decision table",
-    policy,
-    evaluations,
+    ...model,
     snapshot,
     interaction,
     position,
-    gridStyle,
-    liveInput: liveInputIndex(snapshot, evaluations),
+    liveInput: liveInputIndex(snapshot, model.evaluations),
     bindRoot,
     detailId: `${uid}-detail`,
     openEvaluation,
@@ -129,153 +139,136 @@ function useTableController(props: DecisionTableProps) {
 
 type TableController = ReturnType<typeof useTableController>;
 
-function DecisionTop({
+function RuleFrame({ controller }: { controller: TableController }) {
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const overflow = useHorizontalOverflow(frameRef);
+  const { evaluations, gridStyle, policy, snapshot, interaction, labels } = controller;
+  return (
+    <div
+      ref={frameRef}
+      data-slot="decision-frame"
+      className={dmnFrame}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏横向滚动的表格需要可键盘聚焦
+      tabIndex={overflow ? 0 : undefined}
+    >
+      <div
+        role="table"
+        aria-label={controller.label}
+        data-grid-table=""
+        className={dmnTable}
+        style={gridStyle}
+      >
+        <TableHead
+          inputs={controller.inputs}
+          outputs={controller.outputs}
+          hitPolicy={policy}
+          labels={labels}
+        />
+        {evaluations.map((evaluation, index) => (
+          <RuleRow
+            key={evaluation.rule.id || index}
+            index={index}
+            evaluation={evaluation}
+            outputs={controller.outputs}
+            state={snapshot.rows[index] ?? "wait"}
+            revealed={snapshot.revealed[index] ?? 0}
+            tabbable={index === interaction.safeTabStop}
+            open={interaction.activeOpen === index}
+            detailId={interaction.activeOpen === index ? controller.detailId : undefined}
+            labels={labels}
+            onActivate={interaction.activate}
+            onFocus={interaction.focusRow}
+            onKeyDown={interaction.handleKeyDown}
+            registerRow={interaction.registerRow}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DecisionBody({
   props,
   controller,
 }: {
-  props: DecisionTableProps;
+  props: DecisionTableBaseProps;
   controller: TableController;
 }) {
+  const { snapshot, labels, request, history, openEvaluation, interaction, detailId, position } =
+    controller;
   return (
     <>
-      <DecisionHeader
-        name={props.name}
-        version={props.version}
-        ruleCount={props.rules.length}
-        hitPolicy={controller.policy}
-        agent={props.agent}
-      />
-      {props.request && (
+      {request && (
         <RequestBar
-          request={props.request}
-          inputs={props.inputs}
+          request={request}
+          inputs={controller.inputs}
           liveInput={controller.liveInput}
+          labels={labels}
+          formatValue={props.formatValue}
+        />
+      )}
+      <RuleFrame controller={controller} />
+      <DecisionFooter
+        phase={snapshot.phase}
+        active={snapshot.active}
+        rows={snapshot.rows}
+        total={controller.rules.length}
+        evaluations={controller.evaluations}
+        outputs={controller.outputs}
+        history={history}
+        currentRequestId={request?.id}
+        labels={labels}
+        onPick={props.onPick}
+      />
+      {openEvaluation && interaction.activeOpen !== null && (
+        <RuleDetailCard
+          id={detailId}
+          index={interaction.activeOpen}
+          rule={openEvaluation.rule}
+          evaluation={openEvaluation}
+          position={position}
+          labels={labels}
         />
       )}
     </>
   );
 }
 
-function RuleFrame({ controller }: { controller: TableController }) {
-  const frameRef = useRef<HTMLDivElement | null>(null);
-  const overflow = useHorizontalOverflow(frameRef);
-  const { evaluations, gridStyle, policy, snapshot, interaction } = controller;
-  return (
-    <div
-      ref={frameRef}
-      className={dmnFrame}
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏横向滚动的表格需要可键盘聚焦
-      tabIndex={overflow ? 0 : undefined}
-    >
-      {evaluations.length === 0 ? (
-        <div className={dmnEmpty} data-empty-enter="">
-          <span className={dmnEmptyTitle}>No rules</span>
-          <span className={dmnEmptyHint}>Add a rule to decide this request.</span>
-        </div>
-      ) : (
-        <div
-          role="table"
-          aria-label={controller.label}
-          data-grid-table=""
-          className={dmnTable}
-          style={gridStyle}
-        >
-          <TableHead inputs={controller.inputs} outputs={controller.outputs} hitPolicy={policy} />
-          {evaluations.map((evaluation, index) => (
-            <RuleRow
-              key={evaluation.rule.id || index}
-              index={index}
-              evaluation={evaluation}
-              outputs={controller.outputs}
-              state={snapshot.rows[index] ?? "wait"}
-              revealed={snapshot.revealed[index] ?? 0}
-              tabbable={index === interaction.safeTabStop}
-              open={interaction.activeOpen === index}
-              detailId={interaction.activeOpen === index ? controller.detailId : undefined}
-              onActivate={interaction.activate}
-              onFocus={interaction.focusRow}
-              onKeyDown={interaction.handleKeyDown}
-              registerRow={interaction.registerRow}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function DecisionFoot({
-  props,
-  controller,
-}: {
-  props: DecisionTableProps;
-  controller: TableController;
-}) {
-  const { snapshot } = controller;
-  return (
-    <DecisionFooter
-      phase={snapshot.phase}
-      active={snapshot.active}
-      rows={snapshot.rows}
-      total={props.rules.length}
-      evaluations={controller.evaluations}
-      outputs={controller.outputs}
-      history={props.history}
-      currentRequestId={props.request?.id}
-      onPick={props.onPick}
-    />
-  );
-}
-
-function DetailSection({ controller }: { controller: TableController }) {
-  const { interaction, openEvaluation, detailId, position } = controller;
-  if (!openEvaluation || interaction.activeOpen === null) return null;
-  return (
-    <RuleDetailCard
-      id={detailId}
-      index={interaction.activeOpen}
-      rule={openEvaluation.rule}
-      evaluation={openEvaluation}
-      position={position}
-    />
-  );
-}
-
-export const DecisionTableView = (props: DecisionTableProps) => {
-  const {
-    className,
-    ref: _ref,
-    "aria-label": ariaLabel,
-    name: _name,
-    inputs: _inputs,
-    outputs: _outputs,
-    rules: _rules,
-    request: _request,
-    hitPolicy: _hitPolicy,
-    agent: _agent,
-    version: _version,
-    history: _history,
-    onPick: _onPick,
-    onDecide: _onDecide,
-    pace: _pace,
-    ...rest
-  } = props;
+export function DecisionTableView<TSource = DecisionTableData>(props: DecisionTableProps<TSource>) {
   const controller = useTableController(props);
-  const { bindRoot, snapshot } = controller;
+  const { bindRoot, snapshot, status, labels } = controller;
   return (
     <section
       ref={bindRoot}
       data-slot="decision-table"
+      data-status={status}
       data-state={snapshot.phase}
-      aria-label={ariaLabel ?? `Decision table ${props.name} ${controller.detailId}`}
-      className={cn(decisionTableVariants, className)}
-      {...rest}
+      aria-busy={status === "loading" || undefined}
+      aria-label={props["aria-label"] ?? `${controller.label} ${controller.detailId}`}
+      className={cn(decisionTableVariants, props.className)}
+      {...nativeSectionProps(props)}
     >
       <style>{decisionTableStyle}</style>
-      <DecisionTop props={props} controller={controller} />
-      <RuleFrame controller={controller} />
-      <DecisionFoot props={props} controller={controller} />
-      <DetailSection controller={controller} />
+      <DecisionHeader
+        name={props.name}
+        version={controller.version}
+        ruleCount={controller.rules.length}
+        hitPolicy={controller.policy}
+        agent={controller.agent}
+        labels={labels}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="m-4"
+      >
+        <DecisionBody props={props} controller={controller} />
+      </DataState>
     </section>
   );
-};
+}

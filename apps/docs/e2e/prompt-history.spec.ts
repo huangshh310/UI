@@ -20,7 +20,7 @@ test("Prompt History：Git 轨道分支编辑、旧分支切回与扩展对比�
   await editInput.press("Enter");
   await expect(card).toContainText("3 个版本");
 
-  const extCard = page.locator('[data-slot="prompt-history"]').last();
+  const extCard = page.locator('#extensions [data-slot="prompt-history"]');
   await extCard.getByRole("button", { name: "对比版本" }).click();
   await expect(extCard.getByRole("region", { name: "版本对比" })).toBeVisible();
   await extCard.getByRole("button", { name: "当前分支" }).click();

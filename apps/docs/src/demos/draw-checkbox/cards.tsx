@@ -33,7 +33,7 @@ const ADDONS = [
   },
 ];
 
-export const DrawCheckboxCards = () => {
+const DrawCheckboxCards = () => {
   const [selected, setSelected] = useState<string[]>(["ai", "cloud"]);
   const total = ADDONS.filter((item) => selected.includes(item.id)).reduce(
     (sum, item) => sum + item.price,
@@ -71,3 +71,5 @@ export const DrawCheckboxCards = () => {
     </div>
   );
 };
+
+export default DrawCheckboxCards;

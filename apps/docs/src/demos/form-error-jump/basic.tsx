@@ -3,4 +3,6 @@
  */
 import { FormErrorJump } from "@matt-ui/ui/catalog";
 
-export const FormErrorJumpBasic = () => <FormErrorJump fit />;
+const FormErrorJumpBasic = () => <FormErrorJump fit />;
+
+export default FormErrorJumpBasic;

@@ -1,7 +1,8 @@
 {
   "name": "parallel-attempts",
   "title": "Parallel Attempts",
-  "description": "多路并行尝试与评分优胜面板：同一任务并行运行多个模型或策略，实时展示进度条流光与费用统计，完成后自动高亮最优方案并支持人工切换采用。",
+  "description": "多路并行尝试与评分优胜面板：尝试数据由使用者提供并可经 adapter 转换，实时展示进度条流光与费用统计，完成后自动高亮最优方案并支持受控/非受控切换采用，具备加载/空/错误状态。",
   "categories": ["ai"],
-  "registryDependencies": ["utils"]
+  "registryDependencies": ["utils"],
+  "kind": "data"
 }

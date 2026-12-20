@@ -7,7 +7,7 @@ export default function PeekCardReleaseDemo() {
     <p className="m-0 text-sm text-muted-foreground">
       当前生产环境运行版本为{" "}
       <PeekCard
-        triggerLabel="v2.4.0-stable"
+        labels={{ trigger: "v2.4.0-stable" }}
         href="#release"
         title="@matt-ui/ui v2.4.0"
         badge="LATEST"

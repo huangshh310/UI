@@ -3,30 +3,49 @@
 import { cn } from "@matt-ui/utils";
 import { X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { createContext, useContext, useId, useState, type KeyboardEvent } from "react";
+import { createContext, useContext, useId, useMemo, useState, type KeyboardEvent } from "react";
+import {
+  DEFAULT_STEPPER_FIELD_LABELS,
+  DEFAULT_STEPPER_REVIEW_LABELS,
+  DEFAULT_STEPPER_TAGS_LABELS,
+  validateEmail,
+} from "./stepper-form.model.js";
 import type {
   StepperChoicesProps,
   StepperFieldProps,
   StepperInputProps,
   StepperReviewProps,
+  StepperTagsLabels,
   StepperTagsProps,
 } from "./stepper-form.types.js";
 import { sfInputShell } from "./stepper-form.variants.js";
 
 const FieldContext = createContext<{ id: string; invalid: boolean } | null>(null);
 
-export function StepperField({ name, label, hint, optional, error, children }: StepperFieldProps) {
+export function StepperField({
+  name,
+  label,
+  hint,
+  optional,
+  error,
+  children,
+  labels,
+}: StepperFieldProps) {
   const id = `sf-${name}-${useId()}`;
   const invalid = Boolean(error);
 
   return (
     <FieldContext.Provider value={{ id, invalid }}>
-      <div className="grid grid-cols-1 min-w-0 gap-1.5">
+      <div data-slot="stepper-field" className="grid grid-cols-1 min-w-0 gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor={id} className="text-xs font-medium text-foreground">
             {label}
           </label>
-          {optional && <span className="text-[11px] text-muted-foreground">选填</span>}
+          {optional && (
+            <span className="text-[11px] text-muted-foreground">
+              {labels?.optional ?? DEFAULT_STEPPER_FIELD_LABELS.optional}
+            </span>
+          )}
         </div>
         {children}
         {error ? (
@@ -45,7 +64,11 @@ export function StepperInput({ prefix, className, id, ...rest }: StepperInputPro
   const ctx = useContext(FieldContext);
   const inputId = id ?? ctx?.id;
   return (
-    <div data-invalid={ctx?.invalid ? "true" : "false"} className={sfInputShell}>
+    <div
+      data-slot="stepper-input"
+      data-invalid={ctx?.invalid ? "true" : "false"}
+      className={sfInputShell}
+    >
       {prefix && (
         <span className="shrink-0 select-none bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground border-r border-border/70">
           {prefix}
@@ -64,23 +87,20 @@ export function StepperInput({ prefix, className, id, ...rest }: StepperInputPro
   );
 }
 
-function defaultEmailValidate(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (trimmed.length > 120) return "邮箱地址过长";
-  const at = trimmed.indexOf("@");
-  const dot = at > 0 ? trimmed.indexOf(".", at + 2) : -1;
-  if (at <= 0 || dot <= at + 1 || dot >= trimmed.length - 1 || trimmed.includes(" ")) {
-    return "邮箱格式不正确";
-  }
-  return null;
+interface TagChipProps {
+  item: string;
+  removeLabel: string;
+  disabled?: boolean;
+  onRemove: () => void;
 }
 
-const TagChip = ({ item, onRemove }: { item: string; onRemove: () => void }) => (
+const TagChip = ({ item, removeLabel, disabled, onRemove }: TagChipProps) => (
   <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
     <span>{item}</span>
     <button
       type="button"
-      aria-label={`移除 ${item}`}
+      aria-label={removeLabel}
+      disabled={disabled}
       onClick={onRemove}
       className="inline-flex cursor-pointer border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground"
     >
@@ -90,10 +110,8 @@ const TagChip = ({ item, onRemove }: { item: string; onRemove: () => void }) => 
 );
 
 function useStepperTagsState(
-  value: string[],
-  onChange: (next: string[]) => void,
-  validate: (item: string) => string | null,
-  max: number,
+  { value, onChange, validate, max = 10 }: StepperTagsProps,
+  labels: StepperTagsLabels,
 ) {
   const [draft, setDraft] = useState("");
   const [tagError, setTagError] = useState<string | null>(null);
@@ -101,8 +119,8 @@ function useStepperTagsState(
   const commitItem = (raw: string) => {
     const clean = raw.trim();
     if (!clean) return;
-    if (value.length >= max) return setTagError(`最多添加 ${max} 项`);
-    const err = validate(clean);
+    if (value.length >= max) return setTagError(labels.maxReached(max));
+    const err = validate ? validate(clean) : validateEmail(clean, labels);
     if (err) return setTagError(err);
     if (!value.includes(clean)) onChange([...value, clean]);
     setDraft("");
@@ -121,19 +139,16 @@ function useStepperTagsState(
 }
 
 export function StepperTags(props: StepperTagsProps) {
-  const {
-    value,
-    onChange,
-    validate = defaultEmailValidate,
-    max = 10,
-    placeholder = "name@company.com",
-    ariaLabel = "添加邮箱标签",
-  } = props;
+  const { value, onChange, placeholder = "name@company.com", disabled } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_STEPPER_TAGS_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const ctx = useContext(FieldContext);
-  const s = useStepperTagsState(value, onChange, validate, max);
+  const s = useStepperTagsState(props, labels);
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-1">
+    <div data-slot="stepper-tags" className="grid grid-cols-1 min-w-0 gap-1">
       <div
         data-invalid={Boolean(s.tagError || ctx?.invalid)}
         className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background px-2 py-1.5 focus-within:border-(--ui-trail) focus-within:ring-2 focus-within:ring-(--ui-trail)/20"
@@ -142,6 +157,8 @@ export function StepperTags(props: StepperTagsProps) {
           <TagChip
             key={item}
             item={item}
+            removeLabel={labels.remove(item)}
+            disabled={disabled}
             onRemove={() => onChange(value.filter((v) => v !== item))}
           />
         ))}
@@ -149,7 +166,8 @@ export function StepperTags(props: StepperTagsProps) {
           id={ctx?.id}
           type="text"
           value={s.draft}
-          aria-label={ariaLabel}
+          aria-label={labels.input}
+          disabled={disabled}
           placeholder={value.length === 0 ? placeholder : ""}
           onChange={(e) => {
             s.setDraft(e.target.value);
@@ -232,6 +250,7 @@ export function StepperChoices({ value, onChange, options, label }: StepperChoic
   const reducedMotion = Boolean(useReducedMotion());
   return (
     <fieldset
+      data-slot="stepper-choices"
       aria-label={label}
       className="m-0 grid grid-cols-1 gap-2 border-0 p-0 @min-[28rem]/sf:grid-cols-3"
     >
@@ -249,9 +268,12 @@ export function StepperChoices({ value, onChange, options, label }: StepperChoic
   );
 }
 
-export function StepperReview({ rows, onEdit }: StepperReviewProps) {
+export function StepperReview({ rows, onEdit, labels }: StepperReviewProps) {
   return (
-    <dl className="m-0 divide-y divide-border/70 rounded-xl border border-border/80 bg-muted/25">
+    <dl
+      data-slot="stepper-review"
+      className="m-0 divide-y divide-border/70 rounded-xl border border-border/80 bg-muted/25"
+    >
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
           <div className="min-w-0">
@@ -266,7 +288,7 @@ export function StepperReview({ rows, onEdit }: StepperReviewProps) {
               onClick={() => onEdit(row.step!)}
               className="shrink-0 cursor-pointer border-0 bg-transparent text-xs font-medium text-foreground underline-offset-2 hover:underline"
             >
-              修改
+              {labels?.edit ?? DEFAULT_STEPPER_REVIEW_LABELS.edit}
             </button>
           )}
         </div>

@@ -1,7 +1,9 @@
 /**
- * ProgressTracker 的卡片、进度条与步骤状态样式。
+ * ProgressTracker 的卡片、进度条与步骤状态样式，以及默认文案。
  */
 import { cva } from "class-variance-authority";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { ProgressTrackerLabels } from "./progress-tracker.types.js";
 
 export const progressTrackerVariants = cva(
   "w-full rounded-2xl border border-solid border-border bg-card p-5 font-sans text-foreground shadow-sm dark:border-white/10",
@@ -22,3 +24,14 @@ export const progressTrackerBarVariants = cva(
     defaultVariants: { complete: false },
   },
 );
+
+/** 默认文案，可经 labels 覆盖 */
+export const DEFAULT_PROGRESS_TRACKER_LABELS: ProgressTrackerLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无步骤",
+  title: "上手进度",
+  allDone: "全部完成",
+  count: (done, total) => `${done}/${total}`,
+  progress: (title) => `${title}进度`,
+  progressValue: (done, total) => `${done} / ${total} 已完成`,
+};

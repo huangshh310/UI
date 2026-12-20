@@ -1,11 +1,19 @@
 /**
- * DragToConfirm 的样式映射表（不依赖 class-variance-authority）。
+ * DragToConfirm 的样式映射表与默认文案（不依赖 class-variance-authority）。
  */
 import type {
+  DragToConfirmLabels,
   DragToConfirmSize,
   DragToConfirmTone,
   DragToConfirmVariant,
 } from "./drag-to-confirm.types.js";
+
+export const DEFAULT_DRAG_TO_CONFIRM_LABELS: DragToConfirmLabels = {
+  slide: "滑动确认",
+  confirmed: "已确认",
+  loading: "处理中…",
+  handleAriaLabel: (slideLabel) => `${slideLabel}（按 Enter 确认）`,
+};
 
 export const TRACK_BASE_CLASSES =
   "relative flex max-w-full items-center overflow-hidden rounded-full border border-solid p-1 font-sans font-medium tracking-[-0.01em] select-none transition-colors duration-(--ui-duration-normal)";

@@ -205,4 +205,21 @@ describe("SpringSelect", () => {
     expect(onValueChange).toHaveBeenLastCalledWith([]);
     expect(trigger.textContent).toContain("选择多个节点");
   });
+
+  it("labels 覆盖清空按钮名称与空态文案", async () => {
+    const { rerender } = render(
+      <SpringSelect
+        label="部署区域"
+        options={OPTIONS}
+        defaultValue="tokyo"
+        clearable
+        labels={{ clear: "Clear region" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Clear region" })).toBeTruthy();
+
+    rerender(<SpringSelect label="空区域" options={[]} labels={{ empty: "No regions" }} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "空区域" }));
+    expect(await screen.findByText("No regions")).toBeTruthy();
+  });
 });

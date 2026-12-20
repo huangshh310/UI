@@ -3,4 +3,6 @@
  */
 import { CircularTextBadge } from "@matt-ui/ui/catalog";
 
-export const CircularTextBadgeBasic = () => <CircularTextBadge fit />;
+const CircularTextBadgeBasic = () => <CircularTextBadge fit />;
+
+export default CircularTextBadgeBasic;

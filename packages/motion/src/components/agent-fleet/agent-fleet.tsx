@@ -1,25 +1,49 @@
 "use client";
-import { cn } from "@matt-ui/utils";
-import { Sparkles } from "lucide-react";
-import { AnimatePresence, useReducedMotion } from "motion/react";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
-import { FleetContent, type FleetView } from "./agent-fleet.card.js";
-import { fleetOverview } from "./agent-fleet.model.js";
-import { FleetTree } from "./agent-fleet.tree.js";
-import type { AgentFleetProps } from "./agent-fleet.types.js";
-import { fleetCard } from "./agent-fleet.variants.js";
 
-function fleetDollars(value: number) {
-  return "$" + value.toFixed(2);
+import {
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
+import { cn } from "@matt-ui/utils";
+import { useEffect, useId, useMemo, useState } from "react";
+import type { FleetView } from "./agent-fleet.card.js";
+import {
+  DEFAULT_AGENT_FLEET_LABELS,
+  fleetOverview,
+  formatFleetValue,
+} from "./agent-fleet.model.js";
+import { FleetBody, FleetHeader } from "./agent-fleet.panel.js";
+import type { AgentFleetData, AgentFleetProps, FleetAgent } from "./agent-fleet.types.js";
+
+const EMPTY_AGENTS: readonly FleetAgent[] = [];
+
+function nativeArticleProps<TSource>(props: AgentFleetProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    onResolve: _onResolve,
+    onSelect: _onSelect,
+    now: _now,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
+
 function useFleetClock(now: number | undefined, ticking: boolean) {
   const [time, setTime] = useState(0);
   useEffect(() => {
@@ -31,220 +55,103 @@ function useFleetClock(now: number | undefined, ticking: boolean) {
   }, [now, ticking]);
   return now ?? time;
 }
-type FleetOverview = ReturnType<typeof fleetOverview>;
-function FleetHeader({
-  title,
-  count,
-  totals,
-  formatCost,
-}: {
-  title: string;
-  count: number;
-  totals: FleetOverview["totals"];
-  formatCost: (amount: number) => string;
-}) {
-  return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <span className="inline-flex items-center gap-2 text-[13px] leading-5 font-medium">
-        <Sparkles aria-hidden size={14} className="text-(--fleet-blue)" />
-        {title}
-      </span>
-      <output
-        aria-live="polite"
-        aria-atomic="true"
-        className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 tabular-nums text-muted-foreground"
-      >
-        <span>
-          {count} 个主智能体 / {totals.count} 个子智能体
-        </span>
-        <span>{totals.running} 个运行中</span>
-        {totals.waiting > 0 && <span>{totals.waiting} 个待确认</span>}
-        <span className="ml-1 font-medium text-foreground">{formatCost(totals.cost)}</span>
-      </output>
-    </div>
-  );
-}
-function useFleetLayout(count: number, depth: number) {
-  const list = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const element = list.current!;
-    if (typeof ResizeObserver === "undefined") return;
-    setWidth(element.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const fullWidth = 584 + (depth - 1) * 32;
-  const wide = width >= fullWidth;
-  const indent = wide ? 32 : Math.min(32, Math.max(0, (width - 165) / depth));
-  const mainHeight = Math.max(0, count * 104 - 8);
-  return { wide, indent, fullWidth, mainHeight, list };
-}
-function navigateFleet(event: KeyboardEvent<HTMLButtonElement>, index: number, count: number) {
-  let next: number;
-  switch (event.key) {
-    case "Home":
-      next = 0;
-      break;
-    case "End":
-      next = count - 1;
-      break;
-    case "ArrowUp":
-      next = (index + count - 1) % count;
-      break;
-    case "ArrowDown":
-      next = (index + 1) % count;
-      break;
-    default:
-      return;
-  }
-  event.preventDefault();
-  const leads =
-    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[data-fleet-main]");
-  leads?.[next]?.focus();
-}
-interface FleetPanelProps extends FleetOverview {
-  view: FleetView;
-  title: string;
-  selected: string | null;
-  toggle: (id: string) => void;
-}
-function FleetLeads({
-  branches,
-  view,
-  active,
-  wide,
-  treeId,
-  toggle,
-}: Pick<FleetPanelProps, "branches" | "view" | "toggle"> & {
-  active: number;
-  wide: boolean;
-  treeId: string;
-}) {
-  const [focused, setFocused] = useState<string | null>(null);
-  const tabStop =
-    branches.find(({ agent }) => agent.id === focused)?.agent.id ??
-    branches[active]?.agent.id ??
-    branches[0]?.agent.id;
-  return branches.map(({ agent, stats, cost }, index) => {
-    const expanded = index === active;
-    return (
-      <button
-        key={agent.id}
-        data-fleet-main=""
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={expanded && stats.count ? treeId : undefined}
-        tabIndex={agent.id === tabStop ? 0 : -1}
-        onFocus={() => setFocused(agent.id)}
-        onKeyDown={(event) => navigateFleet(event, index, branches.length)}
-        onClick={() => toggle(agent.id)}
-        style={{ order: index * 2, width: wide ? 288 : undefined }}
-        className={cn(
-          fleetCard,
-          "transition-[box-shadow,color,background-color] duration-(--ui-duration-slow)",
-          active !== -1 &&
-            !expanded &&
-            "bg-card/50 text-muted-foreground shadow-none ring-transparent hover:bg-card hover:text-card-foreground focus-visible:bg-card focus-visible:text-card-foreground",
-        )}
-      >
-        <FleetContent agent={agent} stats={stats} cost={cost} view={view} />
-      </button>
-    );
-  });
-}
-function FleetPanel({ branches, totals, title, selected, toggle, view }: FleetPanelProps) {
-  const treeId = useId();
-  const reduced = useReducedMotion() === true;
-  const layout = useFleetLayout(branches.length, totals.depth);
-  const { wide, indent, mainHeight, list, fullWidth } = layout;
-  const active = branches.findIndex(({ agent }) => agent.id === selected);
-  const branch = branches[active];
-  return (
-    <div className="mx-auto" style={{ maxWidth: fullWidth }}>
-      <FleetHeader
-        count={branches.length}
-        totals={totals}
-        formatCost={view.formatCost}
-        title={title}
-      />
-      <div
-        ref={list}
-        className="relative flex flex-col gap-2"
-        style={{
-          minHeight: wide ? Math.max(mainHeight, (branch?.stats.count ?? 0) * 106 - 10) : undefined,
-        }}
-      >
-        <FleetLeads
-          branches={branches}
-          active={active}
-          toggle={toggle}
-          wide={wide}
-          treeId={treeId}
-          view={view}
-        />
-        <AnimatePresence initial={false} mode="wait">
-          {branch && branch.stats.count > 0 && (
-            <FleetTree
-              key={branch.agent.id}
-              id={treeId}
-              agent={branch.agent}
-              index={active}
-              wide={wide}
-              indent={indent}
-              mainHeight={mainHeight}
-              view={view}
-              reduced={reduced}
-            />
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-}
-export function AgentFleet({
-  agents,
-  open,
-  defaultOpen = agents[0]?.id ?? null,
-  onOpenChange,
-  onSelect,
-  onResolve,
-  formatCost = fleetDollars,
-  now,
-  title = "智能体分组",
-  className,
-  ...props
-}: AgentFleetProps) {
-  const [current, setCurrent] = useState(defaultOpen);
-  const selected = open === undefined ? current : open;
-  const { branches, totals } = useMemo(() => fleetOverview(agents), [agents]);
-  const clock = useFleetClock(now, totals.running + totals.waiting > 0);
-  const view = { clock, formatCost, onResolve, onSelect };
+
+function useFleetOpen(
+  agents: readonly FleetAgent[],
+  open: string | null | undefined,
+  defaultOpen: string | null | undefined,
+  onOpenChange: ((id: string | null) => void) | undefined,
+) {
+  const [innerOpen, setInnerOpen] = useState<string | null | undefined>(defaultOpen);
+  const selected =
+    open !== undefined ? open : innerOpen === undefined ? (agents[0]?.id ?? null) : innerOpen;
   function toggle(id: string) {
     const next = selected === id ? null : id;
-    if (open === undefined) setCurrent(next);
+    if (open === undefined) setInnerOpen(next);
     onOpenChange?.(next);
   }
+  return { selected, toggle };
+}
+
+function useFleetState<TSource>(props: AgentFleetProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const agents = adapted ?? EMPTY_AGENTS;
+  const status: DataStatus = resolveDataStatus(
+    props.status,
+    adapted === undefined || adapted.length === 0,
+  );
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_FLEET_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { branches, totals } = useMemo(() => fleetOverview(agents), [agents]);
+  const { selected, toggle } = useFleetOpen(
+    agents,
+    props.open,
+    props.defaultOpen,
+    props.onOpenChange,
+  );
+  const clock = useFleetClock(
+    props.now,
+    status === "success" && totals.running + totals.waiting > 0,
+  );
+  const formatValue = props.formatValue ?? formatFleetValue;
+  const view: FleetView = {
+    clock,
+    formatValue,
+    labels,
+    onResolve: props.onResolve,
+    onSelect: props.onSelect,
+  };
+  return { status, labels, branches, totals, selected, toggle, view };
+}
+
+export function AgentFleet<TSource = AgentFleetData>(props: AgentFleetProps<TSource>) {
+  const { status, labels, branches, totals, selected, toggle, view } = useFleetState(props);
+  const titleId = useId();
+  const fullWidth = 584 + (totals.depth - 1) * 32;
+
   return (
-    <section
-      {...props}
+    <article
+      {...nativeArticleProps(props)}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="agent-fleet"
+      data-status={status}
       className={cn(
         "[--fleet-blue:oklch(from_var(--ui-info,var(--primary))_l_c_248)] mx-auto box-border w-full min-w-0 font-sans text-xs leading-4 text-foreground [&_*]:box-border",
-        className,
+        props.className,
       )}
     >
-      <FleetPanel
-        branches={branches}
-        totals={totals}
-        selected={selected}
-        toggle={toggle}
-        view={view}
-        title={title}
-      />
-    </section>
+      <div className="mx-auto" style={{ maxWidth: fullWidth }}>
+        <FleetHeader
+          titleId={titleId}
+          count={branches.length}
+          totals={totals}
+          formatValue={view.formatValue}
+          labels={labels}
+          title={props.title ?? labels.title}
+          showSummary={status === "success"}
+        />
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
+          skeletonRows={4}
+        >
+          <FleetBody
+            branches={branches}
+            totals={totals}
+            selected={selected}
+            toggle={toggle}
+            view={view}
+          />
+        </DataState>
+      </div>
+    </article>
   );
 }

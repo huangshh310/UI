@@ -17,14 +17,16 @@ import {
   type TriggerMenuDataItem,
 } from "@ui-sdk/react/trigger-menu";
 import { FileCode2, Hash, Terminal } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ChangeEvent } from "react";
 import { useFieldAdapter } from "./trigger-menu-1-adapter.js";
 import type {
   TriggerMenuItemOption,
+  TriggerMenuLabels,
   TriggerMenuProps,
   TriggerMenuSource,
 } from "./trigger-menu.types.js";
 import {
+  DEFAULT_TRIGGER_MENU_LABELS,
   TRIGGER_EMPTY_CLASS,
   TRIGGER_GROUP_HEADER_CLASS,
   TRIGGER_ITEM_CLASS,
@@ -95,26 +97,44 @@ const SuggestionRowContent = ({
   </>
 );
 
-const BuiltinTriggerField = ({ p, multiline }: { p: TriggerMenuProps; multiline: boolean }) => {
+const BuiltinTriggerField = ({
+  p,
+  multiline,
+  labels,
+}: {
+  p: TriggerMenuProps;
+  multiline: boolean;
+  labels: TriggerMenuLabels;
+}) => {
+  const errorId = useId();
   const sharedProps = {
     "data-slot": "trigger-menu-input",
-    "aria-label": p.ariaLabel ?? "触发式输入框",
-    placeholder: p.placeholder ?? "键入 @ 引用文件或 / 调用指令…",
+    "aria-label": p.ariaLabel ?? labels.input,
+    "aria-invalid": p.error ? true : undefined,
+    "aria-describedby": p.error ? errorId : undefined,
+    placeholder: p.placeholder ?? labels.placeholder,
     disabled: p.disabled,
+    readOnly: p.readOnly,
+    required: p.required,
     ...(p.value !== undefined ? { value: p.value } : { defaultValue: p.defaultValue }),
     className: triggerFieldVariants({ multiline }),
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      p.onValueChange?.(e.currentTarget.value),
   };
-
-  if (!multiline) {
-    return (
-      <input
-        type="text"
-        {...sharedProps}
-        onChange={(e) => p.onValueChange?.(e.currentTarget.value)}
-      />
-    );
-  }
-  return <textarea {...sharedProps} onChange={(e) => p.onValueChange?.(e.currentTarget.value)} />;
+  return (
+    <>
+      {multiline ? <textarea {...sharedProps} /> : <input type="text" {...sharedProps} />}
+      {p.error && (
+        <p
+          id={errorId}
+          data-slot="trigger-menu-error"
+          className="m-0 mt-1.5 px-1 font-sans text-xs text-destructive"
+        >
+          {p.error}
+        </p>
+      )}
+    </>
+  );
 };
 
 const renderSuggestionList = (
@@ -145,7 +165,7 @@ const TriggerPopupBody = ({
   itemLookup,
 }: {
   side?: "top" | "bottom";
-  emptyText?: string;
+  emptyText: string;
   groupLookup: Map<string, string | undefined>;
   itemLookup: Map<string, TriggerMenuItemOption>;
 }) => {
@@ -153,7 +173,7 @@ const TriggerPopupBody = ({
   return (
     <TriggerMenuContent side={side ?? "bottom"} sideOffset={6} className={TRIGGER_POPUP_CLASS}>
       <TriggerMenuEmpty className={TRIGGER_EMPTY_CLASS}>
-        {(state) => (state.empty && !state.loading ? (emptyText ?? "没有匹配项") : null)}
+        {(state) => (state.empty && !state.loading ? emptyText : null)}
       </TriggerMenuEmpty>
       <TriggerMenuList className={TRIGGER_LIST_CLASS}>
         {(state) => {
@@ -180,6 +200,10 @@ const TriggerPopupBody = ({
 
 export const TriggerMenu = (props: TriggerMenuProps) => {
   const multiline = props.multiline ?? true;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TRIGGER_MENU_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const { hostRef, editor } = useFieldAdapter(props.children ?? multiline);
   const defs = useMemo(() => toTriggerDefinitions(props.triggers), [props.triggers]);
   const itemLookup = useMemo(() => buildItemLookup(props.triggers), [props.triggers]);
@@ -189,7 +213,11 @@ export const TriggerMenu = (props: TriggerMenuProps) => {
   );
 
   return (
-    <div data-slot="trigger-menu" className={cn("relative w-full", props.className)}>
+    <div
+      data-slot="trigger-menu"
+      className={cn("relative w-full", props.className)}
+      style={props.style}
+    >
       <SdkTriggerMenu
         triggers={defs}
         editor={editor}
@@ -201,14 +229,16 @@ export const TriggerMenu = (props: TriggerMenuProps) => {
         }}
       >
         <div ref={hostRef} className="w-full">
-          {props.children ?? <BuiltinTriggerField p={props} multiline={multiline} />}
+          {props.children ?? (
+            <BuiltinTriggerField p={props} multiline={multiline} labels={labels} />
+          )}
         </div>
         <div className="sr-only">
           <TriggerMenuStatus />
         </div>
         <TriggerPopupBody
           side={props.side}
-          emptyText={props.emptyText}
+          emptyText={labels.empty}
           groupLookup={groupLookup}
           itemLookup={itemLookup}
         />

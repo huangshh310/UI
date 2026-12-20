@@ -2,18 +2,24 @@ import { cn } from "@matt-ui/utils";
 import { MessageText, StreamDetail } from "./collaboration-stream.details.js";
 import { StreamFileIcon, StreamMark, streamAgentName } from "./collaboration-stream.mark.js";
 import type {
-  CollaborationStreamProps,
+  CollaborationStreamBaseProps,
+  CollaborationStreamLabels,
+  StreamAgent,
   StreamAttachment,
   StreamMessage,
 } from "./collaboration-stream.types.js";
-import { streamButton, streamBubble, streamTray } from "./collaboration-stream.variants.js";
+import { streamBubble, streamButton, streamTray } from "./collaboration-stream.variants.js";
 
-export interface StreamEvents extends Pick<CollaborationStreamProps, "agents" | "logos"> {
+export interface StreamEvents extends Pick<CollaborationStreamBaseProps, "logos"> {
+  agents: readonly StreamAgent[];
+  labels: CollaborationStreamLabels;
+  formatDate: (value: Date | string | number) => string;
   pick: (id: string | null) => void;
   jump: (id: string) => void;
   reply?: (message: StreamMessage) => void;
   preview: (message: StreamMessage, file: StreamAttachment) => void;
 }
+
 interface MessageProps {
   index: number;
   events: StreamEvents;
@@ -23,48 +29,52 @@ interface MessageProps {
   selected: boolean;
   dimmed: boolean;
 }
+
 function MessageHeader({ message, events, current }: MessageProps) {
-  const sender = streamAgentName(events.agents, message.from);
+  const { labels, formatDate } = events;
+  const sender = streamAgentName(events.agents, message.from, labels);
   const question = message.to === "you" && message.kind === "question";
+  const formattedAt = message.at !== undefined ? formatDate(message.at) : undefined;
   return (
     <div className="order-first flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
       <span className="truncate font-medium">{sender}</span>
       {message.kind === "handoff" && (
         <span className="rounded-sm bg-foreground/[.05] px-1.5 text-[11px] leading-[18px] text-muted-foreground">
-          交接
+          {labels.handoffBadge}
         </span>
       )}
       {question && (
         <span className="rounded-sm bg-warning/10 px-1.5 text-[11px] leading-[18px] text-warning">
-          待你回复
+          {labels.awaitingReplyBadge}
         </span>
       )}
       {question && events.reply && !message.typing && (
         <button
           type="button"
           tabIndex={current ? 0 : -1}
-          aria-label={`回复${sender}`}
+          aria-label={labels.replyToSenderAria(sender)}
           className={cn(
             streamButton,
             "rounded-sm px-1.5 text-[11px] leading-[18px] text-muted-foreground hover:bg-foreground/[.06]",
           )}
           onClick={() => events.reply?.(message)}
         >
-          回复
+          {labels.replyButton}
         </button>
       )}
-      {message.at && (
+      {formattedAt && (
         <span className="ml-auto pl-3 text-[12px] leading-4 text-muted-foreground tabular-nums">
-          {message.at}
+          {formattedAt}
         </span>
       )}
     </div>
   );
 }
+
 function MessageTarget({ message, events, quoted, current }: MessageProps) {
-  const { agents } = events;
-  const recipient = streamAgentName(agents, message.to);
-  const author = quoted && streamAgentName(agents, quoted.from);
+  const { agents, labels } = events;
+  const recipient = streamAgentName(agents, message.to, labels);
+  const author = quoted && streamAgentName(agents, quoted.from, labels);
   const tray = cn(
     streamTray,
     "order-first",
@@ -74,7 +84,7 @@ function MessageTarget({ message, events, quoted, current }: MessageProps) {
     <span className="flex max-w-full items-center gap-1.5 font-medium">
       {(!quoted || quoted.from === message.to) && (
         <>
-          <span className="font-normal">发给</span>
+          <span className="font-normal">{labels.sentToPrefix}</span>
           {message.to !== "all" && <StreamMark agents={agents} id={message.to} size={10} />}
           <bdi className="truncate">{recipient}</bdi>
         </>
@@ -95,12 +105,13 @@ function MessageTarget({ message, events, quoted, current }: MessageProps) {
       className={cn(streamButton, tray, "hover:bg-foreground/[.075]")}
       onClick={() => events.jump(quoted.id)}
     >
-      <span className="sr-only">查看原消息</span>
+      <span className="sr-only">{labels.viewOriginalMessage}</span>
       {address}
       <span className="block max-w-full truncate text-[12px] leading-[17px]">{quoted.text}</span>
     </button>
   );
 }
+
 function MessageFiles({ message, events, current }: MessageProps) {
   if (!message.attachments?.length) return null;
   return (
@@ -110,7 +121,7 @@ function MessageFiles({ message, events, current }: MessageProps) {
           key={i}
           type="button"
           tabIndex={current ? 0 : -1}
-          aria-label={`打开 ${item.label}`}
+          aria-label={events.labels.openAttachmentAria(item.label)}
           title={item.label}
           className={cn(
             streamButton,
@@ -128,12 +139,15 @@ function MessageFiles({ message, events, current }: MessageProps) {
     </div>
   );
 }
+
 function StreamToggle({ props, label }: { props: MessageProps; label: string }) {
   const { message, current, selected, events } = props;
+  const { labels, formatDate } = events;
+  const formattedAt = message.at !== undefined ? formatDate(message.at) : undefined;
   return (
     <button
       type="button"
-      aria-label={[label, message.at, message.typing ? "正在输入" : message.text]
+      aria-label={[label, formattedAt, message.typing ? labels.typingAria : message.text]
         .filter(Boolean)
         .join("，")}
       tabIndex={current ? 0 : -1}
@@ -156,7 +170,7 @@ function StreamToggle({ props, label }: { props: MessageProps; label: string }) 
           )}
         >
           {message.typing ? (
-            <span data-slot="stream-typing">正在输入…</span>
+            <span data-slot="stream-typing">{labels.typingIndicator}</span>
           ) : (
             <MessageText text={message.text} logos={events.logos} />
           )}
@@ -165,6 +179,7 @@ function StreamToggle({ props, label }: { props: MessageProps; label: string }) 
     </button>
   );
 }
+
 function MessageBody(props: MessageProps & { label: string }) {
   const { message, events, selected } = props;
   const own = message.from === "you";
@@ -205,12 +220,13 @@ function MessageBody(props: MessageProps & { label: string }) {
     </>
   );
 }
+
 export function StreamRow(props: MessageProps) {
   const { message, events, dimmed, selected } = props;
   const spawn = message.kind === "spawn";
-  const from = streamAgentName(events.agents, message.from);
-  const to = streamAgentName(events.agents, message.to);
-  const label = `${from}${spawn ? " 启动了 " : " 发给 "}${to}`;
+  const from = streamAgentName(events.agents, message.from, events.labels);
+  const to = streamAgentName(events.agents, message.to, events.labels);
+  const label = spawn ? events.labels.spawnedText(from, to) : events.labels.sentToText(from, to);
   return (
     <article
       data-index={props.index}

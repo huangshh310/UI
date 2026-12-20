@@ -3,4 +3,6 @@
  */
 import { FunnelConversion } from "@matt-ui/ui/catalog";
 
-export const FunnelConversionBasic = () => <FunnelConversion fit />;
+const FunnelConversionBasic = () => <FunnelConversion fit />;
+
+export default FunnelConversionBasic;

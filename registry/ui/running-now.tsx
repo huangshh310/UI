@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, ChevronRight, ClipboardList, Pause, Play } from "lucide-react";
 import {
@@ -9,6 +19,7 @@ import {
   type RefObject,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -82,41 +93,72 @@ export type RunningNowSurface = "clean" | "classic";
 
 export type RunningNowAlign = "start" | "end";
 
+/** 单条后台任务：组件数据模型的列表条目 */
 export interface RunningTask {
   id: string;
   title: string;
+  /** 当前步骤说明 */
   step: string;
+  /** 已完成步骤数 */
   done: number;
+  /** 总步骤数 */
   total: number;
   state: RunningTaskState;
 }
 
-export interface RunningNowLabels {
-  heading?: string;
-  running?: string;
-  needsYou?: string;
-  paused?: string;
-  done?: string;
-  idle?: string;
-  open?: string;
-  openAll?: string;
-  pauseAction?: string;
-  resumeAction?: string;
+/** 组件内部生成的全部文案，继承数据状态文案 */
+export interface RunningNowLabels extends DataStateLabels {
+  heading: string;
+  running: string;
+  needsYou: string;
+  paused: string;
+  done: string;
+  /** 没有运行中、待处理或暂停任务时触发器显示的文案 */
+  idle: string;
+  open: string;
+  openAll: string;
+  pauseAction: string;
+  resumeAction: string;
 }
 
-export interface RunningNowProps extends Omit<ComponentProps<"div">, "children" | "onPause"> {
-  tasks: readonly RunningTask[];
+export interface RunningNowBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onPause">, DataStatusProps {
+  /** 受控的浮层展开状态 */
   open?: boolean;
+  /** 非受控的初始展开状态 */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** 提供时运行中任务渲染暂停按钮 */
   onPause?: (id: string) => void;
+  /** 提供时已暂停任务渲染继续按钮 */
   onResume?: (id: string) => void;
+  /** 提供时任务行可点击打开，待处理任务渲染打开按钮 */
   onOpen?: (id: string) => void;
+  /** 提供时浮层底部渲染查看全部按钮 */
   onOpenAll?: () => void;
   align?: RunningNowAlign;
   surface?: RunningNowSurface;
-  labels?: RunningNowLabels;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<RunningNowLabels>;
 }
+
+export type RunningNowProps<TSource = readonly RunningTask[]> = RunningNowBaseProps &
+  DataSourceProps<readonly RunningTask[], TSource>;
+export const DEFAULT_RUNNING_NOW_LABELS: RunningNowLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无后台任务",
+  error: "后台任务加载失败",
+  heading: "后台任务",
+  running: "运行中",
+  needsYou: "待处理",
+  paused: "已暂停",
+  done: "已完成",
+  idle: "无运行任务",
+  open: "打开",
+  openAll: "查看全部任务",
+  pauseAction: "暂停",
+  resumeAction: "继续",
+};
 interface TaskCounts {
   running: number;
   needsYou: number;
@@ -203,6 +245,8 @@ function TriggerSummary({ counts, labels }: { counts: TaskCounts; labels: Resolv
 
 interface PopoverProps {
   id: string;
+  status: DataStatus;
+  stateProps: Omit<DataStatusProps, "status">;
   headingId: string;
   align: "start" | "end";
   tasks: readonly RunningTask[];
@@ -220,25 +264,21 @@ function PopoverTaskList(
   const { tasks, labels, onPause, onResume, onOpen } = props;
   return (
     <ul
+      data-slot="running-now-list"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 列表容器支持键盘滚动浏览超长后台任务清单
       tabIndex={0}
       className={rnListFrame}
     >
-      {tasks.length === 0 ? (
-        <li className="px-3.5 py-6 text-center text-xs text-muted-foreground">{labels.idle}</li>
-      ) : (
-        tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            labels={labels}
-            onPause={onPause}
-            onResume={onResume}
-            onOpen={onOpen}
-            onSelect={(taskId) => onOpen?.(taskId)}
-          />
-        ))
-      )}
+      {tasks.map((task) => (
+        <TaskRow
+          key={task.id}
+          task={task}
+          labels={labels}
+          onPause={onPause}
+          onResume={onResume}
+          onOpen={onOpen}
+        />
+      ))}
     </ul>
   );
 }
@@ -267,7 +307,7 @@ function useViewportShift(panelRef: RefObject<HTMLDialogElement | null>) {
 }
 
 function RunningNowPopover(props: PopoverProps) {
-  const { id, headingId, align, tasks, labels, panelRef, onOpenAll } = props;
+  const { id, headingId, align, tasks, labels, panelRef, onOpenAll, status, stateProps } = props;
   const alignCls = align === "start" ? "start-0 end-auto" : "end-0 start-auto";
   const shiftX = useViewportShift(panelRef);
 
@@ -276,27 +316,37 @@ function RunningNowPopover(props: PopoverProps) {
       id={id}
       ref={panelRef}
       open
+      data-slot="running-now-popover"
       aria-labelledby={headingId}
       style={shiftX !== 0 ? { transform: `translateX(${shiftX}px)` } : undefined}
       className={cn(rnPopover, alignCls)}
     >
-      <div className={rnHeader}>
+      <div data-slot="running-now-header" className={rnHeader}>
         <p id={headingId} className={rnHeading}>
           {labels.heading}
-          <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
-            {tasks.length}
-          </span>
+          {status === "success" && (
+            <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
+              {tasks.length}
+            </span>
+          )}
         </p>
       </div>
-      <PopoverTaskList
-        tasks={tasks}
-        labels={labels}
-        onPause={props.onPause}
-        onResume={props.onResume}
-        onOpen={props.onOpen}
-      />
+      <DataState status={status} labels={labels} skeletonRows={3} className="p-2" {...stateProps}>
+        <PopoverTaskList
+          tasks={tasks}
+          labels={labels}
+          onPause={props.onPause}
+          onResume={props.onResume}
+          onOpen={props.onOpen}
+        />
+      </DataState>
       {onOpenAll && (
-        <button type="button" onClick={onOpenAll} className={rnFooterBtn}>
+        <button
+          type="button"
+          data-slot="running-now-open-all"
+          onClick={onOpenAll}
+          className={rnFooterBtn}
+        >
           <span className="inline-flex items-center gap-2">
             <ClipboardList size={14} aria-hidden="true" className="text-muted-foreground" />
             <span>{labels.openAll}</span>
@@ -307,24 +357,7 @@ function RunningNowPopover(props: PopoverProps) {
     </dialog>
   );
 }
-type ResolvedLabels = Required<RunningNowLabels>;
-
-const DEFAULT_LABELS: ResolvedLabels = {
-  heading: "后台任务",
-  running: "运行中",
-  needsYou: "待处理",
-  paused: "已暂停",
-  done: "已完成",
-  idle: "无运行任务",
-  open: "打开",
-  openAll: "查看全部任务",
-  pauseAction: "暂停",
-  resumeAction: "继续",
-};
-
-function resolveLabels(labels?: RunningNowLabels): ResolvedLabels {
-  return labels ? { ...DEFAULT_LABELS, ...labels } : DEFAULT_LABELS;
-}
+type ResolvedLabels = RunningNowLabels;
 
 function resolveRingColor(task: RunningTask, ratio: number): string {
   if (task.state === "done") return "var(--ui-trail-strong)";
@@ -441,11 +474,35 @@ function TaskTrailing(props: TaskTrailingProps) {
   return <ToggleTrailing {...props} />;
 }
 
-interface TaskRowProps extends TaskTrailingProps {
-  onSelect: (id: string) => void;
+function TaskRowMain({ task, subtitle }: { task: RunningTask; subtitle: string }) {
+  return (
+    <>
+      <TaskProgressRing task={task} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span
+          dir="auto"
+          title={task.title}
+          className={cn(
+            "truncate text-[13px] leading-4 font-medium",
+            task.state === "done" ? "text-muted-foreground" : "text-card-foreground",
+          )}
+        >
+          {task.title}
+        </span>
+        <span
+          dir="auto"
+          title={subtitle}
+          className="truncate text-[11.5px] leading-4 text-muted-foreground"
+        >
+          {subtitle}
+        </span>
+      </span>
+    </>
+  );
 }
 
-function TaskRow({ task, labels, onPause, onResume, onOpen, onSelect }: TaskRowProps) {
+/** 任务行：提供 onOpen 时整行是可打开的按钮，否则为纯展示 */
+function TaskRow({ task, labels, onPause, onResume, onOpen }: TaskTrailingProps) {
   const subtitle =
     task.state === "done"
       ? labels.done
@@ -455,33 +512,20 @@ function TaskRow({ task, labels, onPause, onResume, onOpen, onSelect }: TaskRowP
 
   return (
     <li data-task-id={task.id} data-state={task.state} className={rnRow}>
-      <button
-        type="button"
-        data-rn-row="true"
-        onClick={() => onSelect(task.id)}
-        className={rnRowMain}
-      >
-        <TaskProgressRing task={task} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span
-            dir="auto"
-            title={task.title}
-            className={cn(
-              "truncate text-[13px] leading-4 font-medium",
-              task.state === "done" ? "text-muted-foreground" : "text-card-foreground",
-            )}
-          >
-            {task.title}
-          </span>
-          <span
-            dir="auto"
-            title={subtitle}
-            className="truncate text-[11.5px] leading-4 text-muted-foreground"
-          >
-            {subtitle}
-          </span>
-        </span>
-      </button>
+      {onOpen ? (
+        <button
+          type="button"
+          data-rn-row="true"
+          onClick={() => onOpen(task.id)}
+          className={rnRowMain}
+        >
+          <TaskRowMain task={task} subtitle={subtitle} />
+        </button>
+      ) : (
+        <div className={cn(rnRowMain, "cursor-default")}>
+          <TaskRowMain task={task} subtitle={subtitle} />
+        </div>
+      )}
       <TaskTrailing
         task={task}
         labels={labels}
@@ -581,9 +625,18 @@ function useMenuListeners(
   ]);
 }
 
-function stripRunningProps(raw: RunningNowProps) {
+const NO_TASKS: readonly RunningTask[] = [];
+
+function stripRunningProps<TSource>(raw: RunningNowProps<TSource>) {
   const {
-    tasks: _t,
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _rt,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     open: _o,
     defaultOpen: _do,
     onOpenChange: _oc,
@@ -605,7 +658,7 @@ interface TriggerButtonProps {
   isOpen: boolean;
   panelId: string;
   counts: ReturnType<typeof summarizeTasks>;
-  labels: ReturnType<typeof resolveLabels>;
+  labels: ResolvedLabels;
   onToggle: () => void;
   onArrow: (edge: "first" | "last") => void;
 }
@@ -649,7 +702,7 @@ function RunningNowTrigger({
 }
 
 function usePopoverState(
-  raw: RunningNowProps,
+  raw: RunningNowBaseProps,
   rootRef: RefObject<HTMLDivElement | null>,
   triggerRef: RefObject<HTMLButtonElement | null>,
   panelRef: RefObject<HTMLDialogElement | null>,
@@ -686,15 +739,33 @@ function usePopoverState(
   return { isOpen, setOpen, onArrow };
 }
 
-export function RunningNow(raw: RunningNowProps) {
+function pickStateProps(raw: RunningNowBaseProps) {
+  return {
+    error: raw.error,
+    onRetry: raw.onRetry,
+    loadingState: raw.loadingState,
+    emptyState: raw.emptyState,
+    errorState: raw.errorState,
+  };
+}
+
+function useRunningNowData<TSource>(raw: RunningNowProps<TSource>) {
+  const data = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, !data || data.length === 0);
+  const tasks = status === "success" ? (data ?? NO_TASKS) : NO_TASKS;
+  const labels = useMemo(() => ({ ...DEFAULT_RUNNING_NOW_LABELS, ...raw.labels }), [raw.labels]);
+  const counts = useMemo(() => summarizeTasks(tasks), [tasks]);
+  return { status, tasks, labels, counts };
+}
+
+export function RunningNow<TSource = readonly RunningTask[]>(raw: RunningNowProps<TSource>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
   const { isOpen, setOpen, onArrow } = usePopoverState(raw, rootRef, triggerRef, panelRef);
   const panelId = useId();
   const headingId = useId();
-  const labels = resolveLabels(raw.labels);
-  const counts = summarizeTasks(raw.tasks);
+  const { status, tasks, labels, counts } = useRunningNowData(raw);
 
   return (
     <div
@@ -702,11 +773,12 @@ export function RunningNow(raw: RunningNowProps) {
       ref={rootRef}
       data-slot="running-now"
       data-surface={raw.surface ?? "clean"}
+      data-status={status}
       data-open={isOpen ? "true" : "false"}
       className={cn(rnRoot, raw.className)}
     >
       <span className="sr-only" aria-live="polite">
-        {buildAnnouncement(counts, labels)}
+        {status === "loading" ? labels.loading : buildAnnouncement(counts, labels)}
       </span>
       <RunningNowTrigger
         buttonRef={triggerRef}
@@ -722,7 +794,9 @@ export function RunningNow(raw: RunningNowProps) {
           id={panelId}
           headingId={headingId}
           align={raw.align ?? "end"}
-          tasks={raw.tasks}
+          tasks={tasks}
+          status={status}
+          stateProps={pickStateProps(raw)}
           labels={labels}
           panelRef={panelRef}
           onPause={raw.onPause}

@@ -1,7 +1,22 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import type { QueueAnchor } from "./agent-queue.detail.js";
-import type { QueueSnapshot } from "./agent-queue.model.js";
-import type { AgentQueueProps, QueueJob } from "./agent-queue.types.js";
+import { buildQueueSnapshot, type QueueSnapshot } from "./agent-queue.model.js";
+import type {
+  AgentQueueBaseProps,
+  AgentQueueData,
+  AgentQueueLabels,
+  QueueJob,
+  QueueWorker,
+} from "./agent-queue.types.js";
+
+const EMPTY_JOBS: readonly QueueJob[] = [];
+const EMPTY_WORKERS: readonly QueueWorker[] = [];
 
 export function useQueueClock(controlledNow: number | undefined, hasWork: boolean): number {
   const [tick, setTick] = useState(() => controlledNow ?? Date.now());
@@ -26,22 +41,32 @@ export function measureQueueAnchor(root: HTMLElement | null, btn: HTMLElement): 
   return { x, y: above ? bb.top - rb.top - 8 : bb.bottom - rb.top + 8, above };
 }
 
-export function useQueueAnnouncements(snap: QueueSnapshot, jobs: readonly QueueJob[]): string {
+export function useQueueAnnouncements(
+  snap: QueueSnapshot,
+  jobs: readonly QueueJob[],
+  labels: AgentQueueLabels,
+): string {
   const [message, setMessage] = useState("");
   const prevRef = useRef({ limited: false, over: false, failed: snap.failedCount, retries: 0 });
   useEffect(() => {
     const prev = prevRef.current;
     const limited = snap.activeRateLimit !== null;
     const retries = jobs.filter((j) => j.status === "queued" && (j.attempt ?? 1) > 1).length;
-    if (limited && !prev.limited) setMessage("已触发服务限流，运行中任务暂停");
-    else if (!limited && prev.limited) setMessage("限流已结束，队列恢复执行");
+    if (limited && !prev.limited) setMessage(labels.announceRateLimited);
+    else if (!limited && prev.limited) setMessage(labels.announceRateLimitEnded);
     else if (snap.overBackpressure && !prev.over)
-      setMessage(`排队数已达背压阈值 ${snap.queued.length}`);
-    else if (snap.failedCount > prev.failed)
-      setMessage(`有任务执行失败，当前共 ${snap.failedCount} 项失败`);
-    else if (retries > prev.retries) setMessage("失败任务已重新入队等待重试");
+      setMessage(labels.announceBackpressure(snap.queued.length));
+    else if (snap.failedCount > prev.failed) setMessage(labels.announceFailed(snap.failedCount));
+    else if (retries > prev.retries) setMessage(labels.announceRequeued);
     prevRef.current = { limited, over: snap.overBackpressure, failed: snap.failedCount, retries };
-  }, [snap.activeRateLimit, snap.overBackpressure, snap.queued.length, snap.failedCount, jobs]);
+  }, [
+    snap.activeRateLimit,
+    snap.overBackpressure,
+    snap.queued.length,
+    snap.failedCount,
+    jobs,
+    labels,
+  ]);
   return message;
 }
 
@@ -54,7 +79,7 @@ function nextIndexForKey(key: string, idx: number, len: number): number {
 }
 
 export function useQueueNavigation(
-  props: AgentQueueProps,
+  props: Pick<AgentQueueBaseProps, "openId" | "defaultOpenId" | "onOpenChange">,
   navOrder: readonly QueueJob[],
   rootRef: React.RefObject<HTMLElement | null>,
 ) {
@@ -98,4 +123,45 @@ export function useQueueNavigation(
   };
 
   return { openId, activeId, anchor, triggerRef, registerBtn, setOpen, onSelect, onJobKeyDown };
+}
+
+export function usePausedState(
+  props: Pick<AgentQueueBaseProps, "paused" | "defaultPaused" | "onPausedChange">,
+) {
+  const [innerPaused, setInnerPaused] = useState(props.defaultPaused ?? false);
+  const paused = props.paused ?? innerPaused;
+  const toggle = props.onPausedChange
+    ? () => {
+        const next = !paused;
+        if (props.paused === undefined) setInnerPaused(next);
+        props.onPausedChange?.(next);
+      }
+    : undefined;
+  return { paused, toggle };
+}
+
+export function useQueueComputed(
+  data: AgentQueueData | undefined,
+  props: AgentQueueBaseProps,
+  paused: boolean,
+) {
+  const jobs = data?.jobs ?? EMPTY_JOBS;
+  const workers = data?.workers ?? EMPTY_WORKERS;
+  const windowMs = props.window ?? 120000;
+  const hasWork = jobs.some((j) => j.status === "queued" || j.status === "running");
+  const clock = useQueueClock(data?.now, hasWork && !paused);
+  const snap = useMemo(
+    () =>
+      buildQueueSnapshot(
+        jobs,
+        workers,
+        clock,
+        windowMs,
+        data?.rateLimits,
+        data?.totals,
+        props.backpressure,
+      ),
+    [jobs, workers, clock, windowMs, data?.rateLimits, data?.totals, props.backpressure],
+  );
+  return { workers, windowMs, clock, snap };
 }

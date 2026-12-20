@@ -3,4 +3,6 @@
  */
 import { WaffleChart } from "@matt-ui/ui/catalog";
 
-export const WaffleChartBasic = () => <WaffleChart fit />;
+const WaffleChartBasic = () => <WaffleChart fit />;
+
+export default WaffleChartBasic;

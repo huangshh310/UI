@@ -1,10 +1,6 @@
 /**
  * OTP Input 的文档数据。
  */
-import { OtpInputBasic } from "@/demos/otp-input/basic";
-import OtpInputPinDemo from "@/demos/otp-input/pin";
-import OtpInputStatesDemo from "@/demos/otp-input/states";
-import OtpInputVariantsDemo from "@/demos/otp-input/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const OTP_INPUT_DOC: ComponentDoc = {
@@ -14,17 +10,29 @@ export const OTP_INPUT_DOC: ComponentDoc = {
     "一次性验证码输入框，支持连体分组、柔灰填充与极简下划线四种风格、自动推进、整段粘贴与弹簧落位反馈。",
   category: "forms",
   registryName: "otp-input",
-  dependencies: ["@base-ui/react", "motion", "clsx", "tailwind-merge"],
-  usage: `import { OtpInput } from "@/components/ui/otp-input";
+  usage: `import { useState } from "react";
+import { OtpInput } from "@/components/ui/otp-input";
 
-export function Demo() {
+export function VerifyCode({ verify }: { verify: (code: string) => Promise<boolean> }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string>();
+
   return (
     <OtpInput
       label="验证码"
       variant="grouped"
       length={6}
       separatorAt={3}
-      onComplete={verify}
+      required
+      value={code}
+      onValueChange={(next) => {
+        setCode(next);
+        setError(undefined);
+      }}
+      onComplete={async (value) => {
+        if (!(await verify(value))) setError("验证码错误，请重新输入");
+      }}
+      error={error}
     />
   );
 }`,
@@ -35,14 +43,12 @@ export function Demo() {
       name: "6 位连体验证码输入",
       description: "自动过滤非数字字符、自动推进焦点并支持一次性粘贴完整安全码，填满后呈现成功态。",
       file: "otp-input/basic.tsx",
-      Demo: OtpInputBasic,
     },
     {
       slug: "variants",
       name: "四种视觉风格与尺寸",
       description: "展示 default、grouped 连体分组、filled 柔灰填充与 underline 下划线风格。",
       file: "otp-input/variants.tsx",
-      Demo: OtpInputVariantsDemo,
       directory: false,
     },
     {
@@ -50,7 +56,6 @@ export function Demo() {
       name: "4 位掩码 PIN 安全输入",
       description: "通过 length={4}、filled 风格与 mask 属性隐藏明文字符，适合支付与敏感操作校验。",
       file: "otp-input/pin.tsx",
-      Demo: OtpInputPinDemo,
       directory: false,
     },
     {
@@ -58,47 +63,148 @@ export function Demo() {
       name: "成功、错误与字母数字校验态",
       description: "展示 status 反馈、error 错误提示（aria-invalid）与字母数字混合模式。",
       file: "otp-input/states.tsx",
-      Demo: OtpInputStatesDemo,
       directory: false,
     },
   ],
   api: [
     {
-      name: "variant / size",
-      type: `"default" | "grouped" | "filled" | "underline" / "sm" | "md" | "lg"`,
-      defaultValue: `"default" / "md"`,
-      description: "槽位视觉形态（独立描边、紧凑连体分组、柔灰填充、极简下划线）与三档尺寸。",
+      name: "variant",
+      type: `"default" | "grouped" | "filled" | "underline"`,
+      defaultValue: `"default"`,
+      description: "槽位视觉形态：独立描边、紧凑连体分组、柔灰填充、极简下划线。",
     },
-    { name: "length", type: "number", defaultValue: "6", description: "验证码输入位数。" },
     {
-      name: "separatorAt / separator",
-      type: "number / ReactNode",
+      name: "size",
+      type: `"sm" | "md" | "lg"`,
+      defaultValue: `"md"`,
+      description: "槽位尺寸。",
+    },
+    {
+      name: "length",
+      type: "number",
+      defaultValue: "6",
+      description: "验证码输入位数。",
+    },
+    {
+      name: "separatorAt",
+      type: "number",
       defaultValue: "-",
-      description: "在第几位前插入分隔符（如 3）以及自定义分隔符节点。",
+      description: "在第几位前插入分隔符（如 6 位码传 3）。",
     },
     {
-      name: "status / invalid",
-      type: `"default" | "success" | "error" / boolean`,
-      defaultValue: `"default" / false`,
+      name: "separator",
+      type: "ReactNode",
+      defaultValue: "短横线",
+      description: "自定义分隔符节点。",
+    },
+    {
+      name: "status",
+      type: `"default" | "success" | "error"`,
+      defaultValue: `"default"`,
       description: "验证成功或失败的视觉状态反馈。",
     },
     {
-      name: "label / hint / error",
+      name: "invalid",
+      type: "boolean",
+      defaultValue: "false",
+      description: "强制进入错误态并设置 aria-invalid。",
+    },
+    {
+      name: "label",
+      type: "ReactNode",
+      defaultValue: "-",
+      description: "可见的组标签；省略时以 aria-label 或 labels.group 作为隐藏标签。",
+    },
+    {
+      name: "hint",
+      type: "ReactNode",
+      defaultValue: "-",
+      description: "下方辅助提示。",
+    },
+    {
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "-",
+      description: "错误提示；传入时进入错误态、设置 aria-invalid 并以 role=alert 播报。",
+    },
+    {
+      name: "validationType",
+      type: `"numeric" | "alpha" | "alphanumeric" | "none"`,
+      defaultValue: `"numeric"`,
+      description: "允许输入的字符类型。",
+    },
+    {
+      name: "mask",
+      type: "boolean",
+      defaultValue: "false",
+      description: "是否掩码显示输入字符。",
+    },
+    {
+      name: "value",
       type: "string",
       defaultValue: "-",
-      description: "标签、下方辅助提示与错误校验文案（传入 error 自动设置 aria-invalid）。",
+      description: "受控的验证码值。",
     },
     {
-      name: "validationType / mask",
-      type: `"numeric" | "alpha" | "alphanumeric" | "none" / boolean`,
-      defaultValue: `"numeric" / false`,
-      description: "允许输入的字符类型及是否掩码显示。",
-    },
-    {
-      name: "value / defaultValue / onComplete",
-      type: "string / (value: string) => void",
+      name: "defaultValue",
+      type: "string",
       defaultValue: `""`,
-      description: "受控或非受控验证码，以及全部位填满时的回调。",
+      description: "非受控的初始值。",
+    },
+    {
+      name: "name",
+      type: "string",
+      defaultValue: "-",
+      description: "原生表单字段名。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用全部槽位。",
+    },
+    {
+      name: "readOnly",
+      type: "boolean",
+      defaultValue: "false",
+      description: "只读，可聚焦但不可编辑。",
+    },
+    {
+      name: "required",
+      type: "boolean",
+      defaultValue: "false",
+      description: "原生表单必填校验。",
+    },
+    {
+      name: "labels",
+      type: "Partial<OtpInputLabels>",
+      defaultValue: "DEFAULT_OTP_INPUT_LABELS",
+      description:
+        "覆盖内部文案：group 为默认组名称，slot(position, length) 为第 2 位起各槽位的无障碍名称。",
+    },
+    {
+      name: "className",
+      type: "string",
+      defaultValue: "-",
+      description: "根节点类名。",
+    },
+    {
+      name: "style",
+      type: "CSSProperties",
+      defaultValue: "-",
+      description: "根节点内联样式。",
+    },
+    {
+      name: "onValueChange",
+      type: "(value: string) => void",
+      defaultValue: "-",
+      description: "任一位输入或删除后回调完整值。",
+    },
+    {
+      name: "onComplete",
+      type: "(value: string) => void",
+      defaultValue: "-",
+      description: "全部槽位填满时触发。",
     },
   ],
   accessibility: [

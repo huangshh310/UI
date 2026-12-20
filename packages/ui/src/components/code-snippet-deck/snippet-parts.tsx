@@ -6,7 +6,11 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { cn } from "@matt-ui/utils";
 import { WrapText } from "lucide-react";
-import type { CodeSnippetDeckVariant, Snippet } from "./code-snippet-deck.types.js";
+import type {
+  CodeSnippetDeckLabels,
+  CodeSnippetDeckVariant,
+  Snippet,
+} from "./code-snippet-deck.types.js";
 import {
   deckHeaderVariants,
   deckTabListVariants,
@@ -75,6 +79,7 @@ export interface DeckHeaderProps {
   title?: string;
   allowWrapToggle: boolean;
   wrapLines: boolean;
+  labels: CodeSnippetDeckLabels;
   onToggleWrap: () => void;
   onCopied: () => void;
 }
@@ -103,7 +108,7 @@ export const DeckHeader = (props: DeckHeaderProps) => {
         {props.allowWrapToggle && (
           <button
             type="button"
-            aria-label="切换自动换行"
+            aria-label={props.labels.wrapToggle}
             aria-pressed={props.wrapLines}
             onClick={props.onToggleWrap}
             className={wrapButtonClass(isTerminal, props.wrapLines)}
@@ -111,7 +116,12 @@ export const DeckHeader = (props: DeckHeaderProps) => {
             <WrapText aria-hidden="true" className="size-3.5" />
           </button>
         )}
-        <SnippetCopyButton text={props.code} variant={props.variant} onCopied={props.onCopied} />
+        <SnippetCopyButton
+          text={props.code}
+          variant={props.variant}
+          labels={props.labels}
+          onCopied={props.onCopied}
+        />
       </div>
     </div>
   );
@@ -180,6 +190,7 @@ export interface CodeStageProps {
   highlightParameters: boolean;
   wrapLines: boolean;
   focusedParam: string | null;
+  label: string;
 }
 
 export const CodeStage = (props: CodeStageProps) => {
@@ -193,7 +204,8 @@ export const CodeStage = (props: CodeStageProps) => {
       <pre
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        aria-label="Code"
+        aria-label={props.label}
+        data-slot="code-snippet-deck-code"
         className={cn(
           "m-0 min-w-0 flex-1 overflow-x-auto px-4 py-4 font-mono text-xs leading-6 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
           props.wrapLines ? "break-all whitespace-pre-wrap" : "whitespace-pre",

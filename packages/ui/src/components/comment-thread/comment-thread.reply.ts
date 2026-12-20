@@ -1,19 +1,17 @@
 "use client";
 
 /**
- * 回复提交：乐观追加用户消息，onReply 返回 Promise 时展示输入中状态，
- * 成功返回消息后追加智能体回复；失败保留输入区错误提示。
+ * 回复提交：把正文与引用交给 onReply，新消息由使用者追加到 data；
+ * onReply 返回 Promise 时展示输入中状态，拒绝或抛错时保留输入区错误提示。
  */
 import { useRef, useState } from "react";
-import type { Dispatch, SetStateAction } from "react";
 import type {
+  CommentThreadBaseProps,
   CommentThreadMessage,
-  CommentThreadProps,
   CommentThreadQuote,
-  CommentThreadReplyResult,
 } from "./comment-thread.types.js";
 
-const isPromise = (value: unknown): value is Promise<CommentThreadMessage | void> => {
+const isPromise = (value: unknown): value is Promise<void> => {
   if (typeof value !== "object" || value === null || !("then" in value)) return false;
   return typeof value.then === "function";
 };
@@ -33,122 +31,44 @@ export const quoteOf = (message: CommentThreadMessage): CommentThreadQuote => {
   };
 };
 
-interface PostReplyContext {
-  quote: CommentThreadQuote | null;
-  currentUser?: CommentThreadProps["currentUser"];
-  onReply?: CommentThreadProps["onReply"];
-  append: (message: CommentThreadMessage) => void;
-  setQuote: Dispatch<SetStateAction<CommentThreadQuote | null>>;
-  setNow: (time: number) => void;
-  setPending: (pending: boolean) => void;
-  setReplyError: (error: boolean) => void;
-  pendingRef: { current: boolean };
-  sequenceRef: { current: number };
-}
-
-const postUserMessage = (
-  body: string,
-  {
-    quote,
-    currentUser,
-    append,
-    setQuote,
-    setNow,
-    setReplyError,
-    pendingRef,
-    sequenceRef,
-  }: PostReplyContext,
-) => {
-  const text = body.trim();
-  if (!text || pendingRef.current) return null;
-  setReplyError(false);
-  append({
-    id: `local-${Date.now()}-${sequenceRef.current++}`,
-    author: currentUser ?? { name: "你", kind: "user" },
-    createdAt: Date.now(),
-    body: text,
-    quote: quote ?? undefined,
-  });
-  setQuote(null);
-  setNow(Date.now());
-  return { text, quoted: quote };
-};
-
-const settleReply = (
-  reply: CommentThreadMessage | void,
-  {
-    append,
-    setNow,
-    setPending,
-    pendingRef,
-  }: Pick<PostReplyContext, "append" | "setNow" | "setPending" | "pendingRef">,
-) => {
-  pendingRef.current = false;
-  setPending(false);
-  setNow(Date.now());
-  if (reply) append({ ...reply, createdAt: reply.createdAt ?? Date.now() });
-};
-
-const answerReply = (answer: CommentThreadReplyResult, context: PostReplyContext) => {
-  if (answer === undefined) return;
-  if (isPromise(answer)) {
-    context.pendingRef.current = true;
-    context.setPending(true);
-    void answer
-      .then((reply) => settleReply(reply, context))
-      .catch(() => context.setReplyError(true))
-      .finally(() => {
-        context.pendingRef.current = false;
-        context.setPending(false);
-      });
-    return;
-  }
-  context.append({ ...answer, createdAt: answer.createdAt ?? Date.now() });
-};
-
-const postReply = (body: string, context: PostReplyContext) => {
-  const posted = postUserMessage(body, context);
-  if (!posted) return false;
-  try {
-    answerReply(context.onReply?.(posted.text, posted.quoted), context);
-  } catch {
-    context.setReplyError(true);
-  }
-  return true;
-};
-
 export const useThreadReply = ({
-  append,
-  setNow,
-  currentUser,
   onReply,
-  quote,
-  setQuote,
+  onSent,
 }: {
-  append: (message: CommentThreadMessage) => void;
-  setNow: (time: number) => void;
-  currentUser?: CommentThreadProps["currentUser"];
-  onReply?: CommentThreadProps["onReply"];
-  quote: CommentThreadQuote | null;
-  setQuote: Dispatch<SetStateAction<CommentThreadQuote | null>>;
+  onReply?: CommentThreadBaseProps["onReply"];
+  /** 回复已交给使用者后调用：清空引用并刷新相对时间 */
+  onSent: () => void;
 }) => {
   const [pending, setPending] = useState(false);
   const [replyError, setReplyError] = useState(false);
   const pendingRef = useRef(false);
-  const sequenceRef = useRef(0);
-  const submit = (body: string) =>
-    postReply(body, {
-      quote,
-      currentUser,
-      onReply,
-      append,
-      setQuote,
-      setNow,
-      setPending,
-      setReplyError,
-      pendingRef,
-      sequenceRef,
-    });
+
+  const settle = (failed: boolean) => {
+    pendingRef.current = false;
+    setPending(false);
+    if (failed) setReplyError(true);
+  };
+
+  const submit = (body: string, quote: CommentThreadQuote | null) => {
+    const text = body.trim();
+    if (!onReply || !text || pendingRef.current) return false;
+    setReplyError(false);
+    try {
+      const answer = onReply(text, quote);
+      if (isPromise(answer)) {
+        pendingRef.current = true;
+        setPending(true);
+        answer.then(
+          () => settle(false),
+          () => settle(true),
+        );
+      }
+    } catch {
+      setReplyError(true);
+    }
+    onSent();
+    return true;
+  };
 
   return { pending, replyError, submit };
 };

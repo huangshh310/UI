@@ -3,4 +3,6 @@
  */
 import { CompassCalibration } from "@matt-ui/ui/catalog";
 
-export const CompassCalibrationBasic = () => <CompassCalibration fit />;
+const CompassCalibrationBasic = () => <CompassCalibration fit />;
+
+export default CompassCalibrationBasic;

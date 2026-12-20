@@ -3,9 +3,25 @@
 
 /** ModelFit：评估本机可用显存对多款本地开源模型在不同量化精度下的适配度。 */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Cpu, Laptop, Layers } from "lucide-react";
-import { animate, motion, useReducedMotion } from "motion/react";
+import {
+  animate,
+  motion,
+  type MotionValue,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "motion/react";
 import {
   type ComponentProps,
   type KeyboardEvent,
@@ -13,7 +29,6 @@ import {
   useEffect,
   useId,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
@@ -84,16 +99,192 @@ export interface FitMachine {
   icon?: ReactNode;
 }
 
-export interface ModelFitProps extends Omit<ComponentProps<"article">, "title"> {
-  models: FitModel[];
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface ModelFitData {
+  /** 评估所在的机器 */
   machine: FitMachine;
+  /** 待评估的模型 */
+  models: FitModel[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ModelFitLabels extends DataStateLabels {
+  /** 区域无障碍名称，无数据时也作为标题展示 */
+  title: string;
+  /** 量化切换组的无障碍名称 */
+  quantGroup: string;
+  /** 机器未提供 detail 时的内存说明，参数为已格式化的总内存 */
+  machineMemory: (total: string) => string;
+  /** 模型行的可用内存后缀，参数为已格式化的可用内存 */
+  ofFree: (free: string) => string;
+  /** 底部汇总：当前量化下可运行的模型数 */
+  summary: (quant: string, fitCount: number, total: number) => string;
+  /** 底部可用内存，参数为已格式化的可用内存 */
+  available: (free: string) => string;
+  /** 适配等级的读屏文案 */
+  tiers: Record<ModelFitTier, string>;
+}
+
+export interface ModelFitBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  /** 量化档位（UI 配置），默认 Q4 / Q5 / Q8 / F16 */
   quants?: FitQuant[];
+  /** 受控的当前量化 id */
   quant?: string;
+  /** 非受控的初始量化 id，默认第一档 */
   defaultQuant?: string;
+  /** 切换量化时调用 */
   onQuantChange?: (quant: string) => void;
   surface?: ModelFitSurface;
-  title?: string;
+  /** 覆盖内存数值（GB）格式化 */
+  formatValue?: (gb: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ModelFitLabels>;
 }
+
+export type ModelFitProps<TSource = ModelFitData> = ModelFitBaseProps &
+  DataSourceProps<ModelFitData, TSource>;
+function nextQuantIndex(key: string, index: number, total: number): number {
+  if (key === "ArrowRight") return (index + 1) % total;
+  if (key === "ArrowLeft") return (index - 1 + total) % total;
+  if (key === "Home") return 0;
+  if (key === "End") return total - 1;
+  return -1;
+}
+
+const QuantOptionButton = ({
+  item,
+  active,
+  layoutId,
+  reducedMotion,
+  onSelect,
+  onKeyDown,
+}: {
+  item: FitQuant;
+  active: boolean;
+  layoutId: string;
+  reducedMotion: boolean;
+  onSelect: () => void;
+  onKeyDown: (event: KeyboardEvent) => void;
+}) => {
+  const spring = reducedMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 520, damping: 36 };
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      data-active={active}
+      onClick={onSelect}
+      onKeyDown={onKeyDown}
+      className={mfitSwitchBtn}
+    >
+      {active && (
+        <motion.span
+          layoutId={reducedMotion ? undefined : layoutId}
+          transition={spring}
+          className="absolute inset-0 rounded-md bg-card shadow-2xs group-data-[surface=classic]/mfit:rounded-full"
+        />
+      )}
+      <span className="relative z-10">{item.label}</span>
+    </button>
+  );
+};
+
+const QuantSwitcher = ({
+  quants,
+  activeId,
+  onSelect,
+  layoutId,
+  view,
+}: {
+  quants: readonly FitQuant[];
+  activeId: string;
+  onSelect: (id: string) => void;
+  layoutId: string;
+  view: FitView;
+}) => {
+  const handleKeyDown = (event: KeyboardEvent, index: number) => {
+    const next = nextQuantIndex(event.key, index, quants.length);
+    if (next < 0) return;
+    event.preventDefault();
+    const target = quants[next];
+    if (target) onSelect(target.id);
+  };
+
+  return (
+    <fieldset
+      aria-label={view.labels.quantGroup}
+      data-slot="model-fit-quants"
+      className={`m-0 border-0 ${mfitSwitchWrap}`}
+    >
+      {quants.map((item, index) => (
+        <QuantOptionButton
+          key={item.id}
+          item={item}
+          active={item.id === activeId}
+          layoutId={layoutId}
+          reducedMotion={view.reducedMotion}
+          onSelect={() => onSelect(item.id)}
+          onKeyDown={(e) => handleKeyDown(e, index)}
+        />
+      ))}
+    </fieldset>
+  );
+};
+
+const FitMachineHeader = ({
+  machine,
+  quants,
+  activeId,
+  onSelect,
+  layoutId,
+  view,
+}: {
+  machine?: FitMachine | undefined;
+  quants: readonly FitQuant[];
+  activeId: string;
+  onSelect: (id: string) => void;
+  layoutId: string;
+  view: FitView;
+}) => (
+  <div data-slot="model-fit-header" className="flex flex-wrap items-center justify-between gap-2.5">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <div className={mfitIconBox} aria-hidden="true">
+        {machine?.icon ?? <Laptop className="size-4" />}
+      </div>
+      <div className="min-w-0">
+        <p className="truncate font-semibold text-foreground group-data-[surface=clean]/mfit:font-medium">
+          {machine?.name ?? view.labels.title}
+        </p>
+        {machine && (
+          <p className="truncate text-xs text-muted-foreground">
+            {machine.detail ?? view.labels.machineMemory(view.formatCapacity(machine.total))}
+          </p>
+        )}
+      </div>
+    </div>
+    <QuantSwitcher
+      quants={quants}
+      activeId={activeId}
+      onSelect={onSelect}
+      layoutId={layoutId}
+      view={view}
+    />
+  </div>
+);
+export const DEFAULT_MODEL_FIT_LABELS: ModelFitLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可评估的模型",
+  title: "模型显存适配",
+  quantGroup: "量化精度",
+  machineMemory: (total) => `${total} GB 内存`,
+  ofFree: (free) => ` / ${free} GB`,
+  summary: (quant, fitCount, total) => `${quant} 下 ${fitCount} / ${total} 款可运行`,
+  available: (free) => `${free} GB 可用`,
+  tiers: { fast: "流畅运行", well: "可良好运行", tight: "勉强运行", no: "内存不足" },
+};
+
 export const DEFAULT_FIT_QUANTS: FitQuant[] = [
   { id: "Q4", label: "Q4", bitsPerWeight: 4.5 },
   { id: "Q5", label: "Q5", bitsPerWeight: 5.5 },
@@ -154,6 +345,16 @@ export function evaluateFitModels(
   const fitCount = items.filter((item) => item.fits).length;
   return { items, fitCount };
 }
+/** 渲染所需的文案、格式化与动效偏好 */
+interface FitView {
+  labels: ModelFitLabels;
+  /** 模型内存占用格式化 */
+  formatSize: (gb: number) => string;
+  /** 机器内存容量格式化 */
+  formatCapacity: (gb: number) => string;
+  reducedMotion: boolean;
+}
+
 const SignalMeter = ({ bars, tier }: { bars: number; tier: ModelFitTier }) => {
   const heights = [4, 6, 8, 10];
   return (
@@ -172,119 +373,22 @@ const SignalMeter = ({ bars, tier }: { bars: number; tier: ModelFitTier }) => {
   );
 };
 
-function nextQuantIndex(key: string, index: number, total: number): number {
-  if (key === "ArrowRight") return (index + 1) % total;
-  if (key === "ArrowLeft") return (index - 1 + total) % total;
-  if (key === "Home") return 0;
-  if (key === "End") return total - 1;
-  return -1;
-}
-
-const QuantSwitcher = (props: {
-  quants: readonly FitQuant[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  layoutId: string;
-  reducedMotion: boolean;
-}) => {
-  const { quants, activeId, onSelect, layoutId, reducedMotion } = props;
-  const spring = reducedMotion
-    ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 520, damping: 36 };
-  const handleKeyDown = (event: KeyboardEvent, index: number) => {
-    const next = nextQuantIndex(event.key, index, quants.length);
-    if (next < 0) return;
-    event.preventDefault();
-    const target = quants[next];
-    if (target) onSelect(target.id);
-  };
-
-  return (
-    <fieldset aria-label="量化精度" className={`m-0 border-0 ${mfitSwitchWrap}`}>
-      {quants.map((item, index) => {
-        const active = item.id === activeId;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={active}
-            data-active={active}
-            onClick={() => onSelect(item.id)}
-            onKeyDown={(e) => handleKeyDown(e, index)}
-            className={mfitSwitchBtn}
-          >
-            {active && (
-              <motion.span
-                layoutId={reducedMotion ? undefined : layoutId}
-                transition={spring}
-                className="absolute inset-0 rounded-md bg-card shadow-2xs group-data-[surface=classic]/mfit:rounded-full"
-              />
-            )}
-            <span className="relative z-10">{item.label}</span>
-          </button>
-        );
-      })}
-    </fieldset>
-  );
-};
-
-const FitMachineHeader = ({
-  machine,
-  quants,
-  activeId,
-  onSelect,
-  layoutId,
-  reducedMotion,
-}: {
-  machine: FitMachine;
-  quants: readonly FitQuant[];
-  activeId: string;
-  onSelect: (id: string) => void;
-  layoutId: string;
-  reducedMotion: boolean;
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2.5">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className={mfitIconBox} aria-hidden="true">
-        {machine.icon ?? <Laptop className="size-4" />}
-      </div>
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-foreground group-data-[surface=clean]/mfit:font-medium">
-          {machine.name}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {machine.detail ?? `${machine.total} GB 内存`}
-        </p>
-      </div>
-    </div>
-    <QuantSwitcher
-      quants={quants}
-      activeId={activeId}
-      onSelect={onSelect}
-      layoutId={layoutId}
-      reducedMotion={reducedMotion}
-    />
-  </div>
-);
-
-function useTweenNumber(target: number, reducedMotion: boolean): number {
-  const [val, setVal] = useState(target);
-  const prevRef = useRef(target);
+/** 数值补间只驱动 MotionValue，不在每帧 setState */
+function useTweenText(
+  target: number,
+  reducedMotion: boolean,
+  format: (value: number) => string,
+): MotionValue<string> {
+  const value = useMotionValue(target);
   useEffect(() => {
-    const from = prevRef.current;
-    prevRef.current = target;
-    if (reducedMotion || Math.abs(target - from) < 1e-4) {
-      setVal(target);
+    if (reducedMotion) {
+      value.set(target);
       return;
     }
-    const ctrl = animate(from, target, {
-      duration: 0.45,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (latest) => setVal(latest),
-    });
+    const ctrl = animate(value, target, { duration: 0.45, ease: [0.22, 1, 0.36, 1] });
     return () => ctrl.stop();
-  }, [target, reducedMotion]);
-  return val;
+  }, [value, target, reducedMotion]);
+  return useTransform(value, format);
 }
 
 const FitProgressTrack = ({
@@ -330,13 +434,14 @@ const FitProgressTrack = ({
 const FitModelRow = ({
   item,
   freeGb,
-  reducedMotion,
+  view,
 }: {
   item: EvaluatedFitModel;
   freeGb: number;
-  reducedMotion: boolean;
+  view: FitView;
 }) => {
-  const shownGb = useTweenNumber(item.sizeGb, reducedMotion);
+  const { reducedMotion, labels } = view;
+  const shownGb = useTweenText(item.sizeGb, reducedMotion, view.formatSize);
   return (
     <div
       data-slot="model-fit-item"
@@ -352,10 +457,13 @@ const FitModelRow = ({
             {item.model.name}
           </span>
           <SignalMeter bars={item.bars} tier={item.tier} />
+          <span className="sr-only">{labels.tiers[item.tier]}</span>
         </div>
         <span className="shrink-0 text-xs tabular-nums">
-          <strong className="font-semibold text-foreground">{formatGbValue(shownGb)}</strong>
-          <span className="text-muted-foreground"> / {freeGb} GB</span>
+          <motion.strong className="font-semibold text-foreground">{shownGb}</motion.strong>
+          <span className="text-muted-foreground">
+            {labels.ofFree(view.formatCapacity(freeGb))}
+          </span>
         </span>
       </div>
       <FitProgressTrack item={item} reducedMotion={reducedMotion} />
@@ -368,95 +476,165 @@ const FitFooterBar = ({
   totalCount,
   quantLabel,
   freeGb,
+  view,
 }: {
   fitCount: number;
   totalCount: number;
   quantLabel: string;
   freeGb: number;
+  view: FitView;
 }) => (
   <div data-slot="model-fit-summary" className={mfitFooter}>
     <span className="inline-flex items-center gap-1.5 text-foreground">
       <Layers className="size-3.5 text-muted-foreground" aria-hidden="true" />
-      <span>
-        {quantLabel} 下 {fitCount} / {totalCount} 款可运行
-      </span>
+      <span>{view.labels.summary(quantLabel, fitCount, totalCount)}</span>
     </span>
     <span className="inline-flex items-center gap-1.5 tabular-nums">
       <Cpu className="size-3.5" aria-hidden="true" />
-      <span>{freeGb} GB 可用</span>
+      <span>{view.labels.available(view.formatCapacity(freeGb))}</span>
     </span>
   </div>
 );
-function stripModelFitProps(props: ModelFitProps) {
+const formatCapacityGb = (gb: number): string =>
+  Number.isInteger(gb) ? String(gb) : formatGbValue(gb);
+
+function stripModelFitProps<TSource>(props: ModelFitProps<TSource>) {
   const {
-    models: _m,
-    machine: _mc,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     quants: _q,
     quant: _qt,
     defaultQuant: _dq,
     onQuantChange: _oq,
     surface: _s,
-    title: _t,
+    formatValue: _fv,
+    labels: _lb,
     className: _c,
     ...rest
   } = props;
   return rest;
 }
 
-function useModelFitState(props: ModelFitProps) {
+function useFitView(props: Pick<ModelFitBaseProps, "labels" | "formatValue">): FitView {
+  const reducedMotion = Boolean(useReducedMotion());
+  const labels = useMemo(
+    () => ({
+      ...DEFAULT_MODEL_FIT_LABELS,
+      ...props.labels,
+      tiers: { ...DEFAULT_MODEL_FIT_LABELS.tiers, ...props.labels?.tiers },
+    }),
+    [props.labels],
+  );
+  return {
+    labels,
+    formatSize: props.formatValue ?? formatGbValue,
+    formatCapacity: props.formatValue ?? formatCapacityGb,
+    reducedMotion,
+  };
+}
+
+function useQuantState(
+  props: Pick<ModelFitBaseProps, "quants" | "quant" | "defaultQuant" | "onQuantChange">,
+) {
   const quants = props.quants ?? DEFAULT_FIT_QUANTS;
   const [innerQuant, setInnerQuant] = useState(props.defaultQuant ?? quants[0]?.id ?? "Q4");
   const activeId = props.quant ?? innerQuant;
   const activeQuant = quants.find((q) => q.id === activeId) ?? quants[0] ?? DEFAULT_FIT_QUANTS[0]!;
-  const { items, fitCount } = useMemo(
-    () => evaluateFitModels(props.models, props.machine, activeQuant),
-    [props.models, props.machine, activeQuant],
-  );
   const handleSelect = (nextId: string) => {
     if (props.quant === undefined) setInnerQuant(nextId);
     props.onQuantChange?.(nextId);
   };
-  return { quants, activeQuant, items, fitCount, handleSelect };
+  return { quants, activeQuant, handleSelect };
 }
 
-export function ModelFit(props: ModelFitProps) {
+function ModelFitDataRegion<TSource>({
+  props,
+  status,
+  settled,
+  view,
+}: {
+  props: ModelFitProps<TSource>;
+  status: ReturnType<typeof resolveDataStatus>;
+  settled: { data: ModelFitData; evaluated: ReturnType<typeof evaluateFitModels> } | null;
+  view: FitView;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+    >
+      {settled && (
+        <div
+          data-slot="model-fit-grid"
+          className="grid grid-cols-1 min-w-0 gap-x-5 gap-y-3.5 @min-[26rem]/mfit:grid-cols-2"
+        >
+          {settled.evaluated.items.map((item) => (
+            <FitModelRow
+              key={item.model.id}
+              item={item}
+              freeGb={settled.data.machine.free}
+              view={view}
+            />
+          ))}
+        </div>
+      )}
+    </DataState>
+  );
+}
+
+export function ModelFit<TSource = ModelFitData>(props: ModelFitProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.models.length === 0);
   const surface = props.surface ?? "clean";
-  const reducedMotion = Boolean(useReducedMotion());
   const layoutId = `mfit-pill-${useId()}`;
-  const state = useModelFitState(props);
+  const view = useFitView(props);
+  const { quants, activeQuant, handleSelect } = useQuantState(props);
+  const evaluated = useMemo(
+    () => (data ? evaluateFitModels(data.models, data.machine, activeQuant) : null),
+    [data, activeQuant],
+  );
+  const settled = status === "success" && data && evaluated ? { data, evaluated } : null;
 
   return (
     <article
-      aria-label={props.title ?? "模型显存适配"}
+      aria-label={view.labels.title}
+      aria-busy={status === "loading" || undefined}
       data-slot="model-fit"
       data-surface={surface}
+      data-status={status}
       className={cn(mfitRoot, props.className)}
       {...stripModelFitProps(props)}
     >
       <FitMachineHeader
-        machine={props.machine}
-        quants={state.quants}
-        activeId={state.activeQuant.id}
-        onSelect={state.handleSelect}
+        machine={data?.machine}
+        quants={quants}
+        activeId={activeQuant.id}
+        onSelect={handleSelect}
         layoutId={layoutId}
-        reducedMotion={reducedMotion}
+        view={view}
       />
-      <div className="grid grid-cols-1 min-w-0 gap-x-5 gap-y-3.5 @min-[26rem]/mfit:grid-cols-2">
-        {state.items.map((item) => (
-          <FitModelRow
-            key={item.model.id}
-            item={item}
-            freeGb={props.machine.free}
-            reducedMotion={reducedMotion}
-          />
-        ))}
-      </div>
-      <FitFooterBar
-        fitCount={state.fitCount}
-        totalCount={props.models.length}
-        quantLabel={state.activeQuant.label}
-        freeGb={props.machine.free}
-      />
+      <ModelFitDataRegion props={props} status={status} settled={settled} view={view} />
+      {settled && (
+        <FitFooterBar
+          fitCount={settled.evaluated.fitCount}
+          totalCount={settled.data.models.length}
+          quantLabel={activeQuant.label}
+          freeGb={settled.data.machine.free}
+          view={view}
+        />
+      )}
     </article>
   );
 }

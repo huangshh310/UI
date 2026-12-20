@@ -1,4 +1,16 @@
-import type { ForecastEvent, ForecastPoint } from "./token-forecast.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type { ForecastEvent, ForecastPoint, TokenForecastLabels } from "./token-forecast.types.js";
+
+export const DEFAULT_TOKEN_FORECAST_LABELS: TokenForecastLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "Token 趋势预测",
+  periodGroup: "统计周期",
+  used: "本周用量",
+  forecast: "年底预测",
+  likely: "大概率区间",
+  possible: "可能区间",
+  sinceEvent: (eventLabel) => `自${eventLabel}`,
+};
 
 export function defaultForecastFormat(n: number): string {
   const safe = Math.max(0, n);

@@ -1,4 +1,4 @@
-import type { StatSparklinePoint } from "@matt-ui/motion";
+import type { StatCardData, StatSparklinePoint } from "@matt-ui/motion";
 
 export interface UsageStatPreset {
   requests: number;
@@ -85,3 +85,30 @@ export const STAT_PRESETS: Record<"7d" | "30d", UsageStatPreset> = {
     costSeries: build30DaySeries(48, 0.9, 6.5, 1),
   },
 };
+
+export interface LatencyApiResponse {
+  metric: { p95Ms: number; weekOverWeekPct: number };
+  window: string;
+  samples: { day: string; p95Ms: number }[];
+}
+
+export const LATENCY_API_RESPONSE: LatencyApiResponse = {
+  metric: { p95Ms: 286, weekOverWeekPct: -11.4 },
+  window: "vs last 7 days",
+  samples: [
+    { day: "Mon", p95Ms: 340 },
+    { day: "Tue", p95Ms: 325 },
+    { day: "Wed", p95Ms: 312 },
+    { day: "Thu", p95Ms: 305 },
+    { day: "Fri", p95Ms: 298 },
+    { day: "Sat", p95Ms: 290 },
+    { day: "Sun", p95Ms: 286 },
+  ],
+};
+
+export const toStatCardData = (res: LatencyApiResponse): StatCardData => ({
+  value: res.metric.p95Ms,
+  change: res.metric.weekOverWeekPct,
+  changeLabel: res.window,
+  series: res.samples.map((row) => ({ label: row.day, value: row.p95Ms })),
+});

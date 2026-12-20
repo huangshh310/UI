@@ -3,29 +3,9 @@
 /**
  * 示例：多选题型——勾选能力清单，实时计数徽标反馈已选数量。
  */
+import { Questionnaire, type QuestionnaireAnswers } from "@matt-ui/ui";
 import { useState } from "react";
-import { Questionnaire, type QuestionItem, type QuestionnaireAnswers } from "@matt-ui/ui";
-
-const QUESTIONS: QuestionItem[] = [
-  {
-    name: "capabilities",
-    title: "为你的项目启用哪些能力？",
-    description: "可多选，之后可在项目设置中随时调整。",
-    type: "multi",
-    options: [
-      { value: "ci", label: "持续集成", hint: "每次推送自动构建与测试" },
-      { value: "deploy", label: "自动部署", hint: "主干合并后滚动发布到预发" },
-      { value: "monitor", label: "监控告警", hint: "错误率与延迟异常电话通知" },
-      { value: "review", label: "代码评审", hint: "合并前强制双人评审" },
-      { value: "docs", label: "文档站点", hint: "自动生成 API 文档并托管" },
-    ],
-  },
-  {
-    name: "owner",
-    title: "项目主要负责人",
-    type: "text",
-  },
-];
+import { MULTI_SELECT_QUESTIONS } from "./data";
 
 export default function QuestionnaireMultiSelectDemo() {
   const [answers, setAnswers] = useState<QuestionnaireAnswers>({});
@@ -41,7 +21,7 @@ export default function QuestionnaireMultiSelectDemo() {
         </span>
       </div>
       <Questionnaire
-        questions={QUESTIONS}
+        questions={MULTI_SELECT_QUESTIONS}
         answers={answers}
         onAnswersChange={setAnswers}
         onSubmit={(finalAnswers) => console.info("项目配置", finalAnswers)}

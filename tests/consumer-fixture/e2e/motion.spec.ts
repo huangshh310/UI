@@ -50,9 +50,9 @@ test("MagneticButton 在两个主题下取用各自的 --ui-primary，悬停产�
 
 test("MorphingButton 点击后依次进入处理中与成功状态，成功态使用信号色", async ({ page }) => {
   const scope = panel(page, "light");
-  await scope.getByRole("button", { name: "Save changes" }).click();
+  await scope.getByRole("button", { name: "提交" }).click();
 
-  const saved = scope.getByRole("button", { name: "Saved" });
+  const saved = scope.getByRole("button", { name: "已完成" });
   await expect(saved).toBeVisible();
   await expect
     .poll(() => computed(saved, "background-color"))
@@ -113,7 +113,9 @@ test("RerankList 无预检样式时保留双主题、行宽和键盘焦点", asy
     await root.getByRole("button", { name: "播放重排" }).focus();
     await page.keyboard.press("Tab");
     await expect(first).toBeFocused();
-    expect(await computed(first, "outline-color")).toBe(await resolveToken(scope, "--ui-ring"));
+    await expect
+      .poll(() => computed(first, "outline-color"))
+      .toBe(await resolveToken(scope, "--ui-ring"));
     expect(await computed(first, "outline-width")).toBe("2px");
     await page.keyboard.press("Enter");
     await expect(list.getByRole("article")).toContainText("原始记录");

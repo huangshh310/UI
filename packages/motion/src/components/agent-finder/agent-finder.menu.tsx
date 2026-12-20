@@ -2,22 +2,23 @@ import { ContextMenu } from "@base-ui/react/context-menu";
 import { cn } from "@matt-ui/utils";
 import { Copy, Eye, FolderOpen, Info, Pause, Play, RotateCw, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
+import { useFinderText } from "./agent-finder.context.js";
 import type { FinderEntry } from "./agent-finder.model.js";
 import type { FinderAction } from "./agent-finder.types.js";
 
-const commands = {
-  open: ["打开", FolderOpen],
-  info: ["显示简介", Info],
-  "quick-look": ["快速查看", Eye],
-  pause: ["暂停", Pause],
-  start: ["启动", Play],
-  restart: ["重新启动", RotateCw],
-  duplicate: ["制作副本", Copy],
-  "copy-id": ["复制智能体 ID", Copy],
-  retry: ["重试", RotateCw],
-  "copy-request": ["复制请求", Copy],
-  "copy-response": ["复制响应", Copy],
-  remove: ["移除", Trash2],
+const commandIcons = {
+  open: FolderOpen,
+  info: Info,
+  "quick-look": Eye,
+  pause: Pause,
+  start: Play,
+  restart: RotateCw,
+  duplicate: Copy,
+  "copy-id": Copy,
+  retry: RotateCw,
+  "copy-request": Copy,
+  "copy-response": Copy,
+  remove: Trash2,
 } as const;
 const agentCommands = (agent: FinderEntry["agent"], entries: FinderAction[]) => {
   if (agent.status === "running") entries.push("pause");
@@ -46,35 +47,39 @@ interface MenuProps {
   select: () => void;
   action: (id: FinderAction) => void;
 }
-export const EntryMenu = ({ children, entry, mutable, select, action }: MenuProps) => (
-  <ContextMenu.Root
-    onOpenChange={(open) => {
-      if (open) select();
-    }}
-  >
-    <ContextMenu.Trigger render={children} />
-    <ContextMenu.Portal>
-      <ContextMenu.Positioner className="z-(--ui-z-popover) outline-none">
-        <ContextMenu.Popup className="box-border w-48 max-w-[var(--available-width)] rounded-xl border border-solid border-border bg-popover p-1 font-sans text-xs text-popover-foreground shadow-lg outline-none">
-          {actionsFor(entry, mutable).map((id) => {
-            const [title, Icon] = commands[id];
-            return (
-              <ContextMenu.Item
-                key={id}
-                label={title}
-                className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 outline-none data-highlighted:bg-accent [@media(pointer:coarse)]:py-2.5",
-                  id === "remove" && "text-destructive",
-                )}
-                onClick={() => action(id)}
-              >
-                <Icon aria-hidden="true" className="size-3.5" />
-                {title}
-              </ContextMenu.Item>
-            );
-          })}
-        </ContextMenu.Popup>
-      </ContextMenu.Positioner>
-    </ContextMenu.Portal>
-  </ContextMenu.Root>
-);
+export const EntryMenu = ({ children, entry, mutable, select, action }: MenuProps) => {
+  const { labels } = useFinderText();
+  return (
+    <ContextMenu.Root
+      onOpenChange={(open) => {
+        if (open) select();
+      }}
+    >
+      <ContextMenu.Trigger render={children} />
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="z-(--ui-z-popover) outline-none">
+          <ContextMenu.Popup className="box-border w-48 max-w-[var(--available-width)] rounded-xl border border-solid border-border bg-popover p-1 font-sans text-xs text-popover-foreground shadow-lg outline-none">
+            {actionsFor(entry, mutable).map((id) => {
+              const title = labels.actions[id];
+              const Icon = commandIcons[id];
+              return (
+                <ContextMenu.Item
+                  key={id}
+                  label={title}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 outline-none data-highlighted:bg-accent [@media(pointer:coarse)]:py-2.5",
+                    id === "remove" && "text-destructive",
+                  )}
+                  onClick={() => action(id)}
+                >
+                  <Icon aria-hidden="true" className="size-3.5" />
+                  {title}
+                </ContextMenu.Item>
+              );
+            })}
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+};

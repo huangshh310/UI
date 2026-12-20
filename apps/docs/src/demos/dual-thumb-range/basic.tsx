@@ -3,4 +3,6 @@
  */
 import { DualThumbRange } from "@matt-ui/ui/catalog";
 
-export const DualThumbRangeBasic = () => <DualThumbRange fit />;
+const DualThumbRangeBasic = () => <DualThumbRange fit />;
+
+export default DualThumbRangeBasic;

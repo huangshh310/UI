@@ -9,6 +9,7 @@ import { DiffGridLines, DiffXTicks, DiffYAxis } from "./diff-timeline.axis.js";
 import type { PreparedTimeline } from "./diff-timeline.model.js";
 import { DiffTimelinePopover } from "./diff-timeline.popover.js";
 import type { TimelineInteraction } from "./diff-timeline.state.js";
+import type { DiffTimelineLabels } from "./diff-timeline.types.js";
 import { buildDiffChartGeometry, type DiffChartGeometry } from "./diff-timeline.utils.js";
 import { DIFF_TIMELINE_CHART, DIFF_TIMELINE_FOCUS_RING } from "./diff-timeline.variants.js";
 
@@ -173,19 +174,19 @@ const useChartGeometry = (timeline: PreparedTimeline): DiffChartGeometry =>
     [timeline],
   );
 
-const DiffPlotStage = ({
-  timeline,
-  live,
-  geometry,
-  gradientId,
-  interaction,
-}: {
+interface DiffPlotStageProps {
   timeline: PreparedTimeline;
   live: boolean;
   geometry: DiffChartGeometry;
   gradientId: string;
   interaction: TimelineInteraction;
-}) => {
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
+}
+
+const DiffPlotStage = (props: DiffPlotStageProps) => {
+  const { timeline, live, geometry, gradientId, interaction, labels } = props;
   const openEdit = interaction.openEdit;
   const guidePercent = openEdit ? Math.min(100, (openEdit.at / timeline.duration) * 100) : 0;
   return (
@@ -209,27 +210,34 @@ const DiffPlotStage = ({
       ) : null}
       <DiffBaselineMarks timeline={timeline} hoveredFile={interaction.hoveredFile} />
       <DiffEndpoints geometry={geometry} live={live} />
-      <DiffTimelinePopover edit={openEdit} duration={timeline.duration} />
+      <DiffTimelinePopover
+        edit={openEdit}
+        duration={timeline.duration}
+        labels={labels}
+        formatValue={props.formatValue}
+        formatDuration={props.formatDuration}
+      />
       {timeline.all.length === 0 ? (
         <p className="pointer-events-none absolute inset-0 m-0 grid place-items-center text-xs text-muted-foreground">
-          Waiting for changes
+          {labels.waitingForChanges}
         </p>
       ) : null}
     </div>
   );
 };
 
-const DiffTimelineChart = ({
-  timeline,
-  live,
-  agentName,
-  interaction,
-}: {
+interface DiffTimelineChartProps {
   timeline: PreparedTimeline;
   live: boolean;
   agentName: string;
   interaction: TimelineInteraction;
-}) => {
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
+}
+
+const DiffTimelineChart = (props: DiffTimelineChartProps) => {
+  const { timeline, live, agentName, interaction, labels } = props;
   const gradientId = `dt-${useId().replaceAll(":", "")}`;
   const geometry = useChartGeometry(timeline);
   const leaveChart = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -242,7 +250,7 @@ const DiffTimelineChart = ({
   };
   return (
     <div className="grid grid-cols-[40px_minmax(0,1fr)] pr-4 pt-[22px] pb-1.5">
-      <DiffYAxis timeline={timeline} />
+      <DiffYAxis timeline={timeline} formatValue={props.formatValue} />
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 图表分组是单一键盘与指针浏览控件，方向键逐条切换编辑 */}
       <div
         data-slot="diff-timeline-chart"
@@ -250,7 +258,7 @@ const DiffTimelineChart = ({
         role="group"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tab 聚焦图表后用方向键逐条浏览编辑
         tabIndex={0}
-        aria-label={`${agentName} – lines added and removed over time; use the arrow keys to step through the edits`}
+        aria-label={labels.chartAria(agentName)}
         className={cn("relative rounded-sm", DIFF_TIMELINE_FOCUS_RING)}
         onKeyDown={interaction.handleKeyDown}
         onPointerMove={interaction.handlePointer}
@@ -264,8 +272,11 @@ const DiffTimelineChart = ({
           geometry={geometry}
           gradientId={gradientId}
           interaction={interaction}
+          labels={labels}
+          formatValue={props.formatValue}
+          formatDuration={props.formatDuration}
         />
-        <DiffXTicks timeline={timeline} />
+        <DiffXTicks timeline={timeline} formatDuration={props.formatDuration} />
       </div>
     </div>
   );

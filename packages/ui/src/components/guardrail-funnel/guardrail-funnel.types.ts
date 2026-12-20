@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "../data-state/index.js";
 
 export type GuardrailTone =
   "neutral" | "success" | "rose" | "violet" | "orange" | "amber" | "danger";
@@ -47,12 +48,29 @@ export interface GuardrailRangeOption {
   label: string;
 }
 
-export interface GuardrailFunnelProps extends Omit<ComponentProps<"section">, "title"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface GuardrailFunnelData {
   stages: readonly GuardrailStage[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface GuardrailFunnelLabels extends DataStateLabels {
+  title: string;
+  live: string;
+  rangeGroup: string;
+  blocked: string;
+  changed: string;
+  resolved: string;
+  announceRange: (label: string) => string;
+  announceStage: (label: string) => string;
+  announceAction: (label: string) => string;
+}
+
+export interface GuardrailFunnelBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
   title?: ReactNode;
   agent?: string;
   live?: boolean;
-  liveLabel?: string;
   surface?: GuardrailSurface;
   ranges?: readonly GuardrailRangeOption[];
   range?: string;
@@ -62,6 +80,10 @@ export interface GuardrailFunnelProps extends Omit<ComponentProps<"section">, "t
   defaultStage?: string;
   onStageChange?: (stageId: string) => void;
   onAction?: (stageId: string, exampleId: string) => void;
-  resolvedLabel?: string;
   detailSlots?: number;
+  formatValue?: (value: number) => string;
+  labels?: Partial<GuardrailFunnelLabels>;
 }
+
+export type GuardrailFunnelProps<TSource = GuardrailFunnelData> = GuardrailFunnelBaseProps &
+  DataSourceProps<GuardrailFunnelData, TSource>;

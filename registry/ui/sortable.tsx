@@ -6,6 +6,15 @@
  * 支持 cards / divided 变体、compact / comfortable 密度、实时序号与键鼠双通道重排。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   createChange,
@@ -18,7 +27,7 @@ import {
 import { createParts } from "@ui-sdk/react/primitive";
 import { GripVertical } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useMemo, useState } from "react";
 
 export const SORTABLE_CONTAINER: Record<SortableVariant, string> = {
   cards: "m-0 flex list-none flex-col gap-2 p-0",
@@ -68,11 +77,27 @@ export interface SortableItem {
   actions?: ReactNode;
 }
 
-export interface SortableProps {
-  /** 待排序条目（顺序按 value 决定，未传 value 时使用本数组顺序） */
-  items: SortableItem[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface SortableLabels extends DataStateLabels {
+  /** 列表默认无障碍名称 */
+  list: string;
+  /** 列表的 aria-roledescription */
+  listRole: string;
+  /** 条目的 aria-roledescription */
+  itemRole: string;
+  /** 键盘操作提示（读屏） */
+  instructions: string;
+  /** 移动后的读屏播报 */
+  moved: (title: string, position: number) => string;
+  /** 无法定位移动项时的读屏播报 */
+  reordered: (count: number) => string;
+}
+
+export interface SortableBaseProps extends DataStatusProps {
   /** 受控条目 id 顺序 */
   value?: string[];
+  /** 非受控初始顺序；省略时使用 data 的数组顺序 */
+  defaultValue?: string[];
   /** 顺序提交回调 */
   onValueChange?: (nextIds: string[]) => void;
   /** 容器外观：独立卡片组或发丝分隔列表 */
@@ -83,11 +108,55 @@ export interface SortableProps {
   layout?: SortableLayout;
   /** 是否显示实时顺序编号（01 / 02 / ...） */
   showIndex?: boolean;
-  /** 列表无障碍名称 */
+  /** 列表无障碍名称，默认 labels.list */
   ariaLabel?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SortableLabels>;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
+
+export type SortableProps<TSource = SortableItem[]> = SortableBaseProps &
+  DataSourceProps<SortableItem[], TSource>;
+export const DEFAULT_SORTABLE_LABELS: SortableLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可排序条目",
+  list: "可重排列表",
+  listRole: "可重排列表",
+  itemRole: "可拖拽排序项",
+  instructions: "按空格键拿起条目，方向键移动位置，再次按空格放下，按 Escape 取消。",
+  moved: (title, position) => `已将「${title}」移动到第 ${position} 位`,
+  reordered: (count) => `列表顺序已更新，共 ${count} 项`,
+};
+
+const describeMove = (
+  prev: string[],
+  next: string[],
+  itemMap: Map<string, SortableItem>,
+  labels: SortableLabels,
+): string => {
+  for (let i = 0; i < next.length; i += 1) {
+    const movedId = next[i];
+    if (movedId !== undefined && movedId !== prev[i]) {
+      return labels.moved(itemMap.get(movedId)?.title ?? movedId, i + 1);
+    }
+  }
+  return labels.reordered(next.length);
+};
+
+/** 保留仍存在的条目顺序，并把新增条目追加到末尾 */
+const syncItemOrder = (
+  innerOrder: string[],
+  items: SortableItem[],
+  itemMap: Map<string, SortableItem>,
+) => {
+  const valid = innerOrder.filter((id) => itemMap.has(id));
+  const seen = new Set(valid);
+  const added = items.filter((item) => !seen.has(item.id)).map((item) => item.id);
+  return [...valid, ...added];
+};
 interface SortableOptions {
   value?: string[];
   defaultValue?: string[];
@@ -125,13 +194,12 @@ const sortablePrimitive = definePrimitive({
   slots: (slot) => ({
     root: slot({
       state: (state, part) => ({ order: part.api.reorder.order(state) }),
-      attrs: () => ({ role: "list", "aria-roledescription": "可重排列表" }),
+      attrs: () => ({ role: "list" }),
     }),
     item: slot<{ value: string }>({
       props: { value: "string" },
       attrs: (state, part) => ({
         role: "listitem",
-        "aria-roledescription": "可拖拽排序项",
         tabindex: part.api.roving.tabIndex(state, part),
         "data-grabbed": state.moving?.key === part.key ? "" : undefined,
       }),
@@ -160,25 +228,19 @@ interface SortableItemCardProps {
   density: SortableDensity;
   showIndex: boolean;
   helpId: string;
+  itemRole: string;
 }
 
-const SortableItemCard = ({
+const SortableItemContent = ({
   item,
   index,
-  variant,
-  density,
   showIndex,
-  helpId,
-}: SortableItemCardProps) => (
-  <SortableRow
-    value={item.id}
-    aria-describedby={helpId}
-    data-slot="reorder-item"
-    render={
-      <motion.li layout="position" transition={{ type: "spring", stiffness: 420, damping: 32 }} />
-    }
-    className={cn(SORTABLE_ROW_BASE, SORTABLE_ROW_VARIANT[variant], SORTABLE_ROW_DENSITY[density])}
-  >
+}: {
+  item: SortableItem;
+  index: number;
+  showIndex: boolean;
+}) => (
+  <>
     <span
       aria-hidden="true"
       className="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-(--ui-duration-fast) group-hover:text-foreground group-data-[grabbed]:text-signal"
@@ -210,6 +272,25 @@ const SortableItemCard = ({
         {item.badge}
       </span>
     )}
+  </>
+);
+
+const SortableItemCard = (p: SortableItemCardProps) => (
+  <SortableRow
+    value={p.item.id}
+    aria-roledescription={p.itemRole}
+    aria-describedby={p.helpId}
+    data-slot="reorder-item"
+    render={
+      <motion.li layout="position" transition={{ type: "spring", stiffness: 420, damping: 32 }} />
+    }
+    className={cn(
+      SORTABLE_ROW_BASE,
+      SORTABLE_ROW_VARIANT[p.variant],
+      SORTABLE_ROW_DENSITY[p.density],
+    )}
+  >
+    <SortableItemContent item={p.item} index={p.index} showIndex={p.showIndex} />
   </SortableRow>
 );
 
@@ -221,6 +302,7 @@ const renderItems = (
     density: SortableDensity;
     showIndex: boolean;
     helpId: string;
+    itemRole: string;
   },
 ) =>
   visibleOrder.map((id, idx) => {
@@ -228,39 +310,16 @@ const renderItems = (
     return item ? <SortableItemCard key={id} item={item} index={idx} {...opts} /> : null;
   });
 
-const describeMove = (
-  prev: string[],
-  next: string[],
-  itemMap: Map<string, SortableItem>,
-): string => {
-  for (let i = 0; i < next.length; i += 1) {
-    if (next[i] !== prev[i]) {
-      const movedId = next[i]!;
-      const title = itemMap.get(movedId)?.title ?? movedId;
-      return `已将「${title}」移动到第 ${i + 1} 位`;
-    }
-  }
-  return `列表顺序已更新，共 ${next.length} 项`;
-};
-
-const syncItemOrder = (
-  innerOrder: string[],
-  items: SortableItem[],
-  itemMap: Map<string, SortableItem>,
-) => {
-  const valid = innerOrder.filter((id) => itemMap.has(id));
-  const seen = new Set(valid);
-  const added = items.filter((item) => !seen.has(item.id)).map((item) => item.id);
-  return [...valid, ...added];
-};
-
-/** 维护条目顺序的受控/非受控合并、items 增删同步与无障碍播报文案 */
+/** 维护条目顺序的受控/非受控合并、data 增删同步与无障碍播报文案 */
 function useSortableOrder(
   items: SortableItem[],
-  value: string[] | undefined,
-  onValueChange: SortableProps["onValueChange"],
+  props: Pick<SortableBaseProps, "value" | "defaultValue" | "onValueChange">,
+  labels: SortableLabels,
 ) {
-  const [innerOrder, setInnerOrder] = useState<string[]>(() => items.map((item) => item.id));
+  const { value, onValueChange } = props;
+  const [innerOrder, setInnerOrder] = useState<string[]>(
+    () => props.defaultValue ?? items.map((item) => item.id),
+  );
   const [announcement, setAnnouncement] = useState("");
   const itemMap = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const syncedInner = useMemo(
@@ -271,32 +330,76 @@ function useSortableOrder(
 
   const handleOrderChange = (next: string[]) => {
     if (value === undefined) setInnerOrder(next);
-    setAnnouncement(describeMove(order, next, itemMap));
+    setAnnouncement(describeMove(order, next, itemMap, labels));
     onValueChange?.(next);
   };
 
   return { order, itemMap, announcement, handleOrderChange };
 }
 
-export const Sortable = ({
-  items,
-  value,
-  onValueChange,
-  variant = "cards",
-  density = "comfortable",
-  layout = "list",
-  showIndex = false,
-  ariaLabel = "可重排列表",
-  className,
-}: SortableProps) => {
+const EMPTY_ITEMS: SortableItem[] = [];
+
+interface SortableBodyProps {
+  props: SortableBaseProps;
+  status: ReturnType<typeof resolveDataStatus>;
+  labels: SortableLabels;
+  layout: "list" | "grid";
+  containerClass: string;
+  rowOptions: {
+    variant: SortableVariant;
+    density: SortableDensity;
+    showIndex: boolean;
+    helpId: string;
+    itemRole: string;
+  };
+  state: ReturnType<typeof useSortableOrder>;
+}
+
+const SortableBody = ({
+  props,
+  status,
+  labels,
+  layout,
+  containerClass,
+  rowOptions,
+  state,
+}: SortableBodyProps) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+  >
+    <p id={rowOptions.helpId} className="sr-only">
+      {labels.instructions}
+    </p>
+    <output className="sr-only">{state.announcement}</output>
+    <SortableRoot
+      aria-label={props.ariaLabel ?? labels.list}
+      aria-roledescription={labels.listRole}
+      value={state.order}
+      layout={layout}
+      onValueChange={state.handleOrderChange}
+      className={containerClass}
+    >
+      {({ order: visibleOrder }) => renderItems(visibleOrder, state.itemMap, rowOptions)}
+    </SortableRoot>
+  </DataState>
+);
+
+export function Sortable<TSource = SortableItem[]>(props: SortableProps<TSource>) {
+  const items = useAdaptedData(props) ?? EMPTY_ITEMS;
+  const status = resolveDataStatus(props.status, items.length === 0);
+  const { variant = "cards", density = "comfortable", layout = "list", showIndex = false } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_SORTABLE_LABELS, ...props.labels }), [props.labels]);
   const helpId = useId();
-  const { order, itemMap, announcement, handleOrderChange } = useSortableOrder(
-    items,
-    value,
-    onValueChange,
-  );
+  const state = useSortableOrder(items, props, labels);
   const containerClass =
     layout === "grid" ? SORTABLE_GRID_CONTAINER[variant] : SORTABLE_CONTAINER[variant];
+  const rowOptions = { variant, density, showIndex, helpId, itemRole: labels.itemRole };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -305,24 +408,21 @@ export const Sortable = ({
         data-variant={variant}
         data-density={density}
         data-layout={layout}
-        className={cn("w-full", className)}
+        data-status={status}
+        aria-busy={status === "loading" || undefined}
+        className={cn("w-full", props.className)}
+        style={props.style}
       >
-        <p id={helpId} className="sr-only">
-          按空格键拿起条目，方向键移动位置，再次按空格放下，按 Escape 取消。
-        </p>
-        <output className="sr-only">{announcement}</output>
-        <SortableRoot
-          aria-label={ariaLabel}
-          value={order}
+        <SortableBody
+          props={props}
+          status={status}
+          labels={labels}
           layout={layout}
-          onValueChange={handleOrderChange}
-          className={containerClass}
-        >
-          {({ order: visibleOrder }) =>
-            renderItems(visibleOrder, itemMap, { variant, density, showIndex, helpId })
-          }
-        </SortableRoot>
+          containerClass={containerClass}
+          rowOptions={rowOptions}
+          state={state}
+        />
       </div>
     </MotionConfig>
   );
-};
+}

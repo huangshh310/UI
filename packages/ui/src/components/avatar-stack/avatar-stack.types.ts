@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+
 export type AvatarStackSize = "xs" | "sm" | "md" | "lg";
 export type AvatarStackRing = "card" | "background" | "none";
 export type AvatarStackSpacing = "tight" | "normal" | "loose";
@@ -12,7 +14,19 @@ export interface AvatarStackItem {
   status?: AvatarStackStatus;
 }
 
-export interface AvatarStackProps {
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface AvatarStackLabels {
+  /** 在线状态的读屏文案 */
+  status: Record<AvatarStackStatus, string>;
+  /** 头像悬停提示：姓名与可选角色 */
+  tooltip: (name: string, role?: string) => string;
+  /** +N 溢出徽章的无障碍名称 */
+  overflow: (count: number) => string;
+  /** +N 溢出徽章悬停时列出的被折叠成员 */
+  overflowNames: (names: string[]) => string;
+}
+
+export interface AvatarStackProps extends Omit<ComponentProps<"div">, "children"> {
   /** 成员头像列表 */
   items: AvatarStackItem[];
   /** 最多展示几个头像，超出部分折叠为 +N */
@@ -27,10 +41,10 @@ export interface AvatarStackProps {
   interactive?: boolean;
   /** 点击单个头像时的回调 */
   onItemClick?: (item: AvatarStackItem) => void;
-  /** 点击 +N 溢出计数徽章时的回调 */
-  onOverflowClick?: () => void;
+  /** 点击 +N 溢出计数徽章时的回调，参数为被折叠的成员 */
+  onOverflowClick?: (hiddenItems: AvatarStackItem[]) => void;
   /** 提示浮层触发延迟（毫秒） */
   tooltipDelay?: number;
-  /** 自定义容器类名 */
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AvatarStackLabels>;
 }

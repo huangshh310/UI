@@ -2,15 +2,16 @@ import { cn } from "@matt-ui/utils";
 import { Shield } from "lucide-react";
 import type { Ref } from "react";
 import { useApprovalExpiry, type ApprovalCountdown } from "./approval-card.countdown.js";
-import type { ApprovalCardProps } from "./approval-card.types.js";
+import type { ApprovalCardLabels, ApprovalCardProps } from "./approval-card.types.js";
 import {
   approvalGhost,
   approvalKbd,
-  approvalRiskMeta,
+  approvalRiskClass,
   approvalSolid,
 } from "./approval-card.variants.js";
 
 export interface ApprovalCardView extends ApprovalCardProps {
+  text: ApprovalCardLabels;
   always: boolean;
   busy: boolean;
   countdown?: ApprovalCountdown;
@@ -18,25 +19,26 @@ export interface ApprovalCardView extends ApprovalCardProps {
   onApprove: () => void;
   onDeny: () => void;
 }
-function RiskBadge({ risk }: { risk: ApprovalCardProps["risk"] }) {
+function RiskBadge({ risk, text }: { risk: ApprovalCardProps["risk"]; text: ApprovalCardLabels }) {
   if (!risk) return null;
-  const meta = approvalRiskMeta[risk];
   return (
     <span
+      data-slot="approval-risk"
+      data-risk={risk}
       className={cn(
-        "ml-auto inline-flex h-[22px] shrink-0 items-center rounded-md px-2 text-xs font-medium",
-        meta.className,
+        "ml-auto inline-flex h-[22px] shrink-0 items-center rounded-md px-2 text-xs font-medium whitespace-pre",
+        approvalRiskClass[risk],
       )}
     >
-      {risk === "high" ? "高" : risk === "medium" ? "中" : "低"}
-      <span className="@max-[340px]:hidden">&nbsp;风险</span>
+      {text.risk[risk]}
+      <span className="@max-[340px]:hidden">{text.riskSuffix}</span>
     </span>
   );
 }
 function Details({ details }: { details: ApprovalCardProps["details"] }) {
   if (!details?.length) return null;
   return (
-    <dl className="mt-3 grid grid-cols-[62px_minmax(0,1fr)] gap-y-1">
+    <dl data-slot="approval-details" className="mt-3 grid grid-cols-[62px_minmax(0,1fr)] gap-y-1">
       {details.map(({ label, value }) => (
         <div className="contents" key={label}>
           <dt className="truncate text-muted-foreground">{label}</dt>
@@ -46,7 +48,7 @@ function Details({ details }: { details: ApprovalCardProps["details"] }) {
     </dl>
   );
 }
-function Clock({ countdown }: { countdown?: ApprovalCountdown }) {
+function Clock({ countdown, text }: { countdown?: ApprovalCountdown; text: ApprovalCardLabels }) {
   if (!countdown) return null;
   return (
     <span
@@ -56,7 +58,7 @@ function Clock({ countdown }: { countdown?: ApprovalCountdown }) {
         countdown.urgent ? "text-warning" : "text-muted-foreground",
       )}
     >
-      剩余 {countdown.clock}
+      {text.remaining(countdown.clock)}
     </span>
   );
 }
@@ -76,7 +78,7 @@ function ApproveButton({ view }: { view: ApprovalCardView }) {
           className="size-3 rounded-full border-2 border-current border-t-transparent"
         />
       )}
-      {view.approveLabel}
+      {view.text.approve}
       {view.shortcuts && (
         <kbd aria-hidden className={approvalKbd}>
           ⌘↵
@@ -90,7 +92,7 @@ function DenyButton({ view }: { view: ApprovalCardView }) {
     <>
       {view.onEdit && (
         <button type="button" onClick={view.onEdit} className={approvalGhost}>
-          {view.editLabel}
+          {view.text.edit}
         </button>
       )}
       <button
@@ -99,7 +101,7 @@ function DenyButton({ view }: { view: ApprovalCardView }) {
         aria-disabled={view.busy}
         className={cn(approvalGhost, view.busy && "cursor-progress opacity-60")}
       >
-        {view.denyLabel}
+        {view.text.deny}
         {view.shortcuts && (
           <kbd aria-hidden className={cn(approvalKbd, "rounded bg-foreground/5 px-1")}>
             Esc
@@ -119,15 +121,15 @@ function AlwaysBox({ view }: { view: ApprovalCardView }) {
         onChange={(e) => view.onAlways(e.target.checked)}
         className="size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-solid border-input bg-card checked:border-card-foreground checked:bg-card-foreground focus-visible:ring-2 focus-visible:ring-ring"
       />
-      <span className="truncate">{view.alwaysLabel}</span>
+      <span className="truncate">{view.text.always}</span>
     </label>
   );
 }
 export function ApprovalActions({ view }: { view: ApprovalCardView }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+    <div data-slot="approval-actions" className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <AlwaysBox view={view} />
-      <Clock countdown={view.countdown} />
+      <Clock countdown={view.countdown} text={view.text} />
       <div className="ml-auto flex items-center gap-1 @max-[400px]:w-full @max-[400px]:justify-end">
         <DenyButton view={view} />
         <ApproveButton view={view} />
@@ -163,7 +165,7 @@ export function ApprovalBody({
             <p className="m-0 truncate text-[13px] text-muted-foreground">{view.description}</p>
           )}
         </div>
-        <RiskBadge risk={view.risk} />
+        <RiskBadge risk={view.risk} text={view.text} />
       </div>
       {content && <div className="mt-3.5 border-t border-border/70 pt-3.5">{content}</div>}
       <Details details={view.details} />
@@ -178,10 +180,12 @@ export function ApprovalBody({
 export function ApprovalResolved({
   status,
   title,
+  text,
   rowRef,
 }: {
   status: "approved" | "denied";
   title: string;
+  text: ApprovalCardLabels;
   rowRef: Ref<HTMLDivElement>;
 }) {
   const approved = status === "approved";
@@ -212,8 +216,8 @@ export function ApprovalResolved({
       </span>
       <bdi className="min-w-0 flex-1 truncate font-medium">{title}</bdi>
       <span className="shrink-0 text-muted-foreground">
-        {approved ? "已批准" : "已拒绝"}
-        <span className="@max-[340px]:hidden"> · 刚刚</span>
+        {approved ? text.approved : text.denied}
+        <span className="whitespace-pre @max-[340px]:hidden">{text.resolvedAt}</span>
       </span>
     </div>
   );

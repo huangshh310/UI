@@ -1,7 +1,8 @@
 {
   "name": "tool-calls-network",
   "title": "Tool Calls Network",
-  "description": "面向 LLM 与工具调用的网络瀑布流检查器，支持类型与错误筛选、排序、时间轴概览以及请求/响应/耗时/重试详情面板。",
+  "description": "面向 LLM 与工具调用的网络瀑布流检查器：调用记录由使用者提供并可经 adapter 转换，支持类型与错误筛选（可受控）、排序、时间轴概览、请求/响应/耗时/重试详情面板、失败调用重新发起回调与加载/空/错误状态。",
   "categories": ["ai"],
+  "kind": "data",
   "registryDependencies": []
 }

@@ -4,12 +4,14 @@
 import { cn } from "@/lib/utils";
 import { Shield } from "lucide-react";
 import {
+  type ComponentProps,
   type ReactNode,
   type Ref,
   type RefObject,
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -23,10 +25,25 @@ export const approvalGhost = `${approvalButton} bg-transparent text-card-foregro
 export const approvalSolid = `${approvalButton} bg-card-foreground text-card px-3.5 hover:bg-card-foreground/90 active:scale-[.98] dark:bg-foreground dark:text-background`;
 export const approvalKbd =
   "ml-0.5 rounded-[5px] px-1 font-sans text-[10.5px] leading-4 font-medium @max-[400px]:hidden";
-export const approvalRiskMeta: Record<ApprovalRisk, { name: string; className: string }> = {
-  low: { name: "低风险", className: "bg-muted text-muted-foreground" },
-  medium: { name: "中风险", className: "bg-warning/12 text-warning" },
-  high: { name: "高风险", className: "bg-destructive/12 text-destructive" },
+export const approvalRiskClass: Record<ApprovalRisk, string> = {
+  low: "bg-muted text-muted-foreground",
+  medium: "bg-warning/12 text-warning",
+  high: "bg-destructive/12 text-destructive",
+};
+export const DEFAULT_APPROVAL_CARD_LABELS: ApprovalCardLabels = {
+  approve: "批准",
+  deny: "拒绝",
+  edit: "编辑",
+  always: "始终允许此操作",
+  risk: { low: "低", medium: "中", high: "高" },
+  riskSuffix: " 风险",
+  remaining: (clock) => `剩余 ${clock}`,
+  expiryNote: (seconds) => `除非批准，否则 ${seconds} 秒后自动拒绝。悬停或聚焦卡片时暂停计时。`,
+  approved: "已批准",
+  denied: "已拒绝",
+  resolvedAt: " · 刚刚",
+  announceApproved: (title) => `已批准：${title}`,
+  announceDenied: (title) => `已拒绝：${title}`,
 };
 export const approvalMotion = `@media (prefers-reduced-motion:no-preference){
  @keyframes matt-approval-resolve{from{opacity:0;translate:0 4px}}
@@ -51,32 +68,70 @@ export interface ApprovalDeny {
   reason: ApprovalDenyReason;
 }
 
-export interface ApprovalCardProps {
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ApprovalCardLabels {
+  approve: string;
+  deny: string;
+  edit: string;
+  /** “始终允许”复选框文字 */
+  always: string;
+  /** 风险徽章的短名称 */
+  risk: Record<ApprovalRisk, string>;
+  /** 风险徽章后缀，窄容器下隐藏 */
+  riskSuffix: string;
+  /** 倒计时文字，参数为 m:ss */
+  remaining: (clock: string) => string;
+  /** 倒计时的读屏说明 */
+  expiryNote: (seconds: number) => string;
+  /** 结果行状态文字 */
+  approved: string;
+  denied: string;
+  /** 结果行时间后缀，窄容器下隐藏 */
+  resolvedAt: string;
+  /** 决策后的 live region 播报 */
+  announceApproved: (title: string) => string;
+  announceDenied: (title: string) => string;
+}
+
+export interface ApprovalCardProps extends Omit<ComponentProps<"div">, "title" | "children"> {
+  /** 审批标题，也是审批分组的可访问名称 */
   title: string;
   description?: ReactNode;
   risk?: ApprovalRisk;
+  /** 头部图标，默认盾牌 */
   icon?: ReactNode;
   details?: readonly ApprovalDetail[];
+  /** 自定义预览内容 */
   preview?: ReactNode;
+  /** 未提供 preview 时作为预览内容 */
   children?: ReactNode;
+  /** 受控的审批状态 */
   status?: ApprovalStatus;
+  /** 非受控的初始审批状态，默认 "pending" */
   defaultStatus?: ApprovalStatus;
+  /** 审批状态变化回调（批准承诺完成、拒绝或超时） */
+  onStatusChange?: (status: ApprovalStatus) => void;
+  /** 批准回调；返回 Promise 时进入忙碌态，reject 后回到待审批 */
   onApprove?: (decision: ApprovalDecision) => void | Promise<void>;
   onDeny?: (deny: ApprovalDeny) => void;
+  /** 提供时渲染编辑按钮 */
   onEdit?: () => void;
+  /** 自动拒绝倒计时（秒） */
   expiresIn?: number;
   onExpire?: () => void;
+  /** 是否显示“始终允许”复选框，默认 true */
   allowAlways?: boolean;
-  alwaysLabel?: string;
-  approveLabel?: string;
-  denyLabel?: string;
-  editLabel?: string;
+  /** 是否显示快捷键提示，默认 true */
   shortcuts?: boolean;
+  /** 卡片上方的小标签 */
   label?: ReactNode;
+  /** 动作区位置：卡片内或卡片下方托盘 */
   actions?: "tray" | "card";
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ApprovalCardLabels>;
 }
 interface ApprovalCardView extends ApprovalCardProps {
+  text: ApprovalCardLabels;
   always: boolean;
   busy: boolean;
   countdown?: ApprovalCountdown;
@@ -84,25 +139,26 @@ interface ApprovalCardView extends ApprovalCardProps {
   onApprove: () => void;
   onDeny: () => void;
 }
-function RiskBadge({ risk }: { risk: ApprovalCardProps["risk"] }) {
+function RiskBadge({ risk, text }: { risk: ApprovalCardProps["risk"]; text: ApprovalCardLabels }) {
   if (!risk) return null;
-  const meta = approvalRiskMeta[risk];
   return (
     <span
+      data-slot="approval-risk"
+      data-risk={risk}
       className={cn(
-        "ml-auto inline-flex h-[22px] shrink-0 items-center rounded-md px-2 text-xs font-medium",
-        meta.className,
+        "ml-auto inline-flex h-[22px] shrink-0 items-center rounded-md px-2 text-xs font-medium whitespace-pre",
+        approvalRiskClass[risk],
       )}
     >
-      {risk === "high" ? "高" : risk === "medium" ? "中" : "低"}
-      <span className="@max-[340px]:hidden">&nbsp;风险</span>
+      {text.risk[risk]}
+      <span className="@max-[340px]:hidden">{text.riskSuffix}</span>
     </span>
   );
 }
 function Details({ details }: { details: ApprovalCardProps["details"] }) {
   if (!details?.length) return null;
   return (
-    <dl className="mt-3 grid grid-cols-[62px_minmax(0,1fr)] gap-y-1">
+    <dl data-slot="approval-details" className="mt-3 grid grid-cols-[62px_minmax(0,1fr)] gap-y-1">
       {details.map(({ label, value }) => (
         <div className="contents" key={label}>
           <dt className="truncate text-muted-foreground">{label}</dt>
@@ -112,7 +168,7 @@ function Details({ details }: { details: ApprovalCardProps["details"] }) {
     </dl>
   );
 }
-function Clock({ countdown }: { countdown?: ApprovalCountdown }) {
+function Clock({ countdown, text }: { countdown?: ApprovalCountdown; text: ApprovalCardLabels }) {
   if (!countdown) return null;
   return (
     <span
@@ -122,7 +178,7 @@ function Clock({ countdown }: { countdown?: ApprovalCountdown }) {
         countdown.urgent ? "text-warning" : "text-muted-foreground",
       )}
     >
-      剩余 {countdown.clock}
+      {text.remaining(countdown.clock)}
     </span>
   );
 }
@@ -142,7 +198,7 @@ function ApproveButton({ view }: { view: ApprovalCardView }) {
           className="size-3 rounded-full border-2 border-current border-t-transparent"
         />
       )}
-      {view.approveLabel}
+      {view.text.approve}
       {view.shortcuts && (
         <kbd aria-hidden className={approvalKbd}>
           ⌘↵
@@ -156,7 +212,7 @@ function DenyButton({ view }: { view: ApprovalCardView }) {
     <>
       {view.onEdit && (
         <button type="button" onClick={view.onEdit} className={approvalGhost}>
-          {view.editLabel}
+          {view.text.edit}
         </button>
       )}
       <button
@@ -165,7 +221,7 @@ function DenyButton({ view }: { view: ApprovalCardView }) {
         aria-disabled={view.busy}
         className={cn(approvalGhost, view.busy && "cursor-progress opacity-60")}
       >
-        {view.denyLabel}
+        {view.text.deny}
         {view.shortcuts && (
           <kbd aria-hidden className={cn(approvalKbd, "rounded bg-foreground/5 px-1")}>
             Esc
@@ -185,15 +241,15 @@ function AlwaysBox({ view }: { view: ApprovalCardView }) {
         onChange={(e) => view.onAlways(e.target.checked)}
         className="size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-solid border-input bg-card checked:border-card-foreground checked:bg-card-foreground focus-visible:ring-2 focus-visible:ring-ring"
       />
-      <span className="truncate">{view.alwaysLabel}</span>
+      <span className="truncate">{view.text.always}</span>
     </label>
   );
 }
 function ApprovalActions({ view }: { view: ApprovalCardView }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+    <div data-slot="approval-actions" className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <AlwaysBox view={view} />
-      <Clock countdown={view.countdown} />
+      <Clock countdown={view.countdown} text={view.text} />
       <div className="ml-auto flex items-center gap-1 @max-[400px]:w-full @max-[400px]:justify-end">
         <DenyButton view={view} />
         <ApproveButton view={view} />
@@ -229,7 +285,7 @@ function ApprovalBody({
             <p className="m-0 truncate text-[13px] text-muted-foreground">{view.description}</p>
           )}
         </div>
-        <RiskBadge risk={view.risk} />
+        <RiskBadge risk={view.risk} text={view.text} />
       </div>
       {content && <div className="mt-3.5 border-t border-border/70 pt-3.5">{content}</div>}
       <Details details={view.details} />
@@ -244,10 +300,12 @@ function ApprovalBody({
 function ApprovalResolved({
   status,
   title,
+  text,
   rowRef,
 }: {
   status: "approved" | "denied";
   title: string;
+  text: ApprovalCardLabels;
   rowRef: Ref<HTMLDivElement>;
 }) {
   const approved = status === "approved";
@@ -278,8 +336,8 @@ function ApprovalResolved({
       </span>
       <bdi className="min-w-0 flex-1 truncate font-medium">{title}</bdi>
       <span className="shrink-0 text-muted-foreground">
-        {approved ? "已批准" : "已拒绝"}
-        <span className="@max-[340px]:hidden"> · 刚刚</span>
+        {approved ? text.approved : text.denied}
+        <span className="whitespace-pre @max-[340px]:hidden">{text.resolvedAt}</span>
       </span>
     </div>
   );
@@ -336,6 +394,7 @@ type ApprovalCountdown = { left: number; urgent: boolean; clock: string };
 function useApprovalStatus(
   controlled: ApprovalStatus | undefined,
   initial: ApprovalStatus,
+  onChange: ((status: ApprovalStatus) => void) | undefined,
   root: RefObject<HTMLFieldSetElement | null>,
   row: RefObject<HTMLDivElement | null>,
 ) {
@@ -346,8 +405,9 @@ function useApprovalStatus(
     (next: ApprovalStatus) => {
       focusRow.current = Boolean(root.current?.contains(document.activeElement));
       if (controlled === undefined) setInner(next);
+      onChange?.(next);
     },
-    [controlled, root],
+    [controlled, onChange, root],
   );
   useEffect(() => {
     if (status === "pending" || !focusRow.current) return;
@@ -431,22 +491,24 @@ function useApprovalDecision(
   const { status, pending, settle } = useApprovalStatus(
     input.status,
     input.defaultStatus ?? "pending",
+    input.onStatusChange,
     root,
     row,
   );
+  const { onDeny, onExpire } = input;
   const { busy, approve } = useApprovalSubmit(always, input.onApprove, settle);
   const deny = useCallback(
     (reason: ApprovalDenyReason) => {
       settle("denied");
-      input.onDeny?.({ reason });
+      onDeny?.({ reason });
     },
-    [settle, input],
+    [settle, onDeny],
   );
   useApprovalEvents({ root, pending, busy, paused: setPaused, approve, deny });
   const timeout = useCallback(() => {
-    input.onExpire?.();
+    onExpire?.();
     deny("timeout");
-  }, [input, deny]);
+  }, [onExpire, deny]);
   return {
     status,
     pending,
@@ -459,28 +521,46 @@ function useApprovalDecision(
   };
 }
 type Decision = ReturnType<typeof useApprovalDecision>;
-function decisionText(status: ApprovalStatus, title: string) {
-  if (status === "approved") return `已批准：${title}`;
-  if (status === "denied") return `已拒绝：${title}`;
+function decisionText(status: ApprovalStatus, title: string, text: ApprovalCardLabels) {
+  if (status === "approved") return text.announceApproved(title);
+  if (status === "denied") return text.announceDenied(title);
   return "";
 }
-function approvalView(input: ApprovalCardProps, state: Decision): ApprovalCardView {
-  const {
-    allowAlways = true,
-    alwaysLabel = "始终允许此操作",
-    approveLabel = "批准",
-    denyLabel = "拒绝",
-    editLabel = "编辑",
-    shortcuts = true,
-    actions = "card",
-  } = input;
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+const nativeDivProps = ({
+  title: _title,
+  description: _description,
+  risk: _risk,
+  icon: _icon,
+  details: _details,
+  preview: _preview,
+  children: _children,
+  status: _status,
+  defaultStatus: _defaultStatus,
+  onStatusChange: _onStatusChange,
+  onApprove: _onApprove,
+  onDeny: _onDeny,
+  onEdit: _onEdit,
+  expiresIn: _expiresIn,
+  onExpire: _onExpire,
+  allowAlways: _allowAlways,
+  shortcuts: _shortcuts,
+  label: _label,
+  actions: _actions,
+  labels: _labels,
+  className: _className,
+  ...rest
+}: ApprovalCardProps) => rest;
+function approvalView(
+  input: ApprovalCardProps,
+  state: Decision,
+  text: ApprovalCardLabels,
+): ApprovalCardView {
+  const { allowAlways = true, shortcuts = true, actions = "card" } = input;
   return {
     ...input,
+    text,
     allowAlways,
-    alwaysLabel,
-    approveLabel,
-    denyLabel,
-    editLabel,
     shortcuts,
     actions,
     always: state.always,
@@ -490,49 +570,90 @@ function approvalView(input: ApprovalCardProps, state: Decision): ApprovalCardVi
     onDeny: state.actions.denyUser,
   };
 }
+function ApprovalFieldset({
+  view,
+  state,
+  text,
+  heading,
+  note,
+  root,
+  row,
+}: {
+  view: ApprovalCardView;
+  state: Decision;
+  text: ApprovalCardLabels;
+  heading: string;
+  note: string;
+  root: RefObject<HTMLFieldSetElement | null>;
+  row: RefObject<HTMLDivElement | null>;
+}) {
+  const { title, label, expiresIn } = view;
+  const paused = state.paused || state.busy;
+  return (
+    <fieldset
+      ref={root}
+      aria-labelledby={heading}
+      aria-describedby={expiresIn === undefined ? undefined : note}
+      aria-busy={state.busy || undefined}
+      className="m-0 min-w-0 border-0 p-0"
+    >
+      {label && <div className="mb-1.5 text-[11px] leading-4 text-muted-foreground">{label}</div>}
+      {state.pending ? (
+        <ApprovalPendingCard
+          key={`${state.status}:${expiresIn}`}
+          view={view}
+          heading={heading}
+          paused={paused}
+          onTimeout={state.timeout}
+        />
+      ) : (
+        <ApprovalResolved
+          status={state.status === "approved" ? "approved" : "denied"}
+          title={title}
+          text={text}
+          rowRef={row}
+        />
+      )}
+    </fieldset>
+  );
+}
+
 export function ApprovalCard(input: ApprovalCardProps) {
   const root = useRef<HTMLFieldSetElement | null>(null);
   const row = useRef<HTMLDivElement | null>(null);
   const state = useApprovalDecision(input, root, row);
   const heading = useId();
   const note = useId();
-  const view = approvalView(input, state);
-  const { title, label, expiresIn, className } = view;
-  const paused = state.paused || state.busy;
+  const text = useMemo(
+    () => ({ ...DEFAULT_APPROVAL_CARD_LABELS, ...input.labels }),
+    [input.labels],
+  );
+  const view = approvalView(input, state, text);
+  const { title, expiresIn, className } = view;
   return (
-    <div data-slot="approval-card" className={cn(approvalCardVariants, className)}>
+    <div
+      data-slot="approval-card"
+      data-status={state.status}
+      className={cn(approvalCardVariants, className)}
+      {...nativeDivProps(input)}
+    >
       <style>{approvalMotion}</style>
-      <fieldset
-        ref={root}
-        aria-labelledby={heading}
-        aria-describedby={expiresIn === undefined ? undefined : note}
-        aria-busy={state.busy || undefined}
-        className="m-0 min-w-0 border-0 p-0"
-      >
-        {label && <div className="mb-1.5 text-[11px] leading-4 text-muted-foreground">{label}</div>}
-        {state.pending ? (
-          <ApprovalPendingCard
-            key={`${state.status}:${expiresIn}`}
-            view={view}
-            heading={heading}
-            paused={paused}
-            onTimeout={state.timeout}
-          />
-        ) : (
-          <ApprovalResolved
-            status={state.status === "approved" ? "approved" : "denied"}
-            title={title}
-            rowRef={row}
-          />
-        )}
-      </fieldset>
+      <ApprovalFieldset
+        view={view}
+        state={state}
+        text={text}
+        heading={heading}
+        note={note}
+        root={root}
+        row={row}
+      />
       {expiresIn !== undefined && (
         <span id={note} className="sr-only">
-          除非批准，否则 {Math.ceil(expiresIn)} 秒后自动拒绝。悬停或聚焦卡片时暂停计时。
+          {text.expiryNote(Math.ceil(expiresIn))}
         </span>
       )}
       <output aria-live="polite" className="sr-only">
-        {decisionText(state.status, title)}
+        {decisionText(state.status, title, text)}
       </output>
     </div>
   );

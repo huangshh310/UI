@@ -1,7 +1,6 @@
 /**
  * Textarea 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { TextareaBasic } from "@/demos/textarea/basic";
 import type { ComponentDoc } from "./registry.types";
 
 export const TEXTAREA_DOC: ComponentDoc = {
@@ -10,11 +9,20 @@ export const TEXTAREA_DOC: ComponentDoc = {
   description: "多行文本输入框。与 Input 共用同一套 Field 集成和表面样式。",
   category: "forms",
   registryName: "textarea",
-  dependencies: ["@base-ui/react", "class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { Textarea } from "@/components/ui/textarea";
+import { useState } from "react";
 
 export function Demo() {
-  return <Textarea rows={4} placeholder="写一段说明……" aria-label="说明" />;
+  const [value, setValue] = useState("");
+  return (
+    <Textarea
+      rows={4}
+      placeholder="写一段说明……"
+      aria-label="说明"
+      value={value}
+      onValueChange={setValue}
+    />
+  );
 }`,
   createdAt: "2026-12-05",
   specimens: [
@@ -23,10 +31,27 @@ export function Demo() {
       name: "基本用法",
       description: "输入多行文本，默认可纵向调整尺寸。",
       file: "textarea/basic.tsx",
-      Demo: TextareaBasic,
     },
   ],
   api: [
+    {
+      name: "value",
+      type: "string",
+      defaultValue: "—",
+      description: "受控值。",
+    },
+    {
+      name: "defaultValue",
+      type: "string",
+      defaultValue: "—",
+      description: "非受控初始值。",
+    },
+    {
+      name: "onValueChange",
+      type: "(value: string) => void",
+      defaultValue: "—",
+      description: "值变化回调，只回传最新字符串。",
+    },
     {
       name: "rows",
       type: "number",
@@ -44,6 +69,30 @@ export function Demo() {
       type: '"md" | "lg"',
       defaultValue: '"md"',
       description: "圆角。textarea 不提供 pill 圆角。",
+    },
+    {
+      name: "variant",
+      type: '"default" | "filled" | "ghost"',
+      defaultValue: '"default"',
+      description: "外观变体：标准描边、柔灰填充或无框。",
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用输入。",
+    },
+    {
+      name: "readOnly",
+      type: "boolean",
+      defaultValue: "false",
+      description: "只读。",
+    },
+    {
+      name: "required",
+      type: "boolean",
+      defaultValue: "false",
+      description: "表单必填；错误提示由 Field 承载。",
     },
   ],
   accessibility: [

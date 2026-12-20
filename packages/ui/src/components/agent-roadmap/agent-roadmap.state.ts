@@ -15,9 +15,14 @@ import {
   type RoadLayout,
   type RoadRow,
 } from "./agent-roadmap.model.js";
-import type { AgentRoadmapProps } from "./agent-roadmap.types.js";
+import type { AgentRoadmapBaseProps, AgentRoadmapItem } from "./agent-roadmap.types.js";
 
-export function useRoadViewport({ lanes, from, to, today }: AgentRoadmapProps) {
+export function useRoadViewport({
+  lanes,
+  from,
+  to,
+  today,
+}: Pick<AgentRoadmapBaseProps, "from" | "to" | "today"> & { lanes: readonly AgentRoadmapItem[] }) {
   const day = today ? roadDay(today) : localToday();
   const calendar = useMemo(() => roadCalendar(lanes, from, to, day), [lanes, from, to, day]);
   const viewport = useRef<HTMLDivElement>(null);
@@ -100,7 +105,7 @@ function useRoadDismiss(
 export function useRoadNavigation(
   layout: RoadLayout,
   viewport: RefObject<HTMLDivElement | null>,
-  onOpen: AgentRoadmapProps["onOpen"],
+  onOpen: AgentRoadmapBaseProps["onOpen"],
 ) {
   const [focusId, setFocusId] = useState<string>();
   const [openId, setOpenId] = useState<string>();

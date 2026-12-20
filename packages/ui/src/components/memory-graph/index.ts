@@ -1,8 +1,11 @@
 export { MemoryGraph } from "./memory-graph.js";
 export type {
-  MemoryGraphProps,
-  MemoryAgent,
   Memory,
-  MemoryTool,
+  MemoryAgent,
   MemoryArtifact,
+  MemoryGraphBaseProps,
+  MemoryGraphData,
+  MemoryGraphLabels,
+  MemoryGraphProps,
+  MemoryTool,
 } from "./memory-graph.types.js";

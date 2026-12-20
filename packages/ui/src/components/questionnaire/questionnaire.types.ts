@@ -39,6 +39,30 @@ export interface QuestionItem {
   ) => string | null;
 }
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface QuestionnaireLabels {
+  /** 下一步按钮文案 */
+  next: string;
+  /** 上一步按钮文案 */
+  prev: string;
+  /** 跳过按钮文案 */
+  skip: string;
+  /** 提交按钮文案 */
+  submit: string;
+  /** 必填题空答时的默认错误文案 */
+  required: string;
+  /** 步骤计数模板 */
+  stepCounter: (current: number, total: number) => string;
+  /** 自由填写输入框占位文案 */
+  writeInPlaceholder: string;
+  /** 自由填写输入框无障碍名称 */
+  writeInAriaLabel: string;
+  /** 默认完成态标题 */
+  doneTitle: string;
+  /** 无可用题目时的空态提示 */
+  empty: string;
+}
+
 export interface QuestionnaireProps extends Omit<ComponentProps<"div">, "onSubmit" | "children"> {
   /** 题目列表 */
   questions: QuestionItem[];
@@ -48,19 +72,35 @@ export interface QuestionnaireProps extends Omit<ComponentProps<"div">, "onSubmi
   defaultAnswers?: QuestionnaireAnswers;
   /** 答案变化回调（携带完整答案表） */
   onAnswersChange?: (answers: QuestionnaireAnswers) => void;
+  /** 受控当前步骤序号（在可见题目序列中，从 0 开始） */
+  step?: number;
+  /** 非受控初始步骤序号（在可见题目序列中，从 0 开始） */
+  defaultStep?: number;
+  /** 步骤切换回调 */
+  onStepChange?: (step: number) => void;
   /** 提交回调（全部校验通过后触发） */
   onSubmit?: (answers: QuestionnaireAnswers) => void;
-  /** 初始题目序号（在可见题目序列中，从 0 开始） */
+  /** 禁用整个问卷的输入、快捷键与导航操作 */
+  disabled?: boolean;
+  /** 只读模式：可翻阅题目但禁止修改答案与提交 */
+  readOnly?: boolean;
+  /** 全局必填开关，默认 true（单题仍可用 optional 覆盖） */
+  required?: boolean;
+  /** 外部错误提示；提供时以 role="alert" 展示并标记 aria-invalid */
+  error?: ReactNode;
+  /** 初始题目序号（兼容别名，优先使用 defaultStep） */
   initialStep?: number;
-  /** 下一步按钮文案 */
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<QuestionnaireLabels>;
+  /** 下一步按钮文案（兼容别名，优先使用 labels.next） */
   nextLabel?: string;
-  /** 上一步按钮文案 */
+  /** 上一步按钮文案（兼容别名，优先使用 labels.prev） */
   prevLabel?: string;
-  /** 跳过按钮文案 */
+  /** 跳过按钮文案（兼容别名，优先使用 labels.skip） */
   skipLabel?: string;
-  /** 提交按钮文案 */
+  /** 提交按钮文案（兼容别名，优先使用 labels.submit） */
   submitLabel?: string;
-  /** 必填题空答时的错误文案 */
+  /** 必填题空答时的错误文案（兼容别名，优先使用 labels.required） */
   requiredMessage?: string;
   /** 提交完成后的内容，默认渲染内置完成态 */
   children?: ReactNode | ((answers: QuestionnaireAnswers) => ReactNode);

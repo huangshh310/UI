@@ -1,69 +1,81 @@
 "use client";
 
+/**
+ * ToolActivity：按天展示 AI Agent 各工具调用频次的点阵活跃度磁贴。
+ * 数据由使用者提供（data，可经 adapter 转换），组件负责统计汇总、点阵下钻、选中受控与加载 / 空 / 错误状态。
+ */
+import { DataState, resolveDataStatus, useAdaptedData } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { ArrowRight, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
-import { ActivityStatsCol, DotMatrix } from "./tool-activity.parts.js";
-import type { ActivityDay, ActivityTool, ToolActivityProps } from "./tool-activity.types.js";
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  DEFAULT_TOOL_ACTIVITY_LABELS,
+  formatActivityCount,
+  selectionToPosition,
+  summarizeActivity,
+} from "./tool-activity.model.js";
+import { ActivityStatsCol, DotMatrix, type ActivityView } from "./tool-activity.parts.js";
+import type {
+  ToolActivityBaseProps,
+  ToolActivityData,
+  ToolActivityProps,
+  ToolActivitySelection,
+} from "./tool-activity.types.js";
 import { taActionBtn, taBody, taFrame, taHeader, taRoot } from "./tool-activity.variants.js";
 
-function summarizeActivity(tools: readonly ActivityTool[], days: readonly ActivityDay[]) {
-  const toolMax = new Map<string, number>();
-  let total = 0;
-  let today = 0;
-  days.forEach((day, dIdx) => {
-    for (const tool of tools) {
-      const c = Math.max(0, day.counts[tool.id] ?? 0);
-      total += c;
-      if (dIdx === days.length - 1) today += c;
-      toolMax.set(tool.id, Math.max(toolMax.get(tool.id) ?? 0, c));
-    }
-  });
-  return { total, today, toolMax };
-}
-
-function formatPickedCell(
-  tools: readonly ActivityTool[],
-  days: readonly ActivityDay[],
-  pos: { r: number; c: number } | null,
-  unit: string,
-): string | null {
-  if (!pos) return null;
-  const tool = tools[pos.r];
-  const day = days[pos.c];
-  if (!tool || !day) return null;
-  return `${tool.name} · ${day.label} · ${day.counts[tool.id] ?? 0} ${unit}`;
-}
-
-function stripActivityProps(raw: ToolActivityProps) {
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: ToolActivityProps<TSource>) {
   const {
-    tools: _t,
-    days: _d,
-    unit: _u,
-    title: _ti,
-    icon: _i,
-    actionLabel: _al,
-    onAction: _oa,
-    surface: _sf,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    unit: _unit,
+    title: _title,
+    icon: _icon,
+    onAction: _onAction,
+    surface: _surface,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
     ...rest
-  } = raw;
+  } = props;
   return rest;
+}
+
+function useSelection({
+  selected,
+  defaultSelected,
+  onSelectedChange,
+}: Pick<ToolActivityBaseProps, "selected" | "defaultSelected" | "onSelectedChange">) {
+  const [inner, setInner] = useState<ToolActivitySelection | null>(defaultSelected ?? null);
+  const select = (next: ToolActivitySelection | null) => {
+    if (selected === undefined) setInner(next);
+    onSelectedChange?.(next);
+  };
+  return { current: selected === undefined ? inner : selected, select };
 }
 
 function ActivityHeader({
   title,
   icon,
-  actionLabel,
+  view,
   onAction,
 }: {
-  title?: string;
-  icon?: ToolActivityProps["icon"];
-  actionLabel?: string;
+  title: ReactNode;
+  icon?: ReactNode;
+  view: ActivityView;
   onAction?: () => void;
 }) {
   return (
-    <div className={taHeader}>
+    <div data-slot="tool-activity-header" className={taHeader}>
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden="true"
@@ -71,13 +83,11 @@ function ActivityHeader({
         >
           {icon ?? <Zap size={13} />}
         </span>
-        <span className="truncate text-[13.5px] font-semibold text-card-foreground">
-          {title ?? "工具活跃度"}
-        </span>
+        <span className="truncate text-[13.5px] font-semibold text-card-foreground">{title}</span>
       </div>
       {onAction && (
         <button type="button" onClick={onAction} className={taActionBtn}>
-          <span>{actionLabel ?? "查看"}</span>
+          <span>{view.labels.action}</span>
           <ArrowRight size={12} aria-hidden="true" />
         </button>
       )}
@@ -85,44 +95,94 @@ function ActivityHeader({
   );
 }
 
-export function ToolActivity(raw: ToolActivityProps) {
-  const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
-  const unit = raw.unit ?? "次调用";
-  const stats = useMemo(() => summarizeActivity(raw.tools, raw.days), [raw.tools, raw.days]);
-  const pickedText = formatPickedCell(raw.tools, raw.days, selected, unit);
+function ActivityContent({
+  data,
+  view,
+  props,
+}: {
+  data: ToolActivityData;
+  view: ActivityView;
+  props: ToolActivityBaseProps;
+}) {
+  const { tools, days } = data;
+  const { current, select } = useSelection(props);
+  const stats = useMemo(() => summarizeActivity(tools, days), [tools, days]);
+  const position = selectionToPosition(tools, days, current);
+  const tool = position && tools[position.r];
+  const day = position && days[position.c];
+  const pickedText =
+    tool && day
+      ? view.labels.picked(tool.name, day.label, view.format(day.counts[tool.id] ?? 0), view.unit)
+      : null;
+  const onSelect = (pos: { r: number; c: number } | null) => {
+    const picked = pos && tools[pos.r];
+    select(picked && pos ? { toolId: picked.id, dayIndex: pos.c } : null);
+  };
+
+  return (
+    <div data-slot="tool-activity-body" className={taBody}>
+      <ActivityStatsCol
+        dayCount={days.length}
+        pickedText={pickedText}
+        today={stats.today}
+        toolCount={tools.length}
+        total={stats.total}
+        view={view}
+      />
+      <DotMatrix
+        days={days}
+        onSelect={onSelect}
+        selected={position}
+        toolMax={stats.toolMax}
+        tools={tools}
+        view={view}
+      />
+    </div>
+  );
+}
+
+export function ToolActivity<TSource = ToolActivityData>(props: ToolActivityProps<TSource>) {
+  const data = useAdaptedData(props);
+  const isEmpty = !data || data.tools.length === 0 || data.days.length === 0;
+  const status = resolveDataStatus(props.status, isEmpty);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TOOL_ACTIVITY_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const view: ActivityView = {
+    labels,
+    format: props.formatValue ?? formatActivityCount,
+    unit: props.unit ?? "次调用",
+  };
 
   return (
     <div
-      {...stripActivityProps(raw)}
+      {...nativeDivProps(props)}
       data-slot="tool-activity"
-      data-surface={raw.surface ?? "clean"}
-      className={cn(taRoot, raw.className)}
+      data-surface={props.surface ?? "clean"}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(taRoot, props.className)}
     >
       <div className={taFrame}>
         <ActivityHeader
-          actionLabel={raw.actionLabel}
-          icon={raw.icon}
-          onAction={raw.onAction}
-          title={raw.title}
+          icon={props.icon}
+          onAction={props.onAction}
+          title={props.title ?? labels.title}
+          view={view}
         />
-        <div className={taBody}>
-          <ActivityStatsCol
-            dayCount={raw.days.length}
-            pickedText={pickedText}
-            today={stats.today}
-            toolCount={raw.tools.length}
-            total={stats.total}
-            unit={unit}
-          />
-          <DotMatrix
-            days={raw.days}
-            onSelect={setSelected}
-            selected={selected}
-            toolMax={stats.toolMax}
-            tools={raw.tools}
-            unit={unit}
-          />
-        </div>
+        <DataState
+          status={status}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
+          className="rounded-[14px] bg-card ring-1 ring-border/75"
+        >
+          {data && <ActivityContent data={data} view={view} props={props} />}
+        </DataState>
       </div>
     </div>
   );

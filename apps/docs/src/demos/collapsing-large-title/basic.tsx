@@ -3,4 +3,6 @@
  */
 import { CollapsingLargeTitle } from "@matt-ui/ui/catalog";
 
-export const CollapsingLargeTitleBasic = () => <CollapsingLargeTitle fit />;
+const CollapsingLargeTitleBasic = () => <CollapsingLargeTitle fit />;
+
+export default CollapsingLargeTitleBasic;

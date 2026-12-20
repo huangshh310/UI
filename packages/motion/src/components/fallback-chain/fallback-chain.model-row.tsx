@@ -1,17 +1,17 @@
 /**
  * 模型尝试行：状态标记、进度格与悬浮详情卡片。
  */
-import type { ReactNode } from "react";
 import { Bot } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   fbkAttemptMs,
   fbkAttemptStatusText,
   fbkBlockCount,
   fbkBlocksOn,
-  fbkFormatCost,
   fbkMetaTime,
   fbkStatusBadge,
   fbkTimeRow,
+  type FallbackChainView,
 } from "./fallback-chain.data.js";
 import type { FallbackAttempt, FallbackDetail } from "./fallback-chain.types.js";
 import { fbkModelClass, fbkPopClass } from "./fallback-chain.variants.js";
@@ -23,6 +23,7 @@ interface FbkModelRowProps {
   now: number;
   startedAt?: number;
   tooltipId: string;
+  view: FallbackChainView;
 }
 
 const fbkModelDetailRow = (label: string, value: ReactNode, key: string) => (
@@ -42,25 +43,28 @@ function FbkModelPop({
   attempt,
   tooltipId,
   ms,
+  view,
 }: {
   attempt: FallbackAttempt;
   tooltipId: string;
   ms: number;
+  view: FallbackChainView;
 }) {
+  const { labels, formatCost } = view;
   const rows: ReactNode[] = [
-    fbkModelDetailRow("Model", attempt.model, "model"),
-    fbkModelDetailRow("Time", fbkTimeRow(attempt, ms), "time"),
+    fbkModelDetailRow(labels.fieldModel, attempt.model, "model"),
+    fbkModelDetailRow(labels.fieldTime, fbkTimeRow(attempt, ms, view), "time"),
   ];
   if (attempt.cost !== undefined) {
-    rows.push(fbkModelDetailRow("Cost", fbkFormatCost(attempt.cost), "cost"));
+    rows.push(fbkModelDetailRow(labels.fieldCost, formatCost(attempt.cost), "cost"));
   }
   fbkDetailRows(attempt.details, rows);
   if (attempt.reason?.trim()) {
-    rows.push(fbkModelDetailRow("Why", attempt.reason.trim(), "reason"));
+    rows.push(fbkModelDetailRow(labels.fieldWhy, attempt.reason.trim(), "reason"));
   }
   const headLogo = attempt.providerLogo ?? attempt.logo ?? <Bot size={16} aria-hidden />;
   const status = attempt.status;
-  const badge = fbkStatusBadge(status);
+  const badge = fbkStatusBadge(status, labels);
   const tone = status === "waiting" || status === "skipped" ? "waiting" : status;
   return (
     <span className={fbkPopClass} id={tooltipId} role="tooltip">
@@ -86,16 +90,18 @@ export function FallbackChainModelRow({
   now,
   startedAt,
   tooltipId,
+  view,
 }: FbkModelRowProps) {
   const ms = fbkAttemptMs(attempt, now, startedAt);
-  const statusText = fbkAttemptStatusText(attempt, isNext);
+  const statusText = fbkAttemptStatusText(attempt, isNext, view.labels);
   const on = fbkBlocksOn(attempt, ms);
   const costText =
     attempt.status !== "waiting" && attempt.status !== "skipped" && attempt.cost !== undefined
-      ? fbkFormatCost(attempt.cost)
+      ? view.formatCost(attempt.cost)
       : "";
   return (
     <li
+      data-slot="fallback-chain-model"
       className={fbkModelClass}
       data-status={attempt.status}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 模型列表项通过键盘焦点展示请求诊断详情。
@@ -110,7 +116,7 @@ export function FallbackChainModelRow({
       </span>
       <ModelLabel attempt={attempt} statusText={statusText} />
       <span className="fbk-meta">
-        <span>{fbkMetaTime(attempt, ms)}</span>
+        <span>{fbkMetaTime(attempt, ms, view)}</span>
         <span>{costText}</span>
       </span>
       <span className="fbk-blocks" aria-hidden="true">
@@ -118,7 +124,7 @@ export function FallbackChainModelRow({
           <i key={block} data-on={block < on ? "true" : undefined} />
         ))}
       </span>
-      <FbkModelPop attempt={attempt} tooltipId={tooltipId} ms={ms} />
+      <FbkModelPop attempt={attempt} tooltipId={tooltipId} ms={ms} view={view} />
     </li>
   );
 }

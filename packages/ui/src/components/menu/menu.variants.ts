@@ -1,5 +1,11 @@
 /** Menu 的样式定义。 */
 import { cva } from "class-variance-authority";
+import type { MenuLabels } from "./menu.types.js";
+
+/** Menu 的默认文案 */
+export const DEFAULT_MENU_LABELS: MenuLabels = {
+  trigger: "打开菜单",
+};
 
 export const menuPopupVariants = cva(
   "border border-solid bg-popover text-popover-foreground outline-none transition-[opacity,transform] duration-(--ui-duration-fast) data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none",

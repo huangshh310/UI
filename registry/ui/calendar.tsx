@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -18,6 +19,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+
+export const DEFAULT_CALENDAR_LABELS: CalendarLabels = {
+  previousMonth: "上个月",
+  nextMonth: "下个月",
+  selectYear: "选择年份",
+  selectMonth: "选择月份",
+  yearOption: (year) => `${year}年`,
+  weekNumber: "周",
+  today: "回到今天",
+};
 
 export const calendarRootVariants = cva("w-fit font-sans text-card-foreground select-none", {
   variants: {
@@ -119,6 +130,24 @@ export type CalendarRadius = "md" | "lg" | "full";
 export type CalendarAccent = "primary" | "signal";
 export type CalendarCaptionLayout = "label" | "dropdown";
 
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface CalendarLabels {
+  /** 上个月按钮的可访问名称 */
+  previousMonth: string;
+  /** 下个月按钮的可访问名称 */
+  nextMonth: string;
+  /** 年份下拉的可访问名称 */
+  selectYear: string;
+  /** 月份下拉的可访问名称 */
+  selectMonth: string;
+  /** 年份下拉的选项文字 */
+  yearOption: (year: number) => string;
+  /** 周号列表头 */
+  weekNumber: string;
+  /** 底部快捷栏按钮文字 */
+  today: string;
+}
+
 /** 传递给 renderDay 的单元格渲染状态 */
 export interface CalendarDayRenderState {
   selected: boolean;
@@ -190,7 +219,14 @@ export interface CalendarProps {
   showTodayButton?: boolean;
   /** 自定义底部插槽 */
   footer?: ReactNode;
+  /** 整体禁用：日期、翻月与快捷栏均不可操作 */
+  disabled?: boolean;
+  /** 只读：可翻月浏览，但不改变选中值 */
+  readOnly?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CalendarLabels>;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -547,6 +583,11 @@ interface CalendarGridProps {
   isDateDisabled?: (date: Date) => boolean;
   showOutsideDays: boolean;
   showWeekNumbers: boolean;
+  /** 整体禁用：全部日期不可点击 */
+  disabled: boolean;
+  /** 只读：网格标记 aria-readonly */
+  readOnly: boolean;
+  weekNumberLabel: string;
   renderDay?: (day: Date, state: CalendarDayRenderState) => ReactNode;
   onSelect: (date: Date) => void;
   onHoverDate?: (date: Date | null) => void;
@@ -572,16 +613,18 @@ const WeekdayHeader = ({
   weekdays,
   size,
   showWeekNumbers,
+  weekNumberLabel,
 }: {
   weekdays: string[];
   size: CalendarSize;
   showWeekNumbers: boolean;
+  weekNumberLabel: string;
 }) => (
   <thead>
     <tr>
       {showWeekNumbers && (
         <th scope="col" className={cn(calendarWeekdayVariants({ size }), "w-7 pr-1")}>
-          周
+          {weekNumberLabel}
         </th>
       )}
       {weekdays.map((dayName, idx) => (
@@ -607,7 +650,9 @@ const renderWeekDay = (
       key={key}
       day={day}
       outside={outside}
-      disabled={isDateBlocked(day, props.minDate, props.maxDate, props.isDateDisabled)}
+      disabled={
+        props.disabled || isDateBlocked(day, props.minDate, props.maxDate, props.isDateDisabled)
+      }
       isToday={isSameDay(day, props.today)}
       isHighlighted={props.highlightKeys.has(key)}
       isFocused={isSameDay(day, props.focusedDate) && !outside}
@@ -681,6 +726,7 @@ const CalendarGrid = (props: CalendarGridProps) => {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
       role="grid"
       aria-label={props.gridLabel}
+      aria-readonly={props.readOnly || undefined}
       className={cn(
         calendarTableVariants({ size: props.size }),
         (props.showWeekNumbers || props.renderDay) && "w-auto",
@@ -690,6 +736,7 @@ const CalendarGrid = (props: CalendarGridProps) => {
         weekdays={props.weekdays}
         size={props.size}
         showWeekNumbers={props.showWeekNumbers}
+        weekNumberLabel={props.weekNumberLabel}
       />
       <tbody>
         {weeks.map((week, rowIndex) => (
@@ -717,6 +764,8 @@ interface CalendarHeaderProps {
   toYear?: number;
   minDate?: Date;
   maxDate?: Date;
+  labels: CalendarLabels;
+  disabled: boolean;
   onPrev: () => void;
   onNext: () => void;
   onSelectMonth: (month: Date) => void;
@@ -726,11 +775,13 @@ const CaptionSelect = ({
   label,
   value,
   options,
+  disabled,
   onChange,
 }: {
   label: string;
   value: number;
   options: { value: number; text: string }[];
+  disabled: boolean;
   onChange: (value: number) => void;
 }) => {
   const activeText = options.find((opt) => opt.value === value)?.text ?? String(value);
@@ -741,8 +792,9 @@ const CaptionSelect = ({
       <select
         aria-label={label}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
+        className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -759,12 +811,16 @@ const DropdownCaption = ({
   locale,
   fromYear,
   toYear,
+  labels,
+  disabled,
   onSelectMonth,
 }: {
   month: Date;
   locale: string;
   fromYear: number;
   toYear: number;
+  labels: CalendarLabels;
+  disabled: boolean;
   onSelectMonth: (next: Date) => void;
 }) => {
   const year = month.getFullYear();
@@ -773,22 +829,24 @@ const DropdownCaption = ({
   const maxY = Math.max(toYear, year);
   const yearOptions = Array.from({ length: maxY - minY + 1 }, (_, i) => ({
     value: minY + i,
-    text: `${minY + i}年`,
+    text: labels.yearOption(minY + i),
   }));
   const monthOptions = getMonthLabels(locale).map((text, value) => ({ value, text }));
 
   return (
     <div className="flex flex-1 items-center justify-center gap-1.5">
       <CaptionSelect
-        label="选择年份"
+        label={labels.selectYear}
         value={year}
         options={yearOptions}
+        disabled={disabled}
         onChange={(nextYear) => onSelectMonth(new Date(nextYear, monthIndex, 1))}
       />
       <CaptionSelect
-        label="选择月份"
+        label={labels.selectMonth}
         value={monthIndex}
         options={monthOptions}
+        disabled={disabled}
         onChange={(nextMonth) => onSelectMonth(new Date(year, nextMonth, 1))}
       />
     </div>
@@ -810,7 +868,8 @@ const CalendarHeader = (props: CalendarHeaderProps) => {
     <div className="mb-2 flex h-8 items-center justify-between gap-2">
       <button
         type="button"
-        aria-label="上个月"
+        aria-label={props.labels.previousMonth}
+        disabled={props.disabled}
         onClick={props.onPrev}
         className={calendarNavButtonVariants()}
       >
@@ -822,6 +881,8 @@ const CalendarHeader = (props: CalendarHeaderProps) => {
           locale={props.locale}
           fromYear={bounds.fromYear}
           toYear={bounds.toYear}
+          labels={props.labels}
+          disabled={props.disabled}
           onSelectMonth={props.onSelectMonth}
         />
       ) : (
@@ -833,7 +894,8 @@ const CalendarHeader = (props: CalendarHeaderProps) => {
       )}
       <button
         type="button"
-        aria-label="下个月"
+        aria-label={props.labels.nextMonth}
+        disabled={props.disabled}
         onClick={props.onNext}
         className={calendarNavButtonVariants()}
       >
@@ -911,6 +973,7 @@ const useCalendarState = (props: CalendarProps) => {
     const day = startOfDay(date);
     d.setFocusedDate(day);
     d.setHoveredDate(null);
+    if (props.disabled || props.readOnly) return;
     if (props.mode === "range") {
       const nextRange = applyRangePick(selectedRange, day);
       if (props.range === undefined) d.setInnerRange(nextRange);
@@ -957,23 +1020,28 @@ const computePreviewRange = (
 
 const CalendarFooter = ({
   showTodayButton,
+  disabled,
+  label,
   onJumpToday,
   footer,
 }: {
   showTodayButton: boolean;
+  disabled: boolean;
+  label: string;
   onJumpToday: () => void;
   footer?: CalendarProps["footer"];
 }) => {
   if (!showTodayButton && !footer) return null;
   return (
-    <div className="mt-2 flex items-center justify-between gap-2 pt-1">
+    <div data-slot="calendar-footer" className="mt-2 flex items-center justify-between gap-2 pt-1">
       {showTodayButton ? (
         <button
           type="button"
+          disabled={disabled}
           onClick={onJumpToday}
-          className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-2 py-1 font-sans text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-2 py-1 font-sans text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
         >
-          回到今天
+          {label}
         </button>
       ) : (
         <span />
@@ -989,6 +1057,7 @@ interface CalendarMonthsProps {
   locale: string;
   weekStartsOn: 0 | 1;
   highlightKeys: Set<string>;
+  labels: CalendarLabels;
   props: CalendarProps;
   state: ReturnType<typeof useCalendarState>;
 }
@@ -999,6 +1068,7 @@ const CalendarMonths = ({
   locale,
   weekStartsOn,
   highlightKeys,
+  labels,
   props,
   state,
 }: CalendarMonthsProps) => {
@@ -1028,6 +1098,9 @@ const CalendarMonths = ({
           isDateDisabled={props.isDateDisabled}
           showOutsideDays={props.showOutsideDays ?? true}
           showWeekNumbers={Boolean(props.showWeekNumbers)}
+          disabled={Boolean(props.disabled)}
+          readOnly={Boolean(props.readOnly)}
+          weekNumberLabel={labels.weekNumber}
           renderDay={props.renderDay}
           onSelect={state.selectDate}
           onHoverDate={mode === "range" ? state.setHoveredDate : undefined}
@@ -1077,6 +1150,7 @@ const buildHeaderProps = (
   months: Date[],
   cfg: ReturnType<typeof resolveCalendarConfig>,
   state: ReturnType<typeof useCalendarState>,
+  labels: CalendarLabels,
 ) => ({
   months,
   locale: cfg.locale,
@@ -1085,6 +1159,8 @@ const buildHeaderProps = (
   toYear: props.toYear,
   minDate: props.minDate,
   maxDate: props.maxDate,
+  labels,
+  disabled: Boolean(props.disabled),
   onPrev: () => state.setMonth(addMonths(state.viewMonth, -1)),
   onNext: () => state.setMonth(addMonths(state.viewMonth, 1)),
   onSelectMonth: state.setMonth,
@@ -1094,6 +1170,7 @@ export const Calendar = (props: CalendarProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const state = useCalendarState(props);
   const cfg = resolveCalendarConfig(props);
+  const labels = useMemo(() => ({ ...DEFAULT_CALENDAR_LABELS, ...props.labels }), [props.labels]);
   const months = Array.from({ length: cfg.monthCount }, (_, i) => addMonths(state.viewMonth, i));
   const weekdays = getWeekdayLabels(cfg.locale, cfg.weekStartsOn);
   const highlightKeys = useMemo(
@@ -1109,24 +1186,31 @@ export const Calendar = (props: CalendarProps) => {
       data-variant={cfg.variant}
       data-size={cfg.size}
       data-accent={cfg.accent}
+      data-disabled={props.disabled ? "" : undefined}
+      data-readonly={props.readOnly ? "" : undefined}
       aria-label={props["aria-label"]}
       className={cn(
         calendarRootVariants({ variant: cfg.variant, size: cfg.size }),
+        props.disabled && "opacity-60",
         props.className,
       )}
+      style={props.style}
     >
-      <CalendarHeader {...buildHeaderProps(props, months, cfg, state)} />
+      <CalendarHeader {...buildHeaderProps(props, months, cfg, state, labels)} />
       <CalendarMonths
         months={months}
         weekdays={weekdays}
         locale={cfg.locale}
         weekStartsOn={cfg.weekStartsOn}
         highlightKeys={highlightKeys}
+        labels={labels}
         props={props}
         state={state}
       />
       <CalendarFooter
         showTodayButton={Boolean(props.showTodayButton)}
+        disabled={Boolean(props.disabled)}
+        label={labels.today}
         onJumpToday={() => jumpToToday(props, state)}
         footer={props.footer}
       />

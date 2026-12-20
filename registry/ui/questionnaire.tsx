@@ -113,6 +113,30 @@ export interface QuestionItem {
   ) => string | null;
 }
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface QuestionnaireLabels {
+  /** 下一步按钮文案 */
+  next: string;
+  /** 上一步按钮文案 */
+  prev: string;
+  /** 跳过按钮文案 */
+  skip: string;
+  /** 提交按钮文案 */
+  submit: string;
+  /** 必填题空答时的默认错误文案 */
+  required: string;
+  /** 步骤计数模板 */
+  stepCounter: (current: number, total: number) => string;
+  /** 自由填写输入框占位文案 */
+  writeInPlaceholder: string;
+  /** 自由填写输入框无障碍名称 */
+  writeInAriaLabel: string;
+  /** 默认完成态标题 */
+  doneTitle: string;
+  /** 无可用题目时的空态提示 */
+  empty: string;
+}
+
 export interface QuestionnaireProps extends Omit<ComponentProps<"div">, "onSubmit" | "children"> {
   /** 题目列表 */
   questions: QuestionItem[];
@@ -122,19 +146,35 @@ export interface QuestionnaireProps extends Omit<ComponentProps<"div">, "onSubmi
   defaultAnswers?: QuestionnaireAnswers;
   /** 答案变化回调（携带完整答案表） */
   onAnswersChange?: (answers: QuestionnaireAnswers) => void;
+  /** 受控当前步骤序号（在可见题目序列中，从 0 开始） */
+  step?: number;
+  /** 非受控初始步骤序号（在可见题目序列中，从 0 开始） */
+  defaultStep?: number;
+  /** 步骤切换回调 */
+  onStepChange?: (step: number) => void;
   /** 提交回调（全部校验通过后触发） */
   onSubmit?: (answers: QuestionnaireAnswers) => void;
-  /** 初始题目序号（在可见题目序列中，从 0 开始） */
+  /** 禁用整个问卷的输入、快捷键与导航操作 */
+  disabled?: boolean;
+  /** 只读模式：可翻阅题目但禁止修改答案与提交 */
+  readOnly?: boolean;
+  /** 全局必填开关，默认 true（单题仍可用 optional 覆盖） */
+  required?: boolean;
+  /** 外部错误提示；提供时以 role="alert" 展示并标记 aria-invalid */
+  error?: ReactNode;
+  /** 初始题目序号（兼容别名，优先使用 defaultStep） */
   initialStep?: number;
-  /** 下一步按钮文案 */
+  /** 覆盖组件内部全部文案 */
+  labels?: Partial<QuestionnaireLabels>;
+  /** 下一步按钮文案（兼容别名，优先使用 labels.next） */
   nextLabel?: string;
-  /** 上一步按钮文案 */
+  /** 上一步按钮文案（兼容别名，优先使用 labels.prev） */
   prevLabel?: string;
-  /** 跳过按钮文案 */
+  /** 跳过按钮文案（兼容别名，优先使用 labels.skip） */
   skipLabel?: string;
-  /** 提交按钮文案 */
+  /** 提交按钮文案（兼容别名，优先使用 labels.submit） */
   submitLabel?: string;
-  /** 必填题空答时的错误文案 */
+  /** 必填题空答时的错误文案（兼容别名，优先使用 labels.required） */
   requiredMessage?: string;
   /** 提交完成后的内容，默认渲染内置完成态 */
   children?: ReactNode | ((answers: QuestionnaireAnswers) => ReactNode);
@@ -146,9 +186,12 @@ const validateQuestionAnswer = (
   target: QuestionItem,
   answers: QuestionnaireAnswers,
   requiredMessage: string,
+  globalRequired: boolean,
 ): string | null => {
   const answer = answers[target.name];
-  if (!isAnswered(answer)) return target.optional ? null : requiredMessage;
+  if (!isAnswered(answer)) {
+    return target.optional || !globalRequired ? null : requiredMessage;
+  }
   return target.validate?.(answer, answers) ?? null;
 };
 
@@ -169,9 +212,30 @@ const useControllableAnswers = ({ answers, defaultAnswers, onAnswersChange }: An
   return { current, setAnswer };
 };
 
+interface StepControl {
+  step?: number;
+  defaultStep: number;
+  onStepChange?: (step: number) => void;
+}
+
+const useControllableStep = ({ step, defaultStep, onStepChange }: StepControl) => {
+  const [internalStep, setInternalStep] = useState(defaultStep);
+  const rawIndex = step ?? internalStep;
+  const setStep = (next: number) => {
+    if (step === undefined) setInternalStep(next);
+    onStepChange?.(next);
+  };
+  return { rawIndex, setStep };
+};
+
 interface QuestionnaireFlowOptions extends AnswersControl {
   questions: QuestionItem[];
-  initialStep: number;
+  step?: number;
+  defaultStep: number;
+  onStepChange?: (step: number) => void;
+  required: boolean;
+  disabled: boolean;
+  readOnly: boolean;
   requiredMessage: string;
   onSubmit?: (answers: QuestionnaireAnswers) => void;
 }
@@ -183,25 +247,81 @@ const resolveFailure = (
   visibleQuestions: QuestionItem[],
   answers: QuestionnaireAnswers,
   requiredMessage: string,
+  globalRequired: boolean,
 ): { position: number; message: string } | null => {
   if (index < total - 1) {
     const target = visibleQuestions[index];
-    const message = target ? validateQuestionAnswer(target, answers, requiredMessage) : null;
+    const message = target
+      ? validateQuestionAnswer(target, answers, requiredMessage, globalRequired)
+      : null;
     return message ? { position: index, message } : null;
   }
   for (let position = 0; position < total; position += 1) {
     const target = visibleQuestions[position];
     if (!target) continue;
-    const message = validateQuestionAnswer(target, answers, requiredMessage);
+    const message = validateQuestionAnswer(target, answers, requiredMessage, globalRequired);
     if (message) return { position, message };
   }
   return null;
 };
 
+function createFlowActions(args: {
+  question: QuestionItem | undefined;
+  index: number;
+  total: number;
+  visibleQuestions: QuestionItem[];
+  current: QuestionnaireAnswers;
+  requiredMessage: string;
+  required: boolean;
+  disabled: boolean;
+  readOnly: boolean;
+  setError: (message: string | null) => void;
+  setStep: (step: number) => void;
+  setSubmitted: (submitted: boolean) => void;
+  onSubmit?: (answers: QuestionnaireAnswers) => void;
+}) {
+  const goTo = (next: number) => {
+    if (args.disabled) return;
+    args.setError(null);
+    args.setStep(Math.max(0, Math.min(next, Math.max(0, args.total - 1))));
+  };
+
+  const advance = () => {
+    if (!args.question || args.disabled) return;
+    const isLast = args.index >= args.total - 1;
+    if (args.readOnly) {
+      if (!isLast) goTo(args.index + 1);
+      return;
+    }
+    const failure = resolveFailure(
+      args.index,
+      args.total,
+      args.visibleQuestions,
+      args.current,
+      args.requiredMessage,
+      args.required,
+    );
+    if (failure) {
+      args.setStep(failure.position);
+      args.setError(failure.message);
+      return;
+    }
+    if (!isLast) {
+      goTo(args.index + 1);
+      return;
+    }
+    args.setError(null);
+    args.setSubmitted(true);
+    args.onSubmit?.(args.current);
+  };
+
+  return { goTo, advance };
+}
+
 const useQuestionnaireFlow = (options: QuestionnaireFlowOptions): QuestionnaireFlow => {
-  const { questions, initialStep, requiredMessage, onSubmit } = options;
-  const { current, setAnswer } = useControllableAnswers(options);
-  const [rawIndex, setRawIndex] = useState(initialStep);
+  const { questions, required, disabled, readOnly, requiredMessage, onSubmit } = options;
+  const { current, setAnswer: commitAnswer } = useControllableAnswers(options);
+  const { rawIndex, setStep } = useControllableStep(options);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -210,30 +330,27 @@ const useQuestionnaireFlow = (options: QuestionnaireFlowOptions): QuestionnaireF
     [questions, current],
   );
   const total = visibleQuestions.length;
-  const index = Math.min(rawIndex, Math.max(0, total - 1));
+  const index = Math.max(0, Math.min(rawIndex, Math.max(0, total - 1)));
   const question = visibleQuestions[index];
 
-  const goTo = (next: number) => {
-    setError(null);
-    setRawIndex(Math.max(0, Math.min(next, total - 1)));
+  const setAnswer = (name: string, value: string | string[]) => {
+    if (!disabled && !readOnly) commitAnswer(name, value);
   };
-
-  const advance = () => {
-    if (!question) return;
-    const failure = resolveFailure(index, total, visibleQuestions, current, requiredMessage);
-    if (failure) {
-      setRawIndex(failure.position);
-      setError(failure.message);
-      return;
-    }
-    if (index < total - 1) {
-      goTo(index + 1);
-      return;
-    }
-    setError(null);
-    setSubmitted(true);
-    onSubmit?.(current);
-  };
+  const { goTo, advance } = createFlowActions({
+    question,
+    index,
+    total,
+    visibleQuestions,
+    current,
+    requiredMessage,
+    required,
+    disabled,
+    readOnly,
+    setError,
+    setStep,
+    setSubmitted,
+    onSubmit,
+  });
 
   return {
     answers: current,
@@ -323,8 +440,29 @@ const createSelectOption = (question: QuestionItem | undefined, flow: Questionna
     return true;
   };
 };
-const QuestionnaireProgress = ({ index, total }: { index: number; total: number }) => (
-  <div className={QUESTIONNAIRE_PROGRESS_CLASS}>
+const DEFAULT_QUESTIONNAIRE_LABELS: QuestionnaireLabels = {
+  next: "下一步",
+  prev: "上一步",
+  skip: "跳过",
+  submit: "提交",
+  required: "此题为必填项",
+  stepCounter: (current, total) => `第 ${current} 步，共 ${total} 步`,
+  writeInPlaceholder: "其他，请填写…",
+  writeInAriaLabel: "自由填写",
+  doneTitle: "已完成，感谢你的反馈",
+  empty: "暂无题目",
+};
+
+const QuestionnaireProgress = ({
+  index,
+  total,
+  stepCounter,
+}: {
+  index: number;
+  total: number;
+  stepCounter: (current: number, total: number) => string;
+}) => (
+  <div data-slot="questionnaire-progress" className={QUESTIONNAIRE_PROGRESS_CLASS}>
     <div className={QUESTIONNAIRE_SEGMENTS_CLASS} aria-hidden="true">
       {Array.from({ length: total }, (_, segment) => (
         <span
@@ -338,9 +476,7 @@ const QuestionnaireProgress = ({ index, total }: { index: number; total: number 
         />
       ))}
     </div>
-    <span className={QUESTIONNAIRE_COUNTER_CLASS}>
-      第 {index + 1} 步，共 {total} 步
-    </span>
+    <span className={QUESTIONNAIRE_COUNTER_CLASS}>{stepCounter(index + 1, total)}</span>
   </div>
 );
 
@@ -363,49 +499,53 @@ const OptionIndicator = ({ kind, checked }: { kind: "radio" | "checkbox"; checke
   </span>
 );
 
-const QuestionnaireOptionRow = ({
-  kind,
-  name,
-  value,
-  checked,
-  keyHint,
-  label,
-  hint,
-  onSelect,
-}: {
+interface QuestionnaireOptionRowProps {
   kind: "radio" | "checkbox";
   name: string;
   value: string;
   checked: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
   keyHint: string;
   label: ReactNode;
   hint?: ReactNode;
   onSelect: () => void;
-}) => (
-  <label data-slot="questionnaire-option" className={QUESTIONNAIRE_OPTION_CLASS}>
+}
+
+const QuestionnaireOptionRow = (props: QuestionnaireOptionRowProps) => (
+  <label
+    data-slot="questionnaire-option"
+    data-disabled={props.disabled ? "true" : undefined}
+    className={cn(QUESTIONNAIRE_OPTION_CLASS, props.disabled && "cursor-not-allowed opacity-55")}
+  >
     <input
-      type={kind}
-      name={name}
-      value={value}
-      checked={checked}
-      onChange={onSelect}
+      type={props.kind}
+      name={props.name}
+      value={props.value}
+      checked={props.checked}
+      disabled={props.disabled}
+      readOnly={props.readOnly}
+      aria-readonly={props.readOnly || undefined}
+      onChange={() => {
+        if (!props.disabled && !props.readOnly) props.onSelect();
+      }}
       className={QUESTIONNAIRE_NATIVE_INPUT_CLASS}
     />
-    <OptionIndicator kind={kind} checked={checked} />
+    <OptionIndicator kind={props.kind} checked={props.checked} />
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-[13px] leading-5 text-foreground">{label}</span>
-      {hint && <span className="text-xs leading-4 text-muted-foreground">{hint}</span>}
+      <span className="text-[13px] leading-5 text-foreground">{props.label}</span>
+      {props.hint && <span className="text-xs leading-4 text-muted-foreground">{props.hint}</span>}
     </span>
     <span aria-hidden="true" className={QUESTIONNAIRE_KEY_HINT_CLASS}>
-      {keyHint}
+      {props.keyHint}
     </span>
   </label>
 );
 
-const QuestionnaireError = ({ message }: { message: string }) => (
-  <p role="alert" className={QUESTIONNAIRE_ERROR_CLASS}>
+const QuestionnaireError = ({ message }: { message: ReactNode }) => (
+  <p data-slot="questionnaire-error" role="alert" className={QUESTIONNAIRE_ERROR_CLASS}>
     <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-    {message}
+    <span>{message}</span>
   </p>
 );
 
@@ -426,10 +566,9 @@ const QuestionnaireNav = ({
   isFirst,
   optional,
   isLast,
-  prevLabel,
-  nextLabel,
-  skipLabel,
-  submitLabel,
+  disabled,
+  readOnly,
+  labels,
   onPrev,
   onNext,
   onSkip,
@@ -437,37 +576,54 @@ const QuestionnaireNav = ({
   isFirst: boolean;
   optional: boolean;
   isLast: boolean;
-  prevLabel: string;
-  nextLabel: string;
-  skipLabel: string;
-  submitLabel: string;
+  disabled: boolean;
+  readOnly: boolean;
+  labels: QuestionnaireLabels;
   onPrev: () => void;
   onNext: () => void;
   onSkip: () => void;
 }) => (
   <div data-slot="questionnaire-nav" className="grid grid-cols-3 items-center gap-2 pt-1">
-    <NavButton className={QUESTIONNAIRE_PREV_BUTTON_CLASS} disabled={isFirst} onClick={onPrev}>
-      {prevLabel}
+    <NavButton
+      className={QUESTIONNAIRE_PREV_BUTTON_CLASS}
+      disabled={disabled || isFirst}
+      onClick={onPrev}
+    >
+      {labels.prev}
     </NavButton>
     {optional ? (
-      <NavButton className={QUESTIONNAIRE_SKIP_BUTTON_CLASS} onClick={onSkip}>
-        {skipLabel}
+      <NavButton
+        className={QUESTIONNAIRE_SKIP_BUTTON_CLASS}
+        disabled={disabled || (readOnly && isLast)}
+        onClick={onSkip}
+      >
+        {labels.skip}
       </NavButton>
     ) : (
       <span />
     )}
-    <NavButton className={QUESTIONNAIRE_NEXT_BUTTON_CLASS} onClick={onNext}>
-      {isLast ? submitLabel : nextLabel}
+    <NavButton
+      className={QUESTIONNAIRE_NEXT_BUTTON_CLASS}
+      disabled={disabled || (readOnly && isLast)}
+      onClick={onNext}
+    >
+      {isLast ? labels.submit : labels.next}
     </NavButton>
   </div>
 );
 
-const QuestionnaireDone = () => (
+const QuestionnaireDone = ({ title }: { title: string }) => (
   <div data-slot="questionnaire-done" className={QUESTIONNAIRE_DONE_CLASS}>
     <span aria-hidden="true" className={QUESTIONNAIRE_DONE_ICON_CLASS}>
       <Check className="size-5" strokeWidth={2.5} />
     </span>
-    <p className={QUESTIONNAIRE_DONE_TITLE_CLASS}>已完成，感谢你的反馈</p>
+    <p className={QUESTIONNAIRE_DONE_TITLE_CLASS}>{title}</p>
+  </div>
+);
+
+const QuestionnaireEmpty = ({ message }: { message: string }) => (
+  <div data-slot="questionnaire-empty" className={QUESTIONNAIRE_DONE_CLASS}>
+    <p className="text-[13px] text-muted-foreground">{message}</p>
   </div>
 );
 type Answer = string | string[] | undefined;
@@ -486,70 +642,97 @@ const toggleValue = (list: string[], value: string) =>
 const WriteInRow = ({
   answer,
   optionValues,
+  disabled,
+  readOnly,
+  invalid,
+  labels,
   onChange,
 }: {
   answer: Answer;
   optionValues: string[];
+  disabled: boolean;
+  readOnly: boolean;
+  invalid: boolean;
+  labels: QuestionnaireLabels;
   onChange: (value: string) => void;
 }) => (
   <input
+    data-slot="questionnaire-write-in"
     type="text"
     value={typeof answer === "string" && !optionValues.includes(answer) ? answer : ""}
-    placeholder="其他，请填写…"
-    aria-label="自由填写"
+    placeholder={labels.writeInPlaceholder}
+    aria-label={labels.writeInAriaLabel}
+    aria-invalid={invalid || undefined}
+    disabled={disabled}
+    readOnly={readOnly}
     onChange={(event) => onChange(event.target.value)}
     className={QUESTIONNAIRE_WRITE_IN_CLASS}
   />
 );
 
-const ChoiceList = ({
-  question,
-  answer,
-  isMulti,
-  write,
-}: {
+interface ChoiceListProps {
   question: QuestionItem;
   answer: Answer;
   isMulti: boolean;
+  disabled: boolean;
+  readOnly: boolean;
+  invalid: boolean;
+  labels: QuestionnaireLabels;
   write: (value: string | string[]) => void;
-}) => {
-  const options: QuestionOption[] = question.options ?? [];
-  const list = Array.isArray(answer) ? answer : [];
+}
+
+const ChoiceList = (props: ChoiceListProps) => {
+  const options: QuestionOption[] = props.question.options ?? [];
+  const list = Array.isArray(props.answer) ? props.answer : [];
   return (
-    <div className={QUESTIONNAIRE_OPTIONS_CLASS}>
+    <div data-slot="questionnaire-options" className={QUESTIONNAIRE_OPTIONS_CLASS}>
       {options.map((option, optionIndex) => (
         <QuestionnaireOptionRow
           key={option.value}
-          kind={isMulti ? "checkbox" : "radio"}
-          name={question.name}
+          kind={props.isMulti ? "checkbox" : "radio"}
+          name={props.question.name}
           value={option.value}
-          checked={isMulti ? list.includes(option.value) : answer === option.value}
+          checked={props.isMulti ? list.includes(option.value) : props.answer === option.value}
+          disabled={props.disabled}
+          readOnly={props.readOnly}
           keyHint={String.fromCharCode(65 + optionIndex)}
           label={option.label}
           hint={option.hint}
-          onSelect={() => (isMulti ? write(toggleValue(list, option.value)) : write(option.value))}
+          onSelect={() =>
+            props.isMulti ? props.write(toggleValue(list, option.value)) : props.write(option.value)
+          }
         />
       ))}
-      {question.writeIn && (
+      {props.question.writeIn && (
         <WriteInRow
-          answer={answer}
+          answer={props.answer}
           optionValues={options.map((option) => option.value)}
-          onChange={write}
+          disabled={props.disabled}
+          readOnly={props.readOnly}
+          invalid={props.invalid}
+          labels={props.labels}
+          onChange={props.write}
         />
       )}
     </div>
   );
 };
 
-const QuestionnaireStepBody = ({
-  question,
-  flow,
-}: {
+interface QuestionnaireStepBodyProps {
   question: QuestionItem;
   flow: QuestionnaireFlow;
-}) => {
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  invalid: boolean;
+  labels: QuestionnaireLabels;
+}
+
+const QuestionnaireStepBody = (props: QuestionnaireStepBodyProps) => {
+  const { question, flow, disabled, readOnly, required, invalid, labels } = props;
   const answer = flow.answers[question.name];
   const write = useAnswerWriter(flow, question);
+  const isRequired = required && !question.optional;
   return (
     <>
       <legend className={QUESTIONNAIRE_TITLE_CLASS}>{question.title}</legend>
@@ -558,9 +741,15 @@ const QuestionnaireStepBody = ({
       )}
       {question.type === "text" ? (
         <input
+          data-slot="questionnaire-text-input"
           type="text"
           value={typeof answer === "string" ? answer : ""}
           aria-label={typeof question.title === "string" ? question.title : question.name}
+          aria-required={isRequired || undefined}
+          aria-invalid={invalid || undefined}
+          required={isRequired}
+          disabled={disabled}
+          readOnly={readOnly}
           onChange={(event) => write(event.target.value)}
           className={QUESTIONNAIRE_TEXT_INPUT_CLASS}
         />
@@ -569,6 +758,10 @@ const QuestionnaireStepBody = ({
           question={question}
           answer={answer}
           isMulti={question.type === "multi"}
+          disabled={disabled}
+          readOnly={readOnly}
+          invalid={invalid}
+          labels={labels}
           write={write}
         />
       )}
@@ -582,31 +775,100 @@ const QuestionnaireStepBody = ({
  * 支持条件分支、write-in 自由填写、跨题校验回退与受控/非受控答案。
  */
 
-interface Labels {
-  nextLabel: string;
-  prevLabel: string;
-  skipLabel: string;
-  submitLabel: string;
+function extractRootProps(props: QuestionnaireProps) {
+  const {
+    questions: _questions,
+    answers: _answers,
+    defaultAnswers: _defaultAnswers,
+    onAnswersChange: _onAnswersChange,
+    step: _step,
+    defaultStep: _defaultStep,
+    onStepChange: _onStepChange,
+    onSubmit: _onSubmit,
+    disabled: _disabled,
+    readOnly: _readOnly,
+    required: _required,
+    error: _error,
+    initialStep: _initialStep,
+    labels: _labels,
+    nextLabel: _nextLabel,
+    prevLabel: _prevLabel,
+    skipLabel: _skipLabel,
+    submitLabel: _submitLabel,
+    requiredMessage: _requiredMessage,
+    children: _children,
+    className: _className,
+    onKeyDown: _onKeyDown,
+    ...rest
+  } = props;
+  return rest;
 }
 
-const QuestionnaireActiveStep = ({ flow, labels }: { flow: QuestionnaireFlow; labels: Labels }) => {
+function resolveLabels(
+  labels: QuestionnaireProps["labels"],
+  legacy: Pick<
+    QuestionnaireProps,
+    "nextLabel" | "prevLabel" | "skipLabel" | "submitLabel" | "requiredMessage"
+  >,
+): QuestionnaireLabels {
+  return {
+    ...DEFAULT_QUESTIONNAIRE_LABELS,
+    ...(legacy.nextLabel !== undefined ? { next: legacy.nextLabel } : {}),
+    ...(legacy.prevLabel !== undefined ? { prev: legacy.prevLabel } : {}),
+    ...(legacy.skipLabel !== undefined ? { skip: legacy.skipLabel } : {}),
+    ...(legacy.submitLabel !== undefined ? { submit: legacy.submitLabel } : {}),
+    ...(legacy.requiredMessage !== undefined ? { required: legacy.requiredMessage } : {}),
+    ...labels,
+  };
+}
+
+interface ActiveStepProps {
+  flow: QuestionnaireFlow;
+  labels: QuestionnaireLabels;
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  activeError: ReactNode;
+}
+
+const QuestionnaireActiveStep = ({
+  flow,
+  labels,
+  disabled,
+  readOnly,
+  required,
+  activeError,
+}: ActiveStepProps) => {
   const { question, total, index } = flow;
-  if (!question) return null;
+  if (!question) return <QuestionnaireEmpty message={labels.empty} />;
+  const hasError = activeError !== null && activeError !== undefined && activeError !== false;
   return (
     <>
-      <QuestionnaireProgress index={index} total={total} />
-      <fieldset key={question.name} className={QUESTIONNAIRE_FIELDSET_CLASS}>
-        <QuestionnaireStepBody question={question} flow={flow} />
-        {flow.error && <QuestionnaireError message={flow.error} />}
+      <QuestionnaireProgress index={index} total={total} stepCounter={labels.stepCounter} />
+      <fieldset
+        key={question.name}
+        data-slot="questionnaire-fieldset"
+        aria-invalid={hasError || undefined}
+        className={QUESTIONNAIRE_FIELDSET_CLASS}
+      >
+        <QuestionnaireStepBody
+          question={question}
+          flow={flow}
+          disabled={disabled}
+          readOnly={readOnly}
+          required={required}
+          invalid={hasError}
+          labels={labels}
+        />
+        {hasError && <QuestionnaireError message={activeError} />}
       </fieldset>
       <QuestionnaireNav
         isFirst={index === 0}
         optional={Boolean(question.optional)}
         isLast={index === total - 1}
-        prevLabel={labels.prevLabel}
-        nextLabel={labels.nextLabel}
-        skipLabel={labels.skipLabel}
-        submitLabel={labels.submitLabel}
+        disabled={disabled}
+        readOnly={readOnly}
+        labels={labels}
         onPrev={() => flow.goTo(index - 1)}
         onNext={flow.advance}
         onSkip={() => (index === total - 1 ? flow.advance() : flow.goTo(index + 1))}
@@ -615,55 +877,91 @@ const QuestionnaireActiveStep = ({ flow, labels }: { flow: QuestionnaireFlow; la
   );
 };
 
-const renderCompletion = (flow: QuestionnaireFlow, children: QuestionnaireProps["children"]) => {
+const renderCompletion = (
+  flow: QuestionnaireFlow,
+  children: QuestionnaireProps["children"],
+  doneTitle: string,
+) => {
   if (typeof children === "function") return children(flow.answers);
-  return children ?? <QuestionnaireDone />;
+  return children ?? <QuestionnaireDone title={doneTitle} />;
 };
 
-export const Questionnaire = (props: QuestionnaireProps) => {
+const hasVisibleError = (error: ReactNode): boolean =>
+  error !== null && error !== undefined && error !== false;
+
+function useQuestionnaireResolved(props: QuestionnaireProps) {
   const {
-    questions,
-    onSubmit,
-    initialStep = 0,
-    nextLabel = "下一步",
-    prevLabel = "上一步",
-    skipLabel = "跳过",
-    submitLabel = "提交",
-    requiredMessage = "此题为必填项",
-    children,
-    className,
-    onKeyDown,
-    ...rest
+    labels: customLabels,
+    nextLabel,
+    prevLabel,
+    skipLabel,
+    submitLabel,
+    requiredMessage,
   } = props;
+  const labels = useMemo(
+    () =>
+      resolveLabels(customLabels, {
+        nextLabel,
+        prevLabel,
+        skipLabel,
+        submitLabel,
+        requiredMessage,
+      }),
+    [customLabels, nextLabel, prevLabel, skipLabel, submitLabel, requiredMessage],
+  );
+  const disabled = Boolean(props.disabled);
+  const readOnly = Boolean(props.readOnly);
+  const required = props.required ?? true;
   const flow = useQuestionnaireFlow({
-    questions,
+    questions: props.questions,
     answers: props.answers,
     defaultAnswers: props.defaultAnswers,
     onAnswersChange: props.onAnswersChange,
-    initialStep,
-    requiredMessage,
-    onSubmit,
+    step: props.step,
+    defaultStep: props.defaultStep ?? props.initialStep ?? 0,
+    onStepChange: props.onStepChange,
+    required,
+    disabled,
+    readOnly,
+    requiredMessage: labels.required,
+    onSubmit: props.onSubmit,
   });
+  return { disabled, readOnly, required, labels, flow };
+}
+
+export const Questionnaire = (props: QuestionnaireProps) => {
+  const { disabled, readOnly, required, labels, flow } = useQuestionnaireResolved(props);
+  const activeError = props.error ?? flow.error;
+  const invalid = hasVisibleError(activeError);
 
   return (
     <div
       data-slot="questionnaire"
-      className={cn(QUESTIONNAIRE_ROOT_CLASS, className)}
+      data-disabled={disabled ? "true" : undefined}
+      data-readonly={readOnly ? "true" : undefined}
+      data-invalid={invalid ? "true" : undefined}
+      className={cn(QUESTIONNAIRE_ROOT_CLASS, props.className)}
       onKeyDown={(event) => {
-        handleQuestionnaireKeyDown(event, {
-          selectOption: createSelectOption(flow.question, flow),
-          advance: flow.advance,
-        });
-        onKeyDown?.(event);
+        if (!disabled) {
+          handleQuestionnaireKeyDown(event, {
+            selectOption: readOnly ? () => false : createSelectOption(flow.question, flow),
+            advance: flow.advance,
+          });
+        }
+        props.onKeyDown?.(event);
       }}
-      {...rest}
+      {...extractRootProps(props)}
     >
       {flow.submitted ? (
-        renderCompletion(flow, children)
+        renderCompletion(flow, props.children, labels.doneTitle)
       ) : (
         <QuestionnaireActiveStep
           flow={flow}
-          labels={{ nextLabel, prevLabel, skipLabel, submitLabel }}
+          labels={labels}
+          disabled={disabled}
+          readOnly={readOnly}
+          required={required}
+          activeError={activeError}
         />
       )}
     </div>

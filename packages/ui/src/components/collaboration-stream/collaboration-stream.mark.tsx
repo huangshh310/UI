@@ -9,7 +9,11 @@ import {
   Image as ImageIcon,
   Link2,
 } from "lucide-react";
-import type { StreamAgent, StreamAttachment } from "./collaboration-stream.types.js";
+import type {
+  CollaborationStreamLabels,
+  StreamAgent,
+  StreamAttachment,
+} from "./collaboration-stream.types.js";
 
 const patterns = ["111010101", "111000111", "000111111", "101101010", "110011110", "101010101"];
 const ink = [
@@ -20,9 +24,13 @@ const ink = [
   "text-success",
   "text-destructive",
 ];
-export function streamAgentName(agents: readonly StreamAgent[], id: string) {
-  if (id === "you") return "你";
-  if (id === "all") return "所有人";
+export function streamAgentName(
+  agents: readonly StreamAgent[],
+  id: string,
+  labels?: Pick<CollaborationStreamLabels, "self" | "everyone">,
+) {
+  if (id === "you") return labels?.self ?? "你";
+  if (id === "all") return labels?.everyone ?? "所有人";
   return agents.find((agent) => agent.id === id)?.name ?? id;
 }
 export function StreamMark({

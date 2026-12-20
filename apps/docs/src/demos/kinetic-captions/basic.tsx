@@ -3,4 +3,6 @@
  */
 import { KineticCaptions } from "@matt-ui/ui/catalog";
 
-export const KineticCaptionsBasic = () => <KineticCaptions fit />;
+const KineticCaptionsBasic = () => <KineticCaptions fit />;
+
+export default KineticCaptionsBasic;

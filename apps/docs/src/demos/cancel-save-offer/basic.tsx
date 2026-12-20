@@ -3,4 +3,6 @@
  */
 import { CancelSaveOffer } from "@matt-ui/ui/catalog";
 
-export const CancelSaveOfferBasic = () => <CancelSaveOffer fit />;
+const CancelSaveOfferBasic = () => <CancelSaveOffer fit />;
+
+export default CancelSaveOfferBasic;

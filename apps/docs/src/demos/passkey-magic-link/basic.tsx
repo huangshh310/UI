@@ -3,4 +3,6 @@
  */
 import { PasskeyMagicLink } from "@matt-ui/ui/catalog";
 
-export const PasskeyMagicLinkBasic = () => <PasskeyMagicLink fit />;
+const PasskeyMagicLinkBasic = () => <PasskeyMagicLink fit />;
+
+export default PasskeyMagicLinkBasic;

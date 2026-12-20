@@ -3,4 +3,6 @@
  */
 import { InlineEditField } from "@matt-ui/ui/catalog";
 
-export const InlineEditFieldBasic = () => <InlineEditField fit />;
+const InlineEditFieldBasic = () => <InlineEditField fit />;
+
+export default InlineEditFieldBasic;

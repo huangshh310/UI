@@ -3,4 +3,6 @@
  */
 import { KeyRotation } from "@matt-ui/ui/catalog";
 
-export const KeyRotationBasic = () => <KeyRotation fit />;
+const KeyRotationBasic = () => <KeyRotation fit />;
+
+export default KeyRotationBasic;

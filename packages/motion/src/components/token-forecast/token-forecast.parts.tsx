@@ -2,27 +2,45 @@
 
 import { Sparkles } from "lucide-react";
 import { motion } from "motion/react";
+import type { ReactNode } from "react";
 import { CHART_W, type ForecastGeometry } from "./token-forecast.model.js";
-import type { ForecastEvent, ForecastPeriodOption } from "./token-forecast.types.js";
+import type {
+  ForecastEvent,
+  ForecastPeriodOption,
+  TokenForecastLabels,
+} from "./token-forecast.types.js";
 import { tkfSwitchBtn } from "./token-forecast.variants.js";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export const ForecastHeader = ({
+  titleId,
   title,
+  periodGroupLabel,
   periods,
   activePeriod,
   onPeriodChange,
 }: {
-  title: string;
+  titleId: string;
+  title: ReactNode;
+  periodGroupLabel: string;
   periods?: readonly ForecastPeriodOption[];
   activePeriod: string;
   onPeriodChange: (id: string) => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 group-data-[surface=classic]/tkf:px-2.5 group-data-[surface=classic]/tkf:pt-1.5">
-    <p className="m-0 text-base font-medium text-foreground">{title}</p>
+  <div
+    data-slot="token-forecast-header"
+    className="flex flex-wrap items-center justify-between gap-2 group-data-[surface=classic]/tkf:px-2.5 group-data-[surface=classic]/tkf:pt-1.5"
+  >
+    <p id={titleId} className="m-0 text-base font-medium text-foreground">
+      {title}
+    </p>
     {periods && periods.length > 1 && (
-      <fieldset aria-label="统计周期" className="m-0 inline-flex items-center gap-1 border-0 p-0">
+      <fieldset
+        aria-label={periodGroupLabel}
+        data-slot="token-forecast-periods"
+        className="m-0 inline-flex items-center gap-1 border-0 p-0"
+      >
         {periods.map((p) => (
           <button
             key={p.id}
@@ -68,15 +86,13 @@ const PointBandsLegend = ({
   low,
   high,
   format,
-  likelyLabel,
-  possibleLabel,
+  labels,
 }: {
   mid: number;
   low: number;
   high: number;
   format: (n: number) => string;
-  likelyLabel: string;
-  possibleLabel: string;
+  labels: Pick<TokenForecastLabels, "likely" | "possible">;
 }) => {
   const pLo = Math.max(0, mid - (mid - low) * 2);
   const pHi = mid + (high - mid) * 2;
@@ -85,13 +101,13 @@ const PointBandsLegend = ({
       <span className="flex items-center gap-1.5">
         <span aria-hidden="true" className="size-2 rounded-[2px] bg-(--ui-context-file)/55" />
         <span>
-          {likelyLabel}：{format(low)} – {format(high)}
+          {labels.likely}：{format(low)} – {format(high)}
         </span>
       </span>
       <span className="flex items-center gap-1.5">
         <span aria-hidden="true" className="size-2 rounded-[2px] bg-(--ui-context-user)/35" />
         <span>
-          {possibleLabel}：{format(pLo)} – {format(pHi)}
+          {labels.possible}：{format(pLo)} – {format(pHi)}
         </span>
       </span>
     </div>
@@ -103,15 +119,13 @@ export const PointTooltip = ({
   idx,
   format,
   unit,
-  likelyLabel,
-  possibleLabel,
+  labels,
 }: {
   geo: ForecastGeometry;
   idx: number;
   format: (n: number) => string;
   unit: string;
-  likelyLabel: string;
-  possibleLabel: string;
+  labels: Pick<TokenForecastLabels, "likely" | "possible">;
 }) => {
   const coord = geo.coords[idx];
   const pt = coord?.point;
@@ -133,14 +147,7 @@ export const PointTooltip = ({
         {pt.label} · {format(mid)} {unit}
       </p>
       {showBands && (
-        <PointBandsLegend
-          mid={mid}
-          low={pt.low!}
-          high={pt.high!}
-          format={format}
-          likelyLabel={likelyLabel}
-          possibleLabel={possibleLabel}
-        />
+        <PointBandsLegend mid={mid} low={pt.low!} high={pt.high!} format={format} labels={labels} />
       )}
     </div>
   );
@@ -272,11 +279,13 @@ export const ForecastSvgPaths = (p: {
 export const ForecastEventPins = ({
   geo,
   events,
+  onHover,
   onSelect,
 }: {
   geo: ForecastGeometry;
   events: readonly ForecastEvent[];
-  onSelect: (ev: ForecastEvent) => void;
+  onHover: (ev: ForecastEvent) => void;
+  onSelect?: (ev: ForecastEvent) => void;
 }) => (
   <>
     {events.map((ev) => {
@@ -284,13 +293,15 @@ export const ForecastEventPins = ({
       if (!c) return null;
       return (
         <button
-          key={ev.label}
+          key={`${ev.at}-${ev.label}`}
           type="button"
+          data-slot="token-forecast-event-pin"
           aria-label={ev.label}
-          onMouseEnter={() => onSelect(ev)}
-          onFocus={() => onSelect(ev)}
+          onMouseEnter={() => onHover(ev)}
+          onFocus={() => onHover(ev)}
+          onClick={() => onSelect?.(ev)}
           style={{ left: `${(c.x / CHART_W) * 100}%` }}
-          className="absolute top-0 z-10 inline-flex size-6 -translate-x-1/2 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-xs transition-transform hover:scale-105 group-data-[surface=classic]/tkf:rounded-full"
+          className="absolute top-0 z-10 inline-flex size-6 -translate-x-1/2 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-xs transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring group-data-[surface=classic]/tkf:rounded-full"
         >
           {ev.logo ?? <Sparkles className="size-3.5 text-(--ui-context-user)" aria-hidden="true" />}
         </button>

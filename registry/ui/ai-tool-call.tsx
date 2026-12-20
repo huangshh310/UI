@@ -17,7 +17,7 @@ import {
   Loader2,
   RotateCcw,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 
 export const toolCallShellVariants = cva(
   "w-full overflow-hidden rounded-2xl border border-solid transition-colors",
@@ -36,16 +36,44 @@ export const toolCallShellVariants = cva(
   },
 );
 
-export const TOOL_STATUS_LABEL: Record<AiToolCallStatus, string> = {
+export const DEFAULT_AI_TOOL_CALL_LABELS: AiToolCallLabels = {
   running: "执行中",
   completed: "已完成",
   error: "失败",
   pending: "排队中",
+  input: "Parameters",
+  output: "Result",
+  copy: "复制",
+  copied: "已复制",
+  copyPayload: (label) => `复制 ${label}`,
+  copiedPayload: (label) => `已复制 ${label}`,
+  retry: "重试工具调用",
 };
 export type AiToolCallStatus = "running" | "completed" | "error" | "pending";
 export type AiToolCallVariant = "card" | "compact" | "obsidian";
 
-export interface AiToolCallProps {
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AiToolCallLabels {
+  /** 各执行状态的读屏文案 */
+  running: string;
+  completed: string;
+  error: string;
+  pending: string;
+  /** 入参载荷标题 */
+  input: string;
+  /** 返回载荷标题 */
+  output: string;
+  copy: string;
+  copied: string;
+  /** 复制按钮的无障碍名称，参数为载荷标题 */
+  copyPayload: (label: string) => string;
+  /** 已复制时复制按钮的无障碍名称 */
+  copiedPayload: (label: string) => string;
+  /** 失败态重试按钮 */
+  retry: string;
+}
+
+export interface AiToolCallProps extends Omit<ComponentProps<"div">, "children"> {
   /** 工具名称（如 search_registry / run_e2e） */
   toolName: string;
   /** 执行状态 */
@@ -70,10 +98,10 @@ export interface AiToolCallProps {
   defaultExpanded?: boolean;
   /** 展开状态变化回调 */
   onExpandedChange?: (expanded: boolean) => void;
-  /** 失败态重试回调 */
+  /** 失败态重试回调；未提供时不渲染重试按钮 */
   onRetry?: () => void;
-  /** 自定义类名 */
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiToolCallLabels>;
 }
 const DRAWER_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -106,9 +134,10 @@ interface PayloadSectionProps {
   label: string;
   json: string;
   obsidian: boolean;
+  labels: AiToolCallLabels;
 }
 
-const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
+const PayloadSection = ({ label, json, obsidian, labels }: PayloadSectionProps) => {
   const { copied, copy } = useCopyText(json);
   const btnCls = obsidian
     ? "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
@@ -117,7 +146,7 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
     ? "bg-zinc-900/80 text-zinc-200"
     : "bg-muted/50 text-foreground dark:bg-white/[0.04]";
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div data-slot="ai-tool-call-payload" className="flex min-w-0 flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <span
           className={cn(
@@ -129,7 +158,7 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
         </span>
         <button
           type="button"
-          aria-label={copied ? `已复制 ${label}` : `复制 ${label}`}
+          aria-label={copied ? labels.copiedPayload(label) : labels.copyPayload(label)}
           onClick={copy}
           className={cn(
             "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-solid border-transparent bg-transparent px-1.5 font-sans text-[11px] font-medium transition-colors",
@@ -137,12 +166,8 @@ const PayloadSection = ({ label, json, obsidian }: PayloadSectionProps) => {
             btnCls,
           )}
         >
-          {copied ? (
-            <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <Copy className="size-3" />
-          )}
-          <span>{copied ? "已复制" : "复制"}</span>
+          {copied ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
+          <span>{copied ? labels.copied : labels.copy}</span>
         </button>
       </div>
       <pre
@@ -162,6 +187,7 @@ interface PayloadDrawerProps {
   outputJson?: string;
   status: AiToolCallStatus;
   obsidian: boolean;
+  labels: AiToolCallLabels;
   onRetry?: () => void;
 }
 
@@ -169,16 +195,22 @@ const PayloadGrid = ({
   inputJson,
   outputJson,
   obsidian,
-}: {
-  inputJson?: string;
-  outputJson?: string;
-  obsidian: boolean;
-}) => {
+  labels,
+}: Omit<PayloadDrawerProps, "status" | "onRetry">) => {
   if (!inputJson && !outputJson) return null;
   return (
     <div className={cn("grid grid-cols-1 gap-3", inputJson && outputJson && "sm:grid-cols-2")}>
-      {inputJson && <PayloadSection label="Parameters" json={inputJson} obsidian={obsidian} />}
-      {outputJson && <PayloadSection label="Result" json={outputJson} obsidian={obsidian} />}
+      {inputJson && (
+        <PayloadSection label={labels.input} json={inputJson} obsidian={obsidian} labels={labels} />
+      )}
+      {outputJson && (
+        <PayloadSection
+          label={labels.output}
+          json={outputJson}
+          obsidian={obsidian}
+          labels={labels}
+        />
+      )}
     </div>
   );
 };
@@ -188,18 +220,25 @@ const PayloadDrawer = ({
   outputJson,
   status,
   obsidian,
+  labels,
   onRetry,
 }: PayloadDrawerProps) => {
   const showRetry = status === "error" && Boolean(onRetry);
   if (!inputJson && !outputJson && !showRetry) return null;
   return (
     <div
+      data-slot="ai-tool-call-drawer"
       className={cn(
         "flex flex-col gap-3 border-t border-solid px-4 py-3.5",
         obsidian ? "border-zinc-800" : "border-border/75 dark:border-white/8",
       )}
     >
-      <PayloadGrid inputJson={inputJson} outputJson={outputJson} obsidian={obsidian} />
+      <PayloadGrid
+        inputJson={inputJson}
+        outputJson={outputJson}
+        obsidian={obsidian}
+        labels={labels}
+      />
       {showRetry && (
         <div className="flex justify-end">
           <button
@@ -214,7 +253,7 @@ const PayloadDrawer = ({
             )}
           >
             <RotateCcw aria-hidden="true" className="size-3" />
-            <span>重试工具调用</span>
+            <span>{labels.retry}</span>
           </button>
         </div>
       )}
@@ -248,20 +287,14 @@ const StatusIcon = ({ status, obsidian }: { status: AiToolCallStatus; obsidian: 
     return (
       <Clock
         aria-hidden="true"
-        className={cn(
-          "size-3.5 shrink-0",
-          obsidian ? "text-amber-400" : "text-amber-600 dark:text-amber-400",
-        )}
+        className={cn("size-3.5 shrink-0", obsidian ? "text-amber-400" : "text-warning")}
       />
     );
   }
   return (
     <CheckCircle2
       aria-hidden="true"
-      className={cn(
-        "size-3.5 shrink-0",
-        obsidian ? "text-emerald-400" : "text-emerald-600 dark:text-emerald-400",
-      )}
+      className={cn("size-3.5 shrink-0", obsidian ? "text-emerald-400" : "text-success")}
     />
   );
 };
@@ -272,13 +305,21 @@ interface MetaProps {
   tokensLabel?: string;
   obsidian: boolean;
   expanded: boolean;
+  labels: AiToolCallLabels;
 }
 
-const ToolHeaderMeta = ({ status, durationLabel, tokensLabel, obsidian, expanded }: MetaProps) => {
+const ToolHeaderMeta = ({
+  status,
+  durationLabel,
+  tokensLabel,
+  obsidian,
+  expanded,
+  labels,
+}: MetaProps) => {
   const muted = obsidian ? "text-zinc-400" : "text-muted-foreground";
   return (
     <div className="flex shrink-0 items-center gap-2">
-      <span className="sr-only">{TOOL_STATUS_LABEL[status]}</span>
+      <span className="sr-only">{labels[status]}</span>
       {durationLabel && (
         <span className={cn("font-mono text-[11px] tabular-nums", muted)}>{durationLabel}</span>
       )}
@@ -342,6 +383,7 @@ interface HeaderBtnProps {
   durationLabel?: string;
   tokensLabel?: string;
   expanded: boolean;
+  labels: AiToolCallLabels;
   onToggle: () => void;
 }
 
@@ -357,7 +399,7 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
         "flex w-full cursor-pointer flex-col border border-solid border-transparent bg-transparent text-left transition-colors",
         FOCUS_RING,
         compact ? "gap-1 px-3.5 py-2.5" : "gap-1 px-4 py-3",
-        obsidian ? "hover:bg-zinc-900/60" : "hover:bg-muted/40 dark:hover:bg-white/[0.03]",
+        obsidian ? "hover:bg-zinc-900/60" : "hover:bg-muted/40",
       )}
     >
       <div className="flex w-full items-center justify-between gap-2">
@@ -373,6 +415,7 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
           tokensLabel={p.tokensLabel}
           obsidian={obsidian}
           expanded={p.expanded}
+          labels={p.labels}
         />
       </div>
       {!compact && p.summary && (
@@ -389,18 +432,33 @@ const ToolHeaderButton = (p: HeaderBtnProps) => {
   );
 };
 
-const resolveToolDefaults = (props: AiToolCallProps) => ({
-  provider: props.provider,
-  status: props.status ?? "completed",
-  variant: props.variant ?? "card",
-  durationLabel: props.durationLabel,
-  summary: props.summary,
-  inputJson: props.inputJson,
-  outputJson: props.outputJson,
-});
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+const nativeDivProps = ({
+  toolName: _toolName,
+  status: _status,
+  variant: _variant,
+  provider: _provider,
+  durationLabel: _durationLabel,
+  tokensLabel: _tokensLabel,
+  summary: _summary,
+  inputJson: _inputJson,
+  outputJson: _outputJson,
+  expanded: _expanded,
+  defaultExpanded: _defaultExpanded,
+  onExpandedChange: _onExpandedChange,
+  onRetry: _onRetry,
+  labels: _labels,
+  className: _className,
+  ...rest
+}: AiToolCallProps) => rest;
 
 export const AiToolCall = (props: AiToolCallProps) => {
-  const cfg = resolveToolDefaults(props);
+  const status = props.status ?? "completed";
+  const variant = props.variant ?? "card";
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_TOOL_CALL_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const [internalExpanded, setInternalExpanded] = useState(props.defaultExpanded ?? false);
   const expanded = props.expanded ?? internalExpanded;
 
@@ -413,27 +471,30 @@ export const AiToolCall = (props: AiToolCallProps) => {
   return (
     <div
       data-slot="ai-tool-call"
-      data-status={cfg.status}
-      data-variant={cfg.variant}
-      className={cn(toolCallShellVariants({ variant: cfg.variant }), props.className)}
+      data-status={status}
+      data-variant={variant}
+      className={cn(toolCallShellVariants({ variant }), props.className)}
+      {...nativeDivProps(props)}
     >
       <ToolHeaderButton
         toolName={props.toolName}
-        provider={cfg.provider}
-        status={cfg.status}
-        variant={cfg.variant}
-        summary={cfg.summary}
-        durationLabel={cfg.durationLabel}
+        provider={props.provider}
+        status={status}
+        variant={variant}
+        summary={props.summary}
+        durationLabel={props.durationLabel}
         tokensLabel={props.tokensLabel}
         expanded={expanded}
+        labels={labels}
         onToggle={toggle}
       />
       {expanded && (
         <PayloadDrawer
-          inputJson={cfg.inputJson}
-          outputJson={cfg.outputJson}
-          status={cfg.status}
-          obsidian={cfg.variant === "obsidian"}
+          inputJson={props.inputJson}
+          outputJson={props.outputJson}
+          status={status}
+          obsidian={variant === "obsidian"}
+          labels={labels}
           onRetry={props.onRetry}
         />
       )}

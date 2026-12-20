@@ -1,7 +1,12 @@
 /**
- * Field 的布局样式。
+ * Field 的布局样式与默认文案。
  */
 import { cva } from "class-variance-authority";
+import type { FieldLabels } from "./field.types.js";
+
+export const DEFAULT_FIELD_LABELS: FieldLabels = {
+  optional: "选填",
+};
 
 export const fieldVariants = cva("w-full", {
   variants: {

@@ -2,6 +2,12 @@
  * Dialog 的样式定义：磨砂玻璃浮层、多层次柔和阴影与阻尼落位过渡。
  */
 import { cva } from "class-variance-authority";
+import type { DialogLabels } from "./dialog.types.js";
+
+/** 默认文案 */
+export const DEFAULT_DIALOG_LABELS: DialogLabels = {
+  close: "关闭弹窗",
+};
 
 export const dialogBackdropVariants = cva(
   "fixed inset-0 z-(--ui-z-overlay) transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",

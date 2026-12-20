@@ -20,7 +20,7 @@ const TASK_LABELS = ["安装依赖", "编译类型", "运行测试", "生成 Reg
 /** 任务行的状态图标：完成对勾、进行中 spinner、排队虚线圈 */
 const TaskIcon = ({ done, running, label }: { done: boolean; running: boolean; label: string }) => {
   if (done) return <CircleCheck className="size-4 text-success" aria-hidden />;
-  if (running) return <DitherLoader size={16} tone="signal" label={`${label}中`} />;
+  if (running) return <DitherLoader size={16} tone="signal" aria-label={`${label}中`} />;
   return (
     <span
       className="size-4 rounded-full border border-dashed border-border dark:border-white/15"

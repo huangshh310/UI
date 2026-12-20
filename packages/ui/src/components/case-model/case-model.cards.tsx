@@ -2,7 +2,12 @@ import { cn } from "@matt-ui/utils";
 import { Check, Flag, UserRound, Wrench } from "lucide-react";
 import { useState } from "react";
 import { caseEntries, type CaseRun, type CaseNode } from "./case-model.run.js";
-import type { CaseFile, CaseTask } from "./case-model.types.js";
+import type {
+  CaseModelItem,
+  CaseModelLabels,
+  CaseNodeStatus,
+  CaseTask,
+} from "./case-model.types.js";
 import { caseInset } from "./case-model.variants.js";
 
 function CaseFace({ task }: { task: CaseTask }) {
@@ -47,8 +52,13 @@ function CasePixels({ task, active }: { task: CaseTask; active: boolean }) {
     </svg>
   );
 }
-export function CaseIdentity({ node, state }: { node: CaseNode; state: string }) {
-  const active = state === "进行中";
+interface CaseStateProps {
+  node: CaseNode;
+  state: CaseNodeStatus;
+  labels: CaseModelLabels;
+}
+export function CaseIdentity({ node, state, labels }: CaseStateProps) {
+  const active = state === "running";
   return (
     <span className="flex min-w-0 items-center gap-2.5 text-left">
       <span
@@ -66,7 +76,7 @@ export function CaseIdentity({ node, state }: { node: CaseNode; state: string })
           ) : (
             (node.logo ?? <Wrench size={16} />)
           )
-        ) : state === "已达成" ? (
+        ) : state === "reached" ? (
           <Check size={15} />
         ) : (
           <Flag size={14} />
@@ -75,37 +85,43 @@ export function CaseIdentity({ node, state }: { node: CaseNode; state: string })
       <span className="grid min-w-0 text-[13px] leading-4">
         <bdi className="truncate font-medium">{node.label}</bdi>
         <bdi className="truncate text-xs leading-4 text-muted-foreground">
-          {"kind" in node ? node.by : "里程碑"}
+          {"kind" in node ? node.by : labels.milestone}
         </bdi>
       </span>
     </span>
   );
 }
-export function CaseBadge({ state }: { state: string }) {
-  const done = state === "已完成" || state === "已达成";
+export function CaseBadge({ state, labels }: Omit<CaseStateProps, "node">) {
+  const done = state === "done" || state === "reached";
   return (
     <span
       className={cn(
         "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-[11px] leading-5 font-medium",
         done
           ? "bg-success/10 text-success"
-          : state === "进行中"
+          : state === "running"
             ? "bg-(--case-blue)/10 text-[color:oklch(from_var(--ui-info,var(--primary))_0.46_0.14_245)] dark:text-(--case-blue)"
-            : state === "待审批"
+            : state === "awaiting"
               ? "bg-warning/10 text-warning"
               : "bg-foreground/5 text-muted-foreground",
       )}
     >
       {done && <Check size={11} aria-hidden />}
-      {state}
+      {labels.status(state)}
     </span>
   );
 }
-export const caseSeconds = (time: number) => `${Math.max(0, Math.round(time / 1000))} 秒`;
-export function CaseCounter({ task, file, run }: { task: CaseTask; file: CaseFile; run: CaseRun }) {
+interface CaseCounterProps {
+  task: CaseTask;
+  file: CaseModelItem;
+  run: CaseRun;
+  labels: CaseModelLabels;
+}
+export function CaseCounter({ task, file, run, labels }: CaseCounterProps) {
   const start = run.started.get(task.id);
-  if (start !== undefined) return <>{caseSeconds((run.done.get(task.id) ?? run.now) - start)}</>;
-  if (task.optional && !run.planned.has(task.id)) return <>未计划</>;
+  if (start !== undefined)
+    return <>{labels.formatDuration((run.done.get(task.id) ?? run.now) - start)}</>;
+  if (task.optional && !run.planned.has(task.id)) return <>{labels.unplanned}</>;
   const ids = caseEntries(task, file, run),
     total = ids.length;
   const count = ids.filter((id) => run.done.has(id)).length;
@@ -128,30 +144,28 @@ export function CaseCounter({ task, file, run }: { task: CaseTask; file: CaseFil
     </>
   );
 }
-interface CaseCardProps {
-  node: CaseNode;
-  state: string;
+interface CaseCardProps extends CaseStateProps {
   run: CaseRun;
-  file: CaseFile;
+  file: CaseModelItem;
 }
-export function CaseCard({ node, state, run, file }: CaseCardProps) {
+export function CaseCard({ node, state, run, file, labels }: CaseCardProps) {
   if (!("kind" in node))
     return (
       <span className="flex items-center gap-2 px-2 text-xs font-medium">
         <span
           className={cn(
             "grid size-5 place-items-center rounded-full",
-            state === "已达成" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
+            state === "reached" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
           )}
         >
-          {state === "已达成" ? <Check size={13} /> : <Flag size={11} />}
+          {state === "reached" ? <Check size={13} /> : <Flag size={11} />}
         </span>
         <bdi className="truncate">{node.label}</bdi>
       </span>
     );
   return (
     <>
-      {(state === "进行中" || state === "待审批") && (
+      {(state === "running" || state === "awaiting") && (
         <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
           <span
             data-slot="case-wave"
@@ -160,7 +174,7 @@ export function CaseCard({ node, state, run, file }: CaseCardProps) {
         </span>
       )}
       <span className="relative flex h-9 items-center px-1.5">
-        <CaseIdentity node={node} state={state} />
+        <CaseIdentity node={node} state={state} labels={labels} />
       </span>
       <span
         className={cn(
@@ -168,12 +182,12 @@ export function CaseCard({ node, state, run, file }: CaseCardProps) {
           "relative mt-[6px] flex h-[30px] items-center justify-between rounded-lg px-1 ring-1 ring-border ring-inset",
         )}
       >
-        <CaseBadge state={state} />
+        <CaseBadge state={state} labels={labels} />
         <span className="flex items-center gap-1 pr-1 text-[11px] text-muted-foreground">
-          <CaseCounter task={node} run={run} file={file} />
+          <CaseCounter task={node} run={run} file={file} labels={labels} />
         </span>
       </span>
-      {node.optional && <span className="sr-only">可选任务</span>}
+      {node.optional && <span className="sr-only">{labels.optionalTask}</span>}
     </>
   );
 }

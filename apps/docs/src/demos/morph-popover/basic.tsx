@@ -3,4 +3,6 @@
  */
 import { MorphPopover } from "@matt-ui/ui/catalog";
 
-export const MorphPopoverBasic = () => <MorphPopover fit />;
+const MorphPopoverBasic = () => <MorphPopover fit />;
+
+export default MorphPopoverBasic;

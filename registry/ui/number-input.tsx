@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { NumberField } from "@base-ui/react/number-field";
 import { cva } from "class-variance-authority";
 import { ChevronDown, ChevronUp, Minus, MoveHorizontal, Plus } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId, useMemo } from "react";
 
 export const numberGroupVariants = cva(
   "inline-flex w-full items-center overflow-hidden rounded-xl border border-solid transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) focus-within:border-ring focus-within:ring-1 focus-within:ring-ring focus-within:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50",
@@ -85,6 +85,14 @@ export type NumberInputVariant = "default" | "filled" | "stepper";
 
 export type NumberInputSize = "sm" | "md" | "lg";
 
+/** 组件内部生成的无障碍文案 */
+export interface NumberInputLabels {
+  /** 增加按钮的无障碍名称 */
+  increment: string;
+  /** 减少按钮的无障碍名称 */
+  decrement: string;
+}
+
 export interface NumberInputProps {
   /** 受控数值 */
   value?: number | null;
@@ -126,9 +134,17 @@ export interface NumberInputProps {
   required?: boolean;
   /** 是否只读 */
   readOnly?: boolean;
-  /** 自定义类名 */
+  /** 覆盖组件内部的无障碍文案 */
+  labels?: Partial<NumberInputLabels>;
+  /** 根节点附加类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
+export const DEFAULT_NUMBER_INPUT_LABELS: NumberInputLabels = {
+  increment: "增加",
+  decrement: "减少",
+};
 const NumberLabel = ({ id, label, scrub }: { id: string; label?: string; scrub: boolean }) => {
   if (!label) return null;
   if (!scrub) {
@@ -156,6 +172,7 @@ interface NumberFieldInnerProps {
   prefix?: ReactNode;
   suffix?: ReactNode;
   describedBy?: string;
+  labels: NumberInputLabels;
 }
 
 const NumberInputInner = ({
@@ -186,7 +203,7 @@ const NumberInputInner = ({
 );
 
 const NumberInputControls = (props: NumberFieldInnerProps) => {
-  const { variant, size, invalid } = props;
+  const { variant, size, invalid, labels } = props;
   const groupClass = numberGroupVariants({ variant, size, invalid });
 
   if (variant === "stepper") {
@@ -194,10 +211,10 @@ const NumberInputControls = (props: NumberFieldInnerProps) => {
       <NumberField.Group data-slot="number-input-group" className={groupClass}>
         <NumberInputInner {...props} />
         <div className="flex h-full shrink-0 flex-col divide-y divide-border/75 border-l border-solid border-border/75 dark:divide-white/10 dark:border-white/12">
-          <NumberField.Increment aria-label="增加" className={NUMBER_STACKED_STEP_BTN}>
+          <NumberField.Increment aria-label={labels.increment} className={NUMBER_STACKED_STEP_BTN}>
             <ChevronUp aria-hidden="true" className="size-3" />
           </NumberField.Increment>
-          <NumberField.Decrement aria-label="减少" className={NUMBER_STACKED_STEP_BTN}>
+          <NumberField.Decrement aria-label={labels.decrement} className={NUMBER_STACKED_STEP_BTN}>
             <ChevronDown aria-hidden="true" className="size-3" />
           </NumberField.Decrement>
         </div>
@@ -210,7 +227,7 @@ const NumberInputControls = (props: NumberFieldInnerProps) => {
   return (
     <NumberField.Group data-slot="number-input-group" className={groupClass}>
       <NumberField.Decrement
-        aria-label="减少"
+        aria-label={labels.decrement}
         className={cn(
           stepBtn,
           divider && "border-r border-solid border-border/75 dark:border-white/10",
@@ -220,7 +237,7 @@ const NumberInputControls = (props: NumberFieldInnerProps) => {
       </NumberField.Decrement>
       <NumberInputInner {...props} />
       <NumberField.Increment
-        aria-label="增加"
+        aria-label={labels.increment}
         className={cn(
           stepBtn,
           divider && "border-l border-solid border-border/75 dark:border-white/10",
@@ -261,6 +278,10 @@ export const NumberInput = (props: NumberInputProps) => {
   const cfg = resolveNumberConfig(props);
   const inputId = useId();
   const messageId = useId();
+  const labels = useMemo(
+    () => ({ ...DEFAULT_NUMBER_INPUT_LABELS, ...props.labels }),
+    [props.labels],
+  );
 
   return (
     <NumberField.Root
@@ -281,6 +302,7 @@ export const NumberInput = (props: NumberInputProps) => {
       data-size={cfg.size}
       data-invalid={cfg.isInvalid ? "" : undefined}
       className={cn("flex w-full max-w-52 flex-col gap-1.5", props.className)}
+      style={props.style}
     >
       <NumberLabel id={inputId} label={props.label} scrub={cfg.scrub} />
       <NumberInputControls
@@ -290,6 +312,7 @@ export const NumberInput = (props: NumberInputProps) => {
         prefix={props.prefix}
         suffix={props.suffix}
         describedBy={cfg.hasMessage ? messageId : undefined}
+        labels={labels}
       />
       <NumberMessage id={messageId} error={props.error} hint={props.hint} />
     </NumberField.Root>

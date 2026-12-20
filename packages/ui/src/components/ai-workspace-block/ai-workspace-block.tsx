@@ -1,141 +1,184 @@
 "use client";
 
 /**
- * AiWorkspaceBlock：由 PromptInput 与多会话侧栏组合的 AI 助手与提示词工作台区块。
+ * AiWorkspaceBlock：多会话 AI 助手工作台区块。会话与消息由使用者提供（data，可经 adapter 转换），
+ * 组件负责会话切换、模型选择、输入草稿与加载 / 空 / 错误状态；发送与新建只经回调上报，
+ * 回复内容由使用者写回 data，组件不生成任何消息。
  */
 import { cn } from "@matt-ui/utils";
-import { useState } from "react";
-import { ChatPane, ThreadSidebar } from "./ai-workspace-parts.js";
-import type { AiMessage, AiThread, AiWorkspaceBlockProps } from "./ai-workspace-block.types.js";
+import { useMemo, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
+import { ChatPane } from "./ai-workspace-chat.js";
+import { ThreadSidebar } from "./ai-workspace-parts.js";
+import type {
+  AiWorkspaceBlockBaseProps,
+  AiWorkspaceBlockData,
+  AiWorkspaceBlockProps,
+} from "./ai-workspace-block.types.js";
 import {
-  AI_WORKSPACE_DEFAULT_THREADS,
   AI_WORKSPACE_SHELL_CLASS,
+  DEFAULT_AI_WORKSPACE_BLOCK_LABELS,
 } from "./ai-workspace-block.variants.js";
 
-const appendReply = (
-  threads: AiThread[],
-  activeId: string,
-  text: string,
-  model: string,
-): AiThread[] => {
-  const userMsg: AiMessage = {
-    id: `u-${Date.now()}`,
-    role: "user",
-    content: text,
-    timestamp: "刚刚",
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: AiWorkspaceBlockProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    variant: _variant,
+    activeThreadId: _activeThreadId,
+    defaultActiveThreadId: _defaultActiveThreadId,
+    onActiveThreadChange: _onActiveThreadChange,
+    onNewThread: _onNewThread,
+    models: _models,
+    model: _model,
+    defaultModel: _defaultModel,
+    onModelChange: _onModelChange,
+    suggestions: _suggestions,
+    draft: _draft,
+    defaultDraft: _defaultDraft,
+    onDraftChange: _onDraftChange,
+    onSend: _onSend,
+    sending: _sending,
+    showTimestamps: _showTimestamps,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+/** 受控 / 非受控二合一状态 */
+function useControlled<T>(value: T | undefined, defaultValue: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
   };
-  const botMsg: AiMessage = {
-    id: `a-${Date.now() + 1}`,
-    role: "assistant",
-    content: `[${model}] 已收到「${text}」，相关组件 Token 与可访问性方案已就绪。`,
-    timestamp: "刚刚",
-  };
-  return threads.map((t) =>
-    t.id === activeId ? { ...t, updatedAt: "刚刚", messages: [...t.messages, userMsg, botMsg] } : t,
+  return [value ?? inner, set] as const;
+}
+
+function useWorkspaceState(props: AiWorkspaceBlockBaseProps, threads: AiWorkspaceBlockData) {
+  const [activeId, setActiveId] = useControlled(
+    props.activeThreadId,
+    props.defaultActiveThreadId ?? "",
+    props.onActiveThreadChange,
   );
-};
-
-const createBlankThread = (count: number): AiThread => ({
-  id: `t-${Date.now()}`,
-  title: `新对话 ${count + 1}`,
-  updatedAt: "刚刚",
-  messages: [
-    {
-      id: `m-${Date.now()}`,
-      role: "assistant",
-      content: "你好！可以向我提问组件选型、无障碍规范或 Registry 集成问题。",
-      timestamp: "刚刚",
-    },
-  ],
-});
-
-const useWorkspaceState = (props: AiWorkspaceBlockProps) => {
-  const initial = props.initialThreads ?? AI_WORKSPACE_DEFAULT_THREADS;
-  const [innerThreads, setInnerThreads] = useState(initial);
-  const [innerActiveId, setInnerActiveId] = useState(initial[0]?.id ?? "t1");
-  const [innerModel, setInnerModel] = useState(props.defaultModel ?? "matt-pro");
-  const [draft, setDraft] = useState("");
-  const threads = props.threads ?? innerThreads;
-  const activeId = props.activeThreadId ?? innerActiveId;
-  const model = props.model ?? innerModel;
+  const [model, setModel] = useControlled(
+    props.model,
+    props.defaultModel ?? props.models?.[0]?.id ?? "",
+    props.onModelChange,
+  );
+  const [draft, setDraft] = useControlled(
+    props.draft,
+    props.defaultDraft ?? "",
+    props.onDraftChange,
+  );
   const activeThread = threads.find((t) => t.id === activeId) ?? threads[0];
+  const { onSend } = props;
 
-  const selectThread = (id: string) => {
-    if (props.activeThreadId === undefined) setInnerActiveId(id);
-    props.onActiveThreadChange?.(id);
-  };
+  const handleSubmit = onSend
+    ? (text: string) => {
+        const trimmed = text.trim();
+        if (!trimmed || !activeThread) return;
+        setDraft("");
+        onSend({ text: trimmed, model, threadId: activeThread.id });
+      }
+    : undefined;
 
-  const selectModel = (next: string) => {
-    if (props.model === undefined) setInnerModel(next);
-    props.onModelChange?.(next);
-  };
+  return { activeThread, setActiveId, model, setModel, draft, setDraft, handleSubmit };
+}
 
-  const handleSubmit = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || !activeThread) return;
-    if (props.threads === undefined) {
-      setInnerThreads((prev) => appendReply(prev, activeThread.id, trimmed, model));
-    }
-    setDraft("");
-    props.onSend?.(trimmed, model);
-  };
+function WorkspaceMain<TSource>({
+  props,
+  status,
+  labels,
+  state,
+}: {
+  props: AiWorkspaceBlockProps<TSource>;
+  status: ReturnType<typeof resolveDataStatus>;
+  labels: typeof DEFAULT_AI_WORKSPACE_BLOCK_LABELS;
+  state: ReturnType<typeof useWorkspaceState>;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col justify-center">
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
+      >
+        {state.activeThread && (
+          <ChatPane
+            thread={state.activeThread}
+            models={props.models}
+            model={state.model}
+            suggestions={props.suggestions}
+            draft={state.draft}
+            sending={props.sending ?? false}
+            showTimestamps={props.showTimestamps ?? true}
+            labels={labels}
+            onModelChange={state.setModel}
+            onDraftChange={state.setDraft}
+            onSubmit={state.handleSubmit}
+          />
+        )}
+      </DataState>
+    </div>
+  );
+}
 
-  const handleNewThread = () => {
-    if (props.threads === undefined) {
-      const created = createBlankThread(threads.length);
-      setInnerThreads((prev) => [created, ...prev]);
-      selectThread(created.id);
-    }
-    props.onNewThread?.();
-  };
-
-  return {
-    threads,
-    activeThread,
-    setActiveId: selectThread,
-    model,
-    setModel: selectModel,
-    draft,
-    setDraft,
-    handleSubmit,
-    handleNewThread,
-  };
-};
-
-export const AiWorkspaceBlock = (props: AiWorkspaceBlockProps) => {
+export function AiWorkspaceBlock<TSource = AiWorkspaceBlockData>(
+  props: AiWorkspaceBlockProps<TSource>,
+) {
+  const threads = useAdaptedData(props) ?? [];
+  const status = resolveDataStatus(props.status, threads.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AI_WORKSPACE_BLOCK_LABELS, ...props.labels }),
+    [props.labels],
+  );
   const variant = props.variant ?? "split";
-  const state = useWorkspaceState(props);
+  const state = useWorkspaceState(props, threads);
+  const settled = status === "success" ? threads : undefined;
 
   return (
     <div
       data-slot="ai-workspace-block"
       data-variant={variant}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
       className={cn("@container w-full", props.className)}
+      {...nativeDivProps(props)}
     >
       <div
+        data-slot="ai-workspace-shell"
         className={cn(
-          "flex w-full flex-col overflow-hidden rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10",
+          "flex w-full flex-col overflow-hidden rounded-xl border border-solid border-border bg-card shadow-xs",
           AI_WORKSPACE_SHELL_CLASS[variant],
         )}
       >
         <ThreadSidebar
-          title={props.title ?? "AI 工程助手"}
+          title={props.title ?? labels.title}
           variant={variant}
-          threads={state.threads}
+          threads={settled}
           activeId={state.activeThread?.id ?? ""}
+          labels={labels}
           onSelect={state.setActiveId}
-          onNew={state.handleNewThread}
+          onNew={props.onNewThread}
         />
-        <ChatPane
-          thread={state.activeThread}
-          model={state.model}
-          draft={state.draft}
-          showTimestamps={props.showTimestamps ?? true}
-          onModelChange={state.setModel}
-          onDraftChange={state.setDraft}
-          onSubmit={state.handleSubmit}
-        />
+        <WorkspaceMain props={props} status={status} labels={labels} state={state} />
       </div>
     </div>
   );
-};
+}

@@ -4,7 +4,7 @@ import { type CSSProperties, type Dispatch, useCallback, useId } from "react";
 import type { PetriLayout, PetriPoint } from "./petri-net.layout.js";
 import type { PetriAction, PetriState, PetriStepModel, PetriSurface } from "./petri-net.model.js";
 import { PetriStep } from "./petri-net.step.js";
-import type { PetriPlace } from "./petri-net.types.js";
+import type { PetriNetLabels, PetriPlace } from "./petri-net.types.js";
 import { petriSurfaces } from "./petri-net.variants.js";
 
 interface PetriBoardProps {
@@ -12,8 +12,10 @@ interface PetriBoardProps {
   state: PetriState;
   steps: Map<string, PetriStepModel>;
   surface: PetriSurface;
+  labels: PetriNetLabels;
   dispatch: Dispatch<PetriAction>;
   pace: number;
+  allowManualFire: boolean;
 }
 
 function PetriArcs({
@@ -76,10 +78,11 @@ interface PetriPlaceProps {
   place: PetriPlace;
   count: number;
   center: PetriPoint;
+  labels: PetriNetLabels;
 }
 
-function PetriPlaceNode({ place, count, center }: PetriPlaceProps) {
-  const title = `${place.label}，${count} 枚令牌`;
+function PetriPlaceNode({ place, count, center, labels }: PetriPlaceProps) {
+  const title = labels.placeTitle(place.label, count);
   return (
     <figure
       title={title}
@@ -127,18 +130,19 @@ function usePetriZoom(width: number) {
   );
 }
 
-export function PetriBoard({ layout, steps, state, surface, pace, dispatch }: PetriBoardProps) {
+export function PetriBoard(props: PetriBoardProps) {
+  const { layout, steps, state, surface, labels, pace, dispatch, allowManualFire } = props;
   const fit = usePetriZoom(layout.width);
   const style = { width: layout.width, height: layout.height, "--ui-petri-pace": `${pace}ms` };
   if (!layout.width) {
-    return <p className="m-0 p-5 text-center text-muted-foreground">暂无库所或步骤</p>;
+    return <p className="m-0 p-5 text-center text-muted-foreground">{labels.empty}</p>;
   }
   return (
     <fieldset
       data-slot="petri-board"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏时键盘用户需横向滚动画布
       tabIndex={0}
-      aria-label="库所与步骤"
+      aria-label={labels.boardAria}
       className={cn(
         "m-0 min-w-0 overflow-x-auto overscroll-x-contain border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         petriSurfaces[surface].board,
@@ -152,6 +156,7 @@ export function PetriBoard({ layout, steps, state, surface, pace, dispatch }: Pe
             center={layout.center(place)}
             place={place}
             count={state.tokens.get(id) ?? 0}
+            labels={labels}
           />
         ))}
         {Array.from(steps, ([id, step]) => (
@@ -161,7 +166,8 @@ export function PetriBoard({ layout, steps, state, surface, pace, dispatch }: Pe
             surface={surface}
             layout={layout}
             state={state}
-            onStart={() => dispatch({ type: "start", step })}
+            labels={labels}
+            onStart={allowManualFire ? () => dispatch({ type: "start", step }) : undefined}
           />
         ))}
       </div>

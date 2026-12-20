@@ -118,12 +118,14 @@ export const SelectionDropdownButton = (p: SelectionDropdownProps) => (
 );
 
 export const SelectionOverflowMenu = ({
+  label,
   options,
   loading,
   selectedText,
   surface,
   onAction,
 }: {
+  label: string;
   options: SelectionActionOption[];
   loading: boolean;
   selectedText: string;
@@ -131,7 +133,7 @@ export const SelectionOverflowMenu = ({
   onAction?: (actionId: string, selectedText: string) => void;
 }) => (
   <SelectionDropdownButton
-    label="更多操作"
+    label={label}
     icon={<MoreHorizontal aria-hidden="true" className="size-3.5 opacity-75" />}
     iconOnly
     options={options}

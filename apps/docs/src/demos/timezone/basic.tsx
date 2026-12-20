@@ -3,4 +3,6 @@
  */
 import { Timezone } from "@matt-ui/ui/catalog";
 
-export const TimezoneBasic = () => <Timezone fit />;
+const TimezoneBasic = () => <Timezone fit />;
+
+export default TimezoneBasic;

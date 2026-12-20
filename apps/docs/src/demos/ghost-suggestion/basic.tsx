@@ -3,4 +3,6 @@
  */
 import { GhostSuggestion } from "@matt-ui/ui/catalog";
 
-export const GhostSuggestionBasic = () => <GhostSuggestion fit />;
+const GhostSuggestionBasic = () => <GhostSuggestion fit />;
+
+export default GhostSuggestionBasic;

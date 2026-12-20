@@ -72,7 +72,7 @@ describe("CodeSnippetDeck", () => {
     const user = userEvent.setup();
     render(<CodeSnippetDeck snippets={SNIPPETS} parameters={PARAMETERS} onCopy={onCopy} />);
 
-    await user.click(screen.getByRole("button", { name: "Copy code" }));
+    await user.click(screen.getByRole("button", { name: "复制代码" }));
 
     expect(await navigator.clipboard.readText()).toBe(
       "curl https://api.example.com/users?limit=20",
@@ -116,5 +116,75 @@ describe("CodeSnippetDeck", () => {
       />,
     );
     expect(code()).toBe("const x = '{{constructor}} {{toString}}';");
+  });
+
+  it("受控参数值：编辑与重置只回调完整参数值，代码随外部 values 更新", async () => {
+    const onValuesChange = vi.fn<(values: Record<string, string>) => void>();
+    const values = { baseUrl: "https://api.example.com", limit: "20" };
+    const view = render(
+      <CodeSnippetDeck
+        snippets={SNIPPETS}
+        parameters={PARAMETERS}
+        values={values}
+        onValuesChange={onValuesChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "50" }));
+    expect(onValuesChange).toHaveBeenLastCalledWith({ ...values, limit: "50" });
+    expect(code()).toBe("curl https://api.example.com/users?limit=20");
+
+    view.rerender(
+      <CodeSnippetDeck
+        snippets={SNIPPETS}
+        parameters={PARAMETERS}
+        values={{ ...values, limit: "50" }}
+        onValuesChange={onValuesChange}
+      />,
+    );
+    expect(code()).toBe("curl https://api.example.com/users?limit=50");
+    await userEvent.click(screen.getByRole("button", { name: "重置参数" }));
+    expect(onValuesChange).toHaveBeenLastCalledWith(values);
+  });
+
+  it("defaultValues 覆盖参数初值，受控换行与受控语言只回调", async () => {
+    const onWrapLinesChange = vi.fn<(wrap: boolean) => void>();
+    const onLanguageChange = vi.fn<(language: string) => void>();
+    render(
+      <CodeSnippetDeck
+        snippets={SNIPPETS}
+        parameters={PARAMETERS}
+        defaultValues={{ limit: "10" }}
+        allowWrapToggle
+        wrapLines
+        onWrapLinesChange={onWrapLinesChange}
+        language="curl"
+        onLanguageChange={onLanguageChange}
+      />,
+    );
+    expect(code()).toBe("curl https://api.example.com/users?limit=10");
+    const wrapBtn = screen.getByRole("button", { name: "切换自动换行" });
+    await userEvent.click(wrapBtn);
+    expect(onWrapLinesChange).toHaveBeenCalledWith(false);
+    expect(wrapBtn.getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: "Python" }));
+    expect(onLanguageChange).toHaveBeenCalledWith("python");
+    expect(code()).toBe("curl https://api.example.com/users?limit=10");
+  });
+
+  it("labels 覆盖内部文案，根节点透传 className 与原生属性", () => {
+    render(
+      <CodeSnippetDeck
+        snippets={SNIPPETS}
+        parameters={PARAMETERS}
+        className="deck-root"
+        id="deck"
+        labels={{ copy: "Copy snippet", parameters: "Live params", code: "Snippet" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Copy snippet" })).toBeTruthy();
+    expect(screen.getByText("Live params")).toBeTruthy();
+    const root = screen.getByLabelText("Snippet").closest('[data-slot="code-snippet-deck"]');
+    expect(root?.id).toBe("deck");
+    expect(root?.className).toContain("deck-root");
   });
 });

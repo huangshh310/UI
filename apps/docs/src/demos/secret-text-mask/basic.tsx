@@ -3,4 +3,6 @@
  */
 import { SecretTextMask } from "@matt-ui/ui/catalog";
 
-export const SecretTextMaskBasic = () => <SecretTextMask fit />;
+const SecretTextMaskBasic = () => <SecretTextMask fit />;
+
+export default SecretTextMaskBasic;

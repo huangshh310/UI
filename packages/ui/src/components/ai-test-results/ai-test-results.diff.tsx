@@ -1,5 +1,8 @@
 "use client";
 
+/**
+ * AiTestResults 的筛选工具栏、用例行与失败断言 Diff。
+ */
 import { cn } from "@matt-ui/utils";
 import { Check, ChevronDown, CircleDashed, Copy, X } from "lucide-react";
 import type {
@@ -7,37 +10,50 @@ import type {
   AiTestDiffLine,
   AiTestFailure,
   AiTestFilter,
+  AiTestResultsLabels,
   AiTestStatus,
 } from "./ai-test-results.types.js";
 import { TEST_RESULTS_FOCUS_RING } from "./ai-test-results.variants.js";
 
-const FILTER_META: Array<{ key: AiTestFilter; label: string }> = [
-  { key: "all", label: "全部" },
-  { key: "failed", label: "失败" },
-  { key: "skipped", label: "跳过" },
-  { key: "slow", label: "慢速" },
+const FILTER_KEYS: Array<{
+  key: AiTestFilter;
+  label: "filterAll" | "filterFailed" | "filterSkipped" | "filterSlow";
+}> = [
+  { key: "all", label: "filterAll" },
+  { key: "failed", label: "filterFailed" },
+  { key: "skipped", label: "filterSkipped" },
+  { key: "slow", label: "filterSlow" },
 ];
 
-function CopyReportButton({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
+function CopyReportButton({
+  copied,
+  labels,
+  onCopy,
+}: {
+  copied: boolean;
+  labels: AiTestResultsLabels;
+  onCopy: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={onCopy}
-      aria-label="复制测试报告"
+      aria-label={labels.copyReport}
+      data-slot="ai-test-results-copy"
       className={cn(
-        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border/80 bg-background px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground dark:border-white/10 dark:bg-white/[0.04]",
+        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border/80 bg-background px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground",
         TEST_RESULTS_FOCUS_RING,
       )}
     >
       {copied ? (
         <>
-          <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-emerald-700 dark:text-emerald-300">已复制</span>
+          <Check className="size-3 text-success" />
+          <span className="text-success">{labels.copied}</span>
         </>
       ) : (
         <>
           <Copy className="size-3" />
-          <span>复制摘要</span>
+          <span>{labels.copy}</span>
         </>
       )}
     </button>
@@ -48,16 +64,20 @@ export function FilterToolbar(p: {
   filter: AiTestFilter;
   counts: Record<AiTestFilter, number>;
   copied: boolean;
+  labels: AiTestResultsLabels;
   onSelect: (next: AiTestFilter) => void;
   onCopy: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+    <div
+      data-slot="ai-test-results-toolbar"
+      className="flex flex-wrap items-center justify-between gap-2 pb-3"
+    >
       <fieldset
-        aria-label="测试结果筛选"
-        className="m-0 inline-flex flex-wrap items-center gap-0.5 rounded-full border border-solid border-border/80 bg-muted/65 p-0.5 dark:border-white/10 dark:bg-white/[0.04]"
+        aria-label={p.labels.filterGroup}
+        className="m-0 inline-flex flex-wrap items-center gap-0.5 rounded-full border border-solid border-border/80 bg-muted/65 p-0.5"
       >
-        {FILTER_META.map((opt) => (
+        {FILTER_KEYS.map((opt) => (
           <button
             key={opt.key}
             type="button"
@@ -67,101 +87,127 @@ export function FilterToolbar(p: {
               "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-xs transition-colors",
               TEST_RESULTS_FOCUS_RING,
               p.filter === opt.key
-                ? "bg-card font-medium text-foreground shadow-xs dark:bg-white/14"
+                ? "bg-card font-medium text-foreground shadow-xs"
                 : "bg-transparent text-muted-foreground hover:text-foreground",
             )}
           >
-            <span>{opt.label}</span>
+            <span>{p.labels[opt.label]}</span>
             <span className="font-mono text-[10.5px] opacity-75 tabular-nums">
               {p.counts[opt.key]}
             </span>
           </button>
         ))}
       </fieldset>
-      <CopyReportButton copied={p.copied} onCopy={p.onCopy} />
+      <CopyReportButton copied={p.copied} labels={p.labels} onCopy={p.onCopy} />
     </div>
   );
 }
 
+const DIFF_PREFIX: Record<AiTestDiffLine["type"], string> = {
+  expected: "-",
+  received: "+",
+  context: " ",
+};
+
+const DIFF_ROW_TONE: Record<AiTestDiffLine["type"], string> = {
+  expected: "bg-success/12 text-foreground",
+  received: "bg-destructive/12 text-foreground",
+  context: "text-foreground/85",
+};
+
+const DIFF_PREFIX_TONE: Record<AiTestDiffLine["type"], string> = {
+  expected: "text-success",
+  received: "text-destructive",
+  context: "text-muted-foreground/70",
+};
+
 function DiffLineRow({ line }: { line: AiTestDiffLine }) {
-  const prefix = line.type === "expected" ? "-" : line.type === "received" ? "+" : " ";
   return (
     <div
       className={cn(
         "flex items-start gap-2.5 px-3 py-0.5 font-mono text-[11.5px] leading-5",
-        line.type === "expected" && "bg-emerald-500/12 text-emerald-950 dark:text-emerald-100",
-        line.type === "received" && "bg-rose-500/12 text-rose-950 dark:text-rose-100",
-        line.type === "context" && "text-foreground/85",
+        DIFF_ROW_TONE[line.type],
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
           "w-3 shrink-0 text-center font-semibold select-none",
-          line.type === "expected" && "text-emerald-700 dark:text-emerald-300",
-          line.type === "received" && "text-rose-700 dark:text-rose-300",
-          line.type === "context" && "text-muted-foreground/70",
+          DIFF_PREFIX_TONE[line.type],
         )}
       >
-        {prefix}
+        {DIFF_PREFIX[line.type]}
       </span>
       <span className="min-w-0 break-all whitespace-pre-wrap">{line.text}</span>
     </div>
   );
 }
 
-export function TestFailurePanel({ failure }: { failure: AiTestFailure }) {
+function DiffBlock({ diff, labels }: { diff: AiTestDiffLine[]; labels: AiTestResultsLabels }) {
   return (
-    <div className="mt-2 ml-6 overflow-hidden rounded-xl border border-solid border-rose-500/25 bg-muted/25 dark:border-rose-500/25 dark:bg-white/[0.02]">
-      <div className="space-y-0.5 border-b border-solid border-border/70 bg-rose-500/[0.05] px-3 py-2 font-mono text-[11.5px] leading-relaxed dark:border-white/[0.08] dark:bg-rose-500/[0.08]">
-        <p className="m-0 font-semibold text-rose-700 dark:text-rose-300">{failure.name}</p>
+    <div className="bg-background/90">
+      <div className="flex items-center gap-3 border-b border-solid border-border/65 px-3 py-1.5 font-mono text-[10.5px]">
+        <span className="rounded bg-success/12 px-1.5 py-0.5 font-medium text-success">
+          {labels.expected}
+        </span>
+        <span className="rounded bg-destructive/12 px-1.5 py-0.5 font-medium text-destructive">
+          {labels.received}
+        </span>
+      </div>
+      <div className="py-1.5">
+        {diff.map((line, index) => (
+          <DiffLineRow key={`${line.type}-${index}`} line={line} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function TestFailurePanel({
+  failure,
+  labels,
+}: {
+  failure: AiTestFailure;
+  labels: AiTestResultsLabels;
+}) {
+  return (
+    <div
+      data-slot="ai-test-results-failure"
+      className="mt-2 ml-6 overflow-hidden rounded-xl border border-solid border-destructive/25 bg-muted/25"
+    >
+      <div className="space-y-0.5 border-b border-solid border-border/70 bg-destructive/[0.05] px-3 py-2 font-mono text-[11.5px] leading-relaxed">
+        <p className="m-0 font-semibold text-destructive">{failure.name}</p>
         <p className="m-0 text-foreground/90">{failure.message}</p>
       </div>
       {failure.diff && failure.diff.length > 0 ? (
-        <div className="bg-background/90 dark:bg-black/25">
-          <div className="flex items-center gap-3 border-b border-solid border-border/65 px-3 py-1.5 font-mono text-[10.5px] dark:border-white/[0.07]">
-            <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 font-medium text-emerald-800 dark:text-emerald-300">
-              - Expected
-            </span>
-            <span className="rounded bg-rose-500/12 px-1.5 py-0.5 font-medium text-rose-800 dark:text-rose-300">
-              + Received
-            </span>
-          </div>
-          <div className="py-1.5">
-            {failure.diff.map((line, index) => (
-              <DiffLineRow key={`${line.type}-${index}`} line={line} />
-            ))}
-          </div>
-        </div>
+        <DiffBlock diff={failure.diff} labels={labels} />
       ) : null}
     </div>
   );
 }
 
 function TestStatusIcon({ status }: { status: AiTestStatus }) {
-  if (status === "passed") {
+  if (status === "skipped") {
     return (
-      <span
-        aria-hidden="true"
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/18 dark:text-emerald-400"
-      >
-        <Check className="size-2.5 stroke-[2.5]" />
+      <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center">
+        <CircleDashed className="size-3.5 text-muted-foreground" />
       </span>
     );
   }
-  if (status === "failed") {
-    return (
-      <span
-        aria-hidden="true"
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-destructive/12 text-destructive"
-      >
-        <X className="size-2.5 stroke-[2.5]" />
-      </span>
-    );
-  }
+  const failed = status === "failed";
   return (
-    <span aria-hidden="true" className="inline-flex size-4 shrink-0 items-center justify-center">
-      <CircleDashed className="size-3.5 text-muted-foreground" />
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-full",
+        failed ? "bg-destructive/12 text-destructive" : "bg-success/12 text-success",
+      )}
+    >
+      {failed ? (
+        <X className="size-2.5 stroke-[2.5]" />
+      ) : (
+        <Check className="size-2.5 stroke-[2.5]" />
+      )}
     </span>
   );
 }
@@ -172,49 +218,76 @@ const TEST_NAME_TONE: Record<AiTestStatus, string> = {
   skipped: "text-muted-foreground",
 };
 
+function CaseToggleButton({
+  name,
+  expanded,
+  labels,
+  onToggle,
+}: {
+  name: string;
+  expanded: boolean;
+  labels: AiTestResultsLabels;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={expanded}
+      aria-label={expanded ? labels.collapseCase(name) : labels.expandCase(name)}
+      className={cn(
+        "inline-flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+        TEST_RESULTS_FOCUS_RING,
+      )}
+    >
+      <ChevronDown
+        aria-hidden="true"
+        className={cn(
+          "size-3.5 transition-transform duration-(--ui-duration-normal)",
+          expanded && "rotate-180",
+        )}
+      />
+    </button>
+  );
+}
+
 export function TestCaseRow({
   item,
   expanded,
+  labels,
+  formatDuration,
   onToggle,
 }: {
   item: AiTestCase;
   expanded: boolean;
+  labels: AiTestResultsLabels;
+  formatDuration: (ms: number) => string;
   onToggle: () => void;
 }) {
   return (
-    <div className="py-1">
-      <div className="flex items-center justify-between gap-3 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-muted/45 dark:hover:bg-white/[0.03]">
+    <div data-slot="ai-test-results-case" className="py-1">
+      <div className="flex items-center justify-between gap-3 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-muted/45">
         <div className="flex min-w-0 items-center gap-2">
           <TestStatusIcon status={item.status} />
           <span className={cn("truncate", TEST_NAME_TONE[item.status])}>{item.name}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
-            {item.status === "skipped" ? "跳过" : `${item.durationMs}ms`}
+            {item.status === "skipped" ? labels.skipped : formatDuration(item.durationMs)}
           </span>
           {item.failure ? (
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-expanded={expanded}
-              aria-label={`${expanded ? "收起" : "展开"}用例 ${item.name}`}
-              className={cn(
-                "inline-flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
-                TEST_RESULTS_FOCUS_RING,
-              )}
-            >
-              <ChevronDown
-                aria-hidden="true"
-                className={cn(
-                  "size-3.5 transition-transform duration-(--ui-duration-normal)",
-                  expanded && "rotate-180",
-                )}
-              />
-            </button>
+            <CaseToggleButton
+              name={item.name}
+              expanded={expanded}
+              labels={labels}
+              onToggle={onToggle}
+            />
           ) : null}
         </div>
       </div>
-      {expanded && item.failure ? <TestFailurePanel failure={item.failure} /> : null}
+      {expanded && item.failure ? (
+        <TestFailurePanel failure={item.failure} labels={labels} />
+      ) : null}
     </div>
   );
 }

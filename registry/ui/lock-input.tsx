@@ -20,9 +20,22 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
+
+/** 默认文案：可经 labels 逐项覆盖 */
+export const DEFAULT_LOCK_INPUT_LABELS: LockInputLabels = {
+  clear: "清空输入",
+  reveal: "显示内容",
+  conceal: "隐藏内容",
+  copy: "复制内容",
+  copied: "已复制",
+  lock: "锁定为只读",
+  unlock: "解锁编辑",
+  count: (length, max) => (max === undefined ? String(length) : `${length} / ${max}`),
+};
 
 const SHELL_BASE = [
   "relative flex items-center border border-solid text-foreground",
@@ -161,6 +174,26 @@ export type LockInputSize = NonNullable<ShellVariantProps["size"]>;
 export type LockInputRadius = NonNullable<ShellVariantProps["radius"]>;
 export type LockInputRingTone = NonNullable<ShellVariantProps["ringTone"]>;
 
+/** 组件内部生成的按钮无障碍名称与计数文案；含变量的文案为函数 */
+export interface LockInputLabels {
+  /** 一键清空按钮 */
+  clear: string;
+  /** 密文态下的显示明文按钮 */
+  reveal: string;
+  /** 明文态下的隐藏按钮 */
+  conceal: string;
+  /** 复制按钮 */
+  copy: string;
+  /** 复制成功后的按钮名称 */
+  copied: string;
+  /** 可编辑态下的锁定按钮 */
+  lock: string;
+  /** 锁定态下的解锁按钮 */
+  unlock: string;
+  /** 字数统计；maxLength 未设置时 max 为 undefined */
+  count: (length: number, max: number | undefined) => string;
+}
+
 export interface LockInputProps extends Omit<
   ComponentProps<"input">,
   "prefix" | "size" | "onCopy"
@@ -213,6 +246,8 @@ export interface LockInputProps extends Omit<
   suffix?: ReactNode;
   /** 外层容器自定义类名 */
   containerClassName?: string;
+  /** 覆盖操作按钮的无障碍名称与字数统计文案 */
+  labels?: Partial<LockInputLabels>;
 }
 const SHORTCUT_CLASSES =
   "pointer-events-none inline-flex shrink-0 items-center rounded-md border border-solid border-border bg-muted/85 px-1.5 py-0.5 font-mono text-[10px] leading-none font-medium text-muted-foreground";
@@ -255,6 +290,7 @@ const FieldFooter = ({
   showCount,
   length,
   maxLength,
+  formatCount,
 }: {
   id: string;
   error?: string;
@@ -262,6 +298,7 @@ const FieldFooter = ({
   showCount: boolean;
   length: number;
   maxLength?: number;
+  formatCount: LockInputLabels["count"];
 }) => {
   if (!error && !hint && !showCount) return null;
   const overLimit = maxLength !== undefined && length >= maxLength;
@@ -287,7 +324,7 @@ const FieldFooter = ({
             overLimit ? "font-medium text-destructive" : "text-muted-foreground",
           )}
         >
-          {maxLength !== undefined ? `${length} / ${maxLength}` : length}
+          {formatCount(length, maxLength)}
         </span>
       )}
     </div>
@@ -298,17 +335,19 @@ const RevealButton = ({
   revealed,
   disabled,
   actionClass,
+  labels,
   onToggle,
 }: {
   revealed: boolean;
   disabled?: boolean;
   actionClass: string;
+  labels: LockInputLabels;
   onToggle: () => void;
 }) => (
   <button
     type="button"
     disabled={disabled}
-    aria-label={revealed ? "隐藏内容" : "显示内容"}
+    aria-label={revealed ? labels.conceal : labels.reveal}
     aria-pressed={revealed}
     onClick={onToggle}
     className={actionClass}
@@ -325,17 +364,19 @@ const CopyButton = ({
   copied,
   disabled,
   actionClass,
+  labels,
   onCopy,
 }: {
   copied: boolean;
   disabled?: boolean;
   actionClass: string;
+  labels: LockInputLabels;
   onCopy: () => void;
 }) => (
   <button
     type="button"
     disabled={disabled}
-    aria-label={copied ? "已复制" : "复制内容"}
+    aria-label={copied ? labels.copied : labels.copy}
     onClick={onCopy}
     className={cn(actionClass, copied && "text-foreground")}
   >
@@ -352,12 +393,14 @@ const LockControl = ({
   lockable,
   disabled,
   actionClass,
+  labels,
   onToggle,
 }: {
   isLocked: boolean;
   lockable: boolean;
   disabled?: boolean;
   actionClass: string;
+  labels: LockInputLabels;
   onToggle: () => void;
 }) => {
   if (lockable) {
@@ -366,7 +409,7 @@ const LockControl = ({
         type="button"
         disabled={disabled}
         aria-pressed={isLocked}
-        aria-label={isLocked ? "解锁编辑" : "锁定为只读"}
+        aria-label={isLocked ? labels.unlock : labels.lock}
         onClick={onToggle}
         className={cn(actionClass, isLocked && "bg-secondary text-foreground hover:bg-accent")}
       >
@@ -402,6 +445,7 @@ interface TrailingActionsProps {
   copied: boolean;
   shortcut?: string;
   suffix?: ReactNode;
+  labels: LockInputLabels;
   onClear: () => void;
   onToggleReveal: () => void;
   onCopy: () => void;
@@ -414,7 +458,12 @@ const TrailingActions = (props: TrailingActionsProps) => {
   return (
     <div className="flex shrink-0 items-center gap-1 empty:hidden">
       {props.showClear && (
-        <button type="button" aria-label="清空输入" onClick={props.onClear} className={actionClass}>
+        <button
+          type="button"
+          aria-label={props.labels.clear}
+          onClick={props.onClear}
+          className={actionClass}
+        >
           <X aria-hidden="true" className="size-3.5" />
         </button>
       )}
@@ -423,6 +472,7 @@ const TrailingActions = (props: TrailingActionsProps) => {
           revealed={props.revealed}
           disabled={props.disabled}
           actionClass={actionClass}
+          labels={props.labels}
           onToggle={props.onToggleReveal}
         />
       )}
@@ -431,6 +481,7 @@ const TrailingActions = (props: TrailingActionsProps) => {
           copied={props.copied}
           disabled={props.disabled}
           actionClass={actionClass}
+          labels={props.labels}
           onCopy={props.onCopy}
         />
       )}
@@ -441,6 +492,7 @@ const TrailingActions = (props: TrailingActionsProps) => {
         lockable={props.lockable}
         disabled={props.disabled}
         actionClass={actionClass}
+        labels={props.labels}
         onToggle={props.onToggleLock}
       />
     </div>
@@ -610,6 +662,7 @@ const stripCustomProps = (props: LockInputProps) => {
     onChange: _onChange,
     className: _className,
     containerClassName: _containerClassName,
+    labels: _labels,
     "aria-describedby": _describedBy,
     ...nativeProps
   } = props;
@@ -669,6 +722,7 @@ interface InputFrameProps {
   describedBy?: string;
   invalid: boolean;
   copied: boolean;
+  labels: LockInputLabels;
   onCopy: () => void;
   state: ReturnType<typeof useLockInputState>;
 }
@@ -676,6 +730,7 @@ interface InputFrameProps {
 const renderTrailing = (
   props: LockInputProps,
   copied: boolean,
+  labels: LockInputLabels,
   onCopy: () => void,
   state: ReturnType<typeof useLockInputState>,
 ) => {
@@ -696,6 +751,7 @@ const renderTrailing = (
       copied={copied}
       shortcut={props.shortcut}
       suffix={props.suffix}
+      labels={labels}
       onClear={state.handleClear}
       onToggleReveal={state.toggleReveal}
       onCopy={onCopy}
@@ -705,7 +761,8 @@ const renderTrailing = (
 };
 
 const InputFrame = (frame: InputFrameProps) => {
-  const { props, inputId, bindInputRef, describedBy, invalid, copied, onCopy, state } = frame;
+  const { props, inputId, bindInputRef, describedBy, invalid, copied, labels, onCopy, state } =
+    frame;
   const { variant, size, radius, ringTone } = resolveAppearance(props);
 
   return (
@@ -718,7 +775,7 @@ const InputFrame = (frame: InputFrameProps) => {
       invalid={invalid}
       disabled={props.disabled}
       prefix={props.prefix}
-      trailing={renderTrailing(props, copied, onCopy, state)}
+      trailing={renderTrailing(props, copied, labels, onCopy, state)}
     >
       <input
         {...stripCustomProps(props)}
@@ -739,7 +796,7 @@ const InputFrame = (frame: InputFrameProps) => {
   );
 };
 
-export const LockInput = ({ ref, ...props }: LockInputProps) => {
+const useLockInputController = (props: LockInputProps, ref: LockInputProps["ref"]) => {
   const autoId = useId();
   const inputId = props.id ?? autoId;
   const messageId = `${inputId}-message`;
@@ -748,39 +805,59 @@ export const LockInput = ({ ref, ...props }: LockInputProps) => {
   const { inputRef, bindInputRef } = useMergedInputRef(ref);
   const { copied, triggerCopy } = useCopyFeedback(props.onCopy);
   const state = useLockInputState(props, inputRef);
+  const labels = useMemo(() => ({ ...DEFAULT_LOCK_INPUT_LABELS, ...props.labels }), [props.labels]);
   const describedBy = joinDescribedBy(
     props["aria-describedby"],
     messageId,
     Boolean(props.error || props.hint),
   );
+  return {
+    inputId,
+    messageId,
+    invalid,
+    variant,
+    size,
+    bindInputRef,
+    copied,
+    triggerCopy,
+    state,
+    labels,
+    describedBy,
+  };
+};
+
+export const LockInput = ({ ref, ...props }: LockInputProps) => {
+  const ctrl = useLockInputController(props, ref);
 
   return (
     <div
       data-slot="lock-input"
-      data-variant={variant}
-      data-size={size}
-      data-locked={state.isLocked ? "" : undefined}
-      data-invalid={invalid ? "" : undefined}
+      data-variant={ctrl.variant}
+      data-size={ctrl.size}
+      data-locked={ctrl.state.isLocked ? "" : undefined}
+      data-invalid={ctrl.invalid ? "" : undefined}
       className={cn(WRAPPER_CLASSES, props.containerClassName)}
     >
-      <FieldHeading htmlFor={inputId} label={props.label} labelExtra={props.labelExtra} />
+      <FieldHeading htmlFor={ctrl.inputId} label={props.label} labelExtra={props.labelExtra} />
       <InputFrame
         props={props}
-        inputId={inputId}
-        bindInputRef={bindInputRef}
-        describedBy={describedBy}
-        invalid={invalid}
-        copied={copied}
-        onCopy={() => triggerCopy(state.currentValue)}
-        state={state}
+        inputId={ctrl.inputId}
+        bindInputRef={ctrl.bindInputRef}
+        describedBy={ctrl.describedBy}
+        invalid={ctrl.invalid}
+        copied={ctrl.copied}
+        labels={ctrl.labels}
+        onCopy={() => ctrl.triggerCopy(ctrl.state.currentValue)}
+        state={ctrl.state}
       />
       <FieldFooter
-        id={messageId}
+        id={ctrl.messageId}
         error={props.error}
         hint={props.hint}
         showCount={Boolean(props.showCount)}
-        length={state.currentValue.length}
+        length={ctrl.state.currentValue.length}
         maxLength={props.maxLength}
+        formatCount={ctrl.labels.count}
       />
     </div>
   );

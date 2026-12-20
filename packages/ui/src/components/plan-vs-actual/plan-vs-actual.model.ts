@@ -1,7 +1,41 @@
-import type { PlanStep } from "./plan-vs-actual.types.js";
+/**
+ * PlanVsActual 的排期推导、默认格式与默认文案。
+ */
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { PlanVsActualItem, PlanVsActualLabels } from "./plan-vs-actual.types.js";
+
+export const DEFAULT_PLAN_VS_ACTUAL_LABELS: PlanVsActualLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无步骤",
+  title: "计划与实际",
+  steps: "步骤",
+  stepList: "执行步骤",
+  time: "时间",
+  cost: "费用",
+  budget: (cost) => `预算 ${cost}`,
+  onSchedule: "按计划",
+  behind: (difference) => `+${difference} 落后`,
+  ahead: (difference) => `−${difference} 提前`,
+  planned: (time) => `计划 ${time}`,
+  expected: (time) => `预计 ${time}`,
+  actual: (time) => `实际 ${time}`,
+  legendPlan: "计划",
+  legendActual: "实际",
+  legendOver: "超时",
+  stepPlan: (time) => `计划耗时 ${time}`,
+  stepWaiting: (time) => `等待中，预计 ${time} 开始`,
+  stepRunning: (elapsed) => `运行中，已用 ${elapsed}`,
+  stepDone: (elapsed) => `已完成，已用 ${elapsed}`,
+  stepOver: (difference) => `超时 ${difference}`,
+  stepAhead: (difference) => `提前 ${difference}`,
+  stepCost: (cost) => `费用 ${cost}`,
+  dependsOn: (titles) => `依赖 ${titles.join("、")}`,
+  followedBy: (titles) => `后续 ${titles.join("、")}`,
+  separator: "，",
+};
 
 export interface PlanRow {
-  step: PlanStep;
+  step: PlanVsActualItem;
   index: number;
   before: PlanRow[];
   after: PlanRow[];
@@ -30,7 +64,7 @@ export function planDifference(delta: number, formatTime: (ms: number) => string
 }
 
 // 计划沿依赖的计划终点排布，预测则沿真实或预计终点排布，二者互不覆盖。
-function scheduleRow(step: PlanStep, now: number, byId: Map<string, PlanRow>): PlanRow {
+function scheduleRow(step: PlanVsActualItem, now: number, byId: Map<string, PlanRow>): PlanRow {
   let planStart = 0;
   let ready = now;
   const before: PlanRow[] = [];
@@ -78,7 +112,7 @@ function planAxis(span: number) {
   };
 }
 
-export function buildSchedule(steps: readonly PlanStep[], now: number) {
+export function buildSchedule(steps: readonly PlanVsActualItem[], now: number) {
   const byId = new Map<string, PlanRow>();
   let plan = 0;
   let finish = 0;
@@ -114,4 +148,5 @@ export interface PlanDisplay {
   schedule: ReturnType<typeof buildSchedule>;
   formatTime: (ms: number) => string;
   formatCost: (usd: number) => string;
+  labels: PlanVsActualLabels;
 }

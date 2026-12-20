@@ -3,4 +3,6 @@
  */
 import { TooltipArrow } from "@matt-ui/ui/catalog";
 
-export const TooltipArrowBasic = () => <TooltipArrow fit />;
+const TooltipArrowBasic = () => <TooltipArrow fit />;
+
+export default TooltipArrowBasic;

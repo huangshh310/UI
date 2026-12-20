@@ -3,4 +3,6 @@
  */
 import { PixelDissolveSlider } from "@matt-ui/ui/catalog";
 
-export const PixelDissolveSliderBasic = () => <PixelDissolveSlider fit />;
+const PixelDissolveSliderBasic = () => <PixelDissolveSlider fit />;
+
+export default PixelDissolveSliderBasic;

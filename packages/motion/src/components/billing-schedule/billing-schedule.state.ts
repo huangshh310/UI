@@ -53,33 +53,39 @@ function createLineMutations(
   };
 }
 
+function initialScheduleValue(raw: BillingScheduleProps): BillingScheduleValue {
+  const d = raw.defaultValue;
+  return {
+    phase: d?.phase ?? "",
+    start: d?.start ?? "",
+    duration: d?.duration ?? "milestone",
+    lines: normalizeLines(d?.lines),
+  };
+}
+
 export function useScheduleController(raw: BillingScheduleProps) {
-  const [phase, setPhase] = useState(raw.phase ?? "实施部署阶段");
-  const [start, setStart] = useState(raw.defaultStart ?? "2026-01-01");
-  const [duration, setDuration] = useState<BillingDuration>(raw.defaultDuration ?? "milestone");
-  const [lines, setLines] = useState<BillingScheduleLine[]>(() => normalizeLines(raw.defaultLines));
+  const [inner, setInner] = useState<BillingScheduleValue>(() => initialScheduleValue(raw));
+  const controlled = raw.value !== undefined;
+  const current = raw.value ?? inner;
+  const locked = Boolean(raw.disabled || raw.readOnly);
 
-  const emit = (next: BillingScheduleValue) => raw.onChange?.(next);
-  const updatePhase = (next: string) => {
-    setPhase(next);
-    emit({ phase: next, start, duration, lines });
+  const commit = (next: BillingScheduleValue) => {
+    if (locked) return;
+    if (!controlled) setInner(next);
+    raw.onValueChange?.(next);
   };
-  const updateStart = (next: string) => {
-    setStart(next);
-    emit({ phase, start: next, duration, lines });
-  };
-  const updateDuration = (next: BillingDuration) => {
-    setDuration(next);
-    emit({ phase, start, duration: next, lines });
-  };
-  const updateLines = (updater: (prev: BillingScheduleLine[]) => BillingScheduleLine[]) => {
-    setLines((prev) => {
-      const next = updater(prev);
-      emit({ phase, start, duration, lines: next });
-      return next;
-    });
-  };
-  const mutations = createLineMutations(updateLines);
 
-  return { phase, start, duration, lines, updatePhase, updateStart, updateDuration, ...mutations };
+  const updatePhase = (phase: string) => commit({ ...current, phase });
+  const updateStart = (start: string) => commit({ ...current, start });
+  const updateDuration = (duration: BillingDuration) => commit({ ...current, duration });
+  const updateLines = (updater: (prev: BillingScheduleLine[]) => BillingScheduleLine[]) =>
+    commit({ ...current, lines: updater(current.lines) });
+
+  return {
+    ...current,
+    updatePhase,
+    updateStart,
+    updateDuration,
+    ...createLineMutations(updateLines),
+  };
 }

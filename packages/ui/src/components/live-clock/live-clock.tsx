@@ -23,12 +23,15 @@ export const LiveClock = ({
   endedAt,
   format = formatLiveDuration,
   className,
+  ...props
 }: LiveClockProps) => {
   const now = useLiveNow(startedAt !== undefined && endedAt === undefined);
   if (startedAt === undefined) return null;
   const end = endedAt ?? now;
   if (end === undefined) return null;
   return (
-    <span className={cn("tabular-nums", className)}>{format(Math.max(0, end - startedAt))}</span>
+    <span data-slot="live-clock" className={cn("tabular-nums", className)} {...props}>
+      {format(Math.max(0, end - startedAt))}
+    </span>
   );
 };

@@ -1,37 +1,32 @@
 "use client";
 
 import { AlertTriangle, ChevronLeft, Folder, GitBranch, Search, X } from "lucide-react";
-import type { CSSProperties } from "react";
-import type { EnrichedRepoFile, ResolvedAgent } from "./repo-map.layout.js";
+import type { CSSProperties, ReactNode } from "react";
+import type { ResolvedAgent } from "./repo-map.layout.js";
 import { AgentPixelMark } from "./repo-map.tile.js";
-import type { RepoMapStatusFilter, RepoMapWeightMode } from "./repo-map.types.js";
+import type { RepoMapLabels, RepoMapStatusFilter, RepoMapWeightMode } from "./repo-map.types.js";
 
-const WEIGHT_LABELS: Record<RepoMapWeightMode, string> = {
-  lines: "行数",
-  churn: "改动量",
-  tokens: "Tokens",
-};
-const FILTER_LABELS: Array<{ key: RepoMapStatusFilter; label: string }> = [
-  { key: "all", label: "全部" },
-  { key: "changed", label: "已变更" },
-  { key: "active", label: "活动中" },
-  { key: "conflict", label: "冲突" },
-];
+const FILTER_KEYS: readonly RepoMapStatusFilter[] = ["all", "changed", "active", "conflict"];
 
 function AgentChipsBar({
   agents,
   selectedAgentId,
+  labels,
+  formatValue,
   onToggleAgent,
 }: {
   agents: readonly ResolvedAgent[];
   selectedAgentId: string | null;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
   onToggleAgent: (id: string) => void;
 }) {
   if (agents.length === 0) return null;
   return (
-    <fieldset data-slot="repo-map-agents" aria-label="参与智能体">
+    <fieldset data-slot="repo-map-agents" aria-label={labels.agentsGroup}>
       {agents.map((agent) => {
         const active = selectedAgentId === agent.id;
+        const countText = formatValue(agent.touchedCount);
         return (
           <button
             key={agent.id}
@@ -39,7 +34,7 @@ function AgentChipsBar({
             data-slot="repo-map-agent"
             data-dim={selectedAgentId !== null && !active ? "true" : undefined}
             aria-pressed={active}
-            aria-label={`${agent.name}，涉及 ${agent.touchedCount} 个文件`}
+            aria-label={labels.agentChip(agent.name, countText)}
             style={{ "--rpm-c": agent.resolvedColor } as CSSProperties}
             onClick={() => onToggleAgent(agent.id)}
           >
@@ -49,7 +44,7 @@ function AgentChipsBar({
               busy={Boolean(agent.file && agent.actionType === "edit")}
             />
             <span>{agent.name}</span>
-            <span data-slot="repo-map-agent-count">{agent.touchedCount}</span>
+            <span data-slot="repo-map-agent-count">{countText}</span>
           </button>
         );
       })}
@@ -59,17 +54,21 @@ function AgentChipsBar({
 
 interface RepoMapHeaderProps {
   titleId: string;
-  title: string;
-  branch?: string;
+  title: ReactNode;
+  branch?: ReactNode;
+  showMetrics: boolean;
   changedCount: number;
   totalCount: number;
   conflictCount: number;
   agents: readonly ResolvedAgent[];
   selectedAgentId: string | null;
+  labels: RepoMapLabels;
+  formatValue: (value: number) => string;
   onToggleAgent: (id: string) => void;
 }
 
 export function RepoMapHeader(props: RepoMapHeaderProps) {
+  const { labels, formatValue } = props;
   return (
     <header data-slot="repo-map-bar">
       <div data-slot="repo-map-top">
@@ -78,7 +77,11 @@ export function RepoMapHeader(props: RepoMapHeaderProps) {
             className="inline-flex items-center gap-1.5 font-medium"
             style={{ color: "var(--rpm-strong)" }}
           >
-            <Folder className="size-4 shrink-0" style={{ color: "#3b82f6" }} aria-hidden="true" />
+            <Folder
+              className="size-4 shrink-0"
+              style={{ color: "var(--ui-signal)" }}
+              aria-hidden="true"
+            />
             <span id={props.titleId} className="truncate">
               {props.title}
             </span>
@@ -89,47 +92,54 @@ export function RepoMapHeader(props: RepoMapHeaderProps) {
               <span className="truncate">{props.branch}</span>
             </span>
           )}
-          {props.conflictCount > 0 && (
+          {props.showMetrics && props.conflictCount > 0 && (
             <span data-slot="repo-map-conflict-pill" data-testid="repo-map-conflict">
               <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
-              <span>{props.conflictCount} 处冲突</span>
+              <span>{labels.conflictPill(formatValue(props.conflictCount))}</span>
             </span>
           )}
         </div>
-        <span className="text-[12px]" style={{ color: "var(--rpm-muted)" }}>
-          <b style={{ color: "var(--rpm-strong)", fontWeight: 500 }}>{props.changedCount}</b> /{" "}
-          {props.totalCount} 个文件已变更
-        </span>
+        {props.showMetrics && (
+          <span className="text-[12px]" style={{ color: "var(--rpm-muted)" }}>
+            {labels.changedSummary(formatValue(props.changedCount), formatValue(props.totalCount))}
+          </span>
+        )}
       </div>
-      <AgentChipsBar
-        agents={props.agents}
-        selectedAgentId={props.selectedAgentId}
-        onToggleAgent={props.onToggleAgent}
-      />
+      {props.showMetrics && (
+        <AgentChipsBar
+          agents={props.agents}
+          selectedAgentId={props.selectedAgentId}
+          labels={labels}
+          formatValue={formatValue}
+          onToggleAgent={props.onToggleAgent}
+        />
+      )}
     </header>
   );
 }
 
 function SearchBox({
   query,
+  labels,
   onQueryChange,
 }: {
   query: string;
+  labels: RepoMapLabels;
   onQueryChange: (q: string) => void;
 }) {
   return (
-    <label data-slot="repo-map-search" aria-label="搜索文件路径">
+    <label data-slot="repo-map-search" aria-label={labels.searchAriaLabel}>
       <Search className="size-3.5 shrink-0" aria-hidden="true" />
       <input
         type="text"
-        placeholder="筛选路径..."
+        placeholder={labels.searchPlaceholder}
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
       />
       {query && (
         <button
           type="button"
-          aria-label="清空搜索"
+          aria-label={labels.clearSearch}
           onClick={() => onQueryChange("")}
           className="cursor-pointer border-0 bg-transparent p-0 text-current"
         >
@@ -149,9 +159,11 @@ interface SearchFilterProps {
   onStatusFilterChange: (next: RepoMapStatusFilter) => void;
   drilledFolder: string | null;
   onClearDrill: () => void;
+  labels: RepoMapLabels;
 }
 
 function SearchAndFilterGroup(props: SearchFilterProps) {
+  const { labels } = props;
   return (
     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       {props.drilledFolder && (
@@ -162,20 +174,22 @@ function SearchAndFilterGroup(props: SearchFilterProps) {
           style={{ background: "var(--rpm-subtle)", color: "var(--rpm-strong)" }}
         >
           <ChevronLeft className="size-3.5" aria-hidden="true" />
-          <span>返回全仓 · {props.drilledFolder}</span>
+          <span>{labels.backToAll(props.drilledFolder)}</span>
         </button>
       )}
-      {props.searchable && <SearchBox query={props.query} onQueryChange={props.onQueryChange} />}
+      {props.searchable && (
+        <SearchBox query={props.query} labels={labels} onQueryChange={props.onQueryChange} />
+      )}
       {props.filterable && (
-        <fieldset data-slot="repo-map-seg" aria-label="文件状态筛选">
-          {FILTER_LABELS.map((item) => (
+        <fieldset data-slot="repo-map-seg" aria-label={labels.statusFilterGroup}>
+          {FILTER_KEYS.map((key) => (
             <button
-              key={item.key}
+              key={key}
               type="button"
-              aria-pressed={props.statusFilter === item.key}
-              onClick={() => props.onStatusFilterChange(item.key)}
+              aria-pressed={props.statusFilter === key}
+              onClick={() => props.onStatusFilterChange(key)}
             >
-              {item.label}
+              {labels.statusFilters[key]}
             </button>
           ))}
         </fieldset>
@@ -191,11 +205,13 @@ function WeightAndDepthGroup(props: {
   depthOptions?: readonly number[];
   depth: number;
   onDepthChange: (next: number) => void;
+  labels: RepoMapLabels;
 }) {
+  const { labels } = props;
   return (
     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       {props.weightModes && props.weightModes.length > 1 && (
-        <fieldset data-slot="repo-map-seg" aria-label="面积权重维度">
+        <fieldset data-slot="repo-map-seg" aria-label={labels.weightModeGroup}>
           {props.weightModes.map((mode) => (
             <button
               key={mode}
@@ -203,13 +219,13 @@ function WeightAndDepthGroup(props: {
               aria-pressed={props.weightMode === mode}
               onClick={() => props.onWeightModeChange(mode)}
             >
-              {WEIGHT_LABELS[mode]}
+              {labels.weightModes[mode]}
             </button>
           ))}
         </fieldset>
       )}
       {props.depthOptions && props.depthOptions.length > 1 && (
-        <fieldset data-slot="repo-map-seg" aria-label="目录聚合层级">
+        <fieldset data-slot="repo-map-seg" aria-label={labels.depthGroup}>
           {props.depthOptions.map((lvl) => (
             <button
               key={lvl}
@@ -217,7 +233,7 @@ function WeightAndDepthGroup(props: {
               aria-pressed={props.depth === lvl}
               onClick={() => props.onDepthChange(lvl)}
             >
-              {lvl} 级
+              {labels.depthLevel(lvl)}
             </button>
           ))}
         </fieldset>
@@ -226,21 +242,13 @@ function WeightAndDepthGroup(props: {
   );
 }
 
-interface RepoMapExtBarProps {
-  searchable: boolean;
-  query: string;
-  onQueryChange: (q: string) => void;
-  filterable: boolean;
-  statusFilter: RepoMapStatusFilter;
-  onStatusFilterChange: (next: RepoMapStatusFilter) => void;
+interface RepoMapExtBarProps extends SearchFilterProps {
   weightModes?: readonly RepoMapWeightMode[];
   weightMode: RepoMapWeightMode;
   onWeightModeChange: (next: RepoMapWeightMode) => void;
   depthOptions?: readonly number[];
   depth: number;
   onDepthChange: (next: number) => void;
-  drilledFolder: string | null;
-  onClearDrill: () => void;
 }
 
 export function RepoMapExtBar(props: RepoMapExtBarProps) {
@@ -252,56 +260,6 @@ export function RepoMapExtBar(props: RepoMapExtBarProps) {
     <div data-slot="repo-map-ext">
       <SearchAndFilterGroup {...props} />
       <WeightAndDepthGroup {...props} />
-    </div>
-  );
-}
-
-export function RepoMapInspector({
-  file,
-  onClose,
-}: {
-  file: EnrichedRepoFile | null;
-  onClose: () => void;
-}) {
-  if (!file) return null;
-  return (
-    <div data-slot="repo-map-inspector" data-testid="repo-map-inspector">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="font-mono text-[12px] font-medium" style={{ color: "var(--rpm-strong)" }}>
-          {file.file.path}
-        </span>
-        <span style={{ color: "var(--rpm-muted)" }}>
-          {file.file.lines} 行{file.file.tokens ? ` · ${file.file.tokens} tokens` : ""}
-        </span>
-        {file.changed && (
-          <span className="inline-flex items-center gap-1.5 text-[11.5px]">
-            <span style={{ color: "var(--rpm-add)" }}>+{file.totalAdded}</span>
-            <span style={{ color: "var(--rpm-del)" }}>−{file.totalRemoved}</span>
-          </span>
-        )}
-        {file.activeAgents.map((a) => (
-          <span
-            key={a.id}
-            className="inline-flex items-center gap-1 text-[11.5px]"
-            style={{ color: "var(--rpm-muted)" }}
-          >
-            <AgentPixelMark seed={a.id} color={a.resolvedColor} busy={a.actionType === "edit"} />
-            <span>
-              {a.name}（{a.actionType === "edit" ? "编辑中" : "读取中"}
-              {a.task ? `：${a.task}` : ""}）
-            </span>
-          </span>
-        ))}
-      </div>
-      <button
-        type="button"
-        aria-label="关闭文件详情"
-        onClick={onClose}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent"
-        style={{ color: "var(--rpm-muted)" }}
-      >
-        <X className="size-3.5" />
-      </button>
     </div>
   );
 }

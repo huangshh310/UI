@@ -19,9 +19,15 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
+
+/** SearchField 默认文案，可经 labels 覆盖 */
+export const DEFAULT_SEARCH_FIELD_LABELS: SearchFieldLabels = {
+  clear: "清空搜索",
+};
 
 export const SEARCH_FIELD_ROOT_CLASS = "flex w-full flex-col gap-1.5 font-sans";
 export const SEARCH_FIELD_LABEL_CLASS = "text-[13px] font-medium tracking-tight text-foreground";
@@ -31,22 +37,36 @@ export const SEARCH_FIELD_INPUT_CLASS =
   "pr-9 pl-8 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none";
 export const SEARCH_FIELD_CLEAR_BTN_CLASS =
   "absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid";
+/** SearchField 内部生成的文案 */
+export interface SearchFieldLabels {
+  /** 清空按钮的无障碍名称 */
+  clear: string;
+}
+
 /** 带搜索图标与清空按钮的搜索输入框 Props。 */
 export interface SearchFieldProps extends Omit<InputProps, "type" | "value" | "defaultValue"> {
+  /** 受控搜索词 */
   value?: string;
+  /** 非受控初始搜索词 */
   defaultValue?: string;
   /** 输入框上方的可见标签，同时作为可访问名称 */
   label?: string;
+  /** 输入框下方的说明文字 */
   description?: string;
+  /** 错误提示，存在时输入框标记 aria-invalid */
   error?: string;
   /** 是否在有内容时显示清空按钮，默认 true */
   clearable?: boolean;
+  /** 点击清空按钮后的回调（值已重置为空字符串） */
   onClear?: () => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<SearchFieldLabels>;
 }
-const SearchClearButton = ({ onClear }: { onClear: () => void }) => (
+const SearchClearButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空搜索"
+    data-slot="search-field-clear"
+    aria-label={label}
     onClick={onClear}
     className={SEARCH_FIELD_CLEAR_BTN_CLASS}
   >
@@ -212,9 +232,12 @@ export const SearchField = (props: SearchFieldProps) => {
     onClear: _onClear,
     onValueChange: _onValueChange,
     ref: _ref,
+    labels: labelsProp,
     ...rest
   } = props;
-  const showClear = clearable && !props.disabled && controller.current.length > 0;
+  const labels = useMemo(() => ({ ...DEFAULT_SEARCH_FIELD_LABELS, ...labelsProp }), [labelsProp]);
+  const showClear =
+    clearable && !props.disabled && !props.readOnly && controller.current.length > 0;
   return (
     <SearchFieldView
       {...rest}
@@ -224,7 +247,11 @@ export const SearchField = (props: SearchFieldProps) => {
       controlled={controller.controlled}
       current={controller.current}
       onInputChange={controller.handleChange}
-      clearButton={showClear ? <SearchClearButton onClear={controller.clear} /> : undefined}
+      clearButton={
+        showClear ? (
+          <SearchClearButton label={labels.clear} onClear={controller.clear} />
+        ) : undefined
+      }
     />
   );
 };

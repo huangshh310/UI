@@ -1,6 +1,3 @@
-import AvatarStackBasicDemo from "@/demos/avatar-stack/basic";
-import AvatarStackInteractiveDemo from "@/demos/avatar-stack/interactive";
-import AvatarStackSizesDemo from "@/demos/avatar-stack/sizes";
 import type { ComponentDoc } from "./registry.types";
 
 export const AVATAR_STACK_DOC: ComponentDoc = {
@@ -10,7 +7,6 @@ export const AVATAR_STACK_DOC: ComponentDoc = {
     "叠放头像组，支持四档尺寸（xs/sm/md/lg）、四态在线指示点、背景融合描边环、悬停浮出提示与可交互 +N 溢出折叠。",
   category: "display",
   registryName: "avatar-stack",
-  dependencies: ["@base-ui/react", "class-variance-authority"],
   usage: `import { AvatarStack } from "@/components/ui/avatar-stack";
 
 <AvatarStack items={members} max={4} size="md" ring="card" />`,
@@ -22,7 +18,6 @@ export const AVATAR_STACK_DOC: ComponentDoc = {
       description:
         "复用 DirectionalTooltip 展示成员姓名与角色，悬停 +N 徽章可预览被折叠的成员名单。",
       file: "avatar-stack/basic.tsx",
-      Demo: AvatarStackBasicDemo,
     },
     {
       slug: "sizes",
@@ -30,7 +25,6 @@ export const AVATAR_STACK_DOC: ComponentDoc = {
       description:
         "在同一页面直观对比四种头像尺寸与四态在线圆点（online / away / busy / offline）。",
       file: "avatar-stack/sizes.tsx",
-      Demo: AvatarStackSizesDemo,
       directory: false,
     },
     {
@@ -38,7 +32,6 @@ export const AVATAR_STACK_DOC: ComponentDoc = {
       name: "可点击展开与间距切换",
       description: "结合 onItemClick 与 onOverflowClick 实现点选成员与一键展开全部叠放头像。",
       file: "avatar-stack/interactive.tsx",
-      Demo: AvatarStackInteractiveDemo,
       directory: false,
     },
   ],

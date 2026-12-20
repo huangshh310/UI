@@ -1,15 +1,18 @@
 "use client";
 
 /**
- * 安装面板：「CLI」页签直接呈现一行源码分发命令，「手动」页签列出依赖与源码位置。
+ * 安装面板：「CLI」页签直接呈现一行源码分发命令，「手动」页签列出依赖与源码位置；
+ * 依赖清单常驻展示，数据来自 registry.json（精确版本与组件间依赖）。
  */
 import { Tabs } from "@base-ui/react/tabs";
+import Link from "next/link";
+import type { RegistryItemDeps } from "@/registry/registry-items";
 import { CopyButton } from "./copy-button";
 import { TAB_CLASSES, TAB_LIST_CLASSES } from "./panel-tabs";
 
 interface InstallBlockProps {
   command: string;
-  dependencies: string[];
+  deps: RegistryItemDeps;
   targetPath: string;
 }
 
@@ -28,17 +31,30 @@ const CommandLine = ({ command, label }: { command: string; label: string }) => 
   </div>
 );
 
-const ManualSteps = ({ dependencies, targetPath }: Omit<InstallBlockProps, "command">) => (
+const ManualSteps = ({ deps, targetPath }: Omit<InstallBlockProps, "command">) => (
   <ol className="flex list-decimal flex-col gap-4 pl-5 text-sm text-muted-foreground">
-    {dependencies.length > 0 && (
+    {deps.dependencies.length > 0 && (
       <li>
         <div className="mt-1.5">
-          <CommandLine command={`pnpm add ${dependencies.join(" ")}`} label="复制依赖安装命令" />
+          <CommandLine
+            command={`pnpm add ${deps.dependencies.join(" ")}`}
+            label="复制依赖安装命令"
+          />
         </div>
       </li>
     )}
+    {deps.components.length > 0 && (
+      <li>
+        先按同样方式安装依赖的组件：
+        {deps.components.map((name) => (
+          <code key={name} className={CODE_BADGE}>
+            {name}
+          </code>
+        ))}
+      </li>
+    )}
     <li>
-      将「代码」页签中的源码保存至
+      将「源码」页签中的源码保存至
       <code className={CODE_BADGE}>{targetPath}</code>。
     </li>
     <li>
@@ -47,7 +63,39 @@ const ManualSteps = ({ dependencies, targetPath }: Omit<InstallBlockProps, "comm
   </ol>
 );
 
-export const InstallBlock = ({ command, dependencies, targetPath }: InstallBlockProps) => (
+const DependencyList = ({ deps }: { deps: RegistryItemDeps }) => (
+  <dl
+    data-testid="dependency-list"
+    className="mt-5 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]"
+  >
+    <dt className="text-xs font-medium text-muted-foreground">npm 依赖</dt>
+    <dd className="m-0 flex flex-wrap gap-1.5">
+      {deps.dependencies.length > 0 ? (
+        deps.dependencies.map((name) => (
+          <code key={name} className={CODE_BADGE}>
+            {name}
+          </code>
+        ))
+      ) : (
+        <span className="text-xs text-muted-foreground">无（仅需 @/lib/utils 的 cn）</span>
+      )}
+    </dd>
+    <dt className="text-xs font-medium text-muted-foreground">组件依赖</dt>
+    <dd className="m-0 flex flex-wrap gap-1.5">
+      {deps.components.length > 0 ? (
+        deps.components.map((name) => (
+          <Link key={name} href={`/components/${name}`} className={`${CODE_BADGE} hover:underline`}>
+            {name}
+          </Link>
+        ))
+      ) : (
+        <span className="text-xs text-muted-foreground">无</span>
+      )}
+    </dd>
+  </dl>
+);
+
+export const InstallBlock = ({ command, deps, targetPath }: InstallBlockProps) => (
   <section
     data-testid="install-block"
     aria-labelledby="install-title"
@@ -71,9 +119,10 @@ export const InstallBlock = ({ command, dependencies, targetPath }: InstallBlock
         <CommandLine command={command} label="复制安装命令" />
       </Tabs.Panel>
       <Tabs.Panel value="manual" className="outline-none">
-        <ManualSteps dependencies={dependencies} targetPath={targetPath} />
+        <ManualSteps deps={deps} targetPath={targetPath} />
       </Tabs.Panel>
     </Tabs.Root>
+    <DependencyList deps={deps} />
   </section>
 );
 

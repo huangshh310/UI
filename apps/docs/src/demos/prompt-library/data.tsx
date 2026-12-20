@@ -1,4 +1,4 @@
-import type { PromptTemplate } from "@matt-ui/motion";
+import type { PromptLibraryData, PromptTemplate } from "@matt-ui/motion";
 
 export const PROMPT_TEMPLATES: PromptTemplate[] = [
   {
@@ -47,3 +47,48 @@ export const PROMPT_TEMPLATES: PromptTemplate[] = [
     },
   },
 ];
+
+export interface PromptCatalogApiResponse {
+  workspace: string;
+  entries: {
+    slug: string;
+    name: string;
+    group: string;
+    template: string;
+    defaults?: Record<string, string>;
+  }[];
+}
+
+export const PROMPT_CATALOG_API_RESPONSE: PromptCatalogApiResponse = {
+  workspace: "platform-ai",
+  entries: [
+    {
+      slug: "rfc-review",
+      name: "RFC Review",
+      group: "Eng",
+      template: "Review the {rfc} proposal from a {perspective} viewpoint and list top risks.",
+      defaults: { rfc: "Component Contract v1", perspective: "API ergonomics" },
+    },
+    {
+      slug: "changelog",
+      name: "Release Digest",
+      group: "Docs",
+      template: "Summarize changes in {release} for {audience}.",
+      defaults: { release: "v2.5", audience: "external developers" },
+    },
+  ],
+};
+
+export function toPromptLibraryData(res: PromptCatalogApiResponse): PromptLibraryData {
+  return res.entries.map((entry) => ({
+    id: entry.slug,
+    title: entry.name,
+    category: entry.group,
+    body: entry.template,
+    variables: entry.defaults
+      ? Object.fromEntries(
+          Object.entries(entry.defaults).map(([key, val]) => [key, { default: val }]),
+        )
+      : undefined,
+  }));
+}

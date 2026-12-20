@@ -3,4 +3,6 @@
  */
 import { SankeyRoute } from "@matt-ui/ui/catalog";
 
-export const SankeyRouteBasic = () => <SankeyRoute fit />;
+const SankeyRouteBasic = () => <SankeyRoute fit />;
+
+export default SankeyRouteBasic;

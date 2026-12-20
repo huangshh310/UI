@@ -31,8 +31,9 @@ import {
   toSdkValue,
   toTokenTriggerDefs,
 } from "./token-input-1-helpers.js";
-import type { TokenInputProps, TokenTriggerSource } from "./token-input.types.js";
+import type { TokenInputLabels, TokenInputProps, TokenTriggerSource } from "./token-input.types.js";
 import {
+  DEFAULT_TOKEN_INPUT_LABELS,
   TOKEN_CHIP_BASE_CLASS,
   TOKEN_EDITOR_CLASS,
   TOKEN_POPUP_CLASS,
@@ -50,7 +51,15 @@ const ChipLeadIcon = ({ type, status }: { type: string; status?: string }) => {
   return <FileCode2 aria-hidden="true" className="size-3 text-muted-foreground" />;
 };
 
-const InlineTokenChip = ({ raw, canRemove }: { raw: Token; canRemove: boolean }) => {
+const InlineTokenChip = ({
+  raw,
+  canRemove,
+  removeLabel,
+}: {
+  raw: Token;
+  canRemove: boolean;
+  removeLabel: TokenInputLabels["removeToken"];
+}) => {
   const parsed = fromSdkToken(raw);
   const defaultTone = parsed.type === "skill" || parsed.type === "command" ? "signal" : "default";
   const tone = parsed.tone ?? defaultTone;
@@ -59,7 +68,10 @@ const InlineTokenChip = ({ raw, canRemove }: { raw: Token; canRemove: boolean })
       <ChipLeadIcon type={parsed.type} status={parsed.status} />
       <span>{parsed.type === "skill" ? `/${parsed.label}` : parsed.label}</span>
       {canRemove && (
-        <TokenInputTokenRemove className="ml-0.5 inline-flex size-3.5 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground">
+        <TokenInputTokenRemove
+          aria-label={removeLabel(parsed.label)}
+          className="ml-0.5 inline-flex size-3.5 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+        >
           <X aria-hidden="true" className="size-2.5" />
         </TokenInputTokenRemove>
       )}
@@ -84,7 +96,7 @@ const InlineTriggerPopup = ({
   emptyText,
 }: {
   triggers: TokenTriggerSource[];
-  emptyText?: string;
+  emptyText: string;
 }) => {
   const defs = useMemo(() => toTokenTriggerDefs(triggers), [triggers]);
   const metaMap = useMemo(() => buildTriggerMetaMap(triggers), [triggers]);
@@ -93,7 +105,7 @@ const InlineTriggerPopup = ({
     <SdkTriggerMenu triggers={defs}>
       <TriggerMenuContent sideOffset={6} className={TOKEN_POPUP_CLASS}>
         <TriggerMenuEmpty className="px-3 py-3 text-center font-sans text-xs text-muted-foreground empty:hidden">
-          {(s) => (s.empty && !s.loading ? (emptyText ?? "没有匹配项") : null)}
+          {(s) => (s.empty && !s.loading ? emptyText : null)}
         </TriggerMenuEmpty>
         <TriggerMenuList className="flex max-h-56 flex-col gap-0.5 overflow-y-auto outline-none">
           {(state) =>
@@ -132,14 +144,16 @@ const InlineTriggerPopup = ({
 
 const TokenEditorBox = ({
   p,
+  labels,
   labelId,
   messageId,
 }: {
   p: TokenInputProps;
+  labels: TokenInputLabels;
   labelId: string;
   messageId?: string;
 }) => {
-  const defaultAriaLabel = p.label ? undefined : "结构化上下文输入框";
+  const defaultAriaLabel = p.label ? undefined : labels.editor;
   return (
     <div
       data-slot="token-input-shell"
@@ -150,11 +164,12 @@ const TokenEditorBox = ({
       })}
     >
       <TokenInputEditor
-        aria-label={p.ariaLabel ?? defaultAriaLabel}
+        aria-label={p["aria-label"] ?? defaultAriaLabel}
         aria-labelledby={p.label ? labelId : undefined}
         aria-describedby={messageId}
         aria-invalid={p.error ? true : undefined}
-        placeholder={p.placeholder ?? "输入提示词，或键入 @ 插入上下文标签…"}
+        aria-required={p.required ? true : undefined}
+        placeholder={p.placeholder ?? labels.placeholder}
         className={TOKEN_EDITOR_CLASS}
       />
       {p.footer && (
@@ -190,27 +205,40 @@ const TokenFeedbackMessage = ({
   return null;
 };
 
-export const TokenInput = (props: TokenInputProps) => {
+const useTokenInputModel = (props: TokenInputProps) => {
   const labelId = useId();
   const messageId = useId();
-  const removable = props.removable ?? true;
-  const canRemove = removable && !props.disabled && !props.readOnly;
+  const canRemove = (props.removable ?? true) && !props.disabled && !props.readOnly;
   const hasTriggers = Boolean(props.triggers && props.triggers.length > 0);
   const triggerChars = useMemo(() => buildTriggerCharMap(props.triggers), [props.triggers]);
+  const sdkValue = useMemo(
+    () => toSdkValue(props.value, triggerChars),
+    [props.value, triggerChars],
+  );
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TOKEN_INPUT_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return { labelId, messageId, canRemove, hasTriggers, triggerChars, sdkValue, labels };
+};
+
+export const TokenInput = (props: TokenInputProps) => {
+  const model = useTokenInputModel(props);
 
   return (
     <div
       data-slot="token-input-wrapper"
       className={cn("flex w-full flex-col gap-1.5", props.className)}
+      style={props.style}
     >
       {props.label && (
-        <label id={labelId} className="font-sans text-xs font-medium text-foreground">
+        <label id={model.labelId} className="font-sans text-xs font-medium text-foreground">
           {props.label}
         </label>
       )}
       <SdkTokenInput
-        value={toSdkValue(props.value, triggerChars)}
-        defaultValue={toSdkValue(props.defaultValue, triggerChars)}
+        value={model.sdkValue}
+        defaultValue={toSdkValue(props.defaultValue, model.triggerChars)}
         tokenDeletion={props.tokenDeletion}
         submitShortcut={props.submitShortcut}
         name={props.name}
@@ -218,18 +246,25 @@ export const TokenInput = (props: TokenInputProps) => {
         readOnly={props.readOnly}
         onValueChange={(next) => props.onValueChange?.(fromSdkValue(next), toText(next))}
         onSubmit={(next) => props.onSubmit?.(fromSdkValue(next), toText(next))}
-        renderToken={(token) => <InlineTokenChip raw={token} canRemove={canRemove} />}
+        renderToken={(token) => (
+          <InlineTokenChip
+            raw={token}
+            canRemove={model.canRemove}
+            removeLabel={model.labels.removeToken}
+          />
+        )}
       >
         <TokenEditorBox
           p={props}
-          labelId={labelId}
-          messageId={props.error || props.hint ? messageId : undefined}
+          labels={model.labels}
+          labelId={model.labelId}
+          messageId={props.error || props.hint ? model.messageId : undefined}
         />
-        {hasTriggers && (
-          <InlineTriggerPopup triggers={props.triggers!} emptyText={props.emptyText} />
+        {model.hasTriggers && (
+          <InlineTriggerPopup triggers={props.triggers!} emptyText={model.labels.triggerEmpty} />
         )}
       </SdkTokenInput>
-      <TokenFeedbackMessage id={messageId} error={props.error} hint={props.hint} />
+      <TokenFeedbackMessage id={model.messageId} error={props.error} hint={props.hint} />
     </div>
   );
 };

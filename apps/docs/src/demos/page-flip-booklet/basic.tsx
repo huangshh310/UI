@@ -3,4 +3,6 @@
  */
 import { PageFlipBooklet } from "@matt-ui/ui/catalog";
 
-export const PageFlipBookletBasic = () => <PageFlipBooklet fit />;
+const PageFlipBookletBasic = () => <PageFlipBooklet fit />;
+
+export default PageFlipBookletBasic;

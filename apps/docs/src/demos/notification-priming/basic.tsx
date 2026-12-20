@@ -3,4 +3,6 @@
  */
 import { NotificationPriming } from "@matt-ui/ui/catalog";
 
-export const NotificationPrimingBasic = () => <NotificationPriming fit />;
+const NotificationPrimingBasic = () => <NotificationPriming fit />;
+
+export default NotificationPrimingBasic;

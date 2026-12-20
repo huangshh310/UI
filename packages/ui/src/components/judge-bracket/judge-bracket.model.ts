@@ -1,4 +1,47 @@
-import type { Contender, JudgeBracketProps, JudgeVerdict } from "./judge-bracket.types.js";
+/**
+ * JudgeBracket 的默认文案与对阵推导。
+ */
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type {
+  Contender,
+  JudgeBracketData,
+  JudgeBracketLabels,
+  JudgeVerdict,
+} from "./judge-bracket.types.js";
+
+const STAGE_NAMES: Record<number, string> = {
+  16: "八分之一决赛",
+  8: "四分之一决赛",
+  4: "半决赛",
+  2: "决赛",
+};
+
+export const DEFAULT_JUDGE_BRACKET_LABELS: JudgeBracketLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无候选方案",
+  title: "评审",
+  stage: (size) => STAGE_NAMES[size] ?? `${size} 强`,
+  match: (stage, index) => `${stage} ${index + 1}`,
+  judgingBadge: "评审中",
+  champion: (name) => `${name} 获胜`,
+  progress: (stage, completed, total) => `${stage} · ${completed}/${total}`,
+  board: (count, judge) => `${count} 份候选方案${judge ? `，由${judge}评审` : ""}`,
+  detail: "对决详情",
+  pending: "待定",
+  waitingPrevious: "等待上一轮评审结果。",
+  won: "胜出",
+  judgingBy: (judge) => `${judge ?? "评审员"}正在评审…`,
+  notJudged: "尚未评审",
+  judged: (judge) => (judge ? `由${judge}评审` : "已评审"),
+  pick: (name) => `采用${name}`,
+  srWinner: (name) => `，${name} 获胜`,
+  srJudging: "，评审中",
+  invalidCount: () => "请提供 2、4、8 或 16 份候选方案。",
+};
+
+const VALID_SIZES = new Set([2, 4, 8, 16]);
+
+export const isValidBracketSize = (count: number) => VALID_SIZES.has(count);
 
 export interface BracketMatch {
   key: string;
@@ -20,13 +63,6 @@ export interface BracketModel {
   champion?: Contender;
 }
 
-const stages: Record<number, string> = {
-  16: "八分之一决赛",
-  8: "四分之一决赛",
-  4: "半决赛",
-  2: "决赛",
-};
-
 function resolveMatch(
   pair: BracketMatch["pair"],
   verdict: JudgeVerdict | undefined,
@@ -38,14 +74,15 @@ function resolveMatch(
 }
 
 function buildMatch(
-  { contenders, verdicts, judging }: JudgeBracketProps,
+  { contenders, verdicts, judging }: JudgeBracketData,
+  labels: Pick<JudgeBracketLabels, "stage" | "match">,
   round: number,
   index: number,
   previous?: BracketMatch[],
 ): BracketMatch {
   const key = `${round}:${index}`;
   const size = contenders.length / 2 ** round;
-  const stage = stages[size]!;
+  const stage = labels.stage(size);
   const slot = (i: number) => (previous ? previous[i]?.winner : contenders[i]);
   const pair = [slot(2 * index), slot(2 * index + 1)] as const;
   const result = verdicts && Object.hasOwn(verdicts, key) ? verdicts[key] : undefined;
@@ -56,21 +93,24 @@ function buildMatch(
     stage,
     pair,
     final: size === 2,
-    label: size === 2 ? stage : `${stage} ${index + 1}`,
+    label: size === 2 ? stage : labels.match(stage, index),
     ...resolveMatch(pair, result, judging === key),
   };
 }
 
-export function buildBracket(props: JudgeBracketProps): BracketModel | null {
-  const { contenders } = props;
-  if (!Object.hasOwn(stages, contenders.length)) return null;
+export function buildBracket(
+  data: JudgeBracketData,
+  labels: Pick<JudgeBracketLabels, "stage" | "match">,
+): BracketModel | null {
+  const { contenders } = data;
+  if (!isValidBracketSize(contenders.length)) return null;
   const rounds: BracketMatch[][] = [];
   let completed = 0;
   let current: BracketMatch | undefined;
   for (let size = contenders.length, round = 0; size > 1; size /= 2, round++) {
     const matches: BracketMatch[] = [];
     for (let index = 0; index < size / 2; index++) {
-      const match = buildMatch(props, round, index, rounds[round - 1]);
+      const match = buildMatch(data, labels, round, index, rounds[round - 1]);
       matches.push(match);
       if (match.winner) completed++;
       else if (!current || match.judging) current = match;

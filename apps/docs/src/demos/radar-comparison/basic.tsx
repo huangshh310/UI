@@ -3,4 +3,6 @@
  */
 import { RadarComparison } from "@matt-ui/ui/catalog";
 
-export const RadarComparisonBasic = () => <RadarComparison fit />;
+const RadarComparisonBasic = () => <RadarComparison fit />;
+
+export default RadarComparisonBasic;

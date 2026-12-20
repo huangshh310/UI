@@ -58,7 +58,7 @@ const FrameworkLink = ({
   active: boolean;
 }) => (
   <Link
-    href={id === "react" ? `/components/${slug}` : `/components/${slug}?framework=${id}`}
+    href={id === "react" ? `/components/${slug}` : `/components/${slug}/${id}`}
     aria-current={active ? "page" : undefined}
     className={`${itemClass} ${active ? activeClass : inactiveClass}`}
   >

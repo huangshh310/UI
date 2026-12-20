@@ -3,4 +3,6 @@
  */
 import { TypeToDelete } from "@matt-ui/ui/catalog";
 
-export const TypeToDeleteBasic = () => <TypeToDelete fit />;
+const TypeToDeleteBasic = () => <TypeToDelete fit />;
+
+export default TypeToDeleteBasic;

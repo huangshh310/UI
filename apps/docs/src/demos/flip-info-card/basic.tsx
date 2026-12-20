@@ -3,4 +3,6 @@
  */
 import { FlipInfoCard } from "@matt-ui/ui/catalog";
 
-export const FlipInfoCardBasic = () => <FlipInfoCard fit />;
+const FlipInfoCardBasic = () => <FlipInfoCard fit />;
+
+export default FlipInfoCardBasic;

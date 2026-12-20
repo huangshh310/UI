@@ -3,4 +3,6 @@
  */
 import { ProductLoupe } from "@matt-ui/ui/catalog";
 
-export const ProductLoupeBasic = () => <ProductLoupe fit />;
+const ProductLoupeBasic = () => <ProductLoupe fit />;
+
+export default ProductLoupeBasic;

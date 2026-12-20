@@ -6,12 +6,13 @@ import { type KeyboardEvent, useState } from "react";
 import {
   buildCalendarGrid,
   formatFullDateAria,
+  isValidIsoDate,
   parseIsoDate,
   shiftCalendarDay,
   shiftCalendarMonth,
+  toIsoDate,
 } from "./billing-schedule.model.js";
-
-const WEEKDAY_HEADERS = ["一", "二", "三", "四", "五", "六", "日"] as const;
+import type { BillingScheduleLabels } from "./billing-schedule.types.js";
 
 const DAY_DELTAS: Record<string, number> = {
   ArrowLeft: -1,
@@ -35,11 +36,13 @@ function nextIsoFromCalendarKey(iso: string, key: string, shift: boolean): strin
 function CalendarHeader({
   viewY,
   viewM,
+  labels,
   onPrev,
   onNext,
 }: {
   viewY: number;
   viewM: number;
+  labels: BillingScheduleLabels;
   onPrev: () => void;
   onNext: () => void;
 }) {
@@ -48,13 +51,13 @@ function CalendarHeader({
   return (
     <div className="mb-2 flex items-center justify-between px-1">
       <span className="text-xs font-semibold tabular-nums text-foreground">
-        {viewY}年{viewM}月
+        {labels.calendarMonth(viewY, viewM)}
       </span>
       <div className="flex items-center gap-0.5">
-        <button aria-label="上个月" className={navBtn} onClick={onPrev} type="button">
+        <button aria-label={labels.prevMonth} className={navBtn} onClick={onPrev} type="button">
           <ChevronLeft aria-hidden="true" className="size-3.5" />
         </button>
-        <button aria-label="下个月" className={navBtn} onClick={onNext} type="button">
+        <button aria-label={labels.nextMonth} className={navBtn} onClick={onNext} type="button">
           <ChevronRight aria-hidden="true" className="size-3.5" />
         </button>
       </div>
@@ -113,7 +116,11 @@ function useCalendarNavigation(value: string) {
     const p = parseIsoDate(value);
     return { y: p.y, m: p.m };
   });
-  const [focusedIso, setFocusedIso] = useState(value);
+  const [focusedIso, setFocusedIso] = useState(() => {
+    if (isValidIsoDate(value)) return value;
+    const p = parseIsoDate(value);
+    return toIsoDate(p.y, p.m, p.d);
+  });
   const shiftView = (delta: number) => {
     const base = `${String(view.y).padStart(4, "0")}-${String(view.m).padStart(2, "0")}-01`;
     const next = parseIsoDate(shiftCalendarMonth(base, delta));
@@ -132,10 +139,12 @@ function useCalendarNavigation(value: string) {
 
 function CalendarDialogContent({
   value,
+  labels,
   onSelect,
   onClose,
 }: {
   value: string;
+  labels: BillingScheduleLabels;
   onSelect: (iso: string) => void;
   onClose: () => void;
 }) {
@@ -143,17 +152,18 @@ function CalendarDialogContent({
   return (
     <dialog
       open
-      aria-label="选择开始日期"
+      aria-label={labels.calendarDialogAria}
       className="inset-auto start-0 top-full z-30 m-0 mt-1.5 w-[16.5rem] rounded-xl border border-border/85 bg-popover p-3 text-popover-foreground shadow-[var(--ui-shadow-md)]"
     >
       <CalendarHeader
+        labels={labels}
         onNext={() => nav.shiftView(1)}
         onPrev={() => nav.shiftView(-1)}
         viewM={nav.view.m}
         viewY={nav.view.y}
       />
       <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
-        {WEEKDAY_HEADERS.map((w) => (
+        {labels.weekdays.map((w) => (
           <span key={w}>{w}</span>
         ))}
       </div>
@@ -175,14 +185,18 @@ function CalendarDialogContent({
 export function StartDateCalendar({
   open,
   value,
+  labels,
   onSelect,
   onClose,
 }: {
   open: boolean;
   value: string;
+  labels: BillingScheduleLabels;
   onSelect: (iso: string) => void;
   onClose: () => void;
 }) {
   if (!open) return null;
-  return <CalendarDialogContent onClose={onClose} onSelect={onSelect} value={value} />;
+  return (
+    <CalendarDialogContent labels={labels} onClose={onClose} onSelect={onSelect} value={value} />
+  );
 }

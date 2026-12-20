@@ -2,7 +2,7 @@ import { cn } from "@matt-ui/utils";
 import { AlertTriangle, Circle, FileText, Loader2, Terminal, X } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { basenameFile, type ResolvedCause } from "./root-cause-tree.model.js";
-import type { FailureRoot } from "./root-cause-tree.types.js";
+import type { FailureRoot, RootCauseTreeLabels } from "./root-cause-tree.types.js";
 import {
   rctCardBase,
   rctCardRuledOut,
@@ -13,13 +13,21 @@ import {
   rctGateLit,
 } from "./root-cause-tree.variants.js";
 
-function ConfirmedStatus({ isLeaf, timeText }: { isLeaf: boolean; timeText: string }) {
+function ConfirmedStatus({
+  isLeaf,
+  timeText,
+  labels,
+}: {
+  isLeaf: boolean;
+  timeText: string;
+  labels: RootCauseTreeLabels;
+}) {
   if (isLeaf) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-destructive">
         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive" />
         <span className="rounded-[5px] bg-destructive/10 px-1.5 py-0.5 text-[10.5px] leading-none group-data-[surface=classic]/rct:bg-transparent group-data-[surface=classic]/rct:p-0">
-          根因
+          {labels.rootCause}
         </span>
       </span>
     );
@@ -27,7 +35,8 @@ function ConfirmedStatus({ isLeaf, timeText }: { isLeaf: boolean; timeText: stri
   return (
     <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive" />
-      已确认{timeText}
+      {labels.confirmed}
+      {timeText}
     </span>
   );
 }
@@ -35,9 +44,11 @@ function ConfirmedStatus({ isLeaf, timeText }: { isLeaf: boolean; timeText: stri
 function StatusLabel({
   item,
   formatTime,
+  labels,
 }: {
   item: ResolvedCause;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
 }) {
   const timeText = item.node.at !== undefined ? ` · ${formatTime(item.node.at)}` : "";
   if (item.status === "checking") {
@@ -48,7 +59,7 @@ function StatusLabel({
           aria-hidden="true"
           className="shrink-0 animate-spin motion-reduce:animate-none"
         />
-        排查中
+        {labels.checking}
       </span>
     );
   }
@@ -56,16 +67,18 @@ function StatusLabel({
     return (
       <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
         <X size={11} aria-hidden="true" className="shrink-0" />
-        已排除{timeText}
+        {labels.ruledOut}
+        {timeText}
       </span>
     );
   }
-  if (item.status === "confirmed")
-    return <ConfirmedStatus isLeaf={item.isLeaf} timeText={timeText} />;
+  if (item.status === "confirmed") {
+    return <ConfirmedStatus isLeaf={item.isLeaf} timeText={timeText} labels={labels} />;
+  }
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
       <Circle size={10} aria-hidden="true" className="shrink-0" />
-      待排查
+      {labels.open}
     </span>
   );
 }
@@ -74,27 +87,29 @@ function RootFooter({
   failure,
   resolved,
   investigating,
+  labels,
 }: {
   failure: FailureRoot;
   resolved: boolean;
   investigating: boolean;
+  labels: RootCauseTreeLabels;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 text-[11px]">
+    <div className="flex w-full min-w-0 items-center justify-between gap-2 text-[11px]">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-destructive/10 px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-destructive group-data-[surface=classic]/rct:bg-transparent group-data-[surface=classic]/rct:px-0">
           <AlertTriangle size={10} aria-hidden="true" className="shrink-0" />
-          失败
+          {labels.failure}
         </span>
         {failure.detail && <span className="truncate text-muted-foreground">{failure.detail}</span>}
       </div>
       {resolved ? (
         <span className="shrink-0 rounded-[5px] bg-trail/12 px-1.5 py-0.5 text-[10.5px] leading-none font-medium text-trail-strong group-data-[surface=classic]/rct:bg-transparent group-data-[surface=classic]/rct:px-0">
-          已定位根因
+          {labels.locatedRootCause}
         </span>
       ) : (
         <span className="shrink-0 text-muted-foreground">
-          {investigating ? "排查中" : "待定位"}
+          {investigating ? labels.checking : labels.pendingLocation}
         </span>
       )}
     </div>
@@ -162,11 +177,6 @@ function CardTitleRow({
   );
 }
 
-function gateSrText(item: ResolvedCause) {
-  if (item.children.length === 0) return "";
-  return `，${item.gate === "and" ? "需同时满足" : "满足任意一项"}下方 ${item.children.length} 项`;
-}
-
 export interface CauseCardProps {
   item: ResolvedCause;
   failure: FailureRoot;
@@ -177,17 +187,20 @@ export interface CauseCardProps {
   investigating: boolean;
   tabIndex: number;
   formatTime: (ms: number) => string;
+  labels: RootCauseTreeLabels;
   onSelect: (id: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, id: string) => void;
 }
 
 function CardBody(props: CauseCardProps) {
-  const { item, narrow } = props;
+  const { item, narrow, labels } = props;
   if (narrow && !item.isRoot) {
     return (
-      <div className="flex w-full items-center justify-between gap-2">
+      <div className="flex w-full min-w-0 items-center justify-between gap-2">
         <FileBadge files={item.node.files} />
-        <StatusLabel item={item} formatTime={props.formatTime} />
+        <span className="shrink-0">
+          <StatusLabel item={item} formatTime={props.formatTime} labels={labels} />
+        </span>
       </div>
     );
   }
@@ -199,24 +212,26 @@ function CardBody(props: CauseCardProps) {
           failure={props.failure}
           resolved={props.resolved}
           investigating={props.investigating}
+          labels={labels}
         />
       ) : (
-        <StatusLabel item={item} formatTime={props.formatTime} />
+        <StatusLabel item={item} formatTime={props.formatTime} labels={labels} />
       )}
     </>
   );
 }
 
 export function CauseCard(props: CauseCardProps) {
-  const { item, narrow } = props;
+  const { item, narrow, labels } = props;
   const isRuledOut = !item.isRoot && item.status === "ruled-out";
   const checking = !item.isRoot && item.status === "checking";
   const heightCls = !narrow ? "h-[86px]" : item.isRoot ? "h-[84px]" : "h-[64px] py-2";
-  const gateHint = gateSrText(item);
+  const gateHint = item.children.length > 0 ? labels.gateHint(item.gate, item.children.length) : "";
   return (
     <button
       type="button"
       role="treeitem"
+      data-slot="root-cause-tree-node"
       data-cause-id={item.id}
       aria-selected={props.selected}
       tabIndex={props.tabIndex}

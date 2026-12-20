@@ -1,7 +1,15 @@
 /**
  * AudioWaves 视觉变体映射表。
  */
-import type { AudioWavesSize, AudioWavesTone } from "./audio-waves.types.js";
+import type { AudioWavesLabels, AudioWavesSize, AudioWavesTone } from "./audio-waves.types.js";
+
+export const DEFAULT_AUDIO_WAVES_LABELS: AudioWavesLabels = {
+  listening: "正在聆听语音…",
+  paused: "语音已暂停",
+  start: "开始语音输入",
+  pause: "暂停语音输入",
+  transcript: (text) => `“${text}”`,
+};
 
 export const WAVE_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";

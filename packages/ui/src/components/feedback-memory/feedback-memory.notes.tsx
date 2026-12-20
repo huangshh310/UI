@@ -1,5 +1,5 @@
 import { cn } from "@matt-ui/utils";
-import type { MemoryFeedback } from "./feedback-memory.types.js";
+import type { FeedbackMemoryLabels, MemoryFeedback } from "./feedback-memory.types.js";
 import type { MemoryModel } from "./feedback-memory.model.js";
 import { PixelMark } from "./feedback-memory.marks.js";
 import { memoryCard, memoryHeading, memoryList, memoryPort } from "./feedback-memory.variants.js";
@@ -40,16 +40,21 @@ function NoteByline({ author, source, at }: MemoryFeedback) {
   );
 }
 
-function FeedbackNote({ item, row }: MemoryModel["notes"][number]) {
+type NoteProps = MemoryModel["notes"][number] & { labels: FeedbackMemoryLabels };
+
+function FeedbackNote({ item, row, labels }: NoteProps) {
   const learning = item.rule === undefined;
   const forgotten = !row && !learning;
   const relation = row
-    ? `became the rule: ${row.rule.text}`
+    ? labels.becameRule(row.rule.text)
     : learning
-      ? "still learning from it"
-      : "not kept";
+      ? labels.stillLearning
+      : labels.notKept;
   return (
-    <li className={cn(memoryCard, "gap-0.5 bg-foreground/[0.035]")}>
+    <li
+      data-slot="feedback-memory-note"
+      className={cn(memoryCard, "gap-0.5 bg-foreground/[0.035]")}
+    >
       <NoteByline {...item} />
       <span
         className={cn("truncate", forgotten && "text-muted-foreground line-through")}
@@ -77,7 +82,11 @@ function FeedbackNote({ item, row }: MemoryModel["notes"][number]) {
   );
 }
 
-export function FeedbackNotes({ notes, earlier }: Pick<MemoryModel, "notes" | "earlier">) {
+export function FeedbackNotes({
+  notes,
+  earlier,
+  labels,
+}: Pick<MemoryModel, "notes" | "earlier"> & { labels: FeedbackMemoryLabels }) {
   return (
     <>
       <div
@@ -86,22 +95,23 @@ export function FeedbackNotes({ notes, earlier }: Pick<MemoryModel, "notes" | "e
           "row-start-3 mt-2.5 @min-[560px]/memory:col-start-1 @min-[560px]/memory:row-start-1 @min-[560px]/memory:mt-0",
         )}
       >
-        Your feedback
-        {earlier > 0 && <span className="ml-auto font-normal">+{earlier} earlier</span>}
+        {labels.feedbackHeading}
+        {earlier > 0 && <span className="ml-auto font-normal">{labels.earlier(earlier)}</span>}
       </div>
       <ul
-        aria-label="Your feedback"
+        aria-label={labels.feedbackHeading}
+        data-slot="feedback-memory-notes"
         className={cn(
           memoryList,
           "row-start-4 @min-[560px]/memory:col-start-1 @min-[560px]/memory:row-start-2",
         )}
       >
         {notes.map((note) => (
-          <FeedbackNote key={note.item.id} {...note} />
+          <FeedbackNote key={note.item.id} {...note} labels={labels} />
         ))}
         {!notes.length && !earlier && (
           <li className={cn(memoryCard, "bg-foreground/[0.035] text-muted-foreground")}>
-            No feedback yet
+            {labels.noFeedback}
           </li>
         )}
       </ul>

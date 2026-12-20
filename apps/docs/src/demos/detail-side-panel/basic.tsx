@@ -3,4 +3,6 @@
  */
 import { DetailSidePanel } from "@matt-ui/ui/catalog";
 
-export const DetailSidePanelBasic = () => <DetailSidePanel fit />;
+const DetailSidePanelBasic = () => <DetailSidePanel fit />;
+
+export default DetailSidePanelBasic;

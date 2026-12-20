@@ -2,6 +2,7 @@
  * SplitButton 的样式定义：主操作按钮、菜单触发按钮与分隔线。
  */
 import { cva } from "class-variance-authority";
+import type { SplitButtonLabels } from "./split-button.types.js";
 
 const SEGMENT_BASE = [
   "m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-2 border border-solid",
@@ -98,3 +99,8 @@ export const SPLIT_DIVIDER_CLASSES = {
   signal: "bg-signal-foreground/25",
   destructive: "bg-destructive-foreground/25",
 } as const;
+
+/** SplitButton 默认文案 */
+export const DEFAULT_SPLIT_BUTTON_LABELS: SplitButtonLabels = {
+  menu: "More actions",
+};

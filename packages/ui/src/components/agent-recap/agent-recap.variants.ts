@@ -1,9 +1,9 @@
 import { CircleCheck, TriangleAlert, UserRound } from "lucide-react";
 
 export const recapKinds = {
-  needs: { label: "待处理", icon: UserRound, dot: "bg-warning" },
-  failed: { label: "失败", icon: TriangleAlert, dot: "bg-destructive" },
-  done: { label: "已完成", icon: CircleCheck, dot: "bg-muted-foreground" },
+  needs: { icon: UserRound, dot: "bg-warning" },
+  failed: { icon: TriangleAlert, dot: "bg-destructive" },
+  done: { icon: CircleCheck, dot: "bg-muted-foreground" },
 };
 
 export const agentRecapVariants =
@@ -14,7 +14,7 @@ export const recapCard =
   "relative flex h-[90px] min-w-0 flex-col justify-between rounded-xl border border-solid border-border bg-card p-2 shadow-xs transition-shadow duration-(--ui-duration-fast) hover:shadow-sm focus-within:shadow-sm motion-reduce:transition-none";
 export const recapAnimations = `
 @keyframes matt-recap-sweep { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
-@keyframes matt-recap-enter { from { opacity: 0; transform: translateY(4px); filter: blur(3px) } }
+@keyframes matt-recap-enter { from { transform: translateY(4px) } }
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="agent-recap"][data-replay="true"] [data-slot="recap-curve"] {
     animation: matt-recap-sweep var(--recap-replay) cubic-bezier(.333, 1, .667, 1) backwards;

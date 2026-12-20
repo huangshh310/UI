@@ -2,5 +2,6 @@
   "name": "message-actions",
   "title": "Message Actions",
   "description": "助手消息下方的静默操作条：集成复制确认、重新生成与多版本切换器、按版本隔离的赞踩原因反馈面板与四柱均衡器朗读，同时兼容插槽组合用法。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "control"
 }

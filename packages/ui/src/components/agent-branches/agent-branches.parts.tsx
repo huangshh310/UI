@@ -1,9 +1,12 @@
 import { cn } from "@matt-ui/utils";
 import { memo } from "react";
 import { compactTokens, usageAt, type Lane } from "./agent-branches.model.js";
+import type { AgentBranchesLabels } from "./agent-branches.types.js";
 
 const patterns = [47, 495, 438, 381, 367, 493];
 const dots = Array.from({ length: 9 }, (_, i) => 1 << i);
+const defaultNumberFormat = new Intl.NumberFormat();
+
 export const BranchMark = memo(function BranchMark({ lane, busy }: { lane: Lane; busy: boolean }) {
   const mask = patterns[lane.index % patterns.length]!;
   return (
@@ -36,22 +39,28 @@ interface ContextProps {
   limit: number;
   active: boolean;
   playing: boolean;
+  formatValue?: (tokens: number) => string;
+  labels: AgentBranchesLabels;
 }
+
 const Meter = ({
   lane,
   limit,
   used,
   started,
+  formatValue,
+  labels,
 }: {
   lane: Lane;
   limit: number;
   used: number;
   started: boolean;
+  formatValue?: (tokens: number) => string;
+  labels: AgentBranchesLabels;
 }) => {
   const over = used > limit;
-  const value = started
-    ? `${used.toLocaleString("en-US")} / ${limit.toLocaleString("en-US")} token${over ? "，超出上限" : ""}`
-    : "未开始";
+  const format = formatValue ?? defaultNumberFormat.format;
+  const value = started ? labels.tokenUsage(format(used), format(limit), over) : labels.notStarted;
   return (
     <span title={value} className="h-[5px] overflow-hidden rounded-full bg-foreground/10">
       <meter
@@ -71,10 +80,20 @@ const Meter = ({
     </span>
   );
 };
-export const BranchContext = ({ lane, now, limit, active, playing }: ContextProps) => {
+
+export const BranchContext = ({
+  lane,
+  now,
+  limit,
+  active,
+  playing,
+  formatValue,
+  labels,
+}: ContextProps) => {
   const started = now >= lane.start;
   const used = started ? usageAt(lane, now) : 0;
   const over = used > limit;
+  const displayValue = formatValue ? formatValue(used) : compactTokens(used);
   return (
     <div
       className={cn(
@@ -88,7 +107,14 @@ export const BranchContext = ({ lane, now, limit, active, playing }: ContextProp
           {lane.agent.name}
         </span>
       </span>
-      <Meter lane={lane} started={started} used={used} limit={limit} />
+      <Meter
+        lane={lane}
+        started={started}
+        used={used}
+        limit={limit}
+        formatValue={formatValue}
+        labels={labels}
+      />
       <span
         aria-hidden="true"
         className={cn(
@@ -96,7 +122,7 @@ export const BranchContext = ({ lane, now, limit, active, playing }: ContextProp
           over ? "font-semibold text-destructive" : started && "text-foreground",
         )}
       >
-        {started ? compactTokens(used) : "–"}
+        {started ? displayValue : "–"}
         {over && "!"}
       </span>
     </div>

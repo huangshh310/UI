@@ -2,18 +2,9 @@
 
 import { ResponseStream, type ResponseFeedback } from "@matt-ui/motion";
 import { useState } from "react";
+import { CLASSIC_RESPONSE_DATA } from "./data";
 
-const sample = `可以通过 \`createFeatureFlag\` 在路由入口控制放量比例：
-
-\`\`\`ts
-export function showNewBilling(orgId: string, ratio = 0.1) {
-  return hashOrg(orgId) % 100 < Math.round(ratio * 100);
-}
-\`\`\`
-
-建议同时记录 \`billing_variant\` 埋点，便于回滚前核对支付转化率。`;
-
-export function ResponseStreamClassic() {
+export default function ResponseStreamClassic() {
   const [feedback, setFeedback] = useState<ResponseFeedback>("up");
   return (
     <div className="mx-auto flex w-full max-w-[32.5rem] flex-col gap-3">
@@ -24,14 +15,11 @@ export function ResponseStreamClassic() {
       </div>
       <ResponseStream
         surface="classic"
-        status="done"
-        text={sample}
-        agent={{ id: "builder", name: "Builder" }}
-        steer={[{ id: "next-1", text: "补充对应的单元测试用例", kind: "queued" }]}
-        meta={{ ms: 4200, tokens: 138 }}
+        data={CLASSIC_RESPONSE_DATA}
         showRate
         feedback={feedback}
-        onFeedback={setFeedback}
+        onFeedbackChange={setFeedback}
+        onCopy={() => {}}
         onRegenerate={() => {}}
       />
     </div>

@@ -1,20 +1,24 @@
 "use client";
 
 /**
- * 示例：CheckboxGroup 的数组值与父级全选控制。
+ * 示例：CheckboxGroup 的受控数组值、父级全选控制与必选校验。
  */
 import { CheckboxGroup } from "@matt-ui/ui";
+import { useState } from "react";
+import { NOTIFY_CHANNELS } from "./data";
 
-export const CheckboxGroupBasic = () => (
-  <CheckboxGroup
-    aria-label="通知渠道"
-    showParent
-    defaultValue={["email"]}
-    options={[
-      { value: "email", label: "电子邮件", description: "账单与安全提醒" },
-      { value: "sms", label: "短信", description: "仅发送关键通知" },
-      { value: "push", label: "浏览器推送", description: "实时产品消息" },
-    ]}
-    className="max-w-sm"
-  />
-);
+export default function CheckboxGroupBasic() {
+  const [value, setValue] = useState<string[]>(["email"]);
+  return (
+    <CheckboxGroup
+      aria-label="通知渠道"
+      showParent
+      labels={{ parent: "全部渠道" }}
+      value={value}
+      onValueChange={setValue}
+      error={value.length ? undefined : "至少选择一个通知渠道"}
+      options={NOTIFY_CHANNELS}
+      className="max-w-sm"
+    />
+  );
+}

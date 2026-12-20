@@ -13,7 +13,7 @@ const TASKS = [
   { id: "t4", label: "发布 v1.4.0 更新日志到社区", time: "18:00" },
 ];
 
-export const DrawCheckboxChecklist = () => {
+const DrawCheckboxChecklist = () => {
   const [done, setDone] = useState<string[]>(["t1", "t2"]);
   const percent = Math.round((done.length / TASKS.length) * 100);
 
@@ -52,3 +52,5 @@ export const DrawCheckboxChecklist = () => {
     </div>
   );
 };
+
+export default DrawCheckboxChecklist;

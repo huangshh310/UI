@@ -3,4 +3,6 @@
  */
 import { RevealFooter } from "@matt-ui/ui/catalog";
 
-export const RevealFooterBasic = () => <RevealFooter fit />;
+const RevealFooterBasic = () => <RevealFooter fit />;
+
+export default RevealFooterBasic;

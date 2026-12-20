@@ -14,6 +14,11 @@
 import { cn } from "@/lib/utils";
 import { type ComponentProps } from "react";
 
+/** 默认文案 */
+export const DEFAULT_DITHER_LOADER_LABELS: DitherLoaderLabels = {
+  loading: "加载中",
+};
+
 /** 像素网格边长 */
 export const DITHER_GRID = 12;
 /** 预渲染帧数：每帧头部弧推进 1/16 圈（16 帧的旋转步进足够细，节点数仍可控） */
@@ -53,13 +58,19 @@ export const DITHER_LOADER_STYLE_TEXT = `
 /** 着色语义：跟随弱化辅助色、正文色或信号色 */
 export type DitherLoaderTone = "muted" | "foreground" | "signal";
 
+/** 组件内部生成的文案 */
+export interface DitherLoaderLabels {
+  /** 默认可访问名称 */
+  loading: string;
+}
+
 export interface DitherLoaderProps extends Omit<ComponentProps<"svg">, "children" | "role"> {
   /** 渲染边长（像素），默认 20；内部始终是 12×12 像素网格与 16 帧步进 */
   size?: number;
   /** 着色语义，默认 "muted" */
   tone?: DitherLoaderTone;
-  /** 覆盖可访问名称，默认「加载中」 */
-  label?: string;
+  /** 覆盖默认文案；单个实例的可访问名称也可直接传原生 aria-label */
+  labels?: Partial<DitherLoaderLabels>;
 }
 /** 圆环带的内外半径（格为单位，以格心到网格中心计） */
 const RING_INNER = 2.8;
@@ -176,7 +187,7 @@ const FRAMES = buildDitherFrames();
 export const DitherLoader = ({
   size = 20,
   tone = "muted",
-  label = "加载中",
+  labels,
   className,
   ...props
 }: DitherLoaderProps) => (
@@ -188,7 +199,7 @@ export const DitherLoader = ({
     <svg
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- output 语义是计算结果而非加载状态，spinner 的加载语义必须由 role=status 表达
       role="status"
-      aria-label={label}
+      aria-label={labels?.loading ?? DEFAULT_DITHER_LOADER_LABELS.loading}
       width={size}
       height={size}
       viewBox={`0 0 ${DITHER_GRID} ${DITHER_GRID}`}

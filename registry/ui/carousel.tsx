@@ -17,9 +17,17 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
+
+export const DEFAULT_CAROUSEL_LABELS: CarouselLabels = {
+  region: "画廊轮播",
+  previous: "上一张",
+  next: "下一张",
+  goTo: (index) => `切换到第 ${index} 张`,
+};
 
 export const carouselTrackVariants = cva(
   "flex scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
@@ -56,6 +64,18 @@ export const carouselDotVariants = cva(
 );
 export type CarouselOrientation = "horizontal" | "vertical";
 
+/** 组件内部生成的无障碍文案；含变量的文案为函数 */
+export interface CarouselLabels {
+  /** 未提供 aria-label 时容器的可访问名称 */
+  region: string;
+  /** 上一张按钮的可访问名称 */
+  previous: string;
+  /** 下一张按钮的可访问名称 */
+  next: string;
+  /** 指示点的可访问名称，index 从 1 开始 */
+  goTo: (index: number, count: number) => string;
+}
+
 export interface CarouselProps extends ComponentProps<"section"> {
   /** 轮播方向：水平或垂直 */
   orientation?: CarouselOrientation;
@@ -69,6 +89,8 @@ export interface CarouselProps extends ComponentProps<"section"> {
   loop?: boolean;
   /** 自动轮播间隔（毫秒）；尊重 prefers-reduced-motion 且悬停/聚焦自动暂停 */
   autoplayInterval?: number;
+  /** 覆盖组件内部的无障碍文案 */
+  labels?: Partial<CarouselLabels>;
 }
 
 export interface CarouselContentProps extends ComponentProps<"div"> {}
@@ -85,6 +107,7 @@ interface CarouselContextValue {
   currentIndex: number;
   count: number;
   loop: boolean;
+  labels: CarouselLabels;
   canPrev: boolean;
   canNext: boolean;
   trackRef: React.RefObject<HTMLDivElement | null>;
@@ -188,12 +211,12 @@ export const CarouselPrevious = ({
   onClick,
   ...props
 }: CarouselNavButtonProps) => {
-  const { orientation, canPrev, prev } = useCarouselContext();
+  const { orientation, canPrev, prev, labels } = useCarouselContext();
   return (
     <button
       type="button"
       data-slot="carousel-previous"
-      aria-label="上一张"
+      aria-label={labels.previous}
       disabled={!canPrev || props.disabled}
       onClick={(event) => {
         onClick?.(event);
@@ -218,12 +241,12 @@ export const CarouselNext = ({
   onClick,
   ...props
 }: CarouselNavButtonProps) => {
-  const { orientation, canNext, next } = useCarouselContext();
+  const { orientation, canNext, next, labels } = useCarouselContext();
   return (
     <button
       type="button"
       data-slot="carousel-next"
-      aria-label="下一张"
+      aria-label={labels.next}
       disabled={!canNext || props.disabled}
       onClick={(event) => {
         onClick?.(event);
@@ -243,7 +266,7 @@ export const CarouselNext = ({
 };
 
 export const CarouselDots = ({ className, ...props }: CarouselDotsProps) => {
-  const { count, currentIndex, goTo } = useCarouselContext();
+  const { count, currentIndex, goTo, labels } = useCarouselContext();
   if (count <= 1) return null;
   return (
     <div
@@ -255,7 +278,8 @@ export const CarouselDots = ({ className, ...props }: CarouselDotsProps) => {
         <button
           key={idx}
           type="button"
-          aria-label={`切换到第 ${idx + 1} 张`}
+          data-slot="carousel-dot"
+          aria-label={labels.goTo(idx + 1, count)}
           aria-current={idx === currentIndex ? "true" : undefined}
           onClick={() => goTo(idx)}
           className={carouselDotVariants({ active: idx === currentIndex })}
@@ -336,7 +360,8 @@ const useCarouselState = (props: CarouselProps) => {
 
   const rawIndex = props.index !== undefined ? props.index : innerIndex;
   const currentIndex = count > 0 ? Math.max(0, Math.min(rawIndex, count - 1)) : 0;
-  const { index, onIndexChange } = props;
+  const { index, onIndexChange, labels: labelsProp } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_CAROUSEL_LABELS, ...labelsProp }), [labelsProp]);
 
   const goTo = useCallback(
     (nextIndex: number) => {
@@ -359,6 +384,7 @@ const useCarouselState = (props: CarouselProps) => {
     currentIndex,
     count,
     loop,
+    labels,
     canPrev: loop ? count > 1 : currentIndex > 0,
     canNext: loop ? count > 1 : currentIndex < count - 1,
     trackRef,
@@ -371,6 +397,13 @@ const useCarouselState = (props: CarouselProps) => {
   return { contextValue, setPaused };
 };
 
+const resolveRegionLabel = (
+  props: CarouselProps,
+  defaultLabel: string,
+  landmarkId: string,
+): string =>
+  props["aria-label"] ?? (props.labels?.region ? defaultLabel : `${defaultLabel} ${landmarkId}`);
+
 export const Carousel = (allProps: CarouselProps) => {
   const {
     orientation = "horizontal",
@@ -379,13 +412,16 @@ export const Carousel = (allProps: CarouselProps) => {
     onIndexChange: _c,
     loop: _l,
     autoplayInterval: _a,
+    labels: _labels,
+    "aria-label": _ariaLabel,
     className,
     children,
     onKeyDown,
     ...props
   } = allProps;
-  const autoLabel = useId();
+  const landmarkId = useId();
   const { contextValue, setPaused } = useCarouselState(allProps);
+  const regionLabel = resolveRegionLabel(allProps, contextValue.labels.region, landmarkId);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(event);
@@ -405,7 +441,7 @@ export const Carousel = (allProps: CarouselProps) => {
         data-slot="carousel"
         data-orientation={orientation}
         aria-roledescription="carousel"
-        aria-label={props["aria-label"] ?? `画廊轮播 ${autoLabel}`}
+        aria-label={regionLabel}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         onKeyDown={handleKeyDown}

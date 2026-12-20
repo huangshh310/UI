@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { File, FlaskConical, Layers, Search, Settings, SquareTerminal, Wrench } from "lucide-react";
@@ -11,6 +20,7 @@ import {
   type ReactNode,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -44,6 +54,8 @@ export const compactionEnter =
 export type ContextEntryKind =
   "system" | "tools" | "user" | "assistant" | "tool" | "file" | "summary";
 
+export type ContextCompactionLegendKind = "user" | "assistant" | "tool" | "file" | "summary";
+
 export interface ContextEntryApp {
   name: string;
   /** 24 × 24 坐标系的单色路径。提供 icon 时优先使用 icon。 */
@@ -66,19 +78,69 @@ export interface ContextEntry {
   total?: number;
 }
 
-export interface ContextCompactionProps extends Omit<ComponentProps<"div">, "children"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface ContextCompactionData {
   entries: readonly ContextEntry[];
-  /** 上下文窗口容量，单位为 token。 */
+  /** 上下文窗口容量，单位为 token */
   limit: number;
-  /** 自动压缩阈值占容量的比例，默认 0.8。 */
-  threshold?: number;
+  /** 正在压缩的记录 ID */
   compacting?: readonly string[];
+  /** 可选模型名称 */
   model?: string;
-  /** 请求手动压缩。由调用方选择记录并在完成后将其替换为摘要。 */
-  onCompact?: () => void;
-  compactDisabled?: boolean;
-  rows?: number;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ContextCompactionLabels extends DataStateLabels {
+  title: string;
+  meterAria: string;
+  meterValueText: (used: string, limit: string) => string;
+  ofLimit: (limit: string) => string;
+  remainingAndThreshold: (remaining: string, threshold: string) => string;
+  compactingCount: (count: number) => string;
+  compactNow: string;
+  entriesAria: (title: string) => string;
+  tokens: (formatted: string) => string;
+  entryCount: (count: number) => string;
+  summaryTitle: (count: string) => string;
+  summaryAnnouncement: (
+    count: string | undefined,
+    before: string | undefined,
+    tokens: string,
+  ) => string;
+  kinds: Record<ContextEntryKind, string>;
+  legend: Record<ContextCompactionLegendKind, string>;
+}
+
+export interface ContextCompactionBaseProps
+  extends Omit<ComponentProps<"div">, "title" | "children">, DataStatusProps {
+  /** 任务名称，缺省取 labels.title */
+  title?: ReactNode;
+  /** 标题旁的模型名称；缺省读取 data.model */
+  model?: string;
+  /** 自动压缩阈值占容量的比例，默认 0.8 */
+  threshold?: number;
+  /** 禁用手动压缩按钮 */
+  compactDisabled?: boolean;
+  /** 可见行数，默认 7 */
+  rows?: number;
+  /** 受控固定预览明细的条目 ID */
+  pinnedEntryId?: string;
+  /** 非受控初始固定预览明细的条目 ID */
+  defaultPinnedEntryId?: string;
+  /** 固定预览明细条目变化回调 */
+  onPinnedEntryChange?: (id: string | undefined) => void;
+  /** 选择条目时回调原始条目 */
+  onEntrySelect?: (entry: ContextEntry) => void;
+  /** 请求手动压缩；未提供时不渲染底部压缩栏 */
+  onCompact?: (entries: readonly ContextEntry[]) => void;
+  /** 覆盖 Token 数值格式化 */
+  formatValue?: (tokens: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ContextCompactionLabels>;
+}
+
+export type ContextCompactionProps<TSource = ContextCompactionData> = ContextCompactionBaseProps &
+  DataSourceProps<ContextCompactionData, TSource>;
 const PixelMark = ({ agent = false }: { agent?: boolean }) => (
   <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
     <path
@@ -136,9 +198,9 @@ const AppMark = ({ app }: { app: ContextEntryApp }) => (
   </span>
 );
 
-const EntryMeta = ({ entry }: { entry: ContextEntry }) => {
+const EntryMeta = ({ entry, view }: { entry: ContextEntry; view: CompactionView }) => {
   if (entry.kind === "summary") {
-    const { count, before } = summaryStats(entry);
+    const { count, before } = summaryStats(entry, view);
     return (
       <span className="hidden shrink-0 gap-1 text-xs text-muted-foreground @[390px]:flex">
         {count}
@@ -160,7 +222,15 @@ const EntryMeta = ({ entry }: { entry: ContextEntry }) => {
   );
 };
 
-const EntryContent = ({ entry, preview = false }: { entry: ContextEntry; preview?: boolean }) => {
+const EntryContent = ({
+  entry,
+  view,
+  preview = false,
+}: {
+  entry: ContextEntry;
+  view: CompactionView;
+  preview?: boolean;
+}) => {
   const { kind, label, tokens } = entry;
   return (
     <>
@@ -181,27 +251,27 @@ const EntryContent = ({ entry, preview = false }: { entry: ContextEntry; preview
       >
         {label}
       </span>
-      {!preview && <EntryMeta entry={entry} />}
+      {!preview && <EntryMeta entry={entry} view={view} />}
       <span className="ml-auto shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-        {tokenLabel(tokens)}
+        {view.formatValue(tokens)}
       </span>
     </>
   );
 };
 
-const EntryPreview = ({ entry }: { entry: ContextEntry }) => {
-  const { count, before } = summaryStats(entry);
+const EntryPreview = ({ entry, view }: { entry: ContextEntry; view: CompactionView }) => {
+  const { count, before } = summaryStats(entry, view);
   const summary = entry.kind === "summary";
+  const formatted = view.formatValue(entry.tokens);
   return (
     <>
       <div className="mb-1.5 flex items-center justify-between gap-2 font-medium">
         <span className="min-w-0 truncate">
-          {summary && count ? `${count} in one summary` : entry.label}
+          {summary && count ? view.labels.summaryTitle(count) : entry.label}
         </span>
         <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
           {before && `${before} → `}
-          {tokenLabel(entry.tokens)}
-          {!summary && " tokens"}
+          {summary ? formatted : view.labels.tokens(formatted)}
         </span>
       </div>
       {entry.apps && (
@@ -216,33 +286,231 @@ const EntryPreview = ({ entry }: { entry: ContextEntry }) => {
       )}
       {entry.replaces?.map((item) => (
         <div key={item.id} className="flex h-6 items-center gap-2 text-xs">
-          <EntryContent entry={item} preview />
+          <EntryContent entry={item} view={view} preview />
         </div>
       ))}
     </>
   );
 };
-interface MeterProps extends Pick<ContextCompactionProps, "entries" | "limit" | "title" | "model"> {
-  threshold: number;
-  busy: ReadonlySet<string>;
-  state: ReturnType<typeof useContextCompaction>;
+type WindowState = ReturnType<typeof useContextCompaction>;
+
+interface RowProps {
+  entry: ContextEntry;
+  index: number;
+  state: WindowState;
+  view: CompactionView;
+  pending: boolean;
 }
 
-const MeterHeading = ({ title, model, busy, threshold, share }: MeterProps & { share: number }) => (
-  <div className="flex h-5 items-center gap-2">
+const EntryTooltip = ({
+  entry,
+  state: { preview, dismiss, optionId, attachPopup },
+  view,
+  index,
+  row,
+}: Omit<RowProps, "pending"> & { row: ReactElement }) => (
+  <Tooltip.Root
+    open={preview === entry.id}
+    onOpenChange={(open, event) => {
+      if (!open && (event.reason === "outside-press" || event.reason === "escape-key")) dismiss();
+    }}
+  >
+    <Tooltip.Trigger
+      id={optionId(index)}
+      render={row}
+      tabIndex={-1}
+      closeOnClick={false}
+      delay={0}
+    />
+    <Tooltip.Portal>
+      <Tooltip.Positioner
+        side="bottom"
+        align="start"
+        sideOffset={2}
+        className="z-(--ui-z-tooltip) data-[anchor-hidden]:hidden"
+      >
+        <Tooltip.Popup
+          role="tooltip"
+          ref={attachPopup}
+          onMouseDown={(event) => event.preventDefault()}
+          className={cn(
+            "box-border max-h-[min(22rem,var(--available-height))] w-[300px] max-w-[var(--available-width)] overflow-y-auto overscroll-contain rounded-xl bg-popover px-3 py-2.5 font-sans text-[13px] leading-5 text-popover-foreground shadow-md ring-1 ring-border [scrollbar-width:thin]",
+            compactionEnter,
+          )}
+        >
+          <EntryPreview entry={entry} view={view} />
+        </Tooltip.Popup>
+      </Tooltip.Positioner>
+    </Tooltip.Portal>
+  </Tooltip.Root>
+);
+
+const EntryRow = ({ entry, index, state, view, pending }: RowProps) => {
+  const details = hasPreview(entry);
+  const row = (
+    <button
+      type="button"
+      {...state.optionProps(entry, index)}
+      onMouseDown={(event) => event.preventDefault()}
+      className={cn(
+        "relative flex h-8 w-full appearance-none items-center gap-2 overflow-hidden rounded-md border-0 bg-transparent px-2 py-0 text-left font-sans text-[13px] leading-5 font-normal text-inherit outline-none transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
+        compactionEnter,
+        details && "cursor-pointer",
+        state.matches(entry) && "bg-foreground/5",
+        pending && "bg-trail/5 text-muted-foreground",
+      )}
+    >
+      {pending && (
+        <span
+          className={cn(
+            compactionSweep,
+            "bg-linear-to-r from-transparent via-trail/10 to-transparent",
+          )}
+        />
+      )}
+      <span className="sr-only">{view.labels.kinds[entry.kind]} </span>
+      <EntryContent entry={entry} view={view} />
+      <span className="sr-only">
+        {entry.kind === "summary"
+          ? summaryAnnouncement(entry, view)
+          : view.labels.tokens(String(entry.tokens))}
+      </span>
+    </button>
+  );
+  if (!details) return row;
+  return <EntryTooltip entry={entry} state={state} view={view} index={index} row={row} />;
+};
+
+const LEGEND_KINDS: readonly ContextCompactionLegendKind[] = [
+  "user",
+  "assistant",
+  "tool",
+  "file",
+  "summary",
+];
+
+const CompactFooter = ({
+  state,
+  view,
+  disabled,
+  onCompact,
+}: {
+  state: WindowState;
+  view: CompactionView;
+  disabled: boolean;
+  onCompact: () => void;
+}) => (
+  <div
+    data-slot="context-compaction-footer"
+    className="mx-4 flex items-center justify-end gap-2 border-0 border-t border-solid border-border py-2"
+  >
+    <div
+      aria-hidden="true"
+      className="mr-auto hidden items-center gap-3.5 text-xs text-muted-foreground @[448px]:flex"
+    >
+      {LEGEND_KINDS.map((kind) => (
+        <span
+          key={kind}
+          onMouseEnter={() => state.setLegend(kind)}
+          onMouseLeave={() => state.setLegend(undefined)}
+          className="flex h-7 items-center gap-1.5 hover:text-foreground"
+        >
+          <svg className={entryColors[kind]} width="8" height="8" viewBox="0 0 8 8">
+            <rect width="8" height="8" rx="2" fill="currentColor" />
+          </svg>
+          {view.labels.legend[kind]}
+        </span>
+      ))}
+    </div>
+    <button
+      type="button"
+      data-slot="context-compaction-compact"
+      disabled={disabled}
+      onClick={onCompact}
+      className={cn(
+        "h-[30px] shrink-0 cursor-pointer appearance-none rounded-lg border border-solid border-border bg-card px-2.5 py-0 font-sans text-[13px] leading-5 font-medium text-card-foreground shadow-xs transition-colors duration-(--ui-duration-fast) enabled:hover:bg-muted enabled:active:bg-accent disabled:cursor-default disabled:text-muted-foreground motion-reduce:transition-none pointer-coarse:min-h-11",
+        compactionFocus,
+      )}
+    >
+      {view.labels.compactNow}
+    </button>
+  </div>
+);
+
+interface EntryListProps {
+  entries: readonly ContextEntry[];
+  state: WindowState;
+  view: CompactionView;
+  busy: ReadonlySet<string>;
+  ariaTitle: string;
+  rows: number;
+}
+
+const EntryList = ({ entries, state, view, busy, ariaTitle, rows }: EntryListProps) => {
+  const summary = entries.find((entry) => entry.kind === "summary");
+  return (
+    <>
+      <output className="sr-only">
+        {busy.size
+          ? view.labels.compactingCount(busy.size)
+          : summary && summaryAnnouncement(summary, view)}
+      </output>
+      <div
+        data-slot="context-compaction-list"
+        {...state.listProps}
+        aria-label={view.labels.entriesAria(ariaTitle)}
+        aria-busy={busy.size > 0}
+        className={cn(
+          "mx-2 mb-2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-md [scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,currentColor_20%,transparent)_transparent]",
+          compactionFocus,
+        )}
+        style={{ height: `${Math.max(1, rows) * 2}rem` }}
+      >
+        {entries.map((entry, index) => (
+          <EntryRow
+            key={entry.id}
+            entry={entry}
+            index={index}
+            state={state}
+            view={view}
+            pending={busy.has(entry.id)}
+          />
+        ))}
+      </div>
+    </>
+  );
+};
+interface CompactionHeadingProps {
+  title: ReactNode;
+  model?: string;
+  busySize: number;
+  share?: number;
+  threshold: number;
+  view: CompactionView;
+}
+
+const CompactionHeading = ({
+  title,
+  model,
+  busySize,
+  share,
+  threshold,
+  view,
+}: CompactionHeadingProps) => (
+  <div data-slot="context-compaction-header" className="flex h-5 items-center gap-2">
     <span className="min-w-0 truncate font-medium">{title}</span>
     {model && (
       <span
         className={cn(
           "max-w-[40%] truncate rounded-md bg-foreground/5 px-1.5 text-xs leading-5 text-muted-foreground",
-          busy.size > 0 && "hidden @[380px]:block",
+          busySize > 0 && "hidden @[380px]:block",
         )}
       >
         {model}
       </span>
     )}
     <span className="ml-auto flex shrink-0 items-center gap-3.5 tabular-nums">
-      {busy.size > 0 && (
+      {busySize > 0 && (
         <span
           aria-hidden="true"
           className="flex items-center gap-1.5 rounded-md bg-trail/10 px-2 text-xs leading-5 text-trail-strong"
@@ -250,15 +518,26 @@ const MeterHeading = ({ title, model, busy, threshold, share }: MeterProps & { s
           <span className="inline-flex motion-safe:animate-[matt-compact-pulse_calc(var(--ui-duration-slow)*2)_infinite]">
             <PixelMark agent />
           </span>
-          Compacting {busy.size}
+          {view.labels.compactingCount(busySize)}
         </span>
       )}
-      <span className={cn("text-xs font-medium", share >= threshold && "text-warning")}>
-        {Math.round(share * 100)}%
-      </span>
+      {share !== undefined && (
+        <span className={cn("text-xs font-medium", share >= threshold && "text-warning")}>
+          {Math.round(share * 100)}%
+        </span>
+      )}
     </span>
   </div>
 );
+
+interface MeterProps {
+  entries: readonly ContextEntry[];
+  limit: number;
+  threshold: number;
+  busy: ReadonlySet<string>;
+  state: ReturnType<typeof useContextCompaction>;
+  view: CompactionView;
+}
 
 const ThresholdMark = ({ threshold }: { threshold: number }) => (
   <svg
@@ -316,66 +595,96 @@ const MeterSlices = ({
 );
 
 const CompactionMeter = (props: MeterProps) => {
-  const { entries, limit, threshold } = props;
+  const { entries, limit, threshold, view } = props;
   const used = entries.reduce((sum, entry) => sum + entry.tokens, 0);
   const remaining = Math.max(0, limit - used);
   const value = Math.min(used, limit);
+  const usedText = view.formatValue(used);
+  const limitText = view.formatValue(limit);
   return (
-    <div className="px-4 pt-3.5 pb-2">
-      <MeterHeading {...props} share={used / limit} />
+    <div data-slot="context-compaction-meter" className="px-4 pb-2">
       <meter
         className="sr-only"
-        aria-label="Context usage"
+        aria-label={view.labels.meterAria}
         min={0}
         max={limit}
         value={value}
-        aria-valuetext={`${tokenLabel(used)} of ${tokenLabel(limit)} tokens`}
+        aria-valuetext={view.labels.meterValueText(usedText, limitText)}
       />
       <MeterSlices {...props} remaining={remaining} />
       <div className="flex flex-wrap items-center justify-between gap-x-1 text-xs text-muted-foreground tabular-nums">
         <span>
-          <span className="font-medium text-card-foreground">{tokenLabel(used)}</span> of{" "}
-          {tokenLabel(limit)}
+          <span className="font-medium text-card-foreground">{usedText}</span>{" "}
+          {view.labels.ofLimit(limitText)}
         </span>
         <span>
-          {tokenLabel(remaining)} left · compacts at {tokenLabel(Math.round(limit * threshold))}
+          {view.labels.remainingAndThreshold(
+            view.formatValue(remaining),
+            view.formatValue(Math.round(limit * threshold)),
+          )}
         </span>
       </div>
     </div>
   );
 };
-const compactNumber = new Intl.NumberFormat("en-US", {
+interface CompactionView {
+  labels: ContextCompactionLabels;
+  formatValue: (tokens: number) => string;
+}
+
+export const DEFAULT_CONTEXT_COMPACTION_LABELS: ContextCompactionLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "Context",
+  meterAria: "Context usage",
+  meterValueText: (used, limit) => `${used} of ${limit} tokens`,
+  ofLimit: (limit) => `of ${limit}`,
+  remainingAndThreshold: (remaining, threshold) => `${remaining} left · compacts at ${threshold}`,
+  compactingCount: (count) => `Compacting ${count}`,
+  compactNow: "Compact now",
+  entriesAria: (title) => `${title} entries`,
+  tokens: (formatted) => `${formatted} tokens`,
+  entryCount: (count) => `${count} ${count === 1 ? "entry" : "entries"}`,
+  summaryTitle: (count) => `${count} in one summary`,
+  summaryAnnouncement: (count, before, tokens) =>
+    `${count ?? "Entries"} in one summary, ${before ? `${before} → ` : ""}${tokens} tokens`,
+  kinds: {
+    system: "System",
+    tools: "Tool definitions",
+    user: "You",
+    assistant: "Agent",
+    tool: "Tool",
+    file: "File",
+    summary: "Summary",
+  },
+  legend: {
+    user: "You",
+    assistant: "Agent",
+    tool: "Tools",
+    file: "Files",
+    summary: "Summary",
+  },
+};
+
+const compactNumber = new Intl.NumberFormat(undefined, {
   notation: "compact",
   maximumFractionDigits: 1,
 });
 
-const tokenLabel = (tokens: number) =>
+export const formatCompactionTokens = (tokens: number): string =>
   compactNumber.format(tokens >= 100_000 ? Math.round(tokens / 1000) * 1000 : tokens);
 
-const entryCount = (count: number) => `${count} ${count === 1 ? "entry" : "entries"}`;
-
-const summaryStats = (entry: ContextEntry) => {
+const summaryStats = (entry: ContextEntry, view: CompactionView) => {
   const count = entry.count ?? entry.replaces?.length;
   const before = entry.before ?? entry.replaces?.reduce((sum, item) => sum + item.tokens, 0);
   return {
-    count: count == null ? undefined : entryCount(count),
-    before: before == null ? undefined : tokenLabel(before),
+    count: count == null ? undefined : view.labels.entryCount(count),
+    before: before == null ? undefined : view.formatValue(before),
   };
 };
 
-const entryKinds = {
-  system: "System",
-  tools: "Tool definitions",
-  user: "You",
-  assistant: "Agent",
-  tool: "Tool",
-  file: "File",
-  summary: "Summary",
-};
-
-const summaryAnnouncement = (entry: ContextEntry) => {
-  const { count, before } = summaryStats(entry);
-  return `${count ?? "Entries"} in one summary, ${before ? `${before} → ` : ""}${tokenLabel(entry.tokens)} tokens`;
+const summaryAnnouncement = (entry: ContextEntry, view: CompactionView) => {
+  const { count, before } = summaryStats(entry, view);
+  return view.labels.summaryAnnouncement(count, before, view.formatValue(entry.tokens));
 };
 const hasPreview = (entry: ContextEntry) => Boolean(entry.apps?.length || entry.replaces?.length);
 
@@ -390,12 +699,14 @@ const useListScroll = (index: number, newest?: string) => {
       return;
     }
     const bounds = el.getBoundingClientRect();
-    const row = el.children[index]!.getBoundingClientRect();
+    const row = el.children[index]?.getBoundingClientRect();
+    if (!row) return;
     if (row.top < bounds.top) el.scrollTop += row.top - bounds.top;
     else if (row.bottom > bounds.bottom) el.scrollTop += row.bottom - bounds.bottom;
   }, [index, newest]);
   const onScroll = () => {
-    const el = ref.current!;
+    const el = ref.current;
+    if (!el) return;
     following.current = el.scrollHeight - el.clientHeight - el.scrollTop <= 2;
   };
   return { ref, onScroll };
@@ -416,7 +727,17 @@ const moveIndex = (key: string, index: number, last: number) => {
   }
 };
 
-const usePreview = () => {
+interface UsePreviewOptions {
+  pinnedEntryId?: string;
+  defaultPinnedEntryId?: string;
+  onPinnedEntryChange?: (id: string | undefined) => void;
+}
+
+const usePreview = ({
+  pinnedEntryId,
+  defaultPinnedEntryId,
+  onPinnedEntryChange,
+}: UsePreviewOptions) => {
   const popup = useRef<HTMLDivElement>(null);
   const attachPopup = (element: HTMLDivElement | null) => {
     popup.current = element;
@@ -428,8 +749,14 @@ const usePreview = () => {
     return true;
   };
   const [hover, setHover] = useState<string>();
-  const [pinned, setPinned] = useState<string>();
+  const [innerPinned, setInnerPinned] = useState<string | undefined>(defaultPinnedEntryId);
   const [dismissed, setDismissed] = useState(false);
+  const pinned = pinnedEntryId !== undefined ? pinnedEntryId : innerPinned;
+
+  const setPinned = (next: string | undefined) => {
+    if (pinnedEntryId === undefined) setInnerPinned(next);
+    onPinnedEntryChange?.(next);
+  };
   const dismiss = () => {
     setPinned(undefined);
     setDismissed(true);
@@ -453,7 +780,11 @@ const usePreview = () => {
   return { attachPopup, pagePopup, hover, pinned, dismissed, dismiss, highlight, release, toggle };
 };
 
-const useListKeys = (entries: readonly ContextEntry[], preview: ReturnType<typeof usePreview>) => {
+const useListKeys = (
+  entries: readonly ContextEntry[],
+  preview: ReturnType<typeof usePreview>,
+  onEntrySelect?: (entry: ContextEntry) => void,
+) => {
   const [cursor, setCursor] = useState<string>();
   const index = cursor === undefined ? -1 : entries.findIndex((entry) => entry.id === cursor);
   const scroll = useListScroll(index, entries.at(-1)?.id);
@@ -461,6 +792,7 @@ const useListKeys = (entries: readonly ContextEntry[], preview: ReturnType<typeo
     scroll.ref.current?.focus({ preventScroll: true });
     setCursor(entry.id);
     preview.toggle(entry);
+    onEntrySelect?.(entry);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const next = moveIndex(event.key, index, entries.length - 1);
@@ -484,13 +816,23 @@ const useListKeys = (entries: readonly ContextEntry[], preview: ReturnType<typeo
   return { index, select, handlers: { ...scroll, onKeyDown, onFocus, onBlur } };
 };
 
-const useContextCompaction = (entries: readonly ContextEntry[]) => {
+interface UseContextCompactionOptions extends UsePreviewOptions {
+  onEntrySelect?: (entry: ContextEntry) => void;
+}
+
+const useContextCompaction = (
+  entries: readonly ContextEntry[],
+  options: UseContextCompactionOptions = {},
+) => {
   const prefix = useId();
-  const preview = usePreview();
-  const { index, select, handlers } = useListKeys(entries, preview);
+  const preview = usePreview(options);
+  const { index, select, handlers } = useListKeys(entries, preview, options.onEntrySelect);
   const [legend, setLegend] = useState<ContextEntryKind>();
-  const active = preview.pinned ?? preview.hover ?? entries[index]?.id;
-  if (active !== undefined && !entries.some((entry) => entry.id === active)) preview.release();
+  const rawActive = preview.pinned ?? preview.hover ?? entries[index]?.id;
+  const active =
+    rawActive !== undefined && entries.some((entry) => entry.id === rawActive)
+      ? rawActive
+      : undefined;
   const optionId = (i: number) => `${prefix}-${i}`;
   const matches = (entry: ContextEntry) =>
     legend
@@ -523,221 +865,159 @@ const useContextCompaction = (entries: readonly ContextEntry[]) => {
     }),
   };
 };
-type WindowState = ReturnType<typeof useContextCompaction>;
-interface RowProps {
-  entry: ContextEntry;
-  index: number;
-  state: WindowState;
-  pending: boolean;
+const EMPTY_DATA: ContextCompactionData = { entries: [], limit: 1 };
+
+function nativeDivProps<TSource>(props: ContextCompactionProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    model: _model,
+    threshold: _threshold,
+    compactDisabled: _compactDisabled,
+    rows: _rows,
+    pinnedEntryId: _pinnedEntryId,
+    defaultPinnedEntryId: _defaultPinnedEntryId,
+    onPinnedEntryChange: _onPinnedEntryChange,
+    onEntrySelect: _onEntrySelect,
+    onCompact: _onCompact,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
 }
 
-const EntryRow = ({ entry, index, state, pending }: RowProps) => {
-  const details = hasPreview(entry);
-  const row = (
-    <button
-      type="button"
-      {...state.optionProps(entry, index)}
-      onMouseDown={(event) => event.preventDefault()}
-      className={cn(
-        "relative flex h-8 w-full appearance-none items-center gap-2 overflow-hidden rounded-md border-0 bg-transparent px-2 py-0 text-left font-sans text-[13px] leading-5 font-normal text-inherit outline-none transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
-        compactionEnter,
-        details && "cursor-pointer",
-        state.matches(entry) && "bg-foreground/5",
-        pending && "bg-trail/5 text-muted-foreground",
-      )}
-    >
-      {pending && (
-        <span
-          className={cn(
-            compactionSweep,
-            "bg-linear-to-r from-transparent via-trail/10 to-transparent",
-          )}
-        />
-      )}
-      <span className="sr-only">{entryKinds[entry.kind]} </span>
-      <EntryContent entry={entry} />
-      <span className="sr-only">
-        {entry.kind === "summary" ? summaryAnnouncement(entry) : `${entry.tokens} tokens`}
-      </span>
-    </button>
+function useCompactionView<TSource>(props: ContextCompactionProps<TSource>): CompactionView {
+  const labels = useMemo(
+    () => ({
+      ...DEFAULT_CONTEXT_COMPACTION_LABELS,
+      ...props.labels,
+      kinds: { ...DEFAULT_CONTEXT_COMPACTION_LABELS.kinds, ...props.labels?.kinds },
+      legend: { ...DEFAULT_CONTEXT_COMPACTION_LABELS.legend, ...props.labels?.legend },
+    }),
+    [props.labels],
   );
-  if (!details) return row;
-  return <EntryTooltip entry={entry} state={state} index={index} row={row} />;
-};
+  return { labels, formatValue: props.formatValue ?? formatCompactionTokens };
+}
 
-const EntryTooltip = ({
-  entry,
-  state: { preview, dismiss, optionId, attachPopup },
-  index,
-  row,
-}: Omit<RowProps, "pending"> & { row: ReactElement }) => {
-  return (
-    <Tooltip.Root
-      open={preview === entry.id}
-      onOpenChange={(open, event) => {
-        if (!open && (event.reason === "outside-press" || event.reason === "escape-key")) dismiss();
-      }}
-    >
-      <Tooltip.Trigger
-        id={optionId(index)}
-        render={row}
-        tabIndex={-1}
-        closeOnClick={false}
-        delay={0}
-      />
-      <Tooltip.Portal>
-        <Tooltip.Positioner
-          side="bottom"
-          align="start"
-          sideOffset={2}
-          className="z-(--ui-z-tooltip) data-[anchor-hidden]:hidden"
-        >
-          <Tooltip.Popup
-            role="tooltip"
-            ref={attachPopup}
-            onMouseDown={(event) => event.preventDefault()}
-            className={cn(
-              "box-border max-h-[min(22rem,var(--available-height))] w-[300px] max-w-[var(--available-width)] overflow-y-auto overscroll-contain rounded-xl bg-popover px-3 py-2.5 font-sans text-[13px] leading-5 text-popover-foreground shadow-md ring-1 ring-border [scrollbar-width:thin]",
-              compactionEnter,
-            )}
-          >
-            <EntryPreview entry={entry} />
-          </Tooltip.Popup>
-        </Tooltip.Positioner>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+function useCompactionDerived<TSource>(
+  props: ContextCompactionProps<TSource>,
+  view: CompactionView,
+) {
+  const adapted = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !adapted || adapted.entries.length === 0);
+  const current = adapted ?? EMPTY_DATA;
+  const busy = useMemo(() => new Set(current.compacting), [current.compacting]);
+  const limit = Math.max(1, current.limit);
+  const threshold = Math.max(0, Math.min(1, props.threshold ?? 0.8));
+  const used = useMemo(
+    () => current.entries.reduce((sum, entry) => sum + entry.tokens, 0),
+    [current.entries],
   );
-};
+  const title = props.title ?? view.labels.title;
+  const ariaTitle = typeof title === "string" ? title : view.labels.title;
+  const state = useContextCompaction(current.entries, {
+    pinnedEntryId: props.pinnedEntryId,
+    defaultPinnedEntryId: props.defaultPinnedEntryId,
+    onPinnedEntryChange: props.onPinnedEntryChange,
+    onEntrySelect: props.onEntrySelect,
+  });
+  return {
+    status,
+    settled: status === "success",
+    current,
+    busy,
+    limit,
+    threshold,
+    used,
+    title,
+    ariaTitle,
+    state,
+  };
+}
 
-const legend = ["user", "assistant", "tool", "file", "summary"] as const;
-const legendLabels = {
-  user: "You",
-  assistant: "Agent",
-  tool: "Tools",
-  file: "Files",
-  summary: "Summary",
-};
-
-const CompactFooter = ({
-  state,
-  disabled,
-  onCompact,
+const CompactionBody = ({
+  derived: d,
+  rows,
+  view,
 }: {
-  state: WindowState;
-  disabled: boolean;
-  onCompact: () => void;
+  derived: ReturnType<typeof useCompactionDerived>;
+  rows: number;
+  view: CompactionView;
 }) => (
-  <div className="mx-4 flex items-center justify-end gap-2 border-0 border-t border-solid border-border py-2">
-    <div
-      aria-hidden="true"
-      className="mr-auto hidden items-center gap-3.5 text-xs text-muted-foreground @[448px]:flex"
-    >
-      {legend.map((kind) => (
-        <span
-          key={kind}
-          onMouseEnter={() => state.setLegend(kind)}
-          onMouseLeave={() => state.setLegend(undefined)}
-          className="flex h-7 items-center gap-1.5 hover:text-foreground"
-        >
-          <svg className={entryColors[kind]} width="8" height="8" viewBox="0 0 8 8">
-            <rect width="8" height="8" rx="2" fill="currentColor" />
-          </svg>
-          {legendLabels[kind]}
-        </span>
-      ))}
-    </div>
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => onCompact()}
-      className={cn(
-        "h-[30px] shrink-0 cursor-pointer appearance-none rounded-lg border border-solid border-border bg-card px-2.5 py-0 font-sans text-[13px] leading-5 font-medium text-card-foreground shadow-xs transition-colors duration-(--ui-duration-fast) enabled:hover:bg-muted enabled:active:bg-accent disabled:cursor-default disabled:text-muted-foreground motion-reduce:transition-none pointer-coarse:min-h-11",
-        compactionFocus,
-      )}
-    >
-      Compact now
-    </button>
-  </div>
+  <>
+    <CompactionMeter
+      entries={d.current.entries}
+      limit={d.limit}
+      threshold={d.threshold}
+      busy={d.busy}
+      state={d.state}
+      view={view}
+    />
+    <EntryList
+      entries={d.current.entries}
+      state={d.state}
+      view={view}
+      busy={d.busy}
+      ariaTitle={d.ariaTitle}
+      rows={rows}
+    />
+  </>
 );
 
-interface ListProps {
-  entries: readonly ContextEntry[];
-  state: WindowState;
-  busy: ReadonlySet<string>;
-  title: string;
-  rows: number;
-}
+export function ContextCompaction<TSource = ContextCompactionData>(
+  props: ContextCompactionProps<TSource>,
+) {
+  const view = useCompactionView(props);
+  const d = useCompactionDerived(props, view);
 
-const EntryList = ({ entries, state, busy, title, rows }: ListProps) => {
-  const summary = entries.find((entry) => entry.kind === "summary");
   return (
-    <>
-      <output className="sr-only">
-        {busy.size ? `Compacting ${busy.size}` : summary && summaryAnnouncement(summary)}
-      </output>
-      {entries.length ? (
-        <div
-          {...state.listProps}
-          aria-label={`${title} entries`}
-          aria-busy={busy.size > 0}
-          className={cn(
-            "mx-2 mb-2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-md [scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,currentColor_20%,transparent)_transparent]",
-            compactionFocus,
-          )}
-          style={{ height: `${Math.max(1, rows) * 2}rem` }}
-        >
-          {entries.map((entry, index) => (
-            <EntryRow
-              key={entry.id}
-              entry={entry}
-              index={index}
-              state={state}
-              pending={busy.has(entry.id)}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="grid h-24 place-items-center text-muted-foreground">No context yet</div>
-      )}
-    </>
-  );
-};
-
-export const ContextCompaction = ({
-  entries,
-  limit,
-  threshold = 0.8,
-  compacting,
-  title = "Context",
-  model,
-  onCompact,
-  compactDisabled = false,
-  rows = 7,
-  className,
-  ...props
-}: ContextCompactionProps) => {
-  const state = useContextCompaction(entries);
-  const busy = new Set(compacting);
-  return (
-    <div data-slot="context-compaction" className={cn(compactionShell, className)} {...props}>
+    <div
+      {...nativeDivProps(props)}
+      aria-busy={d.status === "loading" || undefined}
+      data-slot="context-compaction"
+      data-status={d.status}
+      className={cn(compactionShell, props.className)}
+    >
       <style>{compactionMotion}</style>
-      <CompactionMeter
-        title={title}
-        model={model}
-        limit={Math.max(1, limit)}
-        threshold={Math.max(0, Math.min(1, threshold))}
-        entries={entries}
-        busy={busy}
-        state={state}
-      />
-      <EntryList entries={entries} state={state} busy={busy} title={title} rows={rows} />
-      {onCompact && (
+      <div className="px-4 pt-3.5 pb-1">
+        <CompactionHeading
+          title={d.title}
+          model={props.model ?? d.current.model}
+          busySize={d.settled ? d.busy.size : 0}
+          share={d.settled ? d.used / d.limit : undefined}
+          threshold={d.threshold}
+          view={view}
+        />
+      </div>
+      <DataState
+        status={d.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={view.labels}
+        skeletonRows={4}
+      >
+        <CompactionBody derived={d} rows={props.rows ?? 7} view={view} />
+      </DataState>
+      {props.onCompact && (
         <CompactFooter
-          state={state}
-          disabled={compactDisabled || busy.size > 0 || entries.length === 0}
-          onCompact={onCompact}
+          state={d.state}
+          view={view}
+          disabled={!d.settled || Boolean(props.compactDisabled) || d.busy.size > 0}
+          onCompact={() => props.onCompact?.(d.current.entries)}
         />
       )}
     </div>
   );
-};
+}

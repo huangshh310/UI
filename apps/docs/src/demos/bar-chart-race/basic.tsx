@@ -3,4 +3,6 @@
  */
 import { BarChartRace } from "@matt-ui/ui/catalog";
 
-export const BarChartRaceBasic = () => <BarChartRace fit />;
+const BarChartRaceBasic = () => <BarChartRace fit />;
+
+export default BarChartRaceBasic;

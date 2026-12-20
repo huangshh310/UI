@@ -8,7 +8,7 @@
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export const breadcrumbNavVariants = cva("font-sans", {
   variants: {
@@ -70,6 +70,14 @@ export interface BreadcrumbItem {
   onClick?: () => void;
 }
 
+/** 组件内部生成的文案 */
+export interface BreadcrumbLabels {
+  /** 导航区域的默认无障碍名称（ariaLabel 未提供时使用） */
+  navigation: string;
+  /** 省略号展开按钮的无障碍名称 */
+  expand: string;
+}
+
 export interface BreadcrumbProps {
   /** 路径节点列表，末项自动标记 aria-current="page" */
   items: BreadcrumbItem[];
@@ -81,11 +89,25 @@ export interface BreadcrumbProps {
   separator?: ReactNode;
   /** 最多展示节点数，超出时折叠中间路径 */
   maxItems?: number;
-  /** 导航无障碍名称 */
+  /** 受控的展开状态：true 时显示被折叠的中间路径 */
+  expanded?: boolean;
+  /** 非受控的初始展开状态 */
+  defaultExpanded?: boolean;
+  /** 点击省略号展开时触发 */
+  onExpandedChange?: (expanded: boolean) => void;
+  /** 导航无障碍名称；同页存在多个面包屑时用于区分 */
   ariaLabel?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<BreadcrumbLabels>;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
+export const DEFAULT_BREADCRUMB_LABELS: BreadcrumbLabels = {
+  navigation: "面包屑导航",
+  expand: "展开省略路径",
+};
 const CrumbContent = ({ item }: { item: BreadcrumbItem }) => (
   <>
     {item.icon && (
@@ -169,8 +191,14 @@ const CrumbSeparator = ({
   return <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground/65" />;
 };
 
-const useExpandedFocus = () => {
-  const [expanded, setExpanded] = useState(false);
+/** 展开状态支持受控与非受控；由省略号展开时把焦点移到第一个被展开的节点 */
+const useExpandedFocus = ({
+  expanded: controlled,
+  defaultExpanded = false,
+  onExpandedChange,
+}: Pick<BreadcrumbProps, "expanded" | "defaultExpanded" | "onExpandedChange">) => {
+  const [inner, setInner] = useState(defaultExpanded);
+  const expanded = controlled ?? inner;
   const listRef = useRef<HTMLOListElement>(null);
   const restoreFocusRef = useRef(false);
 
@@ -182,52 +210,58 @@ const useExpandedFocus = () => {
 
   const expand = () => {
     restoreFocusRef.current = true;
-    setExpanded(true);
+    if (controlled === undefined) setInner(true);
+    onExpandedChange?.(true);
   };
   return { expanded, expand, listRef };
 };
 
-export const Breadcrumb = ({
-  items,
-  variant = "chevron",
-  size = "md",
-  separator,
-  maxItems,
-  ariaLabel = "面包屑导航",
-  className,
-}: BreadcrumbProps) => {
-  const { expanded, expand, listRef } = useExpandedFocus();
+const ExpandButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button
+    type="button"
+    aria-label={label}
+    data-slot="breadcrumb-expand"
+    onClick={onClick}
+    className="inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    <MoreHorizontal aria-hidden="true" className="size-3.5" />
+  </button>
+);
+
+export const Breadcrumb = (props: BreadcrumbProps) => {
+  const { items, variant = "chevron", size = "md", separator, maxItems } = props;
+  const { expanded, expand, listRef } = useExpandedFocus(props);
+  const text = useMemo(() => ({ ...DEFAULT_BREADCRUMB_LABELS, ...props.labels }), [props.labels]);
   const shouldCollapse =
     !expanded && maxItems !== undefined && maxItems >= 3 && items.length > maxItems;
   const visible = shouldCollapse ? [items[0], null, ...items.slice(-(maxItems - 1))] : items;
 
   return (
     <nav
-      aria-label={ariaLabel}
+      aria-label={props.ariaLabel ?? text.navigation}
       data-slot="breadcrumb"
       data-variant={variant}
       data-size={size}
-      className={cn(breadcrumbNavVariants({ variant, size }), className)}
+      className={cn(breadcrumbNavVariants({ variant, size }), props.className)}
+      style={props.style}
     >
-      <ol ref={listRef} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
+      <ol
+        ref={listRef}
+        data-slot="breadcrumb-list"
+        className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"
+      >
         {visible.map((item, idx) => {
           const isLast = idx === visible.length - 1;
           return (
             <li
               key={item ? `${item.label}-${idx}` : "ellipsis"}
+              data-slot="breadcrumb-item"
               className="inline-flex items-center gap-1.5"
             >
               {item ? (
                 <CrumbNode item={item} isLast={isLast} variant={variant} />
               ) : (
-                <button
-                  type="button"
-                  aria-label="展开省略路径"
-                  onClick={expand}
-                  className="inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <MoreHorizontal aria-hidden="true" className="size-3.5" />
-                </button>
+                <ExpandButton label={text.expand} onClick={expand} />
               )}
               {!isLast && <CrumbSeparator variant={variant} separator={separator} />}
             </li>

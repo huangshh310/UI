@@ -1,19 +1,46 @@
 /**
- * AgentScreen 的样式映射：一体式精密沙盒视口框、虚拟浏览器顶栏与时间轴控制底栏。
+ * AgentScreen 的样式映射与默认文案：一体式沙盒视口框、虚拟浏览器顶栏与时间轴控制底栏。
  */
 import { cva } from "class-variance-authority";
-import type { AgentScreenStatus } from "./agent-screen.types.js";
+import type { AgentScreenLabels, AgentScreenStatus } from "./agent-screen.types.js";
+
+export const DEFAULT_AGENT_SCREEN_LABELS: AgentScreenLabels = {
+  title: "智能体屏幕",
+  loading: "正在连接智能体屏幕",
+  sandboxMode: (mode) => `sandbox · isolated ${mode}`,
+  statusWorking: "实况运行",
+  statusLoading: "连接中",
+  statusPaused: "已暂停",
+  statusTakeover: "人工接管",
+  takeover: "接管控制",
+  handBack: "交还智能体",
+  takeoverBanner: "你正在手动控制屏幕 · 完成后点击右上角交还智能体",
+  prevStep: "上一步",
+  nextStep: "下一步",
+  jumpToStep: (stepNumber, label) => `跳转至第 ${stepNumber} 步：${label}`,
+  backToLive: "回到实况",
+  switchWorking: "运行中",
+  switchLoading: "连接中",
+};
+
+export const screenStatusLabel = (status: AgentScreenStatus, labels: AgentScreenLabels) =>
+  ({
+    working: labels.statusWorking,
+    loading: labels.statusLoading,
+    paused: labels.statusPaused,
+    takeover: labels.statusTakeover,
+  })[status];
 
 export const AGENT_SCREEN_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
 
 export const agentScreenShellVariants = cva(
-  "flex w-full flex-col overflow-hidden rounded-2xl border border-solid bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_36px_-16px_rgba(15,23,42,0.16)] transition-colors duration-(--ui-duration-fast) dark:bg-card dark:shadow-[0_16px_42px_-16px_rgba(0,0,0,0.75)]",
+  "flex w-full flex-col overflow-hidden rounded-2xl border border-solid bg-card shadow-md transition-colors duration-(--ui-duration-fast)",
   {
     variants: {
       takeover: {
-        true: "border-amber-500/55 ring-1 ring-amber-500/20 dark:border-amber-400/45 dark:ring-amber-400/20",
-        false: "border-border/90 dark:border-white/10",
+        true: "border-warning/55 ring-1 ring-warning/20",
+        false: "border-border",
       },
     },
     defaultVariants: {
@@ -23,15 +50,15 @@ export const agentScreenShellVariants = cva(
 );
 
 export const agentScreenViewportVariants = cva(
-  "relative w-full overflow-hidden bg-[#0c0c0f] text-neutral-100",
+  "relative w-full overflow-hidden bg-foreground/95 text-background",
 );
 
 export const agentScreenTabVariants = cva(
-  "cursor-pointer rounded-full border border-solid px-2.5 py-0.5 font-sans text-[11px] font-medium transition-colors",
+  "cursor-pointer rounded-full border border-solid px-2.5 py-0.5 font-sans text-[11px] font-medium transition-colors duration-(--ui-duration-fast)",
   {
     variants: {
       active: {
-        true: "border-border bg-card text-foreground shadow-2xs dark:border-white/14 dark:bg-white/12 dark:text-white",
+        true: "border-border bg-card text-foreground shadow-2xs",
         false: "border-transparent bg-transparent text-muted-foreground hover:text-foreground",
       },
     },
@@ -41,12 +68,9 @@ export const agentScreenTabVariants = cva(
   },
 );
 
-export const AGENT_STATUS_META: Record<
-  AgentScreenStatus,
-  { label: string; dotClass: string; pulse: boolean }
-> = {
-  working: { label: "实况运行", dotClass: "bg-emerald-500", pulse: true },
-  loading: { label: "连接中", dotClass: "bg-sky-500", pulse: true },
-  paused: { label: "已暂停", dotClass: "bg-zinc-400", pulse: false },
-  takeover: { label: "人工接管", dotClass: "bg-amber-500", pulse: true },
+export const AGENT_STATUS_META: Record<AgentScreenStatus, { dotClass: string; pulse: boolean }> = {
+  working: { dotClass: "bg-success", pulse: true },
+  loading: { dotClass: "bg-info", pulse: true },
+  paused: { dotClass: "bg-muted-foreground", pulse: false },
+  takeover: { dotClass: "bg-warning", pulse: true },
 };

@@ -22,6 +22,7 @@ import type {
   WorkTickerProps,
 } from "./work-ticker.types.js";
 import {
+  DEFAULT_WORK_TICKER_LABELS,
   WORK_TICKER_TICK_MS,
   workTickerElapsedVariants,
   workTickerIconVariants,
@@ -50,18 +51,21 @@ const WorkTickerRow = ({ item, showIcon }: WorkTickerRowProps) => {
           {item.label}
         </Shimmer>
       ) : (
-        <span className="min-w-0 truncate">{item.label}</span>
+        <span data-slot="work-ticker-label" className="min-w-0 truncate">
+          {item.label}
+        </span>
       )}
     </div>
   );
 };
 
-export const WorkTicker = ({ item, showIcon = true, className, ...props }: WorkTickerProps) => {
+/** 有状态条目时的滚动轨道 */
+const WorkTickerTrack = ({ item, showIcon }: WorkTickerRowProps) => {
   const frame = useWorkTicker(item);
   const moving = Boolean(frame.previous);
 
   return (
-    <output data-slot="work-ticker" className={cn(workTickerRootVariants(), className)} {...props}>
+    <>
       {/* 屏幕阅读器只读这一份当前状态文本，避免动画双行重复播报 */}
       <span data-testid="work-ticker-visible" className="sr-only">
         {frame.current.label}
@@ -77,6 +81,35 @@ export const WorkTicker = ({ item, showIcon = true, className, ...props }: WorkT
         {frame.previous ? <WorkTickerRow item={frame.previous} showIcon={showIcon} /> : null}
         <WorkTickerRow item={frame.current} showIcon={showIcon} />
       </div>
+    </>
+  );
+};
+
+export const WorkTicker = ({
+  item,
+  showIcon = true,
+  labels,
+  className,
+  ...props
+}: WorkTickerProps) => {
+  const emptyText = labels?.empty ?? DEFAULT_WORK_TICKER_LABELS.empty;
+
+  return (
+    <output
+      data-slot="work-ticker"
+      data-empty={item ? undefined : ""}
+      className={cn(workTickerRootVariants(), className)}
+      {...props}
+    >
+      {item ? (
+        <WorkTickerTrack item={item} showIcon={showIcon} />
+      ) : (
+        <div data-slot="work-ticker-empty" className={workTickerRowVariants()}>
+          <span data-slot="work-ticker-label" className="min-w-0 truncate">
+            {emptyText}
+          </span>
+        </div>
+      )}
     </output>
   );
 };
@@ -97,13 +130,14 @@ export const formatElapsed = (elapsedMs: number): string => {
 export const WorkTickerElapsed = ({
   since,
   live = true,
+  formatValue = formatElapsed,
   className,
   ...props
 }: WorkTickerElapsedProps) => {
-  // ref 回调随 since/live 重建：React 先解绑旧回调（退订）再绑定新回调
+  // ref 回调随 since/live/formatValue 重建：React 先解绑旧回调（退订）再绑定新回调
   const ref = useMemo(
-    () => tickTextContent((now) => formatElapsed(now - since), live),
-    [since, live],
+    () => tickTextContent((now) => formatValue(now - since), live),
+    [since, live, formatValue],
   );
   return (
     <span

@@ -3,4 +3,6 @@
  */
 import { BackToTopRocket } from "@matt-ui/ui/catalog";
 
-export const BackToTopRocketBasic = () => <BackToTopRocket fit />;
+const BackToTopRocketBasic = () => <BackToTopRocket fit />;
+
+export default BackToTopRocketBasic;

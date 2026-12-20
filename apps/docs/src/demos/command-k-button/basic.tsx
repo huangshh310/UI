@@ -3,4 +3,6 @@
  */
 import { CommandKButton } from "@matt-ui/ui/catalog";
 
-export const CommandKButtonBasic = () => <CommandKButton fit />;
+const CommandKButtonBasic = () => <CommandKButton fit />;
+
+export default CommandKButtonBasic;

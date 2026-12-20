@@ -1,8 +1,20 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
-/** ModelUsage：按模型厂商堆叠展示 Token、费用与请求数占比，悬停联动查看模型明细与任务分布。 */
+/**
+ * ModelUsage：按模型厂商堆叠展示 Token、费用与请求数占比，悬停联动查看模型明细与任务分布。
+ * 数据由使用者通过 data / adapter 提供，支持加载 / 空 / 错误状态与维度切换。
+ */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { BarChart3, Code2, FlaskConical, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -53,8 +65,8 @@ export interface UsageModel {
 export interface UsageCompany {
   id: string;
   name: string;
-  /** 厂商主题色（推荐使用 --ui-* CSS 变量） */
-  color: string;
+  /** 厂商主题色（推荐使用 --ui-* CSS 变量）；省略时依次取 palette */
+  color?: string;
   logo?: ReactNode;
   models: UsageModel[];
 }
@@ -65,19 +77,44 @@ export interface UsageTaskKindConfig {
   icon?: ReactNode;
 }
 
-export interface ModelUsageProps extends Omit<ComponentProps<"article">, "title"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface ModelUsageData {
   companies: UsageCompany[];
+  /** 上一周期对比基准值 */
+  previous?: UsageValues;
+  /** 周期对比说明，例如「较上周」 */
+  since?: string;
+}
+
+/** 组件内部生成的全部文案 */
+export interface ModelUsageLabels extends DataStateLabels {
+  defaultTitle: string;
+  metricGroup: string;
+  metricTokens: string;
+  metricCost: string;
+  metricRequests: string;
+  total: string;
+  taskDistribution: string;
+}
+
+export interface ModelUsageBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
   metrics?: UsageMetric[];
   defaultMetric?: UsageMetric;
   metric?: UsageMetric;
   onMetricChange?: (metric: UsageMetric) => void;
-  title?: string;
-  previous?: UsageValues;
-  since?: string;
+  title?: ReactNode;
   kinds?: Record<string, UsageTaskKindConfig>;
+  palette?: readonly string[];
+  formatValue?: (value: number, metric: UsageMetric) => string;
+  labels?: Partial<ModelUsageLabels>;
   surface?: ModelUsageSurface;
-  ariaLabel?: string;
+  /** 点击厂商柱时触发；未提供时仅悬停/聚焦展示明细 */
+  onCompanySelect?: (company: UsageCompany) => void;
 }
+
+export type ModelUsageProps<TSource = ModelUsageData> = ModelUsageBaseProps &
+  DataSourceProps<ModelUsageData, TSource>;
 interface EvaluatedModelSegment {
   model: UsageModel;
   value: number;
@@ -87,6 +124,7 @@ interface EvaluatedModelSegment {
 
 interface EvaluatedCompanyBar {
   company: UsageCompany;
+  color: string;
   total: number;
   segments: EvaluatedModelSegment[];
 }
@@ -97,11 +135,42 @@ interface EvaluatedTaskShare {
   pct: number;
 }
 
-export const METRIC_LABELS: Record<UsageMetric, string> = {
-  tokens: "Token",
-  cost: "费用",
-  requests: "请求",
+export const DEFAULT_USAGE_PALETTE = [
+  "var(--ui-destructive)",
+  "var(--ui-context-tools)",
+  "var(--ui-context-summary)",
+  "var(--ui-trail)",
+] as const;
+
+export const DEFAULT_MODEL_USAGE_LABELS: ModelUsageLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无模型用量记录",
+  defaultTitle: "本周",
+  metricGroup: "统计维度",
+  metricTokens: "Token",
+  metricCost: "费用",
+  metricRequests: "请求",
+  total: "合计",
+  taskDistribution: "任务分布",
 };
+
+interface ModelUsageView {
+  labels: ModelUsageLabels;
+  format: (value: number, metric: UsageMetric) => string;
+  reducedMotion: boolean;
+}
+
+export const METRIC_LABELS: Record<UsageMetric, string> = {
+  tokens: DEFAULT_MODEL_USAGE_LABELS.metricTokens,
+  cost: DEFAULT_MODEL_USAGE_LABELS.metricCost,
+  requests: DEFAULT_MODEL_USAGE_LABELS.metricRequests,
+};
+
+function metricLabel(metric: UsageMetric, labels: ModelUsageLabels): string {
+  if (metric === "cost") return labels.metricCost;
+  if (metric === "requests") return labels.metricRequests;
+  return labels.metricTokens;
+}
 
 const SHADE_STEPS = [100, 62, 34, 20];
 
@@ -115,7 +184,7 @@ export function formatUsageMetric(value: number, metric: UsageMetric): string {
   if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(safe >= 10_000_000 ? 1 : 2)}M`;
   if (safe >= 10_000) return `${Math.round(safe / 1000)}k`;
   if (safe >= 1000) return `${(safe / 1000).toFixed(1)}k`;
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(safe));
+  return String(Math.round(safe));
 }
 
 export function computeNiceCeiling(maxVal: number): number {
@@ -131,8 +200,10 @@ export function computeNiceCeiling(maxVal: number): number {
 export function buildCompanyBars(
   companies: readonly UsageCompany[],
   metric: UsageMetric,
+  palette: readonly string[] = DEFAULT_USAGE_PALETTE,
 ): { bars: EvaluatedCompanyBar[]; grandTotal: number; ceiling: number } {
-  const bars: EvaluatedCompanyBar[] = companies.map((company) => {
+  const bars: EvaluatedCompanyBar[] = companies.map((company, companyIdx) => {
+    const color = company.color ?? palette[companyIdx % palette.length] ?? "var(--ui-trail)";
     const raw = company.models.map((model) => ({
       model,
       value: Math.max(0, model.usage[metric] ?? 0),
@@ -145,9 +216,7 @@ export function buildCompanyBars(
     const segments: EvaluatedModelSegment[] = sorted.map((item, idx) => {
       const mixPct = SHADE_STEPS[idx] ?? 18;
       const shadeColor =
-        mixPct >= 100
-          ? company.color
-          : `color-mix(in srgb, ${company.color} ${mixPct}%, var(--ui-card))`;
+        mixPct >= 100 ? color : `color-mix(in srgb, ${color} ${mixPct}%, var(--ui-card))`;
       return {
         model: item.model,
         value: item.value,
@@ -155,7 +224,7 @@ export function buildCompanyBars(
         shadeColor,
       };
     });
-    return { company, total, segments };
+    return { company, color, total, segments };
   });
 
   const grandTotal = bars.reduce((acc, b) => acc + b.total, 0);
@@ -205,33 +274,26 @@ export function aggregateTaskShares(
     pct: sum > 0 ? Math.round((value / sum) * 100) : 0,
   }));
 }
-const DEFAULT_TASK_KINDS: Record<string, UsageTaskKindConfig> = {
-  search: { label: "检索", color: "var(--ui-destructive)", icon: <Search className="size-3" /> },
-  analyze: {
-    label: "分析",
-    color: "var(--ui-context-tools)",
-    icon: <BarChart3 className="size-3" />,
-  },
-  code: { label: "编码", color: "var(--ui-context-summary)", icon: <Code2 className="size-3" /> },
-  test: { label: "测试", color: "var(--ui-trail)", icon: <FlaskConical className="size-3" /> },
-};
-
 const UsageMetricSwitch = ({
   metrics,
   metric,
   onMetricChange,
   layoutId,
-  reducedMotion,
+  view,
 }: {
   metrics: readonly UsageMetric[];
   metric: UsageMetric;
   onMetricChange: (m: UsageMetric) => void;
   layoutId: string;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }) => {
   if (metrics.length <= 1) return null;
   return (
-    <fieldset aria-label="统计维度" className={`m-0 border-0 ${muSwitchWrap}`}>
+    <fieldset
+      data-slot="model-usage-metrics"
+      aria-label={view.labels.metricGroup}
+      className={`m-0 border-0 ${muSwitchWrap}`}
+    >
       {metrics.map((m) => {
         const active = m === metric;
         return (
@@ -245,14 +307,16 @@ const UsageMetricSwitch = ({
           >
             {active && (
               <motion.span
-                layoutId={reducedMotion ? undefined : layoutId}
+                layoutId={view.reducedMotion ? undefined : layoutId}
                 transition={
-                  reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 36 }
+                  view.reducedMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 520, damping: 36 }
                 }
                 className="absolute inset-0 rounded-md bg-card shadow-2xs group-data-[surface=classic]/mu:rounded-full"
               />
             )}
-            <span className="relative z-10">{METRIC_LABELS[m]}</span>
+            <span className="relative z-10">{metricLabel(m, view.labels)}</span>
           </button>
         );
       })}
@@ -285,41 +349,65 @@ const RollingValue = ({
   </span>
 );
 
+const UsageDeltaBadge = ({
+  deltaPct,
+  since,
+  reducedMotion,
+}: {
+  deltaPct: number;
+  since?: string;
+  reducedMotion: boolean;
+}) => (
+  <span
+    className={cn(
+      muDeltaBadge,
+      "gap-1",
+      deltaPct >= 0
+        ? "bg-success/14 text-success dark:bg-success/18"
+        : "bg-destructive/12 text-destructive",
+    )}
+  >
+    <RollingValue
+      text={deltaPct >= 0 ? `+${deltaPct}%` : `${deltaPct}%`}
+      reducedMotion={reducedMotion}
+    />
+    {since && <span>{since}</span>}
+  </span>
+);
+
 const UsageHeader = (props: {
-  title: string;
-  grandTotal: number;
+  titleId: string;
+  title: ReactNode;
+  grandTotal: number | null;
   metric: UsageMetric;
   deltaPct: number | null;
   since?: string;
   metrics: readonly UsageMetric[];
   onMetricChange: (m: UsageMetric) => void;
   layoutId: string;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2.5">
+  <div
+    data-slot="model-usage-header"
+    className="flex flex-wrap items-center justify-between gap-2.5"
+  >
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-muted-foreground">{props.title}</span>
-      <RollingValue
-        text={formatUsageMetric(props.grandTotal, props.metric)}
-        reducedMotion={props.reducedMotion}
-        className="text-base font-semibold text-foreground"
-      />
+      <span id={props.titleId} className="text-muted-foreground">
+        {props.title}
+      </span>
+      {props.grandTotal !== null && (
+        <RollingValue
+          text={props.view.format(props.grandTotal, props.metric)}
+          reducedMotion={props.view.reducedMotion}
+          className="text-base font-semibold text-foreground"
+        />
+      )}
       {props.deltaPct !== null && (
-        <span
-          className={cn(
-            muDeltaBadge,
-            "gap-1",
-            props.deltaPct >= 0
-              ? "bg-success/14 text-success dark:bg-success/18"
-              : "bg-destructive/12 text-destructive",
-          )}
-        >
-          <RollingValue
-            text={props.deltaPct >= 0 ? `+${props.deltaPct}%` : `${props.deltaPct}%`}
-            reducedMotion={props.reducedMotion}
-          />
-          {props.since && <span>{props.since}</span>}
-        </span>
+        <UsageDeltaBadge
+          deltaPct={props.deltaPct}
+          since={props.since}
+          reducedMotion={props.view.reducedMotion}
+        />
       )}
     </div>
     <UsageMetricSwitch
@@ -327,7 +415,7 @@ const UsageHeader = (props: {
       metric={props.metric}
       onMetricChange={props.onMetricChange}
       layoutId={props.layoutId}
-      reducedMotion={props.reducedMotion}
+      view={props.view}
     />
   </div>
 );
@@ -339,8 +427,9 @@ interface UsageColumnProps {
   colIndex: number;
   isDimmed: boolean;
   onActivate: () => void;
+  onSelect?: (company: UsageCompany) => void;
   onKeyDown: (e: KeyboardEvent) => void;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }
 
 const UsageCompanyColumn = (p: UsageColumnProps) => {
@@ -348,8 +437,10 @@ const UsageCompanyColumn = (p: UsageColumnProps) => {
   return (
     <button
       type="button"
+      data-slot="model-usage-column"
       onMouseEnter={p.onActivate}
       onFocus={p.onActivate}
+      onClick={p.onSelect ? () => p.onSelect?.(p.bar.company) : undefined}
       onKeyDown={p.onKeyDown}
       className={cn(
         "group relative flex h-full cursor-pointer flex-col items-center justify-end gap-1 border-0 bg-transparent p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -357,15 +448,15 @@ const UsageCompanyColumn = (p: UsageColumnProps) => {
       )}
     >
       <RollingValue
-        text={formatUsageMetric(p.bar.total, p.metric)}
-        reducedMotion={p.reducedMotion}
+        text={p.view.format(p.bar.total, p.metric)}
+        reducedMotion={p.view.reducedMotion}
         className="text-[11px] font-medium text-foreground"
       />{" "}
       <motion.span
-        initial={p.reducedMotion ? false : { height: 0 }}
+        initial={p.view.reducedMotion ? false : { height: 0 }}
         animate={{ height: `${Math.max(4, totalPct)}%` }}
         transition={
-          p.reducedMotion
+          p.view.reducedMotion
             ? { duration: 0 }
             : { duration: 0.45, delay: p.colIndex * 0.05, ease: [0.22, 1, 0.36, 1] }
         }
@@ -404,7 +495,8 @@ interface UsageChartProps {
   metric: UsageMetric;
   activeId: string | null;
   onActiveChange: (id: string | null) => void;
-  reducedMotion: boolean;
+  onCompanySelect?: (company: UsageCompany) => void;
+  view: ModelUsageView;
 }
 
 const UsageChartColumns = ({
@@ -422,7 +514,10 @@ const UsageChartColumns = ({
         <span key={val} className="h-px w-full bg-border/60" />
       ))}
     </div>
-    <div className="relative z-10 grid flex-1 grid-cols-4 items-end gap-3 px-2 pt-4 pb-6">
+    <div
+      style={{ gridTemplateColumns: `repeat(${Math.max(1, p.bars.length)}, minmax(0, 1fr))` }}
+      className="relative z-10 grid flex-1 items-end gap-3 px-2 pt-4 pb-6"
+    >
       {p.bars.map((bar, idx) => (
         <UsageCompanyColumn
           key={bar.company.id}
@@ -432,8 +527,9 @@ const UsageChartColumns = ({
           colIndex={idx}
           isDimmed={p.activeId !== null && p.activeId !== bar.company.id}
           onActivate={() => p.onActiveChange(bar.company.id)}
+          onSelect={p.onCompanySelect}
           onKeyDown={(e) => onKey(e, idx)}
-          reducedMotion={p.reducedMotion}
+          view={p.view}
         />
       ))}
     </div>
@@ -455,12 +551,13 @@ const UsageStackedChart = (p: UsageChartProps) => {
 
   return (
     <div
+      data-slot="model-usage-chart"
       className="relative grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2 pt-2"
       onMouseLeave={() => p.onActiveChange(null)}
     >
       <div className="flex h-44 flex-col justify-between pb-6 text-right text-[11px] text-muted-foreground">
         {ticks.map((val) => (
-          <span key={val}>{formatUsageMetric(val, p.metric)}</span>
+          <span key={val}>{p.view.format(val, p.metric)}</span>
         ))}
       </div>
       <UsageChartColumns p={p} ticks={ticks} onKey={handleKey} />
@@ -471,27 +568,38 @@ const UsageStackedChart = (p: UsageChartProps) => {
             bar={activeBar}
             metric={p.metric}
             alignRight={activeIdx >= p.bars.length / 2}
-            reducedMotion={p.reducedMotion}
+            view={p.view}
           />
         )}
       </AnimatePresence>
     </div>
   );
 };
+const DEFAULT_TASK_KINDS: Record<string, UsageTaskKindConfig> = {
+  search: { label: "检索", color: "var(--ui-destructive)", icon: <Search className="size-3" /> },
+  analyze: {
+    label: "分析",
+    color: "var(--ui-context-tools)",
+    icon: <BarChart3 className="size-3" />,
+  },
+  code: { label: "编码", color: "var(--ui-context-summary)", icon: <Code2 className="size-3" /> },
+  test: { label: "测试", color: "var(--ui-trail)", icon: <FlaskConical className="size-3" /> },
+};
+
 interface PopoverProps {
   bar: EvaluatedCompanyBar;
   metric: UsageMetric;
   alignRight: boolean;
-  reducedMotion: boolean;
+  view: ModelUsageView;
 }
 
-const UsagePopoverCard = ({ bar, metric, alignRight, reducedMotion }: PopoverProps) => (
+const UsagePopoverCard = ({ bar, metric, alignRight, view }: PopoverProps) => (
   <motion.div
     data-slot="model-usage-popover"
-    initial={reducedMotion ? false : { opacity: 0, y: 4, scale: 0.97 }}
+    initial={view.reducedMotion ? false : { opacity: 0, y: 4, scale: 0.97 }}
     animate={{ opacity: 1, y: 0, scale: 1 }}
-    exit={reducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.97 }}
-    transition={reducedMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+    exit={view.reducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.97 }}
+    transition={view.reducedMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
     className={cn(
       "pointer-events-none absolute top-2 z-20 w-52 rounded-xl border border-border/80 bg-popover p-2.5 text-xs text-popover-foreground shadow-lg",
       alignRight ? "left-12" : "right-2",
@@ -515,15 +623,15 @@ const UsagePopoverCard = ({ bar, metric, alignRight, reducedMotion }: PopoverPro
           <span className="shrink-0 tabular-nums">
             <span className="me-1 text-muted-foreground">{seg.sharePct}%</span>
             <strong className="font-semibold text-foreground">
-              {formatUsageMetric(seg.value, metric)}
+              {view.format(seg.value, metric)}
             </strong>
           </span>
         </li>
       ))}
     </ul>
     <div className="mt-1.5 flex items-center justify-between border-t border-border/70 pt-1.5 font-semibold">
-      <span className="text-muted-foreground">合计</span>
-      <span>{formatUsageMetric(bar.total, metric)}</span>
+      <span className="text-muted-foreground">{view.labels.total}</span>
+      <span>{view.format(bar.total, metric)}</span>
     </div>
   </motion.div>
 );
@@ -537,7 +645,7 @@ const UsageTaskRow = ({
   cfg: UsageTaskKindConfig;
   reducedMotion: boolean;
 }) => (
-  <div className="flex items-center justify-between gap-2 text-xs">
+  <div data-slot="model-usage-task" className="flex items-center justify-between gap-2 text-xs">
     <span className="flex min-w-0 items-center gap-2">
       <span
         aria-hidden="true"
@@ -573,20 +681,20 @@ const UsageTasksGrid = ({
   kinds,
   activeCompanyName,
   activeCompanyLogo,
-  reducedMotion = false,
+  view,
 }: {
   tasks: readonly EvaluatedTaskShare[];
   kinds: Record<string, UsageTaskKindConfig>;
   activeCompanyName: string | null;
   activeCompanyLogo?: ReactNode;
-  reducedMotion?: boolean;
+  view: ModelUsageView;
 }) => {
   const visible = tasks.filter((t) => t.pct > 0);
   if (visible.length === 0) return null;
   return (
-    <div className="border-t border-border/70 pt-3">
+    <div data-slot="model-usage-tasks" className="border-t border-border/70 pt-3">
       <p className="mb-2.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span>任务分布</span>
+        <span>{view.labels.taskDistribution}</span>
         {activeCompanyName && (
           <span className="inline-flex items-center gap-1 font-medium text-foreground">
             {activeCompanyLogo}
@@ -600,7 +708,7 @@ const UsageTasksGrid = ({
             key={task.kind}
             task={task}
             cfg={kinds[task.kind] ?? { label: task.kind, color: "var(--ui-trail)" }}
-            reducedMotion={reducedMotion}
+            reducedMotion={view.reducedMotion}
           />
         ))}
       </div>
@@ -609,107 +717,202 @@ const UsageTasksGrid = ({
 };
 const DEFAULT_METRICS: UsageMetric[] = ["tokens", "cost", "requests"];
 
-function stripModelUsageProps(props: ModelUsageProps) {
+function stripModelUsageProps<TSource>(props: ModelUsageProps<TSource>) {
   const {
-    companies: _co,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     metrics: _m,
     defaultMetric: _dm,
     metric: _mt,
     onMetricChange: _om,
     title: _t,
-    previous: _p,
-    since: _s,
     kinds: _k,
+    palette: _pa,
+    formatValue: _fv,
+    labels: _l,
     surface: _sf,
-    ariaLabel: _a,
+    onCompanySelect: _cs,
     className: _c,
     ...rest
   } = props;
   return rest;
 }
 
-function useModelUsageData(props: ModelUsageProps, metrics: UsageMetric[]) {
+function useUsageView(props: ModelUsageBaseProps): ModelUsageView {
+  const reducedMotion = Boolean(useReducedMotion());
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MODEL_USAGE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return {
+    labels,
+    format: props.formatValue ?? formatUsageMetric,
+    reducedMotion,
+  };
+}
+
+function useUsageMetric(props: ModelUsageBaseProps, metrics: readonly UsageMetric[]) {
   const [innerMetric, setInnerMetric] = useState<UsageMetric>(
     props.defaultMetric ?? metrics[0] ?? "tokens",
   );
-  const [activeId, setActiveId] = useState<string | null>(null);
   const currentMetric = props.metric ?? innerMetric;
-  const mergedKinds = useMemo(() => ({ ...DEFAULT_TASK_KINDS, ...props.kinds }), [props.kinds]);
-  const { bars, grandTotal, ceiling } = useMemo(
-    () => buildCompanyBars(props.companies, currentMetric),
-    [props.companies, currentMetric],
-  );
-  const deltaPct = useMemo(
-    () => computeDeltaPercent(grandTotal, props.previous, currentMetric),
-    [grandTotal, props.previous, currentMetric],
-  );
-  const tasks = useMemo(
-    () => aggregateTaskShares(props.companies, currentMetric, activeId, Object.keys(mergedKinds)),
-    [props.companies, currentMetric, activeId, mergedKinds],
-  );
-  const activeCompany = props.companies.find((c) => c.id === activeId) ?? null;
-  const activeName = activeCompany?.name ?? null;
-  const activeLogo = activeCompany?.logo;
   const handleMetricChange = (next: UsageMetric) => {
     if (props.metric === undefined) setInnerMetric(next);
     props.onMetricChange?.(next);
   };
-  return {
-    currentMetric,
-    activeId,
-    setActiveId,
-    mergedKinds,
-    bars,
-    grandTotal,
-    ceiling,
-    deltaPct,
-    tasks,
-    activeName,
-    activeLogo,
-    handleMetricChange,
-  };
+  return { currentMetric, handleMetricChange };
 }
 
-export function ModelUsage(props: ModelUsageProps) {
+function ModelUsageContent({
+  data,
+  metric,
+  kinds,
+  palette,
+  view,
+  onCompanySelect,
+}: {
+  data: ModelUsageData;
+  metric: UsageMetric;
+  kinds: ModelUsageBaseProps["kinds"];
+  palette: readonly string[];
+  view: ModelUsageView;
+  onCompanySelect?: ModelUsageBaseProps["onCompanySelect"];
+}) {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const mergedKinds = useMemo(() => ({ ...DEFAULT_TASK_KINDS, ...kinds }), [kinds]);
+  const { bars, ceiling } = useMemo(
+    () => buildCompanyBars(data.companies, metric, palette),
+    [data.companies, metric, palette],
+  );
+  const tasks = useMemo(
+    () => aggregateTaskShares(data.companies, metric, activeId, Object.keys(mergedKinds)),
+    [data.companies, metric, activeId, mergedKinds],
+  );
+  const activeCompany = data.companies.find((c) => c.id === activeId) ?? null;
+
+  return (
+    <>
+      <UsageStackedChart
+        bars={bars}
+        ceiling={ceiling}
+        metric={metric}
+        activeId={activeId}
+        onActiveChange={setActiveId}
+        onCompanySelect={onCompanySelect}
+        view={view}
+      />
+      <UsageTasksGrid
+        tasks={tasks}
+        kinds={mergedKinds}
+        activeCompanyName={activeCompany?.name ?? null}
+        activeCompanyLogo={activeCompany?.logo}
+        view={view}
+      />
+    </>
+  );
+}
+
+function useUsageSummary(
+  settled: ModelUsageData | undefined,
+  metric: UsageMetric,
+  palette: readonly string[],
+) {
+  return useMemo(() => {
+    if (!settled) return { grandTotal: null, deltaPct: null };
+    const summary = buildCompanyBars(settled.companies, metric, palette);
+    return {
+      grandTotal: summary.grandTotal,
+      deltaPct: computeDeltaPercent(summary.grandTotal, settled.previous, metric),
+    };
+  }, [settled, metric, palette]);
+}
+
+function ModelUsageDataRegion({
+  props,
+  status,
+  settled,
+  metric,
+  palette,
+  view,
+}: {
+  props: ModelUsageBaseProps;
+  status: ReturnType<typeof resolveDataStatus>;
+  settled: ModelUsageData | undefined;
+  metric: UsageMetric;
+  palette: readonly string[];
+  view: ModelUsageView;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={4}
+    >
+      {settled && (
+        <ModelUsageContent
+          data={settled}
+          metric={metric}
+          kinds={props.kinds}
+          palette={palette}
+          view={view}
+          onCompanySelect={props.onCompanySelect}
+        />
+      )}
+    </DataState>
+  );
+}
+
+export function ModelUsage<TSource = ModelUsageData>(props: ModelUsageProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.companies.length === 0);
   const metrics = props.metrics ?? DEFAULT_METRICS;
-  const surface = props.surface ?? "clean";
-  const reducedMotion = Boolean(useReducedMotion());
-  const layoutId = `mu-pill-${useId()}`;
-  const s = useModelUsageData(props, metrics);
+  const palette = props.palette ?? DEFAULT_USAGE_PALETTE;
+  const view = useUsageView(props);
+  const { currentMetric, handleMetricChange } = useUsageMetric(props, metrics);
+  const titleId = useId();
+  const settled = status === "success" ? data : undefined;
+  const { grandTotal, deltaPct } = useUsageSummary(settled, currentMetric, palette);
 
   return (
     <article
-      aria-label={props.ariaLabel ?? "模型用量统计"}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="model-usage"
-      data-surface={surface}
+      data-surface={props.surface ?? "clean"}
+      data-status={status}
       className={cn(muRoot, props.className)}
       {...stripModelUsageProps(props)}
     >
       <UsageHeader
-        title={props.title ?? "本周"}
-        grandTotal={s.grandTotal}
-        metric={s.currentMetric}
-        deltaPct={s.deltaPct}
-        since={props.since}
+        titleId={titleId}
+        title={props.title ?? view.labels.defaultTitle}
+        grandTotal={grandTotal}
+        metric={currentMetric}
+        deltaPct={deltaPct}
+        since={settled?.since}
         metrics={metrics}
-        onMetricChange={s.handleMetricChange}
-        layoutId={layoutId}
-        reducedMotion={reducedMotion}
+        onMetricChange={handleMetricChange}
+        layoutId={`mu-pill-${titleId}`}
+        view={view}
       />
-      <UsageStackedChart
-        bars={s.bars}
-        ceiling={s.ceiling}
-        metric={s.currentMetric}
-        activeId={s.activeId}
-        onActiveChange={s.setActiveId}
-        reducedMotion={reducedMotion}
-      />
-      <UsageTasksGrid
-        tasks={s.tasks}
-        kinds={s.mergedKinds}
-        activeCompanyName={s.activeName}
-        activeCompanyLogo={s.activeLogo}
-        reducedMotion={reducedMotion}
+      <ModelUsageDataRegion
+        props={props}
+        status={status}
+        settled={settled}
+        metric={currentMetric}
+        palette={palette}
+        view={view}
       />
     </article>
   );

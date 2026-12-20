@@ -4,12 +4,64 @@
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OtpInput } from "../../index.js";
 
 afterEach(cleanup);
 
+const ControlledOtp = ({ onValueChange }: { onValueChange: (value: string) => void }) => {
+  const [value, setValue] = useState("12");
+  return (
+    <>
+      <OtpInput
+        label="口令"
+        length={4}
+        value={value}
+        onValueChange={(next) => {
+          onValueChange(next);
+          setValue(next);
+        }}
+      />
+      <button type="button" onClick={() => setValue("")}>
+        清空
+      </button>
+    </>
+  );
+};
+
 describe("OtpInput", () => {
+  it("受控模式由外部 value 驱动并回调 onValueChange", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(value: string) => void>();
+    render(<ControlledOtp onValueChange={onValueChange} />);
+
+    const first = screen.getByRole("textbox", { name: "口令" });
+    expect((first as HTMLInputElement).value).toBe("1");
+    await user.click(screen.getByRole("textbox", { name: "第 3 位" }));
+    await user.keyboard("7");
+    expect(onValueChange).toHaveBeenLastCalledWith("127");
+
+    await user.click(screen.getByRole("button", { name: "清空" }));
+    expect((first as HTMLInputElement).value).toBe("");
+  });
+
+  it("labels 覆盖默认无障碍名称，disabled 时槽位不可编辑", () => {
+    render(
+      <OtpInput
+        length={3}
+        disabled
+        labels={{
+          group: "Verification code",
+          slot: (position, length) => `Digit ${position} of ${length}`,
+        }}
+      />,
+    );
+    const first = screen.getByRole("textbox", { name: "Verification code" });
+    expect((first as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole("textbox", { name: "Digit 2 of 3" })).toBeTruthy();
+  });
+
   it("逐位输入自动推进并在填满全部槽位后触发 onComplete", async () => {
     const onComplete = vi.fn<(value: string) => void>();
     render(<OtpInput label="二次验证安全码" length={6} separatorAt={3} onComplete={onComplete} />);

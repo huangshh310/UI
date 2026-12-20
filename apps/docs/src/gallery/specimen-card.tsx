@@ -10,19 +10,19 @@
  * 由调用方通过 href / eager 两个参数控制。
  */
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CopyButton } from "@/detail/copy-button";
-import { cliCommand, specimenHref, type DirectoryEntry } from "@/registry/helpers";
+import { cliCommand } from "@/registry/helpers";
+import type { HeroEntry } from "@/registry/registry.types";
+import { IntentLink } from "@/site/intent-link";
+import { DemoRenderer } from "./demo-renderer";
 import { NewBadge } from "./new-badge";
 import { ViewportDemo } from "./viewport-demo";
 
 interface SpecimenCardProps {
-  entry: DirectoryEntry;
+  entry: HeroEntry;
   /** 在网格中的序号，决定入场动效的先后 */
   index: number;
-  /** 是否显示 NEW 标记 */
-  isNew: boolean;
   /**
    * 卡片链接目标，默认为代表示例在详情页的锚点地址；
    * 目录页传入组件主页，让卡片点击语义与「一张卡一个组件」一致。
@@ -44,12 +44,12 @@ const CardFooter = ({ href, title, isNew }: CardFooterProps) => (
   <footer className="flex items-center justify-between gap-3 px-4 pt-0 pb-3.5 opacity-0 transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
     <div className="flex min-w-0 items-center gap-2">
       <h3 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
-        <Link
+        <IntentLink
           href={href}
           className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
           {title}
-        </Link>
+        </IntentLink>
       </h3>
       {isNew && <NewBadge />}
     </div>
@@ -64,41 +64,39 @@ const CardFooter = ({ href, title, isNew }: CardFooterProps) => (
 export const SpecimenCard = ({
   entry,
   index,
-  isNew,
   href,
   eager = false,
   wide = false,
-}: SpecimenCardProps) => {
-  const { specimen, component } = entry;
-  const { Demo } = specimen;
+}: SpecimenCardProps) => (
+  <article
+    data-testid="specimen-card"
+    style={{ "--i": Math.min(index, 5) } as CSSProperties}
+    className={`rise group relative flex min-w-0 flex-col rounded-3xl bg-(--site-tile) p-2.5 transition-colors duration-(--ui-duration-normal) ${
+      wide ? "md:col-span-2 xl:col-span-3" : ""
+    }`}
+  >
+    {/* 右上角快捷复制安装命令：静息隐藏，悬停/聚焦/触摸设备可见 */}
+    <div className="absolute top-3.5 right-3.5 z-20 rounded-xl bg-(--site-surface)/92 opacity-0 shadow-sm backdrop-blur-md transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+      <CopyButton text={cliCommand(entry)} label={`复制 ${entry.name} 的安装命令`} />
+    </div>
 
-  return (
-    <article
-      data-testid="specimen-card"
-      style={{ "--i": Math.min(index, 5) } as CSSProperties}
-      className={`rise group relative flex min-w-0 flex-col rounded-3xl bg-(--site-tile) p-2.5 transition-colors duration-(--ui-duration-normal) ${
-        wide ? "md:col-span-2 xl:col-span-3" : ""
+    {/* 无边框纯透明画布：让真实组件在柔灰一体背景中自然居中漂浮 */}
+    <div
+      className={`flex flex-1 min-w-0 items-center justify-center ${
+        wide ? "min-h-[380px] p-5 sm:p-9" : "min-h-[312px] px-5 pt-7 pb-3"
       }`}
     >
-      {/* 右上角快捷复制安装命令：静息隐藏，悬停/聚焦/触摸设备可见 */}
-      <div className="absolute top-3.5 right-3.5 z-20 rounded-xl bg-(--site-surface)/92 opacity-0 shadow-sm backdrop-blur-md transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
-        <CopyButton text={cliCommand(component)} label={`复制 ${component.name} 的安装命令`} />
+      <div className="relative z-10 flex w-full max-w-full min-w-0 justify-center">
+        <ViewportDemo eager={eager}>
+          <DemoRenderer file={entry.hero.file} />
+        </ViewportDemo>
       </div>
+    </div>
 
-      {/* 无边框纯透明画布：让真实组件在柔灰一体背景中自然居中漂浮 */}
-      <div
-        className={`flex flex-1 min-w-0 items-center justify-center ${
-          wide ? "min-h-[380px] p-5 sm:p-9" : "min-h-[312px] px-5 pt-7 pb-3"
-        }`}
-      >
-        <div className="relative z-10 flex w-full max-w-full min-w-0 justify-center">
-          <ViewportDemo eager={eager}>
-            <Demo />
-          </ViewportDemo>
-        </div>
-      </div>
-
-      <CardFooter href={href ?? specimenHref(entry)} title={component.name} isNew={isNew} />
-    </article>
-  );
-};
+    <CardFooter
+      href={href ?? `/components/${entry.slug}#${entry.hero.slug}`}
+      title={entry.name}
+      isNew={entry.isNew}
+    />
+  </article>
+);

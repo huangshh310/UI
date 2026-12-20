@@ -1,14 +1,20 @@
 import { cn } from "@matt-ui/utils";
-import { StreamMentions } from "./collaboration-stream.mentions.js";
 import { ArrowUp, X } from "lucide-react";
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { StreamMark, streamAgentName } from "./collaboration-stream.mark.js";
-import type { StreamAgent, StreamMessage, StreamSend } from "./collaboration-stream.types.js";
+import { StreamMentions } from "./collaboration-stream.mentions.js";
+import type {
+  CollaborationStreamLabels,
+  StreamAgent,
+  StreamMessage,
+  StreamSend,
+} from "./collaboration-stream.types.js";
 import { streamButton } from "./collaboration-stream.variants.js";
 
 type StreamComposerProps = {
   agents: readonly StreamAgent[];
   reply: StreamMessage | null;
+  labels: CollaborationStreamLabels;
   onCancel: () => void;
   onSend: (value: StreamSend) => void;
   placeholder: string;
@@ -45,6 +51,7 @@ function streamRecipients(
   for (const agent of mentioned) if (agent.id !== reply?.from) to.push(agent.id);
   return to;
 }
+
 function useStreamField(reply: StreamMessage | null) {
   const field = useRef<HTMLTextAreaElement>(null);
   const insertionEnd = useRef<number | null>(null);
@@ -77,6 +84,7 @@ function useStreamField(reply: StreamMessage | null) {
 
   return { field, text, setText, mention, setMention, pick, index, setIndex };
 }
+
 function useComposer(props: StreamComposerProps) {
   const { agents, reply, onCancel, onSend } = props;
   const draft = useStreamField(reply);
@@ -102,7 +110,9 @@ function useComposer(props: StreamComposerProps) {
 
   return { ...props, ...draft, choices, selected, open, body, to, listId, send };
 }
+
 type Draft = ReturnType<typeof useComposer>;
+
 function navigateMentions(event: KeyboardEvent<HTMLTextAreaElement>, state: Draft) {
   const { choices, selected, setIndex, pick, setMention } = state;
   const key = event.key;
@@ -120,9 +130,10 @@ function navigateMentions(event: KeyboardEvent<HTMLTextAreaElement>, state: Draf
 
   return false;
 }
+
 function StreamEditor({ state }: { state: Draft }) {
-  const { reply, agents, field, open, selected, listId, text } = state;
-  const replyName = reply && streamAgentName(agents, reply.from);
+  const { reply, agents, field, open, selected, listId, text, labels } = state;
+  const replyName = reply ? streamAgentName(agents, reply.from, labels) : "";
   return (
     <div className="relative mx-1 grid min-h-10 text-[13px] leading-5">
       <div
@@ -134,12 +145,12 @@ function StreamEditor({ state }: { state: Draft }) {
         {"\u200b"}
       </div>
       <textarea
-        aria-label="消息"
+        aria-label={labels.composerAria}
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${selected}` : undefined}
         aria-autocomplete="list"
         ref={field}
-        placeholder={reply ? `回复${replyName}…` : state.placeholder}
+        placeholder={reply ? labels.replyPlaceholder(replyName) : state.placeholder}
         rows={2}
         dir="auto"
         value={text}
@@ -164,19 +175,20 @@ function StreamEditor({ state }: { state: Draft }) {
     </div>
   );
 }
+
 function ReplyContext({ state }: { state: Draft }) {
-  const { reply, agents, onCancel, field } = state;
+  const { reply, agents, labels, onCancel, field } = state;
   if (!reply) return null;
-  const replyName = streamAgentName(agents, reply.from);
+  const replyName = streamAgentName(agents, reply.from, labels);
   return (
     <div className="rounded-lg bg-muted px-2 py-1 text-xs leading-[18px] text-muted-foreground">
       <div className="flex items-center gap-1">
-        <span className="shrink-0">回复</span>
+        <span className="shrink-0">{labels.replyingPrefix}</span>
         <StreamMark agents={agents} id={reply.from} size={10} />
         <span className="truncate text-foreground">{replyName}</span>
         <button
           type="button"
-          aria-label="取消回复"
+          aria-label={labels.cancelReplyAria}
           className={cn(
             streamButton,
             "-my-0.5 -mr-1 ml-auto size-6 shrink-0 justify-center rounded-md hover:bg-background hover:text-foreground",
@@ -193,30 +205,32 @@ function ReplyContext({ state }: { state: Draft }) {
     </div>
   );
 }
+
 function StreamRecipients({ state }: { state: Draft }) {
-  const { to, agents } = state;
+  const { to, agents, labels } = state;
   return (
     <div
       className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap"
       aria-live="polite"
     >
-      {to.length ? "发送给" : "发送给所有人"}
+      {to.length ? labels.sendingToPrefix : labels.sendingToEveryone}
       {to.map((id) => (
         <span key={id} className="inline-flex min-w-0 items-center gap-1 text-foreground">
           <StreamMark agents={agents} id={id} size={10} />
-          <span className="truncate">{streamAgentName(agents, id)}</span>
+          <span className="truncate">{streamAgentName(agents, id, labels)}</span>
         </span>
       ))}
     </div>
   );
 }
+
 function StreamActions({ state }: { state: Draft }) {
-  const { agents, open, listId, setMention, setIndex, field, body, send } = state;
+  const { agents, open, listId, setMention, setIndex, field, body, send, labels } = state;
   return (
     <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
       <button
         type="button"
-        aria-label="提及智能体"
+        aria-label={labels.mentionButtonAria}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -237,7 +251,7 @@ function StreamActions({ state }: { state: Draft }) {
       <StreamRecipients state={state} />
       <button
         type="button"
-        aria-label="发送"
+        aria-label={labels.sendAria}
         className={cn(
           streamButton,
           "size-7 shrink-0 justify-center rounded-full bg-foreground text-background motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast) hover:bg-foreground/85 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground",
@@ -250,6 +264,7 @@ function StreamActions({ state }: { state: Draft }) {
     </div>
   );
 }
+
 export function StreamComposer(props: StreamComposerProps) {
   const state = useComposer(props);
   const {
@@ -264,6 +279,7 @@ export function StreamComposer(props: StreamComposerProps) {
     setMention,
     onCancel,
     field,
+    labels,
   } = state;
   return (
     <div
@@ -283,6 +299,7 @@ export function StreamComposer(props: StreamComposerProps) {
           agents={agents}
           choices={choices}
           listId={listId}
+          listboxLabel={labels.mentionListboxAria}
           selected={selected}
           onHighlight={setIndex}
           onPick={pick}

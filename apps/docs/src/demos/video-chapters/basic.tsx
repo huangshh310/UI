@@ -3,4 +3,6 @@
  */
 import { VideoChapters } from "@matt-ui/ui/catalog";
 
-export const VideoChaptersBasic = () => <VideoChapters fit />;
+const VideoChaptersBasic = () => <VideoChapters fit />;
+
+export default VideoChaptersBasic;

@@ -25,6 +25,11 @@ import {
   useState,
 } from "react";
 
+/** WorkTicker 默认文案 */
+export const DEFAULT_WORK_TICKER_LABELS: WorkTickerLabels = {
+  empty: "",
+};
+
 /** 滚动轮换动画时长（毫秒）：旧行向上滑出、新行自下方滑入 */
 export const WORK_TICKER_TICK_MS = 340;
 
@@ -67,11 +72,19 @@ export interface WorkTickerItem {
   icon?: ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
+/** WorkTicker 内部生成的文案 */
+export interface WorkTickerLabels {
+  /** item 缺省时展示的空态文案 */
+  empty: string;
+}
+
 export interface WorkTickerProps extends Omit<ComponentProps<"output">, "children"> {
-  /** 当前状态；受控传入，快速连续更新时内部自动合并突发 */
-  item: WorkTickerItem;
+  /** 当前状态；受控传入，快速连续更新时内部自动合并突发；缺省时进入空态 */
+  item?: WorkTickerItem;
   /** 是否渲染行首图标，默认 true */
   showIcon?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<WorkTickerLabels>;
 }
 
 export interface WorkTickerElapsedProps extends Omit<ComponentProps<"span">, "children"> {
@@ -79,6 +92,8 @@ export interface WorkTickerElapsedProps extends Omit<ComponentProps<"span">, "ch
   since: number;
   /** 是否按秒走字；false 时定格为挂载时刻的耗时，默认 true */
   live?: boolean;
+  /** 覆盖默认耗时格式化函数（默认 formatElapsed） */
+  formatValue?: (elapsedMs: number) => string;
 }
 type TickListener = () => void;
 
@@ -227,18 +242,21 @@ const WorkTickerRow = ({ item, showIcon }: WorkTickerRowProps) => {
           {item.label}
         </Shimmer>
       ) : (
-        <span className="min-w-0 truncate">{item.label}</span>
+        <span data-slot="work-ticker-label" className="min-w-0 truncate">
+          {item.label}
+        </span>
       )}
     </div>
   );
 };
 
-export const WorkTicker = ({ item, showIcon = true, className, ...props }: WorkTickerProps) => {
+/** 有状态条目时的滚动轨道 */
+const WorkTickerTrack = ({ item, showIcon }: WorkTickerRowProps) => {
   const frame = useWorkTicker(item);
   const moving = Boolean(frame.previous);
 
   return (
-    <output data-slot="work-ticker" className={cn(workTickerRootVariants(), className)} {...props}>
+    <>
       {/* 屏幕阅读器只读这一份当前状态文本，避免动画双行重复播报 */}
       <span data-testid="work-ticker-visible" className="sr-only">
         {frame.current.label}
@@ -254,6 +272,35 @@ export const WorkTicker = ({ item, showIcon = true, className, ...props }: WorkT
         {frame.previous ? <WorkTickerRow item={frame.previous} showIcon={showIcon} /> : null}
         <WorkTickerRow item={frame.current} showIcon={showIcon} />
       </div>
+    </>
+  );
+};
+
+export const WorkTicker = ({
+  item,
+  showIcon = true,
+  labels,
+  className,
+  ...props
+}: WorkTickerProps) => {
+  const emptyText = labels?.empty ?? DEFAULT_WORK_TICKER_LABELS.empty;
+
+  return (
+    <output
+      data-slot="work-ticker"
+      data-empty={item ? undefined : ""}
+      className={cn(workTickerRootVariants(), className)}
+      {...props}
+    >
+      {item ? (
+        <WorkTickerTrack item={item} showIcon={showIcon} />
+      ) : (
+        <div data-slot="work-ticker-empty" className={workTickerRowVariants()}>
+          <span data-slot="work-ticker-label" className="min-w-0 truncate">
+            {emptyText}
+          </span>
+        </div>
+      )}
     </output>
   );
 };
@@ -274,13 +321,14 @@ export const formatElapsed = (elapsedMs: number): string => {
 export const WorkTickerElapsed = ({
   since,
   live = true,
+  formatValue = formatElapsed,
   className,
   ...props
 }: WorkTickerElapsedProps) => {
-  // ref 回调随 since/live 重建：React 先解绑旧回调（退订）再绑定新回调
+  // ref 回调随 since/live/formatValue 重建：React 先解绑旧回调（退订）再绑定新回调
   const ref = useMemo(
-    () => tickTextContent((now) => formatElapsed(now - since), live),
-    [since, live],
+    () => tickTextContent((now) => formatValue(now - since), live),
+    [since, live, formatValue],
   );
   return (
     <span

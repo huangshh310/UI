@@ -3,9 +3,15 @@
  */
 export { AgentCrew } from "./agent-crew.js";
 export type {
+  AgentCrewBaseProps,
+  AgentCrewData,
+  AgentCrewLabels,
   AgentCrewProps,
-  CrewAgent,
   CrewAction,
+  CrewAgent,
+  CrewAgentStatus,
   CrewHandoff,
+  CrewLastMessage,
   CrewProject,
+  CrewTool,
 } from "./agent-crew.types.js";

@@ -3,5 +3,6 @@
   "title": "Case Model",
   "description": "按阶段展示案件材料、任务依赖和里程碑，支持可选任务规划与人工审批。",
   "categories": ["ai"],
-  "dependencies": ["@base-ui/react", "@matt-ui/utils", "lucide-react"]
+  "dependencies": ["@base-ui/react", "@matt-ui/utils", "lucide-react"],
+  "kind": "data"
 }

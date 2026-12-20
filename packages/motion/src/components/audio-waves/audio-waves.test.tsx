@@ -44,4 +44,23 @@ describe("AudioWaves", () => {
     expect(screen.getByText("实时口述")).toBeTruthy();
     expect(screen.queryByText(/紧凑模式隐藏此行/)).toBeNull();
   });
+
+  it("受控模式只回调不自行切换，labels 覆盖文案与转写格式，未提供时长时不展示读数", async () => {
+    const user = userEvent.setup();
+    const onActiveChange = vi.fn<(active: boolean) => void>();
+    const { container } = render(
+      <AudioWaves
+        active={false}
+        onActiveChange={onActiveChange}
+        transcript="hello"
+        labels={{ paused: "Paused", start: "Start dictation", transcript: (t) => `[${t}]` }}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Start dictation" }));
+    expect(onActiveChange).toHaveBeenCalledWith(true);
+    expect(screen.getByText("Paused")).toBeTruthy();
+    expect(screen.getByText("[hello]")).toBeTruthy();
+    expect(container.textContent).not.toContain("00:14");
+  });
 });

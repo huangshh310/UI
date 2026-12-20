@@ -10,7 +10,7 @@ export default function PaginationWideDemo() {
   return (
     <div className="flex flex-col items-center gap-2.5">
       <Pagination
-        ariaLabel={`宽表分页示例 ${id}`}
+        aria-label={`宽表分页示例 ${id}`}
         page={page}
         totalPages={24}
         siblingCount={1}

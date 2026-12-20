@@ -159,4 +159,42 @@ describe("ReasoningEffortPicker", () => {
     fireEvent.click(matrixButtons[0]!);
     expect(onMatrix).not.toHaveBeenCalled();
   });
+
+  it("labels 覆盖组容器、budget 卡文案与滑轨名称", () => {
+    render(
+      <ReasoningEffortPicker
+        variant="budget"
+        defaultValue="high"
+        labels={{
+          group: "Reasoning effort",
+          budgetTitle: "Thinking budget",
+          budgetTrack: "Budget depth",
+          budgetTokens: "Est. tokens",
+          budgetTokensValue: (budget) => `${budget} tok`,
+          budgetLatency: "Est. wait",
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: "Reasoning effort" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "Budget depth" })).toBeTruthy();
+    expect(screen.getByText("Thinking budget")).toBeTruthy();
+    expect(screen.getByText("Est. tokens")).toBeTruthy();
+    expect(screen.getByText("24K tok")).toBeTruthy();
+    expect(screen.getByText("Est. wait")).toBeTruthy();
+  });
+
+  it("受控 value 只回调，由外部更新选中档位", () => {
+    const onValueChange = vi.fn<(value: "low" | "medium" | "high" | "max") => void>();
+    const { rerender } = render(
+      <ReasoningEffortPicker variant="cards" value="low" onValueChange={onValueChange} />,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: /极致/ }));
+    expect(onValueChange).toHaveBeenCalledWith("max");
+    expect(screen.getByRole("radio", { name: /快速/ }).getAttribute("aria-checked")).toBe("true");
+
+    rerender(<ReasoningEffortPicker variant="cards" value="max" onValueChange={onValueChange} />);
+    expect(screen.getByRole("radio", { name: /极致/ }).getAttribute("aria-checked")).toBe("true");
+  });
 });

@@ -10,7 +10,14 @@ import { cn } from "@/lib/utils";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, ChevronDown, LoaderCircle, Plus, Search, X } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useId, useMemo, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 
 export const comboboxGroupVariants = cva(
   "group relative flex w-full items-center gap-1.5 border border-solid font-sans transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) focus-within:border-ring focus-within:ring-1 focus-within:ring-ring focus-within:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50",
@@ -136,6 +143,34 @@ export interface ComboboxOption {
   disabled?: boolean;
 }
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ComboboxLabels {
+  /** 未提供 placeholder 时的输入框占位文本 */
+  placeholder: string;
+  /** 无匹配结果时的提示 */
+  empty: string;
+  /** 远程检索中的状态提示 */
+  loading: string;
+  /** 创建新选项行的文案 */
+  create: (text: string) => string;
+  /** 清除按钮的无障碍名称 */
+  clear: string;
+  /** 展开按钮的无障碍名称 */
+  toggle: string;
+  /** 多选芯片移除按钮的无障碍名称 */
+  removeTag: (label: string) => string;
+  /** 折叠芯片计数徽章的提示 */
+  hiddenTags: (count: number) => string;
+  /** 页脚已选计数 */
+  selectedCount: (count: number) => string;
+  /** 页脚键盘提示：方向键 */
+  navigateHint: string;
+  /** 页脚键盘提示：单选回车 */
+  selectHint: string;
+  /** 页脚键盘提示：多选回车 */
+  toggleHint: string;
+}
+
 interface ComboboxBaseProps {
   /** 候选项列表 */
   options: ComboboxOption[];
@@ -143,8 +178,6 @@ interface ComboboxBaseProps {
   label?: string;
   /** 输入框占位文本 */
   placeholder?: string;
-  /** 无匹配结果时的提示文案，默认「没有匹配项」 */
-  emptyText?: string;
   /** 视觉风格：标准描边、柔灰填充或轻浮雕 */
   variant?: ComboboxVariant;
   /** 视觉表面：default（经典基础）、clean（极简单层卡片）或 classic（外层灰托盘嵌卡） */
@@ -167,22 +200,29 @@ interface ComboboxBaseProps {
   creatable?: boolean;
   /** 自定义创建新项对象，不传时默认生成 { value, label } */
   onCreate?: (text: string) => ComboboxOption | void;
-  /** 创建行文案生成器，默认「创建 “…”」 */
-  createLabel?: (text: string) => string;
   /** 多选模式下最多展示的芯片数量，超出部分折叠为 +N 计数徽章 */
   maxVisibleTags?: number;
   /** 是否在下拉面板底部显示已选计数与键盘提示栏 */
   showFooter?: boolean;
-  /** 是否默认展开下拉面板 */
+  /** 受控的下拉面板展开状态 */
+  open?: boolean;
+  /** 非受控的初始展开状态 */
   defaultOpen?: boolean;
+  /** 下拉面板展开状态变化时触发 */
+  onOpenChange?: (open: boolean) => void;
   /** 下方辅助提示文案 */
   hint?: string;
   /** 错误校验文案（传入时触发错误边框与 aria-invalid） */
   error?: string;
   name?: string;
   disabled?: boolean;
+  /** 只读：可聚焦与浏览但不可修改选中值 */
+  readOnly?: boolean;
   required?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ComboboxLabels>;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }
 
@@ -267,10 +307,11 @@ interface ControlCommonProps {
   showSearchIcon: boolean;
   clearable: boolean;
   invalid: boolean;
+  labels: ComboboxLabels;
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
 }
 
-const SingleControl = (p: ControlCommonProps) => (
+const SingleControl = ({ labels, ...p }: ControlCommonProps) => (
   <BaseCombobox.InputGroup className={p.groupClassName}>
     <LeadingIcon prefix={p.prefix} showSearchIcon={p.showSearchIcon} />
     <BaseCombobox.Input
@@ -283,11 +324,11 @@ const SingleControl = (p: ControlCommonProps) => (
       className="h-full w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
     />
     {p.clearable ? (
-      <BaseCombobox.Clear aria-label="清除选项" className={ACTION_BTN_CLASSES}>
+      <BaseCombobox.Clear aria-label={labels.clear} className={ACTION_BTN_CLASSES}>
         <X aria-hidden="true" className="size-3.5" />
       </BaseCombobox.Clear>
     ) : null}
-    <BaseCombobox.Trigger aria-label="展开选项" className={ACTION_BTN_CLASSES}>
+    <BaseCombobox.Trigger aria-label={labels.toggle} className={ACTION_BTN_CLASSES}>
       <ChevronDown
         aria-hidden="true"
         className="size-3.5 transition-transform duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] group-data-popup-open:rotate-180"
@@ -296,7 +337,15 @@ const SingleControl = (p: ControlCommonProps) => (
   </BaseCombobox.InputGroup>
 );
 
-const SelectedChip = ({ item, surface }: { item: ComboboxOption; surface: ComboboxSurface }) => (
+const SelectedChip = ({
+  item,
+  surface,
+  labels,
+}: {
+  item: ComboboxOption;
+  surface: ComboboxSurface;
+  labels: ComboboxLabels;
+}) => (
   <BaseCombobox.Chip
     className={cn(
       "inline-flex max-w-40 min-w-0 items-center gap-1.5 text-xs font-medium text-foreground",
@@ -314,7 +363,7 @@ const SelectedChip = ({ item, surface }: { item: ComboboxOption; surface: Combob
     )}
     <span className="truncate">{item.label}</span>
     <BaseCombobox.ChipRemove
-      aria-label={`移除 ${item.label}`}
+      aria-label={labels.removeTag(item.label)}
       className="inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     >
       <X aria-hidden="true" className="size-2.5" />
@@ -332,11 +381,13 @@ const ChipsValueList = ({
   selected,
   surface,
   maxVisibleTags,
+  labels,
   inputProps,
 }: {
   selected: ComboboxOption[];
   surface: ComboboxSurface;
   maxVisibleTags?: number;
+  labels: ComboboxLabels;
   inputProps: {
     id: string;
     ariaLabel?: string;
@@ -352,12 +403,12 @@ const ChipsValueList = ({
   return (
     <>
       {visible.map((item) => (
-        <SelectedChip item={item} key={item.value} surface={surface} />
+        <SelectedChip item={item} key={item.value} surface={surface} labels={labels} />
       ))}
       {hiddenCount > 0 ? (
         <span
           className="inline-flex h-6 shrink-0 items-center rounded-md bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground"
-          title={`另有 ${hiddenCount} 项已选`}
+          title={labels.hiddenTags(hiddenCount)}
         >
           +{hiddenCount}
         </span>
@@ -388,6 +439,7 @@ const MultiChipsControl = ({
   invalid,
   surface,
   maxVisibleTags,
+  labels,
   onKeyDown,
   onAnchorMount,
 }: MultiChipsControlProps) => (
@@ -404,17 +456,18 @@ const MultiChipsControl = ({
         <ChipsValueList
           inputProps={{ id, ariaLabel, describedBy, invalid, placeholder, onKeyDown }}
           maxVisibleTags={maxVisibleTags}
+          labels={labels}
           selected={selected}
           surface={surface}
         />
       )}
     </BaseCombobox.Value>
     {clearable ? (
-      <BaseCombobox.Clear aria-label="清除选项" className={ACTION_BTN_CLASSES}>
+      <BaseCombobox.Clear aria-label={labels.clear} className={ACTION_BTN_CLASSES}>
         <X aria-hidden="true" className="size-3.5" />
       </BaseCombobox.Clear>
     ) : null}
-    <BaseCombobox.Trigger aria-label="展开选项" className={ACTION_BTN_CLASSES}>
+    <BaseCombobox.Trigger aria-label={labels.toggle} className={ACTION_BTN_CLASSES}>
       <ChevronDown
         aria-hidden="true"
         className="size-3.5 transition-transform duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] group-data-popup-open:rotate-180"
@@ -622,10 +675,12 @@ const PopupFooterBar = ({
   selectedCount,
   multiple,
   surface,
+  labels,
 }: {
   selectedCount: number;
   multiple: boolean;
   surface: ComboboxSurface;
+  labels: ComboboxLabels;
 }) => (
   <div
     className={cn(
@@ -633,7 +688,7 @@ const PopupFooterBar = ({
       surface === "classic" ? "pt-2 pb-1" : "border-t border-border/65",
     )}
   >
-    <span className="tabular-nums">{selectedCount} 项已选</span>
+    <span className="tabular-nums">{labels.selectedCount(selectedCount)}</span>
     <span className="hidden items-center gap-2 @min-[21rem]/cbx:inline-flex">
       <span className="inline-flex items-center gap-1">
         <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
@@ -642,13 +697,13 @@ const PopupFooterBar = ({
         <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
           ↓
         </kbd>
-        <span>移动</span>
+        <span>{labels.navigateHint}</span>
       </span>
       <span className="inline-flex items-center gap-1">
         <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
           ↵
         </kbd>
-        <span>{multiple ? "切换" : "选择"}</span>
+        <span>{multiple ? labels.toggleHint : labels.selectHint}</span>
       </span>
     </span>
   </div>
@@ -709,7 +764,7 @@ const FlatList = ({ query, multiple, surface }: Omit<ListContentProps, "grouped"
 
 interface ComboboxPopupProps {
   query: string;
-  emptyText: string;
+  labels: ComboboxLabels;
   loading: boolean;
   radius: ComboboxRadius;
   surface: ComboboxSurface;
@@ -730,11 +785,11 @@ const PopupBody = (p: ComboboxPopupProps) => (
           aria-hidden="true"
           className="size-3.5 animate-spin motion-reduce:animate-none"
         />
-        正在搜索…
+        {p.labels.loading}
       </BaseCombobox.Status>
     ) : null}
     <BaseCombobox.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">
-      {p.emptyText}
+      {p.labels.empty}
     </BaseCombobox.Empty>
     {p.grouped ? (
       <GroupedList multiple={p.multiple} query={p.query} surface={p.surface} />
@@ -775,6 +830,7 @@ const ComboboxPopup = (p: ComboboxPopupProps) => (
             multiple={p.multiple}
             selectedCount={p.selectedCount}
             surface={p.surface}
+            labels={p.labels}
           />
         ) : null}
       </BaseCombobox.Popup>
@@ -847,6 +903,45 @@ function buildCreatedOption(
   if (custom) return custom;
   return { value: text, label: text };
 }
+export const DEFAULT_COMBOBOX_LABELS: ComboboxLabels = {
+  placeholder: "输入关键词搜索…",
+  empty: "没有匹配项",
+  loading: "正在搜索…",
+  create: (text) => `创建 “${text}”`,
+  clear: "清除选项",
+  toggle: "展开选项",
+  removeTag: (label) => `移除 ${label}`,
+  hiddenTags: (count) => `另有 ${count} 项已选`,
+  selectedCount: (count) => `${count} 项已选`,
+  navigateHint: "移动",
+  selectHint: "选择",
+  toggleHint: "切换",
+};
+
+const SURFACE_DEFAULTS = {
+  default: { size: "md" as const, radius: "md" as const, clearable: true, showFooter: false },
+  clean: { size: "sm" as const, radius: "md" as const, clearable: false, showFooter: true },
+  classic: { size: "md" as const, radius: "lg" as const, clearable: false, showFooter: true },
+};
+
+/** 合并表面预设、显式属性与文案，得到渲染所需的完整配置 */
+const normalizeComboboxConfig = (props: ComboboxProps, labels: ComboboxLabels) => {
+  const surface: ComboboxSurface = props.surface ?? "default";
+  const preset = SURFACE_DEFAULTS[surface];
+  return {
+    surface,
+    labels,
+    placeholder: props.placeholder ?? labels.placeholder,
+    variant: props.variant ?? "default",
+    size: props.size ?? preset.size,
+    radius: props.radius ?? preset.radius,
+    showSearchIcon: Boolean(props.showSearchIcon),
+    loading: Boolean(props.loading),
+    clearable: (props.clearable ?? preset.clearable) && !props.readOnly,
+    showFooter: props.showFooter ?? preset.showFooter,
+    invalid: Boolean(props.error),
+  };
+};
 const findOption = (options: readonly ComboboxOption[], val: string | null | undefined) =>
   val != null ? (options.find((item) => item.value === val) ?? null) : null;
 
@@ -857,36 +952,11 @@ const findOptions = (options: readonly ComboboxOption[], vals: readonly string[]
         .filter((item): item is ComboboxOption => Boolean(item))
     : [];
 
-const SURFACE_DEFAULTS = {
-  default: { size: "md" as const, radius: "md" as const, clearable: true, showFooter: false },
-  clean: { size: "sm" as const, radius: "md" as const, clearable: false, showFooter: true },
-  classic: { size: "md" as const, radius: "lg" as const, clearable: false, showFooter: true },
-};
-
-const normalizeConfig = (props: ComboboxProps) => {
-  const surface: ComboboxSurface = props.surface ?? "default";
-  const preset = SURFACE_DEFAULTS[surface];
-  return {
-    surface,
-    placeholder: props.placeholder ?? "输入关键词搜索…",
-    emptyText: props.emptyText ?? "没有匹配项",
-    variant: props.variant ?? "default",
-    size: props.size ?? preset.size,
-    radius: props.radius ?? preset.radius,
-    showSearchIcon: Boolean(props.showSearchIcon),
-    loading: Boolean(props.loading),
-    clearable: props.clearable ?? preset.clearable,
-    showFooter: props.showFooter ?? preset.showFooter,
-    invalid: Boolean(props.error),
-    createLabel: props.createLabel ?? ((text: string) => `创建 “${text}”`),
-  };
-};
-
 function useComboboxOptionsModel(
   baseOptions: readonly ComboboxOption[],
   query: string,
   creatable: boolean | undefined,
-  createLabel: (text: string) => string,
+  createLabel: ComboboxLabels["create"],
 ) {
   const [createdOptions, setCreatedOptions] = useState<ComboboxOption[]>([]);
   const allOptions = useMemo(
@@ -924,11 +994,25 @@ function makeCreateKeyHandler(
   };
 }
 
-function useSingleComboboxState(props: ComboboxSingleProps) {
+type RootExtras = { describedBy?: string; text: ComboboxLabels };
+
+const sharedRootProps = (props: ComboboxSingleProps | ComboboxMultipleProps) => ({
+  open: props.open,
+  defaultOpen: props.defaultOpen,
+  onOpenChange: (next: boolean) => props.onOpenChange?.(next),
+  disabled: props.disabled,
+  readOnly: props.readOnly,
+  filter: matchComboboxOption,
+  isItemEqualToValue: (a: ComboboxOption | null, b: ComboboxOption | null) => a?.value === b?.value,
+  name: props.name,
+  required: props.required,
+});
+
+function useSingleComboboxState(props: ComboboxSingleProps & RootExtras) {
   const [query, setQuery] = useState("");
   const [innerValue, setInnerValue] = useState<string | null>(props.defaultValue ?? null);
-  const config = normalizeConfig(props);
-  const model = useComboboxOptionsModel(props.options, query, props.creatable, config.createLabel);
+  const config = normalizeComboboxConfig(props, props.text);
+  const model = useComboboxOptionsModel(props.options, query, props.creatable, props.text.create);
   const selectedOpt = findOption(
     model.allOptions,
     props.value !== undefined ? props.value : innerValue,
@@ -946,23 +1030,18 @@ function useSingleComboboxState(props: ComboboxSingleProps) {
   return { query, setQuery, config, model, selectedOpt, commit, handleCreate };
 }
 
-const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string }) => {
+const SingleComboboxRoot = (props: ComboboxSingleProps & RootExtras) => {
   const inputId = useId();
   const s = useSingleComboboxState(props);
   return (
     <BaseCombobox.Root
-      defaultOpen={props.defaultOpen}
-      disabled={props.disabled}
-      filter={matchComboboxOption}
-      isItemEqualToValue={(a, b) => a?.value === b?.value}
+      {...sharedRootProps(props)}
       items={s.model.rootItems}
-      name={props.name}
       onInputValueChange={(next) => {
         s.setQuery(next);
         props.onInputValueChange?.(next);
       }}
       onValueChange={(next) => s.commit(next?.value ?? null)}
-      required={props.required}
       value={s.selectedOpt}
     >
       <ComboboxLabel htmlFor={inputId} label={props.label} />
@@ -973,6 +1052,7 @@ const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string 
         groupClassName={comboboxGroupVariants(s.config)}
         id={inputId}
         invalid={s.config.invalid}
+        labels={s.config.labels}
         onKeyDown={makeCreateKeyHandler(s.model.canCreate, s.model.hasMatches, s.handleCreate)}
         placeholder={s.config.placeholder}
         prefix={props.prefix}
@@ -980,7 +1060,7 @@ const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string 
       />
       <ComboboxPopup
         createActionLabel={s.model.createActionLabel}
-        emptyText={s.config.emptyText}
+        labels={s.config.labels}
         grouped={s.model.grouped}
         loading={s.config.loading}
         multiple={false}
@@ -995,12 +1075,12 @@ const SingleComboboxRoot = (props: ComboboxSingleProps & { describedBy?: string 
   );
 };
 
-function useMultipleComboboxState(props: ComboboxMultipleProps) {
+function useMultipleComboboxState(props: ComboboxMultipleProps & RootExtras) {
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
   const [innerValues, setInnerValues] = useState<string[]>(props.defaultValue ?? []);
-  const config = normalizeConfig(props);
-  const model = useComboboxOptionsModel(props.options, query, props.creatable, config.createLabel);
+  const config = normalizeComboboxConfig(props, props.text);
+  const model = useComboboxOptionsModel(props.options, query, props.creatable, props.text.create);
   const currentVals = props.value !== undefined ? props.value : innerValues;
   const selectedOpts = findOptions(model.allOptions, currentVals);
   const commit = (nextVals: string[]) => {
@@ -1026,7 +1106,7 @@ function useMultipleComboboxState(props: ComboboxMultipleProps) {
   };
 }
 
-const MultipleComboboxRoot = (props: ComboboxMultipleProps & { describedBy?: string }) => {
+const MultipleComboboxRoot = (props: ComboboxMultipleProps & RootExtras) => {
   const inputId = useId();
   const s = useMultipleComboboxState(props);
   const onKeyDown = makeCreateKeyHandler(s.model.canCreate, s.model.hasMatches, s.handleCreate);
@@ -1037,16 +1117,11 @@ const MultipleComboboxRoot = (props: ComboboxMultipleProps & { describedBy?: str
   return (
     <BaseCombobox.Root
       multiple
-      defaultOpen={props.defaultOpen}
-      disabled={props.disabled}
-      filter={matchComboboxOption}
+      {...sharedRootProps(props)}
       inputValue={s.query}
-      isItemEqualToValue={(a, b) => a?.value === b?.value}
       items={s.model.rootItems}
-      name={props.name}
       onInputValueChange={handleInput}
       onValueChange={(next) => s.commit(next.map((item) => item.value))}
-      required={props.required}
       value={s.selectedOpts}
     >
       <ComboboxLabel htmlFor={inputId} label={props.label} />
@@ -1078,19 +1153,22 @@ const MultipleComboboxRoot = (props: ComboboxMultipleProps & { describedBy?: str
 export const Combobox = (props: ComboboxProps) => {
   const messageId = useId();
   const describedBy = props.error || props.hint ? messageId : undefined;
+  const text = useMemo(() => ({ ...DEFAULT_COMBOBOX_LABELS, ...props.labels }), [props.labels]);
   return (
     <div
       data-slot="combobox"
       data-surface={props.surface ?? "default"}
+      data-readonly={props.readOnly ? "" : undefined}
+      style={props.style}
       className={cn(
         "@container/cbx-field flex w-full max-w-xs flex-col gap-1.5 font-sans",
         props.className,
       )}
     >
       {props.multiple ? (
-        <MultipleComboboxRoot {...props} describedBy={describedBy} />
+        <MultipleComboboxRoot {...props} describedBy={describedBy} text={text} />
       ) : (
-        <SingleComboboxRoot {...props} describedBy={describedBy} />
+        <SingleComboboxRoot {...props} describedBy={describedBy} text={text} />
       )}
       <ComboboxFeedback id={messageId} hint={props.hint} error={props.error} />
     </div>

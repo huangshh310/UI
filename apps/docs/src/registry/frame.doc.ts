@@ -1,8 +1,6 @@
 /**
  * Frame 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import FrameBasicDemo from "@/demos/frame/basic";
-import FrameStackedDemo from "@/demos/frame/stacked";
 import type { ComponentDoc } from "./registry.types";
 
 export const FRAME_DOC: ComponentDoc = {
@@ -12,7 +10,6 @@ export const FRAME_DOC: ComponentDoc = {
     "带外壳的节段容器：面板同心圆角嵌套、header/footer 镀铬栏，inverse/ghost 变体在一处改指向即同步整组面板，支持间距分级与 stacked/dense 合并布局。",
   category: "display",
   registryName: "frame",
-  dependencies: ["class-variance-authority"],
   usage: `import {
   Frame,
   FrameDescription,
@@ -41,7 +38,6 @@ export function Demo() {
       name: "基本用法",
       description: "header/panel/footer 三段结构；面板同心圆角自动跟随外壳。",
       file: "frame/basic.tsx",
-      Demo: FrameBasicDemo,
     },
     {
       slug: "stacked",
@@ -49,7 +45,6 @@ export function Demo() {
       description:
         "stacked 合并相邻面板接缝；inverse 反转面板底色、ghost 移除外框、dense 齐平边框。",
       file: "frame/stacked.tsx",
-      Demo: FrameStackedDemo,
     },
   ],
   api: [

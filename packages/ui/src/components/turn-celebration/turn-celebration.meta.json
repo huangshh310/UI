@@ -2,5 +2,6 @@
   "name": "turn-celebration",
   "title": "TurnCelebration",
   "description": "回合完成时依次勾选步骤或点亮星座连线，每个回合只播放一次，支持减弱动态效果。",
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "effect"
 }

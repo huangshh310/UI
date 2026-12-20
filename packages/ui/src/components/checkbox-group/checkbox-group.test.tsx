@@ -29,4 +29,50 @@ describe("CheckboxGroup", () => {
       "mixed",
     );
   });
+
+  it("受控模式由外部 value 决定勾选，labels 覆盖父级文案", async () => {
+    const onValueChange = vi.fn<(value: string[]) => void>();
+    const view = render(
+      <CheckboxGroup
+        options={options}
+        showParent
+        labels={{ parent: "选择全部水果" }}
+        value={["apple"]}
+        onValueChange={onValueChange}
+      />,
+    );
+    await userEvent.click(screen.getByRole("checkbox", { name: "Banana" }));
+    expect(onValueChange).toHaveBeenLastCalledWith(["apple", "banana"]);
+    expect(screen.getByRole("checkbox", { name: "Banana" }).getAttribute("aria-checked")).toBe(
+      "false",
+    );
+    view.rerender(
+      <CheckboxGroup
+        options={options}
+        showParent
+        labels={{ parent: "选择全部水果" }}
+        value={["apple", "banana", "cherry"]}
+      />,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "选择全部水果" }).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("error 渲染为提示并关联到组，readOnly 阻止切换", async () => {
+    const onValueChange = vi.fn<(value: string[]) => void>();
+    render(
+      <CheckboxGroup
+        aria-label="水果"
+        options={options}
+        readOnly
+        error="至少选择一项"
+        onValueChange={onValueChange}
+      />,
+    );
+    const group = screen.getByRole("group", { name: "水果" });
+    expect(group.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Apple" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
 });

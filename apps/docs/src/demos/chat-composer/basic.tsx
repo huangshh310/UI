@@ -1,27 +1,28 @@
 "use client";
 
-import { ChatComposer, defaultModels, type ChatAttachment } from "@matt-ui/ui";
+import { ChatComposer } from "@matt-ui/ui";
 import { useRef, useState } from "react";
+import { DEMO_APPS, DEMO_DICTATION, DEMO_FOLDERS, DEMO_MODELS, DEMO_TOOLS } from "./data";
 
-const toolNames = {
-  claude: "添加 Claude",
-  skill: "录制技能",
-  draw: "绘图",
-  documents: "文档",
-  pdf: "PDF",
-  goal: "目标",
-};
-export function ChatComposerBasic() {
+export default function ChatComposerBasic() {
   const [result, setResult] = useState("");
+  const [approvalLoading, setApprovalLoading] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  function attach(item: ChatAttachment) {
-    if (item === "files") {
+
+  function attach(toolId: string) {
+    if (toolId === "files") {
       picker.current?.click();
       return;
     }
-    if (item === "folder" || item === "plan") return;
-    setResult(`已选择工具「${toolNames[item]}」`);
+    const tool = DEMO_TOOLS.find((item) => item.id === toolId);
+    if (tool) setResult(`已选择工具「${tool.name}」`);
   }
+
+  function requestApproval() {
+    setApprovalLoading(true);
+    window.setTimeout(() => setApprovalLoading(false), 600);
+  }
+
   return (
     <div className="grid w-full max-w-[680px] min-w-0 gap-3">
       <input
@@ -34,12 +35,19 @@ export function ChatComposerBasic() {
         }
       />
       <ChatComposer
+        models={DEMO_MODELS}
+        apps={DEMO_APPS}
+        defaultConnectedApps={["mail"]}
+        folders={DEMO_FOLDERS}
+        tools={DEMO_TOOLS}
+        dictation={DEMO_DICTATION}
+        approvalLoading={approvalLoading}
+        onRequestApproval={requestApproval}
         onAttach={attach}
-        onSend={(message, details) =>
-          setResult(
-            `${details.plan ? "计划模式 · " : ""}${defaultModels.find((model) => model.id === details.model)?.name} · ${message}`,
-          )
-        }
+        onSend={(message, details) => {
+          const modelName = DEMO_MODELS.find((m) => m.id === details.model)?.name ?? "默认";
+          setResult(`${details.plan ? "计划模式 · " : ""}${modelName} · ${message}`);
+        }}
       />
       {result && (
         <output className="px-2 text-sm break-words text-muted-foreground">{result}</output>

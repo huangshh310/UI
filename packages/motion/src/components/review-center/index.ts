@@ -1,7 +1,10 @@
 export { ReviewCenter } from "./review-center.js";
 export type {
+  ReviewCenterBaseProps,
+  ReviewCenterData,
   ReviewCenterField,
   ReviewCenterHandle,
+  ReviewCenterLabels,
   ReviewCenterProps,
   ReviewCenterSource,
   ReviewDecisionResult,

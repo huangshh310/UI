@@ -9,12 +9,24 @@ export type ConversationEmptyStateSize = "sm" | "md" | "lg";
 export type ConversationEmptyStateAlign = "center" | "left";
 export type ConversationScrollButtonVariant = "pill" | "icon";
 
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface ConversationLabels {
+  /** ConversationEmptyState 未传 title 时的欢迎标题 */
+  emptyTitle: string;
+  /** 回到底部按钮的文字与无障碍名称 */
+  scrollToBottom: string;
+  /** 存在未读时回到底部按钮的无障碍名称 */
+  scrollToBottomUnread: (label: string, count: number) => string;
+}
+
 export interface ConversationContextValue {
   isAtBottom: boolean;
   isAtTop: boolean;
   isScrollable: boolean;
   unreadCount: number;
   scrollToBottom: (behavior?: ScrollBehavior) => void;
+  /** 已合并默认值的文案 */
+  labels: ConversationLabels;
 }
 
 export interface ConversationProps extends ComponentProps<"div"> {
@@ -32,6 +44,8 @@ export interface ConversationProps extends ComponentProps<"div"> {
   header?: ReactNode;
   /** 固定在滚动视口底部的尾部插槽（如对话输入栏或快捷追问条） */
   footer?: ReactNode;
+  /** 覆盖组件内部文案，经上下文传给空状态与回到底部按钮 */
+  labels?: Partial<ConversationLabels>;
   /** 贴底状态变化回调 */
   onAtBottomChange?: (atBottom: boolean) => void;
 }
@@ -46,7 +60,7 @@ export interface ConversationEmptyStateProps extends Omit<ComponentProps<"div">,
   icon?: ReactNode;
   /** 可选顶部细小眉标（如当前模型或工作区分支） */
   badge?: ReactNode;
-  /** 欢迎主标题 */
+  /** 欢迎主标题，默认取 labels.emptyTitle */
   title?: ReactNode;
   /** 可选辅助引导说明 */
   description?: ReactNode;
@@ -59,8 +73,8 @@ export interface ConversationEmptyStateProps extends Omit<ComponentProps<"div">,
 export interface ConversationScrollButtonProps extends ComponentProps<"button"> {
   /** 按钮外观：pill 胶囊文案按钮、icon 极简圆形悬浮按钮，默认 pill */
   variant?: ConversationScrollButtonVariant;
-  /** 按钮文案，默认「回到底部」 */
-  label?: string;
+  /** 覆盖按钮文案；未传的键取所在 Conversation 的 labels */
+  labels?: Partial<Pick<ConversationLabels, "scrollToBottom" | "scrollToBottomUnread">>;
   /** 强制展示开关（用于受控预览），未传时仅在离开底部后显示 */
   forceVisible?: boolean;
 }

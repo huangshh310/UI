@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type TabsVariant = "pill" | "line" | "underline" | "card" | "enclosed";
 
@@ -34,4 +34,6 @@ export interface TabsProps {
   panelClassName?: string;
   /** 自定义容器类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }

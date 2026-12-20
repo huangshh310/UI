@@ -3,4 +3,6 @@
  */
 import { PricingToggle } from "@matt-ui/ui/catalog";
 
-export const PricingToggleBasic = () => <PricingToggle fit />;
+const PricingToggleBasic = () => <PricingToggle fit />;
+
+export default PricingToggleBasic;

@@ -1,4 +1,5 @@
 import { cva } from "class-variance-authority";
+import type { AlertLabels } from "./alert.types.js";
 
 export const alertVariants = cva(
   "relative flex items-start gap-3 border border-solid px-4 py-3.5 text-sm transition-colors duration-(--ui-duration-fast)",
@@ -115,3 +116,7 @@ export const alertVariants = cva(
     },
   },
 );
+
+export const DEFAULT_ALERT_LABELS: AlertLabels = {
+  dismiss: "关闭提示",
+};

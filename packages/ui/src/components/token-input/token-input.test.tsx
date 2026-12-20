@@ -68,7 +68,7 @@ describe("TokenInput", () => {
 
     const { container } = render(
       <TokenInput
-        ariaLabel="结构化提示词"
+        aria-label="结构化提示词"
         defaultValue={INITIAL_DRAFT}
         onValueChange={onValueChange}
       />,
@@ -89,7 +89,7 @@ describe("TokenInput", () => {
 
     render(
       <TokenInput
-        ariaLabel="任务指令"
+        aria-label="任务指令"
         triggers={FILE_TRIGGERS}
         submitShortcut="enter"
         onSubmit={onSubmit}
@@ -112,7 +112,7 @@ describe("TokenInput", () => {
 
     render(
       <TokenInput
-        ariaLabel="快捷提交框"
+        aria-label="快捷提交框"
         defaultValue={INITIAL_DRAFT}
         submitShortcut="enter"
         onSubmit={onSubmit}
@@ -127,5 +127,59 @@ describe("TokenInput", () => {
     const [segments, text] = onSubmit.mock.calls[0]!;
     expect(segments).toHaveLength(3);
     expect(text).toContain("src/routes.ts");
+  });
+
+  it("受控 value 由外部决定，onValueChange 回传新片段", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(val: TokenInputSegment[], text: string) => void>();
+    const { container, rerender } = render(
+      <TokenInput aria-label="受控输入" value={INITIAL_DRAFT} onValueChange={onValueChange} />,
+    );
+
+    await user.click(container.querySelector('[data-slot="token-input-token-remove"]')!);
+    expect(onValueChange).toHaveBeenCalled();
+    const [next] = onValueChange.mock.calls.at(-1)!;
+    expect(next.some((seg) => typeof seg !== "string")).toBe(false);
+
+    rerender(<TokenInput aria-label="受控输入" value={next} onValueChange={onValueChange} />);
+    expect(screen.queryByText("routes.ts")).toBeNull();
+  });
+
+  it("labels 覆盖默认无障碍名称、占位与删除按钮名称", () => {
+    const { container } = render(
+      <TokenInput
+        defaultValue={INITIAL_DRAFT}
+        labels={{
+          editor: "Prompt editor",
+          placeholder: "Type a prompt",
+          removeToken: (label) => `Remove ${label}`,
+        }}
+      />,
+    );
+
+    const editor = screen.getByRole("textbox", { name: "Prompt editor" });
+    expect(editor.getAttribute("aria-placeholder") ?? editor.getAttribute("placeholder")).toBe(
+      "Type a prompt",
+    );
+    expect(
+      container.querySelector('[data-slot="token-input-token-remove"]')?.getAttribute("aria-label"),
+    ).toBe("Remove routes.ts");
+  });
+
+  it("必填与错误提示：aria-required、aria-invalid 与 role=alert", () => {
+    render(<TokenInput label="任务描述" required error="请填写任务描述" />);
+
+    const editor = screen.getByRole("textbox", { name: "任务描述" });
+    expect(editor.getAttribute("aria-required")).toBe("true");
+    expect(editor.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toBe("请填写任务描述");
+  });
+
+  it("禁用或只读时不渲染胶囊删除按钮", () => {
+    const { container } = render(
+      <TokenInput aria-label="只读" readOnly defaultValue={INITIAL_DRAFT} />,
+    );
+    expect(screen.getByText("routes.ts")).toBeTruthy();
+    expect(container.querySelector('[data-slot="token-input-token-remove"]')).toBeNull();
   });
 });

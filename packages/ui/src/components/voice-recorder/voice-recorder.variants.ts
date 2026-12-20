@@ -7,7 +7,16 @@
  * rAF 绘制循环只负责把这些参数直写进 DOM style。
  */
 import { cva } from "class-variance-authority";
-import type { VoiceRecorderState } from "./voice-recorder.types.js";
+import type { VoiceRecorderLabels, VoiceRecorderState } from "./voice-recorder.types.js";
+
+/** VoiceRecorder 默认文案 */
+export const DEFAULT_VOICE_RECORDER_LABELS: VoiceRecorderLabels = {
+  idle: "待录音",
+  recording: (duration) => `正在录音 ${duration}`,
+  error: "录音失败，请重试",
+  cancel: "取消录音",
+  confirm: "确认录音",
+};
 
 /** 静默基线：无电平输入时竖条的 scaleY 高度 */
 export const VOICE_BAR_REST_SCALE = 0.14;
@@ -27,7 +36,7 @@ export const levelToOpacity = (level: number): number =>
 
 /** 根容器：composer 内嵌的胶囊条 */
 export const voiceRecorderRootVariants = cva(
-  "flex h-9 w-full min-w-0 items-center gap-2 rounded-full px-2 font-sans ring-1 ring-border ring-inset",
+  "flex h-9 w-full min-w-0 items-center gap-2 rounded-full px-2 font-sans ring-1 ring-border ring-inset data-disabled:opacity-50",
   {
     variants: {
       state: {

@@ -5,7 +5,7 @@
  */
 import { AiVoiceOrb } from "@matt-ui/ui/catalog";
 
-export function AiVoiceOrbCompactFitDemo() {
+export default function AiVoiceOrbCompactFitDemo() {
   return (
     <div className="grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col items-center rounded-2xl border border-solid border-border/80 bg-card p-3 shadow-xs dark:border-white/10">

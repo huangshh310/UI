@@ -186,4 +186,29 @@ describe("DiffStatPreview", () => {
     });
     expect(preview).toBeTruthy();
   });
+
+  it("文案与数字格式可经 labels 与 formatValue 覆盖", () => {
+    render(
+      <DiffStatPreview
+        added={1200}
+        removed={3}
+        hunks={HUNKS}
+        open
+        maxLines={2}
+        formatValue={(value) => `${value}L`}
+        labels={{
+          summary: (added, removed) => `${added} added, ${removed} removed`,
+          more: (hidden) => `${hidden} more lines`,
+        }}
+      />,
+    );
+    expect(screen.getAllByText("1200 added, 3 removed").length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-slot="diff-stat-added"]')?.textContent).toBe("+1200L");
+    expect(screen.getByTestId("diff-preview-more").textContent).toBe("3 more lines");
+  });
+
+  it("空态提示可经 labels.empty 覆盖", () => {
+    render(<DiffPreviewCard hunks={[]} labels={{ empty: "No changes" }} />);
+    expect(screen.getByTestId("diff-preview-empty").textContent).toBe("No changes");
+  });
 });

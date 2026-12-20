@@ -3,4 +3,6 @@
  */
 import { TermsScrollConsent } from "@matt-ui/ui/catalog";
 
-export const TermsScrollConsentBasic = () => <TermsScrollConsent fit />;
+const TermsScrollConsentBasic = () => <TermsScrollConsent fit />;
+
+export default TermsScrollConsentBasic;

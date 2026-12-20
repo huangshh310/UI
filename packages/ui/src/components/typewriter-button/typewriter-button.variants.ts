@@ -2,6 +2,12 @@
  * TypewriterButton 的样式定义：视觉变体、尺寸、圆角与光标样式。
  */
 import { cva } from "class-variance-authority";
+import type { TypewriterButtonLabels } from "./typewriter-button.types.js";
+
+/** 默认文案 */
+export const DEFAULT_TYPEWRITER_BUTTON_LABELS: TypewriterButtonLabels = {
+  loading: "加载中",
+};
 
 const BASE_CLASSES = [
   "m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-2 border border-solid",
@@ -9,6 +15,7 @@ const BASE_CLASSES = [
   "transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-fast) ease-out active:scale-[0.98] motion-reduce:active:scale-100",
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
   "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45",
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
 ].join(" ");
 
 export const typewriterButtonVariants = cva(BASE_CLASSES, {

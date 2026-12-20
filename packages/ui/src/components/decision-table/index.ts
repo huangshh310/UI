@@ -13,6 +13,9 @@ export type {
   DecisionOutputValue,
   DecisionRequest,
   DecisionRule,
+  DecisionTableBaseProps,
+  DecisionTableData,
+  DecisionTableLabels,
   DecisionTableProps,
   DecisionValue,
 } from "./decision-table.types.js";

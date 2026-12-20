@@ -10,8 +10,6 @@ export const agentInboxVariants = cva(
 );
 
 export interface AgentInboxStatusMeta {
-  /** 列名（中文） */
-  label: string;
   /** 状态圆点 */
   dot: string;
   /** 状态徽章 */
@@ -22,19 +20,16 @@ export interface AgentInboxStatusMeta {
 
 export const AGENT_INBOX_STATUS_META: Record<AgentInboxStatus, AgentInboxStatusMeta> = {
   "needs-you": {
-    label: "需要你",
     dot: "bg-violet-500",
     chip: "bg-violet-500/12 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
     sparkle: "text-violet-500",
   },
   running: {
-    label: "运行中",
     dot: "bg-sky-500",
     chip: "bg-sky-500/12 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
     sparkle: "text-sky-500",
   },
   done: {
-    label: "已完成",
     dot: "bg-emerald-500",
     chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
     sparkle: "text-emerald-500",

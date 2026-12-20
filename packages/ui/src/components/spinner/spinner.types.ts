@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export type SpinnerSize = "xs" | "sm" | "md" | "lg";
 export type SpinnerVariant = "ring" | "dots" | "bars";
 
@@ -12,4 +14,6 @@ export interface SpinnerProps {
   showLabel?: boolean;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }

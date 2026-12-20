@@ -15,10 +15,33 @@ const initials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-export const Avatar = ({ name, src, alt, fallback, size = "md", className }: AvatarProps) => (
-  <BaseAvatar.Root data-slot="avatar" className={cn(avatarVariants({ size }), className)}>
-    {src && <BaseAvatar.Image src={src} alt={alt ?? name} className="size-full object-cover" />}
-    <BaseAvatar.Fallback className="inline-flex size-full items-center justify-center">
+export const Avatar = ({
+  name,
+  src,
+  alt,
+  fallback,
+  size = "md",
+  className,
+  ...props
+}: AvatarProps) => (
+  <BaseAvatar.Root
+    data-slot="avatar"
+    data-size={size}
+    className={cn(avatarVariants({ size }), className)}
+    {...props}
+  >
+    {src && (
+      <BaseAvatar.Image
+        data-slot="avatar-image"
+        src={src}
+        alt={alt ?? name}
+        className="size-full object-cover"
+      />
+    )}
+    <BaseAvatar.Fallback
+      data-slot="avatar-fallback"
+      className="inline-flex size-full items-center justify-center"
+    >
       {fallback ?? initials(name)}
     </BaseAvatar.Fallback>
   </BaseAvatar.Root>

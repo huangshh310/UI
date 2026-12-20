@@ -1,65 +1,45 @@
 "use client";
 
-import { cn } from "@matt-ui/utils";
-import { useEffect, useId, useState } from "react";
-import { useReducedMotion } from "motion/react";
 import {
-  buildLatencySegments,
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "@matt-ui/ui/data-state";
+import { cn } from "@matt-ui/utils";
+import { useReducedMotion } from "motion/react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { TranscriptList, VoiceLatencyPanel, VoiceWaveformTrack } from "./voice-session.latency.js";
+import {
   computeMedianMs,
-  VoiceLatencyPanel,
-  VoiceWaveformTrack,
-} from "./voice-session.latency.js";
+  DEFAULT_VOICE_SESSION_LABELS,
+  FLAT_LEVELS,
+  formatVoiceDuration,
+  formatVoiceLatency,
+  resolveLatestLatency,
+  type VoiceView,
+} from "./voice-session.model.js";
 import { AgentPixelGlyph, VoiceSessionFooter, VoiceSessionHeader } from "./voice-session.parts.js";
 import type {
-  VoiceLatencyBreakdown,
-  VoiceLevelSample,
+  VoiceLatencyStage,
+  VoiceSessionBaseProps,
+  VoiceSessionData,
   VoiceSessionProps,
-  VoiceTurn,
 } from "./voice-session.types.js";
 import { voiceSessionVariants } from "./voice-session.variants.js";
 
-const DEFAULT_LEVELS: readonly VoiceLevelSample[] = Array.from({ length: 42 }, (_, idx) => {
-  const personActive = idx >= 22 && idx <= 38;
-  const agentActive = idx >= 3 && idx <= 20;
-  return {
-    person: personActive ? 0.22 + ((idx * 19) % 72) / 100 : 0.04,
-    agent: agentActive ? 0.25 + ((idx * 23) % 70) / 100 : 0.04,
-  };
-});
+const OWN_KEYS = new Set(
+  "data adapter status error onRetry loadingState emptyState errorState title subtitle budgetMs paused defaultPaused onPauseChange onBargeIn settings onSettingChange settingsOpen defaultSettingsOpen onSettingsOpenChange showTranscript surface formatLatency formatDuration labels className".split(
+    " ",
+  ),
+);
 
-function TranscriptList({
-  turns,
-  personName,
-  agentName,
-  agentColor,
-}: {
-  turns: readonly VoiceTurn[];
-  personName: string;
-  agentName: string;
-  agentColor?: string;
-}) {
-  return (
-    <ul aria-label="语音字幕记录" className="m-0 flex list-none flex-col gap-2 p-0 text-xs">
-      {turns.slice(-3).map((turn) => (
-        <li className="flex items-start gap-3 leading-relaxed" key={turn.id}>
-          <span className="mt-0.5 flex w-16 shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-            {turn.speaker === "agent" ? (
-              <AgentPixelGlyph color={agentColor} compact />
-            ) : (
-              <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-foreground/75" />
-            )}
-            <span className="truncate">{turn.speaker === "agent" ? agentName : personName}</span>
-          </span>
-          <span className="min-w-0 flex-1 text-foreground">{turn.text}</span>
-          {turn.interrupted ? (
-            <span className="shrink-0 rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning">
-              已打断
-            </span>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  );
+function stripVoiceProps<TSource>(props: VoiceSessionProps<TSource>) {
+  const rest: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(props)) {
+    if (!OWN_KEYS.has(key)) rest[key] = val;
+  }
+  return rest;
 }
 
 function useEscapeClose(active: boolean, onClose: () => void) {
@@ -73,79 +53,51 @@ function useEscapeClose(active: boolean, onClose: () => void) {
   }, [active, onClose]);
 }
 
-function stripVoiceProps(props: VoiceSessionProps) {
-  const {
-    agent: _a,
-    title: _t,
-    subtitle: _st,
-    personName: _pn,
-    status: _s,
-    turns: _tr,
-    levels: _lv,
-    budgetMs: _bm,
-    paused: _p,
-    defaultPaused: _dp,
-    onPauseChange: _op,
-    onBargeIn: _ob,
-    settings: _se,
-    showTranscript: _sh,
-    durationLabel: _dl,
-    surface: _sf,
-    className: _cn,
-    ...rest
-  } = props;
-  return rest;
-}
-
-function resolveLatestLatency(turns: readonly VoiceTurn[]) {
-  let latest: VoiceTurn | undefined;
-  for (let i = turns.length - 1; i >= 0; i -= 1) {
-    if (turns[i]?.speaker === "agent") {
-      latest = turns[i];
-      break;
-    }
-  }
-  const segments = buildLatencySegments(latest?.latency);
-  const totalMs = latest?.responseMs ?? segments.reduce((sum, item) => sum + item.ms, 0);
-  return { segments, totalMs };
+interface VoiceBodyProps {
+  data: VoiceSessionData;
+  budgetMs: number;
+  showTranscript: boolean;
+  paused: boolean;
+  reducedMotion: boolean;
+  selectedLatency: VoiceLatencyStage | null;
+  onSelectLatency: (key: VoiceLatencyStage | null) => void;
+  view: VoiceView;
 }
 
 function VoiceBody({
-  props,
+  data,
+  budgetMs,
+  showTranscript,
   paused,
   reducedMotion,
   selectedLatency,
   onSelectLatency,
-}: {
-  props: VoiceSessionProps;
-  paused: boolean;
-  reducedMotion: boolean;
-  selectedLatency: keyof VoiceLatencyBreakdown | null;
-  onSelectLatency: (key: keyof VoiceLatencyBreakdown | null) => void;
-}) {
-  const budgetMs = props.budgetMs ?? 800;
-  const personName = props.personName ?? "你";
-  const { segments, totalMs } = resolveLatestLatency(props.turns);
-  const showTranscript = (props.showTranscript ?? true) && props.turns.length > 0;
+  view,
+}: VoiceBodyProps) {
+  const { segments, totalMs } = useMemo(
+    () => resolveLatestLatency(data.turns, view.labels),
+    [data.turns, view.labels],
+  );
   return (
-    <div className="flex flex-col gap-3 px-4 py-2.5">
-      {showTranscript ? (
+    <div data-slot="voice-session-body" className="flex flex-col gap-3 px-4 py-2.5">
+      {showTranscript && data.turns.length > 0 ? (
         <TranscriptList
-          agentColor={props.agent.color}
-          agentName={props.agent.name}
-          personName={personName}
-          turns={props.turns}
+          agentMarker={<AgentPixelGlyph color={data.agent.color} compact />}
+          agentName={data.agent.name}
+          turns={data.turns}
+          view={view}
         />
       ) : null}
       <VoiceWaveformTrack
-        agentMarker={<AgentPixelGlyph color={props.agent.color} compact />}
-        agentName={props.agent.name}
-        levels={props.levels ?? DEFAULT_LEVELS}
+        agentMarker={<AgentPixelGlyph color={data.agent.color} compact />}
+        agentName={data.agent.name}
+        levels={data.levels ?? FLAT_LEVELS}
         overBudget={totalMs > budgetMs}
         paused={paused}
-        personName={personName}
+        personName={view.labels.person}
         reducedMotion={reducedMotion}
         responseMs={totalMs > 0 ? totalMs : undefined}
+        view={view}
       />
       {segments.length > 0 ? (
         <VoiceLatencyPanel
@@ -154,23 +106,33 @@ function VoiceBody({
           selectedKey={selectedLatency}
           segments={segments}
           totalMs={totalMs}
+          view={view}
         />
       ) : null}
     </div>
   );
 }
 
-function useVoiceSessionState(props: VoiceSessionProps) {
+function useVoiceSessionState(props: VoiceSessionBaseProps) {
   const [internalPaused, setInternalPaused] = useState(props.defaultPaused ?? false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [selectedLatency, setSelectedLatency] = useState<keyof VoiceLatencyBreakdown | null>(null);
+  const [internalSettingsOpen, setInternalSettingsOpen] = useState(
+    props.defaultSettingsOpen ?? false,
+  );
+  const [selectedLatency, setSelectedLatency] = useState<VoiceLatencyStage | null>(null);
   const paused = props.paused ?? internalPaused;
-  useEscapeClose(settingsOpen, () => setSettingsOpen(false));
-  const togglePause = () => {
-    const next = !paused;
-    if (props.paused === undefined) setInternalPaused(next);
-    props.onPauseChange?.(next);
+  const settingsOpen = props.settingsOpen ?? internalSettingsOpen;
+  const setSettingsOpen = (next: boolean) => {
+    if (props.settingsOpen === undefined) setInternalSettingsOpen(next);
+    props.onSettingsOpenChange?.(next);
   };
+  useEscapeClose(settingsOpen, () => setSettingsOpen(false));
+  const togglePause = props.onPauseChange
+    ? () => {
+        const next = !paused;
+        if (props.paused === undefined) setInternalPaused(next);
+        props.onPauseChange?.(next);
+      }
+    : undefined;
   return {
     paused,
     settingsOpen,
@@ -181,73 +143,143 @@ function useVoiceSessionState(props: VoiceSessionProps) {
   };
 }
 
-function VoiceSessionInner({
-  props,
-  state,
-  settingsId,
-  reducedMotion,
-}: {
-  props: VoiceSessionProps;
+function useVoiceView(
+  props: Pick<VoiceSessionBaseProps, "labels" | "formatLatency" | "formatDuration">,
+): VoiceView {
+  const labels = useMemo(
+    () => ({ ...DEFAULT_VOICE_SESSION_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  return {
+    labels,
+    formatLatency: props.formatLatency ?? formatVoiceLatency,
+    formatDuration: props.formatDuration ?? formatVoiceDuration,
+  };
+}
+
+interface InnerProps {
+  props: VoiceSessionBaseProps;
+  data?: VoiceSessionData;
+  status: DataStatus;
   state: ReturnType<typeof useVoiceSessionState>;
+  view: VoiceView;
   settingsId: string;
   reducedMotion: boolean;
-}) {
-  const canBargeIn = !state.paused && (props.status === "speaking" || props.status === "thinking");
+}
+
+function VoiceSessionDataRegion({
+  props,
+  settled,
+  status,
+  state,
+  view,
+  reducedMotion,
+}: Omit<InnerProps, "data" | "settingsId"> & { settled?: VoiceSessionData }) {
+  return (
+    <DataState
+      className="px-4 py-4"
+      emptyState={props.emptyState}
+      error={props.error}
+      errorState={props.errorState}
+      labels={view.labels}
+      loadingState={props.loadingState}
+      onRetry={props.onRetry}
+      skeletonRows={4}
+      status={status}
+    >
+      {settled ? (
+        <VoiceBody
+          budgetMs={props.budgetMs ?? 800}
+          data={settled}
+          onSelectLatency={state.setSelectedLatency}
+          paused={state.paused}
+          reducedMotion={reducedMotion}
+          selectedLatency={state.selectedLatency}
+          showTranscript={props.showTranscript ?? true}
+          view={view}
+        />
+      ) : null}
+    </DataState>
+  );
+}
+
+const canBargeInSession = (paused: boolean, settled?: VoiceSessionData): boolean =>
+  !paused && (settled?.state === "speaking" || settled?.state === "thinking");
+
+function VoiceSessionInner(ctx: InnerProps) {
+  const { props, data, status, state, view, settingsId, reducedMotion } = ctx;
+  const settled = status === "success" ? data : undefined;
+  const p50Ms = useMemo(() => (settled ? computeMedianMs(settled.turns) : null), [settled]);
+
   return (
     <>
       <VoiceSessionHeader
-        agentColor={props.agent.color}
-        agentName={props.agent.name}
+        agentColor={settled?.agent.color}
+        agentName={settled?.agent.name}
         onCloseSettings={() => state.setSettingsOpen(false)}
-        onToggleSettings={() => state.setSettingsOpen((prev) => !prev)}
+        onSettingChange={props.onSettingChange}
+        onToggleSettings={() => state.setSettingsOpen(!state.settingsOpen)}
         paused={state.paused}
+        sessionState={settled?.state}
         settings={props.settings}
         settingsId={settingsId}
         settingsOpen={state.settingsOpen}
-        status={props.status}
         subtitle={props.subtitle}
         title={props.title}
-        turnCount={props.turns.length}
+        turnCount={settled?.turns.length}
+        view={view}
       />
-      <VoiceBody
-        onSelectLatency={state.setSelectedLatency}
-        paused={state.paused}
+      <VoiceSessionDataRegion
         props={props}
         reducedMotion={reducedMotion}
-        selectedLatency={state.selectedLatency}
+        settled={settled}
+        state={state}
+        status={status}
+        view={view}
       />
-      <VoiceSessionFooter
-        canBargeIn={canBargeIn}
-        durationLabel={props.durationLabel}
-        onBargeIn={props.onBargeIn}
-        onTogglePause={state.togglePause}
-        p50Ms={computeMedianMs(props.turns)}
-        paused={state.paused}
-        turnCount={props.turns.length}
-      />
+      {settled && (
+        <VoiceSessionFooter
+          canBargeIn={canBargeInSession(state.paused, settled)}
+          durationMs={settled.durationMs}
+          onBargeIn={props.onBargeIn}
+          onTogglePause={state.togglePause}
+          p50Ms={p50Ms}
+          paused={state.paused}
+          turnCount={settled.turns.length}
+          view={view}
+        />
+      )}
     </>
   );
 }
 
-export function VoiceSession(props: VoiceSessionProps) {
+export function VoiceSession<TSource = VoiceSessionData>(props: VoiceSessionProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, data === undefined);
   const reducedMotion = Boolean(useReducedMotion());
   const settingsId = useId();
   const state = useVoiceSessionState(props);
+  const view = useVoiceView(props);
   const surface = props.surface ?? "clean";
   const inner = (
     <VoiceSessionInner
+      data={data}
       props={props}
       reducedMotion={reducedMotion}
       settingsId={settingsId}
       state={state}
+      status={status}
+      view={view}
     />
   );
 
   return (
     <div
       {...stripVoiceProps(props)}
+      aria-busy={status === "loading" || undefined}
       className={cn(voiceSessionVariants({ surface }), props.className)}
       data-slot="voice-session"
+      data-status={status}
       data-surface={surface}
     >
       {surface === "classic" ? (

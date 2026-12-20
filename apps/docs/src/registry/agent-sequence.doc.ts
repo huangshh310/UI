@@ -1,5 +1,3 @@
-import { AgentSequenceBasic } from "@/demos/agent-sequence/basic";
-import { AgentSequenceApproval } from "@/demos/agent-sequence/approval";
 import type { ComponentDoc } from "./registry.types";
 
 export const AGENT_SEQUENCE_DOC: ComponentDoc = {
@@ -9,23 +7,42 @@ export const AGENT_SEQUENCE_DOC: ComponentDoc = {
   registryName: "agent-sequence",
   createdAt: "2026-12-13",
   description:
-    "按发生顺序展示用户、智能体与工具之间的消息。实线表示调用，虚线表示回复，生命线上的活动条表示处理区间。",
-  dependencies: ["lucide-react", "clsx", "tailwind-merge"],
-  usage: `import { AgentSequence, type SeqMessage, type SeqParticipant } from "@/components/ui/agent-sequence";
+    "按发生顺序展示用户、智能体与工具之间的消息。数据由使用者提供并可经 adapter 转换，支持加载 / 空 / 错误状态、活动条、耗时统计与详情抽屉。",
+  usage: `import {
+  AgentSequence,
+  type AgentSequenceData,
+  type SeqMessage,
+  type SeqParticipant,
+} from "@/components/ui/agent-sequence";
 
-const participants: SeqParticipant[] = [
-  { id: "you", name: "你", kind: "person" },
-  { id: "lead", name: "协调员", model: "Claude Opus" },
-  { id: "search", name: "代码搜索", kind: "tool" },
-];
-const messages: SeqMessage[] = [
-  { id: "task", from: "you", to: "lead", label: "排查崩溃", at: 0 },
-  { id: "call", from: "lead", to: "search", label: "搜索调用点", at: 1200 },
-  { id: "result", from: "search", to: "lead", label: "找到 3 处", at: 2500, kind: "reply", replyTo: "call" },
-];
+interface TraceResponse {
+  actors: SeqParticipant[];
+  events: SeqMessage[];
+}
 
-export function Demo() {
-  return <AgentSequence title="定位异常" participants={participants} messages={messages} />;
+const toSequenceData = (res: TraceResponse): AgentSequenceData => ({
+  participants: res.actors,
+  messages: res.events,
+});
+
+export function Demo({ response, isLoading, error, refetch, onSelect }: {
+  response?: TraceResponse;
+  isLoading: boolean;
+  error?: string;
+  refetch: () => void;
+  onSelect: (message: SeqMessage | null) => void;
+}) {
+  return (
+    <AgentSequence
+      title="定位异常"
+      data={response}
+      adapter={toSequenceData}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={refetch}
+      onSelect={onSelect}
+    />
+  );
 }`,
   specimens: [
     {
@@ -34,90 +51,155 @@ export function Demo() {
       description:
         "回放查找结账异常的 15 条消息。点击参与者查看工作统计，点击消息查看参数、关联回复和耗时。",
       file: "agent-sequence/basic.tsx",
-      Demo: AgentSequenceBasic,
     },
     {
       slug: "approval",
       name: "等待人工确认",
       description: "审批前由审查助手记录检查结果。确认后追加两条回复，时间栏自动显示小时。",
       file: "agent-sequence/approval.tsx",
-      Demo: AgentSequenceApproval,
+      directory: false,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description: "status 驱动时序图区域的加载骨架、空态与带重试的错误态；标题栏保持可见。",
+      file: "agent-sequence/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入自有追踪接口",
+      description: "data 传入原始 span 追踪响应，adapter 转换为 AgentSequenceData 并自定义文案。",
+      file: "agent-sequence/adapter.tsx",
       directory: false,
     },
   ],
   api: [
     {
-      name: "participants",
-      type: "readonly SeqParticipant[]",
-      defaultValue: "必填",
+      name: "data",
+      type: "AgentSequenceData | TSource",
+      defaultValue: "—",
       description:
-        "按列排列，每项需要唯一 id 和名称 name。kind 可选 person、agent、tool，默认为 agent。",
+        "时序图数据，包含参与者列表 participants 与消息列表 messages；缺省或无参与者时进入空态。",
     },
     {
-      name: "logo / color",
-      type: "ReactNode / string",
-      defaultValue: "自动分配",
-      description: "参与者的图标和颜色。用户和智能体默认使用像素标记，工具可传入自己的图标。",
+      name: "adapter",
+      type: "(source: TSource) => AgentSequenceData",
+      defaultValue: "—",
+      description: "将自有追踪接口响应转换为 AgentSequenceData；提供时 data 可为任意结构。",
     },
     {
-      name: "model / description",
-      type: "string / string",
-      defaultValue: "无",
-      description: "在参与者详情中展示的模型名称和职责。",
+      name: "status",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时存在参与者为 success，缺省或为空为 empty。",
     },
     {
-      name: "messages",
-      type: "readonly SeqMessage[]",
-      defaultValue: "必填",
-      description:
-        "按顺序传入 id、from、to、label。发送方和接收方相同时绘制回环，找不到参与者时忽略该条。",
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误态展示的错误信息。",
     },
     {
-      name: "kind / replyTo",
-      type: '"call" | "reply" / string',
-      defaultValue: "call",
-      description: "回复引用原调用的 ID，用于配对高亮、结束活动条和计算耗时。",
+      name: "onRetry",
+      type: "() => void",
+      defaultValue: "—",
+      description: "提供时错误态渲染重试按钮。",
     },
     {
-      name: "status / detail",
-      type: '"failed" | "waiting" / string',
-      defaultValue: "无",
-      description: "标记失败或等待人工确认。详情支持多行文本。",
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
     },
     {
-      name: "frame",
-      type: "string",
-      defaultValue: "无",
-      description: "连续且同名的消息组成一个分组，例如 par、retry。",
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态卡片",
+      description: "替换默认空态。",
     },
     {
-      name: "at / formatTime",
-      type: "number / (ms: number) => string",
-      defaultValue: "分:秒",
-      description: "从运行开始起的毫秒数。超过一小时自动显示小时，可自定义时间格式。",
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
     },
     {
-      name: "title / times",
-      type: "string / boolean",
-      defaultValue: "无标题 / 自动",
-      description: "传入标题可显示统计栏。消息含时间或列表为空时预留时间栏，false 隐藏。",
+      name: "labels",
+      type: "Partial<AgentSequenceLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖标题统计、状态标签、详情统计字段、耗时与数据状态文案。",
+    },
+    {
+      name: "title",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "顶部标题；传入时渲染标题与统计栏，非成功态保持可见。",
     },
     {
       name: "running",
       type: "boolean",
       defaultValue: "true",
-      description: "运行期间，尚未收到回复的参与者和活动条显示动效。结束后停止。",
+      description: "运行期间，尚未收到回复的参与者和活动条显示动效；结束后停止。",
+    },
+    {
+      name: "times",
+      type: "boolean",
+      defaultValue: "自动",
+      description: "是否显示左侧时间栏；省略时依据消息时间戳自动决定。",
+    },
+    {
+      name: "selectedId",
+      type: "string | null",
+      defaultValue: "—",
+      description: "受控的当前打开详情的参与者或消息 id；null 表示关闭。",
+    },
+    {
+      name: "defaultSelectedId",
+      type: "string | null",
+      defaultValue: "null",
+      description: "非受控的初始选中项 id。",
+    },
+    {
+      name: "onSelectedIdChange",
+      type: "(id: string | null) => void",
+      defaultValue: "—",
+      description: "选中项 id 变化时触发。",
     },
     {
       name: "onSelect",
       type: "(message: SeqMessage | null) => void",
-      defaultValue: "无",
-      description: "打开消息详情时返回该消息，关闭时返回 null。",
+      defaultValue: "—",
+      description: "打开消息详情时返回该消息，关闭或切换到参与者时返回 null。",
+    },
+    {
+      name: "formatTime",
+      type: "(ms: number) => string",
+      defaultValue: "分:秒",
+      description: "覆盖左侧时间栏与发送时间格式化。",
+    },
+    {
+      name: "formatDuration",
+      type: "(ms: number) => string",
+      defaultValue: "毫秒 / 分秒",
+      description: "覆盖详情弹窗中的忙碌时间与回复耗时格式化。",
+    },
+    {
+      name: "palette",
+      type: "readonly string[]",
+      defaultValue: "内置色板",
+      description: "覆盖智能体未指定 color 时的生命线默认配色。",
+    },
+    {
+      name: "className",
+      type: "string",
+      defaultValue: "—",
+      description: "根容器附加样式。",
     },
   ],
   accessibility: [
     "Tab 依次访问参与者，再进入消息列表。上下方向键移动，Home 和 End 跳到首尾。",
     "Enter 或空格切换详情，Tab 可访问关闭按钮，Escape 关闭并归还焦点。",
-    "新消息通过实时区域播报，失败附带叉号和文字。开启减少动态效果后，回放默认展示完整记录。",
+    "新消息通过实时区域播报，失败附带叉号和文字；加载态标记 aria-busy，错误态以 role=alert 播报。",
   ],
 };

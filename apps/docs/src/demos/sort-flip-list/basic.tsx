@@ -3,4 +3,6 @@
  */
 import { SortFlipList } from "@matt-ui/ui/catalog";
 
-export const SortFlipListBasic = () => <SortFlipList fit />;
+const SortFlipListBasic = () => <SortFlipList fit />;
+
+export default SortFlipListBasic;

@@ -3,4 +3,6 @@
  */
 import { StarfieldWarp } from "@matt-ui/ui/catalog";
 
-export const StarfieldWarpBasic = () => <StarfieldWarp fit />;
+const StarfieldWarpBasic = () => <StarfieldWarp fit />;
+
+export default StarfieldWarpBasic;

@@ -23,7 +23,15 @@ import {
 import { cn } from "@/lib/utils";
 import { ContextMenu as BaseContextMenu } from "@base-ui/react/context-menu";
 import { Check, ChevronRight } from "lucide-react";
-import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useState } from "react";
+import {
+  Fragment,
+  type ComponentProps,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useMemo,
+  useState,
+} from "react";
 
 export const CONTEXT_MENU_POSITIONER_CLASS = "z-(--ui-z-popover)";
 export const CONTEXT_MENU_SHORTCUT_CLASS = "font-mono text-[11px] text-muted-foreground";
@@ -108,7 +116,15 @@ export type ContextMenuItemNode =
 
 export type ContextMenuItemsResolver = (target: HTMLElement | null) => ContextMenuItemNode[];
 
-export interface ContextMenuProps {
+/** ContextMenu 内部生成的全部文案 */
+export interface ContextMenuLabels {
+  /** 菜单弹层的默认无障碍名称 */
+  menuAriaLabel: string;
+  /** 菜单项为空时的默认提示文案 */
+  empty: string;
+}
+
+export interface ContextMenuProps extends Omit<ComponentProps<"div">, "children" | "title"> {
   children: ReactNode;
   /** 静态菜单项树，或根据右键命中元素动态返回菜单项树的函数 */
   items: ContextMenuItemNode[] | ContextMenuItemsResolver;
@@ -118,13 +134,14 @@ export interface ContextMenuProps {
   title?: ReactNode | ((target: HTMLElement | null) => ReactNode);
   /** 菜单顶部自定义头部区域 */
   header?: ReactNode;
-  /** 菜单项为空时的占位内容 */
+  /** 菜单项为空时的自定义占位内容，省略时使用 labels.empty */
   empty?: ReactNode;
+  /** 覆盖组件内部默认文案 */
+  labels?: Partial<ContextMenuLabels>;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   disabled?: boolean;
-  className?: string;
 }
 const isContextTrailingSurface = (surface: MenuSurface): boolean =>
   surface === "clean" || surface === "classic";
@@ -172,9 +189,13 @@ const LegacyCheckedActionNode = ({
 }) => (
   <Fragment>
     {item.dividerBefore && (
-      <BaseContextMenu.Separator className={menuSeparatorVariants({ surface })} />
+      <BaseContextMenu.Separator
+        data-slot="context-menu-separator"
+        className={menuSeparatorVariants({ surface })}
+      />
     )}
     <BaseContextMenu.Item
+      data-slot="context-menu-item"
       disabled={item.disabled}
       closeOnClick={item.keepOpen ? false : undefined}
       data-checked={String(item.checked)}
@@ -212,9 +233,13 @@ const ContextActionNode = ({
   return (
     <Fragment>
       {item.dividerBefore && (
-        <BaseContextMenu.Separator className={menuSeparatorVariants({ surface })} />
+        <BaseContextMenu.Separator
+          data-slot="context-menu-separator"
+          className={menuSeparatorVariants({ surface })}
+        />
       )}
       <BaseContextMenu.Item
+        data-slot="context-menu-item"
         disabled={item.disabled}
         closeOnClick={item.keepOpen ? false : undefined}
         onClick={item.onSelect}
@@ -276,6 +301,7 @@ const ContextCheckboxNode = ({
   );
   return (
     <BaseContextMenu.CheckboxItem
+      data-slot="context-menu-checkbox-item"
       checked={checked}
       closeOnClick={item.keepOpen === false}
       onCheckedChange={(next) => {
@@ -340,6 +366,7 @@ const ContextRadioGroupNode = ({
   );
   return (
     <BaseContextMenu.RadioGroup
+      data-slot="context-menu-radio-group"
       value={value}
       onValueChange={(next) => {
         setValue(next as string);
@@ -347,13 +374,17 @@ const ContextRadioGroupNode = ({
       }}
     >
       {node.label && (
-        <BaseContextMenu.GroupLabel className={menuGroupLabelVariants({ surface })}>
+        <BaseContextMenu.GroupLabel
+          data-slot="context-menu-group-label"
+          className={menuGroupLabelVariants({ surface })}
+        >
           {node.label}
         </BaseContextMenu.GroupLabel>
       )}
       {node.items.map((item) => (
         <BaseContextMenu.RadioItem
           key={item.id}
+          data-slot="context-menu-radio-item"
           value={item.radioValue}
           closeOnClick={node.closeOnClick}
           disabled={item.disabled}
@@ -378,9 +409,12 @@ const ContextGroupNode = ({
   depth: number;
   surface: MenuSurface;
 }) => (
-  <BaseContextMenu.Group>
+  <BaseContextMenu.Group data-slot="context-menu-group">
     {node.label && (
-      <BaseContextMenu.GroupLabel className={menuGroupLabelVariants({ surface })}>
+      <BaseContextMenu.GroupLabel
+        data-slot="context-menu-group-label"
+        className={menuGroupLabelVariants({ surface })}
+      >
         {node.label}
       </BaseContextMenu.GroupLabel>
     )}
@@ -396,6 +430,7 @@ const ContextSubmenuFallback = ({
   surface: MenuSurface;
 }) => (
   <BaseContextMenu.Item
+    data-slot="context-menu-item"
     disabled={item.disabled}
     className={menuItemVariants({ surface, destructive: item.destructive })}
   >
@@ -426,7 +461,10 @@ const ContextSubmenuNode = ({
   });
   return (
     <BaseContextMenu.SubmenuRoot disabled={item.disabled}>
-      <BaseContextMenu.SubmenuTrigger className={triggerClass}>
+      <BaseContextMenu.SubmenuTrigger
+        data-slot="context-menu-submenu-trigger"
+        className={triggerClass}
+      >
         <ContextItemBody item={item} surface={surface} />
         <ChevronRight aria-hidden="true" className="ms-auto size-3.5 text-muted-foreground" />
       </BaseContextMenu.SubmenuTrigger>
@@ -439,7 +477,7 @@ const ContextSubmenuNode = ({
           className={CONTEXT_MENU_POSITIONER_CLASS}
         >
           <BaseContextMenu.Popup
-            data-slot="context-menu"
+            data-slot="context-menu-submenu"
             data-surface={surface}
             className={menuPopupVariants({ surface })}
           >
@@ -458,7 +496,11 @@ const renderContextNode = (
 ): ReactNode => {
   if (item.type === "separator") {
     return (
-      <BaseContextMenu.Separator key={item.id} className={menuSeparatorVariants({ surface })} />
+      <BaseContextMenu.Separator
+        key={item.id}
+        data-slot="context-menu-separator"
+        className={menuSeparatorVariants({ surface })}
+      />
     );
   }
   if (item.type === "group") {
@@ -493,8 +535,45 @@ const ContextMenuNodes = ({
   depth: number;
   surface?: MenuSurface;
 }) => <>{items.map((item) => renderContextNode(item, depth, surface))}</>;
+export const DEFAULT_CONTEXT_MENU_LABELS: ContextMenuLabels = {
+  menuAriaLabel: "上下文菜单",
+  empty: "暂无可用操作",
+};
+
 const isContextMenuKey = (event: KeyboardEvent): boolean =>
   event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
+
+function nativePopupProps(props: ContextMenuProps) {
+  const {
+    children: _children,
+    items: _items,
+    surface: _surface,
+    title: _title,
+    header: _header,
+    empty: _empty,
+    labels: _labels,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    disabled: _disabled,
+    className: _className,
+    "aria-label": _ariaLabel,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useActiveTarget() {
+  const [activeTarget, setActiveTarget] = useState<HTMLElement | null>(null);
+  const onContextMenuCapture = (event: MouseEvent) => {
+    setActiveTarget(event.target instanceof HTMLElement ? event.target : null);
+  };
+  const onKeyDownCapture = (event: KeyboardEvent) => {
+    if (!isContextMenuKey(event)) return;
+    setActiveTarget(event.target instanceof HTMLElement ? event.target : null);
+  };
+  return { activeTarget, onContextMenuCapture, onKeyDownCapture };
+}
 
 const ContextPopupContent = ({
   header,
@@ -505,35 +584,40 @@ const ContextPopupContent = ({
 }: {
   header?: ReactNode;
   title?: ReactNode;
-  empty?: ReactNode;
+  empty: ReactNode;
   items: ContextMenuItemNode[];
   surface: MenuSurface;
 }) => (
   <>
-    {header && <div className={menuHeaderVariants()}>{header}</div>}
-    {title && <div className={menuTitleVariants({ surface })}>{title}</div>}
+    {header && (
+      <div data-slot="context-menu-header" className={menuHeaderVariants()}>
+        {header}
+      </div>
+    )}
+    {title && (
+      <div data-slot="context-menu-title" className={menuTitleVariants({ surface })}>
+        {title}
+      </div>
+    )}
     {items.length > 0 ? (
       <ContextMenuNodes items={items} depth={1} surface={surface} />
     ) : (
-      empty && <div className={menuEmptyVariants()}>{empty}</div>
+      <div data-slot="context-menu-empty" className={menuEmptyVariants()}>
+        {empty}
+      </div>
     )}
   </>
 );
 
 export const ContextMenu = (props: ContextMenuProps) => {
-  const { children, items, surface = "default", title } = props;
-  const [activeTarget, setActiveTarget] = useState<HTMLElement | null>(null);
-
-  const captureMouseTarget = (event: MouseEvent) => {
-    setActiveTarget(event.target instanceof HTMLElement ? event.target : null);
-  };
-  const captureKeyboardTarget = (event: KeyboardEvent) => {
-    if (!isContextMenuKey(event)) return;
-    setActiveTarget(event.target instanceof HTMLElement ? event.target : null);
-  };
-
-  const resolvedItems = typeof items === "function" ? items(activeTarget) : items;
-  const resolvedTitle = typeof title === "function" ? title(activeTarget) : title;
+  const surface = props.surface ?? "default";
+  const { activeTarget, onContextMenuCapture, onKeyDownCapture } = useActiveTarget();
+  const mergedLabels = useMemo(
+    () => ({ ...DEFAULT_CONTEXT_MENU_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const resolvedItems = typeof props.items === "function" ? props.items(activeTarget) : props.items;
+  const resolvedTitle = typeof props.title === "function" ? props.title(activeTarget) : props.title;
 
   return (
     <MenuPersistentProvider>
@@ -545,14 +629,16 @@ export const ContextMenu = (props: ContextMenuProps) => {
       >
         <BaseContextMenu.Trigger
           data-slot="context-menu-trigger"
-          onContextMenuCapture={captureMouseTarget}
-          onKeyDownCapture={captureKeyboardTarget}
+          onContextMenuCapture={onContextMenuCapture}
+          onKeyDownCapture={onKeyDownCapture}
         >
-          {children}
+          {props.children}
         </BaseContextMenu.Trigger>
         <BaseContextMenu.Portal>
           <BaseContextMenu.Positioner className={CONTEXT_MENU_POSITIONER_CLASS}>
             <BaseContextMenu.Popup
+              {...nativePopupProps(props)}
+              aria-label={props["aria-label"] ?? mergedLabels.menuAriaLabel}
               data-slot="context-menu"
               data-surface={surface}
               className={cn(menuPopupVariants({ surface }), props.className)}
@@ -560,7 +646,7 @@ export const ContextMenu = (props: ContextMenuProps) => {
               <ContextPopupContent
                 header={props.header}
                 title={resolvedTitle}
-                empty={props.empty}
+                empty={props.empty ?? mergedLabels.empty}
                 items={resolvedItems}
                 surface={surface}
               />

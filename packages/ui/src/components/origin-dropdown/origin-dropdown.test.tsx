@@ -1,3 +1,4 @@
+/** OriginDropdown 的行为规约。测试接缝：@matt-ui/ui 公开入口。 */
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +14,7 @@ describe("OriginDropdown", () => {
 
     render(
       <OriginDropdown
-        label="更多操作"
+        labels={{ trigger: "更多操作" }}
         items={[
           {
             kind: "group",
@@ -37,7 +38,14 @@ describe("OriginDropdown", () => {
             ],
           },
           { kind: "separator" },
-          { kind: "action", id: "delete", label: "删除项目", tone: "destructive" },
+          {
+            kind: "action",
+            id: "delete",
+            label: "删除项目",
+            tone: "destructive",
+            onSelect: () => {},
+          },
+          { kind: "action", id: "archive", label: "归档项目" },
         ]}
       />,
     );
@@ -46,6 +54,8 @@ describe("OriginDropdown", () => {
     trigger.focus();
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("menu")).toBeTruthy();
+    // 未提供 onSelect 的动作项没有业务出口，不渲染
+    expect(screen.queryByRole("menuitem", { name: /归档项目/ })).toBeNull();
 
     await user.click(screen.getByRole("menuitem", { name: /重命名/ }));
     expect(onRename).toHaveBeenCalledTimes(1);
@@ -62,13 +72,48 @@ describe("OriginDropdown", () => {
         open
         size="sm"
         triggerVariant="subtle"
-        label="快速操作"
-        items={[{ kind: "action", id: "upgrade", label: "升级计划", badge: "PRO", tone: "signal" }]}
+        items={[
+          {
+            kind: "action",
+            id: "upgrade",
+            label: "升级计划",
+            badge: "PRO",
+            tone: "signal",
+            onSelect: () => {},
+          },
+        ]}
       />,
     );
 
     const menu = screen.getByRole("menu");
     expect(menu.getAttribute("data-size")).toBe("sm");
     expect(screen.getByText("PRO")).toBeTruthy();
+  });
+
+  it("非受控 defaultOpen 打开后可关闭并回调 onOpenChange", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    render(
+      <OriginDropdown
+        defaultOpen
+        onOpenChange={onOpenChange}
+        items={[{ kind: "action", id: "copy", label: "复制链接", onSelect: () => {} }]}
+      />,
+    );
+    expect(screen.getByRole("menu")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("没有可用条目时展示空态，文案经 labels 覆盖", () => {
+    render(
+      <OriginDropdown
+        open
+        labels={{ trigger: "Actions", empty: "No actions" }}
+        items={[{ kind: "action", id: "noop", label: "无回调" }]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Actions" })).toBeTruthy();
+    expect(screen.getByText("No actions")).toBeTruthy();
   });
 });

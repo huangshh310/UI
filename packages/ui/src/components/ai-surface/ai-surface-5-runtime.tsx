@@ -7,6 +7,7 @@ import { cn } from "@matt-ui/utils";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SurfaceNode } from "./ai-surface-0-nodes.js";
 import {
+  DEFAULT_AI_SURFACE_LABELS,
   deriveDefaultData,
   deriveUiSchema,
   resolvePropertySchema,
@@ -14,6 +15,7 @@ import {
 } from "./ai-surface-1-schema.js";
 import { evaluateSurfaceRule, selectSurfaceRenderer } from "./ai-surface-2-registry.js";
 import type {
+  AiSurfaceLabels,
   AiSurfaceProps,
   SurfaceRegionInput,
   SurfaceRendererEntry,
@@ -50,8 +52,10 @@ export const normalizeSurfaceNodes = (region: SurfaceRegionInput | undefined): S
   return Array.isArray(region) ? region : [region];
 };
 
-export const resolveSurfaceRawView = (p: AiSurfaceProps) =>
-  p.uischema ?? (p.schema ? deriveUiSchema(p.schema) : undefined);
+export const resolveSurfaceRawView = (
+  p: AiSurfaceProps,
+  labels: AiSurfaceLabels = DEFAULT_AI_SURFACE_LABELS,
+) => p.uischema ?? (p.schema ? deriveUiSchema(p.schema, labels) : undefined);
 
 export const useLayerEscape = (hasLayer: boolean, onResolve: AiSurfaceProps["onResolve"]) => {
   useEffect(() => {
@@ -71,7 +75,10 @@ const mergeSubmitValues = (
   payload?: Record<string, unknown>,
 ): Record<string, unknown> => (payload ? { ...base, ...payload } : base);
 
-export const useSurfaceController = (p: AiSurfaceProps) => {
+export const useSurfaceController = (
+  p: AiSurfaceProps,
+  labels: AiSurfaceLabels = DEFAULT_AI_SURFACE_LABELS,
+) => {
   const [internalData, setInternalData] = useState<Record<string, unknown>>(() =>
     deriveDefaultData(p.schema, p.defaultData),
   );
@@ -80,6 +87,7 @@ export const useSurfaceController = (p: AiSurfaceProps) => {
   const activeErrors = p.errors ? { ...internalErrors, ...p.errors } : internalErrors;
 
   const onValueChange = (field: string, value: unknown) => {
+    if (p.readOnly || p.disabled) return;
     const next = { ...activeData, [field]: value };
     if (p.data === undefined) setInternalData(next);
     if (internalErrors[field]) {
@@ -97,7 +105,7 @@ export const useSurfaceController = (p: AiSurfaceProps) => {
   ) => {
     if (intent === "submit") {
       if (p.streaming) return;
-      const errs = validateSurfaceData(p.schema, activeData);
+      const errs = validateSurfaceData(p.schema, activeData, labels);
       setInternalErrors(errs);
       if (Object.keys(errs).length === 0) {
         p.onResolve?.({
@@ -123,6 +131,8 @@ export interface SurfaceDispatchEnv {
   schema: AiSurfaceProps["schema"];
   streaming: boolean;
   disabled: boolean;
+  readOnly: boolean;
+  labels: AiSurfaceLabels;
   activeData: Record<string, unknown>;
   activeErrors: Record<string, string>;
   onValueChange: SurfaceRendererProps["onValueChange"];
@@ -150,11 +160,13 @@ export const createNodeDispatcher = (env: SurfaceDispatchEnv) => {
         node={node}
         nodeId={resolvedId}
         disabled={env.disabled || parentDisabled || ruleState.disabled}
+        readOnly={env.readOnly}
         streaming={env.streaming}
         schema={env.schema}
         propertySchema={propertySchema}
         data={env.activeData}
         errors={env.activeErrors}
+        labels={env.labels}
         onValueChange={env.onValueChange}
         onTriggerAction={env.onTriggerAction}
         renderNode={renderNode}

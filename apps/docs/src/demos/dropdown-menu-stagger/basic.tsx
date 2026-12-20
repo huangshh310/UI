@@ -3,4 +3,6 @@
  */
 import { DropdownMenuStagger } from "@matt-ui/ui/catalog";
 
-export const DropdownMenuStaggerBasic = () => <DropdownMenuStagger fit />;
+const DropdownMenuStaggerBasic = () => <DropdownMenuStagger fit />;
+
+export default DropdownMenuStaggerBasic;

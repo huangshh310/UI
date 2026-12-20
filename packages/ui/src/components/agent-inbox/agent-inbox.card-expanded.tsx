@@ -6,7 +6,8 @@
  */
 import { cn } from "@matt-ui/utils";
 import { ArrowUpRight, Check, CircleSlash } from "lucide-react";
-import type { AgentInboxStep, AgentInboxTask } from "./agent-inbox.types.js";
+import type { AgentInboxCardActions } from "./agent-inbox.card.js";
+import type { AgentInboxLabels, AgentInboxStep, AgentInboxTask } from "./agent-inbox.types.js";
 import { AGENT_INBOX_FOCUS_RING } from "./agent-inbox.variants.js";
 
 const stepText = (step: AgentInboxStep) => (typeof step === "string" ? step : step.label);
@@ -26,7 +27,7 @@ const StepTimeline = ({ steps }: { steps: AgentInboxStep[] }) => (
         key={index}
         className="flex items-start justify-between gap-3 border-b border-solid border-border/40 py-1.5 text-[11px] leading-snug last:border-b-0 dark:border-white/6"
       >
-        <span className="flex min-w-0 items-start gap-2 text-foreground/85">
+        <span className="flex min-w-0 items-start gap-2 text-foreground">
           <span
             aria-hidden="true"
             className="mt-[5px] size-1 shrink-0 rounded-full bg-muted-foreground/50"
@@ -34,7 +35,7 @@ const StepTimeline = ({ steps }: { steps: AgentInboxStep[] }) => (
           <span className="min-w-0">{stepText(step)}</span>
         </span>
         {stepTime(step) && (
-          <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80 tabular-nums">
+          <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
             {stepTime(step)}
           </span>
         )}
@@ -43,74 +44,77 @@ const StepTimeline = ({ steps }: { steps: AgentInboxStep[] }) => (
   </ol>
 );
 
+const ActionButton = ({
+  className,
+  onClick,
+  children,
+}: {
+  className: string;
+  onClick?: () => void;
+  children: React.ReactNode;
+}) =>
+  onClick ? (
+    <button type="button" onClick={onClick} className={cn(className, AGENT_INBOX_FOCUS_RING)}>
+      {children}
+    </button>
+  ) : null;
+
 const NeedsYouActions = ({
   failed,
+  labels,
   onApprove,
   onReject,
   onRetry,
-}: {
-  failed?: boolean;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-}) => (
+}: AgentInboxCardActions & { failed?: boolean; labels: AgentInboxLabels }) => (
   <>
-    <button type="button" onClick={onReject} className={cn(outline, AGENT_INBOX_FOCUS_RING)}>
-      拒绝
-    </button>
+    <ActionButton className={outline} onClick={onReject}>
+      {labels.reject}
+    </ActionButton>
     {failed && (
-      <button type="button" onClick={onRetry} className={cn(quiet, AGENT_INBOX_FOCUS_RING)}>
-        重试
-      </button>
+      <ActionButton className={quiet} onClick={onRetry}>
+        {labels.retry}
+      </ActionButton>
     )}
-    <button type="button" onClick={onApprove} className={cn(primary, AGENT_INBOX_FOCUS_RING)}>
+    <ActionButton className={primary} onClick={onApprove}>
       <Check aria-hidden="true" className="size-3.5" />
-      批准
-    </button>
+      {labels.approve}
+    </ActionButton>
   </>
 );
 
 const ProgressActions = ({
   retryable,
+  labels,
   onRetry,
   onOpen,
-}: {
-  retryable: boolean;
-  onRetry: () => void;
-  onOpen: () => void;
-}) => (
+}: AgentInboxCardActions & { retryable: boolean; labels: AgentInboxLabels }) => (
   <>
     {retryable && (
-      <button type="button" onClick={onRetry} className={cn(quiet, AGENT_INBOX_FOCUS_RING)}>
-        重试
-      </button>
+      <ActionButton className={quiet} onClick={onRetry}>
+        {labels.retry}
+      </ActionButton>
     )}
-    <button type="button" onClick={onOpen} className={cn(quiet, AGENT_INBOX_FOCUS_RING)}>
+    <ActionButton className={quiet} onClick={onOpen}>
       <ArrowUpRight aria-hidden="true" className="size-3.5" />
-      打开
-    </button>
+      {labels.open}
+    </ActionButton>
   </>
 );
 
 export const ExpandedSection = ({
   task,
-  onApprove,
-  onReject,
-  onRetry,
-  onOpen,
-}: {
-  task: AgentInboxTask;
-  onApprove: () => void;
-  onReject: () => void;
-  onRetry: () => void;
-  onOpen: () => void;
-}) => {
+  labels,
+  ...actions
+}: AgentInboxCardActions & { task: AgentInboxTask; labels: AgentInboxLabels }) => {
   const steps = task.steps ?? [];
   const needsYou = task.status === "needs-you";
   return (
-    <div className="mt-3 border-t border-solid border-border/60 pt-2.5 dark:border-white/8">
+    <div
+      data-slot="agent-inbox-details"
+      className="mt-3 border-t border-solid border-border/60 pt-2.5 dark:border-white/8"
+    >
       {task.model && (
-        <p className="m-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/90">
+        <p className="m-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
           {task.modelIcon}
           {task.model}
         </p>
@@ -118,17 +122,12 @@ export const ExpandedSection = ({
       {steps.length > 0 && <StepTimeline steps={steps} />}
       <div className="mt-2 flex items-center justify-end gap-1.5">
         {needsYou ? (
-          <NeedsYouActions
-            failed={task.failed}
-            onApprove={onApprove}
-            onReject={onReject}
-            onRetry={onRetry}
-          />
+          <NeedsYouActions failed={task.failed} labels={labels} {...actions} />
         ) : (
           <ProgressActions
             retryable={task.status === "running" || task.failed === true}
-            onRetry={onRetry}
-            onOpen={onOpen}
+            labels={labels}
+            {...actions}
           />
         )}
       </div>

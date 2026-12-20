@@ -3,4 +3,6 @@
  */
 import { EventRsvpCard } from "@matt-ui/ui/catalog";
 
-export const EventRsvpCardBasic = () => <EventRsvpCard fit />;
+const EventRsvpCardBasic = () => <EventRsvpCard fit />;
+
+export default EventRsvpCardBasic;

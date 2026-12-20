@@ -9,7 +9,12 @@
  * （scripts/registry/flatten.mjs 的 rank 规则），样式表在顶层模板求值它们，
  * 放别处会在消费方产物中产生「先用后声明」的 TDZ 错误。
  */
-import type { DitherLoaderTone } from "./dither-loader.types.js";
+import type { DitherLoaderLabels, DitherLoaderTone } from "./dither-loader.types.js";
+
+/** 默认文案 */
+export const DEFAULT_DITHER_LOADER_LABELS: DitherLoaderLabels = {
+  loading: "加载中",
+};
 
 /** 像素网格边长 */
 export const DITHER_GRID = 12;

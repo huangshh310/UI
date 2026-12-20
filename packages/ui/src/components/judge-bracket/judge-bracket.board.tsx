@@ -1,8 +1,11 @@
+/**
+ * JudgeBracket 的对阵图：按轮次排列场次按钮、席位与晋级连线。
+ */
 import { cn } from "@matt-ui/utils";
 import { Check, Trophy } from "lucide-react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { adjacentMatch, type BracketMatch, type BracketModel } from "./judge-bracket.model.js";
-import type { Contender } from "./judge-bracket.types.js";
+import type { Contender, JudgeBracketLabels } from "./judge-bracket.types.js";
 import { contenderIcon, contenderSlot, matchButton } from "./judge-bracket.variants.js";
 
 interface BoardProps extends BracketModel {
@@ -10,6 +13,8 @@ interface BoardProps extends BracketModel {
   pinned: boolean;
   label: string;
   detailsId: string;
+  labels: JudgeBracketLabels;
+  formatScore: (score: number) => string;
   onSelect: (match: BracketMatch | null) => void;
 }
 
@@ -56,7 +61,13 @@ function Connections({ match, champion }: { match: BracketMatch; champion?: Cont
   );
 }
 
-function Result({ match, side }: { match: BracketMatch; side: number }) {
+interface SeatProps {
+  match: BracketMatch;
+  side: number;
+  board: BoardProps;
+}
+
+function Result({ match, side, board }: SeatProps) {
   const won = match.pair[side] === match.winner;
   const score = match.verdict?.scores?.[side];
   return (
@@ -71,7 +82,7 @@ function Result({ match, side }: { match: BracketMatch; side: number }) {
       )}
       {score != null && (
         <span data-slot="judge-score" className="shrink-0 text-xs tabular-nums">
-          {score.toFixed(1)}
+          {board.formatScore(score)}
         </span>
       )}
       {won && !match.final && (
@@ -86,12 +97,12 @@ function Result({ match, side }: { match: BracketMatch; side: number }) {
   );
 }
 
-function Seat({ match, side }: { match: BracketMatch; side: number }) {
+function Seat({ match, side, board }: SeatProps) {
   const entry = match.pair[side];
   if (!entry)
     return (
       <span className="h-[40px] w-full min-w-0 rounded-xl border border-dashed border-input/45 bg-muted/30">
-        <span className="sr-only">待定</span>
+        <span className="sr-only">{board.labels.pending}</span>
       </span>
     );
   const won = entry === match.winner;
@@ -119,7 +130,7 @@ function Seat({ match, side }: { match: BracketMatch; side: number }) {
       <span data-slot="judge-name" title={entry.name} className="min-w-0 flex-1 truncate">
         {entry.name}
       </span>
-      <Result match={match} side={side} />
+      <Result match={match} side={side} board={board} />
     </span>
   );
 }
@@ -153,9 +164,13 @@ function Match({ match, board }: { match: BracketMatch; board: BoardProps }) {
         }}
       >
         <span className="sr-only">{match.label}，</span>
-        <Seat match={match} side={0} /> <Seat match={match} side={1} />
+        <Seat match={match} side={0} board={board} /> <Seat match={match} side={1} board={board} />
         <span className="sr-only">
-          {match.winner ? `，${match.winner.name} 获胜` : match.judging ? "，评审中" : ""}
+          {match.winner
+            ? board.labels.srWinner(match.winner.name)
+            : match.judging
+              ? board.labels.srJudging
+              : ""}
         </span>
         {!match.final && <Connections match={match} champion={board.champion} />}
       </button>

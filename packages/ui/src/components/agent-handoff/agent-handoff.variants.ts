@@ -7,26 +7,21 @@ import type {
   AgentHandoffTone,
 } from "./agent-handoff.types.js";
 
-export const AGENT_HANDOFF_STATUS_META: Record<
-  AgentHandoffStatus,
-  { label: string; chip: string; dot: string }
-> = {
-  idle: {
-    label: "空闲",
-    chip: "bg-muted text-muted-foreground",
-    dot: "bg-muted-foreground",
-  },
-  working: {
-    label: "工作中",
-    chip: "bg-sky-500/12 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
-    dot: "bg-sky-500 animate-pulse motion-reduce:animate-none",
-  },
-  done: {
-    label: "已完成",
-    chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
-    dot: "bg-emerald-500",
-  },
-};
+export const AGENT_HANDOFF_STATUS_META: Record<AgentHandoffStatus, { chip: string; dot: string }> =
+  {
+    idle: {
+      chip: "bg-muted text-muted-foreground",
+      dot: "bg-muted-foreground",
+    },
+    working: {
+      chip: "bg-sky-500/12 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
+      dot: "bg-sky-500 animate-pulse motion-reduce:animate-none",
+    },
+    done: {
+      chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
+      dot: "bg-emerald-500",
+    },
+  };
 
 /** 代理图标底色的语义映射（tailwind 50/100 pastel 系） */
 export const AGENT_HANDOFF_TONE_META: Record<AgentHandoffTone, string> = {
@@ -37,24 +32,18 @@ export const AGENT_HANDOFF_TONE_META: Record<AgentHandoffTone, string> = {
   rose: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200",
 };
 
-export const AGENT_HANDOFF_KIND_META: Record<
-  AgentHandoffItemKind,
-  { label: string; chip: string }
-> = {
-  file: { label: "文件", chip: "bg-sky-500/10 text-sky-800 dark:bg-sky-500/14 dark:text-sky-200" },
+export const AGENT_HANDOFF_KIND_META: Record<AgentHandoffItemKind, { chip: string }> = {
+  file: { chip: "bg-sky-500/10 text-sky-800 dark:bg-sky-500/14 dark:text-sky-200" },
   source: {
-    label: "来源",
     chip: "bg-violet-500/10 text-violet-800 dark:bg-violet-500/14 dark:text-violet-200",
   },
   fact: {
-    label: "事实",
     chip: "bg-emerald-500/10 text-emerald-800 dark:bg-emerald-500/14 dark:text-emerald-200",
   },
   decision: {
-    label: "决策",
     chip: "bg-amber-500/12 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200",
   },
-  note: { label: "笔记", chip: "bg-muted text-muted-foreground" },
+  note: { chip: "bg-muted text-muted-foreground" },
 };
 
 export const handoffStyle = (columns: number) => `

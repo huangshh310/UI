@@ -13,26 +13,9 @@ import {
 } from "@matt-ui/ui";
 import { ArrowUp, Paperclip } from "lucide-react";
 import { useState } from "react";
+import { COMPOSER_EXTRA_CHIPS, COMPOSER_INITIAL_CHIPS, type AttachmentSample } from "./data";
 
-interface ChipFile {
-  id: string;
-  name: string;
-  image?: string;
-  ext?: string;
-}
-
-const INITIAL_CHIPS: ChipFile[] = [
-  { id: "1", name: "coast-ref.jpg", image: "/demos/ai-image-reveal/coast.jpg" },
-  { id: "2", name: "tokens.css", ext: "css" },
-  { id: "3", name: "brand-brief.pdf", ext: "pdf" },
-];
-
-const EXTRA_POOL: ChipFile[] = [
-  { id: "4", name: "courtyard.jpg", image: "/demos/ai-image-reveal/courtyard.jpg" },
-  { id: "5", name: "motion-curve.json", ext: "json" },
-];
-
-const ComposerChip = ({ chip, onRemove }: { chip: ChipFile; onRemove: () => void }) => (
+const ComposerChip = ({ chip, onRemove }: { chip: AttachmentSample; onRemove: () => void }) => (
   <Attachment size="xs" variant="glass">
     <AttachmentMedia>
       {chip.image ? (
@@ -51,12 +34,12 @@ const ComposerChip = ({ chip, onRemove }: { chip: ChipFile; onRemove: () => void
 );
 
 export default function AttachmentComposerTrayDemo() {
-  const [chips, setChips] = useState<ChipFile[]>(INITIAL_CHIPS);
+  const [chips, setChips] = useState<AttachmentSample[]>(COMPOSER_INITIAL_CHIPS);
   const [prompt, setPrompt] = useState("");
   const [poolIndex, setPoolIndex] = useState(0);
 
   const addSample = () => {
-    const next = EXTRA_POOL[poolIndex % EXTRA_POOL.length];
+    const next = COMPOSER_EXTRA_CHIPS[poolIndex % COMPOSER_EXTRA_CHIPS.length];
     if (!next) return;
     setChips((prev) => [...prev, { ...next, id: `${next.id}-${Date.now()}` }]);
     setPoolIndex((idx) => idx + 1);

@@ -61,7 +61,7 @@ export default function OriginDropdownCompactDemo() {
       <OriginDropdown
         size="sm"
         triggerVariant="subtle"
-        label="紧凑视图菜单"
+        labels={{ trigger: "紧凑视图菜单" }}
         align="center"
         items={buildCompactItems(liveSync, setLiveSync, setStatus)}
       />

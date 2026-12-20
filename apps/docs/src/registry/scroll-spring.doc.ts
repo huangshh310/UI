@@ -1,8 +1,6 @@
 /**
  * ScrollSpring 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import ScrollSpringCompareDemo from "@/demos/scroll-spring/compare";
-import ScrollSpringCustomDemo from "@/demos/scroll-spring/custom";
 import type { ComponentDoc } from "./registry.types";
 
 export const SCROLL_SPRING_DOC: ComponentDoc = {
@@ -12,7 +10,6 @@ export const SCROLL_SPRING_DOC: ComponentDoc = {
     "流式跟随弹簧滚动容器：EMA 学习文本增长速率同速滑行、最多尾随 32px，稳态流读作一次连续滑动；上滑手势解绑、回底附近自动重绑，热路径直写 scrollTop 零 React 重渲染，reduced-motion 直接贴底。",
   category: "ai",
   registryName: "scroll-spring",
-  dependencies: ["clsx", "tailwind-merge"],
   usage: `import { ScrollSpring } from "@/components/ui/scroll-spring";
 
 export function Demo() {
@@ -32,7 +29,6 @@ export function Demo() {
       description:
         "同一份 token 流灌进两个面板：左侧弹簧跟随连续滑行，右侧每次更新瞬间吸底，直观对比流式阅读的运动质量差异。",
       file: "scroll-spring/compare.tsx",
-      Demo: ScrollSpringCompareDemo,
     },
     {
       slug: "scroll-spring-custom",
@@ -40,7 +36,6 @@ export function Demo() {
       description:
         "useScrollSpring 接入自定义滚动区：上滑解绑后浮出带回底计数的按钮，点击重新绑定；灌入长回复观察爆发式增长的弹簧追赶。",
       file: "scroll-spring/custom.tsx",
-      Demo: ScrollSpringCustomDemo,
     },
   ],
   api: [
@@ -52,7 +47,14 @@ export function Demo() {
         "是否启用流式跟随。false 时是普通滚动容器；从 false 切回 true 会重新绑定并立即钉到底部。",
     },
     {
-      name: "useScrollSpring({ ref?, active? })",
+      name: "onFollowingChange",
+      type: "(following: boolean) => void",
+      defaultValue: "—",
+      description:
+        "跟随状态翻转回调：用户上滑解绑时为 false，回到底部重新绑定时为 true，可用于显示回底按钮或埋点。",
+    },
+    {
+      name: "useScrollSpring({ ref?, active?, onFollowingChange? })",
       type: "{ ref, following, scrollToBottom }",
       defaultValue: "—",
       description:

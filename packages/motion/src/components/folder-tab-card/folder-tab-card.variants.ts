@@ -1,7 +1,7 @@
 /**
  * FolderTabCard 的外框材质、激活指示条与弹簧参数映射（不依赖 class-variance-authority）。
  */
-import type { FolderTabCardVariant } from "./folder-tab-card.types.js";
+import type { FolderTabCardLabels, FolderTabCardVariant } from "./folder-tab-card.types.js";
 
 export const FOLDER_TAB_SPRING = {
   type: "spring" as const,
@@ -43,3 +43,8 @@ export const FOLDER_BADGE_INACTIVE = "text-muted-foreground";
 
 export const FOLDER_TAB_BUTTON_BASE =
   "relative inline-flex cursor-pointer items-center gap-1.5 rounded-t-[14px] border-0 bg-transparent px-3.5 py-2 font-sans text-xs font-medium tracking-[-0.01em] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
+
+/** 组件内部生成的默认文案 */
+export const DEFAULT_FOLDER_TAB_CARD_LABELS: FolderTabCardLabels = {
+  tabList: "文件夹标签",
+};

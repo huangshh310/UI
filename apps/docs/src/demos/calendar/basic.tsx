@@ -8,7 +8,7 @@ import { useState } from "react";
 
 const INITIAL_MONTH = new Date(2026, 10, 1);
 
-export const CalendarBasic = () => {
+const CalendarBasic = () => {
   const [range, setRange] = useState<DateRange>({
     start: new Date(2026, 10, 10),
     end: new Date(2026, 10, 16),
@@ -36,3 +36,5 @@ export const CalendarBasic = () => {
     </div>
   );
 };
+
+export default CalendarBasic;

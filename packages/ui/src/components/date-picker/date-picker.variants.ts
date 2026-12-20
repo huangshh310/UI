@@ -3,7 +3,14 @@
  */
 import { cva } from "class-variance-authority";
 import type { DateRange } from "../calendar/index.js";
-import type { DatePickerPreset } from "./date-picker.types.js";
+import type { DatePickerLabels, DatePickerPreset } from "./date-picker.types.js";
+
+/** 默认文案 */
+export const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
+  placeholder: "选择日期",
+  rangePlaceholder: "选择日期区间",
+  clear: "清除日期",
+};
 
 export const datePickerTriggerVariants = cva(
   "group inline-flex w-full cursor-pointer items-center justify-between gap-2.5 border border-solid font-sans text-foreground select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) data-popup-open:border-ring outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50",
@@ -57,7 +64,8 @@ export const datePickerPopupVariants = cva(
   },
 );
 
-const formatShortDate = (date: Date, locale: string) =>
+/** 默认日期格式：按 locale 输出年月日数字 */
+export const formatShortDate = (date: Date, locale: string) =>
   new Intl.DateTimeFormat(locale, { year: "numeric", month: "2-digit", day: "2-digit" }).format(
     date,
   );
@@ -66,12 +74,12 @@ export const formatDisplayText = (
   mode: "single" | "range",
   value: Date | null,
   range: DateRange,
-  locale: string,
+  formatDate: (date: Date) => string,
 ): string | null => {
-  if (mode === "single") return value ? formatShortDate(value, locale) : null;
+  if (mode === "single") return value ? formatDate(value) : null;
   if (!range.start) return null;
-  const start = formatShortDate(range.start, locale);
-  return range.end ? `${start} – ${formatShortDate(range.end, locale)}` : `${start} – …`;
+  const start = formatDate(range.start);
+  return range.end ? `${start} – ${formatDate(range.end)}` : `${start} – …`;
 };
 
 const isSameDay = (a: Date | null | undefined, b: Date | null | undefined) =>

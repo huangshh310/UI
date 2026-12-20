@@ -3,14 +3,32 @@
 
 /**
  * ModelSelector：多供应商模型与推理深度浮层选择器。
- * 集成顶部多供应商筛选栏、1-9 键帽快捷键、离散推理深度滑块与深度思考 / 联网开关。
+ * 模型目录由使用者提供（data，可经 adapter 转换），集成供应商筛选、1-9 快捷键、
+ * 离散推理深度滑块、深度思考 / 联网开关与加载 / 空 / 错误状态。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { cva } from "class-variance-authority";
 import { Check, ChevronDown, Globe, HelpCircle, Search, X } from "lucide-react";
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const MODEL_SELECTOR_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -78,7 +96,7 @@ export interface ModelOption {
   id: string;
   /** 模型显示名 */
   name: string;
-  /** 模型供应商显示名（如 Anthropic / OpenAI / Google / DeepSeek） */
+  /** 模型供应商显示名 */
   provider?: string;
   /** 供应商图标键，省略时自动依据 provider 名称匹配 */
   providerId?: ModelProviderId;
@@ -96,6 +114,12 @@ export interface ModelOption {
   supportsReasoning?: boolean;
 }
 
+/** 列表条目别名 */
+export type ModelSelectorItem = ModelOption;
+
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export type ModelSelectorData = readonly ModelOption[];
+
 export interface ModelSelectorValue {
   modelId: string;
   provider?: string;
@@ -104,9 +128,40 @@ export interface ModelSelectorValue {
   webSearch: boolean;
 }
 
-export interface ModelSelectorProps {
-  /** 可选模型集合（内置 Anthropic / OpenAI / Google / DeepSeek 四大供应商） */
-  models?: ModelOption[];
+/** 组件内部生成的全部文案 */
+export interface ModelSelectorLabels extends DataStateLabels {
+  triggerPrefix: string;
+  placeholder: string;
+  searchAria: string;
+  searchPlaceholder: string;
+  clearSearch: string;
+  providerFilter: string;
+  allProviders: string;
+  otherProvider: string;
+  modelList: string;
+  groupedModelList: string;
+  noMatches: string;
+  effortTitle: string;
+  effortHelpAria: string;
+  effortHelpText: string;
+  effortFaster: string;
+  effortStronger: string;
+  effortFixed: string;
+  effortRecommended: string;
+  thinking: string;
+  webSearch: string;
+}
+
+export interface ModelSelectorBaseProps
+  extends
+    Omit<ComponentProps<"button">, "children" | "value" | "defaultValue" | "onChange">,
+    DataStatusProps {
+  /** 受控浮层开关 */
+  open?: boolean;
+  /** 非受控初始浮层开关，默认 false */
+  defaultOpen?: boolean;
+  /** 浮层开关变化回调 */
+  onOpenChange?: (open: boolean) => void;
   /** 受控模型 ID */
   modelId?: string;
   /** 非受控默认模型 ID */
@@ -117,9 +172,9 @@ export interface ModelSelectorProps {
   defaultEffort?: ReasoningEffort;
   /** 自定义离散推理深度档位列表 */
   effortLevels?: EffortLevelOption[];
-  /** 在滑块下方标注「推荐」的目标档位，默认 balanced */
+  /** 在滑块下方标注推荐的目标档位，默认 balanced */
   recommendedEffort?: ReasoningEffort;
-  /** 推理深度问号气泡说明文本 */
+  /** 推理深度问号气泡说明文本（覆盖 labels.effortHelpText） */
   effortHelpText?: string;
   /** 受控深度思考开关 */
   extendedThinking?: boolean;
@@ -127,7 +182,7 @@ export interface ModelSelectorProps {
   defaultExtendedThinking?: boolean;
   /** 是否展示深度思考开关，默认 true */
   showThinkingToggle?: boolean;
-  /** 深度思考开关文案，默认「深度思考」 */
+  /** 深度思考开关文案（覆盖 labels.thinking） */
   thinkingLabel?: string;
   /** 触发器视觉变体：pill 发丝胶囊、ghost 无框输入栏触发器、glass 毛玻璃胶囊 */
   variant?: ModelSelectorVariant;
@@ -157,11 +212,12 @@ export interface ModelSelectorProps {
   enableShortcuts?: boolean;
   /** 任意配置项变更回调 */
   onValueChange?: (next: ModelSelectorValue) => void;
-  /** 禁用触发器 */
-  disabled?: boolean;
-  className?: string;
-  "aria-label"?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ModelSelectorLabels>;
 }
+
+export type ModelSelectorProps<TSource = ModelSelectorData> = ModelSelectorBaseProps &
+  DataSourceProps<ModelSelectorData, TSource>;
 export const DEFAULT_EFFORT_LEVELS: EffortLevelOption[] = [
   { value: "fast", label: "快速" },
   { value: "balanced", label: "均衡" },
@@ -467,14 +523,14 @@ const useSpringEffortVisual = ({
   }, [trackRef, canvasRef, thumbRef, stops, targetRatio, targetViolet, dragging]);
 };
 
-const EffortHelpBadge = ({ helpText }: { helpText: string }) => {
+const EffortHelpBadge = ({ helpText, helpAria }: { helpText: string; helpAria: string }) => {
   const [shown, setShown] = useState(false);
 
   return (
     <div className="relative ms-auto flex items-center">
       <button
         type="button"
-        aria-label="关于推理深度"
+        aria-label={helpAria}
         aria-expanded={shown}
         onClick={() => setShown((prev) => !prev)}
         onMouseEnter={() => setShown(true)}
@@ -504,28 +560,30 @@ const EffortHeader = ({
   isViolet,
   disabled,
   helpText,
+  labels,
 }: {
   label: string;
   isViolet: boolean;
   disabled: boolean;
   helpText: string;
+  labels: ModelSelectorLabels;
 }) => (
   <>
     <div className="flex items-center gap-1.5 text-xs">
-      <span className="text-muted-foreground">推理深度</span>
+      <span className="text-muted-foreground">{labels.effortTitle}</span>
       <span
         className={cn(
           "font-medium transition-colors duration-(--ui-duration-normal)",
           isViolet && !disabled ? "text-violet-600 dark:text-violet-400" : "text-foreground",
         )}
       >
-        {disabled ? "固定直答" : label}
+        {disabled ? labels.effortFixed : label}
       </span>
-      <EffortHelpBadge helpText={helpText} />
+      <EffortHelpBadge helpText={helpText} helpAria={labels.effortHelpAria} />
     </div>
     <div className="-mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
-      <span>更快</span>
-      <span>更强</span>
+      <span>{labels.effortFaster}</span>
+      <span>{labels.effortStronger}</span>
     </div>
   </>
 );
@@ -534,6 +592,7 @@ interface EffortTrackProps {
   levels: EffortLevelOption[];
   activeIdx: number;
   label: string;
+  effortTitle: string;
   ratio: number;
   isViolet: boolean;
   disabled: boolean;
@@ -568,11 +627,14 @@ const useEffortPointerDrag = (p: EffortTrackProps) => {
 };
 
 const EffortHiddenInput = (
-  p: Pick<EffortTrackProps, "levels" | "activeIdx" | "label" | "disabled" | "onChange">,
+  p: Pick<
+    EffortTrackProps,
+    "levels" | "activeIdx" | "label" | "effortTitle" | "disabled" | "onChange"
+  >,
 ) => (
   <input
     type="range"
-    aria-label="推理深度"
+    aria-label={p.effortTitle}
     aria-valuetext={p.label}
     min={0}
     max={Math.max(0, p.levels.length - 1)}
@@ -643,6 +705,7 @@ interface EffortSliderProps {
   value: ReasoningEffort;
   recommended?: ReasoningEffort;
   helpText: string;
+  labels: ModelSelectorLabels;
   disabled?: boolean;
   onChange: (next: ReasoningEffort) => void;
 }
@@ -653,6 +716,7 @@ const EffortSliderSection = (p: EffortSliderProps) => {
 
   return (
     <div
+      data-slot="model-selector-effort"
       className={cn(
         "flex flex-col gap-2 border-t border-solid border-border/80 px-3 pt-2.5 pb-2 dark:border-white/10",
         disabled && "opacity-55",
@@ -663,11 +727,13 @@ const EffortSliderSection = (p: EffortSliderProps) => {
         isViolet={m.isViolet}
         disabled={disabled}
         helpText={p.helpText}
+        labels={p.labels}
       />
       <EffortTrack
         levels={p.levels}
         activeIdx={m.activeIdx}
         label={m.current.label}
+        effortTitle={p.labels.effortTitle}
         ratio={m.ratio}
         isViolet={m.isViolet}
         disabled={disabled}
@@ -679,7 +745,7 @@ const EffortSliderSection = (p: EffortSliderProps) => {
             style={{ left: `calc((100% - 2rem) * ${m.recRatio} + 1rem)` }}
             className="absolute -translate-x-1/2 whitespace-nowrap"
           >
-            推荐
+            {p.labels.effortRecommended}
           </span>
         </div>
       )}
@@ -695,14 +761,25 @@ const onSearchArrowKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
   (event.key === "ArrowDown" ? buttons[0] : buttons[buttons.length - 1])?.focus();
 };
 
-const SearchField = ({ query, onChange }: { query: string; onChange: (next: string) => void }) => (
-  <div className="flex items-center gap-2 border-b border-solid border-border/80 px-3 py-2 dark:border-white/10">
+const SearchField = ({
+  query,
+  labels,
+  onChange,
+}: {
+  query: string;
+  labels: ModelSelectorLabels;
+  onChange: (next: string) => void;
+}) => (
+  <div
+    data-slot="model-selector-search"
+    className="flex items-center gap-2 border-b border-solid border-border/80 px-3 py-2 dark:border-white/10"
+  >
     <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     <input
       type="search"
-      aria-label="搜索模型"
+      aria-label={labels.searchAria}
       value={query}
-      placeholder="搜索模型、供应商或能力…"
+      placeholder={labels.searchPlaceholder}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onSearchArrowKey}
       className="h-5 w-full border-0 bg-transparent font-sans text-xs text-foreground outline-none placeholder:text-muted-foreground/75"
@@ -710,7 +787,7 @@ const SearchField = ({ query, onChange }: { query: string; onChange: (next: stri
     {query && (
       <button
         type="button"
-        aria-label="清空搜索"
+        aria-label={labels.clearSearch}
         onClick={() => onChange("")}
         className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:text-foreground"
       >
@@ -762,6 +839,7 @@ const ModelOptionRow = ({
 }) => (
   <button
     type="button"
+    data-slot="model-selector-option"
     aria-pressed={active}
     aria-label={`${item.name}${item.provider ? `（${item.provider}）` : ""}`}
     title={item.description}
@@ -791,10 +869,10 @@ const ModelOptionRow = ({
   </button>
 );
 
-const groupModelsByProvider = (models: ModelOption[]) => {
+const groupModelsByProvider = (models: readonly ModelOption[], otherLabel: string) => {
   const map = new Map<string, ModelOption[]>();
   for (const item of models) {
-    const key = item.provider ?? "其他模型";
+    const key = item.provider ?? otherLabel;
     const list = map.get(key) ?? [];
     list.push(item);
     map.set(key, list);
@@ -805,22 +883,31 @@ const groupModelsByProvider = (models: ModelOption[]) => {
   );
 };
 
+interface ModelOptionListProps {
+  models: readonly ModelOption[];
+  selectedId: string;
+  groupByProvider: boolean;
+  enableShortcuts: boolean;
+  showProviderIcons: boolean;
+  labels: ModelSelectorLabels;
+  onSelect: (id: string) => void;
+}
+
 const GroupedModelList = ({
   models,
   selectedId,
+  labels,
   shortcutFor,
   onSelect,
-}: {
-  models: ModelOption[];
-  selectedId: string;
+}: Pick<ModelOptionListProps, "models" | "selectedId" | "labels" | "onSelect"> & {
   shortcutFor: (idx: number) => number | undefined;
-  onSelect: (id: string) => void;
 }) => (
   <fieldset
-    aria-label="按供应商分组的可用模型"
+    aria-label={labels.groupedModelList}
+    data-slot="model-selector-list"
     className="m-0 flex max-h-[280px] flex-col gap-2 overflow-y-auto border-0 p-1.5"
   >
-    {groupModelsByProvider(models).map(([provider, entries]) => (
+    {groupModelsByProvider(models, labels.otherProvider).map(([provider, entries]) => (
       <div key={provider} className="flex flex-col gap-0.5">
         <span className="px-2 pt-1 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
           {provider}
@@ -840,50 +927,40 @@ const GroupedModelList = ({
   </fieldset>
 );
 
-const ModelOptionList = ({
-  models,
-  selectedId,
-  groupByProvider,
-  enableShortcuts,
-  showProviderIcons,
-  onSelect,
-}: {
-  models: ModelOption[];
-  selectedId: string;
-  groupByProvider: boolean;
-  enableShortcuts: boolean;
-  showProviderIcons: boolean;
-  onSelect: (id: string) => void;
-}) => {
-  if (models.length === 0) {
+const ModelOptionList = (p: ModelOptionListProps) => {
+  if (p.models.length === 0) {
     return (
-      <p className="m-0 px-3 py-5 text-center text-xs text-muted-foreground">没有匹配的模型</p>
+      <p className="m-0 px-3 py-5 text-center text-xs text-muted-foreground">
+        {p.labels.noMatches}
+      </p>
     );
   }
-  const shortcutFor = (idx: number) => (enableShortcuts && idx < 9 ? idx + 1 : undefined);
-  if (groupByProvider) {
+  const shortcutFor = (idx: number) => (p.enableShortcuts && idx < 9 ? idx + 1 : undefined);
+  if (p.groupByProvider) {
     return (
       <GroupedModelList
-        models={models}
-        selectedId={selectedId}
+        models={p.models}
+        selectedId={p.selectedId}
+        labels={p.labels}
         shortcutFor={shortcutFor}
-        onSelect={onSelect}
+        onSelect={p.onSelect}
       />
     );
   }
   return (
     <fieldset
-      aria-label="可用模型列表"
+      aria-label={p.labels.modelList}
+      data-slot="model-selector-list"
       className="m-0 flex max-h-[280px] flex-col gap-0.5 overflow-y-auto border-0 p-1.5"
     >
-      {models.map((item, idx) => (
+      {p.models.map((item, idx) => (
         <ModelOptionRow
           key={item.id}
           item={item}
-          active={item.id === selectedId}
+          active={item.id === p.selectedId}
           shortcut={shortcutFor(idx)}
-          showProviderIcon={showProviderIcons}
-          onSelect={() => onSelect(item.id)}
+          showProviderIcon={p.showProviderIcons}
+          onSelect={() => p.onSelect(item.id)}
         />
       ))}
     </fieldset>
@@ -936,125 +1013,41 @@ const SwitchRow = ({
   </div>
 );
 
-const SelectorFooterSwitches = ({
-  showThinking,
-  thinkingLabel,
-  extendedThinking,
-  thinkingDisabled,
-  onThinkingToggle,
-  showWebSearch,
-  webSearch,
-  onWebSearchToggle,
-}: {
+interface FooterSwitchesProps {
   showThinking: boolean;
   thinkingLabel: string;
   extendedThinking: boolean;
   thinkingDisabled: boolean;
   onThinkingToggle: () => void;
   showWebSearch: boolean;
+  webSearchLabel: string;
   webSearch: boolean;
   onWebSearchToggle: () => void;
-}) => (
-  <div className="divide-y divide-border/70 border-t border-solid border-border/80 dark:divide-white/8 dark:border-white/10">
-    {showThinking && (
+}
+
+const SelectorFooterSwitches = (p: FooterSwitchesProps) => (
+  <div
+    data-slot="model-selector-switches"
+    className="divide-y divide-border/70 border-t border-solid border-border/80 dark:divide-white/8 dark:border-white/10"
+  >
+    {p.showThinking && (
       <SwitchRow
-        label={thinkingLabel}
-        checked={extendedThinking && !thinkingDisabled}
-        disabled={thinkingDisabled}
-        onToggle={onThinkingToggle}
+        label={p.thinkingLabel}
+        checked={p.extendedThinking && !p.thinkingDisabled}
+        disabled={p.thinkingDisabled}
+        onToggle={p.onThinkingToggle}
       />
     )}
-    {showWebSearch && (
+    {p.showWebSearch && (
       <SwitchRow
-        label="联网检索"
-        checked={webSearch}
+        label={p.webSearchLabel}
+        checked={p.webSearch}
         icon={<Globe aria-hidden="true" className="size-3.5 text-muted-foreground" />}
-        onToggle={onWebSearchToggle}
+        onToggle={p.onWebSearchToggle}
       />
     )}
   </div>
 );
-export const DEFAULT_MODELS: ModelOption[] = [
-  {
-    id: "claude-sonnet-4-5",
-    name: "Claude Sonnet 4.5",
-    provider: "Anthropic",
-    providerId: "anthropic",
-    description: "日常工程编码与多步 Agent 任务主力模型",
-    contextWindow: "200K",
-    badge: "推荐",
-    capabilities: ["reasoning", "code", "vision"],
-  },
-  {
-    id: "claude-opus-4-1",
-    name: "Claude Opus 4.1",
-    provider: "Anthropic",
-    providerId: "anthropic",
-    description: "复杂架构推演与深度代码审查旗舰模型",
-    contextWindow: "200K",
-    capabilities: ["reasoning", "code"],
-  },
-  {
-    id: "gpt-5",
-    name: "GPT-5",
-    provider: "OpenAI",
-    providerId: "openai",
-    description: "全能通用推理与多模态工具编排模型",
-    contextWindow: "400K",
-    badge: "New",
-    capabilities: ["reasoning", "code", "vision"],
-  },
-  {
-    id: "gpt-5-mini",
-    name: "GPT-5 Mini",
-    provider: "OpenAI",
-    providerId: "openai",
-    description: "高性价比轻量推理，适合高频交互",
-    contextWindow: "400K",
-    speedHint: "极速",
-    capabilities: ["fast", "code"],
-  },
-  {
-    id: "gemini-2.5-pro",
-    name: "Gemini 2.5 Pro",
-    provider: "Google",
-    providerId: "google",
-    description: "超长上下文仓库检索与多模态分析",
-    contextWindow: "1M",
-    capabilities: ["reasoning", "vision", "code"],
-  },
-  {
-    id: "gemini-2.5-flash",
-    name: "Gemini 2.5 Flash",
-    provider: "Google",
-    providerId: "google",
-    description: "百万级上下文高速响应模型",
-    contextWindow: "1M",
-    speedHint: "极速",
-    capabilities: ["fast", "vision"],
-  },
-  {
-    id: "deepseek-r1",
-    name: "DeepSeek R1",
-    provider: "DeepSeek",
-    providerId: "deepseek",
-    description: "开源强化学习深度推理与数学验证",
-    contextWindow: "128K",
-    badge: "开源",
-    capabilities: ["reasoning", "code"],
-  },
-  {
-    id: "deepseek-v3",
-    name: "DeepSeek V3",
-    provider: "DeepSeek",
-    providerId: "deepseek",
-    description: "高吞吐固定直答模型，低延迟输出",
-    contextWindow: "128K",
-    capabilities: ["fast", "code"],
-    supportsReasoning: false,
-  },
-];
-
 const PROVIDER_KEYWORDS: [string, ModelProviderId][] = [
   ["anthropic", "anthropic"],
   ["claude", "anthropic"],
@@ -1120,7 +1113,7 @@ interface ProviderSummary {
   count: number;
 }
 
-const extractProviders = (models: ModelOption[]): ProviderSummary[] => {
+const extractProviders = (models: readonly ModelOption[]): ProviderSummary[] => {
   const map = new Map<string, ProviderSummary>();
   for (const m of models) {
     if (!m.provider) continue;
@@ -1134,58 +1127,93 @@ const extractProviders = (models: ModelOption[]): ProviderSummary[] => {
   return Array.from(map.values());
 };
 
+const ProviderTabButton = ({
+  active,
+  providerId,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  providerId?: ModelProviderId;
+  label: string;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
+    className={cn(
+      `inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
+      active
+        ? "border-foreground/15 bg-foreground text-background"
+        : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
+    )}
+  >
+    {providerId && <ProviderMark providerId={providerId} className="size-3 opacity-85" />}
+    <span>{label}</span>
+  </button>
+);
+
 const ProviderTabStrip = ({
   providers,
   activeProvider,
+  labels,
   onSelect,
 }: {
   providers: ProviderSummary[];
   activeProvider: string;
+  labels: ModelSelectorLabels;
   onSelect: (provider: string) => void;
 }) => (
   <fieldset
-    aria-label="按供应商筛选"
+    aria-label={labels.providerFilter}
+    data-slot="model-selector-providers"
     className="m-0 flex flex-wrap items-center gap-1 border-0 border-b border-solid border-border/80 px-2 py-1.5 dark:border-white/10"
   >
-    <button
-      type="button"
-      aria-pressed={activeProvider === "all"}
+    <ProviderTabButton
+      active={activeProvider === "all"}
+      label={labels.allProviders}
       onClick={() => onSelect("all")}
-      className={cn(
-        `inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
-        activeProvider === "all"
-          ? "border-foreground/15 bg-foreground text-background"
-          : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
-      )}
-    >
-      全部
-    </button>
-    {providers.map((p) => {
-      const active = activeProvider === p.name;
-      return (
-        <button
-          key={p.name}
-          type="button"
-          aria-pressed={active}
-          onClick={() => onSelect(p.name)}
-          className={cn(
-            `inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-solid px-1.5 font-sans text-[11px] font-medium transition-colors ${MODEL_SELECTOR_FOCUS_RING}`,
-            active
-              ? "border-foreground/15 bg-foreground text-background"
-              : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground",
-          )}
-        >
-          <ProviderMark providerId={p.providerId} className="size-3 opacity-85" />
-          <span>{p.name}</span>
-        </button>
-      );
-    })}
+    />
+    {providers.map((p) => (
+      <ProviderTabButton
+        key={p.name}
+        active={activeProvider === p.name}
+        providerId={p.providerId}
+        label={p.name}
+        onClick={() => onSelect(p.name)}
+      />
+    ))}
   </fieldset>
 );
-const DEFAULT_HELP_TEXT = "模型在回答前的思考时长，档位越高推理越深入，但响应耗时相应增加。";
 const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
-const filterModels = (models: ModelOption[], provider: string, query: string) => {
+const DEFAULT_MODEL_SELECTOR_LABELS: ModelSelectorLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可用模型",
+  triggerPrefix: "选择模型：",
+  placeholder: "选择模型",
+  searchAria: "搜索模型",
+  searchPlaceholder: "搜索模型、供应商或能力…",
+  clearSearch: "清空搜索",
+  providerFilter: "按供应商筛选",
+  allProviders: "全部",
+  otherProvider: "其他模型",
+  modelList: "可用模型列表",
+  groupedModelList: "按供应商分组的可用模型",
+  noMatches: "没有匹配的模型",
+  effortTitle: "推理深度",
+  effortHelpAria: "关于推理深度",
+  effortHelpText: "模型在回答前的思考时长，档位越高推理越深入，但响应耗时相应增加。",
+  effortFaster: "更快",
+  effortStronger: "更强",
+  effortFixed: "固定直答",
+  effortRecommended: "推荐",
+  thinking: "深度思考",
+  webSearch: "联网检索",
+};
+
+const filterModels = (models: readonly ModelOption[], provider: string, query: string) => {
   const byProvider = provider === "all" ? models : models.filter((m) => m.provider === provider);
   const kw = query.trim().toLowerCase();
   if (!kw) return byProvider;
@@ -1204,10 +1232,10 @@ const isShortcutTarget = (event: KeyboardEvent) => {
   return event.key >= "1" && event.key <= "9";
 };
 
-const orderGroupedModels = (models: ModelOption[]): ModelOption[] => {
+const orderGroupedModels = (models: readonly ModelOption[], otherLabel: string): ModelOption[] => {
   const map = new Map<string, ModelOption[]>();
   for (const item of models) {
-    const key = item.provider ?? "其他模型";
+    const key = item.provider ?? otherLabel;
     const list = map.get(key) ?? [];
     list.push(item);
     map.set(key, list);
@@ -1217,7 +1245,7 @@ const orderGroupedModels = (models: ModelOption[]): ModelOption[] => {
 
 const useShortcutListener = (
   enabled: boolean,
-  filtered: ModelOption[],
+  filtered: readonly ModelOption[],
   onPick: (id: string) => void,
 ) => {
   useEffect(() => {
@@ -1244,10 +1272,10 @@ function useControlled<T>(controlled: T | undefined, fallback: T) {
   ] as const;
 }
 
-const resolveNextThinking = (models: ModelOption[], id: string, current: boolean) =>
+const resolveNextThinking = (models: readonly ModelOption[], id: string, current: boolean) =>
   models.find((item) => item.id === id)?.supportsReasoning === false ? false : current;
 
-const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => {
+const useSelectorValues = (props: ModelSelectorBaseProps, models: readonly ModelOption[]) => {
   const [rawId, setInnerModel] = useControlled(
     props.modelId,
     props.defaultModelId ?? models[0]?.id ?? "",
@@ -1299,12 +1327,22 @@ const useSelectorValues = (props: ModelSelectorProps, models: ModelOption[]) => 
   };
 };
 
-const useSelectorState = (props: ModelSelectorProps) => {
-  const models = props.models ?? DEFAULT_MODELS;
-  const [open, setOpen] = useState(false);
+const useSelectorState = (props: ModelSelectorBaseProps, models: readonly ModelOption[]) => {
+  const [open, setInnerOpen] = useControlled(props.open, props.defaultOpen ?? false);
   const [query, setQuery] = useState("");
   const [activeProvider, setActiveProvider] = useState("all");
   const v = useSelectorValues(props, models);
+  const providers = useMemo(() => extractProviders(models), [models]);
+  const filtered = useMemo(
+    () => filterModels(models, activeProvider, query),
+    [models, activeProvider, query],
+  );
+
+  const handleOpenChange = (next: boolean) => {
+    setInnerOpen(next);
+    props.onOpenChange?.(next);
+    if (!next) setQuery("");
+  };
 
   return {
     ...v,
@@ -1313,30 +1351,24 @@ const useSelectorState = (props: ModelSelectorProps) => {
     setQuery,
     activeProvider,
     setActiveProvider,
-    providers: extractProviders(models),
-    filtered: filterModels(models, activeProvider, query),
-    handleOpenChange: (next: boolean) => {
-      setOpen(next);
-      if (!next) setQuery("");
-    },
+    providers,
+    filtered,
+    handleOpenChange,
     selectModel: (nextModel: string, closeOnPick: boolean) => {
       v.setModel(nextModel);
-      if (closeOnPick) {
-        setOpen(false);
-        setQuery("");
-      }
+      if (closeOnPick) handleOpenChange(false);
     },
   };
 };
 
-const resolveTriggerUi = (p: ModelSelectorProps) => ({
+const resolveTriggerUi = (p: ModelSelectorBaseProps) => ({
   variant: p.variant ?? "pill",
   size: p.size ?? "md",
   align: p.align ?? "start",
   side: p.side ?? "bottom",
 });
 
-const resolveFeatureUi = (p: ModelSelectorProps) => ({
+const resolveFeatureUi = (p: ModelSelectorBaseProps) => ({
   showProviderTabs: p.showProviderTabs ?? true,
   groupByProvider: p.groupByProvider ?? false,
   showEffort: p.showEffortSlider ?? p.showEffortToggle ?? true,
@@ -1346,26 +1378,75 @@ const resolveFeatureUi = (p: ModelSelectorProps) => ({
   enableShortcuts: p.enableShortcuts ?? true,
 });
 
-const resolveSelectorUi = (p: ModelSelectorProps) => ({
+const resolveSelectorUi = (p: ModelSelectorBaseProps, labels: ModelSelectorLabels) => ({
   ...resolveTriggerUi(p),
   ...resolveFeatureUi(p),
   effortLevels: p.effortLevels ?? DEFAULT_EFFORT_LEVELS,
   recommendedEffort: p.recommendedEffort ?? "balanced",
-  effortHelpText: p.effortHelpText ?? DEFAULT_HELP_TEXT,
-  thinkingLabel: p.thinkingLabel ?? "深度思考",
+  effortHelpText: p.effortHelpText ?? labels.effortHelpText,
+  thinkingLabel: p.thinkingLabel ?? labels.thinking,
+  labels,
 });
+const EMPTY_MODELS: readonly ModelOption[] = [];
+
+function extractTriggerProps<TSource>(props: ModelSelectorProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    modelId: _modelId,
+    defaultModelId: _defaultModelId,
+    effort: _effort,
+    defaultEffort: _defaultEffort,
+    effortLevels: _effortLevels,
+    recommendedEffort: _recommendedEffort,
+    effortHelpText: _effortHelpText,
+    extendedThinking: _extendedThinking,
+    defaultExtendedThinking: _defaultExtendedThinking,
+    showThinkingToggle: _showThinkingToggle,
+    thinkingLabel: _thinkingLabel,
+    variant: _variant,
+    size: _size,
+    align: _align,
+    side: _side,
+    showProviderTabs: _showProviderTabs,
+    groupByProvider: _groupByProvider,
+    showEffortToggle: _showEffortToggle,
+    showEffortSlider: _showEffortSlider,
+    showWebSearchToggle: _showWebSearchToggle,
+    webSearch: _webSearch,
+    defaultWebSearch: _defaultWebSearch,
+    searchable: _searchable,
+    enableShortcuts: _enableShortcuts,
+    onValueChange: _onValueChange,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
 interface TriggerLabelProps {
   providerId?: string;
   modelName: string;
   effortTag?: string;
   webSearch: boolean;
   showChevron: boolean;
+  prefix: string;
   hasCustomAria: boolean;
 }
 
 const TriggerLabel = (p: TriggerLabelProps) => (
   <>
-    {!p.hasCustomAria && <span className="sr-only">选择模型：</span>}
+    {!p.hasCustomAria && <span className="sr-only">{p.prefix}</span>}
     {p.providerId && (
       <ProviderMark providerId={p.providerId} className="size-3.5 text-muted-foreground" />
     )}
@@ -1397,6 +1478,7 @@ const SelectorPopupFooter = ({
         value={s.effort}
         recommended={ui.recommendedEffort}
         helpText={ui.effortHelpText}
+        labels={ui.labels}
         disabled={reasoningDisabled}
         onChange={s.setEffort}
       />
@@ -1409,6 +1491,7 @@ const SelectorPopupFooter = ({
         thinkingDisabled={reasoningDisabled}
         onThinkingToggle={s.toggleThinking}
         showWebSearch={ui.showWebSearch}
+        webSearchLabel={ui.labels.webSearch}
         webSearch={s.webSearch}
         onWebSearchToggle={s.toggleWeb}
       />
@@ -1416,7 +1499,7 @@ const SelectorPopupFooter = ({
   </>
 );
 
-const SelectorPopupContent = ({
+const SelectorPopupBody = ({
   s,
   ui,
 }: {
@@ -1427,12 +1510,13 @@ const SelectorPopupContent = ({
   const closeOnPick = !ui.showEffort && !ui.showThinking && !ui.showWebSearch;
 
   return (
-    <Popover.Popup data-slot="model-selector-popup" className={MODEL_SELECTOR_POPUP_CLASSES}>
-      {ui.searchable && <SearchField query={s.query} onChange={s.setQuery} />}
+    <>
+      {ui.searchable && <SearchField query={s.query} labels={ui.labels} onChange={s.setQuery} />}
       {ui.showProviderTabs && multiProvider && (
         <ProviderTabStrip
           providers={s.providers}
           activeProvider={s.activeProvider}
+          labels={ui.labels}
           onSelect={s.setActiveProvider}
         />
       )}
@@ -1442,6 +1526,7 @@ const SelectorPopupContent = ({
         groupByProvider={ui.groupByProvider && s.activeProvider === "all"}
         enableShortcuts={ui.enableShortcuts}
         showProviderIcons={multiProvider && s.activeProvider === "all"}
+        labels={ui.labels}
         onSelect={(id) => s.selectModel(id, closeOnPick)}
       />
       <SelectorPopupFooter
@@ -1449,49 +1534,102 @@ const SelectorPopupContent = ({
         ui={ui}
         reasoningDisabled={s.currentModel?.supportsReasoning === false}
       />
-    </Popover.Popup>
+    </>
   );
 };
+
+const SelectorPopupContent = ({
+  props,
+  status,
+  s,
+  ui,
+}: {
+  props: ModelSelectorBaseProps;
+  status: DataStatus;
+  s: ReturnType<typeof useSelectorState>;
+  ui: ReturnType<typeof resolveSelectorUi>;
+}) => (
+  <Popover.Popup
+    data-slot="model-selector-popup"
+    data-status={status}
+    className={MODEL_SELECTOR_POPUP_CLASSES}
+  >
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={ui.labels}
+      skeletonRows={4}
+      className="p-3"
+    >
+      <SelectorPopupBody s={s} ui={ui} />
+    </DataState>
+  </Popover.Popup>
+);
 
 const findEffortLabel = (
   levels: ReturnType<typeof resolveSelectorUi>["effortLevels"],
   effort: ReturnType<typeof useSelectorState>["effort"],
 ) => levels.find((lvl) => lvl.value === effort)?.label ?? EFFORT_LABELS[effort];
 
+const resolveTriggerModelName = (
+  model: ModelOption | undefined,
+  status: DataStatus,
+  labels: ReturnType<typeof resolveSelectorUi>["labels"],
+) => {
+  if (model) return model.name;
+  return status === "loading" ? labels.loading : labels.placeholder;
+};
+
 const resolveTriggerMeta = (
   s: ReturnType<typeof useSelectorState>,
   ui: ReturnType<typeof resolveSelectorUi>,
+  status: DataStatus,
 ) => {
-  const model = s.currentModel;
-  const effortLabel = findEffortLabel(ui.effortLevels, s.effort);
-  const canReason = !model || model.supportsReasoning !== false;
+  const model = status === "success" ? s.currentModel : undefined;
+  const canReason = Boolean(model) && model?.supportsReasoning !== false;
   return {
-    providerId: model && model.provider ? resolveProviderId(model) : undefined,
-    modelName: model ? model.name : "Model",
-    effortTag: ui.showEffort && canReason ? effortLabel : undefined,
-    webSearch: ui.showWebSearch && s.webSearch,
+    providerId: model?.provider ? resolveProviderId(model) : undefined,
+    modelName: resolveTriggerModelName(model, status, ui.labels),
+    effortTag: ui.showEffort && canReason ? findEffortLabel(ui.effortLevels, s.effort) : undefined,
+    webSearch: Boolean(model) && ui.showWebSearch && s.webSearch,
     showChevron: ui.variant !== "ghost",
+    prefix: ui.labels.triggerPrefix,
   };
 };
 
-export const ModelSelector = (props: ModelSelectorProps) => {
-  const s = useSelectorState(props);
-  const ui = resolveSelectorUi(props);
-  const trigger = resolveTriggerMeta(s, ui);
+export function ModelSelector<TSource = ModelSelectorData>(props: ModelSelectorProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const models = adapted ?? EMPTY_MODELS;
+  const status = resolveDataStatus(props.status, models.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MODEL_SELECTOR_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const s = useSelectorState(props, models);
+  const ui = resolveSelectorUi(props, labels);
+  const trigger = resolveTriggerMeta(s, ui, status);
 
   const shortcutTargets =
-    ui.groupByProvider && s.activeProvider === "all" ? orderGroupedModels(s.filtered) : s.filtered;
-  useShortcutListener(s.open && ui.enableShortcuts, shortcutTargets, (id) =>
+    ui.groupByProvider && s.activeProvider === "all"
+      ? orderGroupedModels(s.filtered, labels.otherProvider)
+      : s.filtered;
+  useShortcutListener(status === "success" && s.open && ui.enableShortcuts, shortcutTargets, (id) =>
     s.selectModel(id, false),
   );
 
   return (
     <Popover.Root open={s.open} onOpenChange={s.handleOpenChange}>
       <Popover.Trigger
+        {...extractTriggerProps(props)}
         disabled={props.disabled}
+        aria-busy={status === "loading" || undefined}
         data-slot="model-selector"
         data-variant={ui.variant}
-        aria-label={props["aria-label"]}
+        data-status={status}
         className={cn(
           modelSelectorTriggerVariants({ variant: ui.variant, size: ui.size }),
           props.className,
@@ -1507,9 +1645,9 @@ export const ModelSelector = (props: ModelSelectorProps) => {
           align={ui.align}
           className="z-(--ui-z-popover) outline-none"
         >
-          <SelectorPopupContent s={s} ui={ui} />
+          <SelectorPopupContent props={props} status={status} s={s} ui={ui} />
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
   );
-};
+}

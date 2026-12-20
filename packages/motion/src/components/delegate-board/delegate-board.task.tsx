@@ -1,7 +1,7 @@
 import { cn } from "@matt-ui/utils";
 import { GripVertical, LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useRef, type PointerEvent, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import type { BoardActions } from "./delegate-board.model.js";
 import type { DelegateTask } from "./delegate-board.types.js";
 import { taskButton } from "./delegate-board.variants.js";
@@ -13,23 +13,44 @@ interface TaskProps {
   actions: BoardActions;
   running?: boolean;
 }
-function keyboard(
-  event: KeyboardEvent<HTMLButtonElement>,
+
+function handleConfirmOrArrow(
+  key: string,
+  held: boolean,
   { task, from, count, actions }: TaskProps,
-) {
-  const { key } = event;
-  const { selected, assign, cancel, pick } = actions;
-  const held = selected?.task.id === task.id;
-  if (key === "Escape") cancel();
-  else if (Number(key) > 0 && Number(key) <= count) assign(task, Number(key) - 1);
-  else if (held && ["ArrowUp", "ArrowDown"].includes(key))
-    pick(task, Math.max(-1, Math.min(count - 1, selected.target + (key === "ArrowUp" ? -1 : 1))));
-  else if (["Enter", " "].includes(key)) {
-    if (held) assign(task, selected.target);
-    else pick(task, Math.max(0, from));
-  } else return;
-  event.preventDefault();
+): boolean {
+  const { selected, assign, pick } = actions;
+  if (held && selected && (key === "ArrowUp" || key === "ArrowDown")) {
+    const delta = key === "ArrowUp" ? -1 : 1;
+    pick(task, Math.max(-1, Math.min(count - 1, selected.target + delta)));
+    return true;
+  }
+  if (key !== "Enter" && key !== " ") return false;
+  if (held && selected) assign(task, selected.target);
+  else pick(task, Math.max(0, from));
+  return true;
 }
+
+function handleKeyAction(key: string, props: TaskProps): boolean {
+  const { task, count, actions } = props;
+  if (key === "Escape") {
+    actions.cancel();
+    return true;
+  }
+  const slot = Number(key);
+  if (slot > 0 && slot <= count) {
+    actions.assign(task, slot - 1);
+    return true;
+  }
+  const held = actions.selected?.task.id === task.id;
+  return handleConfirmOrArrow(key, held, props);
+}
+
+function keyboard(event: KeyboardEvent<HTMLButtonElement>, props: TaskProps) {
+  if (!props.actions.interactive) return;
+  if (handleKeyAction(event.key, props)) event.preventDefault();
+}
+
 function dropIndex(event: PointerEvent<HTMLButtonElement>) {
   const destination = document
     .elementFromPoint(event.clientX, event.clientY)
@@ -39,10 +60,11 @@ function dropIndex(event: PointerEvent<HTMLButtonElement>) {
     ? Number(destination.dataset.delegateTarget)
     : -2;
 }
+
 function usePickup({ task, actions, from }: TaskProps) {
   const origin = useRef<{ x: number; y: number; drag: boolean } | null>(null);
   function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (!actions.interactive || !e.isPrimary || e.button !== 0) return;
     origin.current = { x: e.clientX, y: e.clientY, drag: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -53,7 +75,7 @@ function usePickup({ task, actions, from }: TaskProps) {
     const y = e.clientY - p.y;
     if (!p.drag && Math.hypot(x, y) < 4) return;
     p.drag = true;
-    e.currentTarget.style.translate = x + "px " + y + "px";
+    e.currentTarget.style.translate = `${x}px ${y}px`;
     e.currentTarget.style.pointerEvents = "none";
     e.currentTarget.style.zIndex = "var(--ui-z-overlay)";
     actions.pick(task, dropIndex(e));
@@ -82,11 +104,31 @@ function usePickup({ task, actions, from }: TaskProps) {
     onLostPointerCapture: release,
   };
 }
+
 export function TaskButton(props: TaskProps) {
   const { task, from, actions, running } = props;
   const pointer = usePickup(props);
   const held = actions.selected?.task.id === task.id;
   const reduced = useReducedMotion();
+  const baseClass = cn(
+    taskButton,
+    !actions.interactive && "cursor-default active:cursor-default",
+    from === -1
+      ? "w-full gap-2 rounded-lg bg-card px-2 py-2.5 text-left shadow-sm ring-1 ring-border/60"
+      : running
+        ? "bg-trail/10 text-trail-strong"
+        : "hover:bg-muted",
+    held && "ring-2 ring-info",
+  );
+
+  if (!actions.interactive) {
+    return (
+      <div data-delegate-task={task.id} className={baseClass}>
+        <TaskContents task={task} from={from} running={running} actions={actions} />
+      </div>
+    );
+  }
+
   return (
     <motion.button
       type="button"
@@ -98,27 +140,25 @@ export function TaskButton(props: TaskProps) {
       aria-describedby={actions.instructions}
       {...pointer}
       onKeyDown={(e) => keyboard(e, props)}
-      className={cn(
-        taskButton,
-        from === -1
-          ? "w-full gap-2 rounded-lg bg-card px-2 py-2.5 text-left shadow-sm ring-1 ring-border/60"
-          : running
-            ? "bg-trail/10 text-trail-strong"
-            : "hover:bg-muted",
-        held && "ring-2 ring-info",
-      )}
+      className={baseClass}
     >
-      <TaskContents task={task} from={from} running={running} />
+      <TaskContents task={task} from={from} running={running} actions={actions} />
     </motion.button>
   );
 }
 
-function TaskContents({ task, from, running }: Pick<TaskProps, "task" | "from" | "running">) {
+function TaskContents({
+  task,
+  from,
+  running,
+  actions,
+}: Pick<TaskProps, "task" | "from" | "running" | "actions">) {
   return (
     <>
-      {" "}
       {from === -1 ? (
-        <GripVertical aria-hidden size={13} className="shrink-0 text-muted-foreground" />
+        actions.interactive ? (
+          <GripVertical aria-hidden size={13} className="shrink-0 text-muted-foreground" />
+        ) : null
       ) : (
         running && (
           <LoaderCircle aria-hidden size={12} className="shrink-0 motion-safe:animate-spin" />
@@ -141,7 +181,7 @@ function TaskContents({ task, from, running }: Pick<TaskProps, "task" | "from" |
             <span aria-hidden className="inline-flex items-center gap-1">
               {task.tools}
             </span>{" "}
-            ~{task.estimate} min
+            {actions.labels.estimateMinutes(task.estimate)}
           </span>
         )}
       </span>

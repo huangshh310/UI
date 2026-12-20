@@ -1,16 +1,26 @@
 "use client";
 
+import { resolveDataStatus, useAdaptedData } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { ChevronDown } from "lucide-react";
-import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { DEFAULT_RUNNING_NOW_LABELS } from "./running-now.model.js";
 import {
   buildAnnouncement,
   RunningNowPopover,
   summarizeTasks,
   TriggerSummary,
 } from "./running-now.popover.js";
-import { resolveLabels } from "./running-now.ring.js";
-import type { RunningNowProps } from "./running-now.types.js";
+import type { ResolvedLabels } from "./running-now.ring.js";
+import type { RunningNowBaseProps, RunningNowProps, RunningTask } from "./running-now.types.js";
 import { rnRoot, rnTrigger } from "./running-now.variants.js";
 
 function getRowButtons(panel: HTMLElement | null): HTMLButtonElement[] {
@@ -102,9 +112,18 @@ function useMenuListeners(
   ]);
 }
 
-function stripRunningProps(raw: RunningNowProps) {
+const NO_TASKS: readonly RunningTask[] = [];
+
+function stripRunningProps<TSource>(raw: RunningNowProps<TSource>) {
   const {
-    tasks: _t,
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _rt,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     open: _o,
     defaultOpen: _do,
     onOpenChange: _oc,
@@ -126,7 +145,7 @@ interface TriggerButtonProps {
   isOpen: boolean;
   panelId: string;
   counts: ReturnType<typeof summarizeTasks>;
-  labels: ReturnType<typeof resolveLabels>;
+  labels: ResolvedLabels;
   onToggle: () => void;
   onArrow: (edge: "first" | "last") => void;
 }
@@ -170,7 +189,7 @@ function RunningNowTrigger({
 }
 
 function usePopoverState(
-  raw: RunningNowProps,
+  raw: RunningNowBaseProps,
   rootRef: RefObject<HTMLDivElement | null>,
   triggerRef: RefObject<HTMLButtonElement | null>,
   panelRef: RefObject<HTMLDialogElement | null>,
@@ -207,15 +226,33 @@ function usePopoverState(
   return { isOpen, setOpen, onArrow };
 }
 
-export function RunningNow(raw: RunningNowProps) {
+function pickStateProps(raw: RunningNowBaseProps) {
+  return {
+    error: raw.error,
+    onRetry: raw.onRetry,
+    loadingState: raw.loadingState,
+    emptyState: raw.emptyState,
+    errorState: raw.errorState,
+  };
+}
+
+function useRunningNowData<TSource>(raw: RunningNowProps<TSource>) {
+  const data = useAdaptedData(raw);
+  const status = resolveDataStatus(raw.status, !data || data.length === 0);
+  const tasks = status === "success" ? (data ?? NO_TASKS) : NO_TASKS;
+  const labels = useMemo(() => ({ ...DEFAULT_RUNNING_NOW_LABELS, ...raw.labels }), [raw.labels]);
+  const counts = useMemo(() => summarizeTasks(tasks), [tasks]);
+  return { status, tasks, labels, counts };
+}
+
+export function RunningNow<TSource = readonly RunningTask[]>(raw: RunningNowProps<TSource>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDialogElement>(null);
   const { isOpen, setOpen, onArrow } = usePopoverState(raw, rootRef, triggerRef, panelRef);
   const panelId = useId();
   const headingId = useId();
-  const labels = resolveLabels(raw.labels);
-  const counts = summarizeTasks(raw.tasks);
+  const { status, tasks, labels, counts } = useRunningNowData(raw);
 
   return (
     <div
@@ -223,11 +260,12 @@ export function RunningNow(raw: RunningNowProps) {
       ref={rootRef}
       data-slot="running-now"
       data-surface={raw.surface ?? "clean"}
+      data-status={status}
       data-open={isOpen ? "true" : "false"}
       className={cn(rnRoot, raw.className)}
     >
       <span className="sr-only" aria-live="polite">
-        {buildAnnouncement(counts, labels)}
+        {status === "loading" ? labels.loading : buildAnnouncement(counts, labels)}
       </span>
       <RunningNowTrigger
         buttonRef={triggerRef}
@@ -243,7 +281,9 @@ export function RunningNow(raw: RunningNowProps) {
           id={panelId}
           headingId={headingId}
           align={raw.align ?? "end"}
-          tasks={raw.tasks}
+          tasks={tasks}
+          status={status}
+          stateProps={pickStateProps(raw)}
           labels={labels}
           panelRef={panelRef}
           onPause={raw.onPause}

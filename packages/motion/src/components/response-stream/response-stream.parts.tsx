@@ -1,21 +1,14 @@
 import { cn } from "@matt-ui/utils";
 import { motion } from "motion/react";
-import { Check, Clock, Copy, CornerDownRight, X } from "lucide-react";
+import { Check, Copy, CornerDownRight } from "lucide-react";
 import { useState } from "react";
 import { parseInlineCode, type StreamBlock } from "./response-stream.parse.js";
-import type { ResponseAgent, ResponseSteer } from "./response-stream.types.js";
+import type { ResponseAgent, ResponseStreamLabels } from "./response-stream.types.js";
 import {
-  streamChip,
-  streamChipRemove,
   streamCodeFrame,
   streamCodePre,
   streamDashedLine,
   streamIconBtn,
-  streamIndent,
-  streamTagBase,
-  streamTagQueued,
-  streamTagSteer,
-  streamTagSteerWrap,
 } from "./response-stream.variants.js";
 
 function markSeed(id: string) {
@@ -74,98 +67,30 @@ export function AgentMark({
   );
 }
 
-function SteerChip({
-  item,
-  badge,
-  onRemove,
-}: {
-  item: ResponseSteer;
-  badge: string;
-  onRemove?: (id: string) => void;
-}) {
-  const isSteer = item.kind === "steer";
-  const Icon = isSteer ? CornerDownRight : Clock;
+function BendDivider({ text, labels }: { text: string; labels: ResponseStreamLabels }) {
   return (
-    <li className={streamChip}>
-      <Icon size={13} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      {isSteer ? (
-        <span className={streamTagSteerWrap}>
-          <span className={cn(streamTagBase, streamTagSteer)}>{badge}</span>
-        </span>
-      ) : (
-        <span className={cn(streamTagBase, streamTagQueued)}>{badge}</span>
-      )}
-      <bdi className="min-w-0 flex-1 truncate text-card-foreground" title={item.text}>
-        {item.text}
-      </bdi>
-      {onRemove && (
-        <button
-          type="button"
-          aria-label={`移除：${item.text}`}
-          onClick={() => onRemove(item.id)}
-          className={streamChipRemove}
-        >
-          <X size={12} aria-hidden="true" />
-        </button>
-      )}
-    </li>
-  );
-}
-
-export function SteerStrip({
-  items,
-  onRemove,
-}: {
-  items: readonly ResponseSteer[];
-  onRemove?: (id: string) => void;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  if (!items.length) return null;
-  const firstQueuedId = items.find((item) => item.kind === "queued")?.id;
-  const overflow = Math.max(0, items.length - 3);
-  const visible = expanded || overflow === 0 ? items : items.slice(0, 3);
-
-  return (
-    <ul
-      aria-label="生成期间发送的指令"
-      className={cn("m-0 mb-2.5 flex list-none flex-col gap-1.5 p-0", streamIndent)}
+    <div
+      data-slot="response-stream-bend"
+      className="my-2.5 flex items-center gap-2 text-xs leading-4 text-muted-foreground"
     >
-      {visible.map((item) => (
-        <SteerChip
-          key={item.id}
-          item={item}
-          badge={item.kind === "steer" ? "纠偏" : item.id === firstQueuedId ? "下一条" : "排队"}
-          onRemove={onRemove}
-        />
-      ))}
-      {overflow > 0 && (
-        <li>
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="m-0 inline-flex cursor-pointer appearance-none items-center rounded-sm border-0 bg-transparent px-1 py-0.5 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
-          >
-            {expanded ? "收起多余指令" : `+ ${overflow} 条`}
-          </button>
-        </li>
-      )}
-    </ul>
-  );
-}
-
-function BendDivider({ text }: { text: string }) {
-  return (
-    <div className="my-2.5 flex items-center gap-2 text-xs leading-4 text-muted-foreground">
       <span className="inline-flex min-w-0 items-center gap-1.5">
         <CornerDownRight size={12} aria-hidden="true" className="shrink-0" />
-        <bdi className="truncate">已转向 · {text}</bdi>
+        <bdi className="truncate">{labels.bendPrefix(text)}</bdi>
       </span>
-      <hr aria-label={`已转向：${text}`} className={streamDashedLine} />
+      <hr aria-label={labels.bendAriaLabel(text)} className={streamDashedLine} />
     </div>
   );
 }
 
-function CodeBlock({ lang, code }: { lang: string; code: string }) {
+function CodeBlock({
+  lang,
+  code,
+  labels,
+}: {
+  lang: string;
+  code: string;
+  labels: ResponseStreamLabels;
+}) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     void navigator.clipboard?.writeText(code).catch(() => {});
@@ -173,12 +98,12 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
     window.setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <div className={streamCodeFrame}>
+    <div data-slot="response-stream-code" className={streamCodeFrame}>
       <div className="flex h-8 items-center justify-between gap-2 border-0 border-b border-solid border-border px-3 text-xs leading-4 text-muted-foreground">
         <span className="truncate font-mono">{lang || "text"}</span>
         <button
           type="button"
-          aria-label={copied ? "代码已复制" : "复制代码"}
+          aria-label={copied ? labels.codeCopied : labels.copyCode}
           onClick={copy}
           className={cn(streamIconBtn, "size-6", copied && "text-trail-strong")}
         >
@@ -256,10 +181,12 @@ export function StreamBody({
   blocks,
   streaming,
   reduced,
+  labels,
 }: {
   blocks: readonly StreamBlock[];
   streaming: boolean;
   reduced: boolean;
+  labels: ResponseStreamLabels;
 }) {
   let lastParagraphIndex = -1;
   for (let i = blocks.length - 1; i >= 0; i--) {
@@ -270,17 +197,22 @@ export function StreamBody({
   }
   if (!blocks.length && streaming) {
     return (
-      <p className="m-0 text-sm leading-6 text-card-foreground">
+      <p data-slot="response-stream-body" className="m-0 text-sm leading-6 text-card-foreground">
         <StreamCaret reduced={reduced} />
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-2 text-sm leading-6 text-card-foreground [overflow-wrap:anywhere]">
+    <div
+      data-slot="response-stream-body"
+      className="flex flex-col gap-2 text-sm leading-6 text-card-foreground [overflow-wrap:anywhere]"
+    >
       {blocks.map((block, index) => {
-        if (block.kind === "bend") return <BendDivider key={block.key} text={block.text} />;
+        if (block.kind === "bend") {
+          return <BendDivider key={block.key} text={block.text} labels={labels} />;
+        }
         if (block.kind === "code") {
-          return <CodeBlock key={block.key} lang={block.lang} code={block.code} />;
+          return <CodeBlock key={block.key} lang={block.lang} code={block.code} labels={labels} />;
         }
         const isTail = streaming && index === lastParagraphIndex;
         return (

@@ -1,7 +1,33 @@
+/**
+ * AiToolCall 的公开类型：工具调用卡片的状态、变体、文案与 Props。
+ */
+import type { ComponentProps } from "react";
+
 export type AiToolCallStatus = "running" | "completed" | "error" | "pending";
 export type AiToolCallVariant = "card" | "compact" | "obsidian";
 
-export interface AiToolCallProps {
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AiToolCallLabels {
+  /** 各执行状态的读屏文案 */
+  running: string;
+  completed: string;
+  error: string;
+  pending: string;
+  /** 入参载荷标题 */
+  input: string;
+  /** 返回载荷标题 */
+  output: string;
+  copy: string;
+  copied: string;
+  /** 复制按钮的无障碍名称，参数为载荷标题 */
+  copyPayload: (label: string) => string;
+  /** 已复制时复制按钮的无障碍名称 */
+  copiedPayload: (label: string) => string;
+  /** 失败态重试按钮 */
+  retry: string;
+}
+
+export interface AiToolCallProps extends Omit<ComponentProps<"div">, "children"> {
   /** 工具名称（如 search_registry / run_e2e） */
   toolName: string;
   /** 执行状态 */
@@ -26,8 +52,8 @@ export interface AiToolCallProps {
   defaultExpanded?: boolean;
   /** 展开状态变化回调 */
   onExpandedChange?: (expanded: boolean) => void;
-  /** 失败态重试回调 */
+  /** 失败态重试回调；未提供时不渲染重试按钮 */
   onRetry?: () => void;
-  /** 自定义类名 */
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AiToolCallLabels>;
 }

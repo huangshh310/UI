@@ -3,4 +3,6 @@
  */
 import { CheckboxRadioSwitch } from "@matt-ui/ui/catalog";
 
-export const CheckboxRadioSwitchBasic = () => <CheckboxRadioSwitch fit />;
+const CheckboxRadioSwitchBasic = () => <CheckboxRadioSwitch fit />;
+
+export default CheckboxRadioSwitchBasic;

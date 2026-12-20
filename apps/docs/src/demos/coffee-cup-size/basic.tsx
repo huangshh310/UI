@@ -3,4 +3,6 @@
  */
 import { CoffeeCupSize } from "@matt-ui/ui/catalog";
 
-export const CoffeeCupSizeBasic = () => <CoffeeCupSize fit />;
+const CoffeeCupSizeBasic = () => <CoffeeCupSize fit />;
+
+export default CoffeeCupSizeBasic;

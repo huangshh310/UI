@@ -20,6 +20,12 @@ import { cva } from "class-variance-authority";
 import { Check, ChevronRight, FileText, Folder, FolderOpen, Loader2, Minus } from "lucide-react";
 import { type ReactNode, type Ref, useCallback, useMemo, useState } from "react";
 
+export const DEFAULT_TREE_LABELS: TreeLabels = {
+  tree: "树形视图",
+  empty: "空目录",
+  loadFailed: "加载失败，点击重试",
+};
+
 export const treeRootVariants = cva("flex w-full flex-col gap-0.5 outline-none", {
   variants: {
     variant: {
@@ -88,9 +94,9 @@ export const treeGroupVariants = cva(
 export const treeCheckboxClass =
   "group/box inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-solid border-input bg-background text-transparent transition-colors duration-(--ui-duration-fast) data-[checked]:border-signal data-[checked]:bg-signal data-[checked]:text-signal-foreground data-[indeterminate]:border-signal data-[indeterminate]:bg-signal data-[indeterminate]:text-signal-foreground data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 motion-reduce:transition-none dark:border-white/25 dark:bg-white/[0.04]";
 
-/** 加载失败时的行内重试提示 */
+/** 加载失败时的行内重试提示（点击整行或在行上按展开键重试） */
 export const treeRetryHintClass =
-  "appearance-none ml-1 inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-destructive/10 px-1.5 py-0.5 font-sans text-[10px] leading-none text-destructive transition-colors duration-(--ui-duration-fast) hover:bg-destructive/18 motion-reduce:transition-none dark:bg-destructive/20 dark:hover:bg-destructive/30";
+  "ml-1 inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-md bg-destructive/10 px-1.5 py-0.5 font-sans text-[10px] leading-none text-destructive transition-colors duration-(--ui-duration-fast) hover:bg-destructive/18 motion-reduce:transition-none dark:bg-destructive/20 dark:hover:bg-destructive/30";
 export type TreeVariant = "card" | "ghost";
 
 export type TreeSurface = "default" | "clean" | "classic";
@@ -102,6 +108,16 @@ export type TreeDensity = "compact" | "comfortable";
  * "branch" 列所有全选项、"independent" 各项独立不级联。
  */
 export type TreeCheckStrategy = "leaf" | "trunk" | "branch" | "independent";
+
+/** 组件内部生成的全部文案 */
+export interface TreeLabels {
+  /** 未提供 ariaLabel 时树控件的无障碍名称 */
+  tree: string;
+  /** 空分支（children: []）展开时的占位文案 */
+  empty: string;
+  /** 懒加载分支失败时的行内提示；点击该行或在该行按展开键即重试 */
+  loadFailed: string;
+}
 
 export interface TreeNode {
   id: string;
@@ -152,14 +168,14 @@ export interface TreeProps {
   variant?: TreeVariant;
   /** 视觉表面：default 保留原有信号色高亮，clean/classic 提供中性选中与分层缩进 */
   surface?: TreeSurface;
-  /** 空分支（children: []）展开时显示的占位文案 */
-  emptyText?: string;
   /** 行高密度 */
   density?: TreeDensity;
   /** 是否显示层级缩进参考线 */
   showGuides?: boolean;
-  /** 树控件无障碍名称 */
+  /** 树控件无障碍名称，缺省为 labels.tree */
   ariaLabel?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TreeLabels>;
   /** 自定义容器类名 */
   className?: string;
   /** React 19 自动透传的容器 ref */
@@ -305,7 +321,7 @@ function useLazyTreeNodes(nodes: TreeNode[], loadChildren?: TreeProps["loadChild
 interface BranchContext {
   density: TreeDensity;
   surface: TreeSurface;
-  emptyText: string;
+  labels: TreeLabels;
   showGuides: boolean;
   checkable: boolean;
   lazy: boolean;
@@ -401,7 +417,9 @@ function TreeGroupBody({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
   }
   if (Array.isArray(node.children) && node.children.length === 0 && !node.hasChildren) {
     return (
-      <div className="px-2 py-1 text-xs text-muted-foreground select-none">{ctx.emptyText}</div>
+      <div data-slot="tree-empty" className="px-2 py-1 text-xs text-muted-foreground select-none">
+        {ctx.labels.empty}
+      </div>
     );
   }
   return null;
@@ -419,15 +437,11 @@ function TreeRowEntry({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
         {isBranch ? <TreeRowIndicator /> : <span aria-hidden="true" className="size-4 shrink-0" />}
         {ctx.checkable && <TreeRowCheckbox />}
         <TreeRowContent node={node} isBranch={isBranch} surface={ctx.surface} />
+        {/* 行内提示是 treeitem 名称的一部分而非嵌套按钮：点击冒泡到整行、或在该行按展开键都会重新加载 */}
         {showRetry && (
-          <button
-            type="button"
-            data-slot="tree-retry-hint"
-            tabIndex={-1}
-            className={treeRetryHintClass}
-          >
-            加载失败，点击重试
-          </button>
+          <span data-slot="tree-retry-hint" className={treeRetryHintClass}>
+            {ctx.labels.loadFailed}
+          </span>
         )}
       </TreeItemLabel>
       {isBranch && (
@@ -511,19 +525,20 @@ export const Tree = (props: TreeProps) => {
     loadChildren,
     variant = "card",
     surface = "default",
-    emptyText = "空目录",
     density = "comfortable",
     showGuides = true,
-    ariaLabel = "树形视图",
+    ariaLabel,
+    labels: labelsProp,
     className,
     ref,
   } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_TREE_LABELS, ...labelsProp }), [labelsProp]);
   const { mergedNodes, failed, handleLoad } = useLazyTreeNodes(nodes, loadChildren);
   const { mode, sdkSelection, sdkExpansion, sdkChecking } = useTreeBehavior(props);
   const ctx: BranchContext = {
     density,
     surface,
-    emptyText,
+    labels,
     showGuides,
     checkable,
     lazy: Boolean(loadChildren),
@@ -535,7 +550,7 @@ export const Tree = (props: TreeProps) => {
       mode={mode}
       checkStrategy={checkStrategy}
       loadChildren={loadChildren ? handleLoad : undefined}
-      ariaLabel={ariaLabel}
+      ariaLabel={ariaLabel ?? labels.tree}
       variant={variant}
       surface={surface}
       density={density}

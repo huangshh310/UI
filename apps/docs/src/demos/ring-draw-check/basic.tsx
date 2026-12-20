@@ -3,4 +3,6 @@
  */
 import { RingDrawCheck } from "@matt-ui/ui/catalog";
 
-export const RingDrawCheckBasic = () => <RingDrawCheck fit />;
+const RingDrawCheckBasic = () => <RingDrawCheck fit />;
+
+export default RingDrawCheckBasic;

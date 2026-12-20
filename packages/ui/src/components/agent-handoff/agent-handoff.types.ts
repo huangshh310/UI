@@ -2,6 +2,7 @@
  * AgentHandoff 的类型定义：任务在多个代理之间接力，记录每次交接带走了什么、丢掉了什么。
  */
 import type { ComponentProps, ReactNode } from "react";
+import type { DataSourceProps, DataStateLabels, DataStatusProps } from "../data-state/index.js";
 
 /** 代理状态 */
 export type AgentHandoffStatus = "idle" | "working" | "done";
@@ -62,15 +63,51 @@ export interface AgentHandoffGroup {
   items: AgentHandoffItem[];
 }
 
-export interface AgentHandoffProps extends Omit<ComponentProps<"section">, "title"> {
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface AgentHandoffData {
   /** 按接力顺序排列的代理 */
   agents: AgentHandoffAgent[];
   /** 交接记录，按 from → to 关联代理 */
   handoffs: AgentHandoffGroup[];
-  /** 给空闲代理分配任务时触发 */
-  onAssign?: (agentId: string) => void;
-  /** 恢复丢失条目时触发 */
-  onRestore?: (itemId: string) => void;
-  /** 面板标题，默认「代理接力」 */
-  title?: string;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AgentHandoffLabels extends DataStateLabels {
+  /** 标题右侧的统计 */
+  summary: (agentCount: number, handoffCount: number) => string;
+  /** 代理状态徽章 */
+  status: Record<AgentHandoffStatus, string>;
+  /** 正在执行任务时的后缀 */
+  inProgress: string;
+  /** 代理没有任务时的提示 */
+  waitingTask: string;
+  /** 分配任务按钮 */
+  assign: string;
+  /** 恢复丢失条目按钮 */
+  restore: string;
+  /** 随交接传递区块标题 */
+  carried: string;
+  /** 途中丢失区块标题 */
+  lost: string;
+  /** 一次交接没有条目时的提示 */
+  emptyLeg: string;
+}
+
+export interface AgentHandoffBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  /** 面板标题，默认「代理接力」 */
+  title?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AgentHandoffLabels>;
+  /** 覆盖成本格式化，默认 `$0.00` */
+  formatCost?: (cost: number) => string;
+  /** 覆盖耗时（秒）格式化，默认 `12.4s` / `2m 5s` */
+  formatDuration?: (seconds: number) => string;
+  /** 给空闲代理分配任务时触发；未提供时不渲染分配按钮 */
+  onAssign?: (agentId: string) => void;
+  /** 恢复丢失条目时触发；未提供时不渲染恢复按钮 */
+  onRestore?: (itemId: string) => void;
+}
+
+export type AgentHandoffProps<TSource = AgentHandoffData> = AgentHandoffBaseProps &
+  DataSourceProps<AgentHandoffData, TSource>;

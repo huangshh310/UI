@@ -3,4 +3,6 @@
  */
 import { HistogramRebin } from "@matt-ui/ui/catalog";
 
-export const HistogramRebinBasic = () => <HistogramRebin fit />;
+const HistogramRebinBasic = () => <HistogramRebin fit />;
+
+export default HistogramRebinBasic;

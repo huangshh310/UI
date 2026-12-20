@@ -9,6 +9,7 @@
 import { VoiceRecorder, type VoiceRecorderState } from "@matt-ui/ui";
 import { Mic, MicOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { VOICE_RECORDER_DEMO_DATA } from "./data";
 
 /** 停掉流的全部音轨：流的生命周期由使用方持有 */
 const stopStream = (stream: MediaStream | null) => {
@@ -71,7 +72,7 @@ const MicPanel = ({
       <VoiceRecorder
         state={state}
         stream={stream}
-        errorMessage="无法访问麦克风"
+        errorMessage={VOICE_RECORDER_DEMO_DATA.permissionErrorMessage}
         onCancel={() => onFinish("已取消并释放麦克风")}
         onConfirm={() => onFinish("已确认（演示不落盘）并释放麦克风")}
       />
@@ -85,7 +86,7 @@ const MicPanel = ({
 
 export default function VoiceRecorderLiveMicDemo() {
   const [state, setState] = useState<VoiceRecorderState>("idle");
-  const [note, setNote] = useState("点击「使用麦克风」，授权后对它说话");
+  const [note, setNote] = useState<string>(VOICE_RECORDER_DEMO_DATA.idleHint);
   const mic = useMicrophone();
 
   const start = useCallback(async () => {

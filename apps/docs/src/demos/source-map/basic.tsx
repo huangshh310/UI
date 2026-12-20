@@ -1,9 +1,9 @@
 "use client";
 
-import { SourceMap, type SourceDoc, type SourceField } from "@matt-ui/motion";
+import { SourceMap, type SourceField, type SourceMapItem } from "@matt-ui/motion";
 import { useState } from "react";
 
-const DOCS: readonly SourceDoc[] = [
+const DOCS: readonly SourceMapItem[] = [
   {
     id: "d1",
     title: "企业采购合同 #PO-2026-084",
@@ -59,14 +59,14 @@ const DOCS: readonly SourceDoc[] = [
   },
 ];
 
-export function SourceMapBasic() {
+export default function SourceMapBasic() {
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
 
   return (
     <div className="mx-auto flex w-full max-w-[48rem] flex-col gap-2">
       <SourceMap
-        autoPlay
-        docs={DOCS}
+        defaultPlaying
+        data={DOCS}
         model={{ id: "extractor", name: "结构化抽取引擎", subtitle: "类型化字段溯源" }}
         onSelect={(field: SourceField) =>
           setSelectedLabel(`当前定位字段：${field.label}（${field.value ?? "待确认"}）`)

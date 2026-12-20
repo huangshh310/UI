@@ -3,4 +3,6 @@
  */
 import { SitePreloader } from "@matt-ui/ui/catalog";
 
-export const SitePreloaderBasic = () => <SitePreloader fit />;
+const SitePreloaderBasic = () => <SitePreloader fit />;
+
+export default SitePreloaderBasic;

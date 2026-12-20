@@ -3,4 +3,6 @@
  */
 import { Minimap } from "@matt-ui/ui/catalog";
 
-export const MinimapBasic = () => <Minimap fit />;
+const MinimapBasic = () => <Minimap fit />;
+
+export default MinimapBasic;

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useFinderText } from "./agent-finder.context.js";
 import { finderFileType } from "./agent-finder.model.js";
 import type { FinderAgent, FinderFile } from "./agent-finder.types.js";
 
@@ -123,6 +124,7 @@ function PaperShape({ lined }: { lined: boolean }) {
   );
 }
 function FileArt({ file, compact }: { file: FinderFile; compact: boolean }) {
+  const { labels } = useFinderText();
   const dot = file.name.lastIndexOf(".");
   return (
     <>
@@ -137,7 +139,7 @@ function FileArt({ file, compact }: { file: FinderFile; compact: boolean }) {
           <span className="absolute inset-x-[17%] bottom-[7%] truncate text-center font-sans text-[0.13em] leading-none font-medium text-[oklch(from_var(--ui-signal,var(--signal))_0.5_0.01_h)]">
             {dot > 0 && dot < file.name.length - 1
               ? file.name.slice(dot + 1).toUpperCase()
-              : finderFileType(file)}
+              : finderFileType(file, labels)}
           </span>
         </>
       )}

@@ -1,4 +1,28 @@
-import type { BlockedAgent, BlockedSpan } from "./blocked-on-you.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { BlockedAgent, BlockedOnYouLabels, BlockedSpan } from "./blocked-on-you.types.js";
+
+export const DEFAULT_BLOCKED_ON_YOU_LABELS: BlockedOnYouLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无智能体",
+  title: "等待你确认",
+  pending: (count) => `${count} 项待处理`,
+  nonePending: "暂无待处理",
+  totalWaited: (duration) => `累计等待 ${duration}`,
+  now: "现在",
+  waitColumn: "等待",
+  working: "工作中",
+  finished: "已结束",
+  waiting: "等待中",
+  answered: "已答复",
+  requestedAt: "发起",
+  waitedSoFar: "已等待",
+  waitDuration: "等待时长",
+  answeredAt: "答复",
+  later: "稍后",
+  approve: "批准",
+  workBar: (agent, title, state) => `${agent}：${title}，${state}`,
+  waitBar: (agent, state, title, duration) => `${agent}，${state}：${title} ${duration}`,
+};
 
 const minute = 60_000;
 export function blockedTime(ms: number) {

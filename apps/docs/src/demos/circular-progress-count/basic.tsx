@@ -3,4 +3,6 @@
  */
 import { CircularProgressCount } from "@matt-ui/ui/catalog";
 
-export const CircularProgressCountBasic = () => <CircularProgressCount fit />;
+const CircularProgressCountBasic = () => <CircularProgressCount fit />;
+
+export default CircularProgressCountBasic;

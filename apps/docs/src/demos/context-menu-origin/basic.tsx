@@ -3,4 +3,6 @@
  */
 import { ContextMenuOrigin } from "@matt-ui/ui/catalog";
 
-export const ContextMenuOriginBasic = () => <ContextMenuOrigin fit />;
+const ContextMenuOriginBasic = () => <ContextMenuOrigin fit />;
+
+export default ContextMenuOriginBasic;

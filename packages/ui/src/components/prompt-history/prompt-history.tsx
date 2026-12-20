@@ -1,7 +1,13 @@
 "use client";
 
+/**
+ * PromptHistory：类 Git 轨道的提示词版本历史面板。
+ * 版本树数据由使用者提供（data，可经 adapter 转换），组件负责轨道布局、分支编辑与切换入口、
+ * 筛选搜索（受控 / 非受控）、同父版本对比与加载 / 空 / 错误状态；编辑、切换、收藏与重试只触发回调。
+ */
 import { cn } from "@matt-ui/utils";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { PromptDiffPanel, PromptHistoryToolbar } from "./prompt-history.extras.js";
 import {
   buildPromptGraphLayout,
@@ -11,56 +17,88 @@ import {
 } from "./prompt-history.graph.js";
 import { PromptHistoryHeaderMark } from "./prompt-history.icons.js";
 import { PromptHistoryList } from "./prompt-history.list.js";
-import type { PromptHistoryFilter, PromptHistoryProps } from "./prompt-history.types.js";
+import {
+  DEFAULT_PROMPT_HISTORY_LABELS,
+  findCompareBase,
+  sumTurnsCost,
+} from "./prompt-history.model.js";
+import type {
+  PromptHistoryBaseProps,
+  PromptHistoryData,
+  PromptHistoryFilter,
+  PromptHistoryLabels,
+  PromptHistoryProps,
+  PromptTurn,
+} from "./prompt-history.types.js";
 import { promptHistoryStyles } from "./prompt-history.variants.js";
 
-function extractRootProps(props: PromptHistoryProps) {
+const NO_TURNS: readonly PromptTurn[] = [];
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeDivProps<TSource>(props: PromptHistoryProps<TSource>) {
   const {
-    turns: _t,
-    head: _h,
-    onEdit: _oe,
-    onOpen: _oo,
-    draft: _d,
-    agent: _a,
-    chat: _c,
-    fileIcon: _fi,
-    formatCost: _fc,
-    title: _ti,
-    surface: _s,
-    searchable: _se,
-    filterable: _fl,
-    comparable: _co,
-    pinnedIds: _pi,
-    onTogglePin: _otp,
-    onRetry: _or,
-    className: _cn,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    onEdit: _onEdit,
+    onOpen: _onOpen,
+    draft: _draft,
+    agent: _agent,
+    chat: _chat,
+    fileIcon: _fileIcon,
+    formatCost: _formatCost,
+    title: _title,
+    surface: _surface,
+    searchable: _searchable,
+    filterable: _filterable,
+    comparable: _comparable,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    onFilterChange: _onFilterChange,
+    query: _query,
+    defaultQuery: _defaultQuery,
+    onQueryChange: _onQueryChange,
+    pinnedIds: _pinnedIds,
+    onTogglePin: _onTogglePin,
+    onRetryPrompt: _onRetryPrompt,
+    labels: _labels,
+    className: _className,
     ...rest
   } = props;
   return rest;
 }
 
-function sumTurnsCost(turns: PromptHistoryProps["turns"]): number | null {
-  let total = 0;
-  let has = false;
-  for (const item of turns) {
-    if (typeof item.cost === "number" && Number.isFinite(item.cost)) {
-      total += item.cost;
-      has = true;
-    }
-  }
-  return has ? total : null;
+/** 受控值优先，否则使用内部状态；变化时总是通知使用者 */
+function useControllable<T>(value: T | undefined, initial: T, onChange?: (next: T) => void) {
+  const [inner, setInner] = useState(initial);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value ?? inner, set] as const;
+}
+
+interface HeaderSummary {
+  turnCount: number;
+  versionCount: number;
+  totalCost: number | null;
 }
 
 function PromptHistoryHeader(props: {
   headingId: string;
   title: string;
   chat?: string;
-  turnCount: number;
-  versionCount: number;
-  totalCost: number | null;
+  /** 仅成功态提供 */
+  summary?: HeaderSummary;
   formatCost: (amount: number) => string;
+  labels: PromptHistoryLabels;
 }) {
-  const { headingId, title, chat, turnCount, versionCount, totalCost, formatCost } = props;
+  const { headingId, title, chat, summary, formatCost, labels } = props;
   return (
     <header data-slot="prompt-history-head">
       <PromptHistoryHeaderMark />
@@ -72,150 +110,208 @@ function PromptHistoryHeader(props: {
           {chat}
         </span>
       )}
-      <span data-slot="prompt-history-sum" aria-live="polite">
-        {turnCount} 条提示
-        {versionCount > 1 && (
-          <span data-slot="prompt-history-versions"> · {versionCount} 个版本</span>
-        )}
-        {totalCost !== null && ` · ${formatCost(totalCost)}`}
-      </span>
+      {summary && (
+        <span data-slot="prompt-history-sum" aria-live="polite">
+          {labels.turnCount(summary.turnCount)}
+          {summary.versionCount > 1 && (
+            <span data-slot="prompt-history-versions">
+              {" · "}
+              {labels.versionCount(summary.versionCount)}
+            </span>
+          )}
+          {summary.totalCost !== null && ` · ${formatCost(summary.totalCost)}`}
+        </span>
+      )}
     </header>
   );
 }
 
-function usePromptHistoryView(props: PromptHistoryProps) {
-  const surface = props.surface ?? "clean";
-  const formatCost = props.formatCost ?? formatDefaultPromptCost;
+function usePromptLayouts(
+  turns: readonly PromptTurn[],
+  head: string | undefined,
+  filter: PromptHistoryFilter,
+  query: string,
+  pinnedSet: Set<string>,
+  rowHeight: number,
+) {
+  const fullLayout = useMemo(
+    () => buildPromptGraphLayout(turns, head, rowHeight),
+    [turns, head, rowHeight],
+  );
+  const layout = useMemo(
+    () =>
+      buildPromptGraphLayout(
+        filterPromptTurns(turns, head, filter, query, pinnedSet),
+        head,
+        rowHeight,
+      ),
+    [turns, head, filter, query, pinnedSet, rowHeight],
+  );
+  return { fullLayout, layout };
+}
+
+function usePromptHistoryView(data: PromptHistoryData | undefined, props: PromptHistoryBaseProps) {
+  const {
+    surface = "clean",
+    defaultFilter = "all",
+    defaultQuery = "",
+    pinnedIds = [],
+    formatCost = formatDefaultPromptCost,
+  } = props;
+  const turns = data?.turns ?? NO_TURNS;
+  const [filter, setFilter] = useControllable<PromptHistoryFilter>(
+    props.filter,
+    defaultFilter,
+    props.onFilterChange,
+  );
+  const [query, setQuery] = useControllable(props.query, defaultQuery, props.onQueryChange);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<PromptHistoryFilter>("all");
-  const [query, setQuery] = useState("");
   const [compareRow, setCompareRow] = useState<LaidOutTurn | null>(null);
-
-  const pinnedSet = new Set(props.pinnedIds ?? []);
+  const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const rowHeight = surface === "classic" ? 32 : 30;
-  const fullLayout = buildPromptGraphLayout(props.turns, props.head, rowHeight);
-  const visibleTurns = filterPromptTurns(props.turns, props.head, filter, query, pinnedSet);
-  const layout = buildPromptGraphLayout(visibleTurns, props.head, rowHeight);
-  const turnMap = new Map(props.turns.map((t) => [t.id, t]));
-  const compareBase = compareRow?.siblingOriginId
-    ? (turnMap.get(compareRow.siblingOriginId) ?? null)
-    : null;
-
-  const toggleCompare = (item: LaidOutTurn) =>
-    setCompareRow((prev) => (prev?.turn.id === item.turn.id ? null : item));
-
+  const { fullLayout, layout } = usePromptLayouts(
+    turns,
+    data?.head,
+    filter,
+    query,
+    pinnedSet,
+    rowHeight,
+  );
+  const compareBase = findCompareBase(turns, compareRow);
   return {
+    turns,
     surface,
     formatCost,
-    editingId,
-    setEditingId,
-    focusId,
-    setFocusId,
     filter,
     setFilter,
     query,
     setQuery,
+    pinnedSet,
+    editingId,
+    setEditingId,
+    focusId,
+    setFocusId,
     compareRow,
     setCompareRow,
-    toggleCompare,
-    pinnedSet,
+    compareBase,
     fullLayout,
     layout,
-    compareBase,
   };
 }
 
-function PromptHistoryDiffSection(props: {
-  enabled: boolean;
-  compareRow: LaidOutTurn | null;
-  compareBase: PromptHistoryProps["turns"][number] | null;
-  formatCost: (amount: number) => string;
-  onClose: () => void;
-  onOpen?: PromptHistoryProps["onOpen"];
-}) {
-  if (!props.enabled || !props.compareRow || !props.compareBase) return null;
-  const { compareRow, compareBase, formatCost, onClose, onOpen } = props;
+type PromptHistoryView = ReturnType<typeof usePromptHistoryView>;
+
+interface SectionProps {
+  headingId: string;
+  props: PromptHistoryBaseProps;
+  view: PromptHistoryView;
+  labels: PromptHistoryLabels;
+}
+
+function PromptHistoryDiffSection({ props, view, labels }: Omit<SectionProps, "headingId">) {
+  const { compareRow, compareBase, formatCost, setCompareRow } = view;
+  if (!props.comparable || !compareRow || !compareBase) return null;
+  const { onOpen } = props;
   return (
     <PromptDiffPanel
       baseTurn={compareBase}
       targetTurn={compareRow.turn}
       version={compareRow.version}
       formatCost={formatCost}
-      onClose={onClose}
+      onClose={() => setCompareRow(null)}
       onOpenTarget={onOpen ? () => onOpen(compareRow.branchLeaf) : undefined}
+      labels={labels}
     />
   );
 }
 
-function PromptHistoryBody({
-  headingId,
-  props,
-  view,
-}: {
-  headingId: string;
-  props: PromptHistoryProps;
-  view: ReturnType<typeof usePromptHistoryView>;
-}) {
-  const showPinned = Boolean(props.onTogglePin) || (props.pinnedIds?.length ?? 0) > 0;
+function PromptHistoryToolbarSection({ props, view, labels }: Omit<SectionProps, "headingId">) {
+  return (
+    <PromptHistoryToolbar
+      searchable={Boolean(props.searchable)}
+      filterable={Boolean(props.filterable)}
+      showPinnedFilter={Boolean(props.onTogglePin) || (props.pinnedIds?.length ?? 0) > 0}
+      filter={view.filter}
+      query={view.query}
+      onFilterChange={view.setFilter}
+      onQueryChange={view.setQuery}
+      labels={labels}
+    />
+  );
+}
+
+function PromptHistoryListSection({ headingId, props, view, labels }: SectionProps) {
   return (
     <>
-      <PromptHistoryToolbar
-        searchable={Boolean(props.searchable)}
-        filterable={Boolean(props.filterable)}
-        showPinnedFilter={showPinned}
-        filter={view.filter}
-        query={view.query}
-        onFilterChange={view.setFilter}
-        onQueryChange={view.setQuery}
-      />
       <PromptHistoryList
         headingId={headingId}
         layout={view.layout}
-        totalTurnCount={props.turns.length}
         rootProps={props}
+        labels={labels}
         editingId={view.editingId}
         focusId={view.focusId}
         pinnedSet={view.pinnedSet}
         formatCost={view.formatCost}
         setEditingId={view.setEditingId}
         setFocusId={view.setFocusId}
-        onCompare={view.toggleCompare}
+        onCompare={(row) =>
+          view.setCompareRow((prev) => (prev?.turn.id === row.turn.id ? null : row))
+        }
       />
-      <PromptHistoryDiffSection
-        enabled={Boolean(props.comparable)}
-        compareRow={view.compareRow}
-        compareBase={view.compareBase}
-        formatCost={view.formatCost}
-        onClose={() => view.setCompareRow(null)}
-        onOpen={props.onOpen}
-      />
+      <PromptHistoryDiffSection props={props} view={view} labels={labels} />
     </>
   );
 }
 
-export function PromptHistory(props: PromptHistoryProps) {
+export function PromptHistory<TSource = PromptHistoryData>(props: PromptHistoryProps<TSource>) {
   const headingId = useId();
-  const view = usePromptHistoryView(props);
+  const view = usePromptHistoryView(useAdaptedData(props), props);
+  const status = resolveDataStatus(props.status, view.turns.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_PROMPT_HISTORY_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const section = { headingId, props, view, labels };
+  const summary =
+    status === "success"
+      ? {
+          turnCount: view.turns.length,
+          versionCount: view.fullLayout.versionCount,
+          totalCost: sumTurnsCost(view.turns),
+        }
+      : undefined;
 
   return (
     <div
       data-slot="prompt-history"
       data-surface={view.surface}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
       className={cn("font-sans [&_*]:box-border", props.className)}
-      {...extractRootProps(props)}
+      {...nativeDivProps(props)}
     >
       <style>{promptHistoryStyles}</style>
       <PromptHistoryHeader
         headingId={headingId}
-        title={props.title ?? "Prompt History"}
+        title={props.title ?? labels.title}
         chat={props.chat}
-        turnCount={props.turns.length}
-        versionCount={view.fullLayout.versionCount}
-        totalCost={sumTurnsCost(props.turns)}
+        summary={summary}
         formatCost={view.formatCost}
+        labels={labels}
       />
-      <PromptHistoryBody headingId={headingId} props={props} view={view} />
+      <PromptHistoryToolbarSection {...section} />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+      >
+        <PromptHistoryListSection {...section} />
+      </DataState>
     </div>
   );
 }

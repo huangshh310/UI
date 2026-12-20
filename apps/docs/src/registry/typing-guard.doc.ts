@@ -1,8 +1,6 @@
 /**
  * TypingGuard 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import TypingGuardBasicDemo from "@/demos/typing-guard/basic";
-import TypingGuardInspectorDemo from "@/demos/typing-guard/inspector";
 import type { ComponentDoc } from "./registry.types";
 
 export const TYPING_GUARD_DOC: ComponentDoc = {
@@ -12,11 +10,13 @@ export const TYPING_GUARD_DOC: ComponentDoc = {
     "打字守卫：纯状态机判定输入态，用户输入期间扣住新到达的审批与提问请求，停笔 1.5s、失焦或发送后统一释放，避免输入被弹层打断。",
   category: "ai",
   registryName: "typing-guard",
-  dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { TypingGuardOutlet, useTypingGuard } from "@/components/ui/typing-guard";
 
 export function Demo() {
-  const guard = useTypingGuard({ requestIds: pendingApprovals.map((a) => a.id) });
+  const guard = useTypingGuard({
+    requestIds: pendingApprovals.map((a) => a.id),
+    onHeldChange: (ids) => console.log("held:", ids),
+  });
   return (
     <>
       <textarea {...guard.bind} onKeyDown={(e) => e.key === "Enter" && guard.notifySend()} />
@@ -34,7 +34,6 @@ export function Demo() {
       description:
         "完整接入示例：闲置时审批卡立即出现；输入时到达的请求被扣成一行提示，停笔 1.5s、失焦或点击发送后释放。",
       file: "typing-guard/basic.tsx",
-      Demo: TypingGuardBasicDemo,
     },
     {
       slug: "inspector",
@@ -42,7 +41,6 @@ export function Demo() {
       description:
         "实时展示 isTypingActive 与 heldIds：批量注入三条请求，观察输入期间逐条扣留、停笔后一次性清空。",
       file: "typing-guard/inspector.tsx",
-      Demo: TypingGuardInspectorDemo,
     },
   ],
   api: [
@@ -51,40 +49,50 @@ export function Demo() {
       type: "readonly string[]",
       defaultValue: "必填",
       description:
-        "当前待响应的请求 id 列表；每次同步进来参与扣留判断，reducer 幂等，列表身份不稳定也不会造成额外渲染。",
+        "useTypingGuard 参数：当前待响应的请求 id 列表；每次同步进来参与扣留判断，reducer 幂等。",
     },
     {
       name: "idleMs",
       type: "number",
       defaultValue: "1500",
-      description: "停笔多少毫秒后视为输入结束并释放扣留。",
+      description: "useTypingGuard 参数：停笔多少毫秒后视为输入结束并释放扣留。",
     },
     {
-      name: "heldIds / isTypingActive",
-      type: "string[] / boolean",
+      name: "onHeldChange",
+      type: "(heldIds: string[]) => void",
       defaultValue: "—",
-      description: "hook 返回的被扣请求列表与输入态指示，用于渲染出口与调试 UI。",
+      description: "useTypingGuard 回调：被扣住的请求 id 列表变化时触发。",
     },
     {
-      name: "bind / notifySend",
-      type: "{ onFocus, onBlur, onInput } / () => void",
+      name: "heldIds",
+      type: "readonly string[]",
+      defaultValue: "必填",
+      description:
+        "TypingGuardOutlet 属性：当前被扣住的请求 id 列表（通常来自 useTypingGuard 返回值）；为空时直接渲染 children。",
+    },
+    {
+      name: "children",
+      type: "ReactNode",
+      defaultValue: "必填",
+      description: "TypingGuardOutlet 属性：正常内容（如审批面板）；有扣留时收起不渲染。",
+    },
+    {
+      name: "labels",
+      type: "Partial<TypingGuardOutletLabels>",
+      defaultValue: "中文默认文案",
+      description: "TypingGuardOutlet 属性：覆盖组件内部文案（heldHint）。",
+    },
+    {
+      name: "heldHint",
+      type: "(count: number) => ReactNode",
       defaultValue: "—",
-      description:
-        "展开到 input/textarea 上的事件绑定；发送动作（提交消息）时调用 notifySend 立即释放。",
+      description: "TypingGuardOutlet 属性：自定义扣留提示内容，优先于 labels.heldHint。",
     },
     {
-      name: "heldIds / children / heldHint（TypingGuardOutlet）",
-      type: "readonly string[] / ReactNode / (count: number) => ReactNode",
-      defaultValue: "必填 / 必填 / —",
-      description:
-        "薄出口组件：无扣留直接渲染 children；有扣留收起 children 并显示一行提示，heldHint 可定制文案。",
-    },
-    {
-      name: "updateTypingGuard / createTypingGuardState",
-      type: "纯函数",
+      name: "className",
+      type: "string",
       defaultValue: "—",
-      description:
-        "底层状态机：事件 type/focus/blur/send/idle/requests，now 显式注入，可脱离 React 独立测试与复用。",
+      description: "TypingGuardOutlet 属性：合并到扣留提示容器根节点。",
     },
   ],
   accessibility: [

@@ -1,10 +1,23 @@
 import { cn } from "@matt-ui/utils";
 import type { ReactNode } from "react";
 import { SuggestionText } from "./agent-cursors.popups.js";
-import type { AgentCursorsProps, DocBlock } from "./agent-cursors.types.js";
+import type {
+  AgentCursorsBaseProps,
+  AgentCursorsLabels,
+  CursorAgent,
+  DocBlock,
+  DocSuggestion,
+} from "./agent-cursors.types.js";
 import { cellTone, cursorBody } from "./agent-cursors.variants.js";
 
-type ContentProps = Pick<AgentCursorsProps, "agents" | "onAccept" | "onReject" | "suggestions">;
+interface ContentProps {
+  agents: readonly CursorAgent[];
+  suggestions?: readonly DocSuggestion[];
+  onAccept: AgentCursorsBaseProps["onAccept"];
+  onReject: AgentCursorsBaseProps["onReject"];
+  labels: AgentCursorsLabels;
+}
+
 interface BlockProps extends ContentProps {
   block: DocBlock;
 }
@@ -14,8 +27,9 @@ const sourcePart = (text: string, start: number, end: number) => (
     {text.slice(start, end)}
   </span>
 );
+
 const orderedEdits = (block: DocBlock, suggestions: ContentProps["suggestions"]) => {
-  const edits: NonNullable<ContentProps["suggestions"]>[number][] = [];
+  const edits: DocSuggestion[] = [];
   for (const edit of suggestions ?? []) {
     if (edit.block !== block.id) continue;
     const index = edits.findIndex((other) => other.at > edit.at);
@@ -24,7 +38,8 @@ const orderedEdits = (block: DocBlock, suggestions: ContentProps["suggestions"])
   }
   return edits;
 };
-const SourceText = ({ agents, block, suggestions, onAccept, onReject }: BlockProps) => {
+
+const SourceText = ({ agents, block, suggestions, onAccept, onReject, labels }: BlockProps) => {
   const text = block.text ?? "";
   const edits = orderedEdits(block, suggestions);
   if (!edits.length) return sourcePart(text, 0, text.length);
@@ -42,6 +57,7 @@ const SourceText = ({ agents, block, suggestions, onAccept, onReject }: BlockPro
         agent={agents.find((a) => a.id === edit.agent)}
         onAccept={onAccept}
         onReject={onReject}
+        labels={labels}
       />,
     );
     offset = end;
@@ -59,8 +75,10 @@ const imageUrl = (source: string | undefined) => {
     return;
   }
 };
+
 const imageWidth = (block: DocBlock) =>
   Math.min(1, Math.max(0, block.width ?? (block.float ? 0.5 : 1)));
+
 const DocumentImage = ({ block, ...props }: BlockProps) => {
   const src = imageUrl(block.src);
   const width = imageWidth(block);

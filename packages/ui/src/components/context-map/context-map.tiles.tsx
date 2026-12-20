@@ -3,19 +3,19 @@
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { useLayoutEffect, useRef, useState } from "react";
-import { blockOutcome } from "./context-map.parts.js";
+import { blockOutcomeLabel } from "./context-map.parts.js";
 import type { ContextMapBlock, ContextMapCompaction } from "./context-map.types.js";
+import { layoutTreemap, type ContextMapDisplay, type TreemapRect } from "./context-map.utils.js";
 import {
   CONTEXT_MAP_FOCUS_RING,
   CONTEXT_MAP_KIND_META,
-  contextMapFree,
-  contextMapTile,
-  contextMapLabel,
-  contextMapValue,
-  contextMapKind,
   contextMapChildren,
+  contextMapFree,
+  contextMapKind,
+  contextMapLabel,
+  contextMapTile,
+  contextMapValue,
 } from "./context-map.variants.js";
-import { formatContextTokens, layoutTreemap, type TreemapRect } from "./context-map.utils.js";
 
 function useMapAspect() {
   const ref = useRef<HTMLDivElement>(null);
@@ -71,33 +71,57 @@ interface TileProps {
   rect: TreemapRect;
   outcome?: string;
   selected: boolean;
-  onSelect: (id: string | undefined) => void;
+  display: ContextMapDisplay;
+  onSelect: (block: ContextMapBlock | undefined) => void;
 }
 
-const freeSpace = { label: "可用空间", tile: contextMapFree };
-
-function tileInfo({ block, limit, tokens, outcome }: TileProps) {
-  const { label: kind, tile } = block ? CONTEXT_MAP_KIND_META[block.kind] : freeSpace;
+function tileInfo({ block, limit, tokens, outcome, display }: TileProps) {
+  const kind = block ? display.labels.kinds[block.kind] : display.labels.freeKind;
+  const tile = block ? CONTEXT_MAP_KIND_META[block.kind].tile : contextMapFree;
   const percentage = limit > 0 ? ((tokens / limit) * 100).toFixed(1) : "0";
-  const label = block?.label ?? "空闲";
-  const amount = formatContextTokens(tokens);
+  const label = block?.label ?? display.labels.freeLabel;
+  const amount = display.formatValue(tokens);
   const category = outcome ?? kind;
   return {
     label,
     amount,
     category,
-    name: `${label} ${amount} · ${category}，${percentage}%${outcome ? `，${kind}` : ""}`,
+    name: display.labels.tileAria(label, amount, category, percentage, outcome ? kind : undefined),
     tile,
-    usage: `${amount} tokens · ${percentage}%`,
+    usage: display.labels.tokensUsage(amount, percentage),
   };
 }
 
 interface BlockContentProps {
   block: TileProps["block"];
   info: ReturnType<typeof tileInfo>;
+  display: ContextMapDisplay;
 }
 
-function ContextBlockDetail({ block, info }: BlockContentProps) {
+function BlockItems({ block, display }: { block: ContextMapBlock; display: ContextMapDisplay }) {
+  return (
+    <>
+      {block.items && (
+        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 border-0 border-t border-solid border-border pt-2">
+          {block.items.map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5">
+              {item.icon}
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
+      {block.children?.map((child) => (
+        <div key={child.id} className="mt-1 flex justify-between gap-3">
+          <span>{child.label}</span>
+          <span className="text-muted-foreground">{display.formatValue(child.tokens)}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function ContextBlockDetail({ block, info, display }: BlockContentProps) {
   return (
     <Popover.Portal>
       <Popover.Positioner
@@ -120,37 +144,14 @@ function ContextBlockDetail({ block, info }: BlockContentProps) {
             {info.category} · {info.usage}
           </Popover.Description>
           {block?.detail && <div className="mt-1 text-muted-foreground">{block.detail}</div>}
-          {block && <BlockItems block={block} />}
+          {block && <BlockItems block={block} display={display} />}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
   );
 }
 
-function BlockItems({ block }: { block: ContextMapBlock }) {
-  return (
-    <>
-      {block.items && (
-        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 border-0 border-t border-solid border-border pt-2">
-          {block.items.map((item) => (
-            <span key={item.label} className="inline-flex items-center gap-1.5">
-              {item.icon}
-              {item.label}
-            </span>
-          ))}
-        </div>
-      )}
-      {block.children?.map((child) => (
-        <div key={child.id} className="mt-1 flex justify-between gap-3">
-          <span>{child.label}</span>
-          <span className="text-muted-foreground">{formatContextTokens(child.tokens)}</span>
-        </div>
-      ))}
-    </>
-  );
-}
-
-function BlockLabel({ block, info }: BlockContentProps) {
+function BlockLabel({ block, info }: Omit<BlockContentProps, "display">) {
   return (
     <span aria-hidden="true" className={contextMapLabel}>
       <span className="flex min-w-0 items-center gap-1 overflow-hidden text-xs leading-4 font-medium whitespace-nowrap [mask-image:linear-gradient(to_right,black_calc(100%-10px),transparent)]">
@@ -167,7 +168,7 @@ function BlockLabel({ block, info }: BlockContentProps) {
 }
 
 function BlockCell(props: TileProps) {
-  const { block, rect, onSelect, selected } = props;
+  const { block, rect, onSelect, selected, display } = props;
   const info = tileInfo(props);
   return (
     <Popover.Root>
@@ -181,7 +182,7 @@ function BlockCell(props: TileProps) {
         data-compacting={block?.compacting ? "" : undefined}
         aria-label={info.name}
         aria-pressed={selected}
-        onClick={() => onSelect(block?.id)}
+        onClick={() => onSelect(block)}
         className={cn(
           contextMapTile,
           info.tile,
@@ -191,7 +192,7 @@ function BlockCell(props: TileProps) {
       >
         <BlockLabel block={block} info={info} />
       </Popover.Trigger>
-      <ContextBlockDetail info={info} block={block} />
+      <ContextBlockDetail info={info} block={block} display={display} />
     </Popover.Root>
   );
 }
@@ -201,6 +202,7 @@ interface TreemapProps {
   used: number;
   limit: number;
   selectedId?: string;
+  display: ContextMapDisplay;
   onSelect: TileProps["onSelect"];
   compaction?: ContextMapCompaction | null;
 }
@@ -210,6 +212,7 @@ export function ContextTreemap({
   used,
   limit,
   selectedId,
+  display,
   onSelect,
   compaction,
 }: TreemapProps) {
@@ -220,9 +223,10 @@ export function ContextTreemap({
   const rects = layoutTreemap(sizes, aspect);
   return (
     <div
+      data-slot="context-map-treemap"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 分组表示可选择的树图区域
       role="group"
-      aria-label="上下文占用图"
+      aria-label={display.labels.treemapAria}
       className="relative box-border h-[280px] w-full rounded-xl border border-solid border-border bg-card shadow-sm @max-[480px]:h-[240px]"
     >
       <div ref={ref} className="absolute inset-[2.5px]">
@@ -235,9 +239,12 @@ export function ContextTreemap({
               block={block}
               tokens={sizes[i]!}
               limit={limit}
-              selected={!!block && selectedId === block.id}
+              selected={Boolean(block && selectedId === block.id)}
+              display={display}
               onSelect={onSelect}
-              outcome={compaction && block ? blockOutcome(compaction, block.id) : undefined}
+              outcome={
+                compaction && block ? blockOutcomeLabel(compaction, block.id, display) : undefined
+              }
             />
           );
         })}

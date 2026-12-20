@@ -3,4 +3,6 @@
  */
 import { CommandPalette } from "@matt-ui/ui/catalog";
 
-export const CommandPaletteBasic = () => <CommandPalette fit />;
+const CommandPaletteBasic = () => <CommandPalette fit />;
+
+export default CommandPaletteBasic;

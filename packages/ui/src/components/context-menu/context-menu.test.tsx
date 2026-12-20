@@ -144,4 +144,51 @@ describe("ContextMenu", () => {
     fireEvent.click(evals);
     expect(changes).toEqual(["pin:true", "folder:evals"]);
   });
+
+  it("支持受控 open / onOpenChange、disabled、空态 labels 覆盖与原生属性透传", async () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const { rerender } = render(
+      <ContextMenu
+        open={false}
+        onOpenChange={onOpenChange}
+        items={[]}
+        labels={{ menuAriaLabel: "文件上下文", empty: "当前没有可执行动作" }}
+        data-testid="custom-ctx-popup"
+        style={{ minWidth: 220 }}
+      >
+        <div>空目标</div>
+      </ContextMenu>,
+    );
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.contextMenu(screen.getByText("空目标"));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+
+    rerender(
+      <ContextMenu
+        open
+        onOpenChange={onOpenChange}
+        items={[]}
+        labels={{ menuAriaLabel: "文件上下文", empty: "当前没有可执行动作" }}
+        data-testid="custom-ctx-popup"
+        style={{ minWidth: 220 }}
+      >
+        <div>空目标</div>
+      </ContextMenu>,
+    );
+
+    const popup = await screen.findByTestId("custom-ctx-popup");
+    expect(popup.getAttribute("aria-label")).toBe("文件上下文");
+    expect(popup.style.minWidth).toBe("220px");
+    expect(screen.getByText("当前没有可执行动作")).toBeTruthy();
+
+    cleanup();
+    render(
+      <ContextMenu disabled items={[{ id: "copy", label: "复制" }]}>
+        <div>已禁用目标</div>
+      </ContextMenu>,
+    );
+    fireEvent.contextMenu(screen.getByText("已禁用目标"));
+    expect(screen.queryByRole("menuitem", { name: "复制" })).toBeNull();
+  });
 });

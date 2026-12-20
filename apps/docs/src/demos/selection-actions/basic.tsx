@@ -13,7 +13,7 @@ import {
   buildFormatActions,
   buildSuggestionResult,
   type SuggestionResult,
-} from "./demo-data";
+} from "./data";
 
 const DocToolbarHeader = ({
   surface,

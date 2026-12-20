@@ -6,12 +6,24 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FlowBuilder, type FlowStep } from "../../index.js";
-import { FLOW_STEPS, cardOf, liveText, stepIds } from "./flow-builder.test.fixture.js";
+import {
+  FLOW_STEPS,
+  FLOW_TEMPLATES,
+  FLOW_TRIGGERS,
+  cardOf,
+  liveText,
+  stepIds,
+} from "./flow-builder.test.fixture.js";
 
 describe("FlowBuilder", () => {
   it("渲染头部计数、步骤卡片、分叉路径与操作提示", () => {
     const { container } = render(
-      <FlowBuilder name="Onboard new signups" defaultSteps={FLOW_STEPS} />,
+      <FlowBuilder
+        name="Onboard new signups"
+        defaultSteps={FLOW_STEPS}
+        templates={FLOW_TEMPLATES}
+        triggers={FLOW_TRIGGERS}
+      />,
     );
     expect(screen.getByText("Onboard new signups")).toBeTruthy();
     expect(screen.getByText("6 steps")).toBeTruthy();
@@ -34,7 +46,12 @@ describe("FlowBuilder", () => {
     const user = userEvent.setup();
     const changes: FlowStep[][] = [];
     const { container } = render(
-      <FlowBuilder defaultSteps={[]} onStepsChange={(next) => changes.push(next)} />,
+      <FlowBuilder
+        defaultSteps={[]}
+        templates={FLOW_TEMPLATES}
+        triggers={FLOW_TRIGGERS}
+        onStepsChange={(next) => changes.push(next)}
+      />,
     );
     expect(screen.getByText("0 steps")).toBeTruthy();
     expect(screen.getByText("What starts this workflow")).toBeTruthy();
@@ -58,7 +75,11 @@ describe("FlowBuilder", () => {
     const user = userEvent.setup();
     const changes: FlowStep[][] = [];
     const { container } = render(
-      <FlowBuilder defaultSteps={FLOW_STEPS} onStepsChange={(next) => changes.push(next)} />,
+      <FlowBuilder
+        defaultSteps={FLOW_STEPS}
+        templates={FLOW_TEMPLATES}
+        onStepsChange={(next) => changes.push(next)}
+      />,
     );
     expect(
       screen.getByRole("button", { name: "Add a step after Research the company" }),
@@ -84,7 +105,13 @@ describe("FlowBuilder", () => {
   it("If / else 模板创建两条命名路径", async () => {
     const user = userEvent.setup();
     const changes: FlowStep[][] = [];
-    render(<FlowBuilder defaultSteps={FLOW_STEPS} onStepsChange={(next) => changes.push(next)} />);
+    render(
+      <FlowBuilder
+        defaultSteps={FLOW_STEPS}
+        templates={FLOW_TEMPLATES}
+        onStepsChange={(next) => changes.push(next)}
+      />,
+    );
     await user.click(screen.getByRole("button", { name: "Add a step after New signup" }));
     const menu = await screen.findByRole("menu");
     await user.click(within(menu).getByRole("menuitem", { name: /If \/ else/ }));
@@ -152,7 +179,11 @@ describe("FlowBuilder", () => {
     const user = userEvent.setup();
     const changes: FlowStep[][] = [];
     const { container } = render(
-      <FlowBuilder defaultSteps={FLOW_STEPS} onStepsChange={(next) => changes.push(next)} />,
+      <FlowBuilder
+        defaultSteps={FLOW_STEPS}
+        templates={FLOW_TEMPLATES}
+        onStepsChange={(next) => changes.push(next)}
+      />,
     );
     cardOf(container, "research").focus();
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
@@ -160,6 +191,9 @@ describe("FlowBuilder", () => {
     await waitFor(() => expect(document.activeElement).toBe(cardOf(container, "research")));
     await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
     expect(changes.at(-1)?.map((step) => step.id)).toEqual(["signup", "research", "size"]);
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
     // 越界不产生变更
     const before = changes.length;
     cardOf(container, "research").focus();
@@ -173,7 +207,11 @@ describe("FlowBuilder", () => {
     const user = userEvent.setup();
     const changes: FlowStep[][] = [];
     const { container } = render(
-      <FlowBuilder defaultSteps={FLOW_STEPS} onStepsChange={(next) => changes.push(next)} />,
+      <FlowBuilder
+        defaultSteps={FLOW_STEPS}
+        templates={FLOW_TEMPLATES}
+        onStepsChange={(next) => changes.push(next)}
+      />,
     );
     cardOf(container, "welcome").focus();
     await user.keyboard("{Backspace}");
@@ -224,5 +262,28 @@ describe("FlowBuilder", () => {
     await user.click(undo);
     expect(stepIds(container)).toContain("welcome");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("支持 readOnly、disabled、error 播报与 labels 覆盖", async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(
+      <FlowBuilder
+        defaultSteps={[]}
+        labels={{ untitled: "未命名流程", empty: "暂无步骤", stepCount: (n) => `${n} 步` }}
+        error="至少需要一个触发器"
+      />,
+    );
+    expect(screen.getByText("未命名流程")).toBeTruthy();
+    expect(screen.getByText("0 步")).toBeTruthy();
+    expect(screen.getByText("暂无步骤")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("至少需要一个触发器");
+
+    rerender(<FlowBuilder steps={FLOW_STEPS} templates={FLOW_TEMPLATES} readOnly />);
+    expect(screen.queryByRole("button", { name: /Add a step/ })).toBeNull();
+    await user.click(cardOf(container, "research"));
+    expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
+
+    rerender(<FlowBuilder steps={FLOW_STEPS} templates={FLOW_TEMPLATES} disabled />);
+    expect(cardOf(container, "signup").disabled).toBe(true);
   });
 });

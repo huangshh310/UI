@@ -2,7 +2,9 @@
   "name": "billing-schedule",
   "type": "registry:ui",
   "title": "Billing Schedule",
-  "description": "可交互的阶段计费排期构建器，支持开始日期日历、周期选择、产品目录追加、重复周期、预付/后付时机、阶段折扣、最低承诺消费与实时汇总计算。",
+  "description": "可交互的阶段计费排期表单构建器，支持开始日期日历、持续周期、产品目录追加、重复周期、预付/后付时机、阶段折扣、最低承诺消费与实时汇总计算。",
+  "categories": ["forms"],
+  "kind": "form",
   "dependencies": ["lucide-react", "motion"],
   "registryDependencies": []
 }

@@ -1,12 +1,8 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import {
-  formatBreakdownNum,
-  type NormalizedDimVal,
-  type SliceRowData,
-} from "./breakdown-chart.model.js";
-import type { BreakdownChartSurface } from "./breakdown-chart.types.js";
+import type { BreakdownView, NormalizedDimVal, SliceRowData } from "./breakdown-chart.model.js";
+import type { BreakdownChartLabels } from "./breakdown-chart.types.js";
 
 function BreakdownTableHead({
   sliceLabel,
@@ -57,11 +53,13 @@ function BreakdownTableHead({
 function TableSliceRow({
   row,
   active,
+  formatValue,
   onEnter,
   onLeave,
 }: {
   row: SliceRowData;
   active: boolean;
+  formatValue: (value: number) => string;
   onEnter: () => void;
   onLeave: () => void;
 }) {
@@ -83,7 +81,7 @@ function TableSliceRow({
         {row.slice.label}
       </td>
       <td className="px-2 py-2 text-right font-semibold tabular-nums text-card-foreground">
-        {formatBreakdownNum(row.visibleTotal)}
+        {formatValue(row.visibleTotal)}
       </td>
       {row.allSegments.map((s) => (
         <td
@@ -93,53 +91,51 @@ function TableSliceRow({
           )}
           key={s.seg.value}
         >
-          {formatBreakdownNum(s.value)}
+          {formatValue(s.value)}
         </td>
       ))}
     </tr>
   );
 }
 
-export function BreakdownLinkedTable({
-  sliceLabel,
-  measureLabel,
-  rows,
-  segVals,
-  hiddenSegments,
-  activeSlice,
-  surface,
-  onHoverSlice,
-}: {
+interface BreakdownLinkedTableProps {
   sliceLabel: string;
   measureLabel: string;
   rows: readonly SliceRowData[];
   segVals: readonly NormalizedDimVal[];
   hiddenSegments: ReadonlySet<string>;
   activeSlice: string | null;
-  surface: BreakdownChartSurface;
+  view: BreakdownView;
   onHoverSlice: (val: string | null) => void;
-}) {
+}
+
+export function BreakdownLinkedTable(p: BreakdownLinkedTableProps) {
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏下支持键盘横向滚动浏览完整明细列
       tabIndex={0}
+      data-slot="breakdown-table"
       className="overflow-x-auto border-t border-border/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      <table aria-label={`${sliceLabel}分布明细`} className="w-full border-collapse text-xs">
+      <table
+        aria-label={p.view.labels.tableAria(p.sliceLabel)}
+        className="w-full border-collapse text-xs"
+      >
         <BreakdownTableHead
-          classic={surface === "classic"}
-          hiddenSegments={hiddenSegments}
-          measureLabel={measureLabel}
-          segVals={segVals}
-          sliceLabel={sliceLabel}
+          classic={p.view.surface === "classic"}
+          hiddenSegments={p.hiddenSegments}
+          measureLabel={p.measureLabel}
+          segVals={p.segVals}
+          sliceLabel={p.sliceLabel}
         />
         <tbody>
-          {rows.map((row) => (
+          {p.rows.map((row) => (
             <TableSliceRow
-              active={activeSlice === row.slice.value}
+              active={p.activeSlice === row.slice.value}
+              formatValue={p.view.formatValue}
               key={row.slice.value}
-              onEnter={() => onHoverSlice(row.slice.value)}
-              onLeave={() => onHoverSlice(null)}
+              onEnter={() => p.onHoverSlice(row.slice.value)}
+              onLeave={() => p.onHoverSlice(null)}
               row={row}
             />
           ))}
@@ -185,6 +181,7 @@ interface LegendFooterProps {
   segVals: readonly NormalizedDimVal[];
   hiddenSegments: ReadonlySet<string>;
   classic: boolean;
+  labels: BreakdownChartLabels;
   onToggleSegment: (val: string) => void;
   onShowAll: () => void;
 }
@@ -196,15 +193,15 @@ export function BreakdownLegendFooter(p: LegendFooterProps) {
   );
   if (p.segVals.length === 0) {
     return (
-      <div className={wrapCls}>
-        <span className="text-muted-foreground">选择堆叠维度以拆分柱状图</span>
+      <div data-slot="breakdown-legend" className={wrapCls}>
+        <span className="text-muted-foreground">{p.labels.noSegmentHint}</span>
       </div>
     );
   }
   return (
-    <div className={wrapCls}>
+    <div data-slot="breakdown-legend" className={wrapCls}>
       <div
-        aria-label={`${p.segmentLabel ?? "图例"}——点击显示或隐藏`}
+        aria-label={p.labels.legendAria(p.segmentLabel ?? p.labels.legendFallback)}
         className="flex flex-wrap items-center gap-2"
       >
         {p.segVals.map((seg) => (
@@ -222,7 +219,7 @@ export function BreakdownLegendFooter(p: LegendFooterProps) {
           onClick={p.onShowAll}
           type="button"
         >
-          显示全部
+          {p.labels.showAll}
         </button>
       ) : null}
     </div>

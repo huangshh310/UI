@@ -1,8 +1,8 @@
 "use client";
 
-import { SourceMap, type SourceDoc } from "@matt-ui/motion";
+import { SourceMap, type SourceMapItem } from "@matt-ui/motion";
 
-const DOCS: readonly SourceDoc[] = [
+const DOCS: readonly SourceMapItem[] = [
   {
     id: "c1",
     title: "故障复盘纪要 #INC-419",
@@ -16,11 +16,11 @@ const DOCS: readonly SourceDoc[] = [
   },
 ];
 
-export function SourceMapClassic() {
+export default function SourceMapClassic() {
   return (
     <div className="mx-auto w-full max-w-[44rem]">
       <SourceMap
-        docs={DOCS}
+        data={DOCS}
         model={{ id: "inc", name: "事件要素提取", subtitle: "Classic 托盘外观" }}
         surface="classic"
       />

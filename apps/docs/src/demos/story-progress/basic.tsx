@@ -3,4 +3,6 @@
  */
 import { StoryProgress } from "@matt-ui/ui/catalog";
 
-export const StoryProgressBasic = () => <StoryProgress fit />;
+const StoryProgressBasic = () => <StoryProgress fit />;
+
+export default StoryProgressBasic;

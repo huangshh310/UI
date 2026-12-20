@@ -2,53 +2,26 @@
 
 /**
  * 示例：NotificationStack 叠放三张产品通知。
- * 点关闭或操作按钮后首卡向右上滑出，后排卡片依次补位；全部消除后出现重置入口。
+ * 已关闭列表受控：点关闭或操作按钮后首卡向右上滑出，后排卡片依次补位；全部消除后出现重置入口。
  */
 import { Alert, Button, NotificationStack } from "@matt-ui/ui";
-import type { NotificationStackItem } from "@matt-ui/ui";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
-
-const NOTIFICATIONS: NotificationStackItem[] = [
-  {
-    id: "dark-mode",
-    badge: "NEW",
-    title: "深色模式上线",
-    description: "所有界面现在跟随系统主题，也可以在设置中手动选择。",
-    actionLabel: "试一下",
-  },
-  {
-    id: "maintenance",
-    badge: "NOTICE",
-    title: "计划内维护",
-    description: "本周日将进行一小时的系统维护，请提前保存工作。",
-    actionLabel: "查看状态",
-    tone: "warning",
-  },
-  {
-    id: "digest",
-    badge: "NEW",
-    title: "每周摘要已就绪",
-    description: "本周智能体完成了 12 项任务，节省约 4.5 小时。",
-    actionLabel: "阅读摘要",
-    tone: "success",
-  },
-];
+import { PRODUCT_NOTIFICATIONS } from "./data";
 
 export default function NotificationStackBasicDemo() {
-  const [round, setRound] = useState(0);
-  const [dismissed, setDismissed] = useState(0);
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [showMaintenance, setShowMaintenance] = useState(false);
-  const empty = dismissed >= NOTIFICATIONS.length;
+  const empty = dismissedIds.length >= PRODUCT_NOTIFICATIONS.length;
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-4">
       <NotificationStack
-        key={round}
         className="w-full"
-        notifications={NOTIFICATIONS}
+        data={PRODUCT_NOTIFICATIONS}
+        dismissedIds={dismissedIds}
+        onDismissedIdsChange={setDismissedIds}
         onAction={(id) => setShowMaintenance(id === "maintenance")}
-        onDismiss={() => setDismissed((count) => count + 1)}
       />
       <div aria-live="polite" className="w-full empty:hidden">
         {showMaintenance && (
@@ -64,8 +37,7 @@ export default function NotificationStackBasicDemo() {
           variant="outline"
           size="sm"
           onClick={() => {
-            setRound((value) => value + 1);
-            setDismissed(0);
+            setDismissedIds([]);
             setShowMaintenance(false);
           }}
         >

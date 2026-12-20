@@ -132,10 +132,14 @@ const FOOTER_BTN_CLASSES =
 
 export const TimePickerFooter = ({
   showNow,
+  nowLabel,
+  doneLabel,
   onNow,
   onClose,
 }: {
   showNow: boolean;
+  nowLabel: string;
+  doneLabel: string;
   onNow: () => void;
   onClose: () => void;
 }) =>
@@ -146,14 +150,14 @@ export const TimePickerFooter = ({
         onClick={onNow}
         className={`${FOOTER_BTN_CLASSES} font-medium text-foreground`}
       >
-        现在
+        {nowLabel}
       </button>
       <button
         type="button"
         onClick={onClose}
         className={`${FOOTER_BTN_CLASSES} text-muted-foreground hover:text-foreground`}
       >
-        完成
+        {doneLabel}
       </button>
     </div>
   ) : null;
@@ -182,10 +186,11 @@ export const TimePickerMessage = ({
 };
 
 /** 清空按钮：绝对定位在触发器内右侧，阻止冒泡避免触发弹层切换 */
-export const ClearButton = ({ onClear }: { onClear: () => void }) => (
+export const ClearButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空时间"
+    aria-label={label}
+    data-slot="time-picker-clear"
     onClick={(event) => {
       event.stopPropagation();
       onClear();

@@ -3,4 +3,6 @@
  */
 import { PhoneCountryInput } from "@matt-ui/ui/catalog";
 
-export const PhoneCountryInputBasic = () => <PhoneCountryInput fit />;
+const PhoneCountryInputBasic = () => <PhoneCountryInput fit />;
+
+export default PhoneCountryInputBasic;

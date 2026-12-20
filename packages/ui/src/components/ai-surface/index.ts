@@ -3,6 +3,7 @@
  */
 export {
   AiSurface,
+  DEFAULT_AI_SURFACE_LABELS,
   NOT_APPLICABLE,
   and,
   applySurfacePatch,
@@ -60,6 +61,7 @@ export {
   type SurfaceTreeNode,
 } from "./ai-surface.js";
 export type {
+  AiSurfaceLabels,
   AiSurfaceProps,
   SurfaceActionEvent,
   SurfaceAnswer,

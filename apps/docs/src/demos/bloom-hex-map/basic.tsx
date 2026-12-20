@@ -3,4 +3,6 @@
  */
 import { BloomHexMap } from "@matt-ui/ui/catalog";
 
-export const BloomHexMapBasic = () => <BloomHexMap fit />;
+const BloomHexMapBasic = () => <BloomHexMap fit />;
+
+export default BloomHexMapBasic;

@@ -1,6 +1,6 @@
 import { cn } from "@matt-ui/utils";
 import { FileText } from "lucide-react";
-import type { BeliefSource } from "./belief-trail.types.js";
+import type { BeliefTrailItem, BeliefTrailLabels } from "./belief-trail.types.js";
 import type { TrailAgent, TrailPlan, TrailRow } from "./belief-trail.model.js";
 import { trailChip, trailInk, trailTones } from "./belief-trail.variants.js";
 
@@ -13,7 +13,7 @@ function beliefHref(raw: string | undefined) {
     return;
   }
 }
-function TrailSource({ source }: { source: BeliefSource }) {
+function TrailSource({ source }: { source: BeliefTrailItem }) {
   const href = beliefHref(source.href);
   const label = (
     <>
@@ -40,8 +40,9 @@ function TrailSource({ source }: { source: BeliefSource }) {
   );
 }
 function trailMask(agent: TrailAgent) {
+  const id = agent?.id ?? "";
   let hash = 0;
-  for (let i = 0; i < agent.id.length; i++) hash = (hash * 31 + agent.id.charCodeAt(i)) | 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) | 0;
   return [367, 495, 427, 365][hash & 3]!;
 }
 function TrailMark({ agent, pending }: { agent: TrailAgent; pending: boolean }) {
@@ -49,9 +50,9 @@ function TrailMark({ agent, pending }: { agent: TrailAgent; pending: boolean }) 
   return (
     <span
       className="inline-flex size-4 shrink-0 items-center justify-center text-(--bt-blue)"
-      style={{ color: agent.color }}
+      style={{ color: agent?.color }}
     >
-      <span className="sr-only">{agent.name}</span>
+      {agent && <span className="sr-only">{agent.name}</span>}
       <svg
         aria-hidden="true"
         data-slot={pending ? "belief-reading" : "belief-mark"}
@@ -91,7 +92,11 @@ export function TrailBadge({ verdict }: { verdict: NonNullable<TrailPlan["verdic
   );
 }
 const entryClass = "flex h-9 min-w-0 items-center gap-1.5 px-1.5 whitespace-nowrap";
-function TrailEntry({ row, agent, yes }: { row: TrailRow; agent: TrailAgent; yes: string }) {
+interface EntryProps {
+  agent: TrailAgent;
+  labels: BeliefTrailLabels;
+}
+function TrailEntry({ row, agent, labels }: EntryProps & { row: TrailRow }) {
   const { source, pending, delta, tone, value } = row;
   const shift = delta < 0 ? `−${-delta}` : delta > 0 ? `+${delta}` : "0";
   return (
@@ -99,9 +104,10 @@ function TrailEntry({ row, agent, yes }: { row: TrailRow; agent: TrailAgent; yes
       className={entryClass}
       title={[source.title, source.domain, source.note].filter(Boolean).join(" · ")}
       data-slot="belief-appear"
+      data-state={pending ? "reading" : "read"}
     >
       <TrailMark agent={agent} pending={pending} />
-      <span className="shrink-0">{pending ? "正在阅读" : "已读"}</span>
+      <span className="shrink-0">{pending ? labels.entryReading : labels.entryRead}</span>
       <TrailSource source={source} />
       {!pending && (
         <>
@@ -114,27 +120,21 @@ function TrailEntry({ row, agent, yes }: { row: TrailRow; agent: TrailAgent; yes
           >
             <span style={{ color: trailInk }}>{shift}</span>
           </span>
-          <span className="sr-only">{`，变化 ${shift} 个百分点，${yes}的概率为 ${value}%。${source.note ?? ""}`}</span>
+          <span className="sr-only">
+            {labels.entryDetail(shift, labels.yes, value, source.note)}
+          </span>
         </>
       )}
     </li>
   );
 }
 const placeholderWidths = [60, 46, 68, 43, 55, 64];
-export function TrailEntries({
-  plan,
-  agent,
-  yes,
-}: {
-  plan: TrailPlan;
-  agent: TrailAgent;
-  yes: string;
-}) {
+export function TrailEntries({ plan, agent, labels }: EntryProps & { plan: TrailPlan }) {
   const { rows, count, verdict } = plan;
   return (
-    <ol className="m-0 list-none p-0 pl-[calc(var(--trail-width)+8px)]">
+    <ol data-slot="belief-entries" className="m-0 list-none p-0 pl-[calc(var(--trail-width)+8px)]">
       {rows.map((row) => (
-        <TrailEntry key={row.source.id} row={row} agent={agent} yes={yes} />
+        <TrailEntry key={row.source.id} row={row} agent={agent} labels={labels} />
       ))}
       {!verdict &&
         Array.from({ length: count - rows.length + 1 }, (_, n) => {
@@ -154,7 +154,7 @@ export function TrailEntries({
       {verdict && (
         <li className={entryClass} data-slot="belief-appear">
           <TrailMark agent={agent} pending={false} />
-          结论
+          {labels.conclusion}
           <TrailBadge verdict={verdict} />
         </li>
       )}

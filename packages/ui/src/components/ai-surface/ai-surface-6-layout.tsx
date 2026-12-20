@@ -17,7 +17,7 @@ import {
 } from "../card/index.js";
 import { Tabs } from "../tabs/index.js";
 import type { SurfaceCardNode, SurfaceHead, SurfaceNode } from "./ai-surface-0-nodes.js";
-import type { SurfaceRendererProps } from "./ai-surface.types.js";
+import type { AiSurfaceLabels, SurfaceRendererProps, SurfaceStatus } from "./ai-surface.types.js";
 import {
   GRID_COLS_CLASS,
   STACK_ALIGN_CLASS,
@@ -70,8 +70,19 @@ export const SurfaceGridView = ({ node, nodeId, disabled, renderNode }: SurfaceR
   );
 };
 
-const CardHeadStatus = ({ head }: { head: SurfaceHead }) => {
+const STATUS_LABEL_KEY: Record<SurfaceStatus, keyof AiSurfaceLabels> = {
+  idle: "statusIdle",
+  pending: "statusPending",
+  running: "statusRunning",
+  done: "statusDone",
+  error: "statusError",
+  cancelled: "statusCancelled",
+};
+
+const CardHeadStatus = ({ head, labels }: { head: SurfaceHead; labels?: AiSurfaceLabels }) => {
   const statusMeta = head.status ? SURFACE_STATUS_META[head.status] : undefined;
+  const statusLabel =
+    head.status && labels ? String(labels[STATUS_LABEL_KEY[head.status]]) : statusMeta?.label;
   return (
     <>
       {head.badge && (
@@ -81,7 +92,7 @@ const CardHeadStatus = ({ head }: { head: SurfaceHead }) => {
       )}
       {statusMeta && (
         <Badge size="sm" variant={statusMeta.variant} dot={statusMeta.dot} pulse={statusMeta.pulse}>
-          {statusMeta.label}
+          {statusLabel}
         </Badge>
       )}
     </>
@@ -92,11 +103,13 @@ const CardHeaderSection = ({
   node,
   nodeId,
   disabled,
+  labels,
   renderNode,
 }: {
   node: SurfaceCardNode;
   nodeId: string;
   disabled: boolean;
+  labels?: AiSurfaceLabels;
   renderNode: SurfaceRendererProps["renderNode"];
 }) => {
   const head = normalizeCardHead(node);
@@ -107,7 +120,7 @@ const CardHeaderSection = ({
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>{head.title}</CardTitle>
-            <CardHeadStatus head={head} />
+            <CardHeadStatus head={head} labels={labels} />
           </div>
           {head.description && <CardDescription>{head.description}</CardDescription>}
         </div>
@@ -121,11 +134,23 @@ const CardHeaderSection = ({
   );
 };
 
-export const SurfaceCardView = ({ node, nodeId, disabled, renderNode }: SurfaceRendererProps) => {
+export const SurfaceCardView = ({
+  node,
+  nodeId,
+  disabled,
+  labels,
+  renderNode,
+}: SurfaceRendererProps) => {
   if (node.kind !== "card") return null;
   return (
     <Card data-slot="surface-card" data-node-id={nodeId} variant={node.variant ?? "default"}>
-      <CardHeaderSection node={node} nodeId={nodeId} disabled={disabled} renderNode={renderNode} />
+      <CardHeaderSection
+        node={node}
+        nodeId={nodeId}
+        disabled={disabled}
+        labels={labels}
+        renderNode={renderNode}
+      />
       {node.children && node.children.length > 0 && (
         <CardContent className="flex flex-col gap-3.5">
           {node.children.map((c, i) => renderNode(c, c.id ?? `${nodeId}.${i}`, disabled))}

@@ -11,37 +11,33 @@ import {
   ChevronsRight,
   MoreHorizontal,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import type { PaginationProps, PaginationSize, PaginationVariant } from "./pagination.types.js";
+import { useMemo, useState, type ReactNode } from "react";
+import { buildRange, DEFAULT_PAGINATION_LABELS } from "./pagination.model.js";
+import type {
+  PaginationLabels,
+  PaginationProps,
+  PaginationSize,
+  PaginationVariant,
+} from "./pagination.types.js";
 import {
   paginationDotsVariants,
   paginationNavButtonVariants,
   paginationPageButtonVariants,
 } from "./pagination.variants.js";
 
-const buildRange = (page: number, total: number, siblings: number): (number | "dots")[] => {
-  if (total <= siblings * 2 + 5) return Array.from({ length: total }, (_, i) => i + 1);
-  const left = Math.max(page - siblings, 2);
-  const right = Math.min(page + siblings, total - 1);
-  const list: (number | "dots")[] = [1];
-  if (left > 2) list.push("dots");
-  for (let i = left; i <= right; i += 1) list.push(i);
-  if (right < total - 1) list.push("dots");
-  list.push(total);
-  return list;
-};
-
 const PageToken = ({
   token,
   current,
   variant,
   size,
+  label,
   onPick,
 }: {
   token: number | "dots";
   current: number;
   variant: PaginationVariant;
   size: PaginationSize;
+  label: (page: number) => string;
   onPick: (page: number) => void;
 }) => {
   if (token === "dots") {
@@ -55,7 +51,7 @@ const PageToken = ({
   return (
     <button
       type="button"
-      aria-label={`第 ${token} 页`}
+      aria-label={label(token)}
       aria-current={active ? "page" : undefined}
       onClick={() => onPick(token)}
       className={paginationPageButtonVariants({ variant, size, active })}
@@ -95,6 +91,7 @@ const PageNumbers = ({
   current,
   safeTotal,
   siblingCount,
+  labels,
   onPageChange,
 }: {
   variant: PaginationVariant;
@@ -102,6 +99,7 @@ const PageNumbers = ({
   current: number;
   safeTotal: number;
   siblingCount: number;
+  labels: PaginationLabels;
   onPageChange: (page: number) => void;
 }) => {
   if (variant === "minimal") {
@@ -123,6 +121,7 @@ const PageNumbers = ({
           current={current}
           variant={variant}
           size={size}
+          label={labels.page}
           onPick={onPageChange}
         />
       ))}
@@ -134,19 +133,21 @@ const PaginationPrevGroup = ({
   showEdges,
   disabled,
   navBtn,
+  labels,
   onFirst,
   onPrev,
 }: {
   showEdges?: boolean;
   disabled: boolean;
   navBtn: string;
+  labels: PaginationLabels;
   onFirst: () => void;
   onPrev: () => void;
 }) => (
   <>
     {showEdges && (
       <NavControl
-        ariaLabel="第一页"
+        ariaLabel={labels.first}
         disabled={disabled}
         className={cn(navBtn, "px-2")}
         onClick={onFirst}
@@ -156,7 +157,7 @@ const PaginationPrevGroup = ({
     )}
     <NavControl disabled={disabled} className={navBtn} onClick={onPrev}>
       <ChevronLeft aria-hidden="true" className="size-3.5" />
-      <span>上一页</span>
+      <span>{labels.previous}</span>
     </NavControl>
   </>
 );
@@ -165,23 +166,25 @@ const PaginationNextGroup = ({
   showEdges,
   disabled,
   navBtn,
+  labels,
   onNext,
   onLast,
 }: {
   showEdges?: boolean;
   disabled: boolean;
   navBtn: string;
+  labels: PaginationLabels;
   onNext: () => void;
   onLast: () => void;
 }) => (
   <>
     <NavControl disabled={disabled} className={navBtn} onClick={onNext}>
-      <span>下一页</span>
+      <span>{labels.next}</span>
       <ChevronRight aria-hidden="true" className="size-3.5" />
     </NavControl>
     {showEdges && (
       <NavControl
-        ariaLabel="最后一页"
+        ariaLabel={labels.last}
         disabled={disabled}
         className={cn(navBtn, "px-2")}
         onClick={onLast}
@@ -192,44 +195,77 @@ const PaginationNextGroup = ({
   </>
 );
 
+function usePage({ page, defaultPage, onPageChange }: PaginationProps) {
+  const [innerPage, setInnerPage] = useState(defaultPage ?? 1);
+  const select = (next: number) => {
+    if (page === undefined) setInnerPage(next);
+    onPageChange?.(next);
+  };
+  return { activePage: page ?? innerPage, select };
+}
+
+function extractPaginationOptions(props: PaginationProps) {
+  const {
+    page: _page,
+    defaultPage: _defaultPage,
+    totalPages,
+    onPageChange: _onPageChange,
+    variant = "default",
+    size = "md",
+    showEdges,
+    siblingCount = 1,
+    labels: _labels,
+    className,
+    ...rest
+  } = props;
+  return { totalPages, variant, size, showEdges, siblingCount, className, rest };
+}
+
 export const Pagination = (props: PaginationProps) => {
-  const { page, totalPages, onPageChange, variant = "default", size = "md" } = props;
+  const { totalPages, variant, size, showEdges, siblingCount, className, rest } =
+    extractPaginationOptions(props);
+  const labels = useMemo(() => ({ ...DEFAULT_PAGINATION_LABELS, ...props.labels }), [props.labels]);
+  const { activePage, select } = usePage(props);
   const safeTotal = Math.max(1, totalPages);
-  const current = Math.min(Math.max(1, page), safeTotal);
+  const current = Math.min(Math.max(1, activePage), safeTotal);
   const navBtn = paginationNavButtonVariants({ variant, size });
 
   return (
     <nav
-      aria-label={props.ariaLabel ?? "分页导航"}
+      aria-label={labels.navigation}
       data-slot="pagination"
       data-variant={variant}
       data-size={size}
       className={cn(
         "inline-flex max-w-full flex-wrap items-center justify-center gap-1",
-        props.className,
+        className,
       )}
+      {...rest}
     >
       <PaginationPrevGroup
-        showEdges={props.showEdges}
+        showEdges={showEdges}
         disabled={current <= 1}
         navBtn={navBtn}
-        onFirst={() => onPageChange(1)}
-        onPrev={() => onPageChange(current - 1)}
+        labels={labels}
+        onFirst={() => select(1)}
+        onPrev={() => select(current - 1)}
       />
       <PageNumbers
         variant={variant}
         size={size}
         current={current}
         safeTotal={safeTotal}
-        siblingCount={props.siblingCount ?? 1}
-        onPageChange={onPageChange}
+        siblingCount={siblingCount}
+        labels={labels}
+        onPageChange={select}
       />
       <PaginationNextGroup
-        showEdges={props.showEdges}
+        showEdges={showEdges}
         disabled={current >= safeTotal}
         navBtn={navBtn}
-        onNext={() => onPageChange(current + 1)}
-        onLast={() => onPageChange(safeTotal)}
+        labels={labels}
+        onNext={() => select(current + 1)}
+        onLast={() => select(safeTotal)}
       />
     </nav>
   );

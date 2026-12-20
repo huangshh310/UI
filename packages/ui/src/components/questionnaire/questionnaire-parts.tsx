@@ -1,9 +1,10 @@
 /**
- * Questionnaire 的静态部件：分段进度条、选项行、底部导航与完成态。
+ * Questionnaire 的静态部件：分段进度条、选项行、底部导航、空态与完成态。
  */
 import { cn } from "@matt-ui/utils";
 import { Check, CircleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import type { QuestionnaireLabels } from "./questionnaire.types.js";
 import {
   QUESTIONNAIRE_BUTTON_BASE_CLASS,
   QUESTIONNAIRE_COUNTER_CLASS,
@@ -27,8 +28,29 @@ import {
   QUESTIONNAIRE_SKIP_BUTTON_CLASS,
 } from "./questionnaire.variants.js";
 
-export const QuestionnaireProgress = ({ index, total }: { index: number; total: number }) => (
-  <div className={QUESTIONNAIRE_PROGRESS_CLASS}>
+export const DEFAULT_QUESTIONNAIRE_LABELS: QuestionnaireLabels = {
+  next: "下一步",
+  prev: "上一步",
+  skip: "跳过",
+  submit: "提交",
+  required: "此题为必填项",
+  stepCounter: (current, total) => `第 ${current} 步，共 ${total} 步`,
+  writeInPlaceholder: "其他，请填写…",
+  writeInAriaLabel: "自由填写",
+  doneTitle: "已完成，感谢你的反馈",
+  empty: "暂无题目",
+};
+
+export const QuestionnaireProgress = ({
+  index,
+  total,
+  stepCounter,
+}: {
+  index: number;
+  total: number;
+  stepCounter: (current: number, total: number) => string;
+}) => (
+  <div data-slot="questionnaire-progress" className={QUESTIONNAIRE_PROGRESS_CLASS}>
     <div className={QUESTIONNAIRE_SEGMENTS_CLASS} aria-hidden="true">
       {Array.from({ length: total }, (_, segment) => (
         <span
@@ -42,9 +64,7 @@ export const QuestionnaireProgress = ({ index, total }: { index: number; total: 
         />
       ))}
     </div>
-    <span className={QUESTIONNAIRE_COUNTER_CLASS}>
-      第 {index + 1} 步，共 {total} 步
-    </span>
+    <span className={QUESTIONNAIRE_COUNTER_CLASS}>{stepCounter(index + 1, total)}</span>
   </div>
 );
 
@@ -67,49 +87,53 @@ const OptionIndicator = ({ kind, checked }: { kind: "radio" | "checkbox"; checke
   </span>
 );
 
-export const QuestionnaireOptionRow = ({
-  kind,
-  name,
-  value,
-  checked,
-  keyHint,
-  label,
-  hint,
-  onSelect,
-}: {
+export interface QuestionnaireOptionRowProps {
   kind: "radio" | "checkbox";
   name: string;
   value: string;
   checked: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
   keyHint: string;
   label: ReactNode;
   hint?: ReactNode;
   onSelect: () => void;
-}) => (
-  <label data-slot="questionnaire-option" className={QUESTIONNAIRE_OPTION_CLASS}>
+}
+
+export const QuestionnaireOptionRow = (props: QuestionnaireOptionRowProps) => (
+  <label
+    data-slot="questionnaire-option"
+    data-disabled={props.disabled ? "true" : undefined}
+    className={cn(QUESTIONNAIRE_OPTION_CLASS, props.disabled && "cursor-not-allowed opacity-55")}
+  >
     <input
-      type={kind}
-      name={name}
-      value={value}
-      checked={checked}
-      onChange={onSelect}
+      type={props.kind}
+      name={props.name}
+      value={props.value}
+      checked={props.checked}
+      disabled={props.disabled}
+      readOnly={props.readOnly}
+      aria-readonly={props.readOnly || undefined}
+      onChange={() => {
+        if (!props.disabled && !props.readOnly) props.onSelect();
+      }}
       className={QUESTIONNAIRE_NATIVE_INPUT_CLASS}
     />
-    <OptionIndicator kind={kind} checked={checked} />
+    <OptionIndicator kind={props.kind} checked={props.checked} />
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-[13px] leading-5 text-foreground">{label}</span>
-      {hint && <span className="text-xs leading-4 text-muted-foreground">{hint}</span>}
+      <span className="text-[13px] leading-5 text-foreground">{props.label}</span>
+      {props.hint && <span className="text-xs leading-4 text-muted-foreground">{props.hint}</span>}
     </span>
     <span aria-hidden="true" className={QUESTIONNAIRE_KEY_HINT_CLASS}>
-      {keyHint}
+      {props.keyHint}
     </span>
   </label>
 );
 
-export const QuestionnaireError = ({ message }: { message: string }) => (
-  <p role="alert" className={QUESTIONNAIRE_ERROR_CLASS}>
+export const QuestionnaireError = ({ message }: { message: ReactNode }) => (
+  <p data-slot="questionnaire-error" role="alert" className={QUESTIONNAIRE_ERROR_CLASS}>
     <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-    {message}
+    <span>{message}</span>
   </p>
 );
 
@@ -130,10 +154,9 @@ export const QuestionnaireNav = ({
   isFirst,
   optional,
   isLast,
-  prevLabel,
-  nextLabel,
-  skipLabel,
-  submitLabel,
+  disabled,
+  readOnly,
+  labels,
   onPrev,
   onNext,
   onSkip,
@@ -141,36 +164,53 @@ export const QuestionnaireNav = ({
   isFirst: boolean;
   optional: boolean;
   isLast: boolean;
-  prevLabel: string;
-  nextLabel: string;
-  skipLabel: string;
-  submitLabel: string;
+  disabled: boolean;
+  readOnly: boolean;
+  labels: QuestionnaireLabels;
   onPrev: () => void;
   onNext: () => void;
   onSkip: () => void;
 }) => (
   <div data-slot="questionnaire-nav" className="grid grid-cols-3 items-center gap-2 pt-1">
-    <NavButton className={QUESTIONNAIRE_PREV_BUTTON_CLASS} disabled={isFirst} onClick={onPrev}>
-      {prevLabel}
+    <NavButton
+      className={QUESTIONNAIRE_PREV_BUTTON_CLASS}
+      disabled={disabled || isFirst}
+      onClick={onPrev}
+    >
+      {labels.prev}
     </NavButton>
     {optional ? (
-      <NavButton className={QUESTIONNAIRE_SKIP_BUTTON_CLASS} onClick={onSkip}>
-        {skipLabel}
+      <NavButton
+        className={QUESTIONNAIRE_SKIP_BUTTON_CLASS}
+        disabled={disabled || (readOnly && isLast)}
+        onClick={onSkip}
+      >
+        {labels.skip}
       </NavButton>
     ) : (
       <span />
     )}
-    <NavButton className={QUESTIONNAIRE_NEXT_BUTTON_CLASS} onClick={onNext}>
-      {isLast ? submitLabel : nextLabel}
+    <NavButton
+      className={QUESTIONNAIRE_NEXT_BUTTON_CLASS}
+      disabled={disabled || (readOnly && isLast)}
+      onClick={onNext}
+    >
+      {isLast ? labels.submit : labels.next}
     </NavButton>
   </div>
 );
 
-export const QuestionnaireDone = () => (
+export const QuestionnaireDone = ({ title }: { title: string }) => (
   <div data-slot="questionnaire-done" className={QUESTIONNAIRE_DONE_CLASS}>
     <span aria-hidden="true" className={QUESTIONNAIRE_DONE_ICON_CLASS}>
       <Check className="size-5" strokeWidth={2.5} />
     </span>
-    <p className={QUESTIONNAIRE_DONE_TITLE_CLASS}>已完成，感谢你的反馈</p>
+    <p className={QUESTIONNAIRE_DONE_TITLE_CLASS}>{title}</p>
+  </div>
+);
+
+export const QuestionnaireEmpty = ({ message }: { message: string }) => (
+  <div data-slot="questionnaire-empty" className={QUESTIONNAIRE_DONE_CLASS}>
+    <p className="text-[13px] text-muted-foreground">{message}</p>
   </div>
 );

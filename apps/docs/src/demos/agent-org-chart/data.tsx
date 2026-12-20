@@ -1,7 +1,7 @@
 "use client";
 
 import { Claude, Gemini, OpenAI } from "@lobehub/icons";
-import type { OrgEscalation, OrgNode } from "@matt-ui/motion";
+import type { AgentOrgChartData, OrgEscalation, OrgNode } from "@matt-ui/motion";
 import type { ReactNode } from "react";
 
 function portraitSvg(bg: string, shirt: string, hair: string, skin: string): string {
@@ -195,3 +195,61 @@ export const INITIAL_ESCALATIONS: OrgEscalation[] = [
     label: "是否为订单 #48213 退还 ¥4,600？",
   },
 ];
+
+/** 状态示例的成功态数据 */
+export const ORG_SNAPSHOT: AgentOrgChartData = {
+  nodes: ORG_NODES,
+  escalations: INITIAL_ESCALATIONS,
+};
+
+/** 模拟 HR 目录接口返回的原始结构：字段命名与组件数据模型不同，由 adapter 负责转换 */
+export interface DirectoryApiResponse {
+  members: { uid: string; full_name: string; title: string; reports_to?: string }[];
+  bots: { bot_id: string; label: string; engine: string; owner_uid: string; busy: boolean }[];
+  pending: { ticket: string; bot_id: string; summary: string }[];
+}
+
+export const DIRECTORY_API_RESPONSE: DirectoryApiResponse = {
+  members: [
+    { uid: "u-ava", full_name: "Ava Chen", title: "Head of Support" },
+    { uid: "u-leo", full_name: "Leo Park", title: "Billing Lead", reports_to: "u-ava" },
+  ],
+  bots: [
+    {
+      bot_id: "b-intake",
+      label: "Intake Bot",
+      engine: "Haiku 5.5",
+      owner_uid: "u-ava",
+      busy: true,
+    },
+    {
+      bot_id: "b-refund",
+      label: "Refund Bot",
+      engine: "Sonnet 5.5",
+      owner_uid: "u-leo",
+      busy: false,
+    },
+  ],
+  pending: [{ ticket: "T-311", bot_id: "b-refund", summary: "Refund $320 for duplicate charge?" }],
+};
+
+export const toOrgChart = (response: DirectoryApiResponse): AgentOrgChartData => ({
+  nodes: [
+    ...response.members.map((m) => ({
+      id: m.uid,
+      kind: "person" as const,
+      name: m.full_name,
+      role: m.title,
+      parent: m.reports_to,
+    })),
+    ...response.bots.map((b) => ({
+      id: b.bot_id,
+      kind: "agent" as const,
+      name: b.label,
+      model: b.engine,
+      parent: b.owner_uid,
+      status: b.busy ? ("working" as const) : ("idle" as const),
+    })),
+  ],
+  escalations: response.pending.map((p) => ({ id: p.ticket, from: p.bot_id, label: p.summary })),
+});

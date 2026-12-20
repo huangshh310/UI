@@ -9,8 +9,7 @@ import {
   ColorPicker,
 } from "@matt-ui/ui";
 import { useState } from "react";
-
-const STUDIO_PRESETS = ["#6547d4", "#2563eb", "#0d9488", "#c2410c", "#9f1239", "#52525b"];
+import { STUDIO_PRESETS } from "./data";
 
 export default function ColorPickerTokenPreviewDemo() {
   const [accent, setAccent] = useState("#6547d4");

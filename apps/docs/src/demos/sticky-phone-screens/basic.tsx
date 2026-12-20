@@ -3,4 +3,6 @@
  */
 import { StickyPhoneScreens } from "@matt-ui/ui/catalog";
 
-export const StickyPhoneScreensBasic = () => <StickyPhoneScreens fit />;
+const StickyPhoneScreensBasic = () => <StickyPhoneScreens fit />;
+
+export default StickyPhoneScreensBasic;

@@ -64,9 +64,13 @@ describe("AgentFlameGraph", () => {
   it("重叠区间只计一次，切换指标按自身及后代用量汇总，忽略非法数字", async () => {
     const user = userEvent.setup();
     render(
-      <AgentFlameGraph root={root} defaultQuery="alpha" formatCost={(value) => `¥${value}`} />,
+      <AgentFlameGraph
+        data={root}
+        defaultQuery="alpha"
+        formatValue={(value, metric) => (metric === "cost" ? `¥${value}` : String(value))}
+      />,
     );
-    expect(block(/^调度/).getAttribute("aria-label")).toMatch(/200 tokens.*¥4/);
+    expect(block(/^调度/).textContent).toMatch(/200 tokens.*¥4/);
     expect(screen.getByRole("status").textContent).toMatch(/2 项.*50%/);
     await user.click(screen.getByRole("radio", { name: "Token" }));
     expect(screen.getByRole("status").textContent).toContain("80%");
@@ -79,7 +83,7 @@ describe("AgentFlameGraph", () => {
   it("方向键移动、放大和逐级返回，重试按钮与快捷键都传回原记录", async () => {
     const user = userEvent.setup();
     const retries: FlameNode[] = [];
-    render(<AgentFlameGraph root={root} onRetry={(node) => retries.push(node)} />);
+    render(<AgentFlameGraph data={root} onRetryNode={(node) => retries.push(node)} />);
     block(/^调度/).focus();
     await user.keyboard("{ArrowDown}{ArrowRight}");
     expect(document.activeElement).toBe(block(/^检查/));
@@ -98,7 +102,7 @@ describe("AgentFlameGraph", () => {
     const user = userEvent.setup();
     const changes: unknown[] = [];
     const props = {
-      root: { ...root, end: undefined, status: "running" as const },
+      data: { ...root, end: undefined, status: "running" as const },
       zoomId: null,
       query: "",
       metric: "time" as const,
@@ -111,9 +115,53 @@ describe("AgentFlameGraph", () => {
     await user.click(screen.getByRole("radio", { name: "费用" }));
     await user.type(screen.getByRole("searchbox"), "a");
     expect(changes).toEqual(["first", "cost", "a"]);
-    expect(block(/^调度/).getAttribute("aria-label")).toContain("5.0s");
+    expect(block(/^调度/).textContent).toContain("5.0s");
     view.rerender(<AgentFlameGraph {...props} now={6500} zoomId="first" />);
-    expect(block(/^调度/).getAttribute("aria-label")).toContain("6.5s");
+    expect(block(/^调度/).textContent).toContain("6.5s");
     expect(screen.getByRole("navigation").textContent).toContain("开发");
+  });
+  it("通过 adapter 转换自有调用记录，文案可经 labels 覆盖", () => {
+    interface Span {
+      span_id: string;
+      op: string;
+      begin: number;
+      finish: number;
+    }
+    render(
+      <AgentFlameGraph
+        data={{ span_id: "s1", op: "plan", begin: 0, finish: 1200 }}
+        adapter={(span: Span) => ({
+          id: span.span_id,
+          name: span.op,
+          kind: "agent",
+          start: span.begin,
+          end: span.finish,
+        })}
+        labels={{ title: "Trace", metrics: { time: "Time", tokens: "Tokens", cost: "Cost" } }}
+      />,
+    );
+    expect(screen.getByText("Trace")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Tokens" })).toBeTruthy();
+    expect(block(/^plan 1.2s/)).toBeTruthy();
+  });
+  it("空、加载与错误态保留标题并可重试", async () => {
+    const user = userEvent.setup();
+    const retries: number[] = [];
+    const view = render(<AgentFlameGraph title="调用" labels={{ empty: "还没有调用" }} />);
+    expect(screen.getByText("还没有调用")).toBeTruthy();
+    view.rerender(<AgentFlameGraph title="调用" status="loading" />);
+    expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
+    view.rerender(
+      <AgentFlameGraph
+        title="调用"
+        status="error"
+        error="追踪服务异常"
+        onRetry={() => retries.push(1)}
+      />,
+    );
+    expect(screen.getByText("调用")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("追踪服务异常");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(retries).toEqual([1]);
   });
 });

@@ -3,4 +3,6 @@
  */
 import { CsvMapping } from "@matt-ui/ui/catalog";
 
-export const CsvMappingBasic = () => <CsvMapping fit />;
+const CsvMappingBasic = () => <CsvMapping fit />;
+
+export default CsvMappingBasic;

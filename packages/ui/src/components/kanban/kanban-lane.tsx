@@ -8,30 +8,40 @@ import type {
   KanbanBadgeStyle,
   KanbanCardItem,
   KanbanColumnItem,
+  KanbanLabels,
   KanbanVariant,
 } from "./kanban.types.js";
 import { kanbanColumnVariants, kanbanDotToneMap } from "./kanban.variants.js";
 
-function QuickAddTrigger({ title, onOpen }: { title: string; onOpen: () => void }) {
+function QuickAddTrigger({
+  title,
+  labels,
+  onOpen,
+}: {
+  title: string;
+  labels: KanbanLabels;
+  onOpen: () => void;
+}) {
   return (
     <button
       type="button"
-      aria-label={`在「${title}」添加卡片`}
+      aria-label={labels.addCardIn(title)}
       onClick={onOpen}
       className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Plus className="size-3.5" aria-hidden="true" />
-      <span>添加卡片</span>
+      <span>{labels.addCard}</span>
     </button>
   );
 }
 
 interface QuickAddProps {
   column: KanbanColumnItem;
+  labels: KanbanLabels;
   onAdd: (columnId: string, title: string) => void;
 }
 
-function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
+function KanbanQuickAddForm({ column, labels, onAdd }: QuickAddProps) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const submit = (event: FormEvent) => {
@@ -42,7 +52,9 @@ function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
     setTitle("");
     setOpen(false);
   };
-  if (!open) return <QuickAddTrigger title={column.title} onOpen={() => setOpen(true)} />;
+  if (!open) {
+    return <QuickAddTrigger title={column.title} labels={labels} onOpen={() => setOpen(true)} />;
+  }
   return (
     <form
       onSubmit={submit}
@@ -53,8 +65,8 @@ function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
         value={title}
         onChange={(ev) => setTitle(ev.target.value)}
         onKeyDown={(ev) => ev.key === "Escape" && setOpen(false)}
-        placeholder="输入标题后回车…"
-        aria-label={`${column.title} 新卡片标题`}
+        placeholder={labels.newCardPlaceholder}
+        aria-label={labels.newCardTitle(column.title)}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- 展开新建输入时自动聚焦
         autoFocus
         className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
@@ -65,13 +77,13 @@ function KanbanQuickAddForm({ column, onAdd }: QuickAddProps) {
           onClick={() => setOpen(false)}
           className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
         >
-          取消
+          {labels.cancel}
         </button>
         <button
           type="submit"
           className="rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background hover:bg-foreground/90"
         >
-          添加
+          {labels.submitAdd}
         </button>
       </div>
     </form>
@@ -118,6 +130,7 @@ interface LaneHeaderProps {
   count: number;
   countAlign: "inline" | "end";
   draggableColumns: boolean;
+  reorderLabel: string;
   onDragStartCol: (colId: string, ev: DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
 }
@@ -139,7 +152,7 @@ function KanbanColumnHeader(p: LaneHeaderProps) {
             <button
               type="button"
               draggable
-              aria-label={`拖拽调整「${p.column.title}」列顺序`}
+              aria-label={p.reorderLabel}
               onDragStart={(ev) => p.onDragStartCol(p.column.id, ev)}
               onDragEnd={p.onDragEnd}
               className="inline-flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/col:opacity-100 active:cursor-grabbing"
@@ -171,11 +184,11 @@ export interface KanbanLaneProps {
   draggingColumn: boolean;
   draggingCardId: string | null;
   dropBeforeCardId: string | null;
-  allowQuickAdd: boolean;
+  labels: KanbanLabels;
   renderCard?: (card: KanbanCardItem) => ReactNode;
   onMove: (cardId: string, toColumnId: string, beforeCardId?: string) => void;
   onCardClick?: (card: KanbanCardItem) => void;
-  onAddCard: (columnId: string, title: string) => void;
+  onAddCard?: (columnId: string, title: string) => void;
   onDragStartCard: (cardId: string, ev: DragEvent<HTMLElement>) => void;
   onDragStartCol: (colId: string, ev: DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
@@ -184,6 +197,42 @@ export interface KanbanLaneProps {
   onDropCol: (colId: string, ev: DragEvent<HTMLElement>) => void;
   onDropCard: (colId: string, beforeId: string, ev: DragEvent<HTMLElement>) => void;
   onDragLeaveCol: (ev: DragEvent<HTMLElement>) => void;
+}
+
+function KanbanLaneBody(p: KanbanLaneProps) {
+  return (
+    <div data-slot="kanban-column-body" className="flex flex-1 flex-col gap-2.5">
+      {p.cards.length === 0 ? (
+        <p
+          data-slot="kanban-column-empty"
+          className="m-0 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground"
+        >
+          {p.labels.emptyColumn}
+        </p>
+      ) : null}
+      {p.cards.map((card) => (
+        <KanbanCardView
+          key={card.id}
+          card={card}
+          prevColumn={p.prevColumn}
+          nextColumn={p.nextColumn}
+          badgeStyle={p.badgeStyle}
+          labels={p.labels}
+          showPlaceholder={p.showPlaceholder}
+          compact={p.size === "compact"}
+          dragging={p.draggingCardId === card.id}
+          dropBefore={p.dropBeforeCardId === card.id}
+          renderCard={p.renderCard}
+          onMove={p.onMove}
+          onCardClick={p.onCardClick}
+          onDragStartCard={p.onDragStartCard}
+          onDragEnd={p.onDragEnd}
+          onDragOverCard={p.onDragOverCard}
+          onDropCard={p.onDropCard}
+        />
+      ))}
+    </div>
+  );
 }
 
 export function KanbanLane(p: KanbanLaneProps) {
@@ -204,32 +253,14 @@ export function KanbanLane(p: KanbanLaneProps) {
         count={p.cards.length}
         countAlign={p.countAlign}
         draggableColumns={p.draggableColumns}
+        reorderLabel={p.labels.reorderColumn(p.column.title)}
         onDragStartCol={p.onDragStartCol}
         onDragEnd={p.onDragEnd}
       />
-      <div className="flex flex-1 flex-col gap-2.5">
-        {p.cards.map((card) => (
-          <KanbanCardView
-            key={card.id}
-            card={card}
-            prevColumn={p.prevColumn}
-            nextColumn={p.nextColumn}
-            badgeStyle={p.badgeStyle}
-            showPlaceholder={p.showPlaceholder}
-            compact={p.size === "compact"}
-            dragging={p.draggingCardId === card.id}
-            dropBefore={p.dropBeforeCardId === card.id}
-            renderCard={p.renderCard}
-            onMove={p.onMove}
-            onCardClick={p.onCardClick}
-            onDragStartCard={p.onDragStartCard}
-            onDragEnd={p.onDragEnd}
-            onDragOverCard={p.onDragOverCard}
-            onDropCard={p.onDropCard}
-          />
-        ))}
-      </div>
-      {p.allowQuickAdd ? <KanbanQuickAddForm column={p.column} onAdd={p.onAddCard} /> : null}
+      <KanbanLaneBody {...p} />
+      {p.onAddCard ? (
+        <KanbanQuickAddForm column={p.column} labels={p.labels} onAdd={p.onAddCard} />
+      ) : null}
     </div>
   );
 }

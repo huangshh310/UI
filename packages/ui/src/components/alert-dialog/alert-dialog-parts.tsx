@@ -8,7 +8,7 @@ import type { AlertDialogTone } from "./alert-dialog.types.js";
 import { alertDialogActionVariants, alertDialogPopupVariants } from "./alert-dialog.variants.js";
 
 interface AlertDialogSurfaceProps {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   cancelText: string;
   confirmText: string;
@@ -34,7 +34,7 @@ export const AlertDialogSurface = ({
     data-slot="alert-dialog"
     className={cn(alertDialogPopupVariants({ tone }), className)}
   >
-    <div className="flex flex-col gap-2 px-5 pt-5 pb-4">
+    <div data-slot="alert-dialog-header" className="flex flex-col gap-2 px-5 pt-5 pb-4">
       <BaseAlertDialog.Title className="m-0 text-base font-semibold tracking-tight text-foreground">
         {title}
       </BaseAlertDialog.Title>
@@ -44,7 +44,10 @@ export const AlertDialogSurface = ({
         </BaseAlertDialog.Description>
       )}
     </div>
-    <div className="flex items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/30 px-5 py-3 dark:border-white/8">
+    <div
+      data-slot="alert-dialog-actions"
+      className="flex items-center justify-end gap-2 border-t border-solid border-border/75 bg-secondary/30 px-5 py-3 dark:border-white/8"
+    >
       <BaseAlertDialog.Close
         disabled={confirmLoading}
         onClick={onCancel}

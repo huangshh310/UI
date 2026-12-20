@@ -3,4 +3,6 @@
  */
 import { UnitConverter } from "@matt-ui/ui/catalog";
 
-export const UnitConverterBasic = () => <UnitConverter fit />;
+const UnitConverterBasic = () => <UnitConverter fit />;
+
+export default UnitConverterBasic;

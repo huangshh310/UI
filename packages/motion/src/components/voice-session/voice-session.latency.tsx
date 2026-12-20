@@ -1,56 +1,49 @@
 import { cn } from "@matt-ui/utils";
 import { motion } from "motion/react";
-import type { VoiceLatencyBreakdown, VoiceLevelSample, VoiceTurn } from "./voice-session.types.js";
+import type { ReactNode } from "react";
+import type { LatencySegmentItem, VoiceView } from "./voice-session.model.js";
+import type { VoiceLatencyStage, VoiceLevelSample, VoiceTurn } from "./voice-session.types.js";
 import { voiceBudgetBadgeVariants } from "./voice-session.variants.js";
 
-export interface LatencySegmentItem {
-  key: keyof VoiceLatencyBreakdown;
-  label: string;
-  ms: number;
-  barClass: string;
-  dotClass: string;
-}
-
-const LATENCY_META: readonly Omit<LatencySegmentItem, "ms">[] = [
-  {
-    key: "endpoint",
-    label: "端点检测",
-    barClass: "bg-muted-foreground/50",
-    dotClass: "bg-muted-foreground/65",
-  },
-  {
-    key: "transcribe",
-    label: "语音转写",
-    barClass: "bg-context-file",
-    dotClass: "bg-context-file",
-  },
-  { key: "model", label: "模型推理", barClass: "bg-trail", dotClass: "bg-trail-strong" },
-  {
-    key: "voice",
-    label: "语音合成",
-    barClass: "bg-commit-release",
-    dotClass: "bg-commit-release",
-  },
-  { key: "network", label: "网络传输", barClass: "bg-warning", dotClass: "bg-warning" },
-];
-
-export function buildLatencySegments(latency?: VoiceLatencyBreakdown): LatencySegmentItem[] {
-  if (!latency) return [];
-  return LATENCY_META.flatMap((meta) => {
-    const ms = latency[meta.key] ?? 0;
-    return ms > 0 ? [{ ...meta, ms }] : [];
-  });
-}
-
-export function computeMedianMs(turns: readonly VoiceTurn[]): number | null {
-  const vals = turns
-    .map((t) => t.responseMs)
-    .filter((v): v is number => typeof v === "number" && v > 0);
-  // oxlint-disable-next-line unicorn/no-array-sort -- tsconfig 编译目标为 ES2022，不含 toSorted 类型声明
-  vals.sort((a, b) => a - b);
-  if (vals.length === 0) return null;
-  const mid = Math.floor(vals.length / 2);
-  return vals.length % 2 === 1 ? vals[mid]! : Math.round((vals[mid - 1]! + vals[mid]!) / 2);
+export function TranscriptList({
+  turns,
+  agentName,
+  agentMarker,
+  view,
+}: {
+  turns: readonly VoiceTurn[];
+  agentName: string;
+  agentMarker: ReactNode;
+  view: VoiceView;
+}) {
+  return (
+    <ul
+      data-slot="voice-session-transcript"
+      aria-label={view.labels.transcript}
+      className="m-0 flex list-none flex-col gap-2 p-0 text-xs"
+    >
+      {turns.slice(-3).map((turn) => (
+        <li className="flex items-start gap-3 leading-relaxed" key={turn.id}>
+          <span className="mt-0.5 flex w-16 shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            {turn.speaker === "agent" ? (
+              agentMarker
+            ) : (
+              <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-foreground/75" />
+            )}
+            <span className="truncate">
+              {turn.speaker === "agent" ? agentName : view.labels.person}
+            </span>
+          </span>
+          <span className="min-w-0 flex-1 text-foreground">{turn.text}</span>
+          {turn.interrupted ? (
+            <span className="shrink-0 rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning">
+              {view.labels.interrupted}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function WaveformLane({
@@ -64,7 +57,7 @@ function WaveformLane({
   label: string;
   values: readonly number[];
   barClass: string;
-  marker: React.ReactNode;
+  marker: ReactNode;
   paused: boolean;
   reducedMotion: boolean;
 }) {
@@ -84,8 +77,11 @@ function WaveformLane({
           const finalH = paused ? Math.max(2, Math.round(h * 0.4)) : h;
           return (
             <motion.span
-              animate={{ height: finalH, opacity: active ? 0.92 : 0.25 }}
-              className={cn("relative z-[1] w-[2px] flex-1 rounded-full", barClass)}
+              animate={{ scaleY: finalH / 20, opacity: active ? 0.92 : 0.25 }}
+              className={cn(
+                "relative z-[1] h-5 w-[2px] flex-1 origin-center rounded-full",
+                barClass,
+              )}
               key={idx}
               transition={transition}
             />
@@ -100,11 +96,12 @@ export function VoiceWaveformTrack(props: {
   levels: readonly VoiceLevelSample[];
   personName: string;
   agentName: string;
-  agentMarker: React.ReactNode;
+  agentMarker: ReactNode;
   responseMs?: number;
   overBudget: boolean;
   reducedMotion: boolean;
   paused: boolean;
+  view: VoiceView;
 }) {
   const personVals = props.levels.map((s) => s.person);
   const agentVals = props.levels.map((s) => s.agent);
@@ -112,7 +109,7 @@ export function VoiceWaveformTrack(props: {
     <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-foreground/75" />
   );
   return (
-    <div className="flex flex-col gap-1 py-1">
+    <div data-slot="voice-session-waveform" className="flex flex-col gap-1 py-1">
       <WaveformLane
         barClass="bg-foreground/70"
         label={props.personName}
@@ -129,7 +126,7 @@ export function VoiceWaveformTrack(props: {
               props.overBudget ? "text-destructive" : "text-trail-strong",
             )}
           >
-            {props.responseMs} ms
+            {props.view.formatLatency(props.responseMs)}
           </span>
         </div>
       ) : null}
@@ -149,10 +146,12 @@ function LatencyLegend({
   segments,
   selectedKey,
   onSelectKey,
+  view,
 }: {
   segments: readonly LatencySegmentItem[];
-  selectedKey: keyof VoiceLatencyBreakdown | null;
-  onSelectKey: (key: keyof VoiceLatencyBreakdown | null) => void;
+  selectedKey: VoiceLatencyStage | null;
+  onSelectKey: (key: VoiceLatencyStage | null) => void;
+  view: VoiceView;
 }) {
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] tabular-nums sm:grid-cols-3">
@@ -162,7 +161,7 @@ function LatencyLegend({
           <button
             aria-pressed={active}
             className={cn(
-              "flex cursor-pointer items-center justify-between gap-1.5 rounded px-1 py-0.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "flex cursor-pointer items-center justify-between gap-1.5 rounded border-0 bg-transparent px-1 py-0.5 text-left font-sans transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
               active
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -175,7 +174,7 @@ function LatencyLegend({
               <span aria-hidden="true" className={cn("size-2 rounded-full", seg.dotClass)} />
               <span>{seg.label}</span>
             </span>
-            <span className="font-medium text-foreground">{seg.ms} ms</span>
+            <span className="font-medium text-foreground">{view.formatLatency(seg.ms)}</span>
           </button>
         );
       })}
@@ -189,12 +188,14 @@ function LatencyMeterBar({
   budgetLeftPct,
   selectedKey,
   onSelectKey,
+  view,
 }: {
   segments: readonly LatencySegmentItem[];
   scaleMax: number;
   budgetLeftPct: number;
-  selectedKey: keyof VoiceLatencyBreakdown | null;
-  onSelectKey: (key: keyof VoiceLatencyBreakdown | null) => void;
+  selectedKey: VoiceLatencyStage | null;
+  onSelectKey: (key: VoiceLatencyStage | null) => void;
+  view: VoiceView;
 }) {
   return (
     <div className="relative flex h-1.5 w-full items-center rounded-full bg-muted/80">
@@ -204,10 +205,10 @@ function LatencyMeterBar({
           const active = selectedKey === null || selectedKey === seg.key;
           return (
             <button
-              aria-label={`${seg.label} ${seg.ms} ms`}
+              aria-label={`${seg.label} ${view.formatLatency(seg.ms)}`}
               aria-pressed={selectedKey === seg.key}
               className={cn(
-                "h-full cursor-pointer rounded-full transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+                "h-full cursor-pointer rounded-full border-0 p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
                 seg.barClass,
                 active ? "opacity-100" : "opacity-30",
               )}
@@ -228,33 +229,42 @@ function LatencyMeterBar({
   );
 }
 
+interface LatencyPanelProps {
+  segments: readonly LatencySegmentItem[];
+  totalMs: number;
+  budgetMs: number;
+  selectedKey: VoiceLatencyStage | null;
+  onSelectKey: (key: VoiceLatencyStage | null) => void;
+  view: VoiceView;
+}
+
 export function VoiceLatencyPanel({
   segments,
   totalMs,
   budgetMs,
   selectedKey,
   onSelectKey,
-}: {
-  segments: readonly LatencySegmentItem[];
-  totalMs: number;
-  budgetMs: number;
-  selectedKey: keyof VoiceLatencyBreakdown | null;
-  onSelectKey: (key: keyof VoiceLatencyBreakdown | null) => void;
-}) {
+  view,
+}: LatencyPanelProps) {
   const diff = totalMs - budgetMs;
   const over = diff > 0;
   const scaleMax = Math.max(totalMs, budgetMs, 1) * 1.12;
   const budgetLeftPct = Math.min(96, Math.max(8, (budgetMs / scaleMax) * 100));
+  const { labels, formatLatency } = view;
+  const budgetText = over
+    ? labels.overBudget(formatLatency(diff))
+    : labels.underBudget(formatLatency(Math.abs(diff)));
 
   return (
-    <div className="flex flex-col gap-2.5 border-t border-border/60 pt-3">
+    <div
+      data-slot="voice-session-latency"
+      className="flex flex-col gap-2.5 border-t border-border/60 pt-3"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-sm font-semibold tracking-tight tabular-nums text-foreground">
-          {totalMs} ms 端到端
+          {labels.endToEnd(formatLatency(totalMs))}
         </span>
-        <span className={voiceBudgetBadgeVariants({ over })}>
-          {over ? `超出预算 ${diff} ms` : `低于预算 ${Math.abs(diff)} ms`}
-        </span>
+        <span className={voiceBudgetBadgeVariants({ over })}>{budgetText}</span>
       </div>
       <LatencyMeterBar
         budgetLeftPct={budgetLeftPct}
@@ -262,8 +272,14 @@ export function VoiceLatencyPanel({
         scaleMax={scaleMax}
         segments={segments}
         selectedKey={selectedKey}
+        view={view}
       />
-      <LatencyLegend onSelectKey={onSelectKey} segments={segments} selectedKey={selectedKey} />
+      <LatencyLegend
+        onSelectKey={onSelectKey}
+        segments={segments}
+        selectedKey={selectedKey}
+        view={view}
+      />
     </div>
   );
 }

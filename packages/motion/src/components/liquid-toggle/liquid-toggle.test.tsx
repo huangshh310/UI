@@ -55,4 +55,25 @@ describe("LiquidToggle", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(onCheckedChange).not.toHaveBeenCalled();
   });
+
+  it("readOnly 时不切换，required 与 invalid 写入无障碍属性", async () => {
+    const onCheckedChange = vi.fn<(checked: boolean) => void>();
+    render(
+      <LiquidToggle
+        aria-label="同意条款"
+        readOnly
+        required
+        invalid
+        onCheckedChange={onCheckedChange}
+      />,
+    );
+
+    const toggle = screen.getByRole("switch", { name: "同意条款" });
+    expect(toggle.getAttribute("aria-readonly")).toBe("true");
+    expect(toggle.getAttribute("aria-required")).toBe("true");
+    expect(toggle.getAttribute("aria-invalid")).toBe("true");
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(onCheckedChange).not.toHaveBeenCalled();
+  });
 });

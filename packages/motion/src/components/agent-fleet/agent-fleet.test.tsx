@@ -1,9 +1,10 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
-import { AgentFleet, type FleetAgent, type FleetAction } from "../../index.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AgentFleet, type AgentFleetData, type FleetAction, type FleetAgent } from "../../index.js";
 
 afterEach(cleanup);
+
 const copy: FleetAgent = {
   id: "copy",
   name: "文案",
@@ -16,6 +17,7 @@ const copy: FleetAgent = {
     { title: "确认", status: "waiting" },
   ],
 };
+
 const build: FleetAgent = {
   id: "build",
   name: "构建",
@@ -24,6 +26,7 @@ const build: FleetAgent = {
   error: "证书已过期",
   cost: 3,
 };
+
 const agents: FleetAgent[] = [
   {
     id: "page",
@@ -39,9 +42,26 @@ const agents: FleetAgent[] = [
   { id: "release", name: "发布", task: "更新", status: "running", cost: 5, children: [build] },
 ];
 
+interface RawFleetResponse {
+  groups: {
+    key: string;
+    label: string;
+    goal: string;
+    state: FleetAgent["status"];
+    spend: number;
+    workers?: {
+      key: string;
+      label: string;
+      goal: string;
+      state: FleetAgent["status"];
+      spend: number;
+    }[];
+  }[];
+}
+
 describe("AgentFleet", () => {
-  it("递归汇总每项自身费用、运行数及等待数，时长使用传入的时钟", () => {
-    render(<AgentFleet agents={agents} now={63000} formatCost={(value) => `${value} 元`} />);
+  it("递归汇总费用、运行数与等待数，并支持 formatValue 与时钟", () => {
+    render(<AgentFleet data={agents} now={63000} formatValue={(value) => `${value} 元`} />);
     const totals = screen.getByRole("status");
     expect(totals.textContent).toContain("3 个子智能体");
     expect(totals.textContent).toContain("3 个运行中");
@@ -55,20 +75,101 @@ describe("AgentFleet", () => {
     expect(within(tree).getByText("2 元")).toBeTruthy();
     expect(within(tree).queryByText("答复")).toBeNull();
   });
-  it("受控模式保留当前分支，支持全收起与列表清空", async () => {
+
+  it("支持通过 adapter 转换自有数据结构", () => {
+    const raw: RawFleetResponse = {
+      groups: [
+        {
+          key: "ops",
+          label: "运维主控",
+          goal: "执行巡检",
+          state: "running",
+          spend: 1.5,
+          workers: [
+            { key: "db", label: "数据库检查", goal: "慢查询巡检", state: "done", spend: 0.5 },
+          ],
+        },
+      ],
+    };
+    const adapter = (source: RawFleetResponse): AgentFleetData =>
+      source.groups.map((group) => ({
+        id: group.key,
+        name: group.label,
+        task: group.goal,
+        status: group.state,
+        cost: group.spend,
+        children: group.workers?.map((worker) => ({
+          id: worker.key,
+          name: worker.label,
+          task: worker.goal,
+          status: worker.state,
+          cost: worker.spend,
+        })),
+      }));
+
+    render(<AgentFleet data={raw} adapter={adapter} />);
+    expect(screen.getByRole("button", { name: /运维主控/ })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("$2.00");
+    expect(screen.getByText("数据库检查")).toBeTruthy();
+  });
+
+  it("缺失数据时进入空态，加载态与错误态保持标题可见并触发重试", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    const { rerender } = render(<AgentFleet title="研发编队" labels={{ empty: "暂无编队记录" }} />);
+    expect(screen.getByText("研发编队")).toBeTruthy();
+    expect(screen.getByText("暂无编队记录")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    rerender(<AgentFleet title="研发编队" status="loading" />);
+    const article = screen.getByRole("article", { name: "研发编队" });
+    expect(article.getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByText("研发编队")).toBeTruthy();
+
+    rerender(<AgentFleet title="研发编队" status="error" error="调度接口异常" onRetry={onRetry} />);
+    expect(screen.getByRole("alert").textContent).toContain("调度接口异常");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("受控与非受控模式均可切换分支，并支持列表清空进入空态", async () => {
     const user = userEvent.setup();
     const changes: (string | null)[] = [];
     const view = render(
-      <AgentFleet agents={agents} open="release" onOpenChange={(id) => changes.push(id)} />,
+      <AgentFleet data={agents} open="release" onOpenChange={(id) => changes.push(id)} />,
     );
     await user.click(screen.getByRole("button", { name: /发布/ }));
     await user.keyboard("{Home}{Enter}");
     expect(changes).toEqual([null, "page"]);
     expect(screen.getByRole("tree", { name: /发布/ })).toBeTruthy();
-    view.rerender(<AgentFleet agents={[]} open={null} />);
+    view.rerender(<AgentFleet data={[]} open={null} />);
     expect(screen.queryByRole("tree")).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("0 个主智能体");
+    expect(screen.getByText("暂无智能体数据")).toBeTruthy();
   });
+
+  it("支持通过 labels 覆盖状态、统计与操作按钮文案", async () => {
+    const user = userEvent.setup();
+    const onResolve = vi.fn<(agent: FleetAgent, action: FleetAction) => void>();
+    render(
+      <AgentFleet
+        data={agents}
+        defaultOpen="page"
+        onResolve={onResolve}
+        labels={{
+          title: "Agent Groups",
+          statusRunning: "Active",
+          summaryCounts: (leads, sub) => `${leads} leads / ${sub} workers`,
+          approve: "Confirm",
+        }}
+      />,
+    );
+    expect(screen.getByText("Agent Groups")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("2 leads / 3 workers");
+    await user.click(screen.getByRole("button", { name: /文案/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(onResolve).toHaveBeenCalledWith(copy, "approve");
+  });
+
   it.each([
     ["page", copy, "批准", "approve"],
     ["page", copy, "拒绝", "reject"],
@@ -80,7 +181,7 @@ describe("AgentFleet", () => {
     const results: [FleetAgent, FleetAction][] = [];
     render(
       <AgentFleet
-        agents={agents}
+        data={agents}
         defaultOpen={id}
         onSelect={(a) => selected.push(a)}
         onResolve={(a, result) => results.push([a, result])}

@@ -2,12 +2,22 @@
 
 import { cn } from "@matt-ui/utils";
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { DataState, resolveDataStatus } from "../data-state/index.js";
 import { MemoryFilter } from "./memory-panel.controls.js";
 import { AddMemory, MemoryFooter, PanelHeader } from "./memory-panel.frame.js";
 import { MemoryList } from "./memory-panel.list.js";
-import { groupMemories, usePanelItems, type MemoryActions } from "./memory-panel.model.js";
+import {
+  MemoryLabelsContext,
+  groupMemories,
+  usePanelItems,
+  type MemoryActions,
+} from "./memory-panel.model.js";
 import type { MemoryPanelItem, MemoryPanelProps } from "./memory-panel.types.js";
-import { memoryPanelMotion, memoryPanelStyles } from "./memory-panel.variants.js";
+import {
+  DEFAULT_MEMORY_PANEL_LABELS,
+  memoryPanelMotion,
+  memoryPanelStyles,
+} from "./memory-panel.variants.js";
 
 type FocusRequest = { kind: "new" | "undo" } | { kind: "row"; id: string; reveal?: boolean };
 
@@ -107,7 +117,11 @@ function usePanelView(
   };
 }
 
-function usePanelSwitch({ defaultEnabled = true, enabled, onEnabledChange }: MemoryPanelProps) {
+function usePanelSwitch<TSource>({
+  defaultEnabled = true,
+  enabled,
+  onEnabledChange,
+}: MemoryPanelProps<TSource>) {
   const [local, setLocal] = useState(defaultEnabled);
   const active = enabled ?? local;
   const toggle = (next: boolean) => {
@@ -117,93 +131,169 @@ function usePanelSwitch({ defaultEnabled = true, enabled, onEnabledChange }: Mem
   return { active, toggle };
 }
 
-function PanelBody(props: MemoryPanelProps) {
-  const {
-    title = "记忆",
-    undoFor = 5000,
-    addedSource = "手动添加",
-    categories,
-    maxHeight = 360,
-  } = props;
-  const { active, toggle } = usePanelSwitch(props);
-  const { items, actions, forgotten } = usePanelItems(props, undoFor, addedSource);
-  const { groups, paused } = useMemo(() => groupMemories(items, categories), [items, categories]);
-  const state = usePanelView(actions, forgotten, items);
-  const { root, view, choose, search, edit, add, commands, restore } = state;
-  const { query, creating, editing } = view;
-  const selected = view.selected !== null && groups.has(view.selected) ? view.selected : null;
-  const shared = { groups, selected };
-  const summary = { count: items.length, enabled: active };
+function PanelDataRegion<TSource>({
+  props,
+  resolved,
+  labels,
+  shared,
+  active,
+  count,
+  state,
+}: {
+  props: MemoryPanelProps<TSource>;
+  resolved: ReturnType<typeof resolveDataStatus>;
+  labels: typeof DEFAULT_MEMORY_PANEL_LABELS;
+  shared: { groups: ReturnType<typeof groupMemories>["groups"]; selected: string | null };
+  active: boolean;
+  count: number;
+  state: Omit<ReturnType<typeof usePanelView>, "root">;
+}) {
+  const { view, choose, search, edit, commands } = state;
   return (
-    <div ref={root}>
-      <PanelHeader {...summary} title={title} toggle={toggle} disabled={props.disabled} />
-      <MemoryFilter {...shared} {...{ choose, query, search }} total={items.length} />
+    <DataState
+      status={resolved}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      className={cn(memoryPanelStyles.divider, "min-h-32 px-4 py-6")}
+    >
+      <MemoryFilter {...shared} choose={choose} query={view.query} search={search} total={count} />
       <MemoryList
         {...shared}
-        maxHeight={maxHeight}
+        maxHeight={props.maxHeight ?? 360}
         enabled={active}
         actions={commands}
-        editing={editing}
+        editing={view.editing}
         edit={edit}
-        needle={query?.trim() ?? ""}
+        needle={view.query?.trim() ?? ""}
       />
-      <AddMemory {...shared} {...add} creating={creating} />
-      <MemoryFooter
-        {...summary}
-        paused={paused}
-        editing={editing !== null}
-        creating={creating}
-        forgotten={forgotten}
-        restore={restore}
-        action={props.action}
-      />
-    </div>
+    </DataState>
   );
 }
 
-function panelProps({
-  memories,
-  onChange,
-  onAdd,
-  onEdit,
-  onPause,
-  onForget,
-  onRestore,
+function PanelBottomControls({
+  shared,
+  state,
+  count,
   enabled,
-  defaultEnabled,
-  onEnabledChange,
-  categories,
-  title,
-  maxHeight,
-  undoFor,
-  addedSource,
+  paused,
+  forgotten,
   action,
-  ...native
-}: MemoryPanelProps) {
-  const panel = {
-    memories,
-    onChange,
-    onAdd,
-    onEdit,
-    onPause,
-    onForget,
-    onRestore,
-    enabled,
-    defaultEnabled,
-    onEnabledChange,
-    categories,
-    title,
-    maxHeight,
-    undoFor,
-    addedSource,
-    action,
-    disabled: native.disabled,
-  };
-  return { native, panel };
+}: {
+  shared: { groups: ReturnType<typeof groupMemories>["groups"]; selected: string | null };
+  state: Omit<ReturnType<typeof usePanelView>, "root">;
+  count: number;
+  enabled: boolean;
+  paused: number;
+  forgotten: MemoryPanelItem | undefined;
+  action: MemoryPanelProps["action"];
+}) {
+  return (
+    <>
+      <AddMemory {...shared} {...state.add} creating={state.view.creating} />
+      <MemoryFooter
+        count={count}
+        enabled={enabled}
+        paused={paused}
+        editing={state.view.editing !== null}
+        creating={state.view.creating}
+        forgotten={forgotten}
+        restore={state.restore}
+        action={action}
+      />
+    </>
+  );
 }
 
-export function MemoryPanel(props: MemoryPanelProps) {
-  const { native, panel } = panelProps(props);
+function PanelBody<TSource>(props: MemoryPanelProps<TSource>) {
+  const { title = "记忆", undoFor = 5000, addedSource = "手动添加", categories } = props;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_MEMORY_PANEL_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { active, toggle } = usePanelSwitch(props);
+  const { items, actions, forgotten } = usePanelItems(props, undoFor, addedSource);
+  const { groups, paused } = useMemo(() => groupMemories(items, categories), [items, categories]);
+  const { root, ...state } = usePanelView(actions, forgotten, items);
+  const selected =
+    state.view.selected !== null && groups.has(state.view.selected) ? state.view.selected : null;
+  const shared = { groups, selected };
+  const resolved = resolveDataStatus(props.status, items.length === 0);
+  const interactive = resolved === "success" || resolved === "empty";
+  return (
+    <MemoryLabelsContext value={labels}>
+      <div ref={root}>
+        <PanelHeader
+          count={items.length}
+          enabled={active}
+          title={title}
+          toggle={toggle}
+          disabled={props.disabled}
+        />
+        <PanelDataRegion
+          props={props}
+          resolved={resolved}
+          labels={labels}
+          shared={shared}
+          active={active}
+          count={items.length}
+          state={state}
+        />
+        {interactive && (
+          <PanelBottomControls
+            shared={shared}
+            state={state}
+            count={items.length}
+            enabled={active}
+            paused={paused}
+            forgotten={forgotten}
+            action={props.action}
+          />
+        )}
+      </div>
+    </MemoryLabelsContext>
+  );
+}
+
+function omitPanelProps<TSource>(props: MemoryPanelProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    defaultData: _defaultData,
+    onDataChange: _onDataChange,
+    onAdd: _onAdd,
+    onEdit: _onEdit,
+    onPause: _onPause,
+    onForget: _onForget,
+    onRestore: _onRestore,
+    enabled: _enabled,
+    defaultEnabled: _defaultEnabled,
+    onEnabledChange: _onEnabledChange,
+    categories: _categories,
+    title: _title,
+    maxHeight: _maxHeight,
+    undoFor: _undoFor,
+    addedSource: _addedSource,
+    formatDate: _formatDate,
+    action: _action,
+    labels: _labels,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    className: _className,
+    ...native
+  } = props;
+  return native;
+}
+
+export function MemoryPanel<TSource = MemoryPanelItem[]>(props: MemoryPanelProps<TSource>) {
+  const native = omitPanelProps(props);
   return (
     <fieldset
       aria-label={props.title ?? "记忆"}
@@ -212,7 +302,7 @@ export function MemoryPanel(props: MemoryPanelProps) {
       className={cn(memoryPanelStyles.root, props.className)}
     >
       <style>{memoryPanelMotion}</style>
-      <PanelBody {...panel} />
+      <PanelBody {...props} />
     </fieldset>
   );
 }

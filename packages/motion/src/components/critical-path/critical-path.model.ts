@@ -1,4 +1,41 @@
-import type { CriticalLane, CriticalSpan, CriticalWhatIf } from "./critical-path.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  CriticalLane,
+  CriticalPathEdits,
+  CriticalPathLabels,
+  CriticalSpan,
+  CriticalWhatIf,
+} from "./critical-path.types.js";
+
+export const DEFAULT_CRITICAL_PATH_LABELS: CriticalPathLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  loading: "Loading run",
+  empty: "No spans to schedule",
+  error: "Could not load the run",
+  retry: "Retry",
+  title: "Agent run",
+  summary: (count, total, end) =>
+    `Critical path · ${count} ${count === 1 ? "span" : "spans"} · ${total} of ${end}`,
+  reset: "Reset",
+  laneHeader: "AGENT",
+  hint: "Drag the end of a span to change its duration",
+  difference: (delta, duration) =>
+    delta === 0
+      ? "Run ends at the same time"
+      : `Run ends ${duration} ${delta < 0 ? "earlier" : "later"}`,
+  announce: (change, critical) => `${change}. Critical path: ${critical.join(", ")}.`,
+  was: (duration) => `was ${duration}`,
+  failed: "failed",
+  onCriticalPath: "on the critical path",
+  slack: (duration) => `${duration} slack`,
+  kinds: { llm: "LLM call", tool: "Tool call", agent: "Agent" },
+  durationTerm: "Duration",
+  slackTerm: "Slack",
+  noSlack: "None – it is on the critical path",
+  slackDetail: (duration) => `Could take ${duration} longer without delaying the run`,
+  after: "After",
+  unblocks: "Unblocks",
+};
 
 export interface ScheduledSpan {
   span: CriticalSpan;
@@ -166,8 +203,27 @@ export function durationText(ms: number) {
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
 }
 
-export function difference(delta: number, format: (ms: number) => string) {
-  return delta === 0
-    ? "Run ends at the same time"
-    : `Run ends ${format(Math.abs(delta))} ${delta < 0 ? "earlier" : "later"}`;
+export function difference(
+  delta: number,
+  format: (ms: number) => string,
+  labels: Pick<CriticalPathLabels, "difference">,
+) {
+  return labels.difference(delta, format(Math.abs(delta)));
+}
+
+/** 把公开的假设调整转换为排程使用的内部结构；未知任务与泳道被忽略 */
+export function toAdjustments(run: Run, edits: CriticalPathEdits | undefined): Adjustments {
+  const result = new Map<string, { duration: number; row: number }>();
+  if (!edits) return result;
+  const rows = new Map(run.lanes.map((lane, index) => [lane.id, index]));
+  for (const { span, row } of run.ordered) {
+    const duration = Object.hasOwn(edits.durations, span.id) ? edits.durations[span.id] : undefined;
+    const lane = Object.hasOwn(edits.lanes, span.id) ? edits.lanes[span.id] : undefined;
+    const nextRow = lane === undefined ? row : (rows.get(lane) ?? row);
+    const nextDuration = duration === undefined ? span.duration : Math.max(1, duration);
+    if (nextDuration !== span.duration || nextRow !== row) {
+      result.set(span.id, { duration: nextDuration, row: nextRow });
+    }
+  }
+  return result;
 }

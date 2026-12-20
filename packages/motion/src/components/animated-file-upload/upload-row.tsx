@@ -13,11 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { motion } from "motion/react";
-import type { UploadFileItem } from "./animated-file-upload.types.js";
-import { formatFileSize } from "./upload-helpers.js";
+import type { AnimatedFileUploadLabels, UploadFileItem } from "./animated-file-upload.types.js";
 
 const ROW_ACTION_CLASSES =
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50";
 
 const FilePreview = ({ item }: { item: UploadFileItem }) => {
   if (item.previewUrl) {
@@ -44,14 +43,14 @@ const FilePreview = ({ item }: { item: UploadFileItem }) => {
   );
 };
 
-const statusLabel = (item: UploadFileItem) => {
-  if (item.status === "uploading") return `上传中 ${Math.round(item.progress)}%`;
-  if (item.status === "success") return "已上传";
-  if (item.status === "error") return item.error ?? "上传失败";
-  return "已就绪";
+const statusLabel = (item: UploadFileItem, labels: AnimatedFileUploadLabels) => {
+  if (item.status === "uploading") return labels.statusUploading(Math.round(item.progress));
+  if (item.status === "success") return labels.statusSuccess;
+  if (item.status === "error") return item.error ?? labels.statusError;
+  return labels.statusReady;
 };
 
-const RowInfo = ({ item }: { item: UploadFileItem }) => (
+const RowInfo = ({ item, labels }: { item: UploadFileItem; labels: AnimatedFileUploadLabels }) => (
   <div className="min-w-0 flex-1">
     <p className="m-0 truncate text-[13px] font-medium text-foreground">{item.name}</p>
     <p
@@ -61,43 +60,49 @@ const RowInfo = ({ item }: { item: UploadFileItem }) => (
       )}
     >
       {item.status === "success" && (
-        <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0 text-emerald-500" />
+        <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0 text-success" />
       )}
-      <span className="truncate">{statusLabel(item)}</span>
+      <span className="truncate">{statusLabel(item, labels)}</span>
     </p>
   </div>
 );
 
-const RowActions = ({
-  item,
-  onRemove,
-  onRetry,
-}: {
+interface RowActionsProps {
   item: UploadFileItem;
+  disabled: boolean;
+  readOnly: boolean;
+  labels: AnimatedFileUploadLabels;
   onRemove: (id: string) => void;
   onRetry: (id: string) => void;
-}) => (
-  <div className="flex shrink-0 items-center gap-0.5">
-    {item.status === "error" && (
+}
+
+const RowActions = ({ item, disabled, readOnly, labels, onRemove, onRetry }: RowActionsProps) => {
+  if (readOnly) return null;
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      {item.status === "error" && (
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={labels.retryItem(item.name)}
+          onClick={() => onRetry(item.id)}
+          className={ROW_ACTION_CLASSES}
+        >
+          <RotateCw aria-hidden="true" className="size-3.5" />
+        </button>
+      )}
       <button
         type="button"
-        aria-label={`重试 ${item.name}`}
-        onClick={() => onRetry(item.id)}
+        disabled={disabled}
+        aria-label={labels.removeItem(item.name)}
+        onClick={() => onRemove(item.id)}
         className={ROW_ACTION_CLASSES}
       >
-        <RotateCw aria-hidden="true" className="size-3.5" />
+        <X aria-hidden="true" className="size-3.5" />
       </button>
-    )}
-    <button
-      type="button"
-      aria-label={`移除 ${item.name}`}
-      onClick={() => onRemove(item.id)}
-      className={ROW_ACTION_CLASSES}
-    >
-      <X aria-hidden="true" className="size-3.5" />
-    </button>
-  </div>
-);
+    </div>
+  );
+};
 
 const RowProgress = ({ progress, reduceMotion }: { progress: number; reduceMotion: boolean }) => (
   <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-secondary">
@@ -110,17 +115,27 @@ const RowProgress = ({ progress, reduceMotion }: { progress: number; reduceMotio
   </span>
 );
 
-export const UploadRow = ({
-  item,
-  reduceMotion,
-  onRemove,
-  onRetry,
-}: {
+export interface UploadRowProps {
   item: UploadFileItem;
+  disabled: boolean;
+  readOnly: boolean;
   reduceMotion: boolean;
+  formatSize: (bytes: number) => string;
+  labels: AnimatedFileUploadLabels;
   onRemove: (id: string) => void;
   onRetry: (id: string) => void;
-}) => (
+}
+
+export const UploadRow = ({
+  item,
+  disabled,
+  readOnly,
+  reduceMotion,
+  formatSize,
+  labels,
+  onRemove,
+  onRetry,
+}: UploadRowProps) => (
   <motion.li
     layout={!reduceMotion}
     initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.98 }}
@@ -135,11 +150,18 @@ export const UploadRow = ({
     )}
   >
     <FilePreview item={item} />
-    <RowInfo item={item} />
+    <RowInfo item={item} labels={labels} />
     <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-      {formatFileSize(item.size)}
+      {formatSize(item.size)}
     </span>
-    <RowActions item={item} onRemove={onRemove} onRetry={onRetry} />
+    <RowActions
+      item={item}
+      disabled={disabled}
+      readOnly={readOnly}
+      labels={labels}
+      onRemove={onRemove}
+      onRetry={onRetry}
+    />
     {item.status === "uploading" && (
       <RowProgress progress={item.progress} reduceMotion={reduceMotion} />
     )}

@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { SECTION_META } from "@/registry/helpers";
 import type { EntryKind } from "@/registry/registry.types";
+import { IntentLink } from "@/site/intent-link";
 
 export interface SidebarGroup {
   id: string;
@@ -75,7 +76,7 @@ const CategoryGroup = ({ group, activeSlug }: { group: SidebarGroup; activeSlug:
         const current = slug === activeSlug;
         return (
           <li key={slug}>
-            <Link
+            <IntentLink
               href={`/components/${slug}`}
               aria-current={current ? "page" : undefined}
               className={LINK_CLASSES}
@@ -84,7 +85,7 @@ const CategoryGroup = ({ group, activeSlug }: { group: SidebarGroup; activeSlug:
               {current && (
                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
               )}
-            </Link>
+            </IntentLink>
           </li>
         );
       })}

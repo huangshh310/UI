@@ -6,7 +6,7 @@
 import { SplitButton } from "@matt-ui/ui";
 import { useState } from "react";
 
-export const SplitButtonBasic = () => {
+const SplitButtonBasic = () => {
   const [result, setResult] = useState("尚未操作");
 
   return (
@@ -27,3 +27,5 @@ export const SplitButtonBasic = () => {
     </div>
   );
 };
+
+export default SplitButtonBasic;

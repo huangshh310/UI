@@ -60,22 +60,26 @@ function ComposerPopupBody(props: ComposerPopupProps) {
 }
 export function ComposerMenu(props: ComposerPopupProps) {
   const { kind, state, title, busy, label, className, children } = props;
-  const open = state.menu === kind;
+  const disabled = Boolean(state.options.disabled);
+  const open = !disabled && state.menu === kind;
   return (
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
+        if (disabled) return;
         if (next && kind === "approval") state.request();
         state.setMenu((old) => (next ? kind : old === kind ? null : old));
       }}
     >
       <Popover.Trigger
+        disabled={disabled}
         aria-label={label}
         title={title}
         aria-busy={busy || undefined}
         aria-haspopup={kind === "apps" || kind === "add" ? "menu" : "listbox"}
         className={cn(chatButton, className)}
         onKeyDown={(e) => {
+          if (disabled) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             if (kind === "approval") state.request();

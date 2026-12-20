@@ -2,14 +2,25 @@
 "use client";
 
 /**
- * Context：AI 上下文窗口环形微表盘与分段 Token 预算浮层检查器。
+ * Context：AI 上下文窗口环形微表盘与分段 Token 预算检查器。
+ * 数据由使用者通过 data 提供（可经 adapter 转换），支持 loading / empty / error / success 状态。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { cva } from "class-variance-authority";
-import { Minimize2, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { Minimize2 } from "lucide-react";
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 export const CONTEXT_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
@@ -23,7 +34,7 @@ export const CONTEXT_TONE_BAR: Record<ContextSegmentTone, string> = {
 };
 
 export const CONTEXT_POPOVER_SURFACE =
-  "w-84 origin-(--transform-origin) overflow-hidden rounded-2xl border border-solid border-border/85 bg-popover/98 text-popover-foreground shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-(--ui-ease-out) outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 dark:border-white/12 dark:shadow-[0_24px_54px_-12px_rgba(0,0,0,0.72)]";
+  "w-84 origin-(--transform-origin) overflow-hidden rounded-2xl border border-solid border-border/85 bg-popover/98 text-popover-foreground shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-(--ui-ease-out) outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/12 dark:shadow-[0_24px_54px_-12px_rgba(0,0,0,0.72)]";
 
 export const contextTriggerVariants = cva(
   `inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid font-mono font-medium text-foreground tabular-nums select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) data-popup-open:border-foreground/25 data-popup-open:bg-accent/65 ${CONTEXT_FOCUS_RING}`,
@@ -66,8 +77,6 @@ export const contextInlineVariants = cva(
     },
   },
 );
-
-export const formatContextTokens = (n: number) => `${(n / 1000).toFixed(1)}K`;
 export type ContextSegmentTone = "primary" | "signal" | "success" | "warning";
 
 export interface ContextSegment {
@@ -77,48 +86,102 @@ export interface ContextSegment {
   tone?: ContextSegmentTone;
 }
 
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface ContextData {
+  /** 模型最大上下文窗口 Token 容量 */
+  maxTokens: number;
+  /** 分段 Token 占用明细 */
+  segments: ContextSegment[];
+  /** 可选当前模型标识（如 "matt-pro"） */
+  modelName?: string;
+  /** 可选预估当轮会话成本说明（如 "~$0.024"） */
+  costLabel?: string;
+  /** 可选外部压缩后释放的 Token 数量 */
+  savedTokens?: number;
+}
+
 export type ContextVariant = "pill" | "inline";
 export type ContextSize = "sm" | "md";
 export type ContextSurface = "default" | "subtle" | "glass";
 
-export interface ContextProps {
-  /** 模型最大上下文窗口 Token 容量，默认 200000 */
-  maxTokens?: number;
-  /** 分段 Token 占用明细 */
-  segments?: ContextSegment[];
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ContextLabels extends DataStateLabels {
+  title: string;
+  triggerAria: (pct: number, used: string) => string;
+  triggerStatusAria: (statusLabel: string) => string;
+  saved: (tokens: string) => string;
+  compact: string;
+  compacting: string;
+  remaining: (tokens: string) => string;
+  statusHealthy: string;
+  statusSuggestCompact: string;
+  statusNearLimit: string;
+  segmentAria: (label: string, share: number, tokens: string) => string;
+}
+
+export interface ContextBaseProps
+  extends Omit<ComponentProps<"div">, "title" | "children">, DataStatusProps {
+  /** 面板标题，默认取 labels.title */
+  title?: ReactNode;
   /** 展示形态：pill 紧凑环形微胶囊（点击展开浮层明细），inline 直接平铺明细卡片 */
   variant?: ContextVariant;
   /** 胶囊或面板紧凑度，默认 md */
   size?: ContextSize;
   /** 表面质感：default 发丝卡片、subtle 轻量填充、glass 毛玻璃，默认 default */
   surface?: ContextSurface;
-  /** 预估当轮会话成本说明（如 "~$0.024"） */
-  costLabel?: string;
-  /** 是否展示成本徽章，默认 true */
+  /** 是否展示成本徽章（当 data.costLabel 存在时生效），默认 true */
   showCost?: boolean;
-  /** 可选当前模型标识（展示于浮层头部，如 "matt-pro"） */
-  modelName?: string;
-  /** 是否展示一键压缩按钮，默认 true */
-  compactable?: boolean;
-  /** 受控压缩态 */
-  compacted?: boolean;
-  /** 压缩状态切换回调 */
-  onCompactedChange?: (compacted: boolean) => void;
-  /** 点击一键压缩上下文时的回调，回传压缩释放的 Token 数量 */
-  onCompact?: (savedTokens: number) => void;
-  className?: string;
-  "aria-label"?: string;
+  /** 建议压缩的占用百分比阈值（0~100），默认 80 */
+  warnAt?: number;
+  /** 接近上限的占用百分比阈值（0~100），默认 90 */
+  criticalAt?: number;
+  /** 外部压缩进行中状态；为 true 时禁用压缩按钮 */
+  compacting?: boolean;
+  /** 受控浮层展开态（variant="pill"） */
+  open?: boolean;
+  /** 非受控初始浮层展开态（variant="pill"） */
+  defaultOpen?: boolean;
+  /** 浮层展开态变化回调 */
+  onOpenChange?: (open: boolean) => void;
+  /** 受控当前高亮分段 id */
+  focusedSegmentId?: string | null;
+  /** 非受控初始高亮分段 id */
+  defaultFocusedSegmentId?: string | null;
+  /** 高亮分段切换回调 */
+  onFocusedSegmentChange?: (id: string | null) => void;
+  /** 点击分段图例时回调原始分段数据 */
+  onSegmentSelect?: (segment: ContextSegment) => void;
+  /** 点击压缩上下文按钮时回调；未提供时不渲染压缩按钮 */
+  onCompact?: (data: ContextData) => void;
+  /** 覆盖 Token 数值格式化 */
+  formatValue?: (tokens: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ContextLabels>;
 }
-const ContextRingIcon = ({ pct }: { pct: number }) => {
+
+export type ContextProps<TSource = ContextData> = ContextBaseProps &
+  DataSourceProps<ContextData, TSource>;
+interface ContextView {
+  labels: ContextLabels;
+  formatValue: (tokens: number) => string;
+  warnAt: number;
+  criticalAt: number;
+}
+
+const ContextRingIcon = ({
+  pct,
+  warnAt,
+  criticalAt,
+}: {
+  pct: number;
+  warnAt: number;
+  criticalAt: number;
+}) => {
   const radius = 5.5;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - Math.min(100, Math.max(0, pct)) / 100);
   const toneClass =
-    pct >= 90
-      ? "text-destructive"
-      : pct >= 75
-        ? "text-amber-600 dark:text-amber-400"
-        : "text-signal";
+    pct >= criticalAt ? "text-destructive" : pct >= warnAt ? "text-warning" : "text-signal";
 
   return (
     <svg
@@ -144,84 +207,100 @@ const ContextRingIcon = ({ pct }: { pct: number }) => {
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
-        className="transition-[stroke-dashoffset] duration-(--ui-duration-slow) ease-out"
+        className="transition-[stroke-dashoffset] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none"
       />
     </svg>
   );
 };
 
-interface BreakdownHeaderProps {
+interface ContextHeaderProps {
+  title: ReactNode;
+  settled: boolean;
+  data: ContextData | undefined;
   used: number;
   maxTokens: number;
   pct: number;
-  savedTokens: number;
-  compacted: boolean;
-  costLabel: string;
   showCost: boolean;
-  modelName?: string;
-  compactable: boolean;
-  onToggleCompact: () => void;
+  compacting: boolean;
+  view: ContextView;
+  onCompact?: () => void;
 }
 
-const ContextBreakdownHeader = (p: BreakdownHeaderProps) => (
-  <div className="flex items-start justify-between gap-3">
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-semibold text-foreground">上下文窗口</span>
-        {(p.compacted || p.showCost) && (
-          <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/8">
-            {p.compacted ? `已释放 ${formatContextTokens(p.savedTokens)}` : p.costLabel}
+const headerBadgeText = (p: ContextHeaderProps) => {
+  if (!p.settled || !p.data) return null;
+  if (p.data.savedTokens !== undefined && p.data.savedTokens > 0) {
+    return p.view.labels.saved(p.view.formatValue(p.data.savedTokens));
+  }
+  return p.showCost && p.data.costLabel ? p.data.costLabel : null;
+};
+
+const ContextBreakdownHeader = (p: ContextHeaderProps) => {
+  const badge = headerBadgeText(p);
+  const fmt = p.view.formatValue;
+  return (
+    <div data-slot="context-header" className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-semibold text-foreground">{p.title}</span>
+          {badge && (
+            <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/8">
+              {badge}
+            </span>
+          )}
+        </div>
+        {p.settled && p.data && (
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {fmt(p.used)} / {fmt(p.maxTokens)} · {p.pct}%
+            {p.data.modelName ? ` · ${p.data.modelName}` : ""}
           </span>
         )}
       </div>
-      <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-        {formatContextTokens(p.used)} / {formatContextTokens(p.maxTokens)} · {p.pct}%
-        {p.modelName ? ` · ${p.modelName}` : ""}
-      </span>
-    </div>
-    {p.compactable && (
-      <button
-        type="button"
-        onClick={p.onToggleCompact}
-        className={cn(
-          "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/50 dark:border-white/10 dark:hover:border-white/20",
-          CONTEXT_FOCUS_RING,
-        )}
-      >
-        {p.compacted ? (
-          <RotateCcw aria-hidden="true" className="size-3 text-muted-foreground" />
-        ) : (
+      {p.onCompact && (
+        <button
+          type="button"
+          data-slot="context-compact-button"
+          disabled={!p.settled || p.compacting}
+          onClick={p.onCompact}
+          className={cn(
+            "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:hover:border-white/20",
+            CONTEXT_FOCUS_RING,
+          )}
+        >
           <Minimize2 aria-hidden="true" className="size-3 text-muted-foreground" />
-        )}
-        <span>{p.compacted ? "还原" : "压缩上下文"}</span>
-      </button>
-    )}
-  </div>
-);
+          <span>{p.compacting ? p.view.labels.compacting : p.view.labels.compact}</span>
+        </button>
+      )}
+    </div>
+  );
+};
+
+interface ContextLegendProps {
+  segments: ContextSegment[];
+  maxTokens: number;
+  focusedId: string | null;
+  view: ContextView;
+  onSelect: (seg: ContextSegment) => void;
+}
 
 const ContextSegmentLegend = ({
   segments,
   maxTokens,
   focusedId,
-  onFocus,
-}: {
-  segments: ContextSegment[];
-  maxTokens: number;
-  focusedId: string | null;
-  onFocus: (id: string | null) => void;
-}) => (
-  <div className="flex flex-col gap-0.5">
+  view,
+  onSelect,
+}: ContextLegendProps) => (
+  <div data-slot="context-legend" className="flex flex-col gap-0.5">
     {segments.map((seg) => {
       const active = focusedId === seg.id;
       const barTone = CONTEXT_TONE_BAR[seg.tone ?? "signal"];
       const share = Math.round((seg.tokens / maxTokens) * 100);
+      const formatted = view.formatValue(seg.tokens);
       return (
         <button
           key={seg.id}
           type="button"
           aria-pressed={active}
-          aria-label={`${seg.label} ${share}% · ${formatContextTokens(seg.tokens)}`}
-          onClick={() => onFocus(active ? null : seg.id)}
+          onClick={() => onSelect(seg)}
           className={cn(
             `flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-solid px-2 py-1.5 text-left text-xs transition-colors duration-(--ui-duration-fast) ${CONTEXT_FOCUS_RING}`,
             active
@@ -229,15 +308,19 @@ const ContextSegmentLegend = ({
               : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/55 hover:text-foreground",
           )}
         >
-          <span className="inline-flex min-w-0 items-center gap-2 truncate">
-            <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", barTone)} />
+          <span className="sr-only">{view.labels.segmentAria(seg.label, share, formatted)}</span>
+          <span aria-hidden="true" className="inline-flex min-w-0 items-center gap-2 truncate">
+            <span className={cn("size-2 shrink-0 rounded-full", barTone)} />
             <span className={cn("truncate", active && "font-medium text-foreground")}>
               {seg.label}
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums">
+          <span
+            aria-hidden="true"
+            className="inline-flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums"
+          >
             <span className="text-muted-foreground">{share}%</span>
-            <span className="font-medium text-foreground">{formatContextTokens(seg.tokens)}</span>
+            <span className="font-medium text-foreground">{formatted}</span>
           </span>
         </button>
       );
@@ -245,205 +328,383 @@ const ContextSegmentLegend = ({
   </div>
 );
 
-interface ContextBreakdownContentProps extends BreakdownHeaderProps {
+interface ContextBreakdownBodyProps {
   segments: ContextSegment[];
+  maxTokens: number;
+  remaining: number;
+  pct: number;
   focusedId: string | null;
-  onFocus: (id: string | null) => void;
-  compact: boolean;
+  view: ContextView;
+  onSelect: (seg: ContextSegment) => void;
 }
 
-const ContextBreakdownContent = (p: ContextBreakdownContentProps) => {
-  const remaining = Math.max(0, p.maxTokens - p.used);
-  const statusTone =
-    p.pct >= 90
-      ? "text-destructive"
-      : p.pct >= 80
-        ? "text-amber-600 dark:text-amber-400"
-        : undefined;
+const budgetStatus = (pct: number, view: ContextView) => {
+  if (pct >= view.criticalAt)
+    return { tone: "text-destructive", text: view.labels.statusNearLimit };
+  if (pct >= view.warnAt) return { tone: "text-warning", text: view.labels.statusSuggestCompact };
+  return { tone: undefined, text: view.labels.statusHealthy };
+};
 
+const ContextBreakdownBody = ({
+  segments,
+  maxTokens,
+  remaining,
+  pct,
+  focusedId,
+  view,
+  onSelect,
+}: ContextBreakdownBodyProps) => {
+  const { tone, text } = budgetStatus(pct, view);
   return (
-    <div className={cn("flex flex-col gap-3 font-sans", p.compact ? "p-3" : "p-3.5")}>
-      <ContextBreakdownHeader
-        used={p.used}
-        maxTokens={p.maxTokens}
-        pct={p.pct}
-        savedTokens={p.savedTokens}
-        compacted={p.compacted}
-        costLabel={p.costLabel}
-        showCost={p.showCost}
-        modelName={p.modelName}
-        compactable={p.compactable}
-        onToggleCompact={p.onToggleCompact}
-      />
-      <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-secondary/90 p-0.5 dark:bg-white/10">
-        {p.segments.map((seg) => (
+    <>
+      <div
+        data-slot="context-bar"
+        className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-secondary/90 p-0.5 dark:bg-white/10"
+      >
+        {segments.map((seg) => (
           <div
             key={seg.id}
-            style={{ width: `${Math.min(100, Math.max(2, (seg.tokens / p.maxTokens) * 100))}%` }}
+            style={{ width: `${Math.min(100, Math.max(2, (seg.tokens / maxTokens) * 100))}%` }}
             className={cn(
-              "h-full rounded-full transition-[width,opacity] duration-(--ui-duration-slow) ease-out",
+              "h-full rounded-full transition-[width,opacity] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none",
               CONTEXT_TONE_BAR[seg.tone ?? "signal"],
-              p.focusedId !== null && p.focusedId !== seg.id && "opacity-25",
+              focusedId !== null && focusedId !== seg.id && "opacity-25",
             )}
           />
         ))}
       </div>
       <ContextSegmentLegend
-        segments={p.segments}
-        maxTokens={p.maxTokens}
-        focusedId={p.focusedId}
-        onFocus={p.onFocus}
+        segments={segments}
+        maxTokens={maxTokens}
+        focusedId={focusedId}
+        view={view}
+        onSelect={onSelect}
       />
-      <div className="flex items-center justify-between border-t border-solid border-border pt-2 font-mono text-[11px] text-muted-foreground tabular-nums dark:border-white/10">
-        <span>剩余可用 {formatContextTokens(remaining)}</span>
-        <span className={statusTone}>
-          {p.pct >= 90 ? "接近上限" : p.pct >= 80 ? "建议压缩" : "预算健康"}
-        </span>
+      <div
+        data-slot="context-footer"
+        className="flex items-center justify-between border-t border-solid border-border pt-2 font-mono text-[11px] text-muted-foreground tabular-nums dark:border-white/10"
+      >
+        <span>{view.labels.remaining(view.formatValue(remaining))}</span>
+        <span className={tone}>{text}</span>
       </div>
-    </div>
+    </>
   );
 };
-const DEFAULT_CONTEXT_SEGMENTS: ContextSegment[] = [
-  { id: "system", label: "系统提示", tokens: 16000, tone: "primary" },
-  { id: "history", label: "历史对话", tokens: 64000, tone: "signal" },
-  { id: "sources", label: "检索上下文", tokens: 32000, tone: "success" },
-  { id: "tools", label: "工具输出", tokens: 16000, tone: "warning" },
-];
 
-const useContextMetrics = (
-  maxTokens: number,
-  segments: ContextSegment[],
-  controlledCompacted?: boolean,
-  onCompactedChange?: (compacted: boolean) => void,
-  onCompact?: (savedTokens: number) => void,
-) => {
-  const [innerCompacted, setInnerCompacted] = useState(false);
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-  const compacted = controlledCompacted ?? innerCompacted;
-  const safeMax = Math.max(1, maxTokens);
-  const shrunk = segments.map((seg) =>
-    seg.id === "history" || seg.id === "tools"
-      ? { ...seg, tokens: Math.round(seg.tokens * 0.4) }
-      : seg,
-  );
-  const activeSegments = compacted ? shrunk : segments;
-  const rawUsed = segments.reduce((sum, s) => sum + s.tokens, 0);
-  const savedTokens = Math.max(0, rawUsed - shrunk.reduce((sum, s) => sum + s.tokens, 0));
-  const used = activeSegments.reduce((sum, s) => sum + s.tokens, 0);
-  const pct = Math.min(100, Math.round((used / safeMax) * 100));
-
-  const toggleCompact = () => {
-    const next = !compacted;
-    if (next) onCompact?.(savedTokens);
-    if (controlledCompacted === undefined) setInnerCompacted(next);
-    onCompactedChange?.(next);
-  };
-
-  return {
-    safeMax,
-    activeSegments,
-    savedTokens,
-    used,
-    pct,
-    compacted,
-    focusedId,
-    setFocusedId,
-    toggleCompact,
-  };
-};
-
-const ContextPopover = ({
-  pct,
-  used,
-  size,
-  surface,
-  ariaLabel,
-  className,
-  children,
-}: {
+interface PillTriggerProps {
+  status: DataStatus;
   pct: number;
   used: number;
   size: ContextSize;
   surface: ContextSurface;
+  view: ContextView;
   ariaLabel?: string;
-  className?: string;
-  children: React.ReactNode;
-}) => (
-  <Popover.Root>
+}
+
+const triggerStatusText = (status: DataStatus, view: ContextView) =>
+  status === "loading"
+    ? view.labels.loading
+    : status === "error"
+      ? view.labels.error
+      : view.labels.empty;
+
+const ContextPillTrigger = ({
+  status,
+  pct,
+  used,
+  size,
+  surface,
+  view,
+  ariaLabel,
+}: PillTriggerProps) => {
+  const settled = status === "success";
+  const formattedUsed = view.formatValue(used);
+  const statusLabel = triggerStatusText(status, view);
+  const label = settled
+    ? view.labels.triggerAria(pct, formattedUsed)
+    : view.labels.triggerStatusAria(statusLabel);
+
+  return (
     <Popover.Trigger
-      data-slot="context"
-      data-variant="pill"
-      aria-label={ariaLabel ?? `上下文窗口占用 ${pct}% · ${formatContextTokens(used)}`}
-      className={cn(contextTriggerVariants({ size, surface }), className)}
+      data-slot="context-trigger"
+      className={contextTriggerVariants({ size, surface })}
     >
-      <ContextRingIcon pct={pct} />
-      <span>{pct}%</span>
-      <span className="text-muted-foreground">· {formatContextTokens(used)}</span>
+      <span className="sr-only">{ariaLabel ?? label}</span>
+      <ContextRingIcon pct={settled ? pct : 0} warnAt={view.warnAt} criticalAt={view.criticalAt} />
+      {settled ? (
+        <>
+          <span aria-hidden="true">{pct}%</span>
+          <span aria-hidden="true" className="text-muted-foreground">
+            · {formattedUsed}
+          </span>
+        </>
+      ) : (
+        <span aria-hidden="true" className="text-muted-foreground">
+          {statusLabel}
+        </span>
+      )}
     </Popover.Trigger>
+  );
+};
+export const DEFAULT_CONTEXT_LABELS: ContextLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "上下文窗口",
+  triggerAria: (pct, used) => `上下文窗口占用 ${pct}% · ${used}`,
+  triggerStatusAria: (statusLabel) => `上下文窗口 · ${statusLabel}`,
+  saved: (tokens) => `已释放 ${tokens}`,
+  compact: "压缩上下文",
+  compacting: "压缩中…",
+  remaining: (tokens) => `剩余可用 ${tokens}`,
+  statusHealthy: "预算健康",
+  statusSuggestCompact: "建议压缩",
+  statusNearLimit: "接近上限",
+  segmentAria: (label, share, tokens) => `${label} ${share}% · ${tokens}`,
+};
+
+const compactFormatter = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+export const formatContextTokens = (tokens: number): string => compactFormatter.format(tokens);
+
+const computeContextMetrics = (data: ContextData | undefined) => {
+  const safeMax = Math.max(1, data?.maxTokens ?? 1);
+  const segments = data?.segments ?? [];
+  const used = segments.reduce((sum, seg) => sum + Math.max(0, seg.tokens), 0);
+  const pct = data ? Math.min(100, Math.round((used / safeMax) * 100)) : 0;
+  const remaining = data ? Math.max(0, safeMax - used) : 0;
+  return { safeMax, segments, used, pct, remaining };
+};
+function nativeDivProps<TSource>(props: ContextProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    variant: _variant,
+    size: _size,
+    surface: _surface,
+    showCost: _showCost,
+    warnAt: _warnAt,
+    criticalAt: _criticalAt,
+    compacting: _compacting,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    focusedSegmentId: _focusedSegmentId,
+    defaultFocusedSegmentId: _defaultFocusedSegmentId,
+    onFocusedSegmentChange: _onFocusedSegmentChange,
+    onSegmentSelect: _onSegmentSelect,
+    onCompact: _onCompact,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useContextState(props: ContextBaseProps) {
+  const [innerOpen, setInnerOpen] = useState(props.defaultOpen ?? false);
+  const [innerFocus, setInnerFocus] = useState<string | null>(
+    props.defaultFocusedSegmentId ?? null,
+  );
+  const open = props.open !== undefined ? props.open : innerOpen;
+  const focusedId = props.focusedSegmentId !== undefined ? props.focusedSegmentId : innerFocus;
+
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) setInnerOpen(next);
+    props.onOpenChange?.(next);
+  };
+
+  const selectSegment = (seg: ContextSegment) => {
+    const next = focusedId === seg.id ? null : seg.id;
+    if (props.focusedSegmentId === undefined) setInnerFocus(next);
+    props.onFocusedSegmentChange?.(next);
+    props.onSegmentSelect?.(seg);
+  };
+
+  return { open, setOpen, focusedId, selectSegment };
+}
+
+function useContextView(props: ContextBaseProps): ContextView {
+  const labels = useMemo(() => ({ ...DEFAULT_CONTEXT_LABELS, ...props.labels }), [props.labels]);
+  return {
+    labels,
+    formatValue: props.formatValue ?? formatContextTokens,
+    warnAt: props.warnAt ?? 80,
+    criticalAt: props.criticalAt ?? 90,
+  };
+}
+
+interface ContextPanelProps {
+  props: ContextBaseProps;
+  data: ContextData | undefined;
+  status: DataStatus;
+  metrics: ReturnType<typeof computeContextMetrics>;
+  focusedId: string | null;
+  view: ContextView;
+  compact: boolean;
+  onSelect: (seg: ContextSegment) => void;
+}
+
+const ContextPanel = ({
+  props,
+  data,
+  status,
+  metrics,
+  focusedId,
+  view,
+  compact,
+  onSelect,
+}: ContextPanelProps): ReactNode => {
+  const settled = status === "success";
+  const onCompact = props.onCompact && data ? () => props.onCompact?.(data) : undefined;
+  return (
+    <div className={cn("flex flex-col gap-3 font-sans", compact ? "p-3" : "p-3.5")}>
+      <ContextBreakdownHeader
+        title={props.title ?? view.labels.title}
+        settled={settled}
+        data={data}
+        used={metrics.used}
+        maxTokens={metrics.safeMax}
+        pct={metrics.pct}
+        showCost={props.showCost ?? true}
+        compacting={Boolean(props.compacting)}
+        view={view}
+        onCompact={props.onCompact ? (onCompact ?? (() => {})) : undefined}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={view.labels}
+        skeletonRows={3}
+      >
+        <ContextBreakdownBody
+          segments={metrics.segments}
+          maxTokens={metrics.safeMax}
+          remaining={metrics.remaining}
+          pct={metrics.pct}
+          focusedId={focusedId}
+          view={view}
+          onSelect={onSelect}
+        />
+      </DataState>
+    </div>
+  );
+};
+
+const ContextPopoverView = ({
+  status,
+  metrics,
+  size,
+  surface,
+  view,
+  open,
+  onOpenChange,
+  ariaLabel,
+  panel,
+}: {
+  status: DataStatus;
+  metrics: ReturnType<typeof computeContextMetrics>;
+  size: ContextSize;
+  surface: ContextSurface;
+  view: ContextView;
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+  ariaLabel?: string;
+  panel: ReactNode;
+}) => (
+  <Popover.Root open={open} onOpenChange={onOpenChange}>
+    <ContextPillTrigger
+      status={status}
+      pct={metrics.pct}
+      used={metrics.used}
+      size={size}
+      surface={surface}
+      view={view}
+      ariaLabel={ariaLabel}
+    />
     <Popover.Portal>
       <Popover.Positioner sideOffset={8} align="end" className="z-(--ui-z-popover) outline-none">
-        <Popover.Popup className={CONTEXT_POPOVER_SURFACE}>{children}</Popover.Popup>
+        <Popover.Popup data-slot="context-popover" className={CONTEXT_POPOVER_SURFACE}>
+          {panel}
+        </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
   </Popover.Root>
 );
 
-const buildBreakdownProps = (
-  props: ContextProps,
-  m: ReturnType<typeof useContextMetrics>,
-  size: ContextSize,
-) => ({
-  segments: m.activeSegments,
-  maxTokens: m.safeMax,
-  used: m.used,
-  pct: m.pct,
-  savedTokens: m.savedTokens,
-  compacted: m.compacted,
-  costLabel: props.costLabel ?? "~$0.024",
-  showCost: props.showCost ?? true,
-  modelName: props.modelName,
-  compactable: props.compactable ?? true,
-  focusedId: m.focusedId,
-  onFocus: m.setFocusedId,
-  onToggleCompact: m.toggleCompact,
-  compact: size === "sm",
-});
+function useContextModel<TSource>(props: ContextProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.segments.length === 0);
+  const view = useContextView(props);
+  const metrics = useMemo(() => computeContextMetrics(data), [data]);
+  const state = useContextState(props);
+  return {
+    data,
+    status,
+    view,
+    metrics,
+    state,
+    variant: props.variant ?? "pill",
+    size: props.size ?? "md",
+    surface: props.surface ?? "default",
+  };
+}
 
-export const Context = (props: ContextProps) => {
-  const variant = props.variant ?? "pill";
-  const size = props.size ?? "md";
-  const surface = props.surface ?? "default";
-  const m = useContextMetrics(
-    props.maxTokens ?? 200000,
-    props.segments ?? DEFAULT_CONTEXT_SEGMENTS,
-    props.compacted,
-    props.onCompactedChange,
-    props.onCompact,
+export function Context<TSource = ContextData>(props: ContextProps<TSource>) {
+  const m = useContextModel(props);
+  const panel = (
+    <ContextPanel
+      props={props}
+      data={m.data}
+      status={m.status}
+      metrics={m.metrics}
+      focusedId={m.state.focusedId}
+      view={m.view}
+      compact={m.size === "sm"}
+      onSelect={m.state.selectSegment}
+    />
   );
-  const body = <ContextBreakdownContent {...buildBreakdownProps(props, m, size)} />;
-
-  if (variant === "inline") {
-    return (
-      <div
-        data-slot="context"
-        data-variant="inline"
-        className={cn(contextInlineVariants({ surface }), props.className)}
-      >
-        {body}
-      </div>
-    );
-  }
 
   return (
-    <ContextPopover
-      pct={m.pct}
-      used={m.used}
-      size={size}
-      surface={surface}
-      ariaLabel={props["aria-label"]}
-      className={props.className}
+    <div
+      {...nativeDivProps(props)}
+      aria-busy={m.status === "loading" || undefined}
+      data-slot="context"
+      data-variant={m.variant}
+      data-status={m.status}
+      className={cn(
+        m.variant === "inline" ? contextInlineVariants({ surface: m.surface }) : "inline-flex",
+        props.className,
+      )}
     >
-      {body}
-    </ContextPopover>
+      {m.variant === "inline" ? (
+        panel
+      ) : (
+        <ContextPopoverView
+          status={m.status}
+          metrics={m.metrics}
+          size={m.size}
+          surface={m.surface}
+          view={m.view}
+          open={m.state.open}
+          onOpenChange={m.state.setOpen}
+          ariaLabel={props["aria-label"]}
+          panel={panel}
+        />
+      )}
+    </div>
   );
-};
+}

@@ -3,4 +3,6 @@
  */
 import { PathPen } from "@matt-ui/ui/catalog";
 
-export const PathPenBasic = () => <PathPen fit />;
+const PathPenBasic = () => <PathPen fit />;
+
+export default PathPenBasic;

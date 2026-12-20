@@ -3,8 +3,13 @@
  */
 export { AgentTiming } from "./agent-timing.js";
 export type {
+  AgentTimingBaseProps,
+  AgentTimingData,
+  AgentTimingEvent,
+  AgentTimingLabels,
   AgentTimingProps,
+  TimingHandoff,
   TimingParticipant,
   TimingSegment,
-  TimingHandoff,
+  TimingSegmentState,
 } from "./agent-timing.types.js";

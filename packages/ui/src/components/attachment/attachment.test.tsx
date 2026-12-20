@@ -151,4 +151,29 @@ describe("Attachment", () => {
     expect(tray?.getAttribute("data-layout")).toBe("ribbon");
     expect(tray?.getAttribute("aria-label")).toBe("已选附件");
   });
+
+  it("支持通过 labels 覆盖进度条、移除按钮与托盘的无障碍文案", () => {
+    const { container, getByRole } = render(
+      <AttachmentTray labels={{ tray: "Uploaded files" }}>
+        <Attachment
+          state="uploading"
+          progress={42}
+          labels={{ uploadProgress: "Upload progress", remove: "Delete file" }}
+        >
+          <AttachmentBody>
+            <AttachmentTitle>report.pdf</AttachmentTitle>
+          </AttachmentBody>
+          <AttachmentActions>
+            <AttachmentRemove />
+          </AttachmentActions>
+        </Attachment>
+      </AttachmentTray>,
+    );
+
+    const tray = container.querySelector('[data-slot="attachment-tray"]');
+    expect(tray?.getAttribute("aria-label")).toBe("Uploaded files");
+    const bar = container.querySelector("progress");
+    expect(bar?.getAttribute("aria-label")).toBe("Upload progress");
+    expect(getByRole("button", { name: "Delete file" })).toBeTruthy();
+  });
 });

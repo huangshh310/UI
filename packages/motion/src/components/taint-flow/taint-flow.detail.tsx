@@ -2,8 +2,9 @@
 
 import { cn } from "@matt-ui/utils";
 import { X } from "lucide-react";
-import { type AnalyzedStep, resolveStepAppearance } from "./taint-flow.parts.js";
-import type { TaintParticipant } from "./taint-flow.types.js";
+import type { AnalyzedStep } from "./taint-flow.model.js";
+import { resolveStepAppearance } from "./taint-flow.parts.js";
+import type { TaintFlowLabels, TaintParticipant } from "./taint-flow.types.js";
 
 interface StepDetailProps {
   step: AnalyzedStep;
@@ -11,23 +12,24 @@ interface StepDetailProps {
   guard: string;
   firstTaintStep: number | null;
   taintSourceName: string | null;
+  labels: TaintFlowLabels;
   onClose: () => void;
 }
 
 function StepSecurityNotes(
-  props: Pick<StepDetailProps, "step" | "guard" | "firstTaintStep" | "taintSourceName">,
+  props: Pick<StepDetailProps, "step" | "guard" | "firstTaintStep" | "taintSourceName" | "labels">,
 ) {
-  const { step, guard, firstTaintStep, taintSourceName } = props;
+  const { step, guard, firstTaintStep, taintSourceName, labels } = props;
   return (
     <>
       {step.tainted && firstTaintStep !== null && (
         <p className="m-0 mt-2 text-[11.5px] text-destructive">
-          污染源：第 {firstTaintStep} 步 · {taintSourceName}
+          {labels.taintSource(firstTaintStep, taintSourceName ?? "")}
         </p>
       )}
       {step.blocked && (
         <p className="m-0 mt-1 text-[11.5px] font-medium text-destructive">
-          {guard}：{step.blockReason ?? "检测到外部注入指令试图越权执行，已拦截该调用。"}
+          {guard}：{step.blockReason ?? labels.blockedReason}
         </p>
       )}
     </>
@@ -35,17 +37,20 @@ function StepSecurityNotes(
 }
 
 export function StepDetailCard(props: StepDetailProps) {
-  const { step, actorMap, guard, firstTaintStep, taintSourceName, onClose } = props;
+  const { step, actorMap, labels, onClose } = props;
   const fromName = actorMap.get(step.msg.from)?.name ?? step.msg.from;
   const toName = actorMap.get(step.msg.to)?.name ?? step.msg.to;
-  const ui = resolveStepAppearance(step);
+  const ui = resolveStepAppearance(step, labels);
 
   return (
-    <div className="mt-3 rounded-xl bg-card p-3.5 text-xs ring-1 ring-border shadow-xs">
+    <div
+      data-slot="taint-flow-detail"
+      className="mt-3 rounded-xl bg-card p-3.5 text-xs ring-1 ring-border shadow-xs"
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-card-foreground">
-            第 {step.stepNum} 步 · {fromName} → {toName}
+            {labels.detailHeading(step.stepNum, fromName, toName)}
           </span>
           <span
             className={cn(
@@ -58,7 +63,7 @@ export function StepDetailCard(props: StepDetailProps) {
         </div>
         <button
           type="button"
-          aria-label="关闭步骤详情"
+          aria-label={labels.closeDetail}
           onClick={onClose}
           className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted"
         >
@@ -71,12 +76,7 @@ export function StepDetailCard(props: StepDetailProps) {
           {step.msg.detail}
         </pre>
       )}
-      <StepSecurityNotes
-        step={step}
-        guard={guard}
-        firstTaintStep={firstTaintStep}
-        taintSourceName={taintSourceName}
-      />
+      <StepSecurityNotes {...props} />
     </div>
   );
 }

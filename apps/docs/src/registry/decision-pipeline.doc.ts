@@ -1,4 +1,3 @@
-import { DecisionPipelineBasic } from "@/demos/decision-pipeline/basic";
 import type { ComponentDoc } from "./registry.types";
 export const DECISION_PIPELINE_DOC: ComponentDoc = {
   slug: "decision-pipeline",
@@ -7,7 +6,6 @@ export const DECISION_PIPELINE_DOC: ComponentDoc = {
   registryName: "decision-pipeline",
   createdAt: "2026-12-14",
   description: "沿连线查看结构化结果的传递，逐步核对模型调用、置信度、耗时和成本。",
-  dependencies: ["lucide-react", "motion", "clsx", "tailwind-merge"],
   usage:
     'import { DecisionPipeline } from "@/components/ui/decision-pipeline";\n\nexport function Pipeline() {\n  return <DecisionPipeline steps={[{ id:"route", label:"分类", kind:"route" }]} runs={[{\n    id:"1", title:"发票抬头变更", results:{ route:{ value:"billing", ms:1.3, cost:0.0001 } },\n    action:{ label:"财务", status:"已分派" }\n  }]} />;\n}',
   specimens: [
@@ -16,7 +14,6 @@ export const DECISION_PIPELINE_DOC: ComponentDoc = {
       name: "重复扣款的退款判断",
       description: "沿连线查看结构化结果的传递，逐步核对模型调用、置信度、耗时和成本。",
       file: "decision-pipeline/basic.tsx",
-      Demo: DecisionPipelineBasic,
     },
   ],
   api: [

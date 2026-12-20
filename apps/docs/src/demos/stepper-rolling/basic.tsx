@@ -3,4 +3,6 @@
  */
 import { StepperRolling } from "@matt-ui/ui/catalog";
 
-export const StepperRollingBasic = () => <StepperRolling fit />;
+const StepperRollingBasic = () => <StepperRolling fit />;
+
+export default StepperRollingBasic;

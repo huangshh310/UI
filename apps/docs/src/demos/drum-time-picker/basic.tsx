@@ -3,4 +3,6 @@
  */
 import { DrumTimePicker } from "@matt-ui/ui/catalog";
 
-export const DrumTimePickerBasic = () => <DrumTimePicker fit />;
+const DrumTimePickerBasic = () => <DrumTimePicker fit />;
+
+export default DrumTimePickerBasic;

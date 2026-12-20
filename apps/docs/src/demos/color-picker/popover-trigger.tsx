@@ -2,8 +2,7 @@
 
 import { Button, ColorPicker, Popover } from "@matt-ui/ui";
 import { useState } from "react";
-
-const SWATCHES = ["#6547d4", "#0f766e", "#b45309", "#be123c", "#1d4ed8", "#3f3f46"];
+import { SWATCHES } from "./data";
 
 export default function ColorPickerPopoverTriggerDemo() {
   const [color, setColor] = useState("#6547d4");

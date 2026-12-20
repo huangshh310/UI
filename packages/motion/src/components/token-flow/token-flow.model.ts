@@ -1,4 +1,6 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
+  TokenFlowLabels,
   TokenFlowUnit,
   TokenLink,
   TokenModel,
@@ -21,6 +23,26 @@ const OUTCOME_COLOR: Record<string, string> = {
   wasted: "var(--ui-destructive)",
 };
 
+export const DEFAULT_TOKEN_FLOW_LABELS: TokenFlowLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无 Token 流向数据",
+  defaultTitle: "Token 流向",
+  unitGroup: "计量单位",
+  unitTokens: "Tokens",
+  unitCost: "$",
+  tokensSuffix: "tokens",
+  columnSources: "来源",
+  columnModels: "模型",
+  columnOutcomes: "结果",
+  deltaCompare: (signedPct) => `${signedPct}% 较上次`,
+  nodeDetailTitle: (label) => `${label} 详情`,
+  nodeShare: (share) => `占比 ${share}%`,
+  closeDetail: "关闭节点详情",
+  inboundHeading: "来源",
+  outboundHeading: "去向",
+  pricePerThousand: (price) => `$${(price / 1000).toFixed(4)}/1K`,
+};
+
 export function sourceColor(s: TokenSource): string {
   return s.color ?? SOURCE_COLOR[s.kind ?? "agent"] ?? "var(--ui-trail-strong)";
 }
@@ -30,13 +52,22 @@ export function outcomeColor(o: TokenOutcome): string {
 }
 
 export function formatFlowTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}K`;
-  return String(Math.round(n));
+  const safe = Math.max(0, Number.isFinite(n) ? n : 0);
+  if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(1)}M`;
+  if (safe >= 1_000) return `${(safe / 1_000).toFixed(safe >= 100_000 ? 0 : 1)}K`;
+  return String(Math.round(safe));
 }
 
 export function formatFlowCost(n: number): string {
-  return `$${n.toFixed(2)}`;
+  const safe = Math.max(0, Number.isFinite(n) ? n : 0);
+  return `$${new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safe)}`;
+}
+
+export function defaultFormatFlowValue(value: number, unit: TokenFlowUnit): string {
+  return unit === "cost" ? formatFlowCost(value) : formatFlowTokens(value);
 }
 
 export interface OutcomeSlice {
@@ -150,12 +181,13 @@ export function formatDeltaBadge(
   unit: TokenFlowUnit,
   totalTokens: number,
   totalCost: number,
+  labels: Pick<TokenFlowLabels, "deltaCompare">,
   previous?: { tokens?: number; cost?: number },
 ): string | null {
   const prev = unit === "tokens" ? previous?.tokens : previous?.cost;
   if (!prev || prev <= 0) return null;
   const curr = unit === "tokens" ? totalTokens : totalCost;
   const pct = Math.round(((curr - prev) / prev) * 100);
-  const sign = pct > 0 ? "+" : "";
-  return `${sign}${pct}% 较上次`;
+  const signed = `${pct > 0 ? "+" : ""}${pct}`;
+  return labels.deltaCompare(signed);
 }

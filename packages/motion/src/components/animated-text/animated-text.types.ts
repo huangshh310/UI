@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 /** 排版动效模式：逐段显现 / 短语轮播 / 流光思考 */
 export type AnimatedTextMode = "reveal" | "cycle" | "shimmer";
 
@@ -29,4 +31,6 @@ export interface AnimatedTextProps {
   staggerMs?: number;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }

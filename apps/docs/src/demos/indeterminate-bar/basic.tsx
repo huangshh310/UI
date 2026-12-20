@@ -3,4 +3,6 @@
  */
 import { IndeterminateBar } from "@matt-ui/ui/catalog";
 
-export const IndeterminateBarBasic = () => <IndeterminateBar fit />;
+const IndeterminateBarBasic = () => <IndeterminateBar fit />;
+
+export default IndeterminateBarBasic;

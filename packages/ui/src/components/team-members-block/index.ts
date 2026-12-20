@@ -1,8 +1,15 @@
+/**
+ * TeamMembersBlock 组件目录的出口。
+ */
+export { DEFAULT_TEAM_MEMBERS_BLOCK_LABELS } from "./team-members-block.model.js";
 export { TeamMembersBlock } from "./team-members-block.js";
 export type {
-  TeamMember,
+  TeamMemberInvitePayload,
+  TeamMemberItem,
+  TeamMembersBlockLabels,
   TeamMembersBlockProps,
   TeamMembersVariant,
   TeamMemberStatus,
-  TeamRole,
+  TeamRoleBadgeVariant,
+  TeamRoleOption,
 } from "./team-members-block.types.js";

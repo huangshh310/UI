@@ -5,6 +5,11 @@ export type {
   AiStackCodeSnippet,
   AiStackCommand,
   AiStackFrame,
+  AiStackTraceBaseProps,
+  AiStackTraceData,
+  AiStackTraceFixPayload,
+  AiStackTraceLabels,
   AiStackTraceProps,
+  AiStackTraceSnippetCopyPayload,
   AiStackTraceVariant,
 } from "./ai-stack-trace.types.js";

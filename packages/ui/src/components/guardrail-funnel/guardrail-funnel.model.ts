@@ -1,4 +1,10 @@
-import type { GuardrailExample, GuardrailStage, GuardrailTone } from "./guardrail-funnel.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type {
+  GuardrailExample,
+  GuardrailFunnelLabels,
+  GuardrailStage,
+  GuardrailTone,
+} from "./guardrail-funnel.types.js";
 
 export interface GuardrailStageGeometry {
   stage: GuardrailStage;
@@ -20,10 +26,23 @@ export interface GuardrailTextSegment {
   highlighted: boolean;
 }
 
-const numberFormatter = new Intl.NumberFormat("en-US");
+export const DEFAULT_GUARDRAIL_FUNNEL_LABELS: GuardrailFunnelLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "安全护栏",
+  live: "实时",
+  rangeGroup: "统计时间范围",
+  blocked: "拦截",
+  changed: "已改写",
+  resolved: "已由你放行",
+  announceRange: (label) => `时间范围已切换为 ${label}`,
+  announceStage: (label) => `已选中阶段：${label}`,
+  announceAction: (label) => `已处理：${label}`,
+};
+
+const defaultNumberFormatter = new Intl.NumberFormat();
 
 export function formatGuardrailCount(value: number): string {
-  return numberFormatter.format(Math.max(0, Math.round(value)));
+  return defaultNumberFormatter.format(Math.max(0, Math.round(value)));
 }
 
 export function formatGuardrailPercent(ratio: number): string {
@@ -55,19 +74,27 @@ function resolveStageTone(stage: GuardrailStage, index: number, total: number): 
   return "orange";
 }
 
-function buildStageSubtitle(stage: GuardrailStage): string {
+function buildStageSubtitle(
+  stage: GuardrailStage,
+  formatValue: (value: number) => string,
+  labels: Pick<GuardrailFunnelLabels, "blocked" | "changed">,
+): string {
   const blocked = stage.blocked ?? 0;
   const changed = stage.changed ?? 0;
   if (blocked > 0) {
-    return `${formatGuardrailCount(blocked)} ${stage.blockedLabel ?? "拦截"}`;
+    return `${formatValue(blocked)} ${stage.blockedLabel ?? labels.blocked}`;
   }
   if (changed > 0) {
-    return `${formatGuardrailCount(changed)} ${stage.changedLabel ?? "已改写"}`;
+    return `${formatValue(changed)} ${stage.changedLabel ?? labels.changed}`;
   }
   return stage.caption ?? "";
 }
 
-export function computeFunnelGeometry(stages: readonly GuardrailStage[]): GuardrailStageGeometry[] {
+export function computeFunnelGeometry(
+  stages: readonly GuardrailStage[],
+  formatValue: (value: number) => string = formatGuardrailCount,
+  labels: Pick<GuardrailFunnelLabels, "blocked" | "changed"> = DEFAULT_GUARDRAIL_FUNNEL_LABELS,
+): GuardrailStageGeometry[] {
   if (stages.length === 0) return [];
   const first = stages[0]!;
   const rootTotal = Math.max(1, first.passed + (first.blocked ?? 0));
@@ -95,7 +122,7 @@ export function computeFunnelGeometry(stages: readonly GuardrailStage[]): Guardr
       passWidth,
       nextEntryWidth: null as number | null,
       changedWidth,
-      subtitle: buildStageSubtitle(stage),
+      subtitle: buildStageSubtitle(stage, formatValue, labels),
     };
   });
 

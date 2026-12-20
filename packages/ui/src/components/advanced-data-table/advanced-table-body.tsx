@@ -25,9 +25,9 @@ import {
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { DrawCheckbox } from "../draw-checkbox/index.js";
-import type { AdvancedTableColumn } from "./advanced-data-table.types.js";
+import type { AdvancedDataTableLabels, AdvancedTableColumn } from "./advanced-data-table.types.js";
 import { ADV_FOCUS_RING } from "./advanced-data-table.variants.js";
-import { AdvEmptyRow, AdvLoadingRows } from "./advanced-table-states.js";
+import { AdvEmptyRow } from "./advanced-table-states.js";
 
 const filterFn_facetMatch = (
   row: { getValue: (columnId: string) => unknown },
@@ -119,6 +119,7 @@ export const AdvHead = <TData extends object>({
   selectable,
   allSelected,
   someSelected,
+  selectAllLabel,
   onToggleAll,
 }: {
   headers: Header<AdvTableFeatures, TData, unknown>[];
@@ -126,6 +127,7 @@ export const AdvHead = <TData extends object>({
   selectable: boolean;
   allSelected: boolean;
   someSelected: boolean;
+  selectAllLabel: string;
   onToggleAll: (checked: boolean) => void;
 }) => (
   <thead>
@@ -134,7 +136,7 @@ export const AdvHead = <TData extends object>({
         <th scope="col" className="h-10 w-11 pr-2 pl-5 text-left">
           <DrawCheckbox
             tone="signal"
-            aria-label="选择当前页全部行"
+            aria-label={selectAllLabel}
             checked={allSelected}
             indeterminate={someSelected}
             onCheckedChange={onToggleAll}
@@ -211,10 +213,12 @@ const AdvRow = <TData extends object>({
   selectable,
   striped,
   padClass,
+  selectRowLabel,
   onRowClick,
 }: {
   row: Row<AdvTableFeatures, TData>;
   rowNumber: number;
+  selectRowLabel: (rowNumber: number) => string;
   colMap: Map<string, AdvancedTableColumn<TData>>;
   selectable: boolean;
   striped: boolean;
@@ -239,7 +243,7 @@ const AdvRow = <TData extends object>({
         <td className={cn("w-11 pr-2 pl-5", padClass)}>
           <DrawCheckbox
             tone="signal"
-            aria-label={`选择第 ${rowNumber} 行`}
+            aria-label={selectRowLabel(rowNumber)}
             checked={row.getIsSelected()}
             onCheckedChange={(checked) => row.toggleSelected(checked)}
           />
@@ -256,9 +260,8 @@ interface AdvRowsProps<TData extends object> {
   colMap: Map<string, AdvancedTableColumn<TData>>;
   selectable: boolean;
   striped: boolean;
-  loading: boolean;
   padClass: string;
-  emptyMessage: string;
+  labels: AdvancedDataTableLabels;
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
   onRowClick?: (row: TData) => void;
@@ -266,16 +269,12 @@ interface AdvRowsProps<TData extends object> {
 
 export const AdvRows = <TData extends object>(p: AdvRowsProps<TData>) => {
   const colSpan = p.visibleCols.length + (p.selectable ? 1 : 0);
-  if (p.loading) {
-    return (
-      <AdvLoadingRows visibleCols={p.visibleCols} selectable={p.selectable} padClass={p.padClass} />
-    );
-  }
   if (p.rows.length === 0) {
     return (
       <AdvEmptyRow
         colSpan={colSpan}
-        emptyMessage={p.emptyMessage}
+        emptyMessage={p.labels.noResults}
+        clearLabel={p.labels.clearFilters}
         hasActiveFilters={p.hasActiveFilters}
         onClearAllFilters={p.onClearAllFilters}
       />
@@ -292,6 +291,7 @@ export const AdvRows = <TData extends object>(p: AdvRowsProps<TData>) => {
           selectable={p.selectable}
           striped={p.striped}
           padClass={p.padClass}
+          selectRowLabel={p.labels.selectRow}
           onRowClick={p.onRowClick}
         />
       ))}

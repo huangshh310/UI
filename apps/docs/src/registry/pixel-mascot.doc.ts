@@ -1,9 +1,6 @@
 /**
  * PixelMascot 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import PixelMascotBasicDemo from "@/demos/pixel-mascot/basic";
-import PixelMascotCharactersDemo from "@/demos/pixel-mascot/characters";
-import PixelMascotSquadDemo from "@/demos/pixel-mascot/squad";
 import type { ComponentDoc } from "./registry.types";
 
 export const PIXEL_MASCOT_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const PIXEL_MASCOT_DOC: ComponentDoc = {
     "16×16 像素画吉祥物：团子/猫咪/幽灵/机器人四种原创角色共享同一套情绪与动画，step-end 硬切换的浮动/跳步与两帧眨眼，眨眼相位按 label（角色名）hash 错开，working 咀嚼嘴型、happy/error 定格表情，纯 CSS 关键帧零 JS 定时器，reduced-motion 静止单帧。",
   category: "ai",
   registryName: "pixel-mascot",
-  dependencies: ["clsx", "tailwind-merge"],
   usage: `import { PixelMascot } from "@/components/ui/pixel-mascot";
 
 export function Demo() {
@@ -27,7 +23,6 @@ export function Demo() {
       description:
         "团子、猫咪、幽灵、机器人并排对照：共享 16×16 网格、五官区与情绪动画，角色只切换轮廓与调色板。",
       file: "pixel-mascot/characters.tsx",
-      Demo: PixelMascotCharactersDemo,
     },
     {
       slug: "pixel-mascot-basic",
@@ -35,7 +30,6 @@ export function Demo() {
       description:
         "四种情绪并排对照：idle 缓慢浮动眨眼、working 急促跳步咀嚼、happy/error 定格表情；三档尺寸验证挤出边与受光边的立体感。",
       file: "pixel-mascot/basic.tsx",
-      Demo: PixelMascotBasicDemo,
     },
     {
       slug: "pixel-mascot-squad",
@@ -43,7 +37,6 @@ export function Demo() {
       description:
         "八只吉祥物并排工作：眨眼节拍按实例 hash 错开不会同步，点击卡片在 idle/working/happy 之间轮换情绪。",
       file: "pixel-mascot/squad.tsx",
-      Demo: PixelMascotSquadDemo,
     },
   ],
   api: [
@@ -71,8 +64,15 @@ export function Demo() {
     {
       name: "label",
       type: "string",
-      defaultValue: "各情绪默认文案",
-      description: "覆盖可访问名称；默认为「空闲/工作中/开心/出错的吉祥物」。",
+      defaultValue: "labels[mood]",
+      description: "当前实例的可访问名称（吉祥物「名字」），同时作为眨眼相位种子。",
+    },
+    {
+      name: "labels",
+      type: "Partial<PixelMascotLabels>",
+      defaultValue: "中文默认文案",
+      description:
+        "按情绪覆盖默认可访问名称（idle / working / happy / error），默认为「空闲/工作中/开心/出错的吉祥物」。",
     },
   ],
   accessibility: [

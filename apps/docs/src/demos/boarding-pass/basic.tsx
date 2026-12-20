@@ -3,4 +3,6 @@
  */
 import { BoardingPass } from "@matt-ui/ui/catalog";
 
-export const BoardingPassBasic = () => <BoardingPass fit />;
+const BoardingPassBasic = () => <BoardingPass fit />;
+
+export default BoardingPassBasic;

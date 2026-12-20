@@ -11,6 +11,7 @@
 import {
   Select,
   type SelectDot,
+  type SelectLabels,
   type SelectMultipleProps,
   type SelectOption,
   type SelectRadius,
@@ -28,6 +29,7 @@ export type SpringSelectRadius = SelectRadius;
 export type SpringSelectTone = SelectTone;
 export type SpringSelectDot = SelectDot;
 export type SpringSelectOption = SelectOption;
+export type SpringSelectLabels = SelectLabels;
 export type SpringSelectSingleProps = Omit<SelectSingleProps, "motion">;
 export type SpringSelectMultipleProps = Omit<SelectMultipleProps, "motion">;
 export type SpringSelectProps = SpringSelectSingleProps | SpringSelectMultipleProps;

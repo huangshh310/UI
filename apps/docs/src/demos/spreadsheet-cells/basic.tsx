@@ -3,4 +3,6 @@
  */
 import { SpreadsheetCells } from "@matt-ui/ui/catalog";
 
-export const SpreadsheetCellsBasic = () => <SpreadsheetCells fit />;
+const SpreadsheetCellsBasic = () => <SpreadsheetCells fit />;
+
+export default SpreadsheetCellsBasic;

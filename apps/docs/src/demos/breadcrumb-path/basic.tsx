@@ -3,4 +3,6 @@
  */
 import { BreadcrumbPath } from "@matt-ui/ui/catalog";
 
-export const BreadcrumbPathBasic = () => <BreadcrumbPath fit />;
+const BreadcrumbPathBasic = () => <BreadcrumbPath fit />;
+
+export default BreadcrumbPathBasic;

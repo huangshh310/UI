@@ -2,6 +2,7 @@
  * CodeSnippetDeck 的类型定义。
  */
 import type { VariantProps } from "class-variance-authority";
+import type { ComponentProps } from "react";
 import type { deckOuterVariants } from "./code-snippet-deck.variants.js";
 
 export type CodeSnippetDeckVariant = NonNullable<VariantProps<typeof deckOuterVariants>["variant"]>;
@@ -30,7 +31,28 @@ export interface SnippetParameter {
   options?: string[];
 }
 
-export interface CodeSnippetDeckProps {
+/** 组件内部生成的全部文案 */
+export interface CodeSnippetDeckLabels {
+  /** 复制按钮的无障碍名称 */
+  copy: string;
+  /** 复制成功后的读屏播报 */
+  copied: string;
+  /** 自动换行切换按钮的无障碍名称 */
+  wrapToggle: string;
+  /** 参数面板标题 */
+  parameters: string;
+  /** 重置按钮可见文字 */
+  reset: string;
+  /** 重置按钮的无障碍名称 */
+  resetParameters: string;
+  /** 代码区域的无障碍名称 */
+  code: string;
+}
+
+export interface CodeSnippetDeckProps extends Omit<
+  ComponentProps<"div">,
+  "children" | "title" | "onCopy"
+> {
   snippets: Snippet[];
   parameters?: SnippetParameter[];
   /** 视觉风格：编辑卡、曜石黑终端、双层浮雕画框或极简命令条 */
@@ -45,8 +67,12 @@ export interface CodeSnippetDeckProps {
   showLineNumbers?: boolean;
   /** 是否高亮代码中由参数实时代入的片段，并在聚焦参数框时联动高亮，默认开启 */
   highlightParameters?: boolean;
-  /** 默认是否开启自动换行 */
+  /** 受控的自动换行状态 */
   wrapLines?: boolean;
+  /** 非受控的初始自动换行状态，默认 false */
+  defaultWrapLines?: boolean;
+  /** 自动换行状态变化时触发 */
+  onWrapLinesChange?: (wrapLines: boolean) => void;
   /** 是否在顶栏展示自动换行切换按钮 */
   allowWrapToggle?: boolean;
   /** 受控当前语言标识 */
@@ -55,7 +81,14 @@ export interface CodeSnippetDeckProps {
   defaultLanguage?: string;
   /** 切换语言页签时的回调 */
   onLanguageChange?: (language: string) => void;
-  /** 点击复制按钮后的回调 */
+  /** 受控的参数值（参数名 → 值） */
+  values?: Record<string, string>;
+  /** 非受控的初始参数值，省略的参数取 SnippetParameter.defaultValue */
+  defaultValues?: Record<string, string>;
+  /** 参数编辑、点选预设或重置后触发，参数为完整的参数值 */
+  onValuesChange?: (values: Record<string, string>) => void;
+  /** 代码成功写入剪贴板后的回调 */
   onCopy?: (code: string, language: string) => void;
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<CodeSnippetDeckLabels>;
 }

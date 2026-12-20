@@ -1,15 +1,24 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { LayoutDashboard, Minimize2, Square, Trash2 } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
-  useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -80,36 +89,89 @@ export interface ContextMapCompaction {
 /** 对照视图 */
 export type ContextMapView = "before" | "after";
 
-export interface ContextMapProps extends Omit<ComponentProps<"section">, "title" | "onSelect"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface ContextMapData {
   /** 当前内容块；提供 compaction 时作为「合并后」的兜底 */
   blocks: ContextMapBlock[];
   /** 窗口上限 token */
   limit: number;
-  /** 模型标识 */
+  /** 压缩对照；传入 null 显示尚未压缩提示 */
+  compaction?: ContextMapCompaction | null;
+  /** 可选模型标识 */
+  model?: string;
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ContextMapLabels extends DataStateLabels {
+  title: string;
+  usageAria: string;
+  treemapAria: string;
+  viewBefore: string;
+  viewAfter: string;
+  freeLabel: string;
+  freeKind: string;
+  outcomeKept: string;
+  outcomeSummarized: string;
+  outcomeRemoved: string;
+  statKept: (count: number) => string;
+  statSummarized: (count: number) => string;
+  statRemoved: (count: number) => string;
+  saved: (tokens: string) => string;
+  notCompacted: string;
+  tokensUsage: (amount: string, percentage: string) => string;
+  tileAria: (
+    label: string,
+    amount: string,
+    category: string,
+    percentage: string,
+    kind?: string,
+  ) => string;
+  kinds: Record<ContextMapKind, string>;
+}
+
+export interface ContextMapBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "onSelect" | "children">, DataStatusProps {
+  /** 面板标题，缺省取 labels.title */
+  title?: ReactNode;
+  /** 模型标识；传入时覆盖 data.model */
   model?: string;
   /** 模型图标 */
   modelIcon?: ReactNode;
+  /** 替代模型与窗口标签的智能体选择控件 */
   agentSelector?: ReactNode;
-  /** 压缩对照 */
-  compaction?: ContextMapCompaction | null;
   /** 受控对照视图 */
   view?: ContextMapView;
   /** 非受控初始视图，默认 after */
   defaultView?: ContextMapView;
   /** 视图切换时触发 */
   onViewChange?: (view: ContextMapView) => void;
+  /** 受控当前选中内容块 ID */
+  selectedId?: string;
+  /** 非受控初始选中内容块 ID */
+  defaultSelectedId?: string;
+  /** 选中内容块 ID 变化时触发 */
+  onSelectedIdChange?: (blockId: string | undefined) => void;
   /** 选中内容块时触发 */
-  onSelect?: (blockId: string) => void;
-  /** 面板标题，默认「上下文」 */
-  title?: string;
+  onSelect?: (blockId: string, block?: ContextMapBlock) => void;
+  /** 覆盖 Token 数值格式化 */
+  formatValue?: (tokens: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ContextMapLabels>;
 }
-type HeaderProps = Pick<
-  ContextMapProps,
-  "title" | "model" | "modelIcon" | "agentSelector" | "limit" | "view"
-> & {
-  used: number;
+
+export type ContextMapProps<TSource = ContextMapData> = ContextMapBaseProps &
+  DataSourceProps<ContextMapData, TSource>;
+interface ContextMapHeaderProps {
+  title: ReactNode;
+  model?: string;
+  modelIcon?: ReactNode;
+  agentSelector?: ReactNode;
+  limit?: number;
+  used?: number;
+  view?: ContextMapView;
+  display: ContextMapDisplay;
   onViewChange: (view: ContextMapView) => void;
-};
+}
 
 const usageColors = {
   ok: "bg-foreground/5 text-muted-foreground",
@@ -117,21 +179,30 @@ const usageColors = {
   critical: "bg-destructive/10 text-destructive",
 };
 
-function ContextUsage({ used, limit }: Pick<HeaderProps, "used" | "limit">) {
-  const value = useTweenedNumber(used);
-  const percent = limit > 0 ? Math.round((value / limit) * 100) : 0;
+function ContextUsage({
+  used,
+  limit,
+  display,
+}: {
+  used: number;
+  limit: number;
+  display: ContextMapDisplay;
+}) {
+  const percent = limit > 0 ? Math.round((used / limit) * 100) : 0;
+  const usedText = display.formatValue(used);
+  const limitText = display.formatValue(limit);
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 数字同时显示绝对用量与百分比
       role="progressbar"
-      aria-label="上下文占用"
+      aria-label={display.labels.usageAria}
       aria-valuenow={Math.min(used, limit)}
       aria-valuemax={limit}
-      aria-valuetext={`${formatContextTokens(used)} / ${formatContextTokens(limit)}`}
+      aria-valuetext={`${usedText} / ${limitText}`}
       className="flex shrink-0 items-center gap-2.5 text-xs text-muted-foreground tabular-nums @max-[500px]:flex-auto @max-[500px]:justify-between"
     >
       <span>
-        {formatContextTokens(value)} / {formatContextTokens(limit)}
+        {usedText} / {limitText}
       </span>
       <span
         className={cn(
@@ -145,7 +216,15 @@ function ContextUsage({ used, limit }: Pick<HeaderProps, "used" | "limit">) {
   );
 }
 
-function ViewToggle({ view, onViewChange }: Pick<HeaderProps, "view" | "onViewChange">) {
+function ViewToggle({
+  view,
+  display,
+  onViewChange,
+}: {
+  view?: ContextMapView;
+  display: ContextMapDisplay;
+  onViewChange: (view: ContextMapView) => void;
+}) {
   if (!view) return null;
   return (
     <div className="flex rounded-md bg-foreground/5 p-0.5">
@@ -160,17 +239,20 @@ function ViewToggle({ view, onViewChange }: Pick<HeaderProps, "view" | "onViewCh
             CONTEXT_MAP_FOCUS_RING,
           )}
         >
-          {id === "before" ? "合并前" : "合并后"}
+          {id === "before" ? display.labels.viewBefore : display.labels.viewAfter}
         </button>
       ))}
     </div>
   );
 }
 
-function ContextMapHeader(props: HeaderProps) {
-  const { title, agentSelector, model, modelIcon, limit } = props;
+function ContextMapHeader(props: ContextMapHeaderProps) {
+  const { title, agentSelector, model, modelIcon, limit, used, display } = props;
   return (
-    <header className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-5 @max-[500px]:mb-3">
+    <header
+      data-slot="context-map-header"
+      className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-5 @max-[500px]:mb-3"
+    >
       <div className="flex min-w-0 max-w-full items-center gap-2">
         <LayoutDashboard aria-hidden="true" size={16} className="shrink-0 text-trail-strong" />
         <h2 className="m-0 truncate text-[13px] font-semibold">{title}</h2>
@@ -178,45 +260,68 @@ function ContextMapHeader(props: HeaderProps) {
           <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
             {modelIcon}
             {model && <span className="truncate">{model}</span>}
-            <span className="rounded-sm bg-foreground/5 px-1.5 text-[11px] leading-[18px] tabular-nums">
-              {formatContextTokens(limit)}
-            </span>
+            {limit !== undefined && (
+              <span className="rounded-sm bg-foreground/5 px-1.5 text-[11px] leading-[18px] tabular-nums">
+                {display.formatValue(limit)}
+              </span>
+            )}
           </span>
         )}
       </div>
-      <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 @max-[500px]:w-full">
-        <ViewToggle view={props.view} onViewChange={props.onViewChange} />
-        <ContextUsage used={props.used} limit={limit} />
-      </div>
+      {used !== undefined && limit !== undefined && (
+        <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 @max-[500px]:w-full">
+          <ViewToggle view={props.view} display={display} onViewChange={props.onViewChange} />
+          <ContextUsage used={used} limit={limit} display={display} />
+        </div>
+      )}
     </header>
   );
 }
 
-function blockOutcome(data: ContextMapCompaction, id: string) {
-  if (data.summarized?.includes(id)) return "已汇总";
-  if (data.after.some((block) => block.id === id)) return "已保留";
-  return "已移除";
+type BlockOutcomeKey = "kept" | "summarized" | "removed";
+
+function blockOutcomeKey(data: ContextMapCompaction, id: string): BlockOutcomeKey {
+  if (data.summarized?.includes(id)) return "summarized";
+  if (data.after.some((block) => block.id === id)) return "kept";
+  return "removed";
 }
 
-function CompactionStats({ data }: { data: ContextMapCompaction }) {
-  const groups = { 已保留: 0, 已汇总: 0, 已移除: 0 };
-  for (const block of data.before) groups[blockOutcome(data, block.id)]++;
+function blockOutcomeLabel(
+  data: ContextMapCompaction,
+  id: string,
+  display: ContextMapDisplay,
+): string {
+  const key = blockOutcomeKey(data, id);
+  if (key === "summarized") return display.labels.outcomeSummarized;
+  if (key === "kept") return display.labels.outcomeKept;
+  return display.labels.outcomeRemoved;
+}
+
+function CompactionStats({
+  data,
+  display,
+}: {
+  data: ContextMapCompaction;
+  display: ContextMapDisplay;
+}) {
+  const groups = { kept: 0, summarized: 0, removed: 0 };
+  for (const block of data.before) groups[blockOutcomeKey(data, block.id)]++;
   return (
     <>
       <span className="inline-flex items-center gap-1">
         <Square size={10} aria-hidden="true" />
-        保留 {groups.已保留} 项
+        {display.labels.statKept(groups.kept)}
       </span>
-      {groups.已汇总 > 0 && (
+      {groups.summarized > 0 && (
         <span className="inline-flex items-center gap-1">
           <Minimize2 size={11} aria-hidden="true" />
-          汇总 {groups.已汇总} 项
+          {display.labels.statSummarized(groups.summarized)}
         </span>
       )}
-      {groups.已移除 > 0 && (
+      {groups.removed > 0 && (
         <span className="inline-flex items-center gap-1">
           <Trash2 size={11} aria-hidden="true" />
-          移除 {groups.已移除} 项
+          {display.labels.statRemoved(groups.removed)}
         </span>
       )}
     </>
@@ -226,23 +331,28 @@ function CompactionStats({ data }: { data: ContextMapCompaction }) {
 function ContextMapFooter({
   compaction,
   saved,
+  display,
 }: {
   compaction: ContextMapCompaction | null;
   saved: number;
+  display: ContextMapDisplay;
 }) {
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-[18px] text-muted-foreground tabular-nums">
+    <div
+      data-slot="context-map-footer"
+      className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-[18px] text-muted-foreground tabular-nums"
+    >
       {compaction ? (
         <>
           <span className="font-medium text-foreground">
-            {formatContextTokens(sumContextTokens(compaction.before))} →{" "}
-            {formatContextTokens(sumContextTokens(compaction.after))}
+            {display.formatValue(sumContextTokens(compaction.before))} →{" "}
+            {display.formatValue(sumContextTokens(compaction.after))}
           </span>
-          <CompactionStats data={compaction} />
-          {saved > 0 && <span>已节省 {formatContextTokens(saved)}</span>}
+          <CompactionStats data={compaction} display={display} />
+          {saved > 0 && <span>{display.labels.saved(display.formatValue(saved))}</span>}
         </>
       ) : (
-        "尚未压缩，压缩后可在此对比前后用量。"
+        display.labels.notCompacted
       )}
     </div>
   );
@@ -301,33 +411,57 @@ interface TileProps {
   rect: TreemapRect;
   outcome?: string;
   selected: boolean;
-  onSelect: (id: string | undefined) => void;
+  display: ContextMapDisplay;
+  onSelect: (block: ContextMapBlock | undefined) => void;
 }
 
-const freeSpace = { label: "可用空间", tile: contextMapFree };
-
-function tileInfo({ block, limit, tokens, outcome }: TileProps) {
-  const { label: kind, tile } = block ? CONTEXT_MAP_KIND_META[block.kind] : freeSpace;
+function tileInfo({ block, limit, tokens, outcome, display }: TileProps) {
+  const kind = block ? display.labels.kinds[block.kind] : display.labels.freeKind;
+  const tile = block ? CONTEXT_MAP_KIND_META[block.kind].tile : contextMapFree;
   const percentage = limit > 0 ? ((tokens / limit) * 100).toFixed(1) : "0";
-  const label = block?.label ?? "空闲";
-  const amount = formatContextTokens(tokens);
+  const label = block?.label ?? display.labels.freeLabel;
+  const amount = display.formatValue(tokens);
   const category = outcome ?? kind;
   return {
     label,
     amount,
     category,
-    name: `${label} ${amount} · ${category}，${percentage}%${outcome ? `，${kind}` : ""}`,
+    name: display.labels.tileAria(label, amount, category, percentage, outcome ? kind : undefined),
     tile,
-    usage: `${amount} tokens · ${percentage}%`,
+    usage: display.labels.tokensUsage(amount, percentage),
   };
 }
 
 interface BlockContentProps {
   block: TileProps["block"];
   info: ReturnType<typeof tileInfo>;
+  display: ContextMapDisplay;
 }
 
-function ContextBlockDetail({ block, info }: BlockContentProps) {
+function BlockItems({ block, display }: { block: ContextMapBlock; display: ContextMapDisplay }) {
+  return (
+    <>
+      {block.items && (
+        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 border-0 border-t border-solid border-border pt-2">
+          {block.items.map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5">
+              {item.icon}
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
+      {block.children?.map((child) => (
+        <div key={child.id} className="mt-1 flex justify-between gap-3">
+          <span>{child.label}</span>
+          <span className="text-muted-foreground">{display.formatValue(child.tokens)}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function ContextBlockDetail({ block, info, display }: BlockContentProps) {
   return (
     <Popover.Portal>
       <Popover.Positioner
@@ -350,37 +484,14 @@ function ContextBlockDetail({ block, info }: BlockContentProps) {
             {info.category} · {info.usage}
           </Popover.Description>
           {block?.detail && <div className="mt-1 text-muted-foreground">{block.detail}</div>}
-          {block && <BlockItems block={block} />}
+          {block && <BlockItems block={block} display={display} />}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
   );
 }
 
-function BlockItems({ block }: { block: ContextMapBlock }) {
-  return (
-    <>
-      {block.items && (
-        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 border-0 border-t border-solid border-border pt-2">
-          {block.items.map((item) => (
-            <span key={item.label} className="inline-flex items-center gap-1.5">
-              {item.icon}
-              {item.label}
-            </span>
-          ))}
-        </div>
-      )}
-      {block.children?.map((child) => (
-        <div key={child.id} className="mt-1 flex justify-between gap-3">
-          <span>{child.label}</span>
-          <span className="text-muted-foreground">{formatContextTokens(child.tokens)}</span>
-        </div>
-      ))}
-    </>
-  );
-}
-
-function BlockLabel({ block, info }: BlockContentProps) {
+function BlockLabel({ block, info }: Omit<BlockContentProps, "display">) {
   return (
     <span aria-hidden="true" className={contextMapLabel}>
       <span className="flex min-w-0 items-center gap-1 overflow-hidden text-xs leading-4 font-medium whitespace-nowrap [mask-image:linear-gradient(to_right,black_calc(100%-10px),transparent)]">
@@ -397,7 +508,7 @@ function BlockLabel({ block, info }: BlockContentProps) {
 }
 
 function BlockCell(props: TileProps) {
-  const { block, rect, onSelect, selected } = props;
+  const { block, rect, onSelect, selected, display } = props;
   const info = tileInfo(props);
   return (
     <Popover.Root>
@@ -411,7 +522,7 @@ function BlockCell(props: TileProps) {
         data-compacting={block?.compacting ? "" : undefined}
         aria-label={info.name}
         aria-pressed={selected}
-        onClick={() => onSelect(block?.id)}
+        onClick={() => onSelect(block)}
         className={cn(
           contextMapTile,
           info.tile,
@@ -421,7 +532,7 @@ function BlockCell(props: TileProps) {
       >
         <BlockLabel block={block} info={info} />
       </Popover.Trigger>
-      <ContextBlockDetail info={info} block={block} />
+      <ContextBlockDetail info={info} block={block} display={display} />
     </Popover.Root>
   );
 }
@@ -431,11 +542,20 @@ interface TreemapProps {
   used: number;
   limit: number;
   selectedId?: string;
+  display: ContextMapDisplay;
   onSelect: TileProps["onSelect"];
   compaction?: ContextMapCompaction | null;
 }
 
-function ContextTreemap({ blocks, used, limit, selectedId, onSelect, compaction }: TreemapProps) {
+function ContextTreemap({
+  blocks,
+  used,
+  limit,
+  selectedId,
+  display,
+  onSelect,
+  compaction,
+}: TreemapProps) {
   const { ref, aspect } = useMapAspect();
   const visible = blocks.filter((block) => block.tokens > 0);
   const sizes = visible.map((block) => block.tokens);
@@ -443,9 +563,10 @@ function ContextTreemap({ blocks, used, limit, selectedId, onSelect, compaction 
   const rects = layoutTreemap(sizes, aspect);
   return (
     <div
+      data-slot="context-map-treemap"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 分组表示可选择的树图区域
       role="group"
-      aria-label="上下文占用图"
+      aria-label={display.labels.treemapAria}
       className="relative box-border h-[280px] w-full rounded-xl border border-solid border-border bg-card shadow-sm @max-[480px]:h-[240px]"
     >
       <div ref={ref} className="absolute inset-[2.5px]">
@@ -458,9 +579,12 @@ function ContextTreemap({ blocks, used, limit, selectedId, onSelect, compaction 
               block={block}
               tokens={sizes[i]!}
               limit={limit}
-              selected={!!block && selectedId === block.id}
+              selected={Boolean(block && selectedId === block.id)}
+              display={display}
               onSelect={onSelect}
-              outcome={compaction && block ? blockOutcome(compaction, block.id) : undefined}
+              outcome={
+                compaction && block ? blockOutcomeLabel(compaction, block.id, display) : undefined
+              }
             />
           );
         })}
@@ -468,6 +592,42 @@ function ContextTreemap({ blocks, used, limit, selectedId, onSelect, compaction 
     </div>
   );
 }
+interface ContextMapDisplay {
+  labels: ContextMapLabels;
+  formatValue: (tokens: number) => string;
+}
+
+export const DEFAULT_CONTEXT_MAP_LABELS: ContextMapLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "上下文",
+  usageAria: "上下文占用",
+  treemapAria: "上下文占用图",
+  viewBefore: "合并前",
+  viewAfter: "合并后",
+  freeLabel: "空闲",
+  freeKind: "可用空间",
+  outcomeKept: "已保留",
+  outcomeSummarized: "已汇总",
+  outcomeRemoved: "已移除",
+  statKept: (count) => `保留 ${count} 项`,
+  statSummarized: (count) => `汇总 ${count} 项`,
+  statRemoved: (count) => `移除 ${count} 项`,
+  saved: (tokens) => `已节省 ${tokens}`,
+  notCompacted: "尚未压缩，压缩后可在此对比前后用量。",
+  tokensUsage: (amount, percentage) => `${amount} tokens · ${percentage}%`,
+  tileAria: (label, amount, category, percentage, kind) =>
+    `${label} ${amount} · ${category}，${percentage}%${kind ? `，${kind}` : ""}`,
+  kinds: {
+    system: "系统提示",
+    tools: "工具",
+    memory: "记忆",
+    file: "文件",
+    chat: "对话",
+    result: "工具结果",
+    summary: "摘要",
+  },
+};
+
 interface TreemapRect {
   x: number;
   y: number;
@@ -517,7 +677,7 @@ const compactionSaved = (compaction: ContextMapCompaction): number =>
   compaction.saved ??
   Math.max(0, sumContextTokens(compaction.before) - sumContextTokens(compaction.after));
 
-const formatContextTokens = (tokens: number): string => {
+export const formatContextMapTokens = (tokens: number): string => {
   if (tokens < 1000) return String(tokens);
   const thousands = tokens / 1000;
   return `${Number(thousands.toFixed(thousands >= 100 ? 0 : 1))}k`;
@@ -528,53 +688,16 @@ const contextUsageTone = (percent: number): "ok" | "warning" | "critical" => {
   if (percent >= 85) return "warning";
   return "ok";
 };
-const useTweenedNumber = (target: number, duration = 450): number => {
-  const [value, setValue] = useState(target);
-  const [anim, setAnim] = useState<{ from: number; target: number } | null>(null);
-
-  const reduced =
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // 渲染期派生（React 认可的 adjust-state-during-render 模式）：
-  // 目标变化时以当前展示值为起点登记新补间，进行中的动画得以平滑续接；
-  // reduced-motion 直接对齐终值。登记后的重渲染在提交前完成，effect 只按最终 anim 运行一次。
-  if (anim?.target !== target) {
-    if (reduced) {
-      if (value !== target) setValue(target);
-      if (anim !== null) setAnim(null);
-    } else {
-      setAnim({ from: value, target });
-    }
-  }
-
-  useEffect(() => {
-    if (!anim || reduced) return undefined;
-    const { from, target: end } = anim;
-    if (from === end) return undefined;
-    const start = performance.now();
-    let frame = 0;
-    const step = (time: number) => {
-      const progress = Math.min(1, (time - start) / duration);
-      const eased = 1 - (1 - progress) ** 3;
-      setValue(progress >= 1 ? end : Math.round(from + (end - from) * eased));
-      if (progress < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [anim, reduced, duration]);
-
-  return value;
-};
-
 interface ContextMapStateOptions {
   blocks: ContextMapBlock[];
   compaction?: ContextMapCompaction | null;
   view?: ContextMapView;
   defaultView: ContextMapView;
   onViewChange?: (view: ContextMapView) => void;
-  onSelect?: (id: string) => void;
+  selectedId?: string;
+  defaultSelectedId?: string;
+  onSelectedIdChange?: (id: string | undefined) => void;
+  onSelect?: (id: string, block?: ContextMapBlock) => void;
 }
 
 const useContextMapState = ({
@@ -583,24 +706,34 @@ const useContextMapState = ({
   view,
   defaultView,
   onViewChange,
+  selectedId,
+  defaultSelectedId,
+  onSelectedIdChange,
   onSelect,
 }: ContextMapStateOptions) => {
   const [innerView, setInnerView] = useState<ContextMapView>(defaultView);
-  const [innerSelected, setInnerSelected] = useState<string | undefined>(undefined);
+  const [innerSelected, setInnerSelected] = useState<string | undefined>(defaultSelectedId);
   const activeView = view ?? innerView;
-  const activeBlocks = selectContextBlocks(blocks, compaction, activeView);
-  const used = sumContextTokens(activeBlocks);
-  const saved = compaction ? compactionSaved(compaction) : 0;
+  const activeSelected = selectedId !== undefined ? selectedId : innerSelected;
+  const activeBlocks = useMemo(
+    () => selectContextBlocks(blocks, compaction, activeView),
+    [blocks, compaction, activeView],
+  );
+  const used = useMemo(() => sumContextTokens(activeBlocks), [activeBlocks]);
+  const saved = useMemo(() => (compaction ? compactionSaved(compaction) : 0), [compaction]);
 
   const changeView = (next: ContextMapView) => {
     if (view === undefined) setInnerView(next);
-    setInnerSelected(undefined);
+    if (selectedId === undefined) setInnerSelected(undefined);
+    onSelectedIdChange?.(undefined);
     onViewChange?.(next);
   };
 
-  const selectBlock = (id: string | undefined) => {
-    setInnerSelected(id);
-    if (id !== undefined) onSelect?.(id);
+  const selectBlock = (block: ContextMapBlock | undefined) => {
+    const id = block?.id;
+    if (selectedId === undefined) setInnerSelected(id);
+    onSelectedIdChange?.(id);
+    if (id !== undefined) onSelect?.(id, block);
   };
 
   return {
@@ -608,55 +741,139 @@ const useContextMapState = ({
     activeBlocks,
     used,
     saved,
-    selectedId: innerSelected,
+    selectedId: activeSelected,
     changeView,
     selectBlock,
   };
 };
-export const ContextMap = ({
-  blocks,
-  limit,
-  model,
-  modelIcon,
-  agentSelector,
-  compaction,
-  view,
-  defaultView = "after",
-  onViewChange,
-  onSelect,
-  title = "上下文",
-  className,
-  ...props
-}: ContextMapProps) => {
+const EMPTY_DATA: ContextMapData = { blocks: [], limit: 0 };
+
+function nativeSectionProps<TSource>(props: ContextMapProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    model: _model,
+    modelIcon: _modelIcon,
+    agentSelector: _agentSelector,
+    view: _view,
+    defaultView: _defaultView,
+    onViewChange: _onViewChange,
+    selectedId: _selectedId,
+    defaultSelectedId: _defaultSelectedId,
+    onSelectedIdChange: _onSelectedIdChange,
+    onSelect: _onSelect,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function useMapDisplay<TSource>(props: ContextMapProps<TSource>): ContextMapDisplay {
+  const labels = useMemo(
+    () => ({
+      ...DEFAULT_CONTEXT_MAP_LABELS,
+      ...props.labels,
+      kinds: { ...DEFAULT_CONTEXT_MAP_LABELS.kinds, ...props.labels?.kinds },
+    }),
+    [props.labels],
+  );
+  return { labels, formatValue: props.formatValue ?? formatContextMapTokens };
+}
+
+function useMapDerived<TSource>(props: ContextMapProps<TSource>, display: ContextMapDisplay) {
+  const adapted = useAdaptedData(props);
+  const isEmpty = !adapted || (adapted.blocks.length === 0 && !adapted.compaction);
+  const status = resolveDataStatus(props.status, isEmpty);
+  const current = adapted ?? EMPTY_DATA;
+  const state = useContextMapState({
+    blocks: current.blocks,
+    compaction: current.compaction,
+    view: props.view,
+    defaultView: props.defaultView ?? "after",
+    onViewChange: props.onViewChange,
+    selectedId: props.selectedId,
+    defaultSelectedId: props.defaultSelectedId,
+    onSelectedIdChange: props.onSelectedIdChange,
+    onSelect: props.onSelect,
+  });
+  const title = props.title ?? display.labels.title;
+  const ariaTitle = typeof title === "string" ? title : display.labels.title;
+  return { status, settled: status === "success", current, state, title, ariaTitle };
+}
+
+const MapBody = ({
+  derived: d,
+  display,
+}: {
+  derived: ReturnType<typeof useMapDerived>;
+  display: ContextMapDisplay;
+}) => (
+  <>
+    <ContextTreemap
+      blocks={d.state.activeBlocks}
+      used={d.state.used}
+      limit={d.current.limit}
+      selectedId={d.state.selectedId}
+      display={display}
+      onSelect={d.state.selectBlock}
+      compaction={d.state.activeView === "before" ? d.current.compaction : undefined}
+    />
+    {d.current.compaction !== undefined && (
+      <ContextMapFooter compaction={d.current.compaction} saved={d.state.saved} display={display} />
+    )}
+  </>
+);
+
+export function ContextMap<TSource = ContextMapData>(props: ContextMapProps<TSource>) {
   const instance = useId();
-  const options = { blocks, compaction, view, defaultView, onViewChange, onSelect };
-  const state = useContextMapState(options);
+  const display = useMapDisplay(props);
+  const d = useMapDerived(props, display);
+
   return (
     <section
-      aria-label={`${title} ${instance}`}
+      aria-label={`${d.ariaTitle} ${instance}`}
+      aria-busy={d.status === "loading" || undefined}
       data-slot="context-map"
-      className={cn("@container flex w-full min-w-0 flex-col font-sans text-foreground", className)}
-      {...props}
+      data-status={d.status}
+      className={cn(
+        "@container flex w-full min-w-0 flex-col font-sans text-foreground",
+        props.className,
+      )}
+      {...nativeSectionProps(props)}
     >
       <ContextMapHeader
-        title={title}
-        model={model}
-        modelIcon={modelIcon}
-        agentSelector={agentSelector}
-        used={state.used}
-        limit={limit}
-        view={compaction ? state.activeView : undefined}
-        onViewChange={state.changeView}
+        title={d.title}
+        model={props.model ?? d.current.model}
+        modelIcon={props.modelIcon}
+        agentSelector={props.agentSelector}
+        limit={d.settled ? d.current.limit : undefined}
+        used={d.settled ? d.state.used : undefined}
+        view={d.settled && d.current.compaction ? d.state.activeView : undefined}
+        display={display}
+        onViewChange={d.state.changeView}
       />
-      <ContextTreemap
-        blocks={state.activeBlocks}
-        used={state.used}
-        limit={limit}
-        selectedId={state.selectedId}
-        onSelect={state.selectBlock}
-        compaction={state.activeView === "before" ? compaction : undefined}
-      />
-      {compaction !== undefined && <ContextMapFooter compaction={compaction} saved={state.saved} />}
+      <DataState
+        status={d.status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={display.labels}
+        skeletonRows={4}
+        className="rounded-xl border border-solid border-border bg-card shadow-sm"
+      >
+        <MapBody derived={d} display={display} />
+      </DataState>
     </section>
   );
-};
+}

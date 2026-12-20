@@ -1,7 +1,33 @@
-import type { PromptCategoryTone, PromptTemplate } from "./prompt-library.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  PromptCategoryTone,
+  PromptLibraryLabels,
+  PromptTemplate,
+} from "./prompt-library.types.js";
 
 export type PromptTokenPart =
   { kind: "text"; text: string } | { kind: "var"; name: string; index: number };
+
+export const DEFAULT_PROMPT_LIBRARY_LABELS: PromptLibraryLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无可用提示词模板",
+  defaultTitle: "提示词",
+  searchPlaceholder: "搜索模板…",
+  searchAria: "搜索提示词模板",
+  noMatches: "未找到匹配模板",
+  preview: "预览",
+  filledProgress: (filled, total) => `${filled} / ${total} 已填写`,
+  tokenEstimate: (tokens) => `约 ${tokens} tokens`,
+  copy: "复制",
+  copied: "已复制",
+  useAction: "使用提示词",
+};
+
+export interface PromptLibraryView {
+  labels: PromptLibraryLabels;
+  formatValue: (tokens: number) => string;
+  reducedMotion: boolean;
+}
 
 export const CATEGORY_TONE_VAR: Record<PromptCategoryTone, string> = {
   blue: "var(--ui-trail)",
@@ -55,7 +81,7 @@ export function extractUniqueVariables(parts: readonly PromptTokenPart[]): strin
   return list;
 }
 
-function collectTemplateDefaults(tpl: PromptTemplate): Record<string, string> {
+export function collectTemplateDefaults(tpl: PromptTemplate): Record<string, string> {
   const map: Record<string, string> = Object.create(null);
   if (!tpl.variables) return map;
   for (const [k, meta] of Object.entries(tpl.variables)) {
@@ -91,4 +117,29 @@ export function estimateTokens(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
   return Math.max(1, Math.round(trimmed.length / 4));
+}
+
+export function formatTokenCount(tokens: number): string {
+  return String(Math.max(0, Math.round(tokens)));
+}
+
+export function filterTemplates(
+  templates: readonly PromptTemplate[],
+  query: string,
+): readonly PromptTemplate[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return templates;
+  return templates.filter(
+    (t) => t.title.toLowerCase().includes(q) || (t.category?.toLowerCase().includes(q) ?? false),
+  );
+}
+
+export function resolveTemplateValues(
+  varStore: Record<string, Record<string, string>>,
+  tpl?: PromptTemplate,
+): Record<string, string> {
+  if (!tpl) return Object.create(null) as Record<string, string>;
+  const defaults = collectTemplateDefaults(tpl);
+  const edited = Object.hasOwn(varStore, tpl.id) ? varStore[tpl.id] : undefined;
+  return edited ? { ...defaults, ...edited } : defaults;
 }

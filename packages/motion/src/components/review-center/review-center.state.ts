@@ -8,8 +8,8 @@ import {
 } from "./review-center.model.js";
 import type { LastBanner } from "./review-center.queue.js";
 import type {
+  ReviewCenterBaseProps,
   ReviewCenterHandle,
-  ReviewCenterProps,
   ReviewDecisionResult,
   ReviewDraft,
   ReviewFilter,
@@ -23,7 +23,7 @@ interface HistoryEntry {
 }
 
 interface ActionParams {
-  props: ReviewCenterProps;
+  props: ReviewCenterBaseProps;
   visible: readonly ReviewItem[];
   current: ReviewItem | null;
   history: readonly HistoryEntry[];
@@ -60,7 +60,7 @@ function buildEditedResult(item: ReviewItem, draft: ReviewDraft): ReviewDecision
 function computeQueue(
   items: readonly ReviewItem[],
   decidedIds: ReadonlySet<string>,
-  order: ReviewCenterProps["order"],
+  order: ReviewCenterBaseProps["order"],
   filter: ReviewFilter,
   lowConf: number,
   search: string,
@@ -79,12 +79,14 @@ function computeQueue(
 
 function makeCommitAndUndo(p: ActionParams, resetView: () => void, select: (id: string) => void) {
   const commit = (item: ReviewItem, result: ReviewDecisionResult) => {
+    if (!p.props.onDecide) return;
     p.setDecidedIds((prev) => new Set(prev).add(item.id));
     p.setHistory((prev) => [...prev, { item, result }]);
-    p.props.onDecide?.(item, result);
+    p.props.onDecide(item, result);
     resetView();
   };
   const undo = () => {
+    if (!p.props.onUndo) return;
     const entry = p.history[p.history.length - 1];
     if (!entry) return;
     p.setHistory((prev) => prev.slice(0, -1));
@@ -93,7 +95,7 @@ function makeCommitAndUndo(p: ActionParams, resetView: () => void, select: (id: 
       next.delete(entry.item.id);
       return next;
     });
-    p.props.onUndo?.(entry.item, entry.result);
+    p.props.onUndo(entry.item, entry.result);
     select(entry.item.id);
   };
   return { commit, undo };
@@ -132,14 +134,14 @@ function createActions(p: ActionParams) {
     reject: (reason?: string) => p.current && commit(p.current, { decision: "reject", reason }),
     save: () => p.current && commit(p.current, buildEditedResult(p.current, p.draft)),
     edit: () => {
-      if (!p.current || !canEditItem(p.current)) return;
+      if (!p.props.onDecide || !p.current || !canEditItem(p.current)) return;
       p.setDraft(createInitialDraft(p.current));
       p.setMode("edit");
     },
     skip: () => {
-      if (!p.current) return;
+      if (!p.props.onSkip || !p.current) return;
       p.setSkippedIds((prev) => new Set(prev).add(p.current!.id));
-      p.props.onSkip?.(p.current);
+      p.props.onSkip(p.current);
       step(1);
       resetView();
     },
@@ -147,10 +149,12 @@ function createActions(p: ActionParams) {
   };
 }
 
-function useReviewStores(props: ReviewCenterProps) {
+function useReviewStores(props: ReviewCenterBaseProps) {
   const [innerFilter, setInnerFilter] = useState<ReviewFilter>(props.defaultFilter ?? "all");
-  const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [innerSearch, setInnerSearch] = useState(props.defaultSearch ?? "");
+  const [innerSelectedId, setInnerSelectedId] = useState<string | null>(
+    props.defaultSelectedId ?? null,
+  );
   const [decidedIds, setDecidedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -158,9 +162,19 @@ function useReviewStores(props: ReviewCenterProps) {
   const [draft, setDraft] = useState<ReviewDraft>({});
   const [activeFlag, setActiveFlag] = useState<ReviewFlaggedSpan | null>(null);
   const filter = props.filter ?? innerFilter;
+  const search = props.search ?? innerSearch;
+  const selectedId = props.selectedId !== undefined ? props.selectedId : innerSelectedId;
   const setFilter = (next: ReviewFilter) => {
     if (props.filter === undefined) setInnerFilter(next);
     props.onFilterChange?.(next);
+  };
+  const setSearch = (next: string) => {
+    if (props.search === undefined) setInnerSearch(next);
+    props.onSearchChange?.(next);
+  };
+  const setSelectedId = (next: string | null) => {
+    if (props.selectedId === undefined) setInnerSelectedId(next);
+    props.onSelectedIdChange?.(next);
   };
   return {
     filter,
@@ -184,23 +198,20 @@ function useReviewStores(props: ReviewCenterProps) {
   };
 }
 
-export function useReviewState(props: ReviewCenterProps, ref?: Ref<ReviewCenterHandle>) {
+export function useReviewState(
+  items: readonly ReviewItem[],
+  props: ReviewCenterBaseProps,
+  ref?: Ref<ReviewCenterHandle>,
+) {
   const lowConf = props.lowConfidence ?? 0.7;
   const store = useReviewStores(props);
   const { pending, counts, visible } = useMemo(
-    () =>
-      computeQueue(props.items, store.decidedIds, props.order, store.filter, lowConf, store.search),
-    [props.items, store.decidedIds, props.order, store.filter, lowConf, store.search],
+    () => computeQueue(items, store.decidedIds, props.order, store.filter, lowConf, store.search),
+    [items, store.decidedIds, props.order, store.filter, lowConf, store.search],
   );
   const current = visible.find((item) => item.id === store.selectedId) ?? visible[0] ?? null;
   const flags = useMemo(() => (current ? collectItemFlags(current) : []), [current]);
-  const actions = createActions({
-    props,
-    visible,
-    current,
-    flags,
-    ...store,
-  });
+  const actions = createActions({ props, visible, current, flags, ...store });
   useImperativeHandle(ref, () => ({
     approve: actions.approve,
     reject: actions.reject,

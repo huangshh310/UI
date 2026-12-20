@@ -1,42 +1,46 @@
 "use client";
 
-import { AiResponse, type AiResponseStatus } from "@matt-ui/motion";
+import { AiResponse } from "@matt-ui/motion";
+import type { DataStatus } from "@matt-ui/ui";
 import { useEffect, useState } from "react";
+import { STREAMING_FULL_TEXT } from "./data";
 
-const FULL_TEXT = `### 流式输出演示
-
-**AiResponse** 在输出尚未闭合代码块或列表时也能稳定渲染，不依赖 \`innerHTML\`：
-
-\`\`\`tsx
-<AiResponse status="streaming" content={chunk} />
-\`\`\`
-
-1. 零脚本注入风险，链接严格校验协议
-2. 生成完成后自动浮现复制、重生成与反馈栏`;
-
-export default function AiResponseStreamingDemo() {
-  const [status, setStatus] = useState<AiResponseStatus>("streaming");
+function useStreamingReplay() {
+  const [status, setStatus] = useState<DataStatus>("success");
+  const [streaming, setStreaming] = useState(true);
   const [length, setLength] = useState(24);
 
   useEffect(() => {
-    if (status !== "streaming") return;
+    if (status !== "success" || !streaming) return;
     const id = window.setInterval(() => {
       setLength((n) => {
-        if (n >= FULL_TEXT.length) {
-          setStatus("complete");
-          return FULL_TEXT.length;
+        if (n >= STREAMING_FULL_TEXT.length) {
+          setStreaming(false);
+          return STREAMING_FULL_TEXT.length;
         }
         return n + 6;
       });
     }, 65);
     return () => window.clearInterval(id);
-  }, [status]);
+  }, [status, streaming]);
 
   const restart = () => {
     setLength(0);
-    setStatus("generating");
-    window.setTimeout(() => setStatus("streaming"), 700);
+    setStatus("loading");
+    setStreaming(true);
+    window.setTimeout(() => setStatus("success"), 700);
   };
+
+  const triggerError = () => {
+    setStreaming(false);
+    setStatus("error");
+  };
+
+  return { status, streaming, length, restart, triggerError };
+}
+
+export default function AiResponseStreamingDemo() {
+  const { status, streaming, length, restart, triggerError } = useStreamingReplay();
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
@@ -45,7 +49,10 @@ export default function AiResponseStreamingDemo() {
         model="Matt AI · Streaming"
         modelBadge="实时流"
         status={status}
-        content={status === "generating" ? "" : FULL_TEXT.slice(0, length)}
+        streaming={streaming}
+        data={status === "success" ? { content: STREAMING_FULL_TEXT.slice(0, length) } : undefined}
+        error="流式连接中断，请点击重试。"
+        onRetry={restart}
         onRegenerate={restart}
       />
       <div className="flex justify-end gap-2">
@@ -58,7 +65,7 @@ export default function AiResponseStreamingDemo() {
         </button>
         <button
           type="button"
-          onClick={() => setStatus("error")}
+          onClick={triggerError}
           className="h-8 cursor-pointer rounded-lg border border-solid border-border bg-card px-3 font-sans text-xs text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/10"
         >
           预览错误态

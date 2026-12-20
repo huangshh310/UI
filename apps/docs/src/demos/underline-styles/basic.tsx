@@ -3,4 +3,6 @@
  */
 import { UnderlineStyles } from "@matt-ui/ui/catalog";
 
-export const UnderlineStylesBasic = () => <UnderlineStyles fit />;
+const UnderlineStylesBasic = () => <UnderlineStyles fit />;
+
+export default UnderlineStylesBasic;

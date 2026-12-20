@@ -1,6 +1,7 @@
 {
   "name": "rewind-branches",
   "title": "Rewind Branches",
-  "description": "以 Git 分叉图展示 AI Agent 运行、失败回退到检查点并分叉重试的完整时间线，呈现丢弃的旧路径虚线与三段式上下文窗口变化。",
-  "categories": ["ai"]
+  "description": "以 Git 分叉图展示 AI Agent 运行、失败回退到检查点并分叉重试的完整时间线，支持数据适配、状态视图、丢弃路径虚线与三段式上下文窗口变化。",
+  "categories": ["ai"],
+  "kind": "data"
 }

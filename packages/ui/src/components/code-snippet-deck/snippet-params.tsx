@@ -5,7 +5,11 @@
  */
 import { cn } from "@matt-ui/utils";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
-import type { CodeSnippetDeckVariant, SnippetParameter } from "./code-snippet-deck.types.js";
+import type {
+  CodeSnippetDeckLabels,
+  CodeSnippetDeckVariant,
+  SnippetParameter,
+} from "./code-snippet-deck.types.js";
 import { deckInputVariants, deckParamPanelVariants } from "./code-snippet-deck.variants.js";
 
 const chipClass = (isTerminal: boolean, selected: boolean) => {
@@ -92,6 +96,7 @@ export interface ParameterPanelProps {
   parameters: SnippetParameter[];
   values: Record<string, string>;
   dirty: boolean;
+  labels: CodeSnippetDeckLabels;
   onChange: (name: string, value: string) => void;
   onFocusParam: (name: string | null) => void;
   onReset: () => void;
@@ -100,10 +105,12 @@ export interface ParameterPanelProps {
 const PanelHeader = ({
   isTerminal,
   dirty,
+  labels,
   onReset,
 }: {
   isTerminal: boolean;
   dirty: boolean;
+  labels: CodeSnippetDeckLabels;
   onReset: () => void;
 }) => (
   <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -114,12 +121,12 @@ const PanelHeader = ({
       )}
     >
       <SlidersHorizontal aria-hidden="true" className="size-3" />
-      实时参数
+      {labels.parameters}
     </span>
     {dirty && (
       <button
         type="button"
-        aria-label="重置参数"
+        aria-label={labels.resetParameters}
         onClick={onReset}
         className={cn(
           "inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-0.5 font-mono text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-ring",
@@ -129,7 +136,7 @@ const PanelHeader = ({
         )}
       >
         <RotateCcw aria-hidden="true" className="size-3" />
-        重置
+        {labels.reset}
       </button>
     )}
   </div>
@@ -139,8 +146,16 @@ export const ParameterPanel = (props: ParameterPanelProps) => {
   const isTerminal = props.variant === "terminal";
 
   return (
-    <div className={deckParamPanelVariants({ variant: props.variant })}>
-      <PanelHeader isTerminal={isTerminal} dirty={props.dirty} onReset={props.onReset} />
+    <div
+      data-slot="code-snippet-deck-parameters"
+      className={deckParamPanelVariants({ variant: props.variant })}
+    >
+      <PanelHeader
+        isTerminal={isTerminal}
+        dirty={props.dirty}
+        labels={props.labels}
+        onReset={props.onReset}
+      />
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         {props.parameters.map((param) => (
           <ParameterField

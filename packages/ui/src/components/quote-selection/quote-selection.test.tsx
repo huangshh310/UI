@@ -270,4 +270,43 @@ describe("QuoteChip", () => {
     fireEvent.click(screen.getByRole("button", { name: /移除引用/ }));
     expect(onLocate).not.toHaveBeenCalled();
   });
+
+  it("未提供 onLocate 时预览为纯文本，不渲染定位按钮", () => {
+    render(<QuoteChip quote={{ text: "只读引用", truncated: false }} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("只读引用")).toBeTruthy();
+  });
+
+  it("labels 覆盖定位与移除按钮名称", () => {
+    render(
+      <QuoteChip
+        quote={{ text: "quoted", truncated: false }}
+        onLocate={() => {}}
+        onRemove={() => {}}
+        labels={{ locate: (preview) => `Jump to ${preview}`, remove: "Remove quote" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Jump to quoted" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove quote" })).toBeTruthy();
+  });
+});
+
+describe("QuoteSelectionBar", () => {
+  it("labels 覆盖按钮文字与 toolbar 名称；未提供 onQuote 时不渲染按钮", () => {
+    const onQuote = vi.fn<() => void>();
+    const { rerender } = render(
+      <QuoteSelectionBar
+        left={0}
+        top={0}
+        onQuote={onQuote}
+        labels={{ quote: "Add to Chat", toolbar: "Quote actions" }}
+      />,
+    );
+    expect(screen.getByRole("toolbar", { name: "Quote actions" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add to Chat" }));
+    expect(onQuote).toHaveBeenCalledTimes(1);
+
+    rerender(<QuoteSelectionBar left={0} top={0} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });

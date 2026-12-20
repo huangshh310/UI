@@ -9,14 +9,14 @@ import {
   Pause,
 } from "lucide-react";
 import {
-  compactCrewTokens,
   crewLimit,
   crewRatio,
+  crewStatusLabel,
   crewTokens,
   type CrewNode,
 } from "./agent-crew.model.js";
-import type { CrewAgent } from "./agent-crew.types.js";
-import { crewStatus } from "./agent-crew.variants.js";
+import type { AgentCrewLabels, CrewAgent } from "./agent-crew.types.js";
+import { crewStatusStyle } from "./agent-crew.variants.js";
 
 const stateIcons = {
   active: LoaderCircle,
@@ -56,16 +56,24 @@ const AgentIcon = ({ node }: { node: CrewNode }) => {
   );
 };
 
-const StatusMark = ({ status, small }: { status: CrewAgent["status"]; small: boolean }) => {
+const StatusMark = ({
+  status,
+  small,
+  labels,
+}: {
+  status: CrewAgent["status"];
+  small: boolean;
+  labels: AgentCrewLabels;
+}) => {
   const Icon = stateIcons[status];
-  const { name, style } = crewStatus[status];
+  const name = crewStatusLabel(status, labels);
   return (
     <span
       title={name}
       className={cn(
         "inline-flex h-[17px] shrink-0 items-center justify-center gap-1 rounded-sm text-[11px] leading-none",
         small ? "w-[17px]" : "px-1",
-        style,
+        crewStatusStyle[status],
       )}
     >
       <Icon
@@ -78,12 +86,19 @@ const StatusMark = ({ status, small }: { status: CrewAgent["status"]; small: boo
   );
 };
 
-const ContextBar = ({ agent }: { agent: CrewAgent }) => {
+const ContextBar = ({
+  agent,
+  labels,
+  formatValue,
+}: {
+  agent: CrewAgent;
+  labels: AgentCrewLabels;
+  formatValue: (value: number) => string;
+}) => {
   const ratio = crewRatio(agent);
   const limit = crewLimit(agent);
-  const label = limit
-    ? `${compactCrewTokens(crewTokens(agent))} / ${compactCrewTokens(limit)}`
-    : `${Math.round(ratio * 100)}%`;
+  const percent = Math.round(ratio * 100);
+  const label = limit ? `${formatValue(crewTokens(agent))} / ${formatValue(limit)}` : `${percent}%`;
   return (
     <span className="flex h-4 w-full items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
       <span className="h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/10">
@@ -95,7 +110,7 @@ const ContextBar = ({ agent }: { agent: CrewAgent }) => {
           style={{ width: `${ratio * 100}%` }}
         />
       </span>
-      <span className="sr-only">上下文 {limit ? `${Math.round(ratio * 100)}%，` : ""}</span>
+      <span className="sr-only">{labels.contextSr(percent, limit > 0)}</span>
       <span className="truncate">{label}</span>
     </span>
   );
@@ -138,7 +153,15 @@ const AgentTray = ({ agent }: { agent: CrewAgent }) => {
   );
 };
 
-export const CrewCard = ({ node }: { node: CrewNode }) => {
+export const CrewCard = ({
+  node,
+  labels,
+  formatValue,
+}: {
+  node: CrewNode;
+  labels: AgentCrewLabels;
+  formatValue: (value: number) => string;
+}) => {
   const { agent } = node;
   const small = node.depth > 1;
   return (
@@ -158,7 +181,7 @@ export const CrewCard = ({ node }: { node: CrewNode }) => {
             </span>
           )}
         </span>
-        <StatusMark status={agent.status} small={small} />
+        <StatusMark status={agent.status} small={small} labels={labels} />
       </span>
       <span
         data-crew-busy={agent.status === "active" || undefined}
@@ -174,7 +197,7 @@ export const CrewCard = ({ node }: { node: CrewNode }) => {
       >
         {agent.activity}
       </span>
-      <ContextBar agent={agent} />
+      <ContextBar agent={agent} labels={labels} formatValue={formatValue} />
       {!small && <AgentTray agent={agent} />}
     </>
   );

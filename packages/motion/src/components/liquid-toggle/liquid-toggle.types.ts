@@ -25,4 +25,10 @@ export interface LiquidToggleProps extends Omit<ComponentProps<"button">, "child
   tone?: LiquidToggleTone;
   /** 轨道外观变体，默认 filled */
   variant?: LiquidToggleVariant;
+  /** 只读：保持可聚焦与可读，但不响应切换 */
+  readOnly?: boolean;
+  /** 必填：表单要求开启，写入 aria-required */
+  required?: boolean;
+  /** 校验失败：写入 aria-invalid 并显示警示描边；错误提示文案经 aria-describedby 关联 */
+  invalid?: boolean;
 }

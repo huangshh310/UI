@@ -2,7 +2,14 @@
 
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { computeBillingTotals, DEFAULT_CATALOG } from "./billing-schedule.model.js";
+import { useId, useMemo, type ReactNode } from "react";
+import {
+  type BillingView,
+  computeBillingTotals,
+  DEFAULT_BILLING_SCHEDULE_LABELS,
+  formatAmount,
+  formatShortDate,
+} from "./billing-schedule.model.js";
 import { DiscountLineRow, MinimumLineRow, ProductLineRow } from "./billing-schedule.rows.js";
 import {
   PhaseSummaryLine,
@@ -11,41 +18,63 @@ import {
   TotalsFooter,
 } from "./billing-schedule.sections.js";
 import { useScheduleController } from "./billing-schedule.state.js";
-import type { BillingScheduleLine, BillingScheduleProps } from "./billing-schedule.types.js";
+import type {
+  BillingCatalogItem,
+  BillingScheduleLabels,
+  BillingScheduleLine,
+  BillingScheduleProps,
+} from "./billing-schedule.types.js";
 import { bsFrame, bsInner, bsRoot } from "./billing-schedule.variants.js";
+
+const NO_CATALOG: readonly BillingCatalogItem[] = [];
 
 function stripBillingProps(raw: BillingScheduleProps) {
   const {
     title: _t,
-    phase: _p,
     currency: _c,
     catalog: _ct,
-    defaultLines: _dl,
-    defaultStart: _ds,
-    defaultDuration: _dd,
-    onChange: _oc,
+    value: _v,
+    defaultValue: _dv,
+    onValueChange: _ovc,
     surface: _sf,
+    disabled: _d,
+    readOnly: _ro,
+    required: _rq,
+    error: _e,
+    formatValue: _fv,
+    formatDate: _fd,
+    labels: _l,
     className: _cn,
     ...rest
   } = raw;
   return rest;
 }
 
+function mergeLabels(custom?: Partial<BillingScheduleLabels>): BillingScheduleLabels {
+  if (!custom) return DEFAULT_BILLING_SCHEDULE_LABELS;
+  return {
+    ...DEFAULT_BILLING_SCHEDULE_LABELS,
+    ...custom,
+    durationLabels: { ...DEFAULT_BILLING_SCHEDULE_LABELS.durationLabels, ...custom.durationLabels },
+    repeatLabels: { ...DEFAULT_BILLING_SCHEDULE_LABELS.repeatLabels, ...custom.repeatLabels },
+    repeatUnits: { ...DEFAULT_BILLING_SCHEDULE_LABELS.repeatUnits, ...custom.repeatUnits },
+    timingLabels: { ...DEFAULT_BILLING_SCHEDULE_LABELS.timingLabels, ...custom.timingLabels },
+  };
+}
+
 function renderScheduleLine(
   line: BillingScheduleLine,
-  currency: string,
-  reduced: boolean,
+  view: BillingView,
   ctrl: ReturnType<typeof useScheduleController>,
 ) {
   if (line.kind === "product") {
     return (
       <ProductLineRow
-        currency={currency}
         key={line.id}
         line={line}
         onRemove={() => ctrl.removeLine(line.id)}
         onUpdate={(patch) => ctrl.updateProduct(line.id, patch)}
-        reduced={reduced}
+        view={view}
       />
     );
   }
@@ -56,48 +85,55 @@ function renderScheduleLine(
         line={line}
         onRemove={() => ctrl.removeLine(line.id)}
         onUpdate={(pct) => ctrl.updateDiscount(line.id, pct)}
-        reduced={reduced}
+        view={view}
       />
     );
   }
   return (
     <MinimumLineRow
-      currency={currency}
       key={line.id}
       line={line}
       onRemove={() => ctrl.removeLine(line.id)}
       onUpdate={(amt) => ctrl.updateMinimum(line.id, amt)}
-      reduced={reduced}
+      view={view}
     />
   );
 }
 
 function ScheduleLinesTable({
-  currency,
-  reduced,
+  view,
   ctrl,
 }: {
-  currency: string;
-  reduced: boolean;
+  view: BillingView;
   ctrl: ReturnType<typeof useScheduleController>;
 }) {
   return (
-    <div className="border-t border-border/70">
-      <table aria-label="计费明细" className="w-full border-collapse text-left">
+    <div data-slot="billing-schedule-table" className="border-t border-border/70">
+      <table aria-label={view.labels.tableAria} className="w-full border-collapse text-left">
         <thead>
           <tr className="border-b border-border/70 text-[10.5px] font-medium tracking-wider text-muted-foreground uppercase">
-            <th className="py-2 pr-2 pl-4 font-medium">项目</th>
-            <th className="hidden py-2 px-2 font-medium @min-[28rem]/bs:table-cell">重复周期</th>
-            <th className="py-2 pr-1 pl-2 text-right font-medium">价格</th>
+            <th className="py-2 pr-2 pl-4 font-medium">{view.labels.colItem}</th>
+            <th className="hidden py-2 px-2 font-medium @min-[28rem]/bs:table-cell">
+              {view.labels.colRepeat}
+            </th>
+            <th className="py-2 pr-1 pl-2 text-right font-medium">{view.labels.colPrice}</th>
             <th className="w-8 py-2 pr-2.5 pl-0">
-              <span className="sr-only">操作</span>
+              <span className="sr-only">{view.labels.colAction}</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          <AnimatePresence initial={false}>
-            {ctrl.lines.map((line) => renderScheduleLine(line, currency, reduced, ctrl))}
-          </AnimatePresence>
+          {ctrl.lines.length === 0 ? (
+            <tr>
+              <td className="px-4 py-5 text-center text-xs text-muted-foreground" colSpan={4}>
+                {view.labels.emptyLines}
+              </td>
+            </tr>
+          ) : (
+            <AnimatePresence initial={false}>
+              {ctrl.lines.map((line) => renderScheduleLine(line, view, ctrl))}
+            </AnimatePresence>
+          )}
         </tbody>
       </table>
     </div>
@@ -107,18 +143,23 @@ function ScheduleLinesTable({
 function ScheduleHeaderBlock({
   classic,
   title,
+  titleId,
   ctrl,
-  reduced,
+  view,
 }: {
   classic: boolean;
-  title: string;
+  title: ReactNode;
+  titleId: string;
   ctrl: ReturnType<typeof useScheduleController>;
-  reduced: boolean;
+  view: BillingView;
 }) {
   return (
-    <div className="flex flex-col gap-1 px-4 pt-4 pb-1">
+    <div data-slot="billing-schedule-header" className="flex flex-col gap-1 px-4 pt-4 pb-1">
       {!classic ? (
-        <div className="text-[15px] leading-6 font-semibold tracking-tight text-card-foreground">
+        <div
+          id={titleId}
+          className="text-[15px] leading-6 font-semibold tracking-tight text-card-foreground"
+        >
           {title}
         </div>
       ) : null}
@@ -126,56 +167,123 @@ function ScheduleHeaderBlock({
         duration={ctrl.duration}
         onPhaseChange={ctrl.updatePhase}
         phase={ctrl.phase}
-        reduced={reduced}
         start={ctrl.start}
+        view={view}
       />
     </div>
   );
 }
 
-export function BillingSchedule(raw: BillingScheduleProps) {
+function useBillingView(raw: BillingScheduleProps): BillingView {
   const reduced = Boolean(useReducedMotion());
+  const labels = useMemo(() => mergeLabels(raw.labels), [raw.labels]);
+  return {
+    currency: raw.currency ?? "$",
+    disabled: Boolean(raw.disabled),
+    readOnly: Boolean(raw.readOnly),
+    required: Boolean(raw.required),
+    reduced,
+    labels,
+    formatValue: raw.formatValue ?? formatAmount,
+    formatDate: raw.formatDate ?? formatShortDate,
+  };
+}
+
+function BillingErrorAlert({ id, error }: { id: string; error?: ReactNode }) {
+  if (!error) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      data-slot="billing-schedule-error"
+      className="m-0 mt-2 rounded-xl border border-solid border-destructive/40 bg-destructive/6 px-3 py-2 text-xs text-destructive"
+    >
+      {error}
+    </p>
+  );
+}
+
+function BillingCardFrame(p: {
+  classic: boolean;
+  invalid: boolean;
+  title: ReactNode;
+  titleId: string;
+  catalog: readonly BillingCatalogItem[];
+  ctrl: ReturnType<typeof useScheduleController>;
+  view: BillingView;
+}) {
+  const totals = computeBillingTotals(p.ctrl.lines, p.ctrl.duration);
+  return (
+    <div className={cn(bsFrame, p.invalid && "ring-1 ring-destructive/60")}>
+      {p.classic ? (
+        <div id={p.titleId} className="px-2.5 pt-1 pb-2 text-sm font-semibold text-card-foreground">
+          {p.title}
+        </div>
+      ) : null}
+      <div className={bsInner}>
+        <ScheduleHeaderBlock
+          classic={p.classic}
+          ctrl={p.ctrl}
+          title={p.title}
+          titleId={p.titleId}
+          view={p.view}
+        />
+        <ScheduleControlsGrid
+          duration={p.ctrl.duration}
+          onDurationChange={p.ctrl.updateDuration}
+          onStartChange={p.ctrl.updateStart}
+          start={p.ctrl.start}
+          view={p.view}
+        />
+        <ScheduleLinesTable ctrl={p.ctrl} view={p.view} />
+        <ScheduleActionBar
+          catalog={p.catalog}
+          hasDiscount={p.ctrl.lines.some((l) => l.kind === "discount")}
+          hasMinimum={p.ctrl.lines.some((l) => l.kind === "minimum")}
+          onAddDiscount={p.ctrl.addDiscount}
+          onAddMinimum={p.ctrl.addMinimum}
+          onAddProduct={p.ctrl.addProduct}
+          view={p.view}
+        />
+        {!p.classic ? <TotalsFooter classic={false} totals={totals} view={p.view} /> : null}
+      </div>
+      {p.classic ? <TotalsFooter classic totals={totals} view={p.view} /> : null}
+    </div>
+  );
+}
+
+export function BillingSchedule(raw: BillingScheduleProps) {
+  const titleId = useId();
+  const errorId = useId();
   const surface = raw.surface ?? "clean";
-  const classic = surface === "classic";
-  const title = raw.title ?? "创建计费排期";
-  const currency = raw.currency ?? "$";
-  const catalog = raw.catalog?.length ? raw.catalog : DEFAULT_CATALOG;
+  const view = useBillingView(raw);
   const ctrl = useScheduleController(raw);
-  const totals = computeBillingTotals(ctrl.lines, ctrl.duration);
+  const invalid = Boolean(raw.error);
 
   return (
     <div
       {...stripBillingProps(raw)}
+      aria-labelledby={titleId}
+      aria-invalid={invalid || undefined}
+      aria-required={view.required || undefined}
+      aria-describedby={invalid ? errorId : undefined}
       className={cn(bsRoot, raw.className)}
       data-slot="billing-schedule"
       data-surface={surface}
+      data-disabled={view.disabled ? "" : undefined}
+      data-readonly={view.readOnly ? "" : undefined}
+      data-invalid={invalid ? "" : undefined}
     >
-      <div className={bsFrame}>
-        {classic ? (
-          <div className="px-2.5 pt-1 pb-2 text-sm font-semibold text-card-foreground">{title}</div>
-        ) : null}
-        <div className={bsInner}>
-          <ScheduleHeaderBlock classic={classic} ctrl={ctrl} reduced={reduced} title={title} />
-          <ScheduleControlsGrid
-            duration={ctrl.duration}
-            onDurationChange={ctrl.updateDuration}
-            onStartChange={ctrl.updateStart}
-            start={ctrl.start}
-          />
-          <ScheduleLinesTable ctrl={ctrl} currency={currency} reduced={reduced} />
-          <ScheduleActionBar
-            catalog={catalog}
-            currency={currency}
-            hasDiscount={ctrl.lines.some((l) => l.kind === "discount")}
-            hasMinimum={ctrl.lines.some((l) => l.kind === "minimum")}
-            onAddDiscount={ctrl.addDiscount}
-            onAddMinimum={ctrl.addMinimum}
-            onAddProduct={ctrl.addProduct}
-          />
-          {!classic ? <TotalsFooter classic={false} currency={currency} totals={totals} /> : null}
-        </div>
-        {classic ? <TotalsFooter classic currency={currency} totals={totals} /> : null}
-      </div>
+      <BillingCardFrame
+        catalog={raw.catalog ?? NO_CATALOG}
+        classic={surface === "classic"}
+        ctrl={ctrl}
+        invalid={invalid}
+        title={raw.title ?? view.labels.title}
+        titleId={titleId}
+        view={view}
+      />
+      <BillingErrorAlert error={raw.error} id={errorId} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { Popover } from "@base-ui/react/popover";
 import { cva } from "class-variance-authority";
 import { Clock, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 
 export const timePickerTriggerVariants = cva(
   "group inline-flex w-full cursor-text items-center justify-between gap-2.5 border border-solid font-sans text-foreground transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 data-popup-open:border-ring",
@@ -95,6 +95,34 @@ export type TimePickerVariant = "default" | "filled" | "elevated";
 export type TimePickerSize = "sm" | "md" | "lg";
 export type TimePickerRadius = "md" | "lg" | "pill";
 
+/** 组件内部生成的界面文案 */
+export interface TimePickerLabels {
+  /** 默认占位文字与默认无障碍名称 */
+  placeholder: string;
+  /** 浮层底栏「现在」按钮 */
+  now: string;
+  /** 浮层底栏「完成」按钮 */
+  done: string;
+  /** 清空按钮无障碍名称 */
+  clear: string;
+  /** 输入无法解析时的错误提示 */
+  invalidFormat: string;
+  /** 输入超出 min/max 或落在禁用时段时的错误提示 */
+  outOfRange: string;
+  /** 小时列无障碍名称 */
+  hour: string;
+  /** 分钟列无障碍名称 */
+  minute: string;
+  /** 秒列无障碍名称 */
+  second: string;
+  /** 上下午列无障碍名称 */
+  meridiem: string;
+  /** 上午选项 */
+  am: string;
+  /** 下午选项 */
+  pm: string;
+}
+
 export interface TimePickerProps {
   /** 受控值："HH:mm" / "HH:mm:ss"（24h 存储）或 null */
   value?: string | null;
@@ -102,6 +130,12 @@ export interface TimePickerProps {
   defaultValue?: string | null;
   /** 值变更回调 */
   onValueChange?: (value: string | null) => void;
+  /** 受控浮层打开状态 */
+  open?: boolean;
+  /** 非受控初始浮层打开状态 */
+  defaultOpen?: boolean;
+  /** 浮层打开状态变化回调 */
+  onOpenChange?: (open: boolean) => void;
   /** 精度：分钟或秒 */
   granularity?: TimeGranularity;
   /** 显示制式：12 或 24 小时；存储恒为 24h */
@@ -114,8 +148,12 @@ export interface TimePickerProps {
   max?: string;
   /** 自定义不可用时段谓词，接收序列化时间串 */
   isTimeUnavailable?: (time: string) => boolean;
-  /** 本地化语言标签 */
+  /** 本地化语言标签；缺省时使用运行环境语言 */
   locale?: string;
+  /** 覆盖输入框中时间值的展示格式，接收 "HH:mm" / "HH:mm:ss" */
+  formatValue?: (value: string) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TimePickerLabels>;
   /** 有值时是否显示清空按钮 */
   clearable?: boolean;
   /** 浮层底部是否显示「现在」快捷键 */
@@ -126,7 +164,7 @@ export interface TimePickerProps {
   hint?: string;
   /** 校验错误提示（非空时切换无效态与 aria-invalid） */
   error?: string;
-  /** 占位文案 */
+  /** 占位文案，默认 labels.placeholder */
   placeholder?: string;
   /** 触发器视觉风格 */
   variant?: TimePickerVariant;
@@ -142,6 +180,7 @@ export interface TimePickerProps {
   readOnly?: boolean;
   disabled?: boolean;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }
 interface BuiltColumns {
@@ -179,7 +218,7 @@ const buildColumns = (parts: TimeParts, opts: TimeOptions): BuiltColumns => {
   }));
   const meridiems = (["am", "pm"] as const).map((m) => ({
     value: m as string,
-    label: m === "am" ? "上午" : "下午",
+    label: opts.labels[m],
     disabled: invalid({ ...parts, hour: toHour24(toDisplayHour(parts.hour, 12), m) }),
   }));
   return { hours, minutes, seconds, meridiems, meridiem };
@@ -201,12 +240,19 @@ const TimeColumns = ({ parts, opts, onCommit }: TimeColumnsProps) => {
 
   const selectedHour = toDisplayHour(parts.hour, opts.hourCycle);
   const shared = { onSelect: handleSelect };
+  const { labels } = opts;
   return (
     <div className="flex divide-x divide-solid divide-border/60 px-1 dark:divide-white/10">
-      <TimeColumn kind="hour" ariaLabel="小时" items={hours} selected={selectedHour} {...shared} />
+      <TimeColumn
+        kind="hour"
+        ariaLabel={labels.hour}
+        items={hours}
+        selected={selectedHour}
+        {...shared}
+      />
       <TimeColumn
         kind="minute"
-        ariaLabel="分钟"
+        ariaLabel={labels.minute}
         items={minutes}
         selected={parts.minute}
         {...shared}
@@ -214,7 +260,7 @@ const TimeColumns = ({ parts, opts, onCommit }: TimeColumnsProps) => {
       {opts.granularity === "second" && (
         <TimeColumn
           kind="second"
-          ariaLabel="秒"
+          ariaLabel={labels.second}
           items={seconds}
           selected={parts.second}
           {...shared}
@@ -223,7 +269,7 @@ const TimeColumns = ({ parts, opts, onCommit }: TimeColumnsProps) => {
       {opts.hourCycle === 12 && (
         <TimeColumn
           kind="meridiem"
-          ariaLabel="上午或下午"
+          ariaLabel={labels.meridiem}
           items={meridiems}
           selected={meridiem}
           {...shared}
@@ -261,6 +307,7 @@ interface TimePickerInputProps {
   open: boolean;
   value: string;
   placeholder: string;
+  clearLabel: string;
   ariaLabel: string;
   invalid: boolean;
   canClear: boolean;
@@ -310,7 +357,7 @@ const TimePickerInput = ({ bindRef, popupId, ...p }: TimePickerInputProps) => (
       onBlur={p.onBlurInput}
       onKeyDown={(event) => p.onKeyInput(event.key)}
     />
-    {p.canClear && <ClearButton onClear={p.onClear} />}
+    {p.canClear && <ClearButton label={p.clearLabel} onClear={p.onClear} />}
     <Clock
       aria-hidden="true"
       className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -442,10 +489,14 @@ const FOOTER_BTN_CLASSES =
 
 const TimePickerFooter = ({
   showNow,
+  nowLabel,
+  doneLabel,
   onNow,
   onClose,
 }: {
   showNow: boolean;
+  nowLabel: string;
+  doneLabel: string;
   onNow: () => void;
   onClose: () => void;
 }) =>
@@ -456,14 +507,14 @@ const TimePickerFooter = ({
         onClick={onNow}
         className={`${FOOTER_BTN_CLASSES} font-medium text-foreground`}
       >
-        现在
+        {nowLabel}
       </button>
       <button
         type="button"
         onClick={onClose}
         className={`${FOOTER_BTN_CLASSES} text-muted-foreground hover:text-foreground`}
       >
-        完成
+        {doneLabel}
       </button>
     </div>
   ) : null;
@@ -484,10 +535,11 @@ const TimePickerMessage = ({ id, error, hint }: { id: string; error?: string; hi
 };
 
 /** 清空按钮：绝对定位在触发器内右侧，阻止冒泡避免触发弹层切换 */
-const ClearButton = ({ onClear }: { onClear: () => void }) => (
+const ClearButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空时间"
+    aria-label={label}
+    data-slot="time-picker-clear"
     onClick={(event) => {
       event.stopPropagation();
       onClear();
@@ -537,6 +589,8 @@ const TimePickerPopup = ({
         <TimeColumns parts={parts} opts={opts} onCommit={onCommit} />
         <TimePickerFooter
           showNow={showNow}
+          nowLabel={opts.labels.now}
+          doneLabel={opts.labels.done}
           onNow={onNow}
           onClose={() => {
             onClose();
@@ -547,6 +601,20 @@ const TimePickerPopup = ({
     </Popover.Positioner>
   </Popover.Portal>
 );
+export const DEFAULT_TIME_PICKER_LABELS: TimePickerLabels = {
+  placeholder: "选择时间",
+  now: "现在",
+  done: "完成",
+  clear: "清空时间",
+  invalidFormat: "无法识别的时间格式",
+  outOfRange: "该时间不在可选范围内",
+  hour: "小时",
+  minute: "分钟",
+  second: "秒",
+  meridiem: "上午或下午",
+  am: "上午",
+  pm: "下午",
+};
 interface TimeParts {
   hour: number;
   minute: number;
@@ -604,10 +672,10 @@ const isValidTime = (
   return true;
 };
 
-/** 触发器展示文本：locale + 制式格式化，如「14:05」「下午2:05」 */
+/** 触发器展示文本：locale + 制式格式化，如「14:05」「下午2:05」；locale 缺省时使用运行环境语言 */
 const formatTimeDisplay = (
   value: string,
-  opts: { locale: string; hourCycle: 12 | 24; granularity: TimeGranularity },
+  opts: { locale: string | undefined; hourCycle: 12 | 24; granularity: TimeGranularity },
 ): string | null => {
   const parts = parseTimeValue(value);
   if (!parts) return null;
@@ -699,7 +767,9 @@ interface TimeOptions {
   granularity: TimeGranularity;
   hourCycle: 12 | 24;
   step: number;
-  locale: string;
+  locale: string | undefined;
+  /** 已合并默认值的界面文案 */
+  labels: TimePickerLabels;
   min?: string;
   max?: string;
   isTimeUnavailable?: (time: string) => boolean;
@@ -717,12 +787,19 @@ const resolveInitialParts = (value: string | null, opts: TimeOptions): TimeParts
   return fromMin ?? { hour: 0, minute: 0, second: 0 };
 };
 const useTimePickerState = (props: TimePickerProps, opts: TimeOptions) => {
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(props.defaultOpen ?? false);
   const [innerValue, setInnerValue] = useState<string | null>(props.defaultValue ?? null);
   const [parts, setParts] = useState<TimeParts>(() =>
     resolveInitialParts(props.value ?? props.defaultValue ?? null, opts),
   );
   const current = props.value !== undefined ? props.value : innerValue;
+  const open = props.open ?? innerOpen;
+
+  const setOpen = (next: boolean) => {
+    if (next === open) return;
+    if (props.open === undefined) setInnerOpen(next);
+    props.onOpenChange?.(next);
+  };
 
   const commit = (next: TimeParts | null) => {
     const serialized = next ? serializeTime(next, opts.granularity) : null;
@@ -751,15 +828,20 @@ const useTimePickerState = (props: TimePickerProps, opts: TimeOptions) => {
 
 type PickerState = ReturnType<typeof useTimePickerState>;
 
-/** 格式化展示文本：locale + 制式 + 精度 */
-const useDisplayText = (current: string | null, opts: TimeOptions) =>
-  current
-    ? formatTimeDisplay(current, {
-        locale: opts.locale,
-        hourCycle: opts.hourCycle,
-        granularity: opts.granularity,
-      })
-    : null;
+/** 格式化展示文本：formatValue 优先，否则按 locale + 制式 + 精度 */
+const useDisplayText = (
+  current: string | null,
+  opts: TimeOptions,
+  formatValue: TimePickerProps["formatValue"],
+) => {
+  if (!current) return null;
+  if (formatValue) return formatValue(current);
+  return formatTimeDisplay(current, {
+    locale: opts.locale,
+    hourCycle: opts.hourCycle,
+    granularity: opts.granularity,
+  });
+};
 
 const useDraftInput = (state: PickerState, opts: TimeOptions, display: string | null) => {
   const [draft, setDraft] = useState<string | null>(null);
@@ -795,7 +877,7 @@ const useDraftInput = (state: PickerState, opts: TimeOptions, display: string | 
       state.commit(valid);
       resetDraft();
     } else {
-      setInputError(parsed ? "该时间不在可选范围内" : "无法识别的时间格式");
+      setInputError(parsed ? opts.labels.outOfRange : opts.labels.invalidFormat);
     }
   };
 
@@ -825,11 +907,15 @@ const buildInputHandlers = (state: PickerState, input: DraftInput, display: stri
 });
 
 /** 解析 props 为运行时配置：默认值合并 */
-const resolveTimeOptions = (props: TimePickerProps): TimeOptions => ({
+const resolveTimeOptions = (
+  props: TimePickerProps,
+  labels: TimeOptions["labels"],
+): TimeOptions => ({
   granularity: props.granularity ?? "minute",
   hourCycle: props.hourCycle ?? 24,
   step: props.step ?? 5,
-  locale: props.locale ?? "zh-CN",
+  locale: props.locale,
+  labels,
   min: props.min,
   max: props.max,
   isTimeUnavailable: props.isTimeUnavailable,
@@ -844,6 +930,7 @@ interface InputAssembly {
   inactive: boolean;
   canClear: boolean;
   baseId: string;
+  labels: TimeOptions["labels"];
   bindRef: (node: HTMLInputElement | null) => void;
 }
 
@@ -855,17 +942,18 @@ const buildStaticInputProps = (a: InputAssembly) => ({
   messageId: a.error || a.props.hint ? `${a.baseId}-message` : undefined,
   open: a.state.open,
   value: a.input.draft ?? a.display ?? "",
-  placeholder: a.props.placeholder ?? "选择时间",
+  placeholder: a.props.placeholder ?? a.labels.placeholder,
+  clearLabel: a.labels.clear,
   invalid: Boolean(a.error),
   canClear: a.canClear,
   disabled: a.props.disabled,
   readOnly: a.props.readOnly,
   required: a.props.required,
-  ...resolveVariantProps(a.props),
+  ...resolveVariantProps(a.props, a.labels),
 });
 
-const resolveVariantProps = (props: TimePickerProps) => ({
-  ariaLabel: props["aria-label"] ?? props.label ?? "选择时间",
+const resolveVariantProps = (props: TimePickerProps, labels: TimeOptions["labels"]) => ({
+  ariaLabel: props["aria-label"] ?? props.label ?? labels.placeholder,
   variant: props.variant ?? "default",
   size: props.size ?? "md",
   radius: props.radius ?? "md",
@@ -892,9 +980,13 @@ const buildInputProps = (a: InputAssembly): TimePickerInputProps => ({
 const useTimePickerController = (props: TimePickerProps) => {
   const baseId = useId();
   const [anchor, setAnchor] = useState<HTMLInputElement | null>(null);
-  const opts: TimeOptions = resolveTimeOptions(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TIME_PICKER_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const opts: TimeOptions = resolveTimeOptions(props, labels);
   const state = useTimePickerState(props, opts);
-  const display = useDisplayText(state.current, opts);
+  const display = useDisplayText(state.current, opts, props.formatValue);
   const input = useDraftInput(state, opts, display);
 
   const error = props.error ?? input.inputError ?? undefined;
@@ -910,6 +1002,7 @@ const useTimePickerController = (props: TimePickerProps) => {
     inactive,
     canClear,
     baseId,
+    labels,
     bindRef: setAnchor,
   });
 
@@ -935,6 +1028,7 @@ export const TimePicker = (props: TimePickerProps) => {
     <div
       data-slot="time-picker"
       className={cn("flex w-full max-w-xs flex-col gap-1.5 font-sans", props.className)}
+      style={props.style}
     >
       {props.label && (
         <label

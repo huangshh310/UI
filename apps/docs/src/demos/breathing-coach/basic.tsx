@@ -3,4 +3,6 @@
  */
 import { BreathingCoach } from "@matt-ui/ui/catalog";
 
-export const BreathingCoachBasic = () => <BreathingCoach fit />;
+const BreathingCoachBasic = () => <BreathingCoach fit />;
+
+export default BreathingCoachBasic;

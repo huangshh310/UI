@@ -1,45 +1,36 @@
 "use client";
 
 /**
- * AgentInbox 的状态与操作绑定：状态覆盖、步骤展开、迁移动画与实时时长。
- * 批准 / 拒绝先进入短暂确认态，再以滑入动画落入已完成分栏；重试移回运行中。
+ * AgentInbox 的交互状态：视图与展开（受控 / 非受控）、业务动作的确认徽标、换栏滑入动画与实时时长。
+ * 任务状态完全来自 data：批准、拒绝、重试只回调使用者，由使用者更新数据完成换栏，组件不模拟业务结果。
  */
-import { useEffect, useRef, useState } from "react";
-import type { AgentInboxStatus, AgentInboxTask, AgentInboxView } from "./agent-inbox.types.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveNow } from "../live-clock/index.js";
+import type {
+  AgentInboxBaseProps,
+  AgentInboxStatus,
+  AgentInboxTask,
+  AgentInboxTaskAction,
+  AgentInboxView,
+} from "./agent-inbox.types.js";
 
-/** 卡片操作以任务 id 为参数，由状态钩子统一绑定状态迁移 */
+/** 卡片操作以任务 id 为参数；未提供对应回调的动作为 undefined，卡片不渲染其入口 */
 export interface AgentInboxActions {
   onToggleSteps: (id: string) => void;
-  onApprove: (id: string) => void;
-  onReject: (id: string) => void;
-  onRetry: (id: string) => void;
-  onOpen: (id: string) => void;
-}
-
-interface AgentInboxCallbacks {
   onApprove?: (id: string) => void;
   onReject?: (id: string) => void;
   onRetry?: (id: string) => void;
   onOpen?: (id: string) => void;
 }
 
-/** 确认徽标停留时长；之后卡片换栏并播放滑入动画 */
+export type AgentInboxDecision = "approve" | "reject";
+
+/** 确认徽标停留时长 */
 export const AGENT_INBOX_CONFIRM_MS = 480;
-/** 滑入动画清理时长 */
+/** 换栏滑入动画清理时长 */
 export const AGENT_INBOX_ENTER_MS = 420;
 
-const resolveElapsed = (task: AgentInboxTask, now: number | undefined): string | undefined => {
-  if (task.status !== "running" || task.startedAt === undefined || now === undefined) {
-    return task.elapsed;
-  }
-  const total = Math.max(0, Math.floor((now - task.startedAt) / 1000));
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
-};
-
-/** 定时器池：迁移与确认动画的延迟回调统一注册，卸载时全部清理 */
+/** 定时器池：确认与滑入动画的延迟回调统一注册，卸载时全部清理 */
 const useTimerPool = () => {
   const timers = useRef<number[]>([]);
   useEffect(() => {
@@ -48,88 +39,116 @@ const useTimerPool = () => {
       pending.forEach((id) => clearTimeout(id));
     };
   }, []);
-  return (fn: () => void, ms: number) => {
+  return useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
       timers.current = timers.current.filter((item) => item !== id);
       fn();
     }, ms);
     timers.current.push(id);
-  };
+  }, []);
 };
 
-const useInboxActions = ({
-  setExpanded,
-  migrate,
-  confirmThenMove,
-  callbacks,
-}: {
-  setExpanded: React.Dispatch<React.SetStateAction<string[]>>;
-  migrate: (id: string, status: AgentInboxStatus) => void;
-  confirmThenMove: (id: string, kind: "approve" | "reject", notify?: (id: string) => void) => void;
-  callbacks: AgentInboxCallbacks;
-}): AgentInboxActions => ({
-  onToggleSteps: (id) =>
-    setExpanded((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id])),
-  onApprove: (id) => confirmThenMove(id, "approve", callbacks.onApprove),
-  onReject: (id) => confirmThenMove(id, "reject", callbacks.onReject),
-  onRetry: (id) => {
-    callbacks.onRetry?.(id);
-    migrate(id, "running");
-  },
-  onOpen: (id) => callbacks.onOpen?.(id),
-});
+type Schedule = ReturnType<typeof useTimerPool>;
+
+const useControllable = <T>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange?: (next: T) => void,
+) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [value ?? inner, set] as const;
+};
+
+/** data 中任务状态发生变化（例如使用者在批准回调里把任务标为 done）时播放滑入动画 */
+const useEnteringIds = (tasks: AgentInboxTask[], schedule: Schedule) => {
+  const previous = useRef(new Map<string, AgentInboxStatus>());
+  const [entering, setEntering] = useState<string[]>([]);
+  useEffect(() => {
+    const changed = tasks
+      .filter((task) => {
+        const before = previous.current.get(task.id);
+        return before !== undefined && before !== task.status;
+      })
+      .map((task) => task.id);
+    previous.current = new Map(tasks.map((task) => [task.id, task.status]));
+    if (changed.length === 0) return;
+    setEntering((prev) => [...new Set([...prev, ...changed])]);
+    schedule(
+      () => setEntering((prev) => prev.filter((id) => !changed.includes(id))),
+      AGENT_INBOX_ENTER_MS,
+    );
+  }, [tasks, schedule]);
+  return entering;
+};
+
+/** 业务回调完成后显示确认徽标；回调返回的 Promise 失败时不显示，错误由使用者自行处理 */
+const useDecisions = (schedule: Schedule) => {
+  const [confirming, setConfirming] = useState<Record<string, AgentInboxDecision>>({});
+  const bind = (kind: AgentInboxDecision, action: AgentInboxTaskAction | undefined) =>
+    action &&
+    ((id: string) => {
+      void Promise.resolve(action(id)).then(
+        () => {
+          setConfirming((prev) => ({ ...prev, [id]: kind }));
+          schedule(() => setConfirming(({ [id]: _done, ...rest }) => rest), AGENT_INBOX_CONFIRM_MS);
+        },
+        () => undefined,
+      );
+    });
+  return { confirming, bind };
+};
+
+const useResolvedTasks = (tasks: AgentInboxTask[], formatElapsed: (seconds: number) => string) => {
+  const hasLive = tasks.some((task) => task.status === "running" && task.startedAt !== undefined);
+  const now = useLiveNow(hasLive);
+  return useMemo(
+    () =>
+      tasks.map((task) =>
+        task.status !== "running" || task.startedAt === undefined || now === undefined
+          ? task
+          : {
+              ...task,
+              elapsed: formatElapsed(Math.max(0, Math.floor((now - task.startedAt) / 1000))),
+            },
+      ),
+    [tasks, now, formatElapsed],
+  );
+};
 
 export const useAgentInbox = (
   tasks: AgentInboxTask[],
-  defaultView: AgentInboxView,
-  callbacks: AgentInboxCallbacks,
+  props: AgentInboxBaseProps,
+  formatElapsed: (seconds: number) => string,
 ) => {
-  const [statuses, setStatuses] = useState<Record<string, AgentInboxStatus>>({});
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const [confirming, setConfirming] = useState<Record<string, "approve" | "reject">>({});
-  const [entering, setEntering] = useState<string[]>([]);
-  const [innerView, setInnerView] = useState<AgentInboxView>(defaultView);
   const schedule = useTimerPool();
-
-  const hasLive = tasks.some(
-    (task) => (statuses[task.id] ?? task.status) === "running" && task.startedAt !== undefined,
+  const [view, setView] = useControllable<AgentInboxView>(
+    props.view,
+    props.defaultView ?? "board",
+    props.onViewChange,
   );
-  const now = useLiveNow(hasLive);
+  const [expanded, setExpanded] = useControllable(
+    props.expanded,
+    props.defaultExpanded ?? [],
+    props.onExpandedChange,
+  );
+  const entering = useEnteringIds(tasks, schedule);
+  const { confirming, bind } = useDecisions(schedule);
+  const resolved = useResolvedTasks(tasks, formatElapsed);
 
-  const resolved = tasks.map((task) => {
-    const status = statuses[task.id] ?? task.status;
-    return { ...task, status, elapsed: resolveElapsed({ ...task, status }, now) };
-  });
-
-  const migrate = (id: string, status: AgentInboxStatus) => {
-    setEntering((prev) => (prev.includes(id) ? prev : [...prev, id]));
-    setStatuses((prev) => ({ ...prev, [id]: status }));
-    schedule(() => setEntering((prev) => prev.filter((item) => item !== id)), AGENT_INBOX_ENTER_MS);
+  const actions: AgentInboxActions = {
+    onToggleSteps: (id) =>
+      setExpanded(
+        expanded.includes(id) ? expanded.filter((item) => item !== id) : [...expanded, id],
+      ),
+    onApprove: bind("approve", props.onApprove),
+    onReject: bind("reject", props.onReject),
+    onRetry: props.onRetryTask && ((id) => void props.onRetryTask?.(id)),
+    onOpen: props.onOpen,
   };
 
-  const confirmThenMove = (
-    id: string,
-    kind: "approve" | "reject",
-    notify?: (id: string) => void,
-  ) => {
-    notify?.(id);
-    setConfirming((prev) => ({ ...prev, [id]: kind }));
-    schedule(() => {
-      setConfirming((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
-      migrate(id, "done");
-    }, AGENT_INBOX_CONFIRM_MS);
-  };
-
-  const actions = useInboxActions({
-    setExpanded,
-    migrate,
-    confirmThenMove,
-    callbacks,
-  });
-
-  return { resolved, expanded, confirming, entering, actions, innerView, setInnerView };
+  return { resolved, expanded, confirming, entering, actions, view, setView };
 };

@@ -3,6 +3,7 @@
 import { IntroLoader } from "@matt-ui/motion";
 import { Button } from "@matt-ui/ui";
 import { useState } from "react";
+import { LAUNCH_GREETINGS } from "./data";
 
 export default function IntroLoaderSpotlightDemo() {
   const [active, setActive] = useState(false);
@@ -17,11 +18,12 @@ export default function IntroLoaderSpotlightDemo() {
           tone="signal"
           durationMs={2200}
           subtitle="Design System · v2.4"
-          greetings={[
-            { text: "Crafted", lang: "01" },
-            { text: "Accessible", lang: "02" },
-            { text: "matt-ui", lang: "03" },
-          ]}
+          labels={{
+            skip: "Skip · ESC",
+            loading: "Launching",
+            progress: (n, total) => `Step ${n} of ${total}`,
+          }}
+          greetings={LAUNCH_GREETINGS}
           onComplete={() => setActive(false)}
         />
       ) : (

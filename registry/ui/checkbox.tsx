@@ -168,7 +168,7 @@ const CheckboxLabelBody = ({
 );
 
 const CheckboxError = ({ id, error }: { id: string; error: string }) => (
-  <p id={id} role="alert" className="m-0 text-xs text-destructive">
+  <p id={id} role="alert" data-slot="checkbox-error" className="m-0 text-xs text-destructive">
     {error}
   </p>
 );
@@ -205,8 +205,7 @@ export const Checkbox = ({
     />
   );
 
-  if (!label) return control;
-  const body = (
+  const body = label ? (
     <CheckboxLabelBody
       controlId={controlId}
       disabled={props.disabled}
@@ -215,10 +214,13 @@ export const Checkbox = ({
       label={label}
       description={description}
     />
+  ) : (
+    control
   );
   if (!error) return body;
+  // 无标签时也渲染错误提示，保证 aria-describedby 指向的节点存在
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-slot="checkbox-field" className="flex flex-col gap-1.5">
       {body}
       <CheckboxError id={errorId} error={error} />
     </div>

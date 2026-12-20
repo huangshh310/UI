@@ -46,17 +46,17 @@ describe("LiquidToggle", () => {
 describe("MorphingButton", () => {
   it("可访问名称跟随状态变化", () => {
     const { rerender } = render(<MorphingButton status="idle" />);
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "提交" })).toBeTruthy();
 
     rerender(<MorphingButton status="success" />);
 
-    expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "已完成" })).toBeTruthy();
   });
 
   it("加载中声明忙碌，并且不会再次触发 onClick", async () => {
     const onClick = vi.fn<() => void>();
     render(<MorphingButton status="loading" onClick={onClick} />);
-    const button = screen.getByRole("button", { name: "Saving…" });
+    const button = screen.getByRole("button", { name: "处理中…" });
 
     await userEvent.click(button);
 

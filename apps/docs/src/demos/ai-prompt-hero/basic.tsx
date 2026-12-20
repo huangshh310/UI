@@ -3,4 +3,6 @@
  */
 import { AiPromptHero } from "@matt-ui/ui/catalog";
 
-export const AiPromptHeroBasic = () => <AiPromptHero fit />;
+const AiPromptHeroBasic = () => <AiPromptHero fit />;
+
+export default AiPromptHeroBasic;

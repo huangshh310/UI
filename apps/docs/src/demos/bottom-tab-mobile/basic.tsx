@@ -3,4 +3,6 @@
  */
 import { BottomTabMobile } from "@matt-ui/ui/catalog";
 
-export const BottomTabMobileBasic = () => <BottomTabMobile fit />;
+const BottomTabMobileBasic = () => <BottomTabMobile fit />;
+
+export default BottomTabMobileBasic;

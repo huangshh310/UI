@@ -11,7 +11,7 @@ import {
   renderBuiltInFileIcon,
   splitFileName,
 } from "./prompt-history.icons.js";
-import type { PromptTurn } from "./prompt-history.types.js";
+import type { PromptHistoryLabels, PromptTurn } from "./prompt-history.types.js";
 
 function PromptFilesBadge({
   files,
@@ -48,7 +48,7 @@ function PromptFilesBadge({
   );
 }
 
-function PromptRowActionButtons(props: {
+interface PromptRowActionButtonsProps {
   canCompare: boolean;
   canRetry: boolean;
   canPin: boolean;
@@ -56,14 +56,18 @@ function PromptRowActionButtons(props: {
   onCompare?: () => void;
   onRetry?: () => void;
   onTogglePin?: () => void;
-}) {
+  labels: PromptHistoryLabels;
+}
+
+function PromptRowActionButtons(props: PromptRowActionButtonsProps) {
+  const { labels } = props;
   return (
     <>
       {props.canCompare && props.onCompare && (
         <button
           type="button"
-          aria-label="对比版本"
-          title="与同父上一版本对比"
+          aria-label={labels.compare}
+          title={labels.compareHint}
           onClick={props.onCompare}
           className="inline-flex h-[18px] cursor-pointer items-center gap-0.5 rounded px-1 text-[11px] font-medium transition-colors hover:bg-[var(--ph-fill)]"
           style={{ color: "var(--ph-muted)" }}
@@ -74,8 +78,8 @@ function PromptRowActionButtons(props: {
       {props.canRetry && props.onRetry && (
         <button
           type="button"
-          aria-label="重试该提示词"
-          title="重试"
+          aria-label={labels.retryPrompt}
+          title={labels.retry}
           onClick={props.onRetry}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded transition-colors hover:bg-[var(--ph-fill)]"
           style={{ color: "var(--ph-muted)" }}
@@ -86,11 +90,11 @@ function PromptRowActionButtons(props: {
       {props.canPin && props.onTogglePin && (
         <button
           type="button"
-          aria-label={props.isPinned ? "取消收藏" : "收藏此提示词"}
+          aria-label={props.isPinned ? labels.unpin : labels.pin}
           aria-pressed={props.isPinned}
           onClick={props.onTogglePin}
           className="inline-flex size-5 cursor-pointer items-center justify-center rounded transition-colors hover:bg-[var(--ph-fill)]"
-          style={{ color: props.isPinned ? "#e8b000" : "var(--ph-faint)" }}
+          style={{ color: props.isPinned ? "var(--ui-warning)" : "var(--ph-faint)" }}
         >
           <Star className="size-3" fill={props.isPinned ? "currentColor" : "none"} />
         </button>
@@ -110,19 +114,20 @@ function PromptRowMeta(props: {
   onTogglePin?: () => void;
   onCompare?: () => void;
   onRetry?: () => void;
+  labels: PromptHistoryLabels;
 }) {
-  const { row, formatCost, fileIcon } = props;
+  const { row, formatCost, fileIcon, labels } = props;
   const status = row.turn.status ?? "done";
 
   return (
     <span data-slot="prompt-history-meta">
       {row.version !== null && (
-        <span data-slot="prompt-history-version" title={`版本 ${row.version}`}>
+        <span data-slot="prompt-history-version" title={labels.version(row.version)}>
           v{row.version}
         </span>
       )}
-      {status === "failed" && <span data-slot="prompt-history-badge">失败</span>}
-      {status === "stopped" && <span style={{ color: "var(--ph-faint)" }}>已中止</span>}
+      {status === "failed" && <span data-slot="prompt-history-badge">{labels.failed}</span>}
+      {status === "stopped" && <span style={{ color: "var(--ph-faint)" }}>{labels.stopped}</span>}
       <PromptFilesBadge
         files={row.turn.files ?? []}
         writing={status === "writing"}
@@ -136,6 +141,7 @@ function PromptRowMeta(props: {
         onCompare={props.onCompare}
         onRetry={props.onRetry}
         onTogglePin={props.onTogglePin}
+        labels={labels}
       />
       {typeof row.turn.cost === "number" && (
         <span data-slot="prompt-history-cost">{formatCost(row.turn.cost)}</span>
@@ -147,16 +153,17 @@ function PromptRowMeta(props: {
 function buildPillAriaLabel(
   row: LaidOutTurn,
   agentName: string,
-  canEdit: boolean,
-  canOpen: boolean,
+  { canEdit, canOpen }: { canEdit: boolean; canOpen: boolean },
+  labels: PromptHistoryLabels,
 ): string {
-  const parts = [row.turn.prompt || "空提示词"];
-  if (row.version !== null) parts.push(`版本 ${row.version}`);
-  if (row.turn.status === "writing") parts.push(`${agentName} 正在回复`);
-  if (row.turn.files && row.turn.files.length > 0) parts.push(`${row.turn.files.length} 个文件`);
-  if (!row.isLive && canOpen) parts.push("已切离的分支，点击打开");
-  else if (row.isLive && canEdit) parts.push("点击编辑分支");
-  return parts.join("，");
+  const parts = [row.turn.prompt || labels.emptyPrompt];
+  if (row.version !== null) parts.push(labels.version(row.version));
+  if (row.turn.status === "writing") parts.push(labels.replying(agentName));
+  if (row.turn.files && row.turn.files.length > 0)
+    parts.push(labels.fileCount(row.turn.files.length));
+  if (!row.isLive && canOpen) parts.push(labels.openBranchHint);
+  else if (row.isLive && canEdit) parts.push(labels.editHint);
+  return parts.join(labels.separator);
 }
 
 function PromptPillButton(props: {
@@ -168,8 +175,9 @@ function PromptPillButton(props: {
   onClick?: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   bindNode: (node: HTMLButtonElement | null) => void;
+  labels: PromptHistoryLabels;
 }) {
-  const { row, agentName, tabStop, canEdit, canOpen, onClick, onKeyDown, bindNode } = props;
+  const { row, agentName, tabStop, canEdit, canOpen, onClick, onKeyDown, bindNode, labels } = props;
   const interactive = row.isLive ? canEdit : canOpen;
   const isWriting = row.turn.status === "writing";
   const tooltip = row.turn.model ? `${row.turn.prompt} · ${row.turn.model}` : row.turn.prompt;
@@ -181,7 +189,7 @@ function PromptPillButton(props: {
       data-slot="prompt-history-pill"
       tabIndex={tabStop ? 0 : -1}
       aria-disabled={interactive ? undefined : "true"}
-      aria-label={buildPillAriaLabel(row, agentName, canEdit, canOpen)}
+      aria-label={buildPillAriaLabel(row, agentName, { canEdit, canOpen }, labels)}
       title={tooltip}
       onClick={interactive ? onClick : undefined}
       onKeyDown={onKeyDown}
@@ -191,7 +199,7 @@ function PromptPillButton(props: {
         data-writing={isWriting ? "true" : undefined}
         dir="auto"
       >
-        {row.turn.prompt || <em className="font-normal opacity-50">空提示词</em>}
+        {row.turn.prompt || <em className="font-normal opacity-50">{labels.emptyPrompt}</em>}
       </span>
       {interactive && (
         <span data-slot="prompt-history-pen">
@@ -223,14 +231,15 @@ export interface PromptHistoryRowProps {
   bindNode: (node: HTMLButtonElement | null) => void;
   onTogglePin?: (turn: PromptTurn) => void;
   onCompare?: (row: LaidOutTurn) => void;
-  onRetry?: (turn: PromptTurn) => void;
+  onRetryPrompt?: (turn: PromptTurn) => void;
+  labels: PromptHistoryLabels;
 }
 
 function PromptRowViewBody(props: PromptHistoryRowProps) {
   const { row, agentName, tabStop, canEdit, canOpen, isPinned, comparable, formatCost, fileIcon } =
     props;
   const status = row.turn.status ?? "done";
-  const retryable = Boolean(props.onRetry) && (status === "failed" || status === "stopped");
+  const retryable = Boolean(props.onRetryPrompt) && (status === "failed" || status === "stopped");
   return (
     <>
       <PromptPillButton
@@ -242,6 +251,7 @@ function PromptRowViewBody(props: PromptHistoryRowProps) {
         onClick={row.isLive ? props.onStartEdit : props.onOpenBranch}
         onKeyDown={props.onKeyDown}
         bindNode={props.bindNode}
+        labels={props.labels}
       />
       <PromptRowMeta
         row={row}
@@ -253,7 +263,8 @@ function PromptRowViewBody(props: PromptHistoryRowProps) {
         canRetry={retryable}
         onTogglePin={props.onTogglePin ? () => props.onTogglePin?.(row.turn) : undefined}
         onCompare={props.onCompare ? () => props.onCompare?.(row) : undefined}
-        onRetry={props.onRetry ? () => props.onRetry?.(row.turn) : undefined}
+        onRetry={props.onRetryPrompt ? () => props.onRetryPrompt?.(row.turn) : undefined}
+        labels={props.labels}
       />
     </>
   );
@@ -281,6 +292,7 @@ export function PromptHistoryRow(props: PromptHistoryRowProps) {
           focusOnMount={draftText === undefined}
           onSubmit={onSubmitEdit}
           onCancel={onCancelEdit}
+          labels={props.labels}
         />
       ) : (
         <PromptRowViewBody {...props} />

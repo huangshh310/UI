@@ -1,10 +1,51 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type {
   PlaybackMode,
   PlaybackSample,
   ResolvedBranch,
   RunModel,
 } from "./rewind-branches.model.js";
-import type { RewindBranch } from "./rewind-branches.types.js";
+import type {
+  RewindBranch,
+  RewindBranchesLabels,
+  RewindFormatUnit,
+} from "./rewind-branches.types.js";
+
+export const DEFAULT_REWIND_BRANCHES_LABELS: RewindBranchesLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无运行分支记录",
+  title: "分支回放",
+  scrubAriaLabel: "回放时间轴",
+  rewindingTo: (cpLabel) => `正在回退至 ${cpLabel}`,
+  checkpointFallback: "检查点",
+  branchRunning: (name) => `${name} 执行中`,
+  passedAfterRewinds: (count) => `经 ${count} 次回退后通过`,
+  endedWithRewinds: (count) => `已结束 · ${count} 次回退`,
+  cycleSpeedAriaLabel: (speed) => `切换倍速，当前 ${speed}x`,
+  prevRewindAriaLabel: "上一回退节点",
+  nextRewindAriaLabel: "下一回退节点",
+  pausePlayback: "暂停回放",
+  playPlayback: "播放回放",
+  discardedBadge: "已回退丢弃",
+  closeDetail: "关闭详情",
+  rerunFromCheckpoint: "从此检查点重新运行",
+  checkpointPrefix: (label) => `检查点 · ${label}`,
+  checkpointAriaLabel: (label, time) => `检查点 ${label}，${time}`,
+  filesChanged: (count) => `${count} 个文件`,
+  checkpointForked: "已触发分叉",
+  checkpointUnused: "未触发回退",
+  notStarted: "尚未开始",
+  restoredTokens: (formatted) => `恢复 ${formatted}`,
+  ownTokens: (formatted) => `新增 ${formatted}`,
+  droppedTokens: (formatted) => `丢弃 ${formatted}`,
+  rewindDropped: (formatted) => `回退丢弃 ${formatted}`,
+  totalDropped: (formatted) => `累计丢弃 ${formatted}`,
+  limitLabel: (formatted) => `${formatted} 上限`,
+  contextWindowTitle: "上下文窗口",
+  onlyWinning: "仅看生效路径",
+  announcedRewind: (cpLabel) => `正在回退至 ${cpLabel}`,
+  announcedDone: (count) => `运行已结束，共回退 ${count} 次`,
+};
 
 function sumTasksUpTo(branch: RewindBranch, time: number) {
   let sum = 0;
@@ -113,6 +154,12 @@ export function formatTokens(tokens: number): string {
   return String(rounded);
 }
 
+export function defaultFormatRewindValue(value: number, unit: RewindFormatUnit): string {
+  if (unit === "tokens") return formatTokens(value);
+  if (unit === "cost") return `$${value.toFixed(2)}`;
+  return formatClock(value);
+}
+
 export function buildTicks(totalSec: number): number[] {
   const step = totalSec <= 20 ? 5 : totalSec <= 60 ? 10 : 15;
   const ticks: number[] = [];
@@ -120,8 +167,13 @@ export function buildTicks(totalSec: number): number[] {
   return ticks;
 }
 
-export function getAnnouncement(mode: PlaybackMode, cpLabel: string | null, rewindCount: number) {
-  if (mode === "rewind") return `正在回退至 ${cpLabel ?? "检查点"}`;
-  if (mode === "done") return `运行已结束，共回退 ${rewindCount} 次`;
+export function getAnnouncement(
+  mode: PlaybackMode,
+  cpLabel: string | null,
+  rewindCount: number,
+  labels: RewindBranchesLabels = DEFAULT_REWIND_BRANCHES_LABELS,
+) {
+  if (mode === "rewind") return labels.announcedRewind(cpLabel ?? labels.checkpointFallback);
+  if (mode === "done") return labels.announcedDone(rewindCount);
   return "";
 }

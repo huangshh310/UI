@@ -6,26 +6,8 @@
  * 重新播放通过 key 重挂载子树实现，避免在 effect 中手动复位状态。
  */
 import { WorkTicker, WorkTickerElapsed } from "@matt-ui/ui";
-import { Bot, CircleCheck, FileSearch, PencilLine, TerminalSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-
-/** 状态脚本：到达间隔（毫秒）刻意不均匀，400ms 的三连用于演示突发合并 */
-const TIMELINE = [
-  { at: 0, item: { id: "plan", label: "规划修改方案…", live: true, icon: Bot } },
-  {
-    at: 1200,
-    item: { id: "read", label: "读取 packages/ui/src/components…", live: true, icon: FileSearch },
-  },
-  // 三连突发：间隔只有 400ms，小于 850ms 最短停留，中间帧会被合并跳过
-  { at: 2400, item: { id: "scan", label: "扫描依赖引用…", live: true, icon: FileSearch } },
-  { at: 2800, item: { id: "edit", label: "编辑 work-ticker.tsx", live: true, icon: PencilLine } },
-  { at: 3200, item: { id: "edit-types", label: "同步更新类型定义", live: true, icon: PencilLine } },
-  {
-    at: 5200,
-    item: { id: "test", label: "运行 vitest（16 个用例）", live: true, icon: TerminalSquare },
-  },
-  { at: 7600, item: { id: "done", label: "全部通过，等待审查", live: false, icon: CircleCheck } },
-] as const;
+import { WORK_TICKER_TIMELINE } from "./data";
 
 /** 播放中的运行条：按脚本调度状态到达，结束后计时定格 */
 const TickerRunner = () => {
@@ -34,11 +16,13 @@ const TickerRunner = () => {
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
-    timers.current = TIMELINE.map(({ at }, i) => window.setTimeout(() => setIndex(i), at));
+    timers.current = WORK_TICKER_TIMELINE.map(({ at }, i) =>
+      window.setTimeout(() => setIndex(i), at),
+    );
     return () => timers.current.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
-  const entry = TIMELINE[index] ?? TIMELINE[0];
+  const entry = WORK_TICKER_TIMELINE[index] ?? WORK_TICKER_TIMELINE[0]!;
   const finished = entry.item.id === "done";
 
   return (

@@ -1,5 +1,6 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 import { cn } from "@/lib/utils";
+import { type CSSProperties } from "react";
 
 export const SPINNER_RING_SIZE: Record<SpinnerSize, string> = {
   xs: "size-3",
@@ -42,6 +43,8 @@ export interface SpinnerProps {
   showLabel?: boolean;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 const RingIndicator = ({ size }: { size: SpinnerSize }) => (
   <svg
@@ -118,17 +121,24 @@ export const Spinner = ({
   label = "加载中",
   showLabel = false,
   className,
+  style,
 }: SpinnerProps) => (
   <output
     aria-label={label}
     data-slot="spinner"
     data-size={size}
     data-variant={variant}
+    style={style}
     className={cn("inline-flex items-center justify-center gap-2 text-signal", className)}
   >
     {renderIndicator(variant, size)}
     {showLabel && (
-      <span className="font-sans text-xs font-medium text-muted-foreground">{label}</span>
+      <span
+        data-slot="spinner-label"
+        className="font-sans text-xs font-medium text-muted-foreground"
+      >
+        {label}
+      </span>
     )}
   </output>
 );

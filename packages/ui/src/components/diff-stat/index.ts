@@ -9,10 +9,13 @@ export type {
   DiffLine,
   DiffLineType,
   DiffPreviewCardProps,
+  DiffStatLabels,
   DiffStatPreviewProps,
   DiffStatProps,
+  DiffStatTextProps,
 } from "./diff-stat.types.js";
 export {
+  DEFAULT_DIFF_STAT_LABELS,
   DIFF_PREVIEW_DEFAULT_MAX_LINES,
   DIFF_STAT_PREVIEW_CLOSE_DELAY_MS,
   DIFF_STAT_PREVIEW_DELAY_MS,

@@ -1,32 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Kanban, type KanbanCardItem, type KanbanColumnItem } from "@matt-ui/ui";
-
-const COLUMNS: KanbanColumnItem[] = [
-  { id: "todo", title: "待处理" },
-  { id: "doing", title: "进行中" },
-  { id: "done", title: "已完成" },
-];
-
-const INITIAL_ITEMS: KanbanCardItem[] = [
-  { id: "op-1", columnId: "todo", title: "同步服务端排序接口", priority: "high" },
-  { id: "op-2", columnId: "todo", title: "增加断网重试提示", priority: "medium" },
-  { id: "op-3", columnId: "doing", title: "校验并发冲突回滚", priority: "high" },
-  { id: "op-4", columnId: "done", title: "接入本地乐观状态快照", priority: "low" },
-];
+import { Kanban, type KanbanData } from "@matt-ui/ui";
+import { OPTIMISTIC_COLUMNS, OPTIMISTIC_ITEMS } from "./data";
 
 export default function KanbanOptimisticDemo() {
-  const [items, setItems] = useState<KanbanCardItem[]>(INITIAL_ITEMS);
+  const [board, setBoard] = useState<KanbanData>({
+    columns: OPTIMISTIC_COLUMNS,
+    items: OPTIMISTIC_ITEMS,
+  });
   const [simulateError, setSimulateError] = useState(false);
   const [notice, setNotice] = useState("拖拽或用方向键移动卡片，体验乐观更新与失败回滚。");
 
-  const handleItemsChange = (next: KanbanCardItem[]) => {
-    const snapshot = items;
-    setItems(next);
+  const handleDataChange = (next: KanbanData) => {
+    const snapshot = board;
+    setBoard(next);
     if (simulateError) {
       setNotice("模拟接口保存失败，已自动回滚至上一次状态。");
-      setTimeout(() => setItems(snapshot), 450);
+      setTimeout(() => setBoard(snapshot), 450);
     } else {
       setNotice("已乐观提交最新排序状态。");
     }
@@ -49,7 +40,7 @@ export default function KanbanOptimisticDemo() {
           {simulateError ? "已开启：模拟保存失败" : "开启模拟保存失败"}
         </button>
       </div>
-      <Kanban columns={COLUMNS} items={items} onItemsChange={handleItemsChange} size="compact" />
+      <Kanban data={board} onDataChange={handleDataChange} size="compact" />
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ReasoningSummary,
   type ReasonModel,
   type ReasonSource,
   type ReasonStep,
+  type ReasoningSummaryData,
 } from "../../index.js";
 
 afterEach(cleanup);
@@ -111,9 +112,16 @@ const SOURCES: ReasonSource[] = [
   { id: "bad", name: "Unsafe", detail: "blocked", href: "javascript:alert(1)" },
 ];
 
+const SUMMARY_DATA: ReasoningSummaryData = {
+  steps: STEPS,
+  models: MODELS,
+  sources: SOURCES,
+  sourceCount: 24,
+};
+
 describe("ReasoningSummary", () => {
   it("渲染分段条、阶段统计、模型手风琴与互斥展开的来源/步骤面板", () => {
-    render(<ReasoningSummary steps={STEPS} models={MODELS} sources={SOURCES} sourceCount={24} />);
+    render(<ReasoningSummary data={SUMMARY_DATA} />);
 
     expect(screen.getByText("推理耗时")).toBeTruthy();
     expect(screen.getByText("11s")).toBeTruthy();
@@ -148,9 +156,7 @@ describe("ReasoningSummary", () => {
     render(
       <ReasoningSummary
         surface="classic"
-        steps={STEPS}
-        models={MODELS}
-        sources={SOURCES}
+        data={SUMMARY_DATA}
         defaultOpen
         showMetrics
         metricModes={["time", "tokens", "cost"]}
@@ -178,5 +184,61 @@ describe("ReasoningSummary", () => {
     expect(screen.getByRole("button", { name: "展开推理步骤" }).getAttribute("aria-expanded")).toBe(
       "false",
     );
+  });
+
+  it("支持 adapter 转换、loading/empty/error 状态、受控 metricMode 与 labels/formatValue 覆盖", () => {
+    interface RawTrace {
+      spans: { key: string; phase: string; title: string; durationMs: number }[];
+    }
+    const raw: RawTrace = {
+      spans: [
+        { key: "p1", phase: "search", title: "Lookup docs", durationMs: 1200 },
+        { key: "p2", phase: "code", title: "Write patch", durationMs: 800 },
+      ],
+    };
+    const onModeChange = vi.fn<(mode: string) => void>();
+    const onRetry = vi.fn<() => void>();
+    const toData = (src: RawTrace): ReasoningSummaryData => ({
+      steps: src.spans.map((s) => ({
+        id: s.key,
+        kind: s.phase,
+        label: s.title,
+        ms: s.durationMs,
+      })),
+    });
+
+    const { rerender } = render(
+      <ReasoningSummary
+        data={raw}
+        adapter={toData}
+        metricModes={["time", "cost"]}
+        metricMode="time"
+        onMetricModeChange={onModeChange}
+        formatValue={(v, kind) => (kind === "duration" ? `${v}ms` : String(v))}
+        labels={{ elapsed: "Thought for", metricCost: "Cost" }}
+      />,
+    );
+    expect(screen.getByText("Thought for")).toBeTruthy();
+    expect(screen.getByText("2000ms")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cost" }));
+    expect(onModeChange).toHaveBeenCalledWith("cost");
+
+    rerender(<ReasoningSummary status="loading" labels={{ loading: "Loading trace" }} />);
+    expect(screen.getByText("Loading trace")).toBeTruthy();
+
+    rerender(<ReasoningSummary data={{ steps: [] }} labels={{ empty: "No steps recorded" }} />);
+    expect(screen.getByText("No steps recorded")).toBeTruthy();
+
+    rerender(
+      <ReasoningSummary
+        status="error"
+        error="Trace unavailable"
+        onRetry={onRetry}
+        labels={{ retry: "Retry trace" }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Trace unavailable");
+    fireEvent.click(screen.getByRole("button", { name: "Retry trace" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

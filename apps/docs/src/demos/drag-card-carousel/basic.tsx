@@ -3,4 +3,6 @@
  */
 import { DragCardCarousel } from "@matt-ui/ui/catalog";
 
-export const DragCardCarouselBasic = () => <DragCardCarousel fit />;
+const DragCardCarouselBasic = () => <DragCardCarousel fit />;
+
+export default DragCardCarouselBasic;

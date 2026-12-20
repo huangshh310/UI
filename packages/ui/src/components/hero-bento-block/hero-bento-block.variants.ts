@@ -1,14 +1,7 @@
 /**
- * HeroBentoBlock 的样式变体与默认背书成员配置。
+ * HeroBentoBlock 的样式变体。
  */
 import { cva } from "class-variance-authority";
-
-export const HERO_TEAMS = [
-  { id: "1", name: "林知远", role: "前端架构", initials: "林", status: "online" as const },
-  { id: "2", name: "周宁", role: "设计系统", initials: "周", status: "online" as const },
-  { id: "3", name: "陈屿", role: "交互设计", initials: "陈" },
-  { id: "4", name: "许澄", role: "质量工程", initials: "许" },
-];
 
 export const heroFrameVariants = cva(
   "@container relative flex w-full flex-col overflow-hidden rounded-[26px] border border-solid",
@@ -56,3 +49,10 @@ export const heroActionsVariants = cva("flex flex-wrap items-center gap-3 pt-1",
     align: "start",
   },
 });
+
+/** 特性卡在宽容器下的列跨度 */
+export const heroFeatureSpan = {
+  1: "",
+  2: "@2xl:col-span-2",
+  3: "@2xl:col-span-3",
+} as const;

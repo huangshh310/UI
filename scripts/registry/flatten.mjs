@@ -20,6 +20,9 @@ const USE_CLIENT = /^"use client";\n+/;
 /** 从兄弟组件目录的出口导入，例如 ../button/index.js */
 const SIBLING_COMPONENT = /^\.\.\/([a-z0-9-]+)\/index\.js$/;
 
+/** packages/motion 中的组件从 @matt-ui/ui 的组件子路径导入，例如 @matt-ui/ui/data-state；安装后同属 components/ui */
+const UI_PACKAGE_COMPONENT = /^@matt-ui\/ui\/([a-z0-9-]+)$/;
+
 /** 文件在合并结果中的先后：数据、样式定义、类型、内部部件、主文件 */
 const rank = (file, name) => {
   // 数据模块最先：其他模块在顶层求值它的常量，必须避免 TDZ
@@ -56,7 +59,8 @@ const namedSpecifiers = (isType, clause, specifier) => {
  * 非法跨目录相对导入立即报错，避免静默丢弃。
  */
 const resolveTarget = (specifier, siblings) => {
-  const sibling = specifier.match(SIBLING_COMPONENT)?.[1];
+  const sibling =
+    specifier.match(SIBLING_COMPONENT)?.[1] ?? specifier.match(UI_PACKAGE_COMPONENT)?.[1];
   if (sibling) {
     siblings.add(sibling);
     return `@/components/ui/${sibling}`;

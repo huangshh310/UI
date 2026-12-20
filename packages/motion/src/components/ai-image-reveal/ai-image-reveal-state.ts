@@ -1,8 +1,5 @@
 "use client";
 
-/**
- * AiImageReveal 显影阶段与重播状态控制器。
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type RevealEngineState,
@@ -22,15 +19,24 @@ export interface RevealControllerInput {
   reduce: boolean;
   onReveal?: () => void;
   onImageError?: () => void;
+  onPhaseChange?: (phase: AiImageRevealPhase) => void;
 }
 
 const useLatestRevealRefs = (input: RevealControllerInput) => {
   const durationRef = useRef(input.duration);
-  const callbacksRef = useRef({ onReveal: input.onReveal, onImageError: input.onImageError });
+  const callbacksRef = useRef({
+    onReveal: input.onReveal,
+    onImageError: input.onImageError,
+    onPhaseChange: input.onPhaseChange,
+  });
   useEffect(() => {
     durationRef.current = input.duration;
-    callbacksRef.current = { onReveal: input.onReveal, onImageError: input.onImageError };
-  }, [input.duration, input.onReveal, input.onImageError]);
+    callbacksRef.current = {
+      onReveal: input.onReveal,
+      onImageError: input.onImageError,
+      onPhaseChange: input.onPhaseChange,
+    };
+  }, [input.duration, input.onReveal, input.onImageError, input.onPhaseChange]);
   return { durationRef, callbacksRef };
 };
 
@@ -120,6 +126,10 @@ export const useImageRevealController = (
     callbacksRef,
     setState,
   );
+
+  useEffect(() => {
+    callbacksRef.current.onPhaseChange?.(phase);
+  }, [phase, callbacksRef]);
 
   useCanvasLoopEffect(canvasRef, engineRef, size, input, durationRef, handleRefine);
   useImageLoaderEffect(engineRef, {

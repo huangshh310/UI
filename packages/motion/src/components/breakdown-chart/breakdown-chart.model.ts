@@ -1,5 +1,7 @@
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type { ReactNode } from "react";
 import type {
+  BreakdownChartLabels,
   BreakdownChartSurface,
   BreakdownDimension,
   BreakdownMeasure,
@@ -12,6 +14,34 @@ export interface NormalizedDimVal {
   color: string;
   icon?: ReactNode;
 }
+
+export interface BreakdownView {
+  surface: BreakdownChartSurface;
+  reduced: boolean;
+  labels: BreakdownChartLabels;
+  formatValue: (value: number) => string;
+}
+
+export const DEFAULT_BREAKDOWN_CHART_LABELS: BreakdownChartLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无分布数据",
+  title: "工作量分布",
+  measure: "指标",
+  slice: "分组",
+  segment: "堆叠",
+  none: "无",
+  showAll: "显示全部",
+  noSegmentHint: "选择堆叠维度以拆分柱状图",
+  pickerOptions: (label) => `${label}选项`,
+  pickerAria: (label, current) => `${label}：${current}`,
+  barAria: (label, value, unit) => (unit ? `${label}：${value} ${unit}` : `${label}：${value}`),
+  tooltipTotal: (value, unit) => (unit ? `共 ${value} ${unit}` : `共 ${value}`),
+  tableAria: (sliceLabel) => `${sliceLabel}分布明细`,
+  legendAria: (segmentLabel) => `${segmentLabel}——点击显示或隐藏`,
+  legendFallback: "图例",
+  measureFallback: "数值",
+  sliceFallback: "分类",
+};
 
 export const CLEAN_PALETTE = [
   "var(--ui-destructive)",
@@ -38,9 +68,11 @@ export const CLASSIC_PALETTE = [
 export function normalizeDimValues(
   dim: BreakdownDimension | undefined,
   surface: BreakdownChartSurface,
+  customPalette?: readonly string[],
 ): NormalizedDimVal[] {
   if (!dim) return [];
-  const palette = surface === "classic" ? CLASSIC_PALETTE : CLEAN_PALETTE;
+  const basePalette = surface === "classic" ? CLASSIC_PALETTE : CLEAN_PALETTE;
+  const palette = customPalette?.length ? customPalette : basePalette;
   return dim.values.map((entry, idx) => {
     const fallbackColor = palette[idx % palette.length] ?? "var(--ui-trail-strong)";
     if (typeof entry === "string") {
@@ -98,10 +130,11 @@ export function computeBreakdownData(params: {
   measure: BreakdownMeasure | undefined;
   hiddenSegments: ReadonlySet<string>;
   surface: BreakdownChartSurface;
+  palette?: readonly string[];
 }) {
-  const { records, sliceDim, segmentDim, measure, hiddenSegments, surface } = params;
-  const sliceVals = normalizeDimValues(sliceDim, surface);
-  const segVals = normalizeDimValues(segmentDim, surface);
+  const { records, sliceDim, segmentDim, measure, hiddenSegments, surface, palette } = params;
+  const sliceVals = normalizeDimValues(sliceDim, surface, palette);
+  const segVals = normalizeDimValues(segmentDim, surface, palette);
   if (!sliceDim || !measure) {
     return { rows: [] as SliceRowData[], segVals, grandTotal: 0, maxVisible: 10 };
   }
@@ -145,5 +178,10 @@ export function computeNiceAxis(maxValue: number): { maxTick: number; ticks: num
 
 export function formatBreakdownNum(n: number): string {
   const safe = Number.isFinite(n) ? n : 0;
-  return Number.isInteger(safe) ? safe.toLocaleString("en-US") : safe.toFixed(1);
+  return Number.isInteger(safe)
+    ? new Intl.NumberFormat(undefined).format(safe)
+    : new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(safe);
 }

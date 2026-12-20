@@ -2,13 +2,9 @@
 
 import { MapPin } from "lucide-react";
 import { cn } from "@matt-ui/utils";
-import {
-  ecEventCoversDay,
-  ecFormatDayBadge,
-  ecFormatTimeRange,
-  ecSortEvents,
-} from "./event-calendar-date.js";
-import type { CalendarEvent } from "./event-calendar.types.js";
+import { ecEventCoversDay, ecSortEvents } from "./event-calendar-date.js";
+import { ecFormatTimeRange, type EventCalendarText } from "./event-calendar.model.js";
+import type { EventCalendarItem } from "./event-calendar.types.js";
 import { eventDotToneMap, eventPillToneMap } from "./event-calendar.variants.js";
 import type { EventCalendarViewProps } from "./event-calendar-views.js";
 
@@ -16,10 +12,12 @@ function DayEventCard({
   ev,
   selected,
   onSelect,
+  text,
 }: {
-  ev: CalendarEvent;
+  ev: EventCalendarItem;
   selected: boolean;
-  onSelect: (ev: CalendarEvent) => void;
+  onSelect: (ev: EventCalendarItem) => void;
+  text: EventCalendarText;
 }) {
   return (
     <button
@@ -42,7 +40,7 @@ function DayEventCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-foreground">{ev.title}</span>
         <span className="font-mono text-xs text-muted-foreground tabular-nums">
-          {ecFormatTimeRange(ev)}
+          {ecFormatTimeRange(ev, text)}
         </span>
       </div>
       {ev.location || ev.description ? (
@@ -59,17 +57,18 @@ export function EventCalendarDayView({
   events,
   selectedId,
   onSelectEvent,
+  text,
 }: EventCalendarViewProps) {
   const dayEvents = ecSortEvents(events.filter((ev) => ecEventCoversDay(ev, anchorDate)));
   return (
     <div data-slot="event-calendar-day" className="flex flex-col gap-2.5 p-4">
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{ecFormatDayBadge(anchorDate)}</span>
-        <span className="font-mono tabular-nums">{dayEvents.length} 项日程</span>
+        <span>{text.formatDate(anchorDate, "badge")}</span>
+        <span className="font-mono tabular-nums">{text.labels.dayCount(dayEvents.length)}</span>
       </div>
       {dayEvents.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-10 text-center text-xs text-muted-foreground">
-          当日暂无排期，可点击「新建日程」安排工作室时段。
+          {text.labels.dayEmpty}
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -79,6 +78,7 @@ export function EventCalendarDayView({
               ev={ev}
               selected={selectedId === ev.id}
               onSelect={onSelectEvent}
+              text={text}
             />
           ))}
         </div>
@@ -91,10 +91,12 @@ function AgendaEventRow({
   event,
   selected,
   onSelect,
+  text,
 }: {
-  event: CalendarEvent;
+  event: EventCalendarItem;
   selected: boolean;
-  onSelect: (ev: CalendarEvent) => void;
+  onSelect: (ev: EventCalendarItem) => void;
+  text: EventCalendarText;
 }) {
   return (
     <button
@@ -107,9 +109,10 @@ function AgendaEventRow({
       )}
     >
       <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-        {ecFormatDayBadge(event.start)}
+        {text.formatDate(event.start, "badge")}
       </span>
       <span
+        aria-hidden="true"
         className={cn("size-2 shrink-0 rounded-full", eventDotToneMap[event.tone ?? "signal"])}
       />
       <span className="min-w-0 flex-1 truncate font-medium text-foreground">{event.title}</span>
@@ -120,7 +123,7 @@ function AgendaEventRow({
         </span>
       ) : null}
       <span className="shrink-0 rounded-full border border-border/70 bg-background px-2 py-0.5 font-mono text-[11px] text-foreground tabular-nums">
-        {ecFormatTimeRange(event)}
+        {ecFormatTimeRange(event, text)}
       </span>
     </button>
   );
@@ -131,6 +134,7 @@ export function EventCalendarAgendaView({
   events,
   selectedId,
   onSelectEvent,
+  text,
 }: EventCalendarViewProps) {
   const monthEvents = ecSortEvents(
     events.filter(
@@ -145,7 +149,7 @@ export function EventCalendarAgendaView({
         data-slot="event-calendar-agenda"
         className="px-4 py-10 text-center text-xs text-muted-foreground"
       >
-        本月暂无日程安排。
+        {text.labels.agendaEmpty}
       </div>
     );
   }
@@ -157,6 +161,7 @@ export function EventCalendarAgendaView({
           event={ev}
           selected={selectedId === ev.id}
           onSelect={onSelectEvent}
+          text={text}
         />
       ))}
     </div>

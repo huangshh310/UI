@@ -1,9 +1,26 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
-import { type ComponentProps, type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 export const agentConsensusVariants =
   "@container box-border w-full min-w-0 rounded-2xl bg-card font-sans text-[13px] leading-5 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border";
@@ -43,14 +60,60 @@ export interface ConsensusVote {
   reason?: string;
 }
 
-export interface AgentConsensusProps extends Omit<ComponentProps<"section">, "children"> {
+export interface AgentConsensusData {
   agents: readonly ConsensusAgent[];
   options: readonly ConsensusOption[];
   votes: readonly ConsensusVote[];
-  quorum?: number;
   round?: number;
-  question?: string;
 }
+
+export interface AgentConsensusLabels extends DataStateLabels {
+  defaultTitle: string;
+  agentsList: string;
+  optionsList: string;
+  dissentList: string;
+  thinking: string;
+  voteCount: (formattedCount: string) => string;
+  consensusReached: string;
+  waitingAgents: string;
+  noOptions: string;
+  agreedRatio: (agreed: string, total: string) => string;
+  noConsensus: string;
+  answeredProgress: (answered: string, total: string, round?: number) => string;
+  dissentPrefix: string;
+}
+
+export interface AgentConsensusBaseProps
+  extends Omit<ComponentProps<"section">, "children" | "title">, DataStatusProps {
+  title?: ReactNode;
+  question?: ReactNode;
+  quorum?: number;
+  palette?: readonly string[];
+  formatValue?: (count: number) => string;
+  labels?: Partial<AgentConsensusLabels>;
+  onOptionSelect?: (option: ConsensusOption) => void;
+}
+
+export type AgentConsensusProps<TSource = AgentConsensusData> = AgentConsensusBaseProps &
+  DataSourceProps<AgentConsensusData, TSource>;
+const DEFAULT_AGENT_CONSENSUS_LABELS: AgentConsensusLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无投票数据",
+  defaultTitle: "共识",
+  agentsList: "智能体",
+  optionsList: "候选方案",
+  dissentList: "异议",
+  thinking: "思考中",
+  voteCount: (count) => `${count} 票`,
+  consensusReached: "达成共识",
+  waitingAgents: "等待智能体加入",
+  noOptions: "暂无候选方案",
+  agreedRatio: (agreed, total) => `${agreed}/${total} 赞同`,
+  noConsensus: "未达成共识",
+  answeredProgress: (answered, total, round) =>
+    `${round === undefined ? "" : `第 ${round} 轮 · `}${answered}/${total} 已回答`,
+  dissentPrefix: "持异议：",
+};
 // 两列均以中线为原点，横向缩放不改变行间距和线宽。
 const center = (height: number, count: number, index: number, stride: number) =>
   height / 2 + (index - (count - 1) / 2) * stride;
@@ -140,6 +203,7 @@ interface Answer {
   index: number;
   voters: Ballot[];
 }
+
 interface Ballot {
   agent: ConsensusAgent;
   index: number;
@@ -150,6 +214,7 @@ interface Ballot {
 }
 
 const consensusAnswer = (answers: Answer[], total: number, quorum: number) => {
+  if (total === 0) return undefined;
   let best: Answer | undefined;
   let high = 0;
   for (const answer of answers) {
@@ -162,11 +227,11 @@ const consensusAnswer = (answers: Answer[], total: number, quorum: number) => {
 };
 
 const tallyConsensus = (
-  agents: readonly ConsensusAgent[],
-  options: readonly ConsensusOption[],
-  votes: readonly ConsensusVote[],
+  { agents, options, votes }: Pick<AgentConsensusData, "agents" | "options" | "votes">,
   quorum: number,
+  palette: readonly string[] = consensusColors,
 ) => {
+  const colors = palette.length ? palette : consensusColors;
   const answers = options.map<Answer>((option, index) => ({ option, index, voters: [] }));
   const byId = new Map<string | undefined, Answer>();
   for (const answer of answers) byId.set(answer.option.id, answer);
@@ -179,7 +244,7 @@ const tallyConsensus = (
     const ballot = {
       agent,
       index,
-      color: agent.color ?? consensusColors[index % consensusColors.length]!,
+      color: agent.color ?? colors[index % colors.length]!,
       answer,
       position: answer?.voters.length ?? 0,
       reason: vote?.reason,
@@ -198,6 +263,7 @@ const tallyConsensus = (
 type ConsensusResult = ReturnType<typeof tallyConsensus>;
 const patterns = [367, 175, 431, 237, 186];
 const pixels = Array.from({ length: 9 }, (_, index) => 1 << index);
+
 const AgentMark = ({ ballot }: { ballot: Ballot }) => {
   const pattern = patterns[ballot.index % patterns.length]!;
   return (
@@ -218,7 +284,7 @@ const AgentMark = ({ ballot }: { ballot: Ballot }) => {
   );
 };
 
-const AgentChoice = ({ ballot }: { ballot: Ballot }) => {
+const AgentChoice = ({ ballot, labels }: { ballot: Ballot; labels: AgentConsensusLabels }) => {
   const { agent, answer, color } = ballot;
   return (
     <li className="relative flex h-[36px] min-w-0 items-center gap-2 rounded-xl bg-muted/60 px-3">
@@ -231,7 +297,7 @@ const AgentChoice = ({ ballot }: { ballot: Ballot }) => {
         title={answer?.option.label}
       >
         <span className="sr-only">：</span>
-        {answer?.option.label ?? "思考中"}
+        {answer?.option.label ?? labels.thinking}
       </span>
       {answer && (
         <span
@@ -245,7 +311,15 @@ const AgentChoice = ({ ballot }: { ballot: Ballot }) => {
   );
 };
 
-const VoteCount = ({ voters }: { voters: Ballot[] }) => (
+const VoteCount = ({
+  voters,
+  formatValue,
+  labels,
+}: {
+  voters: Ballot[];
+  formatValue: (count: number) => string;
+  labels: AgentConsensusLabels;
+}) => (
   <span className="inline-flex min-w-0 items-center gap-1.5">
     {voters.length > 0 && (
       <span aria-hidden="true" className="flex max-w-12 gap-0.5 overflow-hidden">
@@ -259,7 +333,7 @@ const VoteCount = ({ voters }: { voters: Ballot[] }) => (
         ))}
       </span>
     )}
-    <span className="shrink-0 tabular-nums">{voters.length} 票</span>
+    <span className="shrink-0 tabular-nums">{labels.voteCount(formatValue(voters.length))}</span>
   </span>
 );
 
@@ -278,25 +352,25 @@ const OptionDetail = ({ option }: { option: Answer["option"] }) => (
   </span>
 );
 
-const AnswerCard = ({ answer, winner }: { answer: Answer; winner: Answer | undefined }) => {
+interface AnswerCardProps {
+  answer: Answer;
+  winner: Answer | undefined;
+  formatValue: (count: number) => string;
+  labels: AgentConsensusLabels;
+  onOptionSelect?: (option: ConsensusOption) => void;
+}
+
+const AnswerCardBody = ({
+  answer,
+  winner,
+  formatValue,
+  labels,
+}: Omit<AnswerCardProps, "onOptionSelect">) => {
   const { option, voters } = answer;
   const won = answer === winner;
   return (
-    <li
-      data-consensus={won}
-      className={cn(
-        "relative flex h-[58px] min-w-0 flex-col justify-center gap-1 rounded-xl border border-solid border-border bg-card px-3 transition-shadow duration-(--ui-duration-normal)",
-        won ? "shadow-sm" : "shadow-xs",
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute top-1/2 -left-1 hidden size-1.5 -translate-y-1/2 rounded-full border border-solid ring-2 ring-card @min-[540px]:block",
-          won ? "border-success bg-success" : "border-input bg-card",
-        )}
-      />
-      <div className="flex h-5 items-center justify-between gap-1">
+    <>
+      <div className="flex h-5 w-full items-center justify-between gap-1">
         <span
           title={option.label}
           className={cn(
@@ -308,14 +382,49 @@ const AnswerCard = ({ answer, winner }: { answer: Answer; winner: Answer | undef
         </span>
         {won && (
           <span data-arrival="" className={consensusBadge}>
-            达成共识
+            {labels.consensusReached}
           </span>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 text-xs leading-4 text-muted-foreground">
-        <VoteCount voters={voters} />
+      <div className="flex w-full items-center justify-between gap-2 text-xs leading-4 text-muted-foreground">
+        <VoteCount voters={voters} formatValue={formatValue} labels={labels} />
         <OptionDetail option={option} />
       </div>
+    </>
+  );
+};
+
+const AnswerCard = (props: AnswerCardProps) => {
+  const { answer, winner, onOptionSelect } = props;
+  const won = answer === winner;
+  const body = <AnswerCardBody {...props} />;
+  return (
+    <li
+      data-consensus={won}
+      className={cn(
+        "relative flex h-[58px] min-w-0 flex-col justify-center rounded-xl border border-solid border-border bg-card transition-shadow duration-(--ui-duration-normal)",
+        won ? "shadow-sm" : "shadow-xs",
+        !onOptionSelect && "gap-1 px-3",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-1/2 -left-1 hidden size-1.5 -translate-y-1/2 rounded-full border border-solid ring-2 ring-card @min-[540px]:block",
+          won ? "border-success bg-success" : "border-input bg-card",
+        )}
+      />
+      {onOptionSelect ? (
+        <button
+          type="button"
+          onClick={() => onOptionSelect(answer.option)}
+          className="flex size-full cursor-pointer flex-col justify-center gap-1 rounded-xl border-0 bg-transparent px-3 text-left font-[inherit] text-[inherit] outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          {body}
+        </button>
+      ) : (
+        body
+      )}
     </li>
   );
 };
@@ -345,21 +454,27 @@ const ProgressRing = ({ ratio }: { ratio: number }) => (
 const decisionText = (
   { ballots, answers, winner, answered }: ConsensusResult,
   round: number | undefined,
+  formatValue: (count: number) => string,
+  labels: AgentConsensusLabels,
 ) => {
   const total = ballots.length;
-  if (!total) return "等待智能体加入";
-  if (!answers.length) return "暂无候选方案";
-  if (winner) return `${winner.voters.length}/${total} 赞同`;
-  if (answered === total) return "未达成共识";
-  return `${round === undefined ? "" : `第 ${round} 轮 · `}${answered}/${total} 已回答`;
+  if (!total) return labels.waitingAgents;
+  if (!answers.length) return labels.noOptions;
+  if (winner) return labels.agreedRatio(formatValue(winner.voters.length), formatValue(total));
+  if (answered === total) return labels.noConsensus;
+  return labels.answeredProgress(formatValue(answered), formatValue(total), round);
 };
 
 const DecisionStatus = ({
   result,
   round,
+  formatValue,
+  labels,
 }: {
   result: ConsensusResult;
   round: number | undefined;
+  formatValue: (count: number) => string;
+  labels: AgentConsensusLabels;
 }) => {
   const { ballots, answers, winner, answered } = result;
   const pending = answered < ballots.length && answers.length > 0;
@@ -378,13 +493,14 @@ const DecisionStatus = ({
       ) : (
         pending && <ProgressRing ratio={answered / ballots.length} />
       )}
-      {decisionText(result, round)}
+      {decisionText(result, round, formatValue, labels)}
     </output>
   );
 };
 
-const Dissent = ({ ballots }: { ballots: Ballot[] }) => (
+const Dissent = ({ ballots, labels }: { ballots: Ballot[]; labels: AgentConsensusLabels }) => (
   <div
+    data-slot="consensus-dissent"
     className={cn(
       "grid motion-safe:transition-[grid-template-rows] motion-safe:duration-(--ui-duration-slow)",
       ballots.length ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
@@ -392,7 +508,7 @@ const Dissent = ({ ballots }: { ballots: Ballot[] }) => (
   >
     <div className="min-w-0 overflow-hidden">
       {ballots.length > 0 && (
-        <ul aria-label="异议" className="m-0 mt-3.5 grid list-none gap-1.5 p-0">
+        <ul aria-label={labels.dissentList} className="m-0 mt-3.5 grid list-none gap-1.5 p-0">
           {ballots.map((ballot) => (
             <li
               key={ballot.agent.id}
@@ -407,7 +523,8 @@ const Dissent = ({ ballots }: { ballots: Ballot[] }) => (
                 <AgentMark ballot={ballot} />
               </span>
               <span className="min-w-0 [overflow-wrap:anywhere]">
-                <strong className="font-medium">{ballot.agent.name}</strong> 持异议：{ballot.reason}
+                <strong className="font-medium">{ballot.agent.name}</strong> {labels.dissentPrefix}
+                {ballot.reason}
               </span>
             </li>
           ))}
@@ -416,61 +533,198 @@ const Dissent = ({ ballots }: { ballots: Ballot[] }) => (
     </div>
   </div>
 );
-const VotingBoard = ({ result }: { result: ConsensusResult }) => (
-  <div className="mt-[18px] grid grid-cols-1 items-center gap-y-3.5 @min-[540px]:grid-cols-[168px_minmax(0,1fr)_216px]">
-    <ul aria-label="智能体" className="m-0 grid min-w-0 list-none gap-1.5 p-0">
+const defaultNumberFormat = new Intl.NumberFormat();
+const defaultFormatValue = (count: number) => defaultNumberFormat.format(count);
+
+function nativeSectionProps<TSource>(props: AgentConsensusProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    question: _question,
+    quorum: _quorum,
+    palette: _palette,
+    formatValue: _formatValue,
+    labels: _labels,
+    onOptionSelect: _onOptionSelect,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const sectionName = (title: ReactNode, question: ReactNode, fallback: string, id: string) => {
+  const titleText = typeof title === "string" ? title : fallback;
+  const questionText = typeof question === "string" ? question : "";
+  return `${questionText ? `${titleText}：${questionText}` : titleText} ${id}`;
+};
+
+interface VotingBoardProps {
+  result: ConsensusResult;
+  formatValue: (count: number) => string;
+  labels: AgentConsensusLabels;
+  onOptionSelect?: (option: ConsensusOption) => void;
+}
+
+const VotingBoard = ({ result, formatValue, labels, onOptionSelect }: VotingBoardProps) => (
+  <div
+    data-slot="consensus-board"
+    className="mt-[18px] grid grid-cols-1 items-center gap-y-3.5 @min-[540px]:grid-cols-[168px_minmax(0,1fr)_216px]"
+  >
+    <ul
+      data-slot="consensus-agents"
+      aria-label={labels.agentsList}
+      className="m-0 grid min-w-0 list-none gap-1.5 p-0"
+    >
       {result.ballots.map((ballot) => (
-        <AgentChoice key={ballot.agent.id} ballot={ballot} />
+        <AgentChoice key={ballot.agent.id} ballot={ballot} labels={labels} />
       ))}
     </ul>
     <ConsensusLines result={result} />
-    <ul aria-label="候选方案" className="m-0 grid min-w-0 list-none gap-2.5 p-0">
+    <ul
+      data-slot="consensus-options"
+      aria-label={labels.optionsList}
+      className="m-0 grid min-w-0 list-none gap-2.5 p-0"
+    >
       {result.answers.map((answer) => (
-        <AnswerCard key={answer.option.id} answer={answer} winner={result.winner} />
+        <AnswerCard
+          key={answer.option.id}
+          answer={answer}
+          winner={result.winner}
+          formatValue={formatValue}
+          labels={labels}
+          onOptionSelect={onOptionSelect}
+        />
       ))}
     </ul>
   </div>
 );
 
-export const AgentConsensus = ({
-  agents,
-  options,
-  votes,
-  quorum = 0.5,
-  round,
+const ConsensusHeader = ({
+  title,
   question,
-  title = "共识",
-  className,
-  ...props
-}: AgentConsensusProps) => {
+  status,
+  result,
+  round,
+  formatValue,
+  labels,
+}: {
+  title: ReactNode;
+  question: ReactNode;
+  status: string;
+  result: ConsensusResult | undefined;
+  round: number | undefined;
+  formatValue: (count: number) => string;
+  labels: AgentConsensusLabels;
+}) => (
+  <div data-slot="consensus-header" className="flex min-h-5 items-center gap-2">
+    <span
+      className="min-w-0 truncate font-semibold"
+      title={typeof title === "string" ? title : undefined}
+    >
+      {title}
+    </span>
+    {question && (
+      <span
+        className="hidden min-w-0 truncate text-muted-foreground @min-[540px]:inline"
+        title={typeof question === "string" ? question : undefined}
+      >
+        {question}
+      </span>
+    )}
+    {status === "success" && result && (
+      <DecisionStatus result={result} round={round} formatValue={formatValue} labels={labels} />
+    )}
+  </div>
+);
+
+const ConsensusBody = ({
+  props,
+  status,
+  result,
+  formatValue,
+  labels,
+}: {
+  props: AgentConsensusBaseProps;
+  status: DataStatus;
+  result: ConsensusResult | undefined;
+  formatValue: (count: number) => string;
+  labels: AgentConsensusLabels;
+}) => (
+  <DataState
+    status={status}
+    error={props.error}
+    onRetry={props.onRetry}
+    loadingState={props.loadingState}
+    emptyState={props.emptyState}
+    errorState={props.errorState}
+    labels={labels}
+  >
+    {result && (
+      <>
+        <VotingBoard
+          result={result}
+          formatValue={formatValue}
+          labels={labels}
+          onOptionSelect={props.onOptionSelect}
+        />
+        <Dissent ballots={result.dissent} labels={labels} />
+      </>
+    )}
+  </DataState>
+);
+
+export function AgentConsensus<TSource = AgentConsensusData>(props: AgentConsensusProps<TSource>) {
   const id = useId();
-  const result = tallyConsensus(agents, options, votes, quorum);
+  const data = useAdaptedData(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_CONSENSUS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const title = props.title ?? labels.defaultTitle;
+  const quorum = props.quorum ?? 0.5;
+  const formatValue = props.formatValue ?? defaultFormatValue;
+  const isEmpty = !data || data.agents.length === 0 || data.options.length === 0;
+  const status = resolveDataStatus(props.status, isEmpty);
+  const result = useMemo(
+    () => (data ? tallyConsensus(data, quorum, props.palette) : undefined),
+    [data, quorum, props.palette],
+  );
+
   return (
     <section
       data-slot="agent-consensus"
-      aria-label={`${question ? `${title}：${question}` : title} ${id}`}
-      className={cn(agentConsensusVariants, className)}
-      {...props}
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      aria-label={sectionName(title, props.question, labels.defaultTitle, id)}
+      className={cn(agentConsensusVariants, props.className)}
+      {...nativeSectionProps(props)}
     >
       <div className="px-4 py-3.5">
-        <div className="flex min-h-5 items-center gap-2">
-          <span className="min-w-0 truncate font-semibold" title={title}>
-            {title}
-          </span>
-          {question && (
-            <span
-              className="hidden min-w-0 truncate text-muted-foreground @min-[540px]:inline"
-              title={question}
-            >
-              {question}
-            </span>
-          )}
-          <DecisionStatus result={result} round={round} />
-        </div>
-        {agents.length > 0 && options.length > 0 && <VotingBoard result={result} />}
-        <Dissent ballots={result.dissent} />
+        <ConsensusHeader
+          title={title}
+          question={props.question}
+          status={status}
+          result={result}
+          round={data?.round}
+          formatValue={formatValue}
+          labels={labels}
+        />
+        <ConsensusBody
+          props={props}
+          status={status}
+          result={result}
+          formatValue={formatValue}
+          labels={labels}
+        />
       </div>
       <style>{consensusMotion}</style>
     </section>
   );
-};
+}

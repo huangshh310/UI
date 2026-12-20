@@ -6,7 +6,8 @@
 import { cn } from "@matt-ui/utils";
 import { motion, useReducedMotion } from "motion/react";
 import { AiOrb, type AiOrbState, type AiOrbVariant } from "../ai-orb/index.js";
-import { VOICE_RIPPLE_BORDER, VOICE_STATUS_COPY } from "./ai-voice-stage.variants.js";
+import type { AiVoiceStageLabels } from "./ai-voice-stage.types.js";
+import { VOICE_RIPPLE_BORDER } from "./ai-voice-stage.variants.js";
 
 const WAVE_BAR_PEAKS = [0.42, 0.95, 0.65, 1, 0.48] as const;
 
@@ -96,16 +97,19 @@ export const OrbStageCenter = ({
   orbVariant,
   compact,
   obsidian,
+  labels,
 }: {
   state: AiOrbState;
   orbVariant: AiOrbVariant;
   compact: boolean;
   obsidian: boolean;
+  labels: AiVoiceStageLabels;
 }) => {
   const reduced = useReducedMotion();
 
   return (
     <div
+      data-slot="ai-voice-stage-center"
       className={cn(
         "relative flex items-center justify-center",
         compact ? "w-full justify-between gap-4 py-1" : "flex-col gap-6 pt-6 pb-2",
@@ -113,17 +117,18 @@ export const OrbStageCenter = ({
     >
       <div className="relative flex items-center justify-center">
         {!compact && <AcousticRipples state={state} reduced={reduced} />}
-        <AiOrb state={state} variant={orbVariant} size={compact ? "md" : "xl"} />
+        <AiOrb state={state} variant={orbVariant} size={compact ? "md" : "xl"} labels={labels} />
       </div>
       <div className={cn("flex items-center gap-2.5", compact && "flex-1 justify-start")}>
         <MicroWaveBars state={state} obsidian={obsidian} reduced={reduced} />
         <p
+          data-slot="ai-voice-stage-status"
           className={cn(
             "m-0 text-[13px] font-medium tracking-tight",
             obsidian ? "text-neutral-100" : "text-foreground",
           )}
         >
-          {VOICE_STATUS_COPY[state]}
+          {labels[state]}
         </p>
       </div>
     </div>

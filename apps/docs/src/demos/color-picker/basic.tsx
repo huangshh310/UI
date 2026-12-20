@@ -5,25 +5,15 @@
  */
 import { ColorPicker } from "@matt-ui/ui";
 import { useState } from "react";
+import { BRAND_PRESETS } from "./data";
 
-const BRAND_PRESETS = [
-  "#7a5ee4",
-  "#6547d4",
-  "#10b981",
-  "#f59e0b",
-  "#ef4444",
-  "#ec4899",
-  "#0ea5e9",
-  "#131418",
-];
-
-export const ColorPickerBasic = () => {
+const ColorPickerBasic = () => {
   const [color, setColor] = useState("#7a5ee4");
 
   return (
     <div className="flex flex-col items-center">
       <ColorPicker
-        ariaLabel="品牌主题信号色"
+        aria-label="品牌主题信号色"
         value={color}
         onValueChange={setColor}
         presets={BRAND_PRESETS}
@@ -34,3 +24,5 @@ export const ColorPickerBasic = () => {
     </div>
   );
 };
+
+export default ColorPickerBasic;

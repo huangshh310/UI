@@ -161,9 +161,11 @@ interface ConstellationViewProps {
   steps: TurnCelebrationStep[];
   playing: boolean;
   seed: string;
+  listLabel: string;
 }
 
-export const ConstellationView = ({ steps, playing, seed }: ConstellationViewProps) => {
+export const ConstellationView = ({ steps, playing, seed, listLabel }: ConstellationViewProps) => {
+  if (steps.length === 0) return null;
   const rows = Math.ceil(steps.length / 5);
   const columns = Math.ceil(steps.length / rows);
   return Array.from({ length: rows }, (_, row) => {
@@ -174,6 +176,7 @@ export const ConstellationView = ({ steps, playing, seed }: ConstellationViewPro
       <div key={row}>
         <Sky layout={layout} offset={offset} playing={playing} />
         <ol
+          aria-label={listLabel}
           data-slot="turn-celebration-list"
           start={offset + 1}
           className={turnCelebrationListVariants()}

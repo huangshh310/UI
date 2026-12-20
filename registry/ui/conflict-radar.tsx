@@ -3,10 +3,18 @@
 
 /**
  * ConflictRadar：每个智能体一列、每个文件一行的并行编辑雷达。
- * 重叠编辑标为冲突并连线，点击冲突行在下方比较各智能体的一句话方案（radio group），
- * 全部冲突选定且全部智能体完成后 Merge 才可点击。
+ * 数据由使用者通过 data 提供（可经 adapter 转换），组件负责渲染矩阵、冲突连线、方案对比与状态视图。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { Check } from "lucide-react";
@@ -115,18 +123,73 @@ export interface RadarFile {
 /** 文件行状态：存在重叠编辑为 conflict，选定方案后为 settled */
 export type RadarFileState = "conflict" | "settled" | "clean";
 
-export interface ConflictRadarProps extends Omit<ComponentProps<"section">, "title"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface ConflictRadarData {
   agents: RadarAgent[];
   files: RadarFile[];
-  /** 顶栏标题，默认 「Parallel work」 */
-  title?: string;
-  /** 受控的每文件选定方案：path -> agentId；缺省时组件自己记录 */
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ConflictRadarLabels extends DataStateLabels {
+  title: string;
+  table: string;
+  fileHeader: string;
+  legendChanged: string;
+  legendConflict: string;
+  legendKept: string;
+  cellChanged: string;
+  cellConflict: string;
+  cellKept: string;
+  cellLeftOut: string;
+  cellWriting: string;
+  cellNoChange: (agentName: string) => string;
+  cellOverlaps: (names: string) => string;
+  rowConflictPrefix: string;
+  rowKeptPrefix: string;
+  agentRunning: string;
+  agentDone: string;
+  statFile: (count: number) => string;
+  statConflict: (count: number) => string;
+  statKept: string;
+  lines: (from: number, to: number) => string;
+  pickSettled: string;
+  pickPrompt: string;
+  pickWaysLabel: (path: string) => string;
+  watching: (count: number) => string;
+  mergeMerged: string;
+  mergeUnresolved: (count: number) => string;
+  mergeWaiting: (count: number) => string;
+  mergeReady: (branches: number) => string;
+}
+
+export interface ConflictRadarBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
+  /** 顶栏标题，缺省使用 labels.title */
+  title?: ReactNode;
+  /** 受控的每文件选定方案：path -> agentId */
   resolved?: Record<string, string>;
+  /** 非受控的初始选定方案 */
+  defaultResolved?: Record<string, string>;
+  /** 选定方案映射变化时回调 */
+  onResolvedChange?: (resolved: Record<string, string>) => void;
   /** 选定某个方案时回调 */
   onResolve?: (path: string, agentId: string) => void;
-  /** 点击 Merge 时回调；仅当全部冲突已选定且全部智能体 done 时可点 */
-  onMerge?: () => void;
+  /** 受控的当前聚焦冲突文件路径 */
+  focusedPath?: string | null;
+  /** 非受控的初始聚焦冲突文件路径 */
+  defaultFocusedPath?: string | null;
+  /** 聚焦冲突文件变化时回调 */
+  onFocusedPathChange?: (path: string | null) => void;
+  /** 是否已完成合并（由外部合并结果控制） */
+  merged?: boolean;
+  /** 点击 Merge 时回调；未提供时不渲染合并按钮 */
+  onMerge?: (resolved: Record<string, string>) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ConflictRadarLabels>;
 }
+
+export type ConflictRadarProps<TSource = ConflictRadarData> = ConflictRadarBaseProps &
+  DataSourceProps<ConflictRadarData, TSource>;
 const RadarMark = () => (
   <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="size-4 shrink-0 text-trail">
     <circle cx="8" cy="8" r="6.4" stroke="currentColor" strokeWidth="1.3" opacity="0.45" />
@@ -143,36 +206,46 @@ const ConflictRadarBar = ({
   branches,
   merged,
   ready,
+  settled,
+  labels,
   onMerge,
 }: {
-  title: string;
+  title: ReactNode;
   unresolved: number;
   running: number;
   branches: number;
   merged: boolean;
   ready: boolean;
-  onMerge: () => void;
+  settled: boolean;
+  labels: ConflictRadarLabels;
+  onMerge?: () => void;
 }) => (
-  <header className="flex h-13 items-center gap-2.5 pr-3 pl-4">
+  <header data-slot="conflict-radar-bar" className="flex h-13 items-center gap-2.5 pr-3 pl-4">
     <RadarMark />
-    <span className="min-w-0 flex-1 truncate font-medium text-foreground" title={title}>
+    <span
+      className="min-w-0 flex-1 truncate font-medium text-foreground"
+      title={typeof title === "string" ? title : undefined}
+    >
       {title}
     </span>
-    <button
-      type="button"
-      disabled={!ready}
-      onClick={onMerge}
-      className={cn(
-        "inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors duration-(--ui-duration-fast)",
-        ready
-          ? "cursor-pointer bg-foreground text-background hover:opacity-90"
-          : "bg-card text-muted-foreground shadow-xs ring-1 ring-border/60",
-        RADAR_FOCUS,
-      )}
-    >
-      {merged && <Check aria-hidden="true" className="size-3" strokeWidth={2.5} />}
-      <span>{mergeLabel(unresolved, running, branches, merged)}</span>
-    </button>
+    {onMerge && settled && (
+      <button
+        type="button"
+        data-slot="conflict-radar-merge"
+        disabled={!ready}
+        onClick={onMerge}
+        className={cn(
+          "inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors duration-(--ui-duration-fast)",
+          ready
+            ? "cursor-pointer bg-foreground text-background hover:opacity-90"
+            : "bg-card text-muted-foreground shadow-xs ring-1 ring-border/60",
+          RADAR_FOCUS,
+        )}
+      >
+        {merged && <Check aria-hidden="true" className="size-3" strokeWidth={2.5} />}
+        <span>{mergeLabel(unresolved, running, branches, merged, labels)}</span>
+      </button>
+    )}
   </header>
 );
 type CellRole = "edit" | "conflict" | "kept" | "out" | "none";
@@ -186,12 +259,19 @@ const cellRole = (file: RadarFile, agentId: string, picked: string | undefined):
   return picked === agentId ? "kept" : "out";
 };
 
-const STATE_WORD: Record<CellRole, string> = {
-  edit: "Changed",
-  conflict: "Conflict",
-  kept: "Kept",
-  out: "Left out",
-  none: "",
+const stateWord = (role: CellRole, labels: ConflictRadarLabels): string => {
+  switch (role) {
+    case "edit":
+      return labels.cellChanged;
+    case "conflict":
+      return labels.cellConflict;
+    case "kept":
+      return labels.cellKept;
+    case "out":
+      return labels.cellLeftOut;
+    default:
+      return "";
+  }
 };
 
 const CellTip = ({
@@ -200,15 +280,18 @@ const CellTip = ({
   role,
   file,
   agents,
+  labels,
 }: {
   agent: RadarAgent;
   edit: RadarEdit;
   role: CellRole;
   file: RadarFile;
   agents: RadarAgent[];
+  labels: ConflictRadarLabels;
 }) => {
   const others = overlapNames(file, agent.id, agents);
-  const state = edit.active && role !== "kept" && role !== "out" ? "Writing…" : STATE_WORD[role];
+  const state =
+    edit.active && role !== "kept" && role !== "out" ? labels.cellWriting : stateWord(role, labels);
   return (
     <span
       aria-hidden="true"
@@ -221,8 +304,8 @@ const CellTip = ({
         </span>
       </span>
       <span className="block text-[11px] leading-4 text-muted-foreground">
-        {linesLabel(edit.lines)}
-        {others.length > 0 && ` · overlaps ${others.join(", ")}`}
+        {labels.lines(edit.lines[0], edit.lines[1])}
+        {others.length > 0 && ` · ${labels.cellOverlaps(others.join(", "))}`}
       </span>
     </span>
   );
@@ -252,21 +335,30 @@ const LinkSegment = ({
   );
 };
 
-const RadarCell = ({
-  agent,
-  file,
-  agents,
-  picked,
-  state,
-  index,
-}: {
+interface RadarCellProps {
   agent: RadarAgent;
   file: RadarFile;
   agents: RadarAgent[];
   picked: string | undefined;
   state: RadarFileState;
   index: number;
-}) => {
+  labels: ConflictRadarLabels;
+}
+
+const cellSrText = (
+  agent: RadarAgent,
+  edit: RadarEdit | undefined,
+  role: CellRole,
+  others: string[],
+  labels: ConflictRadarLabels,
+) => {
+  if (!edit) return labels.cellNoChange(agent.name);
+  const word = stateWord(role, labels).toLowerCase();
+  const base = `${agent.name} ${word} ${labels.lines(edit.lines[0], edit.lines[1])}`;
+  return others.length ? `${base}, ${labels.cellOverlaps(others.join(", "))}` : base;
+};
+
+const RadarCell = ({ agent, file, agents, picked, state, index, labels }: RadarCellProps) => {
   const edit = file.edits.find((e) => e.agentId === agent.id);
   const role = cellRole(file, agent.id, picked);
   const others = edit ? overlapNames(file, agent.id, agents) : [];
@@ -282,13 +374,18 @@ const RadarCell = ({
               "after:absolute after:inset-y-0 after:w-1/2 after:animate-[cr-sheen_1.6s_var(--ui-ease-in-out)_infinite] after:bg-linear-to-r after:from-transparent after:via-card/80 after:to-transparent motion-reduce:after:animate-none",
           )}
         />
-        {edit && <CellTip agent={agent} edit={edit} role={role} file={file} agents={agents} />}
+        {edit && (
+          <CellTip
+            agent={agent}
+            edit={edit}
+            role={role}
+            file={file}
+            agents={agents}
+            labels={labels}
+          />
+        )}
       </span>
-      <span className="sr-only">
-        {edit
-          ? `${agent.name} ${STATE_WORD[role].toLowerCase()} ${linesLabel(edit.lines)}${others.length ? `, overlaps ${others.join(", ")}` : ""}`
-          : `${agent.name} no change`}
-      </span>
+      <span className="sr-only">{cellSrText(agent, edit, role, others, labels)}</span>
     </td>
   );
 };
@@ -296,13 +393,16 @@ const AgentHead = ({
   agent,
   files,
   picks,
+  labels,
 }: {
   agent: RadarAgent;
   files: RadarFile[];
   picks: Record<string, string>;
+  labels: ConflictRadarLabels;
 }) => {
   const counts = agentCounts(agent, files, picks);
   const status = agent.status ?? "done";
+  const statusText = status === "running" ? labels.agentRunning : labels.agentDone;
   return (
     <th scope="col" className="group relative h-full min-w-0 px-3 font-normal @max-[440px]:px-0">
       <span className="flex h-full min-w-0 items-center justify-center gap-1.5">
@@ -315,34 +415,33 @@ const AgentHead = ({
         </span>
       </span>
       <span className="sr-only">
-        {`, ${status === "running" ? "running" : "done"}`}
+        {`, ${statusText}`}
         {agent.model ? `, ${agent.model}` : ""}
         {agent.branch ? `, ${agent.branch}` : ""}
-        {`, ${counts.files} files, ${counts.conflicts} conflicts, ${counts.kept} kept`}
+        {`, ${counts.files} ${labels.statFile(counts.files)}, ${counts.conflicts} ${labels.statConflict(counts.conflicts)}, ${counts.kept} ${labels.statKept}`}
       </span>
-      <AgentKpi agent={agent} counts={counts} status={status} />
+      <AgentKpi agent={agent} counts={counts} status={status} labels={labels} />
     </th>
   );
 };
 
-const FileHead = ({
-  file,
-  state,
-  focused,
-  onFocus,
-}: {
+interface FileHeadProps {
   file: RadarFile;
   state: "conflict" | "settled" | "clean";
   focused: boolean;
+  labels: ConflictRadarLabels;
   onFocus: (path: string) => void;
-}) => {
+}
+
+const rowPrefix = (state: FileHeadProps["state"], labels: ConflictRadarLabels) =>
+  state === "conflict" ? labels.rowConflictPrefix : state === "settled" ? labels.rowKeptPrefix : "";
+
+const FileHead = ({ file, state, focused, labels, onFocus }: FileHeadProps) => {
   const { dir, name } = splitPath(file.path);
   const inner = (
     <>
       <span aria-hidden="true" className={radarDotVariants({ state })} />
-      <span className="sr-only">
-        {state === "conflict" ? "Conflict: " : state === "settled" ? "Kept: " : ""}
-      </span>
+      <span className="sr-only">{rowPrefix(state, labels)}</span>
       <span className="min-w-0 truncate" title={file.path}>
         <span className="text-muted-foreground @max-[440px]:hidden">{dir}</span>
         <span className={cn("text-foreground/90", state === "conflict" && "font-medium")}>
@@ -379,6 +478,7 @@ const FileRow = ({
   agents,
   picks,
   focused,
+  labels,
   onFocus,
 }: {
   file: RadarFile;
@@ -386,6 +486,7 @@ const FileRow = ({
   agents: RadarAgent[];
   picks: Record<string, string>;
   focused: boolean;
+  labels: ConflictRadarLabels;
   onFocus: (path: string) => void;
 }) => {
   const state = fileState(file, picks);
@@ -397,7 +498,7 @@ const FileRow = ({
         focused: focused && state === "conflict",
       })}
     >
-      <FileHead file={file} state={state} focused={focused} onFocus={onFocus} />
+      <FileHead file={file} state={state} focused={focused} labels={labels} onFocus={onFocus} />
       {agents.map((agent, i) => (
         <RadarCell
           key={agent.id}
@@ -407,27 +508,33 @@ const FileRow = ({
           picked={picks[file.path]}
           state={state}
           index={i}
+          labels={labels}
         />
       ))}
     </tr>
   );
 };
 
+interface ConflictRadarGridProps {
+  agents: RadarAgent[];
+  files: RadarFile[];
+  picks: Record<string, string>;
+  focusedPath: string | null;
+  labels: ConflictRadarLabels;
+  onFocus: (path: string) => void;
+}
+
 const ConflictRadarGrid = ({
   agents,
   files,
   picks,
   focusedPath,
+  labels,
   onFocus,
-}: {
-  agents: RadarAgent[];
-  files: RadarFile[];
-  picks: Record<string, string>;
-  focusedPath: string | null;
-  onFocus: (path: string) => void;
-}) => (
+}: ConflictRadarGridProps) => (
   <table
-    aria-label="Files by agent"
+    data-slot="conflict-radar-grid"
+    aria-label={labels.table}
     className="w-full table-fixed border-collapse [--cr-col:104px] @max-[440px]:[--cr-col:44px]"
   >
     <colgroup>
@@ -439,11 +546,11 @@ const ConflictRadarGrid = ({
     <thead>
       <tr className={radarRowVariants({ state: "head" })}>
         <th scope="col" className="h-full min-w-0 pl-4 text-left font-normal">
-          <span className="sr-only">File</span>
-          <RadarLegend place="head" />
+          <span className="sr-only">{labels.fileHeader}</span>
+          <RadarLegend place="head" labels={labels} />
         </th>
         {agents.map((agent) => (
-          <AgentHead key={agent.id} agent={agent} files={files} picks={picks} />
+          <AgentHead key={agent.id} agent={agent} files={files} picks={picks} labels={labels} />
         ))}
       </tr>
     </thead>
@@ -456,6 +563,7 @@ const ConflictRadarGrid = ({
           agents={agents}
           picks={picks}
           focused={focusedPath === file.path}
+          labels={labels}
           onFocus={onFocus}
         />
       ))}
@@ -474,47 +582,54 @@ const RadarAvatar = ({ agent, className }: { agent: RadarAgent; className?: stri
   </span>
 );
 
-const LEGEND = [
-  { role: "edit", label: "Changed" },
-  { role: "conflict", label: "Conflict" },
-  { role: "kept", label: "Kept" },
-] as const;
+const RadarLegend = ({
+  place,
+  labels,
+}: {
+  place: "head" | "foot";
+  labels: ConflictRadarLabels;
+}) => {
+  const legend = [
+    { role: "edit", label: labels.legendChanged },
+    { role: "conflict", label: labels.legendConflict },
+    { role: "kept", label: labels.legendKept },
+  ] as const;
 
-const RadarLegend = ({ place }: { place: "head" | "foot" }) => (
-  <span
-    aria-hidden="true"
-    className={cn(
-      "items-center gap-3 text-[11px] leading-4 text-muted-foreground",
-      place === "head" ? "flex @max-[440px]:hidden" : "hidden px-4 py-2.5 @max-[440px]:flex",
-    )}
-  >
-    {LEGEND.map((item) => (
-      <span key={item.role} className="inline-flex items-center gap-1.5">
-        <span className={cn(radarBarVariants({ role: item.role }), "h-1.5 w-3 rounded-[3px]")} />
-        {item.label}
-      </span>
-    ))}
-  </span>
-);
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="conflict-radar-legend"
+      className={cn(
+        "items-center gap-3 text-[11px] leading-4 text-muted-foreground",
+        place === "head" ? "flex @max-[440px]:hidden" : "hidden px-4 py-2.5 @max-[440px]:flex",
+      )}
+    >
+      {legend.map((item) => (
+        <span key={item.role} className="inline-flex items-center gap-1.5">
+          <span className={cn(radarBarVariants({ role: item.role }), "h-1.5 w-3 rounded-[3px]")} />
+          {item.label}
+        </span>
+      ))}
+    </span>
+  );
+};
 
 /** 表头悬停 KPI 卡：状态、模型与分支、Files / Conflicts / Kept 计数 */
 const AgentKpi = ({
   agent,
   counts,
   status,
+  labels,
 }: {
   agent: RadarAgent;
   counts: { files: number; conflicts: number; kept: number };
   status: RadarAgentStatus;
+  labels: ConflictRadarLabels;
 }) => {
   const stats = [
-    { key: "files", value: counts.files, label: counts.files === 1 ? "File" : "Files" },
-    {
-      key: "conflicts",
-      value: counts.conflicts,
-      label: counts.conflicts === 1 ? "Conflict" : "Conflicts",
-    },
-    { key: "kept", value: counts.kept, label: "Kept" },
+    { key: "files", value: counts.files, label: labels.statFile(counts.files) },
+    { key: "conflicts", value: counts.conflicts, label: labels.statConflict(counts.conflicts) },
+    { key: "kept", value: counts.kept, label: labels.statKept },
   ];
   return (
     <span
@@ -527,7 +642,7 @@ const AgentKpi = ({
           {agent.name}
         </b>
         <span className="text-[11px] text-muted-foreground">
-          {status === "running" ? "Running" : "Done"}
+          {status === "running" ? labels.agentRunning : labels.agentDone}
         </span>
       </span>
       {(agent.model || agent.branch) && (
@@ -556,6 +671,7 @@ const Way = ({
   path,
   checked,
   settled,
+  labels,
   onPick,
 }: {
   agent: RadarAgent;
@@ -563,9 +679,10 @@ const Way = ({
   path: string;
   checked: boolean;
   settled: boolean;
+  labels: ConflictRadarLabels;
   onPick: () => void;
 }) => {
-  const summary = edit.summary ?? linesLabel(edit.lines);
+  const summary = edit.summary ?? labels.lines(edit.lines[0], edit.lines[1]);
   return (
     <label
       className={cn(
@@ -588,7 +705,7 @@ const Way = ({
         {settled && checked && (
           <span className="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] bg-success/12 px-1.5 text-[11px] font-medium text-success">
             <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
-            Kept
+            {labels.cellKept}
           </span>
         )}
       </span>
@@ -599,12 +716,23 @@ const Way = ({
   );
 };
 
-const PickHead = ({ file, settled }: { file: RadarFile; settled: boolean }) => {
+const PickHead = ({
+  file,
+  settled,
+  labels,
+}: {
+  file: RadarFile;
+  settled: boolean;
+  labels: ConflictRadarLabels;
+}) => {
   const { name } = splitPath(file.path);
-  const span = linesLabel(conflictSpan(file));
+  const [from, to] = conflictSpan(file);
+  const span = labels.lines(from, to);
   return (
     <div className="flex items-baseline gap-2 px-4 pt-3.5 pb-2">
-      <span className="font-medium text-foreground">{settled ? "Settled" : "Pick a way"}</span>
+      <span className="font-medium text-foreground">
+        {settled ? labels.pickSettled : labels.pickPrompt}
+      </span>
       <span
         className="min-w-0 truncate text-xs text-muted-foreground"
         title={`${file.path} · ${span}`}
@@ -615,23 +743,30 @@ const PickHead = ({ file, settled }: { file: RadarFile; settled: boolean }) => {
   );
 };
 
+interface ConflictRadarPickProps {
+  file: RadarFile | null;
+  agents: RadarAgent[];
+  picks: Record<string, string>;
+  watching: number;
+  labels: ConflictRadarLabels;
+  onResolve: (path: string, agentId: string) => void;
+}
+
 const ConflictRadarPick = ({
   file,
   agents,
   picks,
   watching,
+  labels,
   onResolve,
-}: {
-  file: RadarFile | null;
-  agents: RadarAgent[];
-  picks: Record<string, string>;
-  watching: number;
-  onResolve: (path: string, agentId: string) => void;
-}) => {
+}: ConflictRadarPickProps) => {
   if (!file) {
     return (
-      <p className="m-0 border-t border-border/60 px-4 py-10 text-center text-xs text-muted-foreground">
-        Watching {watching} agent{watching === 1 ? "" : "s"} for overlaps
+      <p
+        data-slot="conflict-radar-watching"
+        className="m-0 border-t border-border/60 px-4 py-10 text-center text-xs text-muted-foreground"
+      >
+        {labels.watching(watching)}
       </p>
     );
   }
@@ -642,11 +777,11 @@ const ConflictRadarPick = ({
     .filter((w): w is { edit: RadarEdit; agent: RadarAgent } => Boolean(w.agent));
 
   return (
-    <div aria-live="polite" className="border-t border-border/60">
-      <PickHead file={file} settled={settled} />
+    <div data-slot="conflict-radar-pick" aria-live="polite" className="border-t border-border/60">
+      <PickHead file={file} settled={settled} labels={labels} />
       <div
         role="radiogroup"
-        aria-label={`Ways to settle ${file.path}`}
+        aria-label={labels.pickWaysLabel(file.path)}
         className="grid grid-cols-[repeat(var(--cr-ways),minmax(0,1fr))] gap-2 px-3 pt-0.5 pb-3 @max-[440px]:grid-cols-1"
         style={{ "--cr-ways": Math.min(ways.length, 3) } as CSSProperties}
       >
@@ -658,6 +793,7 @@ const ConflictRadarPick = ({
             path={file.path}
             checked={picked === agent.id}
             settled={settled}
+            labels={labels}
             onPick={() => onResolve(file.path, agent.id)}
           />
         ))}
@@ -665,46 +801,70 @@ const ConflictRadarPick = ({
     </div>
   );
 };
-const useConflictRadar = ({
-  agents,
-  files,
-  resolved,
-  onResolve,
-  onMerge,
-}: {
+interface UseConflictRadarOptions {
   agents: RadarAgent[];
   files: RadarFile[];
   resolved?: Record<string, string>;
+  defaultResolved?: Record<string, string>;
+  onResolvedChange?: (resolved: Record<string, string>) => void;
   onResolve?: (path: string, agentId: string) => void;
-  onMerge?: () => void;
-}) => {
-  const [internal, setInternal] = useState<Record<string, string>>({});
-  const [focused, setFocused] = useState<string | null>(null);
-  const [merged, setMerged] = useState(false);
-  const picks = resolved ?? internal;
+  focusedPath?: string | null;
+  defaultFocusedPath?: string | null;
+  onFocusedPathChange?: (path: string | null) => void;
+  merged: boolean;
+  settled: boolean;
+  onMerge?: (resolved: Record<string, string>) => void;
+}
 
-  const conflicts = useMemo(() => files.filter((f) => conflictAgents(f).size > 0), [files]);
+const pickFocusFile = (
+  files: RadarFile[],
+  conflicts: RadarFile[],
+  picks: Record<string, string>,
+  activeFocus: string | null,
+) =>
+  files.find((f) => f.path === activeFocus && fileState(f, picks) !== "clean") ??
+  conflicts.find((f) => !picks[f.path]) ??
+  conflicts[conflicts.length - 1] ??
+  null;
+
+const useConflictRadar = (options: UseConflictRadarOptions) => {
+  const [internalPicks, setInternalPicks] = useState<Record<string, string>>(
+    () => options.defaultResolved ?? {},
+  );
+  const [internalFocus, setInternalFocus] = useState<string | null>(
+    options.defaultFocusedPath ?? null,
+  );
+  const picks = options.resolved ?? internalPicks;
+  const activeFocus = options.focusedPath !== undefined ? options.focusedPath : internalFocus;
+
+  const conflicts = useMemo(
+    () => options.files.filter((f) => conflictAgents(f).size > 0),
+    [options.files],
+  );
   const unresolved = conflicts.filter((f) => !picks[f.path]).length;
-  const running = agents.filter((a) => a.status === "running").length;
-  const ready = unresolved === 0 && running === 0 && !merged;
+  const running = options.agents.filter((a) => a.status === "running").length;
+  const ready =
+    options.settled &&
+    options.agents.length > 0 &&
+    unresolved === 0 &&
+    running === 0 &&
+    !options.merged;
 
-  const focusFile =
-    files.find((f) => f.path === focused && fileState(f, picks) !== "clean") ??
-    conflicts.find((f) => !picks[f.path]) ??
-    conflicts[conflicts.length - 1] ??
-    null;
+  const setFocused = (path: string | null) => {
+    if (options.focusedPath === undefined) setInternalFocus(path);
+    options.onFocusedPathChange?.(path);
+  };
 
   const resolve = (path: string, agentId: string) => {
-    if (resolved === undefined) setInternal((prev) => ({ ...prev, [path]: agentId }));
+    const next = { ...picks, [path]: agentId };
+    if (options.resolved === undefined) setInternalPicks(next);
     setFocused(path);
-    onResolve?.(path, agentId);
+    options.onResolvedChange?.(next);
+    options.onResolve?.(path, agentId);
   };
 
-  const merge = () => {
-    if (!ready) return;
-    setMerged(true);
-    onMerge?.();
-  };
+  const merge = options.onMerge ? () => ready && options.onMerge?.(picks) : undefined;
+  const focusFile = pickFocusFile(options.files, conflicts, picks, activeFocus);
 
   return {
     picks,
@@ -712,13 +872,46 @@ const useConflictRadar = ({
     unresolved,
     running,
     ready,
-    merged,
+    merged: options.merged,
     focusFile,
     setFocused,
     resolve,
     merge,
   };
 };
+export const DEFAULT_CONFLICT_RADAR_LABELS: ConflictRadarLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "Parallel work",
+  table: "Files by agent",
+  fileHeader: "File",
+  legendChanged: "Changed",
+  legendConflict: "Conflict",
+  legendKept: "Kept",
+  cellChanged: "Changed",
+  cellConflict: "Conflict",
+  cellKept: "Kept",
+  cellLeftOut: "Left out",
+  cellWriting: "Writing…",
+  cellNoChange: (agentName) => `${agentName} no change`,
+  cellOverlaps: (names) => `overlaps ${names}`,
+  rowConflictPrefix: "Conflict: ",
+  rowKeptPrefix: "Kept: ",
+  agentRunning: "Running",
+  agentDone: "Done",
+  statFile: (count) => (count === 1 ? "File" : "Files"),
+  statConflict: (count) => (count === 1 ? "Conflict" : "Conflicts"),
+  statKept: "Kept",
+  lines: (from, to) => (from === to ? `Line ${from}` : `lines ${from}–${to}`),
+  pickSettled: "Settled",
+  pickPrompt: "Pick a way",
+  pickWaysLabel: (path) => `Ways to settle ${path}`,
+  watching: (count) => `Watching ${count} agent${count === 1 ? "" : "s"} for overlaps`,
+  mergeMerged: "Merged",
+  mergeUnresolved: (count) => `${count} conflict${count > 1 ? "s" : ""} to settle`,
+  mergeWaiting: (count) => `Waiting for ${count} agent${count > 1 ? "s" : ""}`,
+  mergeReady: (branches) => `Merge ${branches} branches`,
+};
+
 const overlaps = (a: RadarEdit, b: RadarEdit): boolean =>
   a.agentId !== b.agentId && a.lines[0] <= b.lines[1] && b.lines[0] <= a.lines[1];
 
@@ -753,9 +946,6 @@ const overlapNames = (file: RadarFile, agentId: string, agents: RadarAgent[]): s
   }
   return [...names];
 };
-
-const linesLabel = ([from, to]: [number, number]): string =>
-  from === to ? `Line ${from}` : `lines ${from}–${to}`;
 
 /** 冲突行所有重叠编辑的并集区间，用于 pick 头部的 where */
 const conflictSpan = (file: RadarFile): [number, number] => {
@@ -800,58 +990,140 @@ const mergeLabel = (
   running: number,
   branches: number,
   merged: boolean,
+  labels: ConflictRadarLabels,
 ): string => {
-  if (merged) return "Merged";
-  if (unresolved > 0) return `${unresolved} conflict${unresolved > 1 ? "s" : ""} to settle`;
-  if (running > 0) return `Waiting for ${running} agent${running > 1 ? "s" : ""}`;
-  return `Merge ${branches} branches`;
+  if (merged) return labels.mergeMerged;
+  if (unresolved > 0) return labels.mergeUnresolved(unresolved);
+  if (running > 0) return labels.mergeWaiting(running);
+  return labels.mergeReady(branches);
 };
-export const ConflictRadar = ({
-  agents,
-  files,
-  title = "Parallel work",
-  resolved,
-  onResolve,
-  onMerge,
-  className,
-  ...sectionProps
-}: ConflictRadarProps) => {
-  const radar = useConflictRadar({ agents, files, resolved, onResolve, onMerge });
+const EMPTY_DATA: ConflictRadarData = { agents: [], files: [] };
+
+function nativeSectionProps<TSource>(props: ConflictRadarProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    resolved: _resolved,
+    defaultResolved: _defaultResolved,
+    onResolvedChange: _onResolvedChange,
+    onResolve: _onResolve,
+    focusedPath: _focusedPath,
+    defaultFocusedPath: _defaultFocusedPath,
+    onFocusedPathChange: _onFocusedPathChange,
+    merged: _merged,
+    onMerge: _onMerge,
+    labels: _labels,
+    className: _className,
+    style: _style,
+    ...rest
+  } = props;
+  return rest;
+}
+
+interface RadarBodyProps {
+  current: ConflictRadarData;
+  radar: ReturnType<typeof useConflictRadar>;
+  labels: ReturnType<typeof useMergedLabels>;
+}
+
+const useMergedLabels = (labels?: ConflictRadarProps["labels"]) =>
+  useMemo(() => ({ ...DEFAULT_CONFLICT_RADAR_LABELS, ...labels }), [labels]);
+
+const RadarBody = ({ current, radar, labels }: RadarBodyProps) => (
+  <>
+    <ConflictRadarGrid
+      agents={current.agents}
+      files={current.files}
+      picks={radar.picks}
+      focusedPath={radar.focusFile?.path ?? null}
+      labels={labels}
+      onFocus={radar.setFocused}
+    />
+    <RadarLegend place="foot" labels={labels} />
+    {!radar.merged && (
+      <ConflictRadarPick
+        file={radar.focusFile}
+        agents={current.agents}
+        picks={radar.picks}
+        watching={radar.running || current.agents.length}
+        labels={labels}
+        onResolve={radar.resolve}
+      />
+    )}
+  </>
+);
+
+function useRadarFromProps<TSource>(
+  props: ConflictRadarProps<TSource>,
+  current: ConflictRadarData,
+  settled: boolean,
+) {
+  return useConflictRadar({
+    agents: current.agents,
+    files: current.files,
+    resolved: props.resolved,
+    defaultResolved: props.defaultResolved,
+    onResolvedChange: props.onResolvedChange,
+    onResolve: props.onResolve,
+    focusedPath: props.focusedPath,
+    defaultFocusedPath: props.defaultFocusedPath,
+    onFocusedPathChange: props.onFocusedPathChange,
+    merged: Boolean(props.merged),
+    settled,
+    onMerge: props.onMerge,
+  });
+}
+
+export function ConflictRadar<TSource = ConflictRadarData>(props: ConflictRadarProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const isEmpty = !adapted || (adapted.agents.length === 0 && adapted.files.length === 0);
+  const status = resolveDataStatus(props.status, isEmpty);
+  const settled = status === "success";
+  const current = adapted ?? EMPTY_DATA;
+  const labels = useMergedLabels(props.labels);
+  const radar = useRadarFromProps(props, current, settled);
 
   return (
     <section
-      {...sectionProps}
+      {...nativeSectionProps(props)}
+      aria-busy={status === "loading" || undefined}
       data-slot="conflict-radar"
-      className={cn(conflictRadarVariants(), className)}
-      style={{ "--cr-n": agents.length, ...sectionProps.style } as CSSProperties}
+      data-status={status}
+      className={cn(conflictRadarVariants(), props.className)}
+      style={{ "--cr-n": current.agents.length, ...props.style } as CSSProperties}
     >
       <style>{`@keyframes cr-sheen{from{transform:translateX(-100%)}to{transform:translateX(200%)}}`}</style>
       <ConflictRadarBar
-        title={title}
+        title={props.title ?? labels.title}
         unresolved={radar.unresolved}
         running={radar.running}
-        branches={agents.length}
+        branches={current.agents.length}
         merged={radar.merged}
         ready={radar.ready}
+        settled={settled}
+        labels={labels}
         onMerge={radar.merge}
       />
-      <ConflictRadarGrid
-        agents={agents}
-        files={files}
-        picks={radar.picks}
-        focusedPath={radar.focusFile?.path ?? null}
-        onFocus={radar.setFocused}
-      />
-      <RadarLegend place="foot" />
-      {!radar.merged && (
-        <ConflictRadarPick
-          file={radar.focusFile}
-          agents={agents}
-          picks={radar.picks}
-          watching={radar.running || agents.length}
-          onResolve={radar.resolve}
-        />
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
+        className="border-t border-border/60"
+      >
+        <RadarBody current={current} radar={radar} labels={labels} />
+      </DataState>
     </section>
   );
-};
+}

@@ -4,7 +4,7 @@
 import { Button } from "@matt-ui/ui";
 import { DownloadSimpleIcon, GitBranchIcon } from "@phosphor-icons/react/dist/ssr";
 
-export const ButtonWithIcon = () => (
+const ButtonWithIcon = () => (
   <div className="flex flex-wrap items-center justify-center gap-3">
     <Button>
       <DownloadSimpleIcon weight="bold" aria-hidden="true" />
@@ -16,3 +16,5 @@ export const ButtonWithIcon = () => (
     </Button>
   </div>
 );
+
+export default ButtonWithIcon;

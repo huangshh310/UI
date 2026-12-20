@@ -136,6 +136,23 @@ describe("WorkTicker", () => {
     const rows = document.querySelectorAll('[data-slot="work-ticker-row"]');
     expect(rows).toHaveLength(1);
   });
+
+  it("item 缺省时进入空态，支持 labels.empty 覆盖且透传 className / style", () => {
+    const { container } = render(
+      <WorkTicker
+        labels={{ empty: "等待任务开始" }}
+        className="custom-ticker"
+        style={{ maxWidth: "300px" }}
+      />,
+    );
+    const root = container.querySelector<HTMLElement>('[data-slot="work-ticker"]');
+    expect(root?.hasAttribute("data-empty")).toBe(true);
+    expect(root?.textContent).toBe("等待任务开始");
+    expect(root?.className).toContain("custom-ticker");
+    expect(root?.style.maxWidth).toBe("300px");
+    expect(root?.hasAttribute("labels")).toBe(false);
+    expect(root?.hasAttribute("showIcon")).toBe(false);
+  });
 });
 
 describe("WorkTickerElapsed", () => {
@@ -200,5 +217,19 @@ describe("WorkTickerElapsed", () => {
     unmount();
     // 剩下的订阅集合为空时 tick 源应停止，推进时间不抛错
     expect(() => act(() => vi.advanceTimersByTime(5000))).not.toThrow();
+  });
+
+  it("支持通过 formatValue 自定义耗时格式且不泄漏属性到 DOM", () => {
+    const start = Date.now() - 12_000;
+    render(
+      <WorkTickerElapsed
+        since={start}
+        live={false}
+        formatValue={(ms) => `已耗时 ${Math.floor(ms / 1000)} 秒`}
+      />,
+    );
+    const node = screen.getByTestId("work-ticker-elapsed");
+    expect(node.textContent).toBe("已耗时 12 秒");
+    expect(node.hasAttribute("formatValue")).toBe(false);
   });
 });

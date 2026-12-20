@@ -1,83 +1,30 @@
 /// <reference lib="es2024.promise" />
 "use client";
 
-import { Claude, Gemini, OpenAI } from "@lobehub/icons";
-import { AgentRecap, Dialog, type RecapEvent } from "@matt-ui/ui";
+import { AgentRecap, Dialog, type AgentRecapItem } from "@matt-ui/ui";
 import { useId, useState } from "react";
+import { RECAP_EVENTS, RECAP_SINCE, RECAP_UNTIL } from "./data";
 
-const events: RecapEvent[] = [
-  {
-    id: "refund",
-    kind: "needs",
-    at: "2026-12-13T02:14",
-    logo: <Gemini.Color size={13} />,
-    title: "向远山科技退款 ¥240",
-    detail: "超出 ¥200 自动审批上限",
-    action: "批准",
-    doneLabel: "已批准",
-  },
-  {
-    id: "checkout",
-    kind: "needs",
-    at: "2026-12-13T04:37",
-    logo: <OpenAI size={13} />,
-    title: "合并结账页修复",
-    detail: "212 项测试通过 · 待确认",
-    action: "合并",
-    doneLabel: "已合并",
-  },
-  {
-    id: "sync",
-    kind: "failed",
-    at: "2026-12-13T03:02",
-    logo: <Claude.Color size={13} />,
-    title: "同步联系人到 CRM",
-    detail: "令牌过期 · 1,284 / 3,900",
-  },
-  {
-    id: "tickets",
-    kind: "done",
-    at: "2026-12-12T19:05",
-    logo: <Gemini.Color size={13} />,
-    title: "回复客户工单",
-    detail: "首次响应用时 2 分钟",
-    count: 38,
-  },
-  {
-    id: "requests",
-    kind: "done",
-    at: "2026-12-12T20:10",
-    logo: <OpenAI size={13} />,
-    title: "关闭过期的合并请求",
-    count: 6,
-  },
-  {
-    id: "triage",
-    kind: "done",
-    at: "2026-12-12T22:30",
-    logo: <Claude.Color size={13} />,
-    title: "分类新问题",
-    detail: "4 项标记为紧急",
-    count: 17,
-  },
-];
+/** 模拟业务接口：约 650ms 后完成 */
+const settle = () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  window.setTimeout(resolve, 650);
+  return promise;
+};
 
-export function AgentRecapBasic() {
+export default function AgentRecapBasic() {
   const instanceId = useId();
-  const [review, setReview] = useState<RecapEvent | null>(null);
+  const [review, setReview] = useState<AgentRecapItem | null>(null);
   return (
     <div className="mx-auto w-full max-w-[804px]">
       <AgentRecap
         aria-label={`夜间任务回顾 ${instanceId}`}
-        events={events}
-        since="2026-12-12T18:40"
-        until="2026-12-13T08:10"
-        onAction={(event, action) => {
-          if (action === "review") return setReview(event);
-          const { promise, resolve } = Promise.withResolvers<void>();
-          window.setTimeout(resolve, 650);
-          return promise;
-        }}
+        data={RECAP_EVENTS}
+        since={RECAP_SINCE}
+        until={RECAP_UNTIL}
+        onAction={(event, action) => (action === "review" ? setReview(event) : settle())}
+        onUndo={settle}
+        onRedo={settle}
       />
       <Dialog
         open={!!review}

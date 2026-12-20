@@ -1,45 +1,77 @@
 "use client";
 
 /**
- * AuthBlock 内部子区块：品牌展示侧栏、SSO 入口、凭据表单与底部模式切换。
+ * AuthBlock 内部子区块：SSO 入口与凭据表单。
  */
 import { cn } from "@matt-ui/utils";
 import { AlertCircle, KeyRound, Lock, Mail } from "lucide-react";
-import { useId, type FormEvent } from "react";
+import { useId, type FormEvent, type ReactNode } from "react";
 import { Button } from "../button/index.js";
-import { CardFooter } from "../card/index.js";
 import { LockInput } from "../lock-input/index.js";
-import type { AuthSsoProvider } from "./auth-block.types.js";
-import { AUTH_SHOWCASE_METRICS, authShowcaseVariants } from "./auth-block.variants.js";
+import type { AuthBlockLabels, AuthSsoProvider } from "./auth-block.types.js";
+
+export const DEFAULT_AUTH_BLOCK_LABELS: AuthBlockLabels = {
+  loginTitle: (brandName) => (brandName ? `登录 ${brandName}` : "登录账号"),
+  signupTitle: (brandName) => (brandName ? `创建 ${brandName} 账号` : "创建账号"),
+  loginDescription: "使用工作邮箱或单点登录进入工作区",
+  signupDescription: "填写工作邮箱与密码以创建账号",
+  ssoDefaultButton: "使用企业单点登录（SSO）",
+  orEmailSeparator: "或使用邮箱",
+  emailLabel: "工作邮箱",
+  emailPlaceholder: "name@company.com",
+  passwordLabel: "密码",
+  passwordPlaceholder: "输入访问密码",
+  forgotPassword: "忘记密码？",
+  loginSubmit: "立即登录",
+  signupSubmit: "创建工作区账号",
+  noAccountPrompt: "还没有账号？",
+  hasAccountPrompt: "已有工作区账号？",
+  switchToSignup: "注册新账号",
+  switchToLogin: "返回登录",
+};
 
 export interface CredentialsFormProps {
   isLogin: boolean;
   compact: boolean;
   email: string;
   password: string;
-  error?: string;
+  error?: ReactNode;
   loading?: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required: boolean;
   showForgotPassword?: boolean;
+  labels: AuthBlockLabels;
   onEmailChange: (next: string) => void;
   onPasswordChange: (next: string) => void;
   onForgotPassword?: () => void;
   onSubmit: (event: FormEvent) => void;
 }
 
-const ForgotPasswordButton = ({ onClick }: { onClick?: () => void }) => (
+const ForgotPasswordButton = ({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) => (
   <button
     type="button"
+    disabled={disabled}
     onClick={onClick}
-    className="cursor-pointer rounded-sm border-0 bg-transparent p-0 font-sans text-xs font-medium text-muted-foreground underline-offset-4 transition-colors outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+    className="cursor-pointer rounded-sm border-0 bg-transparent p-0 font-sans text-xs font-medium text-muted-foreground underline-offset-4 transition-colors outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
   >
-    忘记密码？
+    {label}
   </button>
 );
 
-const AuthErrorBanner = ({ id, message }: { id: string; message: string }) => (
+const AuthErrorBanner = ({ id, message }: { id: string; message: ReactNode }) => (
   <div
     id={id}
     role="alert"
+    data-slot="auth-block-error"
     className="flex items-start gap-2 rounded-xl border border-solid border-destructive/40 bg-destructive/8 px-3 py-2.5 text-xs leading-relaxed text-destructive dark:border-destructive dark:bg-destructive/15"
   >
     <AlertCircle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
@@ -47,98 +79,99 @@ const AuthErrorBanner = ({ id, message }: { id: string; message: string }) => (
   </div>
 );
 
-const EmailCredentialField = ({
-  size,
-  value,
-  errorId,
-  invalid,
-  onChange,
-}: {
+interface CredentialFieldBaseProps {
   size: "sm" | "md";
   value: string;
   errorId?: string;
   invalid: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required: boolean;
+  labels: AuthBlockLabels;
   onChange: (next: string) => void;
-}) => (
+}
+
+const EmailCredentialField = (p: CredentialFieldBaseProps) => (
   <LockInput
-    label="工作邮箱"
+    label={p.labels.emailLabel}
     type="email"
     autoComplete="email"
-    required
-    size={size}
-    value={value}
-    onChange={(event) => onChange(event.target.value)}
-    placeholder="name@company.com"
+    required={p.required}
+    disabled={p.disabled}
+    readOnly={p.readOnly}
+    size={p.size}
+    value={p.value}
+    onChange={(event) => p.onChange(event.target.value)}
+    placeholder={p.labels.emailPlaceholder}
     prefix={<Mail aria-hidden="true" className="size-4" />}
-    aria-invalid={invalid || undefined}
-    aria-describedby={errorId}
+    aria-describedby={p.errorId}
     containerClassName="max-w-none"
   />
 );
 
-const PasswordCredentialField = ({
-  isLogin,
-  size,
-  value,
-  errorId,
-  invalid,
-  showForgotPassword,
-  onForgotPassword,
-  onChange,
-}: {
-  isLogin: boolean;
-  size: "sm" | "md";
-  value: string;
-  errorId?: string;
-  invalid: boolean;
-  showForgotPassword?: boolean;
-  onForgotPassword?: () => void;
-  onChange: (next: string) => void;
-}) => (
-  <LockInput
-    label="密码"
-    type="password"
-    autoComplete={isLogin ? "current-password" : "new-password"}
-    required
-    revealable
-    size={size}
-    value={value}
-    onChange={(event) => onChange(event.target.value)}
-    placeholder="输入访问密码"
-    prefix={<Lock aria-hidden="true" className="size-4" />}
-    aria-invalid={invalid || undefined}
-    aria-describedby={errorId}
-    labelExtra={
-      isLogin && showForgotPassword ? (
-        <ForgotPasswordButton onClick={onForgotPassword} />
-      ) : undefined
-    }
-    containerClassName="max-w-none"
-  />
-);
+const PasswordCredentialField = (
+  p: CredentialFieldBaseProps & {
+    isLogin: boolean;
+    showForgotPassword?: boolean;
+    onForgotPassword?: () => void;
+  },
+) => {
+  const canForgot = p.isLogin && p.showForgotPassword !== false && Boolean(p.onForgotPassword);
+  return (
+    <LockInput
+      label={p.labels.passwordLabel}
+      type="password"
+      autoComplete={p.isLogin ? "current-password" : "new-password"}
+      required={p.required}
+      disabled={p.disabled}
+      readOnly={p.readOnly}
+      revealable
+      size={p.size}
+      value={p.value}
+      onChange={(event) => p.onChange(event.target.value)}
+      placeholder={p.labels.passwordPlaceholder}
+      prefix={<Lock aria-hidden="true" className="size-4" />}
+      aria-describedby={p.errorId}
+      labelExtra={
+        canForgot && p.onForgotPassword ? (
+          <ForgotPasswordButton
+            label={p.labels.forgotPassword}
+            disabled={p.disabled}
+            onClick={p.onForgotPassword}
+          />
+        ) : undefined
+      }
+      containerClassName="max-w-none"
+    />
+  );
+};
 
 export const CredentialsForm = (p: CredentialsFormProps) => {
   const errorId = useId();
-  const fieldSize = p.compact ? "sm" : "md";
+  const fieldSize: "sm" | "md" = p.compact ? "sm" : "md";
   const hasError = Boolean(p.error);
-  const describedBy = hasError ? errorId : undefined;
+  const shared = {
+    size: fieldSize,
+    errorId: hasError ? errorId : undefined,
+    invalid: hasError,
+    disabled: p.disabled,
+    readOnly: p.readOnly,
+    required: p.required,
+    labels: p.labels,
+  };
 
   return (
-    <form onSubmit={p.onSubmit} className={cn("flex flex-col", p.compact ? "gap-3" : "gap-3.5")}>
+    <form
+      data-slot="auth-block-form"
+      onSubmit={p.onSubmit}
+      className={cn("flex flex-col", p.compact ? "gap-3" : "gap-3.5")}
+    >
       {p.error && <AuthErrorBanner id={errorId} message={p.error} />}
-      <EmailCredentialField
-        size={fieldSize}
-        value={p.email}
-        errorId={describedBy}
-        invalid={hasError}
-        onChange={p.onEmailChange}
-      />
+      <EmailCredentialField {...shared} value={p.email} onChange={p.onEmailChange} />
       <PasswordCredentialField
+        {...shared}
         isLogin={p.isLogin}
-        size={fieldSize}
         value={p.password}
-        errorId={describedBy}
-        invalid={hasError}
         showForgotPassword={p.showForgotPassword}
         onForgotPassword={p.onForgotPassword}
         onChange={p.onPasswordChange}
@@ -148,55 +181,80 @@ export const CredentialsForm = (p: CredentialsFormProps) => {
         variant="primary"
         size={p.compact ? "md" : "lg"}
         loading={p.loading}
+        disabled={p.disabled || p.readOnly}
         className="mt-1.5 w-full rounded-xl"
       >
-        {p.isLogin ? "立即登录" : "创建工作区账号"}
+        {p.isLogin ? p.labels.loginSubmit : p.labels.signupSubmit}
       </Button>
     </form>
   );
 };
 
+interface SsoActionGroupProps {
+  providers?: AuthSsoProvider[];
+  compact: boolean;
+  disabled?: boolean;
+  defaultLabel: string;
+  onSsoClick: (providerId?: string) => void;
+}
+
+const DefaultSsoButton = ({
+  size,
+  disabled,
+  label,
+  onClick,
+}: {
+  size: "md" | "lg";
+  disabled?: boolean;
+  label: string;
+  onClick: () => void;
+}) => (
+  <div data-slot="auth-block-sso">
+    <Button
+      type="button"
+      variant="outline"
+      size={size}
+      disabled={disabled}
+      className="w-full rounded-xl border-border/80 text-sm dark:border-white/10"
+      onClick={onClick}
+    >
+      <KeyRound aria-hidden="true" className="size-4 text-muted-foreground" />
+      <span>{label}</span>
+    </Button>
+  </div>
+);
+
 export const SsoActionGroup = ({
   providers,
   compact,
+  disabled,
+  defaultLabel,
   onSsoClick,
-}: {
-  providers?: AuthSsoProvider[];
-  compact: boolean;
-  onSsoClick?: (providerId?: string) => void;
-}) => {
+}: SsoActionGroupProps) => {
   if (providers && providers.length === 0) return null;
   const size = compact ? "md" : "lg";
   if (!providers) {
     return (
-      <Button
-        type="button"
-        variant="outline"
+      <DefaultSsoButton
         size={size}
-        className="w-full rounded-xl border-border/80 text-sm dark:border-white/10"
-        onClick={() => onSsoClick?.("sso")}
-      >
-        <KeyRound aria-hidden="true" className="size-4 text-muted-foreground" />
-        <span>使用企业单点登录（SSO）</span>
-      </Button>
+        disabled={disabled}
+        label={defaultLabel}
+        onClick={() => onSsoClick("sso")}
+      />
     );
   }
-
+  const cols = providers.length === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2";
   return (
-    <div
-      className={cn(
-        "grid gap-2",
-        providers.length === 2 ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-2",
-      )}
-    >
+    <div data-slot="auth-block-sso" className={cn("grid gap-2", cols)}>
       {providers.map((provider) => (
         <Button
           key={provider.id}
           type="button"
           variant="outline"
           size={size}
+          disabled={disabled}
           className="w-full rounded-xl border-border/80 text-xs dark:border-white/10"
-          onClick={() => onSsoClick?.(provider.id)}
+          onClick={() => onSsoClick(provider.id)}
         >
           {provider.icon}
           <span className="truncate">{provider.label}</span>
@@ -205,64 +263,3 @@ export const SsoActionGroup = ({
     </div>
   );
 };
-
-export const BrandShowcase = ({
-  brandName,
-  tagline,
-  complianceNote,
-  compact,
-}: {
-  brandName: string;
-  tagline?: string;
-  complianceNote?: string;
-  compact: boolean;
-}) => (
-  <div className={authShowcaseVariants({ compact })}>
-    <div>
-      <div className="inline-flex items-center gap-2 rounded-full border border-solid border-border/80 bg-background px-3 py-1 font-mono text-[11px] text-muted-foreground dark:border-white/10 dark:bg-card">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-        <span>{brandName} Design Platform</span>
-      </div>
-      <p className="m-0 mt-5 text-xl leading-snug font-semibold tracking-[-0.025em] text-foreground">
-        统一设计 Token、无障碍组件与团队 Registry
-      </p>
-      <p className="m-0 mt-2.5 text-xs leading-relaxed text-muted-foreground">
-        {tagline ?? "单点登录即刻同步私有组件清单、双主题对比度巡检与多环境发布流水线。"}
-      </p>
-    </div>
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 border-t border-solid border-border/75 pt-5 dark:border-white/10">
-        {AUTH_SHOWCASE_METRICS.map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-solid border-border/70 bg-background/80 p-3 dark:border-white/10 dark:bg-card/70"
-          >
-            <p className="m-0 font-mono text-base font-semibold tracking-tight text-foreground tabular-nums">
-              {item.value}
-            </p>
-            <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{item.label}</p>
-          </div>
-        ))}
-      </div>
-      {complianceNote && (
-        <p className="m-0 font-mono text-[11px] text-muted-foreground">{complianceNote}</p>
-      )}
-    </div>
-  </div>
-);
-
-export const AuthFooter = ({ isLogin, onToggle }: { isLogin: boolean; onToggle: () => void }) => (
-  <CardFooter
-    muted
-    className="justify-center gap-1.5 border-border/80 text-xs text-muted-foreground dark:border-white/10"
-  >
-    <span>{isLogin ? "还没有账号？" : "已有工作区账号？"}</span>
-    <button
-      type="button"
-      onClick={onToggle}
-      className="cursor-pointer rounded-sm border-0 bg-transparent p-0 font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {isLogin ? "注册新账号" : "返回登录"}
-    </button>
-  </CardFooter>
-);

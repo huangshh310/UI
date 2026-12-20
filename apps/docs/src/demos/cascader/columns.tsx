@@ -42,7 +42,7 @@ const REGIONS: CascaderNode[] = [
   },
 ];
 
-export const CascaderColumns = () => {
+const CascaderColumns = () => {
   const [value, setValue] = useState<string | null>(null);
 
   return (
@@ -63,3 +63,5 @@ export const CascaderColumns = () => {
     </div>
   );
 };
+
+export default CascaderColumns;

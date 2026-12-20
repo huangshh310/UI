@@ -3,6 +3,7 @@
   "title": "FanoutGrid",
   "category": "ai",
   "categories": ["ai"],
-  "description": "把一次大任务分发给多个 worker 的实时网格：每个任务是一格，汇总进度、费用与剩余时间，支持筛选、重试与键盘详情。",
-  "dependencies": ["@matt-ui/utils", "lucide-react"]
+  "description": "把一次大任务分发给多个 worker 的实时网格：每个任务是一格，汇总进度、费用与剩余时间，支持数据适配、状态视图、筛选、重试与键盘详情。",
+  "dependencies": ["@matt-ui/utils", "lucide-react"],
+  "kind": "data"
 }

@@ -3,4 +3,6 @@
  */
 import { SodaCan } from "@matt-ui/ui/catalog";
 
-export const SodaCanBasic = () => <SodaCan fit />;
+const SodaCanBasic = () => <SodaCan fit />;
+
+export default SodaCanBasic;

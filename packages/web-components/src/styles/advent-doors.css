@@ -1,0 +1,160 @@
+/*
+ * matt-advent-doors 的 SSR 视觉契约，与 canonical React AdventDoors 对应：
+ * 卡片表面、四列门格、门面语义色与前景色成对、开门转动与上锁抖动；动效遵循减少动态效果偏好。
+ */
+@layer matt-ui.components {
+  matt-advent-doors {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(var(--matt-advent-columns), minmax(0, 1fr));
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 22rem;
+    padding: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-3xl);
+    background: var(--ui-card);
+    color: var(--ui-card-foreground);
+    box-shadow: var(--ui-shadow-sm);
+    font-family: inherit;
+    perspective: 700px;
+    --matt-advent-columns: 4;
+  }
+
+  matt-advent-doors[columns="3"] {
+    --matt-advent-columns: 3;
+  }
+
+  matt-advent-doors[columns="6"] {
+    --matt-advent-columns: 6;
+  }
+
+  matt-advent-doors[size="sm"] {
+    max-width: 18rem;
+    padding: 0.75rem;
+    gap: 0.375rem;
+  }
+
+  matt-advent-doors[size="lg"] {
+    max-width: 28rem;
+    padding: 1.25rem;
+  }
+
+  matt-advent-doors > [data-part="header"] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+
+  matt-advent-doors > [data-part="header"] > :last-child {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--ui-muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  matt-advent-doors > [data-part="header"],
+  matt-advent-doors > [data-part="message"] {
+    grid-column: 1 / -1;
+  }
+
+  matt-advent-door {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    aspect-ratio: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    border-radius: var(--ui-radius-xl);
+    background: var(--ui-muted);
+    color: var(--ui-foreground);
+    text-align: center;
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1.2;
+    box-shadow: inset 0 3px 8px color-mix(in srgb, var(--ui-foreground) 18%, transparent);
+  }
+
+  matt-advent-door > [data-part="content"] svg {
+    display: block;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0 auto 0.125rem;
+  }
+
+  matt-advent-door > [data-part="door"] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ui-radius-xl);
+    background: var(--matt-advent-door-bg, var(--ui-trail));
+    color: var(--matt-advent-door-fg, var(--ui-trail-foreground));
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 900;
+    cursor: pointer;
+    transform-origin: left center;
+    backface-visibility: hidden;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-card) 25%, transparent);
+    transition: transform var(--ui-duration-slow) var(--ui-ease-out);
+  }
+
+  matt-advent-door[data-state="open"] > [data-part="door"] {
+    transform: rotateY(-112deg);
+  }
+
+  matt-advent-door[data-state="locked"] > [data-part="door"] {
+    cursor: not-allowed;
+  }
+
+  matt-advent-door > [data-part="door"]:focus-visible {
+    outline: 2px solid var(--ui-ring);
+    outline-offset: 2px;
+  }
+
+  matt-advent-doors > [data-part="message"] {
+    display: flex;
+    min-height: 1.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--ui-radius-full);
+    background: var(--ui-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity var(--ui-duration-normal) var(--ui-ease-standard);
+  }
+
+  matt-advent-doors > [data-part="message"][data-visible="true"] {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    matt-advent-door[data-shake] > [data-part="door"] {
+      animation: matt-advent-shake var(--ui-duration-slow) var(--ui-ease-in-out);
+    }
+  }
+
+  @keyframes matt-advent-shake {
+    20%,
+    60% {
+      transform: rotate(-4deg);
+    }
+    40%,
+    80% {
+      transform: rotate(4deg);
+    }
+  }
+}

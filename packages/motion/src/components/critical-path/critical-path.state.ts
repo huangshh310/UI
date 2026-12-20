@@ -4,12 +4,22 @@ import {
   navigate,
   resultFor,
   schedule,
+  toAdjustments,
   type Adjustments,
   type ScheduledSpan,
   type Run,
   type Timeline,
 } from "./critical-path.model.js";
-import type { CriticalPathProps } from "./critical-path.types.js";
+import type { CriticalPathBaseProps, CriticalPathLabels } from "./critical-path.types.js";
+
+/** 排程状态的外部输入：受控/非受控调整、回调与文案 */
+export interface ScheduleOptions extends Pick<
+  CriticalPathBaseProps,
+  "edits" | "defaultEdits" | "onEditsChange"
+> {
+  format: (ms: number) => string;
+  labels: CriticalPathLabels;
+}
 import { rowHeight } from "./critical-path.variants.js";
 
 interface Gesture {
@@ -68,12 +78,14 @@ export interface TimelineState {
     | "onLostPointerCapture"
   >;
 }
-function useSchedule(
-  run: Run,
-  format: (ms: number) => string,
-  onChange: CriticalPathProps["onChange"],
-) {
-  const [edits, setEdits] = useState(initialEdits);
+function useSchedule(run: Run, options: ScheduleOptions) {
+  const { format, labels, onEditsChange } = options;
+  const [inner, setInner] = useState(() => toAdjustments(run, options.defaultEdits));
+  const controlled = useMemo(
+    () => (options.edits ? toAdjustments(run, options.edits) : undefined),
+    [run, options.edits],
+  );
+  const edits = controlled ?? inner;
   const [preview, setPreview] = useState<Adjustments>();
   const [announcement, announce] = useState("");
   const current = preview ?? edits;
@@ -82,11 +94,14 @@ function useSchedule(
 
   function commit(next: Adjustments) {
     const landed = next === current ? timeline : schedule(run, next);
-    setEdits(next);
+    if (!controlled) setInner(next);
     announce(
-      `${difference(landed.end - run.baseEnd, format)}. Critical path: ${landed.critical.map((i) => i.span.name).join(", ")}.`,
+      labels.announce(
+        difference(landed.end - run.baseEnd, format, labels),
+        landed.critical.map((i) => i.span.name),
+      ),
     );
-    onChange?.(resultFor(run, landed));
+    onEditsChange?.(resultFor(run, landed));
   }
   function adjust(item: ScheduledSpan, duration: number, row: number) {
     const next = new Map(edits);
@@ -109,10 +124,9 @@ function useSchedule(
 export function useCriticalTimeline(
   run: Run,
   step: number,
-  format: (ms: number) => string,
-  onChange: CriticalPathProps["onChange"],
+  options: ScheduleOptions,
 ): TimelineState {
-  const scheduleState = useSchedule(run, format, onChange);
+  const scheduleState = useSchedule(run, options);
   const { timeline, commit } = scheduleState;
   const [open, setOpen] = useState<string>();
   const [focused, setFocused] = useState<string>();

@@ -3,5 +3,6 @@
   "title": "Rate Limit Planner",
   "description": "AI Agent API 限流排期面板：将全天 Token/min 负载建模为 S 型爬坡与半衰期衰减曲线，斜线红色标识超限区间，支持逐行拖拽与键盘微调任务时间、参数弹层编辑以及一键错峰排期与冲突自动移位建议。",
   "categories": ["ai"],
-  "registryDependencies": ["utils"]
+  "kind": "data",
+  "registryDependencies": ["utils", "data-state"]
 }

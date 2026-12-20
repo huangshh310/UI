@@ -11,15 +11,6 @@ export const DAY_MINUTES = 1440;
 export const SAMPLE_STEP = 5;
 export const SAMPLE_COUNT = DAY_MINUTES / SAMPLE_STEP + 1;
 
-export const METRIC_META: Record<
-  RateLimitMetric,
-  { label: string; unit: string; shortUnit: string }
-> = {
-  tpm: { label: "TPM", unit: "tokens/min", shortUnit: "/ min" },
-  rpm: { label: "RPM", unit: "req/min", shortUnit: "rpm" },
-  concurrency: { label: "并发", unit: "路并发", shortUnit: "并发" },
-};
-
 export interface RelativeSpan {
   startRel: number;
   endRel: number;
@@ -152,6 +143,17 @@ export function resolveRunStartBounds(
   const lo = Math.max(minRel, wStart);
   const hi = Math.max(lo, Math.min(maxRel, wEnd));
   return { min: lo, max: hi, hasWindow: true };
+}
+
+const RUN_PALETTE = ["#0190fe", "#a651f0", "#13b3a0", "#ee3e9e", "#f28a2e", "#5fc88a"];
+
+export function resolveRunColor(
+  run: PlannedRun,
+  index: number,
+  palette?: readonly string[],
+): string {
+  const colors = palette && palette.length > 0 ? palette : RUN_PALETTE;
+  return run.color ?? colors[index % colors.length] ?? "#0190fe";
 }
 
 export function filterRunsByPool(

@@ -3,4 +3,6 @@
  */
 import { CorrelationMatrix } from "@matt-ui/ui/catalog";
 
-export const CorrelationMatrixBasic = () => <CorrelationMatrix fit />;
+const CorrelationMatrixBasic = () => <CorrelationMatrix fit />;
+
+export default CorrelationMatrixBasic;

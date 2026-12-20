@@ -4,9 +4,18 @@
  * Carousel：触感画廊轮播容器，支持水平/垂直方向、手势滚动吸附、循环播放、自动轮播与方向键导航。
  */
 import { cn } from "@matt-ui/utils";
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { CarouselContext } from "./carousel-parts.js";
 import type { CarouselOrientation, CarouselProps } from "./carousel.types.js";
+import { DEFAULT_CAROUSEL_LABELS } from "./carousel.variants.js";
 
 const useAutoplay = (
   interval: number | undefined,
@@ -62,7 +71,8 @@ const useCarouselState = (props: CarouselProps) => {
 
   const rawIndex = props.index !== undefined ? props.index : innerIndex;
   const currentIndex = count > 0 ? Math.max(0, Math.min(rawIndex, count - 1)) : 0;
-  const { index, onIndexChange } = props;
+  const { index, onIndexChange, labels: labelsProp } = props;
+  const labels = useMemo(() => ({ ...DEFAULT_CAROUSEL_LABELS, ...labelsProp }), [labelsProp]);
 
   const goTo = useCallback(
     (nextIndex: number) => {
@@ -85,6 +95,7 @@ const useCarouselState = (props: CarouselProps) => {
     currentIndex,
     count,
     loop,
+    labels,
     canPrev: loop ? count > 1 : currentIndex > 0,
     canNext: loop ? count > 1 : currentIndex < count - 1,
     trackRef,
@@ -97,6 +108,13 @@ const useCarouselState = (props: CarouselProps) => {
   return { contextValue, setPaused };
 };
 
+const resolveRegionLabel = (
+  props: CarouselProps,
+  defaultLabel: string,
+  landmarkId: string,
+): string =>
+  props["aria-label"] ?? (props.labels?.region ? defaultLabel : `${defaultLabel} ${landmarkId}`);
+
 export const Carousel = (allProps: CarouselProps) => {
   const {
     orientation = "horizontal",
@@ -105,13 +123,16 @@ export const Carousel = (allProps: CarouselProps) => {
     onIndexChange: _c,
     loop: _l,
     autoplayInterval: _a,
+    labels: _labels,
+    "aria-label": _ariaLabel,
     className,
     children,
     onKeyDown,
     ...props
   } = allProps;
-  const autoLabel = useId();
+  const landmarkId = useId();
   const { contextValue, setPaused } = useCarouselState(allProps);
+  const regionLabel = resolveRegionLabel(allProps, contextValue.labels.region, landmarkId);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(event);
@@ -131,7 +152,7 @@ export const Carousel = (allProps: CarouselProps) => {
         data-slot="carousel"
         data-orientation={orientation}
         aria-roledescription="carousel"
-        aria-label={props["aria-label"] ?? `画廊轮播 ${autoLabel}`}
+        aria-label={regionLabel}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         onKeyDown={handleKeyDown}

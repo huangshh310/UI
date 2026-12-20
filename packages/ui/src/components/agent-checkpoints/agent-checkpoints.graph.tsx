@@ -27,6 +27,7 @@ export const CheckpointGraph = ({ history }: { history: CheckpointHistory }) => 
   const spacing = (width - 30) / Math.max(1, attempts - 1);
   return (
     <svg
+      data-slot="checkpoints-graph"
       aria-hidden="true"
       width={width}
       height={height}

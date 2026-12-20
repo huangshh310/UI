@@ -128,8 +128,14 @@ describe("updateTypingGuard 状态机", () => {
 });
 
 /** 挂接了 useTypingGuard 的输入框与状态读出 */
-const Harness = ({ requestIds }: { requestIds: string[] }) => {
-  const guard = useTypingGuard({ requestIds });
+const Harness = ({
+  requestIds,
+  onHeldChange,
+}: {
+  requestIds: string[];
+  onHeldChange?: (heldIds: string[]) => void;
+}) => {
+  const guard = useTypingGuard({ requestIds, onHeldChange });
   return (
     <div>
       <input data-testid="composer" aria-label="输入框" {...guard.bind} />
@@ -215,6 +221,18 @@ describe("useTypingGuard", () => {
     act(() => vi.advanceTimersByTime(IDLE_MS + 100));
     expect(screen.getByTestId("typing-active").textContent).toBe("false");
   });
+
+  it("扣留集合变化时通过 onHeldChange 回调最新列表", () => {
+    const onHeldChange = vi.fn<(ids: string[]) => void>();
+    const { rerender } = render(<Harness requestIds={[]} onHeldChange={onHeldChange} />);
+    focusAndType();
+
+    rerender(<Harness requestIds={["req-1"]} onHeldChange={onHeldChange} />);
+    expect(onHeldChange).toHaveBeenLastCalledWith(["req-1"]);
+
+    act(() => vi.advanceTimersByTime(IDLE_MS + 100));
+    expect(onHeldChange).toHaveBeenLastCalledWith([]);
+  });
 });
 
 describe("TypingGuardOutlet", () => {
@@ -245,5 +263,27 @@ describe("TypingGuardOutlet", () => {
       </TypingGuardOutlet>,
     );
     expect(screen.getByTestId("typing-guard-hint").textContent).toBe("有 2 条待处理");
+  });
+
+  it("支持通过 labels.heldHint 覆盖文案，并透传 className / style 与原生属性", () => {
+    render(
+      <TypingGuardOutlet
+        heldIds={["req-1", "req-2", "req-3"]}
+        labels={{ heldHint: (count) => `已暂存 ${count} 条审批` }}
+        className="custom-outlet"
+        style={{ paddingInline: "8px" }}
+        aria-live="polite"
+      >
+        <div>审批面板</div>
+      </TypingGuardOutlet>,
+    );
+    const hint = screen.getByTestId("typing-guard-hint");
+    expect(hint.textContent).toBe("已暂存 3 条审批");
+    expect(hint.getAttribute("data-held-count")).toBe("3");
+    expect(hint.getAttribute("aria-live")).toBe("polite");
+    expect(hint.className).toContain("custom-outlet");
+    expect(hint.style.paddingInline).toBe("8px");
+    expect(hint.hasAttribute("labels")).toBe(false);
+    expect(hint.hasAttribute("heldIds")).toBe(false);
   });
 });

@@ -3,4 +3,6 @@
  */
 import { NewsletterSubscribe } from "@matt-ui/ui/catalog";
 
-export const NewsletterSubscribeBasic = () => <NewsletterSubscribe fit />;
+const NewsletterSubscribeBasic = () => <NewsletterSubscribe fit />;
+
+export default NewsletterSubscribeBasic;

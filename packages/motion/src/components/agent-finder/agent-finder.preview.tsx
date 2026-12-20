@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FinderIcon, FolderProgress } from "./agent-finder.art.js";
+import { useFinderText } from "./agent-finder.context.js";
 import { finderFileType, finderStatus, finderSummary, finderTotals } from "./agent-finder.model.js";
 import type { FinderAgent, FinderFile } from "./agent-finder.types.js";
 
@@ -27,10 +28,11 @@ function PreviewStatus({
 }
 
 function ToolResult({ file }: { file: FinderFile }) {
+  const { labels } = useFinderText();
   return file.failed ? (
-    <PreviewStatus status="failed">失败</PreviewStatus>
+    <PreviewStatus status="failed">{labels.failed}</PreviewStatus>
   ) : (
-    <PreviewStatus status="done">成功</PreviewStatus>
+    <PreviewStatus status="done">{labels.succeeded}</PreviewStatus>
   );
 }
 
@@ -60,53 +62,55 @@ function PreviewRow({ label, children }: { label: string; children: ReactNode })
 }
 
 function AgentDetails({ agent }: { agent: FinderAgent }) {
+  const { labels, format } = useFinderText();
   const { failed } = finderTotals([agent]);
   return (
     <>
-      <PreviewRow label="状态">
-        <PreviewStatus status={agent.status ?? "idle"}>{finderStatus(agent)}</PreviewStatus>
+      <PreviewRow label={labels.statusField}>
+        <PreviewStatus status={agent.status ?? "idle"}>{finderStatus(agent, labels)}</PreviewStatus>
       </PreviewRow>
       {agent.model && (
-        <PreviewRow label="模型">
+        <PreviewRow label={labels.model}>
           <PreviewValue logo={agent.logo}>{agent.model}</PreviewValue>
         </PreviewRow>
       )}
       {failed > 0 && (
-        <PreviewRow label="失败调用">
+        <PreviewRow label={labels.failedCalls}>
           <PreviewStatus status="failed">{failed}</PreviewStatus>
         </PreviewRow>
       )}
       {agent.tokens != null && (
-        <PreviewRow label="词元数">{agent.tokens.toLocaleString("zh-CN")}</PreviewRow>
+        <PreviewRow label={labels.tokens}>{format(agent.tokens, "tokens")}</PreviewRow>
       )}
       {agent.cost != null && (
-        <PreviewRow label="费用">
-          ${agent.cost.toFixed(agent.cost > 0 && agent.cost < 1 ? 3 : 2)}
-        </PreviewRow>
+        <PreviewRow label={labels.cost}>{format(agent.cost, "cost")}</PreviewRow>
       )}
-      {agent.updated && <PreviewRow label="最近活动">{agent.updated}</PreviewRow>}
+      {agent.updated && <PreviewRow label={labels.updated}>{agent.updated}</PreviewRow>}
     </>
   );
 }
 
-const scrollablePreview = { tabIndex: 0, role: "region" } as const;
-const FileMetadata = ({ file, agent }: { file: FinderFile; agent: FinderAgent }) => (
-  <>
-    {file.tool && (
-      <PreviewRow label="工具">
-        <PreviewValue logo={file.logo}>{file.tool}</PreviewValue>
+const scrollablePreview = { tabIndex: 0, role: "group" } as const;
+const FileMetadata = ({ file, agent }: { file: FinderFile; agent: FinderAgent }) => {
+  const { labels } = useFinderText();
+  return (
+    <>
+      {file.tool && (
+        <PreviewRow label={labels.tool}>
+          <PreviewValue logo={file.logo}>{file.tool}</PreviewValue>
+        </PreviewRow>
+      )}
+      <PreviewRow label={labels.result}>
+        <ToolResult file={file} />
       </PreviewRow>
-    )}
-    <PreviewRow label="结果">
-      <ToolResult file={file} />
-    </PreviewRow>
-    {file.duration && <PreviewRow label="耗时">{file.duration}</PreviewRow>}
-    <PreviewRow label="调用方">
-      <PreviewValue logo={<FinderIcon agent={agent} size={14} />}>{agent.name}</PreviewValue>
-    </PreviewRow>
-    {file.updated && <PreviewRow label="调用时间">{file.updated}</PreviewRow>}
-  </>
-);
+      {file.duration && <PreviewRow label={labels.duration}>{file.duration}</PreviewRow>}
+      <PreviewRow label={labels.caller}>
+        <PreviewValue logo={<FinderIcon agent={agent} size={14} />}>{agent.name}</PreviewValue>
+      </PreviewRow>
+      {file.updated && <PreviewRow label={labels.calledAt}>{file.updated}</PreviewRow>}
+    </>
+  );
+};
 const PreviewProgress = ({ agent }: { agent: FinderAgent | undefined }) => (
   <div className="flex h-4 items-center">
     {agent?.status === "running" && <FolderProgress value={agent.progress} preview />}
@@ -120,15 +124,14 @@ export function FinderPreview({
   agent: FinderAgent;
   file?: FinderFile | undefined;
 }) {
-  const id = useId();
+  const { labels } = useFinderText();
   const name = file?.name ?? agent.name;
   const description = file ? file.detail : agent.task;
   return (
     <div
       key={JSON.stringify([agent.id, file?.id])}
       {...scrollablePreview}
-      aria-label={`${name}的详细信息 ${id}`}
-
+      aria-label={labels.details(name)}
       className="box-border min-h-0 max-h-[362px] w-full min-w-0 overflow-y-auto overscroll-contain px-4 pt-7 pb-4 text-xs leading-[18px] wrap-anywhere whitespace-normal text-foreground select-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex flex-col items-center text-center">
@@ -137,8 +140,8 @@ export function FinderPreview({
         <p className="m-0 text-sm leading-5 font-semibold">{name}</p>
         <p className="m-0 mt-0.5 leading-4 text-muted-foreground">
           {file
-            ? [finderFileType(file), file.size].filter(Boolean).join(" · ")
-            : `智能体 · ${finderSummary(agent)}`}
+            ? [finderFileType(file, labels), file.size].filter(Boolean).join(" · ")
+            : labels.agentKind(finderSummary(agent, labels))}
         </p>
         {description && (
           <p className="m-0 mt-2 leading-4 whitespace-pre-wrap text-muted-foreground">
@@ -147,7 +150,7 @@ export function FinderPreview({
         )}
       </div>
       <p className="m-0 mt-4 border-0 border-b border-solid border-border pb-1 text-left font-semibold">
-        {file ? "工具调用" : "信息"}
+        {file ? labels.toolCalls : labels.info}
       </p>
       <dl className="m-0 pt-0.5 text-left">
         {file ? <FileMetadata file={file} agent={agent} /> : <AgentDetails agent={agent} />}
@@ -157,20 +160,22 @@ export function FinderPreview({
 }
 
 export function FileQuickLook({ file }: { file: FinderFile }) {
+  const { labels } = useFinderText();
   return (
     <div className="flex max-h-[min(362px,60dvh)] min-h-0 min-w-0 flex-col text-left text-xs leading-[18px] wrap-anywhere whitespace-normal text-foreground select-text">
       <div
         {...scrollablePreview}
-        aria-label="请求与响应"
-
+        aria-label={labels.requestAndResponse}
         className="min-h-0 overflow-y-auto overscroll-contain p-3.5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {file.detail && file.response == null && <p className="m-0 mb-3.5">{file.detail}</p>}
-        <p className="m-0 mb-1 text-muted-foreground">请求</p>
+        <p className="m-0 mb-1 text-muted-foreground">{labels.request}</p>
         <pre className="m-0 rounded-md bg-muted px-3 py-2.5 font-mono whitespace-pre-wrap">
-          {file.request || "未记录请求"}
+          {file.request || labels.noRequest}
         </pre>
-        <p className="m-0 mt-3.5 mb-1 text-muted-foreground">{file.failed ? "错误响应" : "响应"}</p>
+        <p className="m-0 mt-3.5 mb-1 text-muted-foreground">
+          {file.failed ? labels.errorResponse : labels.response}
+        </p>
         <pre
           className={
             file.failed
@@ -178,7 +183,7 @@ export function FileQuickLook({ file }: { file: FinderFile }) {
               : "m-0 rounded-md bg-muted px-3 py-2.5 font-mono whitespace-pre-wrap"
           }
         >
-          {file.response || "未记录响应"}
+          {file.response || labels.noResponse}
         </pre>
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-0 border-t border-solid border-border px-3.5 py-2">

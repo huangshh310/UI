@@ -1,8 +1,6 @@
 /**
  * DitherLoader 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import DitherLoaderBasicDemo from "@/demos/dither-loader/basic";
-import DitherLoaderTasksDemo from "@/demos/dither-loader/tasks";
 import type { ComponentDoc } from "./registry.types";
 
 export const DITHER_LOADER_DOC: ComponentDoc = {
@@ -12,11 +10,10 @@ export const DITHER_LOADER_DOC: ComponentDoc = {
     "Bayer 4×4 有序抖动的像素 spinner：头部实心、尾部碎裂消散成棋盘像素屑，16 帧构建期预渲染 + CSS steps() 硬切步进零 JS 定时器，role=status 加载语义，reduced-motion 降级为首帧定格呼吸明暗。",
   category: "ai",
   registryName: "dither-loader",
-  dependencies: ["clsx", "tailwind-merge"],
   usage: `import { DitherLoader } from "@/components/ui/dither-loader";
 
 export function Demo() {
-  return <DitherLoader size={20} tone="signal" label="正在生成" />;
+  return <DitherLoader size={20} tone="signal" aria-label="正在生成" />;
 }`,
   createdAt: "2026-12-12",
   specimens: [
@@ -26,15 +23,13 @@ export function Demo() {
       description:
         "三档色调（muted/foreground/signal）与四档尺寸并排：Bayer 抖动的碎裂尾部在不同密度下都保持可读。",
       file: "dither-loader/basic.tsx",
-      Demo: DitherLoaderBasicDemo,
     },
     {
       slug: "dither-loader-tasks",
       name: "任务队列实战",
       description:
-        "模拟任务队列：进行中的任务行内嵌 spinner 并以 label 暴露任务名，完成后换成对勾，演示 role=status 语义如何嵌入真实加载流。",
+        "模拟任务队列：进行中的任务行内嵌 spinner 并以 aria-label 暴露任务名，完成后换成对勾，演示 role=status 语义如何嵌入真实加载流。",
       file: "dither-loader/tasks.tsx",
-      Demo: DitherLoaderTasksDemo,
     },
   ],
   api: [
@@ -51,10 +46,22 @@ export function Demo() {
       description: "着色语义：弱化辅助色、正文色或信号色，全部走 --ui-* Token，深浅主题自动适配。",
     },
     {
-      name: "label",
+      name: "labels",
+      type: "Partial<DitherLoaderLabels>",
+      defaultValue: '{ loading: "加载中" }',
+      description: "覆盖默认文案（默认可访问名称），用于整体本地化。",
+    },
+    {
+      name: "aria-label",
       type: "string",
-      defaultValue: '"加载中"',
-      description: "覆盖可访问名称；嵌入任务行时建议传入具体任务名（如「编译类型中」）。",
+      defaultValue: "labels.loading",
+      description: "单个实例的可访问名称；嵌入任务行时建议传入具体任务名（如「编译类型中」）。",
+    },
+    {
+      name: "className",
+      type: "string",
+      defaultValue: "—",
+      description: "追加到 svg 根节点的类名；其余原生 svg 属性同样透传。",
     },
   ],
   accessibility: [

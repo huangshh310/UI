@@ -3,4 +3,6 @@
  */
 import { ResponsiveSiteHeader } from "@matt-ui/ui/catalog";
 
-export const ResponsiveSiteHeaderBasic = () => <ResponsiveSiteHeader fit />;
+const ResponsiveSiteHeaderBasic = () => <ResponsiveSiteHeader fit />;
+
+export default ResponsiveSiteHeaderBasic;

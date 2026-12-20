@@ -2,27 +2,21 @@
 
 import { ThinkingLoader } from "@matt-ui/motion";
 import { useEffect, useState } from "react";
+import { ANSWER_PHASES } from "./data";
 
-const PHASES = [
-  "正在拆解查询意图…",
-  "正在检索知识库片段…",
-  "正在校验引用一致性…",
-  "正在整理结构化回答…",
-] as const;
-
-export function ThinkingLoaderBasic() {
+export default function ThinkingLoaderBasic() {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setPhaseIdx((prev) => {
-        if (prev >= PHASES.length) {
+        if (prev >= ANSWER_PHASES.length) {
           setDone(false);
           return 0;
         }
         const next = prev + 1;
-        if (next === PHASES.length) setDone(true);
+        if (next === ANSWER_PHASES.length) setDone(true);
         return next;
       });
     }, 1700);
@@ -37,9 +31,9 @@ export function ThinkingLoaderBasic() {
       <div className="flex items-center">
         <ThinkingLoader
           done={done}
-          doneLabel="已思考 6 秒"
-          phase={Math.min(phaseIdx, PHASES.length - 1)}
-          phases={PHASES}
+          elapsedSeconds={6}
+          phase={Math.min(phaseIdx, ANSWER_PHASES.length - 1)}
+          phases={ANSWER_PHASES}
           variant="pill"
         />
       </div>

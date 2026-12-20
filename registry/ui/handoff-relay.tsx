@@ -1,6 +1,15 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { ArrowRight, Pause, Play, RotateCcw, X } from "lucide-react";
@@ -179,28 +188,68 @@ export interface RelayEvent {
   cost?: number;
 }
 
-export interface HandoffRelayProps extends Omit<ComponentProps<"section">, "title"> {
+/** 组件数据模型：由使用者提供，或经 adapter 从自有接口数据转换 */
+export interface HandoffRelayData {
   agents: readonly RelayAgent[];
   events: readonly RelayEvent[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface HandoffRelayLabels extends DataStateLabels {
+  title: string;
+  railLabel: string;
+  logLabel: string;
+  status: Record<RelayAgentStatus, string>;
+  endStatus: Record<RelayEndStatus, string>;
+  agentOrder: (index: number, total: number) => string;
+  closeCard: string;
+  from: string;
+  to: string;
+  handoffToSr: string;
+  heldDuration: string;
+  stepCount: string;
+  cost: string;
+  jumpTo: (time: string) => string;
+  summary: (duration: string, handoffCount: number) => string;
+  pausedAt: (time: string) => string;
+  replay: string;
+  restart: string;
+  pause: string;
+  resume: string;
+  announceHandoff: (agentId: string) => string;
+  announceFinish: (status?: RelayEndStatus) => string;
+}
+
+export interface HandoffRelayBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
   title?: ReactNode;
   task?: string;
   surface?: RelaySurface;
   /** 外部受控时钟（毫秒）；传入后由外部驱动并隐藏内置回放按钮 */
   time?: number;
-  /** 初始播放时刻（毫秒，非受控模式生效），默认 0 */
-  initialTime?: number;
+  /** 非受控模式的初始播放时刻（毫秒），默认 0 */
+  defaultTime?: number;
+  /** 时钟因跳转或重播发生变化时触发 */
+  onTimeChange?: (ms: number) => void;
   /** 非受控模式下是否自动播放，默认 true */
   autoPlay?: boolean;
   /** 播放倍率，默认 1 */
   speed?: number;
   /** 费用格式化函数，默认以美元格式展示 */
   formatCost?: (amount: number) => string;
+  /** 时长格式化函数（入参为毫秒），默认以秒展示 */
+  formatDuration?: (ms: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<HandoffRelayLabels>;
   /** 发生智能体交接时触发 */
   onHandoff?: (fromAgentId: string, toAgentId: string) => void;
   /** 抵达最终事件时触发 */
   onFinish?: (status?: RelayEndStatus) => void;
 }
-function RelayCardTopBar({ snap }: { snap: RelayAgentSnapshot }) {
+
+export type HandoffRelayProps<TSource = HandoffRelayData> = HandoffRelayBaseProps &
+  DataSourceProps<HandoffRelayData, TSource>;
+function RelayCardTopBar({ snap, view }: { snap: RelayAgentSnapshot; view: RelayView }) {
   const badge = relayStatusBadge[snap.status];
   return (
     <div className="flex items-center justify-between gap-2">
@@ -211,14 +260,14 @@ function RelayCardTopBar({ snap }: { snap: RelayAgentSnapshot }) {
             badge.cls,
           )}
         >
-          {badge.label}
+          {view.labels.status[snap.status]}
         </span>
         <span className="text-[11.5px] text-muted-foreground tabular-nums">
-          智能体 {snap.index + 1} / {snap.total}
+          {view.labels.agentOrder(snap.index + 1, snap.total)}
         </span>
       </div>
       <BasePopover.Close
-        aria-label="关闭智能体详情"
+        aria-label={view.labels.closeCard}
         className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X aria-hidden="true" className="size-3.5" />
@@ -261,20 +310,20 @@ function RelayCardIdentity({ snap }: { snap: RelayAgentSnapshot }) {
   );
 }
 
-function RelayCardHandoffs({ snap }: { snap: RelayAgentSnapshot }) {
+function RelayCardHandoffs({ snap, view }: { snap: RelayAgentSnapshot; view: RelayView }) {
   if (!snap.handoffIn && !snap.handoffOut) return null;
   return (
     <div className="flex flex-col gap-1 border-t border-border/80 pt-2 text-[12px] leading-4.5">
       {snap.handoffIn && (
         <div className="flex min-w-0 items-baseline gap-1.5">
-          <span className="w-9 shrink-0 text-muted-foreground">来自</span>
+          <span className="w-9 shrink-0 text-muted-foreground">{view.labels.from}</span>
           <span className="shrink-0 font-medium text-foreground">{snap.handoffIn.peerName}</span>
           <span className="truncate text-muted-foreground">{snap.handoffIn.text}</span>
         </div>
       )}
       {snap.handoffOut && (
         <div className="flex min-w-0 items-baseline gap-1.5">
-          <span className="w-9 shrink-0 text-muted-foreground">移交</span>
+          <span className="w-9 shrink-0 text-muted-foreground">{view.labels.to}</span>
           <span className="shrink-0 font-medium text-foreground">{snap.handoffOut.peerName}</span>
           <span className="truncate text-muted-foreground">{snap.handoffOut.text}</span>
         </div>
@@ -283,32 +332,26 @@ function RelayCardHandoffs({ snap }: { snap: RelayAgentSnapshot }) {
   );
 }
 
-function RelayCardMetrics({
-  snap,
-  formatCost,
-}: {
-  snap: RelayAgentSnapshot;
-  formatCost: (amount: number) => string;
-}) {
+function RelayCardMetrics({ snap, view }: { snap: RelayAgentSnapshot; view: RelayView }) {
   const waiting = snap.status === "waiting";
   return (
     <div className="grid grid-cols-3 gap-2 border-t border-border/80 pt-2.5 tabular-nums">
       <div className="flex flex-col">
-        <span className="text-[11px] text-muted-foreground">持有耗时</span>
+        <span className="text-[11px] text-muted-foreground">{view.labels.heldDuration}</span>
         <span className="text-[12.5px] font-semibold text-foreground">
-          {waiting || snap.heldMs === null ? "–" : formatRelaySeconds(snap.heldMs)}
+          {waiting || snap.heldMs === null ? "–" : view.formatDuration(snap.heldMs)}
         </span>
       </div>
       <div className="flex flex-col">
-        <span className="text-[11px] text-muted-foreground">执行步数</span>
+        <span className="text-[11px] text-muted-foreground">{view.labels.stepCount}</span>
         <span className="text-[12.5px] font-semibold text-foreground">
           {waiting ? "–" : snap.stepCount}
         </span>
       </div>
       <div className="flex flex-col">
-        <span className="text-[11px] text-muted-foreground">分摊费用</span>
+        <span className="text-[11px] text-muted-foreground">{view.labels.cost}</span>
         <span className="text-[12.5px] font-semibold text-foreground">
-          {waiting ? "–" : formatCost(snap.cost)}
+          {waiting ? "–" : view.formatCost(snap.cost)}
         </span>
       </div>
     </div>
@@ -318,12 +361,12 @@ function RelayCardMetrics({
 function RelayAgentCardPopup({
   snap,
   controlled,
-  formatCost,
+  view,
   onJump,
 }: {
   snap: RelayAgentSnapshot;
   controlled: boolean;
-  formatCost: (amount: number) => string;
+  view: RelayView;
   onJump: (ms: number) => void;
 }) {
   return (
@@ -338,17 +381,17 @@ function RelayAgentCardPopup({
           data-slot="relay-agent-card"
           className="box-border flex w-[276px] max-w-[calc(100vw-24px)] flex-col gap-2.5 rounded-2xl bg-popover p-3.5 font-sans text-[13px] leading-5 text-popover-foreground shadow-lg ring-1 ring-border outline-none [&_*]:box-border"
         >
-          <RelayCardTopBar snap={snap} />
+          <RelayCardTopBar snap={snap} view={view} />
           <RelayCardIdentity snap={snap} />
-          <RelayCardHandoffs snap={snap} />
-          <RelayCardMetrics snap={snap} formatCost={formatCost} />
+          <RelayCardHandoffs snap={snap} view={view} />
+          <RelayCardMetrics snap={snap} view={view} />
           {!controlled && (
             <BasePopover.Close
               onClick={() => onJump(snap.jumpToMs)}
               className="m-0 inline-flex h-8 w-full cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
             >
               <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
-              <span>跳转至 {formatRelaySeconds(snap.jumpToMs)}</span>
+              <span>{view.labels.jumpTo(view.formatDuration(snap.jumpToMs))}</span>
             </BasePopover.Close>
           )}
         </BasePopover.Popup>
@@ -360,17 +403,19 @@ function RelayHeader({
   headingId,
   title,
   task,
+  showMetrics,
   currentTime,
   totalCost,
-  formatCost,
+  view,
   surface,
 }: {
   headingId: string;
   title: ReactNode;
   task?: string;
+  showMetrics: boolean;
   currentTime: number;
   totalCost: number;
-  formatCost: (amount: number) => string;
+  view: RelayView;
   surface: RelaySurface;
 }) {
   return (
@@ -390,10 +435,12 @@ function RelayHeader({
         </h2>
         {task && <p className="m-0 truncate text-[12px] leading-4 text-muted-foreground">{task}</p>}
       </div>
-      <div className="flex shrink-0 items-baseline gap-2 pt-0.5 text-[12px] leading-4 text-muted-foreground tabular-nums">
-        <span className="font-medium text-foreground">{formatRelaySeconds(currentTime)}</span>
-        <span>{formatCost(totalCost)}</span>
-      </div>
+      {showMetrics && (
+        <div className="flex shrink-0 items-baseline gap-2 pt-0.5 text-[12px] leading-4 text-muted-foreground tabular-nums">
+          <span className="font-medium text-foreground">{view.formatDuration(currentTime)}</span>
+          <span>{view.formatCost(totalCost)}</span>
+        </div>
+      )}
     </header>
   );
 }
@@ -418,9 +465,18 @@ function RelayActiveFooterText({ snapshot }: { snapshot: RelaySnapshot }) {
   );
 }
 
-function RelayFooterStatus({ snapshot, playing }: { snapshot: RelaySnapshot; playing: boolean }) {
+function RelayFooterStatus({
+  snapshot,
+  playing,
+  view,
+}: {
+  snapshot: RelaySnapshot;
+  playing: boolean;
+  view: RelayView;
+}) {
   if (snapshot.finished) {
-    const badge = relayEndBadge[snapshot.endStatus ?? "approved"];
+    const endKey = snapshot.endStatus ?? "approved";
+    const badge = relayEndBadge[endKey];
     return (
       <div className="flex min-w-0 items-center gap-2 text-[12px] text-muted-foreground tabular-nums">
         <span
@@ -429,10 +485,13 @@ function RelayFooterStatus({ snapshot, playing }: { snapshot: RelaySnapshot; pla
             badge.cls,
           )}
         >
-          {badge.label}
+          {view.labels.endStatus[endKey]}
         </span>
         <span className="truncate">
-          耗时 {formatRelaySeconds(snapshot.totalDurationMs)} · {snapshot.handoffCount} 次交接
+          {view.labels.summary(
+            view.formatDuration(snapshot.totalDurationMs),
+            snapshot.handoffCount,
+          )}
         </span>
       </div>
     );
@@ -441,7 +500,7 @@ function RelayFooterStatus({ snapshot, playing }: { snapshot: RelaySnapshot; pla
   if (!playing) {
     return (
       <span className="truncate text-[12px] text-muted-foreground tabular-nums">
-        已暂停于 {formatRelaySeconds(snapshot.currentTime)}
+        {view.labels.pausedAt(view.formatDuration(snapshot.currentTime))}
       </span>
     );
   }
@@ -452,10 +511,12 @@ function RelayFooterStatus({ snapshot, playing }: { snapshot: RelaySnapshot; pla
 function RelayFooterButtons({
   finished,
   clock,
+  view,
   surface,
 }: {
   finished: boolean;
   clock: RelayClockState;
+  view: RelayView;
   surface: RelaySurface;
 }) {
   const styles = relaySurfaceStyles[surface];
@@ -463,7 +524,7 @@ function RelayFooterButtons({
     return (
       <button type="button" onClick={clock.restart} className={styles.controlBtn}>
         <RotateCcw aria-hidden="true" className="size-3.5" />
-        <span>重播</span>
+        <span>{view.labels.replay}</span>
       </button>
     );
   }
@@ -472,7 +533,7 @@ function RelayFooterButtons({
     <div className="flex shrink-0 items-center gap-1.5">
       <button
         type="button"
-        aria-label="重新开始"
+        aria-label={view.labels.restart}
         onClick={clock.restart}
         className={styles.iconBtn}
       >
@@ -486,12 +547,12 @@ function RelayFooterButtons({
         {clock.playing ? (
           <>
             <Pause aria-hidden="true" className="size-3.5" />
-            <span>暂停</span>
+            <span>{view.labels.pause}</span>
           </>
         ) : (
           <>
             <Play aria-hidden="true" className="size-3.5" />
-            <span>继续</span>
+            <span>{view.labels.resume}</span>
           </>
         )}
       </button>
@@ -502,10 +563,12 @@ function RelayFooterButtons({
 function RelayFooter({
   snapshot,
   clock,
+  view,
   surface,
 }: {
   snapshot: RelaySnapshot;
   clock: RelayClockState;
+  view: RelayView;
   surface: RelaySurface;
 }) {
   if (clock.controlled) return null;
@@ -514,8 +577,13 @@ function RelayFooter({
       data-slot="relay-footer"
       className="flex min-h-[46px] items-center justify-between gap-2 border-t border-border/80 px-4 py-2"
     >
-      <RelayFooterStatus snapshot={snapshot} playing={clock.playing} />
-      <RelayFooterButtons finished={snapshot.finished} clock={clock} surface={surface} />
+      <RelayFooterStatus snapshot={snapshot} playing={clock.playing} view={view} />
+      <RelayFooterButtons
+        finished={snapshot.finished}
+        clock={clock}
+        view={view}
+        surface={surface}
+      />
     </footer>
   );
 }
@@ -534,6 +602,7 @@ function useRelayProgressEffects(
   totalDurationMs: number,
   activeAgentId: string | undefined,
   endStatus: RelayEndStatus | undefined,
+  labels: Pick<HandoffRelayLabels, "announceHandoff" | "announceFinish">,
   onHandoff?: (from: string, to: string) => void,
   onFinish?: (status?: RelayEndStatus) => void,
 ) {
@@ -545,24 +614,26 @@ function useRelayProgressEffects(
     const prev = prevAgentRef.current;
     if (prev && activeAgentId && prev !== activeAgentId) {
       onHandoff?.(prev, activeAgentId);
-      setAnnounce(`任务已交接至 ${activeAgentId}`);
+      setAnnounce(labels.announceHandoff(activeAgentId));
     }
     prevAgentRef.current = activeAgentId;
-  }, [activeAgentId, onHandoff]);
+  }, [activeAgentId, labels, onHandoff]);
 
   useEffect(() => {
     const isDone = totalDurationMs > 0 && currentTime >= totalDurationMs;
     if (isDone && !finishedRef.current) {
       finishedRef.current = true;
       onFinish?.(endStatus);
-      setAnnounce(`接力运行${endStatus === "failed" ? "已失败" : "已完成"}`);
+      setAnnounce(labels.announceFinish(endStatus));
     } else if (!isDone) {
       finishedRef.current = false;
     }
-  }, [currentTime, endStatus, onFinish, totalDurationMs]);
+  }, [currentTime, endStatus, labels, onFinish, totalDurationMs]);
 
   return announce;
 }
+
+const TICK_INTERVAL_MS = 100;
 
 function usePlaybackLoop(
   active: boolean,
@@ -574,9 +645,9 @@ function usePlaybackLoop(
   useEffect(() => {
     if (!active || totalDurationMs <= 0) return;
     let last = performance.now();
-    let rafId = 0;
-
-    const step = (now: number) => {
+    // 以 100ms 步长驱动时钟，与 0.1s 展示精度对齐，避免逐帧 setState
+    const timerId = window.setInterval(() => {
+      const now = performance.now();
       const delta = (now - last) * speed;
       last = now;
       setTime((prev) => {
@@ -587,45 +658,59 @@ function usePlaybackLoop(
         }
         return next;
       });
-      rafId = requestAnimationFrame(step);
-    };
+    }, TICK_INTERVAL_MS);
 
-    rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
+    return () => window.clearInterval(timerId);
   }, [active, setTime, speed, stop, totalDurationMs]);
 }
 
-function useRelayClock(props: HandoffRelayProps, totalDurationMs: number): RelayClockState {
-  const controlled = props.time !== undefined;
-  const speed = Math.max(0.1, props.speed ?? 1);
-  const [internalTime, setInternalTime] = useState<number>(() => props.initialTime ?? 0);
+type RelayClockProps = Pick<
+  HandoffRelayBaseProps,
+  "time" | "defaultTime" | "onTimeChange" | "autoPlay" | "speed"
+>;
+
+function useRelayClock(
+  props: RelayClockProps,
+  totalDurationMs: number,
+  enabled: boolean,
+): RelayClockState {
+  const { time, defaultTime, onTimeChange, autoPlay, speed: rawSpeed } = props;
+  const controlled = time !== undefined;
+  const [internalTime, setInternalTime] = useState<number>(() => defaultTime ?? 0);
   const [playing, setPlaying] = useState<boolean>(
-    () => !controlled && (props.autoPlay ?? true) && (props.initialTime ?? 0) < totalDurationMs,
+    () => !controlled && (autoPlay ?? true) && (defaultTime ?? 0) < totalDurationMs,
   );
-
   const pause = useCallback(() => setPlaying(false), []);
-  usePlaybackLoop(!controlled && playing, speed, totalDurationMs, setInternalTime, pause);
-
+  usePlaybackLoop(
+    enabled && !controlled && playing,
+    Math.max(0.1, rawSpeed ?? 1),
+    totalDurationMs,
+    setInternalTime,
+    pause,
+  );
   const resume = useCallback(() => {
     if (totalDurationMs <= 0) return;
     setInternalTime((prev) => (prev >= totalDurationMs ? 0 : prev));
     setPlaying(true);
   }, [totalDurationMs]);
-
   const restart = useCallback(() => {
     setInternalTime(0);
+    onTimeChange?.(0);
     setPlaying(totalDurationMs > 0);
-  }, [totalDurationMs]);
-
-  const jumpTo = useCallback((ms: number) => {
-    setPlaying(false);
-    setInternalTime(Math.max(0, ms));
-  }, []);
-
+  }, [onTimeChange, totalDurationMs]);
+  const jumpTo = useCallback(
+    (ms: number) => {
+      const clamped = Math.max(0, ms);
+      setPlaying(false);
+      setInternalTime(clamped);
+      onTimeChange?.(clamped);
+    },
+    [onTimeChange],
+  );
   return {
-    currentTime: controlled ? (props.time ?? 0) : internalTime,
+    currentTime: controlled ? (time ?? 0) : internalTime,
     controlled,
-    playing: !controlled && playing,
+    playing: enabled && !controlled && playing,
     pause,
     resume,
     restart,
@@ -708,9 +793,11 @@ function RelayLogIcon({
 function RelayLogText({
   event,
   agentById,
+  view,
 }: {
   event: RelayEvent;
   agentById: Map<string, RelayAgentSnapshot>;
+  view: RelayView;
 }) {
   if (event.to) {
     const fromName = agentById.get(event.agent)?.agent.name ?? event.agent;
@@ -719,7 +806,7 @@ function RelayLogText({
       <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
         <span className="shrink-0 font-medium text-foreground">{fromName}</span>
         <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-        <span className="sr-only">移交至</span>
+        <span className="sr-only">{view.labels.handoffToSr}</span>
         <span className="shrink-0 font-medium text-foreground">{toName}</span>
         <span className="truncate text-muted-foreground">{event.text}</span>
       </span>
@@ -736,7 +823,7 @@ function RelayLogText({
             badge.cls,
           )}
         >
-          {badge.label}
+          {view.labels.endStatus[event.end]}
         </span>
         <span className="truncate text-foreground">{event.text}</span>
       </span>
@@ -749,9 +836,11 @@ function RelayLogText({
 function RelayLogList({
   events,
   agentById,
+  view,
 }: {
   events: readonly RelayEvent[];
   agentById: Map<string, RelayAgentSnapshot>;
+  view: RelayView;
 }) {
   const scrollRef = useRef<HTMLElement | null>(null);
   const count = events.length;
@@ -766,7 +855,7 @@ function RelayLogList({
       ref={scrollRef}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动日志区必须支持键盘聚焦滚动（无障碍规范）
       tabIndex={0}
-      aria-label="接力执行日志"
+      aria-label={view.labels.logLabel}
       data-slot="relay-log"
       className="h-[176px] overflow-y-auto border-t border-border/80 px-4 py-2 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
@@ -779,10 +868,10 @@ function RelayLogList({
           >
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <RelayLogIcon event={ev} snap={agentById.get(ev.agent)} />
-              <RelayLogText event={ev} agentById={agentById} />
+              <RelayLogText event={ev} agentById={agentById} view={view} />
             </div>
             <span className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
-              {formatRelaySeconds(ev.at)}
+              {view.formatDuration(ev.at)}
             </span>
           </li>
         ))}
@@ -793,6 +882,12 @@ function RelayLogList({
 interface RelayHandoffNote {
   peerName: string;
   text: string;
+}
+
+interface RelayView {
+  labels: HandoffRelayLabels;
+  formatCost: (amount: number) => string;
+  formatDuration: (ms: number) => string;
 }
 
 interface RelayAgentSnapshot {
@@ -823,6 +918,32 @@ interface RelaySnapshot {
   endStatus: RelayEndStatus | undefined;
   finished: boolean;
 }
+
+const DEFAULT_HANDOFF_RELAY_LABELS: HandoffRelayLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "接力交接",
+  railLabel: "智能体接力轨道",
+  logLabel: "接力执行日志",
+  status: { waiting: "等待中", working: "执行中", done: "已完成" },
+  endStatus: { approved: "已批准", failed: "已失败" },
+  agentOrder: (index, total) => `智能体 ${index} / ${total}`,
+  closeCard: "关闭智能体详情",
+  from: "来自",
+  to: "移交",
+  handoffToSr: "移交至",
+  heldDuration: "持有耗时",
+  stepCount: "执行步数",
+  cost: "分摊费用",
+  jumpTo: (time) => `跳转至 ${time}`,
+  summary: (duration, count) => `耗时 ${duration} · ${count} 次交接`,
+  pausedAt: (time) => `已暂停于 ${time}`,
+  replay: "重播",
+  restart: "重新开始",
+  pause: "暂停",
+  resume: "继续",
+  announceHandoff: (agentId) => `任务已交接至 ${agentId}`,
+  announceFinish: (status) => `接力运行${status === "failed" ? "已失败" : "已完成"}`,
+};
 
 const DEFAULT_TONES: RelayAgentTone[] = ["blue", "violet", "orange", "green", "rose"];
 
@@ -1076,10 +1197,10 @@ function RelayConnectorLine({
   );
 }
 
-function buildAgentAriaLabel(snap: RelayAgentSnapshot): string {
+function buildAgentAriaLabel(snap: RelayAgentSnapshot, statusLabel: string): string {
   return [snap.agent.name, snap.agent.role, snap.agent.model]
     .filter(Boolean)
-    .concat(relayStatusBadge[snap.status].label)
+    .concat(statusLabel)
     .join("，");
 }
 
@@ -1120,7 +1241,7 @@ function RelayAgentTileButton({
   onFocusIndex,
   onKeyMove,
   controlled,
-  formatCost,
+  view,
   onJump,
 }: {
   snap: RelayAgentSnapshot;
@@ -1129,7 +1250,7 @@ function RelayAgentTileButton({
   onFocusIndex: () => void;
   onKeyMove: (event: KeyboardEvent<HTMLButtonElement>) => void;
   controlled: boolean;
-  formatCost: (amount: number) => string;
+  view: RelayView;
   onJump: (ms: number) => void;
 }) {
   return (
@@ -1137,7 +1258,7 @@ function RelayAgentTileButton({
       <BasePopover.Trigger
         ref={registerRef}
         tabIndex={tabbable ? 0 : -1}
-        aria-label={buildAgentAriaLabel(snap)}
+        aria-label={buildAgentAriaLabel(snap, view.labels.status[snap.status])}
         onFocus={onFocusIndex}
         onKeyDown={onKeyMove}
         data-slot="relay-agent-node"
@@ -1149,12 +1270,7 @@ function RelayAgentTileButton({
       >
         <RelayAgentTileFace snap={snap} />
       </BasePopover.Trigger>
-      <RelayAgentCardPopup
-        snap={snap}
-        controlled={controlled}
-        formatCost={formatCost}
-        onJump={onJump}
-      />
+      <RelayAgentCardPopup snap={snap} controlled={controlled} view={view} onJump={onJump} />
     </BasePopover.Root>
   );
 }
@@ -1171,12 +1287,12 @@ interface RelayAgentRailProps {
   snapshots: readonly RelayAgentSnapshot[];
   paused: boolean;
   controlled: boolean;
-  formatCost: (amount: number) => string;
+  view: RelayView;
   onJump: (ms: number) => void;
 }
 
 function RelayAgentRail(props: RelayAgentRailProps) {
-  const { snapshots, paused, controlled, formatCost, onJump } = props;
+  const { snapshots, paused, controlled, view, onJump } = props;
   const [rovingIndex, setRovingIndex] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -1192,7 +1308,7 @@ function RelayAgentRail(props: RelayAgentRailProps) {
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 智能体接力轨道为 WAI-ARIA group；fieldset 会引入表单联想
       role="group"
-      aria-label="智能体接力轨道"
+      aria-label={view.labels.railLabel}
       data-slot="relay-rail"
       className="flex items-start gap-1 overflow-x-auto px-4 py-3.5 [scrollbar-width:thin]"
     >
@@ -1213,7 +1329,7 @@ function RelayAgentRail(props: RelayAgentRailProps) {
               onFocusIndex={() => setRovingIndex(index)}
               onKeyMove={(e) => handleKeyMove(index, e)}
               controlled={controlled}
-              formatCost={formatCost}
+              view={view}
               onJump={onJump}
             />
             {nextSnap && <RelayConnectorLine lit={connectorLit} paused={paused} index={index} />}
@@ -1223,18 +1339,27 @@ function RelayAgentRail(props: RelayAgentRailProps) {
     </div>
   );
 }
-function extractRelaySectionProps(props: HandoffRelayProps) {
+function extractRelaySectionProps<TSource>(props: HandoffRelayProps<TSource>) {
   const {
-    agents: _a,
-    events: _e,
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _or,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     title: _t,
     task: _tk,
     surface: _sf,
     time: _tm,
-    initialTime: _it,
+    defaultTime: _dt,
+    onTimeChange: _otc,
     autoPlay: _ap,
     speed: _sp,
     formatCost: _fc,
+    formatDuration: _fd,
+    labels: _lb,
     onHandoff: _oh,
     onFinish: _of,
     className: _cn,
@@ -1243,69 +1368,138 @@ function extractRelaySectionProps(props: HandoffRelayProps) {
   return rest;
 }
 
-function HandoffRelayBody({ props, headingId }: { props: HandoffRelayProps; headingId: string }) {
-  const surface = props.surface ?? "clean";
-  const formatCost = props.formatCost ?? defaultFormatRelayCost;
-  const totalDurationMs = useMemo(
-    () => props.events.reduce((max, ev) => Math.max(max, ev.at), 0),
-    [props.events],
+function useRelayView(
+  props: Pick<HandoffRelayBaseProps, "labels" | "formatCost" | "formatDuration">,
+): RelayView {
+  const labels = useMemo(
+    () => ({
+      ...DEFAULT_HANDOFF_RELAY_LABELS,
+      ...props.labels,
+      status: { ...DEFAULT_HANDOFF_RELAY_LABELS.status, ...props.labels?.status },
+      endStatus: { ...DEFAULT_HANDOFF_RELAY_LABELS.endStatus, ...props.labels?.endStatus },
+    }),
+    [props.labels],
   );
-  const clock = useRelayClock(props, totalDurationMs);
+  return {
+    labels,
+    formatCost: props.formatCost ?? defaultFormatRelayCost,
+    formatDuration: props.formatDuration ?? formatRelaySeconds,
+  };
+}
+
+const EMPTY_AGENTS: readonly HandoffRelayData["agents"][number][] = [];
+const EMPTY_EVENTS: readonly HandoffRelayData["events"][number][] = [];
+
+function useRelayRuntime(
+  props: HandoffRelayBaseProps,
+  data: HandoffRelayData | undefined,
+  status: "loading" | "empty" | "error" | "success",
+  view: RelayView,
+) {
+  const agents = data?.agents ?? EMPTY_AGENTS;
+  const events = data?.events ?? EMPTY_EVENTS;
+  const totalDurationMs = useMemo(
+    () => events.reduce((max, ev) => Math.max(max, ev.at), 0),
+    [events],
+  );
+  const clock = useRelayClock(props, totalDurationMs, status === "success");
   const snapshot = useMemo(
-    () => deriveRelaySnapshot(props.agents, props.events, clock.currentTime),
-    [clock.currentTime, props.agents, props.events],
+    () => deriveRelaySnapshot(agents, events, clock.currentTime),
+    [agents, clock.currentTime, events],
   );
   const announce = useRelayProgressEffects(
     snapshot.currentTime,
     snapshot.totalDurationMs,
     snapshot.activeAgentId,
     snapshot.endStatus,
+    view.labels,
     props.onHandoff,
     props.onFinish,
   );
+  return { clock, snapshot, announce };
+}
 
+function RelayBodyRegion({
+  props,
+  status,
+  view,
+  surface,
+  clock,
+  snapshot,
+}: {
+  props: HandoffRelayBaseProps;
+  status: "loading" | "empty" | "error" | "success";
+  view: RelayView;
+  surface: "clean" | "classic";
+  clock: ReturnType<typeof useRelayClock>;
+  snapshot: ReturnType<typeof deriveRelaySnapshot>;
+}) {
   return (
-    <>
-      <RelayHeader
-        headingId={headingId}
-        title={props.title ?? "接力交接"}
-        task={props.task}
-        currentTime={snapshot.currentTime}
-        totalCost={snapshot.totalCost}
-        formatCost={formatCost}
-        surface={surface}
-      />
-      <div className={relaySurfaceStyles[surface].bodyWell}>
+    <div className={relaySurfaceStyles[surface].bodyWell}>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={view.labels}
+        skeletonRows={4}
+      >
         <RelayAgentRail
           snapshots={snapshot.agentSnapshots}
           paused={!clock.playing && !clock.controlled}
           controlled={clock.controlled}
-          formatCost={formatCost}
+          view={view}
           onJump={clock.jumpTo}
         />
-        <RelayLogList events={snapshot.visibleEvents} agentById={snapshot.agentById} />
-        <RelayFooter snapshot={snapshot} clock={clock} surface={surface} />
-      </div>
-      <output aria-live="polite" className="sr-only">
-        {announce}
-      </output>
-    </>
+        <RelayLogList events={snapshot.visibleEvents} agentById={snapshot.agentById} view={view} />
+        <RelayFooter snapshot={snapshot} clock={clock} view={view} surface={surface} />
+      </DataState>
+    </div>
   );
 }
 
-export function HandoffRelay(props: HandoffRelayProps) {
+export function HandoffRelay<TSource = HandoffRelayData>(props: HandoffRelayProps<TSource>) {
   const surface = props.surface ?? "clean";
   const headingId = useId();
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.agents.length === 0);
+  const view = useRelayView(props);
+  const { clock, snapshot, announce } = useRelayRuntime(props, data, status, view);
+
   return (
     <section
       aria-labelledby={headingId}
+      aria-busy={status === "loading" || undefined}
       data-slot="handoff-relay"
       data-surface={surface}
+      data-status={status}
       className={cn(relaySurfaceStyles[surface].shell, props.className)}
       {...extractRelaySectionProps(props)}
     >
       <style>{relayMotion}</style>
-      <HandoffRelayBody props={props} headingId={headingId} />
+      <RelayHeader
+        headingId={headingId}
+        title={props.title ?? view.labels.title}
+        task={props.task}
+        showMetrics={status === "success"}
+        currentTime={snapshot.currentTime}
+        totalCost={snapshot.totalCost}
+        view={view}
+        surface={surface}
+      />
+      <RelayBodyRegion
+        props={props}
+        status={status}
+        view={view}
+        surface={surface}
+        clock={clock}
+        snapshot={snapshot}
+      />
+      <output aria-live="polite" className="sr-only">
+        {announce}
+      </output>
     </section>
   );
 }

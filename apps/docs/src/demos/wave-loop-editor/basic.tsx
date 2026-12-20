@@ -3,4 +3,6 @@
  */
 import { WaveLoopEditor } from "@matt-ui/ui/catalog";
 
-export const WaveLoopEditorBasic = () => <WaveLoopEditor fit />;
+const WaveLoopEditorBasic = () => <WaveLoopEditor fit />;
+
+export default WaveLoopEditorBasic;

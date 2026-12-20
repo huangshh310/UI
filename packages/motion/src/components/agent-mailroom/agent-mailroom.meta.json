@@ -1,6 +1,7 @@
 {
   "name": "agent-mailroom",
   "title": "AgentMailroom",
-  "description": "多通道收件分拣看板:分拣助手自动阅读邮件、会话与工单,沿连线路由到各团队助手或转交人工确认。",
-  "categories": ["agents"]
+  "description": "多通道收件分拣看板：分拣助手自动阅读邮件、会话与工单，沿连线路由到各团队助手或转交人工确认。",
+  "categories": ["agents"],
+  "kind": "data"
 }

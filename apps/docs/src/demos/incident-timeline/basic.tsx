@@ -3,4 +3,6 @@
  */
 import { IncidentTimeline } from "@matt-ui/ui/catalog";
 
-export const IncidentTimelineBasic = () => <IncidentTimeline fit />;
+const IncidentTimelineBasic = () => <IncidentTimeline fit />;
+
+export default IncidentTimelineBasic;

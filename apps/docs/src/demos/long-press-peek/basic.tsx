@@ -3,4 +3,6 @@
  */
 import { LongPressPeek } from "@matt-ui/ui/catalog";
 
-export const LongPressPeekBasic = () => <LongPressPeek fit />;
+const LongPressPeekBasic = () => <LongPressPeek fit />;
+
+export default LongPressPeekBasic;

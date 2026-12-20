@@ -1,6 +1,3 @@
-import AnimatedTextBasicDemo from "@/demos/animated-text/basic";
-import AnimatedTextHeadlineDemo from "@/demos/animated-text/headline";
-import AnimatedTextVariantsDemo from "@/demos/animated-text/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const ANIMATED_TEXT_DOC: ComponentDoc = {
@@ -10,7 +7,6 @@ export const ANIMATED_TEXT_DOC: ComponentDoc = {
     "克制的排版微动效组件，支持逐段显现（fade-up / blur-in / slide / wave）、短语轮播切换与 AI 思考流光扫掠。",
   category: "motion",
   registryName: "animated-text",
-  dependencies: ["motion", "clsx", "tailwind-merge"],
   usage: `import { AnimatedText } from "@/components/ui/animated-text";
 
 <AnimatedText mode="cycle" variant="blur-in" tone="signal" phrases={["设计系统", "AI 工作台"]} />`,
@@ -21,14 +17,12 @@ export const ANIMATED_TEXT_DOC: ComponentDoc = {
       name: "显现、轮播与流光",
       description: "三种排版动效模式配合语义色调与字号档位，自动响应系统减弱动效设置。",
       file: "animated-text/basic.tsx",
-      Demo: AnimatedTextBasicDemo,
     },
     {
       slug: "headline",
       name: "Hero 标题多词轮播切换",
       description: '使用 mode="cycle" 与 variant="wave" 定时切换核心价值关键词。',
       file: "animated-text/headline.tsx",
-      Demo: AnimatedTextHeadlineDemo,
       directory: false,
     },
     {
@@ -36,7 +30,6 @@ export const ANIMATED_TEXT_DOC: ComponentDoc = {
       name: "四种排版编排风格对比",
       description: "交互切换 fade-up / blur-in / slide / wave 编排，点击重播直观感受节奏差异。",
       file: "animated-text/variants.tsx",
-      Demo: AnimatedTextVariantsDemo,
       directory: false,
     },
   ],
@@ -83,6 +76,18 @@ export const ANIMATED_TEXT_DOC: ComponentDoc = {
       type: "number",
       defaultValue: "32",
       description: "reveal 模式逐段错峰延迟（毫秒）。",
+    },
+    {
+      name: "className",
+      type: "string",
+      defaultValue: "—",
+      description: "根节点类名，与内置类名合并。",
+    },
+    {
+      name: "style",
+      type: "CSSProperties",
+      defaultValue: "—",
+      description: "根节点内联样式。",
     },
   ],
   accessibility: [

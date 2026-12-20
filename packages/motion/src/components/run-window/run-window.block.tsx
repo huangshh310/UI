@@ -3,10 +3,10 @@ import { motion } from "motion/react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import {
   clampWindow,
-  formatMinutes,
   markSeed,
   shiftWindow,
   type WindowPhase,
+  type WindowView,
 } from "./run-window.model.js";
 import type { RunWindowAgent } from "./run-window.types.js";
 
@@ -64,6 +64,9 @@ export interface WindowBlockProps {
   phase: WindowPhase;
   agent: RunWindowAgent;
   reduced: boolean;
+  view: WindowView;
+  invalid: boolean;
+  /** 未提供时窗口不可调整（禁用或只读） */
   onChange?: (start: number, end: number) => void;
 }
 
@@ -126,10 +129,9 @@ function ResizeGrip({
   time: number;
   props: WindowBlockProps;
 }) {
+  const { labels, formatTime } = props.view;
   const label =
-    edge === "start"
-      ? `调整开始时间，当前 ${formatMinutes(time)}`
-      : `调整结束时间，当前 ${formatMinutes(time)}`;
+    edge === "start" ? labels.adjustStart(formatTime(time)) : labels.adjustEnd(formatTime(time));
   return (
     <button
       type="button"
@@ -176,7 +178,7 @@ function BlockOverlays({
 }
 
 export function WindowBlock(props: WindowBlockProps) {
-  const { range, start, end, now, phase, agent, reduced } = props;
+  const { range, start, end, now, phase, agent, reduced, view } = props;
   const span = Math.max(1, range[1] - range[0]);
   const leftPct = ((start - range[0]) / span) * 100;
   const widthPct = ((end - start) / span) * 100;
@@ -185,6 +187,7 @@ export function WindowBlock(props: WindowBlockProps) {
 
   return (
     <div
+      data-slot="run-window-block"
       style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
       className={cn(
         "absolute top-1 flex h-[34px] items-center rounded-[9px] transition-[left,width] duration-150 motion-reduce:transition-none",
@@ -206,6 +209,7 @@ export function WindowBlock(props: WindowBlockProps) {
       <button
         type="button"
         disabled={!interactive}
+        data-invalid={props.invalid || undefined}
         onPointerDown={(e) => startPointerDrag(e, "move", props)}
         onKeyDown={(e) => handleBlockKey(e, "move", props)}
         className={cn(
@@ -216,7 +220,7 @@ export function WindowBlock(props: WindowBlockProps) {
         <WindowPixelMark agentId={agent.id} busy={phase === "active"} reduced={reduced} />
         <span className="hidden truncate @min-[24rem]/rw:inline">{agent.name}</span>
         <span className="sr-only">
-          ，运行窗口 {formatMinutes(start)} 至 {formatMinutes(end)}
+          {view.labels.windowRange(view.formatTime(start), view.formatTime(end))}
         </span>
       </button>
       {interactive && <ResizeGrip edge="end" time={end} props={props} />}

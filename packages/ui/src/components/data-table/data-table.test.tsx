@@ -1,10 +1,10 @@
 /**
- * DataTable 单元测试：验证排序 aria-sort、全局搜索过滤与清空、分页、行选择、行点击回调与空状态。
+ * DataTable 行为测试：验证排序 aria-sort、全局搜索、分页、行选择、行展开、受控模式、adapter 与数据状态。
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DataTable, type DataTableColumn } from "../../index.js";
+import { DataTable, type DataTableColumn, type DataTableSorting } from "../../index.js";
 
 afterEach(cleanup);
 
@@ -42,9 +42,12 @@ describe("DataTable", () => {
     expect(screen.getByText("Alice")).toBeTruthy();
   });
 
-  it("支持分页与行选择回调", async () => {
+  it("支持分页与行选择回调，以及受控 query / sorting / selectedRowIds / pageIndex", async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn<(rows: Member[]) => void>();
+    const onSortingChange = vi.fn<(sorting: DataTableSorting) => void>();
+    const onPageIndexChange = vi.fn<(page: number) => void>();
+
     render(
       <DataTable
         data={ROWS}
@@ -52,22 +55,31 @@ describe("DataTable", () => {
         getRowId={(r) => r.id}
         selectable
         pageSize={2}
+        defaultPageIndex={0}
+        onPageIndexChange={onPageIndexChange}
+        onSortingChange={onSortingChange}
         onSelectionChange={onSelectionChange}
       />,
     );
 
     expect(screen.queryByText("Carol")).toBeNull();
     await user.click(screen.getByRole("button", { name: "下一页" }));
+    expect(onPageIndexChange).toHaveBeenCalledWith(1);
     expect(screen.getByText("Carol")).toBeTruthy();
 
     await user.click(screen.getByRole("checkbox", { name: "选择当前页全部行" }));
-    expect(onSelectionChange).toHaveBeenCalled();
+    expect(onSelectionChange).toHaveBeenCalledWith([ROWS[2]]);
+
+    await user.click(screen.getByRole("button", { name: /成员/ }));
+    expect(onSortingChange).toHaveBeenCalledWith([{ id: "name", desc: false }]);
   });
 
-  it("支持外观变体、行点击与工具栏扩展槽，数据为空时显示空状态文案", async () => {
+  it("支持外观变体、行点击、renderSubRow 受控展开与工具栏扩展槽", async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn<(row: Member) => void>();
-    const { rerender } = render(
+    const onExpandedRowIdsChange = vi.fn<(ids: string[]) => void>();
+
+    render(
       <DataTable
         data={ROWS}
         columns={COLUMNS}
@@ -76,6 +88,8 @@ describe("DataTable", () => {
         density="compact"
         striped
         onRowClick={onRowClick}
+        onExpandedRowIdsChange={onExpandedRowIdsChange}
+        renderSubRow={(row) => <div>成员明细：{row.name}</div>}
         toolbarActions={<button type="button">导出</button>}
       />,
     );
@@ -84,31 +98,70 @@ describe("DataTable", () => {
     await user.click(screen.getByText("Alice"));
     expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
 
-    rerender(<DataTable data={[]} columns={COLUMNS} emptyMessage="暂无成员记录" />);
-    expect(screen.getByText("暂无成员记录")).toBeTruthy();
-
-    rerender(<DataTable data={ROWS} columns={COLUMNS} loading />);
-    expect(screen.getAllByText("加载中").length).toBeGreaterThan(0);
-  });
-
-  it("支持 renderSubRow 展开与收起行详情面板", async () => {
-    const user = userEvent.setup();
-    render(
-      <DataTable
-        data={ROWS}
-        columns={COLUMNS}
-        getRowId={(r) => r.id}
-        renderSubRow={(row) => <div>成员明细：{row.name}</div>}
-      />,
-    );
-
-    expect(screen.queryByText("成员明细：Alice")).toBeNull();
     const toggle = screen.getByRole("button", { name: "展开第 1 行详情" });
     await user.click(toggle);
+    expect(onExpandedRowIdsChange).toHaveBeenCalledWith(["1"]);
     expect(screen.getByText("成员明细：Alice")).toBeTruthy();
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
 
     await user.click(toggle);
     expect(screen.queryByText("成员明细：Alice")).toBeNull();
+  });
+
+  it("支持 adapter 转换、labels 覆盖与 loading / empty / error 状态及 onRetry", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn<() => void>();
+    interface ApiMembers {
+      records: { uid: string; fullName: string; points: number }[];
+    }
+    const raw: ApiMembers = {
+      records: [{ uid: "m1", fullName: "Dana", points: 92 }],
+    };
+
+    const { rerender } = render(
+      <DataTable<Member, ApiMembers>
+        title="成员列表"
+        data={raw}
+        adapter={(src) =>
+          src.records.map((r) => ({ id: r.uid, name: r.fullName, score: r.points }))
+        }
+        columns={COLUMNS}
+        getRowId={(r) => r.id}
+        searchable
+        labels={{ search: "Search members", searchPlaceholder: "Filter…" }}
+      />,
+    );
+
+    expect(screen.getByText("Dana")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search members" })).toBeTruthy();
+
+    rerender(
+      <DataTable title="成员列表" data={[]} columns={COLUMNS} labels={{ empty: "暂无成员记录" }} />,
+    );
+    expect(screen.getByText("成员列表")).toBeTruthy();
+    expect(screen.getByText("暂无成员记录")).toBeTruthy();
+
+    rerender(
+      <DataTable
+        title="成员列表"
+        columns={COLUMNS}
+        status="loading"
+        labels={{ loading: "读取成员中" }}
+      />,
+    );
+    expect(screen.getByText("读取成员中")).toBeTruthy();
+
+    rerender(
+      <DataTable
+        title="成员列表"
+        columns={COLUMNS}
+        status="error"
+        error="成员接口响应超时"
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("成员接口响应超时");
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

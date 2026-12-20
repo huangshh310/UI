@@ -1,5 +1,8 @@
 export { ModelRouter } from "./model-router.js";
 export type {
+  ModelRouterBaseProps,
+  ModelRouterData,
+  ModelRouterLabels,
   ModelRouterProps,
   ModelRouterSurface,
   RouterFallback,

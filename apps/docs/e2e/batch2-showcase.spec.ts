@@ -26,9 +26,9 @@ test("EmptyState：6 组示例与搜索推荐词回填、离线重试交互正�
   await expect(offline.getByText("已尝试重连 1 次，请稍候。")).toBeVisible();
 });
 
-test("DatePicker：6 组示例与下拉年月直达、季度预设交互正常", async ({ page }) => {
+test("DatePicker：7 组示例与下拉年月直达、季度预设交互正常", async ({ page }) => {
   await page.goto("/components/date-picker");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(6);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(7);
 
   const dropdown = page.locator("#dropdown-selector");
   await dropdown.getByRole("button", { name: /展览开幕日期/ }).click();
@@ -41,9 +41,9 @@ test("DatePicker：6 组示例与下拉年月直达、季度预设交互正常",
   await expect(quarter.getByRole("button", { name: /周期统计区间/ })).toContainText("10");
 });
 
-test("DataTable：5 组示例、可展开详情子行与内联状态切换正常", async ({ page }) => {
+test("DataTable：7 组示例、可展开详情子行与内联状态切换正常", async ({ page }) => {
   await page.goto("/components/data-table");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(5);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(7);
 
   const exp = page.locator("#expandable");
   await exp.getByRole("button", { name: "展开第 1 行详情" }).click();
@@ -56,7 +56,7 @@ test("DataTable：5 组示例、可展开详情子行与内联状态切换正常
 
 test("AdvancedDataTable 与 AnimatedFileUpload 扩充示例交互正常", async ({ page }) => {
   await page.goto("/components/advanced-data-table");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(4);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(6);
   const inv = page.locator("#studio-inventory");
   await inv.getByRole("button", { name: "导出 CSV" }).click();
   await expect(inv.getByText(/已导出 5 条作品档案 CSV/)).toBeVisible();

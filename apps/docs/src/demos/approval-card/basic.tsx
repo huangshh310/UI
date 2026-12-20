@@ -30,7 +30,7 @@ function Audience() {
     </div>
   );
 }
-export function ApprovalCardBasic() {
+export default function ApprovalCardBasic() {
   const [round, setRound] = useState(0);
   return (
     <div className="mx-auto flex w-full max-w-[420px] flex-col items-end gap-3">

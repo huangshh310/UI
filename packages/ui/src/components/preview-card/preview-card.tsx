@@ -21,6 +21,7 @@ export const PreviewCard = ({
   delay = 200,
   closeDelay,
   className,
+  style,
   popupDataAttributes,
 }: PreviewCardProps) => (
   <BasePreviewCard.Root
@@ -46,6 +47,7 @@ export const PreviewCard = ({
           data-slot="preview-card"
           {...popupDataAttributes}
           className={cn(PREVIEW_CARD_POPUP_CLASS, className)}
+          style={style}
         >
           {children}
         </BasePreviewCard.Popup>

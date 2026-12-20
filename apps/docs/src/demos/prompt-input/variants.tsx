@@ -4,6 +4,7 @@
  * 示例：PromptInput 的悬浮风、紧凑填充风、顶部建议条与错误校验反馈。
  */
 import { PromptInput } from "@matt-ui/ui";
+import { DEMO_TOP_SUGGESTIONS } from "./data";
 
 export default function PromptInputVariantsDemo() {
   return (
@@ -15,8 +16,9 @@ export default function PromptInputVariantsDemo() {
         <PromptInput
           variant="elevated"
           suggestionsPosition="top"
-          suggestions={["总结本周 PR 变更", "为 Calendar 补齐边界单测"]}
+          suggestions={DEMO_TOP_SUGGESTIONS}
           placeholder="向 AI 助手提问，或输入 / 触发技能…"
+          onSubmit={() => {}}
         />
       </div>
 
@@ -30,6 +32,7 @@ export default function PromptInputVariantsDemo() {
           radius="lg"
           defaultValue="请帮我分析这份超长上下文日志…"
           error="超出当前模型 128K 上下文上限，请精简附件后再发送"
+          onSubmit={() => {}}
         />
       </div>
     </div>

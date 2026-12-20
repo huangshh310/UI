@@ -1,161 +1,268 @@
 "use client";
 
 /**
- * Context：AI 上下文窗口环形微表盘与分段 Token 预算浮层检查器。
+ * Context：AI 上下文窗口环形微表盘与分段 Token 预算检查器。
+ * 数据由使用者通过 data 提供（可经 adapter 转换），支持 loading / empty / error / success 状态。
  */
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
-import { useState } from "react";
-import { ContextBreakdownContent, ContextRingIcon } from "./context-parts.js";
-import type { ContextProps, ContextSegment, ContextSize, ContextSurface } from "./context.types.js";
+import { useMemo, useState, type ReactNode } from "react";
 import {
-  CONTEXT_POPOVER_SURFACE,
-  contextInlineVariants,
-  contextTriggerVariants,
+  DataState,
+  resolveDataStatus,
+  useAdaptedData,
+  type DataStatus,
+} from "../data-state/index.js";
+import {
+  ContextBreakdownBody,
+  ContextBreakdownHeader,
+  ContextPillTrigger,
+  type ContextView,
+} from "./context-parts.js";
+import {
+  computeContextMetrics,
+  DEFAULT_CONTEXT_LABELS,
   formatContextTokens,
-} from "./context.variants.js";
+} from "./context.model.js";
+import type {
+  ContextBaseProps,
+  ContextData,
+  ContextProps,
+  ContextSegment,
+  ContextSize,
+  ContextSurface,
+} from "./context.types.js";
+import { CONTEXT_POPOVER_SURFACE, contextInlineVariants } from "./context.variants.js";
 
-const DEFAULT_CONTEXT_SEGMENTS: ContextSegment[] = [
-  { id: "system", label: "系统提示", tokens: 16000, tone: "primary" },
-  { id: "history", label: "历史对话", tokens: 64000, tone: "signal" },
-  { id: "sources", label: "检索上下文", tokens: 32000, tone: "success" },
-  { id: "tools", label: "工具输出", tokens: 16000, tone: "warning" },
-];
+function nativeDivProps<TSource>(props: ContextProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    variant: _variant,
+    size: _size,
+    surface: _surface,
+    showCost: _showCost,
+    warnAt: _warnAt,
+    criticalAt: _criticalAt,
+    compacting: _compacting,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    focusedSegmentId: _focusedSegmentId,
+    defaultFocusedSegmentId: _defaultFocusedSegmentId,
+    onFocusedSegmentChange: _onFocusedSegmentChange,
+    onSegmentSelect: _onSegmentSelect,
+    onCompact: _onCompact,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 
-const useContextMetrics = (
-  maxTokens: number,
-  segments: ContextSegment[],
-  controlledCompacted?: boolean,
-  onCompactedChange?: (compacted: boolean) => void,
-  onCompact?: (savedTokens: number) => void,
-) => {
-  const [innerCompacted, setInnerCompacted] = useState(false);
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-  const compacted = controlledCompacted ?? innerCompacted;
-  const safeMax = Math.max(1, maxTokens);
-  const shrunk = segments.map((seg) =>
-    seg.id === "history" || seg.id === "tools"
-      ? { ...seg, tokens: Math.round(seg.tokens * 0.4) }
-      : seg,
+function useContextState(props: ContextBaseProps) {
+  const [innerOpen, setInnerOpen] = useState(props.defaultOpen ?? false);
+  const [innerFocus, setInnerFocus] = useState<string | null>(
+    props.defaultFocusedSegmentId ?? null,
   );
-  const activeSegments = compacted ? shrunk : segments;
-  const rawUsed = segments.reduce((sum, s) => sum + s.tokens, 0);
-  const savedTokens = Math.max(0, rawUsed - shrunk.reduce((sum, s) => sum + s.tokens, 0));
-  const used = activeSegments.reduce((sum, s) => sum + s.tokens, 0);
-  const pct = Math.min(100, Math.round((used / safeMax) * 100));
+  const open = props.open !== undefined ? props.open : innerOpen;
+  const focusedId = props.focusedSegmentId !== undefined ? props.focusedSegmentId : innerFocus;
 
-  const toggleCompact = () => {
-    const next = !compacted;
-    if (next) onCompact?.(savedTokens);
-    if (controlledCompacted === undefined) setInnerCompacted(next);
-    onCompactedChange?.(next);
+  const setOpen = (next: boolean) => {
+    if (props.open === undefined) setInnerOpen(next);
+    props.onOpenChange?.(next);
   };
 
+  const selectSegment = (seg: ContextSegment) => {
+    const next = focusedId === seg.id ? null : seg.id;
+    if (props.focusedSegmentId === undefined) setInnerFocus(next);
+    props.onFocusedSegmentChange?.(next);
+    props.onSegmentSelect?.(seg);
+  };
+
+  return { open, setOpen, focusedId, selectSegment };
+}
+
+function useContextView(props: ContextBaseProps): ContextView {
+  const labels = useMemo(() => ({ ...DEFAULT_CONTEXT_LABELS, ...props.labels }), [props.labels]);
   return {
-    safeMax,
-    activeSegments,
-    savedTokens,
-    used,
-    pct,
-    compacted,
-    focusedId,
-    setFocusedId,
-    toggleCompact,
+    labels,
+    formatValue: props.formatValue ?? formatContextTokens,
+    warnAt: props.warnAt ?? 80,
+    criticalAt: props.criticalAt ?? 90,
   };
+}
+
+interface ContextPanelProps {
+  props: ContextBaseProps;
+  data: ContextData | undefined;
+  status: DataStatus;
+  metrics: ReturnType<typeof computeContextMetrics>;
+  focusedId: string | null;
+  view: ContextView;
+  compact: boolean;
+  onSelect: (seg: ContextSegment) => void;
+}
+
+const ContextPanel = ({
+  props,
+  data,
+  status,
+  metrics,
+  focusedId,
+  view,
+  compact,
+  onSelect,
+}: ContextPanelProps): ReactNode => {
+  const settled = status === "success";
+  const onCompact = props.onCompact && data ? () => props.onCompact?.(data) : undefined;
+  return (
+    <div className={cn("flex flex-col gap-3 font-sans", compact ? "p-3" : "p-3.5")}>
+      <ContextBreakdownHeader
+        title={props.title ?? view.labels.title}
+        settled={settled}
+        data={data}
+        used={metrics.used}
+        maxTokens={metrics.safeMax}
+        pct={metrics.pct}
+        showCost={props.showCost ?? true}
+        compacting={Boolean(props.compacting)}
+        view={view}
+        onCompact={props.onCompact ? (onCompact ?? (() => {})) : undefined}
+      />
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={view.labels}
+        skeletonRows={3}
+      >
+        <ContextBreakdownBody
+          segments={metrics.segments}
+          maxTokens={metrics.safeMax}
+          remaining={metrics.remaining}
+          pct={metrics.pct}
+          focusedId={focusedId}
+          view={view}
+          onSelect={onSelect}
+        />
+      </DataState>
+    </div>
+  );
 };
 
-const ContextPopover = ({
-  pct,
-  used,
+const ContextPopoverView = ({
+  status,
+  metrics,
   size,
   surface,
+  view,
+  open,
+  onOpenChange,
   ariaLabel,
-  className,
-  children,
+  panel,
 }: {
-  pct: number;
-  used: number;
+  status: DataStatus;
+  metrics: ReturnType<typeof computeContextMetrics>;
   size: ContextSize;
   surface: ContextSurface;
+  view: ContextView;
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
   ariaLabel?: string;
-  className?: string;
-  children: React.ReactNode;
+  panel: ReactNode;
 }) => (
-  <Popover.Root>
-    <Popover.Trigger
-      data-slot="context"
-      data-variant="pill"
-      aria-label={ariaLabel ?? `上下文窗口占用 ${pct}% · ${formatContextTokens(used)}`}
-      className={cn(contextTriggerVariants({ size, surface }), className)}
-    >
-      <ContextRingIcon pct={pct} />
-      <span>{pct}%</span>
-      <span className="text-muted-foreground">· {formatContextTokens(used)}</span>
-    </Popover.Trigger>
+  <Popover.Root open={open} onOpenChange={onOpenChange}>
+    <ContextPillTrigger
+      status={status}
+      pct={metrics.pct}
+      used={metrics.used}
+      size={size}
+      surface={surface}
+      view={view}
+      ariaLabel={ariaLabel}
+    />
     <Popover.Portal>
       <Popover.Positioner sideOffset={8} align="end" className="z-(--ui-z-popover) outline-none">
-        <Popover.Popup className={CONTEXT_POPOVER_SURFACE}>{children}</Popover.Popup>
+        <Popover.Popup data-slot="context-popover" className={CONTEXT_POPOVER_SURFACE}>
+          {panel}
+        </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
   </Popover.Root>
 );
 
-const buildBreakdownProps = (
-  props: ContextProps,
-  m: ReturnType<typeof useContextMetrics>,
-  size: ContextSize,
-) => ({
-  segments: m.activeSegments,
-  maxTokens: m.safeMax,
-  used: m.used,
-  pct: m.pct,
-  savedTokens: m.savedTokens,
-  compacted: m.compacted,
-  costLabel: props.costLabel ?? "~$0.024",
-  showCost: props.showCost ?? true,
-  modelName: props.modelName,
-  compactable: props.compactable ?? true,
-  focusedId: m.focusedId,
-  onFocus: m.setFocusedId,
-  onToggleCompact: m.toggleCompact,
-  compact: size === "sm",
-});
+function useContextModel<TSource>(props: ContextProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.segments.length === 0);
+  const view = useContextView(props);
+  const metrics = useMemo(() => computeContextMetrics(data), [data]);
+  const state = useContextState(props);
+  return {
+    data,
+    status,
+    view,
+    metrics,
+    state,
+    variant: props.variant ?? "pill",
+    size: props.size ?? "md",
+    surface: props.surface ?? "default",
+  };
+}
 
-export const Context = (props: ContextProps) => {
-  const variant = props.variant ?? "pill";
-  const size = props.size ?? "md";
-  const surface = props.surface ?? "default";
-  const m = useContextMetrics(
-    props.maxTokens ?? 200000,
-    props.segments ?? DEFAULT_CONTEXT_SEGMENTS,
-    props.compacted,
-    props.onCompactedChange,
-    props.onCompact,
+export function Context<TSource = ContextData>(props: ContextProps<TSource>) {
+  const m = useContextModel(props);
+  const panel = (
+    <ContextPanel
+      props={props}
+      data={m.data}
+      status={m.status}
+      metrics={m.metrics}
+      focusedId={m.state.focusedId}
+      view={m.view}
+      compact={m.size === "sm"}
+      onSelect={m.state.selectSegment}
+    />
   );
-  const body = <ContextBreakdownContent {...buildBreakdownProps(props, m, size)} />;
-
-  if (variant === "inline") {
-    return (
-      <div
-        data-slot="context"
-        data-variant="inline"
-        className={cn(contextInlineVariants({ surface }), props.className)}
-      >
-        {body}
-      </div>
-    );
-  }
 
   return (
-    <ContextPopover
-      pct={m.pct}
-      used={m.used}
-      size={size}
-      surface={surface}
-      ariaLabel={props["aria-label"]}
-      className={props.className}
+    <div
+      {...nativeDivProps(props)}
+      aria-busy={m.status === "loading" || undefined}
+      data-slot="context"
+      data-variant={m.variant}
+      data-status={m.status}
+      className={cn(
+        m.variant === "inline" ? contextInlineVariants({ surface: m.surface }) : "inline-flex",
+        props.className,
+      )}
     >
-      {body}
-    </ContextPopover>
+      {m.variant === "inline" ? (
+        panel
+      ) : (
+        <ContextPopoverView
+          status={m.status}
+          metrics={m.metrics}
+          size={m.size}
+          surface={m.surface}
+          view={m.view}
+          open={m.state.open}
+          onOpenChange={m.state.setOpen}
+          ariaLabel={props["aria-label"]}
+          panel={panel}
+        />
+      )}
+    </div>
   );
-};
+}

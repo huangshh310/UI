@@ -3,4 +3,6 @@
  */
 import { SpeedGauge } from "@matt-ui/ui/catalog";
 
-export const SpeedGaugeBasic = () => <SpeedGauge fit />;
+const SpeedGaugeBasic = () => <SpeedGauge fit />;
+
+export default SpeedGaugeBasic;

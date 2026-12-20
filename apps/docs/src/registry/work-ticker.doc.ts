@@ -1,9 +1,6 @@
 /**
  * WorkTicker 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import WorkTickerAgentRunDemo from "@/demos/work-ticker/agent-run";
-import WorkTickerBasicDemo from "@/demos/work-ticker/basic";
-import WorkTickerElapsedDemo from "@/demos/work-ticker/elapsed";
 import type { ComponentDoc } from "./registry.types";
 
 export const WORK_TICKER_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const WORK_TICKER_DOC: ComponentDoc = {
     "单行高度的工作状态 ticker：agent 状态更新老虎机式滚动轮换，突发自动合并跳过中间帧，进行中状态带扫光并享受 850ms 最短停留，附免重渲染的秒级计时微件。",
   category: "ai",
   registryName: "work-ticker",
-  dependencies: ["class-variance-authority", "clsx", "tailwind-merge"],
   usage: `import { WorkTicker, WorkTickerElapsed } from "@/components/ui/work-ticker";
 import { TerminalSquare } from "lucide-react";
 
@@ -35,7 +31,6 @@ export function Demo() {
       description:
         "点击逐条或突发三条推送状态，观察旧行向上滑出、新行下方滑入；突发时中间帧被合并跳过直接滚到最新，右侧计时同步走字。",
       file: "work-ticker/basic.tsx",
-      Demo: WorkTickerBasicDemo,
     },
     {
       slug: "agent-run",
@@ -43,7 +38,6 @@ export function Demo() {
       description:
         "按不均匀间隔自动到达的状态脚本，其中三连突发间隔仅 400ms（小于 850ms 最短停留），演示合并规则与完成后计时定格。",
       file: "work-ticker/agent-run.tsx",
-      Demo: WorkTickerAgentRunDemo,
     },
     {
       slug: "elapsed",
@@ -51,7 +45,6 @@ export function Demo() {
       description:
         "WorkTickerElapsed 通过 ref 回调直写 DOM textContent，订阅共享秒级 tick；父组件渲染计数证明走字期间零重渲染，live=false 时定格。",
       file: "work-ticker/elapsed.tsx",
-      Demo: WorkTickerElapsedDemo,
       directory: false,
     },
   ],
@@ -59,21 +52,9 @@ export function Demo() {
     {
       name: "item",
       type: "WorkTickerItem",
-      defaultValue: "必填",
-      description:
-        "当前状态：{ id, label, live?, icon? }。id/label/live/icon 任一变化视为新状态并触发轮换调度。",
-    },
-    {
-      name: "item.live",
-      type: "boolean",
-      defaultValue: "false",
-      description: "进行中状态：文案套 shimmer 扫光，且享受 850ms 最短停留防止刷屏抖动。",
-    },
-    {
-      name: "item.icon",
-      type: "ComponentType",
       defaultValue: "—",
-      description: "行首图标组件（通常为 lucide 图标），以 size-3.5 渲染。",
+      description:
+        "当前状态：{ id, label, live?, icon? }。id/label/live/icon 任一变化视为新状态并触发轮换；缺省时进入空态。",
     },
     {
       name: "showIcon",
@@ -82,11 +63,29 @@ export function Demo() {
       description: "是否渲染行首图标。",
     },
     {
-      name: "since / live（WorkTickerElapsed）",
-      type: "number / boolean",
-      defaultValue: "必填 / true",
+      name: "labels",
+      type: "Partial<WorkTickerLabels>",
+      defaultValue: '{ empty: "" }',
+      description: "覆盖组件内部文案（item 缺省时的空态提示）。",
+    },
+    {
+      name: "since",
+      type: "number",
+      defaultValue: "必填（WorkTickerElapsed）",
+      description: "WorkTickerElapsed 属性：计时起点（毫秒时间戳）。",
+    },
+    {
+      name: "live",
+      type: "boolean",
+      defaultValue: "true",
+      description: "WorkTickerElapsed 属性：是否按秒走字；false 时定格为挂载时刻耗时。",
+    },
+    {
+      name: "formatValue",
+      type: "(elapsedMs: number) => string",
+      defaultValue: "formatElapsed",
       description:
-        "计时起点毫秒时间戳与是否走字；live=false 定格为挂载时刻的耗时。格式自适应 42s / 1m 05s / 1h 02m 05s。",
+        "WorkTickerElapsed 属性：覆盖默认耗时格式化（默认自适应 42s / 1m 05s / 1h 02m 05s）。",
     },
   ],
   accessibility: [

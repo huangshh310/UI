@@ -1,77 +1,15 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { ArrowDown, ArrowUp } from "lucide-react";
-import { animate, motion } from "motion/react";
-import { useEffect, useId, useRef, type KeyboardEvent } from "react";
+import { motion } from "motion/react";
+import { useId, type KeyboardEvent } from "react";
 import type { NormalizedBreakdownItem } from "./compact-breakdown.model.js";
-import type { CompactBreakdownPeriod, CompactBreakdownSurface } from "./compact-breakdown.types.js";
-import { cbDeltaBadge, cbSwitchBtn, cbSwitchWrap } from "./compact-breakdown.variants.js";
-
-export function RollingMetricNumber({
-  value,
-  format,
-  reduced,
-  className,
-}: {
-  value: number;
-  format: (v: number) => string;
-  reduced: boolean;
-  className?: string;
-}) {
-  const spanRef = useRef<HTMLSpanElement>(null);
-  const prevRef = useRef(value);
-
-  useEffect(() => {
-    const el = spanRef.current;
-    if (!el) return;
-    if (reduced) {
-      prevRef.current = value;
-      el.textContent = format(value);
-      return;
-    }
-    const from = prevRef.current;
-    prevRef.current = value;
-    const ctrl = animate(from, value, {
-      duration: 0.34,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (latest) => {
-        el.textContent = format(latest);
-      },
-    });
-    return () => ctrl.stop();
-  }, [value, format, reduced]);
-
-  return (
-    <span aria-hidden="true" className={className} ref={spanRef}>
-      {format(value)}
-    </span>
-  );
-}
-
-export function DeltaBadge({ delta, reduced }: { delta: number; reduced: boolean }) {
-  const up = delta >= 0;
-  const formatted = `${Math.abs(delta).toFixed(delta % 1 === 0 ? 0 : 1)}%`;
-  return (
-    <motion.span
-      animate={{ opacity: 1, scale: 1 }}
-      className={cn(
-        cbDeltaBadge,
-        up ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive",
-      )}
-      data-up={up ? "true" : "false"}
-      initial={reduced ? false : { opacity: 0, scale: 0.92 }}
-      transition={reduced ? { duration: 0 } : { duration: 0.22 }}
-    >
-      {up ? (
-        <ArrowUp aria-hidden="true" className="size-3 shrink-0" />
-      ) : (
-        <ArrowDown aria-hidden="true" className="size-3 shrink-0" />
-      )}
-      <span>{formatted}</span>
-    </motion.span>
-  );
-}
+import type {
+  CompactBreakdownItem,
+  CompactBreakdownPeriod,
+  CompactBreakdownSurface,
+} from "./compact-breakdown.types.js";
+import { cbSwitchBtn, cbSwitchWrap } from "./compact-breakdown.variants.js";
 
 function resolveNextPeriod(
   periods: readonly CompactBreakdownPeriod[],
@@ -92,13 +30,21 @@ function resolveNextPeriod(
 
 interface PeriodSwitchProps {
   periods: readonly CompactBreakdownPeriod[];
+  legend: string;
   activeId: string;
   surface: CompactBreakdownSurface;
   reduced: boolean;
   onSelect: (id: string) => void;
 }
 
-export function PeriodSwitch({ periods, activeId, surface, reduced, onSelect }: PeriodSwitchProps) {
+export function PeriodSwitch({
+  periods,
+  legend,
+  activeId,
+  surface,
+  reduced,
+  onSelect,
+}: PeriodSwitchProps) {
   const pillId = useId();
   const handleKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const next = resolveNextPeriod(periods, activeId, e.key);
@@ -114,7 +60,7 @@ export function PeriodSwitch({ periods, activeId, surface, reduced, onSelect }: 
 
   return (
     <fieldset className={cbSwitchWrap}>
-      <legend className="sr-only">统计周期</legend>
+      <legend className="sr-only">{legend}</legend>
       {periods.map((period) => {
         const active = period.id === activeId;
         return (
@@ -204,6 +150,7 @@ export function BreakdownStackedBar({
   return (
     <div
       aria-hidden="true"
+      data-slot="compact-breakdown-bar"
       className={cn("mt-4 flex w-full items-center gap-0.5", classic ? "h-2" : "h-1.5")}
     >
       {items.map((item, idx) => (
@@ -223,21 +170,18 @@ export function BreakdownStackedBar({
   );
 }
 
-function RankedListRow({
-  item,
-  isActive,
-  isDimmed,
-  format,
-  reduced,
-  onHover,
-}: {
+interface RankedListRowProps {
   item: NormalizedBreakdownItem;
   isActive: boolean;
   isDimmed: boolean;
   format: (v: number) => string;
   reduced: boolean;
   onHover: (key: string | null) => void;
-}) {
+  onSelect?: (item: CompactBreakdownItem) => void;
+}
+
+function RankedListRow(props: RankedListRowProps) {
+  const { item, isActive, isDimmed, format, reduced, onHover, onSelect } = props;
   return (
     <motion.li
       layout={reduced ? false : "position"}
@@ -249,7 +193,9 @@ function RankedListRow({
           isActive && "bg-muted/65",
           isDimmed && "opacity-45",
         )}
+        data-slot="compact-breakdown-row"
         onBlur={() => onHover(null)}
+        onClick={onSelect ? () => onSelect(item.source) : undefined}
         onFocus={() => onHover(item.key)}
         onMouseEnter={() => onHover(item.key)}
         onMouseLeave={() => onHover(null)}
@@ -278,15 +224,17 @@ export function BreakdownRankedList({
   format,
   reduced,
   onHover,
+  onSelect,
 }: {
   items: readonly NormalizedBreakdownItem[];
   activeKey: string | null;
   format: (v: number) => string;
   reduced: boolean;
   onHover: (key: string | null) => void;
+  onSelect?: (item: CompactBreakdownItem) => void;
 }) {
   return (
-    <ul className="m-0 mt-2.5 flex list-none flex-col p-0">
+    <ul className="m-0 mt-2.5 flex list-none flex-col p-0" data-slot="compact-breakdown-list">
       {items.map((item) => (
         <RankedListRow
           format={format}
@@ -295,6 +243,7 @@ export function BreakdownRankedList({
           item={item}
           key={item.key}
           onHover={onHover}
+          onSelect={onSelect}
           reduced={reduced}
         />
       ))}

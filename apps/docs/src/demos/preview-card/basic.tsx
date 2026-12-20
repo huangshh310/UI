@@ -3,7 +3,7 @@
  */
 import { PreviewCard } from "@matt-ui/ui";
 
-export const PreviewCardBasic = () => (
+const PreviewCardBasic = () => (
   <PreviewCard trigger={<a href="#preview">查看工作区</a>}>
     <div className="space-y-1">
       <p className="m-0 text-sm font-semibold">matt-ui 工作区</p>
@@ -11,3 +11,5 @@ export const PreviewCardBasic = () => (
     </div>
   </PreviewCard>
 );
+
+export default PreviewCardBasic;

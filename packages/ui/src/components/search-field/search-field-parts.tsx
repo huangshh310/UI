@@ -14,10 +14,11 @@ import {
   SEARCH_FIELD_ROOT_CLASS,
 } from "./search-field.variants.js";
 
-export const SearchClearButton = ({ onClear }: { onClear: () => void }) => (
+export const SearchClearButton = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <button
     type="button"
-    aria-label="清空搜索"
+    data-slot="search-field-clear"
+    aria-label={label}
     onClick={onClear}
     className={SEARCH_FIELD_CLEAR_BTN_CLASS}
   >

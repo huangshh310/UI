@@ -1,5 +1,3 @@
-import { BlockedOnYouBasic } from "@/demos/blocked-on-you/basic";
-import { BlockedOnYouHistory } from "@/demos/blocked-on-you/history";
 import type { ComponentDoc } from "./registry.types";
 
 export const BLOCKED_ON_YOU_DOC: ComponentDoc = {
@@ -8,7 +6,6 @@ export const BLOCKED_ON_YOU_DOC: ComponentDoc = {
   category: "ai",
   registryName: "blocked-on-you",
   createdAt: "2026-12-13",
-  dependencies: ["@base-ui/react", "clsx", "tailwind-merge", "lucide-react"],
   description: "按智能体展示工作与等待时间。点击粉色斜纹段查看请求、批准待办或回顾答复时间。",
   usage: `"use client";
 
@@ -32,14 +29,12 @@ export function Demo() {
       name: "等待审批",
       description: "每秒回放一分钟。批准后立即开始后续工作；未处理的请求按示例预设的时间答复。",
       file: "blocked-on-you/basic.tsx",
-      Demo: BlockedOnYouBasic,
     },
     {
       slug: "history",
       name: "固定时间窗口",
       description: "回顾一小时内的两次审批，点击斜纹段查看已答复的请求。",
       file: "blocked-on-you/history.tsx",
-      Demo: BlockedOnYouHistory,
       directory: false,
     },
   ],

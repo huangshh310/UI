@@ -3,4 +3,6 @@
  */
 import { LiquidWaveOnboarding } from "@matt-ui/ui/catalog";
 
-export const LiquidWaveOnboardingBasic = () => <LiquidWaveOnboarding fit />;
+const LiquidWaveOnboardingBasic = () => <LiquidWaveOnboarding fit />;
+
+export default LiquidWaveOnboardingBasic;

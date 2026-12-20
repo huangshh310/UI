@@ -3,4 +3,6 @@
  */
 import { ControlHandoff } from "@matt-ui/ui/catalog";
 
-export const ControlHandoffBasic = () => <ControlHandoff fit />;
+const ControlHandoffBasic = () => <ControlHandoff fit />;
+
+export default ControlHandoffBasic;

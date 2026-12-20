@@ -1,4 +1,11 @@
-import type { UsageCompany, UsageMetric, UsageModel, UsageValues } from "./model-usage.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type {
+  ModelUsageLabels,
+  UsageCompany,
+  UsageMetric,
+  UsageModel,
+  UsageValues,
+} from "./model-usage.types.js";
 
 export interface EvaluatedModelSegment {
   model: UsageModel;
@@ -9,6 +16,7 @@ export interface EvaluatedModelSegment {
 
 export interface EvaluatedCompanyBar {
   company: UsageCompany;
+  color: string;
   total: number;
   segments: EvaluatedModelSegment[];
 }
@@ -19,11 +27,42 @@ export interface EvaluatedTaskShare {
   pct: number;
 }
 
-export const METRIC_LABELS: Record<UsageMetric, string> = {
-  tokens: "Token",
-  cost: "费用",
-  requests: "请求",
+export const DEFAULT_USAGE_PALETTE = [
+  "var(--ui-destructive)",
+  "var(--ui-context-tools)",
+  "var(--ui-context-summary)",
+  "var(--ui-trail)",
+] as const;
+
+export const DEFAULT_MODEL_USAGE_LABELS: ModelUsageLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无模型用量记录",
+  defaultTitle: "本周",
+  metricGroup: "统计维度",
+  metricTokens: "Token",
+  metricCost: "费用",
+  metricRequests: "请求",
+  total: "合计",
+  taskDistribution: "任务分布",
 };
+
+export interface ModelUsageView {
+  labels: ModelUsageLabels;
+  format: (value: number, metric: UsageMetric) => string;
+  reducedMotion: boolean;
+}
+
+export const METRIC_LABELS: Record<UsageMetric, string> = {
+  tokens: DEFAULT_MODEL_USAGE_LABELS.metricTokens,
+  cost: DEFAULT_MODEL_USAGE_LABELS.metricCost,
+  requests: DEFAULT_MODEL_USAGE_LABELS.metricRequests,
+};
+
+export function metricLabel(metric: UsageMetric, labels: ModelUsageLabels): string {
+  if (metric === "cost") return labels.metricCost;
+  if (metric === "requests") return labels.metricRequests;
+  return labels.metricTokens;
+}
 
 const SHADE_STEPS = [100, 62, 34, 20];
 
@@ -37,7 +76,7 @@ export function formatUsageMetric(value: number, metric: UsageMetric): string {
   if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(safe >= 10_000_000 ? 1 : 2)}M`;
   if (safe >= 10_000) return `${Math.round(safe / 1000)}k`;
   if (safe >= 1000) return `${(safe / 1000).toFixed(1)}k`;
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(safe));
+  return String(Math.round(safe));
 }
 
 export function computeNiceCeiling(maxVal: number): number {
@@ -53,8 +92,10 @@ export function computeNiceCeiling(maxVal: number): number {
 export function buildCompanyBars(
   companies: readonly UsageCompany[],
   metric: UsageMetric,
+  palette: readonly string[] = DEFAULT_USAGE_PALETTE,
 ): { bars: EvaluatedCompanyBar[]; grandTotal: number; ceiling: number } {
-  const bars: EvaluatedCompanyBar[] = companies.map((company) => {
+  const bars: EvaluatedCompanyBar[] = companies.map((company, companyIdx) => {
+    const color = company.color ?? palette[companyIdx % palette.length] ?? "var(--ui-trail)";
     const raw = company.models.map((model) => ({
       model,
       value: Math.max(0, model.usage[metric] ?? 0),
@@ -67,9 +108,7 @@ export function buildCompanyBars(
     const segments: EvaluatedModelSegment[] = sorted.map((item, idx) => {
       const mixPct = SHADE_STEPS[idx] ?? 18;
       const shadeColor =
-        mixPct >= 100
-          ? company.color
-          : `color-mix(in srgb, ${company.color} ${mixPct}%, var(--ui-card))`;
+        mixPct >= 100 ? color : `color-mix(in srgb, ${color} ${mixPct}%, var(--ui-card))`;
       return {
         model: item.model,
         value: item.value,
@@ -77,7 +116,7 @@ export function buildCompanyBars(
         shadeColor,
       };
     });
-    return { company, total, segments };
+    return { company, color, total, segments };
   });
 
   const grandTotal = bars.reduce((acc, b) => acc + b.total, 0);

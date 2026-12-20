@@ -11,50 +11,7 @@ import {
   type AdvancedTableFacet,
 } from "@matt-ui/ui";
 import { useState } from "react";
-
-interface ApiKeyRow {
-  id: string;
-  name: string;
-  env: "production" | "staging";
-  prefix: string;
-  lastUsed: string;
-  requests: number;
-}
-
-const KEYS: ApiKeyRow[] = [
-  {
-    id: "k1",
-    name: "Web 生产网关",
-    env: "production",
-    prefix: "mk_live_9a2f",
-    lastUsed: "2 分钟前",
-    requests: 18420,
-  },
-  {
-    id: "k2",
-    name: "CI 自动发布",
-    env: "production",
-    prefix: "mk_live_3c8e",
-    lastUsed: "1 小时前",
-    requests: 4120,
-  },
-  {
-    id: "k3",
-    name: "预发预览环境",
-    env: "staging",
-    prefix: "mk_test_7d1b",
-    lastUsed: "昨天",
-    requests: 890,
-  },
-  {
-    id: "k4",
-    name: "本地调试令牌",
-    env: "staging",
-    prefix: "mk_test_1e5c",
-    lastUsed: "3 天前",
-    requests: 145,
-  },
-];
+import { KEYS, type ApiKeyRow } from "./data";
 
 const COLS: AdvancedTableColumn<ApiKeyRow>[] = [
   {
@@ -90,7 +47,6 @@ const COLS: AdvancedTableColumn<ApiKeyRow>[] = [
     header: "最近使用",
     accessor: (r) => r.lastUsed,
     cell: (r) => <span className="text-muted-foreground">{r.lastUsed}</span>,
-    defaultHidden: true,
   },
   {
     id: "requests",
@@ -125,10 +81,11 @@ export default function AdvancedDataTableVariantsDemo() {
         description="Minimal + Striped 变体：默认隐藏“最近使用”列，可通过列显隐毛玻璃弹层按需开启"
         variant="minimal"
         striped
-        loading={loading}
+        status={loading ? "loading" : undefined}
         data={KEYS}
         columns={COLS}
         getRowId={(r) => r.id}
+        defaultHiddenColumns={["lastUsed"]}
         facets={FACETS}
         onRowClick={(row) => setLog(`正在检查密钥：${row.name}（${row.prefix}）`)}
         batchActions={[
@@ -136,7 +93,7 @@ export default function AdvancedDataTableVariantsDemo() {
             id: "revoke",
             label: "吊销所选密钥",
             tone: "destructive",
-            onAction: (rows) => setLog(`已模拟吊销 ${rows.length} 个密钥`),
+            onAction: (rows) => setLog(`已提交吊销 ${rows.length} 个密钥`),
           },
         ]}
         toolbarActions={

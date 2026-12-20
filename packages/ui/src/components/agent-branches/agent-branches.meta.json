@@ -1,6 +1,7 @@
 {
   "name": "agent-branches",
   "title": "AgentBranches",
-  "description": "回放智能体并行任务的分叉、等待、汇合和上下文用量。",
-  "categories": ["ai"]
+  "description": "回放智能体并行任务的分叉、等待、汇合和上下文用量；支持 adapter 数据适配、受控播放与高亮状态以及加载 / 空 / 错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

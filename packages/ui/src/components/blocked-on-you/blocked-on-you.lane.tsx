@@ -2,7 +2,7 @@ import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import type { CSSProperties } from "react";
 import { BlockedMark, BlockedDetail, type BlockedView } from "./blocked-on-you.detail.js";
-import { blockedDuration, type BlockedLane, type BlockedItem } from "./blocked-on-you.model.js";
+import type { BlockedLane, BlockedItem } from "./blocked-on-you.model.js";
 import { blockedColor, blockedHatch, blockedWork, blockedWait } from "./blocked-on-you.variants.js";
 
 interface BarProps {
@@ -19,7 +19,12 @@ function barStyle(item: BlockedItem) {
 }
 function WorkBar({ item, lane, view }: BarProps) {
   const { span, open } = item;
-  const label = `${lane.agent.name}：${span.title}，${open ? "工作中" : "已结束"}`;
+  const { labels } = view;
+  const label = labels.workBar(
+    lane.agent.name,
+    span.title,
+    open ? labels.working : labels.finished,
+  );
   return (
     <span data-slot="blocked-work" style={barStyle(item)} className={blockedWork} title={label}>
       <span className="sr-only">{label}</span>
@@ -42,7 +47,8 @@ function WorkBar({ item, lane, view }: BarProps) {
 }
 function WaitBar({ item, lane, view, from }: BarProps) {
   const { span, open } = item;
-  const time = blockedDuration(item.stop - Math.max(from, item.start));
+  const { labels } = view;
+  const time = view.formatDuration(item.stop - Math.max(from, item.start));
   const width = item.width * view.track - 2;
   const full = !view.compact && width >= 112;
   const showTime = width >= time.length * 6.5 + 12;
@@ -51,7 +57,12 @@ function WaitBar({ item, lane, view, from }: BarProps) {
       <Popover.Trigger
         data-slot="blocked-wait"
         data-live={open ? "" : undefined}
-        aria-label={`${lane.agent.name}，${open ? "等待中" : "已答复"}：${span.title} ${time}`}
+        aria-label={labels.waitBar(
+          lane.agent.name,
+          open ? labels.waiting : labels.answered,
+          span.title,
+          time,
+        )}
         style={barStyle(item)}
         className={cn(blockedWait, open && "bg-(--blocked-pink)/10")}
       >
@@ -99,7 +110,7 @@ export function BlockedRow({ lane, view, from }: Omit<BarProps, "item">) {
           lane.pending && "font-medium text-(--blocked-pink)",
         )}
       >
-        {blockedDuration(lane.waited)}
+        {view.formatDuration(lane.waited)}
       </span>
     </li>
   );

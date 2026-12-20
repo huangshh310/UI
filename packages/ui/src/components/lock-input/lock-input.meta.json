@@ -2,5 +2,6 @@
   "name": "lock-input",
   "title": "Lock Input",
   "description": "聚焦时高亮焦点环收缩并精准锁合到边框上的文本输入框。",
-  "categories": ["forms"]
+  "categories": ["forms"],
+  "kind": "form"
 }

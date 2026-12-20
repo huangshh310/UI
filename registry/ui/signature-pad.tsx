@@ -16,6 +16,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -53,6 +54,12 @@ export const signaturePadCanvasVariants = cva(
 export const signaturePadPlaceholderVariants = cva(
   "pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-sans text-sm text-muted-foreground/50 select-none",
 );
+
+/** SignaturePad 默认读屏文案 */
+export const DEFAULT_SIGNATURE_PAD_LABELS: SignaturePadLabels = {
+  canvas: "签名板",
+  description: "使用鼠标或触控笔书写签名；Command 或 Ctrl+Z 撤销，加 Shift 重做",
+};
 export type SignatureFormat = "svg" | "json" | "png" | "jpeg";
 
 /** 命令式 API：通过 ref 暴露给使用方 */
@@ -71,6 +78,14 @@ export interface SignaturePadRef {
   toDataURL: (format?: "png" | "jpeg", scale?: number) => string;
   /** 矢量导出 SVG 字符串 */
   toSVG: (size?: number) => string;
+}
+
+/** SignaturePad 内部生成的读屏文案 */
+export interface SignaturePadLabels {
+  /** 画布默认无障碍名称 */
+  canvas: string;
+  /** 画布的操作说明（aria-describedby） */
+  description: string;
 }
 
 export interface SignaturePadProps {
@@ -104,8 +119,10 @@ export interface SignaturePadProps {
   placeholder?: string;
   /** 容器类名：尺寸由使用方控制 */
   className?: string;
-  /** 画布无障碍名称 */
-  ariaLabel?: string;
+  /** 画布无障碍名称；优先于 labels.canvas */
+  "aria-label"?: string;
+  /** 覆盖组件内部文案（默认无障碍名称与操作说明） */
+  labels?: Partial<SignaturePadLabels>;
   /** 命令式 API 引用 */
   ref?: Ref<SignaturePadRef>;
 }
@@ -579,8 +596,6 @@ const useSignatureStrokes = (props: SignaturePadProps): StrokeMachine => {
     canRedo: history.redo.length > 0,
   };
 };
-const ARIA_DESCRIPTION = "使用鼠标或触控笔书写签名；Command 或 Ctrl+Z 撤销，加 Shift 重做";
-
 interface PenSpec {
   penColor?: string;
   minWidth: number;
@@ -730,6 +745,7 @@ const buildKeyDownHandler = (machine: Machine) => (event: React.KeyboardEvent<HT
 
 interface PadViewInput {
   props: SignaturePadProps;
+  labels: SignaturePadLabels;
   machine: Machine;
   interactive: boolean;
   descriptionId: string;
@@ -741,6 +757,7 @@ interface PadViewInput {
 /** 呈现层：隐藏表单值、画布、占位符与右下操作区，纯函数组装 JSX */
 const renderPadBody = ({
   props,
+  labels,
   machine,
   interactive,
   descriptionId,
@@ -755,14 +772,14 @@ const renderPadBody = ({
     {/* oxlint-disable-next-line react/refs -- 误报：hiddenValue 为纯字符串派生值，不读取任何 ref */}
     {props.name && <input type="hidden" name={props.name} value={hiddenValue} />}
     <span id={descriptionId} hidden>
-      {ARIA_DESCRIPTION}
+      {labels.description}
     </span>
     <SignatureCanvas
       strokes={machine.strokes}
       activeStroke={machine.activeStroke}
       pen={pen}
       interactive={interactive}
-      ariaLabel={props.ariaLabel ?? "签名板"}
+      ariaLabel={props["aria-label"] ?? labels.canvas}
       descriptionId={descriptionId}
       canvasRef={canvasRef}
       {...buildPointerHandlers({ interactive, stylusOnly: props.stylusOnly, machine })}
@@ -789,6 +806,10 @@ export const SignaturePad = (props: SignaturePadProps) => {
   const interactive = !props.disabled && !props.readOnly;
   const minWidth = props.minWidth ?? 0.8;
   const maxWidth = props.maxWidth ?? 3.2;
+  const labels = useMemo(
+    () => ({ ...DEFAULT_SIGNATURE_PAD_LABELS, ...props.labels }),
+    [props.labels],
+  );
 
   const pen = useCallback(
     () => ({ penColor: props.penColor, minWidth, maxWidth }),
@@ -804,6 +825,7 @@ export const SignaturePad = (props: SignaturePadProps) => {
   // oxlint-disable-next-line react/refs -- 误报：传递 ref 对象本身而非读取 .current，呈现函数仅在 JSX 属性中继续透传
   return renderPadBody({
     props,
+    labels,
     machine,
     interactive,
     descriptionId,

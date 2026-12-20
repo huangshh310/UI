@@ -25,6 +25,7 @@ export const Popover = ({
   align = "center",
   sideOffset = 6,
   className,
+  style,
   open,
   defaultOpen,
   onOpenChange,
@@ -42,7 +43,11 @@ export const Popover = ({
         sideOffset={sideOffset}
         className={POPOVER_POSITIONER_CLASS}
       >
-        <BasePopover.Popup data-slot="popover" className={cn(POPOVER_POPUP_CLASS, className)}>
+        <BasePopover.Popup
+          data-slot="popover"
+          className={cn(POPOVER_POPUP_CLASS, className)}
+          style={style}
+        >
           {label && <BasePopover.Title className={POPOVER_TITLE_CLASS}>{label}</BasePopover.Title>}
           {description && (
             <BasePopover.Description className={POPOVER_DESCRIPTION_CLASS}>

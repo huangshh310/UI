@@ -3,4 +3,6 @@
  */
 import { ReviewSummary } from "@matt-ui/ui/catalog";
 
-export const ReviewSummaryBasic = () => <ReviewSummary fit />;
+const ReviewSummaryBasic = () => <ReviewSummary fit />;
+
+export default ReviewSummaryBasic;

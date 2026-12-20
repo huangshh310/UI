@@ -6,13 +6,20 @@
  * 设计灵感来自 monocode（MIT License）与 t3code（MIT License）的 DiffStat，按 matt-ui 约定重写：
  * - 紧凑到可放任何行尾：等宽数字、不换行、基线对齐；
  * - 为零的一侧隐藏而非显示「+0」，两侧都为零则整体不渲染；
- * - 数字对用 sr-only 中文旁白完整播报，可视数字不重复进入无障碍树。
+ * - 数字对用 sr-only 旁白完整播报（labels.summary 可覆盖），可视数字不重复进入无障碍树。
  */
 
 import { PreviewCard } from "@/components/ui/preview-card";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { type ComponentProps } from "react";
+import { type ComponentProps, useMemo } from "react";
+
+/** 默认文案 */
+export const DEFAULT_DIFF_STAT_LABELS: DiffStatLabels = {
+  summary: (added, removed) => `新增 ${added} 行，删除 ${removed} 行`,
+  more: (hidden) => `其余 ${hidden} 行省略，打开完整 diff 查看`,
+  empty: "暂无变更内容",
+};
 
 /** 悬浮预览的默认打开意图延迟（毫秒） */
 export const DIFF_STAT_PREVIEW_DELAY_MS = 300;
@@ -99,7 +106,25 @@ export interface DiffHunk {
   lines: DiffLine[];
 }
 
-export interface DiffStatProps extends Omit<ComponentProps<"span">, "children"> {
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface DiffStatLabels {
+  /** 屏幕阅读器播报的增删旁白 */
+  summary: (added: number, removed: number) => string;
+  /** 预览卡超出行数预算时的省略摘要 */
+  more: (hidden: number) => string;
+  /** 预览卡没有变更行时的提示 */
+  empty: string;
+}
+
+/** 三个组件共享的格式化与文案属性 */
+export interface DiffStatTextProps {
+  /** 覆盖增删数字格式化，默认千分位分组 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<DiffStatLabels>;
+}
+
+export interface DiffStatProps extends Omit<ComponentProps<"span">, "children">, DiffStatTextProps {
   /** 新增行数；为零时隐藏新增数字 */
   added: number;
   /** 删除行数；为零时隐藏删除数字 */
@@ -108,7 +133,8 @@ export interface DiffStatProps extends Omit<ComponentProps<"span">, "children"> 
   size?: "sm" | "md";
 }
 
-export interface DiffPreviewCardProps extends Omit<ComponentProps<"div">, "children"> {
+export interface DiffPreviewCardProps
+  extends Omit<ComponentProps<"div">, "children">, DiffStatTextProps {
   /** 变更块列表；为空时渲染无内容提示 */
   hunks: DiffHunk[];
   /** 文件名，不传时头部只显示统计 */
@@ -117,10 +143,8 @@ export interface DiffPreviewCardProps extends Omit<ComponentProps<"div">, "child
   maxLines?: number;
 }
 
-export interface DiffStatPreviewProps extends Omit<
-  ComponentProps<"span">,
-  "children" | "onOpenChange"
-> {
+export interface DiffStatPreviewProps
+  extends Omit<ComponentProps<"span">, "children" | "onOpenChange">, DiffStatTextProps {
   /** 新增行数 */
   added: number;
   /** 删除行数 */
@@ -241,9 +265,11 @@ const countStats = (hunks: DiffHunk[]) => {
 const PreviewBody = ({
   rows,
   hiddenCount,
+  more,
 }: {
   rows: ReturnType<typeof buildRows>["rows"];
   hiddenCount: number;
+  more: DiffStatLabels["more"];
 }) => (
   // 滚动容器必须可键盘聚焦，键盘用户才能滚动查看完整 diff
   // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动容器可聚焦是本项目无障碍硬性约定
@@ -265,8 +291,12 @@ const PreviewBody = ({
       ))}
     </div>
     {hiddenCount > 0 && (
-      <div data-testid="diff-preview-more" className={DIFF_PREVIEW_MORE_CLASS}>
-        其余 {hiddenCount} 行省略，打开完整 diff 查看
+      <div
+        data-testid="diff-preview-more"
+        data-slot="diff-preview-more"
+        className={DIFF_PREVIEW_MORE_CLASS}
+      >
+        {more(hiddenCount)}
       </div>
     )}
   </div>
@@ -276,11 +306,17 @@ export const DiffPreviewCard = ({
   hunks,
   fileName,
   maxLines = DIFF_PREVIEW_DEFAULT_MAX_LINES,
+  formatValue,
+  labels,
   className,
   ...props
 }: DiffPreviewCardProps) => {
-  const stats = countStats(hunks);
-  const { rows, hiddenCount } = buildRows(hunks, Math.max(1, maxLines));
+  const text = useMemo(() => ({ ...DEFAULT_DIFF_STAT_LABELS, ...labels }), [labels]);
+  const stats = useMemo(() => countStats(hunks), [hunks]);
+  const { rows, hiddenCount } = useMemo(
+    () => buildRows(hunks, Math.max(1, maxLines)),
+    [hunks, maxLines],
+  );
 
   return (
     <div
@@ -289,89 +325,136 @@ export const DiffPreviewCard = ({
       className={cn(DIFF_PREVIEW_CARD_CLASS, className)}
       {...props}
     >
-      <div className={DIFF_PREVIEW_HEADER_CLASS}>
+      <div data-slot="diff-preview-header" className={DIFF_PREVIEW_HEADER_CLASS}>
         {fileName !== undefined && fileName !== "" && (
           <span className="min-w-0 flex-1 truncate font-mono text-xs font-medium text-foreground">
             {fileName}
           </span>
         )}
-        <DiffStat added={stats.added} removed={stats.removed} className="ml-auto shrink-0" />
+        <DiffStat
+          added={stats.added}
+          removed={stats.removed}
+          formatValue={formatValue}
+          labels={text}
+          className="ml-auto shrink-0"
+        />
       </div>
       {rows.length === 0 ? (
         <p
           data-testid="diff-preview-empty"
+          data-slot="diff-preview-empty"
           className="m-0 px-3 py-4 text-center text-xs text-muted-foreground"
         >
-          暂无变更内容
+          {text.empty}
         </p>
       ) : (
-        <PreviewBody rows={rows} hiddenCount={hiddenCount} />
+        <PreviewBody rows={rows} hiddenCount={hiddenCount} more={text.more} />
       )}
     </div>
   );
 };
-export const DiffStatPreview = ({
+const renderDiffStatTrigger = ({
   added,
   removed,
-  hunks,
-  fileName,
   size,
-  delay = DIFF_STAT_PREVIEW_DELAY_MS,
-  closeDelay = DIFF_STAT_PREVIEW_CLOSE_DELAY_MS,
-  open,
-  defaultOpen,
-  onOpenChange,
-  maxLines,
-  className,
-  ...props
-}: DiffStatPreviewProps) => {
+  formatValue,
+  labels,
+}: Pick<DiffStatPreviewProps, "added" | "removed" | "size" | "formatValue" | "labels">) => (
+  <span
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 触发器必须可聚焦：键盘聚焦是浮层打开的无障碍硬性通道
+    tabIndex={0}
+    className="inline-flex cursor-default rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+  >
+    <DiffStat
+      added={added}
+      removed={removed}
+      size={size}
+      formatValue={formatValue}
+      labels={labels}
+    />
+  </span>
+);
+
+const nativeSpanProps = (props: DiffStatPreviewProps) => {
+  const {
+    added: _added,
+    removed: _removed,
+    hunks: _hunks,
+    fileName: _fileName,
+    size: _size,
+    delay: _delay,
+    closeDelay: _closeDelay,
+    open: _open,
+    defaultOpen: _defaultOpen,
+    onOpenChange: _onOpenChange,
+    maxLines: _maxLines,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+};
+
+export const DiffStatPreview = (props: DiffStatPreviewProps) => {
   // 与 DiffStat 一致：没有变更时整体不渲染（预览无从谈起）
-  if (added <= 0 && removed <= 0) return null;
+  if (props.added <= 0 && props.removed <= 0) return null;
 
   return (
-    <span data-slot="diff-stat-preview" className={cn("inline-flex", className)} {...props}>
+    <span
+      data-slot="diff-stat-preview"
+      className={cn("inline-flex", props.className)}
+      {...nativeSpanProps(props)}
+    >
       <PreviewCard
-        open={open}
-        defaultOpen={defaultOpen}
-        onOpenChange={onOpenChange}
-        delay={delay}
-        closeDelay={closeDelay}
+        open={props.open}
+        defaultOpen={props.defaultOpen}
+        onOpenChange={props.onOpenChange}
+        delay={props.delay ?? DIFF_STAT_PREVIEW_DELAY_MS}
+        closeDelay={props.closeDelay ?? DIFF_STAT_PREVIEW_CLOSE_DELAY_MS}
         side="bottom"
         align="start"
         sideOffset={6}
         className="p-0"
-        trigger={
-          <span
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 触发器必须可聚焦：键盘聚焦是浮层打开的无障碍硬性通道
-            tabIndex={0}
-            className="inline-flex cursor-default rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <DiffStat added={added} removed={removed} size={size} />
-          </span>
-        }
+        trigger={renderDiffStatTrigger(props)}
       >
-        <DiffPreviewCard hunks={hunks} fileName={fileName} maxLines={maxLines} />
+        <DiffPreviewCard
+          hunks={props.hunks}
+          fileName={props.fileName}
+          maxLines={props.maxLines}
+          formatValue={props.formatValue}
+          labels={props.labels}
+        />
       </PreviewCard>
     </span>
   );
 };
-/** 千分位分组格式化（与运行环境区域设置无关，固定美式分组保证可预期） */
+/** 默认千分位分组格式化：与运行环境区域设置无关，需本地化时经 formatValue 覆盖 */
 export const formatDiffCount = (value: number): string =>
-  Math.max(0, Math.trunc(value)).toLocaleString("en-US");
+  String(Math.max(0, Math.trunc(value))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-export const DiffStat = ({ added, removed, size, className, ...props }: DiffStatProps) => {
+export const DiffStat = ({
+  added,
+  removed,
+  size,
+  formatValue = formatDiffCount,
+  labels,
+  className,
+  ...props
+}: DiffStatProps) => {
   const safeAdded = Math.max(0, Math.trunc(added));
   const safeRemoved = Math.max(0, Math.trunc(removed));
   // 两侧都为零时不占位：增删统计是「有变更才有意义」的微件
   if (safeAdded === 0 && safeRemoved === 0) return null;
 
-  const addedLabel = formatDiffCount(safeAdded);
-  const removedLabel = formatDiffCount(safeRemoved);
+  const addedLabel = formatValue(safeAdded);
+  const removedLabel = formatValue(safeRemoved);
+  const summary = labels?.summary ?? DEFAULT_DIFF_STAT_LABELS.summary;
 
   return (
     <span data-slot="diff-stat" className={cn(diffStatVariants({ size }), className)} {...props}>
-      <span className="sr-only">
-        新增 {safeAdded} 行，删除 {safeRemoved} 行
+      <span data-slot="diff-stat-summary" className="sr-only">
+        {summary(safeAdded, safeRemoved)}
       </span>
       <span data-slot="diff-stat-numbers" aria-hidden="true" className="contents">
         {safeAdded > 0 && (

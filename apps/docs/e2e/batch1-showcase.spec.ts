@@ -32,9 +32,9 @@ test("Collapsible：5 组示例、筛选区段与外部受控开关交互正常"
   await expect(controlled.getByText(/天然稻草灰/)).toBeVisible();
 });
 
-test("ContextMenu：4 组示例、右键视图勾选切换与作品卡片菜单交互正常", async ({ page }) => {
+test("ContextMenu：6 组示例、右键视图勾选切换与作品卡片菜单交互正常", async ({ page }) => {
   await page.goto("/components/context-menu");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(4);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(6);
 
   const canvas = page.locator("#canvas-view");
   await canvas.getByText("右键画布切换视图选项").click({ button: "right" });

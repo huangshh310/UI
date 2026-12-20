@@ -2,7 +2,9 @@ import { cn } from "@matt-ui/utils";
 import { ArrowRight } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { OrgAgentTile, OrgAvatar } from "./agent-org-chart.art.js";
-import { orgStatusLabel, type OrgMeta } from "./agent-org-chart.model.js";
+import { orgStatusLabel, useOrgLabels } from "./agent-org-chart.context.js";
+import type { OrgMeta } from "./agent-org-chart.model.js";
+import type { AgentOrgChartLabels } from "./agent-org-chart.types.js";
 import { orgStates } from "./agent-org-chart.variants.js";
 
 export interface OrgCardProps {
@@ -13,17 +15,18 @@ export interface OrgCardProps {
   dimmed: boolean;
   onFocusNode: (id: string) => void;
   onHoverNode: (id: string | null) => void;
-  onOpen: (id: string, trigger: HTMLButtonElement) => void;
+  onOpen: (id: string) => void;
   onKeyMove: (id: string, event: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }
 
 function EscalationStrip({ meta, colors }: { meta: OrgMeta; colors: Map<string, string> }) {
+  const labels = useOrgLabels();
   const first = meta.escalations[0]!;
   const color = colors.get(first.from.id) ?? "var(--ui-warning)";
   const label =
     meta.escalations.length === 1
-      ? `${first.from.name} 请求确认`
-      : `${meta.escalations.length} 项待确认`;
+      ? labels.requestConfirm(first.from.name)
+      : labels.waitingCount(meta.escalations.length);
   return (
     <span className={cn(orgStates.cardFooter, "font-medium text-warning")}>
       <span className="flex min-w-0 items-center gap-1.5">
@@ -36,6 +39,7 @@ function EscalationStrip({ meta, colors }: { meta: OrgMeta; colors: Map<string, 
 }
 
 function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, string> }) {
+  const labels = useOrgLabels();
   if (meta.escalations.length > 0) return <EscalationStrip meta={meta} colors={colors} />;
   if (meta.directPeople.length > 0) {
     return (
@@ -45,7 +49,9 @@ function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, str
             <OrgAvatar key={p.id} node={p} size="xs" className="rounded-full ring-1 ring-card" />
           ))}
         </span>
-        <span className="min-w-0 flex-1 truncate">管理 {meta.directPeople.length} 位成员</span>
+        <span className="min-w-0 flex-1 truncate">
+          {labels.managesPeople(meta.directPeople.length)}
+        </span>
       </span>
     );
   }
@@ -62,18 +68,21 @@ function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, str
             />
           ))}
         </span>
-        <span className="min-w-0 flex-1 truncate">负责 {meta.ownedAgents.length} 个智能体</span>
+        <span className="min-w-0 flex-1 truncate">
+          {labels.ownsAgents(meta.ownedAgents.length)}
+        </span>
       </span>
     );
   }
   return (
     <span className={cn(orgStates.cardFooter, "text-muted-foreground")}>
-      <span className="truncate">独立成员</span>
+      <span className="truncate">{labels.independent}</span>
     </span>
   );
 }
 
 function AgentFooter({ meta }: { meta: OrgMeta }) {
+  const labels = useOrgLabels();
   const tools = meta.node.tools ?? [];
   const extra = Math.max(0, tools.length - 3);
   const status = meta.effectiveStatus ?? "working";
@@ -94,15 +103,18 @@ function AgentFooter({ meta }: { meta: OrgMeta }) {
         ) : null}
       </span>
       {status === "waiting" ? (
-        <span className={orgStates.waitPill}>{orgStatusLabel(status)}</span>
+        <span className={orgStates.waitPill}>{orgStatusLabel(status, labels)}</span>
       ) : (
-        <span className="shrink-0 text-[11px] text-muted-foreground">{orgStatusLabel(status)}</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">
+          {orgStatusLabel(status, labels)}
+        </span>
       )}
     </span>
   );
 }
 
 function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
+  const labels = useOrgLabels();
   const { node } = meta;
   const isPerson = node.kind === "person";
   return (
@@ -121,7 +133,7 @@ function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
         <span className="truncate text-[13px] font-semibold text-foreground">{node.name}</span>
         {isPerson ? (
           <span className="truncate text-[11px] text-muted-foreground">
-            {node.role ?? "团队成员"}
+            {node.role ?? labels.defaultRole}
           </span>
         ) : (
           <span className="flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
@@ -133,7 +145,7 @@ function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
                 {node.logo}
               </span>
             ) : null}
-            <span className="truncate">{node.model ?? "智能体"}</span>
+            <span className="truncate">{node.model ?? labels.defaultModel}</span>
           </span>
         )}
       </span>
@@ -141,14 +153,16 @@ function CardBody({ meta, color }: { meta: OrgMeta; color: string }) {
   );
 }
 
-function cardExtraSr(meta: OrgMeta): string {
+function cardExtraSr(meta: OrgMeta, labels: AgentOrgChartLabels): string {
   const parts: string[] = [];
   if (meta.node.tools?.length) {
-    parts.push(`工具：${meta.node.tools.map((t) => t.name).join("、")}`);
+    parts.push(labels.toolsSummary(meta.node.tools.map((t) => t.name).join("、")));
   }
   if (meta.escalations.length) {
     parts.push(
-      `待确认：${meta.escalations.map((e) => e.escalation.label ?? e.from.name).join("；")}`,
+      labels.pendingSummary(
+        meta.escalations.map((e) => e.escalation.label ?? e.from.name).join("；"),
+      ),
     );
   }
   return parts.join("，");
@@ -157,8 +171,9 @@ function cardExtraSr(meta: OrgMeta): string {
 export function OrgCard(props: OrgCardProps) {
   const { meta, colors, activeId, selected, dimmed } = props;
   const { node } = meta;
+  const labels = useOrgLabels();
   const color = colors.get(node.id) ?? "var(--ui-primary)";
-  const extra = cardExtraSr(meta);
+  const extra = cardExtraSr(meta, labels);
 
   return (
     <button
@@ -173,12 +188,12 @@ export function OrgCard(props: OrgCardProps) {
       onFocus={() => props.onFocusNode(node.id)}
       onMouseEnter={() => props.onHoverNode(node.id)}
       onMouseLeave={() => props.onHoverNode(null)}
-      onClick={(e) => props.onOpen(node.id, e.currentTarget)}
+      onClick={() => props.onOpen(node.id)}
       onKeyDown={(e) => props.onKeyMove(node.id, e)}
       className={cn(
         orgStates.cardShell,
         meta.escalations.length > 0 ? orgStates.cardEscalated : orgStates.cardNormal,
-        dimmed && "opacity-35",
+        dimmed && "saturate-50 ring-border/40 bg-muted/25",
       )}
     >
       <CardBody meta={meta} color={color} />

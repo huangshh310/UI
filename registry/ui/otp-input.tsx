@@ -10,7 +10,22 @@
 import { cn } from "@/lib/utils";
 import { OTPField } from "@base-ui/react/otp-field";
 import { animate, useReducedMotion } from "motion/react";
-import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+/** 默认文案 */
+export const DEFAULT_OTP_INPUT_LABELS: OtpInputLabels = {
+  group: "一次性验证码",
+  slot: (position) => `第 ${position} 位`,
+};
 
 export const OTP_SLOT_BASE =
   "box-border appearance-none border border-solid text-center font-mono font-semibold text-foreground tabular-nums transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:z-10 data-disabled:pointer-events-none data-disabled:opacity-50";
@@ -44,6 +59,14 @@ export type OtpInputVariant = "default" | "grouped" | "filled" | "underline";
 export type OtpInputSize = "sm" | "md" | "lg";
 export type OtpInputStatus = "default" | "success" | "error";
 
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface OtpInputLabels {
+  /** 未提供 label 与 aria-label 时的输入组无障碍名称 */
+  group: string;
+  /** 第 2 位起各槽位的无障碍名称，position 从 1 开始 */
+  slot: (position: number, length: number) => string;
+}
+
 export interface OtpInputProps {
   id?: string;
   name?: string;
@@ -59,12 +82,12 @@ export interface OtpInputProps {
   size?: OtpInputSize;
   /** 视觉反馈状态 */
   status?: OtpInputStatus;
-  /** 组标签文本 */
-  label?: string;
-  /** 下方辅助提示文案 */
-  hint?: string;
-  /** 错误提示文案（传入时自动进入错误态并设置 aria-invalid） */
-  error?: string;
+  /** 可见的组标签；省略时以 aria-label 或 labels.group 作为隐藏标签 */
+  label?: ReactNode;
+  /** 下方辅助提示 */
+  hint?: ReactNode;
+  /** 错误提示（传入时自动进入错误态并设置 aria-invalid） */
+  error?: ReactNode;
   /** 受控值 */
   value?: string;
   /** 非受控初始值 */
@@ -81,7 +104,10 @@ export interface OtpInputProps {
   onValueChange?: (value: string) => void;
   /** 填满全部槽位时触发 */
   onComplete?: (value: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<OtpInputLabels>;
   className?: string;
+  style?: CSSProperties;
   "aria-label"?: string;
 }
 const groupedEdgeClass = (index: number, length: number, separatorAt?: number) => {
@@ -105,6 +131,7 @@ interface OtpSlotProps {
   status: OtpInputStatus;
   describedBy?: string;
   reduceMotion: boolean;
+  slotLabel: OtpInputLabels["slot"];
 }
 
 const OtpSlot = ({
@@ -117,6 +144,7 @@ const OtpSlot = ({
   status,
   describedBy,
   reduceMotion,
+  slotLabel,
 }: OtpSlotProps) => {
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const previousRef = useRef(char);
@@ -135,7 +163,7 @@ const OtpSlot = ({
   return (
     <span ref={wrapperRef} className="inline-flex">
       <OTPField.Input
-        aria-label={index === 0 ? undefined : `第 ${index + 1} 位`}
+        aria-label={index === 0 ? undefined : slotLabel(index + 1, length)}
         aria-invalid={status === "error" ? true : undefined}
         aria-describedby={describedBy}
         data-slot="otp-input-slot"
@@ -161,6 +189,7 @@ const OtpSlots = ({
   status,
   describedBy,
   reduceMotion,
+  slotLabel,
 }: {
   length: number;
   separatorAt?: number;
@@ -171,6 +200,7 @@ const OtpSlots = ({
   status: OtpInputStatus;
   describedBy?: string;
   reduceMotion: boolean;
+  slotLabel: OtpInputLabels["slot"];
 }) => (
   <>
     {Array.from({ length }, (_, index) => (
@@ -193,6 +223,7 @@ const OtpSlots = ({
           status={status}
           describedBy={describedBy}
           reduceMotion={reduceMotion}
+          slotLabel={slotLabel}
         />
       </Fragment>
     ))}
@@ -216,17 +247,17 @@ const useOtpState = (
   };
 };
 
-const OtpFeedback = ({ id, hint, error }: { id: string; hint?: string; error?: string }) => {
+const OtpFeedback = ({ id, hint, error }: { id: string; hint?: ReactNode; error?: ReactNode }) => {
   if (error) {
     return (
-      <p id={id} role="alert" className="m-0 text-xs text-destructive">
+      <p id={id} role="alert" data-slot="otp-input-error" className="m-0 text-xs text-destructive">
         {error}
       </p>
     );
   }
   if (hint) {
     return (
-      <p id={id} className="m-0 text-xs text-muted-foreground">
+      <p id={id} data-slot="otp-input-hint" className="m-0 text-xs text-muted-foreground">
         {hint}
       </p>
     );
@@ -234,13 +265,13 @@ const OtpFeedback = ({ id, hint, error }: { id: string; hint?: string; error?: s
   return null;
 };
 
-const normalizeOtpConfig = (props: OtpInputProps) => ({
+const normalizeOtpConfig = (props: OtpInputProps, labels: OtpInputLabels) => ({
   length: props.length ?? 6,
   variant: props.variant ?? "default",
   size: props.size ?? "md",
   status: (props.error || props.invalid ? "error" : (props.status ?? "default")) as OtpInputStatus,
   defaultValue: props.defaultValue ?? "",
-  labelText: props.label ?? props["aria-label"] ?? "一次性验证码",
+  labelText: props.label ?? props["aria-label"] ?? labels.group,
 });
 
 const OtpLabel = ({
@@ -249,15 +280,63 @@ const OtpLabel = ({
   fallback,
 }: {
   htmlFor: string;
-  label?: string;
-  fallback: string;
+  label?: ReactNode;
+  fallback: ReactNode;
 }) => (
   <label
     htmlFor={htmlFor}
+    data-slot="otp-input-label"
     className={label ? "text-[13px] font-medium tracking-tight text-foreground" : "sr-only"}
   >
     {fallback}
   </label>
+);
+
+const OtpFieldBox = ({
+  props,
+  rootId,
+  describedBy,
+  config,
+  state,
+  reduceMotion,
+  slotLabel,
+}: {
+  props: OtpInputProps;
+  rootId: string;
+  describedBy?: string;
+  config: ReturnType<typeof normalizeOtpConfig>;
+  state: ReturnType<typeof useOtpState>;
+  reduceMotion: boolean;
+  slotLabel: OtpInputLabels["slot"];
+}) => (
+  <OTPField.Root
+    id={rootId}
+    name={props.name}
+    length={config.length}
+    validationType={props.validationType}
+    mask={props.mask}
+    disabled={props.disabled}
+    readOnly={props.readOnly}
+    required={props.required}
+    {...state.controlledProps}
+    onValueChange={state.handleChange}
+    onValueComplete={(completed: string) => props.onComplete?.(completed)}
+    data-slot="otp-input-field"
+    className={cn("inline-flex items-center", config.variant === "grouped" ? "gap-0" : "gap-2")}
+  >
+    <OtpSlots
+      length={config.length}
+      separatorAt={props.separatorAt}
+      separator={props.separator}
+      value={state.current}
+      variant={config.variant}
+      size={config.size}
+      status={config.status}
+      describedBy={describedBy}
+      reduceMotion={reduceMotion}
+      slotLabel={slotLabel}
+    />
+  </OTPField.Root>
 );
 
 export const OtpInput = (props: OtpInputProps) => {
@@ -265,7 +344,8 @@ export const OtpInput = (props: OtpInputProps) => {
   const rootId = props.id ?? autoId;
   const feedbackId = `${rootId}-feedback`;
   const describedBy = props.error || props.hint ? feedbackId : undefined;
-  const config = normalizeOtpConfig(props);
+  const labels = useMemo(() => ({ ...DEFAULT_OTP_INPUT_LABELS, ...props.labels }), [props.labels]);
+  const config = normalizeOtpConfig(props, labels);
   const reduceMotion = Boolean(useReducedMotion());
   const state = useOtpState(props.value, config.defaultValue, props.onValueChange);
 
@@ -275,34 +355,18 @@ export const OtpInput = (props: OtpInputProps) => {
       data-status={config.status}
       data-invalid={config.status === "error" ? "" : undefined}
       className={cn("inline-flex flex-col gap-2 font-sans", props.className)}
+      style={props.style}
     >
       <OtpLabel htmlFor={rootId} label={props.label} fallback={config.labelText} />
-      <OTPField.Root
-        id={rootId}
-        name={props.name}
-        length={config.length}
-        validationType={props.validationType}
-        mask={props.mask}
-        disabled={props.disabled}
-        readOnly={props.readOnly}
-        required={props.required}
-        {...state.controlledProps}
-        onValueChange={state.handleChange}
-        onValueComplete={(completed) => props.onComplete?.(completed)}
-        className={cn("inline-flex items-center", config.variant === "grouped" ? "gap-0" : "gap-2")}
-      >
-        <OtpSlots
-          length={config.length}
-          separatorAt={props.separatorAt}
-          separator={props.separator}
-          value={state.current}
-          variant={config.variant}
-          size={config.size}
-          status={config.status}
-          describedBy={describedBy}
-          reduceMotion={reduceMotion}
-        />
-      </OTPField.Root>
+      <OtpFieldBox
+        props={props}
+        rootId={rootId}
+        describedBy={describedBy}
+        config={config}
+        state={state}
+        reduceMotion={reduceMotion}
+        slotLabel={labels.slot}
+      />
       <OtpFeedback id={feedbackId} hint={props.hint} error={props.error} />
     </div>
   );

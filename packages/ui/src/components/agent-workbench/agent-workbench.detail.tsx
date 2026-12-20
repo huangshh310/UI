@@ -2,13 +2,22 @@ import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { File, Folder, LoaderCircle, Wrench } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
-import type { WorkbenchDetail } from "./agent-workbench.types.js";
+import { Button } from "../button/index.js";
+import type {
+  AgentWorkbenchLabels,
+  WorkbenchDetail,
+  WorkbenchSelection,
+} from "./agent-workbench.types.js";
 import { benchInset, benchPanel, benchTrigger } from "./agent-workbench.variants.js";
 
-export const BenchSelection = createContext<{
-  selected: string | null;
-  select: (id: string | null) => void;
-} | null>(null);
+/** 工作台共享上下文：当前打开的详情卡与合并后的文案 */
+export interface BenchContextValue {
+  selected: WorkbenchSelection;
+  select: (id: WorkbenchSelection) => void;
+  labels: AgentWorkbenchLabels;
+}
+export const BenchContext = createContext<BenchContextValue | null>(null);
+export const useBench = () => useContext(BenchContext)!;
 export function BenchMark({ seed, working }: { seed?: string; working?: boolean }) {
   const pattern = seed
     ? Array.from(seed).reduce((n, c) => (n * 31 + c.charCodeAt(0)) & 511, 0) | 341
@@ -89,14 +98,38 @@ interface BenchPopupProps {
   hint?: string;
   badge?: ReactNode;
   details?: readonly WorkbenchDetail[];
+  /** 详情卡底部的业务动作；未提供时不渲染 */
+  action?: { label: string; onAction: () => void };
   children?: ReactNode;
 }
+function BenchPopupAction({ action }: Pick<BenchPopupProps, "action">) {
+  const { select } = useBench();
+  if (!action) return null;
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="mt-2.5 w-full"
+      data-slot="workbench-action"
+      onClick={() => {
+        action.onAction();
+        select(null);
+      }}
+    >
+      {action.label}
+    </Button>
+  );
+}
 export function BenchPopup(props: BenchPopupProps) {
-  const { id, name, logo, subtitle, badge, details, children, hint } = props;
-  const { selected, select } = useContext(BenchSelection)!;
+  const { id, name, logo, subtitle, badge, details, children, hint, action } = props;
+  const { selected, select, labels } = useBench();
   return (
     <Popover.Root open={selected === id} onOpenChange={(open) => select(open ? id : null)}>
-      <Popover.Trigger className={benchTrigger} aria-label={`${name}详情`} title={hint ?? name} />
+      <Popover.Trigger
+        className={benchTrigger}
+        aria-label={labels.details(name)}
+        title={hint ?? name}
+      />
       <Popover.Portal>
         <Popover.Positioner className="z-(--ui-z-popover)" sideOffset={8} collisionPadding={8}>
           <Popover.Popup
@@ -116,6 +149,7 @@ export function BenchPopup(props: BenchPopupProps) {
             </div>
             <BenchFacts details={details} />
             {children}
+            <BenchPopupAction action={action} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -127,18 +161,20 @@ export function BenchMore({
   kind,
 }: {
   items: readonly { id: string; name: string; logo?: ReactNode }[];
-  kind: "文件" | "工具";
+  kind: "files" | "tools";
 }) {
-  const name = `另有 ${items.length} 个${kind}`;
+  const { labels } = useBench();
+  const files = kind === "files";
+  const count = items.length;
   return (
     <>
       <span className="text-xs text-muted-foreground">
-        +{items.length} 个{kind}
+        {files ? labels.moreFilesShort(count) : labels.moreToolsShort(count)}
       </span>
       <BenchPopup
         id={`more:${kind}`}
-        name={name}
-        logo={kind === "文件" ? <BenchFolder /> : <Wrench />}
+        name={files ? labels.moreFiles(count) : labels.moreTools(count)}
+        logo={files ? <BenchFolder /> : <Wrench />}
       >
         <ul className="m-0 mt-2 grid list-none gap-2 p-0">
           {items.map((item) => (

@@ -45,8 +45,8 @@ test.describe("扩展交互组件与 6 框架支持", () => {
       'from "@/components/ui/liquid-glass-button"',
     );
 
-    await main.getByRole("tab", { name: "代码" }).click();
-    await expect(main.getByRole("tabpanel", { name: "代码" })).toContainText(
+    await main.getByRole("tab", { name: "源码" }).click();
+    await expect(main.getByRole("tabpanel", { name: "源码" })).toContainText(
       "export const LiquidGlassButton",
     );
   });
@@ -61,7 +61,7 @@ test.describe("扩展交互组件与 6 框架支持", () => {
       ["angular", "CUSTOM_ELEMENTS_SCHEMA"],
       ["web", "@matt-ui/web-components"],
     ] as const) {
-      await page.goto(`/components/liquid-glass-button?framework=${framework}`);
+      await page.goto(`/components/liquid-glass-button/${framework}`);
       const main = page.getByTestId("component-main");
       await expect(main.getByTestId("kernel-preview")).toBeVisible();
       await expect(main.locator("matt-liquid-glass-button .ux.u001")).toBeVisible();
@@ -72,8 +72,8 @@ test.describe("扩展交互组件与 6 框架支持", () => {
         "matt-liquid-glass-button",
       );
 
-      await main.getByRole("tab", { name: "代码" }).click();
-      await expect(main.getByRole("tabpanel", { name: "代码" })).toContainText(
+      await main.getByRole("tab", { name: "源码" }).click();
+      await expect(main.getByRole("tabpanel", { name: "源码" })).toContainText(
         "export abstract class MattUxElement",
       );
     }

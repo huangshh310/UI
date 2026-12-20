@@ -9,11 +9,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { KeyboardEvent } from "react";
-import {
-  formatGuardrailCount,
-  formatGuardrailPercent,
-  type GuardrailStageGeometry,
-} from "./guardrail-funnel.model.js";
+import { formatGuardrailPercent, type GuardrailStageGeometry } from "./guardrail-funnel.model.js";
 import type { GuardrailTone } from "./guardrail-funnel.types.js";
 import { guardrailToneClasses } from "./guardrail-funnel.variants.js";
 
@@ -138,6 +134,7 @@ function GuardrailStageRow({
   optionId,
   isSelected,
   isPreviewFocused,
+  formatValue,
   onSelect,
 }: {
   item: GuardrailStageGeometry;
@@ -145,6 +142,7 @@ function GuardrailStageRow({
   optionId: string;
   isSelected: boolean;
   isPreviewFocused: boolean;
+  formatValue: (value: number) => string;
   onSelect: () => void;
 }) {
   return (
@@ -169,7 +167,7 @@ function GuardrailStageRow({
       <FunnelBandGraphic item={item} index={index} />
       <div className="flex shrink-0 flex-col items-end text-right tabular-nums">
         <span className="text-[13px] leading-4.5 font-semibold text-foreground">
-          {formatGuardrailCount(item.passed)}
+          {formatValue(item.passed)}
         </span>
         <span className="text-[11.5px] leading-4 text-muted-foreground">
           {formatGuardrailPercent(item.passRate)}
@@ -217,13 +215,14 @@ export interface GuardrailStageListProps {
   geometry: readonly GuardrailStageGeometry[];
   selectedStageId: string | undefined;
   activeStageId: string | undefined;
+  formatValue: (value: number) => string;
   onSelectStage: (stageId: string) => void;
   onFocusStage: (stageId: string | undefined) => void;
   onResetPreview: () => void;
 }
 
 export function GuardrailStageList(props: GuardrailStageListProps) {
-  const { listboxId, headingId, geometry, selectedStageId, activeStageId } = props;
+  const { listboxId, headingId, geometry, selectedStageId, activeStageId, formatValue } = props;
   const activeIndex = Math.max(
     0,
     geometry.findIndex((item) => item.stage.id === activeStageId),
@@ -259,6 +258,7 @@ export function GuardrailStageList(props: GuardrailStageListProps) {
           optionId={`${listboxId}-opt-${item.stage.id}`}
           isSelected={item.stage.id === selectedStageId}
           isPreviewFocused={item.stage.id === activeStageId && item.stage.id !== selectedStageId}
+          formatValue={formatValue}
           onSelect={() => props.onSelectStage(item.stage.id)}
         />
       ))}

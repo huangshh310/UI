@@ -2,26 +2,26 @@ import { cn } from "@matt-ui/utils";
 import { ChevronDown, Lock, Pencil } from "lucide-react";
 import { useState } from "react";
 import { GateMark } from "./approval-gates.summary.js";
-import type { ApprovalGate, GateDiff, GateLine, GateStatus } from "./approval-gates.types.js";
+import type {
+  ApprovalGate,
+  ApprovalGatesLabels,
+  GateDiff,
+  GateLine,
+  GateStatus,
+} from "./approval-gates.types.js";
 import {
   gateBadge,
   gateGhost,
-  gateKindName,
   gateOutline,
   gatePanel,
   gateSolid,
 } from "./approval-gates.variants.js";
 
-const kindLabel: Record<ApprovalGate["kind"], string> = {
-  file: "修改",
-  message: "消息",
-  tool: "参数",
-  agent: "提示词",
-};
 function messageParts(input: string) {
   const [subject, ...body] = input.split("\n");
   return { subject, body: body.join("\n") };
 }
+
 function InputPanel({ gate }: { gate: ApprovalGate }) {
   if (!gate.input) return null;
   if (gate.kind === "message") {
@@ -47,13 +47,17 @@ function InputPanel({ gate }: { gate: ApprovalGate }) {
     </pre>
   );
 }
-function lineMark(line: GateLine) {
+
+function lineMark(line: GateLine, labels: ApprovalGatesLabels) {
   if (line.type === "ctx") return null;
-  return <span className="sr-only">{line.type === "del" ? "Removed: " : "Added: "}</span>;
-}
-export function GateDiffBlock({ file, lines }: GateDiff) {
   return (
-    <div className="mt-2 overflow-hidden rounded-lg bg-muted/60">
+    <span className="sr-only">{line.type === "del" ? labels.diffRemoved : labels.diffAdded}</span>
+  );
+}
+
+export function GateDiffBlock({ file, lines, labels }: GateDiff & { labels: ApprovalGatesLabels }) {
+  return (
+    <div data-slot="gate-diff" className="mt-2 overflow-hidden rounded-lg bg-muted/60">
       <div className="px-3 pt-2 pb-1 font-mono text-[11.5px] text-muted-foreground">{file}</div>
       <div className="pb-2 font-mono text-[12px] leading-[18px]">
         {lines.map((line, index) => (
@@ -68,7 +72,7 @@ export function GateDiffBlock({ file, lines }: GateDiff) {
             <span aria-hidden className="shrink-0 text-muted-foreground">
               {line.type === "del" ? "−" : line.type === "add" ? "+" : " "}
             </span>
-            {lineMark(line)}
+            {lineMark(line, labels)}
             <span className="min-w-0">{line.text}</span>
           </div>
         ))}
@@ -76,7 +80,8 @@ export function GateDiffBlock({ file, lines }: GateDiff) {
     </div>
   );
 }
-function Context({ steps }: { steps?: readonly string[] }) {
+
+function Context({ steps, labels }: { steps?: readonly string[]; labels: ApprovalGatesLabels }) {
   const [open, setOpen] = useState(false);
   if (!steps?.length) return null;
   return (
@@ -87,7 +92,7 @@ function Context({ steps }: { steps?: readonly string[] }) {
         onClick={() => setOpen((value) => !value)}
         className={cn(gateGhost, "h-6 gap-1 px-1.5 text-[12.5px] text-muted-foreground")}
       >
-        完整上下文
+        {labels.fullContext}
         <ChevronDown
           aria-hidden
           size={13}
@@ -106,13 +111,16 @@ function Context({ steps }: { steps?: readonly string[] }) {
     </div>
   );
 }
+
 function Editor({
   draft,
+  labels,
   onDraft,
   onCancel,
   onSave,
 }: {
   draft: string;
+  labels: ApprovalGatesLabels;
   onDraft: (value: string) => void;
   onCancel: () => void;
   onSave: () => void;
@@ -120,7 +128,7 @@ function Editor({
   return (
     <div className="mt-2">
       <textarea
-        aria-label="修改内容"
+        aria-label={labels.editInputLabel}
         value={draft}
         onChange={(event) => onDraft(event.target.value)}
         rows={5}
@@ -128,57 +136,63 @@ function Editor({
       />
       <div className="mt-2 flex justify-end gap-1">
         <button type="button" onClick={onCancel} className={gateGhost}>
-          取消
+          {labels.cancel}
         </button>
         <button type="button" onClick={onSave} className={gateSolid}>
-          保存并批准
+          {labels.saveAndApprove}
         </button>
       </div>
     </div>
   );
 }
-function GateTop({ gate }: { gate: ApprovalGate }) {
+
+function GateTop({ gate, labels }: { gate: ApprovalGate; labels: ApprovalGatesLabels }) {
   return (
     <div className="flex items-center gap-2">
-      <GateMark seed={gate.agent} />
+      {gate.avatar ?? <GateMark seed={gate.agent} />}
       <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">
-        {gate.agent} · {gateKindName[gate.kind]}
+        {gate.agent} · {labels.kindName(gate.kind)}
         {gate.at ? ` · ${gate.at}` : ""}
       </span>
       {gate.holds?.length ? (
         <span className={cn(gateBadge, "bg-warning/16 text-warning")}>
           <Lock aria-hidden size={11} />
-          Blocking
+          {labels.blocking}
         </span>
       ) : null}
     </div>
   );
 }
-function GateBody({
+
+function GateCardBody({
   gate,
   editing,
   draft,
+  labels,
   actions,
 }: {
   gate: ApprovalGate;
   editing: boolean;
   draft: string;
-  actions: GateCardActions;
+  labels: ApprovalGatesLabels;
+  actions?: GateCardActions;
 }) {
-  if (editing)
+  if (editing && actions) {
     return (
       <Editor
         draft={draft}
+        labels={labels}
         onDraft={actions.onDraft}
         onCancel={actions.onCancel}
         onSave={actions.onSave}
       />
     );
+  }
   return (
     <>
       <InputPanel gate={gate} />
       {gate.diff?.map((file) => (
-        <GateDiffBlock key={file.file} {...file} />
+        <GateDiffBlock key={file.file} {...file} labels={labels} />
       ))}
       {gate.files?.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -193,28 +207,41 @@ function GateBody({
           ))}
         </div>
       ) : null}
-      <Context steps={gate.context} />
+      <Context steps={gate.context} labels={labels} />
     </>
   );
 }
-function GateFooter({ gate, actions }: { gate: ApprovalGate; actions: GateCardActions }) {
+
+function GateFooter({
+  gate,
+  labels,
+  actions,
+}: {
+  gate: ApprovalGate;
+  labels: ApprovalGatesLabels;
+  actions: GateCardActions;
+}) {
   return (
-    <div className="mt-3.5 flex items-center gap-1 border-t border-border/70 pt-2.5">
+    <div
+      data-slot="gate-card-actions"
+      className="mt-3.5 flex items-center gap-1 border-t border-border/70 pt-2.5"
+    >
       <button type="button" onClick={actions.onEdit} className={gateGhost}>
         <Pencil aria-hidden size={12} />
-        {gate.kind === "file" ? "请求修改" : "编辑"}
+        {gate.kind === "file" ? labels.requestChange : labels.edit}
       </button>
       <div className="ml-auto flex items-center gap-1">
         <button type="button" onClick={actions.onReject} className={gateOutline}>
-          拒绝
+          {labels.reject}
         </button>
         <button data-gate-approve type="button" onClick={actions.onApprove} className={gateSolid}>
-          批准
+          {labels.approve}
         </button>
       </div>
     </div>
   );
 }
+
 export interface GateCardActions {
   onEdit: () => void;
   onCancel: () => void;
@@ -223,30 +250,34 @@ export interface GateCardActions {
   onReject: () => void;
   onSave: () => void;
 }
+
 export function GateCard({
   gate,
   editing,
   draft,
+  labels,
   actions,
 }: {
   gate: ApprovalGate;
   editing: boolean;
   draft: string;
-  actions: GateCardActions;
+  labels: ApprovalGatesLabels;
+  actions?: GateCardActions;
 }) {
   return (
     <div data-slot="gate-card" className={cn(gatePanel, "relative px-4 pt-3.5 pb-3")}>
-      <GateTop gate={gate} />
+      <GateTop gate={gate} labels={labels} />
       <h3 className="m-0 mt-2.5 text-[15px] leading-6 font-semibold wrap-anywhere">
         {gate.action}
       </h3>
       <p className="m-0 mt-1 text-[13px] text-muted-foreground wrap-anywhere">{gate.reason}</p>
       <div className="mt-3 text-[10.5px] leading-4 font-medium tracking-wide text-muted-foreground uppercase">
-        {kindLabel[gate.kind]}
+        {labels.kindSectionLabel(gate.kind)}
       </div>
-      <GateBody gate={gate} editing={editing} draft={draft} actions={actions} />
-      {!editing && <GateFooter gate={gate} actions={actions} />}
+      <GateCardBody gate={gate} editing={editing} draft={draft} labels={labels} actions={actions} />
+      {!editing && actions && <GateFooter gate={gate} labels={labels} actions={actions} />}
     </div>
   );
 }
+
 export type { GateStatus };

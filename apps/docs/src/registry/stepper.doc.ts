@@ -1,9 +1,6 @@
 /**
  * Stepper 的文档数据。
  */
-import StepperBasicDemo from "@/demos/stepper/basic";
-import StepperIconsStatusDemo from "@/demos/stepper/icons-status";
-import StepperVerticalDemo from "@/demos/stepper/vertical";
 import type { ComponentDoc } from "./registry.types";
 
 export const STEPPER_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const STEPPER_DOC: ComponentDoc = {
     "步骤编排基元：Stepper / StepperItem / StepperTrigger / StepperSeparator / StepperContent 组合式 API，支持受控/非受控、横向/纵向、linear 线性约束与全键盘漫游。",
   category: "navigation",
   registryName: "stepper",
-  dependencies: ["class-variance-authority", "lucide-react"],
   usage: `import { useState } from "react";
 import {
   Stepper,
@@ -49,7 +45,6 @@ export function Demo() {
       description:
         "value/onValueChange 受控，上一步/下一步按钮在首尾边界自动禁用，内容面板随步骤切换。",
       file: "stepper/basic.tsx",
-      Demo: StepperBasicDemo,
     },
     {
       slug: "vertical",
@@ -57,7 +52,6 @@ export function Demo() {
       description:
         'orientation="vertical" 带步骤描述，linear 模式下未就绪的后续步骤自动禁用，内容面板内嵌在步骤项中。',
       file: "stepper/vertical.tsx",
-      Demo: StepperVerticalDemo,
     },
     {
       slug: "icons-status",
@@ -65,52 +59,93 @@ export function Demo() {
       description:
         "StepperItem 传入自定义 icon，当前步骤执行时 StepperTrigger loading 渲染旋转指示并标记 aria-busy。",
       file: "stepper/icons-status.tsx",
-      Demo: StepperIconsStatusDemo,
       directory: false,
     },
   ],
   api: [
     {
-      name: "value / defaultValue",
+      name: "value",
       type: "number",
-      defaultValue: "0",
-      description: "受控/非受控当前步骤索引（从 0 开始）",
+      defaultValue: "—",
+      description: "受控当前步骤索引（从 0 开始）。",
     },
     {
-      name: "onValueChange",
-      type: "(value: number) => void",
-      defaultValue: "—",
-      description: "步骤变化回调，受控模式下不自动跳转",
+      name: "defaultValue",
+      type: "number",
+      defaultValue: "0",
+      description: "非受控初始步骤索引。",
     },
     {
       name: "orientation",
       type: '"horizontal" | "vertical"',
       defaultValue: '"horizontal"',
-      description: "排列方向，决定键盘漫游键位（水平用 Left/Right，垂直用 Up/Down）",
+      description: "排列方向，决定键盘漫游键位（水平用 Left/Right，垂直用 Up/Down）。",
     },
     {
       name: "linear",
       type: "boolean",
       defaultValue: "false",
-      description: "线性模式：禁止跳到未完成的后续步骤（仅允许已完成步骤与紧邻下一步）",
+      description: "线性模式：禁止跳到未完成的后续步骤（仅允许已完成步骤与紧邻下一步）。",
     },
     {
-      name: "step / title / description / icon（StepperItem）",
-      type: "number / ReactNode / ReactNode / ReactNode",
-      defaultValue: "必填 / 必填 / — / —",
-      description: "步骤索引、标题、描述与指示器自定义图标",
+      name: "className",
+      type: "string",
+      defaultValue: "—",
+      description: "根节点类名；其余原生 div 属性同样透传。",
+    },
+    {
+      name: "step（StepperItem）",
+      type: "number",
+      defaultValue: "必填",
+      description: "步骤索引。",
+    },
+    {
+      name: "title（StepperItem）",
+      type: "ReactNode",
+      defaultValue: "必填",
+      description: "步骤标题，同时作为触发器的可访问名称。",
+    },
+    {
+      name: "description（StepperItem）",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "步骤描述。",
+    },
+    {
+      name: "icon（StepperItem）",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "指示器自定义图标，completed 时仍以对勾呈现。",
+    },
+    {
+      name: "disabled（StepperItem）",
+      type: "boolean",
+      defaultValue: "false",
+      description: "禁用该步骤。",
     },
     {
       name: "loading（StepperTrigger）",
       type: "boolean",
       defaultValue: "false",
-      description: "当前步骤执行中：指示器替换为 spinner 并标记 aria-busy",
+      description: "当前步骤执行中：指示器替换为 spinner 并标记 aria-busy。",
     },
     {
-      name: "step / forceMount（StepperContent）",
-      type: "number / boolean",
-      defaultValue: "必填 / false",
-      description: "内容对应步骤；forceMount 时未激活内容保持挂载并以 hidden 隐藏",
+      name: "step（StepperContent）",
+      type: "number",
+      defaultValue: "必填",
+      description: "内容对应的步骤索引。",
+    },
+    {
+      name: "forceMount（StepperContent）",
+      type: "boolean",
+      defaultValue: "false",
+      description: "未激活内容保持挂载并以 hidden 隐藏。",
+    },
+    {
+      name: "onValueChange",
+      type: "(value: number) => void",
+      defaultValue: "—",
+      description: "步骤变化回调；受控模式下不自动跳转。",
     },
   ],
   accessibility: [

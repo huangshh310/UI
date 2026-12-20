@@ -2,10 +2,20 @@
 "use client";
 
 /**
- * Waterfall：智能体多步调用耗时火焰图与嵌套追踪瀑布流。
+ * Waterfall：智能体多步调用耗时火焰图与嵌套追踪瀑布流。数据由使用者提供（data，可经 adapter 转换），
+ * 数据区域支持加载 / 空 / 错误状态，标题与展开控制栏在各状态下保持可见。
  * 遵循 WAI-ARIA treegrid 键盘导航规范，支持嵌套调用展开、里程碑标记与时间窗口缩放。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import {
   Waterfall as SdkWaterfall,
@@ -28,7 +38,20 @@ import {
 } from "@ui-sdk/react/waterfall";
 import { cva } from "class-variance-authority";
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
+
+export const DEFAULT_WATERFALL_LABELS: WaterfallLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无调用步骤",
+  title: "调用追踪",
+  region: "调用耗时瀑布流",
+  expandAll: "全部展开",
+  collapseAll: "全部折叠",
+  nameColumn: "调用步骤",
+  metaColumn: "指标",
+  timelineColumn: "时间轴",
+  noMeta: "—",
+};
 
 export const waterfallGridVariants = cva("grid items-center", {
   variants: {
@@ -84,7 +107,8 @@ export const WATERFALL_TONE_BAR_CLASS: Record<WaterfallSpanTone, string> = {
 };
 export type WaterfallSpanTone = "default" | "signal" | "success" | "warning" | "destructive";
 
-export interface WaterfallSpan {
+/** 组件数据模型的列表条目：一个调用步骤，children 表示嵌套触发的子级步骤 */
+export interface WaterfallItem {
   value: string;
   label: string;
   /** 相对起始毫秒数 */
@@ -93,10 +117,10 @@ export interface WaterfallSpan {
   duration: number;
   /** 耗时条语义色调 */
   tone?: WaterfallSpanTone;
-  /** 附加指标文案（如 Token 用量、状态码或缓存命中标记） */
+  /** 附加指标文案（如 Token 用量、状态码或缓存命中标记）；任一步骤提供时显示指标列 */
   meta?: string;
   /** 嵌套触发的子级调用步骤 */
-  children?: WaterfallSpan[];
+  children?: WaterfallItem[];
 }
 
 export interface WaterfallMilestone {
@@ -106,33 +130,48 @@ export interface WaterfallMilestone {
   label: string;
 }
 
-export interface WaterfallProps {
-  /** 顶层及嵌套追踪步骤数组 */
-  items: WaterfallSpan[];
-  /** 无障碍树表名称 */
+/** 组件内部生成的全部文案 */
+export interface WaterfallLabels extends DataStateLabels {
+  /** 显示控制按钮但未提供 title 时的工具栏标题 */
+  title: string;
+  /** 未提供 ariaLabel 与 title 时树表的无障碍名称 */
+  region: string;
+  /** 「全部展开」按钮 */
+  expandAll: string;
+  /** 「全部折叠」按钮 */
+  collapseAll: string;
+  /** 步骤列标题 */
+  nameColumn: string;
+  /** 指标列标题 */
+  metaColumn: string;
+  /** 时间轴列的读屏名称 */
+  timelineColumn: string;
+  /** 步骤缺少 meta 时的占位 */
+  noMeta: string;
+}
+
+export interface WaterfallBaseProps
+  extends
+    Omit<ComponentProps<"div">, "title" | "children" | "defaultValue" | "onChange" | "onSelect">,
+    DataStatusProps {
+  /** 树表的无障碍名称；缺省时依次取 title、labels.region */
   ariaLabel?: string;
   /** 可选顶部面板标题 */
-  title?: string;
-  /** 是否展示「全部展开 / 全部折叠」控制按钮 */
+  title?: ReactNode;
+  /** 是否展示「全部展开 / 全部折叠」控制按钮（仅成功态可用） */
   showControls?: boolean;
-  /** 步骤列标题，默认「调用步骤」 */
-  nameHeader?: string;
-  /** 附加指标列标题（传入或步骤含 meta 时显示该列） */
-  metaHeader?: string;
-  /** 时间轴列无障碍名称，默认「时间轴」 */
-  timelineHeader?: string;
   /** 贯穿所有行的时间轴里程碑标记 */
   milestones?: WaterfallMilestone[];
   /** 可视时间范围 [start, end]（毫秒），用于缩放或平移时间窗口 */
   range?: [number, number];
-  /** 时间轴最大刻度数，默认 5 */
+  /** 时间轴最大刻度数，默认 4 */
   maxTicks?: number;
   /** 受控选中步骤 value */
   value?: string | null;
   /** 非受控初始选中步骤 value */
   defaultValue?: string | null;
   /** 选中步骤变化回调 */
-  onValueChange?: (value: string | null, span?: WaterfallSpan) => void;
+  onValueChange?: (value: string | null, item?: WaterfallItem) => void;
   /** 受控展开步骤 value 列表 */
   expanded?: string[];
   /** 非受控初始展开步骤 value 列表 */
@@ -141,14 +180,18 @@ export interface WaterfallProps {
   onExpandedChange?: (expanded: string[]) => void;
   /** 自定义耗时文案格式化函数 */
   formatDuration?: (ms: number) => string;
-  className?: string;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<WaterfallLabels>;
 }
+
+export type WaterfallProps<TSource = WaterfallItem[]> = WaterfallBaseProps &
+  DataSourceProps<WaterfallItem[], TSource>;
 const defaultFormatMs = (ms: number): string => {
   if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
   return `${Math.round(ms)}ms`;
 };
 
-const toSdkSpan = (span: WaterfallSpan): WaterfallDataItem => ({
+const toSdkSpan = (span: WaterfallItem): WaterfallDataItem => ({
   value: span.value,
   label: span.label,
   start: span.start,
@@ -156,11 +199,11 @@ const toSdkSpan = (span: WaterfallSpan): WaterfallDataItem => ({
   children: span.children?.map(toSdkSpan),
 });
 
-const toSdkWaterfallData = (items: WaterfallSpan[]): WaterfallData => items.map(toSdkSpan);
+const toSdkWaterfallData = (items: WaterfallItem[]): WaterfallData => items.map(toSdkSpan);
 
-const buildSpanLookup = (items: WaterfallSpan[]): Map<string, WaterfallSpan> => {
-  const map = new Map<string, WaterfallSpan>();
-  const visit = (list: WaterfallSpan[]) => {
+const buildSpanLookup = (items: WaterfallItem[]): Map<string, WaterfallItem> => {
+  const map = new Map<string, WaterfallItem>();
+  const visit = (list: WaterfallItem[]) => {
     for (const item of list) {
       map.set(item.value, item);
       if (item.children) visit(item.children);
@@ -170,7 +213,7 @@ const buildSpanLookup = (items: WaterfallSpan[]): Map<string, WaterfallSpan> => 
   return map;
 };
 
-const hasAnySpanMeta = (items: WaterfallSpan[]): boolean => {
+const hasAnySpanMeta = (items: WaterfallItem[]): boolean => {
   for (const item of items) {
     if (item.meta) return true;
     if (item.children && hasAnySpanMeta(item.children)) return true;
@@ -178,17 +221,34 @@ const hasAnySpanMeta = (items: WaterfallSpan[]): boolean => {
   return false;
 };
 
-const useWaterfallModel = (props: WaterfallProps) => {
+const NO_ITEMS: WaterfallItem[] = [];
+
+type WaterfallModelProps = Pick<
+  WaterfallBaseProps,
+  "defaultExpanded" | "expanded" | "formatDuration"
+> & { items: WaterfallItem[] | undefined };
+
+/** 树表渲染所需的派生模型 */
+interface WaterfallModel {
+  controller: WaterfallController;
+  activeExpanded: string[];
+  setInnerExpanded: (expanded: string[]) => void;
+  formatMs: (ms: number) => string;
+  sdkItems: WaterfallData;
+  spanLookup: Map<string, WaterfallItem>;
+  hasMeta: boolean;
+  rows: WaterfallDataRow[];
+}
+
+const useWaterfallModel = (props: WaterfallModelProps): WaterfallModel => {
+  const items = props.items ?? NO_ITEMS;
   const [controller] = useState(() => createWaterfallController());
   const [innerExpanded, setInnerExpanded] = useState<string[]>(props.defaultExpanded ?? []);
   const activeExpanded = props.expanded ?? innerExpanded;
   const formatMs = props.formatDuration ?? defaultFormatMs;
-  const sdkItems = useMemo(() => toSdkWaterfallData(props.items), [props.items]);
-  const spanLookup = useMemo(() => buildSpanLookup(props.items), [props.items]);
-  const hasMeta = useMemo(
-    () => Boolean(props.metaHeader) || hasAnySpanMeta(props.items),
-    [props.metaHeader, props.items],
-  );
+  const sdkItems = useMemo(() => toSdkWaterfallData(items), [items]);
+  const spanLookup = useMemo(() => buildSpanLookup(items), [items]);
+  const hasMeta = useMemo(() => hasAnySpanMeta(items), [items]);
   const rows = useMemo(
     () => visibleWaterfallRows(sdkItems, activeExpanded),
     [sdkItems, activeExpanded],
@@ -205,36 +265,73 @@ const useWaterfallModel = (props: WaterfallProps) => {
     rows,
   };
 };
+
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeShellProps<TSource>(props: WaterfallProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    ariaLabel: _ariaLabel,
+    title: _title,
+    showControls: _showControls,
+    milestones: _milestones,
+    range: _range,
+    maxTicks: _maxTicks,
+    value: _value,
+    defaultValue: _defaultValue,
+    onValueChange: _onValueChange,
+    expanded: _expanded,
+    defaultExpanded: _defaultExpanded,
+    onExpandedChange: _onExpandedChange,
+    formatDuration: _formatDuration,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
 const WaterfallToolbar = ({
   title,
   showControls,
+  disabled,
   controller,
+  labels,
 }: {
-  title?: string;
+  title?: ReactNode;
   showControls?: boolean;
+  disabled: boolean;
   controller: WaterfallController;
+  labels: WaterfallLabels;
 }) => {
   if (!title && !showControls) return null;
   return (
     <div data-slot="waterfall-toolbar" className={WATERFALL_TOOLBAR_CLASS}>
-      <span className="text-xs font-semibold text-foreground">{title ?? "调用追踪"}</span>
+      <span className="text-xs font-semibold text-foreground">{title ?? labels.title}</span>
       {showControls && (
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            disabled={disabled}
             onClick={() => controller.expandAll()}
             className={WATERFALL_CONTROL_BTN_CLASS}
           >
             <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
-            全部展开
+            {labels.expandAll}
           </button>
           <button
             type="button"
+            disabled={disabled}
             onClick={() => controller.collapseAll()}
             className={WATERFALL_CONTROL_BTN_CLASS}
           >
             <ChevronsDownUp aria-hidden="true" className="size-3.5 text-muted-foreground" />
-            全部折叠
+            {labels.collapseAll}
           </button>
         </div>
       )}
@@ -244,26 +341,22 @@ const WaterfallToolbar = ({
 
 const WaterfallTableHeader = ({
   hasMeta,
-  nameHeader,
-  metaHeader,
-  timelineHeader,
+  labels,
   maxTicks,
   milestones,
 }: {
   hasMeta: boolean;
-  nameHeader?: string;
-  metaHeader?: string;
-  timelineHeader?: string;
+  labels: WaterfallLabels;
   maxTicks?: number;
   milestones?: WaterfallMilestone[];
 }) => (
   <WaterfallHeaderRow
     className={cn(waterfallGridVariants({ hasMeta }), WATERFALL_HEADER_ROW_CLASS)}
   >
-    <WaterfallColumnHeader className="px-3 py-2">{nameHeader ?? "调用步骤"}</WaterfallColumnHeader>
+    <WaterfallColumnHeader className="px-3 py-2">{labels.nameColumn}</WaterfallColumnHeader>
     {hasMeta && (
       <WaterfallColumnHeader className="px-2.5 py-2 text-right">
-        {metaHeader ?? "指标"}
+        {labels.metaColumn}
       </WaterfallColumnHeader>
     )}
     <WaterfallColumnHeader
@@ -272,7 +365,7 @@ const WaterfallTableHeader = ({
         milestones && milestones.length > 0 ? "h-10" : "h-7",
       )}
     >
-      <span className="sr-only">{timelineHeader ?? "时间轴"}</span>
+      <span className="sr-only">{labels.timelineColumn}</span>
       <WaterfallAxis maxTicks={maxTicks ?? 4} className="relative h-full w-full">
         {(state) =>
           state.ticks.map((t) => (
@@ -321,10 +414,12 @@ const WaterfallSpanRow = ({
   span,
   hasMeta,
   formatMs,
+  noMeta,
 }: {
-  span: WaterfallSpan;
+  span: WaterfallItem;
   hasMeta: boolean;
   formatMs: (ms: number) => string;
+  noMeta: string;
 }) => {
   const hasChildren = Boolean(span.children && span.children.length > 0);
   return (
@@ -343,78 +438,94 @@ const WaterfallSpanRow = ({
         <span className="truncate">{span.label}</span>
       </WaterfallRowHeader>
       {hasMeta && (
-        <WaterfallCell className={WATERFALL_META_CELL_CLASS}>{span.meta ?? "—"}</WaterfallCell>
+        <WaterfallCell className={WATERFALL_META_CELL_CLASS}>{span.meta ?? noMeta}</WaterfallCell>
       )}
       <WaterfallFlameBar tone={span.tone ?? "default"} durationText={formatMs(span.duration)} />
     </WaterfallRow>
   );
 };
 
-const WaterfallRowsList = ({
-  rows,
-  spanLookup,
-  hasMeta,
-  formatMs,
+/** 成功态的树表：表头、刻度、里程碑与可见行 */
+const WaterfallTable = ({
+  props,
+  m,
+  labels,
 }: {
-  rows: WaterfallDataRow[];
-  spanLookup: Map<string, WaterfallSpan>;
-  hasMeta: boolean;
-  formatMs: (ms: number) => string;
+  props: WaterfallBaseProps;
+  m: WaterfallModel;
+  labels: WaterfallLabels;
 }) => (
-  <>
-    {rows.map(({ item }) => {
-      const span = spanLookup.get(item.value);
+  <SdkWaterfall
+    aria-label={props.ariaLabel ?? (typeof props.title === "string" ? props.title : labels.region)}
+    items={m.sdkItems}
+    controller={m.controller}
+    range={props.range}
+    value={props.value}
+    defaultValue={props.defaultValue}
+    expanded={m.activeExpanded}
+    format={m.formatMs}
+    onValueChange={(next) => props.onValueChange?.(next, next ? m.spanLookup.get(next) : undefined)}
+    onExpandedChange={(next) => {
+      if (props.expanded === undefined) m.setInnerExpanded(next);
+      props.onExpandedChange?.(next);
+    }}
+    className="flex w-full flex-col outline-none"
+  >
+    <WaterfallTableHeader
+      hasMeta={m.hasMeta}
+      labels={labels}
+      maxTicks={props.maxTicks}
+      milestones={props.milestones}
+    />
+    {m.rows.map(({ item }) => {
+      const span = m.spanLookup.get(item.value);
       if (!span) return null;
       return (
-        <WaterfallSpanRow key={span.value} span={span} hasMeta={hasMeta} formatMs={formatMs} />
+        <WaterfallSpanRow
+          key={span.value}
+          span={span}
+          hasMeta={m.hasMeta}
+          formatMs={m.formatMs}
+          noMeta={labels.noMeta}
+        />
       );
     })}
-  </>
+  </SdkWaterfall>
 );
 
-export const Waterfall = (props: WaterfallProps) => {
-  const m = useWaterfallModel(props);
+export function Waterfall<TSource = WaterfallItem[]>(props: WaterfallProps<TSource>) {
+  const items = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !items || items.length === 0);
+  const m = useWaterfallModel({ ...props, items });
+  const labels = useMemo(() => ({ ...DEFAULT_WATERFALL_LABELS, ...props.labels }), [props.labels]);
 
   return (
-    <div data-slot="waterfall-shell" className={cn(WATERFALL_SHELL_CLASS, props.className)}>
+    <div
+      data-slot="waterfall-shell"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn(WATERFALL_SHELL_CLASS, props.className)}
+      {...nativeShellProps(props)}
+    >
       <WaterfallToolbar
         title={props.title}
         showControls={props.showControls}
+        disabled={status !== "success"}
         controller={m.controller}
+        labels={labels}
       />
-      <SdkWaterfall
-        aria-label={props.ariaLabel ?? props.title ?? "调用耗时瀑布流"}
-        items={m.sdkItems}
-        controller={m.controller}
-        range={props.range}
-        value={props.value}
-        defaultValue={props.defaultValue}
-        expanded={m.activeExpanded}
-        format={m.formatMs}
-        onValueChange={(next) =>
-          props.onValueChange?.(next, next ? m.spanLookup.get(next) : undefined)
-        }
-        onExpandedChange={(next) => {
-          if (props.expanded === undefined) m.setInnerExpanded(next);
-          props.onExpandedChange?.(next);
-        }}
-        className="flex w-full flex-col outline-none"
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
       >
-        <WaterfallTableHeader
-          hasMeta={m.hasMeta}
-          nameHeader={props.nameHeader}
-          metaHeader={props.metaHeader}
-          timelineHeader={props.timelineHeader}
-          maxTicks={props.maxTicks}
-          milestones={props.milestones}
-        />
-        <WaterfallRowsList
-          rows={m.rows}
-          spanLookup={m.spanLookup}
-          hasMeta={m.hasMeta}
-          formatMs={m.formatMs}
-        />
-      </SdkWaterfall>
+        <WaterfallTable props={props} m={m} labels={labels} />
+      </DataState>
     </div>
   );
-};
+}

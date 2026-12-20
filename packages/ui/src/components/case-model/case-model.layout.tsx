@@ -1,4 +1,4 @@
-import type { CaseFile } from "./case-model.types.js";
+import type { CaseModelItem } from "./case-model.types.js";
 import type { CaseNode, CaseRun } from "./case-model.run.js";
 
 export interface CasePlace {
@@ -28,7 +28,7 @@ function caseRoute(a: CasePlace, b: CasePlace) {
       : `M${x} ${y} H${mid - sign * 7} q${sign * 7} 0 ${sign * 7} ${turn} V${bottom - turn} q0 ${turn} ${sign * 7} ${turn} H${end}`;
   return { x, y, d, top: false };
 }
-export function caseLayout(file: CaseFile) {
+export function caseLayout(file: CaseModelItem) {
   const positions = new Map<string, CasePlace>();
   let height = 192;
   const columns = file.stages.map((stage, i) => {

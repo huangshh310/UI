@@ -4,43 +4,25 @@
  * AgentHandoff 的内部子部件：代理卡、交接条目与交接腿卡片。
  */
 import { cn } from "@matt-ui/utils";
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  FileText,
-  GitBranch,
-  Link2,
-  PackageMinus,
-  PackageOpen,
-  RotateCcw,
-  StickyNote,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { CarriedBlock, KIND_ICON, LostBlock } from "./agent-handoff.items.js";
 import type {
   AgentHandoffAgent,
   AgentHandoffGroup,
   AgentHandoffItem,
-  AgentHandoffItemKind,
+  AgentHandoffLabels,
   AgentHandoffStatus,
 } from "./agent-handoff.types.js";
 import {
   AGENT_HANDOFF_FOCUS_RING,
-  AGENT_HANDOFF_KIND_META,
   AGENT_HANDOFF_STATUS_META,
   AGENT_HANDOFF_TONE_META,
 } from "./agent-handoff.variants.js";
 
-export const KIND_ICON: Record<AgentHandoffItemKind, ReactNode> = {
-  file: <FileText className="size-3" />,
-  source: <Link2 className="size-3" />,
-  fact: <CheckCircle2 className="size-3" />,
-  decision: <GitBranch className="size-3" />,
-  note: <StickyNote className="size-3" />,
-};
+export { KIND_ICON };
 
-export const StatusPill = ({ status }: { status: AgentHandoffStatus }) => {
+export const StatusPill = ({ status, label }: { status: AgentHandoffStatus; label: string }) => {
   const meta = AGENT_HANDOFF_STATUS_META[status];
   return (
     <span
@@ -52,7 +34,7 @@ export const StatusPill = ({ status }: { status: AgentHandoffStatus }) => {
       {status === "working" && (
         <span aria-hidden="true" className={cn("size-1.5 rounded-full", meta.dot)} />
       )}
-      {meta.label}
+      {label}
     </span>
   );
 };
@@ -73,110 +55,6 @@ export const AgentToneBadge = ({ agent, small }: { agent: AgentHandoffAgent; sma
     >
       {agent.icon ?? agent.name.trim().slice(0, 1).toUpperCase()}
     </span>
-  );
-};
-
-const RestoreButton = ({ onRestore }: { onRestore: () => void }) => (
-  <button
-    type="button"
-    onClick={onRestore}
-    className={cn(
-      "inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-      AGENT_HANDOFF_FOCUS_RING,
-    )}
-  >
-    <RotateCcw aria-hidden="true" className="size-3" />
-    恢复
-  </button>
-);
-
-const HandoffItemRow = ({
-  item,
-  onRestore,
-}: {
-  item: AgentHandoffItem;
-  onRestore?: (id: string) => void;
-}) => {
-  const kind = item.kind ?? "note";
-  const meta = AGENT_HANDOFF_KIND_META[kind];
-  return (
-    <li className="m-0 flex items-start gap-1.5">
-      <span
-        aria-hidden="true"
-        className={cn(
-          "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded",
-          item.lost ? "bg-muted text-muted-foreground" : meta.chip,
-        )}
-      >
-        {KIND_ICON[kind]}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "m-0 text-[11px] leading-snug",
-            item.lost
-              ? "text-muted-foreground line-through decoration-rose-400/60"
-              : "font-medium text-foreground",
-          )}
-        >
-          {item.label}
-        </p>
-        {item.detail && (
-          <p className="m-0 text-[10px] leading-snug text-muted-foreground">{item.detail}</p>
-        )}
-      </div>
-      {item.lost && onRestore && <RestoreButton onRestore={() => onRestore(item.id)} />}
-    </li>
-  );
-};
-
-/** 一段交接中「随交接传递」的绿色区块 */
-const CarriedBlock = ({ items }: { items: AgentHandoffItem[] }) => {
-  if (items.length === 0) return null;
-  return (
-    <div
-      data-slot="agent-handoff-carried"
-      className="rounded-lg border border-solid border-emerald-500/15 bg-emerald-500/[0.05] px-2 py-1.5 dark:border-emerald-400/15 dark:bg-emerald-500/[0.07]"
-    >
-      <p className="m-0 mb-1 flex items-center gap-1 text-[10px] font-medium text-emerald-800 dark:text-emerald-200">
-        <PackageOpen aria-hidden="true" className="size-3" />
-        随交接传递
-        <span className="tabular-nums">{items.length}</span>
-      </p>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {items.map((item) => (
-          <HandoffItemRow key={item.id} item={item} />
-        ))}
-      </ul>
-    </div>
-  );
-};
-
-/** 一段交接中「途中丢失」的红色区块 */
-const LostBlock = ({
-  items,
-  onRestore,
-}: {
-  items: AgentHandoffItem[];
-  onRestore?: (id: string) => void;
-}) => {
-  if (items.length === 0) return null;
-  return (
-    <div
-      data-slot="agent-handoff-lost"
-      className="rounded-lg border border-solid border-rose-500/15 bg-rose-500/[0.05] px-2 py-1.5 dark:border-rose-400/15 dark:bg-rose-500/[0.07]"
-    >
-      <p className="m-0 mb-1 flex items-center gap-1 text-[10px] font-medium text-rose-800 dark:text-rose-200">
-        <PackageMinus aria-hidden="true" className="size-3" />
-        途中丢失
-        <span className="tabular-nums">{items.length}</span>
-      </p>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {items.map((item) => (
-          <HandoffItemRow key={item.id} item={item} onRestore={onRestore} />
-        ))}
-      </ul>
-    </div>
   );
 };
 
@@ -230,12 +108,14 @@ export const HandoffCard = ({
   group,
   fromAgent,
   toAgent,
+  labels,
   highlighted,
   onRestore,
 }: {
   group: AgentHandoffGroup;
   fromAgent: AgentHandoffAgent;
   toAgent: AgentHandoffAgent;
+  labels: AgentHandoffLabels;
   highlighted?: boolean;
   onRestore?: (id: string) => void;
 }) => {
@@ -266,6 +146,7 @@ export const HandoffCard = ({
           carried={carried}
           lost={lost}
           empty={group.items.length === 0}
+          labels={labels}
           onRestore={onRestore}
         />
       </LegPanel>
@@ -281,7 +162,7 @@ const LegPanel = ({
 }: {
   panelId: string;
   open: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) => (
   <div
     id={panelId}
@@ -296,16 +177,18 @@ const LegPanelItems = ({
   carried,
   lost,
   empty,
+  labels,
   onRestore,
 }: {
   carried: AgentHandoffItem[];
   lost: AgentHandoffItem[];
   empty: boolean;
+  labels: AgentHandoffLabels;
   onRestore?: (id: string) => void;
 }) => (
   <>
-    <CarriedBlock items={carried} />
-    <LostBlock items={lost} onRestore={onRestore} />
-    {empty && <p className="m-0 text-[11px] text-muted-foreground">本次交接没有记录条目。</p>}
+    <CarriedBlock items={carried} label={labels.carried} />
+    <LostBlock items={lost} labels={labels} onRestore={onRestore} />
+    {empty && <p className="m-0 text-[11px] text-muted-foreground">{labels.emptyLeg}</p>}
   </>
 );

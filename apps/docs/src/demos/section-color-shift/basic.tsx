@@ -3,4 +3,6 @@
  */
 import { SectionColorShift } from "@matt-ui/ui/catalog";
 
-export const SectionColorShiftBasic = () => <SectionColorShift fit />;
+const SectionColorShiftBasic = () => <SectionColorShift fit />;
+
+export default SectionColorShiftBasic;

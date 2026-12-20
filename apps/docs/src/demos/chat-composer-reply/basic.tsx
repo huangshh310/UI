@@ -3,4 +3,6 @@
  */
 import { ChatComposerReply } from "@matt-ui/ui/catalog";
 
-export const ChatComposerReplyBasic = () => <ChatComposerReply fit />;
+const ChatComposerReplyBasic = () => <ChatComposerReply fit />;
+
+export default ChatComposerReplyBasic;

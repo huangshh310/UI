@@ -1,7 +1,25 @@
 /**
- * AiResponse 的样式映射（纯类型化 Tailwind 查表，不引入 cva）。
+ * AiResponse 的样式映射（纯类型化 Tailwind 查表，不引入 cva）与默认文案。
  */
-import type { AiResponseSize, AiResponseVariant } from "./ai-response.types.js";
+import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
+import type { AiResponseLabels, AiResponseSize, AiResponseVariant } from "./ai-response.types.js";
+
+export const DEFAULT_AI_RESPONSE_LABELS: AiResponseLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无回复内容",
+  error: "回复生成失败，请稍后重试。",
+  assistant: "Assistant",
+  generating: "正在构思回复…",
+  streaming: "正在生成…",
+  interrupted: "生成中断",
+  toolsSummary: (count) => `已调用 ${count} 项工具`,
+  sourcesSummary: (count) => `参考来源（${count}）`,
+  copy: "复制回复内容",
+  copyCode: "复制代码块",
+  regenerate: "重新生成",
+  feedbackUp: "有帮助",
+  feedbackDown: "需改进",
+};
 
 export const AI_RESPONSE_FOCUS_RING =
   "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";

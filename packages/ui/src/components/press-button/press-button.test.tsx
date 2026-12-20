@@ -42,4 +42,22 @@ describe("PressButton", () => {
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it("loading 与 disabled 时不触发点击回调", async () => {
+    const onClick = vi.fn<() => void>();
+    render(
+      <>
+        <PressButton loading onClick={onClick}>
+          提交中
+        </PressButton>
+        <PressButton disabled onClick={onClick}>
+          不可用
+        </PressButton>
+      </>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /提交中/ }));
+    await userEvent.click(screen.getByRole("button", { name: "不可用" }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });

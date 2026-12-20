@@ -3,6 +3,7 @@
 import { IntroLoader } from "@matt-ui/motion";
 import { Button } from "@matt-ui/ui";
 import { useState } from "react";
+import { BRAND_GREETINGS } from "./data";
 
 export default function IntroLoaderBasicDemo() {
   const [active, setActive] = useState(true);
@@ -14,6 +15,7 @@ export default function IntroLoaderBasicDemo() {
           active={active}
           fullscreen={false}
           durationMs={3200}
+          greetings={BRAND_GREETINGS}
           onComplete={() => setActive(false)}
         />
       ) : (

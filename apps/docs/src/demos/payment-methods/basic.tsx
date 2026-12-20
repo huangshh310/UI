@@ -3,4 +3,6 @@
  */
 import { PaymentMethods } from "@matt-ui/ui/catalog";
 
-export const PaymentMethodsBasic = () => <PaymentMethods fit />;
+const PaymentMethodsBasic = () => <PaymentMethods fit />;
+
+export default PaymentMethodsBasic;

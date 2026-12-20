@@ -13,14 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@matt-ui/ui";
-
-const INVOICES = [
-  { id: "INV-2026-001", customer: "远山设计工作室", issuedAt: "2026-03-02", amount: 12800 },
-  { id: "INV-2026-002", customer: "青梧科技", issuedAt: "2026-03-05", amount: 4600 },
-  { id: "INV-2026-003", customer: "澄空物流", issuedAt: "2026-03-11", amount: 23500 },
-  { id: "INV-2026-004", customer: "栖云文化", issuedAt: "2026-03-18", amount: 8900 },
-  { id: "INV-2026-005", customer: "泊岸咨询", issuedAt: "2026-03-24", amount: 15200 },
-];
+import { INVOICES } from "./data";
 
 const formatAmount = (value: number) =>
   `¥${value.toLocaleString("zh-CN", { minimumFractionDigits: 2 })}`;

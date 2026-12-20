@@ -1,6 +1,7 @@
 {
   "name": "conflict-radar",
   "title": "Conflict Radar",
-  "description": "每个智能体一列、每个文件一行的并行编辑雷达：重叠编辑标为冲突并连线，点击冲突行比较各智能体的一句话方案，全部选定且完成后 Merge。",
-  "categories": ["ai"]
+  "description": "每个智能体一列、每个文件一行的并行编辑雷达：重叠编辑标为冲突并连线，点击冲突行比较各智能体的一句话方案，全部选定且完成后触发合并回调。",
+  "categories": ["ai"],
+  "kind": "data"
 }

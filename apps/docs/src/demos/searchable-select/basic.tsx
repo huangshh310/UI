@@ -3,4 +3,6 @@
  */
 import { SearchableSelect } from "@matt-ui/ui/catalog";
 
-export const SearchableSelectBasic = () => <SearchableSelect fit />;
+const SearchableSelectBasic = () => <SearchableSelect fit />;
+
+export default SearchableSelectBasic;

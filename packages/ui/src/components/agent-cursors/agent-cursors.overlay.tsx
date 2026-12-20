@@ -3,10 +3,16 @@ import { MousePointer2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { measureCursors, type Placement } from "./agent-cursors.geometry.js";
 import { CommentPin } from "./agent-cursors.popups.js";
-import type { AgentCursor, AgentCursorsProps, CursorAgent } from "./agent-cursors.types.js";
+import type {
+  AgentCursor,
+  AgentCursorsBaseProps,
+  AgentCursorsData,
+  AgentCursorsLabels,
+  CursorAgent,
+} from "./agent-cursors.types.js";
 
-const usePositions = (props: AgentCursorsProps) => {
-  const { cursors, comments } = props;
+const usePositions = (data: AgentCursorsData) => {
+  const { cursors, comments } = data;
   const page = useRef<HTMLDivElement>(null);
   const [positions, setPositions] = useState<ReturnType<typeof measureCursors>>();
   useLayoutEffect(() => {
@@ -58,6 +64,7 @@ type PointerProps = {
   dim: boolean;
   formatCost: (amount: number) => string;
 };
+
 const CursorFlag = ({
   agent,
   cursor,
@@ -117,47 +124,68 @@ const Pointer = ({ agent, cursor, spot, dim, formatCost }: PointerProps) => (
 );
 
 interface PageProps {
-  props: AgentCursorsProps;
+  data: AgentCursorsData;
+  height?: number;
   following: string | null;
   formatCost: (amount: number) => string;
+  onReply: AgentCursorsBaseProps["onReply"];
+  onResolveComment: AgentCursorsBaseProps["onResolveComment"];
+  labels: AgentCursorsLabels;
   children: React.ReactNode;
 }
-export const CursorPage = ({ props, following, formatCost, children }: PageProps) => {
-  const { agents, cursors, height, comments, onReply, onResolveComment } = props;
-  const { page, positions } = usePositions(props);
+
+const CursorAnnotations = ({
+  data,
+  positions,
+  following,
+  formatCost,
+  onReply,
+  onResolveComment,
+  labels,
+}: Omit<PageProps, "height" | "children"> & {
+  positions?: ReturnType<typeof measureCursors>;
+}) => (
+  <>
+    {data.agents.map((agent) => {
+      const cursor = Object.hasOwn(data.cursors, agent.id) ? data.cursors[agent.id] : null;
+      const spot = positions?.placements.get(agent.id);
+      if (!cursor || !spot) return null;
+      return (
+        <Pointer
+          key={agent.id}
+          agent={agent}
+          cursor={cursor}
+          spot={spot}
+          dim={following !== null && following !== agent.id}
+          formatCost={formatCost}
+        />
+      );
+    })}
+    {data.comments?.map((comment) => {
+      const spot = positions?.pins.get(comment.id);
+      if (!spot) return null;
+      return (
+        <div key={comment.id} className="absolute" style={{ left: spot.x, top: spot.y }}>
+          <CommentPin
+            comment={comment}
+            agent={data.agents.find((a) => a.id === comment.agent)}
+            onReply={onReply}
+            onResolveComment={onResolveComment}
+            labels={labels}
+          />
+        </div>
+      );
+    })}
+  </>
+);
+
+export const CursorPage = ({ height, children, ...rest }: PageProps) => {
+  const { page, positions } = usePositions(rest.data);
   return (
-    <div className="relative overflow-hidden" style={{ height }}>
+    <div data-slot="agent-cursors-page" className="relative overflow-hidden" style={{ height }}>
       <div ref={page} className="relative isolate">
         {children}
-        {agents.map((agent) => {
-          const cursor = Object.hasOwn(cursors, agent.id) ? cursors[agent.id] : null;
-          const spot = positions?.placements.get(agent.id);
-          return cursor && spot ? (
-            <Pointer
-              key={agent.id}
-              agent={agent}
-              cursor={cursor}
-              spot={spot}
-              dim={following !== null && following !== agent.id}
-              formatCost={formatCost}
-            />
-          ) : null;
-        })}
-        {comments?.map((comment) => {
-          const spot = positions?.pins.get(comment.id);
-          return (
-            spot && (
-              <div key={comment.id} className="absolute" style={{ left: spot.x, top: spot.y }}>
-                <CommentPin
-                  comment={comment}
-                  agent={agents.find((a) => a.id === comment.agent)}
-                  onReply={onReply}
-                  onResolveComment={onResolveComment}
-                />
-              </div>
-            )
-          );
-        })}
+        <CursorAnnotations {...rest} positions={positions} />
       </div>
       {height !== undefined && (
         <div

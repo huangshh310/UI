@@ -3,4 +3,6 @@
  */
 import { DonutHoverExpand } from "@matt-ui/ui/catalog";
 
-export const DonutHoverExpandBasic = () => <DonutHoverExpand fit />;
+const DonutHoverExpandBasic = () => <DonutHoverExpand fit />;
+
+export default DonutHoverExpandBasic;

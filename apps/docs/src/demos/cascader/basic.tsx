@@ -27,7 +27,7 @@ const ATTRIBUTES: CascaderNode[] = [
   { value: "created-at", label: "创建时间" },
 ];
 
-export const CascaderBasic = () => {
+const CascaderBasic = () => {
   const [value, setValue] = useState<string | null>(null);
 
   return (
@@ -44,3 +44,5 @@ export const CascaderBasic = () => {
     </div>
   );
 };
+
+export default CascaderBasic;

@@ -3,4 +3,6 @@
  */
 import { ChordDiagram } from "@matt-ui/ui/catalog";
 
-export const ChordDiagramBasic = () => <ChordDiagram fit />;
+const ChordDiagramBasic = () => <ChordDiagram fit />;
+
+export default ChordDiagramBasic;

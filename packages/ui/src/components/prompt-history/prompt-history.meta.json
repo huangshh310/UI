@@ -1,7 +1,8 @@
 {
   "name": "prompt-history",
   "title": "Prompt History",
-  "description": "类 Git 轨道的对话提示词版本历史面板：编辑任意提示词即在轨道分叉生成新版本，旧分支自动淡出保留且可一键切回；可选开启分支筛选搜索、同父版本词级 Diff 对比、收藏标记与失败重试。",
+  "description": "类 Git 轨道的对话提示词版本历史面板：版本树数据由使用者提供并可经 adapter 转换，编辑任意提示词经回调生成新版本，旧分支淡出保留且可经回调切回；可选分支筛选搜索（受控/非受控）、同父版本词级 Diff 对比、收藏与失败重试，支持加载/空/错误状态与文案覆盖。",
   "categories": ["ai"],
-  "registryDependencies": ["utils"]
+  "registryDependencies": ["utils"],
+  "kind": "data"
 }

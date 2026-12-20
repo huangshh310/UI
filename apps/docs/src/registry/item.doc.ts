@@ -1,9 +1,6 @@
 /**
  * Item 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import ItemBasicDemo from "@/demos/item/basic";
-import ItemGroupDemo from "@/demos/item/group";
-import ItemLinkRowDemo from "@/demos/item/link-row";
 import type { ComponentDoc } from "./registry.types";
 
 export const ITEM_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const ITEM_DOC: ComponentDoc = {
     "列表行组合基元：媒体、标题/描述内容与操作区三段式布局，支持描边与哑色表面、紧凑尺寸、整行头尾扩展与行分组分隔。",
   category: "display",
   registryName: "item",
-  dependencies: ["class-variance-authority", "@base-ui/react"],
   usage: `import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { FileText } from "lucide-react";
 
@@ -36,7 +32,6 @@ export function Demo() {
       name: "基本用法",
       description: "图标媒体、标题描述与操作按钮的三段式描边行。",
       file: "item/basic.tsx",
-      Demo: ItemBasicDemo,
     },
     {
       slug: "group",
@@ -44,14 +39,12 @@ export function Demo() {
       description:
         "ItemGroup 承载紧凑行集合与行间分隔；真实列表场景用 role=list/listitem 显式声明语义。",
       file: "item/group.tsx",
-      Demo: ItemGroupDemo,
     },
     {
       slug: "link-row",
       name: "可点击行",
       description: "render 组合把整行渲染为链接，ItemFooter 以 basis-full 折到独立整行。",
       file: "item/link-row.tsx",
-      Demo: ItemLinkRowDemo,
     },
   ],
   api: [

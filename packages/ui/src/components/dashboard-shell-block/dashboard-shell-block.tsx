@@ -2,166 +2,314 @@
 
 /**
  * DashboardShellBlock：由侧边栏、CommandMenu、Breadcrumb、KPI Card 与 DataTable 组合的控制台骨架。
+ * 业务数据由使用者通过 data 与可选 adapter 提供，非成功态保持侧边栏与顶栏框架可见。
  */
 import { cn } from "@matt-ui/utils";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Badge } from "../badge/index.js";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { DataTable, type DataTableColumn } from "../data-table/index.js";
 import {
-  DASHBOARD_NAV_ITEMS,
-  KpiGrid,
-  ShellSidebar,
-  ShellTopBar,
-  StatusFilterBar,
-} from "./dashboard-shell-parts.js";
-import type { DashboardShellBlockProps } from "./dashboard-shell-block.types.js";
-import {
-  DASHBOARD_DEFAULT_KPIS,
-  DASHBOARD_DEFAULT_ROWS,
-  shellCanvasVariants,
-  shellFrameVariants,
-  type DeployRow,
-} from "./dashboard-shell-block.variants.js";
+  DEFAULT_DASHBOARD_SHELL_LABELS,
+  filterShellRows,
+  formatShellValue,
+  hasShellContent,
+  resolveNavLabel,
+  resolveStatusFilters,
+} from "./dashboard-shell-block.model.js";
+import type {
+  DashboardNavItem,
+  DashboardShellBlockBaseProps,
+  DashboardShellBlockLabels,
+  DashboardShellBlockProps,
+  DashboardShellData,
+  DashboardShellRow,
+} from "./dashboard-shell-block.types.js";
+import { shellCanvasVariants, shellFrameVariants } from "./dashboard-shell-block.variants.js";
+import { KpiGrid, ShellSidebar, ShellTopBar, StatusFilterBar } from "./dashboard-shell-parts.js";
 
-const COLUMNS: DataTableColumn<DeployRow>[] = [
-  { id: "service", header: "服务", accessor: (row) => row.service, sortable: true },
-  { id: "region", header: "节点", accessor: (row) => row.region },
+const EMPTY_NAV: readonly DashboardNavItem[] = [];
+
+function nativeDivProps<TSource>(props: DashboardShellBlockProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    workspaceName: _workspaceName,
+    workspaceTier: _workspaceTier,
+    variant: _variant,
+    collapsed: _collapsed,
+    defaultCollapsed: _defaultCollapsed,
+    onCollapsedChange: _onCollapsedChange,
+    compact: _compact,
+    primaryActionLabel: _primaryActionLabel,
+    navItems: _navItems,
+    activeNav: _activeNav,
+    defaultActiveNav: _defaultActiveNav,
+    onNavChange: _onNavChange,
+    statusFilter: _statusFilter,
+    defaultStatusFilter: _defaultStatusFilter,
+    onStatusFilterChange: _onStatusFilterChange,
+    formatValue: _formatValue,
+    labels: _labels,
+    children: _children,
+    onPrimaryAction: _onPrimaryAction,
+    onRefresh: _onRefresh,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const buildColumns = (
+  labels: DashboardShellBlockLabels,
+  formatValue?: (value: number) => string,
+): DataTableColumn<DashboardShellRow>[] => [
+  { id: "service", header: labels.columnService, accessor: (row) => row.service, sortable: true },
+  { id: "region", header: labels.columnRegion, accessor: (row) => row.region },
   {
     id: "status",
-    header: "状态",
+    header: labels.columnStatus,
     accessor: (row) => row.status,
     cell: (row) => (
-      <Badge variant={row.status === "健康" ? "success" : "secondary"} dot>
+      <Badge variant={row.statusTone ?? "secondary"} dot>
         {row.status}
       </Badge>
     ),
   },
-  { id: "latency", header: "P95", accessor: (row) => row.latency, align: "right" },
+  {
+    id: "latency",
+    header: labels.columnLatency,
+    accessor: (row) => formatShellValue(row.latency, formatValue),
+    align: "right",
+  },
 ];
 
-const resolveShellConfig = (props: DashboardShellBlockProps) => ({
-  workspaceName: props.workspaceName ?? "matt-ui Cloud",
-  workspaceTier: props.workspaceTier ?? "Production",
-  variant: props.variant ?? "default",
-  defaultCollapsed: props.defaultCollapsed ?? false,
-  compact: props.compact ?? false,
-  primaryActionLabel: props.primaryActionLabel ?? "新建发布",
-  navItems: props.navItems ?? DASHBOARD_NAV_ITEMS,
-  kpis: props.kpis ?? DASHBOARD_DEFAULT_KPIS,
-});
-
-const filterRows = (activeNav: string, status: string) =>
-  DASHBOARD_DEFAULT_ROWS.filter(
-    (row) =>
-      (activeNav === "overview" || row.group === activeNav) &&
-      (status === "全部" || row.status === status),
-  );
-
-const ShellWorkspaceBody = ({
-  kpis,
-  compact,
-  currentLabel,
-  visibleRows,
-  statusFilter,
-  onFilterChange,
-}: {
-  kpis: DashboardShellBlockProps["kpis"];
+interface WorkspaceBodyProps {
+  data: DashboardShellData;
   compact: boolean;
   currentLabel: string;
-  visibleRows: DeployRow[];
+  visibleRows: DashboardShellRow[];
+  filters: readonly string[];
   statusFilter: string;
+  labels: DashboardShellBlockLabels;
+  formatValue?: (value: number) => string;
   onFilterChange: (next: string) => void;
+}
+
+const ShellWorkspaceBody = (props: WorkspaceBodyProps) => {
+  const columns = useMemo(
+    () => buildColumns(props.labels, props.formatValue),
+    [props.labels, props.formatValue],
+  );
+  return (
+    <div
+      data-slot="dashboard-body"
+      className={cn("flex flex-col", props.compact ? "gap-3 p-3.5" : "gap-4 p-4 sm:p-5")}
+    >
+      {props.data.kpis && props.data.kpis.length > 0 && (
+        <KpiGrid items={props.data.kpis} compact={props.compact} formatValue={props.formatValue} />
+      )}
+      {props.data.rows && props.data.rows.length > 0 && (
+        <>
+          <StatusFilterBar
+            sectionTitle={props.labels.sectionTitle(props.currentLabel)}
+            itemCountText={props.labels.itemCount(props.visibleRows.length)}
+            filterLabel={props.labels.statusFilterLabel}
+            filters={props.filters}
+            statusFilter={props.statusFilter}
+            onFilterChange={props.onFilterChange}
+          />
+          <DataTable
+            columns={columns}
+            data={props.visibleRows}
+            getRowId={(r) => r.id}
+            searchable={false}
+            pageSize={5}
+          />
+        </>
+      )}
+    </div>
+  );
+};
+
+function useControllable<T>(
+  value: T | undefined,
+  defaultValue: T,
+  onChange?: (next: T) => void,
+): [T, (next: T) => void] {
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? inner;
+  const update = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  return [current, update];
+}
+
+function useShellControls(
+  props: DashboardShellBlockBaseProps,
+  navItems: readonly DashboardNavItem[],
+  allFilter: string,
+) {
+  const firstNav = navItems[0]?.id ?? "";
+  const [collapsed, setCollapsed] = useControllable(
+    props.collapsed,
+    props.defaultCollapsed ?? false,
+    props.onCollapsedChange,
+  );
+  const [rawNav, selectNav] = useControllable(
+    props.activeNav,
+    props.defaultActiveNav ?? firstNav,
+    props.onNavChange,
+  );
+  const [statusFilter, selectFilter] = useControllable(
+    props.statusFilter,
+    props.defaultStatusFilter ?? allFilter,
+    props.onStatusFilterChange,
+  );
+  return {
+    collapsed,
+    activeNav: rawNav || firstNav,
+    statusFilter,
+    toggleCollapse: () => setCollapsed(!collapsed),
+    selectNav,
+    selectFilter,
+  };
+}
+
+function useDashboardShell<TSource>(props: DashboardShellBlockProps<TSource>) {
+  const uid = useId();
+  const data = useAdaptedData(props);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_DASHBOARD_SHELL_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const navItems = props.navItems ?? data?.navItems ?? EMPTY_NAV;
+  const controls = useShellControls(props, navItems, labels.allFilter);
+  const status = resolveDataStatus(
+    props.status,
+    !hasShellContent(data, props.children !== undefined),
+  );
+  const currentLabel = resolveNavLabel(navItems, controls.activeNav, labels.defaultNavLabel);
+  const filters = useMemo(
+    () => resolveStatusFilters(data, labels.allFilter),
+    [data, labels.allFilter],
+  );
+  const visibleRows = useMemo(
+    () =>
+      filterShellRows(
+        data?.rows ?? [],
+        navItems,
+        controls.activeNav,
+        controls.statusFilter,
+        labels.allFilter,
+      ),
+    [data?.rows, navItems, controls.activeNav, controls.statusFilter, labels.allFilter],
+  );
+  const workspaceName = props.workspaceName ?? labels.workspaceTitle;
+  const workspaceLabel = typeof workspaceName === "string" ? workspaceName : labels.workspaceTitle;
+  return {
+    uid,
+    data,
+    labels,
+    navItems,
+    controls,
+    status,
+    currentLabel,
+    filters,
+    visibleRows,
+    workspaceName,
+    workspaceLabel,
+    variant: props.variant ?? "default",
+    compact: props.compact ?? false,
+  };
+}
+
+type ShellState = ReturnType<typeof useDashboardShell>;
+
+const ShellCanvas = ({
+  props,
+  state,
+}: {
+  props: DashboardShellBlockBaseProps;
+  state: ShellState;
 }) => (
-  <div className={cn("flex flex-col", compact ? "gap-3 p-3.5" : "gap-4 p-4 sm:p-5")}>
-    <KpiGrid items={kpis ?? DASHBOARD_DEFAULT_KPIS} compact={compact} />
-    <StatusFilterBar
-      sectionTitle={`${currentLabel} · 服务实例`}
-      rowCount={visibleRows.length}
-      statusFilter={statusFilter}
-      onFilterChange={onFilterChange}
+  <div data-slot="dashboard-canvas" className={shellCanvasVariants({ variant: state.variant })}>
+    <ShellTopBar
+      uid={state.uid}
+      workspaceLabel={state.workspaceLabel}
+      currentLabel={state.currentLabel}
+      collapsed={state.controls.collapsed}
+      primaryActionLabel={props.primaryActionLabel ?? state.labels.primaryAction}
+      labels={state.labels}
+      refreshing={state.status === "loading"}
+      onToggleCollapse={state.controls.toggleCollapse}
+      onPrimaryAction={props.onPrimaryAction}
+      onRefresh={props.onRefresh}
     />
-    <DataTable
-      columns={COLUMNS}
-      data={visibleRows}
-      getRowId={(r) => r.id}
-      searchable={false}
-      pageSize={5}
-    />
+    <DataState
+      status={state.status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={state.labels}
+      className="m-4"
+    >
+      {props.children ??
+        (state.data && (
+          <ShellWorkspaceBody
+            data={state.data}
+            compact={state.compact}
+            currentLabel={state.currentLabel}
+            visibleRows={state.visibleRows}
+            filters={state.filters}
+            statusFilter={state.controls.statusFilter}
+            labels={state.labels}
+            formatValue={props.formatValue}
+            onFilterChange={state.controls.selectFilter}
+          />
+        ))}
+    </DataState>
   </div>
 );
 
-const resolveNavLabel = (navItems: DashboardShellBlockProps["navItems"], activeNav: string) =>
-  (navItems ?? DASHBOARD_NAV_ITEMS).find((item) => item.id === activeNav)?.label ??
-  (navItems ?? DASHBOARD_NAV_ITEMS)[0]?.label ??
-  "运行概览";
-
-const useShellState = (props: DashboardShellBlockProps) => {
-  const uid = useId();
-  const cfg = resolveShellConfig(props);
-  const [collapsed, setCollapsed] = useState(cfg.defaultCollapsed);
-  const [innerNav, setInnerNav] = useState(cfg.navItems[0]?.id ?? "overview");
-  const [statusFilter, setStatusFilter] = useState("全部");
-  const activeNav = props.activeNav ?? innerNav;
-  const currentLabel = resolveNavLabel(cfg.navItems, activeNav);
-  const selectNav = (id: string) => {
-    if (props.activeNav === undefined) setInnerNav(id);
-    props.onNavChange?.(id);
-  };
-  return {
-    uid,
-    cfg,
-    collapsed,
-    toggleCollapse: () => setCollapsed((c) => !c),
-    activeNav,
-    currentLabel,
-    statusFilter,
-    setStatusFilter,
-    selectNav,
-  };
-};
-
-export const DashboardShellBlock = (props: DashboardShellBlockProps) => {
-  const s = useShellState(props);
+export function DashboardShellBlock<TSource = DashboardShellData>(
+  props: DashboardShellBlockProps<TSource>,
+) {
+  const s = useDashboardShell(props);
 
   return (
     <div
       data-slot="dashboard-shell-block"
-      data-variant={s.cfg.variant}
+      data-variant={s.variant}
+      data-status={s.status}
+      aria-busy={s.status === "loading" || undefined}
       className={cn("@container w-full", props.className)}
+      {...nativeDivProps(props)}
     >
-      <div className={shellFrameVariants({ variant: s.cfg.variant })}>
+      <div data-slot="dashboard-frame" className={shellFrameVariants({ variant: s.variant })}>
         <ShellSidebar
           uid={s.uid}
-          workspaceName={s.cfg.workspaceName}
-          workspaceTier={s.cfg.workspaceTier}
-          variant={s.cfg.variant}
-          collapsed={s.collapsed}
-          navItems={s.cfg.navItems}
-          activeNav={s.activeNav}
-          onSelectNav={s.selectNav}
+          workspaceName={s.workspaceName}
+          workspaceTier={props.workspaceTier}
+          variant={s.variant}
+          collapsed={s.controls.collapsed}
+          navItems={s.navItems}
+          activeNav={s.controls.activeNav}
+          labels={s.labels}
+          formatValue={props.formatValue}
+          onSelectNav={s.controls.selectNav}
         />
-        <div className={shellCanvasVariants({ variant: s.cfg.variant })}>
-          <ShellTopBar
-            uid={s.uid}
-            workspaceName={s.cfg.workspaceName}
-            currentLabel={s.currentLabel}
-            collapsed={s.collapsed}
-            primaryActionLabel={s.cfg.primaryActionLabel}
-            onToggleCollapse={s.toggleCollapse}
-            onPrimaryAction={props.onPrimaryAction}
-          />
-          {props.children ?? (
-            <ShellWorkspaceBody
-              kpis={s.cfg.kpis}
-              compact={s.cfg.compact}
-              currentLabel={s.currentLabel}
-              visibleRows={filterRows(s.activeNav, s.statusFilter)}
-              statusFilter={s.statusFilter}
-              onFilterChange={s.setStatusFilter}
-            />
-          )}
-        </div>
+        <ShellCanvas props={props} state={s} />
       </div>
     </div>
   );
-};
+}

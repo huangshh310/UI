@@ -3,4 +3,6 @@
  */
 import { TagInput } from "@matt-ui/ui/catalog";
 
-export const TagInputBasic = () => <TagInput fit />;
+const TagInputBasic = () => <TagInput fit />;
+
+export default TagInputBasic;

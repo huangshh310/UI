@@ -3,4 +3,6 @@
  */
 import { StackToFan } from "@matt-ui/ui/catalog";
 
-export const StackToFanBasic = () => <StackToFan fit />;
+const StackToFanBasic = () => <StackToFan fit />;
+
+export default StackToFanBasic;

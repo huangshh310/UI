@@ -20,45 +20,16 @@ import {
   type FormEvent,
   type SetStateAction,
 } from "react";
-
-interface DemoTurn {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  streaming?: boolean;
-}
-
-const INTRO_TURNS: DemoTurn[] = [
-  { id: "t1", role: "user", text: "想在家冲一杯风味干净的浅烘耶加雪菲，手冲参数怎么定？" },
-  {
-    id: "t2",
-    role: "assistant",
-    text: "建议粉水比 1:15（15g 粉配 225ml 水），水温控制在 91°C。先注水 30ml 闷蒸 30 秒，再分两段中心慢注，总萃取时长约 2 分 10 秒。",
-  },
-  { id: "t3", role: "user", text: "如果喝起来尾段偏涩，通常先调哪一个变量？" },
-  {
-    id: "t4",
-    role: "assistant",
-    text: "优先把研磨度调粗 1–2 格，其次把水温降到 89°C。尾段发涩多半来自细粉过萃或末段水位下降过慢，第二段注水高度保持在粉层上方 3cm 会更顺滑。",
-  },
-];
-
-const FOLLOWUP_TIP =
-  "顺便补一个小技巧：冲煮完成后轻晃分享壶 3 秒让上下层浓度融合，温度微降到 60°C 左右时，柑橘与白花香气的层次会更立体。";
-
-const QUICK_PROMPTS = ["冰手冲比例怎么调？", "换法兰绒滤布呢？", "水质 TDS 建议多少？"];
-
-const REPLY_MAP: Record<string, string> = {
-  "冰手冲比例怎么调？":
-    "冰手冲推荐日式急冷法：15g 粉、下壶先放 90g 冰块，热水用 135ml（92°C）分三段慢注。热萃部分浓度更高，融冰后香气清亮且甜感集中。",
-  "换法兰绒滤布呢？":
-    "法兰绒流速慢、油脂保留多，建议研磨度再调粗半格，水温降到 88°C，总萃取控制在 2 分 30 秒以内，口感会像奶油一样圆润。",
-  "水质 TDS 建议多少？":
-    "浅烘花果调最适合 TDS 60–90ppm 的软水。矿物质过高会压住柑橘酸质，用过滤水或低钠矿泉水就能明显提升干净度。",
-};
+import {
+  STREAM_FOLLOWUP_TIP,
+  STREAM_INTRO_TURNS,
+  STREAM_QUICK_PROMPTS,
+  STREAM_REPLIES,
+  type DemoTurn,
+} from "./data";
 
 const resolveReply = (prompt: string) =>
-  REPLY_MAP[prompt] ??
+  STREAM_REPLIES[prompt] ??
   `关于「${prompt}」，建议每次只微调一个变量（研磨度、水温或注水节奏），并记录总萃取时长，通常调整 2 次就能锁定最顺口的风味甜区。`;
 
 const useStreamRunner = (setTurns: Dispatch<SetStateAction<DemoTurn[]>>) => {
@@ -111,7 +82,7 @@ const useAutoIntroStream = (
           ? prev
           : [...prev, { id: "t5", role: "assistant", text: "", streaming: true }],
       );
-      start("t5", FOLLOWUP_TIP);
+      start("t5", STREAM_FOLLOWUP_TIP);
     }, 520);
     return () => {
       clearTimeout(delay);
@@ -121,7 +92,7 @@ const useAutoIntroStream = (
 };
 
 const useStreamingConversation = () => {
-  const [turns, setTurns] = useState<DemoTurn[]>(INTRO_TURNS);
+  const [turns, setTurns] = useState<DemoTurn[]>(STREAM_INTRO_TURNS);
   const [atBottom, setAtBottom] = useState(true);
   const [unread, setUnread] = useState(0);
   const atBottomRef = useRef(true);
@@ -147,7 +118,7 @@ const useStreamingConversation = () => {
   );
 
   const playNextRound = useCallback(() => {
-    const prompt = QUICK_PROMPTS[scriptIdxRef.current % QUICK_PROMPTS.length]!;
+    const prompt = STREAM_QUICK_PROMPTS[scriptIdxRef.current % STREAM_QUICK_PROMPTS.length]!;
     scriptIdxRef.current += 1;
     sendMessage(prompt);
   }, [sendMessage]);
@@ -220,7 +191,7 @@ const DemoHeader = ({
 
 const QuickPromptRow = ({ onPick }: { onPick: (prompt: string) => void }) => (
   <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap">
-    {QUICK_PROMPTS.map((item) => (
+    {STREAM_QUICK_PROMPTS.map((item) => (
       <button
         key={item}
         type="button"

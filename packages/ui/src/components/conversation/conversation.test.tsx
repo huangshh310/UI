@@ -124,4 +124,32 @@ describe("Conversation", () => {
     const iconBtn = screen.getByRole("button", { name: "回到底部（3 条新消息）" });
     expect(iconBtn.getAttribute("data-variant")).toBe("icon");
   });
+
+  it("文案可经 Conversation 的 labels 统一覆盖，ScrollButton 的 labels 优先", () => {
+    render(
+      <Conversation
+        unreadCount={2}
+        labels={{
+          emptyTitle: "What shall we build?",
+          scrollToBottom: "Jump to latest",
+          scrollToBottomUnread: (label, count) => `${label} (${count} new)`,
+        }}
+      >
+        <ConversationContent>
+          <ConversationEmptyState />
+        </ConversationContent>
+        <ConversationScrollButton forceVisible />
+      </Conversation>,
+    );
+    expect(screen.getByText("What shall we build?")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Jump to latest (2 new)" })).toBeTruthy();
+
+    cleanup();
+    render(
+      <Conversation>
+        <ConversationScrollButton forceVisible labels={{ scrollToBottom: "Latest" }} />
+      </Conversation>,
+    );
+    expect(screen.getByRole("button", { name: "Latest" })).toBeTruthy();
+  });
 });

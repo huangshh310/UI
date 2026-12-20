@@ -3,4 +3,6 @@
  */
 import { ArticlePaywall } from "@matt-ui/ui/catalog";
 
-export const ArticlePaywallBasic = () => <ArticlePaywall fit />;
+const ArticlePaywallBasic = () => <ArticlePaywall fit />;
+
+export default ArticlePaywallBasic;

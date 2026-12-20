@@ -5,22 +5,7 @@
  */
 import { Badge, DataTable, type DataTableColumn } from "@matt-ui/ui";
 import { useState } from "react";
-
-interface Deployment {
-  id: string;
-  project: string;
-  region: string;
-  status: "运行中" | "构建中" | "已暂停";
-  latency: number;
-}
-
-const DATA: Deployment[] = [
-  { id: "d1", project: "matt-ui-docs", region: "ap-northeast-1", status: "运行中", latency: 18 },
-  { id: "d2", project: "registry-edge", region: "ap-southeast-1", status: "运行中", latency: 31 },
-  { id: "d3", project: "storybook-ci", region: "eu-central-1", status: "构建中", latency: 94 },
-  { id: "d4", project: "tokens-cdn", region: "us-west-2", status: "运行中", latency: 122 },
-  { id: "d5", project: "preview-sandbox", region: "ap-northeast-1", status: "已暂停", latency: 42 },
-];
+import { DEPLOYMENT_ROWS, type Deployment } from "./data";
 
 const COLUMNS: DataTableColumn<Deployment>[] = [
   {
@@ -60,7 +45,7 @@ const COLUMNS: DataTableColumn<Deployment>[] = [
   },
 ];
 
-export const DataTableBasic = () => {
+export default function DataTableBasicDemo() {
   const [selectedCount, setSelectedCount] = useState(0);
 
   return (
@@ -68,7 +53,7 @@ export const DataTableBasic = () => {
       <DataTable
         title="部署节点"
         description="支持按列排序、关键字搜索、分页与批量勾选"
-        data={DATA}
+        data={DEPLOYMENT_ROWS}
         columns={COLUMNS}
         getRowId={(r) => r.id}
         searchable
@@ -81,4 +66,4 @@ export const DataTableBasic = () => {
       </p>
     </div>
   );
-};
+}

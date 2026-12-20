@@ -5,6 +5,9 @@ export { DiffTimeline } from "./diff-timeline.js";
 export type {
   DiffEdit,
   DiffTimelineAgent,
+  DiffTimelineBaseProps,
+  DiffTimelineData,
+  DiffTimelineLabels,
   DiffTimelineLine,
   DiffTimelineLineType,
   DiffTimelineProps,

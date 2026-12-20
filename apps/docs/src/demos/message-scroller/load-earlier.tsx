@@ -6,29 +6,9 @@
  */
 import { MessageScroller, MessageScrollerButton } from "@matt-ui/ui";
 import { useCallback, useRef, useState } from "react";
+import { buildHistoryBatch, type HistoryItem, PAGE_SIZE, TOTAL_PAGES } from "./data";
 
-interface HistoryItem {
-  id: number;
-  role: "user" | "assistant";
-  text: string;
-}
-
-const TOTAL_PAGES = 4;
-const PAGE_SIZE = 4;
 const FETCH_MS = 650;
-
-const buildBatch = (page: number): HistoryItem[] =>
-  Array.from({ length: PAGE_SIZE }, (_, index) => {
-    const id = page * PAGE_SIZE + index;
-    return {
-      id,
-      role: id % 2 === 0 ? "user" : "assistant",
-      text:
-        id % 2 === 0
-          ? `第 ${id + 1} 条提问：增量同步任务在凌晨窗口为什么会偶发延迟？`
-          : `第 ${id + 1} 条回复：凌晨延迟通常来自备份任务抢占了 I/O，建议把同步窗口后移 40 分钟并给 binlog 拉取单独的带宽配额，历史数据回放期间再降低并发度。`,
-    };
-  });
 
 const BubbleRow = ({ item }: { item: HistoryItem }) => (
   <div data-turn className={`flex ${item.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -46,7 +26,7 @@ const BubbleRow = ({ item }: { item: HistoryItem }) => (
 
 /** 历史分页状态机：向上翻页拉取更早消息，用尽后标记 hasMore=false */
 const useEarlierPages = () => {
-  const [items, setItems] = useState<HistoryItem[]>(() => buildBatch(0));
+  const [items, setItems] = useState<HistoryItem[]>(() => buildHistoryBatch(0));
   const loadedPagesRef = useRef(1);
   const [loadedCount, setLoadedCount] = useState(PAGE_SIZE);
   const [hasMore, setHasMore] = useState(true);
@@ -54,14 +34,13 @@ const useEarlierPages = () => {
 
   const onLoadEarlier = useCallback(async () => {
     setLoading(true);
-    // 模拟远端拉取一页更早的历史
     await new Promise<void>((resolve) => {
       setTimeout(resolve, FETCH_MS);
     });
     const page = loadedPagesRef.current;
     if (page < TOTAL_PAGES) {
       loadedPagesRef.current = page + 1;
-      setItems((prev) => [...buildBatch(page), ...prev]);
+      setItems((prev) => [...buildHistoryBatch(page), ...prev]);
       setLoadedCount((prev) => prev + PAGE_SIZE);
     }
     if (page + 1 >= TOTAL_PAGES) {

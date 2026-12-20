@@ -1,6 +1,7 @@
 {
   "name": "context-compaction",
   "title": "Context Compaction",
-  "description": "按 token 用量展示上下文窗口，标记压缩阈值和正在合并的记录，可从摘要回看原始条目。",
-  "categories": ["ai"]
+  "description": "按 token 用量展示上下文窗口：数据由使用者提供并可经 adapter 转换，标记压缩阈值与正在合并的记录，支持摘要回看与加载 / 空 / 错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

@@ -42,6 +42,8 @@ const ToneTriggers = () => {
             description: "请检查私有仓库访问令牌",
             tone: "destructive",
             actionLabel: "重试",
+            onAction: () =>
+              toast({ title: "正在重新同步", description: "已重新发起仓库拉取", tone: "signal" }),
           })
         }
       >

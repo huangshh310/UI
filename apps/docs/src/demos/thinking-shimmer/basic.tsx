@@ -3,4 +3,6 @@
  */
 import { ThinkingShimmer } from "@matt-ui/ui/catalog";
 
-export const ThinkingShimmerBasic = () => <ThinkingShimmer fit />;
+const ThinkingShimmerBasic = () => <ThinkingShimmer fit />;
+
+export default ThinkingShimmerBasic;

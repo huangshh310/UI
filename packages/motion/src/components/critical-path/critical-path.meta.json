@@ -1,7 +1,8 @@
 {
   "name": "critical-path",
   "title": "Critical Path",
-  "description": "按智能体泳道展示任务依赖和关键路径，拖动任务调整耗时与分工，比较运行结束时间。",
+  "description": "按智能体泳道展示任务依赖和关键路径：泳道与任务由使用者提供并可经 adapter 转换，拖动任务调整耗时与分工（受控/非受控），比较运行结束时间，支持加载/空/错误状态。",
   "category": "ai",
-  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"]
+  "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
+  "kind": "data"
 }

@@ -1,6 +1,7 @@
 {
   "name": "context-ring",
   "title": "ContextRing",
-  "description": "上下文窗口用量的微型环形表盘：水位语义着色、配速刻度与明细浮层，无数据渲染空环。",
-  "categories": ["ai"]
+  "description": "上下文窗口用量的微型环形表盘：水位语义着色、配速刻度与明细浮层，支持数据适配与加载/空/错误状态。",
+  "categories": ["ai"],
+  "kind": "data"
 }

@@ -3,4 +3,6 @@
  */
 import { BlendMode } from "@matt-ui/ui/catalog";
 
-export const BlendModeBasic = () => <BlendMode fit />;
+const BlendModeBasic = () => <BlendMode fit />;
+
+export default BlendModeBasic;

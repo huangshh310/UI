@@ -8,6 +8,7 @@
  */
 import { WorkTickerElapsed } from "@matt-ui/ui";
 import { useState } from "react";
+import { WORK_TICKER_FROZEN_OFFSET_MS } from "./data";
 
 /** 一行计时展示：左侧说明、右侧走字 */
 const ElapsedRow = ({ label, since, live }: { label: string; since: number; live: boolean }) => (
@@ -19,7 +20,7 @@ const ElapsedRow = ({ label, since, live }: { label: string; since: number; live
 
 export default function WorkTickerElapsedDemo() {
   const [startedAt, setStartedAt] = useState(() => Date.now());
-  const [hourAgo] = useState(() => Date.now() - (3600_000 + 2 * 60_000 + 30_000));
+  const [hourAgo] = useState(() => Date.now() - WORK_TICKER_FROZEN_OFFSET_MS);
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-3.5">

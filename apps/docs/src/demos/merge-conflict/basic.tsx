@@ -3,4 +3,6 @@
  */
 import { MergeConflict } from "@matt-ui/ui/catalog";
 
-export const MergeConflictBasic = () => <MergeConflict fit />;
+const MergeConflictBasic = () => <MergeConflict fit />;
+
+export default MergeConflictBasic;

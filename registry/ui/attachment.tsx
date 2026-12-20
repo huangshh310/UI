@@ -129,6 +129,16 @@ export type AttachmentState = "idle" | "uploading" | "processing" | "error" | "d
 
 export type AttachmentTrayLayout = "ribbon" | "grid";
 
+/** Attachment 内部生成的用户可见与无障碍文案 */
+export interface AttachmentLabels {
+  /** 上传进度条的无障碍名称 */
+  uploadProgress: string;
+  /** 移除附件按钮的默认无障碍名称 */
+  remove: string;
+  /** 附件托盘的默认无障碍区域名称 */
+  tray: string;
+}
+
 export interface AttachmentProps extends ComponentProps<"div"> {
   /** 表面材质：雕塑感物理标本卡 / 通透磨砂浮舱 / 拍立得竖版样本卡 */
   variant?: AttachmentVariant;
@@ -138,6 +148,8 @@ export interface AttachmentProps extends ComponentProps<"div"> {
   state?: AttachmentState;
   /** 上传进度（0–100），在 state="uploading" 时驱动全卡液态填充背景 */
   progress?: number;
+  /** 覆盖组件内部默认文案 */
+  labels?: Partial<AttachmentLabels>;
 }
 
 export interface AttachmentMediaProps extends ComponentProps<"div"> {
@@ -165,18 +177,28 @@ export interface AttachmentTrayProps extends ComponentProps<"section"> {
   layout?: AttachmentTrayLayout;
   /** 托盘的可访问区域名称 */
   label?: string;
+  /** 覆盖组件内部默认文案 */
+  labels?: Partial<Pick<AttachmentLabels, "tray">>;
 }
+const DEFAULT_ATTACHMENT_LABELS: AttachmentLabels = {
+  uploadProgress: "上传进度",
+  remove: "移除附件",
+  tray: "附件列表",
+};
+
 interface AttachmentContextValue {
   variant: AttachmentVariant;
   size: AttachmentSize;
   state: AttachmentState;
   progress?: number;
+  labels: AttachmentLabels;
 }
 
 const AttachmentContext = createContext<AttachmentContextValue>({
   variant: "artifact",
   size: "default",
   state: "done",
+  labels: DEFAULT_ATTACHMENT_LABELS,
 });
 
 const useAttachmentContext = () => useContext(AttachmentContext);
@@ -317,16 +339,16 @@ export const AttachmentActions = ({ className, ...props }: AttachmentActionsProp
 };
 
 export const AttachmentRemove = ({
-  "aria-label": ariaLabel = "移除附件",
+  "aria-label": ariaLabel,
   className,
   type = "button",
   ...props
 }: AttachmentRemoveProps) => {
-  const { size } = useAttachmentContext();
+  const { size, labels } = useAttachmentContext();
   return (
     <button
       type={type}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? labels.remove}
       data-slot="attachment-remove"
       className={cn(attachmentRemoveVariants({ size }), className)}
       {...props}
@@ -354,15 +376,17 @@ export const AttachmentTrigger = ({
 
 export const AttachmentTray = ({
   layout = "ribbon",
-  label = "附件列表",
+  label,
+  labels,
   className,
   children,
   ...props
 }: AttachmentTrayProps) => {
+  const trayLabel = label ?? labels?.tray ?? DEFAULT_ATTACHMENT_LABELS.tray;
   if (layout === "ribbon") {
     return (
       <section
-        aria-label={label}
+        aria-label={trayLabel}
         data-slot="attachment-tray"
         data-layout="ribbon"
         className={cn("min-w-0", className)}
@@ -380,7 +404,7 @@ export const AttachmentTray = ({
 
   return (
     <section
-      aria-label={label}
+      aria-label={trayLabel}
       data-slot="attachment-tray"
       data-layout="grid"
       className={cn("flex flex-wrap items-start gap-3", className)}
@@ -392,9 +416,9 @@ export const AttachmentTray = ({
 };
 const clampProgress = (value: number): number => Math.min(100, Math.max(0, Math.round(value)));
 
-const LiquidProgressBackdrop = ({ progress }: { progress: number }) => (
+const LiquidProgressBackdrop = ({ progress, label }: { progress: number; label: string }) => (
   <>
-    <progress value={progress} max={100} aria-label="上传进度" className="sr-only" />
+    <progress value={progress} max={100} aria-label={label} className="sr-only" />
     <div
       aria-hidden="true"
       data-slot="attachment-progress"
@@ -417,14 +441,16 @@ export const Attachment = ({
   size = "default",
   state = "done",
   progress,
+  labels,
   className,
   children,
   ...props
 }: AttachmentProps) => {
   const safeProgress = progress !== undefined ? clampProgress(progress) : undefined;
+  const mergedLabels = useMemo(() => ({ ...DEFAULT_ATTACHMENT_LABELS, ...labels }), [labels]);
   const ctx = useMemo(
-    () => ({ variant, size, state, progress: safeProgress }),
-    [variant, size, state, safeProgress],
+    () => ({ variant, size, state, progress: safeProgress, labels: mergedLabels }),
+    [variant, size, state, safeProgress, mergedLabels],
   );
   const busy = state === "uploading" || state === "processing";
 
@@ -440,7 +466,7 @@ export const Attachment = ({
         {...props}
       >
         {state === "uploading" && safeProgress !== undefined && (
-          <LiquidProgressBackdrop progress={safeProgress} />
+          <LiquidProgressBackdrop progress={safeProgress} label={mergedLabels.uploadProgress} />
         )}
         {children}
       </div>

@@ -3,4 +3,6 @@
  */
 import { RequestWaterfall } from "@matt-ui/ui/catalog";
 
-export const RequestWaterfallBasic = () => <RequestWaterfall fit />;
+const RequestWaterfallBasic = () => <RequestWaterfall fit />;
+
+export default RequestWaterfallBasic;

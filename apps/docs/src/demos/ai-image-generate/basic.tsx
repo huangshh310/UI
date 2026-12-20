@@ -3,4 +3,6 @@
  */
 import { AiImageGenerate } from "@matt-ui/ui/catalog";
 
-export const AiImageGenerateBasic = () => <AiImageGenerate fit />;
+const AiImageGenerateBasic = () => <AiImageGenerate fit />;
+
+export default AiImageGenerateBasic;

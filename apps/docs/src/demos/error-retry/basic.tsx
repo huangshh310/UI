@@ -3,4 +3,6 @@
  */
 import { ErrorRetry } from "@matt-ui/ui/catalog";
 
-export const ErrorRetryBasic = () => <ErrorRetry fit />;
+const ErrorRetryBasic = () => <ErrorRetry fit />;
+
+export default ErrorRetryBasic;

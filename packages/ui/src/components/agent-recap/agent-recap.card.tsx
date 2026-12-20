@@ -1,79 +1,85 @@
 import { cn } from "@matt-ui/utils";
 import { Check, CircleDashed, LoaderCircle } from "lucide-react";
 import { useState, type CSSProperties } from "react";
-import type { RecapItem } from "./agent-recap.model.js";
-import type { AgentRecapProps, RecapEvent } from "./agent-recap.types.js";
+import type { RecapPoint } from "./agent-recap.model.js";
+import type { AgentRecapBaseProps, AgentRecapItem, AgentRecapLabels } from "./agent-recap.types.js";
 import { recapButton, recapCard } from "./agent-recap.variants.js";
 
-export interface RecapActions extends Pick<AgentRecapProps, "onAction" | "onUndo" | "onRedo"> {
+export interface RecapActions extends Pick<AgentRecapBaseProps, "onAction" | "onUndo" | "onRedo"> {
   announce: (text: string) => void;
-  toggle: (event: RecapEvent) => void;
+  toggle: (event: AgentRecapItem) => void;
   hover: (id: string | null) => void;
   focus: (id: string | null) => void;
 }
 
 interface RecapCardProps {
-  item: RecapItem;
+  item: RecapPoint;
   changed: boolean;
   actions: RecapActions;
   number: Intl.NumberFormat;
+  labels: AgentRecapLabels;
 }
 
-function recapLabels(event: RecapEvent, changed: boolean) {
+function recapLabels(event: AgentRecapItem, changed: boolean, text: AgentRecapLabels) {
   if (event.kind === "done") {
     return changed
-      ? { label: "重做", tag: "已撤销", result: "已重做" }
-      : { label: "撤销", tag: "已完成", result: "已撤销" };
+      ? { label: text.redo, tag: text.undone, result: text.redone }
+      : { label: text.undo, tag: text.completed, result: text.undone };
   }
   const failed = event.kind === "failed";
-  const result = event.doneLabel ?? (failed ? "已修复" : "已处理");
-  if (changed) return { label: "撤销", tag: result, result: "已撤销" };
-  return { label: event.action ?? (failed ? "重试" : "处理"), tag: null, result };
+  const result = event.doneLabel ?? (failed ? text.fixed : text.handled);
+  if (changed) return { label: text.undo, tag: result, result: text.undone };
+  return { label: event.action ?? (failed ? text.retryItem : text.handle), tag: null, result };
 }
 
-function runRecapAction(
-  actions: RecapActions,
-  event: RecapEvent,
-  changed: boolean,
-  review: boolean,
-) {
-  if (review) return actions.onAction?.(event, "review");
-  if (event.kind === "done" && changed) return actions.onRedo?.(event);
-  if (changed || event.kind === "done") return actions.onUndo?.(event);
-  return actions.onAction?.(event, "primary");
+/** 主按钮对应的业务回调；未提供时主按钮不渲染 */
+function primaryHandler(actions: RecapActions, event: AgentRecapItem, changed: boolean) {
+  const { onAction, onUndo, onRedo } = actions;
+  if (event.kind === "done") return changed ? onRedo : onUndo;
+  if (changed) return onUndo;
+  return onAction && ((item: AgentRecapItem) => onAction(item, "primary"));
 }
 
-function useRecapAction({ item: { event }, actions, changed }: RecapCardProps) {
+function useRecapAction({ item: { event }, actions, changed, labels: text }: RecapCardProps) {
   const [pending, setPending] = useState<"review" | "primary" | null>(null);
   const [error, setError] = useState(false);
-  const labels = recapLabels(event, changed);
+  const labels = recapLabels(event, changed, text);
+  const primary = primaryHandler(actions, event, changed);
   async function run(action: "review" | "primary") {
-    if (pending) return;
+    const handler =
+      action === "review" ? (item: AgentRecapItem) => actions.onAction?.(item, "review") : primary;
+    if (pending || !handler) return;
     setError(false);
-    const review = action === "review";
     try {
-      const work = runRecapAction(actions, event, changed, review);
+      const work = handler(event);
       if (work) {
         setPending(action);
         await work;
       }
     } catch {
       setError(true);
-      actions.announce(`操作失败：${event.title}`);
+      actions.announce(text.actionName(text.actionFailed, event.title));
       return;
     } finally {
       setPending(null);
     }
-    if (!review) {
+    if (action === "primary") {
       actions.toggle(event);
-      actions.announce(`${labels.result}：${event.title}`);
+      actions.announce(text.actionName(labels.result, event.title));
     }
   }
-  return { pending, error, run, ...labels };
+  return { pending, error, run, hasPrimary: Boolean(primary), ...labels };
 }
 
-function RecapTag({ error, tag, undone }: { error: boolean; tag: string | null; undone: boolean }) {
-  if (error) return <span className="truncate text-destructive">操作失败</span>;
+interface RecapTagProps {
+  error: boolean;
+  tag: string | null;
+  undone: boolean;
+  failedLabel: string;
+}
+
+function RecapTag({ error, tag, undone, failedLabel }: RecapTagProps) {
+  if (error) return <span className="truncate text-destructive">{failedLabel}</span>;
   if (!tag) return null;
   return (
     <span
@@ -87,7 +93,7 @@ function RecapTag({ error, tag, undone }: { error: boolean; tag: string | null; 
   );
 }
 
-function RecapPending() {
+function RecapPending({ label }: { label: string }) {
   return (
     <>
       <LoaderCircle
@@ -95,7 +101,7 @@ function RecapPending() {
         size={12}
         className="mr-1 inline-block align-middle motion-safe:animate-spin"
       />
-      处理中
+      {label}
     </>
   );
 }
@@ -105,7 +111,8 @@ function RecapControls(props: RecapCardProps) {
     item: { event },
     changed,
   } = props;
-  const { pending, error, run, label, tag } = useRecapAction(props);
+  const { labels: text } = props;
+  const { pending, error, run, label, tag, hasPrimary } = useRecapAction(props);
   const undone = event.kind === "done" && changed;
   const focusEvents = {
     onFocus: () => props.actions.focus(event.id),
@@ -113,34 +120,36 @@ function RecapControls(props: RecapCardProps) {
   };
   return (
     <div className="flex items-center gap-1" aria-busy={!!pending}>
-      <RecapTag error={error} tag={tag} undone={undone} />
+      <RecapTag error={error} tag={tag} undone={undone} failedLabel={text.actionFailed} />
       <span className="ml-auto" />
       {event.kind === "needs" && !changed && props.actions.onAction && (
         <button
           {...focusEvents}
           type="button"
           className={recapButton}
-          aria-label={`查看：${event.title}`}
+          aria-label={text.actionName(text.review, event.title)}
           aria-disabled={!!pending}
           onClick={() => void run("review")}
         >
-          {pending === "review" ? "加载中" : "查看"}
+          {pending === "review" ? text.reviewLoading : text.review}
         </button>
       )}
-      <button
-        {...focusEvents}
-        type="button"
-        className={cn(
-          recapButton,
-          !tag &&
-            "border border-solid border-border bg-card font-medium text-card-foreground shadow-sm dark:bg-accent",
-        )}
-        aria-label={`${label}：${event.title}`}
-        aria-disabled={!!pending}
-        onClick={() => void run("primary")}
-      >
-        {pending === "primary" ? <RecapPending /> : label}
-      </button>
+      {hasPrimary && (
+        <button
+          {...focusEvents}
+          type="button"
+          className={cn(
+            recapButton,
+            !tag &&
+              "border border-solid border-border bg-card font-medium text-card-foreground shadow-sm dark:bg-accent",
+          )}
+          aria-label={text.actionName(label, event.title)}
+          aria-disabled={!!pending}
+          onClick={() => void run("primary")}
+        >
+          {pending === "primary" ? <RecapPending label={text.pending} /> : label}
+        </button>
+      )}
     </div>
   );
 }

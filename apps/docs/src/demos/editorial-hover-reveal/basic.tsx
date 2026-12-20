@@ -3,4 +3,6 @@
  */
 import { EditorialHoverReveal } from "@matt-ui/ui/catalog";
 
-export const EditorialHoverRevealBasic = () => <EditorialHoverReveal fit />;
+const EditorialHoverRevealBasic = () => <EditorialHoverReveal fit />;
+
+export default EditorialHoverRevealBasic;

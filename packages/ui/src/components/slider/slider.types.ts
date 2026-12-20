@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export type SliderValue = number | [number, number];
 
 export type SliderSize = "sm" | "md" | "lg";
@@ -7,6 +9,16 @@ export type SliderTone = "default" | "signal" | "emerald";
 export interface SliderMark {
   value: number;
   label: string;
+}
+
+/** Slider 内部生成的默认无障碍名称；label 为字段标签（未提供时为 undefined） */
+export interface SliderLabels {
+  /** 单滑块的无障碍名称 */
+  thumb: (label: string | undefined) => string;
+  /** 区间下限滑块的无障碍名称 */
+  rangeStart: (label: string | undefined) => string;
+  /** 区间上限滑块的无障碍名称 */
+  rangeEnd: (label: string | undefined) => string;
 }
 
 export interface SliderProps {
@@ -40,6 +52,12 @@ export interface SliderProps {
   name?: string;
   /** 禁用态 */
   disabled?: boolean;
+  /** 只读态：保留焦点与读数，拒绝修改 */
+  readOnly?: boolean;
+  /** 覆盖滑块默认无障碍名称 */
+  labels?: Partial<SliderLabels>;
   /** 自定义类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }

@@ -18,6 +18,7 @@ export interface TimePickerInputProps {
   open: boolean;
   value: string;
   placeholder: string;
+  clearLabel: string;
   ariaLabel: string;
   invalid: boolean;
   canClear: boolean;
@@ -67,7 +68,7 @@ export const TimePickerInput = ({ bindRef, popupId, ...p }: TimePickerInputProps
       onBlur={p.onBlurInput}
       onKeyDown={(event) => p.onKeyInput(event.key)}
     />
-    {p.canClear && <ClearButton onClear={p.onClear} />}
+    {p.canClear && <ClearButton label={p.clearLabel} onClear={p.onClear} />}
     <Clock
       aria-hidden="true"
       className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"

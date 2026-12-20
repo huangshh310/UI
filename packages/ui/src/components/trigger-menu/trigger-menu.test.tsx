@@ -102,7 +102,7 @@ describe("TriggerMenu", () => {
       <TriggerMenu
         ariaLabel="单行检索"
         multiline={false}
-        emptyText="未检索到匹配目标"
+        labels={{ empty: "未检索到匹配目标" }}
         triggers={TRIGGERS}
       />,
     );

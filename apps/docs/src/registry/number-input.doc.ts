@@ -1,6 +1,3 @@
-import NumberInputBasicDemo from "@/demos/number-input/basic";
-import NumberInputQuantityDemo from "@/demos/number-input/quantity";
-import NumberInputVariantsDemo from "@/demos/number-input/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const NUMBER_INPUT_DOC: ComponentDoc = {
@@ -10,7 +7,6 @@ export const NUMBER_INPUT_DOC: ComponentDoc = {
     "精密数值步进输入框，支持 default / filled / stepper 变体、三档尺寸、前后缀单位、标签拖拽微调与校验态。",
   category: "forms",
   registryName: "number-input",
-  dependencies: ["@base-ui/react", "class-variance-authority", "lucide-react"],
   usage: `import { NumberInput } from "@/components/ui/number-input";
 
 <NumberInput label="超时时间" variant="stepper" defaultValue={300} suffix="ms" />`,
@@ -21,14 +17,12 @@ export const NUMBER_INPUT_DOC: ComponentDoc = {
       name: "步进、拖拽微调与货币格式",
       description: "支持按住标签左右拖动平滑改值，以及 Intl.NumberFormat 货币格式。",
       file: "number-input/basic.tsx",
-      Demo: NumberInputBasicDemo,
     },
     {
       slug: "variants",
       name: "多变体、前后缀单位与校验态",
       description: "展示 stepper 堆叠步进、filled 填充风、sm/lg 尺寸、前后缀单位与错误提示态。",
       file: "number-input/variants.tsx",
-      Demo: NumberInputVariantsDemo,
       directory: false,
     },
     {
@@ -36,7 +30,6 @@ export const NUMBER_INPUT_DOC: ComponentDoc = {
       name: "上下界数量步进器",
       description: "关闭 scrub 并配置 min/max 约束，适合席位数量与配额步进输入。",
       file: "number-input/quantity.tsx",
-      Demo: NumberInputQuantityDemo,
       directory: false,
     },
   ],

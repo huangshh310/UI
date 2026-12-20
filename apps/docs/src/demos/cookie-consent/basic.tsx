@@ -3,4 +3,6 @@
  */
 import { CookieConsent } from "@matt-ui/ui/catalog";
 
-export const CookieConsentBasic = () => <CookieConsent fit />;
+const CookieConsentBasic = () => <CookieConsent fit />;
+
+export default CookieConsentBasic;

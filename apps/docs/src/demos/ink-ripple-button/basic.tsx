@@ -3,4 +3,6 @@
  */
 import { InkRippleButton } from "@matt-ui/ui/catalog";
 
-export const InkRippleButtonBasic = () => <InkRippleButton fit />;
+const InkRippleButtonBasic = () => <InkRippleButton fit />;
+
+export default InkRippleButtonBasic;

@@ -1,5 +1,5 @@
 /**
- * 命令面板可以跳转到的条目：由服务端页头生成并作为纯数据传入客户端，避免客户端打包全量 Demo。
+ * 命令面板可以跳转到的条目：只在服务端构建 /search-index.json 时使用。
  */
 import { BLOCK_ITEMS, CORE_COMPONENTS, TEMPLATE_ITEMS } from "@/registry/registry";
 import { matchesCommand, type CommandItem } from "./command-types";

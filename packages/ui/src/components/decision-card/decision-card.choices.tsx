@@ -2,15 +2,15 @@ import { cn } from "@matt-ui/utils";
 import { ArrowUp } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import type {
-  Decision,
   DecisionAnswer,
+  DecisionCardItem,
   DecisionCardLabels,
   DecisionOption,
 } from "./decision-card.types.js";
 import { cardAction, digitClass, optionClass } from "./decision-card.variants.js";
 
 interface ChoiceProps {
-  decision: Decision;
+  decision: DecisionCardItem;
   labels: DecisionCardLabels;
   draft: string;
   update: (text: string) => void;

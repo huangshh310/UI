@@ -15,11 +15,19 @@ export interface WorkTickerItem {
   icon?: ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
+/** WorkTicker 内部生成的文案 */
+export interface WorkTickerLabels {
+  /** item 缺省时展示的空态文案 */
+  empty: string;
+}
+
 export interface WorkTickerProps extends Omit<ComponentProps<"output">, "children"> {
-  /** 当前状态；受控传入，快速连续更新时内部自动合并突发 */
-  item: WorkTickerItem;
+  /** 当前状态；受控传入，快速连续更新时内部自动合并突发；缺省时进入空态 */
+  item?: WorkTickerItem;
   /** 是否渲染行首图标，默认 true */
   showIcon?: boolean;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<WorkTickerLabels>;
 }
 
 export interface WorkTickerElapsedProps extends Omit<ComponentProps<"span">, "children"> {
@@ -27,4 +35,6 @@ export interface WorkTickerElapsedProps extends Omit<ComponentProps<"span">, "ch
   since: number;
   /** 是否按秒走字；false 时定格为挂载时刻的耗时，默认 true */
   live?: boolean;
+  /** 覆盖默认耗时格式化函数（默认 formatElapsed） */
+  formatValue?: (elapsedMs: number) => string;
 }

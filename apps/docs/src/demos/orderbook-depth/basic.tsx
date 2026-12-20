@@ -3,4 +3,6 @@
  */
 import { OrderbookDepth } from "@matt-ui/ui/catalog";
 
-export const OrderbookDepthBasic = () => <OrderbookDepth fit />;
+const OrderbookDepthBasic = () => <OrderbookDepth fit />;
+
+export default OrderbookDepthBasic;

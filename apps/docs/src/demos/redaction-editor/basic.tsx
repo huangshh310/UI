@@ -3,4 +3,6 @@
  */
 import { RedactionEditor } from "@matt-ui/ui/catalog";
 
-export const RedactionEditorBasic = () => <RedactionEditor fit />;
+const RedactionEditorBasic = () => <RedactionEditor fit />;
+
+export default RedactionEditorBasic;

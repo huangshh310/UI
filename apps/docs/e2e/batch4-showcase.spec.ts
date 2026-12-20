@@ -7,9 +7,9 @@ import { expect, test } from "./support/test";
 
 const BATCH4_SLUGS = ["event-calendar", "gantt-chart", "kanban"] as const;
 
-test("EventCalendar：4 组示例、月/周/日/议程切换、日程详情与新建日程交互正常", async ({ page }) => {
+test("EventCalendar：6 组示例、月/周/日/议程切换、日程详情与新建日程交互正常", async ({ page }) => {
   await page.goto("/components/event-calendar");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(4);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(6);
 
   const basic = page.locator("#basic");
   await basic.getByRole("button", { name: /天青釉还原窑试烧复盘/ }).click();
@@ -25,9 +25,9 @@ test("EventCalendar：4 组示例、月/周/日/议程切换、日程详情与�
   await expect(basic.getByText(/临时工艺加场 #7/)).toBeVisible();
 });
 
-test("GanttChart：4 组示例、刻度切换、折叠分组与进度联动正常", async ({ page }) => {
+test("GanttChart：6 组示例、刻度切换、折叠分组与进度联动正常", async ({ page }) => {
   await page.goto("/components/gantt-chart");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(4);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(6);
 
   const basic = page.locator("#basic");
   await basic.getByRole("button", { name: /天青釉还原窑试烧/ }).click();
@@ -42,9 +42,9 @@ test("GanttChart：4 组示例、刻度切换、折叠分组与进度联动正�
   await expect(progressDemo.getByText("进度 55%")).toBeVisible();
 });
 
-test("Kanban：6 组示例、键盘跨列流转与路线图投票交互正常", async ({ page }) => {
+test("Kanban：8 组示例、键盘跨列流转与路线图投票交互正常", async ({ page }) => {
   await page.goto("/components/kanban");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(6);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(8);
 
   const basic = page.locator("#basic");
   const firstCard = basic.getByLabel(/接入身份认证流程/);

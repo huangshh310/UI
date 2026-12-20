@@ -3,42 +3,7 @@
 import { Sortable } from "@matt-ui/motion";
 import { ArrowRightLeft } from "lucide-react";
 import { useState } from "react";
-
-interface LaneCard {
-  id: string;
-  title: string;
-  badge?: string;
-}
-
-interface Lane {
-  id: string;
-  title: string;
-  cards: LaneCard[];
-}
-
-const INITIAL_LANES: Lane[] = [
-  {
-    id: "todo",
-    title: "待排期",
-    cards: [
-      { id: "t1", title: "令牌覆盖率巡检", badge: "P1" },
-      { id: "t2", title: "暗色主题对比度回归", badge: "P0" },
-    ],
-  },
-  {
-    id: "doing",
-    title: "进行中",
-    cards: [
-      { id: "d1", title: "网格排序拖拽落点", badge: "P0" },
-      { id: "d2", title: "键盘换位跨行步进", badge: "P1" },
-    ],
-  },
-  {
-    id: "done",
-    title: "已完成",
-    cards: [{ id: "f1", title: "弹簧落位动效调优", badge: "P2" }],
-  },
-];
+import { INITIAL_LANES, type Lane } from "./data";
 
 /** 组内排序：按新 id 顺序重排该泳道卡片，外部传入的未知 id 会被过滤 */
 function reorderLaneCards(lanes: Lane[], laneId: string, cardIds: string[]): Lane[] {
@@ -88,7 +53,7 @@ function LaneSection({ lane, hasNextLane, onCardOrder, onMoveCard }: LaneSection
         ariaLabel={`${lane.title}卡片排序`}
         variant="cards"
         density="compact"
-        items={lane.cards.map((card) => ({
+        data={lane.cards.map((card) => ({
           id: card.id,
           title: card.title,
           badge: card.badge,
@@ -125,7 +90,7 @@ export default function SortableNestedDemo() {
         ariaLabel="泳道排序"
         variant="divided"
         density="compact"
-        items={orderedLanes.map((lane) => ({
+        data={orderedLanes.map((lane) => ({
           id: lane.id,
           title: lane.title,
           badge: `${lane.cards.length} 项`,

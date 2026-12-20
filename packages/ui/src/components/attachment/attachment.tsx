@@ -9,15 +9,15 @@
  */
 import { cn } from "@matt-ui/utils";
 import { useMemo } from "react";
-import { AttachmentContext } from "./attachment-parts.js";
+import { AttachmentContext, DEFAULT_ATTACHMENT_LABELS } from "./attachment-parts.js";
 import type { AttachmentProps } from "./attachment.types.js";
 import { attachmentRootVariants } from "./attachment.variants.js";
 
 const clampProgress = (value: number): number => Math.min(100, Math.max(0, Math.round(value)));
 
-const LiquidProgressBackdrop = ({ progress }: { progress: number }) => (
+const LiquidProgressBackdrop = ({ progress, label }: { progress: number; label: string }) => (
   <>
-    <progress value={progress} max={100} aria-label="上传进度" className="sr-only" />
+    <progress value={progress} max={100} aria-label={label} className="sr-only" />
     <div
       aria-hidden="true"
       data-slot="attachment-progress"
@@ -40,14 +40,16 @@ export const Attachment = ({
   size = "default",
   state = "done",
   progress,
+  labels,
   className,
   children,
   ...props
 }: AttachmentProps) => {
   const safeProgress = progress !== undefined ? clampProgress(progress) : undefined;
+  const mergedLabels = useMemo(() => ({ ...DEFAULT_ATTACHMENT_LABELS, ...labels }), [labels]);
   const ctx = useMemo(
-    () => ({ variant, size, state, progress: safeProgress }),
-    [variant, size, state, safeProgress],
+    () => ({ variant, size, state, progress: safeProgress, labels: mergedLabels }),
+    [variant, size, state, safeProgress, mergedLabels],
   );
   const busy = state === "uploading" || state === "processing";
 
@@ -63,7 +65,7 @@ export const Attachment = ({
         {...props}
       >
         {state === "uploading" && safeProgress !== undefined && (
-          <LiquidProgressBackdrop progress={safeProgress} />
+          <LiquidProgressBackdrop progress={safeProgress} label={mergedLabels.uploadProgress} />
         )}
         {children}
       </div>

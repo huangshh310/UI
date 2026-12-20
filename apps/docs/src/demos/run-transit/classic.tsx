@@ -3,7 +3,7 @@
 import { RunTransit, type RunTransitStatus } from "@matt-ui/motion";
 import { useState } from "react";
 
-export function RunTransitClassic() {
+export default function RunTransitClassic() {
   const [status, setStatus] = useState<RunTransitStatus>("running");
   return (
     <RunTransit
@@ -16,7 +16,7 @@ export function RunTransitClassic() {
       eta={320_000}
       took={846_000}
       status={status}
-      actionLabel={status === "done" ? "重跑" : "切换状态"}
+      labels={{ action: status === "done" ? "重跑" : "切换状态" }}
       onAction={() =>
         setStatus((s) => (s === "running" ? "done" : s === "done" ? "failed" : "running"))
       }

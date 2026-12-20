@@ -21,7 +21,7 @@ export const KernelExamples = async ({ examples }: { examples: KernelExample[] }
           name={name}
           description={description}
           preview={<KernelPreview markup={markup} showLabel={false} />}
-          codeHtml={codes[index] ?? ""}
+          files={[{ name: `${slug}.html`, code: markup, html: codes[index] ?? "" }]}
           responsive={false}
           compact
         />

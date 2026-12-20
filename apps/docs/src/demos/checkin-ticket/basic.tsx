@@ -3,4 +3,6 @@
  */
 import { CheckinTicket } from "@matt-ui/ui/catalog";
 
-export const CheckinTicketBasic = () => <CheckinTicket fit />;
+const CheckinTicketBasic = () => <CheckinTicket fit />;
+
+export default CheckinTicketBasic;

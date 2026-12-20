@@ -1,7 +1,7 @@
 import { cn } from "@matt-ui/utils";
 import { File, FlaskConical, Layers, Search, Settings, SquareTerminal, Wrench } from "lucide-react";
 import type { ContextEntry, ContextEntryApp } from "./context-compaction.types.js";
-import { summaryStats, tokenLabel } from "./context-compaction.utils.js";
+import { summaryStats, type CompactionView } from "./context-compaction.utils.js";
 import { entryColors } from "./context-compaction.variants.js";
 
 export const PixelMark = ({ agent = false }: { agent?: boolean }) => (
@@ -61,9 +61,9 @@ const AppMark = ({ app }: { app: ContextEntryApp }) => (
   </span>
 );
 
-const EntryMeta = ({ entry }: { entry: ContextEntry }) => {
+const EntryMeta = ({ entry, view }: { entry: ContextEntry; view: CompactionView }) => {
   if (entry.kind === "summary") {
-    const { count, before } = summaryStats(entry);
+    const { count, before } = summaryStats(entry, view);
     return (
       <span className="hidden shrink-0 gap-1 text-xs text-muted-foreground @[390px]:flex">
         {count}
@@ -87,9 +87,11 @@ const EntryMeta = ({ entry }: { entry: ContextEntry }) => {
 
 export const EntryContent = ({
   entry,
+  view,
   preview = false,
 }: {
   entry: ContextEntry;
+  view: CompactionView;
   preview?: boolean;
 }) => {
   const { kind, label, tokens } = entry;
@@ -112,27 +114,27 @@ export const EntryContent = ({
       >
         {label}
       </span>
-      {!preview && <EntryMeta entry={entry} />}
+      {!preview && <EntryMeta entry={entry} view={view} />}
       <span className="ml-auto shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-        {tokenLabel(tokens)}
+        {view.formatValue(tokens)}
       </span>
     </>
   );
 };
 
-export const EntryPreview = ({ entry }: { entry: ContextEntry }) => {
-  const { count, before } = summaryStats(entry);
+export const EntryPreview = ({ entry, view }: { entry: ContextEntry; view: CompactionView }) => {
+  const { count, before } = summaryStats(entry, view);
   const summary = entry.kind === "summary";
+  const formatted = view.formatValue(entry.tokens);
   return (
     <>
       <div className="mb-1.5 flex items-center justify-between gap-2 font-medium">
         <span className="min-w-0 truncate">
-          {summary && count ? `${count} in one summary` : entry.label}
+          {summary && count ? view.labels.summaryTitle(count) : entry.label}
         </span>
         <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
           {before && `${before} → `}
-          {tokenLabel(entry.tokens)}
-          {!summary && " tokens"}
+          {summary ? formatted : view.labels.tokens(formatted)}
         </span>
       </div>
       {entry.apps && (
@@ -147,7 +149,7 @@ export const EntryPreview = ({ entry }: { entry: ContextEntry }) => {
       )}
       {entry.replaces?.map((item) => (
         <div key={item.id} className="flex h-6 items-center gap-2 text-xs">
-          <EntryContent entry={item} preview />
+          <EntryContent entry={item} view={view} preview />
         </div>
       ))}
     </>

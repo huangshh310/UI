@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import type { SourceDoc, SourceField } from "./source-map.types.js";
+import type { SourceField, SourceMapItem, SourceMapLabels } from "./source-map.types.js";
 import { SM_TONE_CLASSES } from "./source-map.variants.js";
 
 interface TextSegment {
@@ -10,7 +10,7 @@ interface TextSegment {
   toneIdx?: number;
 }
 
-export function buildHighlightedSegments(doc: SourceDoc): TextSegment[] {
+export function buildHighlightedSegments(doc: SourceMapItem): TextSegment[] {
   const matches: { start: number; end: number; fieldId: string; toneIdx: number }[] = [];
   let toneCursor = 0;
 
@@ -43,7 +43,7 @@ export function buildHighlightedSegments(doc: SourceDoc): TextSegment[] {
   return out;
 }
 
-export function mapFieldToneIndices(doc: SourceDoc): Map<string, number> {
+export function mapFieldToneIndices(doc: SourceMapItem): Map<string, number> {
   const map = new Map<string, number>();
   let idx = 0;
   for (const f of doc.fields) {
@@ -56,7 +56,7 @@ export function mapFieldToneIndices(doc: SourceDoc): Map<string, number> {
 }
 
 export function HighlightedPaper(props: {
-  doc: SourceDoc;
+  doc: SourceMapItem;
   activeFieldId: string | null;
   onFocusField: (id: string) => void;
 }) {
@@ -65,6 +65,7 @@ export function HighlightedPaper(props: {
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 原文容器支持键盘纵向滚动查看长文档引用
       tabIndex={0}
+      data-slot="source-map-paper"
       className="max-h-[17rem] overflow-y-auto rounded-xl bg-muted/40 p-3 text-xs leading-6 text-card-foreground ring-1 ring-border/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[surface=classic]/sm:bg-muted/25"
     >
       <p className="m-0 font-semibold text-card-foreground">{props.doc.title}</p>
@@ -73,16 +74,17 @@ export function HighlightedPaper(props: {
       )}
       <p className="m-0 whitespace-pre-wrap leading-7 text-muted-foreground">
         {segments.map((seg, i) => {
-          if (!seg.fieldId || seg.toneIdx === undefined) return <span key={i}>{seg.text}</span>;
+          const fieldId = seg.fieldId;
+          if (!fieldId || seg.toneIdx === undefined) return <span key={i}>{seg.text}</span>;
           const tone = SM_TONE_CLASSES[seg.toneIdx] ?? SM_TONE_CLASSES[0];
           const isActive = props.activeFieldId === seg.fieldId;
           const isDim = props.activeFieldId !== null && !isActive;
           return (
             <button
-              key={`${seg.fieldId}-${i}`}
-              data-sm-quote={seg.fieldId}
+              key={`${fieldId}-${i}`}
+              data-sm-quote={fieldId}
               type="button"
-              onClick={() => props.onFocusField(seg.fieldId!)}
+              onClick={() => props.onFocusField(fieldId)}
               className={cn(
                 "m-0 inline cursor-pointer appearance-none rounded px-1 py-0.5 font-sans text-xs leading-5 font-medium border-0 ring-1 transition-opacity",
                 tone.mark,
@@ -99,11 +101,19 @@ export function HighlightedPaper(props: {
   );
 }
 
-export function FieldOriginPill({ field, inInput }: { field: SourceField; inInput: boolean }) {
+export function FieldOriginPill({
+  field,
+  inInput,
+  labels,
+}: {
+  field: SourceField;
+  inInput: boolean;
+  labels: SourceMapLabels;
+}) {
   if (field.flag) {
     return (
       <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-[10.5px] font-medium text-destructive ring-1 ring-destructive/40 group-data-[surface=classic]/sm:rounded-full">
-        已纠错
+        {labels.fixed}
       </span>
     );
   }
@@ -120,13 +130,13 @@ export function FieldOriginPill({ field, inInput }: { field: SourceField; inInpu
   if (inInput) {
     return (
       <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 text-[10.5px] text-muted-foreground ring-1 ring-border group-data-[surface=classic]/sm:rounded-full">
-        来自原文
+        {labels.fromSource}
       </span>
     );
   }
   return (
     <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground group-data-[surface=classic]/sm:rounded-full">
-      未在原文中
+      {labels.notInSource}
     </span>
   );
 }

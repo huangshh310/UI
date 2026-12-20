@@ -76,4 +76,60 @@ describe("Carousel", () => {
     await user.keyboard("{ArrowRight}");
     expect(screen.getByText("03 / 03")).toBeTruthy();
   });
+
+  it("支持 labels 覆盖无障碍文案，受控 index 不随点击自行变化", async () => {
+    const user = userEvent.setup();
+    const onIndexChange = vi.fn<(index: number) => void>();
+    render(
+      <Carousel
+        index={1}
+        onIndexChange={onIndexChange}
+        labels={{
+          region: "Gallery",
+          previous: "Prev",
+          next: "Next",
+          goTo: (index, count) => `Slide ${index} of ${count}`,
+        }}
+      >
+        <CarouselContent>
+          <CarouselItem>A</CarouselItem>
+          <CarouselItem>B</CarouselItem>
+          <CarouselItem>C</CarouselItem>
+        </CarouselContent>
+        <CarouselPrevious />
+        <CarouselNext />
+        <CarouselDots />
+        <CarouselCounter />
+      </Carousel>,
+    );
+
+    expect(screen.getByRole("region", { name: "Gallery" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(onIndexChange).toHaveBeenCalledWith(2);
+    expect(screen.getByText("02 / 03")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Slide 1 of 3" }));
+    expect(onIndexChange).toHaveBeenLastCalledWith(0);
+    expect(screen.getByRole("button", { name: "Prev" })).toBeTruthy();
+  });
+
+  it("未指定 aria-label 时同屏多实例自动生成唯一地标名称", () => {
+    render(
+      <>
+        <Carousel>
+          <CarouselContent>
+            <CarouselItem>第一组</CarouselItem>
+          </CarouselContent>
+        </Carousel>
+        <Carousel>
+          <CarouselContent>
+            <CarouselItem>第二组</CarouselItem>
+          </CarouselContent>
+        </Carousel>
+      </>,
+    );
+
+    const regions = screen.getAllByRole("region");
+    expect(regions).toHaveLength(2);
+    expect(regions[0]?.getAttribute("aria-label")).not.toBe(regions[1]?.getAttribute("aria-label"));
+  });
 });

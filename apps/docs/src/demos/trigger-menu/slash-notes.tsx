@@ -6,7 +6,7 @@
 import { TriggerMenu } from "@matt-ui/ui";
 import { useState } from "react";
 
-export function TriggerMenuSlashNotes() {
+export default function TriggerMenuSlashNotes() {
   const [value, setValue] = useState("周六京都漫步笔记：");
 
   return (

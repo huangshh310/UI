@@ -3,4 +3,6 @@
  */
 import { PopulationPyramid } from "@matt-ui/ui/catalog";
 
-export const PopulationPyramidBasic = () => <PopulationPyramid fit />;
+const PopulationPyramidBasic = () => <PopulationPyramid fit />;
+
+export default PopulationPyramidBasic;

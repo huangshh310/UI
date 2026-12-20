@@ -32,6 +32,7 @@ function isDeclarativeMode(props: MessageActionsProps): boolean {
     props.onCopy !== undefined ||
     props.onRegenerate !== undefined ||
     props.onFeedback !== undefined ||
+    props.onVoteChange !== undefined ||
     props.onSpeak !== undefined
   );
 }
@@ -50,13 +51,15 @@ function extractDivProps(props: MessageActionsProps) {
     onCopy: _oc,
     onRegenerate: _or,
     regenerating: _rg,
+    vote: _vt,
+    defaultVote: _dvt,
+    onVoteChange: _ovtc,
     onFeedback: _of,
     reasons: _rs,
     onSpeak: _os,
     speaking: _sp,
-    speakDuration: _sd,
-    feedbackTitle: _ft,
-    label: _lb,
+    defaultSpeaking: _dsp,
+    labels: _lbs,
     extraActions: _ea,
     className: _cn,
     children: _ch,
@@ -71,7 +74,11 @@ function ActionSlotItem({
   surface,
   panelId,
   badBtnRef,
+  canRegenerate,
+  hasDrawer,
 }: {
+  canRegenerate: boolean;
+  hasDrawer: boolean;
   actionKey: MessageActionItemKey;
   controller: ReturnType<typeof useMessageActionsController>;
   surface: "clean" | "classic";
@@ -82,14 +89,16 @@ function ActionSlotItem({
     return <CopyActionButton controller={controller} surface={surface} />;
   }
   if (actionKey === "regenerate") {
-    return <RegenerateActionGroup controller={controller} surface={surface} />;
+    return (
+      <RegenerateActionGroup controller={controller} surface={surface} showButton={canRegenerate} />
+    );
   }
   if (actionKey === "feedback") {
     return (
       <VoteActionButtons
         controller={controller}
         surface={surface}
-        panelId={panelId}
+        panelId={hasDrawer ? panelId : undefined}
         badBtnRef={badBtnRef}
       />
     );
@@ -97,9 +106,23 @@ function ActionSlotItem({
   return <SpeakActionButton controller={controller} surface={surface} />;
 }
 
+/** 业务动作只在提供对应回调时渲染入口；复制由组件写入剪贴板，始终可用 */
+function isActionAvailable(key: MessageActionItemKey, props: MessageActionsProps): boolean {
+  if (key === "regenerate") return props.onRegenerate !== undefined || hasVersions(props);
+  if (key === "feedback") return props.onFeedback !== undefined || props.onVoteChange !== undefined;
+  if (key === "speak") return props.onSpeak !== undefined;
+  return true;
+}
+
+function hasVersions(props: MessageActionsProps): boolean {
+  const { versions } = props;
+  if (typeof versions === "number") return versions >= 2;
+  return (versions?.length ?? 0) >= 2;
+}
+
 function DeclarativeMessageActions(props: MessageActionsProps) {
   const surface = props.surface ?? "clean";
-  const actions = props.actions ?? DEFAULT_ACTIONS;
+  const actions = (props.actions ?? DEFAULT_ACTIONS).filter((key) => isActionAvailable(key, props));
   const quiet = props.quiet ?? props.revealOnHover ?? true;
   const panelId = useId();
   const badBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -117,7 +140,7 @@ function DeclarativeMessageActions(props: MessageActionsProps) {
     >
       <style>{messageActionsMotion}</style>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 工具栏按钮分组采用 WAI-ARIA group；fieldset 会引入表单语义 */}
-      <div role="group" aria-label={props.label ?? "消息操作"} className={styles.bar}>
+      <div role="group" aria-label={controller.labels.group} className={styles.bar}>
         {actions.map((key) => (
           <ActionSlotItem
             key={key}
@@ -126,16 +149,17 @@ function DeclarativeMessageActions(props: MessageActionsProps) {
             surface={surface}
             panelId={panelId}
             badBtnRef={badBtnRef}
+            canRegenerate={props.onRegenerate !== undefined}
+            hasDrawer={props.onFeedback !== undefined}
           />
         ))}
         {props.extraActions}
       </div>
-      {actions.includes("feedback") && (
+      {actions.includes("feedback") && props.onFeedback && (
         <MessageFeedbackDrawer
           panelId={panelId}
           controller={controller}
           surface={surface}
-          title={props.feedbackTitle ?? "哪里不够理想？"}
           badBtnRef={badBtnRef}
         />
       )}

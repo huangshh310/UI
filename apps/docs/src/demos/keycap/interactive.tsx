@@ -10,7 +10,7 @@ import { useState } from "react";
 
 const KEYS = ["⌘", "⇧", "⌥", "K", "P", "⏎"] as const;
 
-export const KeycapInteractive = () => {
+const KeycapInteractive = () => {
   const [lastKey, setLastKey] = useState<string | null>(null);
   const [pressCount, setPressCount] = useState(0);
 
@@ -37,3 +37,5 @@ export const KeycapInteractive = () => {
     </div>
   );
 };
+
+export default KeycapInteractive;

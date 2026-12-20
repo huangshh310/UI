@@ -4,7 +4,11 @@ import { cn } from "@matt-ui/utils";
 import { Check, LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
-import type { StepperStepConfig, StepperSuccessProps } from "./stepper-form.types.js";
+import type {
+  StepperFormLabels,
+  StepperStepConfig,
+  StepperSuccessProps,
+} from "./stepper-form.types.js";
 import { sfPrimaryBtn, sfStepBar } from "./stepper-form.variants.js";
 
 interface StepItemProps {
@@ -12,10 +16,11 @@ interface StepItemProps {
   idx: number;
   activeStep: number;
   allDone: boolean;
+  disabled?: boolean;
   onJump: (idx: number) => void;
 }
 
-const StepperStepItem = ({ title, idx, activeStep, allDone, onJump }: StepItemProps) => {
+const StepperStepItem = ({ title, idx, activeStep, allDone, disabled, onJump }: StepItemProps) => {
   const done = idx < activeStep;
   const current = idx === activeStep;
   const barTone = allDone ? "bg-success" : done || current ? "bg-(--ui-trail)" : "bg-border";
@@ -32,6 +37,7 @@ const StepperStepItem = ({ title, idx, activeStep, allDone, onJump }: StepItemPr
       {done ? (
         <button
           type="button"
+          disabled={disabled}
           onClick={() => onJump(idx)}
           className="flex min-w-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left text-[11px] font-medium text-foreground hover:text-(--ui-trail)"
         >
@@ -62,15 +68,19 @@ const StepperStepItem = ({ title, idx, activeStep, allDone, onJump }: StepItemPr
 export const StepperHeaderBar = <V,>({
   steps,
   activeStep,
+  disabled,
+  stepProgress,
   onJump,
 }: {
   steps: readonly StepperStepConfig<V>[];
   activeStep: number;
+  disabled?: boolean;
+  stepProgress: StepperFormLabels["stepProgress"];
   onJump: (idx: number) => void;
 }) => {
   const allDone = activeStep >= steps.length;
   return (
-    <div className={sfStepBar}>
+    <div data-slot="stepper-form-steps" className={sfStepBar}>
       <ol
         style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
         className="m-0 hidden list-none gap-2.5 p-0 @min-[26rem]/sf:grid"
@@ -82,46 +92,68 @@ export const StepperHeaderBar = <V,>({
             idx={idx}
             activeStep={activeStep}
             allDone={allDone}
+            disabled={disabled}
             onJump={onJump}
           />
         ))}
       </ol>
       <p className="m-0 text-xs font-medium text-foreground @min-[26rem]/sf:hidden">
-        步骤 {Math.min(activeStep + 1, steps.length)} / {steps.length} ·{" "}
-        {steps[Math.min(activeStep, steps.length - 1)]?.title}
+        {stepProgress(
+          Math.min(activeStep + 1, steps.length),
+          steps.length,
+          steps[Math.min(activeStep, steps.length - 1)]?.title ?? "",
+        )}
       </p>
     </div>
   );
 };
+
+interface StepperFooterProps {
+  canGoBack: boolean;
+  backLabel: string;
+  submitError: string | null;
+  submitting: boolean;
+  disabled?: boolean;
+  primaryLabel: string;
+  onBack: () => void;
+  onNext: () => void;
+}
+
+const StepperBackButton = ({
+  label,
+  disabled,
+  onBack,
+}: {
+  label: string;
+  disabled?: boolean;
+  onBack: () => void;
+}) => (
+  <button
+    type="button"
+    disabled={disabled}
+    onClick={onBack}
+    className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-45 group-data-[surface=classic]/sf:rounded-full"
+  >
+    {label}
+  </button>
+);
 
 export const StepperFooter = ({
   canGoBack,
   backLabel,
   submitError,
   submitting,
+  disabled,
   primaryLabel,
   onBack,
   onNext,
-}: {
-  canGoBack: boolean;
-  backLabel: string;
-  submitError: string | null;
-  submitting: boolean;
-  primaryLabel: string;
-  onBack: () => void;
-  onNext: () => void;
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-3">
+}: StepperFooterProps) => (
+  <div
+    data-slot="stepper-form-footer"
+    className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-5 py-3"
+  >
     <div>
-      {canGoBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-accent group-data-[surface=classic]/sf:rounded-full"
-        >
-          {backLabel}
-        </button>
-      )}
+      {canGoBack && <StepperBackButton label={backLabel} disabled={disabled} onBack={onBack} />}
     </div>
     <div className="flex items-center gap-2">
       {submitError && (
@@ -129,7 +161,12 @@ export const StepperFooter = ({
           {submitError}
         </span>
       )}
-      <button type="button" disabled={submitting} onClick={onNext} className={sfPrimaryBtn}>
+      <button
+        type="button"
+        disabled={submitting || disabled}
+        onClick={onNext}
+        className={sfPrimaryBtn}
+      >
         {submitting && (
           <LoaderCircle
             className="size-3.5 animate-spin motion-reduce:animate-none"

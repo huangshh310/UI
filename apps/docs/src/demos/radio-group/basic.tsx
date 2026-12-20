@@ -5,7 +5,7 @@
  */
 import { RadioGroup } from "@matt-ui/ui";
 
-export const RadioGroupBasic = () => (
+const RadioGroupBasic = () => (
   <RadioGroup
     aria-label="计费方案"
     defaultValue="pro"
@@ -18,3 +18,5 @@ export const RadioGroupBasic = () => (
     className="max-w-md"
   />
 );
+
+export default RadioGroupBasic;

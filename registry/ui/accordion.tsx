@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
 import { cva } from "class-variance-authority";
 import { ChevronDown } from "lucide-react";
-import { type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 
 export const accordionRootVariants = cva("flex w-full flex-col", {
   variants: {
@@ -98,6 +98,8 @@ export interface AccordionProps {
   indicator?: AccordionIndicator;
   /** 自定义容器类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 type ResolvedAccordionVariant = "default" | "card" | "separated";
 
@@ -197,6 +199,7 @@ export const Accordion = ({
   variant = "default",
   indicator = "chevron",
   className,
+  style,
 }: AccordionProps) => {
   const visualVariant = resolveVariant(variant);
   return (
@@ -209,6 +212,7 @@ export const Accordion = ({
       data-variant={variant}
       data-indicator={indicator}
       className={cn(accordionRootVariants({ variant: visualVariant }), className)}
+      style={style}
     >
       {items.map((item) => (
         <AccordionRow key={item.value} item={item} variant={visualVariant} indicator={indicator} />

@@ -1,5 +1,5 @@
 /** Menu 的公开类型定义。 */
-import type { ReactElement, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 /** 菜单树允许的最大子菜单嵌套深度：两层（超出降级为普通项并在开发环境告警） */
 export const MENU_MAX_DEPTH = 2;
@@ -87,9 +87,17 @@ export type MenuItemNode =
   | MenuSeparatorItem
   | MenuSubmenuItem;
 
+/** Menu 内部生成的文案 */
+export interface MenuLabels {
+  /** 未提供 trigger 时默认触发按钮的文字 */
+  trigger: string;
+}
+
 export interface MenuProps {
+  /** 自定义触发元素；省略时渲染默认按钮，文字取 labels.trigger */
   trigger?: ReactElement;
-  triggerLabel?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<MenuLabels>;
   items: MenuItemNode[];
   /** 视觉表面：default 保持原有默认样式，clean 为轻量化紧凑风格，classic 为高层次双阴影风格 */
   surface?: MenuSurface;
@@ -99,13 +107,19 @@ export interface MenuProps {
   header?: ReactNode;
   /** 菜单项为空时的占位内容 */
   empty?: ReactNode;
+  /** 受控开合状态 */
   open?: boolean;
+  /** 非受控初始开合状态 */
   defaultOpen?: boolean;
+  /** 开合变化时触发 */
   onOpenChange?: (open: boolean) => void;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
   sideOffset?: number;
   alignOffset?: number;
   disabled?: boolean;
+  /** 弹层追加类名 */
   className?: string;
+  /** 弹层内联样式 */
+  style?: CSSProperties;
 }

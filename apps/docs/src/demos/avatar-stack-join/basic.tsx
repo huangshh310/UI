@@ -3,4 +3,6 @@
  */
 import { AvatarStackJoin } from "@matt-ui/ui/catalog";
 
-export const AvatarStackJoinBasic = () => <AvatarStackJoin fit />;
+const AvatarStackJoinBasic = () => <AvatarStackJoin fit />;
+
+export default AvatarStackJoinBasic;

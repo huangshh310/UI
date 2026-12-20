@@ -2,5 +2,6 @@
   "name": "code-snippet-deck",
   "title": "Code Snippet Deck",
   "description": "支持多语言切换与可编辑参数实时替换的代码片段卡片组。",
+  "kind": "control",
   "categories": ["editors"]
 }

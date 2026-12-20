@@ -3,4 +3,6 @@
  */
 import { AddressSearch } from "@matt-ui/ui/catalog";
 
-export const AddressSearchBasic = () => <AddressSearch fit />;
+const AddressSearchBasic = () => <AddressSearch fit />;
+
+export default AddressSearchBasic;

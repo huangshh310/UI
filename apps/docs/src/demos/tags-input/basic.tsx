@@ -5,7 +5,7 @@
  */
 import { TagsInput } from "@matt-ui/ui";
 
-export const TagsInputBasic = () => (
+const TagsInputBasic = () => (
   <div className="flex w-full max-w-md flex-col gap-4">
     <TagsInput
       label="技能"
@@ -16,3 +16,5 @@ export const TagsInputBasic = () => (
     />
   </div>
 );
+
+export default TagsInputBasic;

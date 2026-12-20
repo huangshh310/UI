@@ -2,6 +2,12 @@
  * Sheet 的样式定义：悬浮圆角磨砂抽屉与传统贴边抽屉的四方向变体。
  */
 import { cva } from "class-variance-authority";
+import type { SheetLabels } from "./sheet.types.js";
+
+/** Sheet 默认文案，可经 labels 覆盖 */
+export const DEFAULT_SHEET_LABELS: SheetLabels = {
+  close: "关闭抽屉",
+};
 
 export const sheetBackdropVariants = cva(
   "fixed inset-0 z-(--ui-z-overlay) transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",

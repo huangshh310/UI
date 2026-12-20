@@ -3,4 +3,6 @@
  */
 import { BlurUpGallery } from "@matt-ui/ui/catalog";
 
-export const BlurUpGalleryBasic = () => <BlurUpGallery fit />;
+const BlurUpGalleryBasic = () => <BlurUpGallery fit />;
+
+export default BlurUpGalleryBasic;

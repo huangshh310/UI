@@ -4,6 +4,7 @@
 export { AgentScreen } from "./agent-screen.js";
 export type {
   AgentScreenCursor,
+  AgentScreenLabels,
   AgentScreenMode,
   AgentScreenProps,
   AgentScreenStatus,

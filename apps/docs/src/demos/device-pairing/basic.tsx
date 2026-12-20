@@ -3,4 +3,6 @@
  */
 import { DevicePairing } from "@matt-ui/ui/catalog";
 
-export const DevicePairingBasic = () => <DevicePairing fit />;
+const DevicePairingBasic = () => <DevicePairing fit />;
+
+export default DevicePairingBasic;

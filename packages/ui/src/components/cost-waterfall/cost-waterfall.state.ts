@@ -1,6 +1,23 @@
+/**
+ * CostWaterfall 的受控/非受控交互状态与键盘树导航。
+ */
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { CostWaterfallProps, CostStep, CostMode } from "./cost-waterfall.types.js";
-import { costModel, dollars, type WaterfallRow } from "./cost-waterfall.model.js";
+import {
+  costModel,
+  DEFAULT_COST_WATERFALL_LABELS,
+  elapsedTime,
+  formatWaterfallAmount,
+  tokenCount,
+  type WaterfallRow,
+} from "./cost-waterfall.model.js";
+import type {
+  CostMode,
+  CostStep,
+  CostWaterfallBaseProps,
+  CostWaterfallLabels,
+  CostWaterfallRunStatus,
+} from "./cost-waterfall.types.js";
+
 function useCostValue<T>(value: T | undefined, initial: T, onChange?: (value: T) => void) {
   const [local, setLocal] = useState(initial);
   return [
@@ -34,34 +51,64 @@ function useRowFocus(rows: WaterfallRow[]) {
     item.focus({ preventScroll: true });
     item.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
+
   useLayoutEffect(() => {
     if (requested.current) focusRow(requested.current);
   });
+
   return { tree, activeId, setActive, focusRow };
 }
-function useCostSettings(options: CostWaterfallProps) {
-  const {
-    steps,
-    status,
-    mode: controlledMode,
-    defaultMode = "cost",
-    onModeChange,
-    collapsed: controlledCollapsed,
-    defaultCollapsed = [],
-    onCollapsedChange,
-    openId: controlledOpen,
-    defaultOpenId = null,
-    onOpenChange,
-    formatCost = dollars,
-  } = options;
-  const [mode, setMode] = useCostValue<CostMode>(controlledMode, defaultMode, onModeChange);
-  const [collapsed, setCollapsed] = useCostValue(
-    controlledCollapsed,
-    defaultCollapsed,
-    onCollapsedChange,
+
+export interface CostTreeOptions extends Pick<
+  CostWaterfallBaseProps,
+  | "runStatus"
+  | "mode"
+  | "defaultMode"
+  | "onModeChange"
+  | "collapsed"
+  | "defaultCollapsed"
+  | "onCollapsedChange"
+  | "openId"
+  | "defaultOpenId"
+  | "onOpenChange"
+  | "formatValue"
+  | "formatTokens"
+  | "formatDuration"
+  | "labels"
+> {
+  steps: CostStep[];
+}
+
+export interface CostTreeFormatters {
+  formatValue: (amount: number) => string;
+  formatTokens: (tokens: number) => string;
+  formatDuration: (ms: number) => string;
+  labels: CostWaterfallLabels;
+}
+
+function useCostSettings(options: CostTreeOptions) {
+  const [mode, setMode] = useCostValue<CostMode>(
+    options.mode,
+    options.defaultMode ?? "cost",
+    options.onModeChange,
   );
-  const [openId, setOpen] = useCostValue(controlledOpen, defaultOpenId);
-  const model = useMemo(() => costModel(steps, mode, collapsed), [steps, mode, collapsed]);
+  const [collapsed, setCollapsed] = useCostValue<string[]>(
+    options.collapsed,
+    options.defaultCollapsed ?? [],
+    options.onCollapsedChange,
+  );
+  const [openId, setOpen] = useCostValue<string | null>(
+    options.openId,
+    options.defaultOpenId ?? null,
+  );
+  const model = useMemo(
+    () => costModel(options.steps, mode, collapsed),
+    [options.steps, mode, collapsed],
+  );
+  const labels = useMemo(
+    () => ({ ...DEFAULT_COST_WATERFALL_LABELS, ...options.labels }),
+    [options.labels],
+  );
   return {
     mode,
     setMode,
@@ -70,27 +117,21 @@ function useCostSettings(options: CostWaterfallProps) {
     setOpen,
     collapsed,
     setCollapsed,
-    status,
-    onOpenChange,
-    formatCost,
+    runStatus: options.runStatus,
+    onOpenChange: options.onOpenChange,
+    formatValue: options.formatValue ?? formatWaterfallAmount,
+    formatTokens: options.formatTokens ?? tokenCount,
+    formatDuration: options.formatDuration ?? elapsedTime,
+    labels,
   };
 }
-export function useCostTree(options: CostWaterfallProps) {
-  const {
-    mode,
-    setMode,
-    model,
-    openId,
-    setOpen,
-    collapsed,
-    setCollapsed,
-    status,
-    onOpenChange,
-    formatCost,
-  } = useCostSettings(options);
-  const { rows, top } = model;
-  const state = status ?? model.status;
-  const focus = useRowFocus(rows);
+
+export function useCostTree(options: CostTreeOptions) {
+  const settings = useCostSettings(options);
+  const { model, openId, setOpen, collapsed, setCollapsed, onOpenChange } = settings;
+  const runState: CostWaterfallRunStatus = settings.runStatus ?? model.runStatus;
+  const focus = useRowFocus(model.rows);
+
   function show(step: CostStep | null) {
     const id = step?.id ?? null;
     if (id === openId) return;
@@ -98,14 +139,18 @@ export function useCostTree(options: CostWaterfallProps) {
     if (step) onOpenChange?.(id, step);
     else onOpenChange?.(null);
   }
+
   function locate() {
-    if (!top) return;
+    if (!model.top) return;
     const path = new Set<string>();
-    for (let parent = top.parent; parent; parent = parent.parent) path.add(parent.step.id);
-    if (collapsed.some((id) => path.has(id))) setCollapsed(collapsed.filter((id) => !path.has(id)));
-    show(top.step);
-    focus.focusRow(top.step.id);
+    for (let parent = model.top.parent; parent; parent = parent.parent) path.add(parent.step.id);
+    if (collapsed.some((id) => path.has(id))) {
+      setCollapsed(collapsed.filter((id) => !path.has(id)));
+    }
+    show(model.top.step);
+    focus.focusRow(model.top.step.id);
   }
+
   function fold(row: WaterfallRow) {
     const id = row.step.id;
     focus.focusRow(id);
@@ -113,20 +158,24 @@ export function useCostTree(options: CostWaterfallProps) {
   }
 
   return {
-    mode,
-    setMode,
+    mode: settings.mode,
+    setMode: settings.setMode,
     model,
-    state,
+    runState,
     ...focus,
     show,
     locate,
     fold,
     openId,
-    formatCost,
+    formatValue: settings.formatValue,
+    formatTokens: settings.formatTokens,
+    formatDuration: settings.formatDuration,
+    labels: settings.labels,
   };
 }
 
 export type CostTreeState = ReturnType<typeof useCostTree>;
+
 function treeTarget(
   key: string,
   row: WaterfallRow,
@@ -149,6 +198,7 @@ function treeTarget(
       return false;
   }
 }
+
 export function navigate(
   event: KeyboardEvent<HTMLDivElement>,
   row: WaterfallRow,

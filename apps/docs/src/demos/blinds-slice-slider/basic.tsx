@@ -3,4 +3,6 @@
  */
 import { BlindsSliceSlider } from "@matt-ui/ui/catalog";
 
-export const BlindsSliceSliderBasic = () => <BlindsSliceSlider fit />;
+const BlindsSliceSliderBasic = () => <BlindsSliceSlider fit />;
+
+export default BlindsSliceSliderBasic;

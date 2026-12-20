@@ -3,4 +3,6 @@
  */
 import { HamburgerFullscreen } from "@matt-ui/ui/catalog";
 
-export const HamburgerFullscreenBasic = () => <HamburgerFullscreen fit />;
+const HamburgerFullscreenBasic = () => <HamburgerFullscreen fit />;
+
+export default HamburgerFullscreenBasic;

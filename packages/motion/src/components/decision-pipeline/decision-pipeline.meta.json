@@ -1,8 +1,9 @@
 {
   "name": "decision-pipeline",
   "title": "Decision Pipeline",
-  "description": "按步骤展示结构化模型调用、传递值与运行成本。",
+  "description": "按步骤展示结构化模型调用、传递值与运行成本：步骤与请求由使用者提供并可经 adapter 转换，当前请求与展开阶段支持受控，含加载/空/错误状态。",
   "category": "ai",
   "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

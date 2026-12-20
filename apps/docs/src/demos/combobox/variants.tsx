@@ -4,12 +4,7 @@
  * 示例：Combobox 的视觉变体（default / filled / elevated）、远程加载态与错误校验态。
  */
 import { Combobox } from "@matt-ui/ui";
-
-const MODELS = [
-  { value: "matt-pro", label: "Matt Pro 4", badge: "1M" },
-  { value: "matt-flash", label: "Matt Flash 3", badge: "极速" },
-  { value: "matt-coder", label: "Matt Coder", badge: "编码" },
-];
+import { MODELS } from "./data";
 
 export default function ComboboxVariantsDemo() {
   return (

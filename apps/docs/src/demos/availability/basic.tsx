@@ -3,4 +3,6 @@
  */
 import { Availability } from "@matt-ui/ui/catalog";
 
-export const AvailabilityBasic = () => <Availability fit />;
+const AvailabilityBasic = () => <Availability fit />;
+
+export default AvailabilityBasic;

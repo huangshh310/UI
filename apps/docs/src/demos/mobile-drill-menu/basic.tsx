@@ -3,4 +3,6 @@
  */
 import { MobileDrillMenu } from "@matt-ui/ui/catalog";
 
-export const MobileDrillMenuBasic = () => <MobileDrillMenu fit />;
+const MobileDrillMenuBasic = () => <MobileDrillMenu fit />;
+
+export default MobileDrillMenuBasic;

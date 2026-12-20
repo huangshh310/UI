@@ -3,4 +3,6 @@
  */
 import { XrayCodeLens } from "@matt-ui/ui/catalog";
 
-export const XrayCodeLensBasic = () => <XrayCodeLens fit />;
+const XrayCodeLensBasic = () => <XrayCodeLens fit />;
+
+export default XrayCodeLensBasic;

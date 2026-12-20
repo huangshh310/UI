@@ -1,19 +1,19 @@
-import NumberFlowBasicDemo from "@/demos/number-flow/basic";
-import NumberFlowMetricsDemo from "@/demos/number-flow/metrics";
-import NumberFlowSizesAndTrendsDemo from "@/demos/number-flow/sizes-and-trends";
 import type { ComponentDoc } from "./registry.types";
 
 export const NUMBER_FLOW_DOC: ComponentDoc = {
   slug: "number-flow",
   name: "Number Flow",
   description:
-    "金融与仪表盘等宽滚轮数字组件，按数值增减自动切换滚动方向，支持多档字号、趋势着色与边缘柔化遮罩。",
+    "金融与仪表盘等宽滚轮数字组件，按数值增减自动切换滚动方向，支持多档字号、趋势着色、边缘柔化遮罩，以及经 locales / format / formatValue 覆盖数值格式。",
   category: "motion",
   registryName: "number-flow",
-  dependencies: ["motion", "clsx", "tailwind-merge"],
   usage: `import { NumberFlow } from "@/components/ui/number-flow";
 
-<NumberFlow value={4890} prefix="¥" suffix="/月" size="xl" trend="up" />`,
+<NumberFlow value={4890} prefix="¥" suffix="/月" size="xl" trend="up" />
+
+// 自定义格式化：例如紧凑计数
+const compact = new Intl.NumberFormat("en-US", { notation: "compact" });
+<NumberFlow value={128400} formatValue={(value) => compact.format(value)} />`,
   createdAt: "2026-11-22",
   specimens: [
     {
@@ -22,14 +22,12 @@ export const NUMBER_FLOW_DOC: ComponentDoc = {
       description:
         "支持 Intl.NumberFormat 格式化、前后缀精雕排版，以及随数值增减自适应的上下滚动。",
       file: "number-flow/basic.tsx",
-      Demo: NumberFlowBasicDemo,
     },
     {
       slug: "metrics",
       name: "实时吞吐量滚轮计数器",
       description: "带单位后缀与趋势着色的整数滚轮过渡，适合实时监控看板与指标卡片。",
       file: "number-flow/metrics.tsx",
-      Demo: NumberFlowMetricsDemo,
       directory: false,
     },
     {
@@ -37,7 +35,6 @@ export const NUMBER_FLOW_DOC: ComponentDoc = {
       name: "四档排版字号与趋势语义色",
       description: "展示 sm / md / lg / xl 四种字号与 neutral / up / down 三种趋势色调组合。",
       file: "number-flow/sizes-and-trends.tsx",
-      Demo: NumberFlowSizesAndTrendsDemo,
       directory: false,
     },
   ],
@@ -73,10 +70,29 @@ export const NUMBER_FLOW_DOC: ComponentDoc = {
       description: "区域格式化语言代码。",
     },
     {
-      name: "prefix / suffix",
+      name: "formatValue",
+      type: "(value: number) => string",
+      defaultValue: "Intl.NumberFormat",
+      description:
+        "覆盖数值格式化；提供时忽略 format 与 locales，返回字符串中的每个数字位独立滚动。",
+    },
+    {
+      name: "prefix",
       type: "string",
       defaultValue: "—",
-      description: "静态前后缀符号或单位，自动缩比对齐基线。",
+      description: "静态前缀符号（如 ¥、+），自动缩比对齐基线。",
+    },
+    {
+      name: "suffix",
+      type: "string",
+      defaultValue: "—",
+      description: "静态后缀单位（如 /月、ms），自动缩比对齐基线。",
+    },
+    {
+      name: "className",
+      type: "string",
+      defaultValue: "—",
+      description: "根节点类名，其余原生 span 属性同样透传。",
     },
   ],
   accessibility: [

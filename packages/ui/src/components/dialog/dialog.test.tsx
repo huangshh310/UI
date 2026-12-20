@@ -32,4 +32,25 @@ describe("Dialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
+
+  it("受控模式由 open 决定显示，关闭按钮名称可经 labels 覆盖", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const { rerender } = render(
+      <Dialog open title="Workspace" labels={{ close: "Close dialog" }} onOpenChange={onOpenChange}>
+        <p>content</p>
+      </Dialog>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Close dialog" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("dialog", { name: "Workspace" })).toBeTruthy();
+
+    rerender(
+      <Dialog open={false} title="Workspace" onOpenChange={onOpenChange}>
+        <p>content</p>
+      </Dialog>,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

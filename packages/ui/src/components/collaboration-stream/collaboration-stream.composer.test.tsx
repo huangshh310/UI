@@ -14,10 +14,12 @@ function setup() {
   const user = userEvent.setup();
   render(
     <CollaborationStream
-      agents={agents}
-      messages={[
-        { id: "price", kind: "question", from: "editor", to: "you", text: "价格确认了吗？" },
-      ]}
+      data={{
+        agents,
+        messages: [
+          { id: "price", kind: "question", from: "editor", to: "you", text: "价格确认了吗？" },
+        ],
+      }}
       placeholder="给参与者发消息"
       onSend={(value) => sent.push(value)}
     />,
@@ -114,21 +116,27 @@ describe("CollaborationStream 附件预览", () => {
     const user = userEvent.setup();
     render(
       <CollaborationStream
-        agents={agents}
-        messages={[
-          {
-            id: "files",
-            kind: "share",
-            from: "writer",
-            to: "editor",
-            at: "16:00",
-            text: "请审核定价",
-            attachments: [
-              { label: "定价.csv", meta: "三种方案", preview: <strong>基础版每月 12 元</strong> },
-              { label: "素材/" },
-            ],
-          },
-        ]}
+        data={{
+          agents,
+          messages: [
+            {
+              id: "files",
+              kind: "share",
+              from: "writer",
+              to: "editor",
+              at: "16:00",
+              text: "请审核定价",
+              attachments: [
+                {
+                  label: "定价.csv",
+                  meta: "三种方案",
+                  preview: <strong>基础版每月 12 元</strong>,
+                },
+                { label: "素材/" },
+              ],
+            },
+          ],
+        }}
       />,
     );
     const trigger = screen.getByRole("button", { name: /定价\.csv/ });

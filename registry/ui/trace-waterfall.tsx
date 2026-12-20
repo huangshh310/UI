@@ -3,33 +3,40 @@
 
 /**
  * TraceWaterfall：用时间轴条带展示一次智能体运行里 LLM、工具与子代理各自花了多久、花了多少钱。
- * 顶部汇总耗时、成本、Token 与调用数；时间刻度网格贯穿条形区，运行中条带带高光尾迹，
- * live 模式下内部时钟推进 now 线右移；子代理子树可折叠，每行可展开查看详情，最慢调用带标记。
+ * 数据由使用者提供（data，可经 adapter 从自有追踪结构转换）；顶部汇总耗时、成本、Token 与调用数，
+ * 时间刻度网格贯穿条形区，运行中条带带高光尾迹，live 模式下内部时钟推进 now 线右移；
+ * 子代理子树可折叠，每行可展开查看详情，最慢调用带标记；数据区域支持加载 / 空 / 错误状态。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronRight, Sparkles, Wrench } from "lucide-react";
-import { type ComponentProps, useEffect, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 
 export const TRACE_WATERFALL_KIND_META: Record<
   TraceWaterfallKind,
-  { label: string; bar: string; icon: string; dot: string }
+  { bar: string; icon: string; dot: string }
 > = {
   agent: {
-    label: "代理",
     // 子代理：深色外框 + 斜纹填充，与实心 LLM / 工具条区分
     bar: "border border-solid border-slate-400/70 bg-[repeating-linear-gradient(45deg,var(--color-slate-400)_0px,var(--color-slate-400)_3px,transparent_3px,transparent_7px)] dark:border-slate-300/60",
     icon: "text-violet-600 dark:text-violet-300",
     dot: "bg-slate-500 dark:bg-slate-400",
   },
   llm: {
-    label: "LLM",
     bar: "bg-gradient-to-r from-violet-500/85 to-indigo-500/80 dark:from-violet-400/80 dark:to-indigo-400/75",
     icon: "text-violet-600 dark:text-violet-300",
     dot: "bg-violet-500 dark:bg-violet-400",
   },
   tool: {
-    label: "工具",
     bar: "bg-teal-500/85 dark:bg-teal-400/75",
     icon: "text-teal-600 dark:text-teal-300",
     dot: "bg-teal-500 dark:bg-teal-400",
@@ -37,12 +44,6 @@ export const TRACE_WATERFALL_KIND_META: Record<
 };
 
 export const TRACE_WATERFALL_FAILED_BAR = "bg-rose-500/85 dark:bg-rose-400/80";
-
-export const TRACE_WATERFALL_STATUS_META: Record<TraceWaterfallStatus, { label: string }> = {
-  running: { label: "运行中" },
-  done: { label: "已完成" },
-  failed: { label: "失败" },
-};
 
 export const TRACE_WATERFALL_FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -86,9 +87,54 @@ export interface TraceWaterfallSpan {
   children?: TraceWaterfallSpan[];
 }
 
-export interface TraceWaterfallProps extends Omit<ComponentProps<"section">, "title"> {
-  /** 根跨度 */
-  root: TraceWaterfallSpan;
+/** 组件数据模型：一次运行的根跨度，children 递归表示嵌套调用 */
+export type TraceWaterfallData = TraceWaterfallSpan;
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface TraceWaterfallLabels extends DataStateLabels {
+  /** 默认面板标题 */
+  title: string;
+  /** 标题旁的跨度计数徽标 */
+  spanCount: (count: number) => string;
+  /** live 模式徽标 */
+  live: string;
+  /** 类型图例与行内读屏文案 */
+  agent: string;
+  llm: string;
+  tool: string;
+  /** 状态读屏文案 */
+  running: string;
+  done: string;
+  failed: string;
+  /** 统计区 */
+  statDuration: string;
+  statCost: string;
+  statTokens: string;
+  statLlmCalls: string;
+  statToolCalls: string;
+  statErrors: string;
+  /** 刻度轴列标题 */
+  axisSpan: string;
+  axisCost: string;
+  /** 最慢调用徽标 */
+  slowest: string;
+  /** 无成本占位 */
+  noCost: string;
+  /** 子树折叠按钮的无障碍名称 */
+  expandChildren: (name: string) => string;
+  collapseChildren: (name: string) => string;
+  /** 详情字段 */
+  detailModel: string;
+  detailCost: string;
+  detailTokens: string;
+  detailNote: string;
+  tokensInOut: (tokensIn: number, tokensOut: number) => string;
+  input: string;
+  output: string;
+}
+
+export interface TraceWaterfallBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
   /** 运行中的当前时间；提供后绘制「现在」竖线与运行中条带 */
   now?: number;
   /** 实时模式：内部推进时钟，运行中条带随时间伸长、now 线右移 */
@@ -107,9 +153,16 @@ export interface TraceWaterfallProps extends Omit<ComponentProps<"section">, "ti
   minRange?: number;
   /** 成本格式化，默认美元两位小数 */
   formatCost?: (cost: number) => string;
-  /** 面板标题，默认「运行追踪」 */
-  title?: string;
+  /** 时长格式化，默认 ms / s / m 自适应 */
+  formatDuration?: (ms: number) => string;
+  /** 面板标题，默认 labels.title */
+  title?: ReactNode;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<TraceWaterfallLabels>;
 }
+
+export type TraceWaterfallProps<TSource = TraceWaterfallData> = TraceWaterfallBaseProps &
+  DataSourceProps<TraceWaterfallData, TSource>;
 /** 条形区的竖向网格线与 now 线，贯穿行的全部高度 */
 const TrackLines = ({ range, now }: { range: TraceRange; now?: number }) => {
   const nowPercent = resolveNowPercent(range, now);
@@ -141,12 +194,12 @@ const RowBar = ({
   span,
   range,
   now,
-  formatCost,
+  view,
 }: {
   span: TraceWaterfallSpan;
   range: TraceRange;
   now?: number;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => {
   const kind = TRACE_WATERFALL_KIND_META[span.kind];
   const bar = resolveSpanBar(span, range, now);
@@ -154,8 +207,8 @@ const RowBar = ({
   const running = span.status === "running";
   const label =
     span.cost !== undefined && span.cost > 0
-      ? `${formatTraceDuration(duration)} · ${formatCost(span.cost)}`
-      : formatTraceDuration(duration);
+      ? `${view.formatDuration(duration)} · ${view.formatCost(span.cost)}`
+      : view.formatDuration(duration);
   return (
     <span className="relative block self-stretch">
       <TrackLines range={range} now={now} />
@@ -185,52 +238,115 @@ const RowBar = ({
     </span>
   );
 };
+export const DEFAULT_TRACE_WATERFALL_LABELS: TraceWaterfallLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无追踪数据",
+  title: "运行追踪",
+  spanCount: (count) => `${count} 跨度`,
+  live: "实时",
+  agent: "代理",
+  llm: "LLM",
+  tool: "工具",
+  running: "运行中",
+  done: "已完成",
+  failed: "失败",
+  statDuration: "耗时",
+  statCost: "成本",
+  statTokens: "Token",
+  statLlmCalls: "LLM 调用",
+  statToolCalls: "工具调用",
+  statErrors: "错误",
+  axisSpan: "跨度",
+  axisCost: "费用",
+  slowest: "最慢",
+  noCost: "—",
+  expandChildren: (name) => `展开子调用 ${name}`,
+  collapseChildren: (name) => `收起子调用 ${name}`,
+  detailModel: "模型",
+  detailCost: "成本",
+  detailTokens: "Token",
+  detailNote: "说明",
+  tokensInOut: (tokensIn, tokensOut) => `${tokensIn} 入 / ${tokensOut} 出`,
+  input: "input",
+  output: "output",
+};
+
+/** 各部件共享的展示配置：文案与格式化 */
+interface TraceView {
+  labels: TraceWaterfallLabels;
+  formatCost: (cost: number) => string;
+  formatDuration: (ms: number) => string;
+}
+const KINDS: TraceWaterfallKind[] = ["agent", "llm", "tool"];
+
+const HeaderPill = ({ children, muted }: { children: ReactNode; muted?: boolean }) => (
+  <span
+    className={cn(
+      "rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] tabular-nums",
+      muted ? "text-muted-foreground" : "text-foreground",
+    )}
+  >
+    {children}
+  </span>
+);
+
+const HeaderLegend = ({ live, view }: { live: boolean; view: TraceView }) => (
+  <div className="flex flex-wrap items-center gap-2">
+    {KINDS.map((kind) => (
+      <span key={kind} className="inline-flex items-center gap-1 text-[9px] text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className={cn("size-1.5 rounded-full", TRACE_WATERFALL_KIND_META[kind].dot)}
+        />
+        {view.labels[kind]}
+      </span>
+    ))}
+    {live && (
+      <span className="inline-flex items-center gap-1 rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info">
+        <span
+          aria-hidden="true"
+          className="size-1.5 rounded-full bg-info motion-safe:animate-pulse"
+        />
+        {view.labels.live}
+      </span>
+    )}
+  </div>
+);
+
+/** 标题栏：非成功态下仍保持可见，仅省略依赖数据的计数与成本徽标 */
 const TraceHeader = ({
   title,
-  count,
-  cost,
+  titleId,
+  summary,
   live,
-  formatCost,
+  view,
 }: {
-  title: string;
-  count: number;
-  cost: number;
+  title: ReactNode;
+  titleId: string;
+  summary?: TraceSummary;
   live: boolean;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => (
-  <header className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+  <header
+    data-slot="trace-waterfall-header"
+    className="flex flex-wrap items-center justify-between gap-2 px-0.5"
+  >
     <div className="flex min-w-0 items-center gap-1.5">
       <TracePixelStar className="text-info" />
-      <h2 className="m-0 truncate text-[13px] font-semibold tracking-tight text-foreground">
+      <h2
+        id={titleId}
+        className="m-0 truncate text-[13px] font-semibold tracking-tight text-foreground"
+      >
         {title}
       </h2>
-      <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
-        {count} 跨度
-      </span>
-      <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-foreground tabular-nums">
-        {formatCost(cost)}
-      </span>
-    </div>
-    <div className="flex flex-wrap items-center gap-2">
-      {Object.entries(TRACE_WATERFALL_KIND_META).map(([kind, meta]) => (
-        <span
-          key={kind}
-          className="inline-flex items-center gap-1 text-[9px] text-muted-foreground"
-        >
-          <span aria-hidden="true" className={cn("size-1.5 rounded-full", meta.dot)} />
-          {meta.label}
-        </span>
-      ))}
-      {live && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-medium text-info">
-          <span
-            aria-hidden="true"
-            className="size-1.5 rounded-full bg-info motion-safe:animate-pulse"
-          />
-          实时
-        </span>
+      {summary && (
+        <>
+          <HeaderPill muted>{view.labels.spanCount(summary.totalSpans)}</HeaderPill>
+          <HeaderPill>{view.formatCost(summary.stats.cost)}</HeaderPill>
+        </>
       )}
     </div>
+    <HeaderLegend live={live} view={view} />
   </header>
 );
 
@@ -248,29 +364,33 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
 const TraceStatsBar = ({
   stats,
   duration,
-  formatCost,
+  view,
 }: {
   stats: TraceStats;
   duration: number;
-  formatCost: (cost: number) => string;
-}) => (
-  <dl className="m-0 grid grid-cols-3 gap-1.5 @xl:grid-cols-6">
-    <Stat label="耗时" value={formatTraceDuration(duration)} />
-    <Stat label="成本" value={formatCost(stats.cost)} />
-    <Stat label="Token" value={`${formatTraceTokens(stats.tokensIn + stats.tokensOut)}`} />
-    <Stat label="LLM 调用" value={`${stats.llm}`} />
-    <Stat label="工具调用" value={`${stats.tool}`} />
-    <Stat label="错误" value={`${stats.errors}`} />
-  </dl>
-);
+  view: TraceView;
+}) => {
+  const { labels } = view;
+  return (
+    <dl data-slot="trace-waterfall-stats" className="m-0 grid grid-cols-3 gap-1.5 @xl:grid-cols-6">
+      <Stat label={labels.statDuration} value={view.formatDuration(duration)} />
+      <Stat label={labels.statCost} value={view.formatCost(stats.cost)} />
+      <Stat label={labels.statTokens} value={formatTraceTokens(stats.tokensIn + stats.tokensOut)} />
+      <Stat label={labels.statLlmCalls} value={`${stats.llm}`} />
+      <Stat label={labels.statToolCalls} value={`${stats.tool}`} />
+      <Stat label={labels.statErrors} value={`${stats.errors}`} />
+    </dl>
+  );
+};
 
 /** 时间刻度标签行：与下方行共用三栏网格，刻度文本对齐竖向网格线 */
-const TraceAxis = ({ range }: { range: TraceRange }) => (
+const TraceAxis = ({ range, view }: { range: TraceRange; view: TraceView }) => (
   <div
     aria-hidden="true"
+    data-slot="trace-waterfall-axis"
     className={cn("grid items-end gap-2 px-1 text-[9px] text-muted-foreground", TRACE_GRID)}
   >
-    <span className="font-medium tracking-wide uppercase">跨度</span>
+    <span className="font-medium tracking-wide uppercase">{view.labels.axisSpan}</span>
     <span className="relative h-3.5">
       {resolveTraceTicks(range).map((tick) => (
         <span
@@ -281,63 +401,47 @@ const TraceAxis = ({ range }: { range: TraceRange }) => (
             transform: tick.percent === 0 ? "none" : "translateX(-50%)",
           }}
         >
-          {formatTraceDuration(tick.offset)}
+          {view.formatDuration(tick.offset)}
         </span>
       ))}
     </span>
-    <span className="text-right font-medium tracking-wide uppercase">费用</span>
+    <span className="text-right font-medium tracking-wide uppercase">{view.labels.axisCost}</span>
   </div>
 );
 
-/** 面板主体：统计、刻度轴与行列表按三段纵向排布 */
-interface TracePanelState {
-  rows: FlatTraceSpan[];
-  totalSpans: number;
-  stats: TraceStats;
-  range: TraceRange;
-  slowestId?: string;
-  activeOpenId?: string;
-  collapsed: ReadonlySet<string>;
-  effectiveNow?: number;
-  duration: number;
-  toggle: (id: string) => void;
-  toggleCollapsed: (id: string) => void;
-}
+type TraceBodyProps = Pick<
+  TraceWaterfallBaseProps,
+  | "now"
+  | "startedAt"
+  | "live"
+  | "openId"
+  | "defaultOpenId"
+  | "onOpenChange"
+  | "markSlowest"
+  | "minRange"
+> & { root: TraceWaterfallSpan; summary: TraceSummary; view: TraceView };
 
-const TracePanel = ({
-  state,
-  live,
-  formatCost,
-  title,
-}: {
-  state: TracePanelState;
-  live: boolean;
-  formatCost: (cost: number) => string;
-  title: string;
-}) => (
-  <>
-    <TraceHeader
-      title={title}
-      count={state.totalSpans}
-      cost={state.stats.cost}
-      live={live}
-      formatCost={formatCost}
-    />
-    <TraceStatsBar stats={state.stats} duration={state.duration} formatCost={formatCost} />
-    <TraceAxis range={state.range} />
-    <TraceRows
-      rows={state.rows}
-      range={state.range}
-      now={state.effectiveNow}
-      activeOpenId={state.activeOpenId}
-      slowestId={state.slowestId}
-      collapsed={state.collapsed}
-      onToggle={state.toggle}
-      onCollapseToggle={state.toggleCollapsed}
-      formatCost={formatCost}
-    />
-  </>
-);
+/** 面板主体（成功态）：统计、刻度轴与行列表按三段纵向排布 */
+const TraceBody = ({ view, ...options }: TraceBodyProps) => {
+  const state = useTraceWaterfall(options);
+  return (
+    <>
+      <TraceStatsBar stats={state.stats} duration={state.duration} view={view} />
+      <TraceAxis range={state.range} view={view} />
+      <TraceRows
+        rows={state.rows}
+        range={state.range}
+        now={state.effectiveNow}
+        activeOpenId={state.activeOpenId}
+        slowestId={state.slowestId}
+        collapsed={state.collapsed}
+        onToggle={state.toggle}
+        onCollapseToggle={state.toggleCollapsed}
+        view={view}
+      />
+    </>
+  );
+};
 const KindIcon = ({ span }: { span: TraceWaterfallSpan }) => {
   const meta = TRACE_WATERFALL_KIND_META[span.kind];
   if (span.kind === "agent") return <TracePixelStar className={cn("size-3", meta.icon)} />;
@@ -350,17 +454,21 @@ const CollapseToggle = ({
   span,
   collapsed,
   onCollapseToggle,
+  view,
 }: {
   span: TraceWaterfallSpan;
   collapsed: boolean;
   onCollapseToggle: () => void;
+  view: TraceView;
 }) => {
   if (!span.children?.length) return <span aria-hidden="true" className="size-4 shrink-0" />;
   return (
     <button
       type="button"
       aria-expanded={!collapsed}
-      aria-label={collapsed ? `展开子调用 ${span.name}` : `收起子调用 ${span.name}`}
+      aria-label={
+        collapsed ? view.labels.expandChildren(span.name) : view.labels.collapseChildren(span.name)
+      }
       onClick={onCollapseToggle}
       className={cn(
         "inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
@@ -381,10 +489,12 @@ const RowBadges = ({
   flat,
   collapsed,
   slowest,
+  label,
 }: {
   flat: FlatTraceSpan;
   collapsed: boolean;
   slowest: boolean;
+  label: string;
 }) => (
   <>
     {collapsed && flat.descendants > 0 && (
@@ -394,7 +504,7 @@ const RowBadges = ({
     )}
     {slowest && (
       <span className="shrink-0 rounded-full bg-amber-500/14 px-1 py-0.5 text-[8px] font-medium text-amber-800 dark:bg-amber-500/18 dark:text-amber-200">
-        最慢
+        {label}
       </span>
     )}
   </>
@@ -409,6 +519,7 @@ interface NameCellProps {
   details: boolean;
   onToggle: () => void;
   onCollapseToggle: () => void;
+  view: TraceView;
 }
 
 const NameButton = ({
@@ -417,12 +528,14 @@ const NameButton = ({
   detailsId,
   details,
   onToggle,
+  view,
 }: {
   span: TraceWaterfallSpan;
   open: boolean;
   detailsId: string;
   details: boolean;
   onToggle: () => void;
+  view: TraceView;
 }) => (
   <button
     type="button"
@@ -442,6 +555,9 @@ const NameButton = ({
     >
       {span.name}
     </span>
+    <span className="sr-only">
+      {view.labels[span.kind]} · {view.labels[span.status]}
+    </span>
     {span.model && (
       <span className="hidden truncate text-[9px] text-muted-foreground @sm:inline">
         {span.model}
@@ -459,6 +575,7 @@ const NameCell = ({
   details,
   onToggle,
   onCollapseToggle,
+  view,
 }: NameCellProps) => {
   const { span } = flat;
   return (
@@ -466,7 +583,12 @@ const NameCell = ({
       className="flex min-w-0 items-center gap-1"
       style={{ paddingLeft: `${flat.depth * 14}px` }}
     >
-      <CollapseToggle span={span} collapsed={collapsed} onCollapseToggle={onCollapseToggle} />
+      <CollapseToggle
+        span={span}
+        collapsed={collapsed}
+        onCollapseToggle={onCollapseToggle}
+        view={view}
+      />
       <KindIcon span={span} />
       <NameButton
         span={span}
@@ -474,8 +596,9 @@ const NameCell = ({
         detailsId={detailsId}
         details={details}
         onToggle={onToggle}
+        view={view}
       />
-      <RowBadges flat={flat} collapsed={collapsed} slowest={slowest} />
+      <RowBadges flat={flat} collapsed={collapsed} slowest={slowest} label={view.labels.slowest} />
     </span>
   );
 };
@@ -484,17 +607,17 @@ const BarAndCost = ({
   span,
   range,
   now,
-  formatCost,
+  view,
 }: {
   span: TraceWaterfallSpan;
   range: TraceRange;
   now?: number;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => (
   <>
-    <RowBar span={span} range={range} now={now} formatCost={formatCost} />
+    <RowBar span={span} range={range} now={now} view={view} />
     <span className="self-center text-right font-mono text-[10px] text-muted-foreground tabular-nums">
-      {span.cost !== undefined && span.cost > 0 ? formatCost(span.cost) : "—"}
+      {span.cost !== undefined && span.cost > 0 ? view.formatCost(span.cost) : view.labels.noCost}
     </span>
   </>
 );
@@ -508,7 +631,7 @@ const TraceRow = ({
   collapsed,
   onToggle,
   onCollapseToggle,
-  formatCost,
+  view,
 }: {
   flat: FlatTraceSpan;
   range: TraceRange;
@@ -518,7 +641,7 @@ const TraceRow = ({
   collapsed: boolean;
   onToggle: () => void;
   onCollapseToggle: () => void;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => {
   const { span } = flat;
   const detailsId = useId();
@@ -540,10 +663,11 @@ const TraceRow = ({
           details={details}
           onToggle={onToggle}
           onCollapseToggle={onCollapseToggle}
+          view={view}
         />
-        <BarAndCost span={span} range={range} now={now} formatCost={formatCost} />
+        <BarAndCost span={span} range={range} now={now} view={view} />
       </div>
-      {details && <SpanDetails span={span} open={open} id={detailsId} formatCost={formatCost} />}
+      {details && <SpanDetails span={span} open={open} id={detailsId} view={view} />}
     </li>
   );
 };
@@ -557,7 +681,7 @@ const TraceRows = ({
   collapsed,
   onToggle,
   onCollapseToggle,
-  formatCost,
+  view,
 }: {
   rows: FlatTraceSpan[];
   range: TraceRange;
@@ -567,7 +691,7 @@ const TraceRows = ({
   collapsed: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onCollapseToggle: (id: string) => void;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => (
   <ol className="m-0 flex list-none flex-col p-0">
     {rows.map((flat) => (
@@ -581,7 +705,7 @@ const TraceRows = ({
         collapsed={collapsed.has(flat.span.id)}
         onToggle={() => onToggle(flat.span.id)}
         onCollapseToggle={() => onCollapseToggle(flat.span.id)}
-        formatCost={formatCost}
+        view={view}
       />
     ))}
   </ol>
@@ -599,55 +723,54 @@ const TracePixelStar = ({ className }: { className?: string }) => (
     <path fill="currentColor" d="M5 0h2v3h3v2H7v2h3v2H7v3H5V9H2V7h3V5H2V3h3V0zm1 4v1h1V4H6z" />
   </svg>
 );
-const SpanFacts = ({
-  span,
-  formatCost,
-}: {
-  span: TraceWaterfallSpan;
-  formatCost: (cost: number) => string;
-}) => (
-  <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[10px]">
-    {span.model && (
-      <>
-        <dt className="m-0 text-muted-foreground">模型</dt>
-        <dd className="m-0 truncate font-mono text-foreground">{span.model}</dd>
-      </>
-    )}
-    {span.cost !== undefined && (
-      <>
-        <dt className="m-0 text-muted-foreground">成本</dt>
-        <dd className="m-0 font-mono text-foreground tabular-nums">{formatCost(span.cost)}</dd>
-      </>
-    )}
-    {(span.tokensIn !== undefined || span.tokensOut !== undefined) && (
-      <>
-        <dt className="m-0 text-muted-foreground">Token</dt>
-        <dd className="m-0 font-mono text-foreground tabular-nums">
-          {span.tokensIn ?? 0} 入 / {span.tokensOut ?? 0} 出
-        </dd>
-      </>
-    )}
-    {span.detail && (
-      <>
-        <dt className="m-0 text-muted-foreground">说明</dt>
-        <dd className="m-0 text-foreground">{span.detail}</dd>
-      </>
-    )}
-  </dl>
-);
+const SpanFacts = ({ span, view }: { span: TraceWaterfallSpan; view: TraceView }) => {
+  const { labels } = view;
+  return (
+    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[10px]">
+      {span.model && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailModel}</dt>
+          <dd className="m-0 truncate font-mono text-foreground">{span.model}</dd>
+        </>
+      )}
+      {span.cost !== undefined && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailCost}</dt>
+          <dd className="m-0 font-mono text-foreground tabular-nums">
+            {view.formatCost(span.cost)}
+          </dd>
+        </>
+      )}
+      {(span.tokensIn !== undefined || span.tokensOut !== undefined) && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailTokens}</dt>
+          <dd className="m-0 font-mono text-foreground tabular-nums">
+            {labels.tokensInOut(span.tokensIn ?? 0, span.tokensOut ?? 0)}
+          </dd>
+        </>
+      )}
+      {span.detail && (
+        <>
+          <dt className="m-0 text-muted-foreground">{labels.detailNote}</dt>
+          <dd className="m-0 text-foreground">{span.detail}</dd>
+        </>
+      )}
+    </dl>
+  );
+};
 
-const SpanIO = ({ input, output }: { input?: string; output?: string }) => (
+const SpanIO = ({ span, view }: { span: TraceWaterfallSpan; view: TraceView }) => (
   <div className="overflow-hidden rounded-md bg-zinc-950 text-zinc-100">
-    {input && (
+    {span.input && (
       <pre className="m-0 overflow-x-auto px-2 py-1.5 font-mono text-[9px] leading-relaxed whitespace-pre-wrap">
-        <span className="text-zinc-500">input · </span>
-        {input}
+        <span className="text-zinc-500">{view.labels.input} · </span>
+        {span.input}
       </pre>
     )}
-    {output && (
+    {span.output && (
       <pre className="m-0 overflow-x-auto border-t border-solid border-white/10 px-2 py-1.5 font-mono text-[9px] leading-relaxed whitespace-pre-wrap">
-        <span className="text-zinc-500">output · </span>
-        {output}
+        <span className="text-zinc-500">{view.labels.output} · </span>
+        {span.output}
       </pre>
     )}
   </div>
@@ -657,12 +780,12 @@ const SpanDetails = ({
   span,
   open,
   id,
-  formatCost,
+  view,
 }: {
   span: TraceWaterfallSpan;
   open: boolean;
   id: string;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => (
   <div
     id={id}
@@ -677,8 +800,8 @@ const SpanDetails = ({
             {span.error}
           </p>
         )}
-        <SpanFacts span={span} formatCost={formatCost} />
-        {(span.input || span.output) && <SpanIO input={span.input} output={span.output} />}
+        <SpanFacts span={span} view={view} />
+        {(span.input || span.output) && <SpanIO span={span} view={view} />}
       </div>
     </div>
   </div>
@@ -810,6 +933,19 @@ const findSlowestId = (root: TraceWaterfallSpan): string | undefined => {
   return slowest?.id;
 };
 
+/** 与时钟无关的整体汇总：跨度总数、统计与最慢跨度；随数据引用变化才重算 */
+interface TraceSummary {
+  totalSpans: number;
+  stats: TraceStats;
+  slowestId?: string;
+}
+
+const summarizeTrace = (root: TraceWaterfallSpan): TraceSummary => ({
+  totalSpans: flattenSpans(root).length,
+  stats: collectTraceStats(root),
+  slowestId: findSlowestId(root),
+});
+
 const formatTraceDuration = (ms: number): string => {
   if (ms === 0) return "0s";
   if (ms < 1000) return `${Math.round(ms)}ms`;
@@ -833,9 +969,22 @@ const hasTraceDetails = (span: TraceWaterfallSpan): boolean =>
   Boolean(
     span.detail || span.model || span.cost !== undefined || span.input || span.output || span.error,
   );
+/** 面板主体渲染所需的状态与动作 */
+interface TraceWaterfallState {
+  rows: FlatTraceSpan[];
+  stats: TraceStats;
+  range: TraceRange;
+  slowestId?: string;
+  activeOpenId?: string;
+  collapsed: ReadonlySet<string>;
+  effectiveNow?: number;
+  duration: number;
+  toggle: (id: string) => void;
+  toggleCollapsed: (id: string) => void;
+}
+
 type TraceWaterfallStateProps = Pick<
-  TraceWaterfallProps,
-  | "root"
+  TraceWaterfallBaseProps,
   | "now"
   | "startedAt"
   | "live"
@@ -844,10 +993,11 @@ type TraceWaterfallStateProps = Pick<
   | "onOpenChange"
   | "markSlowest"
   | "minRange"
->;
+> & { root: TraceWaterfallSpan; summary: TraceSummary };
 
 const useTraceWaterfall = ({
   root,
+  summary,
   now,
   startedAt,
   live = false,
@@ -856,18 +1006,15 @@ const useTraceWaterfall = ({
   onOpenChange,
   markSlowest = true,
   minRange = 1000,
-}: TraceWaterfallStateProps) => {
+}: TraceWaterfallStateProps): TraceWaterfallState => {
   const [innerOpen, setInnerOpen] = useState<string | undefined>(defaultOpenId);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const activeOpenId = openId ?? innerOpen;
 
   const effectiveNow = useTraceClock(root, now, live);
 
-  const rows = flattenSpans(root, collapsed);
-  const totalSpans = flattenSpans(root).length;
-  const stats = collectTraceStats(root);
+  const rows = useMemo(() => flattenSpans(root, collapsed), [root, collapsed]);
   const range = resolveTraceRange(root, effectiveNow, startedAt, minRange);
-  const slowestId = markSlowest ? findSlowestId(root) : undefined;
 
   const toggle = (id: string) => {
     const next = activeOpenId === id ? undefined : id;
@@ -889,10 +1036,9 @@ const useTraceWaterfall = ({
 
   return {
     rows,
-    totalSpans,
-    stats,
+    stats: summary.stats,
     range,
-    slowestId,
+    slowestId: markSlowest ? summary.slowestId : undefined,
     activeOpenId,
     collapsed,
     effectiveNow,
@@ -917,45 +1063,123 @@ const useTraceClock = (root: TraceWaterfallSpan, now: number | undefined, live: 
 
   return live ? base.baseNow + elapsed : now;
 };
-export const TraceWaterfall = ({
-  root,
-  now,
-  live = false,
-  startedAt,
-  openId,
-  defaultOpenId,
-  onOpenChange,
-  markSlowest = true,
-  minRange = 1000,
-  formatCost = formatTraceCost,
-  title = "运行追踪",
-  className,
-  ...props
-}: TraceWaterfallProps) => {
-  const landmarkId = useId();
-  const state = useTraceWaterfall({
-    root,
-    now,
-    startedAt,
-    live,
-    openId,
-    defaultOpenId,
-    onOpenChange,
-    markSlowest,
-    minRange,
-  });
+/** 去掉组件自身的属性，剩余原生属性透传到根节点 */
+function nativeSectionProps<TSource>(props: TraceWaterfallProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    now: _now,
+    live: _live,
+    startedAt: _startedAt,
+    openId: _openId,
+    defaultOpenId: _defaultOpenId,
+    onOpenChange: _onOpenChange,
+    markSlowest: _markSlowest,
+    minRange: _minRange,
+    formatCost: _formatCost,
+    formatDuration: _formatDuration,
+    title: _title,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+function TraceWaterfallBody<TSource>({
+  props,
+  status,
+  data,
+  summary,
+  view,
+  live,
+}: {
+  props: TraceWaterfallProps<TSource>;
+  status: ReturnType<typeof resolveDataStatus>;
+  data: TraceWaterfallData | undefined;
+  summary: ReturnType<typeof summarizeTrace> | undefined;
+  view: TraceView;
+  live: boolean;
+}) {
+  return (
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={view.labels}
+      skeletonRows={5}
+    >
+      {data && summary && (
+        <TraceBody
+          root={data}
+          summary={summary}
+          view={view}
+          now={props.now}
+          live={live}
+          startedAt={props.startedAt}
+          openId={props.openId}
+          defaultOpenId={props.defaultOpenId}
+          onOpenChange={props.onOpenChange}
+          markSlowest={props.markSlowest}
+          minRange={props.minRange}
+        />
+      )}
+    </DataState>
+  );
+}
+
+export function TraceWaterfall<TSource = TraceWaterfallData>(props: TraceWaterfallProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, data === undefined);
+  const titleId = useId();
+  const { labels, formatCost, formatDuration } = props;
+  const view = useMemo<TraceView>(
+    () => ({
+      labels: { ...DEFAULT_TRACE_WATERFALL_LABELS, ...labels },
+      formatCost: formatCost ?? formatTraceCost,
+      formatDuration: formatDuration ?? formatTraceDuration,
+    }),
+    [labels, formatCost, formatDuration],
+  );
+  const summary = useMemo(() => (data ? summarizeTrace(data) : undefined), [data]);
+  const live = props.live ?? false;
 
   return (
-    <section
+    <article
       data-slot="trace-waterfall"
-      aria-label={`${title} ${landmarkId}`}
+      data-status={status}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       className={cn(
         "@container flex w-full flex-col gap-2.5 rounded-2xl border border-solid border-border/75 bg-card p-3 font-sans text-foreground shadow-sm dark:border-white/10",
-        className,
+        props.className,
       )}
-      {...props}
+      {...nativeSectionProps(props)}
     >
-      <TracePanel state={state} live={live} formatCost={formatCost} title={title} />
-    </section>
+      <TraceHeader
+        title={props.title ?? view.labels.title}
+        titleId={titleId}
+        summary={status === "success" ? summary : undefined}
+        live={live}
+        view={view}
+      />
+      <TraceWaterfallBody
+        props={props}
+        status={status}
+        data={data}
+        summary={summary}
+        view={view}
+        live={live}
+      />
+    </article>
   );
-};
+}

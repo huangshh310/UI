@@ -3,4 +3,6 @@
  */
 import { EmailSignInForm } from "@matt-ui/ui/catalog";
 
-export const EmailSignInFormBasic = () => <EmailSignInForm fit />;
+const EmailSignInFormBasic = () => <EmailSignInForm fit />;
+
+export default EmailSignInFormBasic;

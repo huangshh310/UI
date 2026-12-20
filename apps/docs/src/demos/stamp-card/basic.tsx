@@ -3,4 +3,6 @@
  */
 import { StampCard } from "@matt-ui/ui/catalog";
 
-export const StampCardBasic = () => <StampCard fit />;
+const StampCardBasic = () => <StampCard fit />;
+
+export default StampCardBasic;

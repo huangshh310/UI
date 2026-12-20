@@ -1,101 +1,110 @@
 "use client";
 
+import { DataState, resolveDataStatus, useAdaptedData } from "@matt-ui/ui/data-state";
 import { cn } from "@matt-ui/utils";
 import { LayoutGroup } from "motion/react";
-import { useId, useMemo, useRef } from "react";
+import { useId, useMemo, useRef, type RefObject } from "react";
 import { QueueDepthChart } from "./agent-queue.chart.js";
 import { QueueJobDialog } from "./agent-queue.detail.js";
 import { QueueFlow } from "./agent-queue.flow.js";
 import { QueueHeader, QueueMetrics } from "./agent-queue.header.js";
-import { buildQueueSnapshot, type QueueSnapshot } from "./agent-queue.model.js";
-import { useQueueAnnouncements, useQueueClock, useQueueNavigation } from "./agent-queue.state.js";
-import type { AgentQueueProps } from "./agent-queue.types.js";
+import { DEFAULT_AGENT_QUEUE_LABELS, type QueueSnapshot } from "./agent-queue.model.js";
+import {
+  usePausedState,
+  useQueueAnnouncements,
+  useQueueComputed,
+  useQueueNavigation,
+} from "./agent-queue.state.js";
+import type {
+  AgentQueueBaseProps,
+  AgentQueueData,
+  AgentQueueLabels,
+  AgentQueueProps,
+} from "./agent-queue.types.js";
 import { queueStyles } from "./agent-queue.variants.js";
 
-function splitQueueProps(props: AgentQueueProps) {
+function nativeSectionProps<TSource>(props: AgentQueueProps<TSource>) {
   const {
-    jobs,
-    workers,
-    now,
-    rateLimits,
-    paused = false,
-    onPausedChange,
-    onConcurrencyChange,
-    minConcurrency = 1,
-    maxConcurrency = 8,
-    backpressure,
-    window: windowMs = 120000,
-    totals,
-    openId: _oi,
-    defaultOpenId: _doi,
-    onOpenChange: _ooc,
-    onPromote,
-    onCancel,
-    title = "任务队列",
-    name,
-    className,
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    paused: _paused,
+    defaultPaused: _defaultPaused,
+    onPausedChange: _onPausedChange,
+    onConcurrencyChange: _onConcurrencyChange,
+    minConcurrency: _minConcurrency,
+    maxConcurrency: _maxConcurrency,
+    backpressure: _backpressure,
+    window: _window,
+    openId: _openId,
+    defaultOpenId: _defaultOpenId,
+    onOpenChange: _onOpenChange,
+    onPromote: _onPromote,
+    onCancel: _onCancel,
+    title: _title,
+    name: _name,
+    formatValue: _fv,
+    formatDuration: _fd,
+    labels: _labels,
+    className: _className,
     ...rest
   } = props;
-  return {
-    jobs,
-    workers,
-    now,
-    rateLimits,
-    paused,
-    onPausedChange,
-    onConcurrencyChange,
-    minConcurrency,
-    maxConcurrency,
-    backpressure,
-    windowMs,
-    totals,
-    onPromote,
-    onCancel,
-    title,
-    name,
-    className,
-    rest,
-  };
+  return rest;
 }
 
 interface QueueBodyProps {
-  p: ReturnType<typeof splitQueueProps>;
+  props: AgentQueueBaseProps;
+  data: AgentQueueData;
   snap: QueueSnapshot;
   clock: number;
+  windowMs: number;
   instanceId: string;
+  labels: AgentQueueLabels;
+  rootRef: RefObject<HTMLElement | null>;
+}
+
+interface QueueStageProps extends Omit<QueueBodyProps, "rootRef"> {
   nav: ReturnType<typeof useQueueNavigation>;
 }
 
-function QueueBody({ p, snap, clock, instanceId, nav }: QueueBodyProps) {
+function QueueStage({
+  props,
+  data,
+  snap,
+  clock,
+  windowMs,
+  instanceId,
+  labels,
+  nav,
+}: QueueStageProps) {
+  const cb = {
+    activeId: nav.activeId,
+    openId: nav.openId,
+    now: clock,
+    rateLimited: snap.activeRateLimit !== null,
+    labels,
+    formatValue: props.formatValue,
+    formatDuration: props.formatDuration,
+    registerBtn: nav.registerBtn,
+    onJobKeyDown: nav.onJobKeyDown,
+    onSelect: nav.onSelect,
+  };
   return (
     <>
-      <QueueHeader
-        title={p.title}
-        name={p.name}
-        paused={p.paused}
-        rateLimit={snap.activeRateLimit}
-        now={clock}
-        workerCount={p.workers.length}
-        minConcurrency={p.minConcurrency}
-        maxConcurrency={p.maxConcurrency}
-        onPausedChange={p.onPausedChange}
-        onConcurrencyChange={p.onConcurrencyChange}
+      <QueueMetrics
+        snap={snap}
+        workerCount={data.workers.length}
+        labels={labels}
+        formatValue={props.formatValue}
+        formatDuration={props.formatDuration}
       />
-      <QueueMetrics snap={snap} workerCount={p.workers.length} />
       <LayoutGroup id={instanceId}>
-        <QueueFlow
-          snap={snap}
-          workers={p.workers}
-          cb={{
-            activeId: nav.activeId,
-            openId: nav.openId,
-            now: clock,
-            rateLimited: snap.activeRateLimit !== null,
-            registerBtn: nav.registerBtn,
-            onJobKeyDown: nav.onJobKeyDown,
-            onSelect: nav.onSelect,
-          }}
-        />
+        <QueueFlow snap={snap} workers={data.workers} cb={cb} />
       </LayoutGroup>
       <QueueDepthChart
         series={snap.depthSeries}
@@ -103,59 +112,165 @@ function QueueBody({ p, snap, clock, instanceId, nav }: QueueBodyProps) {
         avg={snap.depthAvg}
         waiting={snap.queued.length}
         now={clock}
-        windowMs={p.windowMs}
-        backpressure={p.backpressure}
-        rateLimits={p.rateLimits}
+        windowMs={windowMs}
+        backpressure={props.backpressure}
+        rateLimits={data.rateLimits}
+        labels={labels}
       />
     </>
   );
 }
 
-export function AgentQueue(props: AgentQueueProps) {
-  const p = splitQueueProps(props);
-  const rootRef = useRef<HTMLElement>(null);
-  const instanceId = useId();
-  const hasWork = p.jobs.some((j) => j.status === "queued" || j.status === "running");
-  const clock = useQueueClock(p.now, hasWork && !p.paused);
-  const snap = useMemo(
-    () =>
-      buildQueueSnapshot(
-        p.jobs,
-        p.workers,
-        clock,
-        p.windowMs,
-        p.rateLimits,
-        p.totals,
-        p.backpressure,
-      ),
-    [p.jobs, p.workers, clock, p.windowMs, p.rateLimits, p.totals, p.backpressure],
-  );
-  const nav = useQueueNavigation(props, snap.navOrder, rootRef);
-  const announcement = useQueueAnnouncements(snap, p.jobs);
-  const openJob = nav.openId ? (p.jobs.find((j) => j.id === nav.openId) ?? null) : null;
+function QueueBody(p: QueueBodyProps) {
+  const nav = useQueueNavigation(p.props, p.snap.navOrder, p.rootRef);
+  const announcement = useQueueAnnouncements(p.snap, p.data.jobs, p.labels);
+  const openJob = nav.openId ? (p.data.jobs.find((j) => j.id === nav.openId) ?? null) : null;
 
   return (
-    <section
-      ref={rootRef}
-      data-slot="agent-queue"
-      aria-label={`${p.title} ${instanceId}`}
-      className={cn(queueStyles.shell, p.className)}
-      {...p.rest}
-    >
-      <QueueBody p={p} snap={snap} clock={clock} instanceId={instanceId} nav={nav} />
+    <>
+      <QueueStage
+        props={p.props}
+        data={p.data}
+        snap={p.snap}
+        clock={p.clock}
+        windowMs={p.windowMs}
+        instanceId={p.instanceId}
+        labels={p.labels}
+        nav={nav}
+      />
       <QueueJobDialog
         job={openJob}
-        workers={p.workers}
-        now={clock}
+        workers={p.data.workers}
+        now={p.clock}
+        labels={p.labels}
+        formatDuration={p.props.formatDuration}
         anchor={nav.anchor}
         triggerRef={nav.triggerRef}
         onClose={() => nav.setOpen(null)}
-        onPromote={p.onPromote}
-        onCancel={p.onCancel}
+        onPromote={p.props.onPromote}
+        onCancel={p.props.onCancel}
       />
       <output aria-live="polite" className="sr-only">
         {announcement}
       </output>
-    </section>
+    </>
+  );
+}
+
+function QueueDataRegion(
+  p: Omit<QueueBodyProps, "data"> & {
+    data: AgentQueueData | undefined;
+    status: ReturnType<typeof resolveDataStatus>;
+  },
+) {
+  return (
+    <DataState
+      status={p.status}
+      error={p.props.error}
+      onRetry={p.props.onRetry}
+      loadingState={p.props.loadingState}
+      emptyState={p.props.emptyState}
+      errorState={p.props.errorState}
+      labels={p.labels}
+      skeletonRows={4}
+    >
+      {p.data ? (
+        <QueueBody
+          props={p.props}
+          data={p.data}
+          snap={p.snap}
+          clock={p.clock}
+          windowMs={p.windowMs}
+          instanceId={p.instanceId}
+          labels={p.labels}
+          rootRef={p.rootRef}
+        />
+      ) : null}
+    </DataState>
+  );
+}
+
+function QueueHeaderSection({
+  props,
+  titleId,
+  showControls,
+  paused,
+  toggle,
+  computed,
+  labels,
+}: {
+  props: AgentQueueBaseProps;
+  titleId: string;
+  showControls: boolean;
+  paused: boolean;
+  toggle?: () => void;
+  computed: ReturnType<typeof useQueueComputed>;
+  labels: AgentQueueLabels;
+}) {
+  return (
+    <QueueHeader
+      titleId={titleId}
+      title={props.title ?? labels.defaultTitle}
+      name={props.name}
+      showControls={showControls}
+      paused={paused}
+      rateLimit={computed.snap.activeRateLimit}
+      now={computed.clock}
+      workerCount={computed.workers.length}
+      minConcurrency={props.minConcurrency ?? 1}
+      maxConcurrency={props.maxConcurrency ?? 8}
+      labels={labels}
+      formatValue={props.formatValue}
+      onTogglePaused={toggle}
+      onConcurrencyChange={props.onConcurrencyChange}
+    />
+  );
+}
+
+export function AgentQueue<TSource = AgentQueueData>(props: AgentQueueProps<TSource>) {
+  const data = useAdaptedData(props);
+  const isEmpty = !data || (!data.jobs.length && !data.workers.length);
+  const status = resolveDataStatus(props.status, isEmpty);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_AGENT_QUEUE_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { paused, toggle } = usePausedState(props);
+  const computed = useQueueComputed(data, props, paused);
+  const rootRef = useRef<HTMLElement>(null);
+  const instanceId = useId();
+  const titleId = useId();
+
+  return (
+    <article
+      ref={rootRef}
+      data-slot="agent-queue"
+      data-status={status}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
+      className={cn(queueStyles.shell, props.className)}
+      {...nativeSectionProps(props)}
+    >
+      <QueueHeaderSection
+        props={props}
+        titleId={titleId}
+        showControls={status === "success"}
+        paused={paused}
+        toggle={toggle}
+        computed={computed}
+        labels={labels}
+      />
+      <QueueDataRegion
+        props={props}
+        data={data}
+        status={status}
+        snap={computed.snap}
+        clock={computed.clock}
+        windowMs={computed.windowMs}
+        instanceId={instanceId}
+        labels={labels}
+        rootRef={rootRef}
+      />
+    </article>
   );
 }

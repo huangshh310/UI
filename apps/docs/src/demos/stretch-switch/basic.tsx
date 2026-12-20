@@ -6,7 +6,7 @@
 import { StretchSwitch } from "@matt-ui/motion";
 import { useState } from "react";
 
-export const StretchSwitchBasic = () => {
+const StretchSwitchBasic = () => {
   const [autoDeploy, setAutoDeploy] = useState(true);
 
   return (
@@ -36,3 +36,5 @@ export const StretchSwitchBasic = () => {
     </div>
   );
 };
+
+export default StretchSwitchBasic;

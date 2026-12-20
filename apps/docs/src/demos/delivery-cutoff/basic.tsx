@@ -3,4 +3,6 @@
  */
 import { DeliveryCutoff } from "@matt-ui/ui/catalog";
 
-export const DeliveryCutoffBasic = () => <DeliveryCutoff fit />;
+const DeliveryCutoffBasic = () => <DeliveryCutoff fit />;
+
+export default DeliveryCutoffBasic;

@@ -11,41 +11,49 @@ import { Button } from "../button/index.js";
 import { CardFooter } from "../card/index.js";
 import { DrawCheckbox } from "../draw-checkbox/index.js";
 import { SpringSelect } from "../spring-select/index.js";
-import type { SettingsBlockVariant } from "./settings-block.types.js";
-import {
-  SETTINGS_MEMBERS,
-  SETTINGS_REGION_OPTIONS,
-  settingsSectionVariants,
-} from "./settings-block.variants.js";
+import type {
+  SettingsBlockLabels,
+  SettingsBlockMember,
+  SettingsBlockRegion,
+  SettingsBlockVariant,
+} from "./settings-block.types.js";
+import { settingsSectionVariants } from "./settings-block.variants.js";
 
 export const RegionSection = ({
   region,
+  regions,
   variant,
   compact,
+  labels,
   onChange,
 }: {
   region: string;
+  regions: SettingsBlockRegion[];
   variant: SettingsBlockVariant;
   compact: boolean;
+  labels: SettingsBlockLabels;
   onChange: (next: string) => void;
 }) => (
   <div
+    data-slot="settings-block-region"
     className={cn(
       "grid grid-cols-1 items-center gap-3 sm:grid-cols-3",
       settingsSectionVariants({ variant, compact }),
     )}
   >
     <div>
-      <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">默认部署区域</p>
-      <p className="m-0 mt-0.5 text-xs text-muted-foreground">用于新建边缘函数与静态站点。</p>
+      <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">
+        {labels.regionTitle}
+      </p>
+      <p className="m-0 mt-0.5 text-xs text-muted-foreground">{labels.regionDescription}</p>
     </div>
     <div className="sm:col-span-2">
       <SpringSelect
-        label="部署区域"
+        label={labels.regionField}
         size={compact ? "sm" : "md"}
         prefix={<Globe aria-hidden="true" className="size-4" />}
-        options={SETTINGS_REGION_OPTIONS}
-        value={region}
+        options={regions}
+        value={region || null}
         onValueChange={(next) => next && onChange(next)}
       />
     </div>
@@ -53,15 +61,20 @@ export const RegionSection = ({
 );
 
 export const CollaboratorsSection = ({
+  members,
   variant,
   compact,
+  labels,
 }: {
+  members: SettingsBlockMember[];
   variant: SettingsBlockVariant;
   compact: boolean;
+  labels: SettingsBlockLabels;
 }) => {
-  const onlineCount = SETTINGS_MEMBERS.filter((m) => "status" in m && m.status === "online").length;
+  const onlineCount = members.filter((m) => m.status === "online").length;
   return (
     <div
+      data-slot="settings-block-members"
       className={cn(
         "flex flex-wrap items-center justify-between gap-3",
         settingsSectionVariants({ variant, compact }),
@@ -69,60 +82,78 @@ export const CollaboratorsSection = ({
     >
       <div>
         <div className="flex items-center gap-2">
-          <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">协作成员</p>
-          <Badge variant="success" size="sm" dot>
-            {onlineCount} 人在线
-          </Badge>
+          <p className="m-0 text-sm font-medium tracking-[-0.01em] text-foreground">
+            {labels.membersTitle}
+          </p>
+          {onlineCount > 0 && (
+            <Badge variant="success" size="sm" dot>
+              {labels.membersOnline(onlineCount)}
+            </Badge>
+          )}
         </div>
         <p className="m-0 mt-0.5 text-xs text-muted-foreground">
-          当前共 {SETTINGS_MEMBERS.length} 位拥有发布权限的成员。
+          {labels.membersSummary(members.length)}
         </p>
       </div>
-      <AvatarStack items={SETTINGS_MEMBERS} max={4} size="sm" />
+      <AvatarStack
+        items={members.map((m) => ({
+          ...m,
+          initials: m.initials ?? Array.from(m.name.trim())[0]?.toUpperCase(),
+        }))}
+        max={4}
+        size="sm"
+      />
     </div>
   );
 };
+
+interface NotificationRowsProps {
+  releaseAlert: boolean;
+  auditAlert: boolean;
+  variant: SettingsBlockVariant;
+  compact: boolean;
+  labels: SettingsBlockLabels;
+  onReleaseChange: (next: boolean) => void;
+  onAuditChange: (next: boolean) => void;
+}
 
 export const NotificationRows = ({
   releaseAlert,
   auditAlert,
   variant,
   compact,
+  labels,
   onReleaseChange,
   onAuditChange,
-}: {
-  releaseAlert: boolean;
-  auditAlert: boolean;
-  variant: SettingsBlockVariant;
-  compact: boolean;
-  onReleaseChange: (next: boolean) => void;
-  onAuditChange: (next: boolean) => void;
-}) => {
-  const itemVariant = variant === "sectioned" ? "card" : "tile";
+}: NotificationRowsProps) => {
+  const shared = {
+    variant: variant === "sectioned" ? "card" : "tile",
+    controlPosition: "right",
+    size: compact ? "sm" : "md",
+  } as const;
   return (
-    <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2.5")}>
+    <div
+      data-slot="settings-block-notifications"
+      className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2.5")}
+    >
       <div className="px-1">
         <p className="m-0 text-xs font-medium tracking-[-0.01em] text-muted-foreground">
-          通知与质量门禁
+          {labels.notificationsTitle}
         </p>
       </div>
       <DrawCheckbox
-        variant={itemVariant}
-        controlPosition="right"
-        size={compact ? "sm" : "md"}
+        {...shared}
         icon={<BellRing aria-hidden="true" className="size-4" />}
-        label="发布状态告警"
-        description="生产构建失败或回滚时第一时间通知。"
+        label={labels.releaseAlert}
+        description={labels.releaseAlertDescription}
         checked={releaseAlert}
         onCheckedChange={onReleaseChange}
       />
       <DrawCheckbox
-        variant={itemVariant}
-        controlPosition="right"
-        size={compact ? "sm" : "md"}
+        {...shared}
         icon={<ShieldCheck aria-hidden="true" className="size-4" />}
-        label="无障碍回归巡检"
-        description="每日构建后自动发送双主题 axe 对比度摘要。"
+        label={labels.auditAlert}
+        description={labels.auditAlertDescription}
         checked={auditAlert}
         onCheckedChange={onAuditChange}
       />
@@ -130,42 +161,64 @@ export const NotificationRows = ({
   );
 };
 
+const FooterStatus = ({
+  dirty,
+  saved,
+  labels,
+}: {
+  dirty: boolean;
+  saved: boolean;
+  labels: SettingsBlockLabels;
+}) => {
+  if (dirty) {
+    return (
+      <>
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
+        <span>{labels.dirty}</span>
+      </>
+    );
+  }
+  if (saved) {
+    return (
+      <>
+        <Check aria-hidden="true" className="size-3.5 text-success" />
+        <span>{labels.saved}</span>
+      </>
+    );
+  }
+  return <span>{labels.idle}</span>;
+};
+
 export const SettingsFooter = ({
   dirty,
   saved,
+  labels,
   onReset,
   onSave,
 }: {
   dirty: boolean;
   saved: boolean;
+  labels: SettingsBlockLabels;
   onReset: () => void;
   onSave: () => void;
 }) => (
-  <CardFooter muted className="flex-wrap gap-3 border-border/80 dark:border-white/10">
+  <CardFooter
+    data-slot="settings-block-footer"
+    muted
+    className="flex-wrap gap-3 border-border/80 dark:border-white/10"
+  >
     <output className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-      {dirty ? (
-        <>
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-          <span>有未保存的更改</span>
-        </>
-      ) : saved ? (
-        <>
-          <Check aria-hidden="true" className="size-3.5 text-success" />
-          <span>设置已保存</span>
-        </>
-      ) : (
-        <span>更改将在保存后立即生效</span>
-      )}
+      <FooterStatus dirty={dirty} saved={saved} labels={labels} />
     </output>
     <div className="flex items-center gap-2">
       {dirty && (
         <Button size="sm" variant="ghost" radius="pill" onClick={onReset}>
           <RotateCcw aria-hidden="true" className="size-3.5" />
-          <span>重置</span>
+          <span>{labels.reset}</span>
         </Button>
       )}
       <Button size="sm" variant="primary" radius="pill" disabled={!dirty} onClick={onSave}>
-        保存设置
+        {labels.save}
       </Button>
     </div>
   </CardFooter>

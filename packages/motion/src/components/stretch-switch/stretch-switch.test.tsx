@@ -71,4 +71,13 @@ describe("StretchSwitch", () => {
     expect(onCheckedChange).not.toHaveBeenCalled();
     expect(sw.getAttribute("aria-checked")).toBe("true");
   });
+
+  it("error 标记 aria-invalid 并以 alert 关联到开关描述", () => {
+    render(<StretchSwitch label="同意协议" required error="请先同意协议" />);
+    const sw = screen.getByRole("switch", { name: /同意协议/ });
+    expect(sw.getAttribute("aria-invalid")).toBe("true");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe("请先同意协议");
+    expect(sw.getAttribute("aria-describedby")).toBe(alert.id);
+  });
 });

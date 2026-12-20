@@ -1,6 +1,6 @@
 import { cn } from "@matt-ui/utils";
 import { Check, Code2, ChevronUp, ChevronDown, Minus, X } from "lucide-react";
-import type { LoopRule } from "./decision-loop.types.js";
+import type { DecisionLoopLabels, LoopRule } from "./decision-loop.types.js";
 import type { Outcome } from "./decision-loop.model.js";
 import { loopPanel, loopButton } from "./decision-loop.variants.js";
 interface GuardProps {
@@ -8,20 +8,18 @@ interface GuardProps {
   change: (delta: number) => void;
   rules: readonly LoopRule[];
   result: Outcome;
+  labels: DecisionLoopLabels;
 }
-export function LoopGuards({ threshold, change, rules, result }: GuardProps) {
-  const checks = [
-    { id: "score", code: "score ≥", why: "Below the threshold, ask a person." },
-    ...rules,
-  ];
+export function LoopGuards({ threshold, change, rules, result, labels }: GuardProps) {
+  const checks = [{ id: "score", code: labels.scoreRule, why: labels.scoreWhy }, ...rules];
   return (
-    <section className={loopPanel}>
+    <section className={loopPanel} data-slot="decision-loop-rules">
       <div className="absolute bottom-full left-1/2 hidden h-7 w-px bg-trail/40 @min-[760px]/loop:block" />
       <div className="flex items-center gap-2 px-1 py-1.5">
         <Code2 size={15} aria-hidden />
         <div>
-          <b className="block font-medium">Rules</b>
-          <span className="text-muted-foreground">Code, before anything happens</span>
+          <b className="block font-medium">{labels.rules}</b>
+          <span className="text-muted-foreground">{labels.rulesHint}</span>
         </div>
       </div>
       {checks.map((rule, i) => {
@@ -38,24 +36,30 @@ export function LoopGuards({ threshold, change, rules, result }: GuardProps) {
               >
                 {i === 0 ? "IF" : "AND"}
               </span>
-              <RuleResult value={value} />
+              <RuleResult value={value} labels={labels} />
               <code className="truncate" title={rule.code}>
                 {rule.code}
               </code>
-              {i === 0 && <Threshold threshold={threshold} change={change} />}
+              {i === 0 && <Threshold threshold={threshold} change={change} labels={labels} />}
             </div>
           </div>
         );
       })}
       <div className="flex flex-wrap gap-2 rounded-b-md bg-muted/40 p-2 text-[11px]">
-        <span className="text-success">THEN</span> Act alone{" "}
-        <span className="text-muted-foreground">ELSE</span> Ask a person
+        <span className="text-success">{labels.thenLabel}</span> {labels.actAlone}{" "}
+        <span className="text-muted-foreground">{labels.elseLabel}</span> {labels.askPerson}
       </div>
     </section>
   );
 }
 
-function RuleResult({ value }: { value: boolean | null | undefined }) {
+function RuleResult({
+  value,
+  labels,
+}: {
+  value: boolean | null | undefined;
+  labels: DecisionLoopLabels;
+}) {
   const Icon = value === null ? Minus : value ? Check : X;
   return (
     <>
@@ -69,18 +73,22 @@ function RuleResult({ value }: { value: boolean | null | undefined }) {
         )}
       />
       <span className="sr-only">
-        {value === null ? "Not checked" : value ? "Passed" : "Failed"}
+        {value === null ? labels.notChecked : value ? labels.passed : labels.failed}
       </span>
     </>
   );
 }
-function Threshold({ threshold, change }: Pick<GuardProps, "threshold" | "change">) {
+function Threshold({
+  threshold,
+  change,
+  labels,
+}: Pick<GuardProps, "threshold" | "change" | "labels">) {
   return (
     <div className="ml-auto flex shrink-0 items-center rounded-md bg-muted tabular-nums">
       <button
         type="button"
         className={loopButton}
-        aria-label="Lower"
+        aria-label={labels.lower}
         aria-disabled={threshold <= 0.5}
         onClick={() => change(-0.05)}
       >
@@ -90,7 +98,7 @@ function Threshold({ threshold, change }: Pick<GuardProps, "threshold" | "change
       <button
         type="button"
         className={loopButton}
-        aria-label="Raise"
+        aria-label={labels.raise}
         aria-disabled={threshold >= 0.95}
         onClick={() => change(0.05)}
       >

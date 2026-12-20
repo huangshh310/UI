@@ -1,98 +1,61 @@
 "use client";
 
 /**
- * CommentsPanel 的组合状态：Reducer 管理评论与动作，派生当前筛选/排序后的列表。
+ * CommentsPanel 的组合状态：筛选与排序（受控 / 非受控）、派生的可见列表、动作与相对时间时钟。
  */
-import { useReducer } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCommentsPanelActions } from "./comments-panel.actions.js";
-import { commentsPanelReducer, createCommentsPanelStore } from "./comments-panel.reducer.js";
+import type { CommentsPanelView } from "./comments-panel.model.js";
 import type {
-  CommentsPanelAuthor,
+  CommentsPanelBaseProps,
   CommentsPanelComment,
   CommentsPanelFilter,
-  CommentsPanelProps,
   CommentsPanelSort,
 } from "./comments-panel.types.js";
 import { countEdits, filterComments, sortComments } from "./comments-panel.utils.js";
-import { useCommentsPanelClock } from "./use-comments-panel-clock.js";
 
-export interface CommentsPanelState {
-  visible: CommentsPanelComment[];
-  filter: CommentsPanelFilter;
-  setFilter: (filter: CommentsPanelFilter) => void;
-  sort: CommentsPanelSort;
-  setSort: (sort: CommentsPanelSort) => void;
-  editCount: number;
-  resolved: ReadonlySet<string>;
-  applied: ReadonlySet<string>;
-  runningId: string | null;
-  failed: ReadonlySet<string>;
-  lastAddedId: string | null;
-  announcement: string;
-  now: number;
-  canRunEdits: boolean;
-  addComment: (text: string) => boolean;
-  runEdit: (comment: CommentsPanelComment) => void;
-  undoEdit: (comment: CommentsPanelComment) => void;
-  toggleResolve: (comment: CommentsPanelComment, resolved: boolean) => void;
-}
+export type CommentsPanelState = ReturnType<typeof useCommentsPanel>;
 
-interface CommentsPanelStateArgs {
-  comments?: CommentsPanelComment[];
-  currentUser: CommentsPanelAuthor;
-  defaultFilter: CommentsPanelFilter;
-  defaultSort: CommentsPanelSort;
-  onAdd?: CommentsPanelProps["onAdd"];
-  onRunEdit?: CommentsPanelProps["onRunEdit"];
-  onUndoEdit?: CommentsPanelProps["onUndoEdit"];
-  onResolveChange?: CommentsPanelProps["onResolveChange"];
-}
-
-export const useCommentsPanel = ({
-  comments,
-  currentUser,
-  defaultFilter,
-  defaultSort,
-  onAdd,
-  onRunEdit,
-  onUndoEdit,
-  onResolveChange,
-}: CommentsPanelStateArgs): CommentsPanelState => {
-  const [store, dispatch] = useReducer(
-    commentsPanelReducer,
-    { comments, defaultFilter, defaultSort },
-    createCommentsPanelStore,
-  );
-  const now = useCommentsPanelClock();
-  const actions = useCommentsPanelActions({
-    dispatch,
-    currentUser,
-    onAdd,
-    onRunEdit,
-    onUndoEdit,
-    onResolveChange,
-  });
-  const visible = sortComments(
-    filterComments(store.items, store.filter, store.resolved),
-    store.sort,
-  );
-  const editCount = countEdits(store.items, store.resolved, store.applied);
-
-  return {
-    visible,
-    filter: store.filter,
-    setFilter: (filter) => dispatch({ type: "filter", filter }),
-    sort: store.sort,
-    setSort: (sort) => dispatch({ type: "sort", sort }),
-    editCount,
-    resolved: store.resolved,
-    applied: store.applied,
-    runningId: store.runningId,
-    failed: store.failed,
-    lastAddedId: store.lastAddedId,
-    announcement: store.announcement,
-    now,
-    canRunEdits: Boolean(onRunEdit),
-    ...actions,
+/** 受控优先；非受控时写入内部状态，两种模式都回调 onChange */
+const useControllable = <T>(value: T | undefined, defaultValue: T, onChange?: (v: T) => void) => {
+  const [inner, setInner] = useState(defaultValue);
+  const set = (next: T) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
   };
+  return [value ?? inner, set] as const;
+};
+
+const useClock = () => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+};
+
+export const useCommentsPanel = (
+  items: CommentsPanelComment[],
+  props: CommentsPanelBaseProps,
+  view: CommentsPanelView,
+) => {
+  const [filter, setFilter] = useControllable<CommentsPanelFilter>(
+    props.filter,
+    props.defaultFilter ?? "all",
+    props.onFilterChange,
+  );
+  const [sort, setSort] = useControllable<CommentsPanelSort>(
+    props.sort,
+    props.defaultSort ?? "newest",
+    props.onSortChange,
+  );
+  const visible = useMemo(
+    () => sortComments(filterComments(items, filter), sort),
+    [items, filter, sort],
+  );
+  const editCount = useMemo(() => countEdits(items), [items]);
+  const actions = useCommentsPanelActions(props, view);
+
+  return { visible, filter, setFilter, sort, setSort, editCount, now: useClock(), ...actions };
 };

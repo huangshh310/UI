@@ -3,4 +3,6 @@
  */
 import { ParticleText } from "@matt-ui/ui/catalog";
 
-export const ParticleTextBasic = () => <ParticleText fit />;
+const ParticleTextBasic = () => <ParticleText fit />;
+
+export default ParticleTextBasic;

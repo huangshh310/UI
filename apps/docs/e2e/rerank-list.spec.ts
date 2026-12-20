@@ -7,9 +7,10 @@ test("rerank-list 在悬停、聚焦和暂停期间保留评分进度，按重�
   const list = panel.getByRole("list");
   const first = list.getByRole("button").first();
   await panel.getByRole("button", { name: "暂停重排" }).click();
-  const label = await first.getAttribute("aria-label");
+  const label = (await first.textContent()) ?? "";
+  expect(label).not.toBe("");
   await page.clock.runFor(1500);
-  await expect(first).toHaveAttribute("aria-label", label!);
+  expect(await first.textContent()).toBe(label);
   await panel.getByRole("button", { name: "播放重排" }).click();
   await first.hover();
   const held = await list.innerText();

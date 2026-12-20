@@ -3,4 +3,6 @@
  */
 import { ShareDialog } from "@matt-ui/ui/catalog";
 
-export const ShareDialogBasic = () => <ShareDialog fit />;
+const ShareDialogBasic = () => <ShareDialog fit />;
+
+export default ShareDialogBasic;

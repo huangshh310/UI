@@ -3,4 +3,6 @@
  */
 import { ReadingFocus } from "@matt-ui/ui/catalog";
 
-export const ReadingFocusBasic = () => <ReadingFocus fit />;
+const ReadingFocusBasic = () => <ReadingFocus fit />;
+
+export default ReadingFocusBasic;

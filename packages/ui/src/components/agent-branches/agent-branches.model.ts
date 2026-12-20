@@ -1,4 +1,4 @@
-import type { AgentBranchesProps, BranchAgent, BranchTask } from "./agent-branches.types.js";
+import type { AgentBranchesData, BranchAgent, BranchTask } from "./agent-branches.types.js";
 import { branchPalette, branchTones } from "./agent-branches.variants.js";
 
 export interface Lane {
@@ -37,6 +37,7 @@ const createLanes = (agents: readonly BranchAgent[]) => {
   }
   return byId;
 };
+
 const buildTree = (agents: readonly BranchAgent[], tasks: readonly BranchTask[]) => {
   const byId = createLanes(agents);
   for (const task of tasks) {
@@ -94,7 +95,7 @@ export const arrangeBranches = ({
   tasks,
   duration,
   window: width,
-}: Pick<AgentBranchesProps, "agents" | "tasks" | "duration" | "window">) => {
+}: AgentBranchesData & { window?: number }) => {
   const root = buildTree(agents, tasks);
   const lanes: Lane[] = [];
   const forks: Fork[] = [];
@@ -117,13 +118,15 @@ export const arrangeBranches = ({
     initial: first ? (first.start + first.join) / 2 : length / 2,
   };
 };
+
 export type BranchRun = ReturnType<typeof arrangeBranches>;
 
 export const usageAt = (lane: Lane, now: number) => {
   let total = lane.agent.base ?? 0;
   for (const task of lane.tasks) {
-    if (now > task.start)
+    if (now > task.start) {
       total += (task.tokens ?? 0) * Math.min(1, (now - task.start) / (task.end - task.start));
+    }
   }
   for (const child of lane.children) if (now >= child.end) total += child.agent.summary ?? 0;
   return Math.round(total);

@@ -1,5 +1,10 @@
 /** Toast 的样式定义。 */
-import type { ToastPlacement, ToastTone } from "./toast.types.js";
+import type { ToastLabels, ToastPlacement, ToastTone } from "./toast.types.js";
+
+/** 默认文案，可经 ToastProvider 的 labels 覆盖 */
+export const DEFAULT_TOAST_LABELS: ToastLabels = {
+  close: "关闭通知",
+};
 
 export const TOAST_PLACEMENT_CLASS: Record<ToastPlacement, string> = {
   "bottom-right": "right-4 bottom-4 sm:right-6 sm:bottom-6",

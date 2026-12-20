@@ -2,20 +2,353 @@
 "use client";
 
 /**
- * AdventDoors：倒数日历中可按日期推开今日及之前的小门查看惊喜，未到日期的小门会带锁抖动。
+ * AdventDoors：倒数日历。门的编号、惊喜内容、插图与配色由使用者提供（data，可经 adapter 转换），
+ * 编号不大于 today 的门可以推开，未到日期的门抖动提示；开启状态支持受控与非受控。
  */
 
-import { UxElement, type UxElementProps, type UxElementSpec } from "@/components/ui/ux-element";
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
+import { cn } from "@/lib/utils";
+import { type ComponentProps, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 
-const ADVENT_DOORS_SPEC: UxElementSpec = {
-  id: "364",
-  slug: "advent-doors",
-  css: '.u364{position:relative;width:340px;height:340px;border-radius:30px;overflow:hidden;background:linear-gradient(170deg,#1B3A5C,#0E2238);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);color:#F1F7FF}\n.u364-sn{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.7) 1px,transparent 1.5px),radial-gradient(circle,rgba(255,255,255,.45) 1px,transparent 1.5px);background-size:60px 60px,37px 37px;animation:u364-snow 9s linear infinite}\n@keyframes u364-snow{to{background-position:20px 60px,-10px 74px}}\n.u364-hd{position:absolute;left:20px;right:20px;top:16px;display:flex;justify-content:space-between;font-size:12.5px;font-weight:850}\n.u364-hd span{font-size:11px;color:#A5D8FF;font-variant-numeric:tabular-nums}\n.u364-gd{position:absolute;left:18px;right:18px;top:44px;bottom:44px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:8px;perspective:700px}\n.u364-c{position:relative;border-radius:10px;background:#FFF9DB;box-shadow:inset 0 3px 8px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;overflow:visible}\n.u364-c svg{width:30px;height:30px}\n.u364-c small{font-size:8.5px;font-weight:800;color:#7A4E2D;line-height:1.15;padding:0 3px;word-break:keep-all}\n.u364-d{position:absolute;inset:0;border:0;padding:0;border-radius:10px;cursor:pointer;transform-origin:0 50%;transition:transform .7s cubic-bezier(.3,1.25,.5,1);font:inherit;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);backface-visibility:hidden;-webkit-backface-visibility:hidden}\n.u364-d::after{content:"";position:absolute;right:7px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#FFD43B}\n.u364-d.is-open{transform:rotateY(-112deg)}\n.u364-d.is-lock{cursor:not-allowed}\n.u364-d.is-lock::before{content:"";position:absolute;right:6px;top:6px;width:10px;height:8px;border-radius:2px;background:rgba(255,255,255,.8);box-shadow:0 -5px 0 -2px rgba(255,255,255,.8)}\n.u364-d.is-shake{animation:u364-sh .45s}\n@keyframes u364-sh{20%,60%{transform:rotate(-4deg)}40%,80%{transform:rotate(4deg)}}\n.u364-d:focus-visible{outline:2px solid #FFD43B;outline-offset:2px}\n.u364-msg{position:absolute;left:18px;right:18px;bottom:12px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.1);font-size:11.5px;font-weight:750;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .35s cubic-bezier(.3,1.5,.5,1)}\n.u364-msg.is-on{opacity:1;transform:none}\n@media (prefers-reduced-motion: reduce){.u364-sn{animation:none}.u364-d{transition:none}.u364-d.is-shake{animation:none}}',
-  html: '<div class="ux u364">\n  <div class="u364-sn" aria-hidden="true"></div>\n  <div class="u364-hd"><b>Little doors of December</b><span class="u364-n" aria-live="polite"></span></div>\n  <div class="u364-gd"></div>\n  <div class="u364-msg" aria-live="polite"></div>\n</div>',
-  script:
-    '(function () {\n  var root = document.currentScript.previousElementSibling;\n  var gd = root.querySelector(\'.u364-gd\'), num = root.querySelector(\'.u364-n\'), msg = root.querySelector(\'.u364-msg\');\n  var rm = window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches;\n  var GIFT = [\'Hot cocoa\', \'Glitter stickers\', \'Three tangerines\', \'Wool mittens\', \'A box of cookies\', \'Snowman keyring\', \'A candle\', \'A postcard\', \'A pair of socks\', \'A candy cane\', \'A tiny tree\', \'A gift box\'];\n  var COL = [\'#E03131\', \'#2B8A3E\', \'#1971C2\', \'#C2255C\', \'#E8590C\', \'#5F3DC4\'];\n  var ICON = [\'<path d="M8 12h14v8a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z" fill="#A0522D"/><path d="M22 14h2a3 3 0 0 1 0 6h-2" fill="none" stroke="#A0522D" stroke-width="2"/><path d="M12 9q2-3 0-5M17 9q2-3 0-5" stroke="#ADB5BD" stroke-width="1.6" fill="none"/>\', \'<path d="M16 3l3.5 8 8.5.8-6.4 5.6 1.9 8.4L16 21.5 8.5 25.8l1.9-8.4L4 11.8l8.5-.8z" fill="#FCC419"/>\', \'<circle cx="10" cy="20" r="6" fill="#FD7E14"/><circle cx="21" cy="21" r="6" fill="#FF922B"/><circle cx="16" cy="12" r="6" fill="#F76707"/>\', \'<path d="M9 8h9v14l3 4h-12z" fill="#E03131"/><rect x="8" y="22" width="14" height="4" rx="1" fill="#fff"/>\', \'<rect x="5" y="10" width="22" height="16" rx="2" fill="#C08552"/><circle cx="11" cy="16" r="3" fill="#7A4E2D"/><circle cx="20" cy="19" r="3" fill="#7A4E2D"/>\', \'<circle cx="16" cy="21" r="7" fill="#fff" stroke="#ADB5BD"/><circle cx="16" cy="10" r="5" fill="#fff" stroke="#ADB5BD"/><path d="M16 11l3 1-3 1z" fill="#FD7E14"/>\', \'<rect x="11" y="12" width="10" height="16" rx="2" fill="#F8F0E3"/><path d="M16 4q3 4 0 7q-3-3 0-7" fill="#FCC419"/>\', \'<rect x="5" y="9" width="22" height="15" rx="2" fill="#fff" stroke="#ADB5BD"/><path d="M5 10l11 8 11-8" fill="none" stroke="#E03131" stroke-width="1.6"/>\', \'<path d="M10 5h8v13l6 5-3 4-11-7z" fill="#1971C2"/><path d="M10 9h8" stroke="#fff" stroke-width="2"/>\', \'<path d="M20 28V10a5 5 0 0 0-10 0" stroke="#E03131" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M20 28V10a5 5 0 0 0-10 0" stroke="#fff" stroke-width="5" fill="none" stroke-dasharray="3 3"/>\', \'<path d="M16 3l7 10h-4l6 9h-18l6-9h-4z" fill="#2B8A3E"/><rect x="14" y="22" width="4" height="5" fill="#7A4E2D"/>\', \'<rect x="6" y="12" width="20" height="15" rx="2" fill="#C2255C"/><rect x="5" y="9" width="22" height="5" rx="1" fill="#E64980"/><path d="M16 9v18" stroke="#FCC419" stroke-width="3"/>\'];\n  var TODAY = 7, left = TODAY, msgT = 0;\n  function info() { num.textContent = left + \' doors left\'; }\n  function say(s) { msg.textContent = s; msg.classList.add(\'is-on\'); clearTimeout(msgT); msgT = setTimeout(function () { msg.classList.remove(\'is-on\'); }, 1800); }\n  for (var i = 0; i < 12; i++) (function (i) {\n    var day = i + 1, cell = document.createElement(\'div\'); cell.className = \'u364-c\';\n    cell.innerHTML = \'<svg viewBox="0 0 32 32" aria-hidden="true">\' + ICON[i] + \'</svg><small>\' + GIFT[i] + \'</small>\';\n    var d = document.createElement(\'button\'); d.type = \'button\'; d.className = \'u364-d\' + (day > TODAY ? \' is-lock\' : \'\'); d.textContent = day; d.style.background = \'linear-gradient(145deg,\' + COL[i % COL.length] + \',\' + COL[(i + 2) % COL.length] + \')\';\n    d.setAttribute(\'aria-label\', day + (day > TODAY ? \' door, still locked\' : \' door, open\'));\n    d.addEventListener(\'click\', function () {\n      if (day > TODAY) { d.classList.remove(\'is-shake\'); void d.offsetWidth; d.classList.add(\'is-shake\'); say(\'Not yet · \' + (day - TODAY) + \' days to go\'); return; }\n      if (d.classList.contains(\'is-open\')) return;\n      d.classList.add(\'is-open\'); d.setAttribute(\'aria-expanded\', \'true\'); left--; info(); say(GIFT[i]);\n    });\n    cell.appendChild(d); gd.appendChild(cell);\n  })(i);\n  info();\n})();',
+export const DEFAULT_ADVENT_DOORS_LABELS: AdventDoorsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "还没有可以开启的小门",
+  remaining: (count) => `还有 ${count} 扇门可开`,
+  locked: (daysLeft) => `还没到时间 · 再等 ${daysLeft} 天`,
+  door: (day, state) =>
+    state === "locked"
+      ? `第 ${day} 扇门，未到日期`
+      : `第 ${day} 扇门，${state === "open" ? "已打开" : "可以打开"}`,
 };
-export type AdventDoorsProps = Omit<UxElementProps, "spec">;
-export const AdventDoors = (props: AdventDoorsProps) => (
-  <UxElement spec={ADVENT_DOORS_SPEC} {...props} />
+
+/** 门面默认色板：语义色 Token 与对应前景色成对，深浅主题下编号均满足对比度要求 */
+export const DEFAULT_ADVENT_DOORS_PALETTE: readonly AdventDoorColor[] = [
+  { background: "var(--ui-destructive)", foreground: "var(--ui-destructive-foreground)" },
+  { background: "var(--ui-success)", foreground: "var(--ui-success-foreground)" },
+  { background: "var(--ui-trail)", foreground: "var(--ui-trail-foreground)" },
+  { background: "var(--ui-warning)", foreground: "var(--ui-warning-foreground)" },
+  { background: "var(--ui-signal)", foreground: "var(--ui-signal-foreground)" },
+  { background: "var(--ui-info)", foreground: "var(--ui-info-foreground)" },
+];
+
+export const ADVENT_DOORS_KEYFRAMES = `
+@keyframes matt-advent-snow { to { background-position: 20px 60px, -10px 74px; } }
+@keyframes matt-advent-shake { 20%, 60% { transform: rotate(-4deg); } 40%, 80% { transform: rotate(4deg); } }
+`;
+
+export const adventRoot = [
+  "group/advent @container/advent relative box-border flex w-full max-w-[22rem] min-w-0 flex-col gap-3 overflow-hidden rounded-[1.75rem] border border-border bg-card p-4 font-sans text-card-foreground shadow-sm",
+  "data-[size=sm]:max-w-[18rem] data-[size=sm]:gap-2 data-[size=sm]:p-3 data-[size=lg]:max-w-[28rem] data-[size=lg]:p-5",
+].join(" ");
+
+export const adventSnow = [
+  "pointer-events-none absolute inset-0 opacity-60",
+  "bg-[radial-gradient(circle,color-mix(in_srgb,var(--ui-muted-foreground)_45%,transparent)_1px,transparent_1.5px),radial-gradient(circle,color-mix(in_srgb,var(--ui-muted-foreground)_25%,transparent)_1px,transparent_1.5px)] bg-[length:60px_60px,37px_37px]",
+  "motion-safe:animate-[matt-advent-snow_calc(var(--ui-duration-slow)*25)_linear_infinite]",
+].join(" ");
+
+export const adventGrid =
+  "relative grid gap-2 [perspective:700px] group-data-[size=sm]/advent:gap-1.5 group-data-[size=lg]/advent:gap-2.5";
+
+export const adventGridColumns = {
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+  6: "grid-cols-6",
+} as const;
+
+export const adventCell =
+  "relative flex aspect-square min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-muted p-1 text-center shadow-[inset_0_3px_8px_color-mix(in_srgb,var(--ui-foreground)_18%,transparent)]";
+
+export const adventCellLabel =
+  "line-clamp-2 text-[10px] leading-tight font-semibold text-foreground group-data-[size=lg]/advent:text-xs";
+
+export const adventDoor = [
+  "absolute inset-0 grid cursor-pointer place-items-center rounded-xl border-0 p-0 font-sans text-xl font-black origin-left [backface-visibility:hidden]",
+  "shadow-[inset_0_0_0_2px_color-mix(in_srgb,var(--ui-card)_25%,transparent)]",
+  "transition-transform duration-(--ui-duration-slow) ease-(--ui-ease-out)",
+  "data-[state=open]:[transform:rotateY(-112deg)] data-[state=locked]:cursor-not-allowed",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "group-data-[size=sm]/advent:text-base group-data-[size=lg]/advent:text-2xl",
+].join(" ");
+
+export const adventDoorShake =
+  "motion-safe:animate-[matt-advent-shake_var(--ui-duration-slow)_var(--ui-ease-in-out)]";
+
+export const adventMessage =
+  "relative flex min-h-6 items-center justify-center rounded-full bg-muted px-3 text-xs font-semibold text-foreground transition-opacity duration-(--ui-duration-normal) data-[visible=false]:opacity-0";
+/** 尺寸：控制格子间距、门上编号与内容字号 */
+export type AdventDoorsSize = "sm" | "md" | "lg";
+
+/** 门的状态 */
+export type AdventDoorState = "locked" | "closed" | "open";
+
+/** 门面配色：背景与文字成对给出，保证编号对比度 */
+export interface AdventDoorColor {
+  background: string;
+  foreground: string;
+}
+
+/** 一扇小门 */
+export interface AdventDoorItem {
+  /** 门上的编号，不大于 today 时可以开启 */
+  day: number;
+  /** 打开后露出的惊喜内容 */
+  label: string;
+  /** 门内插图 */
+  icon?: ReactNode;
+  /** 门面颜色；省略时依次取 palette */
+  color?: AdventDoorColor;
+}
+
+/** 组件内部生成的全部文案 */
+export interface AdventDoorsLabels extends DataStateLabels {
+  /** 标题栏右侧的剩余计数 */
+  remaining: (count: number) => string;
+  /** 点击未到日期的门时的提示 */
+  locked: (daysLeft: number) => string;
+  /** 门按钮的无障碍名称 */
+  door: (day: number, state: AdventDoorState) => string;
+}
+
+export interface AdventDoorsBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "children">, DataStatusProps {
+  /** 卡片标题 */
+  title?: ReactNode;
+  /** 当前日期编号：编号大于它的门保持上锁；省略时全部可开启 */
+  today?: number;
+  /** 受控的已开启编号 */
+  opened?: number[];
+  /** 非受控的初始已开启编号 */
+  defaultOpened?: number[];
+  onOpenedChange?: (opened: number[]) => void;
+  /** 开启一扇门时触发 */
+  onOpen?: (door: AdventDoorItem) => void;
+  /** 点击上锁的门时触发 */
+  onLockedClick?: (door: AdventDoorItem, daysLeft: number) => void;
+  /** 每行门数 */
+  columns?: 3 | 4 | 6;
+  /** 门未指定 color 时依次使用的颜色 */
+  palette?: readonly AdventDoorColor[];
+  size?: AdventDoorsSize;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<AdventDoorsLabels>;
+}
+
+export type AdventDoorsProps<TSource = AdventDoorItem[]> = AdventDoorsBaseProps &
+  DataSourceProps<AdventDoorItem[], TSource>;
+interface AdventDoorCellProps {
+  door: AdventDoorItem;
+  state: AdventDoorState;
+  color: AdventDoorColor;
+  shaking: boolean;
+  label: string;
+  onActivate: (door: AdventDoorItem) => void;
+  onShakeEnd: () => void;
+}
+
+const AdventDoorCell = ({
+  door,
+  state,
+  color,
+  shaking,
+  label,
+  onActivate,
+  onShakeEnd,
+}: AdventDoorCellProps) => (
+  <div data-slot="advent-doors-cell" className={adventCell}>
+    <div aria-hidden={state !== "open"} className="flex flex-col items-center gap-0.5">
+      {door.icon && (
+        <span
+          aria-hidden="true"
+          className="flex size-7 items-center justify-center [&_svg]:size-full"
+        >
+          {door.icon}
+        </span>
+      )}
+      <span className={adventCellLabel}>{door.label}</span>
+    </div>
+    <button
+      type="button"
+      data-slot="advent-doors-door"
+      data-state={state}
+      aria-label={label}
+      aria-expanded={state === "locked" ? undefined : state === "open"}
+      onClick={() => onActivate(door)}
+      onAnimationEnd={onShakeEnd}
+      style={{ backgroundColor: color.background, color: color.foreground }}
+      className={cn(adventDoor, shaking && adventDoorShake)}
+    >
+      {door.day}
+    </button>
+  </div>
 );
+const MESSAGE_MS = 1800;
+
+function nativeSectionProps<TSource>(props: AdventDoorsProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    today: _today,
+    opened: _opened,
+    defaultOpened: _defaultOpened,
+    onOpenedChange: _onOpenedChange,
+    onOpen: _onOpen,
+    onLockedClick: _onLockedClick,
+    columns: _columns,
+    palette: _palette,
+    size: _size,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+/** 开启状态：受控时以 opened 为准，非受控时内部维护 */
+function useOpenedDays({
+  opened,
+  defaultOpened,
+  onOpenedChange,
+}: Pick<AdventDoorsBaseProps, "opened" | "defaultOpened" | "onOpenedChange">) {
+  const [inner, setInner] = useState<number[]>(defaultOpened ?? []);
+  const current = opened ?? inner;
+  const open = (day: number) => {
+    const next = [...current, day];
+    if (opened === undefined) setInner(next);
+    onOpenedChange?.(next);
+  };
+  return { opened: current, open };
+}
+
+/** 底部提示：每次提示后自动淡出 */
+function useTransientMessage() {
+  const [message, setMessage] = useState<{ text: string; nonce: number } | null>(null);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(null), MESSAGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  const say = (text: string) => setMessage((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }));
+  return { message: message?.text ?? "", say };
+}
+
+interface DoorGridProps {
+  doors: AdventDoorItem[];
+  props: AdventDoorsBaseProps;
+  opened: number[];
+  onOpenDay: (day: number) => void;
+}
+
+const AdventDoorGrid = ({ doors, props, opened, onOpenDay }: DoorGridProps) => {
+  const labels = { ...DEFAULT_ADVENT_DOORS_LABELS, ...props.labels };
+  const palette = props.palette ?? DEFAULT_ADVENT_DOORS_PALETTE;
+  const today = props.today ?? Number.POSITIVE_INFINITY;
+  const { message, say } = useTransientMessage();
+  const [shakingDay, setShakingDay] = useState<number | null>(null);
+
+  const activate = (door: AdventDoorItem) => {
+    if (door.day > today) {
+      setShakingDay(door.day);
+      say(labels.locked(door.day - today));
+      props.onLockedClick?.(door, door.day - today);
+      return;
+    }
+    if (opened.includes(door.day)) return;
+    onOpenDay(door.day);
+    say(door.label);
+    props.onOpen?.(door);
+  };
+
+  return (
+    <>
+      <div className={cn(adventGrid, adventGridColumns[props.columns ?? 4])}>
+        {doors.map((door, index) => {
+          const state = door.day > today ? "locked" : opened.includes(door.day) ? "open" : "closed";
+          return (
+            <AdventDoorCell
+              key={door.day}
+              door={door}
+              state={state}
+              color={
+                door.color ?? palette[index % palette.length] ?? DEFAULT_ADVENT_DOORS_PALETTE[0]!
+              }
+              shaking={shakingDay === door.day}
+              label={labels.door(door.day, state)}
+              onActivate={activate}
+              onShakeEnd={() => setShakingDay(null)}
+            />
+          );
+        })}
+      </div>
+      <p aria-live="polite" data-visible={message !== ""} className={adventMessage}>
+        {message}
+      </p>
+    </>
+  );
+};
+
+export function AdventDoors<TSource = AdventDoorItem[]>(props: AdventDoorsProps<TSource>) {
+  const doors = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !doors || doors.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_ADVENT_DOORS_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const titleId = useId();
+  const today = props.today ?? Number.POSITIVE_INFINITY;
+  const { opened, open } = useOpenedDays(props);
+  const remaining = (doors ?? []).filter((d) => d.day <= today && !opened.includes(d.day)).length;
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      data-slot="advent-doors"
+      data-size={props.size ?? "md"}
+      data-status={status}
+      className={cn(adventRoot, props.className)}
+      {...nativeSectionProps(props)}
+    >
+      <style href="matt-ui-advent-doors" precedence="matt-ui">
+        {ADVENT_DOORS_KEYFRAMES}
+      </style>
+      <div aria-hidden="true" className={adventSnow} />
+      <div className="relative flex items-baseline justify-between gap-2">
+        <p id={titleId} className="m-0 truncate text-sm font-extrabold">
+          {props.title ?? "倒数日历"}
+        </p>
+        {status === "success" && (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {labels.remaining(remaining)}
+          </span>
+        )}
+      </div>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="relative"
+      >
+        {doors && <AdventDoorGrid doors={doors} props={props} opened={opened} onOpenDay={open} />}
+      </DataState>
+    </section>
+  );
+}

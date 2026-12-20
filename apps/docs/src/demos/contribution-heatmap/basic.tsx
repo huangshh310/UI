@@ -3,4 +3,6 @@
  */
 import { ContributionHeatmap } from "@matt-ui/ui/catalog";
 
-export const ContributionHeatmapBasic = () => <ContributionHeatmap fit />;
+const ContributionHeatmapBasic = () => <ContributionHeatmap fit />;
+
+export default ContributionHeatmapBasic;

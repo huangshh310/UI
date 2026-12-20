@@ -1,17 +1,23 @@
 "use client";
 
 /**
- * 线程的空状态、智能体输入中状态与进场关键帧。
+ * 线程的默认空状态、智能体输入中状态与进场关键帧。
  */
 import { MessageCircle } from "lucide-react";
 import { CommentThreadAuthorLine, CommentThreadAvatar } from "./comment-thread.avatar.js";
-import type { CommentThreadAuthor } from "./comment-thread.types.js";
+import type { CommentThreadAuthor, CommentThreadLabels } from "./comment-thread.types.js";
 
-export const CommentThreadThinking = ({ assistant }: { assistant: CommentThreadAuthor }) => (
+export const CommentThreadThinking = ({
+  assistant,
+  labels,
+}: {
+  assistant: CommentThreadAuthor;
+  labels: CommentThreadLabels;
+}) => (
   <article className="flex min-w-0 shrink-0 gap-2" data-slot="comment-thread-thinking">
     <CommentThreadAvatar author={assistant} />
     <div className="min-w-0 flex-1">
-      <CommentThreadAuthorLine author={assistant} time="正在输入" />
+      <CommentThreadAuthorLine author={assistant} time={labels.typing} />
       <div
         aria-hidden="true"
         className="mt-1.5 inline-flex h-7 items-center gap-1 rounded-full bg-secondary px-3"
@@ -24,17 +30,17 @@ export const CommentThreadThinking = ({ assistant }: { assistant: CommentThreadA
           />
         ))}
       </div>
-      <span className="sr-only">正在回复这条评论</span>
+      <span className="sr-only">{labels.typingAnnouncement}</span>
     </div>
   </article>
 );
 
-export const CommentThreadEmpty = () => (
-  <div className="my-auto flex flex-col items-center gap-2 px-4 text-center">
+export const CommentThreadEmpty = ({ label }: { label: string }) => (
+  <div className="flex flex-col items-center gap-2 px-4 text-center">
     <span className="grid size-9 place-items-center rounded-full bg-secondary text-muted-foreground">
       <MessageCircle aria-hidden="true" className="size-4" />
     </span>
-    <p className="m-0 text-xs text-muted-foreground">还没有评论，写下第一条吧。</p>
+    <p className="m-0 text-xs text-muted-foreground">{label}</p>
   </div>
 );
 

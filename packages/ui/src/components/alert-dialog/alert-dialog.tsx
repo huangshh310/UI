@@ -7,8 +7,10 @@
  * 这里只组合决策文案、取消/确认动作和视觉语义。
  */
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
+import { useMemo } from "react";
 import { AlertDialogSurface } from "./alert-dialog-parts.js";
 import type { AlertDialogProps } from "./alert-dialog.types.js";
+import { DEFAULT_ALERT_DIALOG_LABELS } from "./alert-dialog.variants.js";
 
 const backdropClass =
   "fixed inset-0 z-(--ui-z-overlay) bg-black/35 backdrop-blur-[4px] transition-opacity duration-(--ui-duration-normal) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/70";
@@ -17,8 +19,7 @@ export const AlertDialog = ({
   trigger,
   title,
   description,
-  cancelText = "取消",
-  confirmText = "确认",
+  labels,
   confirmLoading = false,
   onCancel,
   onConfirm,
@@ -27,26 +28,29 @@ export const AlertDialog = ({
   open,
   defaultOpen,
   onOpenChange,
-}: AlertDialogProps) => (
-  <BaseAlertDialog.Root
-    open={open}
-    defaultOpen={defaultOpen}
-    onOpenChange={(next) => onOpenChange?.(next)}
-  >
-    {trigger && <BaseAlertDialog.Trigger render={trigger} />}
-    <BaseAlertDialog.Portal>
-      <BaseAlertDialog.Backdrop className={backdropClass} />
-      <AlertDialogSurface
-        title={title}
-        description={description}
-        cancelText={cancelText}
-        confirmText={confirmText}
-        confirmLoading={confirmLoading}
-        onCancel={onCancel}
-        onConfirm={onConfirm}
-        tone={tone}
-        className={className}
-      />
-    </BaseAlertDialog.Portal>
-  </BaseAlertDialog.Root>
-);
+}: AlertDialogProps) => {
+  const text = useMemo(() => ({ ...DEFAULT_ALERT_DIALOG_LABELS, ...labels }), [labels]);
+  return (
+    <BaseAlertDialog.Root
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={(next) => onOpenChange?.(next)}
+    >
+      {trigger && <BaseAlertDialog.Trigger render={trigger} />}
+      <BaseAlertDialog.Portal>
+        <BaseAlertDialog.Backdrop className={backdropClass} />
+        <AlertDialogSurface
+          title={title}
+          description={description}
+          cancelText={text.cancel}
+          confirmText={text.confirm}
+          confirmLoading={confirmLoading}
+          onCancel={onCancel}
+          onConfirm={onConfirm}
+          tone={tone}
+          className={className}
+        />
+      </BaseAlertDialog.Portal>
+    </BaseAlertDialog.Root>
+  );
+};

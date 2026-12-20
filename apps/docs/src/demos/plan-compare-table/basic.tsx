@@ -3,4 +3,6 @@
  */
 import { PlanCompareTable } from "@matt-ui/ui/catalog";
 
-export const PlanCompareTableBasic = () => <PlanCompareTable fit />;
+const PlanCompareTableBasic = () => <PlanCompareTable fit />;
+
+export default PlanCompareTableBasic;

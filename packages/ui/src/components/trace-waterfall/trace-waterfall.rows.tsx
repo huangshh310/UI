@@ -8,6 +8,7 @@ import { cn } from "@matt-ui/utils";
 import { RowBar } from "./trace-waterfall.bars.js";
 import { ChevronDown, ChevronRight, Sparkles, Wrench } from "lucide-react";
 import { useId } from "react";
+import type { TraceView } from "./trace-waterfall.model.js";
 import { TRACE_GRID, TracePixelStar } from "./trace-waterfall.shared.js";
 import { SpanDetails } from "./trace-waterfall.span.js";
 import type { TraceWaterfallSpan } from "./trace-waterfall.types.js";
@@ -30,17 +31,21 @@ const CollapseToggle = ({
   span,
   collapsed,
   onCollapseToggle,
+  view,
 }: {
   span: TraceWaterfallSpan;
   collapsed: boolean;
   onCollapseToggle: () => void;
+  view: TraceView;
 }) => {
   if (!span.children?.length) return <span aria-hidden="true" className="size-4 shrink-0" />;
   return (
     <button
       type="button"
       aria-expanded={!collapsed}
-      aria-label={collapsed ? `展开子调用 ${span.name}` : `收起子调用 ${span.name}`}
+      aria-label={
+        collapsed ? view.labels.expandChildren(span.name) : view.labels.collapseChildren(span.name)
+      }
       onClick={onCollapseToggle}
       className={cn(
         "inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
@@ -61,10 +66,12 @@ const RowBadges = ({
   flat,
   collapsed,
   slowest,
+  label,
 }: {
   flat: FlatTraceSpan;
   collapsed: boolean;
   slowest: boolean;
+  label: string;
 }) => (
   <>
     {collapsed && flat.descendants > 0 && (
@@ -74,7 +81,7 @@ const RowBadges = ({
     )}
     {slowest && (
       <span className="shrink-0 rounded-full bg-amber-500/14 px-1 py-0.5 text-[8px] font-medium text-amber-800 dark:bg-amber-500/18 dark:text-amber-200">
-        最慢
+        {label}
       </span>
     )}
   </>
@@ -89,6 +96,7 @@ interface NameCellProps {
   details: boolean;
   onToggle: () => void;
   onCollapseToggle: () => void;
+  view: TraceView;
 }
 
 const NameButton = ({
@@ -97,12 +105,14 @@ const NameButton = ({
   detailsId,
   details,
   onToggle,
+  view,
 }: {
   span: TraceWaterfallSpan;
   open: boolean;
   detailsId: string;
   details: boolean;
   onToggle: () => void;
+  view: TraceView;
 }) => (
   <button
     type="button"
@@ -122,6 +132,9 @@ const NameButton = ({
     >
       {span.name}
     </span>
+    <span className="sr-only">
+      {view.labels[span.kind]} · {view.labels[span.status]}
+    </span>
     {span.model && (
       <span className="hidden truncate text-[9px] text-muted-foreground @sm:inline">
         {span.model}
@@ -139,6 +152,7 @@ const NameCell = ({
   details,
   onToggle,
   onCollapseToggle,
+  view,
 }: NameCellProps) => {
   const { span } = flat;
   return (
@@ -146,7 +160,12 @@ const NameCell = ({
       className="flex min-w-0 items-center gap-1"
       style={{ paddingLeft: `${flat.depth * 14}px` }}
     >
-      <CollapseToggle span={span} collapsed={collapsed} onCollapseToggle={onCollapseToggle} />
+      <CollapseToggle
+        span={span}
+        collapsed={collapsed}
+        onCollapseToggle={onCollapseToggle}
+        view={view}
+      />
       <KindIcon span={span} />
       <NameButton
         span={span}
@@ -154,8 +173,9 @@ const NameCell = ({
         detailsId={detailsId}
         details={details}
         onToggle={onToggle}
+        view={view}
       />
-      <RowBadges flat={flat} collapsed={collapsed} slowest={slowest} />
+      <RowBadges flat={flat} collapsed={collapsed} slowest={slowest} label={view.labels.slowest} />
     </span>
   );
 };
@@ -164,17 +184,17 @@ const BarAndCost = ({
   span,
   range,
   now,
-  formatCost,
+  view,
 }: {
   span: TraceWaterfallSpan;
   range: TraceRange;
   now?: number;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => (
   <>
-    <RowBar span={span} range={range} now={now} formatCost={formatCost} />
+    <RowBar span={span} range={range} now={now} view={view} />
     <span className="self-center text-right font-mono text-[10px] text-muted-foreground tabular-nums">
-      {span.cost !== undefined && span.cost > 0 ? formatCost(span.cost) : "—"}
+      {span.cost !== undefined && span.cost > 0 ? view.formatCost(span.cost) : view.labels.noCost}
     </span>
   </>
 );
@@ -188,7 +208,7 @@ export const TraceRow = ({
   collapsed,
   onToggle,
   onCollapseToggle,
-  formatCost,
+  view,
 }: {
   flat: FlatTraceSpan;
   range: TraceRange;
@@ -198,7 +218,7 @@ export const TraceRow = ({
   collapsed: boolean;
   onToggle: () => void;
   onCollapseToggle: () => void;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => {
   const { span } = flat;
   const detailsId = useId();
@@ -220,10 +240,11 @@ export const TraceRow = ({
           details={details}
           onToggle={onToggle}
           onCollapseToggle={onCollapseToggle}
+          view={view}
         />
-        <BarAndCost span={span} range={range} now={now} formatCost={formatCost} />
+        <BarAndCost span={span} range={range} now={now} view={view} />
       </div>
-      {details && <SpanDetails span={span} open={open} id={detailsId} formatCost={formatCost} />}
+      {details && <SpanDetails span={span} open={open} id={detailsId} view={view} />}
     </li>
   );
 };
@@ -237,7 +258,7 @@ export const TraceRows = ({
   collapsed,
   onToggle,
   onCollapseToggle,
-  formatCost,
+  view,
 }: {
   rows: FlatTraceSpan[];
   range: TraceRange;
@@ -247,7 +268,7 @@ export const TraceRows = ({
   collapsed: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onCollapseToggle: (id: string) => void;
-  formatCost: (cost: number) => string;
+  view: TraceView;
 }) => (
   <ol className="m-0 flex list-none flex-col p-0">
     {rows.map((flat) => (
@@ -261,7 +282,7 @@ export const TraceRows = ({
         collapsed={collapsed.has(flat.span.id)}
         onToggle={() => onToggle(flat.span.id)}
         onCollapseToggle={() => onCollapseToggle(flat.span.id)}
-        formatCost={formatCost}
+        view={view}
       />
     ))}
   </ol>

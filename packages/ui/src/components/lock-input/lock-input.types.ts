@@ -12,6 +12,26 @@ export type LockInputSize = NonNullable<ShellVariantProps["size"]>;
 export type LockInputRadius = NonNullable<ShellVariantProps["radius"]>;
 export type LockInputRingTone = NonNullable<ShellVariantProps["ringTone"]>;
 
+/** 组件内部生成的按钮无障碍名称与计数文案；含变量的文案为函数 */
+export interface LockInputLabels {
+  /** 一键清空按钮 */
+  clear: string;
+  /** 密文态下的显示明文按钮 */
+  reveal: string;
+  /** 明文态下的隐藏按钮 */
+  conceal: string;
+  /** 复制按钮 */
+  copy: string;
+  /** 复制成功后的按钮名称 */
+  copied: string;
+  /** 可编辑态下的锁定按钮 */
+  lock: string;
+  /** 锁定态下的解锁按钮 */
+  unlock: string;
+  /** 字数统计；maxLength 未设置时 max 为 undefined */
+  count: (length: number, max: number | undefined) => string;
+}
+
 export interface LockInputProps extends Omit<
   ComponentProps<"input">,
   "prefix" | "size" | "onCopy"
@@ -64,4 +84,6 @@ export interface LockInputProps extends Omit<
   suffix?: ReactNode;
   /** 外层容器自定义类名 */
   containerClassName?: string;
+  /** 覆盖操作按钮的无障碍名称与字数统计文案 */
+  labels?: Partial<LockInputLabels>;
 }

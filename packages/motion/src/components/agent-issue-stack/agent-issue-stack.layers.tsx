@@ -1,21 +1,26 @@
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import { IssueCard, IssueStrip } from "./agent-issue-stack.card.js";
+import { IssueCard, IssueStrip, type IssueViewConfig } from "./agent-issue-stack.card.js";
 import type { AgentIssue } from "./agent-issue-stack.types.js";
 import { issueSurface } from "./agent-issue-stack.variants.js";
+
 interface IssueLayersProps {
   issues: readonly AgentIssue[];
   index: number;
   cycle: boolean;
   reduced: boolean;
+  view: IssueViewConfig;
 }
+
 interface IssueSlideProps {
   issue: AgentIssue;
   label: string;
   offset: number;
   reduced: boolean;
+  view: IssueViewConfig;
 }
-function StackLayer({ issue, label, offset, reduced }: IssueSlideProps) {
+
+function StackLayer({ issue, label, offset, reduced, view }: IssueSlideProps) {
   const active = offset === 0;
   const present = useIsPresent();
   const visible = active && present;
@@ -27,7 +32,7 @@ function StackLayer({ issue, label, offset, reduced }: IssueSlideProps) {
   const out = { y: 28, scale: 0.96, opacity: 0 };
   return (
     <motion.article
-      aria-roledescription="幻灯片"
+      aria-roledescription={view.labels.slideRoleDescription}
       aria-label={label}
       aria-hidden={!visible}
       className={cn(
@@ -49,19 +54,20 @@ function StackLayer({ issue, label, offset, reduced }: IssueSlideProps) {
         animate={{ opacity: active ? 1 : 0 }}
         transition={{ duration: reduced ? 0 : 0.22 }}
       >
-        <IssueCard issue={issue} />
+        <IssueCard issue={issue} view={view} />
       </motion.div>
     </motion.article>
   );
 }
-function CycleLayer({ issue, label, offset, reduced }: IssueSlideProps) {
+
+function CycleLayer({ issue, label, offset, reduced, view }: IssueSlideProps) {
   const present = useIsPresent();
   const active = offset === 0;
   const outside = { y: offset > 0 ? -22 : 22, scale: 0.94, opacity: 0 };
   const fade = { duration: reduced ? 0 : 0.28 };
   return (
     <motion.article
-      aria-roledescription="幻灯片"
+      aria-roledescription={view.labels.slideRoleDescription}
       aria-label={label}
       aria-hidden={!active || !present}
       className={cn(
@@ -88,20 +94,23 @@ function CycleLayer({ issue, label, offset, reduced }: IssueSlideProps) {
         <IssueStrip issue={issue} />
       </motion.div>
       <motion.div initial={false} animate={{ opacity: active ? 1 : 0 }} transition={fade}>
-        <IssueCard issue={issue} />
+        <IssueCard issue={issue} view={view} />
       </motion.div>
     </motion.article>
   );
 }
+
 function issueOffsets(count: number, cycle: boolean) {
   if (cycle) return count > 2 ? [-1, 1, 0] : [1, 0];
   return [3, 2, 1, 0].slice(Math.max(0, 4 - count));
 }
-export function IssueLayers({ issues, index, cycle, reduced }: IssueLayersProps) {
+
+export function IssueLayers({ issues, index, cycle, reduced, view }: IssueLayersProps) {
   const count = issues.length;
   const Layer = cycle ? CycleLayer : StackLayer;
   return (
     <div
+      data-slot="agent-issue-stack-layers"
       className={cn(
         "relative isolate",
         cycle ? "h-[268px]" : count === 1 ? "h-[164px]" : "h-[194px]",
@@ -114,10 +123,11 @@ export function IssueLayers({ issues, index, cycle, reduced }: IssueLayersProps)
           return (
             <Layer
               key={issue.id}
-              label={"第 " + (position + 1) + " 项，共 " + count + " 项：" + issue.title}
+              label={view.labels.slideLabel(position + 1, count, issue.title)}
               issue={issue}
               offset={offset}
               reduced={reduced}
+              view={view}
             />
           );
         })}

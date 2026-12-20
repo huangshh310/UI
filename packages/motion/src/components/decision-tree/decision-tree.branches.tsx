@@ -1,20 +1,27 @@
 import { cn } from "@matt-ui/utils";
 import { ArrowUp } from "lucide-react";
 import { useId, type RefObject } from "react";
-import type { TreeDecisionOption, TreeDecisionText } from "./decision-tree.types.js";
+import type {
+  DecisionTreeLabels,
+  TreeDecisionOption,
+  TreeDecisionText,
+} from "./decision-tree.types.js";
 import {
   branchAction,
   branchBox,
-  branchLine,
-  branchKey,
-  branchPick,
   branchIcon,
+  branchKey,
+  branchLine,
+  branchPick,
 } from "./decision-tree.variants.js";
+
 interface Notes {
   flag?: string;
   note: (id?: string) => void;
+  labels: DecisionTreeLabels;
 }
-function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
+
+function Consequence({ line, flag, note, labels }: { line: TreeDecisionText } & Notes) {
   const uid = useId();
   if (typeof line === "string") return <span>{line}</span>;
   return (
@@ -46,7 +53,7 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
               hidden={flag !== id}
               className="absolute bottom-full left-0 z-(--ui-z-tooltip) mb-1 w-48 max-w-[66cqw] rounded-lg bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-border @min-[640px]/tree:-left-12"
             >
-              <strong className="block text-warning">Agent’s note</strong>
+              <strong className="block text-warning">{labels.agentNote}</strong>
               {item.note}
               {item.source && (
                 <span className="mt-1 block text-muted-foreground">{item.source}</span>
@@ -58,6 +65,7 @@ function Consequence({ line, flag, note }: { line: TreeDecisionText } & Notes) {
     </span>
   );
 }
+
 interface BranchProps extends Notes {
   option: TreeDecisionOption;
   index: number;
@@ -67,13 +75,15 @@ interface BranchProps extends Notes {
   hover: (i: number | null) => void;
   busy: boolean;
 }
+
 export function Branch(props: BranchProps) {
-  const { option, index, active, hover, select, busy, selected } = props;
+  const { option, index, active, hover, select, busy, selected, labels } = props;
   const chosen = selected === index;
   const lit = active === index || chosen;
   return (
     <div
       className={branchLine}
+      data-slot="decision-tree-branch"
       data-tree-branch=""
       data-pick={option.pick || undefined}
       data-selected-branch={chosen || undefined}
@@ -102,13 +112,14 @@ export function Branch(props: BranchProps) {
         </span>
         <span className="grid min-w-0 gap-0.5">
           <Label option={option} />
-          {option.pick && <span className={branchPick}>Agent’s pick</span>}
+          {option.pick && <span className={branchPick}>{labels.agentPick}</span>}
         </span>
       </button>
       <BranchPreview {...props} />
     </div>
   );
 }
+
 function BranchPreview(props: BranchProps) {
   const { option } = props;
   return option.next ? (
@@ -118,21 +129,24 @@ function BranchPreview(props: BranchProps) {
       data-tree-target=""
       className="ml-[18px] min-w-0 justify-self-start rounded-lg bg-foreground/[0.025] px-3 py-[9px] ring-1 ring-border @min-[640px]/tree:ml-0"
     >
-      <Effects option={option} flag={props.flag} note={props.note} />
+      <Effects option={option} flag={props.flag} note={props.note} labels={props.labels} />
     </div>
   ) : null;
 }
+
 interface OtherProps {
   index: number;
   input: RefObject<HTMLTextAreaElement | null>;
   other?: string;
   busy: boolean;
+  labels: DecisionTreeLabels;
   edit: (v: string) => void;
   send: () => void;
 }
-export function Instruction({ index, input, other, busy, edit, send }: OtherProps) {
+
+export function Instruction({ index, input, other, busy, labels, edit, send }: OtherProps) {
   return (
-    <div className={branchLine} data-tree-branch="">
+    <div className={branchLine} data-slot="decision-tree-other" data-tree-branch="">
       {other === undefined ? (
         <button
           type="button"
@@ -147,7 +161,7 @@ export function Instruction({ index, input, other, busy, edit, send }: OtherProp
           <span aria-hidden className={branchKey}>
             {index + 1}
           </span>
-          Other…
+          {labels.otherTrigger}
         </button>
       ) : (
         <div
@@ -160,15 +174,15 @@ export function Instruction({ index, input, other, busy, edit, send }: OtherProp
             rows={2}
             ref={input}
             disabled={busy}
-            aria-label="Other instruction"
+            aria-label={labels.otherAria}
             value={other}
             onChange={(e) => edit(e.target.value)}
             className="m-0 w-full min-w-0 resize-none border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none [field-sizing:content]"
-            placeholder="Tell the agent what to do instead…"
+            placeholder={labels.otherPlaceholder}
           />
           <button
             type="button"
-            aria-label="Send"
+            aria-label={labels.send}
             disabled={busy || !other.trim()}
             className={cn(branchAction, "bg-primary text-primary-foreground hover:bg-primary/90")}
             onClick={send}
@@ -202,6 +216,7 @@ function Effects({ option, ...notes }: { option: TreeDecisionOption } & Notes) {
     </div>
   );
 }
+
 function Label({ option }: { option: TreeDecisionOption }) {
   return (
     <span className="flex min-w-0 items-center gap-[7px] [overflow-wrap:anywhere]">
@@ -214,6 +229,7 @@ function Label({ option }: { option: TreeDecisionOption }) {
     </span>
   );
 }
+
 function ChildBranch({
   child,
   i,
@@ -223,7 +239,7 @@ function ChildBranch({
   i: number;
   parent: BranchProps;
 }) {
-  const { select, index, selected, busy, flag, note } = parent;
+  const { select, index, selected, busy, flag, note, labels } = parent;
   const open = index === selected;
   return (
     <div
@@ -252,14 +268,15 @@ function ChildBranch({
           </span>
         )}
         <Label option={child} />
-        {child.pick && <span className={branchPick}>Agent’s pick</span>}
+        {child.pick && <span className={branchPick}>{labels.agentPick}</span>}
       </button>
-      <Effects option={child} flag={flag} note={note} />
+      <Effects option={child} flag={flag} note={note} labels={labels} />
     </div>
   );
 }
+
 function FollowUp(props: BranchProps) {
-  const { option, index, selected } = props;
+  const { option, index, selected, labels } = props;
   const next = option.next!;
   const open = selected === index;
   return (
@@ -274,7 +291,7 @@ function FollowUp(props: BranchProps) {
         {next.question}
         {!open && (
           <span className="ml-1.5 font-normal text-muted-foreground @min-[640px]/tree:hidden">
-            {next.options.length} options
+            {labels.followUpCount(next.options.length)}
           </span>
         )}
       </div>

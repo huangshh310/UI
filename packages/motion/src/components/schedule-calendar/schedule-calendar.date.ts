@@ -29,18 +29,20 @@ export const TONE_VARS: Record<ScheduleCalendarTone, string> = {
   gray: "var(--ui-commit-docs)",
 };
 
-export const WEEKDAYS_SHORT = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] as const;
-export const WEEKDAYS_NARROW = ["一", "二", "三", "四", "五", "六", "日"] as const;
-
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export function formatIsoDate(y: number, m: number, d: number): string {
   return `${y}-${pad2(m)}-${pad2(d)}`;
 }
 
+export function getTodayIso(): string {
+  const now = new Date();
+  return formatIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
 export function parseIsoDate(iso: string): ParsedIsoDate {
   const [yStr, mStr, dStr] = iso.slice(0, 10).split("-");
-  const y = Number(yStr) || 2026;
+  const y = Number(yStr) || new Date().getFullYear();
   const m = Math.min(12, Math.max(1, Number(mStr) || 1));
   const d = Math.min(31, Math.max(1, Number(dStr) || 1));
   return { y, m, d };
@@ -104,7 +106,7 @@ export function parseTimeMinutes(timePart: string): number {
 }
 
 export function parseEvent(raw: ScheduleCalendarEvent): ParsedEvent {
-  const [datePart = "2026-02-04", startTime = "09:00"] = raw.start.split("T");
+  const [datePart = "", startTime = "09:00"] = raw.start.split("T");
   const [, endTime = "10:00"] = raw.end.split("T");
   const startMin = parseTimeMinutes(startTime);
   const endMin = Math.max(startMin + 15, parseTimeMinutes(endTime));
@@ -126,28 +128,6 @@ export function formatMinuteTime(totalMin: number): string {
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   return `${pad2(h)}:${pad2(m)}`;
-}
-
-export function formatTimeRange(startMin: number, endMin: number): string {
-  return `${formatMinuteTime(startMin)} – ${formatMinuteTime(endMin)}`;
-}
-
-export function formatToolbarTitle(
-  view: "day" | "week" | "month" | "year",
-  dateIso: string,
-  days: 5 | 7,
-): string {
-  const { y, m, d } = parseIsoDate(dateIso);
-  if (view === "year") return `${y} 年`;
-  if (view === "month") return `${y} 年 ${m} 月`;
-  if (view === "day") return `${y} 年 ${m} 月 ${d} 日 ${WEEKDAYS_SHORT[weekdayMon0(dateIso)]}`;
-  const start = startOfWeekIso(dateIso);
-  const end = addDaysIso(start, days - 1);
-  const s = parseIsoDate(start);
-  const e = parseIsoDate(end);
-  if (s.y === e.y && s.m === e.m) return `${s.y} 年 ${s.m} 月 ${s.d} – ${e.d} 日`;
-  if (s.y === e.y) return `${s.y} 年 ${s.m} 月 ${s.d} 日 – ${e.m} 月 ${e.d} 日`;
-  return `${s.y}/${s.m}/${s.d} – ${e.y}/${e.m}/${e.d}`;
 }
 
 export function isSamePeriod(

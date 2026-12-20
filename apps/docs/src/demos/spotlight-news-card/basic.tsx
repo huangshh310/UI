@@ -3,4 +3,6 @@
  */
 import { SpotlightNewsCard } from "@matt-ui/ui/catalog";
 
-export const SpotlightNewsCardBasic = () => <SpotlightNewsCard fit />;
+const SpotlightNewsCardBasic = () => <SpotlightNewsCard fit />;
+
+export default SpotlightNewsCardBasic;

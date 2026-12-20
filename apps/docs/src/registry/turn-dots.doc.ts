@@ -1,9 +1,6 @@
 /**
  * TurnDots 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import TurnDotsBasicDemo from "@/demos/turn-dots/basic";
-import TurnDotsInlineDemo from "@/demos/turn-dots/inline";
-import TurnDotsInteractiveDemo from "@/demos/turn-dots/interactive";
 import type { ComponentDoc } from "./registry.types";
 
 export const TURN_DOTS_DOC: ComponentDoc = {
@@ -13,7 +10,6 @@ export const TURN_DOTS_DOC: ComponentDoc = {
     "3×3 相位状态点阵指示器：思考、执行、阅读、检索、写入、压缩六种智能体相位各有专属的纯 CSS 点阵编排与语义色，紧凑到可以放进任何一行文字。",
   category: "ai",
   registryName: "turn-dots",
-  dependencies: ["clsx", "tailwind-merge"],
   usage: `import { TurnDots } from "@/components/ui/turn-dots";
 
 export function Demo() {
@@ -27,7 +23,6 @@ export function Demo() {
       description:
         "并排对比 thinking、execute、read、search、write、compacting 六种相位的点阵编排与语义色，以及 12/15/20px 三档行内尺寸。",
       file: "turn-dots/basic.tsx",
-      Demo: TurnDotsBasicDemo,
     },
     {
       slug: "interactive",
@@ -35,7 +30,6 @@ export function Demo() {
       description:
         "相位按真实工作序（思考→阅读→检索→写入→执行→压缩）自动轮转，点击相位芯片可钉住任一相位仔细观察编排细节。",
       file: "turn-dots/interactive.tsx",
-      Demo: TurnDotsInteractiveDemo,
     },
     {
       slug: "inline",
@@ -43,7 +37,6 @@ export function Demo() {
       description:
         "点阵作为状态动词的前缀图标嵌入工具流水账，尺寸与文字基线对齐，颜色随相位语义变化。",
       file: "turn-dots/inline.tsx",
-      Demo: TurnDotsInlineDemo,
     },
   ],
   api: [
@@ -64,7 +57,14 @@ export function Demo() {
       name: "label",
       type: "string",
       defaultValue: "相位对应的中文文案",
-      description: "面向屏幕阅读器的状态描述，省略时自动使用「思考中」「执行中」等相位默认文案。",
+      description: "面向屏幕阅读器的单实例状态描述，优先于 labels[phase]。",
+    },
+    {
+      name: "labels",
+      type: "Partial<TurnDotsLabels>",
+      defaultValue: "各相位中文默认文案",
+      description:
+        "批量覆盖六种相位的默认无障碍文案（thinking / execute / read / search / write / compacting）。",
     },
   ],
   accessibility: [

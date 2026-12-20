@@ -3,4 +3,6 @@
  */
 import { SupportChatWidget } from "@matt-ui/ui/catalog";
 
-export const SupportChatWidgetBasic = () => <SupportChatWidget fit />;
+const SupportChatWidgetBasic = () => <SupportChatWidget fit />;
+
+export default SupportChatWidgetBasic;

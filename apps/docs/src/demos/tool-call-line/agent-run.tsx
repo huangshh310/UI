@@ -12,28 +12,7 @@ import {
   type ToolCallVerb,
 } from "@matt-ui/ui";
 import { useEffect, useMemo, useState } from "react";
-
-/** 脚本中的一步：到达时刻（毫秒）、动词、宾语、驻留时长与最终状态 */
-interface ScriptStep {
-  at: number;
-  verb: ToolCallVerb;
-  object: string;
-  holdMs: number;
-  outcome: "done" | "error";
-}
-
-const SCRIPT: ScriptStep[] = [
-  { at: 0, verb: "think", object: "梳理分页改造范围", holdMs: 1400, outcome: "done" },
-  { at: 1600, verb: "search", object: "cursor pagination", holdMs: 1100, outcome: "done" },
-  { at: 2900, verb: "read", object: "src/pager.ts", holdMs: 900, outcome: "done" },
-  { at: 4000, verb: "read", object: "src/list.tsx", holdMs: 900, outcome: "done" },
-  { at: 5100, verb: "edit", object: "src/pager.ts", holdMs: 1500, outcome: "done" },
-  { at: 6800, verb: "edit", object: "src/list.tsx", holdMs: 1300, outcome: "done" },
-  { at: 8300, verb: "run", object: "pnpm test", holdMs: 2600, outcome: "error" },
-  { at: 11100, verb: "edit", object: "src/pager.ts", holdMs: 1100, outcome: "done" },
-  { at: 12400, verb: "run", object: "pnpm test", holdMs: 2400, outcome: "done" },
-  { at: 15000, verb: "write", object: "scripts/migrate-cursors.ts", holdMs: 1300, outcome: "done" },
-];
+import { SCRIPT, type ScriptStep } from "./data";
 
 const SCRIPT_END = Math.max(...SCRIPT.map((s) => s.at + s.holdMs));
 

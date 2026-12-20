@@ -26,7 +26,7 @@ const FILES: CascaderNode[] = [
   { value: "README.md", label: "README.md" },
 ];
 
-export const CascaderTree = () => {
+const CascaderTree = () => {
   const [value, setValue] = useState<string | null>(null);
 
   return (
@@ -44,3 +44,5 @@ export const CascaderTree = () => {
     </div>
   );
 };
+
+export default CascaderTree;

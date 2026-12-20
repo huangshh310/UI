@@ -3,4 +3,6 @@
  */
 import { SocialSignInStack } from "@matt-ui/ui/catalog";
 
-export const SocialSignInStackBasic = () => <SocialSignInStack fit />;
+const SocialSignInStackBasic = () => <SocialSignInStack fit />;
+
+export default SocialSignInStackBasic;

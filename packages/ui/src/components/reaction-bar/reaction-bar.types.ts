@@ -14,21 +14,31 @@ export interface ReactionBarItem {
   kind?: ReactionBarKind;
   /** 无障碍名称与悬停说明，例如「点赞」 */
   label: string;
-  /** 展示计数；缺省时只显示图标 */
+  /** 展示计数；缺省时只显示图标。受控模式下计数由使用者随 activeIds 一并更新 */
   count?: number;
-  /** 初始是否激活 */
+  /** 非受控模式下的初始激活状态（未提供 defaultActiveIds 时生效） */
   active?: boolean;
   /** 覆盖默认图标 */
   icon?: ReactNode;
 }
 
+/** 组件内部生成的文案；含变量的文案为函数 */
+export interface ReactionBarLabels {
+  /** 按钮组的无障碍名称 */
+  group: string;
+  /** 带计数项的按钮无障碍名称 */
+  itemWithCount: (label: string, count: number) => string;
+}
+
 export interface ReactionBarProps extends Omit<ComponentProps<"div">, "onChange"> {
-  /** 反应项，默认提供点赞、评论、转发、分享四项 */
-  reactions?: ReactionBarItem[];
+  /** 反应项，由使用者提供（含计数） */
+  reactions: ReactionBarItem[];
   /** 受控的激活项 id 列表 */
   activeIds?: string[];
   /** 非受控的初始激活项 id 列表 */
   defaultActiveIds?: string[];
-  /** 任一项切换时触发 */
+  /** 任一项切换时触发；受控模式下使用者据此更新 activeIds 与计数 */
   onReact?: (id: string, active: boolean) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<ReactionBarLabels>;
 }

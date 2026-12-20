@@ -3,4 +3,6 @@
  */
 import { ChangelogFilter } from "@matt-ui/ui/catalog";
 
-export const ChangelogFilterBasic = () => <ChangelogFilter fit />;
+const ChangelogFilterBasic = () => <ChangelogFilter fit />;
+
+export default ChangelogFilterBasic;

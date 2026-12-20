@@ -10,7 +10,7 @@ import { Field } from "@base-ui/react/field";
 import { Form as BaseForm } from "@base-ui/react/form";
 import { cn } from "@matt-ui/utils";
 import { useMemo } from "react";
-import { FormStyleContext } from "./form-context.js";
+import { FormStyleContext, useFormStyle } from "./form-context.js";
 import { FormInput, FormTextarea } from "./form-controls.js";
 import { FormRadioGroup, FormRadioItem } from "./form-radio.js";
 import type {
@@ -22,7 +22,12 @@ import type {
   FormProps,
   FormSectionProps,
 } from "./form.types.js";
-import { formActionsVariants, formFieldVariants, formVariants } from "./form.variants.js";
+import {
+  DEFAULT_FORM_LABELS,
+  formActionsVariants,
+  formFieldVariants,
+  formVariants,
+} from "./form.variants.js";
 
 export { FormInput, FormTextarea, FormRadioGroup, FormRadioItem };
 
@@ -35,13 +40,19 @@ export const Form = ({
   controlVariant = "default",
   controlSize = "md",
   controlRadius = "md",
+  labels,
   className,
   children,
   ...props
 }: FormProps) => {
   const styleValue = useMemo(
-    () => ({ controlVariant, controlSize, controlRadius }),
-    [controlVariant, controlSize, controlRadius],
+    () => ({
+      controlVariant,
+      controlSize,
+      controlRadius,
+      labels: { ...DEFAULT_FORM_LABELS, ...labels },
+    }),
+    [controlVariant, controlSize, controlRadius, labels],
   );
   return (
     <FormStyleContext.Provider value={styleValue}>
@@ -86,31 +97,40 @@ export const FormField = ({
 export const FormLabel = ({
   required = false,
   optional = false,
+  labels,
   className,
   children,
   ...props
-}: FormLabelProps) => (
-  <Field.Label
-    data-slot="form-label"
-    className={cn(
-      "inline-flex items-center gap-1.5 text-[13px] font-medium tracking-tight text-foreground",
-      className,
-    )}
-    {...props}
-  >
-    <span>
-      {children}
-      {required && (
-        <span aria-hidden="true" className="ml-0.5 text-destructive">
-          *
+}: FormLabelProps) => {
+  const ctx = useFormStyle();
+  return (
+    <Field.Label
+      data-slot="form-label"
+      className={cn(
+        "inline-flex items-center gap-1.5 text-[13px] font-medium tracking-tight text-foreground",
+        className,
+      )}
+      {...props}
+    >
+      <span>
+        {children}
+        {required && (
+          <span aria-hidden="true" className="ml-0.5 text-destructive">
+            *
+          </span>
+        )}
+      </span>
+      {optional && !required && (
+        <span
+          data-slot="form-label-optional"
+          className="text-[11px] font-normal text-muted-foreground"
+        >
+          {labels?.optional ?? ctx.labels.optional}
         </span>
       )}
-    </span>
-    {optional && !required && (
-      <span className="text-[11px] font-normal text-muted-foreground">选填</span>
-    )}
-  </Field.Label>
-);
+    </Field.Label>
+  );
+};
 
 export const FormDescription = ({ className, ...props }: FormDescriptionProps) => (
   <Field.Description

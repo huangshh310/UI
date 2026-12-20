@@ -1,32 +1,41 @@
-import type { RecapEvent } from "./agent-recap.types.js";
+import type { AgentRecapItem, AgentRecapLabels } from "./agent-recap.types.js";
 
-export type RecapKind = RecapEvent["kind"];
-export interface RecapItem {
-  event: RecapEvent;
+export type RecapKind = AgentRecapItem["kind"];
+export interface RecapPoint {
+  event: AgentRecapItem;
   date: Date;
   time: string;
   position: number;
   delay: number;
 }
 
-export function recapPeriod(start: number, end: number, locale: string) {
-  const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+interface RecapFormat {
+  locale?: string;
+  formatDate?: (date: Date) => string;
+  labels: AgentRecapLabels;
+}
+
+/** 离线区间：时间与数字格式化、时长文案 */
+export function recapPeriod(
+  start: number,
+  end: number,
+  { locale, formatDate, labels }: RecapFormat,
+) {
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+  const clock = {
+    format: (value: Date | number) =>
+      formatDate ? formatDate(new Date(value)) : time.format(value),
+  };
   const number = new Intl.NumberFormat(locale);
   const minutes = Math.floor((end - start) / 60000);
-  const hours = Math.floor(minutes / 60);
-  const duration = [
-    hours && `${number.format(hours)} 小时`,
-    (!hours || minutes % 60) && `${number.format(minutes % 60)} 分钟`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const duration = labels.duration(Math.floor(minutes / 60), minutes % 60);
   return { start, end, clock, number, duration };
 }
 
 export type RecapPeriod = ReturnType<typeof recapPeriod>;
 
-export function recapItems(events: readonly RecapEvent[], period: RecapPeriod, replay: number) {
-  const items: RecapItem[] = [];
+export function recapItems(events: readonly AgentRecapItem[], period: RecapPeriod, replay: number) {
+  const items: RecapPoint[] = [];
   const { start, end, clock } = period;
   for (const event of events) {
     const date = new Date(event.at);
@@ -42,11 +51,11 @@ export function recapItems(events: readonly RecapEvent[], period: RecapPeriod, r
 }
 
 export function recapBoard(
-  items: readonly RecapItem[],
+  items: readonly RecapPoint[],
   changed: ReadonlyMap<string, RecapKind>,
   limit: number,
 ) {
-  const lanes: Record<RecapKind, RecapItem[]> = { needs: [], failed: [], done: [] };
+  const lanes: Record<RecapKind, RecapPoint[]> = { needs: [], failed: [], done: [] };
   const counts = { needs: 0, failed: 0, done: 0 };
   let completed = 0;
   for (const item of items) {

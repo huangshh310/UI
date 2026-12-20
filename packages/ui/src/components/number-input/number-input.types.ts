@@ -1,8 +1,19 @@
-import type { ReactNode } from "react";
+/**
+ * NumberInput 的类型定义。
+ */
+import type { CSSProperties, ReactNode } from "react";
 
 export type NumberInputVariant = "default" | "filled" | "stepper";
 
 export type NumberInputSize = "sm" | "md" | "lg";
+
+/** 组件内部生成的无障碍文案 */
+export interface NumberInputLabels {
+  /** 增加按钮的无障碍名称 */
+  increment: string;
+  /** 减少按钮的无障碍名称 */
+  decrement: string;
+}
 
 export interface NumberInputProps {
   /** 受控数值 */
@@ -45,6 +56,10 @@ export interface NumberInputProps {
   required?: boolean;
   /** 是否只读 */
   readOnly?: boolean;
-  /** 自定义类名 */
+  /** 覆盖组件内部的无障碍文案 */
+  labels?: Partial<NumberInputLabels>;
+  /** 根节点附加类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }

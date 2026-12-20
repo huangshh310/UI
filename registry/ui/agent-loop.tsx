@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, X } from "lucide-react";
 import {
@@ -9,7 +19,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -109,19 +121,61 @@ export interface LoopArtifact {
 export type LoopSelection =
   { step: LoopStep } | { loop: LoopBack } | { artifact: LoopArtifact } | null;
 
-export interface AgentLoopProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
+export interface AgentLoopData {
   steps: LoopStep[];
   loops?: LoopBack[];
   artifacts?: LoopArtifact[];
-  activeLoop?: string;
-  title?: string;
-  subtitle?: string;
-  logo?: ReactNode;
   iteration?: number;
+  activeLoop?: string;
+}
+
+export interface AgentLoopLabels extends DataStateLabels {
+  defaultTitle: string;
+  iteration: (count: number) => string;
+  tokens: (value: string) => string;
+  statusQueued: string;
+  statusRunning: string;
+  statusDone: string;
+  statusFailed: string;
+  stepsRegion: string;
+  waitingSummary: string;
+  stepProgress: (label: string) => string;
+  stepPosition: (index: number, total: number) => string;
+  stepRuns: (count: number) => string;
+  loopRoute: (from: string, to: string) => string;
+  loopCount: (count: number) => string;
+  loopBadge: string;
+  loopFallbackTitle: string;
+  artifactsTitle: string;
+  artifactScreenshot: string;
+  artifactLog: string;
+  artifactPending: string;
+  artifactPass: string;
+  artifactFail: string;
+  detailClose: string;
+  detailTitle: (name: string) => string;
+  metricTime: string;
+  metricTokens: string;
+  metricRuns: string;
+}
+
+export interface AgentLoopBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children" | "onSelect">, DataStatusProps {
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  logo?: ReactNode;
+  selected?: LoopSelection;
+  defaultSelected?: LoopSelection;
+  onSelectedChange?: (selection: LoopSelection) => void;
   onSelect?: (selection: LoopSelection) => void;
   children?: ReactNode;
   formatTime?: (ms: number) => string;
+  formatValue?: (value: number) => string;
+  labels?: Partial<AgentLoopLabels>;
 }
+
+export type AgentLoopProps<TSource = AgentLoopData> = AgentLoopBaseProps &
+  DataSourceProps<AgentLoopData, TSource>;
 const agentHues = [285, 168, 62, 236, 348];
 
 function hash(id: string): number {
@@ -244,26 +298,44 @@ function statusBadge(status: LoopStatus): string {
   return cn(loopStates.badge, tones[status]);
 }
 
-function statusLabel(status: LoopStatus): string {
-  return { queued: "排队中", running: "运行中", done: "已完成", failed: "失败" }[status];
+function statusLabel(
+  status: LoopStatus,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+): string {
+  return loopStatusText(status, labels);
 }
-const statusMeta = {
-  pending: { label: "待处理", kindText: "待处理", pill: "" },
-  pass: { label: "通过", kindText: "", pill: "bg-success/15 text-success" },
-  fail: { label: "失败", kindText: "", pill: "bg-destructive/15 text-destructive" },
+function artifactStatusLabel(
+  status: NonNullable<LoopArtifact["status"]>,
+  labels: AgentLoopLabels,
+): string {
+  return {
+    pending: labels.artifactPending,
+    pass: labels.artifactPass,
+    fail: labels.artifactFail,
+  }[status];
+}
+
+const statusPillClass: Record<"pass" | "fail", string> = {
+  pass: "bg-success/15 text-success",
+  fail: "bg-destructive/15 text-destructive",
 };
 
-function StatusPill({ status }: { status?: LoopArtifact["status"] }) {
+function StatusPill({
+  status,
+  labels,
+}: {
+  status?: LoopArtifact["status"];
+  labels: AgentLoopLabels;
+}) {
   if (!status || status === "pending") return null;
-  const tone = statusMeta[status];
   return (
     <span
       className={cn(
         "absolute top-1.5 right-1.5 z-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium backdrop-blur-xs",
-        tone.pill,
+        statusPillClass[status],
       )}
     >
-      {tone.label}
+      {artifactStatusLabel(status, labels)}
     </span>
   );
 }
@@ -275,10 +347,11 @@ function ThumbContent({ artifact }: { artifact: LoopArtifact }) {
   if (artifact.src) {
     return <img src={artifact.src} alt="" className="size-full object-cover" />;
   }
-  if (artifact.preview)
+  if (artifact.preview) {
     return (
       <span className="flex size-full items-center justify-center p-2">{artifact.preview}</span>
     );
+  }
   if (artifact.kind === "log" && artifact.lines?.length) {
     return (
       <span className="m-1.5 flex size-[calc(100%-12px)] flex-col overflow-hidden rounded-md bg-card p-2 shadow-2xs ring-1 ring-border/60">
@@ -295,6 +368,7 @@ interface ArtifactsProps {
   artifacts: LoopArtifact[];
   steps: LoopStep[];
   selectedId?: string;
+  labels: AgentLoopLabels;
   onOpen: (artifact: LoopArtifact, element: HTMLElement) => void;
 }
 
@@ -302,24 +376,26 @@ function ArtifactTile(props: {
   artifact: LoopArtifact;
   step?: string;
   selected: boolean;
+  labels: AgentLoopLabels;
   onOpen: (artifact: LoopArtifact, element: HTMLElement) => void;
 }) {
-  const { artifact, step } = props;
+  const { artifact, step, labels } = props;
   const status = artifact.status ?? "pending";
-  const kindLabel = artifact.kind === "screenshot" ? "截图" : "日志";
+  const kindLabel = artifact.kind === "screenshot" ? labels.artifactScreenshot : labels.artifactLog;
   const sub =
     artifact.meta ??
-    [status === "pending" ? "待处理" : kindLabel, step].filter(Boolean).join(" · ");
+    [status === "pending" ? labels.artifactPending : kindLabel, step].filter(Boolean).join(" · ");
   return (
     <button
       type="button"
+      data-slot="agent-loop-artifact"
       aria-expanded={props.selected}
       className={cn(loopStates.artifact, props.selected && "bg-muted/50 ring-2 ring-ring")}
       onClick={(event) => props.onOpen(artifact, event.currentTarget)}
     >
       <span aria-hidden="true" className={loopStates.thumb}>
         <ThumbContent artifact={artifact} />
-        <StatusPill status={artifact.status} />
+        <StatusPill status={artifact.status} labels={labels} />
       </span>
       <span className="flex min-w-0 items-center gap-1.5 px-0.5">
         {artifact.logo ? (
@@ -333,17 +409,20 @@ function ArtifactTile(props: {
         <span className="truncate text-xs font-medium text-foreground">{artifact.title}</span>
       </span>
       <span className="truncate px-0.5 text-[11px] text-muted-foreground">{sub}</span>
-      <span className="sr-only">，{statusMeta[status].label}</span>
+      <span className="sr-only">，{artifactStatusLabel(status, labels)}</span>
     </button>
   );
 }
 
-function LoopArtifacts({ artifacts, steps, selectedId, onOpen }: ArtifactsProps) {
+function LoopArtifacts({ artifacts, steps, selectedId, labels, onOpen }: ArtifactsProps) {
   if (artifacts.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3 border-t border-border/75 pt-4">
+    <div
+      data-slot="agent-loop-artifacts"
+      className="flex flex-col gap-3 border-t border-border/75 pt-4"
+    >
       <div className="flex items-baseline gap-2">
-        <h3 className="m-0 text-xs font-semibold text-foreground">产物</h3>
+        <h3 className="m-0 text-xs font-semibold text-foreground">{labels.artifactsTitle}</h3>
         <span className="text-xs tabular-nums text-muted-foreground">{artifacts.length}</span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2.5 @max-[560px]:grid-cols-2">
@@ -353,11 +432,68 @@ function LoopArtifacts({ artifacts, steps, selectedId, onOpen }: ArtifactsProps)
             artifact={artifact}
             step={steps.find((item) => item.id === artifact.step)?.label}
             selected={selectedId === artifact.id}
+            labels={labels}
             onOpen={onOpen}
           />
         ))}
       </div>
     </div>
+  );
+}
+
+function artifactTone(
+  status: "pass" | "fail" | "pending",
+  labels: AgentLoopLabels,
+): { status: LoopStatus; text: string } {
+  const map: Record<"pass" | "fail" | "pending", { status: LoopStatus; text: string }> = {
+    pass: { status: "done", text: labels.artifactPass },
+    fail: { status: "failed", text: labels.artifactFail },
+    pending: { status: "queued", text: labels.artifactPending },
+  };
+  return map[status];
+}
+
+function ArtifactPreview({ artifact }: { artifact: LoopArtifact }) {
+  if (artifact.src)
+    return <img src={artifact.src} alt="" className="rounded-lg ring-1 ring-border" />;
+  if (artifact.preview) {
+    return (
+      <div className="flex aspect-[16/10] items-center justify-center rounded-lg bg-muted/50 p-3 ring-1 ring-border/70">
+        {artifact.preview}
+      </div>
+    );
+  }
+  if (!artifact.lines?.length) return null;
+  return (
+    <pre className="m-0 max-h-44 overflow-auto rounded-lg bg-muted/60 p-2.5 font-mono text-[10px] leading-4 text-foreground">
+      {artifact.lines.join("\n")}
+    </pre>
+  );
+}
+
+function ArtifactDetail({
+  artifact,
+  steps,
+  labels,
+}: {
+  artifact: LoopArtifact;
+  steps: LoopStep[];
+  labels: AgentLoopLabels;
+}) {
+  const tone = artifactTone(artifact.status ?? "pending", labels);
+  const stepLabel = steps.find((item) => item.id === artifact.step)?.label;
+  const subtitle = artifact.detail ?? [stepLabel, artifact.meta].filter(Boolean).join(" · ");
+  const kindText = artifact.kind === "screenshot" ? labels.artifactScreenshot : labels.artifactLog;
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <span className={statusBadge("queued")}>{kindText}</span>
+        <span className={statusBadge(tone.status)}>{tone.text}</span>
+      </div>
+      <span className={loopStates.panelTitle}>{artifact.title}</span>
+      {subtitle ? <p className="m-0 text-[11px] text-muted-foreground">{subtitle}</p> : null}
+      <ArtifactPreview artifact={artifact} />
+    </>
   );
 }
 interface LoopAnchor {
@@ -371,30 +507,33 @@ interface DetailProps {
   steps: LoopStep[];
   loops: LoopBack[];
   runs: Map<string, number>;
+  labels: AgentLoopLabels;
   formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
   onClose: () => void;
 }
 
-function StepMetrics(props: { step: LoopStep; runs: number; formatTime: (ms: number) => string }) {
-  const { step } = props;
+function StepMetrics(props: {
+  step: LoopStep;
+  runs: number;
+  labels: AgentLoopLabels;
+  formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
+}) {
+  const { step, labels } = props;
+  const cells = [
+    [labels.metricTime, step.time ? props.formatTime(step.time) : "–"],
+    [labels.metricTokens, loopTokensExact(step.tokens, props.formatValue) || "–"],
+    [labels.metricRuns, `${props.runs}×`],
+  ] as const;
   return (
     <div className="grid grid-cols-3 gap-2 border-t border-border/75 pt-2.5">
-      <div className="flex flex-col gap-0.5">
-        <span className={loopStates.panelMuted}>耗时</span>
-        <span className="font-semibold tabular-nums text-foreground">
-          {step.time ? props.formatTime(step.time) : "–"}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className={loopStates.panelMuted}>Token</span>
-        <span className="font-semibold tabular-nums text-foreground">
-          {loopTokensExact(step.tokens) || "–"}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className={loopStates.panelMuted}>执行</span>
-        <span className="font-semibold tabular-nums text-foreground">{props.runs}×</span>
-      </div>
+      {cells.map(([label, value]) => (
+        <div key={label} className="flex flex-col gap-0.5">
+          <span className={loopStates.panelMuted}>{label}</span>
+          <span className="font-semibold tabular-nums text-foreground">{value}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -458,14 +597,25 @@ function StepAgentRow({ step, index }: { step: LoopStep; index: number }) {
   );
 }
 
-function StepDetail(props: {
+interface StepDetailProps {
   step: LoopStep;
   steps: LoopStep[];
   loops: LoopBack[];
   runs: Map<string, number>;
+  labels: AgentLoopLabels;
   formatTime: (ms: number) => string;
-}) {
-  const { step, steps } = props;
+  formatValue?: (value: number) => string;
+}
+
+function StepDetail({
+  step,
+  steps,
+  loops,
+  runs,
+  labels,
+  formatTime,
+  formatValue,
+}: StepDetailProps) {
   const index = Math.max(
     0,
     steps.findIndex((item) => item.id === step.id),
@@ -473,30 +623,44 @@ function StepDetail(props: {
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className={statusBadge(step.status)}>{statusLabel(step.status)}</span>
+        <span className={statusBadge(step.status)}>{statusLabel(step.status, labels)}</span>
         <span className={loopStates.panelMuted}>
-          第 {index + 1} / {steps.length} 步
+          {labels.stepPosition(index + 1, steps.length)}
         </span>
       </div>
       <span className={loopStates.panelTitle}>{step.label}</span>
       <StepAgentRow step={step} index={index} />
       {step.summary ? <p className="m-0 leading-4 text-foreground">{step.summary}</p> : null}
       <StepTools tools={step.tools} />
-      <StepMetrics step={step} runs={props.runs.get(step.id) ?? 1} formatTime={props.formatTime} />
-      <StepRelatedLoops step={step} steps={steps} loops={props.loops} />
+      <StepMetrics
+        step={step}
+        runs={runs.get(step.id) ?? 1}
+        labels={labels}
+        formatTime={formatTime}
+        formatValue={formatValue}
+      />
+      <StepRelatedLoops step={step} steps={steps} loops={loops} />
     </>
   );
 }
 
-function LoopBody({ loop, steps }: { loop: LoopBack; steps: LoopStep[] }) {
+function LoopBody({
+  loop,
+  steps,
+  labels,
+}: {
+  loop: LoopBack;
+  steps: LoopStep[];
+  labels: AgentLoopLabels;
+}) {
   const count = loopCount(loop);
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className={statusBadge(count > 0 ? "running" : "queued")}>回退</span>
-        <span className={loopStates.panelMuted}>{count === 0 ? "未触发" : count + " 次"}</span>
+        <span className={statusBadge(count > 0 ? "running" : "queued")}>{labels.loopBadge}</span>
+        <span className={loopStates.panelMuted}>{labels.loopCount(count)}</span>
       </div>
-      <span className={loopStates.panelTitle}>{loop.label ?? "回环"}</span>
+      <span className={loopStates.panelTitle}>{loop.label ?? labels.loopFallbackTitle}</span>
       <p className="m-0 text-xs font-medium text-foreground">{loopArrowRoute(steps, loop)}</p>
       {loop.reasons?.length ? (
         <div className="flex flex-col gap-1.5">
@@ -511,51 +675,8 @@ function LoopBody({ loop, steps }: { loop: LoopBack; steps: LoopStep[] }) {
   );
 }
 
-const artifactTones: Record<"pass" | "fail" | "pending", { status: LoopStatus; text: string }> = {
-  pass: { status: "done", text: "通过" },
-  fail: { status: "failed", text: "失败" },
-  pending: { status: "queued", text: "待处理" },
-};
-
-function ArtifactPreview({ artifact }: { artifact: LoopArtifact }) {
-  if (artifact.src)
-    return <img src={artifact.src} alt="" className="rounded-lg ring-1 ring-border" />;
-  if (artifact.preview) {
-    return (
-      <div className="flex aspect-[16/10] items-center justify-center rounded-lg bg-muted/50 p-3 ring-1 ring-border/70">
-        {artifact.preview}
-      </div>
-    );
-  }
-  if (!artifact.lines?.length) return null;
-  return (
-    <pre className="m-0 max-h-44 overflow-auto rounded-lg bg-muted/60 p-2.5 font-mono text-[10px] leading-4 text-foreground">
-      {artifact.lines.join("\n")}
-    </pre>
-  );
-}
-
-function ArtifactDetail({ artifact, steps }: { artifact: LoopArtifact; steps: LoopStep[] }) {
-  const tone = artifactTones[artifact.status ?? "pending"];
-  const stepLabel = steps.find((item) => item.id === artifact.step)?.label;
-  const subtitle = artifact.detail ?? [stepLabel, artifact.meta].filter(Boolean).join(" · ");
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <span className={statusBadge("queued")}>
-          {artifact.kind === "screenshot" ? "截图" : "日志"}
-        </span>
-        <span className={statusBadge(tone.status)}>{tone.text}</span>
-      </div>
-      <span className={loopStates.panelTitle}>{artifact.title}</span>
-      {subtitle ? <p className="m-0 text-[11px] text-muted-foreground">{subtitle}</p> : null}
-      <ArtifactPreview artifact={artifact} />
-    </>
-  );
-}
-
 function DetailBody(props: Omit<DetailProps, "anchor" | "onClose">) {
-  const { selection } = props;
+  const { selection, labels } = props;
   return (
     <div className="flex flex-col gap-2 pr-5">
       {"step" in selection ? (
@@ -564,15 +685,29 @@ function DetailBody(props: Omit<DetailProps, "anchor" | "onClose">) {
           steps={props.steps}
           loops={props.loops}
           runs={props.runs}
+          labels={labels}
           formatTime={props.formatTime ?? loopTime}
+          formatValue={props.formatValue}
         />
       ) : null}
-      {"loop" in selection ? <LoopBody loop={selection.loop} steps={props.steps} /> : null}
+      {"loop" in selection ? (
+        <LoopBody loop={selection.loop} steps={props.steps} labels={labels} />
+      ) : null}
       {"artifact" in selection ? (
-        <ArtifactDetail artifact={selection.artifact} steps={props.steps} />
+        <ArtifactDetail artifact={selection.artifact} steps={props.steps} labels={labels} />
       ) : null}
     </div>
   );
+}
+
+function panelLabel(
+  selection: Exclude<LoopSelection, null>,
+  steps: LoopStep[],
+  labels: AgentLoopLabels,
+): string {
+  if ("step" in selection) return labels.detailTitle(selection.step.label);
+  if ("loop" in selection) return loopRoute(steps, selection.loop, labels);
+  return labels.detailTitle(selection.artifact.title);
 }
 
 function LoopDetail(props: DetailProps) {
@@ -589,15 +724,16 @@ function LoopDetail(props: DetailProps) {
     <dialog
       open
       ref={panel}
+      data-slot="agent-loop-detail"
       tabIndex={-1}
-      aria-label={panelLabel(props.selection, props.steps)}
+      aria-label={panelLabel(props.selection, props.steps, props.labels)}
       style={{ top: props.anchor.top, left: props.anchor.left }}
       className={loopStates.panel}
       onKeyDown={keyDown}
     >
       <button
         type="button"
-        aria-label="关闭详情"
+        aria-label={props.labels.detailClose}
         className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         onClick={props.onClose}
       >
@@ -608,33 +744,35 @@ function LoopDetail(props: DetailProps) {
         steps={props.steps}
         loops={props.loops}
         runs={props.runs}
+        labels={props.labels}
         formatTime={props.formatTime}
+        formatValue={props.formatValue}
       />
     </dialog>
   );
 }
-
-function panelLabel(selection: Exclude<LoopSelection, null>, steps: LoopStep[]): string {
-  if ("step" in selection) return selection.step.label + " 详情";
-  if ("loop" in selection) return loopRoute(steps, selection.loop);
-  return selection.artifact.title + " 详情";
-}
 interface HeaderProps {
-  title: string;
-  subtitle?: string;
+  titleId: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   logo?: ReactNode;
+  showStats: boolean;
   iteration: number;
   time: string;
   tokens: string;
   status: LoopStatus;
   running?: string;
+  labels: AgentLoopLabels;
 }
 
 function LoopHeader(props: HeaderProps) {
-  const badge = statusLabel(props.status) + (props.running ? " · " + props.running : "");
+  const { labels } = props;
+  const badge = statusLabel(props.status, labels) + (props.running ? ` · ${props.running}` : "");
   return (
-    <header className={loopStates.header}>
-      <h2 className={loopStates.title}>{props.title}</h2>
+    <header data-slot="agent-loop-header" className={loopStates.header}>
+      <h2 id={props.titleId} className={loopStates.title}>
+        {props.title}
+      </h2>
       {props.logo ? (
         <span
           className="inline-flex shrink-0 items-center text-foreground/80 [&_svg]:size-3.5"
@@ -644,24 +782,28 @@ function LoopHeader(props: HeaderProps) {
         </span>
       ) : null}
       {props.subtitle ? <span className={loopStates.subtitle}>{props.subtitle}</span> : null}
-      <span className={loopStates.stats}>
-        <span>Iteration {props.iteration}</span>
-        {props.time ? <span>{props.time}</span> : null}
-        {props.tokens ? <span>{props.tokens} tokens</span> : null}
-        <span className={statusBadge(props.status)}>
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 rounded-full bg-current",
-              props.status === "running" && "animate-pulse motion-reduce:animate-none",
-            )}
-          />
-          {badge}
-        </span>
-      </span>
-      <span aria-live="polite" className="sr-only">
-        {badge}
-      </span>
+      {props.showStats ? (
+        <>
+          <span data-slot="agent-loop-stats" className={loopStates.stats}>
+            <span>{labels.iteration(props.iteration)}</span>
+            {props.time ? <span>{props.time}</span> : null}
+            {props.tokens ? <span>{labels.tokens(props.tokens)}</span> : null}
+            <span className={statusBadge(props.status)}>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full bg-current",
+                  props.status === "running" && "animate-pulse motion-reduce:animate-none",
+                )}
+              />
+              {badge}
+            </span>
+          </span>
+          <span aria-live="polite" className="sr-only">
+            {badge}
+          </span>
+        </>
+      ) : null}
     </header>
   );
 }
@@ -677,6 +819,7 @@ interface LoopsProps {
   stacked: boolean;
   activeLoop?: string;
   selectedId?: string;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }
 
@@ -690,13 +833,8 @@ interface ArcItem {
   active: boolean;
 }
 
-function arcDepth(index: number): number {
-  return 26 + index * 28;
-}
-
-function arcLane(index: number): number {
-  return 15 + index * 21;
-}
+const arcDepth = (index: number) => 26 + index * 28;
+const arcLane = (index: number) => 15 + index * 21;
 
 function useStepMetrics(
   board: RefObject<HTMLDivElement | null>,
@@ -711,7 +849,7 @@ function useStepMetrics(
       const box = host.getBoundingClientRect();
       setMetrics(
         steps.map((step) => {
-          const node = host.querySelector<HTMLElement>('[data-loop-step="' + step.id + '"]');
+          const node = host.querySelector<HTMLElement>(`[data-loop-step="${step.id}"]`);
           if (!node) return { cx: 0, cy: 0 };
           const rect = node.getBoundingClientRect();
           return {
@@ -752,13 +890,11 @@ function landingOffsets(loops: LoopBack[], gap: number): number[] {
   return offsets;
 }
 
-function horizontalArc(from: number, to: number, depth: number): string {
-  return `M ${from} 2 V ${depth - 5} Q ${from} ${depth} ${from - 5} ${depth} H ${to + 5} Q ${to} ${depth} ${to} ${depth - 5} V 8`;
-}
+const horizontalArc = (from: number, to: number, depth: number) =>
+  `M ${from} 2 V ${depth - 5} Q ${from} ${depth} ${from - 5} ${depth} H ${to + 5} Q ${to} ${depth} ${to} ${depth - 5} V 8`;
 
-function verticalArc(fromY: number, toY: number, laneX: number): string {
-  return `M 2 ${fromY} H ${laneX - 5} Q ${laneX} ${fromY} ${laneX} ${fromY - 5} V ${toY + 5} Q ${laneX} ${toY} ${laneX - 5} ${toY} H 8`;
-}
+const verticalArc = (fromY: number, toY: number, laneX: number) =>
+  `M 2 ${fromY} H ${laneX - 5} Q ${laneX} ${fromY} ${laneX} ${fromY - 5} V ${toY + 5} Q ${laneX} ${toY} ${laneX - 5} ${toY} H 8`;
 
 function arcTone(active: boolean, count: number): string {
   if (active) return "text-(--loop-blue)";
@@ -793,12 +929,17 @@ function buildItems(
   });
 }
 
-function pillExtra(steps: LoopStep[], item: ArcItem, compact?: boolean): string {
-  const times = item.count === 0 ? "未触发" : item.count + " 次";
-  const route = loopRoute(steps, item.loop);
+function pillExtra(
+  steps: LoopStep[],
+  item: ArcItem,
+  labels: AgentLoopLabels,
+  compact?: boolean,
+): string {
+  const times = labels.loopCount(item.count);
+  const route = loopRoute(steps, item.loop, labels);
   return compact
     ? [item.loop.label, route, times].filter(Boolean).join("，")
-    : route + "，" + times;
+    : `${route}，${times}`;
 }
 
 function LoopPill(props: {
@@ -806,16 +947,18 @@ function LoopPill(props: {
   item: ArcItem;
   selected: boolean;
   compact?: boolean;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }) {
-  const { item, compact } = props;
-  const extra = pillExtra(props.steps, item, compact);
+  const { item, compact, labels } = props;
+  const extra = pillExtra(props.steps, item, labels, compact);
   const pos = compact
     ? { left: item.lane, top: (item.from + item.to) / 2 }
     : { left: (item.from + item.to) / 2, top: item.lane };
   return (
     <button
       type="button"
+      data-slot="agent-loop-arc"
       aria-expanded={props.selected}
       className={cn(
         loopStates.loopButton,
@@ -840,11 +983,12 @@ function LoopDesktop(props: {
   steps: LoopStep[];
   items: ArcItem[];
   selectedId?: string;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }) {
   const height = arcDepth(props.items.length - 1) + 18;
   return (
-    <div className="relative w-full" style={{ height }}>
+    <div data-slot="agent-loop-arcs" className="relative w-full" style={{ height }}>
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 size-full overflow-visible"
@@ -870,6 +1014,7 @@ function LoopDesktop(props: {
           steps={props.steps}
           item={item}
           selected={props.selectedId === item.id}
+          labels={props.labels}
           onOpen={props.onOpen}
         />
       ))}
@@ -881,11 +1026,12 @@ function LoopVertical(props: {
   steps: LoopStep[];
   items: ArcItem[];
   selectedId?: string;
+  labels: AgentLoopLabels;
   onOpen: (loop: LoopBack, element: HTMLElement) => void;
 }) {
   const width = arcLane(props.items.length - 1) + 15;
   return (
-    <div className="relative shrink-0" style={{ width }}>
+    <div data-slot="agent-loop-arcs" className="relative shrink-0" style={{ width }}>
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 size-full overflow-visible"
@@ -912,6 +1058,7 @@ function LoopVertical(props: {
           steps={props.steps}
           item={item}
           selected={props.selectedId === item.id}
+          labels={props.labels}
           onOpen={props.onOpen}
         />
       ))}
@@ -919,37 +1066,77 @@ function LoopVertical(props: {
   );
 }
 
-function LoopArcs({ steps, loops, board, stacked, activeLoop, selectedId, onOpen }: LoopsProps) {
+function LoopArcs({
+  steps,
+  loops,
+  board,
+  stacked,
+  activeLoop,
+  selectedId,
+  labels,
+  onOpen,
+}: LoopsProps) {
   const metrics = useStepMetrics(board, steps, stacked);
   if (loops.length === 0) return null;
   const items = buildItems(steps, loops, metrics, stacked, activeLoop);
   return stacked ? (
-    <LoopVertical steps={steps} items={items} selectedId={selectedId} onOpen={onOpen} />
+    <LoopVertical
+      steps={steps}
+      items={items}
+      selectedId={selectedId}
+      labels={labels}
+      onOpen={onOpen}
+    />
   ) : (
-    <LoopDesktop steps={steps} items={items} selectedId={selectedId} onOpen={onOpen} />
+    <LoopDesktop
+      steps={steps}
+      items={items}
+      selectedId={selectedId}
+      labels={labels}
+      onOpen={onOpen}
+    />
   );
 }
 const statusOrder: LoopStatus[] = ["failed", "running", "done", "queued"];
-const exactTokens = new Intl.NumberFormat("en-US");
+const exactNumber = new Intl.NumberFormat();
+
+export const DEFAULT_AGENT_LOOP_LABELS: AgentLoopLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "Agent loop",
+  iteration: (count) => `Iteration ${count}`,
+  tokens: (value) => `${value} tokens`,
+  statusQueued: "排队中",
+  statusRunning: "运行中",
+  statusDone: "已完成",
+  statusFailed: "失败",
+  stepsRegion: "循环步骤",
+  waitingSummary: "等待轮次",
+  stepProgress: (label) => `${label} 进度`,
+  stepPosition: (index, total) => `第 ${index} / ${total} 步`,
+  stepRuns: (count) => `执行 ${count} 次`,
+  loopRoute: (from, to) => `${from} 回到 ${to}`,
+  loopCount: (count) => (count === 0 ? "未触发" : `${count} 次`),
+  loopBadge: "回退",
+  loopFallbackTitle: "回环",
+  artifactsTitle: "产物",
+  artifactScreenshot: "截图",
+  artifactLog: "日志",
+  artifactPending: "待处理",
+  artifactPass: "通过",
+  artifactFail: "失败",
+  detailClose: "关闭详情",
+  detailTitle: (name) => `${name} 详情`,
+  metricTime: "耗时",
+  metricTokens: "Token",
+  metricRuns: "执行",
+};
 
 export function loopTime(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return "";
-  if (ms < 60_000) return Math.round(ms / 1000) + "s";
+  if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
   const minutes = Math.floor(ms / 60_000);
   const seconds = Math.round((ms % 60_000) / 1000);
-  return minutes + "m " + String(seconds).padStart(2, "0") + "s";
-}
-
-export function loopTokens(tokens: number | undefined): string {
-  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
-  if (tokens < 1000) return String(Math.round(tokens));
-  if (tokens < 1_000_000) return trim(tokens / 1000) + "K";
-  return trim(tokens / 1_000_000) + "M";
-}
-
-function loopTokensExact(tokens: number | undefined): string {
-  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
-  return exactTokens.format(Math.round(tokens));
+  return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
 }
 
 function trim(value: number): string {
@@ -957,9 +1144,28 @@ function trim(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
+export function loopTokens(tokens: number | undefined): string {
+  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
+  if (tokens < 1000) return String(Math.round(tokens));
+  if (tokens < 1_000_000) return `${trim(tokens / 1000)}K`;
+  return `${trim(tokens / 1_000_000)}M`;
+}
+
+function loopTokensExact(
+  tokens: number | undefined,
+  formatValue?: (value: number) => string,
+): string {
+  if (tokens === undefined || !Number.isFinite(tokens) || tokens <= 0) return "";
+  const rounded = Math.round(tokens);
+  return formatValue ? formatValue(rounded) : exactNumber.format(rounded);
+}
+
 function loopTotals(steps: LoopStep[]): { time: number; tokens: number } {
   return steps.reduce(
-    (sum, step) => ({ time: sum.time + (step.time ?? 0), tokens: sum.tokens + (step.tokens ?? 0) }),
+    (sum, step) => ({
+      time: sum.time + (step.time ?? 0),
+      tokens: sum.tokens + (step.tokens ?? 0),
+    }),
     { time: 0, tokens: 0 },
   );
 }
@@ -982,7 +1188,7 @@ function loopSummary(steps: LoopStep[]) {
 }
 
 function loopId(loop: LoopBack): string {
-  return loop.id ?? loop.from + ">" + loop.to;
+  return loop.id ?? `${loop.from}>${loop.to}`;
 }
 
 function loopCount(loop: LoopBack): number {
@@ -1007,29 +1213,48 @@ function loopIteration(loops: LoopBack[]): number {
   return 1 + loops.reduce((sum, loop) => sum + loopCount(loop), 0);
 }
 
-function loopRoute(steps: LoopStep[], loop: LoopBack): string {
+function loopRoute(
+  steps: LoopStep[],
+  loop: LoopBack,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+): string {
   const from = steps.find((step) => step.id === loop.from)?.label ?? loop.from;
   const to = steps.find((step) => step.id === loop.to)?.label ?? loop.to;
-  return from + " 回到 " + to;
+  return labels.loopRoute(from, to);
 }
 
 function loopArrowRoute(steps: LoopStep[], loop: LoopBack): string {
   const from = steps.find((step) => step.id === loop.from)?.label ?? loop.from;
   const to = steps.find((step) => step.id === loop.to)?.label ?? loop.to;
-  return from + " → " + to;
+  return `${from} → ${to}`;
 }
 
-function loopStatusText(status: LoopStatus): string {
-  return { queued: "排队中", running: "运行中", done: "已完成", failed: "失败" }[status];
+function loopStatusText(
+  status: LoopStatus,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+): string {
+  return {
+    queued: labels.statusQueued,
+    running: labels.statusRunning,
+    done: labels.statusDone,
+    failed: labels.statusFailed,
+  }[status];
 }
 
-function loopStepExtra(step: LoopStep, at: number, total: number, runs: number): string {
+function loopStepExtra(
+  step: LoopStep,
+  at: number,
+  total: number,
+  runs: number,
+  labels: AgentLoopLabels = DEFAULT_AGENT_LOOP_LABELS,
+  formatTime: (ms: number) => string = loopTime,
+): string {
   return [
-    "第 " + (at + 1) + " / " + total + " 步",
-    loopStatusText(step.status),
+    labels.stepPosition(at + 1, total),
+    loopStatusText(step.status, labels),
     step.model,
-    step.time ? loopTime(step.time) : undefined,
-    runs > 0 ? "执行 " + runs + " 次" : undefined,
+    step.time ? formatTime(step.time) : undefined,
+    runs > 0 ? labels.stepRuns(runs) : undefined,
   ]
     .filter(Boolean)
     .join("，");
@@ -1037,10 +1262,12 @@ function loopStepExtra(step: LoopStep, at: number, total: number, runs: number):
 interface Opened {
   selection: Exclude<LoopSelection, null>;
   anchor: LoopAnchor;
-  trigger: HTMLElement;
+  trigger: HTMLElement | null;
 }
 
-function useStacked(root: RefObject<HTMLDivElement | null>): boolean {
+const DEFAULT_ANCHOR: LoopAnchor = { top: 56, left: 16 };
+
+function useStacked(root: RefObject<HTMLElement | null>): boolean {
   const [stacked, setStacked] = useState(false);
   useEffect(() => {
     const host = root.current;
@@ -1059,7 +1286,7 @@ function useStacked(root: RefObject<HTMLDivElement | null>): boolean {
 }
 
 function useDismissSelection(
-  root: RefObject<HTMLDivElement | null>,
+  root: RefObject<HTMLElement | null>,
   opened: Opened | null,
   clear: (restore: boolean) => void,
 ) {
@@ -1068,7 +1295,7 @@ function useDismissSelection(
     const dismiss = (event: PointerEvent) => {
       const target = event.target as Node;
       if (root.current?.querySelector("dialog")?.contains(target)) return;
-      if (opened.trigger.contains(target)) return;
+      if (opened.trigger?.contains(target)) return;
       clear(false);
     };
     const escape = (event: globalThis.KeyboardEvent) => {
@@ -1085,34 +1312,71 @@ function useDismissSelection(
   }, [opened, clear, root]);
 }
 
-function useLoopSelection(
-  root: RefObject<HTMLDivElement | null>,
-  onSelect: ((selection: LoopSelection) => void) | undefined,
-) {
-  const [opened, setOpened] = useState<Opened | null>(null);
+function computeAnchor(
+  root: RefObject<HTMLElement | null>,
+  selection: Exclude<LoopSelection, null>,
+  element: HTMLElement,
+): LoopAnchor {
+  const host = root.current?.getBoundingClientRect();
+  if (!host) return DEFAULT_ANCHOR;
+  const rect = element.getBoundingClientRect();
+  const below = rect.bottom - host.top + 8;
+  const top = "artifact" in selection ? Math.max(8, rect.top - host.top - 220) : below;
+  const left = Math.max(8, Math.min(rect.left - host.left, Math.max(8, host.width - 296)));
+  return { top, left };
+}
 
-  function open(selection: Exclude<LoopSelection, null>, element: HTMLElement) {
-    const host = root.current?.getBoundingClientRect();
-    if (!host) return;
-    const rect = element.getBoundingClientRect();
-    const below = rect.bottom - host.top + 8;
-    const top = "artifact" in selection ? Math.max(8, rect.top - host.top - 220) : below;
-    setOpened({
-      selection,
-      anchor: {
-        top,
-        left: Math.max(8, Math.min(rect.left - host.left, Math.max(8, host.width - 296))),
-      },
-      trigger: element,
-    });
-    onSelect?.(selection);
-  }
+interface UseLoopSelectionOptions {
+  root: RefObject<HTMLElement | null>;
+  selected?: LoopSelection;
+  defaultSelected?: LoopSelection;
+  onSelectedChange?: (selection: LoopSelection) => void;
+  onSelect?: (selection: LoopSelection) => void;
+}
 
-  function clear(restore: boolean) {
-    if (restore) opened?.trigger.focus();
-    setOpened(null);
-    onSelect?.(null);
-  }
+function useLoopSelection({
+  root,
+  selected,
+  defaultSelected,
+  onSelectedChange,
+  onSelect,
+}: UseLoopSelectionOptions) {
+  const controlled = selected !== undefined;
+  const [innerSelection, setInnerSelection] = useState<LoopSelection>(defaultSelected ?? null);
+  const [anchor, setAnchor] = useState<LoopAnchor>(DEFAULT_ANCHOR);
+  const [trigger, setTrigger] = useState<HTMLElement | null>(null);
+
+  const currentSelection = controlled ? selected : innerSelection;
+  const opened: Opened | null = currentSelection
+    ? { selection: currentSelection, anchor, trigger }
+    : null;
+
+  const emit = useCallback(
+    (next: LoopSelection) => {
+      onSelectedChange?.(next);
+      onSelect?.(next);
+    },
+    [onSelectedChange, onSelect],
+  );
+
+  const open = useCallback(
+    (selection: Exclude<LoopSelection, null>, element: HTMLElement) => {
+      setAnchor(computeAnchor(root, selection, element));
+      setTrigger(element);
+      if (!controlled) setInnerSelection(selection);
+      emit(selection);
+    },
+    [controlled, emit, root],
+  );
+
+  const clear = useCallback(
+    (restore: boolean) => {
+      if (restore) trigger?.focus();
+      if (!controlled) setInnerSelection(null);
+      emit(null);
+    },
+    [controlled, emit, trigger],
+  );
 
   useDismissSelection(root, opened, clear);
   return { opened, open, close: () => clear(true) };
@@ -1134,15 +1398,27 @@ interface StepsProps {
   runs: Map<string, number>;
   stacked: boolean;
   selectedId?: string;
+  labels: AgentLoopLabels;
+  formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
   onOpen: (step: LoopStep, element: HTMLElement) => void;
 }
 
-function StepMeta({ step }: { step: LoopStep }) {
-  const tokens = loopTokens(step.tokens);
+function StepMeta({
+  step,
+  labels,
+  formatValue,
+}: {
+  step: LoopStep;
+  labels: AgentLoopLabels;
+  formatValue?: (value: number) => string;
+}) {
+  const tokens =
+    step.tokens !== undefined && formatValue ? formatValue(step.tokens) : loopTokens(step.tokens);
   return (
     <span className={loopStates.meta}>
       {tokens ? (
-        <span className="truncate">{tokens} tokens</span>
+        <span className="truncate">{labels.tokens(tokens)}</span>
       ) : (
         <span aria-hidden="true">–</span>
       )}
@@ -1180,13 +1456,13 @@ function StepTop({ step, index }: { step: LoopStep; index: number }) {
   );
 }
 
-function Progress({ step }: { step: LoopStep }) {
+function Progress({ step, labels }: { step: LoopStep; labels: AgentLoopLabels }) {
   const percent = step.progress === undefined ? undefined : Math.round(step.progress * 100);
   return (
     <span
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role="progressbar"
-      aria-label={step.label + " 进度"}
+      aria-label={labels.stepProgress(step.label)}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
@@ -1194,7 +1470,7 @@ function Progress({ step }: { step: LoopStep }) {
     >
       <span
         className={cn(loopStates.progressBar, percent === undefined && "w-1/3 animate-pulse")}
-        style={percent === undefined ? undefined : { width: percent + "%" }}
+        style={percent === undefined ? undefined : { width: `${percent}%` }}
       />
     </span>
   );
@@ -1208,9 +1484,12 @@ function StepCard(props: {
   stacked: boolean;
   selected: boolean;
   last: boolean;
+  labels: AgentLoopLabels;
+  formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
   onOpen: (step: LoopStep, element: HTMLElement) => void;
 }) {
-  const { step, stacked } = props;
+  const { step, stacked, labels } = props;
   const active = step.status === "done" || step.status === "running";
   return (
     <span
@@ -1221,6 +1500,7 @@ function StepCard(props: {
     >
       <button
         type="button"
+        data-slot="agent-loop-step"
         aria-expanded={props.selected}
         data-loop-step={step.id}
         style={step.status === "running" ? runningWash : undefined}
@@ -1233,12 +1513,12 @@ function StepCard(props: {
         onClick={(event) => props.onOpen(step, event.currentTarget)}
       >
         <StepTop step={step} index={props.index} />
-        <span className={loopStates.summary}>{step.summary ?? "等待轮次"}</span>
-        <StepMeta step={step} />
+        <span className={loopStates.summary}>{step.summary ?? labels.waitingSummary}</span>
+        <StepMeta step={step} labels={labels} formatValue={props.formatValue} />
         <span className="sr-only">
-          ，{loopStepExtra(step, props.index, props.total, props.runs)}
+          ，{loopStepExtra(step, props.index, props.total, props.runs, labels, props.formatTime)}
         </span>
-        {step.status === "running" ? <Progress step={step} /> : null}
+        {step.status === "running" ? <Progress step={step} labels={labels} /> : null}
       </button>
       {props.last ? null : <StepArrow active={active} vertical={stacked} />}
     </span>
@@ -1265,12 +1545,14 @@ function moveFocus(event: ReactKeyboardEvent<HTMLDivElement>, total: number) {
   buttons[Math.max(0, Math.min(total - 1, next))]?.focus();
 }
 
-function LoopSteps({ steps, runs, stacked, selectedId, onOpen }: StepsProps) {
+function LoopSteps(props: StepsProps) {
+  const { steps, runs, stacked, selectedId, labels, formatTime, formatValue, onOpen } = props;
   return (
     <div
+      data-slot="agent-loop-steps"
       role="toolbar"
       tabIndex={-1}
-      aria-label="循环步骤"
+      aria-label={labels.stepsRegion}
       className={cn("flex min-w-0 flex-1 items-stretch", stacked ? "flex-col gap-1.5" : "gap-1.5")}
       onKeyDown={(event) => moveFocus(event, steps.length)}
     >
@@ -1284,13 +1566,48 @@ function LoopSteps({ steps, runs, stacked, selectedId, onOpen }: StepsProps) {
           stacked={stacked}
           selected={selectedId === step.id}
           last={index === steps.length - 1}
+          labels={labels}
+          formatTime={formatTime}
+          formatValue={formatValue}
           onOpen={onOpen}
         />
       ))}
     </div>
   );
 }
-function useLoopState(steps: LoopStep[], loops: LoopBack[]) {
+function nativeSectionProps<TSource>(props: AgentLoopProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    title: _title,
+    subtitle: _subtitle,
+    logo: _logo,
+    selected: _selected,
+    defaultSelected: _defaultSelected,
+    onSelectedChange: _onSelectedChange,
+    onSelect: _onSelect,
+    children: _children,
+    formatTime: _formatTime,
+    formatValue: _formatValue,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+const EMPTY_STEPS: LoopStep[] = [];
+const EMPTY_LOOPS: LoopBack[] = [];
+
+function useLoopState(data: AgentLoopData | undefined) {
+  const steps = data?.steps ?? EMPTY_STEPS;
+  const loops = data?.loops ?? EMPTY_LOOPS;
   const valid = useMemo(() => validLoops(steps, loops), [steps, loops]);
   const runs = useMemo(() => {
     const map = new Map(steps.map((step) => [step.id, 1]));
@@ -1300,23 +1617,47 @@ function useLoopState(steps: LoopStep[], loops: LoopBack[]) {
   return { valid, runs, ...loopSummary(steps) };
 }
 
-function LoopBoard(props: {
+function resolveSelectedId(opened: Opened | null): string | undefined {
+  if (!opened) return undefined;
+  if ("step" in opened.selection) return opened.selection.step.id;
+  if ("loop" in opened.selection) return loopId(opened.selection.loop);
+  return opened.selection.artifact.id;
+}
+
+function formatTotalTokens(tokens: number, formatValue?: (value: number) => string): string {
+  if (tokens <= 0) return "";
+  return formatValue ? formatValue(tokens) : loopTokens(tokens);
+}
+
+interface BoardProps {
   steps: LoopStep[];
   runs: Map<string, number>;
   loops: LoopBack[];
   stacked: boolean;
   activeLoop?: string;
   active?: string;
+  labels: AgentLoopLabels;
+  formatTime: (ms: number) => string;
+  formatValue?: (value: number) => string;
   open: ReturnType<typeof useLoopSelection>["open"];
-}) {
+}
+
+function LoopBoard(props: BoardProps) {
   const board = useRef<HTMLDivElement>(null);
   return (
-    <div ref={board} className={cn("flex", props.stacked ? "items-stretch gap-2" : "flex-col")}>
+    <div
+      ref={board}
+      data-slot="agent-loop-board"
+      className={cn("flex", props.stacked ? "items-stretch gap-2" : "flex-col")}
+    >
       <LoopSteps
         steps={props.steps}
         runs={props.runs}
         stacked={props.stacked}
         selectedId={props.active}
+        labels={props.labels}
+        formatTime={props.formatTime}
+        formatValue={props.formatValue}
         onOpen={(step, element) => props.open({ step }, element)}
       />
       <LoopArcs
@@ -1326,130 +1667,145 @@ function LoopBoard(props: {
         stacked={props.stacked}
         activeLoop={props.activeLoop}
         selectedId={props.active}
+        labels={props.labels}
         onOpen={(loop, element) => props.open({ loop }, element)}
       />
     </div>
   );
 }
 
-function LoopTail(props: {
-  artifacts: AgentLoopProps["artifacts"];
-  steps: LoopStep[];
-  loops: LoopBack[];
+interface ContentProps {
+  data: AgentLoopData;
+  props: AgentLoopBaseProps;
+  root: RefObject<HTMLElement | null>;
+  labels: AgentLoopLabels;
+  valid: LoopBack[];
   runs: Map<string, number>;
-  formatTime: (ms: number) => string;
-  active?: string;
-  open: ReturnType<typeof useLoopSelection>["open"];
-  opened: Opened | null;
-  close: () => void;
-  children?: AgentLoopProps["children"];
-}) {
+}
+
+function LoopBodyContent({ data, props, root, labels, valid, runs }: ContentProps) {
+  const formatTime = props.formatTime ?? loopTime;
+  const stacked = useStacked(root);
+  const { opened, open, close } = useLoopSelection({
+    root,
+    selected: props.selected,
+    defaultSelected: props.defaultSelected,
+    onSelectedChange: props.onSelectedChange,
+    onSelect: props.onSelect,
+  });
+  const active = resolveSelectedId(opened);
+
   return (
     <>
+      <LoopBoard
+        steps={data.steps}
+        runs={runs}
+        loops={valid}
+        stacked={stacked}
+        activeLoop={data.activeLoop}
+        active={active}
+        labels={labels}
+        formatTime={formatTime}
+        formatValue={props.formatValue}
+        open={open}
+      />
       <LoopArtifacts
-        artifacts={props.artifacts ?? []}
-        steps={props.steps}
-        selectedId={props.active}
-        onOpen={(artifact, element) => props.open({ artifact }, element)}
+        artifacts={data.artifacts ?? []}
+        steps={data.steps}
+        selectedId={active}
+        labels={labels}
+        onOpen={(artifact, element) => open({ artifact }, element)}
       />
       {props.children}
-      {props.opened ? (
+      {opened ? (
         <LoopDetail
-          selection={props.opened.selection}
-          anchor={props.opened.anchor}
-          steps={props.steps}
-          loops={props.loops}
-          runs={props.runs}
-          formatTime={props.formatTime}
-          onClose={props.close}
+          selection={opened.selection}
+          anchor={opened.anchor}
+          steps={data.steps}
+          loops={valid}
+          runs={runs}
+          labels={labels}
+          formatTime={formatTime}
+          formatValue={props.formatValue}
+          onClose={close}
         />
       ) : null}
     </>
   );
 }
 
-function selectedId(opened: Opened | null): string | undefined {
-  if (!opened) return undefined;
-  if ("step" in opened.selection) return opened.selection.step.id;
-  if ("loop" in opened.selection) return loopId(opened.selection.loop);
-  return opened.selection.artifact.id;
+interface RegionProps extends Omit<ContentProps, "data"> {
+  data: AgentLoopData | undefined;
+  status: DataStatus;
 }
 
-function LoopContent({
-  props,
-  root,
-}: {
-  props: AgentLoopProps;
-  root: React.RefObject<HTMLDivElement | null>;
-}) {
-  const formatTime = props.formatTime ?? loopTime;
-  const stacked = useStacked(root);
-  const { opened, open, close } = useLoopSelection(root, props.onSelect);
-  const { valid, runs, totals, status, running } = useLoopState(props.steps, props.loops ?? []);
-  const active = selectedId(opened);
+function LoopDataRegion({ props, data, status, root, labels, valid, runs }: RegionProps) {
   return (
-    <>
-      <LoopHeader
-        title={props.title ?? "Agent loop"}
-        subtitle={props.subtitle}
-        logo={props.logo}
-        iteration={props.iteration ?? loopIteration(valid)}
-        time={formatTime(totals.time)}
-        tokens={loopTokens(totals.tokens)}
-        status={status}
-        running={running?.label}
-      />
-      <LoopBoard
-        steps={props.steps}
-        runs={runs}
-        loops={valid}
-        stacked={stacked}
-        activeLoop={props.activeLoop}
-        active={active}
-        open={open}
-      />
-      <LoopTail
-        artifacts={props.artifacts}
-        steps={props.steps}
-        loops={valid}
-        runs={runs}
-        formatTime={formatTime}
-        active={active}
-        open={open}
-        opened={opened}
-        close={close}
-      >
-        {props.children}
-      </LoopTail>
-    </>
+    <DataState
+      status={status}
+      error={props.error}
+      onRetry={props.onRetry}
+      loadingState={props.loadingState}
+      emptyState={props.emptyState}
+      errorState={props.errorState}
+      labels={labels}
+      skeletonRows={3}
+    >
+      {data ? (
+        <LoopBodyContent
+          data={data}
+          props={props}
+          root={root}
+          labels={labels}
+          valid={valid}
+          runs={runs}
+        />
+      ) : null}
+    </DataState>
   );
 }
 
-export function AgentLoop(props: AgentLoopProps) {
-  const {
-    steps: _s,
-    loops: _l,
-    artifacts: _a,
-    activeLoop: _al,
-    title: _t,
-    subtitle: _st,
-    logo: _lg,
-    iteration: _it,
-    onSelect: _os,
-    children: _c,
-    formatTime: _ft,
-    className,
-    ...rest
-  } = props;
-  const root = useRef<HTMLDivElement>(null);
+export function AgentLoop<TSource = AgentLoopData>(props: AgentLoopProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data?.steps.length);
+  const labels = useMemo(() => ({ ...DEFAULT_AGENT_LOOP_LABELS, ...props.labels }), [props.labels]);
+  const formatTime = props.formatTime ?? loopTime;
+  const { valid, runs, totals, status: runStatus, running } = useLoopState(data);
+  const root = useRef<HTMLElement>(null);
+  const titleId = useId();
+
   return (
-    <section
+    <article
       ref={root}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="agent-loop"
-      className={cn(loopStates.shell, className)}
-      {...rest}
+      data-status={status}
+      className={cn(loopStates.shell, props.className)}
+      {...nativeSectionProps(props)}
     >
-      <LoopContent props={props} root={root} />
-    </section>
+      <LoopHeader
+        titleId={titleId}
+        title={props.title ?? labels.defaultTitle}
+        subtitle={props.subtitle}
+        logo={props.logo}
+        showStats={status === "success"}
+        iteration={data?.iteration ?? loopIteration(valid)}
+        time={formatTime(totals.time)}
+        tokens={formatTotalTokens(totals.tokens, props.formatValue)}
+        status={runStatus}
+        running={running?.label}
+        labels={labels}
+      />
+      <LoopDataRegion
+        props={props}
+        data={data}
+        status={status}
+        root={root}
+        labels={labels}
+        valid={valid}
+        runs={runs}
+      />
+    </article>
   );
 }

@@ -3,12 +3,21 @@
 
 /**
  * FanoutGrid：把一次大任务分发给多个 worker 的实时网格。
- * 每个任务是一格：按状态着色，支持筛选、重试、成本与剩余时间汇总，
- * 键盘或鼠标悬停查看详情，进度按 10% 步进礼貌播报。
+ * 业务数据由使用者通过 data 与可选 adapter 提供，非成功态保持顶栏框架可见。
  */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
-import { Inbox, RefreshCw, Share2 } from "lucide-react";
+import { RefreshCw, Share2 } from "lucide-react";
 import {
   type ComponentProps,
   type FocusEvent,
@@ -19,6 +28,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -148,26 +158,64 @@ export interface FanoutTask {
   error?: string;
 }
 
-export interface FanoutGridProps extends Omit<ComponentProps<"div">, "children" | "onSelect"> {
-  /** 按格子顺序排列的任务列表。 */
-  tasks: readonly FanoutTask[];
+/** 组件数据模型：按格子顺序排列的任务列表。 */
+export type FanoutGridData = readonly FanoutTask[];
+
+/** 组件内部生成的全部文案；含变量的文案为函数。 */
+export interface FanoutGridLabels extends DataStateLabels {
+  title: string;
+  showOnly: string;
+  retryFailed: string;
+  waitingForWorker: string;
+  attempts: (count: number) => string;
+  etaLeft: (duration: string) => string;
+  elapsedSoFar: (duration: string) => string;
+  allDone: string;
+  finished: string;
+  gridAria: (count: number) => string;
+  progressAnnouncement: (done: number, total: number, failed: number) => string;
+  statuses: Record<FanoutTaskStatus, string>;
+  legendStatuses: Record<FanoutTaskStatus, string>;
+}
+
+export interface FanoutGridBaseProps
+  extends Omit<ComponentProps<"div">, "children" | "onSelect" | "title">, DataStatusProps {
   /** 整体任务说明，显示在标题旁。 */
   job?: string;
   /** 并发 worker 数；缺省时取当前运行中的任务数。 */
   workers?: number;
   /** 当前时钟（毫秒，相对任务开始），用于耗时与剩余时间估算。 */
   now?: number;
-  /** 存在失败任务时显示 Retry failed，并回传失败任务 id。 */
-  onRetry?: (ids: string[]) => void;
+  /** 受控状态筛选值；null 表示不筛选。 */
+  filter?: FanoutTaskStatus | null;
+  /** 非受控初始状态筛选值。 */
+  defaultFilter?: FanoutTaskStatus | null;
+  /** 状态筛选变更回调。 */
+  onFilterChange?: (status: FanoutTaskStatus | null) => void;
+  /** 受控固定的任务 id；null 表示未固定。 */
+  selectedTaskId?: string | null;
+  /** 非受控初始固定的任务 id。 */
+  defaultSelectedTaskId?: string | null;
+  /** 存在失败任务时显示重试失败按钮，点击回传失败任务 id 列表；未提供时不渲染按钮。 */
+  onRetryFailed?: (ids: string[]) => void;
   /** 点击或按 Enter / 空格固定任务时回传任务；释放时回传 null。 */
   onSelect?: (task: FanoutTask | null) => void;
-  /** 格式化所有费用，默认美元。 */
+  /** 覆盖费用数值格式化（别名 formatValue 亦可）。 */
   formatCost?: (amount: number) => string;
-  /** 顶部标题，默认 "Fan-out"。 */
-  title?: string;
+  /** 覆盖费用数值格式化（标准命名，优先级低于 formatCost）。 */
+  formatValue?: (amount: number) => string;
+  /** 覆盖耗时（毫秒）格式化。 */
+  formatDuration?: (ms: number) => string;
+  /** 顶部标题；省略时取 labels.title。 */
+  title?: ReactNode;
   /** 标题前的小图标。 */
   icon?: ReactNode;
+  /** 覆盖组件内部文案与状态文案。 */
+  labels?: Partial<FanoutGridLabels>;
 }
+
+export type FanoutGridProps<TSource = FanoutGridData> = FanoutGridBaseProps &
+  DataSourceProps<FanoutGridData, TSource>;
 interface FanoutGridCellsProps {
   tasks: readonly FanoutTask[];
   activeIndex: number | null;
@@ -210,15 +258,17 @@ interface FanoutGridTooltipProps {
   id: string;
   task: FanoutTask;
   now: number;
+  labels: FanoutGridLabels;
   formatCost: (amount: number) => string;
+  formatDuration?: (ms: number) => string;
   placement: FanoutTipPlacement | null;
   tooltipRef: Ref<HTMLDivElement>;
 }
 
 function FanoutGridTooltip(props: FanoutGridTooltipProps) {
-  const { id, task, now, formatCost, placement, tooltipRef } = props;
+  const { id, task, now, labels, formatCost, formatDuration, placement, tooltipRef } = props;
   const meta = FANOUT_GRID_STATUS_META[task.status];
-  const metaText = fanoutTaskMeta(task, now, formatCost);
+  const metaText = fanoutTaskMeta(task, now, formatCost, labels, formatDuration);
   return (
     <div
       ref={tooltipRef}
@@ -234,7 +284,7 @@ function FanoutGridTooltip(props: FanoutGridTooltipProps) {
         <span className={fanoutGridTipLabel} dir="auto">
           {task.label}
         </span>
-        <span className={cn(fanoutGridTipPill, meta.pill)}>{meta.label}</span>
+        <span className={cn(fanoutGridTipPill, meta.pill)}>{labels.statuses[task.status]}</span>
       </span>
       {metaText && (
         <span className={fanoutGridTipMeta} dir="auto">
@@ -255,21 +305,34 @@ function FanoutGridTooltip(props: FanoutGridTooltipProps) {
   );
 }
 interface FanoutGridBarProps {
-  title: string;
+  title: ReactNode;
   job?: string;
   icon?: ReactNode;
   summary: FanoutGridSummary;
+  showSummary: boolean;
+  labels: FanoutGridLabels;
   formatCost: (amount: number) => string;
+  formatDuration?: (ms: number) => string;
 }
 
-function FanoutGridBar({ title, job, icon, summary, formatCost }: FanoutGridBarProps) {
-  const timeLabel = fanoutTimeLabel(summary);
+function FanoutGridBar({
+  title,
+  job,
+  icon,
+  summary,
+  showSummary,
+  labels,
+  formatCost,
+  formatDuration,
+}: FanoutGridBarProps) {
+  const timeLabel = showSummary ? fanoutTimeLabel(summary, labels, formatDuration) : "";
+  const titleAttr = typeof title === "string" ? title : undefined;
   return (
     <header data-slot="fan-out-grid-bar" className={fanoutGridBar}>
       <span className={fanoutGridMark} aria-hidden="true">
         {icon ?? <Share2 aria-hidden="true" />}
       </span>
-      <span data-slot="fan-out-grid-title" className={fanoutGridTitle} title={title}>
+      <span data-slot="fan-out-grid-title" className={fanoutGridTitle} title={titleAttr}>
         {title}
       </span>
       {job && (
@@ -277,28 +340,18 @@ function FanoutGridBar({ title, job, icon, summary, formatCost }: FanoutGridBarP
           {job}
         </span>
       )}
-      <span data-slot="fan-out-grid-sum" className={fanoutGridSum}>
-        <span data-slot="fan-out-grid-progress">
-          <b className={fanoutGridSumStrong}>{summary.done}</b> / {summary.total}
+      {showSummary && (
+        <span data-slot="fan-out-grid-sum" className={fanoutGridSum}>
+          <span data-slot="fan-out-grid-progress">
+            <b className={fanoutGridSumStrong}>{summary.done}</b> / {summary.total}
+          </span>
+          <span>
+            <b className={fanoutGridSumStrong}>{formatCost(summary.cost)}</b>
+          </span>
+          {timeLabel && <span data-slot="fan-out-grid-time">{timeLabel}</span>}
         </span>
-        <span>
-          <b className={fanoutGridSumStrong}>{formatCost(summary.cost)}</b>
-        </span>
-        {timeLabel && <span data-slot="fan-out-grid-time">{timeLabel}</span>}
-      </span>
+      )}
     </header>
-  );
-}
-
-function FanoutGridEmpty() {
-  return (
-    <div data-slot="fan-out-grid-empty" className={fanoutGridEmpty}>
-      <div>
-        <Inbox aria-hidden="true" className={fanoutGridEmptyIcon} />
-        <p className={fanoutGridEmptyTitle}>No tasks yet</p>
-        <p className={fanoutGridEmptyText}>Queued tasks will fill in as the fan-out runs.</p>
-      </div>
-    </div>
   );
 }
 const FANOUT_ACTIVATION_KEYS: readonly string[] = ["Enter", " ", "Spacebar"];
@@ -320,39 +373,58 @@ interface FanoutGridKeyboard {
   handleGridBlur: (event: FocusEvent<HTMLDivElement>) => void;
 }
 
-function useFanoutSelection(
+interface FanoutSelectionOptions {
+  tasks: readonly FanoutTask[];
+  selectedTaskId?: string | null;
+  defaultSelectedTaskId?: string | null;
+  onSelect?: (task: FanoutTask | null) => void;
+  gridRef: RefObject<HTMLDivElement | null>;
+}
+
+function resolveActiveTask(
   tasks: readonly FanoutTask[],
-  onSelect: ((task: FanoutTask | null) => void) | undefined,
-  gridRef: RefObject<HTMLDivElement | null>,
-): FanoutGridSelection {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [pinned, setPinned] = useState(false);
-  const found = activeId === null ? -1 : tasks.findIndex((task) => task.id === activeId);
+  pinnedId: string | null,
+  hoverId: string | null,
+) {
+  const effectiveId = pinnedId ?? hoverId;
+  const found = effectiveId === null ? -1 : tasks.findIndex((task) => task.id === effectiveId);
   const activeIndex = found >= 0 ? found : null;
   const activeTask = found >= 0 ? tasks[found] : undefined;
-  const isPinned = pinned && activeTask !== undefined;
-  const setActiveIndex = (index: number | null) => {
-    setActiveId(index === null ? null : (tasks[index]?.id ?? null));
+  return { activeIndex, activeTask, isPinned: pinnedId !== null && activeTask !== undefined };
+}
+
+function useFanoutSelection({
+  tasks,
+  selectedTaskId,
+  defaultSelectedTaskId = null,
+  onSelect,
+  gridRef,
+}: FanoutSelectionOptions): FanoutGridSelection {
+  const [hoverId, setHoverId] = useState<string | null>(defaultSelectedTaskId);
+  const [innerPinned, setInnerPinned] = useState(defaultSelectedTaskId !== null);
+  const controlled = selectedTaskId !== undefined;
+  const pinnedId = controlled ? selectedTaskId : innerPinned ? hoverId : null;
+  const { activeIndex, activeTask, isPinned } = resolveActiveTask(tasks, pinnedId, hoverId);
+
+  const setActiveIndex = (index: number | null) =>
+    setHoverId(index === null ? null : (tasks[index]?.id ?? null));
+  const setPinned = (value: boolean) => {
+    if (!controlled) setInnerPinned(value);
   };
   const onHover = (index: number) => {
-    if (!isPinned && tasks[index]) setActiveId(tasks[index].id);
+    if (!isPinned && tasks[index]) setHoverId(tasks[index].id);
   };
   const onLeave = (index: number) => {
-    if (!isPinned && activeIndex === index) setActiveId(null);
+    if (!isPinned && activeIndex === index) setHoverId(null);
   };
   const onClickCell = (index: number) => {
     gridRef.current?.focus({ preventScroll: true });
     const task = tasks[index];
     if (!task) return;
-    if (isPinned && activeIndex === index) {
-      setActiveId(null);
-      setPinned(false);
-      onSelect?.(null);
-      return;
-    }
-    setActiveId(task.id);
-    setPinned(true);
-    onSelect?.(task);
+    const unpin = isPinned && activeIndex === index;
+    setHoverId(unpin ? null : task.id);
+    setPinned(!unpin);
+    onSelect?.(unpin ? null : task);
   };
   return {
     activeIndex,
@@ -406,8 +478,14 @@ function useFanoutKeyboard(
   return { handleGridKeyDown, handleRootKeyDown, handleGridBlur };
 }
 
-function useFanoutAnnouncement(tasks: readonly FanoutTask[], done: number, failed: number): string {
-  const [announcement, setAnnouncement] = useState(() => fanoutAnnouncement(tasks, done, failed));
+function useFanoutAnnouncement(
+  tasks: readonly FanoutTask[],
+  done: number,
+  failed: number,
+  labels: FanoutGridLabels,
+): string {
+  const format = labels.progressAnnouncement;
+  const [announcement, setAnnouncement] = useState(() => format(done, tasks.length, failed));
   const stepRef = useRef(fanoutProgressStep(tasks, done));
   const finishedRef = useRef(tasks.length > 0 && done === tasks.length);
   const countRef = useRef(tasks.length);
@@ -427,9 +505,9 @@ function useFanoutAnnouncement(tasks: readonly FanoutTask[], done: number, faile
       stepRef.current = step;
       finishedRef.current = finished;
       // oxlint-disable-next-line react/set-state-in-effect -- 进度播报按 10% 步进节流，需要跨渲染保留上一档位
-      setAnnouncement(fanoutAnnouncement(tasks, done, failed));
+      setAnnouncement(format(done, tasks.length, failed));
     }
-  }, [tasks, done, failed]);
+  }, [tasks, done, failed, format]);
   return announcement;
 }
 
@@ -472,13 +550,21 @@ function useFanoutPlacement(
 
 function useFanoutInteraction(
   tasks: readonly FanoutTask[],
+  selectedTaskId: string | null | undefined,
+  defaultSelectedTaskId: string | null | undefined,
   onSelect: ((task: FanoutTask | null) => void) | undefined,
 ) {
   const gridRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const refs = { gridRef, panelRef, tipRef };
-  const selection = useFanoutSelection(tasks, onSelect, gridRef);
+  const selection = useFanoutSelection({
+    tasks,
+    selectedTaskId,
+    defaultSelectedTaskId,
+    onSelect,
+    gridRef,
+  });
   const keyboard = useFanoutKeyboard(tasks, selection, onSelect, gridRef);
   const placement = useFanoutPlacement(selection, refs);
   return { selection, keyboard, placement, gridRef, panelRef, tipRef };
@@ -504,6 +590,50 @@ interface FanoutTipPlacement {
   side: "above" | "below";
 }
 
+const DEFAULT_FANOUT_GRID_LABELS: FanoutGridLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "Fan-out",
+  showOnly: "Show only",
+  retryFailed: "Retry failed",
+  waitingForWorker: "Waiting for a worker",
+  attempts: (count) => `${count} attempts`,
+  etaLeft: (duration) => `~${duration} left`,
+  elapsedSoFar: (duration) => `${duration} so far`,
+  allDone: "all done",
+  finished: "finished",
+  gridAria: (count) => `${count} tasks – arrow keys move, Enter keeps the details`,
+  progressAnnouncement: (done, total, failed) => {
+    if (total === 0) return "";
+    if (done === total) return `${done} of ${total} done.`;
+    if (failed > 0) return `${done} of ${total} done, ${failed} failed.`;
+    return `${done} of ${total} done.`;
+  },
+  statuses: {
+    queued: "Queued",
+    running: "Running",
+    retrying: "Retrying",
+    done: "Done",
+    failed: "Failed",
+  },
+  legendStatuses: {
+    queued: "queued",
+    running: "running",
+    retrying: "retrying",
+    done: "done",
+    failed: "failed",
+  },
+};
+
+function mergeFanoutLabels(overrides?: Partial<FanoutGridLabels>): FanoutGridLabels {
+  if (!overrides) return DEFAULT_FANOUT_GRID_LABELS;
+  return {
+    ...DEFAULT_FANOUT_GRID_LABELS,
+    ...overrides,
+    statuses: { ...DEFAULT_FANOUT_GRID_LABELS.statuses, ...overrides.statuses },
+    legendStatuses: { ...DEFAULT_FANOUT_GRID_LABELS.legendStatuses, ...overrides.legendStatuses },
+  };
+}
+
 function fanoutDollars(amount: number): string {
   if (!Number.isFinite(amount) || amount <= 0) return "$0.00";
   if (amount < 0.001) return "<$0.001";
@@ -521,13 +651,13 @@ function fanoutFormatDuration(ms: number): string {
   return `${minutes}m ${seconds}s`;
 }
 
-function fanoutFormatEta(remainingMs: number): string {
+function fanoutFormatEtaSpan(remainingMs: number): string {
   const seconds = Math.max(0, remainingMs) / 1000;
   if (seconds >= 60) {
-    return `~${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s left`;
+    return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
   }
-  if (seconds >= 10) return `~${Math.round(seconds)}s left`;
-  return `~${Math.max(0.1, seconds).toFixed(1)}s left`;
+  if (seconds >= 10) return `${Math.round(seconds)}s`;
+  return `${Math.max(0.1, seconds).toFixed(1)}s`;
 }
 
 function fanoutCompletedDuration(task: FanoutTask): number | null {
@@ -581,13 +711,23 @@ function fanoutSummarize(
   };
 }
 
-function fanoutTimeLabel(summary: FanoutGridSummary): string {
+function fanoutTimeLabel(
+  summary: FanoutGridSummary,
+  labels: FanoutGridLabels,
+  formatDuration?: (ms: number) => string,
+): string {
   if (summary.total === 0) return "";
-  if (summary.remainingMs !== null) return fanoutFormatEta(summary.remainingMs);
-  if (summary.queued + summary.running + summary.retrying > 0) {
-    return `${fanoutFormatDuration(summary.elapsed)} so far`;
+  if (summary.remainingMs !== null) {
+    const span = formatDuration
+      ? formatDuration(summary.remainingMs)
+      : fanoutFormatEtaSpan(summary.remainingMs);
+    return labels.etaLeft(span);
   }
-  return summary.done === summary.total ? "all done" : "finished";
+  if (summary.queued + summary.running + summary.retrying > 0) {
+    const elapsedText = (formatDuration ?? fanoutFormatDuration)(summary.elapsed);
+    return labels.elapsedSoFar(elapsedText);
+  }
+  return summary.done === summary.total ? labels.allDone : labels.finished;
 }
 
 function fanoutTaskDuration(task: FanoutTask, now: number): number | null {
@@ -600,32 +740,34 @@ function fanoutTaskDuration(task: FanoutTask, now: number): number | null {
   return null;
 }
 
+function workerMeta(task: FanoutTask, labels: FanoutGridLabels): string | null {
+  if (task.status === "queued") return labels.waitingForWorker;
+  const trimmed = task.worker?.trim();
+  return trimmed || null;
+}
+
 function fanoutTaskMeta(
   task: FanoutTask,
   now: number,
   formatCost: (amount: number) => string,
+  labels: FanoutGridLabels,
+  formatDuration?: (ms: number) => string,
 ): string {
   const parts: string[] = [];
-  if (task.status === "queued") parts.push("Waiting for a worker");
-  else if (task.worker?.trim()) parts.push(task.worker.trim());
+  const worker = workerMeta(task, labels);
+  if (worker) parts.push(worker);
   const duration = fanoutTaskDuration(task, now);
-  if (duration !== null) parts.push(fanoutFormatDuration(duration));
-  if (Number.isFinite(task.cost)) parts.push(formatCost(task.cost ?? 0));
-  if (Number.isFinite(task.attempts) && (task.attempts ?? 0) >= 2) {
-    parts.push(`${task.attempts} attempts`);
+  if (duration !== null) parts.push((formatDuration ?? fanoutFormatDuration)(duration));
+  if (typeof task.cost === "number" && Number.isFinite(task.cost))
+    parts.push(formatCost(task.cost));
+  if (typeof task.attempts === "number" && Number.isFinite(task.attempts) && task.attempts >= 2) {
+    parts.push(labels.attempts(task.attempts));
   }
   return parts.join(" · ");
 }
 
 function fanoutProgressStep(tasks: readonly FanoutTask[], done: number): number {
   return tasks.length === 0 ? 0 : Math.floor((done / tasks.length) * 10);
-}
-
-function fanoutAnnouncement(tasks: readonly FanoutTask[], done: number, failed: number): string {
-  if (tasks.length === 0) return "";
-  if (done === tasks.length) return `${done} of ${tasks.length} done.`;
-  if (failed > 0) return `${done} of ${tasks.length} done, ${failed} failed.`;
-  return `${done} of ${tasks.length} done.`;
 }
 
 function fanoutNextIndex(
@@ -673,19 +815,20 @@ function fanoutTipPlacement(
 interface FanoutGridTrayProps {
   summary: FanoutGridSummary;
   filter: FanoutTaskStatus | null;
+  labels: FanoutGridLabels;
   onToggleFilter: (status: FanoutTaskStatus) => void;
   failedIds: string[];
-  onRetry?: (ids: string[]) => void;
+  onRetryFailed?: (ids: string[]) => void;
 }
 
 function FanoutGridTray(props: FanoutGridTrayProps) {
-  const { summary, filter, onToggleFilter, failedIds, onRetry } = props;
+  const { summary, filter, labels, onToggleFilter, failedIds, onRetryFailed } = props;
   return (
     <div data-slot="fan-out-grid-foot" className={fanoutGridFoot}>
       <div
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 状态计数分组是 WAI-ARIA group；fieldset 会引入表单联想
         role="group"
-        aria-label="Show only"
+        aria-label={labels.showOnly}
         className={fanoutGridLegend}
       >
         {FANOUT_GRID_LEGEND_STATUSES.map((status) => {
@@ -703,33 +846,25 @@ function FanoutGridTray(props: FanoutGridTrayProps) {
               onClick={() => onToggleFilter(status)}
             >
               <span aria-hidden="true" className={cn(fanoutGridSwatch, meta.swatch)} />
-              <span className={fanoutGridKeyCount}>{count}</span> {status}
+              <span className={fanoutGridKeyCount}>{count}</span> {labels.legendStatuses[status]}
             </button>
           );
         })}
       </div>
-      {onRetry && failedIds.length > 0 && (
+      {onRetryFailed && failedIds.length > 0 && (
         <button
           type="button"
           data-slot="fan-out-grid-retry"
           className={fanoutGridRetry}
-          onClick={() => onRetry(failedIds)}
+          onClick={() => onRetryFailed(failedIds)}
         >
           <RefreshCw aria-hidden="true" />
-          Retry failed
+          {labels.retryFailed}
         </button>
       )}
     </div>
   );
 }
-interface FanoutGridViewBar {
-  title: string;
-  job?: string;
-  icon?: ReactNode;
-  summary: FanoutGridSummary;
-  formatCost: (amount: number) => string;
-}
-
 interface FanoutGridViewPanel {
   tasks: readonly FanoutTask[];
   failedIds: string[];
@@ -740,38 +875,36 @@ interface FanoutGridViewPanel {
   placement: FanoutTipPlacement | null;
   tipId: string;
   now: number;
+  labels: FanoutGridLabels;
   formatCost: (amount: number) => string;
+  formatDuration?: (ms: number) => string;
   panelRef: RefObject<HTMLDivElement | null>;
   gridRef: RefObject<HTMLDivElement | null>;
   tipRef: RefObject<HTMLDivElement | null>;
   onToggleFilter: (status: FanoutTaskStatus) => void;
-  onRetry?: (ids: string[]) => void;
+  onRetryFailed?: (ids: string[]) => void;
 }
 
-interface FanoutGridGridAreaProps {
-  tasks: readonly FanoutTask[];
-  selection: FanoutGridSelection;
-  keyboard: FanoutGridKeyboard;
-  filter: FanoutTaskStatus | null;
-  placement: FanoutTipPlacement | null;
-  tipId: string;
-  now: number;
-  formatCost: (amount: number) => string;
-  gridRef: RefObject<HTMLDivElement | null>;
-  tipRef: RefObject<HTMLDivElement | null>;
+interface FanoutGridStateSlot {
+  status: DataStatus;
+  error?: ReactNode;
+  onRetry?: () => void;
+  loadingState?: ReactNode;
+  emptyState?: ReactNode;
+  errorState?: ReactNode;
 }
 
 interface FanoutGridViewProps {
   className: string;
   rootProps: Omit<ComponentProps<"div">, "children" | "className">;
-  bar: FanoutGridViewBar;
+  bar: FanoutGridBarProps;
   panel: FanoutGridViewPanel;
+  stateSlot: FanoutGridStateSlot;
   announcement: string;
 }
 
-function FanoutGridGridArea(props: FanoutGridGridAreaProps) {
-  const { tasks, selection, keyboard, filter, placement, tipId, now, formatCost, gridRef, tipRef } =
-    props;
+function FanoutGridGridArea(p: FanoutGridViewPanel) {
+  const { tasks, selection, keyboard, filter, tipId, labels, gridRef } = p;
   const activeTask = selection.activeTask;
   return (
     <>
@@ -781,7 +914,7 @@ function FanoutGridGridArea(props: FanoutGridGridAreaProps) {
         data-slot="fan-out-grid-grid"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- WAI-ARIA group 语义；fieldset 会引入表单联想
         role="group"
-        aria-label={`${tasks.length} tasks – arrow keys move, Enter keeps the details`}
+        aria-label={labels.gridAria(tasks.length)}
         aria-describedby={activeTask ? tipId : undefined}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 网格是单一 Tab 停靠点，方向键遍历格子
         tabIndex={0}
@@ -799,81 +932,63 @@ function FanoutGridGridArea(props: FanoutGridGridAreaProps) {
           onClickCell={selection.onClickCell}
         />
       </div>
-      {activeTask && (
-        <FanoutGridTooltip
-          id={tipId}
-          task={activeTask}
-          now={now}
-          formatCost={formatCost}
-          placement={placement}
-          tooltipRef={tipRef}
-        />
-      )}
+      {activeTask && <FanoutGridTooltipSlot panel={p} task={activeTask} />}
     </>
   );
 }
 
-function FanoutGridPanel(props: FanoutGridViewPanel) {
-  const {
-    tasks,
-    failedIds,
-    summary,
-    selection,
-    keyboard,
-    filter,
-    placement,
-    tipId,
-    now,
-    formatCost,
-    panelRef,
-    gridRef,
-    tipRef,
-    onToggleFilter,
-    onRetry,
-  } = props;
+function FanoutGridTooltipSlot({ panel, task }: { panel: FanoutGridViewPanel; task: FanoutTask }) {
+  const { tipId, now, labels, formatCost, formatDuration, placement, tipRef } = panel;
   return (
-    <div ref={panelRef} data-slot="fan-out-grid-panel" className={fanoutGridPanel}>
-      {tasks.length === 0 ? (
-        <FanoutGridEmpty />
-      ) : (
-        <>
-          <FanoutGridGridArea
-            tasks={tasks}
-            selection={selection}
-            keyboard={keyboard}
-            filter={filter}
-            placement={placement}
-            tipId={tipId}
-            now={now}
-            formatCost={formatCost}
-            gridRef={gridRef}
-            tipRef={tipRef}
-          />
-          <FanoutGridTray
-            summary={summary}
-            filter={filter}
-            onToggleFilter={onToggleFilter}
-            failedIds={failedIds}
-            onRetry={onRetry}
-          />
-        </>
-      )}
-    </div>
+    <FanoutGridTooltip
+      id={tipId}
+      task={task}
+      now={now}
+      labels={labels}
+      formatCost={formatCost}
+      formatDuration={formatDuration}
+      placement={placement}
+      tooltipRef={tipRef}
+    />
   );
 }
 
 function FanoutGridView(props: FanoutGridViewProps) {
-  const { className, rootProps, bar, panel, announcement } = props;
+  const { className, rootProps, bar, panel, stateSlot, announcement } = props;
+  const { panelRef, keyboard, labels, summary, filter, onToggleFilter, failedIds, onRetryFailed } =
+    panel;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- 复合控件内部统一处理 Esc 释放详情，不额外引入地标
     <div
       data-slot="fan-out-grid"
+      data-status={stateSlot.status}
+      aria-busy={stateSlot.status === "loading" || undefined}
       className={className}
       {...rootProps}
-      onKeyDown={panel.keyboard.handleRootKeyDown}
+      onKeyDown={keyboard.handleRootKeyDown}
     >
       <FanoutGridBar {...bar} />
-      <FanoutGridPanel {...panel} />
+      <div ref={panelRef} data-slot="fan-out-grid-panel" className={fanoutGridPanel}>
+        <DataState
+          status={stateSlot.status}
+          error={stateSlot.error}
+          onRetry={stateSlot.onRetry}
+          loadingState={stateSlot.loadingState}
+          emptyState={stateSlot.emptyState}
+          errorState={stateSlot.errorState}
+          labels={labels}
+        >
+          <FanoutGridGridArea {...panel} />
+          <FanoutGridTray
+            summary={summary}
+            filter={filter}
+            labels={labels}
+            onToggleFilter={onToggleFilter}
+            failedIds={failedIds}
+            onRetryFailed={onRetryFailed}
+          />
+        </DataState>
+      </div>
       <output className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </output>
@@ -881,45 +996,137 @@ function FanoutGridView(props: FanoutGridViewProps) {
     </div>
   );
 }
-export function FanoutGrid(props: FanoutGridProps) {
+const EMPTY_TASKS: readonly FanoutTask[] = [];
+
+function nativeDivProps<TSource>(props: FanoutGridProps<TSource>) {
   const {
-    tasks,
-    job,
-    workers,
-    now = 0,
-    onRetry,
-    onSelect,
-    formatCost = fanoutDollars,
-    title = "Fan-out",
-    icon,
-    className,
-    ...rootProps
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    job: _job,
+    workers: _workers,
+    now: _now,
+    filter: _filter,
+    defaultFilter: _defaultFilter,
+    onFilterChange: _onFilterChange,
+    selectedTaskId: _selectedTaskId,
+    defaultSelectedTaskId: _defaultSelectedTaskId,
+    onRetryFailed: _onRetryFailed,
+    onSelect: _onSelect,
+    formatCost: _formatCost,
+    formatValue: _formatValue,
+    formatDuration: _formatDuration,
+    title: _title,
+    icon: _icon,
+    labels: _labels,
+    className: _className,
+    ...rest
   } = props;
+  return rest;
+}
+
+function useFanoutFilter(
+  filter: FanoutTaskStatus | null | undefined,
+  defaultFilter: FanoutTaskStatus | null | undefined,
+  onFilterChange?: (status: FanoutTaskStatus | null) => void,
+) {
+  const [inner, setInner] = useState<FanoutTaskStatus | null>(defaultFilter ?? null);
+  const activeFilter = filter !== undefined ? filter : inner;
+  const toggleFilter = (target: FanoutTaskStatus) => {
+    const next = activeFilter === target ? null : target;
+    if (filter === undefined) setInner(next);
+    onFilterChange?.(next);
+  };
+  return { activeFilter, toggleFilter };
+}
+
+function useFanoutController<TSource>(props: FanoutGridProps<TSource>) {
+  const adapted = useAdaptedData(props);
+  const tasks = adapted ?? EMPTY_TASKS;
+  const labels = useMemo(() => mergeFanoutLabels(props.labels), [props.labels]);
+  const status = resolveDataStatus(props.status, adapted === undefined || tasks.length === 0);
+  const now = props.now ?? 0;
+  const formatCost = props.formatCost ?? props.formatValue ?? fanoutDollars;
   const tipId = `${useId()}-tip`;
-  const summary = fanoutSummarize(tasks, workers, now);
-  const failedIds = tasks.filter((task) => task.status === "failed").map((task) => task.id);
-  const interaction = useFanoutInteraction(tasks, onSelect);
-  const announcement = useFanoutAnnouncement(tasks, summary.done, summary.failed);
-  const [filter, setFilter] = useState<FanoutTaskStatus | null>(null);
-  const onToggleFilter = (status: FanoutTaskStatus) =>
-    setFilter((current) => (current === status ? null : status));
+  const summary = useMemo(
+    () => fanoutSummarize(tasks, props.workers, now),
+    [tasks, props.workers, now],
+  );
+  const failedIds = useMemo(
+    () => tasks.filter((task) => task.status === "failed").map((task) => task.id),
+    [tasks],
+  );
+  const interaction = useFanoutInteraction(
+    tasks,
+    props.selectedTaskId,
+    props.defaultSelectedTaskId,
+    props.onSelect,
+  );
+  const announcement = useFanoutAnnouncement(tasks, summary.done, summary.failed, labels);
+  const { activeFilter, toggleFilter } = useFanoutFilter(
+    props.filter,
+    props.defaultFilter,
+    props.onFilterChange,
+  );
+  return {
+    tasks,
+    labels,
+    status,
+    now,
+    formatCost,
+    tipId,
+    summary,
+    failedIds,
+    interaction,
+    announcement,
+    activeFilter,
+    toggleFilter,
+  };
+}
+
+export function FanoutGrid<TSource = FanoutGridData>(props: FanoutGridProps<TSource>) {
+  const c = useFanoutController(props);
   return (
     <FanoutGridView
-      className={cn(fanoutGridRoot, className)}
-      rootProps={rootProps}
-      announcement={announcement}
-      bar={{ title, job, icon, summary, formatCost }}
+      className={cn(fanoutGridRoot, props.className)}
+      rootProps={nativeDivProps(props)}
+      announcement={c.announcement}
+      stateSlot={{
+        status: c.status,
+        error: props.error,
+        onRetry: props.onRetry,
+        loadingState: props.loadingState,
+        emptyState: props.emptyState,
+        errorState: props.errorState,
+      }}
+      bar={{
+        title: props.title ?? c.labels.title,
+        job: props.job,
+        icon: props.icon,
+        summary: c.summary,
+        showSummary: c.status === "success",
+        labels: c.labels,
+        formatCost: c.formatCost,
+        formatDuration: props.formatDuration,
+      }}
       panel={{
-        tasks,
-        failedIds,
-        summary,
-        ...interaction,
-        filter,
-        tipId,
-        now,
-        formatCost,
-        onToggleFilter,
-        onRetry,
+        tasks: c.tasks,
+        failedIds: c.failedIds,
+        summary: c.summary,
+        ...c.interaction,
+        filter: c.activeFilter,
+        tipId: c.tipId,
+        now: c.now,
+        labels: c.labels,
+        formatCost: c.formatCost,
+        formatDuration: props.formatDuration,
+        onToggleFilter: c.toggleFilter,
+        onRetryFailed: props.onRetryFailed,
       }}
     />
   );

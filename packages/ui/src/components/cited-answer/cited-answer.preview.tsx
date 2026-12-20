@@ -1,8 +1,8 @@
 import { cn } from "@matt-ui/utils";
 import { ArrowUpRight, Check, Copy, X } from "lucide-react";
 import { memo, type ReactNode } from "react";
-import { sourceLink } from "./cited-answer.model.js";
-import type { CitedAnswerProps, CitedSource } from "./cited-answer.types.js";
+import { defaultFormatDate, sourceLink } from "./cited-answer.model.js";
+import type { CitedAnswerBaseProps, CitedAnswerLabels, CitedSource } from "./cited-answer.types.js";
 import { citedAction, citedControl, citedRaised } from "./cited-answer.variants.js";
 
 export function SourceIcon({ source, index }: { source: CitedSource; index: number }) {
@@ -50,14 +50,17 @@ function markedQuote(text: string, highlights: readonly string[] | undefined) {
 interface PreviewProps {
   source: CitedSource;
   index: number;
+  labels: CitedAnswerLabels;
+  formatDate?: (date: Date | string | number) => string;
   onClose: () => void;
-  onOpen: CitedAnswerProps["onOpenSource"];
+  onOpen: CitedAnswerBaseProps["onOpenSource"];
   onCopy: (text: string) => void;
   copied: boolean;
 }
 
 function PreviewActions({
   source,
+  labels,
   onOpen,
   onCopy,
   copied,
@@ -66,11 +69,11 @@ function PreviewActions({
   const { quote } = source;
   if (!quote && !link && !onOpen) return null;
   const CopyIcon = copied ? Check : Copy;
-  const copyLabel = copied ? "已复制" : "复制引文";
+  const copyLabel = copied ? labels.copied : labels.copyQuote;
   const openLabel = (
     <>
       <ArrowUpRight aria-hidden="true" size={14} className="text-muted-foreground" />
-      打开来源
+      {labels.openSource}
     </>
   );
   const openClass = cn(citedControl, citedAction, citedRaised);
@@ -103,16 +106,18 @@ function PreviewActions({
 }
 
 export const CitationPreview = memo(function CitationPreview(props: PreviewProps) {
-  const { source, index, onClose } = props;
+  const { source, index, labels, formatDate, onClose } = props;
   const link = sourceLink(source.url);
   const { quote, date } = source;
+  const formattedDate =
+    date !== undefined ? (formatDate ? formatDate(date) : defaultFormatDate(date)) : undefined;
   return (
     <div className="mx-px mt-3 mb-px space-y-2 rounded-lg bg-card p-3 text-xs leading-5 text-muted-foreground shadow-xs ring-1 ring-border [overflow-wrap:anywhere]">
       <div className="flex items-center gap-2">
         <SourceIcon source={source} index={index} />
         <span className="min-w-0 flex-1 truncate">
           {link?.hostname ?? source.site}
-          {date && ` · ${date}`}
+          {formattedDate && ` · ${formattedDate}`}
         </span>
         <span
           aria-hidden="true"
@@ -127,7 +132,7 @@ export const CitationPreview = memo(function CitationPreview(props: PreviewProps
             "-mr-1 size-5 shrink-0 rounded-sm text-muted-foreground hover:bg-accent hover:text-card-foreground pointer-coarse:size-8",
           )}
           onClick={onClose}
-          aria-label="关闭来源"
+          aria-label={labels.closePreview}
         >
           <X aria-hidden="true" size={13} />
         </button>

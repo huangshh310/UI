@@ -6,7 +6,11 @@ import { cn } from "@matt-ui/utils";
 import type { CSSProperties } from "react";
 import type { PreparedEdit } from "./diff-timeline.model.js";
 import { DiffCount, DiffPath } from "./diff-timeline.parts.js";
-import type { DiffTimelineLine, DiffTimelineLineType } from "./diff-timeline.types.js";
+import type {
+  DiffTimelineLabels,
+  DiffTimelineLine,
+  DiffTimelineLineType,
+} from "./diff-timeline.types.js";
 import { formatClock, splitFilePath } from "./diff-timeline.utils.js";
 import { DIFF_TIMELINE_CHART } from "./diff-timeline.variants.js";
 
@@ -37,12 +41,14 @@ const PopoverStat = ({
   delta,
   sign,
   tone,
+  formatValue,
 }: {
   label: string;
   total: number;
   delta: number;
   sign: "+" | "−";
   tone: "add" | "remove";
+  formatValue?: (value: number) => string;
 }) => (
   <div
     className={cn(
@@ -55,18 +61,25 @@ const PopoverStat = ({
     <dt className="m-0 text-xs leading-[18px] text-muted-foreground">{label}</dt>
     <dd className="m-0 flex items-baseline justify-between gap-2 leading-[18px] tabular-nums">
       <b className="text-[13px] font-medium text-foreground">
-        <DiffCount value={total} sign="none" />
+        <DiffCount value={total} sign="none" formatValue={formatValue} />
       </b>
       <span
         className={cn("text-xs font-medium", tone === "add" ? "text-success" : "text-destructive")}
       >
-        <DiffCount value={delta} sign={sign} />
+        <DiffCount value={delta} sign={sign} formatValue={formatValue} />
       </span>
     </dd>
   </div>
 );
 
-const DiffPopoverBody = ({ edit }: { edit: PreparedEdit }) => {
+interface DiffPopoverBodyProps {
+  edit: PreparedEdit;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
+}
+
+const DiffPopoverBody = ({ edit, labels, formatValue, formatDuration }: DiffPopoverBodyProps) => {
   const path = splitFilePath(edit.file);
   return (
     <div
@@ -81,28 +94,30 @@ const DiffPopoverBody = ({ edit }: { edit: PreparedEdit }) => {
           className="min-w-0 truncate"
         />
         <span className="shrink-0 font-normal text-muted-foreground tabular-nums">
-          {formatClock(edit.at)}
+          {formatDuration ? formatDuration(edit.at) : formatClock(edit.at)}
         </span>
       </p>
       <dl className="m-0 mt-1.5 flex flex-col gap-1 border-t border-solid border-border/70 pt-1.5">
         <PopoverStat
-          label="Added"
+          label={labels.added}
           total={edit.cumulativeAdded}
           delta={edit.added}
           sign="+"
           tone="add"
+          formatValue={formatValue}
         />
         <PopoverStat
-          label="Removed"
+          label={labels.removed}
           total={edit.cumulativeRemoved}
           delta={edit.removed}
           sign="−"
           tone="remove"
+          formatValue={formatValue}
         />
       </dl>
       {edit.diff.length > 0 ? (
         <pre
-          aria-label="Changed lines"
+          aria-label={labels.changedLines}
           className="m-0 mt-2 max-h-[72px] overflow-hidden rounded-[5px] bg-foreground/[0.035] py-0 font-mono text-[10.5px] leading-[18px] text-foreground whitespace-pre ring-1 ring-border/70 ring-inset dark:bg-white/[0.04]"
         >
           {edit.diff.map((line, index) => (
@@ -126,9 +141,15 @@ const resolvePopoverLeft = (percent: number): string => {
 export const DiffTimelinePopover = ({
   edit,
   duration,
+  labels,
+  formatValue,
+  formatDuration,
 }: {
   edit: PreparedEdit | null;
   duration: number;
+  labels: DiffTimelineLabels;
+  formatValue?: (value: number) => string;
+  formatDuration?: (seconds: number) => string;
 }) => {
   const open = edit !== null;
   const percent = edit ? Math.max(0, Math.min(100, (edit.at / Math.max(duration, 1)) * 100)) : 0;
@@ -146,7 +167,15 @@ export const DiffTimelinePopover = ({
           : "sr-only"
       }
     >
-      {edit ? <DiffPopoverBody key={edit.index} edit={edit} /> : null}
+      {edit ? (
+        <DiffPopoverBody
+          key={edit.index}
+          edit={edit}
+          labels={labels}
+          formatValue={formatValue}
+          formatDuration={formatDuration}
+        />
+      ) : null}
     </output>
   );
 };

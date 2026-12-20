@@ -138,10 +138,13 @@ export const ToolCallLine = ({
   icon,
   startedAt,
   locale = "en",
+  labels,
   className,
   ...props
 }: ToolCallLineProps) => {
-  const verbLabel = resolveVerbLabel(verb, status, locale);
+  const verbLabel = labels?.verb
+    ? labels.verb(verb, status)
+    : resolveVerbLabel(verb, status, locale);
   const objectText = object?.trim();
   const text = objectText ? `${verbLabel} ${objectText}` : verbLabel;
   const Icon = status === "error" ? CircleAlert : (icon ?? TOOL_CALL_VERB_ICONS[verb]);
@@ -166,10 +169,12 @@ export const ToolCallLineGroup = ({
   items,
   icon,
   locale = "en",
+  labels,
   className,
   ...props
 }: ToolCallLineGroupProps) => {
   const summary = summarizeToolCalls(items, locale);
+  const text = labels?.summary ? labels.summary(items) : summary.text;
   const status: ToolCallLineStatus = summary.hasError
     ? "error"
     : summary.running
@@ -181,7 +186,7 @@ export const ToolCallLineGroup = ({
     <LineRow
       slot="tool-call-line-group"
       status={status}
-      text={summary.text}
+      text={text}
       Icon={Icon}
       shimmer={summary.running}
       className={className}

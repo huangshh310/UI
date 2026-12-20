@@ -8,7 +8,7 @@
 import { cn } from "@/lib/utils";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { cva } from "class-variance-authority";
-import { type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 
 export const tabsListVariants = cva("relative items-center select-none", {
   variants: {
@@ -132,6 +132,8 @@ export interface TabsProps {
   panelClassName?: string;
   /** 自定义容器类名 */
   className?: string;
+  /** 根节点内联样式 */
+  style?: CSSProperties;
 }
 type VisualTabsVariant = "pill" | "line" | "card" | "enclosed";
 
@@ -195,6 +197,7 @@ export const Tabs = (props: TabsProps) => {
       data-variant={variant}
       data-size={size}
       className={cn("flex w-full flex-col gap-3.5", props.className)}
+      style={props.style}
     >
       <BaseTabs.List
         data-slot="tabs-list"

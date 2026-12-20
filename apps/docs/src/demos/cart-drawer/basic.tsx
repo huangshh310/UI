@@ -3,4 +3,6 @@
  */
 import { CartDrawer } from "@matt-ui/ui/catalog";
 
-export const CartDrawerBasic = () => <CartDrawer fit />;
+const CartDrawerBasic = () => <CartDrawer fit />;
+
+export default CartDrawerBasic;

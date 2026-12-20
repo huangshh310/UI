@@ -7,49 +7,34 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
 import { useMemo, useRef, useState } from "react";
 import { BLOCK_CATEGORIES, blockCategoryId } from "@/registry/helpers";
-import { BLOCK_ITEMS } from "@/registry/registry";
-import type { BlockCategoryId, ComponentDoc } from "@/registry/registry.types";
+import type { BlockCategoryId, WorkbenchEntry } from "@/registry/registry.types";
 import {
   type BlockCategoryCount,
   BlockCategoryStrip,
   type BlockFilter,
 } from "./block-category-strip";
+import { useDirectoryFilter } from "./use-directory-filter";
 import { WorkbenchCard } from "./workbench-card";
 
 const ALL_MODE_PREVIEW_LIMIT = 3;
 
-const matchesBlock = (item: ComponentDoc, query: string) => {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  if ([item.name, item.description, item.slug].join(" ").toLowerCase().includes(needle)) {
-    return true;
-  }
-  return item.specimens.some((specimen) =>
-    [specimen.name, specimen.description].join(" ").toLowerCase().includes(needle),
-  );
-};
-
 const categoryLabel = (id: BlockCategoryId): string =>
   BLOCK_CATEGORIES.find((category) => category.id === id)?.label ?? "区块";
 
-const CATEGORY_COUNTS: BlockCategoryCount[] = BLOCK_CATEGORIES.map((category) => ({
-  id: category.id,
-  label: category.label,
-  count: BLOCK_ITEMS.filter((item) => blockCategoryId(item) === category.id).length,
-})).filter((category) => category.count > 0);
-
 const BlockSearchBar = ({
   shownCount,
+  total,
   query,
   onQueryChange,
 }: {
   shownCount: number;
+  total: number;
   query: string;
   onQueryChange: (value: string) => void;
 }) => (
   <div className="flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between">
     <p className="m-0 font-mono text-[11px] font-medium text-muted-foreground">
-      {shownCount} / {BLOCK_ITEMS.length} 个区块
+      {shownCount} / {total} 个区块
     </p>
     <label className="flex h-10 w-full items-center gap-2.5 rounded-full bg-(--site-surface) px-4 text-sm shadow-2xs transition-shadow focus-within:ring-2 focus-within:ring-ring sm:w-80">
       <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -67,8 +52,7 @@ const BlockSearchBar = ({
 
 interface BlockSectionProps {
   id: BlockCategoryId;
-  items: ComponentDoc[];
-  recentSlugs: string[];
+  items: WorkbenchEntry[];
   collapsed: boolean;
   eagerFirst: boolean;
   onExpandCategory: (id: BlockCategoryId) => void;
@@ -77,7 +61,6 @@ interface BlockSectionProps {
 const BlockSection = ({
   id,
   items,
-  recentSlugs,
   collapsed,
   eagerFirst,
   onExpandCategory,
@@ -108,10 +91,9 @@ const BlockSection = ({
         {visible.map((item, index) => (
           <WorkbenchCard
             key={item.slug}
-            component={item}
+            entry={item}
             categoryLabel={categoryLabel(id)}
             index={index}
-            isNew={recentSlugs.includes(item.slug)}
             eager={eagerFirst && index < 3}
           />
         ))}
@@ -120,86 +102,104 @@ const BlockSection = ({
   );
 };
 
-const BlockSearchResults = ({
-  items,
-  recentSlugs,
-}: {
-  items: ComponentDoc[];
-  recentSlugs: string[];
-}) => (
+const BlockSearchResults = ({ items }: { items: WorkbenchEntry[] }) => (
   <div className="flex flex-col gap-6">
     {items.map((item, index) => (
       <WorkbenchCard
         key={item.slug}
-        component={item}
+        entry={item}
         categoryLabel={categoryLabel(blockCategoryId(item))}
         index={index}
-        isNew={recentSlugs.includes(item.slug)}
         eager={index < 3}
       />
     ))}
   </div>
 );
 
-const groupBlocks = (items: ComponentDoc[]): [BlockCategoryId, ComponentDoc[]][] =>
+const groupBlocks = (items: WorkbenchEntry[]): [BlockCategoryId, WorkbenchEntry[]][] =>
   BLOCK_CATEGORIES.map(
     (category) =>
       [category.id, items.filter((item) => blockCategoryId(item) === category.id)] as [
         BlockCategoryId,
-        ComponentDoc[],
+        WorkbenchEntry[],
       ],
   ).filter(([, list]) => list.length > 0);
 
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
-const filterBlocks = (query: string, activeCategory: BlockFilter): ComponentDoc[] => {
-  const byQuery = BLOCK_ITEMS.filter((item) => matchesBlock(item, query));
-  return query.trim().length > 0 || activeCategory === "all"
-    ? byQuery
-    : byQuery.filter((item) => blockCategoryId(item) === activeCategory);
+/** 关键字与分类两级筛选：输入关键字时忽略分类，返回分类计数、筛选结果与分组 */
+const useBlockFilter = (entries: WorkbenchEntry[]) => {
+  const { query, setQuery, searching, matches } = useDirectoryFilter(entries);
+  const [activeCategory, setActiveCategory] = useState<BlockFilter>("all");
+  const counts = useMemo<BlockCategoryCount[]>(
+    () =>
+      BLOCK_CATEGORIES.map((category) => ({
+        id: category.id,
+        label: category.label,
+        count: entries.filter((item) => blockCategoryId(item) === category.id).length,
+      })).filter((category) => category.count > 0),
+    [entries],
+  );
+  const filtered = useMemo(
+    () =>
+      searching || activeCategory === "all"
+        ? matches
+        : matches.filter((item) => blockCategoryId(item) === activeCategory),
+    [matches, searching, activeCategory],
+  );
+  const groups = useMemo(() => groupBlocks(filtered), [filtered]);
+  return {
+    query,
+    setQuery,
+    searching,
+    activeCategory,
+    setActiveCategory,
+    counts,
+    filtered,
+    groups,
+  };
 };
 
-export const BlocksDirectory = ({ recentSlugs }: { recentSlugs: string[] }) => {
-  const [query, setQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<BlockFilter>("all");
+export const BlocksDirectory = ({ entries }: { entries: WorkbenchEntry[] }) => {
+  const filter = useBlockFilter(entries);
   const topRef = useRef<HTMLDivElement>(null);
-  const searching = query.trim().length > 0;
 
   const expandCategory = (id: BlockCategoryId) => {
-    setActiveCategory(id);
+    filter.setActiveCategory(id);
     topRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   };
 
-  const filtered = useMemo(() => filterBlocks(query, activeCategory), [query, activeCategory]);
-  const groups = useMemo(() => groupBlocks(filtered), [filtered]);
-
   return (
     <div ref={topRef} className="scroll-mt-24">
-      <BlockSearchBar shownCount={filtered.length} query={query} onQueryChange={setQuery} />
-      {!searching && (
+      <BlockSearchBar
+        shownCount={filter.filtered.length}
+        total={entries.length}
+        query={filter.query}
+        onQueryChange={filter.setQuery}
+      />
+      {!filter.searching && (
         <BlockCategoryStrip
-          total={BLOCK_ITEMS.length}
-          counts={CATEGORY_COUNTS}
-          active={activeCategory}
-          onSelect={setActiveCategory}
+          total={entries.length}
+          counts={filter.counts}
+          active={filter.activeCategory}
+          onSelect={filter.setActiveCategory}
         />
       )}
-      {filtered.length === 0 ? (
+      {filter.filtered.length === 0 ? (
         <div className="rounded-3xl bg-(--site-surface) py-20 text-center shadow-xs">
           <p className="text-sm text-muted-foreground">没有匹配的区块</p>
         </div>
-      ) : searching ? (
-        <BlockSearchResults items={filtered} recentSlugs={recentSlugs} />
+      ) : filter.searching ? (
+        <BlockSearchResults items={filter.filtered} />
       ) : (
         <div className="flex flex-col gap-12">
-          {groups.map(([id, items], groupIndex) => (
+          {filter.groups.map(([id, items], groupIndex) => (
             <BlockSection
               key={id}
               id={id}
               items={items}
-              recentSlugs={recentSlugs}
-              collapsed={activeCategory === "all"}
+              collapsed={filter.activeCategory === "all"}
               eagerFirst={groupIndex === 0}
               onExpandCategory={expandCategory}
             />

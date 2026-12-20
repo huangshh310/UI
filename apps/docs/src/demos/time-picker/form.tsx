@@ -38,6 +38,7 @@ export default function TimePickerFormDemo() {
           setError(undefined);
         }}
         hourCycle={12}
+        locale="zh-CN"
         min="09:00"
         max="21:00"
         step={15}

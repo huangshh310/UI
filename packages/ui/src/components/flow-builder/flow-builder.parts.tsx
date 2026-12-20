@@ -3,8 +3,9 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Play, Square, Undo2 } from "lucide-react";
-import type { PointerEvent, RefObject } from "react";
+import type { PointerEvent, ReactNode, RefObject } from "react";
 import type { FlowRunSummary } from "./flow-builder.model.js";
+import type { FlowBuilderLabels } from "./flow-builder.types.js";
 import {
   FLOW_SUMMARY_TONE,
   flowBuilderCanvas,
@@ -22,11 +23,12 @@ import {
 } from "./flow-builder.variants.js";
 
 export interface FlowHeadProps {
-  name: string;
+  name: ReactNode;
   count: number;
   running: boolean;
   runDisabled: boolean;
   showRun: boolean;
+  labels: FlowBuilderLabels;
   onRun?: () => void;
   onStop?: () => void;
 }
@@ -37,14 +39,15 @@ export function FlowHead({
   running,
   runDisabled,
   showRun,
+  labels,
   onRun,
   onStop,
 }: FlowHeadProps) {
   return (
-    <div className={flowBuilderHead}>
+    <div data-slot="flow-builder-head" className={flowBuilderHead}>
       <div className={flowBuilderName}>
         <h2 className={flowBuilderTitle}>{name}</h2>
-        <span className={flowBuilderCount}>{count} steps</span>
+        <span className={flowBuilderCount}>{labels.stepCount(count)}</span>
       </div>
       {showRun && (
         <button
@@ -54,7 +57,7 @@ export function FlowHead({
           onClick={() => (running ? onStop?.() : onRun?.())}
         >
           {running ? <Square aria-hidden="true" /> : <Play aria-hidden="true" />}
-          {running ? "Stop" : "Run test"}
+          {running ? labels.stop : labels.run}
         </button>
       )}
     </div>
@@ -103,19 +106,25 @@ export function FlowCanvas(props: FlowCanvasProps) {
 
 export interface FlowFootProps {
   summary: FlowRunSummary | null;
+  error?: ReactNode;
   canUndo: boolean;
+  labels: FlowBuilderLabels;
   onUndo: () => void;
 }
 
-export function FlowFoot({ summary, canUndo, onUndo }: FlowFootProps) {
+export function FlowFoot({ summary, error, canUndo, labels, onUndo }: FlowFootProps) {
   return (
     <div
       data-slot="flow-builder-foot"
       className={flowBuilderFoot}
-      aria-live="polite"
-      aria-atomic="true"
+      aria-live={error ? undefined : "polite"}
+      aria-atomic={error ? undefined : "true"}
     >
-      {summary ? (
+      {error ? (
+        <span role="alert" className={cn(flowBuilderFootText, "text-destructive")}>
+          {error}
+        </span>
+      ) : summary ? (
         <>
           <span className={cn(flowBuilderPill, FLOW_SUMMARY_TONE[summary.tone])}>
             {summary.label}
@@ -123,12 +132,12 @@ export function FlowFoot({ summary, canUndo, onUndo }: FlowFootProps) {
           <span className={flowBuilderFootText}>{summary.text}</span>
         </>
       ) : (
-        <span className={flowBuilderFootText}>Add steps with the + on each line</span>
+        <span className={flowBuilderFootText}>{labels.hint}</span>
       )}
       {canUndo && (
         <button type="button" className={flowBuilderUndo} onClick={onUndo}>
           <Undo2 aria-hidden="true" />
-          Undo
+          {labels.undo}
         </button>
       )}
     </div>

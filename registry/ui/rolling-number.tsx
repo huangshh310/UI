@@ -25,15 +25,18 @@ export const RollingNumber = ({ value, className, ...rest }: RollingNumberProps)
   return (
     <span
       aria-hidden="true"
+      data-slot="rolling-number"
       className={cn("inline-flex items-baseline leading-none tabular-nums", className)}
       {...rest}
     >
       {chars.map((char, index) => (
         <span
           key={length - index}
+          data-slot="rolling-number-column"
           className="inline-flex h-[1em] w-[1ch] items-start justify-center overflow-hidden"
         >
           <span
+            data-slot="rolling-number-strip"
             className="flex flex-col transition-transform duration-(--ui-duration-slow) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             style={{ transform: `translateY(-${Number(char)}em)` }}
           >

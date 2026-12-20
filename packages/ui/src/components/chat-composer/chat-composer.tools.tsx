@@ -1,55 +1,48 @@
-import {
-  FileText,
-  Files,
-  Folder,
-  Goal,
-  ListChecks,
-  Paperclip,
-  PencilLine,
-  Video,
-} from "lucide-react";
-import { ComposerClaudeMark } from "./chat-composer.marks.js";
+import { Folder, ListChecks } from "lucide-react";
 import { appChoices } from "./chat-composer.foot.js";
 import type { ComposerChoice } from "./chat-composer.panel.js";
 import type { ComposerState } from "./chat-composer.state.js";
-import type { ComponentType } from "react";
-import type { ChatAttachment } from "./chat-composer.types.js";
 
-const tools: readonly [
-  ChatAttachment,
-  string,
-  ComponentType<{ strokeWidth: number }>,
-  string?,
-  string?,
-][] = [
-  ["files", "文件和文件夹", Paperclip, undefined, "添加"],
-  ["claude", "添加 Claude", ComposerClaudeMark],
-  ["folder", "在文件夹中工作", Folder, "为当前对话选择文件夹"],
-  ["goal", "目标", Goal, "设置持续执行的目标"],
-  ["plan", "计划模式", ListChecks, "开启计划模式"],
-  ["skill", "录制技能", Video],
-  ["draw", "绘图", PencilLine, "绘制草图"],
-  ["documents", "文档", Files, "创建和编辑文档", "插件"],
-  ["pdf", "PDF", FileText, "阅读、创建和验证 PDF"],
-];
-export function toolChoices(state: ComposerState) {
+export function toolChoices(state: ComposerState): ComposerChoice[] {
+  const { labels, options } = state;
   const choices: ComposerChoice[] = [];
-  for (const [id, name, Icon, description, group] of tools) {
-    if (id === "folder" && (!state.options.tray || !state.options.folders.length)) continue;
+  if (options.onAttach) {
+    for (const tool of options.tools) {
+      choices.push({
+        id: tool.id,
+        name: tool.name,
+        logo: tool.logo,
+        description: tool.description,
+        group: tool.group,
+        choose: () => {
+          options.onAttach?.(tool.id);
+          state.setMenu(null);
+        },
+      });
+    }
+  }
+  if (options.tray && options.folders.length > 0) {
     choices.push({
-      id,
-      name,
-      logo: <Icon strokeWidth={1.5} />,
-      group,
-      description: id === "plan" && state.plan ? "关闭计划模式" : description,
-      checked: id === "plan" ? state.plan : undefined,
-      choose: () => {
-        state.attach(id);
-        state.setMenu(id === "folder" ? "folder" : null);
-        if (id === "plan") state.say(state.plan ? "计划模式已关闭" : "计划模式已开启");
-      },
+      id: "folder",
+      name: labels.folder,
+      logo: <Folder strokeWidth={1.5} />,
+      description: labels.folderDescription,
+      choose: () => state.setMenu("folder"),
     });
   }
-  if (!state.options.tray) choices.push(...appChoices(state));
+  choices.push({
+    id: "plan",
+    name: labels.plan,
+    logo: <ListChecks strokeWidth={1.5} />,
+    description: state.plan ? labels.planDisable : labels.planEnable,
+    checked: state.plan,
+    choose: () => {
+      const next = !state.plan;
+      state.setPlan(next);
+      state.setMenu(null);
+      state.say(next ? labels.planOn : labels.planOff);
+    },
+  });
+  if (!options.tray && options.apps.length > 0) choices.push(...appChoices(state));
   return choices;
 }

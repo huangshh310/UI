@@ -3,4 +3,6 @@
  */
 import { PermissionMatrix } from "@matt-ui/ui/catalog";
 
-export const PermissionMatrixBasic = () => <PermissionMatrix fit />;
+const PermissionMatrixBasic = () => <PermissionMatrix fit />;
+
+export default PermissionMatrixBasic;

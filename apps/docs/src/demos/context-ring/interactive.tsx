@@ -2,34 +2,30 @@
 
 /**
  * 示例：ContextRing 交互调参。
- * 拖动滑块调整已用量，观察环形表盘的弧线过渡与水位着色变化；
- * 拖动配速刻度，对比消耗超前/落后的提示；「立即压缩」把用量压回 40%。
  */
 import { ContextRing, Slider } from "@matt-ui/ui";
 import { useState } from "react";
+import { CONTEXT_RING_MAX } from "./data";
 
-const MAX = 200_000;
-
-/** 调参滑块组：已用量与配速刻度 */
 const Controls = ({
-  value,
+  used,
   paceAt,
-  onValue,
+  onUsed,
   onPace,
 }: {
-  value: number;
+  used: number;
   paceAt: number;
-  onValue: (next: number) => void;
+  onUsed: (next: number) => void;
   onPace: (next: number) => void;
 }) => (
   <div className="flex w-full flex-col gap-4">
     <Slider
       label="已用上下文"
-      value={value}
+      value={used}
       min={0}
-      max={MAX}
+      max={CONTEXT_RING_MAX}
       step={1000}
-      onValueChange={(next) => onValue(typeof next === "number" ? next : next[0])}
+      onValueChange={(next) => onUsed(typeof next === "number" ? next : next[0])}
       showValue
       formatValue={(v) => `${(v / 1000).toFixed(0)}K`}
       tone="signal"
@@ -47,21 +43,18 @@ const Controls = ({
   </div>
 );
 
-export const ContextRingInteractive = () => {
-  const [value, setValue] = useState(118_000);
+const ContextRingInteractive = () => {
+  const [used, setUsed] = useState(118_000);
   const [paceAt, setPaceAt] = useState(45);
   const [compactCount, setCompactCount] = useState(0);
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-5">
-      {/* 模拟会话工具条：环形表盘嵌在行内 */}
       <div className="flex w-full items-center gap-2 rounded-xl border border-solid border-border bg-card px-3 py-2.5 dark:border-white/10">
         <ContextRing
-          value={value}
-          max={MAX}
-          paceAt={paceAt / 100}
-          onCompact={() => {
-            setValue(Math.round(value * 0.4));
+          data={{ used, max: CONTEXT_RING_MAX, paceAt: paceAt / 100 }}
+          onCompact={(current) => {
+            setUsed(Math.round(current.used * 0.4));
             setCompactCount((count) => count + 1);
           }}
           details={
@@ -74,7 +67,9 @@ export const ContextRingInteractive = () => {
         <span className="ml-auto text-xs text-muted-foreground">点击表盘可压缩</span>
       </div>
 
-      <Controls value={value} paceAt={paceAt} onValue={setValue} onPace={setPaceAt} />
+      <Controls used={used} paceAt={paceAt} onUsed={setUsed} onPace={setPaceAt} />
     </div>
   );
 };
+
+export default ContextRingInteractive;

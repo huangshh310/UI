@@ -2,9 +2,9 @@
 
 import { AgentFlameGraph } from "@matt-ui/motion";
 import { useEffect, useState } from "react";
-import { run, snapshot } from "./run";
+import { run, snapshot } from "./data";
 
-export function AgentFlameGraphBasic() {
+export default function AgentFlameGraphBasic() {
   const [now, setNow] = useState(96000);
   const [retry, setRetry] = useState<"idle" | "running" | "done">("idle");
   useEffect(() => {
@@ -36,9 +36,9 @@ export function AgentFlameGraphBasic() {
   }, [retry]);
   return (
     <AgentFlameGraph
-      root={snapshot(run, now, retry)}
+      data={snapshot(run, now, retry)}
       title="发布 v2.4"
-      onRetry={() => setRetry("running")}
+      onRetryNode={() => setRetry("running")}
       className="max-w-[756px]"
     />
   );

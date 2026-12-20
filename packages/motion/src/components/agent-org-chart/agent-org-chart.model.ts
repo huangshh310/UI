@@ -43,12 +43,6 @@ export function orgAgentColor(node: OrgNode, index: number): string {
   return `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
 }
 
-export function orgStatusLabel(status?: OrgAgentStatus): string {
-  if (status === "waiting") return "待确认";
-  if (status === "idle") return "空闲";
-  return "工作中";
-}
-
 function nearestPerson(id: string | undefined, map: Map<string, OrgNode>): OrgNode | undefined {
   const seen = new Set<string>();
   let cur = id;

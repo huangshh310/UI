@@ -1,6 +1,3 @@
-import StaggeredListBasicDemo from "@/demos/staggered-list/basic";
-import StaggeredListChecklistDemo from "@/demos/staggered-list/checklist";
-import StaggeredListVariantsDemo from "@/demos/staggered-list/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const STAGGERED_LIST_DOC: ComponentDoc = {
@@ -10,11 +7,12 @@ export const STAGGERED_LIST_DOC: ComponentDoc = {
     "紧凑的列表错峰入场与弹簧布局过渡容器，支持 fade-up / scale / slide-left 编排、自定义错峰间距与位移距离，以及视口滚入触发。",
   category: "motion",
   registryName: "staggered-list",
-  dependencies: ["motion", "clsx", "tailwind-merge"],
   usage: `import { StaggeredList } from "@/components/ui/staggered-list";
 
 <StaggeredList variant="fade-up" staggerMs={45} distance={12}>
-  {items}
+  {items.map((item) => (
+    <div key={item.id}>{item.title}</div>
+  ))}
 </StaggeredList>`,
   createdAt: "2026-11-22",
   specimens: [
@@ -23,14 +21,12 @@ export const STAGGERED_LIST_DOC: ComponentDoc = {
       name: "筛选联动与弹簧布局过渡",
       description: "支持按标签实时筛选条目，保留的条目平滑补位，新入场条目错峰浮现。",
       file: "staggered-list/basic.tsx",
-      Demo: StaggeredListBasicDemo,
     },
     {
       slug: "checklist",
       name: "动态增删核查清单",
       description: "以 slide-left 编排与 60ms 错峰间隔响应列表增删，适合发布检查清单与任务流。",
       file: "staggered-list/checklist.tsx",
-      Demo: StaggeredListChecklistDemo,
       directory: false,
     },
     {
@@ -38,11 +34,16 @@ export const STAGGERED_LIST_DOC: ComponentDoc = {
       name: "三种入场编排风格对比",
       description: "交互切换 fade-up / scale / slide-left 并点击重播，直观体验不同入场张力。",
       file: "staggered-list/variants.tsx",
-      Demo: StaggeredListVariantsDemo,
       directory: false,
     },
   ],
   api: [
+    {
+      name: "children",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "需要错峰入场与布局补位的子元素列表。",
+    },
     {
       name: "variant",
       type: '"fade-up" | "scale" | "slide-left"',

@@ -1,11 +1,6 @@
 /**
  * Code Snippet Deck 的文档数据。
  */
-import { CodeSnippetDeckBasic } from "@/demos/code-snippet-deck/basic";
-import CodeSnippetDeckCliDemo from "@/demos/code-snippet-deck/cli";
-import CodeSnippetDeckElevatedDemo from "@/demos/code-snippet-deck/elevated";
-import CodeSnippetDeckTerminalDemo from "@/demos/code-snippet-deck/terminal";
-import CodeSnippetDeckVariantsDemo from "@/demos/code-snippet-deck/variants";
 import type { ComponentDoc } from "./registry.types";
 
 export const CODE_SNIPPET_DECK_DOC: ComponentDoc = {
@@ -15,16 +10,21 @@ export const CODE_SNIPPET_DECK_DOC: ComponentDoc = {
     "多语言交互式代码面板：支持曜石黑终端、双层浮雕画框与极简命令条，实时高亮参数代入、一键预设芯片、行号槽与自动换行。",
   category: "editors",
   registryName: "code-snippet-deck",
-  dependencies: [
-    "@base-ui/react",
-    "class-variance-authority",
-    "lucide-react",
-    "clsx",
-    "tailwind-merge",
-  ],
-  usage: `import { CodeSnippetDeck } from "@/components/ui/code-snippet-deck";
+  usage: `import { useState } from "react";
+import { CodeSnippetDeck } from "@/components/ui/code-snippet-deck";
+
+const snippets = [
+  { language: "curl", label: "cURL", code: "curl {{baseUrl}}/v1/projects?limit={{limit}}" },
+  { language: "ts", label: "TypeScript", code: 'await fetch("{{baseUrl}}/v1/projects?limit={{limit}}");' },
+];
+const parameters = [
+  { name: "baseUrl", label: "Base URL", defaultValue: "https://api.example.com" },
+  { name: "limit", label: "Limit", defaultValue: "25", options: ["10", "25", "50"] },
+];
 
 export function Demo() {
+  const [language, setLanguage] = useState("curl");
+  const [values, setValues] = useState({ baseUrl: "https://api.example.com", limit: "25" });
   return (
     <CodeSnippetDeck
       variant="terminal"
@@ -33,6 +33,11 @@ export function Demo() {
       allowWrapToggle
       snippets={snippets}
       parameters={parameters}
+      language={language}
+      onLanguageChange={setLanguage}
+      values={values}
+      onValuesChange={setValues}
+      onCopy={(code, lang) => console.info("复制", lang, code)}
     />
   );
 }`,
@@ -44,14 +49,12 @@ export function Demo() {
       description:
         "曜石黑终端风格，切换语言页签或点击预设芯片时代码实时高亮代入，聚焦参数框联动聚焦对应片段。",
       file: "code-snippet-deck/basic.tsx",
-      Demo: CodeSnippetDeckBasic,
     },
     {
       slug: "terminal",
       name: "多行 AI 接口与行号槽",
       description: "开启行号槽、按语言切换独立文件名、自动换行按钮与模型预设芯片。",
       file: "code-snippet-deck/terminal.tsx",
-      Demo: CodeSnippetDeckTerminalDemo,
       directory: false,
     },
     {
@@ -59,7 +62,6 @@ export function Demo() {
       name: "双层浮雕画框与 Token 调试",
       description: "精致双层微边框外框，适合浅色文档页展示主题与配置文件。",
       file: "code-snippet-deck/elevated.tsx",
-      Demo: CodeSnippetDeckElevatedDemo,
       directory: false,
     },
     {
@@ -68,7 +70,6 @@ export function Demo() {
       description:
         "minimal 变体自动收起窗口装饰点，点选组件芯片即可更新 pnpm / npm / bun 安装命令。",
       file: "code-snippet-deck/cli.tsx",
-      Demo: CodeSnippetDeckCliDemo,
       directory: false,
     },
     {
@@ -76,7 +77,6 @@ export function Demo() {
       name: "四种视觉风格对比",
       description: "一次性预览 default、terminal、elevated、minimal 四套视觉变体。",
       file: "code-snippet-deck/variants.tsx",
-      Demo: CodeSnippetDeckVariantsDemo,
       directory: false,
     },
   ],
@@ -84,7 +84,7 @@ export function Demo() {
     {
       name: "snippets",
       type: "Snippet[]",
-      defaultValue: "-",
+      defaultValue: "—",
       description: "各语言的代码模板，支持可选 filename，模板中的 {{参数名}} 会被实时代入并高亮。",
     },
     {
@@ -100,16 +100,22 @@ export function Demo() {
       description: "视觉风格：浅色编辑卡、曜石黑终端、双层浮雕画框或极简命令条。",
     },
     {
-      name: "title / badge",
+      name: "title",
       type: "string",
-      defaultValue: "-",
-      description: "顶栏标题（如接口路径或文件名）与前置状态徽章（如 GET / POST / CLI）。",
+      defaultValue: "—",
+      description: "顶栏标题，如接口路径；当前语言提供 filename 时优先显示 filename。",
+    },
+    {
+      name: "badge",
+      type: "string",
+      defaultValue: "—",
+      description: "标题前的状态徽章，如 GET / POST / CLI。",
     },
     {
       name: "showWindowBar",
       type: "boolean",
       defaultValue: "true",
-      description: "是否显示顶部的 macOS 窗口装饰点；minimal 变体默认隐藏。",
+      description: "是否显示顶部窗口装饰点；minimal 变体默认隐藏。",
     },
     {
       name: "showLineNumbers",
@@ -124,26 +130,81 @@ export function Demo() {
       description: "高亮代码中由参数代入的片段，并在聚焦对应参数输入框时加深聚焦色。",
     },
     {
-      name: "wrapLines / allowWrapToggle",
-      type: "boolean",
-      defaultValue: "false",
-      description: "默认是否自动换行，以及是否在顶栏提供自动换行切换按钮。",
+      name: "language",
+      type: "string",
+      defaultValue: "—",
+      description: "受控的当前语言标识。",
     },
     {
-      name: "language / defaultLanguage / onLanguageChange",
-      type: "string / (lang: string) => void",
-      defaultValue: "-",
-      description: "受控或非受控当前语言标识及切换回调。",
+      name: "defaultLanguage",
+      type: "string",
+      defaultValue: "snippets[0].language",
+      description: "非受控的初始语言标识。",
+    },
+    {
+      name: "values",
+      type: "Record<string, string>",
+      defaultValue: "—",
+      description: "受控的参数值（参数名 → 值）。",
+    },
+    {
+      name: "defaultValues",
+      type: "Record<string, string>",
+      defaultValue: "各参数 defaultValue",
+      description: "非受控的初始参数值，未提供的参数取 defaultValue。",
+    },
+    {
+      name: "wrapLines",
+      type: "boolean",
+      defaultValue: "—",
+      description: "受控的自动换行状态。",
+    },
+    {
+      name: "defaultWrapLines",
+      type: "boolean",
+      defaultValue: "false",
+      description: "非受控的初始自动换行状态。",
+    },
+    {
+      name: "allowWrapToggle",
+      type: "boolean",
+      defaultValue: "false",
+      description: "是否在顶栏提供自动换行切换按钮。",
+    },
+    {
+      name: "labels",
+      type: "Partial<CodeSnippetDeckLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖复制、换行切换、参数面板标题、重置与代码区域名称等内部文案。",
+    },
+    {
+      name: "onLanguageChange",
+      type: "(language: string) => void",
+      defaultValue: "—",
+      description: "切换语言页签时触发。",
+    },
+    {
+      name: "onValuesChange",
+      type: "(values: Record<string, string>) => void",
+      defaultValue: "—",
+      description: "编辑参数、点选预设或重置后触发，回传完整参数值。",
+    },
+    {
+      name: "onWrapLinesChange",
+      type: "(wrapLines: boolean) => void",
+      defaultValue: "—",
+      description: "切换自动换行时触发。",
     },
     {
       name: "onCopy",
       type: "(code: string, language: string) => void",
-      defaultValue: "-",
-      description: "点击复制按钮并写入剪贴板后的回调。",
+      defaultValue: "—",
+      description: "代码成功写入剪贴板后触发。",
     },
   ],
   accessibility: [
     "语言切换页签支持完整的方向键导航与标准 tablist 无障碍语义。",
+    "代码区域可键盘聚焦并带具名 aria-label，复制按钮、换行开关与重置按钮的无障碍名称均可经 labels 本地化。",
     "所有参数输入框都有显式关联标签，支持键盘聚焦并联动高亮代码中的对应片段。",
     "行号槽标注 aria-hidden，复制内容与屏幕阅读器均不受行号干扰，复制结果通过状态区域播报。",
   ],

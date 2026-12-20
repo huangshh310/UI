@@ -3,4 +3,6 @@
  */
 import { SkeletonCards } from "@matt-ui/ui/catalog";
 
-export const SkeletonCardsBasic = () => <SkeletonCards fit />;
+const SkeletonCardsBasic = () => <SkeletonCards fit />;
+
+export default SkeletonCardsBasic;

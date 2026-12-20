@@ -11,19 +11,24 @@ import {
 } from "react";
 import { ALL_GROUP_ID } from "./model-picker.groups.js";
 import type { ModelPickerController } from "./model-picker.state.js";
-import type { ModelPickerSurface, PickerGroup } from "./model-picker.types.js";
+import type { ModelPickerLabels, ModelPickerSurface, PickerGroup } from "./model-picker.types.js";
 import { modelPickerSurfaceStyles } from "./model-picker.variants.js";
 
 interface PickerGroupTabsProps {
   surface: ModelPickerSurface;
   showAllGroup: boolean;
+  labels: ModelPickerLabels;
   listboxRef: RefObject<HTMLDivElement | null>;
   controller: ModelPickerController;
 }
 
-function buildTabItems(groups: readonly PickerGroup[], showAllGroup: boolean): PickerGroup[] {
+function buildTabItems(
+  groups: readonly PickerGroup[],
+  showAllGroup: boolean,
+  allGroupLabel: string,
+): PickerGroup[] {
   if (!showAllGroup) return [...groups];
-  return [{ id: ALL_GROUP_ID, label: "全部" }, ...groups];
+  return [{ id: ALL_GROUP_ID, label: allGroupLabel }, ...groups];
 }
 
 function scrollTabIntoView(node: HTMLButtonElement | null) {
@@ -112,14 +117,15 @@ function useTabsHorizontalScroll(trackRef: RefObject<HTMLDivElement | null>, ope
 function TabScrollButton({
   dir,
   visible,
+  label,
   onClick,
 }: {
   dir: "left" | "right";
   visible: boolean;
+  label: string;
   onClick: () => void;
 }) {
   if (!visible) return null;
-  const label = dir === "left" ? "向左滚动分组" : "向右滚动分组";
   return (
     <button
       type="button"
@@ -171,48 +177,86 @@ function PickerTabButton(props: {
   );
 }
 
+function PickerTabList({
+  items,
+  surface,
+  labels,
+  trackRef,
+  tabRefs,
+  listboxRef,
+  controller,
+}: {
+  items: readonly PickerGroup[];
+  surface: ModelPickerSurface;
+  labels: ModelPickerLabels;
+  trackRef: RefObject<HTMLDivElement | null>;
+  tabRefs: RefObject<(HTMLButtonElement | null)[]>;
+  listboxRef: RefObject<HTMLDivElement | null>;
+  controller: ModelPickerController;
+}) {
+  return (
+    <div
+      ref={trackRef}
+      role="tablist"
+      aria-label={labels.groupTabsLabel}
+      data-slot="model-picker-tabs"
+      className={modelPickerSurfaceStyles[surface].tabsTrack}
+    >
+      {items.map((item, index) => (
+        <PickerTabButton
+          key={item.id}
+          item={item}
+          active={item.id === controller.activeGroupId}
+          surface={surface}
+          buttonRef={(node) => {
+            tabRefs.current[index] = node;
+          }}
+          onClick={() => {
+            controller.selectGroup(item.id);
+            scrollTabIntoView(tabRefs.current[index] ?? null);
+          }}
+          onKeyDown={(event) =>
+            handleTabKeyDown(event, index, items, tabRefs, listboxRef, controller.selectGroup)
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 export function PickerGroupTabs(props: PickerGroupTabsProps) {
-  const { surface, showAllGroup, listboxRef, controller } = props;
+  const { surface, showAllGroup, labels, listboxRef, controller } = props;
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const items = buildTabItems(controller.groups, showAllGroup);
+  const items = buildTabItems(controller.groups, showAllGroup, labels.allGroup);
   const enabled = controller.hasGroups && controller.groupLayout === "tabs";
   const { edges, scrollByStep } = useTabsHorizontalScroll(trackRef, enabled && controller.open);
 
   if (!enabled) return null;
-  const styles = modelPickerSurfaceStyles[surface];
-
   return (
-    <div data-slot="model-picker-tabs-bar" className={styles.tabsBar}>
+    <div data-slot="model-picker-tabs-bar" className={modelPickerSurfaceStyles[surface].tabsBar}>
       <div className="relative">
-        <TabScrollButton dir="left" visible={edges.left} onClick={() => scrollByStep(-1)} />
-        <div
-          ref={trackRef}
-          role="tablist"
-          aria-label="模型分组"
-          data-slot="model-picker-tabs"
-          className={styles.tabsTrack}
-        >
-          {items.map((item, index) => (
-            <PickerTabButton
-              key={item.id}
-              item={item}
-              active={item.id === controller.activeGroupId}
-              surface={surface}
-              buttonRef={(node) => {
-                tabRefs.current[index] = node;
-              }}
-              onClick={() => {
-                controller.selectGroup(item.id);
-                scrollTabIntoView(tabRefs.current[index] ?? null);
-              }}
-              onKeyDown={(event) =>
-                handleTabKeyDown(event, index, items, tabRefs, listboxRef, controller.selectGroup)
-              }
-            />
-          ))}
-        </div>
-        <TabScrollButton dir="right" visible={edges.right} onClick={() => scrollByStep(1)} />
+        <TabScrollButton
+          dir="left"
+          visible={edges.left}
+          label={labels.scrollGroupsLeft}
+          onClick={() => scrollByStep(-1)}
+        />
+        <PickerTabList
+          items={items}
+          surface={surface}
+          labels={labels}
+          trackRef={trackRef}
+          tabRefs={tabRefs}
+          listboxRef={listboxRef}
+          controller={controller}
+        />
+        <TabScrollButton
+          dir="right"
+          visible={edges.right}
+          label={labels.scrollGroupsRight}
+          onClick={() => scrollByStep(1)}
+        />
       </div>
     </div>
   );

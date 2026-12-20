@@ -2,5 +2,6 @@
   "name": "neon-edge-button",
   "title": "Neon Edge Button",
   "description": "沿按钮边框循环流转霓虹光带的交互按钮。",
-  "categories": ["buttons"]
+  "categories": ["buttons"],
+  "kind": "control"
 }

@@ -3,6 +3,15 @@
 
 /** TokenForecast：展示智能体每周 Token 消耗走势、模型接入里程碑事件节点与双层置信扇形预测。 */
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Sparkles } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
@@ -52,21 +61,37 @@ export interface ForecastPeriodOption {
   label: string;
 }
 
-export interface TokenForecastProps extends Omit<ComponentProps<"article">, "title"> {
+export interface TokenForecastData {
+  points: readonly ForecastPoint[];
+  events?: readonly ForecastEvent[];
+}
+
+export interface TokenForecastLabels extends DataStateLabels {
   title: string;
-  points: ForecastPoint[];
-  events?: ForecastEvent[];
-  periods?: ForecastPeriodOption[];
+  periodGroup: string;
+  used: string;
+  forecast: string;
+  likely: string;
+  possible: string;
+  sinceEvent: (eventLabel: string) => string;
+}
+
+export interface TokenForecastBaseProps
+  extends Omit<ComponentProps<"article">, "title" | "children">, DataStatusProps {
+  title?: ReactNode;
+  periods?: readonly ForecastPeriodOption[];
   period?: string;
+  defaultPeriod?: string;
   onPeriodChange?: (id: string) => void;
-  usedLabel?: string;
-  forecastLabel?: string;
-  likelyLabel?: string;
-  possibleLabel?: string;
+  onEventSelect?: (event: ForecastEvent) => void;
   unit?: string;
-  format?: (n: number) => string;
+  formatValue?: (value: number) => string;
+  labels?: Partial<TokenForecastLabels>;
   surface?: TokenForecastSurface;
 }
+
+export type TokenForecastProps<TSource = TokenForecastData> = TokenForecastBaseProps &
+  DataSourceProps<TokenForecastData, TSource>;
 interface ChartSvgProps {
   geo: ForecastGeometry;
   events: readonly ForecastEvent[];
@@ -74,10 +99,10 @@ interface ChartSvgProps {
   hoveredEvent: ForecastEvent | null;
   format: (n: number) => string;
   unit: string;
-  likelyLabel: string;
-  possibleLabel: string;
+  labels: Pick<TokenForecastLabels, "likely" | "possible">;
   onHoverIdx: (idx: number | null) => void;
   onHoverEvent: (ev: ForecastEvent | null) => void;
+  onSelectEvent?: (ev: ForecastEvent) => void;
 }
 
 const ForecastEventStems = ({
@@ -241,8 +266,7 @@ const ForecastTooltipHost = ({ p }: { p: ChartSvgProps }) => {
       idx={p.hoveredIdx}
       format={p.format}
       unit={p.unit}
-      likelyLabel={p.likelyLabel}
-      possibleLabel={p.possibleLabel}
+      labels={p.labels}
     />
   );
 };
@@ -300,12 +324,13 @@ const ForecastSvgChart = (p: ChartSvgProps) => {
     p.onHoverEvent(null);
     p.onHoverIdx(idx);
   };
-  const selectEvent = (ev: ForecastEvent | null) => {
+  const hoverEvent = (ev: ForecastEvent | null) => {
     p.onHoverIdx(null);
     p.onHoverEvent(ev);
   };
   return (
     <div
+      data-slot="token-forecast-chart"
       className="relative w-full"
       onMouseLeave={() => {
         p.onHoverIdx(null);
@@ -313,7 +338,12 @@ const ForecastSvgChart = (p: ChartSvgProps) => {
       }}
     >
       <ForecastChartCanvas p={p} uid={uid} reducedMotion={reducedMotion} selectIdx={selectIdx} />
-      <ForecastEventPins geo={p.geo} events={p.events} onSelect={selectEvent} />
+      <ForecastEventPins
+        geo={p.geo}
+        events={p.events}
+        onHover={hoverEvent}
+        onSelect={p.onSelectEvent}
+      />
       <ForecastTooltipHost p={p} />
     </div>
   );
@@ -457,23 +487,25 @@ function formatSignedPct(n: number): string {
 
 interface ForecastKpiProps {
   geo: ForecastGeometry;
-  usedLabel: string;
-  forecastLabel: string;
+  labels: Pick<TokenForecastLabels, "used" | "forecast" | "sinceEvent">;
   unit: string;
   format: (n: number) => string;
 }
 
-const ForecastKpiStrip = ({ geo, usedLabel, forecastLabel, unit, format }: ForecastKpiProps) => (
-  <div className="grid grid-cols-1 gap-2 @min-[26rem]/tkf:grid-cols-3">
+const ForecastKpiStrip = ({ geo, labels, unit, format }: ForecastKpiProps) => (
+  <div
+    data-slot="token-forecast-kpi"
+    className="grid grid-cols-1 gap-2 @min-[26rem]/tkf:grid-cols-3"
+  >
     <div className="rounded-xl bg-muted/55 px-3 py-2.5">
-      <p className="m-0 text-[11px] text-muted-foreground">{usedLabel}</p>
+      <p className="m-0 text-[11px] text-muted-foreground">{labels.used}</p>
       <p className="m-0 mt-1 flex items-baseline gap-1">
         <strong className="text-lg font-semibold text-foreground">{format(geo.usedNow)}</strong>
         <span className="text-xs text-muted-foreground">{unit}</span>
       </p>
     </div>
     <div className="rounded-xl bg-muted/55 px-3 py-2.5">
-      <p className="m-0 text-[11px] text-muted-foreground">{forecastLabel}</p>
+      <p className="m-0 text-[11px] text-muted-foreground">{labels.forecast}</p>
       <p className="m-0 mt-1 flex flex-wrap items-baseline gap-1.5">
         <strong className="text-lg font-semibold text-foreground">{format(geo.forecastEnd)}</strong>
         <span className="text-xs text-muted-foreground">{unit}</span>
@@ -483,9 +515,11 @@ const ForecastKpiStrip = ({ geo, usedLabel, forecastLabel, unit, format }: Forec
         </span>
       </p>
     </div>
-    {geo.sinceLastEventPct !== null && (
+    {geo.sinceLastEventPct !== null && geo.lastEventLabel && (
       <div className="rounded-xl bg-muted/55 px-3 py-2.5">
-        <p className="m-0 truncate text-[11px] text-muted-foreground">自{geo.lastEventLabel}</p>
+        <p className="m-0 truncate text-[11px] text-muted-foreground">
+          {labels.sinceEvent(geo.lastEventLabel)}
+        </p>
         <p
           className={cn("m-0 mt-1 flex items-center gap-1.5 text-lg font-semibold text-foreground")}
         >
@@ -499,6 +533,17 @@ const ForecastKpiStrip = ({ geo, usedLabel, forecastLabel, unit, format }: Forec
     )}
   </div>
 );
+export const DEFAULT_TOKEN_FORECAST_LABELS: TokenForecastLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  title: "Token 趋势预测",
+  periodGroup: "统计周期",
+  used: "本周用量",
+  forecast: "年底预测",
+  likely: "大概率区间",
+  possible: "可能区间",
+  sinceEvent: (eventLabel) => `自${eventLabel}`,
+};
+
 export function defaultForecastFormat(n: number): string {
   const safe = Math.max(0, n);
   if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(safe >= 10_000_000 ? 0 : 1)}M`;
@@ -690,20 +735,33 @@ export function buildForecastGeometry(
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const ForecastHeader = ({
+  titleId,
   title,
+  periodGroupLabel,
   periods,
   activePeriod,
   onPeriodChange,
 }: {
-  title: string;
+  titleId: string;
+  title: ReactNode;
+  periodGroupLabel: string;
   periods?: readonly ForecastPeriodOption[];
   activePeriod: string;
   onPeriodChange: (id: string) => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 group-data-[surface=classic]/tkf:px-2.5 group-data-[surface=classic]/tkf:pt-1.5">
-    <p className="m-0 text-base font-medium text-foreground">{title}</p>
+  <div
+    data-slot="token-forecast-header"
+    className="flex flex-wrap items-center justify-between gap-2 group-data-[surface=classic]/tkf:px-2.5 group-data-[surface=classic]/tkf:pt-1.5"
+  >
+    <p id={titleId} className="m-0 text-base font-medium text-foreground">
+      {title}
+    </p>
     {periods && periods.length > 1 && (
-      <fieldset aria-label="统计周期" className="m-0 inline-flex items-center gap-1 border-0 p-0">
+      <fieldset
+        aria-label={periodGroupLabel}
+        data-slot="token-forecast-periods"
+        className="m-0 inline-flex items-center gap-1 border-0 p-0"
+      >
         {periods.map((p) => (
           <button
             key={p.id}
@@ -749,15 +807,13 @@ const PointBandsLegend = ({
   low,
   high,
   format,
-  likelyLabel,
-  possibleLabel,
+  labels,
 }: {
   mid: number;
   low: number;
   high: number;
   format: (n: number) => string;
-  likelyLabel: string;
-  possibleLabel: string;
+  labels: Pick<TokenForecastLabels, "likely" | "possible">;
 }) => {
   const pLo = Math.max(0, mid - (mid - low) * 2);
   const pHi = mid + (high - mid) * 2;
@@ -766,13 +822,13 @@ const PointBandsLegend = ({
       <span className="flex items-center gap-1.5">
         <span aria-hidden="true" className="size-2 rounded-[2px] bg-(--ui-context-file)/55" />
         <span>
-          {likelyLabel}：{format(low)} – {format(high)}
+          {labels.likely}：{format(low)} – {format(high)}
         </span>
       </span>
       <span className="flex items-center gap-1.5">
         <span aria-hidden="true" className="size-2 rounded-[2px] bg-(--ui-context-user)/35" />
         <span>
-          {possibleLabel}：{format(pLo)} – {format(pHi)}
+          {labels.possible}：{format(pLo)} – {format(pHi)}
         </span>
       </span>
     </div>
@@ -784,15 +840,13 @@ const PointTooltip = ({
   idx,
   format,
   unit,
-  likelyLabel,
-  possibleLabel,
+  labels,
 }: {
   geo: ForecastGeometry;
   idx: number;
   format: (n: number) => string;
   unit: string;
-  likelyLabel: string;
-  possibleLabel: string;
+  labels: Pick<TokenForecastLabels, "likely" | "possible">;
 }) => {
   const coord = geo.coords[idx];
   const pt = coord?.point;
@@ -814,14 +868,7 @@ const PointTooltip = ({
         {pt.label} · {format(mid)} {unit}
       </p>
       {showBands && (
-        <PointBandsLegend
-          mid={mid}
-          low={pt.low!}
-          high={pt.high!}
-          format={format}
-          likelyLabel={likelyLabel}
-          possibleLabel={possibleLabel}
-        />
+        <PointBandsLegend mid={mid} low={pt.low!} high={pt.high!} format={format} labels={labels} />
       )}
     </div>
   );
@@ -953,11 +1000,13 @@ const ForecastSvgPaths = (p: {
 const ForecastEventPins = ({
   geo,
   events,
+  onHover,
   onSelect,
 }: {
   geo: ForecastGeometry;
   events: readonly ForecastEvent[];
-  onSelect: (ev: ForecastEvent) => void;
+  onHover: (ev: ForecastEvent) => void;
+  onSelect?: (ev: ForecastEvent) => void;
 }) => (
   <>
     {events.map((ev) => {
@@ -965,13 +1014,15 @@ const ForecastEventPins = ({
       if (!c) return null;
       return (
         <button
-          key={ev.label}
+          key={`${ev.at}-${ev.label}`}
           type="button"
+          data-slot="token-forecast-event-pin"
           aria-label={ev.label}
-          onMouseEnter={() => onSelect(ev)}
-          onFocus={() => onSelect(ev)}
+          onMouseEnter={() => onHover(ev)}
+          onFocus={() => onHover(ev)}
+          onClick={() => onSelect?.(ev)}
           style={{ left: `${(c.x / CHART_W) * 100}%` }}
-          className="absolute top-0 z-10 inline-flex size-6 -translate-x-1/2 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-xs transition-transform hover:scale-105 group-data-[surface=classic]/tkf:rounded-full"
+          className="absolute top-0 z-10 inline-flex size-6 -translate-x-1/2 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-xs transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring group-data-[surface=classic]/tkf:rounded-full"
         >
           {ev.logo ?? <Sparkles className="size-3.5 text-(--ui-context-user)" aria-hidden="true" />}
         </button>
@@ -981,20 +1032,25 @@ const ForecastEventPins = ({
 );
 const EMPTY_EVENTS: ForecastEvent[] = [];
 
-function stripTokenForecastProps(props: TokenForecastProps) {
+function stripTokenForecastProps<TSource>(props: TokenForecastProps<TSource>) {
   const {
+    data: _d,
+    adapter: _ad,
+    status: _st,
+    error: _er,
+    onRetry: _or,
+    loadingState: _ls,
+    emptyState: _es,
+    errorState: _ers,
     title: _t,
-    points: _pt,
-    events: _ev,
     periods: _pr,
     period: _p,
+    defaultPeriod: _dp,
     onPeriodChange: _op,
-    usedLabel: _ul,
-    forecastLabel: _fl,
-    likelyLabel: _ll,
-    possibleLabel: _pl,
+    onEventSelect: _oe,
     unit: _un,
-    format: _fm,
+    formatValue: _fv,
+    labels: _lb,
     surface: _sf,
     className: _c,
     ...rest
@@ -1002,88 +1058,132 @@ function stripTokenForecastProps(props: TokenForecastProps) {
   return rest;
 }
 
-function resolveForecastLabels({
-  unit = "tokens",
-  usedLabel = "本周用量",
-  forecastLabel = "年底预测",
-  likelyLabel = "大概率区间",
-  possibleLabel = "可能区间",
-}: TokenForecastProps) {
-  return { unit, usedLabel, forecastLabel, likelyLabel, possibleLabel };
-}
-
-function resolveForecastDefaults(props: TokenForecastProps) {
-  return {
-    ...resolveForecastLabels(props),
-    surface: props.surface ?? "clean",
-    events: props.events ?? EMPTY_EVENTS,
-    format: props.format ?? defaultForecastFormat,
-    initialPeriod: props.periods?.[0]?.id ?? "",
+function usePeriodState({
+  periods,
+  period,
+  defaultPeriod,
+  onPeriodChange,
+}: Pick<TokenForecastBaseProps, "periods" | "period" | "defaultPeriod" | "onPeriodChange">) {
+  const [innerPeriod, setInnerPeriod] = useState(defaultPeriod ?? periods?.[0]?.id ?? "");
+  const handlePeriod = (id: string) => {
+    if (period === undefined) setInnerPeriod(id);
+    onPeriodChange?.(id);
   };
+  return { activePeriod: period ?? innerPeriod, handlePeriod };
 }
 
-function useForecastState(props: TokenForecastProps) {
-  const cfg = resolveForecastDefaults(props);
-  const [innerPeriod, setInnerPeriod] = useState(cfg.initialPeriod);
+function ForecastContent({
+  data,
+  unit,
+  format,
+  labels,
+  onEventSelect,
+}: {
+  data: TokenForecastData;
+  unit: string;
+  format: (n: number) => string;
+  labels: TokenForecastLabels;
+  onEventSelect?: (ev: ForecastEvent) => void;
+}) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [hoveredEvent, setHoveredEvent] = useState<ForecastEvent | null>(null);
-  const geo = useMemo(
-    () => buildForecastGeometry(props.points, cfg.events),
-    [props.points, cfg.events],
+  const events = data.events ?? EMPTY_EVENTS;
+  const geo = useMemo(() => buildForecastGeometry(data.points, events), [data.points, events]);
+
+  return (
+    <>
+      <ForecastSvgChart
+        geo={geo}
+        events={events}
+        hoveredIdx={hoveredIdx}
+        hoveredEvent={hoveredEvent}
+        format={format}
+        unit={unit}
+        labels={labels}
+        onHoverIdx={setHoveredIdx}
+        onHoverEvent={setHoveredEvent}
+        onSelectEvent={onEventSelect}
+      />
+      <ForecastKpiStrip geo={geo} labels={labels} unit={unit} format={format} />
+    </>
   );
-  const handlePeriod = (id: string) => {
-    if (props.period === undefined) setInnerPeriod(id);
-    props.onPeriodChange?.(id);
-  };
-  return {
-    cfg,
-    innerPeriod,
-    hoveredIdx,
-    setHoveredIdx,
-    hoveredEvent,
-    setHoveredEvent,
-    geo,
-    handlePeriod,
-  };
 }
 
-export function TokenForecast(props: TokenForecastProps) {
-  const s = useForecastState(props);
+function ForecastDataRegion({
+  props,
+  data,
+  status,
+  labels,
+  format,
+}: {
+  props: TokenForecastBaseProps;
+  data: TokenForecastData | undefined;
+  status: ReturnType<typeof resolveDataStatus>;
+  labels: TokenForecastLabels;
+  format: (n: number) => string;
+}) {
+  return (
+    <div data-slot="token-forecast-body" className={tkfInnerCard}>
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={4}
+      >
+        {data && (
+          <ForecastContent
+            data={data}
+            unit={props.unit ?? "tokens"}
+            format={format}
+            labels={labels}
+            onEventSelect={props.onEventSelect}
+          />
+        )}
+      </DataState>
+    </div>
+  );
+}
+
+export function TokenForecast<TSource = TokenForecastData>(props: TokenForecastProps<TSource>) {
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.points.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_TOKEN_FORECAST_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const { activePeriod, handlePeriod } = usePeriodState(props);
+  const titleId = useId();
+  const format = props.formatValue ?? defaultForecastFormat;
+
   return (
     <article
-      aria-label={props.title}
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="token-forecast"
-      data-surface={s.cfg.surface}
+      data-surface={props.surface ?? "clean"}
+      data-status={status}
       className={cn(tkfRoot, props.className)}
       {...stripTokenForecastProps(props)}
     >
       <ForecastHeader
-        title={props.title}
+        titleId={titleId}
+        title={props.title ?? labels.title}
+        periodGroupLabel={labels.periodGroup}
         periods={props.periods}
-        activePeriod={props.period ?? s.innerPeriod}
-        onPeriodChange={s.handlePeriod}
+        activePeriod={activePeriod}
+        onPeriodChange={handlePeriod}
       />
-      <div className={tkfInnerCard}>
-        <ForecastSvgChart
-          geo={s.geo}
-          events={s.cfg.events}
-          hoveredIdx={s.hoveredIdx}
-          hoveredEvent={s.hoveredEvent}
-          format={s.cfg.format}
-          unit={s.cfg.unit}
-          likelyLabel={s.cfg.likelyLabel}
-          possibleLabel={s.cfg.possibleLabel}
-          onHoverIdx={s.setHoveredIdx}
-          onHoverEvent={s.setHoveredEvent}
-        />
-        <ForecastKpiStrip
-          geo={s.geo}
-          usedLabel={s.cfg.usedLabel}
-          forecastLabel={s.cfg.forecastLabel}
-          unit={s.cfg.unit}
-          format={s.cfg.format}
-        />
-      </div>
+      <ForecastDataRegion
+        props={props}
+        data={data}
+        status={status}
+        labels={labels}
+        format={format}
+      />
     </article>
   );
 }

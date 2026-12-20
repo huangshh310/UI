@@ -32,8 +32,40 @@ export interface PickerModel {
   pricePerM?: number;
 }
 
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface ModelPickerLabels {
+  placeholder: string;
+  triggerLabel: (name: string, groupLabel: string | undefined, thinking: boolean) => string;
+  panelLabel: string;
+  modelColumn: string;
+  speedColumn: string;
+  qualityColumn: string;
+  costColumn: string;
+  modelListLabel: string;
+  groupTabsLabel: string;
+  allGroup: string;
+  scrollGroupsLeft: string;
+  scrollGroupsRight: string;
+  autoMatch: string;
+  autoFallback: string;
+  empty: string;
+  thinking: string;
+  webSearch: string;
+  effortLabel: string;
+  effortOptions: Record<ModelPickerEffort, string>;
+  firstToken: string;
+  perMillionTokens: string;
+  announceGroup: (label: string) => string;
+  announceModel: (name: string) => string;
+  announceThinkingOn: (effortLabel: string) => string;
+  announceThinkingOff: string;
+  announceEffort: (effortLabel: string) => string;
+  announceWebSearchOn: string;
+  announceWebSearchOff: string;
+}
+
 export interface ModelPickerProps extends Omit<ComponentProps<"div">, "onChange" | "defaultValue"> {
-  models: readonly PickerModel[];
+  models?: readonly PickerModel[];
   groups?: readonly PickerGroup[];
   groupLayout?: ModelPickerGroupLayout;
   showAllGroup?: boolean;
@@ -62,5 +94,11 @@ export interface ModelPickerProps extends Omit<ComponentProps<"div">, "onChange"
   align?: ModelPickerAlign;
   side?: ModelPickerSide;
   currencySymbol?: string;
+  formatLatency?: (latencyMs: number, thinking: boolean, effort: ModelPickerEffort) => string;
+  formatPrice?: (pricePerM: number) => string;
+  labels?: Partial<ModelPickerLabels>;
   disabled?: boolean;
+  required?: boolean;
+  readOnly?: boolean;
+  error?: ReactNode;
 }

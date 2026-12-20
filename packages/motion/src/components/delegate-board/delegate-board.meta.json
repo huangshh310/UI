@@ -1,8 +1,9 @@
 {
   "name": "delegate-board",
   "title": "Delegate Board",
-  "description": "手动或自动分配智能体任务，预览队列、预计完成时间和费用。",
+  "description": "智能体任务分配看板：智能体与任务数据由使用者提供并可经 adapter 转换，支持手动拖拽与自动派发模式、预计完成时间与费用预览及加载/空/错误状态。",
   "category": "ai",
   "dependencies": ["@matt-ui/utils", "lucide-react", "motion"],
-  "categories": ["ai"]
+  "categories": ["ai"],
+  "kind": "data"
 }

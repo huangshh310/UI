@@ -1,13 +1,33 @@
-import type { ParallelAttempt } from "./parallel-attempts.types.js";
+/**
+ * ParallelAttempts 的派生计算与默认文案。
+ */
+import { DEFAULT_DATA_STATE_LABELS } from "../data-state/index.js";
+import type { ParallelAttemptsItem, ParallelAttemptsLabels } from "./parallel-attempts.types.js";
 
-export function clampProgress(attempt: ParallelAttempt): number {
+const scoreSuffix = (score?: number) => (typeof score === "number" ? `，得分 ${score}` : "");
+
+export const DEFAULT_PARALLEL_ATTEMPTS_LABELS: ParallelAttemptsLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  empty: "暂无并行尝试记录",
+  title: (count) => `Best of ${count}`,
+  finished: "已完成",
+  best: "最优",
+  failed: "失败",
+  running: "执行中…",
+  picked: "已采用",
+  pick: "使用此方案",
+  pickedAria: (name, score) => `已采用 ${name}${scoreSuffix(score)}`,
+  pickAria: (name, score) => `使用 ${name}${scoreSuffix(score)}`,
+};
+
+export function clampProgress(attempt: ParallelAttemptsItem): number {
   if (typeof attempt.progress === "number" && Number.isFinite(attempt.progress)) {
     return Math.min(1, Math.max(0, attempt.progress));
   }
   return attempt.status === "done" ? 1 : 0;
 }
 
-export function findBestAttemptId(attempts: readonly ParallelAttempt[]): string | null {
+export function findBestAttemptId(attempts: readonly ParallelAttemptsItem[]): string | null {
   let bestId: string | null = null;
   let bestScore = -Infinity;
   for (const item of attempts) {
@@ -20,7 +40,7 @@ export function findBestAttemptId(attempts: readonly ParallelAttempt[]): string 
   return bestId;
 }
 
-export function countFinishedAttempts(attempts: readonly ParallelAttempt[]): number {
+export function countFinishedAttempts(attempts: readonly ParallelAttemptsItem[]): number {
   let count = 0;
   for (const item of attempts) {
     if (item.status === "done" || item.status === "failed") count += 1;
@@ -28,7 +48,7 @@ export function countFinishedAttempts(attempts: readonly ParallelAttempt[]): num
   return count;
 }
 
-export function sumAttemptCost(attempts: readonly ParallelAttempt[]): number | null {
+export function sumAttemptCost(attempts: readonly ParallelAttemptsItem[]): number | null {
   let total = 0;
   let hasCost = false;
   for (const item of attempts) {
@@ -45,7 +65,7 @@ export function formatDefaultCost(amount: number): string {
 }
 
 export function resolvePickedAttemptId(
-  attempts: readonly ParallelAttempt[],
+  attempts: readonly ParallelAttemptsItem[],
   controlledPicked: string | null | undefined,
   internalPicked: string | null,
   bestId: string | null,
@@ -59,7 +79,7 @@ export function resolvePickedAttemptId(
 }
 
 export function buildAttemptMeta(
-  attempt: ParallelAttempt,
+  attempt: ParallelAttemptsItem,
   formatCost: (amount: number) => string,
 ): string {
   const parts: string[] = [];

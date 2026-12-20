@@ -3,4 +3,6 @@
  */
 import { TiltToFlatScreen } from "@matt-ui/ui/catalog";
 
-export const TiltToFlatScreenBasic = () => <TiltToFlatScreen fit />;
+const TiltToFlatScreenBasic = () => <TiltToFlatScreen fit />;
+
+export default TiltToFlatScreenBasic;

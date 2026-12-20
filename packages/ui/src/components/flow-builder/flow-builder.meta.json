@@ -3,6 +3,7 @@
   "title": "FlowBuilder",
   "category": "ai",
   "categories": ["ai"],
+  "kind": "form",
   "description": "自上而下的自动化流程编辑器：每条线上的 + 添加步骤，If/else 分叉命名路径，测试运行让光点沿线流动并逐步点亮。",
   "dependencies": ["@matt-ui/utils", "@base-ui/react", "lucide-react"]
 }

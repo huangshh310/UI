@@ -2,5 +2,6 @@
   "name": "draw-checkbox",
   "title": "Draw Checkbox",
   "description": "勾选时沿 SVG 路径平滑绘出对勾的无障碍复选框，支持卡片、胶囊与待办划线模式。",
-  "categories": ["forms"]
+  "categories": ["forms"],
+  "kind": "form"
 }

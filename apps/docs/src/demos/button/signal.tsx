@@ -4,7 +4,7 @@
 import { Button } from "@matt-ui/ui";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 
-export const ButtonSignal = () => (
+const ButtonSignal = () => (
   <div className="flex flex-col items-center gap-4">
     <Button variant="signal" size="lg">
       开始使用
@@ -15,3 +15,5 @@ export const ButtonSignal = () => (
     </Button>
   </div>
 );
+
+export default ButtonSignal;

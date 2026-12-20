@@ -4,7 +4,7 @@ test("rewind-branches 支持回放控制、点击展开详情、重跑回调与�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/components/rewind-branches");
   const graphs = page.locator('[data-slot="rewind-branches"]');
-  await expect(graphs).toHaveCount(4);
+  await expect(graphs).toHaveCount(6);
 
   const first = graphs.first();
   await expect(first.getByText("经 2 次回退后通过")).toBeVisible();
@@ -21,7 +21,7 @@ test("rewind-branches 支持回放控制、点击展开详情、重跑回调与�
   await first.getByRole("button", { name: "播放回放" }).click();
   await expect(first.getByRole("button", { name: "暂停回放" })).toBeVisible();
 
-  const parallel = graphs.nth(2);
+  const parallel = page.locator('#parallel [data-slot="rewind-branches"]');
   await parallel.getByRole("button", { name: "仅看生效路径" }).click();
   await expect(parallel.getByRole("button", { name: /策略 A/ })).toHaveCount(0);
   await expect(

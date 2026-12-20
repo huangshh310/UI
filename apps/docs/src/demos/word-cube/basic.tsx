@@ -3,4 +3,6 @@
  */
 import { WordCube } from "@matt-ui/ui/catalog";
 
-export const WordCubeBasic = () => <WordCube fit />;
+const WordCubeBasic = () => <WordCube fit />;
+
+export default WordCubeBasic;

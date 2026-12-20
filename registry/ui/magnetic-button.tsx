@@ -121,6 +121,7 @@ export const MagneticButton = (inputProps: MagneticButtonProps) => {
       >
         <button type={type} disabled={disabled} className={buttonClass} {...props}>
           <motion.span
+            data-slot="magnetic-button-content"
             style={pull.reduceMotion ? undefined : { x: pull.innerX, y: pull.innerY }}
             className="inline-flex items-center justify-center gap-2"
           >

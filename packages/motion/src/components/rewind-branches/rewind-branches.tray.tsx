@@ -3,12 +3,12 @@ import { Filter } from "lucide-react";
 import { useState } from "react";
 import {
   computeLiveContext,
-  formatTokens,
   type PlaybackSample,
   type ResolvedBranch,
   type RunModel,
 } from "./rewind-branches.model.js";
 import { PixelMark } from "./rewind-branches.parts.js";
+import type { RewindBranchesLabels, RewindFormatUnit } from "./rewind-branches.types.js";
 import { rwbChipBtn, rwbTray, TONE_SOFT, TONE_SOLID } from "./rewind-branches.variants.js";
 
 function ContextBar({
@@ -48,11 +48,19 @@ function ContextBar({
   );
 }
 
-function formatBreakdown(live: ReturnType<typeof computeLiveContext>, costUsd?: number) {
-  if (!live.started) return "尚未开始";
-  const parts = [`恢复 ${formatTokens(live.restored)}`, `新增 ${formatTokens(live.own)}`];
-  if (live.dropped > 0) parts.push(`丢弃 ${formatTokens(live.dropped)}`);
-  if (costUsd !== undefined) parts.push(`$${costUsd.toFixed(2)}`);
+function formatBreakdown(
+  live: ReturnType<typeof computeLiveContext>,
+  labels: RewindBranchesLabels,
+  formatValue: (value: number, unit: RewindFormatUnit) => string,
+  costUsd?: number,
+) {
+  if (!live.started) return labels.notStarted;
+  const parts = [
+    labels.restoredTokens(formatValue(live.restored, "tokens")),
+    labels.ownTokens(formatValue(live.own, "tokens")),
+  ];
+  if (live.dropped > 0) parts.push(labels.droppedTokens(formatValue(live.dropped, "tokens")));
+  if (costUsd !== undefined) parts.push(formatValue(costUsd, "cost"));
   return parts.join(" · ");
 }
 
@@ -60,10 +68,12 @@ function ContextValue({
   started,
   over,
   total,
+  formatValue,
 }: {
   started: boolean;
   over: boolean;
   total: number;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
   return (
     <span
@@ -73,23 +83,27 @@ function ContextValue({
         !started ? "text-muted-foreground" : over ? "text-destructive" : "text-card-foreground",
       )}
     >
-      {started ? formatTokens(total) : "–"}
+      {started ? formatValue(total, "tokens") : "–"}
     </span>
   );
 }
 
-function ContextRow(props: {
+interface ContextRowProps {
   lane: ResolvedBranch;
   agentId: string;
   limit: number;
   snap: PlaybackSample;
   faded: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onInspectRow: (text: string | null) => void;
   onToggleLock: (id: string) => void;
-}) {
+}
+
+function ContextRow(props: ContextRowProps) {
   const { lane, snap } = props;
   const live = computeLiveContext(lane, snap);
-  const breakdown = formatBreakdown(live, lane.branch.costUsd);
+  const breakdown = formatBreakdown(live, props.labels, props.formatValue, lane.branch.costUsd);
   const detail = live.started ? `${lane.branch.name}：${breakdown}` : null;
   return (
     <li
@@ -116,7 +130,12 @@ function ContextRow(props: {
           {lane.branch.name}
         </span>
         <ContextBar lane={lane} limit={props.limit} live={live} />
-        <ContextValue started={live.started} over={live.total > props.limit} total={live.total} />
+        <ContextValue
+          started={live.started}
+          over={live.total > props.limit}
+          total={live.total}
+          formatValue={props.formatValue}
+        />
         <span className="sr-only">，{breakdown}</span>
       </button>
     </li>
@@ -129,11 +148,15 @@ function TrayMeta(props: {
   snap: PlaybackSample;
   hoverText: string | null;
   showCost: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
-  const { model, snap, hoverText } = props;
+  const { model, snap, hoverText, labels, formatValue } = props;
   if (snap.mode === "rewind" && snap.droppedTokens > 0) {
     return (
-      <span className="font-medium text-warning">回退丢弃 {formatTokens(snap.droppedTokens)}</span>
+      <span className="font-medium text-warning">
+        {labels.rewindDropped(formatValue(snap.droppedTokens, "tokens"))}
+      </span>
     );
   }
   if (hoverText) {
@@ -148,15 +171,15 @@ function TrayMeta(props: {
     <span className="flex flex-wrap items-center justify-end gap-2 text-muted-foreground">
       {hasWaste && (
         <span className="hidden text-[11px] @min-[35rem]/rewind:inline">
-          累计丢弃 {formatTokens(model.totalDroppedTokens)}
+          {labels.totalDropped(formatValue(model.totalDroppedTokens, "tokens"))}
         </span>
       )}
       {props.showCost && model.totalCostUsd !== null && snap.mode === "done" && (
         <span className="hidden text-[11px] tabular-nums @min-[35rem]/rewind:inline">
-          ${model.totalCostUsd.toFixed(2)}
+          {formatValue(model.totalCostUsd, "cost")}
         </span>
       )}
-      <span>{formatTokens(props.limit)} 上限</span>
+      <span>{labels.limitLabel(formatValue(props.limit, "tokens"))}</span>
     </span>
   );
 }
@@ -170,12 +193,14 @@ function TrayHeader(props: {
   snap: PlaybackSample;
   hoverText: string | null;
   showCost: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
 }) {
   return (
     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs leading-4">
       <div className="flex items-center gap-2">
         <span className="font-medium text-card-foreground group-data-[surface=classic]/rewind:font-semibold">
-          上下文窗口
+          {props.labels.contextWindowTitle}
         </span>
         {props.canFilter && (
           <button
@@ -189,7 +214,7 @@ function TrayHeader(props: {
             )}
           >
             <Filter size={10} aria-hidden="true" />
-            仅看生效路径
+            {props.labels.onlyWinning}
           </button>
         )}
       </div>
@@ -207,12 +232,14 @@ export function ContextTray(props: {
   snap: PlaybackSample;
   onlyWinning: boolean;
   showCost: boolean;
+  labels: RewindBranchesLabels;
+  formatValue: (value: number, unit: RewindFormatUnit) => string;
   onToggleWinning: () => void;
   onToggleLock: (id: string) => void;
 }) {
   const [hoverText, setHoverText] = useState<string | null>(null);
   return (
-    <div className={rwbTray}>
+    <div data-slot="rewind-branches-tray" className={rwbTray}>
       <TrayHeader
         canFilter={props.model.lanes.length > props.model.winningIds.size}
         onlyWinning={props.onlyWinning}
@@ -222,6 +249,8 @@ export function ContextTray(props: {
         snap={props.snap}
         hoverText={hoverText}
         showCost={props.showCost}
+        labels={props.labels}
+        formatValue={props.formatValue}
       />
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {props.visibleLanes.map((lane) => (
@@ -232,6 +261,8 @@ export function ContextTray(props: {
             limit={props.limit}
             snap={props.snap}
             faded={props.lineage.size > 0 && !props.lineage.has(lane.branch.id)}
+            labels={props.labels}
+            formatValue={props.formatValue}
             onInspectRow={setHoverText}
             onToggleLock={props.onToggleLock}
           />

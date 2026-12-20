@@ -1,6 +1,16 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import {
@@ -87,7 +97,8 @@ export const awayMotion = `@media (prefers-reduced-motion: no-preference) {
 }`;
 export type AwayItemKind = "needs-you" | "failed" | "done";
 
-export interface AwayItem {
+/** 单条离开期间动态：数据模型的列表条目 */
+export interface AwaySummaryItem {
   id: string;
   title: string;
   kind: AwayItemKind;
@@ -95,7 +106,19 @@ export interface AwayItem {
   action?: string | false;
 }
 
-export interface AwaySummaryLabels {
+/** AwaySummaryItem 的兼容别名 */
+export type AwayItem = AwaySummaryItem;
+
+/** 组件数据模型：由使用者直接提供，或经 adapter 从自有接口数据转换 */
+export interface AwaySummaryData {
+  /** 用户离开的时间点；也可通过顶层 since 属性提供（非成功态时保持标题时间可见） */
+  since?: Date | number | string;
+  /** 离开期间的后台动态列表 */
+  items: readonly AwaySummaryItem[];
+}
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface AwaySummaryLabels extends DataStateLabels {
   title: string;
   needsYou: (count: number) => string;
   failed: (count: number) => string;
@@ -111,22 +134,36 @@ export interface AwaySummaryLabels {
   dismiss: string;
   divider: (when: string, total: number) => string;
   sinceClock: (time: string) => string;
-  empty: string;
 }
 
-export interface AwaySummaryProps extends Omit<ComponentProps<"div">, "children"> {
-  since: Date | number | string;
-  items: readonly AwayItem[];
-  onAction?: (id: string, item: AwayItem) => void | Promise<unknown>;
+export interface AwaySummaryBaseProps
+  extends Omit<ComponentProps<"div">, "children">, DataStatusProps {
+  /** 离开时间点；优先于 data.since，便于加载或错误态仍在标题栏展示 */
+  since?: Date | number | string;
+  /** 点击单行操作按钮时触发；未提供时不渲染行内操作按钮 */
+  onAction?: (id: string, item: AwaySummaryItem) => void | Promise<unknown>;
+  /** 点击「知道了」时触发 */
   onDismiss?: () => void;
+  /** 受控折叠状态 */
   collapsed?: boolean;
+  /** 非受控初始折叠状态 */
   defaultCollapsed?: boolean;
+  /** 折叠状态变更时触发 */
   onCollapsedChange?: (collapsed: boolean) => void;
+  /** 默认展示行数上限 */
   limit?: number;
+  /** 离开时间显示模式 */
   timeStyle?: "duration" | "clock";
+  /** 当前时间基准 */
   now?: Date | number;
+  /** 覆盖离开时长 / 起始时刻的格式化 */
+  formatDate?: (since: Date, now: Date) => string;
+  /** 覆盖组件内部文案 */
   labels?: Partial<AwaySummaryLabels>;
 }
+
+export type AwaySummaryProps<TSource = AwaySummaryData> = AwaySummaryBaseProps &
+  DataSourceProps<AwaySummaryData, TSource>;
 function NeedsYouMark() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="overflow-visible">
@@ -182,6 +219,7 @@ function AwayMark({ kind, pop }: { kind: AwayItemKind; pop: boolean }) {
   );
 }
 const DEFAULT_AWAY_LABELS: AwaySummaryLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
   title: "离开期间",
   needsYou: (n) => `${n} 项待决定`,
   failed: (n) => `${n} 项失败`,
@@ -212,13 +250,27 @@ function toTimestamp(value: Date | number | string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function formatDurationText(diffMin: number): string {
+  if (diffMin < 1) return "刚刚";
+  if (diffMin < 60) return `${diffMin} 分钟`;
+  const hours = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  if (hours < 24) return mins > 0 ? `${hours} 小时 ${mins} 分` : `${hours} 小时`;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return remHours > 0 ? `${days} 天 ${remHours} 小时` : `${days} 天`;
+}
+
 function formatAwayTime(
-  since: Date | number | string,
+  since: Date | number | string | undefined,
   nowMs: number,
   timeStyle: "duration" | "clock",
   labels: AwaySummaryLabels,
+  formatDate?: (since: Date, now: Date) => string,
 ): string {
+  if (since === undefined) return "";
   const sinceMs = toTimestamp(since);
+  if (formatDate) return formatDate(new Date(sinceMs), new Date(nowMs));
   if (timeStyle === "clock") {
     const d = new Date(sinceMs);
     const hh = String(d.getHours()).padStart(2, "0");
@@ -226,16 +278,7 @@ function formatAwayTime(
     return labels.sinceClock(`${hh}:${mm}`);
   }
   const diffMin = Math.max(0, Math.floor((nowMs - sinceMs) / 60_000));
-  if (diffMin < 1) return "刚刚";
-  if (diffMin < 60) return `${diffMin} 分钟`;
-  const hours = Math.floor(diffMin / 60);
-  const mins = diffMin % 60;
-  if (hours < 24) {
-    return mins > 0 ? `${hours} 小时 ${mins} 分` : `${hours} 小时`;
-  }
-  const days = Math.floor(hours / 24);
-  const remHours = hours % 24;
-  return remHours > 0 ? `${days} 天 ${remHours} 小时` : `${days} 天`;
+  return formatDurationText(diffMin);
 }
 
 function sortAwayItems(items: readonly AwayItem[]): AwayItem[] {
@@ -294,6 +337,7 @@ function AwayDivider({
   buttonRef,
   onOpen,
 }: AwayDividerProps) {
+  const summaryText = when ? labels.divider(when, total) : `${labels.title} · ${total}`;
   return (
     <div data-slot="away-divider" className="flex min-w-0 items-center gap-2 py-0.5">
       <span className="h-px min-w-2 flex-1 bg-border" aria-hidden="true" />
@@ -309,7 +353,7 @@ function AwayDivider({
         )}
       >
         <span className={cn("size-1.5 shrink-0 rounded-full", awayDotClass(urgentKind))} />
-        <span className="min-w-0 truncate tabular-nums">{labels.divider(when, total)}</span>
+        <span className="min-w-0 truncate tabular-nums">{summaryText}</span>
         {needsCount > 0 ? <span className="sr-only">，{labels.needsYou(needsCount)}</span> : null}
         <ChevronDown className="size-3 shrink-0 opacity-60" aria-hidden="true" />
       </button>
@@ -322,10 +366,14 @@ interface AwayHeaderProps {
   headingId: string;
   when: string;
   counts: { needsYou: number; failed: number; done: number };
+  showCounts: boolean;
   labels: AwaySummaryLabels;
 }
 
-function AwayHeader({ headingId, when, counts, labels }: AwayHeaderProps) {
+function buildCountPills(
+  counts: { needsYou: number; failed: number; done: number },
+  labels: AwaySummaryLabels,
+) {
   const pills: Array<{ kind: AwayItemKind; count: number; text: string }> = [];
   if (counts.needsYou > 0) {
     pills.push({
@@ -340,6 +388,11 @@ function AwayHeader({ headingId, when, counts, labels }: AwayHeaderProps) {
   if (counts.done > 0) {
     pills.push({ kind: "done", count: counts.done, text: labels.done(counts.done) });
   }
+  return pills;
+}
+
+function AwayHeader({ headingId, when, counts, showCounts, labels }: AwayHeaderProps) {
+  const pills = showCounts ? buildCountPills(counts, labels) : [];
 
   return (
     <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-border/80 px-3.5 pt-2.5 pb-[9px]">
@@ -348,10 +401,14 @@ function AwayHeader({ headingId, when, counts, labels }: AwayHeaderProps) {
         className="flex min-w-0 items-baseline gap-1.5 truncate text-[13px] leading-5"
       >
         <span className="font-medium text-foreground">{labels.title}</span>
-        <span aria-hidden="true" className="text-muted-foreground/50">
-          ·
-        </span>
-        <span className="font-normal text-muted-foreground tabular-nums">{when}</span>
+        {when ? (
+          <>
+            <span aria-hidden="true" className="text-muted-foreground/50">
+              ·
+            </span>
+            <span className="font-normal text-muted-foreground tabular-nums">{when}</span>
+          </>
+        ) : null}
       </div>
 
       {pills.length > 0 ? (
@@ -445,6 +502,7 @@ interface AwayRowProps {
   labels: AwaySummaryLabels;
   working: boolean;
   pop: boolean;
+  canAct: boolean;
   registerAction: (id: string, node: HTMLButtonElement | null) => void;
   onFocusAction: (id: string) => void;
   onRunAction: (item: AwayItem) => void;
@@ -455,11 +513,12 @@ function AwayRow({
   labels,
   working,
   pop,
+  canAct,
   registerAction,
   onFocusAction,
   onRunAction,
 }: AwayRowProps) {
-  const actionLabel = itemActionLabel(item, labels);
+  const actionLabel = canAct ? itemActionLabel(item, labels) : null;
   const hasDetail = Boolean(item.detail);
 
   return (
@@ -724,97 +783,45 @@ function useAwayFocusManager(
 
   return { registerAction, rememberFocus, focusAction };
 }
-interface AwayListProps {
-  items: readonly AwayItem[];
-  labels: AwaySummaryLabels;
-  pendingIds: ReadonlySet<string>;
-  changedIds: ReadonlySet<string>;
-  registerAction: (id: string, node: HTMLButtonElement | null) => void;
-  onFocusAction: (id: string) => void;
-  onRunAction: (item: AwayItem) => void;
-}
 
-function AwayRowList({
-  items,
-  labels,
-  pendingIds,
-  changedIds,
-  registerAction,
-  onFocusAction,
-  onRunAction,
-}: AwayListProps) {
-  return (
-    <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] p-0">
-      {items.map((item) => (
-        <AwayRow
-          key={item.id}
-          item={item}
-          labels={labels}
-          working={pendingIds.has(item.id)}
-          pop={changedIds.has(item.id)}
-          registerAction={registerAction}
-          onFocusAction={onFocusAction}
-          onRunAction={onRunAction}
-        />
-      ))}
-    </ul>
-  );
-}
-
-function AwayRowsSection({
-  visible,
-  extra,
-  expanded,
-  ...rest
-}: Omit<AwayListProps, "items"> & {
-  visible: readonly AwayItem[];
-  extra: readonly AwayItem[];
-  expanded: boolean;
-}) {
-  if (visible.length === 0) {
-    return (
-      <div className="px-3.5 py-3.5 text-center text-xs text-muted-foreground">
-        {rest.labels.empty}
-      </div>
-    );
-  }
-  return (
-    <div className="p-1">
-      <AwayRowList items={visible} {...rest} />
-      {extra.length > 0 ? (
-        <div className={awayFoldClass(expanded)} inert={!expanded || undefined}>
-          <div className="min-h-0 overflow-hidden">
-            <AwayRowList items={extra} {...rest} />
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function useAwayModel(props: AwaySummaryProps) {
+function useAwayModel(props: AwaySummaryBaseProps, data: AwaySummaryData | undefined) {
   const labels = useMemo(() => mergeAwayLabels(props.labels), [props.labels]);
   const nowMs = useAwayClock(props.now);
-  const when = formatAwayTime(props.since, nowMs, props.timeStyle ?? "duration", labels);
-  const ordered = useStableAwayOrder(props.items);
+  const when = formatAwayTime(
+    props.since ?? data?.since,
+    nowMs,
+    props.timeStyle ?? "duration",
+    labels,
+    props.formatDate,
+  );
+  const ordered = useStableAwayOrder(useMemo(() => data?.items ?? [], [data?.items]));
   const counts = useMemo(() => countAwayKinds(ordered), [ordered]);
   const { announcement, changedIds } = useAwayChanges(ordered, labels);
   const safeLimit = Math.max(1, props.limit ?? 5);
-  const visible = ordered.slice(0, safeLimit);
-  const extra = ordered.slice(safeLimit);
   const urgentKind: AwayItemKind =
     counts.needsYou > 0 ? "needs-you" : counts.failed > 0 ? "failed" : "done";
 
-  return { labels, when, ordered, counts, announcement, changedIds, visible, extra, urgentKind };
+  return {
+    labels,
+    when,
+    ordered,
+    counts,
+    announcement,
+    changedIds,
+    visible: ordered.slice(0, safeLimit),
+    extra: ordered.slice(safeLimit),
+    urgentKind,
+  };
 }
 
 function useAwayController(
-  allProps: AwaySummaryProps,
+  allProps: AwaySummaryBaseProps,
+  data: AwaySummaryData | undefined,
   dividerRef: RefObject<HTMLButtonElement | null>,
   cardRef: RefObject<HTMLElement | null>,
 ) {
   const [expanded, setExpanded] = useState(false);
-  const model = useAwayModel(allProps);
+  const model = useAwayModel(allProps, data);
   const { pendingIds, runAction } = useAwayPending(allProps.onAction);
   const { collapsed, setCollapsed } = useAwayCollapse(
     allProps.collapsed,
@@ -853,21 +860,149 @@ function useAwayController(
     setCollapsed,
     pendingIds,
     runAction,
+    canAct: Boolean(allProps.onAction),
     registerAction,
     rememberFocus,
     toggleMore,
     dismiss,
   };
 }
+function nativeDivProps<TSource>({
+  data: _d,
+  adapter: _a,
+  status: _st,
+  error: _e,
+  onRetry: _r,
+  loadingState: _ls,
+  emptyState: _es,
+  errorState: _ers,
+  since: _s,
+  onAction: _act,
+  onDismiss: _dis,
+  collapsed: _c,
+  defaultCollapsed: _dc,
+  onCollapsedChange: _cc,
+  limit: _l,
+  timeStyle: _t,
+  now: _n,
+  formatDate: _fd,
+  labels: _lb,
+  className: _cn,
+  ...rest
+}: AwaySummaryProps<TSource>) {
+  return rest;
+}
+
+interface AwayListProps {
+  items: readonly AwayItem[];
+  labels: AwaySummaryLabels;
+  pendingIds: ReadonlySet<string>;
+  changedIds: ReadonlySet<string>;
+  canAct: boolean;
+  registerAction: (id: string, node: HTMLButtonElement | null) => void;
+  onFocusAction: (id: string) => void;
+  onRunAction: (item: AwayItem) => void;
+}
+
+function AwayRowList({
+  items,
+  labels,
+  pendingIds,
+  changedIds,
+  canAct,
+  ...handlers
+}: AwayListProps) {
+  return (
+    <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] p-0">
+      {items.map((item) => (
+        <AwayRow
+          key={item.id}
+          item={item}
+          labels={labels}
+          working={pendingIds.has(item.id)}
+          pop={changedIds.has(item.id)}
+          canAct={canAct}
+          {...handlers}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function AwayRowsSection({
+  visible,
+  extra,
+  expanded,
+  ...rest
+}: Omit<AwayListProps, "items"> & {
+  visible: readonly AwayItem[];
+  extra: readonly AwayItem[];
+  expanded: boolean;
+}) {
+  return (
+    <div className="p-1">
+      <AwayRowList items={visible} {...rest} />
+      {extra.length > 0 ? (
+        <div className={awayFoldClass(expanded)} inert={!expanded || undefined}>
+          <div className="min-h-0 overflow-hidden">
+            <AwayRowList items={extra} {...rest} />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 interface AwayCardFrameProps {
   headingId: string;
+  status: DataStatus;
+  statusProps: AwaySummaryBaseProps;
   cardRef: RefObject<HTMLElement | null>;
   moreRef: RefObject<HTMLButtonElement | null>;
   ctrl: ReturnType<typeof useAwayController>;
 }
 
-function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps) {
+function AwayDataRegion({
+  status,
+  statusProps,
+  ctrl,
+}: Pick<AwayCardFrameProps, "status" | "statusProps" | "ctrl">) {
+  const { model } = ctrl;
+  return (
+    <DataState
+      status={status}
+      error={statusProps.error}
+      onRetry={statusProps.onRetry}
+      loadingState={statusProps.loadingState}
+      emptyState={statusProps.emptyState}
+      errorState={statusProps.errorState}
+      labels={model.labels}
+      className="p-3.5"
+    >
+      <AwayRowsSection
+        visible={model.visible}
+        extra={model.extra}
+        expanded={ctrl.expanded}
+        labels={model.labels}
+        pendingIds={ctrl.pendingIds}
+        changedIds={model.changedIds}
+        canAct={ctrl.canAct}
+        registerAction={ctrl.registerAction}
+        onFocusAction={ctrl.rememberFocus}
+        onRunAction={ctrl.runAction}
+      />
+    </DataState>
+  );
+}
+
+function AwayCardFrame({
+  headingId,
+  status,
+  statusProps,
+  cardRef,
+  moreRef,
+  ctrl,
+}: AwayCardFrameProps) {
   const { model } = ctrl;
   return (
     <div className={awayFoldClass(!ctrl.collapsed)} inert={ctrl.collapsed || undefined}>
@@ -875,6 +1010,7 @@ function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps
         <article
           ref={cardRef}
           aria-labelledby={headingId}
+          aria-busy={status === "loading" || undefined}
           data-slot="away-card"
           className={awayCardClass()}
         >
@@ -882,21 +1018,12 @@ function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps
             headingId={headingId}
             when={model.when}
             counts={model.counts}
+            showCounts={status === "success"}
             labels={model.labels}
           />
-          <AwayRowsSection
-            visible={model.visible}
-            extra={model.extra}
-            expanded={ctrl.expanded}
-            labels={model.labels}
-            pendingIds={ctrl.pendingIds}
-            changedIds={model.changedIds}
-            registerAction={ctrl.registerAction}
-            onFocusAction={ctrl.rememberFocus}
-            onRunAction={ctrl.runAction}
-          />
+          <AwayDataRegion status={status} statusProps={statusProps} ctrl={ctrl} />
           <AwayFooter
-            extraCount={model.extra.length}
+            extraCount={status === "success" ? model.extra.length : 0}
             expanded={ctrl.expanded}
             labels={model.labels}
             moreRef={moreRef}
@@ -909,30 +1036,23 @@ function AwayCardFrame({ headingId, cardRef, moreRef, ctrl }: AwayCardFrameProps
   );
 }
 
-export function AwaySummary(allProps: AwaySummaryProps) {
-  const {
-    since: _s,
-    items: _i,
-    onAction: _a,
-    onDismiss: _d,
-    collapsed: _c,
-    defaultCollapsed: _dc,
-    onCollapsedChange: _cc,
-    limit: _l,
-    timeStyle: _t,
-    now: _n,
-    labels: _lb,
-    className,
-    ...rest
-  } = allProps;
+export function AwaySummary<TSource = AwaySummaryData>(allProps: AwaySummaryProps<TSource>) {
   const headingId = useId();
   const dividerRef = useRef<HTMLButtonElement | null>(null);
   const moreRef = useRef<HTMLButtonElement | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
-  const ctrl = useAwayController(allProps, dividerRef, cardRef);
+  const adapted = useAdaptedData(allProps);
+  const status = resolveDataStatus(allProps.status, !adapted || adapted.items.length === 0);
+  const ctrl = useAwayController(allProps, adapted, dividerRef, cardRef);
 
   return (
-    <div data-slot="away-summary" className={cn("@container w-full", className)} {...rest}>
+    <div
+      data-slot="away-summary"
+      data-status={status}
+      aria-busy={status === "loading" || undefined}
+      className={cn("@container w-full", allProps.className)}
+      {...nativeDivProps(allProps)}
+    >
       <style>{awayMotion}</style>
       <div className={awayFoldClass(ctrl.collapsed)} inert={!ctrl.collapsed || undefined}>
         <div className="min-h-0 overflow-hidden">
@@ -947,7 +1067,14 @@ export function AwaySummary(allProps: AwaySummaryProps) {
           />
         </div>
       </div>
-      <AwayCardFrame headingId={headingId} cardRef={cardRef} moreRef={moreRef} ctrl={ctrl} />
+      <AwayCardFrame
+        headingId={headingId}
+        status={status}
+        statusProps={allProps}
+        cardRef={cardRef}
+        moreRef={moreRef}
+        ctrl={ctrl}
+      />
       <output aria-live="polite" aria-atomic="true" className="sr-only">
         {ctrl.model.announcement}
       </output>

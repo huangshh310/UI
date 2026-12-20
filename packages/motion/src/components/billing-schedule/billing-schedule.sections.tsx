@@ -8,61 +8,83 @@ import { StartDateCalendar } from "./billing-schedule.calendar.js";
 import { DropdownTriggerSlot, MenuListbox } from "./billing-schedule.menus.js";
 import {
   addMonthsInclusive,
+  type BillingView,
   type computeBillingTotals,
-  DURATION_OPTIONS,
-  durationLabel,
+  DURATION_VALUES,
   durationMonths,
-  formatAmount,
-  formatShortDate,
-  repeatMeta,
+  isValidIsoDate,
 } from "./billing-schedule.model.js";
 import type { BillingCatalogItem, BillingDuration } from "./billing-schedule.types.js";
 import { bsActionBtn, bsFieldBtn } from "./billing-schedule.variants.js";
+
+function PhaseNameInput({
+  phase,
+  view,
+  onPhaseChange,
+}: {
+  phase: string;
+  view: BillingView;
+  onPhaseChange: (next: string) => void;
+}) {
+  return (
+    <span className="inline-grid items-center">
+      <span
+        aria-hidden="true"
+        className="invisible col-start-1 row-start-1 px-1 py-0.5 font-semibold whitespace-pre"
+      >
+        {phase || view.labels.phasePlaceholder}
+      </span>
+      <input
+        aria-label={view.labels.phaseAria}
+        className="col-start-1 row-start-1 w-full min-w-0 rounded px-1 py-0.5 font-semibold text-card-foreground placeholder:font-normal placeholder:text-muted-foreground transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-2 focus:outline-offset-1 focus:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={view.disabled}
+        onChange={(e) => onPhaseChange(e.target.value)}
+        placeholder={view.labels.phasePlaceholder}
+        readOnly={view.readOnly}
+        required={view.required}
+        size={1}
+        type="text"
+        value={phase}
+      />
+    </span>
+  );
+}
 
 export function PhaseSummaryLine({
   phase,
   start,
   duration,
-  reduced,
+  view,
   onPhaseChange,
 }: {
   phase: string;
   start: string;
   duration: BillingDuration;
-  reduced: boolean;
+  view: BillingView;
   onPhaseChange: (next: string) => void;
 }) {
   const months = durationMonths(duration);
-  const endLabel = months > 0 ? formatShortDate(addMonthsInclusive(start, months)) : "里程碑";
+  const hasStart = isValidIsoDate(start);
+  const startLabel = hasStart ? view.formatDate(start) : view.labels.selectDate;
+  const endLabel =
+    hasStart && months > 0
+      ? view.formatDate(addMonthsInclusive(start, months))
+      : view.labels.durationLabels[duration];
+
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="inline-grid items-center">
-        <span
-          aria-hidden="true"
-          className="invisible col-start-1 row-start-1 px-1 py-0.5 font-semibold whitespace-pre"
-        >
-          {phase || "阶段名称"}
-        </span>
-        <input
-          aria-label="阶段名称"
-          className="col-start-1 row-start-1 w-full min-w-0 rounded px-1 py-0.5 font-semibold text-card-foreground transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-          onChange={(e) => onPhaseChange(e.target.value)}
-          size={1}
-          type="text"
-          value={phase}
-        />
-      </span>
+      <PhaseNameInput onPhaseChange={onPhaseChange} phase={phase} view={view} />
       <span aria-hidden="true" className="text-muted-foreground">
         ·
       </span>
-      <span className="tabular-nums text-muted-foreground">{formatShortDate(start)}</span>
+      <span className="tabular-nums text-muted-foreground">{startLabel}</span>
       <ArrowRight aria-hidden="true" className="size-3 text-muted-foreground" />
       <motion.span
         key={endLabel}
         animate={{ opacity: 1 }}
         className="tabular-nums text-muted-foreground"
-        initial={reduced ? false : { opacity: 0 }}
-        transition={reduced ? { duration: 0 } : { duration: 0.18 }}
+        initial={view.reduced ? false : { opacity: 0 }}
+        transition={view.reduced ? { duration: 0 } : { duration: 0.18 }}
       >
         {endLabel}
       </motion.span>
@@ -70,116 +92,127 @@ export function PhaseSummaryLine({
   );
 }
 
-function StartDateField({ start, onChange }: { start: string; onChange: (iso: string) => void }) {
+function StartDateField(p: { start: string; view: BillingView; onChange: (iso: string) => void }) {
   const [open, setOpen] = useState(false);
+  const formatted = isValidIsoDate(p.start) ? p.view.formatDate(p.start) : p.view.labels.selectDate;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-muted-foreground">开始日期</span>
+      <span className="text-[11px] font-medium text-muted-foreground">
+        {p.view.labels.startDate}
+      </span>
       <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
         <button
           aria-expanded={open}
           aria-haspopup="dialog"
-          aria-label={`开始日期：${formatShortDate(start)}`}
+          aria-label={p.view.labels.startDateAria(formatted)}
           className={bsFieldBtn}
+          disabled={p.view.disabled || p.view.readOnly}
           onClick={() => setOpen((v) => !v)}
           type="button"
         >
-          <span className="tabular-nums">{formatShortDate(start)}</span>
+          <span className="tabular-nums">{formatted}</span>
           <Calendar aria-hidden="true" className="size-3.5 text-muted-foreground" />
         </button>
         <StartDateCalendar
+          labels={p.view.labels}
           onClose={() => setOpen(false)}
-          onSelect={onChange}
+          onSelect={p.onChange}
           open={open}
-          value={start}
+          value={p.start}
         />
       </DropdownTriggerSlot>
     </div>
   );
 }
 
-function DurationField({
-  duration,
-  onChange,
-}: {
+function DurationField(p: {
   duration: BillingDuration;
+  view: BillingView;
   onChange: (next: BillingDuration) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const dLabel = p.view.labels.durationLabels[p.duration];
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-muted-foreground">持续周期</span>
+      <span className="text-[11px] font-medium text-muted-foreground">
+        {p.view.labels.duration}
+      </span>
       <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
         <button
           aria-expanded={open}
-          aria-label={`持续周期：${durationLabel(duration)}`}
+          aria-label={p.view.labels.durationAria(dLabel)}
           className={bsFieldBtn}
+          disabled={p.view.disabled || p.view.readOnly}
           onClick={() => setOpen((v) => !v)}
           type="button"
         >
-          <span>{durationLabel(duration)}</span>
+          <span>{dLabel}</span>
           <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
         </button>
         <MenuListbox<BillingDuration>
-          ariaLabel="持续周期选项"
+          ariaLabel={p.view.labels.durationMenuAria}
           onClose={() => setOpen(false)}
-          onSelect={onChange}
+          onSelect={p.onChange}
           open={open}
-          options={DURATION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-          selectedValue={duration}
+          options={DURATION_VALUES.map((v) => ({
+            value: v,
+            label: p.view.labels.durationLabels[v],
+          }))}
+          selectedValue={p.duration}
         />
       </DropdownTriggerSlot>
     </div>
   );
 }
 
-export function ScheduleControlsGrid({
-  start,
-  duration,
-  onStartChange,
-  onDurationChange,
-}: {
+export function ScheduleControlsGrid(p: {
   start: string;
   duration: BillingDuration;
+  view: BillingView;
   onStartChange: (iso: string) => void;
   onDurationChange: (next: BillingDuration) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 px-4 pt-3 pb-3.5 @min-[26rem]/bs:grid-cols-2 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:mt-2 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3">
-      <StartDateField onChange={onStartChange} start={start} />
-      <DurationField duration={duration} onChange={onDurationChange} />
+    <div
+      data-slot="billing-schedule-controls"
+      className="grid grid-cols-1 gap-3 px-4 pt-3 pb-3.5 @min-[26rem]/bs:grid-cols-2 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:mt-2 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3"
+    >
+      <StartDateField onChange={p.onStartChange} start={p.start} view={p.view} />
+      <DurationField duration={p.duration} onChange={p.onDurationChange} view={p.view} />
     </div>
   );
 }
 
 function AddProductButton({
   catalog,
-  currency,
+  view,
   onAddProduct,
 }: {
   catalog: readonly BillingCatalogItem[];
-  currency: string;
+  view: BillingView;
   onAddProduct: (item: BillingCatalogItem) => void;
 }) {
   const [open, setOpen] = useState(false);
+  if (catalog.length === 0) return null;
   const options = catalog.map((item, idx) => ({
     value: String(idx),
     label: item.name,
-    sublabel: `${currency}${formatAmount(item.price)} · ${repeatMeta(item.repeat).label}`,
+    sublabel: `${view.currency}${view.formatValue(item.price)} · ${view.labels.repeatLabels[item.repeat]}`,
   }));
   return (
     <DropdownTriggerSlot onClose={() => setOpen(false)} open={open}>
       <button
         aria-expanded={open}
         className={bsActionBtn}
+        disabled={view.disabled}
         onClick={() => setOpen((v) => !v)}
         type="button"
       >
         <Plus aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        <span>添加产品</span>
+        <span>{view.labels.addProduct}</span>
       </button>
       <MenuListbox
-        ariaLabel="产品目录"
+        ariaLabel={view.labels.catalogAria}
         onClose={() => setOpen(false)}
         onSelect={(val) => {
           const item = catalog[Number(val)];
@@ -193,39 +226,40 @@ function AddProductButton({
   );
 }
 
-export function ScheduleActionBar({
-  catalog,
-  currency,
-  hasDiscount,
-  hasMinimum,
-  onAddProduct,
-  onAddDiscount,
-  onAddMinimum,
-}: {
+export function ScheduleActionBar(p: {
   catalog: readonly BillingCatalogItem[];
-  currency: string;
+  view: BillingView;
   hasDiscount: boolean;
   hasMinimum: boolean;
   onAddProduct: (item: BillingCatalogItem) => void;
   onAddDiscount: () => void;
   onAddMinimum: () => void;
 }) {
+  if (p.view.readOnly) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:my-3 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:border-t-0 group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3 group-data-[surface=classic]/bs:py-2.5">
-      <AddProductButton catalog={catalog} currency={currency} onAddProduct={onAddProduct} />
+    <div
+      data-slot="billing-schedule-actions"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3 group-data-[surface=classic]/bs:mx-3 group-data-[surface=classic]/bs:my-3 group-data-[surface=classic]/bs:rounded-xl group-data-[surface=classic]/bs:border-t-0 group-data-[surface=classic]/bs:bg-muted/45 group-data-[surface=classic]/bs:px-3 group-data-[surface=classic]/bs:py-2.5"
+    >
+      <AddProductButton catalog={p.catalog} onAddProduct={p.onAddProduct} view={p.view} />
       <div className="flex flex-wrap items-center gap-2">
         <button
           className={bsActionBtn}
-          disabled={hasDiscount}
-          onClick={onAddDiscount}
+          disabled={p.view.disabled || p.hasDiscount}
+          onClick={p.onAddDiscount}
           type="button"
         >
           <Percent aria-hidden="true" className="size-3.5 text-muted-foreground" />
-          <span>添加折扣</span>
+          <span>{p.view.labels.addDiscount}</span>
         </button>
-        <button className={bsActionBtn} disabled={hasMinimum} onClick={onAddMinimum} type="button">
+        <button
+          className={bsActionBtn}
+          disabled={p.view.disabled || p.hasMinimum}
+          onClick={p.onAddMinimum}
+          type="button"
+        >
           <Layers aria-hidden="true" className="size-3.5 text-muted-foreground" />
-          <span>添加最低消费</span>
+          <span>{p.view.labels.addMinimum}</span>
         </button>
       </div>
     </div>
@@ -233,40 +267,42 @@ export function ScheduleActionBar({
 }
 
 export function TotalsFooter({
-  currency,
+  view,
   totals,
   classic,
 }: {
-  currency: string;
+  view: BillingView;
   totals: ReturnType<typeof computeBillingTotals>;
   classic: boolean;
 }) {
-  const phaseLabel = totals.months > 0 ? `阶段总计（${totals.months} 个月）` : "阶段总计";
+  const phaseLabel =
+    totals.months > 0 ? view.labels.phaseTotalMonths(totals.months) : view.labels.phaseTotal;
   return (
     <div
       aria-live="polite"
+      data-slot="billing-schedule-footer"
       className={cn(
         "flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums",
         classic ? "px-2.5 pt-2.5 pb-1" : "border-t border-border/70 px-4 py-3",
       )}
     >
       <div className="flex items-baseline gap-2">
-        <span className="text-muted-foreground">首期账单</span>
+        <span className="text-muted-foreground">{view.labels.firstInvoice}</span>
         <strong className="text-sm font-semibold text-card-foreground">
-          {currency}
-          {formatAmount(totals.firstInvoice)}
+          {view.currency}
+          {view.formatValue(totals.firstInvoice)}
         </strong>
       </div>
       {totals.minimumApplies ? (
         <span className="rounded-md bg-card px-2 py-0.5 text-[11px] font-medium text-trail-strong ring-1 ring-trail-strong/35">
-          适用最低消费
+          {view.labels.minimumApplies}
         </span>
       ) : null}
       <div className="flex items-baseline gap-2">
         <span className="text-muted-foreground">{phaseLabel}</span>
         <strong className="text-sm font-semibold text-card-foreground">
-          {currency}
-          {formatAmount(totals.phaseTotal)}
+          {view.currency}
+          {view.formatValue(totals.phaseTotal)}
         </strong>
       </div>
     </div>

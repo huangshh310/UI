@@ -3,4 +3,6 @@
  */
 import { GlowBorderCards } from "@matt-ui/ui/catalog";
 
-export const GlowBorderCardsBasic = () => <GlowBorderCards fit />;
+const GlowBorderCardsBasic = () => <GlowBorderCards fit />;
+
+export default GlowBorderCardsBasic;

@@ -1,14 +1,26 @@
 // 本文件由 scripts/generate-registry.mjs 从组件源码生成，请勿手工修改。
 "use client";
 
+import {
+  DEFAULT_DATA_STATE_LABELS,
+  DataState,
+  resolveDataStatus,
+  type DataSourceProps,
+  type DataStateLabels,
+  type DataStatus,
+  type DataStatusProps,
+  useAdaptedData,
+} from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { MoreHorizontal, Pin, Plus, Undo2, X } from "lucide-react";
 import {
   type CSSProperties,
-  type ComponentPropsWithoutRef,
+  type ComponentProps,
   type KeyboardEvent,
+  type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -228,44 +240,152 @@ export interface RateLimitPool {
   color?: string;
 }
 
-export interface RateLimitPlannerProps extends Omit<
-  ComponentPropsWithoutRef<"section">,
-  "title" | "defaultValue"
-> {
-  runs?: readonly PlannedRun[];
-  defaultRuns?: readonly PlannedRun[];
-  onRunsChange?: (runs: PlannedRun[]) => void;
+/** 组件数据模型：限流排期所需的任务列表、限额及调度约束 */
+export interface RateLimitPlannerData {
+  runs: readonly PlannedRun[];
   limit: number;
   buffer?: number;
   startHour?: number;
   checkpoint?: RateLimitCheckpoint;
   now?: number;
   actual?: readonly number[];
-  today?: "weekdays" | "weekend";
-  defaultToday?: "weekdays" | "weekend";
-  onTodayChange?: (today: "weekdays" | "weekend") => void;
-  showDayToggle?: boolean;
-  selected?: string;
-  onSelectedChange?: (id: string) => void;
-  title?: string;
-  surface?: RateLimitPlannerSurface;
   metrics?: RateLimitMetricsConfig;
-  activeMetric?: RateLimitMetric;
-  defaultMetric?: RateLimitMetric;
-  onActiveMetricChange?: (metric: RateLimitMetric) => void;
   pools?: readonly RateLimitPool[];
-  activePool?: string;
-  defaultPool?: string;
-  onActivePoolChange?: (poolId: string) => void;
   blackoutWindows?: readonly RateLimitBlackoutWindow[];
   limitSchedule?: readonly RateLimitScheduleSegment[];
-  pinnable?: boolean;
-  capacityScales?: readonly number[];
-  capacityScale?: number;
-  defaultCapacityScale?: number;
-  onCapacityScaleChange?: (scale: number) => void;
   costPerMillionTokens?: number;
 }
+
+/** 组件内部生成的全部文案；含变量的文案为函数 */
+export interface RateLimitPlannerLabels extends DataStateLabels {
+  defaultTitle: string;
+  newRunName: string;
+  summaryLine: (runCount: number, totalTokens: string, baseLimit: string, unit: string) => string;
+  costEstimate: (amount: string, avgUtilizationPct: number) => string;
+  badgeOver: (from: string, to: string) => string;
+  badgeClose: (peakPct: number) => string;
+  badgeOk: (peakPct: number) => string;
+  undo: string;
+  spreadOut: string;
+  poolGroup: string;
+  metricGroup: string;
+  dayGroup: string;
+  scaleGroup: string;
+  weekdays: string;
+  weekend: string;
+  overSrOnly: string;
+  metricLabels: Record<RateLimitMetric, string>;
+  metricUnits: Record<RateLimitMetric, string>;
+  metricShortUnits: Record<RateLimitMetric, string>;
+  lanesGroup: string;
+  running: string;
+  pinned: string;
+  priorityHighShort: string;
+  priorityLowShort: string;
+  lockRun: (name: string) => string;
+  unlockRun: (name: string) => string;
+  lockTitle: string;
+  unlockTitle: string;
+  removeRun: (name: string) => string;
+  removeTitle: string;
+  editRun: (name: string) => string;
+  editTitle: string;
+  addRun: string;
+  sliderValueText: (name: string, start: string, peak: string, unit: string) => string;
+  editorDialogLabel: (name: string) => string;
+  fieldName: string;
+  fieldStartTime: string;
+  fieldPeakRate: string;
+  fieldRiseDuration: string;
+  fieldHalfLife: string;
+  fieldRpm: string;
+  fieldConcurrency: string;
+  fieldPool: string;
+  fieldPriority: string;
+  priorityHigh: string;
+  priorityNormal: string;
+  priorityLow: string;
+  editorDone: string;
+  nowFlag: (time: string) => string;
+  peakFlag: (value: string, time: string) => string;
+  blackoutShort: string;
+  moveTo: (time: string) => string;
+  switchPoolTo: (poolLabel: string) => string;
+  verdictEmpty: string;
+  verdictActualAligned: string;
+  verdictActualHigher: string;
+  verdictActualLower: string;
+  verdictActualNote: (measured: string, trend: string) => string;
+  verdictSuggestion: (name: string, overTime: string, actions: string) => string;
+  verdictSuggestionJoin: string;
+  verdictOverFallback: (
+    actualNote: string,
+    overTime: string,
+    limit: string,
+    unit: string,
+  ) => string;
+  verdictCheckpoint: (
+    actualNote: string,
+    peakPct: number,
+    at: string,
+    label: string,
+    load: string,
+    unit: string,
+  ) => string;
+  verdictSafe: (actualNote: string, peak: string, unit: string, peakPct: number) => string;
+}
+
+export interface RateLimitPlannerBaseProps
+  extends Omit<ComponentProps<"section">, "title" | "defaultValue" | "children">, DataStatusProps {
+  /** 受控排期任务列表（优先于 data.runs） */
+  runs?: readonly PlannedRun[];
+  /** 任务列表发生任何编辑、拖拽、错峰或撤销时触发 */
+  onRunsChange?: (runs: PlannedRun[]) => void;
+  /** 面板标题 */
+  title?: ReactNode;
+  /** 视觉表面预设 */
+  surface?: RateLimitPlannerSurface;
+  /** 覆盖默认任务色板 */
+  palette?: readonly string[];
+  /** 覆盖数值/速率格式化 */
+  formatValue?: (value: number) => string;
+  /** 覆盖组件内部全部文案与数据状态文案 */
+  labels?: Partial<RateLimitPlannerLabels>;
+  /** 受控日历视角 */
+  today?: "weekdays" | "weekend";
+  /** 非受控初始日历视角 */
+  defaultToday?: "weekdays" | "weekend";
+  onTodayChange?: (today: "weekdays" | "weekend") => void;
+  /** 强制展示工作日/周末切换 */
+  showDayToggle?: boolean;
+  /** 受控选中任务 ID */
+  selected?: string;
+  /** 非受控初始选中任务 ID */
+  defaultSelected?: string;
+  onSelectedChange?: (id: string) => void;
+  /** 受控限流维度 */
+  activeMetric?: RateLimitMetric;
+  /** 非受控初始限流维度 */
+  defaultMetric?: RateLimitMetric;
+  onActiveMetricChange?: (metric: RateLimitMetric) => void;
+  /** 受控配额池 ID */
+  activePool?: string;
+  /** 非受控初始配额池 ID */
+  defaultPool?: string;
+  onActivePoolChange?: (poolId: string) => void;
+  /** 是否允许手动锁钉任务时间 */
+  pinnable?: boolean;
+  /** 限额倍率模拟选项 */
+  capacityScales?: readonly number[];
+  /** 受控当前倍率 */
+  capacityScale?: number;
+  /** 非受控初始倍率 */
+  defaultCapacityScale?: number;
+  onCapacityScaleChange?: (scale: number) => void;
+}
+
+export type RateLimitPlannerProps<TSource = RateLimitPlannerData> = RateLimitPlannerBaseProps &
+  DataSourceProps<RateLimitPlannerData, TSource>;
 function resolveSliderDelta(event: KeyboardEvent<HTMLButtonElement>): number | "home" | "end" | 0 {
   if (event.key === "Home") return "home";
   if (event.key === "End") return "end";
@@ -295,7 +415,7 @@ function useBarDrag(args: {
     if (locked) return;
     const parent = event.currentTarget.parentElement;
     if (!parent) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     setDragging(true);
     originRef.current = {
       x: event.clientX,
@@ -354,6 +474,8 @@ interface RunSliderBarProps {
   minRel: number;
   maxRel: number;
   verdictId: string;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onSelect: () => void;
   onMoveStart: (nextStart: number) => void;
   onOpenEdit: () => void;
@@ -374,10 +496,27 @@ function BarOverSlices({ slices }: { slices: ComputedRunLayout["overSlices"] }) 
   );
 }
 
+function resolveBarMeta(props: RunSliderBarProps) {
+  const { layout, metric, startHour, minRel, maxRel, labels, formatValue } = props;
+  const bounds = resolveRunStartBounds(layout.run, startHour, minRel, maxRel);
+  const peakText = formatValue(resolveRunPeakForMetric(layout.run, metric));
+  const valueText = labels.sliderValueText(
+    layout.run.name,
+    formatClockMinutes(layout.run.start),
+    peakText,
+    labels.metricUnits[metric],
+  );
+  const barStyle = {
+    left: `min(${layout.leftPct.toFixed(3)}%, calc(100% - 18px))`,
+    width: `${layout.widthPct.toFixed(3)}%`,
+  };
+  return { bounds, peakText, valueText, barStyle };
+}
+
 function RunSliderBar(props: RunSliderBarProps) {
-  const { layout, selected, metric, startHour, minRel, maxRel, verdictId } = props;
+  const { layout, selected, startHour, verdictId } = props;
   const { run, locked, running } = layout;
-  const bounds = resolveRunStartBounds(run, startHour, minRel, maxRel);
+  const { bounds, peakText, valueText, barStyle } = resolveBarMeta(props);
   const drag = useBarDrag({
     relStart: layout.relStart,
     locked,
@@ -387,9 +526,6 @@ function RunSliderBar(props: RunSliderBarProps) {
     onSelect: props.onSelect,
     onMoveStart: props.onMoveStart,
   });
-  const peakText = formatRateCompact(resolveRunPeakForMetric(run, metric));
-  const valueText = `${run.name}，开始于 ${formatClockMinutes(run.start)}，峰值 ${peakText} ${METRIC_META[metric].unit}`;
-
   return (
     <button
       type="button"
@@ -407,10 +543,7 @@ function RunSliderBar(props: RunSliderBarProps) {
       aria-valuenow={layout.relStart}
       aria-valuetext={valueText}
       aria-describedby={verdictId}
-      style={{
-        left: `min(${layout.leftPct.toFixed(3)}%, calc(100% - 18px))`,
-        width: `${layout.widthPct.toFixed(3)}%`,
-      }}
+      style={barStyle}
       onPointerDown={drag.onPointerDown}
       onPointerMove={drag.onPointerMove}
       onPointerUp={drag.endDrag}
@@ -459,19 +592,21 @@ function ChartScaleMarks({
   firstLimit,
   buffer,
   maxY,
+  formatValue,
 }: {
   firstLimit: number;
   buffer: number;
   maxY: number;
+  formatValue: (value: number) => string;
 }) {
   const limitY = CHART_HEIGHT - (firstLimit / maxY) * CHART_HEIGHT;
   const bufferY = CHART_HEIGHT - ((firstLimit * buffer) / maxY) * CHART_HEIGHT;
   return (
     <div data-slot="rate-limit-planner-scale" aria-hidden="true">
       <span data-limit="true" style={{ top: `${limitY}px` }}>
-        {formatRateCompact(firstLimit)}
+        {formatValue(firstLimit)}
       </span>
-      <span style={{ top: `${bufferY}px` }}>{formatRateCompact(firstLimit * buffer)}</span>
+      <span style={{ top: `${bufferY}px` }}>{formatValue(firstLimit * buffer)}</span>
     </div>
   );
 }
@@ -489,16 +624,12 @@ interface RateLimitChartProps {
   now?: number;
   checkpoint?: RateLimitCheckpoint;
   previewTotal?: readonly number[] | null;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
-function RateLimitChart({
-  profile,
-  buffer,
-  startHour,
-  now,
-  checkpoint,
-  previewTotal,
-}: RateLimitChartProps) {
+function RateLimitChart(props: RateLimitChartProps) {
+  const { profile, buffer, startHour, now, checkpoint, previewTotal, labels, formatValue } = props;
   const uid = useId();
   const chartRef = useRef<HTMLDivElement | null>(null);
   const width = useChartWidth(chartRef);
@@ -506,11 +637,17 @@ function RateLimitChart({
   const nowRel = now !== undefined ? toWindowRel(now, startHour) : null;
   const cpRel = checkpoint ? toWindowRel(checkpoint.at, startHour) : null;
   const firstLimit = profile.limitSeries[0] ?? profile.baseLimit;
+  const sharedPlot = { profile, nowRel, cpRel, hoverRel, width };
 
   return (
     <>
       <div data-slot="rate-limit-planner-row" className="h-[132px]">
-        <ChartScaleMarks firstLimit={firstLimit} buffer={buffer} maxY={profile.maxY} />
+        <ChartScaleMarks
+          firstLimit={firstLimit}
+          buffer={buffer}
+          maxY={profile.maxY}
+          formatValue={formatValue}
+        />
         <div
           ref={chartRef}
           data-slot="rate-limit-planner-chart"
@@ -519,22 +656,16 @@ function RateLimitChart({
         >
           <RateLimitChartSvg
             uid={uid}
-            profile={profile}
             buffer={buffer}
-            width={width}
-            nowRel={nowRel}
-            cpRel={cpRel}
-            hoverRel={hoverRel}
             previewTotal={previewTotal}
+            {...sharedPlot}
           />
           <ChartPlotOverlays
-            profile={profile}
             startHour={startHour}
-            nowRel={nowRel}
-            cpRel={cpRel}
             checkpoint={checkpoint}
-            hoverRel={hoverRel}
-            width={width}
+            labels={labels}
+            formatValue={formatValue}
+            {...sharedPlot}
           />
         </div>
       </div>
@@ -566,19 +697,22 @@ function buildBadgeLabel(
   peakRatio: number,
   firstOver: { startRel: number; endRel: number } | undefined,
   startHour: number,
+  labels: RateLimitPlannerLabels,
 ): string {
   const pct = Math.round(peakRatio * 100);
   if (status === "over" && firstOver) {
     const from = formatClockMinutes(fromWindowRel(firstOver.startRel, startHour));
     const to = formatClockMinutes(fromWindowRel(firstOver.endRel, startHour));
-    return `超出上限 · ${from}–${to}`;
+    return labels.badgeOver(from, to);
   }
-  if (status === "close") return `接近上限 · 峰值 ${pct}%`;
-  return `正常裕度 · 峰值 ${pct}%`;
+  if (status === "close") return labels.badgeClose(pct);
+  return labels.badgeOk(pct);
 }
 
 interface HeaderProps {
-  title: string;
+  titleId: string;
+  title: ReactNode;
+  showMetrics: boolean;
   runCount: number;
   totalTokens: number;
   baseLimit: number;
@@ -589,56 +723,77 @@ interface HeaderProps {
   badgeText: string;
   hasMovable: boolean;
   canUndo: boolean;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onUndo: () => void;
   onSpreadOut: () => void;
   onPreviewSpread: (active: boolean) => void;
 }
 
+function HeaderActions(props: HeaderProps) {
+  const { labels } = props;
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <span
+        data-testid="rate-limit-badge"
+        data-slot="rate-limit-planner-badge"
+        data-state={props.status === "ok" ? undefined : props.status}
+      >
+        {props.badgeText}
+      </span>
+      {props.canUndo && (
+        <button type="button" data-slot="rate-limit-planner-undo" onClick={props.onUndo}>
+          <Undo2 className="size-3.5" aria-hidden="true" />
+          <span>{labels.undo}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        data-slot="rate-limit-planner-spread"
+        disabled={!props.hasMovable}
+        onClick={props.onSpreadOut}
+        onPointerEnter={() => props.onPreviewSpread(true)}
+        onPointerLeave={() => props.onPreviewSpread(false)}
+        onFocus={() => props.onPreviewSpread(true)}
+        onBlur={() => props.onPreviewSpread(false)}
+      >
+        <SpreadWaveGlyph />
+        <span>{labels.spreadOut}</span>
+      </button>
+    </div>
+  );
+}
+
 function RateLimitPlannerHeader(props: HeaderProps) {
+  const { labels, formatValue } = props;
   const costText =
     props.costPerMillionTokens !== undefined
-      ? ` · 预估 $${((props.totalTokens / 1_000_000) * props.costPerMillionTokens).toFixed(2)} · 均值 ${Math.round(props.avgUtilization * 100)}%`
+      ? labels.costEstimate(
+          formatPlannerCost((props.totalTokens / 1_000_000) * props.costPerMillionTokens),
+          Math.round(props.avgUtilization * 100),
+        )
       : "";
-  const unit = METRIC_META[props.metric].shortUnit;
+  const unit = labels.metricShortUnits[props.metric];
 
   return (
     <div data-slot="rate-limit-planner-head">
       <div className="min-w-0">
-        <h3 data-slot="rate-limit-planner-title">{props.title}</h3>
-        <p className="mt-0.5 text-[12px] leading-[18px]" style={{ color: "var(--rlp-muted)" }}>
-          {props.runCount} 个任务 · {formatTokensCompact(props.totalTokens)} tokens ·{" "}
-          {formatRateCompact(props.baseLimit)} {unit}
-          {costText}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <span
-          data-testid="rate-limit-badge"
-          data-slot="rate-limit-planner-badge"
-          data-state={props.status === "ok" ? undefined : props.status}
-        >
-          {props.badgeText}
-        </span>
-        {props.canUndo && (
-          <button type="button" data-slot="rate-limit-planner-undo" onClick={props.onUndo}>
-            <Undo2 className="size-3.5" aria-hidden="true" />
-            <span>撤销</span>
-          </button>
+        <h3 id={props.titleId} data-slot="rate-limit-planner-title">
+          {props.title}
+        </h3>
+        {props.showMetrics && (
+          <p className="mt-0.5 text-[12px] leading-[18px]" style={{ color: "var(--rlp-muted)" }}>
+            {labels.summaryLine(
+              props.runCount,
+              formatTokensCompact(props.totalTokens),
+              formatValue(props.baseLimit),
+              unit,
+            )}
+            {costText}
+          </p>
         )}
-        <button
-          type="button"
-          data-slot="rate-limit-planner-spread"
-          disabled={!props.hasMovable}
-          onClick={props.onSpreadOut}
-          onPointerEnter={() => props.onPreviewSpread(true)}
-          onPointerLeave={() => props.onPreviewSpread(false)}
-          onFocus={() => props.onPreviewSpread(true)}
-          onBlur={() => props.onPreviewSpread(false)}
-        >
-          <SpreadWaveGlyph />
-          <span>错峰排期</span>
-        </button>
       </div>
+      {props.showMetrics && <HeaderActions {...props} />}
     </div>
   );
 }
@@ -650,6 +805,7 @@ interface FooterProps {
   fixStart: number | null;
   altPoolId: string | null;
   altPoolLabel: string | null;
+  labels: RateLimitPlannerLabels;
   onApplyFix: (id: string, start: number) => void;
   onSwitchPool: (id: string, poolId: string) => void;
   onPreviewFix: (active: boolean) => void;
@@ -657,6 +813,7 @@ interface FooterProps {
 }
 
 function RateLimitPlannerFooter(props: FooterProps) {
+  const { labels } = props;
   return (
     <div data-slot="rate-limit-planner-foot">
       <p
@@ -679,7 +836,7 @@ function RateLimitPlannerFooter(props: FooterProps) {
               onFocus={() => props.onPreviewPool(true)}
               onBlur={() => props.onPreviewPool(false)}
             >
-              转至 {props.altPoolLabel}
+              {labels.switchPoolTo(props.altPoolLabel)}
             </button>
           )}
           {props.fixStart !== null && (
@@ -692,7 +849,7 @@ function RateLimitPlannerFooter(props: FooterProps) {
               onFocus={() => props.onPreviewFix(true)}
               onBlur={() => props.onPreviewFix(false)}
             >
-              移至 {formatClockMinutes(props.fixStart)}
+              {labels.moveTo(formatClockMinutes(props.fixStart))}
             </button>
           )}
         </div>
@@ -726,16 +883,22 @@ interface RateLimitControlsBarProps {
   capacityScales?: readonly number[];
   capacityScale: number;
   onSelectScale: (scale: number) => void;
+  labels: RateLimitPlannerLabels;
 }
 
 function PoolSegmented({
   poolTabs,
   activePoolId,
+  labels,
   onSelectPool,
-}: Pick<RateLimitControlsBarProps, "poolTabs" | "activePoolId" | "onSelectPool">) {
+}: Pick<RateLimitControlsBarProps, "poolTabs" | "activePoolId" | "labels" | "onSelectPool">) {
   if (poolTabs.length < 2) return null;
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="配额池" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.poolGroup}
+      className="m-0 border-0"
+    >
       {poolTabs.map((pool) => (
         <button
           key={pool.id}
@@ -748,7 +911,7 @@ function PoolSegmented({
           {pool.over && (
             <>
               <i data-slot="rate-limit-planner-dot" aria-hidden="true" />
-              <span className="sr-only">超限</span>
+              <span className="sr-only">{labels.overSrOnly}</span>
             </>
           )}
         </button>
@@ -760,11 +923,16 @@ function PoolSegmented({
 function MetricSegmented({
   metricTabs,
   activeMetric,
+  labels,
   onSelectMetric,
-}: Pick<RateLimitControlsBarProps, "metricTabs" | "activeMetric" | "onSelectMetric">) {
+}: Pick<RateLimitControlsBarProps, "metricTabs" | "activeMetric" | "labels" | "onSelectMetric">) {
   if (metricTabs.length < 2) return null;
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="限流维度" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.metricGroup}
+      className="m-0 border-0"
+    >
       {metricTabs.map((item) => (
         <button
           key={item.metric}
@@ -776,7 +944,7 @@ function MetricSegmented({
           {item.over && (
             <>
               <i data-slot="rate-limit-planner-dot" aria-hidden="true" />
-              <span className="sr-only">超限</span>
+              <span className="sr-only">{labels.overSrOnly}</span>
             </>
           )}
         </button>
@@ -787,26 +955,32 @@ function MetricSegmented({
 
 function DaySegmented({
   today,
+  labels,
   onSelectToday,
 }: {
   today: "weekdays" | "weekend";
+  labels: RateLimitPlannerLabels;
   onSelectToday: (day: "weekdays" | "weekend") => void;
 }) {
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="日历视角" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.dayGroup}
+      className="m-0 border-0"
+    >
       <button
         type="button"
         aria-pressed={today === "weekdays"}
         onClick={() => onSelectToday("weekdays")}
       >
-        工作日
+        {labels.weekdays}
       </button>
       <button
         type="button"
         aria-pressed={today === "weekend"}
         onClick={() => onSelectToday("weekend")}
       >
-        周末
+        {labels.weekend}
       </button>
     </fieldset>
   );
@@ -815,14 +989,20 @@ function DaySegmented({
 function ScaleSegmented({
   capacityScales,
   capacityScale,
+  labels,
   onSelectScale,
 }: {
   capacityScales: readonly number[];
   capacityScale: number;
+  labels: RateLimitPlannerLabels;
   onSelectScale: (scale: number) => void;
 }) {
   return (
-    <fieldset data-slot="rate-limit-planner-seg" aria-label="限额倍率模拟" className="m-0 border-0">
+    <fieldset
+      data-slot="rate-limit-planner-seg"
+      aria-label={labels.scaleGroup}
+      className="m-0 border-0"
+    >
       {capacityScales.map((scale) => (
         <button
           key={scale}
@@ -844,17 +1024,27 @@ function DayAndScaleControls({
   capacityScales,
   capacityScale,
   onSelectScale,
+  labels,
 }: Pick<
   RateLimitControlsBarProps,
-  "showDayToggle" | "today" | "onSelectToday" | "capacityScales" | "capacityScale" | "onSelectScale"
+  | "showDayToggle"
+  | "today"
+  | "onSelectToday"
+  | "capacityScales"
+  | "capacityScale"
+  | "onSelectScale"
+  | "labels"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {showDayToggle && <DaySegmented today={today} onSelectToday={onSelectToday} />}
+      {showDayToggle && (
+        <DaySegmented today={today} labels={labels} onSelectToday={onSelectToday} />
+      )}
       {capacityScales && capacityScales.length > 1 && (
         <ScaleSegmented
           capacityScales={capacityScales}
           capacityScale={capacityScale}
+          labels={labels}
           onSelectScale={onSelectScale}
         />
       )}
@@ -876,11 +1066,13 @@ function RateLimitControlsBar(props: RateLimitControlsBarProps) {
         <PoolSegmented
           poolTabs={props.poolTabs}
           activePoolId={props.activePoolId}
+          labels={props.labels}
           onSelectPool={props.onSelectPool}
         />
         <MetricSegmented
           metricTabs={props.metricTabs}
           activeMetric={props.activeMetric}
+          labels={props.labels}
           onSelectMetric={props.onSelectMetric}
         />
       </div>
@@ -891,28 +1083,59 @@ function RateLimitControlsBar(props: RateLimitControlsBarProps) {
         capacityScales={props.capacityScales}
         capacityScale={props.capacityScale}
         onSelectScale={props.onSelectScale}
+        labels={props.labels}
       />
     </div>
   );
 }
 type PreviewMode = null | "spread" | "fix" | "pool";
 
+function allocateNextRunId(runs: readonly PlannedRun[]): string {
+  const used = new Set(runs.map((r) => r.id));
+  let seq = 1;
+  while (used.has(`run-${seq}`)) seq += 1;
+  return `run-${seq}`;
+}
+
+function createDefaultRun(
+  id: string,
+  name: string,
+  limit: number,
+  startHour: number,
+  now: number | undefined,
+  poolId: string | null,
+): PlannedRun {
+  const start =
+    now !== undefined
+      ? fromWindowRel(toWindowRel(now, startHour), startHour)
+      : startHour * 60 + 180;
+  return {
+    id,
+    name,
+    start,
+    peak: Math.max(10_000, Math.round(limit * 0.5)),
+    rise: 30,
+    halfLife: 45,
+    ...(poolId ? { pool: poolId } : {}),
+  };
+}
+
 function computePoolTabs(
-  props: RateLimitPlannerProps,
+  plan: RateLimitPlannerData,
   todayRuns: readonly PlannedRun[],
   activeMetric: RateLimitMetric,
   startHour: number,
   capacityScale: number,
 ): PoolTabSummary[] {
-  return (props.pools ?? []).map((pool) => {
-    const pRuns = filterRunsByPool(todayRuns, props.pools, pool.id);
+  return (plan.pools ?? []).map((pool) => {
+    const pRuns = filterRunsByPool(todayRuns, plan.pools, pool.id);
     const prof = computeDayProfile({
       runs: pRuns,
       selectedId: null,
       limit: pool.limit,
-      buffer: pool.buffer ?? props.buffer ?? 0.8,
+      buffer: pool.buffer ?? plan.buffer ?? 0.8,
       startHour,
-      now: props.now,
+      now: plan.now,
       metric: activeMetric,
       capacityScale,
     });
@@ -926,27 +1149,28 @@ function computePoolTabs(
 }
 
 function computeMetricTabs(
-  props: RateLimitPlannerProps,
+  plan: RateLimitPlannerData,
   activeRuns: readonly PlannedRun[],
   poolLimit: number,
   poolBuffer: number,
   startHour: number,
   capacityScale: number,
+  labels: RateLimitPlannerLabels,
 ): MetricTabSummary[] {
-  return listEnabledMetrics(props.metrics).map((metric) => {
-    const bound = resolveMetricBound(metric, poolLimit, poolBuffer, props.metrics);
+  return listEnabledMetrics(plan.metrics).map((metric) => {
+    const bound = resolveMetricBound(metric, poolLimit, poolBuffer, plan.metrics);
     const prof = computeDayProfile({
       runs: activeRuns,
       selectedId: null,
       limit: bound.limit,
       buffer: bound.buffer,
       startHour,
-      now: props.now,
+      now: plan.now,
       metric,
-      limitSchedule: props.limitSchedule,
+      limitSchedule: plan.limitSchedule,
       capacityScale,
     });
-    return { metric, label: METRIC_META[metric].label, over: prof.status === "over" };
+    return { metric, label: labels.metricLabels[metric], over: prof.status === "over" };
   });
 }
 
@@ -956,6 +1180,7 @@ function computePreviewProfile(
   verdict: VerdictInfo,
   selectedId: string | null,
   ctx: ScheduleContext,
+  palette?: readonly string[],
 ): DayLoadProfile | null {
   if (!previewMode) return null;
   let nextRuns: PlannedRun[] | null = null;
@@ -979,18 +1204,23 @@ function computePreviewProfile(
     limitSchedule: ctx.limitSchedule,
     blackoutWindows: ctx.blackoutWindows,
     capacityScale: ctx.capacityScale,
+    palette,
   });
 }
 
 interface PlannerDerivedInput {
-  props: RateLimitPlannerProps;
+  plan: RateLimitPlannerData;
   allRuns: readonly PlannedRun[];
+  selected?: string;
+  palette?: readonly string[];
   today: "weekdays" | "weekend";
   activeMetric: RateLimitMetric;
   activePoolId: string | null;
   capacityScale: number;
   internalSel: string | null;
   previewMode: PreviewMode;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
 function resolveSelectedId(
@@ -1003,81 +1233,106 @@ function resolveSelectedId(
   return activeRuns[0]?.id ?? null;
 }
 
-function resolvePoolLimitBuffer(props: RateLimitPlannerProps, activePoolId: string | null) {
-  const pool = props.pools?.find((p) => p.id === activePoolId);
+function resolvePoolLimitBuffer(plan: RateLimitPlannerData, activePoolId: string | null) {
+  const pool = plan.pools?.find((p) => p.id === activePoolId);
   return {
-    poolLimit: pool?.limit ?? props.limit,
-    poolBuffer: pool?.buffer ?? props.buffer ?? 0.8,
+    poolLimit: pool?.limit ?? plan.limit,
+    poolBuffer: pool?.buffer ?? plan.buffer ?? 0.8,
   };
 }
 
 function resolveActiveSlice(input: PlannerDerivedInput) {
-  const { props, allRuns, today, activeMetric, activePoolId, capacityScale, internalSel } = input;
-  const startHour = props.startHour ?? 6;
+  const { plan, allRuns, selected, today, activeMetric, activePoolId, capacityScale, internalSel } =
+    input;
+  const startHour = plan.startHour ?? 6;
   const todayRuns = filterRunsForToday(allRuns, today);
-  const activeRuns = filterRunsByPool(todayRuns, props.pools, activePoolId);
-  const { poolLimit, poolBuffer } = resolvePoolLimitBuffer(props, activePoolId);
-  const bound = resolveMetricBound(activeMetric, poolLimit, poolBuffer, props.metrics);
-  const selectedId = resolveSelectedId(props.selected, internalSel, activeRuns);
+  const activeRuns = filterRunsByPool(todayRuns, plan.pools, activePoolId);
+  const { poolLimit, poolBuffer } = resolvePoolLimitBuffer(plan, activePoolId);
+  const bound = resolveMetricBound(activeMetric, poolLimit, poolBuffer, plan.metrics);
+  const selectedId = resolveSelectedId(selected, internalSel, activeRuns);
   const ctx: ScheduleContext = {
     limit: bound.limit,
     buffer: bound.buffer,
     startHour,
-    now: props.now,
+    now: plan.now,
     metric: activeMetric,
-    metrics: props.metrics,
-    limitSchedule: props.limitSchedule,
-    blackoutWindows: props.blackoutWindows,
+    metrics: plan.metrics,
+    limitSchedule: plan.limitSchedule,
+    blackoutWindows: plan.blackoutWindows,
     capacityScale,
   };
   return { startHour, todayRuns, activeRuns, poolLimit, poolBuffer, bound, selectedId, ctx };
 }
 
-function computePlannerDerived(input: PlannerDerivedInput) {
-  const s = resolveActiveSlice(input);
-  const { props, activeMetric, activePoolId, capacityScale, previewMode } = input;
-  const profile = computeDayProfile({
+function buildDerivedTabs(input: PlannerDerivedInput, s: ReturnType<typeof resolveActiveSlice>) {
+  return {
+    poolTabs: computePoolTabs(
+      input.plan,
+      s.todayRuns,
+      input.activeMetric,
+      s.startHour,
+      input.capacityScale,
+    ),
+    metricTabs: computeMetricTabs(
+      input.plan,
+      s.activeRuns,
+      s.poolLimit,
+      s.poolBuffer,
+      s.startHour,
+      input.capacityScale,
+      input.labels,
+    ),
+  };
+}
+
+function buildActiveProfile(input: PlannerDerivedInput, s: ReturnType<typeof resolveActiveSlice>) {
+  return computeDayProfile({
     runs: s.activeRuns,
     selectedId: s.selectedId,
     limit: s.bound.limit,
     buffer: s.bound.buffer,
     startHour: s.startHour,
-    now: props.now,
-    actual: props.actual,
-    metric: activeMetric,
-    limitSchedule: props.limitSchedule,
-    blackoutWindows: props.blackoutWindows,
-    capacityScale,
+    now: input.plan.now,
+    actual: input.plan.actual,
+    metric: input.activeMetric,
+    limitSchedule: input.plan.limitSchedule,
+    blackoutWindows: input.plan.blackoutWindows,
+    capacityScale: input.capacityScale,
+    palette: input.palette,
   });
+}
+
+function computePlannerDerived(input: PlannerDerivedInput) {
+  const s = resolveActiveSlice(input);
+  const profile = buildActiveProfile(input, s);
   const verdict = buildPlannerVerdict({
     runs: s.activeRuns,
     allTodayRuns: s.todayRuns,
     profile,
     selectedId: s.selectedId,
-    pools: props.pools,
-    activePoolId,
-    checkpoint: props.checkpoint,
+    pools: input.plan.pools,
+    activePoolId: input.activePoolId,
+    checkpoint: input.plan.checkpoint,
     ctx: s.ctx,
+    labels: input.labels,
+    formatValue: input.formatValue,
   });
   const previewProfile = computePreviewProfile(
-    previewMode,
+    input.previewMode,
     s.activeRuns,
     verdict,
     s.selectedId,
     s.ctx,
+    input.palette,
   );
-  const tabs = {
-    poolTabs: computePoolTabs(props, s.todayRuns, activeMetric, s.startHour, capacityScale),
-    metricTabs: computeMetricTabs(
-      props,
-      s.activeRuns,
-      s.poolLimit,
-      s.poolBuffer,
-      s.startHour,
-      capacityScale,
-    ),
+  return {
+    ...s,
+    buffer: s.bound.buffer,
+    profile,
+    verdict,
+    previewProfile,
+    tabs: buildDerivedTabs(input, s),
   };
-  return { ...s, buffer: s.bound.buffer, profile, verdict, previewProfile, tabs };
 }
 function parseTimeToMinutes(value: string, fallback: number): number {
   const parts = value.split(":");
@@ -1127,33 +1382,35 @@ function NumberUnitField(props: NumberUnitFieldProps) {
 function RunMetricFields({
   run,
   metrics,
+  labels,
   onChange,
 }: {
   run: PlannedRun;
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
 }) {
   return (
     <>
       {metrics?.rpm && (
         <NumberUnitField
-          label="请求速率"
+          label={labels.fieldRpm}
           value={run.rpm ?? Math.max(1, Math.round(run.peak / 1200))}
           min={1}
           step={5}
-          unit="rpm"
+          unit={labels.metricShortUnits.rpm}
           paddingRight="34px"
           onCommit={(rpm) => onChange({ rpm })}
         />
       )}
       {metrics?.concurrency && (
         <NumberUnitField
-          label="并发槽位"
+          label={labels.fieldConcurrency}
           value={run.concurrency ?? Math.max(1, Math.round(run.peak / 6000))}
           min={1}
           step={1}
-          unit="路"
-          paddingRight="26px"
+          unit={labels.metricShortUnits.concurrency}
+          paddingRight="34px"
           onCommit={(concurrency) => onChange({ concurrency })}
         />
       )}
@@ -1164,10 +1421,12 @@ function RunMetricFields({
 function RunRoutingFields({
   run,
   pools,
+  labels,
   onChange,
 }: {
   run: PlannedRun;
   pools?: readonly RateLimitPool[];
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
 }) {
   return (
@@ -1175,7 +1434,7 @@ function RunRoutingFields({
       {pools && pools.length > 1 && (
         <label data-slot="rate-limit-planner-field" className="grid gap-1">
           <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-            配额池
+            {labels.fieldPool}
           </span>
           <select
             value={run.pool ?? pools[0]?.id ?? ""}
@@ -1191,15 +1450,15 @@ function RunRoutingFields({
       )}
       <label data-slot="rate-limit-planner-field" className="grid gap-1">
         <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-          优先级
+          {labels.fieldPriority}
         </span>
         <select
           value={run.priority ?? "normal"}
           onChange={(e) => onChange({ priority: e.target.value as PlannedRunPriority })}
         >
-          <option value="high">高优先级</option>
-          <option value="normal">标准</option>
-          <option value="low">低优先级</option>
+          <option value="high">{labels.priorityHigh}</option>
+          <option value="normal">{labels.priorityNormal}</option>
+          <option value="low">{labels.priorityLow}</option>
         </select>
       </label>
     </>
@@ -1211,15 +1470,17 @@ interface RunNumericFieldsProps {
   locked: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
 }
 
-function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericFieldsProps) {
+function RunNumericFields(props: RunNumericFieldsProps) {
+  const { run, locked, pools, metrics, labels, onChange } = props;
   return (
     <>
       <label data-slot="rate-limit-planner-field" className="grid gap-1">
         <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-          开始时间
+          {labels.fieldStartTime}
         </span>
         <input
           type="time"
@@ -1230,7 +1491,7 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         />
       </label>
       <NumberUnitField
-        label="峰值速率"
+        label={labels.fieldPeakRate}
         value={Math.max(1, Math.round(run.peak / 1000))}
         min={1}
         step={1}
@@ -1239,7 +1500,7 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         onCommit={(v) => onChange({ peak: v * 1000 })}
       />
       <NumberUnitField
-        label="爬坡时长"
+        label={labels.fieldRiseDuration}
         value={run.rise ?? 30}
         min={5}
         step={5}
@@ -1248,7 +1509,7 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         onCommit={(rise) => onChange({ rise })}
       />
       <NumberUnitField
-        label="半衰期"
+        label={labels.fieldHalfLife}
         value={run.halfLife ?? 45}
         min={5}
         step={5}
@@ -1256,8 +1517,8 @@ function RunNumericFields({ run, locked, pools, metrics, onChange }: RunNumericF
         paddingRight="34px"
         onCommit={(halfLife) => onChange({ halfLife })}
       />
-      <RunMetricFields run={run} metrics={metrics} onChange={onChange} />
-      <RunRoutingFields run={run} pools={pools} onChange={onChange} />
+      <RunMetricFields run={run} metrics={metrics} labels={labels} onChange={onChange} />
+      <RunRoutingFields run={run} pools={pools} labels={labels} onChange={onChange} />
     </>
   );
 }
@@ -1282,11 +1543,12 @@ interface RunSettingsPopoverProps {
   locked: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
   onChange: (patch: Partial<PlannedRun>) => void;
   onClose: () => void;
 }
 
-function PopoverDoneRow({ onClose }: { onClose: () => void }) {
+function PopoverDoneRow({ label, onClose }: { label: string; onClose: () => void }) {
   return (
     <div className="col-span-2 flex justify-end">
       <button
@@ -1295,7 +1557,7 @@ function PopoverDoneRow({ onClose }: { onClose: () => void }) {
         className="h-[26px] cursor-pointer rounded-[7px] border-0 px-2.5 text-[12px] font-medium"
         style={{ background: "var(--rlp-btn)", color: "var(--rlp-btn-text)" }}
       >
-        完成
+        {label}
       </button>
     </div>
   );
@@ -1306,6 +1568,7 @@ function RunSettingsPopover({
   locked,
   pools,
   metrics,
+  labels,
   onChange,
   onClose,
 }: RunSettingsPopoverProps) {
@@ -1320,7 +1583,7 @@ function RunSettingsPopover({
       data-slot="rate-limit-planner-editor"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 锚定式参数设置浮层使用 role="dialog"
       role="dialog"
-      aria-label={`编辑 ${run.name}`}
+      aria-label={labels.editorDialogLabel(run.name)}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -1330,7 +1593,7 @@ function RunSettingsPopover({
     >
       <label data-slot="rate-limit-planner-field" className="col-span-2 grid gap-1">
         <span className="text-[11px] font-medium" style={{ color: "var(--rlp-muted)" }}>
-          名称
+          {labels.fieldName}
         </span>
         <input
           ref={nameRef}
@@ -1344,11 +1607,108 @@ function RunSettingsPopover({
         locked={locked}
         pools={pools}
         metrics={metrics}
+        labels={labels}
         onChange={onChange}
       />
-      <PopoverDoneRow onClose={onClose} />
+      <PopoverDoneRow label={labels.editorDone} onClose={onClose} />
     </div>
   );
+}
+const DEFAULT_COST_FORMATTER = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const defaultFormatPlannerValue = (value: number): string => formatRateCompact(value);
+
+const formatPlannerCost = (amount: number): string => DEFAULT_COST_FORMATTER.format(amount);
+
+const DEFAULT_RATE_LIMIT_PLANNER_LABELS: RateLimitPlannerLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  defaultTitle: "限流排期",
+  newRunName: "新任务",
+  summaryLine: (runCount, totalTokens, baseLimit, unit) =>
+    `${runCount} 个任务 · ${totalTokens} tokens · ${baseLimit} ${unit}`,
+  costEstimate: (amount, avgUtilizationPct) => ` · 预估 $${amount} · 均值 ${avgUtilizationPct}%`,
+  badgeOver: (from, to) => `超出上限 · ${from}–${to}`,
+  badgeClose: (peakPct) => `接近上限 · 峰值 ${peakPct}%`,
+  badgeOk: (peakPct) => `正常裕度 · 峰值 ${peakPct}%`,
+  undo: "撤销",
+  spreadOut: "错峰排期",
+  poolGroup: "配额池",
+  metricGroup: "限流维度",
+  dayGroup: "日历视角",
+  scaleGroup: "限额倍率模拟",
+  weekdays: "工作日",
+  weekend: "周末",
+  overSrOnly: "超限",
+  metricLabels: { tpm: "TPM", rpm: "RPM", concurrency: "并发" },
+  metricUnits: { tpm: "tokens/min", rpm: "req/min", concurrency: "路并发" },
+  metricShortUnits: { tpm: "/ min", rpm: "rpm", concurrency: "并发" },
+  lanesGroup: "已排期任务",
+  running: "运行中",
+  pinned: "已锁定",
+  priorityHighShort: "高",
+  priorityLowShort: "低",
+  lockRun: (name) => `锁定 ${name}`,
+  unlockRun: (name) => `解锁 ${name}`,
+  lockTitle: "锁定时间",
+  unlockTitle: "取消锁定",
+  removeRun: (name) => `移除 ${name}`,
+  removeTitle: "移除",
+  editRun: (name) => `编辑 ${name}`,
+  editTitle: "编辑",
+  addRun: "添加任务",
+  sliderValueText: (name, start, peak, unit) => `${name}，开始于 ${start}，峰值 ${peak} ${unit}`,
+  editorDialogLabel: (name) => `编辑 ${name}`,
+  fieldName: "名称",
+  fieldStartTime: "开始时间",
+  fieldPeakRate: "峰值速率",
+  fieldRiseDuration: "爬坡时长",
+  fieldHalfLife: "半衰期",
+  fieldRpm: "请求速率",
+  fieldConcurrency: "并发槽位",
+  fieldPool: "配额池",
+  fieldPriority: "优先级",
+  priorityHigh: "高优先级",
+  priorityNormal: "标准",
+  priorityLow: "低优先级",
+  editorDone: "完成",
+  nowFlag: (time) => `现在 ${time}`,
+  peakFlag: (value, time) => `峰值 ${value} · ${time}`,
+  blackoutShort: "禁排",
+  moveTo: (time) => `移至 ${time}`,
+  switchPoolTo: (poolLabel) => `转至 ${poolLabel}`,
+  verdictEmpty: "点击“添加任务”以规划当日速率负载。",
+  verdictActualAligned: "与计划基本一致",
+  verdictActualHigher: "高于计划",
+  verdictActualLower: "低于计划",
+  verdictActualNote: (measured, trend) => `当前实测 ${measured} tokens/min，${trend}。`,
+  verdictSuggestion: (name, overTime, actions) =>
+    `${name} 在 ${overTime} 超出限流上限，${actions} 可平稳运行。`,
+  verdictSuggestionJoin: " 或 ",
+  verdictOverFallback: (actualNote, overTime, limit, unit) =>
+    `${actualNote}在 ${overTime} 超出 ${limit} ${unit} 上限，可点击“错峰排期”重新分配。`,
+  verdictCheckpoint: (actualNote, peakPct, at, label, load, unit) =>
+    `${actualNote}全天峰值 ${peakPct}%，${at} ${label}时负载约 ${load} ${unit}。`,
+  verdictSafe: (actualNote, peak, unit, peakPct) =>
+    `${actualNote}全天峰值 ${peak} ${unit}（占上限 ${peakPct}%），所有任务处于安全裕度内。`,
+};
+
+function mergeRateLimitPlannerLabels(
+  labels?: Partial<RateLimitPlannerLabels>,
+): RateLimitPlannerLabels {
+  if (!labels) return DEFAULT_RATE_LIMIT_PLANNER_LABELS;
+  return {
+    ...DEFAULT_RATE_LIMIT_PLANNER_LABELS,
+    ...labels,
+    metricLabels: { ...DEFAULT_RATE_LIMIT_PLANNER_LABELS.metricLabels, ...labels.metricLabels },
+    metricUnits: { ...DEFAULT_RATE_LIMIT_PLANNER_LABELS.metricUnits, ...labels.metricUnits },
+    metricShortUnits: {
+      ...DEFAULT_RATE_LIMIT_PLANNER_LABELS.metricShortUnits,
+      ...labels.metricShortUnits,
+    },
+  };
 }
 interface RunLaneRowProps {
   layout: ComputedRunLayout;
@@ -1362,6 +1722,8 @@ interface RunLaneRowProps {
   pinnable: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onSelect: () => void;
   onPatchRun: (patch: Partial<PlannedRun>) => void;
   onToggleEdit: () => void;
@@ -1370,7 +1732,7 @@ interface RunLaneRowProps {
 }
 
 function RunLaneActions(props: RunLaneRowProps) {
-  const { layout, editing, pinnable } = props;
+  const { layout, editing, pinnable, labels } = props;
   const editBtnRef = useRef<HTMLButtonElement | null>(null);
   const { run, locked, running, pinned } = layout;
   const closeAndFocus = () => {
@@ -1385,6 +1747,7 @@ function RunLaneActions(props: RunLaneRowProps) {
         running={running}
         pinned={pinned}
         showPin={pinnable || pinned}
+        labels={labels}
         editBtnRef={editBtnRef}
         onTogglePin={() => props.onPatchRun({ pinned: !pinned })}
         onRemove={props.onRemove}
@@ -1396,6 +1759,7 @@ function RunLaneActions(props: RunLaneRowProps) {
           locked={locked}
           pools={props.pools}
           metrics={props.metrics}
+          labels={labels}
           onChange={props.onPatchRun}
           onClose={closeAndFocus}
         />
@@ -1416,6 +1780,8 @@ function RunLaneSlot(props: RunLaneRowProps) {
         minRel={props.minRel}
         maxRel={DAY_MINUTES - 60}
         verdictId={props.verdictId}
+        labels={props.labels}
+        formatValue={props.formatValue}
         onSelect={props.onSelect}
         onMoveStart={(start) => props.onPatchRun({ start })}
         onOpenEdit={props.onToggleEdit}
@@ -1427,7 +1793,7 @@ function RunLaneSlot(props: RunLaneRowProps) {
 }
 
 function RunLaneRow(props: RunLaneRowProps) {
-  const { layout, selected, editing } = props;
+  const { layout, selected, editing, labels } = props;
   return (
     <div
       data-slot="rate-limit-planner-lane"
@@ -1437,7 +1803,7 @@ function RunLaneRow(props: RunLaneRowProps) {
       data-editing={editing ? "true" : undefined}
       style={{ "--k": layout.color } as CSSProperties}
     >
-      <RunLaneWho layout={layout} selected={selected} />
+      <RunLaneWho layout={layout} selected={selected} labels={labels} />
       <RunLaneSlot {...props} />
     </div>
   );
@@ -1456,6 +1822,8 @@ interface RateLimitLanesProps {
   pinnable: boolean;
   pools?: readonly RateLimitPool[];
   metrics?: RateLimitMetricsConfig;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
   onSelect: (id: string) => void;
   onPatchRun: (id: string, patch: Partial<PlannedRun>) => void;
   onSetEditing: (id: string | null) => void;
@@ -1464,7 +1832,8 @@ interface RateLimitLanesProps {
 }
 
 function RateLimitLanes(props: RateLimitLanesProps) {
-  const { runLayouts, previewLayouts, selectedId, editingId, startHour, now, checkpoint } = props;
+  const { runLayouts, previewLayouts, selectedId, editingId, startHour, now, checkpoint, labels } =
+    props;
   const nowRel = now !== undefined ? toWindowRel(now, startHour) : null;
   const cpRel = checkpoint ? toWindowRel(checkpoint.at, startHour) : null;
   const previewMap = previewLayouts
@@ -1474,7 +1843,7 @@ function RateLimitLanes(props: RateLimitLanesProps) {
   return (
     <fieldset
       data-slot="rate-limit-planner-lanes"
-      aria-label="已排期任务"
+      aria-label={labels.lanesGroup}
       className="m-0 border-0 p-0"
     >
       <LaneTrackGuides nowRel={nowRel} cpRel={cpRel} />
@@ -1492,6 +1861,8 @@ function RateLimitLanes(props: RateLimitLanesProps) {
           pinnable={props.pinnable}
           pools={props.pools}
           metrics={props.metrics}
+          labels={labels}
+          formatValue={props.formatValue}
           onSelect={() => props.onSelect(layout.run.id)}
           onPatchRun={(patch) => props.onPatchRun(layout.run.id, patch)}
           onToggleEdit={() =>
@@ -1501,12 +1872,10 @@ function RateLimitLanes(props: RateLimitLanesProps) {
           onRemove={() => props.onRemoveRun(layout.run.id)}
         />
       ))}
-      <AddRunRow onAddRun={props.onAddRun} />
+      <AddRunRow label={labels.addRun} onAddRun={props.onAddRun} />
     </fieldset>
   );
 }
-const RUN_PALETTE = ["#0190fe", "#a651f0", "#13b3a0", "#ee3e9e", "#f28a2e", "#5fc88a"];
-
 interface OverflowWindow {
   startRel: number;
   endRel: number;
@@ -1556,10 +1925,6 @@ interface DayLoadProfile {
   overflowWindows: OverflowWindow[];
   status: "ok" | "close" | "over";
   runLayouts: ComputedRunLayout[];
-}
-
-function resolveRunColor(run: PlannedRun, index: number): string {
-  return run.color ?? RUN_PALETTE[index % RUN_PALETTE.length] ?? "#0190fe";
 }
 
 function computeRunSpan(run: PlannedRun): number {
@@ -1698,8 +2063,9 @@ function buildRunLayouts(args: {
   startHour: number;
   nowRel: number | null;
   overflowWindows: readonly OverflowWindow[];
+  palette?: readonly string[];
 }): ComputedRunLayout[] {
-  const { runs, startHour, nowRel, overflowWindows } = args;
+  const { runs, startHour, nowRel, overflowWindows, palette } = args;
   return runs.map((run, idx) => {
     const relStart = toWindowRel(run.start, startHour);
     const span = Math.max(20, Math.min(computeRunSpan(run), DAY_MINUTES - relStart));
@@ -1714,7 +2080,7 @@ function buildRunLayouts(args: {
       : null;
     return {
       run,
-      color: resolveRunColor(run, idx),
+      color: resolveRunColor(run, idx, palette),
       relStart,
       span,
       leftPct: (relStart / DAY_MINUTES) * 100,
@@ -1740,6 +2106,7 @@ interface DayProfileParams {
   limitSchedule?: readonly RateLimitScheduleSegment[];
   blackoutWindows?: readonly RateLimitBlackoutWindow[];
   capacityScale?: number;
+  palette?: readonly string[];
 }
 
 function computeDayProfile(params: DayProfileParams): DayLoadProfile {
@@ -1762,9 +2129,11 @@ function computeDayProfile(params: DayProfileParams): DayLoadProfile {
   );
   const overflowWindows = collectOverflowWindows(series.total, limitSeries);
   const actualSamples = metric === "tpm" ? sampleActualSeries(params.actual, nowRel) : null;
-  const maxLimit = Math.max(...limitSeries, baseLimit);
-  const maxActual = actualSamples ? Math.max(...actualSamples, 0) : 0;
-  const maxY = Math.max(maxLimit * 1.28, series.peakValue * 1.14, maxActual * 1.14);
+  const maxY = Math.max(
+    Math.max(...limitSeries, baseLimit) * 1.28,
+    series.peakValue * 1.14,
+    (actualSamples ? Math.max(...actualSamples, 0) : 0) * 1.14,
+  );
   const status = overflowWindows.length > 0 ? "over" : series.peakRatio > buffer ? "close" : "ok";
   const blackoutSpans = normalizeBlackoutWindows(params.blackoutWindows, params.startHour);
   const runLayouts = buildRunLayouts({
@@ -1772,6 +2141,7 @@ function computeDayProfile(params: DayProfileParams): DayLoadProfile {
     startHour: params.startHour,
     nowRel,
     overflowWindows,
+    palette: params.palette,
   });
 
   return {
@@ -1790,12 +2160,6 @@ function computeDayProfile(params: DayProfileParams): DayLoadProfile {
 const DAY_MINUTES = 1440;
 const SAMPLE_STEP = 5;
 const SAMPLE_COUNT = DAY_MINUTES / SAMPLE_STEP + 1;
-
-const METRIC_META: Record<RateLimitMetric, { label: string; unit: string; shortUnit: string }> = {
-  tpm: { label: "TPM", unit: "tokens/min", shortUnit: "/ min" },
-  rpm: { label: "RPM", unit: "req/min", shortUnit: "rpm" },
-  concurrency: { label: "并发", unit: "路并发", shortUnit: "并发" },
-};
 
 interface RelativeSpan {
   startRel: number;
@@ -1931,6 +2295,13 @@ function resolveRunStartBounds(
   return { min: lo, max: hi, hasWindow: true };
 }
 
+const RUN_PALETTE = ["#0190fe", "#a651f0", "#13b3a0", "#ee3e9e", "#f28a2e", "#5fc88a"];
+
+function resolveRunColor(run: PlannedRun, index: number, palette?: readonly string[]): string {
+  const colors = palette && palette.length > 0 ? palette : RUN_PALETTE;
+  return run.color ?? colors[index % colors.length] ?? "#0190fe";
+}
+
 function filterRunsByPool(
   runs: readonly PlannedRun[],
   pools: readonly RateLimitPool[] | undefined,
@@ -1965,7 +2336,13 @@ function computeHoverBreakdown(
   return sorted.slice(0, 4);
 }
 
-function TooltipContributors({ contributors }: { contributors: readonly HoverContributor[] }) {
+function TooltipContributors({
+  contributors,
+  formatValue,
+}: {
+  contributors: readonly HoverContributor[];
+  formatValue: (value: number) => string;
+}) {
   if (contributors.length === 0) return null;
   return (
     <div className="mt-1 grid gap-0.5 border-t border-white/15 pt-1 text-[10.5px]">
@@ -1976,7 +2353,7 @@ function TooltipContributors({ contributors }: { contributors: readonly HoverCon
             <span className="max-w-[96px] truncate">{item.name}</span>
           </span>
           <span className="opacity-80">
-            {formatRateCompact(item.rate)} · {item.sharePct}%
+            {formatValue(item.rate)} · {item.sharePct}%
           </span>
         </div>
       ))}
@@ -1989,9 +2366,18 @@ interface TooltipProps {
   startHour: number;
   hoverRel: number;
   width: number;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
-function ChartHoverTooltip({ profile, startHour, hoverRel, width }: TooltipProps) {
+function ChartHoverTooltip({
+  profile,
+  startHour,
+  hoverRel,
+  width,
+  labels,
+  formatValue,
+}: TooltipProps) {
   const idx = Math.min(profile.total.length - 1, Math.max(0, Math.round(hoverRel / SAMPLE_STEP)));
   const rate = profile.total[idx] ?? 0;
   const excess = rate - (profile.limitSeries[idx] ?? profile.baseLimit);
@@ -2013,13 +2399,15 @@ function ChartHoverTooltip({ profile, startHour, hoverRel, width }: TooltipProps
     >
       <div className="flex items-center justify-between gap-3 font-medium">
         <span>
-          {formatClockMinutes(fromWindowRel(hoverRel, startHour))} · {formatRateCompact(rate)}{" "}
-          {METRIC_META[profile.metric].shortUnit}
+          {formatClockMinutes(fromWindowRel(hoverRel, startHour))} · {formatValue(rate)}{" "}
+          {labels.metricShortUnits[profile.metric]}
         </span>
-        {excess > 0 && <span style={{ color: "#ff8a7a" }}>+{formatRateCompact(excess)}</span>}
-        {excess <= 0 && inBlackout && <span className="opacity-70">禁排</span>}
+        {excess > 0 && (
+          <span style={{ color: "var(--ui-destructive)" }}>+{formatValue(excess)}</span>
+        )}
+        {excess <= 0 && inBlackout && <span className="opacity-70">{labels.blackoutShort}</span>}
       </div>
-      <TooltipContributors contributors={contributors} />
+      <TooltipContributors contributors={contributors} formatValue={formatValue} />
     </div>
   );
 }
@@ -2029,11 +2417,13 @@ function NowFlag({
   nowRel,
   peakPct,
   peakNearTop,
+  labels,
 }: {
   startHour: number;
   nowRel: number | null;
   peakPct: number;
   peakNearTop: boolean;
+  labels: RateLimitPlannerLabels;
 }) {
   if (nowRel === null) return null;
   const pct = (nowRel / DAY_MINUTES) * 100;
@@ -2045,7 +2435,7 @@ function NowFlag({
       data-quiet={quiet ? "true" : undefined}
       style={{ left: `${pct}%` }}
     >
-      现在 {formatClockMinutes(fromWindowRel(nowRel, startHour))}
+      {labels.nowFlag(formatClockMinutes(fromWindowRel(nowRel, startHour)))}
     </span>
   );
 }
@@ -2080,10 +2470,14 @@ function ChartPeakPill({
   profile,
   startHour,
   quiet,
+  labels,
+  formatValue,
 }: {
   profile: DayLoadProfile;
   startHour: number;
   quiet: boolean;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }) {
   if (profile.peakValue <= 0) return null;
   const peakPct = (profile.peakRel / DAY_MINUTES) * 100;
@@ -2098,14 +2492,16 @@ function ChartPeakPill({
     >
       <i />
       <b>
-        峰值 {formatRateCompact(profile.peakValue)} ·{" "}
-        {formatClockMinutes(fromWindowRel(profile.peakRel, startHour))}
+        {labels.peakFlag(
+          formatValue(profile.peakValue),
+          formatClockMinutes(fromWindowRel(profile.peakRel, startHour)),
+        )}
       </b>
     </span>
   );
 }
 
-function ChartPlotOverlays(props: {
+interface ChartPlotOverlaysProps {
   profile: DayLoadProfile;
   startHour: number;
   nowRel: number | null;
@@ -2113,28 +2509,47 @@ function ChartPlotOverlays(props: {
   checkpoint?: RateLimitCheckpoint;
   hoverRel: number | null;
   width: number;
-}) {
-  const { profile, startHour, nowRel, cpRel, checkpoint, hoverRel, width } = props;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}
+
+function ChartPlotOverlays(props: ChartPlotOverlaysProps) {
+  const { profile, startHour, nowRel, cpRel, checkpoint, hoverRel, width, labels, formatValue } =
+    props;
   const peakPct = (profile.peakRel / DAY_MINUTES) * 100;
   const peakY = CHART_HEIGHT - (profile.peakValue / profile.maxY) * CHART_HEIGHT;
   const peakNearTop = profile.peakValue > 0 && peakY < 26;
   const quietPeak = hoverRel !== null && Math.abs(hoverRel - profile.peakRel) < 210;
   return (
     <>
-      <NowFlag startHour={startHour} nowRel={nowRel} peakPct={peakPct} peakNearTop={peakNearTop} />
+      <NowFlag
+        startHour={startHour}
+        nowRel={nowRel}
+        peakPct={peakPct}
+        peakNearTop={peakNearTop}
+        labels={labels}
+      />
       <CheckpointFlag
         checkpoint={checkpoint}
         cpRel={cpRel}
         peakPct={peakPct}
         peakNearTop={peakNearTop}
       />
-      <ChartPeakPill profile={profile} startHour={startHour} quiet={quietPeak} />
+      <ChartPeakPill
+        profile={profile}
+        startHour={startHour}
+        quiet={quietPeak}
+        labels={labels}
+        formatValue={formatValue}
+      />
       {hoverRel !== null && (
         <ChartHoverTooltip
           profile={profile}
           startHour={startHour}
           hoverRel={hoverRel}
           width={width}
+          labels={labels}
+          formatValue={formatValue}
         />
       )}
     </>
@@ -2157,9 +2572,21 @@ function RunPixelMark({ seed }: { seed: string }) {
   );
 }
 
-function RunLaneWho({ layout, selected }: { layout: ComputedRunLayout; selected: boolean }) {
+function RunLaneWho({
+  layout,
+  selected,
+  labels,
+}: {
+  layout: ComputedRunLayout;
+  selected: boolean;
+  labels: RateLimitPlannerLabels;
+}) {
   const { run, running, pinned, locked } = layout;
-  const statusLabel = running ? "运行中" : pinned ? "已锁定" : formatClockMinutes(run.start);
+  const statusLabel = running
+    ? labels.running
+    : pinned
+      ? labels.pinned
+      : formatClockMinutes(run.start);
   return (
     <div data-slot="rate-limit-planner-who">
       <RunPixelMark seed={run.id} />
@@ -2175,7 +2602,7 @@ function RunLaneWho({ layout, selected }: { layout: ComputedRunLayout; selected:
           data-slot="rate-limit-planner-prio"
           data-high={run.priority === "high" ? "true" : undefined}
         >
-          {run.priority === "high" ? "高" : "低"}
+          {run.priority === "high" ? labels.priorityHighShort : labels.priorityLowShort}
         </span>
       )}
       <span
@@ -2194,23 +2621,15 @@ interface RunLaneToolsProps {
   running: boolean;
   pinned: boolean;
   showPin: boolean;
+  labels: RateLimitPlannerLabels;
   editBtnRef: React.RefObject<HTMLButtonElement | null>;
   onTogglePin: () => void;
   onRemove: () => void;
   onToggleEdit: () => void;
 }
 
-function RunLaneTools({
-  runName,
-  editing,
-  running,
-  pinned,
-  showPin,
-  editBtnRef,
-  onTogglePin,
-  onRemove,
-  onToggleEdit,
-}: RunLaneToolsProps) {
+function RunLaneTools(props: RunLaneToolsProps) {
+  const { runName, editing, running, pinned, showPin, labels, editBtnRef } = props;
   return (
     <span data-slot="rate-limit-planner-tools">
       {showPin && !running && (
@@ -2218,10 +2637,10 @@ function RunLaneTools({
           type="button"
           data-slot="rate-limit-planner-sq"
           data-pinned={pinned ? "true" : undefined}
-          aria-label={pinned ? `解锁 ${runName}` : `锁定 ${runName}`}
+          aria-label={pinned ? labels.unlockRun(runName) : labels.lockRun(runName)}
           aria-pressed={pinned}
-          title={pinned ? "取消锁定" : "锁定时间"}
-          onClick={onTogglePin}
+          title={pinned ? labels.unlockTitle : labels.lockTitle}
+          onClick={props.onTogglePin}
         >
           <Pin className="size-3" />
         </button>
@@ -2229,9 +2648,9 @@ function RunLaneTools({
       <button
         type="button"
         data-slot="rate-limit-planner-sq"
-        aria-label={`移除 ${runName}`}
-        title="移除"
-        onClick={onRemove}
+        aria-label={labels.removeRun(runName)}
+        title={labels.removeTitle}
+        onClick={props.onRemove}
       >
         <X className="size-3" />
       </button>
@@ -2239,11 +2658,11 @@ function RunLaneTools({
         ref={editBtnRef}
         type="button"
         data-slot="rate-limit-planner-sq"
-        aria-label={`编辑 ${runName}`}
+        aria-label={labels.editRun(runName)}
         aria-haspopup="dialog"
         aria-expanded={editing}
-        title="编辑"
-        onClick={onToggleEdit}
+        title={labels.editTitle}
+        onClick={props.onToggleEdit}
       >
         <MoreHorizontal className="size-3" />
       </button>
@@ -2275,7 +2694,7 @@ function LaneTrackGuides({ nowRel, cpRel }: { nowRel: number | null; cpRel: numb
   );
 }
 
-function AddRunRow({ onAddRun }: { onAddRun: () => void }) {
+function AddRunRow({ label, onAddRun }: { label: string; onAddRun: () => void }) {
   return (
     <div data-slot="rate-limit-planner-row" data-add-row="true" className="h-[34px]">
       <div data-slot="rate-limit-planner-who">
@@ -2286,7 +2705,7 @@ function AddRunRow({ onAddRun }: { onAddRun: () => void }) {
           style={{ color: "var(--rlp-muted)" }}
         >
           <Plus aria-hidden="true" className="size-3.5" />
-          <span>添加任务</span>
+          <span>{label}</span>
         </button>
       </div>
     </div>
@@ -2511,34 +2930,7 @@ function findAlternativePoolForRun(args: {
   }
   return null;
 }
-function allocateNextRunId(runs: readonly PlannedRun[]): string {
-  const used = new Set(runs.map((r) => r.id));
-  let seq = 1;
-  while (used.has(`run-${seq}`)) seq += 1;
-  return `run-${seq}`;
-}
-
-function createDefaultRun(
-  id: string,
-  limit: number,
-  startHour: number,
-  now: number | undefined,
-  poolId: string | null,
-): PlannedRun {
-  const start =
-    now !== undefined
-      ? fromWindowRel(toWindowRel(now, startHour), startHour)
-      : startHour * 60 + 180;
-  return {
-    id,
-    name: "新任务",
-    start,
-    peak: Math.max(10_000, Math.round(limit * 0.5)),
-    rise: 30,
-    halfLife: 45,
-    ...(poolId ? { pool: poolId } : {}),
-  };
-}
+const EMPTY_PLAN: RateLimitPlannerData = { runs: [], limit: 100_000 };
 
 function useControllable<T>(
   controlled: T | undefined,
@@ -2571,19 +2963,19 @@ function useGlideFlag() {
   return { gliding, trigger };
 }
 
-function resolveViewDefaults(props: RateLimitPlannerProps) {
-  const firstPool = props.pools?.[0]?.id ?? "";
+function resolveViewDefaults(props: RateLimitPlannerBaseProps, plan: RateLimitPlannerData) {
+  const firstPool = plan.pools?.[0]?.id ?? "";
   return {
     today: props.defaultToday ?? ("weekdays" as const),
-    metric: props.defaultMetric ?? listEnabledMetrics(props.metrics)[0] ?? ("tpm" as const),
+    metric: props.defaultMetric ?? listEnabledMetrics(plan.metrics)[0] ?? ("tpm" as const),
     pool: props.defaultPool ?? firstPool,
     firstPool,
     scale: props.defaultCapacityScale ?? 1,
   };
 }
 
-function usePlannerViewState(props: RateLimitPlannerProps) {
-  const defs = resolveViewDefaults(props);
+function usePlannerViewState(props: RateLimitPlannerBaseProps, plan: RateLimitPlannerData) {
+  const defs = resolveViewDefaults(props, plan);
   const [today, setToday] = useControllable(props.today, defs.today, props.onTodayChange);
   const [activeMetric, setMetric] = useControllable<RateLimitMetric>(
     props.activeMetric,
@@ -2621,6 +3013,7 @@ interface MutatorArgs {
   undoSnapshot: PlannedRun[] | null;
   now?: number;
   activePoolId: string | null;
+  newRunName: string;
   commitRuns: (next: PlannedRun[], opts?: CommitOpts) => void;
   selectRun: (id: string) => void;
   setEditingId: (id: string | null) => void;
@@ -2634,6 +3027,7 @@ function buildMutators(args: MutatorArgs) {
     undoSnapshot,
     now,
     activePoolId,
+    newRunName,
     commitRuns,
     selectRun,
     setEditingId,
@@ -2651,7 +3045,14 @@ function buildMutators(args: MutatorArgs) {
     },
     addRun: () => {
       const id = allocateNextRunId(allRuns);
-      const created = createDefaultRun(id, derived.poolLimit, derived.startHour, now, activePoolId);
+      const created = createDefaultRun(
+        id,
+        newRunName,
+        derived.poolLimit,
+        derived.startHour,
+        now,
+        activePoolId,
+      );
       commitRuns([...allRuns, created], { animate: true });
       selectRun(id);
       setEditingId(id);
@@ -2666,9 +3067,17 @@ function buildMutators(args: MutatorArgs) {
   };
 }
 
-function useLocalPlannerDraft(defaultRuns?: readonly PlannedRun[]) {
-  const [internalRuns, setInternalRuns] = useState<PlannedRun[]>(() => [...(defaultRuns ?? [])]);
-  const [internalSel, setInternalSel] = useState<string | null>(null);
+function useLocalPlannerDraft(
+  dataRuns: readonly PlannedRun[] | undefined,
+  defaultSelected?: string,
+) {
+  const [internalRuns, setInternalRuns] = useState<PlannedRun[]>(() => [...(dataRuns ?? [])]);
+  const [prevDataRuns, setPrevDataRuns] = useState(dataRuns);
+  if (dataRuns !== prevDataRuns) {
+    setPrevDataRuns(dataRuns);
+    setInternalRuns([...(dataRuns ?? [])]);
+  }
+  const [internalSel, setInternalSel] = useState<string | null>(defaultSelected ?? null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [undoSnapshot, setUndoSnapshot] = useState<PlannedRun[] | null>(null);
   const [previewMode, setPreviewMode] = useState<PreviewMode>(null);
@@ -2686,22 +3095,61 @@ function useLocalPlannerDraft(defaultRuns?: readonly PlannedRun[]) {
   };
 }
 
-function useRateLimitPlannerState(props: RateLimitPlannerProps) {
-  const view = usePlannerViewState(props);
-  const draft = useLocalPlannerDraft(props.defaultRuns);
-  const glide = useGlideFlag();
-  const allRuns = props.runs ? [...props.runs] : draft.internalRuns;
-  const derived = computePlannerDerived({
-    props,
-    allRuns,
-    today: view.today,
-    activeMetric: view.activeMetric,
-    activePoolId: view.activePoolId,
-    capacityScale: view.capacityScale,
-    internalSel: draft.internalSel,
-    previewMode: draft.previewMode,
-  });
+function useDerivedPlan(args: {
+  plan: RateLimitPlannerData;
+  allRuns: readonly PlannedRun[];
+  selected?: string;
+  palette?: readonly string[];
+  view: ReturnType<typeof usePlannerViewState>;
+  draft: ReturnType<typeof useLocalPlannerDraft>;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}) {
+  const { plan, allRuns, selected, palette, view, draft, labels, formatValue } = args;
+  return useMemo(
+    () =>
+      computePlannerDerived({
+        plan,
+        allRuns,
+        selected,
+        palette,
+        today: view.today,
+        activeMetric: view.activeMetric,
+        activePoolId: view.activePoolId,
+        capacityScale: view.capacityScale,
+        internalSel: draft.internalSel,
+        previewMode: draft.previewMode,
+        labels,
+        formatValue,
+      }),
+    [
+      plan,
+      allRuns,
+      selected,
+      palette,
+      view.today,
+      view.activeMetric,
+      view.activePoolId,
+      view.capacityScale,
+      draft.internalSel,
+      draft.previewMode,
+      labels,
+      formatValue,
+    ],
+  );
+}
 
+function buildPlannerActions(args: {
+  props: RateLimitPlannerBaseProps;
+  plan: RateLimitPlannerData;
+  allRuns: PlannedRun[];
+  derived: ReturnType<typeof computePlannerDerived>;
+  view: ReturnType<typeof usePlannerViewState>;
+  draft: ReturnType<typeof useLocalPlannerDraft>;
+  glide: ReturnType<typeof useGlideFlag>;
+  newRunName: string;
+}) {
+  const { props, plan, allRuns, derived, view, draft, glide, newRunName } = args;
   const commitRuns = (next: PlannedRun[], opts?: CommitOpts) => {
     draft.setPreviewMode(null);
     draft.setUndoSnapshot(opts?.saveUndo ? allRuns.map((r) => ({ ...r })) : null);
@@ -2718,23 +3166,60 @@ function useRateLimitPlannerState(props: RateLimitPlannerProps) {
     derived,
     editingId: draft.editingId,
     undoSnapshot: draft.undoSnapshot,
-    now: props.now,
+    now: plan.now,
     activePoolId: view.activePoolId,
+    newRunName,
     commitRuns,
     selectRun,
     setEditingId: draft.setEditingId,
   });
+  return { ...mutators, selectRun };
+}
+
+function useRateLimitPlannerState(
+  props: RateLimitPlannerBaseProps,
+  adaptedData: RateLimitPlannerData | undefined,
+  labels: RateLimitPlannerLabels,
+  formatValue: (value: number) => string,
+) {
+  const plan = adaptedData ?? EMPTY_PLAN;
+  const view = usePlannerViewState(props, plan);
+  const draft = useLocalPlannerDraft(adaptedData?.runs, props.defaultSelected);
+  const glide = useGlideFlag();
+  const allRuns = useMemo(
+    () => (props.runs !== undefined ? [...props.runs] : draft.internalRuns),
+    [props.runs, draft.internalRuns],
+  );
+  const derived = useDerivedPlan({
+    plan,
+    allRuns,
+    selected: props.selected,
+    palette: props.palette,
+    view,
+    draft,
+    labels,
+    formatValue,
+  });
+  const actions = buildPlannerActions({
+    props,
+    plan,
+    allRuns,
+    derived,
+    view,
+    draft,
+    glide,
+    newRunName: labels.newRunName,
+  });
+  const hasDaySpecific = allRuns.some((r) => r.days && r.days !== "daily");
   return {
+    plan,
     ...derived,
-    ...mutators,
+    ...actions,
     ...draft,
     view,
     gliding: glide.gliding,
     canUndo: draft.undoSnapshot !== null,
-    showDayToggle: Boolean(
-      props.showDayToggle || allRuns.some((r) => r.days && r.days !== "daily"),
-    ),
-    selectRun,
+    showDayToggle: Boolean(props.showDayToggle || hasDaySpecific),
   };
 }
 const CHART_HEIGHT = 131;
@@ -3018,14 +3503,23 @@ function pickOffendingRun(profile: DayLoadProfile, selectedId: string | null): P
   return lowest.run;
 }
 
-function buildActualComparison(profile: DayLoadProfile): string {
+function buildActualComparison(
+  profile: DayLoadProfile,
+  labels: RateLimitPlannerLabels,
+  formatValue: (value: number) => string,
+): string {
   if (!profile.actualSamples || profile.actualSamples.length === 0) return "";
   const lastIdx = profile.actualSamples.length - 1;
   const measured = profile.actualSamples[lastIdx] ?? 0;
   const planned = profile.total[lastIdx] ?? 0;
   const diff = measured - planned;
-  const trend = Math.abs(diff) < 1500 ? "与计划基本一致" : diff > 0 ? "高于计划" : "低于计划";
-  return `当前实测 ${formatRateCompact(measured)} tokens/min，${trend}。`;
+  const trend =
+    Math.abs(diff) < 1500
+      ? labels.verdictActualAligned
+      : diff > 0
+        ? labels.verdictActualHigher
+        : labels.verdictActualLower;
+  return labels.verdictActualNote(formatValue(measured), trend);
 }
 
 function formatSuggestionText(
@@ -3033,11 +3527,12 @@ function formatSuggestionText(
   overTime: string,
   fixStart: number | null,
   poolLabel: string | null,
+  labels: RateLimitPlannerLabels,
 ): string {
   const parts: string[] = [];
-  if (fixStart !== null) parts.push(`移至 ${formatClockMinutes(fixStart)}`);
-  if (poolLabel) parts.push(`转至 ${poolLabel}`);
-  return `${name} 在 ${overTime} 超出限流上限，${parts.join(" 或 ")} 可平稳运行。`;
+  if (fixStart !== null) parts.push(labels.moveTo(formatClockMinutes(fixStart)));
+  if (poolLabel) parts.push(labels.switchPoolTo(poolLabel));
+  return labels.verdictSuggestion(name, overTime, parts.join(labels.verdictSuggestionJoin));
 }
 
 interface OverflowVerdictArgs {
@@ -3049,6 +3544,8 @@ interface OverflowVerdictArgs {
   activePoolId: string | null;
   ctx: ScheduleContext;
   actualNote: string;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }
 
 function tryBuildOffenderVerdict(
@@ -3066,7 +3563,13 @@ function tryBuildOffenderVerdict(
   });
   if (fixStart === null && !altPool) return null;
   return {
-    text: formatSuggestionText(offender.name, overTime, fixStart, altPool?.poolLabel ?? null),
+    text: formatSuggestionText(
+      offender.name,
+      overTime,
+      fixStart,
+      altPool?.poolLabel ?? null,
+      args.labels,
+    ),
     fixRunId: offender.id,
     fixStart,
     altPoolId: altPool?.poolId ?? null,
@@ -3075,7 +3578,7 @@ function tryBuildOffenderVerdict(
 }
 
 function buildOverflowVerdict(args: OverflowVerdictArgs): VerdictInfo {
-  const { profile, selectedId, ctx, actualNote } = args;
+  const { profile, selectedId, ctx, actualNote, labels, formatValue } = args;
   const firstWin = profile.overflowWindows[0];
   const overTime = firstWin
     ? formatClockMinutes(fromWindowRel(firstWin.startRel, ctx.startHour))
@@ -3083,9 +3586,9 @@ function buildOverflowVerdict(args: OverflowVerdictArgs): VerdictInfo {
   const offender = pickOffendingRun(profile, selectedId);
   const suggestion = offender ? tryBuildOffenderVerdict(offender, overTime, args) : null;
   if (suggestion) return suggestion;
-  const unit = METRIC_META[ctx.metric].unit;
+  const unit = labels.metricUnits[ctx.metric];
   return {
-    text: `${actualNote}在 ${overTime} 超出 ${formatRateCompact(profile.baseLimit)} ${unit} 上限，可点击“错峰排期”重新分配。`,
+    text: labels.verdictOverFallback(actualNote, overTime, formatValue(profile.baseLimit), unit),
     fixRunId: null,
     fixStart: null,
     altPoolId: null,
@@ -3102,85 +3605,97 @@ interface PlannerVerdictParams {
   activePoolId: string | null;
   checkpoint?: RateLimitCheckpoint;
   ctx: ScheduleContext;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}
+
+const EMPTY_VERDICT: VerdictInfo = {
+  text: "",
+  fixRunId: null,
+  fixStart: null,
+  altPoolId: null,
+  altPoolLabel: null,
+};
+
+function buildCheckpointVerdict(
+  params: PlannerVerdictParams,
+  checkpoint: RateLimitCheckpoint,
+  actualNote: string,
+  unit: string,
+): VerdictInfo {
+  const { profile, ctx, labels, formatValue } = params;
+  const cpIdx = Math.min(
+    SAMPLE_COUNT - 1,
+    Math.round(toWindowRel(checkpoint.at, ctx.startHour) / SAMPLE_STEP),
+  );
+  const cpLoad = profile.total[cpIdx] ?? 0;
+  return {
+    ...EMPTY_VERDICT,
+    text: labels.verdictCheckpoint(
+      actualNote,
+      Math.round(profile.peakRatio * 100),
+      formatClockMinutes(checkpoint.at),
+      checkpoint.label,
+      formatValue(cpLoad),
+      unit,
+    ),
+  };
 }
 
 function buildPlannerVerdict(params: PlannerVerdictParams): VerdictInfo {
-  const { runs, allTodayRuns, profile, selectedId, pools, activePoolId, checkpoint, ctx } = params;
-  const empty: VerdictInfo = {
-    text: "",
-    fixRunId: null,
-    fixStart: null,
-    altPoolId: null,
-    altPoolLabel: null,
-  };
-  if (runs.length === 0) return { ...empty, text: "点击“添加任务”以规划当日速率负载。" };
-  const actualNote = buildActualComparison(profile);
-  const unit = METRIC_META[ctx.metric].unit;
-
-  if (profile.status === "over") {
-    return buildOverflowVerdict({
-      runs,
-      allTodayRuns,
-      profile,
-      selectedId,
-      pools,
-      activePoolId,
-      ctx,
-      actualNote,
-    });
-  }
-  if (checkpoint) {
-    const cpIdx = Math.min(
-      SAMPLE_COUNT - 1,
-      Math.round(toWindowRel(checkpoint.at, ctx.startHour) / SAMPLE_STEP),
-    );
-    const cpLoad = profile.total[cpIdx] ?? 0;
-    return {
-      ...empty,
-      text: `${actualNote}全天峰值 ${Math.round(profile.peakRatio * 100)}%，${formatClockMinutes(checkpoint.at)} ${checkpoint.label}时负载约 ${formatRateCompact(cpLoad)} ${unit}。`,
-    };
-  }
+  const { runs, profile, checkpoint, ctx, labels, formatValue } = params;
+  if (runs.length === 0) return { ...EMPTY_VERDICT, text: labels.verdictEmpty };
+  const actualNote = buildActualComparison(profile, labels, formatValue);
+  const unit = labels.metricUnits[ctx.metric];
+  if (profile.status === "over") return buildOverflowVerdict({ ...params, actualNote });
+  if (checkpoint) return buildCheckpointVerdict(params, checkpoint, actualNote, unit);
   return {
-    ...empty,
-    text: `${actualNote}全天峰值 ${formatRateCompact(profile.peakValue)} ${unit}（占上限 ${Math.round(profile.peakRatio * 100)}%），所有任务处于安全裕度内。`,
+    ...EMPTY_VERDICT,
+    text: labels.verdictSafe(
+      actualNote,
+      formatValue(profile.peakValue),
+      unit,
+      Math.round(profile.peakRatio * 100),
+    ),
   };
 }
-function extractSectionProps(props: RateLimitPlannerProps) {
+function extractSectionProps<TSource>(props: RateLimitPlannerProps<TSource>) {
   const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
     runs: _r,
-    defaultRuns: _dr,
     onRunsChange: _orc,
-    limit: _l,
-    buffer: _b,
-    startHour: _sh,
-    checkpoint: _cp,
-    now: _n,
-    actual: _a,
+    title: _t,
+    surface: _sf,
+    palette: _pal,
+    formatValue: _fv,
+    labels: _lab,
     today: _td,
     defaultToday: _dt,
     onTodayChange: _otc,
     showDayToggle: _sdt,
     selected: _s,
+    defaultSelected: _ds,
     onSelectedChange: _osc,
-    title: _t,
-    surface: _sf,
-    metrics: _m,
     activeMetric: _am,
     defaultMetric: _dm,
     onActiveMetricChange: _oamc,
-    pools: _p,
     activePool: _ap,
     defaultPool: _dp,
     onActivePoolChange: _oapc,
-    blackoutWindows: _bw,
-    limitSchedule: _ls,
     pinnable: _pin,
     capacityScales: _cs,
     capacityScale: _c,
     defaultCapacityScale: _dcs,
     onCapacityScaleChange: _ocsc,
-    costPerMillionTokens: _cost,
     className: _cn,
+    style: _st,
     ...rest
   } = props;
   return rest;
@@ -3192,10 +3707,14 @@ function RateLimitPlannerBody({
   props,
   st,
   verdictId,
+  labels,
+  formatValue,
 }: {
-  props: RateLimitPlannerProps;
+  props: RateLimitPlannerBaseProps;
   st: PlannerState;
   verdictId: string;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
 }) {
   return (
     <div data-slot="rate-limit-planner-body">
@@ -3203,9 +3722,11 @@ function RateLimitPlannerBody({
         profile={st.profile}
         buffer={st.buffer}
         startHour={st.startHour}
-        now={props.now}
-        checkpoint={props.checkpoint}
+        now={st.plan.now}
+        checkpoint={st.plan.checkpoint}
         previewTotal={st.previewProfile?.total ?? null}
+        labels={labels}
+        formatValue={formatValue}
       />
       <RateLimitLanes
         runLayouts={st.profile.runLayouts}
@@ -3214,12 +3735,14 @@ function RateLimitPlannerBody({
         editingId={st.editingId}
         metric={st.view.activeMetric}
         startHour={st.startHour}
-        now={props.now}
-        checkpoint={props.checkpoint}
+        now={st.plan.now}
+        checkpoint={st.plan.checkpoint}
         verdictId={verdictId}
         pinnable={Boolean(props.pinnable)}
-        pools={props.pools}
-        metrics={props.metrics}
+        pools={st.plan.pools}
+        metrics={st.plan.metrics}
+        labels={labels}
+        formatValue={formatValue}
         onSelect={st.selectRun}
         onPatchRun={(id, patch) => st.patchRun(id, patch)}
         onSetEditing={st.setEditingId}
@@ -3230,31 +3753,64 @@ function RateLimitPlannerBody({
   );
 }
 
-function RateLimitPlannerTop({ props, st }: { props: RateLimitPlannerProps; st: PlannerState }) {
+function RateLimitPlannerTop({
+  props,
+  st,
+  status,
+  titleId,
+  labels,
+  formatValue,
+}: {
+  props: RateLimitPlannerBaseProps;
+  st: PlannerState;
+  status: DataStatus;
+  titleId: string;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}) {
+  const isSuccess = status === "success";
   const badgeText = buildBadgeLabel(
     st.profile.status,
     st.profile.peakRatio,
     st.profile.overflowWindows[0],
     st.startHour,
+    labels,
   );
   return (
+    <RateLimitPlannerHeader
+      titleId={titleId}
+      title={props.title ?? labels.defaultTitle}
+      showMetrics={isSuccess}
+      runCount={st.activeRuns.length}
+      totalTokens={st.profile.totalTokens}
+      baseLimit={st.profile.baseLimit}
+      metric={st.view.activeMetric}
+      avgUtilization={st.profile.avgUtilization}
+      costPerMillionTokens={st.plan.costPerMillionTokens}
+      status={st.profile.status}
+      badgeText={badgeText}
+      hasMovable={st.profile.runLayouts.some((item) => !item.locked)}
+      canUndo={st.canUndo}
+      labels={labels}
+      formatValue={formatValue}
+      onUndo={st.undo}
+      onSpreadOut={st.spreadOut}
+      onPreviewSpread={(on) => st.setPreviewMode(on ? "spread" : null)}
+    />
+  );
+}
+
+interface ContentProps {
+  props: RateLimitPlannerBaseProps;
+  st: PlannerState;
+  verdictId: string;
+  labels: RateLimitPlannerLabels;
+  formatValue: (value: number) => string;
+}
+
+function RateLimitPlannerContent({ props, st, verdictId, labels, formatValue }: ContentProps) {
+  return (
     <>
-      <RateLimitPlannerHeader
-        title={props.title ?? "限流排期"}
-        runCount={st.activeRuns.length}
-        totalTokens={st.profile.totalTokens}
-        baseLimit={st.profile.baseLimit}
-        metric={st.view.activeMetric}
-        avgUtilization={st.profile.avgUtilization}
-        costPerMillionTokens={props.costPerMillionTokens}
-        status={st.profile.status}
-        badgeText={badgeText}
-        hasMovable={st.profile.runLayouts.some((item) => !item.locked)}
-        canUndo={st.canUndo}
-        onUndo={st.undo}
-        onSpreadOut={st.spreadOut}
-        onPreviewSpread={(on) => st.setPreviewMode(on ? "spread" : null)}
-      />
       <RateLimitControlsBar
         poolTabs={st.tabs.poolTabs}
         activePoolId={st.view.activePoolId}
@@ -3268,24 +3824,15 @@ function RateLimitPlannerTop({ props, st }: { props: RateLimitPlannerProps; st: 
         capacityScales={props.capacityScales}
         capacityScale={st.view.capacityScale}
         onSelectScale={st.view.setScale}
+        labels={labels}
       />
-    </>
-  );
-}
-
-function RateLimitPlannerInner({
-  props,
-  st,
-  verdictId,
-}: {
-  props: RateLimitPlannerProps;
-  st: PlannerState;
-  verdictId: string;
-}) {
-  return (
-    <>
-      <RateLimitPlannerTop props={props} st={st} />
-      <RateLimitPlannerBody props={props} st={st} verdictId={verdictId} />
+      <RateLimitPlannerBody
+        props={props}
+        st={st}
+        verdictId={verdictId}
+        labels={labels}
+        formatValue={formatValue}
+      />
       <RateLimitPlannerFooter
         verdictId={verdictId}
         text={st.verdict.text}
@@ -3293,6 +3840,7 @@ function RateLimitPlannerInner({
         fixStart={st.verdict.fixStart}
         altPoolId={st.verdict.altPoolId}
         altPoolLabel={st.verdict.altPoolLabel}
+        labels={labels}
         onApplyFix={(id, start) => st.patchRun(id, { start }, { animate: true, saveUndo: true })}
         onSwitchPool={(id, pool) => st.patchRun(id, { pool }, { animate: true, saveUndo: true })}
         onPreviewFix={(on) => st.setPreviewMode(on ? "fix" : null)}
@@ -3302,22 +3850,66 @@ function RateLimitPlannerInner({
   );
 }
 
-export function RateLimitPlanner(props: RateLimitPlannerProps) {
+function RateLimitPlannerDataRegion(props: ContentProps & { status: DataStatus }) {
+  const { props: rootProps, status, labels } = props;
+  return (
+    <DataState
+      status={status}
+      error={rootProps.error}
+      onRetry={rootProps.onRetry}
+      loadingState={rootProps.loadingState}
+      emptyState={rootProps.emptyState}
+      errorState={rootProps.errorState}
+      labels={labels}
+      skeletonRows={5}
+      className="min-h-[240px]"
+    >
+      <RateLimitPlannerContent {...props} />
+    </DataState>
+  );
+}
+
+export function RateLimitPlanner<TSource = RateLimitPlannerData>(
+  props: RateLimitPlannerProps<TSource>,
+) {
+  const adaptedData = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, adaptedData === undefined);
+  const labels = useMemo(() => mergeRateLimitPlannerLabels(props.labels), [props.labels]);
+  const formatValue = props.formatValue ?? defaultFormatPlannerValue;
+  const titleId = useId();
   const verdictId = useId();
-  const st = useRateLimitPlannerState(props);
+  const st = useRateLimitPlannerState(props, adaptedData, labels, formatValue);
   const selColor = st.profile.runLayouts.find((item) => item.run.id === st.selectedId)?.color;
 
   return (
     <section
+      aria-labelledby={titleId}
+      aria-busy={status === "loading" || undefined}
       data-slot="rate-limit-planner"
       data-surface={props.surface ?? "clean"}
+      data-status={status}
       data-gliding={st.gliding ? "true" : undefined}
-      style={{ "--rlp-accent": selColor ?? "#0190fe" } as CSSProperties}
+      style={{ "--rlp-accent": selColor ?? "var(--ui-signal)", ...props.style } as CSSProperties}
       className={cn("font-sans [&_*]:box-border", props.className)}
       {...extractSectionProps(props)}
     >
       <style>{rateLimitPlannerStyles}</style>
-      <RateLimitPlannerInner props={props} st={st} verdictId={verdictId} />
+      <RateLimitPlannerTop
+        props={props}
+        st={st}
+        status={status}
+        titleId={titleId}
+        labels={labels}
+        formatValue={formatValue}
+      />
+      <RateLimitPlannerDataRegion
+        props={props}
+        st={st}
+        status={status}
+        verdictId={verdictId}
+        labels={labels}
+        formatValue={formatValue}
+      />
     </section>
   );
 }

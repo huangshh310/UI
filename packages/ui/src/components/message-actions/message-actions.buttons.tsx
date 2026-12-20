@@ -82,8 +82,8 @@ export function CopyActionButton({
   const styles = messageActionsSurfaceStyles[surface];
   return (
     <ActionIconBtn
-      label={controller.copied ? "已复制" : "复制回复"}
-      tip={controller.copied ? "已复制" : "复制"}
+      label={controller.copied ? controller.labels.copied : controller.labels.copy}
+      tip={controller.copied ? controller.labels.copied : controller.labels.copyTip}
       forceTip={controller.copied}
       surface={surface}
       onClick={controller.onCopyClick}
@@ -100,14 +100,13 @@ export function CopyActionButton({
 }
 
 function VersionSwitcher({
-  versionIndex,
-  versionCount,
+  controller,
   onStep,
 }: {
-  versionIndex: number;
-  versionCount: number;
+  controller: MessageActionsController;
   onStep: (delta: number) => void;
 }) {
+  const { versionIndex, versionCount, labels } = controller;
   const btnCls =
     "m-0 inline-flex h-7 w-5 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35";
 
@@ -118,7 +117,7 @@ function VersionSwitcher({
     >
       <button
         type="button"
-        aria-label="上一版本"
+        aria-label={labels.previousVersion}
         disabled={versionIndex <= 0}
         onClick={() => onStep(-1)}
         className={btnCls}
@@ -126,7 +125,7 @@ function VersionSwitcher({
         <ChevronLeft aria-hidden="true" className="size-3.5" />
       </button>
       <span
-        aria-label={`版本 ${versionIndex + 1} / ${versionCount}`}
+        aria-label={labels.versionStatus(versionIndex + 1, versionCount)}
         className="px-0.5 font-medium"
       >
         <span className="text-foreground">{versionIndex + 1}</span>
@@ -135,7 +134,7 @@ function VersionSwitcher({
       </span>
       <button
         type="button"
-        aria-label="下一版本"
+        aria-label={labels.nextVersion}
         disabled={versionIndex >= versionCount - 1}
         onClick={() => onStep(1)}
         className={btnCls}
@@ -149,32 +148,52 @@ function VersionSwitcher({
 export function RegenerateActionGroup({
   controller,
   surface,
+  showButton,
 }: {
   controller: MessageActionsController;
   surface: MessageActionsSurface;
+  showButton: boolean;
 }) {
+  const { labels } = controller;
   return (
     <span className="inline-flex items-center">
-      <ActionIconBtn
-        label={controller.spinning ? "正在重新生成" : "重新生成"}
-        tip="重新生成"
-        surface={surface}
-        onClick={controller.onRegenerateClick}
-      >
-        <RotateCw
-          aria-hidden="true"
-          data-slot={controller.spinning ? "message-action-spin" : undefined}
-          className="size-3.5"
-        />
-      </ActionIconBtn>
+      {showButton && (
+        <ActionIconBtn
+          label={controller.spinning ? labels.regenerating : labels.regenerate}
+          tip={labels.regenerate}
+          surface={surface}
+          onClick={controller.onRegenerateClick}
+        >
+          <RotateCw
+            aria-hidden="true"
+            data-slot={controller.spinning ? "message-action-spin" : undefined}
+            className="size-3.5"
+          />
+        </ActionIconBtn>
+      )}
       {controller.versionCount >= 2 && (
-        <VersionSwitcher
-          versionIndex={controller.versionIndex}
-          versionCount={controller.versionCount}
-          onStep={controller.onStepVersion}
-        />
+        <VersionSwitcher controller={controller} onStep={controller.onStepVersion} />
       )}
     </span>
+  );
+}
+
+function VoteGlyph({
+  direction,
+  active,
+  popping,
+}: {
+  direction: "up" | "down";
+  active: boolean;
+  popping: boolean;
+}) {
+  const Icon = direction === "up" ? ThumbsUp : ThumbsDown;
+  return (
+    <Icon
+      aria-hidden="true"
+      data-slot={popping ? "message-action-pop" : undefined}
+      className={cn("size-3.5", active && "fill-current")}
+    />
   );
 }
 
@@ -186,9 +205,10 @@ export function VoteActionButtons({
 }: {
   controller: MessageActionsController;
   surface: MessageActionsSurface;
-  panelId: string;
+  panelId?: string;
   badBtnRef: Ref<HTMLButtonElement>;
 }) {
+  const { labels } = controller;
   const activeCls = messageActionsSurfaceStyles[surface].iconBtnActive;
   const isUp = controller.vote === "up";
   const isDown = controller.vote === "down";
@@ -196,35 +216,27 @@ export function VoteActionButtons({
   return (
     <>
       <ActionIconBtn
-        label="赞同回复"
-        tip="有帮助"
+        label={labels.like}
+        tip={labels.likeTip}
         pressed={isUp}
         activeClass={isUp ? activeCls : undefined}
         surface={surface}
         onClick={() => controller.onVoteClick("up")}
       >
-        <ThumbsUp
-          aria-hidden="true"
-          data-slot={controller.popVote === "up" ? "message-action-pop" : undefined}
-          className={cn("size-3.5", isUp && "fill-current")}
-        />
+        <VoteGlyph direction="up" active={isUp} popping={controller.popVote === "up"} />
       </ActionIconBtn>
       <ActionIconBtn
         ref={badBtnRef}
-        label="不满意回复"
-        tip="不满意"
+        label={labels.dislike}
+        tip={labels.dislikeTip}
         pressed={isDown}
-        expanded={controller.drawerOpen}
+        expanded={panelId ? controller.drawerOpen : undefined}
         controls={panelId}
         activeClass={isDown ? activeCls : undefined}
         surface={surface}
         onClick={() => controller.onVoteClick("down")}
       >
-        <ThumbsDown
-          aria-hidden="true"
-          data-slot={controller.popVote === "down" ? "message-action-pop" : undefined}
-          className={cn("size-3.5", isDown && "fill-current")}
-        />
+        <VoteGlyph direction="down" active={isDown} popping={controller.popVote === "down"} />
       </ActionIconBtn>
     </>
   );
@@ -247,8 +259,8 @@ export function SpeakActionButton({
   const styles = messageActionsSurfaceStyles[surface];
   return (
     <ActionIconBtn
-      label={controller.speaking ? "停止朗读" : "朗读回复"}
-      tip={controller.speaking ? "停止" : "朗读"}
+      label={controller.speaking ? controller.labels.stopSpeaking : controller.labels.speak}
+      tip={controller.speaking ? controller.labels.stopTip : controller.labels.speakTip}
       pressed={controller.speaking}
       activeClass={controller.speaking ? styles.speakActive : undefined}
       surface={surface}

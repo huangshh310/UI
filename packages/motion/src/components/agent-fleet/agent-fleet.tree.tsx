@@ -4,11 +4,13 @@ import { FleetChild, type FleetView } from "./agent-fleet.card.js";
 import type { FleetAgent } from "./agent-fleet.types.js";
 
 const rowHeight = 106;
+
 interface FleetRow {
   agent: FleetAgent;
   level: number;
   parent: number;
 }
+
 function flattenFleet(nodes: readonly FleetAgent[]) {
   const rows: FleetRow[] = [];
   function append(children: readonly FleetAgent[], level: number, parent: number) {
@@ -20,10 +22,11 @@ function flattenFleet(nodes: readonly FleetAgent[]) {
   append(nodes, 1, -1);
   return rows;
 }
+
 function fleetPath(fromY: number, toY: number, side: boolean, indent: number) {
   const sign = Math.sign(toY - fromY);
   const radius = Math.min(7, Math.abs(toY - fromY) / 2, side ? 7 : indent / 3);
-  if (!sign) return "M0 " + fromY + " H56";
+  if (!sign) return `M0 ${fromY} H56`;
   const x = side ? 28 : indent * 0.65;
   const start = side
     ? ["M0", fromY, "H", x - radius, "Q", x, fromY, x, fromY + sign * radius]
@@ -41,6 +44,7 @@ function fleetPath(fromY: number, toY: number, side: boolean, indent: number) {
     side ? 56 : indent,
   ].join(" ");
 }
+
 interface FleetTreeProps {
   agent: FleetAgent;
   index: number;
@@ -51,6 +55,7 @@ interface FleetTreeProps {
   view: FleetView;
   reduced: boolean;
 }
+
 interface FleetNodeProps {
   item: FleetRow;
   row: number;
@@ -61,10 +66,12 @@ interface FleetNodeProps {
   duration: number;
   view: FleetView;
 }
+
 function fleetParentY(parent: number, wide: boolean, origin: number) {
   if (parent < 0) return wide ? origin : -8;
   return parent * rowHeight + 96;
 }
+
 function FleetLink(props: Omit<FleetNodeProps, "view"> & { left: number; delay: number }) {
   const { item, row, indent, wide, origin, height, duration, left, delay } = props;
   const present = useIsPresent();
@@ -113,6 +120,7 @@ function FleetLink(props: Omit<FleetNodeProps, "view"> & { left: number; delay: 
     </motion.svg>
   );
 }
+
 function FleetNode(props: FleetNodeProps) {
   const { item, row, wide, indent, duration, view } = props;
   const { agent: child, level } = item;
@@ -143,6 +151,7 @@ function FleetNode(props: FleetNodeProps) {
     </>
   );
 }
+
 export function FleetTree(props: FleetTreeProps) {
   const { agent, index, mainHeight, wide, indent, id, view, reduced } = props;
   const present = useIsPresent();
@@ -167,8 +176,9 @@ export function FleetTree(props: FleetTreeProps) {
     >
       <div
         id={id}
+        data-slot="agent-fleet-tree"
         role="tree"
-        aria-label={agent.name + "的子智能体"}
+        aria-label={view.labels.subagentsLabel(agent.name)}
         tabIndex={-1}
         className="relative outline-none"
         style={{ height }}

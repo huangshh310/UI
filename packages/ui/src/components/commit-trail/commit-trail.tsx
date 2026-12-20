@@ -1,97 +1,119 @@
 "use client";
 
 /**
- * CommitTrail：一条蓝色轨迹串起分支上的提交。每行显示提交信息、变更类型与相对时间，
- * 点击展开作者、哈希、文件与增删行；合并提交展开后显示它带进来的子提交分支。
+ * CommitTrail：一条蓝色轨迹串起分支上的提交。分支与提交由使用者经 data 提供（可经 adapter 转换），
+ * 每行显示提交信息、变更类型与相对时间，点击展开作者、哈希、文件与增删行；
+ * 合并提交展开后显示它带进来的子提交分支。
  */
 import { cn } from "@matt-ui/utils";
-import { GitCommitHorizontal } from "lucide-react";
+import { useMemo } from "react";
+import { DataState, resolveDataStatus, useAdaptedData } from "../data-state/index.js";
 import { CommitTrailHeader } from "./commit-trail.header.js";
-import { CommitTrailRow } from "./commit-trail.row.js";
-import type { CommitTrailBranch, CommitTrailProps } from "./commit-trail.types.js";
+import { CommitTrailRow, type CommitTrailRowContext } from "./commit-trail.row.js";
 import { useCommitTrailState } from "./commit-trail.state.js";
+import type {
+  CommitTrailBranch,
+  CommitTrailCommit,
+  CommitTrailData,
+  CommitTrailLabels,
+  CommitTrailProps,
+} from "./commit-trail.types.js";
+import { DEFAULT_COMMIT_TRAIL_LABELS } from "./commit-trail.utils.js";
 import { commitTrailVariants } from "./commit-trail.variants.js";
+
+const EMPTY_BRANCHES: CommitTrailBranch[] = [];
+const EMPTY_COMMITS: CommitTrailCommit[] = [];
 
 const TrailList = ({
   branchName,
   commits,
-  branchNames,
-  onCopyHash,
+  context,
 }: {
   branchName: string;
-  commits: CommitTrailBranch["commits"];
-  branchNames: ReadonlySet<string>;
-  onCopyHash?: (hash: string) => void;
+  commits: CommitTrailCommit[];
+  context: CommitTrailRowContext;
 }) => (
   <ol
     key={branchName}
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动容器需要键盘聚焦
     tabIndex={0}
-    aria-label="提交记录"
+    aria-label={context.labels.log}
     className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     {commits.map((commit, index) => (
-      <CommitTrailRow
-        key={commit.hash}
-        commit={commit}
-        isFirst={index === 0}
-        branchNames={branchNames}
-        onCopyHash={onCopyHash}
-      />
+      <CommitTrailRow key={commit.hash} commit={commit} isFirst={index === 0} context={context} />
     ))}
   </ol>
 );
 
-const TrailEmpty = () => (
-  <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
-    <span className="grid size-8 place-items-center rounded-full bg-secondary text-muted-foreground">
-      <GitCommitHorizontal aria-hidden="true" className="size-4" />
-    </span>
-    <p className="m-0 text-[13px] text-muted-foreground">这个分支还没有提交</p>
-  </div>
-);
+function nativeArticleProps<TSource>(props: CommitTrailProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    branch: _branch,
+    defaultBranch: _defaultBranch,
+    onBranchChange: _onBranchChange,
+    onCopyHash: _onCopyHash,
+    labels: _labels,
+    className: _className,
+    "aria-label": _ariaLabel,
+    ...rest
+  } = props;
+  return rest;
+}
 
-export const CommitTrail = ({
-  branches,
-  branch,
-  defaultBranch,
-  onBranchChange,
-  onCopyHash,
-  className,
-  "aria-label": ariaLabel,
-  ...articleProps
-}: CommitTrailProps) => {
-  const { selected, count, branchNames, selectBranch } = useCommitTrailState({
-    branches,
-    branch,
-    defaultBranch,
-    onBranchChange,
-  });
-  const trailLabel = ariaLabel ?? (selected ? `${selected.name} 提交轨迹` : "提交轨迹");
+function mergeCommitLabels(overrides?: Partial<CommitTrailLabels>): CommitTrailLabels {
+  return {
+    ...DEFAULT_COMMIT_TRAIL_LABELS,
+    ...overrides,
+    kinds: { ...DEFAULT_COMMIT_TRAIL_LABELS.kinds, ...overrides?.kinds },
+  };
+}
+
+export function CommitTrail<TSource = CommitTrailData>(props: CommitTrailProps<TSource>) {
+  const branches = useAdaptedData(props) ?? EMPTY_BRANCHES;
+  const labels = useMemo(() => mergeCommitLabels(props.labels), [props.labels]);
+  const { selected, count, branchNames, selectBranch } = useCommitTrailState(branches, props);
+  const branchName = selected?.name ?? "";
+  const commits = selected?.commits ?? EMPTY_COMMITS;
+  const status = resolveDataStatus(props.status, commits.length === 0);
+  const rowContext = useMemo<CommitTrailRowContext>(
+    () => ({ branchNames, labels, onCopyHash: props.onCopyHash }),
+    [branchNames, labels, props.onCopyHash],
+  );
 
   return (
     <article
-      {...articleProps}
+      {...nativeArticleProps(props)}
       data-slot="commit-trail"
-      aria-label={trailLabel}
-      className={cn(commitTrailVariants(), className)}
+      aria-label={props["aria-label"] ?? labels.trail(branchName || undefined)}
+      className={cn(commitTrailVariants(), props.className)}
     >
       <CommitTrailHeader
         branches={branches}
-        selected={selected?.name ?? ""}
-        count={count}
+        selected={branchName}
+        count={status === "success" ? count : null}
+        labels={labels}
         onSelect={selectBranch}
       />
-      {selected?.commits.length ? (
-        <TrailList
-          branchName={selected.name}
-          commits={selected.commits}
-          branchNames={branchNames}
-          onCopyHash={onCopyHash}
-        />
-      ) : (
-        <TrailEmpty />
-      )}
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        className="m-2 flex-1"
+      >
+        <TrailList branchName={branchName} commits={commits} context={rowContext} />
+      </DataState>
     </article>
   );
-};
+}

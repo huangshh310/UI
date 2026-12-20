@@ -3,4 +3,6 @@
  */
 import { Floorplan } from "@matt-ui/ui/catalog";
 
-export const FloorplanBasic = () => <Floorplan fit />;
+const FloorplanBasic = () => <Floorplan fit />;
+
+export default FloorplanBasic;

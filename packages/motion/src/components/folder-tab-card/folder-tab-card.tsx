@@ -6,13 +6,14 @@
  */
 import { cn } from "@matt-ui/utils";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type {
   FolderTabCardProps,
   FolderTabCardVariant,
   FolderTabItem,
 } from "./folder-tab-card.types.js";
 import {
+  DEFAULT_FOLDER_TAB_CARD_LABELS,
   FOLDER_BADGE_ACTIVE,
   FOLDER_BADGE_INACTIVE,
   FOLDER_CONTENT_SPRING,
@@ -69,7 +70,7 @@ const FolderTabButton = ({
     )}
   >
     {selected && <ActiveTabSurface uid={uid} reduced={reduced} />}
-    <span className="relative z-10 inline-flex items-center gap-1.5">
+    <span data-slot="folder-tab-label" className="relative z-10 inline-flex items-center gap-1.5">
       {tab.icon && (
         <span aria-hidden="true" className="inline-flex items-center">
           {tab.icon}
@@ -78,6 +79,7 @@ const FolderTabButton = ({
       <span>{tab.label}</span>
       {tab.badge && (
         <span
+          data-slot="folder-tab-badge"
           className={cn(
             "ml-0.5 border-l border-solid border-border/70 pl-1.5 font-mono text-[10px] leading-tight font-medium",
             selected ? FOLDER_BADGE_ACTIVE[variant] : FOLDER_BADGE_INACTIVE,
@@ -104,10 +106,11 @@ interface TabBarProps {
   uid: string;
   variant: FolderTabCardVariant;
   reduced: boolean;
+  label: string;
   onSelect: (id: string) => void;
 }
 
-const TabBar = ({ tabs, activeId, uid, variant, reduced, onSelect }: TabBarProps) => {
+const TabBar = ({ tabs, activeId, uid, variant, reduced, label, onSelect }: TabBarProps) => {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -124,7 +127,8 @@ const TabBar = ({ tabs, activeId, uid, variant, reduced, onSelect }: TabBarProps
   return (
     <div
       role="tablist"
-      aria-label="文件夹标签"
+      aria-label={label}
+      data-slot="folder-tab-list"
       className="flex items-end gap-1 overflow-x-auto px-1.5 pt-0.5"
     >
       {tabs.map((tab, idx) => (
@@ -147,7 +151,10 @@ const TabBar = ({ tabs, activeId, uid, variant, reduced, onSelect }: TabBarProps
 };
 
 const TabMetricFooter = ({ active }: { active: FolderTabItem }) => (
-  <div className="flex items-end gap-3 border-t border-solid border-border/75 pt-3.5">
+  <div
+    data-slot="folder-tab-metric"
+    className="flex items-end gap-3 border-t border-solid border-border/75 pt-3.5"
+  >
     <div>
       {active.metric && (
         <p className="m-0 font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums">
@@ -177,25 +184,70 @@ const TabBody = ({ active, reduced }: { active: FolderTabItem; reduced: boolean 
   </AnimatePresence>
 );
 
+/** 激活项：受控时以 activeTab 为准，非受控时由内部状态维护 */
+const useActiveTab = ({
+  tabs,
+  activeTab,
+  defaultActiveTab,
+  onActiveTabChange,
+}: Pick<FolderTabCardProps, "tabs" | "activeTab" | "defaultActiveTab" | "onActiveTabChange">) => {
+  const [internalId, setInternalId] = useState(defaultActiveTab ?? tabs[0]?.id ?? "");
+  const currentId = activeTab ?? internalId;
+  const select = (id: string) => {
+    if (activeTab === undefined) setInternalId(id);
+    onActiveTabChange?.(id);
+  };
+  return { active: tabs.find((t) => t.id === currentId) ?? tabs[0], select };
+};
+
+const FolderTabPanel = ({
+  uid,
+  active,
+  variant,
+  reduced,
+}: {
+  uid: string;
+  active: FolderTabItem;
+  variant: FolderTabCardVariant;
+  reduced: boolean;
+}) => (
+  <div
+    id={`folder-panel-${uid}`}
+    role="tabpanel"
+    data-slot="folder-tab-panel"
+    aria-labelledby={`folder-tab-${uid}-${active.id}`}
+    className={cn(
+      "relative -mt-px overflow-hidden rounded-[18px] border border-solid p-5",
+      FOLDER_PANEL_VARIANTS[variant],
+    )}
+  >
+    <TabBody active={active} reduced={reduced} />
+  </div>
+);
+
 export const FolderTabCard = ({
   tabs,
-  defaultTabId,
-  activeTabId,
-  onTabChange,
+  activeTab,
+  defaultActiveTab,
+  onActiveTabChange,
   variant = "default",
+  labels: labelsProp,
   className,
+  ...rest
 }: FolderTabCardProps) => {
   const uid = useId();
   const reduced = Boolean(useReducedMotion());
-  const [internalId, setInternalId] = useState(defaultTabId ?? tabs[0]?.id ?? "");
-  const currentId = activeTabId ?? internalId;
-  const active = tabs.find((t) => t.id === currentId) ?? tabs[0];
+  const labels = useMemo(
+    () => ({ ...DEFAULT_FOLDER_TAB_CARD_LABELS, ...labelsProp }),
+    [labelsProp],
+  );
+  const { active, select } = useActiveTab({
+    tabs,
+    activeTab,
+    defaultActiveTab,
+    onActiveTabChange,
+  });
   if (!active) return null;
-
-  const handleSelect = (id: string) => {
-    if (activeTabId === undefined) setInternalId(id);
-    onTabChange?.(id);
-  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -203,6 +255,7 @@ export const FolderTabCard = ({
         data-slot="folder-tab-card"
         data-variant={variant}
         className={cn(FOLDER_SHELL_BASE, FOLDER_SHELL_VARIANTS[variant], className)}
+        {...rest}
       >
         <TabBar
           tabs={tabs}
@@ -210,19 +263,10 @@ export const FolderTabCard = ({
           uid={uid}
           variant={variant}
           reduced={reduced}
-          onSelect={handleSelect}
+          label={labels.tabList}
+          onSelect={select}
         />
-        <div
-          id={`folder-panel-${uid}`}
-          role="tabpanel"
-          aria-labelledby={`folder-tab-${uid}-${active.id}`}
-          className={cn(
-            "relative -mt-px overflow-hidden rounded-[18px] border border-solid p-5",
-            FOLDER_PANEL_VARIANTS[variant],
-          )}
-        >
-          <TabBody active={active} reduced={reduced} />
-        </div>
+        <FolderTabPanel uid={uid} active={active} variant={variant} reduced={reduced} />
       </div>
     </MotionConfig>
   );

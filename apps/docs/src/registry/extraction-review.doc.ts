@@ -1,40 +1,53 @@
 /**
  * ExtractionReview 的文档数据：示例清单、API 表格、可访问性说明。
  */
-import { ExtractionReviewBasic } from "@/demos/extraction-review/basic";
 import type { ComponentDoc } from "./registry.types";
 
 export const EXTRACTION_REVIEW_DOC: ComponentDoc = {
   slug: "extraction-review",
   name: "Extraction Review",
   description:
-    "核对智能体从邮件、发票与合同中抽取的字段。原文高亮与来源连线标明每个值的出处，可确认、纠错并把教训保存为失败案例。",
+    "核对智能体从邮件、发票与合同中抽取的字段。文档、模型与失败案例由使用者提供并可经 adapter 转换，展示原文高亮与来源连线，支持核对与纠错回调及加载 / 空 / 错误状态。",
   category: "ai",
   registryName: "extraction-review",
-  dependencies: ["lucide-react", "motion", "clsx", "tailwind-merge"],
-  usage: `import { ExtractionReview, type FailureCase, type ReviewDoc } from "@/components/ui/extraction-review";
+  usage: `import {
+  ExtractionReview,
+  type ExtractionReviewData,
+  type FailureCase,
+  type ReviewDoc,
+  type ReviewField,
+} from "@/components/ui/extraction-review";
 
-const docs: ReviewDoc[] = [
-  {
-    id: "order",
-    short: "Broken lamp",
-    title: "My order arrived broken",
-    source: { name: "客服消息" },
-    text: "Hey, my order #48213 arrived today and the glass lamp is cracked.",
-    fields: [
-      { id: "order_id", label: "order_id", type: "string", value: "48213", quote: "#48213" },
-      { id: "customer_tier", label: "customer_tier", type: "enum", value: "gold",
-        from: { source: "CRM", call: 'contacts.find("sam")', record: "Sam Ortega · Gold since 2023" } },
-    ],
-  },
-];
+interface AuditBatchResponse {
+  agent: { id: string; name: string };
+  documents: ReviewDoc[];
+  memories: FailureCase[];
+}
 
-export function Review() {
+const toReviewData = (res: AuditBatchResponse): ExtractionReviewData => ({
+  model: res.agent,
+  docs: res.documents,
+  cases: res.memories,
+});
+
+export function ReviewWorkbench({ response, isLoading, error, refetch, onCheck, onSave }: {
+  response?: AuditBatchResponse;
+  isLoading: boolean;
+  error?: string;
+  refetch: () => void;
+  onCheck: (field: ReviewField, doc: ReviewDoc) => void;
+  onSave: (failureCase: FailureCase, doc: ReviewDoc) => void;
+}) {
   return (
     <ExtractionReview
-      docs={docs}
-      model={{ id: "field-extractor", name: "Field extractor", subtitle: "Typed output" }}
-      onSaveCase={(failureCase: FailureCase) => saveToAgentMemory(failureCase)}
+      title="字段抽取核对"
+      data={response}
+      adapter={toReviewData}
+      status={isLoading ? "loading" : error ? "error" : undefined}
+      error={error}
+      onRetry={refetch}
+      onCheckField={onCheck}
+      onSaveCase={onSave}
     />
   );
 }`,
@@ -44,73 +57,157 @@ export function Review() {
       slug: "basic",
       name: "核对提取结果与纠错记忆",
       description:
-        "三份文档按顺序填充字段并显示原文高亮、来源调用与右侧详情；确认正确或标记错误，保存的失败案例会进入底部列表并成为智能体后续查找的依据。",
+        "三份文档按顺序填充字段并显示原文高亮、来源调用与右侧详情；确认正确或标记错误时通过回调更新数据与失败案例列表。",
       file: "extraction-review/basic.tsx",
-      Demo: ExtractionReviewBasic,
+    },
+    {
+      slug: "states",
+      name: "数据状态 · 加载、空、错误与成功",
+      description: "status 驱动加载骨架、空态与带重试的错误态，顶部标题框架在非成功态保持可见。",
+      file: "extraction-review/states.tsx",
+      directory: false,
+    },
+    {
+      slug: "adapter",
+      name: "Adapter · 接入自有接口结构",
+      description: "data 直接传入后端审计响应并经 adapter 转换，同时演示英文 labels 覆盖。",
+      file: "extraction-review/adapter.tsx",
+      directory: false,
     },
   ],
   api: [
     {
-      name: "docs",
-      type: "readonly ReviewDoc[]",
-      defaultValue: "必填",
-      description:
-        "待核对的文档列表 { id, title, text, fields, short?, source?, meta? }；short 作为标签页名称，source 提供输入通道名称与图标。字段包含 id、label、type、value，原文来源字段提供 quote，外部查找字段提供 from。",
+      name: "data",
+      type: "ExtractionReviewData | TSource",
+      defaultValue: "—",
+      description: "核对数据：{ docs, model, cases? }；缺省或 docs 为空时进入空态。",
     },
     {
-      name: "docs[].fields[].from",
-      type: "FieldOrigin",
-      defaultValue: "-",
-      description:
-        "外部系统来源 { source, logo?, call?, record? }：显示为 Looked up，并在详情中列出模型查找、调用表达式与返回记录。",
+      name: "adapter",
+      type: "(source: TSource) => ExtractionReviewData",
+      defaultValue: "—",
+      description: "将自有接口结构转换为 ExtractionReviewData；提供时 data 可为任意类型。",
     },
     {
-      name: "model",
-      type: "ReviewModel",
-      defaultValue: "必填",
-      description: "执行抽取的智能体 { id, name, subtitle? }，头部与详情中的像素标记由 id 决定。",
+      name: "status",
+      type: '"loading" | "empty" | "error" | "success"',
+      defaultValue: "按 data 推导",
+      description: "数据状态；省略时按 data 是否为空自动推导。",
     },
     {
-      name: "cases",
-      type: "readonly FailureCase[]",
-      defaultValue: "[]",
-      description:
-        "已保存的失败案例 { id, field, source, wrong, right?, reason, lesson, logo?, avoided? }；列表中悬停可查看 lesson，缺失 avoided 时显示 New。",
+      name: "error",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "错误态展示的错误信息。",
+    },
+    {
+      name: "loadingState",
+      type: "ReactNode",
+      defaultValue: "骨架",
+      description: "替换默认加载态。",
+    },
+    {
+      name: "emptyState",
+      type: "ReactNode",
+      defaultValue: "空态卡片",
+      description: "替换默认空态。",
+    },
+    {
+      name: "errorState",
+      type: "ReactNode",
+      defaultValue: "错误提示",
+      description: "替换默认错误态。",
+    },
+    {
+      name: "title",
+      type: "ReactNode",
+      defaultValue: "—",
+      description: "工作台标题；提供时在顶部显示，非成功态默认显示 labels.title。",
     },
     {
       name: "reasons",
       type: "readonly ReviewReason[]",
-      defaultValue: "Wrong record / Out of date / Misread",
-      description:
-        "纠错表单中的原因单选与教训生成函数 lesson(field, source)；未提供时使用内置三种原因。",
+      defaultValue: "EXR_DEFAULT_REASONS",
+      description: "纠错表单中的原因单选与教训生成函数 lesson(field, source)。",
+    },
+    {
+      name: "activeDocId",
+      type: "string",
+      defaultValue: "—",
+      description: "受控的当前文档 ID。",
+    },
+    {
+      name: "defaultDocId",
+      type: "string",
+      defaultValue: "第一份文档",
+      description: "非受控时的初始文档 ID。",
+    },
+    {
+      name: "activeFieldId",
+      type: "string | null",
+      defaultValue: "—",
+      description: "受控的当前选中字段 ID，null 表示未选中。",
+    },
+    {
+      name: "defaultFieldId",
+      type: "string",
+      defaultValue: "跟随字段填充",
+      description: "非受控时的初始选中字段 ID。",
+    },
+    {
+      name: "formatValue",
+      type: "(value: number) => string",
+      defaultValue: "Intl.NumberFormat",
+      description: "覆盖案例总数与避免次数的数值格式。",
+    },
+    {
+      name: "labels",
+      type: "Partial<ExtractionReviewLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖组件内部全部可见文案及数据状态文案。",
+    },
+    {
+      name: "onRetry",
+      type: "() => void",
+      defaultValue: "—",
+      description: "提供时错误态渲染重试按钮。",
+    },
+    {
+      name: "onActiveDocIdChange",
+      type: "(docId: string) => void",
+      defaultValue: "—",
+      description: "切换当前文档时触发。",
+    },
+    {
+      name: "onActiveFieldIdChange",
+      type: "(fieldId: string | null) => void",
+      defaultValue: "—",
+      description: "选中或取消选中字段时触发。",
+    },
+    {
+      name: "onCheckField",
+      type: "(field: ReviewField, doc: ReviewDoc) => void",
+      defaultValue: "—",
+      description: "点击确认正确时触发；未提供时不渲染确认正确按钮。",
     },
     {
       name: "onSaveCase",
       type: "(failureCase: FailureCase, doc: ReviewDoc) => void",
-      defaultValue: "-",
-      description:
-        "保存失败案例时触发，可将案例写入智能体记忆；组件会立即在列表顶部展示新案例并标记字段为 Marked wrong。",
+      defaultValue: "—",
+      description: "保存失败案例时触发；未提供时不渲染标记错误按钮与纠错表单。",
     },
     {
-      name: "initialDoc",
+      name: "className",
       type: "string",
-      defaultValue: "第一份文档",
-      description: "首次打开时选中的文档 id；找不到时回落到第一份文档。",
+      defaultValue: "—",
+      description: "根容器附加样式。",
     },
-    {
-      name: "initialField",
-      type: "string",
-      defaultValue: "跟随字段填充",
-      description:
-        "首次打开时选中的字段 id；未提供时选择随字段依次填充移动，填充完成后停在最后一个字段。",
-    },
-    { name: "className", type: "string", defaultValue: "省略", description: "根容器附加样式。" },
   ],
   accessibility: [
-    "文档位于 aria-label 为 Documents 的导航列表中，以按钮呈现并用 aria-current 标出当前文档；标签页可横向滚动并居中。",
-    "字段是带 aria-pressed 的按钮，名称包含字段名、值与来源；阅读中的字段禁用并显示骨架，右侧详情卡片通过 aria-live 播报变化。",
-    "点击 Mark as wrong 打开带标签的正确值输入框和原因 radiogroup，默认按来源选择原因并实时预览教训；Escape 或 Cancel 关闭并将焦点还给 Mark as wrong，保存后焦点回到字段地图中的对应字段。",
-    "失败案例列表可聚焦并上下滚动，每一行的 title 保存完整教训；长键名、值与调用省略显示并在悬停时给出完整文本，输入框聚焦仅加深边缘而键盘焦点环使用系统焦点样式。",
-    '组件使用容器查询：低于 1060px 时详情卡片移到地图下方并隐藏跨列连线，低于 640px 时原文与字段卡片纵向堆叠，低于 480px 时失败案例仅保留次数。支持 prefers-reduced-motion 与 .dark / data-theme="dark" 双主题。',
+    "文档位于带唯一无障碍名称的导航列表中，以按钮呈现并用 aria-current 标出当前文档。",
+    "字段是带 aria-pressed 的按钮，阅读中的字段禁用并显示骨架，右侧详情卡片通过 aria-live 播报变化。",
+    "纠错表单支持 Escape 取消并归还焦点至标记错误按钮，保存后焦点回到对应字段。",
+    "失败案例列表与原文卡片支持键盘聚焦滚动，加载态标记 aria-busy，错误态以 role=alert 播报并支持重试。",
+    "支持 prefers-reduced-motion 与浅色/深色双主题。",
   ],
 };

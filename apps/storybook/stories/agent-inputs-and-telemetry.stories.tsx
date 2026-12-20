@@ -67,10 +67,10 @@ export const AgentTraceWaterfall: Story = {
       <Waterfall
         title="本轮调用耗时追踪"
         showControls
-        metaHeader="负载"
+        labels={{ metaColumn: "负载" }}
         defaultExpanded={["root"]}
         milestones={[{ time: 520, label: "首帧 TTFT" }]}
-        items={[
+        data={[
           {
             value: "root",
             label: "智能体任务主循环",

@@ -26,7 +26,7 @@ test("窄屏下模型与审批互不遮挡，听写保留草稿", async ({ page 
   await card.getByRole("button", { name: "Auto" }).press("ArrowDown");
   await page.getByRole("listbox").press("End");
   await page.keyboard.press("Enter");
-  const model = card.getByRole("button", { name: "GPT-5 mini" });
+  const model = card.getByRole("button", { name: "Flash Mini" });
   await expect(model).toBeVisible();
   const approval = card.getByRole("button", { name: "请求批准" });
   const pos = (await approval.boundingBox())!;

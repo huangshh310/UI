@@ -3,6 +3,7 @@
 import { IntroLoader } from "@matt-ui/motion";
 import { Button } from "@matt-ui/ui";
 import { useState } from "react";
+import { TAGLINE_GREETINGS } from "./data";
 
 export default function IntroLoaderMinimalDemo() {
   const [active, setActive] = useState(false);
@@ -15,7 +16,7 @@ export default function IntroLoaderMinimalDemo() {
           active={active}
           fullscreen={false}
           durationMs={1400}
-          greetings={[{ text: "Design Tokens" }, { text: "A11y Primitives" }, { text: "matt-ui" }]}
+          greetings={TAGLINE_GREETINGS}
           onComplete={() => setActive(false)}
         />
       </div>

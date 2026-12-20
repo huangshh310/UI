@@ -7,7 +7,11 @@ import { Popover } from "@base-ui/react/popover";
 import { cn } from "@matt-ui/utils";
 import { Check, PlusCircle, X } from "lucide-react";
 import { useMemo } from "react";
-import type { AdvancedTableFacet } from "./advanced-data-table.types.js";
+import type {
+  AdvancedDataTableLabels,
+  AdvancedTableFacet,
+  AdvancedTableFilters,
+} from "./advanced-data-table.types.js";
 import {
   ADV_FACET_BTN,
   ADV_FOCUS_RING,
@@ -17,7 +21,7 @@ import {
 const countOptionMatches = <TData extends object>(
   data: TData[],
   facets: AdvancedTableFacet<TData>[],
-  activeFacets: Record<string, string[]>,
+  activeFacets: AdvancedTableFilters,
   targetFacet: AdvancedTableFacet<TData>,
 ) => {
   const counts = new Map<string, number>();
@@ -37,9 +41,11 @@ const countOptionMatches = <TData extends object>(
 const SelectedBadges = ({
   options,
   selected,
+  labels,
 }: {
   options: { value: string; label: string }[];
   selected: string[];
+  labels: AdvancedDataTableLabels;
 }) => {
   if (selected.length === 0) return null;
   const picked = options.filter((o) => selected.includes(o.value));
@@ -48,7 +54,7 @@ const SelectedBadges = ({
       <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border dark:bg-white/15" />
       {picked.length > 2 ? (
         <span className="inline-flex items-center rounded bg-secondary px-1.5 py-0.5 text-[11px] leading-none font-medium text-secondary-foreground tabular-nums">
-          已选 {picked.length} 项
+          {labels.selectedCount(picked.length)}
         </span>
       ) : (
         <span className="inline-flex items-center gap-1">
@@ -104,7 +110,7 @@ const FacetOptionRow = ({
   </button>
 );
 
-const FacetClearFooter = ({ onClear }: { onClear: () => void }) => (
+const FacetClearFooter = ({ label, onClear }: { label: string; onClear: () => void }) => (
   <div className="mt-1.5 border-t border-solid border-border/80 pt-1.5 dark:border-white/10">
     <button
       type="button"
@@ -114,7 +120,7 @@ const FacetClearFooter = ({ onClear }: { onClear: () => void }) => (
         ADV_FOCUS_RING,
       )}
     >
-      清除此项筛选
+      {label}
     </button>
   </div>
 );
@@ -123,6 +129,7 @@ const FacetPopoverItem = <TData extends object>(p: {
   facet: AdvancedTableFacet<TData>;
   selected: string[];
   counts: Map<string, number>;
+  labels: AdvancedDataTableLabels;
   onToggle: (value: string) => void;
   onClearFacet: () => void;
 }) => (
@@ -135,13 +142,13 @@ const FacetPopoverItem = <TData extends object>(p: {
     >
       <PlusCircle aria-hidden="true" className="size-3.5 text-muted-foreground" />
       <span>{p.facet.label}</span>
-      <SelectedBadges options={p.facet.options} selected={p.selected} />
+      <SelectedBadges options={p.facet.options} selected={p.selected} labels={p.labels} />
     </Popover.Trigger>
     <Popover.Portal>
       <Popover.Positioner sideOffset={6} align="start" className="z-(--ui-z-popover) outline-none">
         <Popover.Popup className={ADV_POPOVER_CLASSES}>
           <p className="m-0 px-2 pt-1 pb-1.5 text-[11px] font-medium text-muted-foreground">
-            按{p.facet.label}筛选
+            {p.labels.filterBy(p.facet.label)}
           </p>
           <div className="flex flex-col gap-0.5">
             {p.facet.options.map((opt) => (
@@ -154,7 +161,9 @@ const FacetPopoverItem = <TData extends object>(p: {
               />
             ))}
           </div>
-          {p.selected.length > 0 && <FacetClearFooter onClear={p.onClearFacet} />}
+          {p.selected.length > 0 && (
+            <FacetClearFooter label={p.labels.clearFacet} onClear={p.onClearFacet} />
+          )}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
@@ -164,7 +173,8 @@ const FacetPopoverItem = <TData extends object>(p: {
 export const FacetFilterGroup = <TData extends object>(p: {
   data: TData[];
   facets: AdvancedTableFacet<TData>[];
-  activeFacets: Record<string, string[]>;
+  activeFacets: AdvancedTableFilters;
+  labels: AdvancedDataTableLabels;
   onToggle: (facetId: string, optionValue: string) => void;
   onClearFacet: (facetId: string) => void;
   onResetAll: () => void;
@@ -187,6 +197,7 @@ export const FacetFilterGroup = <TData extends object>(p: {
           facet={facet}
           selected={p.activeFacets[facet.id] ?? []}
           counts={countsByFacet.get(facet.id) ?? new Map()}
+          labels={p.labels}
           onToggle={(val) => p.onToggle(facet.id, val)}
           onClearFacet={() => p.onClearFacet(facet.id)}
         />
@@ -200,7 +211,7 @@ export const FacetFilterGroup = <TData extends object>(p: {
             ADV_FOCUS_RING,
           )}
         >
-          重置
+          {p.labels.resetFilters}
           <X aria-hidden="true" className="size-3.5" />
         </button>
       )}

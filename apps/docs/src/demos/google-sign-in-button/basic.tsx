@@ -3,4 +3,6 @@
  */
 import { GoogleSignInButton } from "@matt-ui/ui/catalog";
 
-export const GoogleSignInButtonBasic = () => <GoogleSignInButton fit />;
+const GoogleSignInButtonBasic = () => <GoogleSignInButton fit />;
+
+export default GoogleSignInButtonBasic;

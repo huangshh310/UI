@@ -1,6 +1,7 @@
 /**
  * Message 的样式定义：极简无框助手正文、纯轻表面用户气泡、统一单层焦点环与异常横幅。
  */
+import type { MessageLabels } from "./message.types.js";
 import { cva } from "class-variance-authority";
 
 export const MESSAGE_FOCUS_RING =
@@ -75,3 +76,19 @@ export const MESSAGE_RECEIPT_CLASS =
   "flex items-center gap-1 font-sans text-[11px] leading-4 text-muted-foreground/85 tabular-nums";
 
 export const MESSAGE_RECEIPT_ICON_CLASS = "size-3 shrink-0";
+
+/** Message 的默认文案 */
+export const DEFAULT_MESSAGE_LABELS: MessageLabels = {
+  stopped: "已停止生成",
+  error: "回复生成中断，请重试。",
+  retry: "重试生成",
+  copied: "已复制",
+  editField: "编辑消息内容",
+  editHint: "⌘↵ 保存 · Esc 取消",
+  cancel: "取消",
+  save: "保存并重发",
+  previousBranch: "上一分支版本",
+  nextBranch: "下一分支版本",
+  receipt: { sending: "发送中…", sent: "已送达", read: "已读" },
+  edited: "已编辑",
+};

@@ -3,4 +3,6 @@
  */
 import { KpiCountUp } from "@matt-ui/ui/catalog";
 
-export const KpiCountUpBasic = () => <KpiCountUp fit />;
+const KpiCountUpBasic = () => <KpiCountUp fit />;
+
+export default KpiCountUpBasic;

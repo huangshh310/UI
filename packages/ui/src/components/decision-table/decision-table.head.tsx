@@ -3,13 +3,14 @@
  */
 import { cn } from "@matt-ui/utils";
 import { Globe } from "lucide-react";
-import { HIT_POLICY_LABELS } from "./decision-table.cells.js";
 import { formatRequestValue } from "./decision-table.dmn.js";
 import type {
   DecisionAgent,
   DecisionHitPolicy,
   DecisionInput,
   DecisionRequest,
+  DecisionTableLabels,
+  DecisionValue,
 } from "./decision-table.types.js";
 import {
   dmnAvatar,
@@ -40,10 +41,16 @@ import {
 const PIXEL_PATTERN = [true, true, true, false, true, false, true, true, true];
 
 /** 头部 3×3 像素标记；检查期间由根节点 data-state=checking 触发闪烁。 */
-export const AgentMark = ({ agent }: { agent?: DecisionAgent }) => (
+export const AgentMark = ({
+  agent,
+  labels,
+}: {
+  agent?: DecisionAgent;
+  labels: DecisionTableLabels;
+}) => (
   <span
     role={agent ? "img" : undefined}
-    aria-label={agent ? `Agent: ${agent.name}` : undefined}
+    aria-label={agent ? labels.agentAria(agent.name) : undefined}
     aria-hidden={agent ? undefined : true}
     title={agent?.name}
     className={dmnMark}
@@ -68,28 +75,31 @@ export const DecisionHeader = ({
   ruleCount,
   hitPolicy,
   agent,
+  labels,
 }: {
-  name: string;
+  name?: string;
   version?: string;
   ruleCount: number;
   hitPolicy: DecisionHitPolicy;
   agent?: DecisionAgent;
-}) => (
-  <header className={dmnHead}>
-    <AgentMark agent={agent} />
-    <span className={dmnName} dir="auto">
-      {name || "Decision table"}
-    </span>
-    {version && <span className={dmnVersion}>{version}</span>}
-    <span className={dmnMeta}>
-      {ruleCount} {ruleCount === 1 ? "rule" : "rules"}
-    </span>
-    <span className={dmnPolicy} title={`Hit policy: ${HIT_POLICY_LABELS[hitPolicy]}`}>
-      <b className={dmnPolicyCode}>{hitPolicy}</b>
-      <span>{HIT_POLICY_LABELS[hitPolicy]}</span>
-    </span>
-  </header>
-);
+  labels: DecisionTableLabels;
+}) => {
+  const policyText = labels.hitPolicies[hitPolicy];
+  return (
+    <header data-slot="decision-header" className={dmnHead}>
+      <AgentMark agent={agent} labels={labels} />
+      <span className={dmnName} dir="auto">
+        {name || labels.title}
+      </span>
+      {version && <span className={dmnVersion}>{version}</span>}
+      <span className={dmnMeta}>{labels.ruleCount(ruleCount)}</span>
+      <span className={dmnPolicy} title={labels.hitPolicyTitle(policyText)}>
+        <b className={dmnPolicyCode}>{hitPolicy}</b>
+        <span>{policyText}</span>
+      </span>
+    </header>
+  );
+};
 
 function initialsOf(name: string): string {
   const words = String(name ?? "")
@@ -142,15 +152,19 @@ export const RequestBar = ({
   request,
   inputs,
   liveInput,
+  labels,
+  formatValue,
 }: {
   request: DecisionRequest;
   inputs: readonly DecisionInput[];
   liveInput: number | null;
+  labels: DecisionTableLabels;
+  formatValue?: (value: DecisionValue, input: DecisionInput) => string;
 }) => {
   const values = request.values ?? {};
   return (
     <div className={dmnRequest} data-slot="decision-request">
-      <RequestIdentity request={request} />
+      <RequestIdentity request={request} fallbackName={labels.unknownRequest} />
       <div className={dmnValues}>
         {inputs.map((input, index) => {
           const value = Object.hasOwn(values, input.id) ? values[input.id] : undefined;
@@ -162,7 +176,7 @@ export const RequestBar = ({
               data-live={liveInput === index ? "" : undefined}
             >
               <span className={dmnValueLabel}>{input.label}</span>
-              <b className={dmnValueText}>{formatRequestValue(input, value)}</b>
+              <b className={dmnValueText}>{formatRequestValue(input, value, formatValue)}</b>
             </span>
           );
         })}
@@ -171,13 +185,19 @@ export const RequestBar = ({
   );
 };
 
-function RequestIdentity({ request }: { request: DecisionRequest }) {
+function RequestIdentity({
+  request,
+  fallbackName,
+}: {
+  request: DecisionRequest;
+  fallbackName: string;
+}) {
   return (
     <div className={dmnWho}>
       <Face key={request.photo ?? request.id} request={request} />
       <span className={dmnWhoText}>
         <b className={dmnRequestName} dir="auto">
-          {request.name || "Unknown request"}
+          {request.name || fallbackName}
         </b>
         {(request.source || request.detail) && (
           <span className={dmnSource}>

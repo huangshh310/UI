@@ -1,30 +1,19 @@
+/**
+ * OnboardingWizardBlock 的样式映射。
+ */
 import type { OnboardingWizardVariant } from "./onboarding-wizard-block.types.js";
-
-export interface WizardStepMeta {
-  id: number;
-  title: string;
-  hint: string;
-}
-
-export interface WizardRegionOption {
-  label: string;
-  latency: string;
-}
-
-export const WIZARD_STEPS: WizardStepMeta[] = [
-  { id: 0, title: "基础信息", hint: "命名与默认区域" },
-  { id: 1, title: "安全策略", hint: "SSO 与动态口令" },
-  { id: 2, title: "确认启动", hint: "核对配置并完成" },
-];
-
-export const WIZARD_REGIONS: WizardRegionOption[] = [
-  { label: "东京（ap-northeast-1）", latency: "18ms" },
-  { label: "新加坡（ap-southeast-1）", latency: "32ms" },
-  { label: "法兰克福（eu-central-1）", latency: "96ms" },
-];
 
 export const WIZARD_SURFACE_CLASS: Record<OnboardingWizardVariant, string> = {
   card: "rounded-3xl border border-solid border-border bg-card p-6 shadow-xs",
   embedded: "rounded-2xl bg-card p-5 shadow-none",
   elevated: "rounded-3xl border border-solid border-border bg-card p-6 shadow-md",
 };
+
+export const WIZARD_SECONDARY_BUTTON =
+  "inline-flex h-8.5 cursor-pointer items-center rounded-xl bg-secondary px-3.5 font-sans text-xs font-medium text-secondary-foreground transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40";
+
+export const WIZARD_PRIMARY_BUTTON =
+  "inline-flex h-9 cursor-pointer items-center rounded-full bg-primary px-4 font-sans text-xs font-medium text-primary-foreground shadow-xs transition-[background-color,transform] outline-none hover:bg-primary/92 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40";
+
+export const WIZARD_INPUT =
+  "h-9.5 max-w-md rounded-xl border border-solid border-input bg-background px-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] focus:border-ring focus:ring-1 focus:ring-ring focus:ring-inset aria-invalid:border-destructive disabled:opacity-50";

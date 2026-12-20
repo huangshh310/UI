@@ -12,14 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@matt-ui/ui";
-
-const MEMBERS = [
-  { name: "林晚舟", role: "前端工程师", team: "控制台", status: "online" as const },
-  { name: "沈知遥", role: "后端工程师", team: "计费", status: "busy" as const },
-  { name: "顾清让", role: "产品经理", team: "控制台", status: "offline" as const },
-  { name: "苏映雪", role: "视觉设计师", team: "品牌", status: "online" as const },
-  { name: "陆既明", role: "SRE", team: "基础设施", status: "busy" as const },
-];
+import { MEMBERS } from "./data";
 
 const STATUS_META = {
   online: { label: "在线", className: "bg-success/12 text-success dark:bg-success/18" },

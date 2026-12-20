@@ -3,4 +3,6 @@
  */
 import { QueueDispenser } from "@matt-ui/ui/catalog";
 
-export const QueueDispenserBasic = () => <QueueDispenser fit />;
+const QueueDispenserBasic = () => <QueueDispenser fit />;
+
+export default QueueDispenserBasic;

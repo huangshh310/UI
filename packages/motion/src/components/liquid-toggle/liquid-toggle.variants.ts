@@ -8,7 +8,7 @@ import type {
 } from "./liquid-toggle.types.js";
 
 export const TOGGLE_TRACK_BASE =
-  "relative m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 transition-[background-color,box-shadow] duration-(--ui-duration-normal) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45";
+  "relative m-0 box-border inline-flex shrink-0 cursor-pointer appearance-none items-center rounded-full border-0 transition-[background-color,box-shadow] duration-(--ui-duration-normal) ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 aria-readonly:cursor-default aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-destructive aria-invalid:outline-solid";
 
 export const TOGGLE_VARIANT_CLASSES: Record<LiquidToggleVariant, string> = {
   filled: "bg-input shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)]",
@@ -43,7 +43,7 @@ export const TOGGLE_TONE_CONFIG: Record<LiquidToggleTone, LiquidToggleToneTokens
     thumb: "bg-white in-data-[state=on]:bg-primary-foreground",
   },
   emerald: {
-    trackOn: "data-[state=on]:bg-emerald-600 dark:data-[state=on]:bg-emerald-500",
+    trackOn: "data-[state=on]:bg-success",
     thumb: "bg-white",
   },
   destructive: {

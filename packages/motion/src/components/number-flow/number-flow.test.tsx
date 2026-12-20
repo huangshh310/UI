@@ -37,4 +37,19 @@ describe("NumberFlow", () => {
     expect(root?.getAttribute("data-trend")).toBe("down");
     expect(screen.getByText("¥3,120/月")).toBeTruthy();
   });
+
+  it("formatValue 覆盖默认格式化，并透传原生属性与 style", () => {
+    const { container } = render(
+      <NumberFlow
+        value={1234.5}
+        formatValue={(value) => `${value.toFixed(1)} pts`}
+        id="score"
+        style={{ color: "red" }}
+      />,
+    );
+    const root = container.querySelector<HTMLElement>('[data-slot="number-flow"]');
+    expect(screen.getByText("1234.5 pts")).toBeTruthy();
+    expect(root?.id).toBe("score");
+    expect(root?.style.color).toBe("red");
+  });
 });

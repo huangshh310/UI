@@ -1,7 +1,8 @@
 {
   "name": "source-map",
   "title": "Source Map",
-  "description": "展示结构化提取字段与原始文档引用片段的溯源映射视图，按色配对原文高亮、外部查询来源与缺失字段标注。",
+  "description": "展示结构化提取字段与原始文档引用片段的溯源映射视图：文档由使用者提供并可经 adapter 转换，按色配对原文高亮、外部查询来源与缺失字段标注，当前文档、轮播与选中字段支持受控，含加载/空/错误状态。",
   "categories": ["ai"],
-  "registryDependencies": []
+  "registryDependencies": [],
+  "kind": "data"
 }

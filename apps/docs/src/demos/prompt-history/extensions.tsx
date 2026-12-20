@@ -2,46 +2,9 @@
 
 import { PromptHistory, type PromptTurn } from "@matt-ui/ui";
 import { useState } from "react";
+import { WORKSPACE_TURNS } from "./data";
 
-const WORKSPACE_TURNS: PromptTurn[] = [
-  {
-    id: "w1",
-    prompt: "重构模型路由器流光路径动画为逐帧驱动",
-    status: "done",
-    files: ["model-router.flow.tsx", "model-router.streaks.ts"],
-    cost: 0.05,
-    model: "Claude Opus 5.5",
-  },
-  {
-    id: "w2",
-    parent: "w1",
-    prompt: "使用 CSS keyframes 驱动单条短线",
-    status: "done",
-    files: ["model-router.variants.ts"],
-    cost: 0.02,
-    model: "GPT-5.5",
-  },
-  {
-    id: "w3",
-    parent: "w1",
-    prompt: "使用 12 层同心渐变流光与按占比加权生成脉冲",
-    status: "done",
-    files: ["model-router.streaks.ts", "model-router.variants.ts"],
-    cost: 0.04,
-    model: "Claude Opus 5.5",
-  },
-  {
-    id: "w4",
-    parent: "w3",
-    prompt: "补充 360px 窄屏无横向溢出端到端断言",
-    status: "failed",
-    files: ["model-router.spec.ts"],
-    cost: 0.02,
-    model: "Gemini 3 Flash",
-  },
-];
-
-export function PromptHistoryExtensionsDemo() {
+export default function PromptHistoryExtensionsDemo() {
   const [turns, setTurns] = useState<PromptTurn[]>(WORKSPACE_TURNS);
   const [head, setHead] = useState("w4");
   const [pinnedIds, setPinnedIds] = useState<string[]>(["w3"]);
@@ -74,8 +37,7 @@ export function PromptHistoryExtensionsDemo() {
       <PromptHistory
         chat="工程协作扩展模式"
         agent={{ id: "eng-agent", name: "Architect" }}
-        turns={turns}
-        head={head}
+        data={{ turns, head }}
         searchable
         filterable
         comparable
@@ -83,7 +45,7 @@ export function PromptHistoryExtensionsDemo() {
         onEdit={handleEdit}
         onOpen={(leaf) => setHead(leaf.id)}
         onTogglePin={togglePin}
-        onRetry={retryTurn}
+        onRetryPrompt={retryTurn}
       />
     </div>
   );

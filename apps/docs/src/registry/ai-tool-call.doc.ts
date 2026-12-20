@@ -1,7 +1,3 @@
-import AiToolCallBasicDemo from "@/demos/ai-tool-call/basic";
-import AiToolCallLiveRunDemo from "@/demos/ai-tool-call/live-run";
-import AiToolCallPipelineDemo from "@/demos/ai-tool-call/pipeline";
-import AiToolCallStatesDemo from "@/demos/ai-tool-call/states";
 import type { ComponentDoc } from "./registry.types";
 
 export const AI_TOOL_CALL_DOC: ComponentDoc = {
@@ -11,12 +7,35 @@ export const AI_TOOL_CALL_DOC: ComponentDoc = {
     "智能体工具调用与流水线步骤检查器卡片，支持暗色 JSON 载荷抽屉、多状态胶囊、紧凑与曜石外观以及失败重试。",
   category: "ai",
   registryName: "ai-tool-call",
-  dependencies: ["class-variance-authority", "lucide-react"],
   createdAt: "2026-11-22",
-  usage: `import { AiToolCall } from "@/components/ui/ai-tool-call";
+  usage: `import { useState } from "react";
+import { AiToolCall, type AiToolCallStatus } from "@/components/ui/ai-tool-call";
 
-export function Example() {
-  return <AiToolCall toolName="search_registry" status="completed" />;
+// 业务侧的工具调用记录，结构由你的 Agent 运行时决定
+interface ToolCallRecord {
+  id: string;
+  name: string;
+  status: AiToolCallStatus;
+  durationMs: number;
+  input: unknown;
+  output?: unknown;
+}
+
+export function ToolStep({ call, retry }: { call: ToolCallRecord; retry: (id: string) => void }) {
+  const [expanded, setExpanded] = useState(call.status === "error");
+  return (
+    <AiToolCall
+      toolName={call.name}
+      status={call.status}
+      durationLabel={\`\${call.durationMs}ms\`}
+      inputJson={JSON.stringify(call.input, null, 2)}
+      outputJson={call.output && JSON.stringify(call.output, null, 2)}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+      onRetry={() => retry(call.id)}
+      labels={{ retry: "重新执行" }}
+    />
+  );
 }`,
   specimens: [
     {
@@ -25,14 +44,12 @@ export function Example() {
       description:
         "展开后以暗色曜石面板呈现结构化 Parameters 入参与 Result 返回结果，并支持一键复制。",
       file: "ai-tool-call/basic.tsx",
-      Demo: AiToolCallBasicDemo,
     },
     {
       slug: "states",
       name: "多状态流水线与曜石暗色形态",
       description: "并排展示 running / pending / error 状态以及 compact 与 obsidian 变体。",
       file: "ai-tool-call/states.tsx",
-      Demo: AiToolCallStatesDemo,
       directory: false,
     },
     {
@@ -41,7 +58,6 @@ export function Example() {
       description:
         "连续呈现航班检索（已完成）、酒店核对（执行中）与行程卡生成（排队中）的串联体验。",
       file: "ai-tool-call/pipeline.tsx",
-      Demo: AiToolCallPipelineDemo,
       directory: false,
     },
     {
@@ -50,7 +66,6 @@ export function Example() {
       description:
         "运行中的调用每 100ms 走秒并在完成后冻结时长；错误回执保留载荷，重试后重新计时并恢复到成功结果。",
       file: "ai-tool-call/live-run.tsx",
-      Demo: AiToolCallLiveRunDemo,
       directory: false,
     },
   ],
@@ -116,8 +131,23 @@ export function Example() {
       name: "onRetry",
       type: "() => void",
       defaultValue: "—",
-      description: "失败态点击重试按钮回调",
+      description: "失败态点击重试按钮回调；未提供时不渲染重试按钮",
+    },
+    {
+      name: "labels",
+      type: "Partial<AiToolCallLabels>",
+      defaultValue: "中文默认文案",
+      description: "覆盖状态读屏文案、载荷标题、复制与重试按钮文案",
+    },
+    {
+      name: "className",
+      type: "string",
+      defaultValue: "—",
+      description: "根节点类名，其余原生 div 属性同样透传",
     },
   ],
-  accessibility: ["顶栏按钮通过 aria-expanded 声明展开状态，执行状态同时具备图标与文字徽章。"],
+  accessibility: [
+    "顶栏按钮通过 aria-expanded 声明展开状态，执行状态同时具备图标与读屏文字（可经 labels 本地化）。",
+    "载荷复制按钮的无障碍名称包含载荷标题与复制结果，重试按钮仅在提供 onRetry 时出现。",
+  ],
 };

@@ -3,4 +3,6 @@
  */
 import { TestimonialCarousel } from "@matt-ui/ui/catalog";
 
-export const TestimonialCarouselBasic = () => <TestimonialCarousel fit />;
+const TestimonialCarouselBasic = () => <TestimonialCarousel fit />;
+
+export default TestimonialCarouselBasic;

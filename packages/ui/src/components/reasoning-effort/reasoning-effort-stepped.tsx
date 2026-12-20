@@ -23,6 +23,7 @@ import {
   useSteppedMotion,
 } from "./reasoning-effort-shell.js";
 import type { ReasoningEffortLevel, ReasoningEffortOption } from "./reasoning-effort.types.js";
+import { useEffortLabels } from "./reasoning-effort.labels.js";
 
 const ShellSvg = ({ path, gradId }: { path: string; gradId: string }) => (
   <svg
@@ -235,6 +236,7 @@ export const ReasoningEffortStepped = (p: ReasoningSteppedProps) => {
   const gradId = useId();
   const s = useSteppedInput(p);
   const activeOpt = p.options[Math.round(s.anim.pos)] ?? p.options[s.activeIdx] ?? p.options[0]!;
+  const labels = useEffortLabels();
 
   return (
     <div
@@ -260,7 +262,7 @@ export const ReasoningEffortStepped = (p: ReasoningSteppedProps) => {
       />
       <input
         type="range"
-        aria-label="推理深度"
+        aria-label={labels.stepped}
         aria-valuetext={`${p.modelLabel} ${activeOpt.label}`}
         min={0}
         max={Math.max(0, p.options.length - 1)}

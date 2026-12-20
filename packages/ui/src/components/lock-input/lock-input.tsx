@@ -6,16 +6,21 @@
  * 并扩展多套视觉变体、尺寸、圆角、可切换锁定态、一键清空、一键复制、密码显隐与字数统计。
  */
 import { cn } from "@matt-ui/utils";
-import { useId, type ReactNode, type RefCallback } from "react";
+import { useId, useMemo, type ReactNode, type RefCallback } from "react";
 import { FieldFooter, FieldHeading, TrailingActions } from "./lock-input-controls.js";
 import type {
+  LockInputLabels,
   LockInputProps,
   LockInputRadius,
   LockInputRingTone,
   LockInputSize,
   LockInputVariant,
 } from "./lock-input.types.js";
-import { lockInputRingVariants, lockInputShellVariants } from "./lock-input.variants.js";
+import {
+  DEFAULT_LOCK_INPUT_LABELS,
+  lockInputRingVariants,
+  lockInputShellVariants,
+} from "./lock-input.variants.js";
 import { useCopyFeedback, useLockInputState, useMergedInputRef } from "./use-lock-input.js";
 
 const WRAPPER_CLASSES = "group/lock flex w-full max-w-sm flex-col gap-1.5 font-sans";
@@ -66,6 +71,7 @@ const stripCustomProps = (props: LockInputProps) => {
     onChange: _onChange,
     className: _className,
     containerClassName: _containerClassName,
+    labels: _labels,
     "aria-describedby": _describedBy,
     ...nativeProps
   } = props;
@@ -125,6 +131,7 @@ interface InputFrameProps {
   describedBy?: string;
   invalid: boolean;
   copied: boolean;
+  labels: LockInputLabels;
   onCopy: () => void;
   state: ReturnType<typeof useLockInputState>;
 }
@@ -132,6 +139,7 @@ interface InputFrameProps {
 const renderTrailing = (
   props: LockInputProps,
   copied: boolean,
+  labels: LockInputLabels,
   onCopy: () => void,
   state: ReturnType<typeof useLockInputState>,
 ) => {
@@ -152,6 +160,7 @@ const renderTrailing = (
       copied={copied}
       shortcut={props.shortcut}
       suffix={props.suffix}
+      labels={labels}
       onClear={state.handleClear}
       onToggleReveal={state.toggleReveal}
       onCopy={onCopy}
@@ -161,7 +170,8 @@ const renderTrailing = (
 };
 
 const InputFrame = (frame: InputFrameProps) => {
-  const { props, inputId, bindInputRef, describedBy, invalid, copied, onCopy, state } = frame;
+  const { props, inputId, bindInputRef, describedBy, invalid, copied, labels, onCopy, state } =
+    frame;
   const { variant, size, radius, ringTone } = resolveAppearance(props);
 
   return (
@@ -174,7 +184,7 @@ const InputFrame = (frame: InputFrameProps) => {
       invalid={invalid}
       disabled={props.disabled}
       prefix={props.prefix}
-      trailing={renderTrailing(props, copied, onCopy, state)}
+      trailing={renderTrailing(props, copied, labels, onCopy, state)}
     >
       <input
         {...stripCustomProps(props)}
@@ -195,7 +205,7 @@ const InputFrame = (frame: InputFrameProps) => {
   );
 };
 
-export const LockInput = ({ ref, ...props }: LockInputProps) => {
+const useLockInputController = (props: LockInputProps, ref: LockInputProps["ref"]) => {
   const autoId = useId();
   const inputId = props.id ?? autoId;
   const messageId = `${inputId}-message`;
@@ -204,39 +214,59 @@ export const LockInput = ({ ref, ...props }: LockInputProps) => {
   const { inputRef, bindInputRef } = useMergedInputRef(ref);
   const { copied, triggerCopy } = useCopyFeedback(props.onCopy);
   const state = useLockInputState(props, inputRef);
+  const labels = useMemo(() => ({ ...DEFAULT_LOCK_INPUT_LABELS, ...props.labels }), [props.labels]);
   const describedBy = joinDescribedBy(
     props["aria-describedby"],
     messageId,
     Boolean(props.error || props.hint),
   );
+  return {
+    inputId,
+    messageId,
+    invalid,
+    variant,
+    size,
+    bindInputRef,
+    copied,
+    triggerCopy,
+    state,
+    labels,
+    describedBy,
+  };
+};
+
+export const LockInput = ({ ref, ...props }: LockInputProps) => {
+  const ctrl = useLockInputController(props, ref);
 
   return (
     <div
       data-slot="lock-input"
-      data-variant={variant}
-      data-size={size}
-      data-locked={state.isLocked ? "" : undefined}
-      data-invalid={invalid ? "" : undefined}
+      data-variant={ctrl.variant}
+      data-size={ctrl.size}
+      data-locked={ctrl.state.isLocked ? "" : undefined}
+      data-invalid={ctrl.invalid ? "" : undefined}
       className={cn(WRAPPER_CLASSES, props.containerClassName)}
     >
-      <FieldHeading htmlFor={inputId} label={props.label} labelExtra={props.labelExtra} />
+      <FieldHeading htmlFor={ctrl.inputId} label={props.label} labelExtra={props.labelExtra} />
       <InputFrame
         props={props}
-        inputId={inputId}
-        bindInputRef={bindInputRef}
-        describedBy={describedBy}
-        invalid={invalid}
-        copied={copied}
-        onCopy={() => triggerCopy(state.currentValue)}
-        state={state}
+        inputId={ctrl.inputId}
+        bindInputRef={ctrl.bindInputRef}
+        describedBy={ctrl.describedBy}
+        invalid={ctrl.invalid}
+        copied={ctrl.copied}
+        labels={ctrl.labels}
+        onCopy={() => ctrl.triggerCopy(ctrl.state.currentValue)}
+        state={ctrl.state}
       />
       <FieldFooter
-        id={messageId}
+        id={ctrl.messageId}
         error={props.error}
         hint={props.hint}
         showCount={Boolean(props.showCount)}
-        length={state.currentValue.length}
+        length={ctrl.state.currentValue.length}
         maxLength={props.maxLength}
+        formatCount={ctrl.labels.count}
       />
     </div>
   );

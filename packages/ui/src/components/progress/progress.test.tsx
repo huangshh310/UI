@@ -33,4 +33,29 @@ describe("Progress", () => {
     expect(bar.getAttribute("data-tone")).toBe("destructive");
     expect(bar.getAttribute("data-size")).toBe("md");
   });
+
+  it("超出范围的值被夹紧到 [0, max]，非法 max 回退为 100", () => {
+    const { rerender } = render(<Progress value={150} max={120} showValue />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("120");
+    expect(screen.getByText("100%")).toBeTruthy();
+
+    rerender(<Progress value={-5} max={0} showValue />);
+    const bar = screen.getByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("0");
+    expect(bar.getAttribute("aria-valuemax")).toBe("100");
+    expect(screen.getByText("0%")).toBeTruthy();
+  });
+
+  it("labels 覆盖默认可访问名称，formatValue 覆盖百分比读数", () => {
+    render(
+      <Progress
+        value={42}
+        showValue
+        labels={{ progress: "Upload progress" }}
+        formatValue={(percent) => `${percent} percent`}
+      />,
+    );
+    expect(screen.getByRole("progressbar", { name: "Upload progress" })).toBeTruthy();
+    expect(screen.getByText("42 percent")).toBeTruthy();
+  });
 });
