@@ -271,4 +271,33 @@ describe("Tree", () => {
     expect(screen.getByRole("treeitem", { name: /index\.ts/ })).toBeTruthy();
     expect(loadChildren).not.toHaveBeenCalled();
   });
+
+  it("支持 clean/classic 外观、节点 meta 元数据与空分支 emptyText 展示", async () => {
+    const user = userEvent.setup();
+    const workspaceNodes: TreeNode[] = [
+      {
+        id: "prompts",
+        label: "prompts",
+        meta: "2",
+        children: [{ id: "prompts/system.md", label: "system.md", meta: "2.1 KB" }],
+      },
+      { id: "memory", label: "memory", meta: "empty", children: [] },
+    ];
+    const { container } = render(
+      <Tree
+        ariaLabel="工作区目录"
+        nodes={workspaceNodes}
+        surface="classic"
+        emptyText="空目录"
+        defaultExpanded={["prompts"]}
+      />,
+    );
+    const root = container.querySelector('[data-slot="tree"]');
+    expect(root?.getAttribute("data-surface")).toBe("classic");
+    expect(screen.getByText("2.1 KB")).toBeTruthy();
+
+    const memoryRow = screen.getByRole("treeitem", { name: /memory/ });
+    await user.click(memoryRow);
+    expect(await screen.findByText("空目录")).toBeTruthy();
+  });
 });

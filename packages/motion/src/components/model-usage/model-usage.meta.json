@@ -1,0 +1,6 @@
+{
+  "name": "model-usage",
+  "title": "Model Usage",
+  "description": "按 AI 厂商堆叠展示各模型在 Token、费用与请求数三个维度的用量，悬停柱状图联动展示模型占比浮卡与任务分布。",
+  "categories": ["ai", "charts"]
+}

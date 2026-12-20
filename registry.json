@@ -51441,6 +51441,125 @@
       }
     },
     {
+      "name": "model-fit",
+      "type": "registry:ui",
+      "title": "Model Fit",
+      "description": "展示多款本地开源模型在本机可用内存下的占用比例与适配度，切换 Q4 / Q5 / Q8 / F16 量化精度时实时重算并更新状态色与汇总计数。",
+      "categories": ["ai", "charts"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/model-fit.tsx",
+          "type": "registry:ui",
+          "target": "@ui/model-fit.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "model-picker",
       "type": "registry:ui",
       "title": "Model Picker",
@@ -51453,6 +51572,125 @@
           "path": "registry/ui/model-picker.tsx",
           "type": "registry:ui",
           "target": "@ui/model-picker.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "model-pull",
+      "type": "registry:ui",
+      "title": "Model Pull",
+      "description": "展示本地大模型分片拉取、摘要校验、载入显存、就绪运行与失败重试的全生命周期分层进度卡片。",
+      "categories": ["ai", "feedback"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/model-pull.tsx",
+          "type": "registry:ui",
+          "target": "@ui/model-pull.tsx"
         }
       ],
       "cssVars": {
@@ -51695,6 +51933,125 @@
           "path": "registry/ui/model-selector.tsx",
           "type": "registry:ui",
           "target": "@ui/model-selector.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "model-usage",
+      "type": "registry:ui",
+      "title": "Model Usage",
+      "description": "按 AI 厂商堆叠展示各模型在 Token、费用与请求数三个维度的用量，悬停柱状图联动展示模型占比浮卡与任务分布。",
+      "categories": ["ai", "charts"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/model-usage.tsx",
+          "type": "registry:ui",
+          "target": "@ui/model-usage.tsx"
         }
       ],
       "cssVars": {
@@ -59074,6 +59431,125 @@
       }
     },
     {
+      "name": "plan-usage-meter",
+      "type": "registry:ui",
+      "title": "Usage Meter",
+      "description": "套餐额度与 AI 积分仪表卡，支持多周期切换、按分类堆叠用量条、每日趋势柱图、计划限额告警与近上限自适应升级按钮。",
+      "categories": ["charts", "ai"],
+      "dependencies": ["motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/plan-usage-meter.tsx",
+          "type": "registry:ui",
+          "target": "@ui/plan-usage-meter.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "plan-vs-actual",
       "type": "registry:ui",
       "title": "Plan vs Actual",
@@ -61458,6 +61934,125 @@
       }
     },
     {
+      "name": "project-card",
+      "type": "registry:ui",
+      "title": "Project Card",
+      "description": "悬停或点击静默展开的项目进度卡片，包含按子任务分段的进度圆环、成员筛选、原位状态选择器与子任务勾选清单。",
+      "categories": ["display"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/project-card.tsx",
+          "type": "registry:ui",
+          "target": "@ui/project-card.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "promo-code-summary",
       "type": "registry:ui",
       "title": "Order summary that recalculates with a promo code",
@@ -61708,6 +62303,125 @@
           "path": "registry/ui/prompt-input.tsx",
           "type": "registry:ui",
           "target": "@ui/prompt-input.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "prompt-library",
+      "type": "registry:ui",
+      "title": "Prompt Library",
+      "description": "可检索的提示词模板库，支持在句子行内填写变量、实时组装预览、Token 估算、一键复制与全量填写后触发使用。",
+      "categories": ["ai", "forms"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/prompt-library.tsx",
+          "type": "registry:ui",
+          "target": "@ui/prompt-library.tsx"
         }
       ],
       "cssVars": {
@@ -72906,6 +73620,125 @@
       }
     },
     {
+      "name": "setup-guide",
+      "type": "registry:ui",
+      "title": "Setup Guide",
+      "description": "带总进度条与按序解锁折叠分组的新手初始化引导面板，组内任务全部完成后自动加删除线并平滑展开下一未完成分组。",
+      "categories": ["feedback"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/setup-guide.tsx",
+          "type": "registry:ui",
+          "target": "@ui/setup-guide.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "shadow",
       "type": "registry:ui",
       "title": "Layered shadows",
@@ -78988,6 +79821,125 @@
       }
     },
     {
+      "name": "stat-card",
+      "type": "registry:ui",
+      "title": "Stat Card",
+      "description": "展示核心指标数值与同比变化卡片，支持数字平滑滚动、反转语义（越低越好）、迷你面积/柱状图、堆叠与并排布局及加载骨架态。",
+      "categories": ["charts", "display"],
+      "dependencies": ["motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/stat-card.tsx",
+          "type": "registry:ui",
+          "target": "@ui/stat-card.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
       "name": "stats-overview-block",
       "type": "registry:block",
       "title": "Stats Overview Block",
@@ -79357,6 +80309,125 @@
           "path": "registry/ui/stepper.tsx",
           "type": "registry:ui",
           "target": "@ui/stepper.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "stepper-form",
+      "type": "registry:ui",
+      "title": "Stepper Form",
+      "description": "多步骤引导与配置表单卡片，含顶部进度条、行内校验、固定前缀输入框、邮箱标签输入、方案单选卡、信息复核回跳与完成态。",
+      "categories": ["forms"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/stepper-form.tsx",
+          "type": "registry:ui",
+          "target": "@ui/stepper-form.tsx"
         }
       ],
       "cssVars": {
@@ -86395,6 +87466,125 @@
           "path": "registry/ui/token-flow.tsx",
           "type": "registry:ui",
           "target": "@ui/token-flow.tsx"
+        }
+      ],
+      "cssVars": {
+        "light": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#ffffff",
+          "success": "#166534",
+          "success-foreground": "#ffffff",
+          "warning": "#92400e",
+          "warning-foreground": "#ffffff",
+          "info": "#6547d4",
+          "info-foreground": "#ffffff",
+          "trail": "#0190fe",
+          "trail-foreground": "#ffffff",
+          "trail-strong": "#0069c2",
+          "conflict": "#f28a2e",
+          "kept": "#1f9d5b",
+          "context-user": "#eb368a",
+          "context-tools": "#d49200",
+          "context-tool": "#009a89",
+          "context-file": "#a451ec",
+          "context-summary": "#32a968",
+          "window-system": "#3c85ff",
+          "window-tools": "#7bacff",
+          "window-files": "#b6d4ff",
+          "window-chat": "#b973f4",
+          "window-memory": "#82d8a5",
+          "commit-feature": "#0f7a44",
+          "commit-fix": "#a34a00",
+          "commit-refactor": "#4a45c6",
+          "commit-docs": "#525560",
+          "commit-release": "#b5266f"
+        },
+        "dark": {
+          "signal": "#6547d4",
+          "signal-foreground": "#ffffff",
+          "destructive-foreground": "#111216",
+          "success": "#34d399",
+          "success-foreground": "#111216",
+          "warning": "#fbbf24",
+          "warning-foreground": "#111216",
+          "info": "#b49eff",
+          "info-foreground": "#111216",
+          "trail": "#4fb0fe",
+          "trail-foreground": "#111216",
+          "trail-strong": "#7cc4ff",
+          "conflict": "#f59e0b",
+          "kept": "#4ade80",
+          "context-user": "#ff68ae",
+          "context-tools": "#f5c443",
+          "context-tool": "#2dd4bf",
+          "context-file": "#c48aff",
+          "context-summary": "#62d891",
+          "window-system": "#4fb0fe",
+          "window-tools": "#3d6bc0",
+          "window-files": "#314f87",
+          "window-chat": "#b98af0",
+          "window-memory": "#5fc88a",
+          "commit-feature": "#4ade80",
+          "commit-fix": "#fbbf24",
+          "commit-refactor": "#a5b4fc",
+          "commit-docs": "#a3a6b3",
+          "commit-release": "#f472b6"
+        }
+      },
+      "css": {
+        "@layer base": {
+          ":root": {
+            "--ui-duration-instant": "80ms",
+            "--ui-duration-fast": "140ms",
+            "--ui-duration-normal": "220ms",
+            "--ui-duration-slow": "360ms",
+            "--ui-ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+            "--ui-ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+            "--ui-ease-in": "cubic-bezier(0.7, 0, 0.84, 0)",
+            "--ui-ease-in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+            "--ui-z-base": "0",
+            "--ui-z-sticky": "100",
+            "--ui-z-dropdown": "200",
+            "--ui-z-overlay": "300",
+            "--ui-z-modal": "400",
+            "--ui-z-popover": "500",
+            "--ui-z-toast": "600",
+            "--ui-z-tooltip": "700",
+            "--ui-radius": "0.5rem",
+            "--ui-radius-sm": "calc(var(--ui-radius) * 0.6)",
+            "--ui-radius-md": "calc(var(--ui-radius) * 0.8)",
+            "--ui-radius-lg": "var(--ui-radius)",
+            "--ui-radius-xl": "calc(var(--ui-radius) * 1.4)",
+            "--ui-radius-2xl": "calc(var(--ui-radius) * 1.8)",
+            "--ui-radius-3xl": "calc(var(--ui-radius) * 2.2)",
+            "--ui-radius-4xl": "calc(var(--ui-radius) * 2.6)",
+            "--ui-radius-full": "9999px"
+          }
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root": {
+            "--ui-duration-instant": "0.01ms",
+            "--ui-duration-fast": "0.01ms",
+            "--ui-duration-normal": "0.01ms",
+            "--ui-duration-slow": "0.01ms"
+          }
+        }
+      }
+    },
+    {
+      "name": "token-forecast",
+      "type": "registry:ui",
+      "title": "Token Forecast",
+      "description": "展示智能体每周 Token 用量曲线、模型接入里程碑事件标记与双层置信扇形预测，附带本周、预测与接入后增幅指标卡。",
+      "categories": ["ai", "charts"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "registry/ui/token-forecast.tsx",
+          "type": "registry:ui",
+          "target": "@ui/token-forecast.tsx"
         }
       ],
       "cssVars": {

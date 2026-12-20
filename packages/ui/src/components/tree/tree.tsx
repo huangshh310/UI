@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { useTreeBehavior } from "./tree-behavior.js";
 import { useLazyTreeNodes } from "./tree-data.js";
 import { TreeBranchRows, type BranchContext } from "./tree-rows.js";
-import type { TreeDensity, TreeProps } from "./tree.types.js";
+import type { TreeDensity, TreeProps, TreeSurface } from "./tree.types.js";
 import { treeRootVariants } from "./tree.variants.js";
 
 interface TreeSurfaceProps {
@@ -23,6 +23,7 @@ interface TreeSurfaceProps {
   sdkChecking: Record<string, unknown>;
   ariaLabel: string;
   variant: NonNullable<TreeProps["variant"]>;
+  surface: TreeSurface;
   density: TreeDensity;
   className?: string;
   ref?: TreeProps["ref"];
@@ -39,6 +40,7 @@ function TreeSurface({
   sdkChecking,
   ariaLabel,
   variant,
+  surface,
   density,
   className,
   ref,
@@ -56,8 +58,9 @@ function TreeSurface({
       {...sdkChecking}
       data-slot="tree"
       data-variant={variant}
+      data-surface={surface}
       data-density={density}
-      className={cn(treeRootVariants({ variant }), className)}
+      className={cn(treeRootVariants({ variant, surface }), className)}
     >
       {children}
     </SdkTree>
@@ -71,6 +74,8 @@ export const Tree = (props: TreeProps) => {
     checkStrategy,
     loadChildren,
     variant = "card",
+    surface = "default",
+    emptyText = "空目录",
     density = "comfortable",
     showGuides = true,
     ariaLabel = "树形视图",
@@ -81,6 +86,8 @@ export const Tree = (props: TreeProps) => {
   const { mode, sdkSelection, sdkExpansion, sdkChecking } = useTreeBehavior(props);
   const ctx: BranchContext = {
     density,
+    surface,
+    emptyText,
     showGuides,
     checkable,
     lazy: Boolean(loadChildren),
@@ -94,6 +101,7 @@ export const Tree = (props: TreeProps) => {
       loadChildren={loadChildren ? handleLoad : undefined}
       ariaLabel={ariaLabel}
       variant={variant}
+      surface={surface}
       density={density}
       className={className}
       ref={ref}

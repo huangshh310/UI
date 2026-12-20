@@ -1,24 +1,9 @@
 import type { InferenceTraceStep } from "@matt-ui/motion";
-import { Cpu } from "lucide-react";
+import { MetaIcon, QwenIcon } from "../_shared/ai-brand-icons";
 
-export const LlamaMark = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="var(--ui-trail)"
-    strokeWidth="2.1"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="size-4"
-    aria-hidden="true"
-  >
-    <path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z" />
-  </svg>
-);
+export const LlamaMark = () => <MetaIcon className="size-4" />;
 
-export const LocalChipMark = () => (
-  <Cpu className="size-4 text-(--ui-context-summary)" aria-hidden="true" />
-);
+export const LocalChipMark = () => <QwenIcon className="size-4" />;
 
 export const LLAMA_TOTAL_MS = 5630;
 export const LLAMA_FIRST_TOKEN_MS = 1190;

@@ -2,6 +2,7 @@
 import { ACCORDION_DOC } from "./accordion.doc";
 import { ACTIVITY_FEED_BLOCK_DOC } from "./activity-feed-block.doc";
 import { ADVANCED_DATA_TABLE_DOC } from "./advanced-data-table.doc";
+import { AFFECT_BATCH_DOCS } from "./affect-batch-docs";
 import { AI_AGENT_COCKPIT_BLOCK_DOC } from "./ai-agent-cockpit-block.doc";
 import { AI_COMPONENT_DOCS } from "./ai-docs";
 import { AI_WORKSPACE_BLOCK_DOC } from "./ai-workspace-block.doc";
@@ -258,6 +259,7 @@ export const COMPONENTS: ComponentDoc[] = [
   TIME_PICKER_DOC,
   TRACE_DOC,
   INFERENCE_TRACE_DOC,
+  ...AFFECT_BATCH_DOCS,
   SORTABLE_DOC,
   ROLLING_NUMBER_DOC,
   RESIZABLE_PANELS_DOC,

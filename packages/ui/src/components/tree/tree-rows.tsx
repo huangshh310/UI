@@ -11,9 +11,9 @@ import {
   TreeItemIndicator,
   TreeItemLabel,
 } from "@ui-sdk/react/tree";
-import { Check, ChevronRight, FileText, Folder, Loader2, Minus } from "lucide-react";
+import { Check, ChevronRight, FileText, Folder, FolderOpen, Loader2, Minus } from "lucide-react";
 import type { FailedMap } from "./tree-data.js";
-import type { TreeDensity, TreeNode } from "./tree.types.js";
+import type { TreeDensity, TreeNode, TreeSurface } from "./tree.types.js";
 import {
   treeCheckboxClass,
   treeGroupVariants,
@@ -23,6 +23,8 @@ import {
 
 export interface BranchContext {
   density: TreeDensity;
+  surface: TreeSurface;
+  emptyText: string;
   showGuides: boolean;
   checkable: boolean;
   lazy: boolean;
@@ -65,19 +67,44 @@ function TreeRowCheckbox() {
   );
 }
 
-function TreeRowContent({ node, isBranch }: { node: TreeNode; isBranch: boolean }) {
+function TreeRowContent({
+  node,
+  isBranch,
+  surface,
+}: {
+  node: TreeNode;
+  isBranch: boolean;
+  surface: TreeSurface;
+}) {
+  const iconClass =
+    surface === "default"
+      ? "inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-signal"
+      : "inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-foreground";
+  const closedIcon =
+    node.icon ?? (isBranch ? <Folder className="size-3.5" /> : <FileText className="size-3.5" />);
+  const openIcon = isBranch ? (node.openIcon ?? <FolderOpen className="size-3.5" />) : null;
   return (
     <>
-      <span
-        aria-hidden="true"
-        className="inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-signal"
-      >
-        {node.icon ??
-          (isBranch ? <Folder className="size-3.5" /> : <FileText className="size-3.5" />)}
+      <span aria-hidden="true" className={iconClass}>
+        {isBranch ? (
+          <>
+            <span className="inline-flex group-aria-[expanded=true]/item:hidden">{closedIcon}</span>
+            <span className="hidden group-aria-[expanded=true]/item:inline-flex">{openIcon}</span>
+          </>
+        ) : (
+          closedIcon
+        )}
       </span>
       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-        <span className="truncate">{node.label}</span>
-        {node.badge && (
+        <span title={node.label} className="truncate">
+          {node.label}
+        </span>
+        {node.meta && (
+          <span className="max-w-[45%] shrink-0 truncate text-xs text-muted-foreground tabular-nums">
+            {node.meta}
+          </span>
+        )}
+        {!node.meta && node.badge && (
           <span className="shrink-0 rounded-md bg-secondary/85 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground dark:bg-white/[0.08]">
             {node.badge}
           </span>
@@ -87,15 +114,30 @@ function TreeRowContent({ node, isBranch }: { node: TreeNode; isBranch: boolean 
   );
 }
 
+function TreeGroupBody({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
+  if (node.children && node.children.length > 0) {
+    return <TreeBranchRows nodes={node.children} ctx={ctx} />;
+  }
+  if (Array.isArray(node.children) && node.children.length === 0 && !node.hasChildren) {
+    return (
+      <div className="px-2 py-1 text-xs text-muted-foreground select-none">{ctx.emptyText}</div>
+    );
+  }
+  return null;
+}
+
 function TreeRowEntry({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
-  const isBranch = Boolean(node.hasChildren || (node.children && node.children.length > 0));
+  const isBranch = Boolean(node.hasChildren || Array.isArray(node.children));
   const showRetry = ctx.lazy && Object.hasOwn(ctx.failed, node.id);
   return (
-    <TreeItem value={node.id} disabled={node.disabled} className="outline-none">
-      <TreeItemLabel data-slot="tree-row" className={treeRowVariants({ density: ctx.density })}>
+    <TreeItem value={node.id} disabled={node.disabled} className="group/item outline-none">
+      <TreeItemLabel
+        data-slot="tree-row"
+        className={treeRowVariants({ density: ctx.density, surface: ctx.surface })}
+      >
         {isBranch ? <TreeRowIndicator /> : <span aria-hidden="true" className="size-4 shrink-0" />}
         {ctx.checkable && <TreeRowCheckbox />}
-        <TreeRowContent node={node} isBranch={isBranch} />
+        <TreeRowContent node={node} isBranch={isBranch} surface={ctx.surface} />
         {showRetry && (
           <button
             type="button"
@@ -108,10 +150,10 @@ function TreeRowEntry({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
         )}
       </TreeItemLabel>
       {isBranch && (
-        <TreeGroup className={treeGroupVariants({ showGuides: ctx.showGuides })}>
-          {node.children && node.children.length > 0 && (
-            <TreeBranchRows nodes={node.children} ctx={ctx} />
-          )}
+        <TreeGroup
+          className={treeGroupVariants({ showGuides: ctx.showGuides, surface: ctx.surface })}
+        >
+          <TreeGroupBody node={node} ctx={ctx} />
         </TreeGroup>
       )}
     </TreeItem>

@@ -1,0 +1,6 @@
+{
+  "name": "setup-guide",
+  "title": "Setup Guide",
+  "description": "带总进度条与按序解锁折叠分组的新手初始化引导面板，组内任务全部完成后自动加删除线并平滑展开下一未完成分组。",
+  "categories": ["feedback"]
+}

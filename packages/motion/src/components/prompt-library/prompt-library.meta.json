@@ -1,0 +1,6 @@
+{
+  "name": "prompt-library",
+  "title": "Prompt Library",
+  "description": "可检索的提示词模板库，支持在句子行内填写变量、实时组装预览、Token 估算、一键复制与全量填写后触发使用。",
+  "categories": ["ai", "forms"]
+}

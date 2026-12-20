@@ -1,0 +1,6 @@
+{
+  "name": "stat-card",
+  "title": "Stat Card",
+  "description": "展示核心指标数值与同比变化卡片，支持数字平滑滚动、反转语义（越低越好）、迷你面积/柱状图、堆叠与并排布局及加载骨架态。",
+  "categories": ["charts", "display"]
+}

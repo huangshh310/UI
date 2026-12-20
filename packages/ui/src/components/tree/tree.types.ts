@@ -2,6 +2,8 @@ import type { ReactNode, Ref } from "react";
 
 export type TreeVariant = "card" | "ghost";
 
+export type TreeSurface = "default" | "clean" | "classic";
+
 export type TreeDensity = "compact" | "comfortable";
 
 /**
@@ -14,7 +16,11 @@ export interface TreeNode {
   id: string;
   label: string;
   icon?: ReactNode;
+  /** 分支展开时可选替换图标（如打开的文件夹图标） */
+  openIcon?: ReactNode;
   badge?: string;
+  /** 行尾轻量辅助元信息（如文件大小、日期或数量），适合 clean / classic 表面 */
+  meta?: string;
   disabled?: boolean;
   children?: TreeNode[];
   /** 标记为分支但子节点尚未加载，配合 loadChildren 异步拉取 */
@@ -53,6 +59,10 @@ export interface TreeProps {
   loadChildren?: (nodeId: string) => Promise<TreeNode[]>;
   /** 容器外观：卡片容器或无边框侧栏模式 */
   variant?: TreeVariant;
+  /** 视觉表面：default 保留原有信号色高亮，clean/classic 提供中性选中与分层缩进 */
+  surface?: TreeSurface;
+  /** 空分支（children: []）展开时显示的占位文案 */
+  emptyText?: string;
   /** 行高密度 */
   density?: TreeDensity;
   /** 是否显示层级缩进参考线 */

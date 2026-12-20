@@ -1,0 +1,6 @@
+{
+  "name": "model-pull",
+  "title": "Model Pull",
+  "description": "展示本地大模型分片拉取、摘要校验、载入显存、就绪运行与失败重试的全生命周期分层进度卡片。",
+  "categories": ["ai", "feedback"]
+}

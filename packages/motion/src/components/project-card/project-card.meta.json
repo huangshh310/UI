@@ -1,0 +1,6 @@
+{
+  "name": "project-card",
+  "title": "Project Card",
+  "description": "悬停或点击静默展开的项目进度卡片，包含按子任务分段的进度圆环、成员筛选、原位状态选择器与子任务勾选清单。",
+  "categories": ["display"]
+}

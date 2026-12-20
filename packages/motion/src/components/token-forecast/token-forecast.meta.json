@@ -1,0 +1,6 @@
+{
+  "name": "token-forecast",
+  "title": "Token Forecast",
+  "description": "展示智能体每周 Token 用量曲线、模型接入里程碑事件标记与双层置信扇形预测，附带本周、预测与接入后增幅指标卡。",
+  "categories": ["ai", "charts"]
+}

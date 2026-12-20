@@ -1,0 +1,6 @@
+{
+  "name": "plan-usage-meter",
+  "title": "Usage Meter",
+  "description": "套餐额度与 AI 积分仪表卡，支持多周期切换、按分类堆叠用量条、每日趋势柱图、计划限额告警与近上限自适应升级按钮。",
+  "categories": ["charts", "ai"]
+}

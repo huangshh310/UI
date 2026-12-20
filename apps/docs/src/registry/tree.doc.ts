@@ -3,6 +3,8 @@ import TreeBasicDemo from "@/demos/tree/basic";
 import TreeCheckboxesDemo from "@/demos/tree/checkboxes";
 import TreeCompactDemo from "@/demos/tree/compact";
 import TreePermissionsDemo from "@/demos/tree/permissions";
+import TreeWorkspaceClassicDemo from "@/demos/tree/workspace-classic";
+import TreeWorkspaceCleanDemo from "@/demos/tree/workspace-clean";
 import type { ComponentDoc } from "./registry.types";
 
 export const TREE_DOC: ComponentDoc = {
@@ -57,15 +59,37 @@ export const TREE_DOC: ComponentDoc = {
       file: "tree/async-loading.tsx",
       Demo: TreeAsyncLoadingDemo,
     },
+    {
+      slug: "workspace-clean",
+      name: "Clean · 智能体工作区与空目录/元数据",
+      description:
+        'surface="clean" 风格：展示文件体积与数量 meta、禁用归档节点、空分支占位文案与底部选中路径回显。',
+      file: "tree/workspace-clean.tsx",
+      Demo: TreeWorkspaceCleanDemo,
+    },
+    {
+      slug: "workspace-classic",
+      name: "Classic · 柔和圆角容器与经典行高亮",
+      description: 'surface="classic" 风格：16px 圆角表面、柔和选中胶囊底色与细层级参考线。',
+      file: "tree/workspace-classic.tsx",
+      Demo: TreeWorkspaceClassicDemo,
+      directory: false,
+    },
   ],
   api: [
     { name: "nodes", type: "TreeNode[]", defaultValue: "必填", description: "递归树节点数组" },
     { name: "value", type: "string | null", defaultValue: "—", description: "受控选中节点 id" },
     {
-      name: "variant / density",
-      type: '"card" | "ghost" / "compact" | "comfortable"',
-      defaultValue: '"card" / "comfortable"',
-      description: "容器外观与行高密度",
+      name: "variant / surface / density",
+      type: '"card" | "ghost" / "default" | "clean" | "classic" / "compact" | "comfortable"',
+      defaultValue: '"card" / "default" / "comfortable"',
+      description: "容器外观、视觉表面风格与行高密度",
+    },
+    {
+      name: "emptyText",
+      type: "string",
+      defaultValue: '"空目录"',
+      description: "空分支（children 为空数组）展开后展示的占位提示文案",
     },
     {
       name: "showGuides",

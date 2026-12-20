@@ -1,0 +1,6 @@
+{
+  "name": "model-fit",
+  "title": "Model Fit",
+  "description": "展示多款本地开源模型在本机可用内存下的占用比例与适配度，切换 Q4 / Q5 / Q8 / F16 量化精度时实时重算并更新状态色与汇总计数。",
+  "categories": ["ai", "charts"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "stepper-form",
+  "title": "Stepper Form",
+  "description": "多步骤引导与配置表单卡片，含顶部进度条、行内校验、固定前缀输入框、邮箱标签输入、方案单选卡、信息复核回跳与完成态。",
+  "categories": ["forms"]
+}

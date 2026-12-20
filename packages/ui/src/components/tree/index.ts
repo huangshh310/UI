@@ -4,5 +4,6 @@ export type {
   TreeDensity,
   TreeNode,
   TreeProps,
+  TreeSurface,
   TreeVariant,
 } from "./tree.types.js";

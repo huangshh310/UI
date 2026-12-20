@@ -17,7 +17,7 @@ import {
   TreeItemLabel,
 } from "@ui-sdk/react/tree";
 import { cva } from "class-variance-authority";
-import { Check, ChevronRight, FileText, Folder, Loader2, Minus } from "lucide-react";
+import { Check, ChevronRight, FileText, Folder, FolderOpen, Loader2, Minus } from "lucide-react";
 import { type ReactNode, type Ref, useCallback, useMemo, useState } from "react";
 
 export const treeRootVariants = cva("flex w-full flex-col gap-0.5 outline-none", {
@@ -26,38 +26,63 @@ export const treeRootVariants = cva("flex w-full flex-col gap-0.5 outline-none",
       card: "rounded-2xl border border-solid border-border/80 bg-card p-2 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-white/12",
       ghost: "rounded-xl bg-transparent p-1",
     },
+    surface: {
+      default: "",
+      clean: "rounded-xl p-1.5 shadow-none",
+      classic:
+        "rounded-2xl p-2 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.1)] dark:shadow-[0_6px_20px_-6px_rgba(0,0,0,0.5)]",
+    },
   },
   defaultVariants: {
     variant: "card",
+    surface: "default",
   },
 });
 
 export const treeRowVariants = cva(
-  "group flex cursor-pointer items-center gap-1.5 rounded-lg px-2 font-sans text-foreground transition-colors duration-(--ui-duration-fast) outline-none select-none hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-ring data-[selected]:bg-signal/10 data-[selected]:font-medium data-[selected]:text-foreground data-[selected]:ring-1 data-[selected]:ring-signal/25 data-[disabled]:pointer-events-none data-[disabled]:opacity-45 dark:data-[selected]:bg-signal/18 dark:data-[selected]:ring-signal/35",
+  "group flex cursor-pointer items-center gap-1.5 rounded-lg px-2 font-sans text-foreground transition-colors duration-(--ui-duration-fast) outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-45 focus-visible:ring-2 focus-visible:ring-ring",
   {
     variants: {
       density: {
         compact: "h-7 text-xs",
         comfortable: "h-8 text-[13px]",
       },
+      surface: {
+        default:
+          "hover:bg-accent/70 data-[selected]:bg-signal/10 data-[selected]:font-medium data-[selected]:text-foreground data-[selected]:ring-1 data-[selected]:ring-signal/25 dark:data-[selected]:bg-signal/18 dark:data-[selected]:ring-signal/35",
+        clean:
+          "h-7 rounded-md hover:bg-muted/60 data-[selected]:bg-muted data-[selected]:font-medium data-[selected]:text-foreground",
+        classic:
+          "h-8 rounded-lg hover:bg-muted/70 data-[selected]:bg-muted data-[selected]:font-medium data-[selected]:text-foreground",
+      },
     },
     defaultVariants: {
       density: "comfortable",
+      surface: "default",
     },
   },
 );
 
-export const treeGroupVariants = cva("ml-3.5 pl-2", {
-  variants: {
-    showGuides: {
-      true: "border-l border-solid border-border/75 dark:border-white/12",
-      false: "",
+export const treeGroupVariants = cva(
+  "ml-3.5 overflow-hidden pl-2 transition-[height,border-color] duration-200 ease-[cubic-bezier(0.25,0.9,0.3,1)] motion-reduce:transition-none",
+  {
+    variants: {
+      showGuides: {
+        true: "border-l border-solid border-border/75 has-[>[data-slot=tree-item][aria-selected=true]]:border-foreground/35 dark:border-white/12 dark:has-[>[data-slot=tree-item][aria-selected=true]]:border-white/35",
+        false: "",
+      },
+      surface: {
+        default: "",
+        clean: "ml-3.5 pl-2",
+        classic: "ml-4 pl-2.5",
+      },
+    },
+    defaultVariants: {
+      showGuides: true,
+      surface: "default",
     },
   },
-  defaultVariants: {
-    showGuides: true,
-  },
-});
+);
 
 /** 复选框容器：默认发丝边框，选中/半选时切换为信号色填充 */
 export const treeCheckboxClass =
@@ -67,6 +92,8 @@ export const treeCheckboxClass =
 export const treeRetryHintClass =
   "appearance-none ml-1 inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-destructive/10 px-1.5 py-0.5 font-sans text-[10px] leading-none text-destructive transition-colors duration-(--ui-duration-fast) hover:bg-destructive/18 motion-reduce:transition-none dark:bg-destructive/20 dark:hover:bg-destructive/30";
 export type TreeVariant = "card" | "ghost";
+
+export type TreeSurface = "default" | "clean" | "classic";
 
 export type TreeDensity = "compact" | "comfortable";
 
@@ -80,7 +107,11 @@ export interface TreeNode {
   id: string;
   label: string;
   icon?: ReactNode;
+  /** 分支展开时可选替换图标（如打开的文件夹图标） */
+  openIcon?: ReactNode;
   badge?: string;
+  /** 行尾轻量辅助元信息（如文件大小、日期或数量），适合 clean / classic 表面 */
+  meta?: string;
   disabled?: boolean;
   children?: TreeNode[];
   /** 标记为分支但子节点尚未加载，配合 loadChildren 异步拉取 */
@@ -119,6 +150,10 @@ export interface TreeProps {
   loadChildren?: (nodeId: string) => Promise<TreeNode[]>;
   /** 容器外观：卡片容器或无边框侧栏模式 */
   variant?: TreeVariant;
+  /** 视觉表面：default 保留原有信号色高亮，clean/classic 提供中性选中与分层缩进 */
+  surface?: TreeSurface;
+  /** 空分支（children: []）展开时显示的占位文案 */
+  emptyText?: string;
   /** 行高密度 */
   density?: TreeDensity;
   /** 是否显示层级缩进参考线 */
@@ -269,6 +304,8 @@ function useLazyTreeNodes(nodes: TreeNode[], loadChildren?: TreeProps["loadChild
 }
 interface BranchContext {
   density: TreeDensity;
+  surface: TreeSurface;
+  emptyText: string;
   showGuides: boolean;
   checkable: boolean;
   lazy: boolean;
@@ -311,19 +348,44 @@ function TreeRowCheckbox() {
   );
 }
 
-function TreeRowContent({ node, isBranch }: { node: TreeNode; isBranch: boolean }) {
+function TreeRowContent({
+  node,
+  isBranch,
+  surface,
+}: {
+  node: TreeNode;
+  isBranch: boolean;
+  surface: TreeSurface;
+}) {
+  const iconClass =
+    surface === "default"
+      ? "inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-signal"
+      : "inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-foreground";
+  const closedIcon =
+    node.icon ?? (isBranch ? <Folder className="size-3.5" /> : <FileText className="size-3.5" />);
+  const openIcon = isBranch ? (node.openIcon ?? <FolderOpen className="size-3.5" />) : null;
   return (
     <>
-      <span
-        aria-hidden="true"
-        className="inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-signal"
-      >
-        {node.icon ??
-          (isBranch ? <Folder className="size-3.5" /> : <FileText className="size-3.5" />)}
+      <span aria-hidden="true" className={iconClass}>
+        {isBranch ? (
+          <>
+            <span className="inline-flex group-aria-[expanded=true]/item:hidden">{closedIcon}</span>
+            <span className="hidden group-aria-[expanded=true]/item:inline-flex">{openIcon}</span>
+          </>
+        ) : (
+          closedIcon
+        )}
       </span>
       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-        <span className="truncate">{node.label}</span>
-        {node.badge && (
+        <span title={node.label} className="truncate">
+          {node.label}
+        </span>
+        {node.meta && (
+          <span className="max-w-[45%] shrink-0 truncate text-xs text-muted-foreground tabular-nums">
+            {node.meta}
+          </span>
+        )}
+        {!node.meta && node.badge && (
           <span className="shrink-0 rounded-md bg-secondary/85 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground dark:bg-white/[0.08]">
             {node.badge}
           </span>
@@ -333,15 +395,30 @@ function TreeRowContent({ node, isBranch }: { node: TreeNode; isBranch: boolean 
   );
 }
 
+function TreeGroupBody({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
+  if (node.children && node.children.length > 0) {
+    return <TreeBranchRows nodes={node.children} ctx={ctx} />;
+  }
+  if (Array.isArray(node.children) && node.children.length === 0 && !node.hasChildren) {
+    return (
+      <div className="px-2 py-1 text-xs text-muted-foreground select-none">{ctx.emptyText}</div>
+    );
+  }
+  return null;
+}
+
 function TreeRowEntry({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
-  const isBranch = Boolean(node.hasChildren || (node.children && node.children.length > 0));
+  const isBranch = Boolean(node.hasChildren || Array.isArray(node.children));
   const showRetry = ctx.lazy && Object.hasOwn(ctx.failed, node.id);
   return (
-    <TreeItem value={node.id} disabled={node.disabled} className="outline-none">
-      <TreeItemLabel data-slot="tree-row" className={treeRowVariants({ density: ctx.density })}>
+    <TreeItem value={node.id} disabled={node.disabled} className="group/item outline-none">
+      <TreeItemLabel
+        data-slot="tree-row"
+        className={treeRowVariants({ density: ctx.density, surface: ctx.surface })}
+      >
         {isBranch ? <TreeRowIndicator /> : <span aria-hidden="true" className="size-4 shrink-0" />}
         {ctx.checkable && <TreeRowCheckbox />}
-        <TreeRowContent node={node} isBranch={isBranch} />
+        <TreeRowContent node={node} isBranch={isBranch} surface={ctx.surface} />
         {showRetry && (
           <button
             type="button"
@@ -354,10 +431,10 @@ function TreeRowEntry({ node, ctx }: { node: TreeNode; ctx: BranchContext }) {
         )}
       </TreeItemLabel>
       {isBranch && (
-        <TreeGroup className={treeGroupVariants({ showGuides: ctx.showGuides })}>
-          {node.children && node.children.length > 0 && (
-            <TreeBranchRows nodes={node.children} ctx={ctx} />
-          )}
+        <TreeGroup
+          className={treeGroupVariants({ showGuides: ctx.showGuides, surface: ctx.surface })}
+        >
+          <TreeGroupBody node={node} ctx={ctx} />
         </TreeGroup>
       )}
     </TreeItem>
@@ -382,6 +459,7 @@ interface TreeSurfaceProps {
   sdkChecking: Record<string, unknown>;
   ariaLabel: string;
   variant: NonNullable<TreeProps["variant"]>;
+  surface: TreeSurface;
   density: TreeDensity;
   className?: string;
   ref?: TreeProps["ref"];
@@ -398,6 +476,7 @@ function TreeSurface({
   sdkChecking,
   ariaLabel,
   variant,
+  surface,
   density,
   className,
   ref,
@@ -415,8 +494,9 @@ function TreeSurface({
       {...sdkChecking}
       data-slot="tree"
       data-variant={variant}
+      data-surface={surface}
       data-density={density}
-      className={cn(treeRootVariants({ variant }), className)}
+      className={cn(treeRootVariants({ variant, surface }), className)}
     >
       {children}
     </SdkTree>
@@ -430,6 +510,8 @@ export const Tree = (props: TreeProps) => {
     checkStrategy,
     loadChildren,
     variant = "card",
+    surface = "default",
+    emptyText = "空目录",
     density = "comfortable",
     showGuides = true,
     ariaLabel = "树形视图",
@@ -440,6 +522,8 @@ export const Tree = (props: TreeProps) => {
   const { mode, sdkSelection, sdkExpansion, sdkChecking } = useTreeBehavior(props);
   const ctx: BranchContext = {
     density,
+    surface,
+    emptyText,
     showGuides,
     checkable,
     lazy: Boolean(loadChildren),
@@ -453,6 +537,7 @@ export const Tree = (props: TreeProps) => {
       loadChildren={loadChildren ? handleLoad : undefined}
       ariaLabel={ariaLabel}
       variant={variant}
+      surface={surface}
       density={density}
       className={className}
       ref={ref}
