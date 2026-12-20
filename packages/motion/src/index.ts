@@ -292,3 +292,4 @@ export * from "./components/tool-calls-network/index.js";
 export * from "./components/voice-session/index.js";
 export * from "./components/workflow-run-timeline/index.js";
 export * from "./components/writing-assistant/index.js";
+export * from "./components/billing-schedule/index.js";

@@ -15,6 +15,7 @@ import { AUTH_BLOCK_DOC } from "./auth-block.doc";
 import { AVATAR_DOC } from "./avatar.doc";
 import { AVATAR_STACK_DOC } from "./avatar-stack.doc";
 import { BADGE_DOC } from "./badge.doc";
+import { BILLING_SCHEDULE_DOC } from "./billing-schedule.doc";
 import { BILLING_USAGE_BLOCK_DOC } from "./billing-usage-block.doc";
 import { BOOK_CALL_BUTTON_DOC } from "./book-call-button.doc";
 import { BREADCRUMB_DOC } from "./breadcrumb.doc";
@@ -182,6 +183,7 @@ export const COMPONENTS: ComponentDoc[] = [
   TOGGLE_DOC,
   TOGGLE_GROUP_DOC,
   FORM_DOC,
+  BILLING_SCHEDULE_DOC,
   CALENDAR_DOC,
   DATE_PICKER_DOC,
   COLOR_PICKER_DOC,
