@@ -1,0 +1,7 @@
+{
+  "name": "token-budget",
+  "title": "Token Budget",
+  "description": "Agent 单次运行 Token 消耗与预算上限对比柱状图卡片，按模型着色并高亮粉红超限段，支持键盘漫游与详情提示。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

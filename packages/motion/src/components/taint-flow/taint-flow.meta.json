@@ -1,0 +1,7 @@
+{
+  "name": "taint-flow",
+  "title": "Taint Flow",
+  "description": "以时序图可视化 Prompt 注入污染在多代理与工具调用间的传播路径，高亮受污染生命线与护栏拦截节点。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

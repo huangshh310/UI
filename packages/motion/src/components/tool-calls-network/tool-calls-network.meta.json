@@ -1,0 +1,7 @@
+{
+  "name": "tool-calls-network",
+  "title": "Tool Calls Network",
+  "description": "面向 LLM 与工具调用的网络瀑布流检查器，支持类型与错误筛选、排序、时间轴概览以及请求/响应/耗时/重试详情面板。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

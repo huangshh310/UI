@@ -1,0 +1,7 @@
+{
+  "name": "scheduled-runs",
+  "title": "Scheduled Runs",
+  "description": "按时段配额将 Agent 任务自动或手动排入多日 Session 网格，支持超额跨时段自动拆分、Agent 筛选与时段重排。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

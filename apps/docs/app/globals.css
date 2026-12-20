@@ -75,7 +75,8 @@ html {
   [data-slot="review-center"],
   [data-slot="rewind-branches"],
   [data-slot="root-cause-tree"],
-  [data-slot="run-controls"]
+  [data-slot="run-controls"],
+  [data-slot="run-transit"]
 ) {
   padding-block: clamp(3rem, 6vw, 5.5rem);
 }
@@ -87,7 +88,26 @@ html {
     [data-slot="review-center"],
     [data-slot="rewind-branches"],
     [data-slot="root-cause-tree"],
-    [data-slot="run-controls"]
+    [data-slot="run-controls"],
+    [data-slot="run-transit"],
+    [data-slot="run-window"],
+    [data-slot="running-now"],
+    [data-slot="scheduled-runs"],
+    [data-slot="self-review-loop"],
+    [data-slot="source-map"],
+    [data-slot="taint-flow"],
+    [data-slot="thinking-loader"],
+    [data-slot="thinking-state"],
+    [data-slot="threat-model"],
+    [data-slot="token-budget"],
+    [data-slot="token-flow"],
+    [data-slot="tool-access-map"],
+    [data-slot="tool-activity"],
+    [data-slot="tool-call-card"],
+    [data-slot="tool-calls-network"],
+    [data-slot="voice-session"],
+    [data-slot="workflow-run-timeline"],
+    [data-slot="writing-assistant"]
   ) {
   --site-stage: color-mix(in oklab, var(--ui-card) 97.5%, var(--ui-card-foreground));
 }
@@ -96,7 +116,8 @@ html {
   .stage-grid:has(
     [data-slot="petri-net"],
     [data-slot="plan-vs-actual"],
-    [data-slot="rerank-list"]
+    [data-slot="rerank-list"],
+    [data-slot="running-now"]
   ) {
     padding-inline: 0.5rem;
   }

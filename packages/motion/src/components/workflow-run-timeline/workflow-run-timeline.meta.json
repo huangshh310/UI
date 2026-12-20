@@ -1,0 +1,7 @@
+{
+  "name": "workflow-run-timeline",
+  "title": "Workflow Run Timeline",
+  "description": "多日时间轴自动化工作流运行轨道图，按阶段着色展示各次运行、当前时刻标线、人工审批等待提示与未来计划运行。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

@@ -1,0 +1,7 @@
+{
+  "name": "self-review-loop",
+  "title": "Self-Review Loop",
+  "description": "展示 Writer 与 Critic 代理多轮起草和评分迭代的同心螺旋闭环卡片，实时呈现轮次评语、分值增益与阈值通过状态。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

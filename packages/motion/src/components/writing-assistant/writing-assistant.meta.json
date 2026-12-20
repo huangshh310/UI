@@ -1,0 +1,7 @@
+{
+  "name": "writing-assistant",
+  "title": "Writing Assistant",
+  "description": "带柔和渐变光晕、快捷建议芯片、流式回复与语音听写动效的嵌入式 AI 写作助手卡片。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

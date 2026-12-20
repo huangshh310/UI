@@ -1,0 +1,154 @@
+"use client";
+
+import { cn } from "@matt-ui/utils";
+import { Check, Globe } from "lucide-react";
+import { motion } from "motion/react";
+import { useState } from "react";
+import type { ThinkingSource, ThinkingStep } from "./thinking-state.types.js";
+import { tsMoreBtn, tsSourceChip } from "./thinking-state.variants.js";
+
+const PIXELS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+
+export function safeExternalHref(raw?: string): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function PixelGridMark({ active, reduced }: { active: boolean; reduced: boolean }) {
+  return (
+    <span aria-hidden="true" className="grid h-3.5 w-3.5 shrink-0 grid-cols-3 gap-[1.5px] p-[1px]">
+      {PIXELS.map((idx) => (
+        <motion.span
+          key={idx}
+          animate={
+            active && !reduced ? { opacity: [0.25, 1, 0.25] } : { opacity: active ? 0.85 : 0.45 }
+          }
+          transition={
+            active && !reduced
+              ? { duration: 1.1, repeat: Infinity, delay: (idx % 4) * 0.14 }
+              : { duration: 0 }
+          }
+          className="rounded-[1px] bg-trail-strong"
+        />
+      ))}
+    </span>
+  );
+}
+
+function SourceBadge({ source }: { source: ThinkingSource }) {
+  const safeHref = safeExternalHref(source.href);
+  const titleText = source.domain ? `${source.label} (${source.domain})` : source.label;
+  const content = (
+    <>
+      <span
+        aria-hidden="true"
+        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-muted text-[10px] font-semibold text-muted-foreground"
+      >
+        {source.badge ? source.badge.slice(0, 1) : <Globe size={10} />}
+      </span>
+      <span className="truncate">{source.label}</span>
+    </>
+  );
+
+  if (safeHref) {
+    return (
+      <a
+        href={safeHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={titleText}
+        className={tsSourceChip}
+      >
+        {content}
+      </a>
+    );
+  }
+  return (
+    <span title={titleText} className={tsSourceChip}>
+      {content}
+    </span>
+  );
+}
+
+function StepSources({ step }: { step: ThinkingStep }) {
+  const [expanded, setExpanded] = useState(false);
+  const base = step.sources ?? [];
+  const extra = step.moreSources ?? [];
+  if (base.length === 0 && extra.length === 0) return null;
+  const shown = expanded ? [...base, ...extra] : base;
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {shown.map((src) => (
+        <SourceBadge key={`${src.label}-${src.href ?? ""}`} source={src} />
+      ))}
+      {extra.length > 0 && (
+        <button type="button" onClick={() => setExpanded((v) => !v)} className={tsMoreBtn}>
+          {expanded ? "收起" : `+${extra.length} 更多`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function TimelineStepRow(props: {
+  step: ThinkingStep;
+  active: boolean;
+  hasNext: boolean;
+  reduced: boolean;
+}) {
+  const { step, active, hasNext, reduced } = props;
+  return (
+    <motion.li
+      initial={reduced ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
+      className="relative flex gap-2.5 pb-3 last:pb-0"
+    >
+      <div aria-hidden="true" className="relative flex w-4 shrink-0 flex-col items-center pt-1.5">
+        <span
+          className={cn(
+            "z-[1] h-2 w-2 rounded-full transition-colors",
+            active ? "bg-trail-strong ring-4 ring-trail-strong/20" : "bg-muted-foreground/45",
+          )}
+        />
+        {hasNext && <span className="mt-1 w-px flex-1 bg-border" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p
+          className={cn(
+            "m-0 text-[13px] leading-5",
+            active ? "font-medium text-card-foreground" : "text-muted-foreground",
+          )}
+        >
+          {step.label}
+        </p>
+        <StepSources step={step} />
+      </div>
+    </motion.li>
+  );
+}
+
+export function TimelineDoneRow({ label, reduced }: { label: string; reduced: boolean }) {
+  return (
+    <motion.li
+      initial={reduced ? false : { opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.2 }}
+      className="relative flex items-center gap-2.5 pt-0.5"
+    >
+      <span
+        aria-hidden="true"
+        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-trail-strong/15 text-trail-strong"
+      >
+        <Check size={11} strokeWidth={2.4} />
+      </span>
+      <span className="text-[13px] leading-5 font-medium text-card-foreground">{label}</span>
+    </motion.li>
+  );
+}

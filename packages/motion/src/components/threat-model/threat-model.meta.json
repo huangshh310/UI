@@ -1,0 +1,7 @@
+{
+  "name": "threat-model",
+  "title": "Threat Model",
+  "description": "面向 AI Agent 的信任边界数据流图，展示节点间数据类别、加密状态、未脱敏个人数据风险告警与一键标记修复。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

@@ -1,0 +1,159 @@
+"use client";
+
+import { cn } from "@matt-ui/utils";
+import { AlertCircle, Check, Copy, Loader2, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import type { ToolCallCardStatus, ToolCallCardSurface } from "./tool-call-card.types.js";
+import { tccCodeBox } from "./tool-call-card.variants.js";
+
+export function formatDurationMs(ms?: number): string {
+  if (ms === undefined || !Number.isFinite(ms)) return "";
+  if (ms < 1000) return `${Math.max(0, Math.round(ms))}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+export function serializePayload(value: unknown): string {
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+export function StatusIndicator(props: {
+  status: ToolCallCardStatus;
+  durationText: string;
+  surface: ToolCallCardSurface;
+}) {
+  const { status, durationText, surface } = props;
+  if (status === "running") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 text-trail-strong tabular-nums">
+        <Loader2 size={13} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+        <span>{durationText || "运行中"}</span>
+      </span>
+    );
+  }
+  if (status === "error") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 font-medium text-destructive">
+        <AlertCircle size={13} aria-hidden="true" />
+        <span>失败</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-muted-foreground tabular-nums">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "inline-flex h-4 w-4 items-center justify-center rounded-full",
+          surface === "classic" ? "text-trail-strong" : "bg-trail-strong text-white",
+        )}
+      >
+        <Check size={10} strokeWidth={2.5} />
+      </span>
+      {durationText && <span>{durationText}</span>}
+    </span>
+  );
+}
+
+function PayloadHeader({
+  label,
+  classic,
+  copied,
+  onCopy,
+}: {
+  label: string;
+  classic: boolean;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span
+        className={cn(
+          "text-[10.5px] font-semibold text-muted-foreground",
+          !classic && "tracking-wider uppercase",
+        )}
+      >
+        {label}
+      </span>
+      <button
+        type="button"
+        aria-label={copied ? "已复制" : `复制 ${label}`}
+        onClick={onCopy}
+        className="m-0 inline-flex h-5 w-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      >
+        {copied ? <Check size={11} className="text-trail-strong" /> : <Copy size={11} />}
+      </button>
+    </div>
+  );
+}
+
+export function PayloadSection(props: {
+  label: string;
+  payload: unknown;
+  maxCodeHeight: number;
+  classic: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const text = serializePayload(props.payload);
+  const isLong = text.split("\n").length > 8 || text.length > 360;
+  const handleCopy = () => {
+    void navigator.clipboard?.writeText(text);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1400);
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <PayloadHeader
+        classic={props.classic}
+        copied={copied}
+        label={props.label}
+        onCopy={handleCopy}
+      />
+      <div className="relative">
+        <pre
+          style={!expanded && isLong ? { maxHeight: props.maxCodeHeight } : undefined}
+          className={tccCodeBox}
+        >
+          {text}
+        </pre>
+        {isLong && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="m-0 mt-1 cursor-pointer appearance-none border-0 bg-transparent p-0 text-[11px] font-medium text-trail-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          >
+            {expanded ? "收起内容" : "展开全部"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ErrorBanner({ error, onRetry }: { error: string; onRetry?: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive ring-1 ring-destructive/25">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <AlertCircle size={13} aria-hidden="true" className="shrink-0" />
+        <span className="break-words">{error}</span>
+      </span>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-card px-2 py-1 text-xs font-medium text-card-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        >
+          <RotateCcw size={11} aria-hidden="true" />
+          <span>重试</span>
+        </button>
+      )}
+    </div>
+  );
+}

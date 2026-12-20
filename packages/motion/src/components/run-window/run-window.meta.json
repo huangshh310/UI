@@ -1,0 +1,6 @@
+{
+  "name": "run-window",
+  "title": "Run Window",
+  "description": "在时间标尺上以可拖拽缩放的窗口块展示 AI Agent 允许运行的时段、当前时刻线与倒计时状态。",
+  "categories": ["ai"]
+}

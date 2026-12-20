@@ -1,0 +1,7 @@
+{
+  "name": "voice-session",
+  "title": "Voice Session",
+  "description": "实时语音会话监控面板，展示说话人双轨波形、端到端响应延迟分解、预算状态、字幕记录与插话控制。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

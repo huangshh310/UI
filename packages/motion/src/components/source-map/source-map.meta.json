@@ -1,0 +1,7 @@
+{
+  "name": "source-map",
+  "title": "Source Map",
+  "description": "展示结构化提取字段与原始文档引用片段的溯源映射视图，按色配对原文高亮、外部查询来源与缺失字段标注。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

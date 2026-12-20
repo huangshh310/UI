@@ -1,0 +1,6 @@
+{
+  "name": "run-transit",
+  "title": "Run Transit",
+  "description": "以航线迁移卡片呈现 AI Agent 的单任务迁移进度、起止端点、预计剩余/耗时胶囊与像素标识进度条。",
+  "categories": ["ai"]
+}

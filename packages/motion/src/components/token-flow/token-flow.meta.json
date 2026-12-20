@@ -1,0 +1,7 @@
+{
+  "name": "token-flow",
+  "title": "Token Flow",
+  "description": "三列卡片式桑基流向图，可视化来源（Sources）经模型（Models）流向结果（Outcomes）的 Token 与费用分布及重试浪费。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

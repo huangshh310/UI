@@ -1,0 +1,7 @@
+{
+  "name": "thinking-loader",
+  "title": "Thinking Loader",
+  "description": "单行紧凑的 AI 思考状态等待指示器，配备 8 射线微调器、阶段文案平滑滚动切换与完成耗时对勾。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}

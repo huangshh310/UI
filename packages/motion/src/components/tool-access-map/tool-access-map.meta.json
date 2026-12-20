@@ -1,0 +1,7 @@
+{
+  "name": "tool-access-map",
+  "title": "Tool Access Map",
+  "description": "以中心 Agent 与左右工具权限卡片展示各代理的可访问工具边界、最近调用耗时，并支持下钻查看调用输入输出与改参重放。",
+  "categories": ["ai"],
+  "registryDependencies": []
+}
