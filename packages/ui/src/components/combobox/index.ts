@@ -11,5 +11,6 @@ export type {
   ComboboxRadius,
   ComboboxSingleProps,
   ComboboxSize,
+  ComboboxSurface,
   ComboboxVariant,
 } from "./combobox.types.js";

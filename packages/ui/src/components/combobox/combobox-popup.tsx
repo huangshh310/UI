@@ -1,99 +1,135 @@
 "use client";
 
-/**
- * Combobox 的磨砂弹性下拉面板：关键词命中高亮、加载指示、空状态与单选/多选勾选。
- */
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import { Check, LoaderCircle } from "lucide-react";
-import type { ComboboxDot, ComboboxOption, ComboboxRadius } from "./combobox.types.js";
-import {
-  comboboxDotVariants,
-  comboboxItemVariants,
-  comboboxPopupVariants,
-} from "./combobox.variants.js";
+import { cn } from "@matt-ui/utils";
+import { LoaderCircle, Plus } from "lucide-react";
+import { ComboboxOptionItem } from "./combobox-items.js";
+import type { ComboboxOptionGroup } from "./combobox.helpers.js";
+import type { ComboboxOption, ComboboxRadius, ComboboxSurface } from "./combobox.types.js";
+import { comboboxPopupVariants } from "./combobox.variants.js";
 
-export const ComboboxDotIndicator = ({ dot }: { dot?: ComboboxDot }) => {
-  if (!dot) return null;
-  return <span aria-hidden="true" className={comboboxDotVariants({ dot })} />;
-};
+const CreateOptionButton = ({
+  label,
+  surface,
+  onCreate,
+}: {
+  label: string;
+  surface: ComboboxSurface;
+  onCreate: () => void;
+}) => (
+  <div className="border-t border-border/60 p-1">
+    <button
+      className={cn(
+        "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-transparent text-left font-sans text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        surface === "classic"
+          ? "min-h-9 rounded-[9px] px-2.5 py-1.5"
+          : "min-h-8 rounded-md px-2 py-1",
+      )}
+      onClick={onCreate}
+      onMouseDown={(e) => e.preventDefault()}
+      type="button"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center border border-border/80 bg-muted/70 text-muted-foreground",
+          surface === "classic" ? "size-6 rounded-full" : "size-5 rounded-md",
+        )}
+      >
+        <Plus className="size-3" />
+      </span>
+      <span className="truncate">{label}</span>
+    </button>
+  </div>
+);
 
-/** 高亮选项文本中与输入关键字匹配的子串 */
-const HighlightMatch = ({ text, query }: { text: string; query: string }) => {
-  const needle = query.trim();
-  if (!needle) return <>{text}</>;
-  const index = text.toLowerCase().indexOf(needle.toLowerCase());
-  if (index === -1) return <>{text}</>;
+const PopupFooterBar = ({
+  selectedCount,
+  multiple,
+  surface,
+}: {
+  selectedCount: number;
+  multiple: boolean;
+  surface: ComboboxSurface;
+}) => (
+  <div
+    className={cn(
+      "flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] text-muted-foreground",
+      surface === "classic" ? "pt-2 pb-1" : "border-t border-border/65",
+    )}
+  >
+    <span className="tabular-nums">{selectedCount} 项已选</span>
+    <span className="hidden items-center gap-2 @min-[21rem]/cbx:inline-flex">
+      <span className="inline-flex items-center gap-1">
+        <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
+          ↑
+        </kbd>
+        <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
+          ↓
+        </kbd>
+        <span>移动</span>
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/80 bg-card px-1 font-sans text-[10px]">
+          ↵
+        </kbd>
+        <span>{multiple ? "切换" : "选择"}</span>
+      </span>
+    </span>
+  </div>
+);
+
+interface ListContentProps {
+  grouped: boolean;
+  query: string;
+  multiple: boolean;
+  surface: ComboboxSurface;
+}
+
+const GroupedList = ({ query, multiple, surface }: Omit<ListContentProps, "grouped">) => {
+  const groupLabelCls =
+    surface === "classic"
+      ? "px-2.5 pt-2 pb-1 text-[11px] font-medium text-muted-foreground first:pt-1"
+      : "px-2 pt-2 pb-1 text-[10px] font-medium tracking-wider uppercase text-muted-foreground first:pt-1";
 
   return (
-    <>
-      {text.slice(0, index)}
-      <mark className="rounded bg-signal/15 px-0.5 font-medium text-foreground dark:bg-signal/25 dark:text-info">
-        {text.slice(index, index + needle.length)}
-      </mark>
-      {text.slice(index + needle.length)}
-    </>
+    <BaseCombobox.List className="max-h-68 overflow-y-auto p-1 outline-none empty:hidden">
+      {(group: ComboboxOptionGroup) => (
+        <BaseCombobox.Group items={group.items} key={group.value || "__ungrouped__"}>
+          {group.value ? (
+            <BaseCombobox.GroupLabel className={groupLabelCls}>
+              {group.value}
+            </BaseCombobox.GroupLabel>
+          ) : null}
+          <BaseCombobox.Collection>
+            {(item: ComboboxOption) => (
+              <ComboboxOptionItem
+                item={item}
+                key={item.value}
+                multiple={multiple}
+                query={query}
+                surface={surface}
+              />
+            )}
+          </BaseCombobox.Collection>
+        </BaseCombobox.Group>
+      )}
+    </BaseCombobox.List>
   );
 };
 
-const OptionLeading = ({ item, multiple }: { item: ComboboxOption; multiple: boolean }) => (
-  <>
-    {multiple && (
-      <span
-        aria-hidden="true"
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid border-input bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/item:border-signal group-data-selected/item:bg-signal group-data-selected/item:text-signal-foreground"
-      >
-        <BaseCombobox.ItemIndicator className="inline-flex items-center justify-center">
-          <Check aria-hidden="true" className="size-2.5 stroke-[2.75]" />
-        </BaseCombobox.ItemIndicator>
-      </span>
+const FlatList = ({ query, multiple, surface }: Omit<ListContentProps, "grouped">) => (
+  <BaseCombobox.List className="max-h-68 overflow-y-auto p-1 outline-none empty:hidden">
+    {(item: ComboboxOption) => (
+      <ComboboxOptionItem
+        item={item}
+        key={item.value}
+        multiple={multiple}
+        query={query}
+        surface={surface}
+      />
     )}
-    {item.icon ? (
-      <span
-        aria-hidden="true"
-        className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground group-data-highlighted/item:text-foreground"
-      >
-        {item.icon}
-      </span>
-    ) : (
-      <ComboboxDotIndicator dot={item.dot} />
-    )}
-  </>
-);
-
-const ComboboxOptionItem = ({
-  item,
-  query,
-  multiple,
-}: {
-  item: ComboboxOption;
-  query: string;
-  multiple: boolean;
-}) => (
-  <BaseCombobox.Item value={item} disabled={item.disabled} className={comboboxItemVariants()}>
-    <span className="flex min-w-0 flex-1 items-center gap-2">
-      <OptionLeading item={item} multiple={multiple} />
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-medium">
-          <HighlightMatch text={item.label} query={query} />
-        </span>
-        {item.description && (
-          <span className="truncate text-xs text-muted-foreground">{item.description}</span>
-        )}
-      </span>
-    </span>
-    <span className="flex shrink-0 items-center gap-2">
-      {item.badge && (
-        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-          {item.badge}
-        </span>
-      )}
-      {!multiple && (
-        <BaseCombobox.ItemIndicator className="inline-flex shrink-0 text-info">
-          <Check aria-hidden="true" className="size-3.5 stroke-[2.25]" />
-        </BaseCombobox.ItemIndicator>
-      )}
-    </span>
-  </BaseCombobox.Item>
+  </BaseCombobox.List>
 );
 
 export interface ComboboxPopupProps {
@@ -101,44 +137,71 @@ export interface ComboboxPopupProps {
   emptyText: string;
   loading: boolean;
   radius: ComboboxRadius;
+  surface: ComboboxSurface;
   multiple: boolean;
+  grouped: boolean;
+  selectedCount: number;
+  showFooter: boolean;
+  createActionLabel?: string | null;
+  onCreateAction?: () => void;
   anchorEl?: HTMLDivElement | null;
 }
 
-export const ComboboxPopup = ({
-  query,
-  emptyText,
-  loading,
-  radius,
-  multiple,
-  anchorEl,
-}: ComboboxPopupProps) => (
+const PopupBody = (p: ComboboxPopupProps) => (
+  <>
+    {p.loading ? (
+      <BaseCombobox.Status className="flex items-center gap-2 px-3 py-2.5 text-xs text-muted-foreground">
+        <LoaderCircle
+          aria-hidden="true"
+          className="size-3.5 animate-spin motion-reduce:animate-none"
+        />
+        正在搜索…
+      </BaseCombobox.Status>
+    ) : null}
+    <BaseCombobox.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">
+      {p.emptyText}
+    </BaseCombobox.Empty>
+    {p.grouped ? (
+      <GroupedList multiple={p.multiple} query={p.query} surface={p.surface} />
+    ) : (
+      <FlatList multiple={p.multiple} query={p.query} surface={p.surface} />
+    )}
+    {p.createActionLabel && p.onCreateAction ? (
+      <CreateOptionButton
+        label={p.createActionLabel}
+        onCreate={p.onCreateAction}
+        surface={p.surface}
+      />
+    ) : null}
+  </>
+);
+
+export const ComboboxPopup = (p: ComboboxPopupProps) => (
   <BaseCombobox.Portal>
     <BaseCombobox.Positioner
-      anchor={anchorEl ?? undefined}
+      anchor={p.anchorEl ?? undefined}
       side="bottom"
       align="start"
       sideOffset={6}
       className="z-(--ui-z-popover) outline-none"
     >
-      <BaseCombobox.Popup className={comboboxPopupVariants({ radius })}>
-        {loading && (
-          <BaseCombobox.Status className="flex items-center gap-2 px-3 py-2.5 text-xs text-muted-foreground">
-            <LoaderCircle
-              aria-hidden="true"
-              className="size-3.5 animate-spin motion-reduce:animate-none"
-            />
-            正在搜索…
-          </BaseCombobox.Status>
+      <BaseCombobox.Popup
+        className={comboboxPopupVariants({ radius: p.radius, surface: p.surface })}
+      >
+        {p.surface === "classic" ? (
+          <div className="overflow-hidden rounded-[14px] border border-solid border-border/75 bg-popover">
+            <PopupBody {...p} />
+          </div>
+        ) : (
+          <PopupBody {...p} />
         )}
-        <BaseCombobox.Empty className="px-3 py-5 text-center text-xs text-muted-foreground empty:hidden">
-          {emptyText}
-        </BaseCombobox.Empty>
-        <BaseCombobox.List className="max-h-64 overflow-y-auto p-1 outline-none empty:hidden">
-          {(item: ComboboxOption) => (
-            <ComboboxOptionItem key={item.value} item={item} query={query} multiple={multiple} />
-          )}
-        </BaseCombobox.List>
+        {p.showFooter ? (
+          <PopupFooterBar
+            multiple={p.multiple}
+            selectedCount={p.selectedCount}
+            surface={p.surface}
+          />
+        ) : null}
       </BaseCombobox.Popup>
     </BaseCombobox.Positioner>
   </BaseCombobox.Portal>

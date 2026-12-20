@@ -1,5 +1,5 @@
 /**
- * Combobox 的样式定义：极简 1px 发丝边框质感，支持单选输入与多选可移除芯片。
+ * Combobox 的样式定义：极简 1px 发丝边框质感，支持单选输入、多选芯片与 Clean / Classic 双表面。
  */
 import { cva } from "class-variance-authority";
 
@@ -40,23 +40,50 @@ export const comboboxGroupVariants = cva(
 );
 
 export const comboboxPopupVariants = cva(
-  "min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden border border-solid border-border/80 bg-popover/96 text-popover-foreground backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]",
+  "@container/cbx min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden border border-solid text-popover-foreground outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0",
   {
     variants: {
+      surface: {
+        default:
+          "border-border/80 bg-popover/96 backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]",
+        clean:
+          "border-border/85 bg-popover shadow-[0_12px_28px_-10px_rgba(0,0,0,0.16),0_1px_2px_0_rgba(0,0,0,0.05)] dark:border-white/12 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]",
+        classic:
+          "border-border/85 bg-muted/95 p-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.16),0_2px_6px_-1px_rgba(0,0,0,0.05)] dark:border-white/12 dark:shadow-[0_20px_44px_-10px_rgba(0,0,0,0.7)]",
+      },
       radius: {
         md: "rounded-xl",
         lg: "rounded-2xl",
         pill: "rounded-2xl",
       },
     },
+    compoundVariants: [
+      {
+        surface: "classic",
+        className: "rounded-[18px]",
+      },
+    ],
     defaultVariants: {
+      surface: "default",
       radius: "md",
     },
   },
 );
 
 export const comboboxItemVariants = cva(
-  "group/item flex cursor-pointer items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 font-sans text-sm text-foreground outline-none select-none transition-colors duration-(--ui-duration-instant) data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-45",
+  "group/item flex cursor-pointer items-center justify-between gap-2.5 font-sans text-foreground outline-none select-none transition-colors duration-(--ui-duration-instant) data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-45",
+  {
+    variants: {
+      surface: {
+        default: "rounded-lg px-2.5 py-1.5 text-sm",
+        clean: "min-h-8 rounded-md px-2 py-1 text-[13px]",
+        classic: "min-h-9 rounded-[9px] px-2.5 py-1.5 text-[13px]",
+      },
+    },
+    defaultVariants: {
+      surface: "default",
+    },
+  },
 );
 
 export const comboboxDotVariants = cva("size-1.5 shrink-0 rounded-full", {

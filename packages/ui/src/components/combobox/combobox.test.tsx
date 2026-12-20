@@ -108,4 +108,80 @@ describe("Combobox", () => {
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("请选择至少一个构建框架")).toBeTruthy();
   });
+
+  it("支持分组展示、同行 hint 过滤与 keywords 匹配，并展示底部已选计数栏", async () => {
+    const grouped = [
+      {
+        value: "maya",
+        label: "Maya Chen",
+        hint: "产品设计师",
+        group: "设计",
+        avatar: true as const,
+      },
+      {
+        value: "sara",
+        label: "Sara Okafor",
+        hint: "首席工程师",
+        group: "工程",
+        avatar: true as const,
+        keywords: ["staff", "backend"],
+      },
+    ];
+    render(
+      <Combobox
+        multiple
+        surface="clean"
+        label="评审人"
+        options={grouped}
+        defaultValue={["maya"]}
+      />,
+    );
+
+    const input = screen.getByRole("combobox", { name: "评审人" });
+    await userEvent.click(input);
+    expect(await screen.findByText("设计")).toBeTruthy();
+    expect(screen.getByText("工程")).toBeTruthy();
+    expect(screen.getByText("1 项已选")).toBeTruthy();
+
+    await userEvent.type(input, "staff");
+    const matches = await screen.findAllByRole("option");
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.textContent).toContain("Sara Okafor");
+  });
+
+  it("支持 creatable 动态创建新项并立即选中，且多选支持 maxVisibleTags 溢出折叠", async () => {
+    const created: string[] = [];
+    const options = [
+      { value: "maya", label: "Maya Chen", group: "设计", avatar: true as const },
+      { value: "jonas", label: "Jonas Weber", group: "设计", avatar: true as const },
+      { value: "sara", label: "Sara Okafor", group: "工程", avatar: true as const },
+    ];
+    render(
+      <Combobox
+        multiple
+        creatable
+        surface="classic"
+        label="评审人"
+        maxVisibleTags={2}
+        createLabel={(q) => `邀请 “${q}”`}
+        onCreate={(text) => {
+          created.push(text);
+          return { value: text.toLowerCase(), label: text, avatar: true as const };
+        }}
+        options={options}
+        defaultValue={["maya", "jonas", "sara"]}
+      />,
+    );
+
+    expect(screen.getByText("+1")).toBeTruthy();
+
+    const input = screen.getByRole("combobox", { name: "评审人" });
+    await userEvent.click(input);
+    await userEvent.type(input, "Alex Rivera");
+
+    const createBtn = await screen.findByRole("button", { name: "邀请 “Alex Rivera”" });
+    await userEvent.click(createBtn);
+    expect(created).toEqual(["Alex Rivera"]);
+    expect(screen.getByText("+2")).toBeTruthy();
+  });
 });

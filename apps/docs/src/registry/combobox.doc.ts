@@ -3,7 +3,10 @@
  */
 import ComboboxAssigneeDemo from "@/demos/combobox/assignee";
 import { ComboboxBasic } from "@/demos/combobox/basic";
+import ComboboxColorLabelsDemo from "@/demos/combobox/color-labels";
 import ComboboxMultiDemo from "@/demos/combobox/multi";
+import ComboboxReviewersClassicDemo from "@/demos/combobox/reviewers-classic";
+import ComboboxReviewersCleanDemo from "@/demos/combobox/reviewers-clean";
 import ComboboxVariantsDemo from "@/demos/combobox/variants";
 import type { ComponentDoc } from "./registry.types";
 
@@ -46,6 +49,33 @@ export function Demo() {
       Demo: ComboboxBasic,
     },
     {
+      slug: "reviewers-clean",
+      name: "Clean · 分组评审人、头像芯片与即时邀请",
+      description:
+        '使用 surface="clean"、group 分组、首字母头像、maxVisibleTags 单行溢出折叠与 creatable 动态邀请新成员，并附带底部已选计数与键盘提示栏。',
+      file: "combobox/reviewers-clean.tsx",
+      Demo: ComboboxReviewersCleanDemo,
+      directory: false,
+    },
+    {
+      slug: "reviewers-classic",
+      name: "Classic · 托盘嵌卡浮层与可换行边框芯片",
+      description:
+        '使用 surface="classic" 呈现外层浅灰托盘包裹内卡的浮层结构、可换行描边芯片与真人头像选项。',
+      file: "combobox/reviewers-classic.tsx",
+      Demo: ComboboxReviewersClassicDemo,
+      directory: false,
+    },
+    {
+      slug: "color-labels",
+      name: "色点标签动态创建与单选分组",
+      description:
+        "组合自定义 color 色点圆点与 creatable 即时新建标签，并对照展示 Clean 风格下的单选分组模式。",
+      file: "combobox/color-labels.tsx",
+      Demo: ComboboxColorLabelsDemo,
+      directory: false,
+    },
+    {
       slug: "multi",
       name: "多选可移除芯片搜索器",
       description: "传入 multiple 开启原生 Chips 多选模式，支持边搜边加、点击芯片 × 或退格删除。",
@@ -75,7 +105,22 @@ export function Demo() {
       name: "options",
       type: "ComboboxOption[]",
       defaultValue: "-",
-      description: "候选项列表（必填），支持 description、icon、badge、dot 与 disabled。",
+      description:
+        "候选项列表（必填），支持 hint、description、icon、avatar、color、badge、dot、group、keywords 与 disabled。",
+    },
+    {
+      name: "surface / showFooter / defaultOpen",
+      type: '"default" | "clean" | "classic" / boolean / boolean',
+      defaultValue: '"default" / 随 surface / false',
+      description:
+        "切换基础 / Clean 单层卡 / Classic 托盘嵌卡表面风格、底部计数键盘提示栏以及初始展开状态。",
+    },
+    {
+      name: "creatable / onCreate / createLabel / maxVisibleTags",
+      type: "boolean / (text) => Option / (text) => string / number",
+      defaultValue: "false / - / 创建 “…” / -",
+      description:
+        "开启无精确匹配时的动态创建行、自定义新建选项构造器与文案，以及多选模式下芯片折叠为 +N 的可见上限。",
     },
     {
       name: "multiple",
