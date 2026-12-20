@@ -1,5 +1,7 @@
 import CommandMenuActionsDemo from "@/demos/command-menu/actions";
 import CommandMenuBasicDemo from "@/demos/command-menu/basic";
+import CommandMenuInlineClassicDemo from "@/demos/command-menu/inline-classic";
+import CommandMenuInlineCleanDemo from "@/demos/command-menu/inline-clean";
 import CommandMenuWorkspaceDemo from "@/demos/command-menu/workspace";
 import type { ComponentDoc } from "./registry.types";
 
@@ -24,6 +26,24 @@ export const COMMAND_MENU_DOC: ComponentDoc = {
       Demo: CommandMenuBasicDemo,
     },
     {
+      slug: "inline-clean",
+      name: "Clean · 内嵌命令面板、快捷编号与助手兜底",
+      description:
+        '开启 inline、surface="clean"、quickShortcuts（⌘1–⌘5）与 assistantFallback，输入任意关键词始终保留智能助手兜底项，执行命令后在底部实时播报反馈。',
+      file: "command-menu/inline-clean.tsx",
+      Demo: CommandMenuInlineCleanDemo,
+      directory: false,
+    },
+    {
+      slug: "inline-classic",
+      name: "Classic · 外层托盘嵌卡、立体键帽与宽行高",
+      description:
+        '使用 surface="classic" 呈现外层浅灰托盘包裹白底内卡的结构、26px 方形工具瓷砖、立体键帽与托盘底部状态栏。',
+      file: "command-menu/inline-classic.tsx",
+      Demo: CommandMenuInlineClassicDemo,
+      directory: false,
+    },
+    {
       slug: "actions",
       name: "工程指令与快捷分组",
       description: "按构建分发与质量门禁分组展示带图标、说明与快捷键键帽的可检索命令。",
@@ -45,7 +65,15 @@ export const COMMAND_MENU_DOC: ComponentDoc = {
       name: "groups",
       type: "CommandMenuGroup[]",
       defaultValue: "必填",
-      description: "分组命令列表，条目支持 description、badge、shortcut（自动拆分键帽）与 subPage",
+      description:
+        "分组命令列表，分组支持 quickShortcuts（自动分配 ⌘1–⌘5），条目支持 hint、description、tile、badge、shortcut 与 subPage。",
+    },
+    {
+      name: "inline / surface / assistantFallback",
+      type: 'boolean / "default" | "clean" | "classic" / boolean | CommandMenuAssistantFallback',
+      defaultValue: 'false / "default" / false',
+      description:
+        "切换内嵌卡片或模态弹窗形态、Clean/Classic 双表面样式，以及在输入非空关键词时注入 AI 助手兜底命令项。",
     },
     {
       name: "size / showFooter",

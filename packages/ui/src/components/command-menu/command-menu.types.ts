@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 export type CommandMenuSize = "sm" | "md" | "lg";
+export type CommandMenuSurface = "default" | "clean" | "classic";
 
 export interface CommandMenuSubPage {
   heading: string;
@@ -10,11 +11,15 @@ export interface CommandMenuSubPage {
 export interface CommandMenuItem {
   id: string;
   label: string;
+  /** 选项同行辅助说明（例如所属工具或通道名） */
+  hint?: string;
   description?: string;
   keywords?: string[];
   badge?: string;
   shortcut?: string;
   icon?: ReactNode;
+  /** 是否将 icon 包裹在带描边的方形工具瓷砖内 */
+  tile?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
   /** 点击后进入二级子命令页面栈 */
@@ -22,8 +27,18 @@ export interface CommandMenuItem {
 }
 
 export interface CommandMenuGroup {
+  id?: string;
   heading: string;
+  /** 为该分组前 5 项自动分配 ⌘1–⌘5 快捷键并支持快捷执行 */
+  quickShortcuts?: boolean;
   items: CommandMenuItem[];
+}
+
+export interface CommandMenuAssistantFallback {
+  id?: string;
+  heading?: string;
+  label?: (query: string) => string;
+  icon?: ReactNode;
 }
 
 export interface CommandMenuProps {
@@ -33,6 +48,10 @@ export interface CommandMenuProps {
   defaultOpen?: boolean;
   /** 开关状态回调 */
   onOpenChange?: (open: boolean) => void;
+  /** 直接内嵌渲染命令面板（不包裹模态对话框与触发器） */
+  inline?: boolean;
+  /** 视觉表面：default（磨砂弹窗）、clean（极简单层卡）或 classic（外层灰托盘嵌卡） */
+  surface?: CommandMenuSurface;
   /** 默认触发按钮文案；传 null 时不渲染触发按钮 */
   triggerLabel?: string | null;
   /** 是否注册全局 ⌘K / Ctrl+K 快捷键（默认 false，避免多实例冲突） */
@@ -47,12 +66,14 @@ export interface CommandMenuProps {
   groups: CommandMenuGroup[];
   /** 无匹配结果时的提示 */
   emptyText?: string;
+  /** 输入非空关键词时在顶部注入 AI 助手兜底命令项 */
+  assistantFallback?: boolean | CommandMenuAssistantFallback;
   /** 弹窗最大宽度预设 */
   size?: CommandMenuSize;
   /** 是否在面板底部显示键盘操作提示栏 */
   showFooter?: boolean;
-  /** 选中叶子命令后的回调 */
-  onSelect?: (id: string) => void;
+  /** 选中叶子命令后的回调；助手兜底项同时传递当前输入 query */
+  onSelect?: (id: string, query?: string) => void;
   /** 面板自定义类名 */
   className?: string;
 }

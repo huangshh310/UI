@@ -1,102 +1,195 @@
 "use client";
 
 /**
- * CommandMenu 的内部子视图：快捷键键帽序列、命令条目行、搜索栏与键盘提示页脚。
+ * CommandMenu 的列表与子页面视图：命令条目行（含工具瓷砖、同行 hint）、分组与助手兜底项。
  */
+import { cn } from "@matt-ui/utils";
 import {
   CommandGroup,
   CommandGroupLabel,
-  CommandInput,
   CommandItem,
   CommandItemText,
   CommandPage,
 } from "@ui-sdk/react/command";
-import { ArrowLeft, ChevronRight, Search } from "lucide-react";
-import type { CommandMenuGroup, CommandMenuItem } from "./command-menu.types.js";
-import { commandMenuItemVariants, commandMenuKbdVariants } from "./command-menu.variants.js";
+import { ChevronRight, Sparkles } from "lucide-react";
+import { ShortcutKeys } from "./command-menu-bars.js";
+import type {
+  CommandMenuAssistantFallback,
+  CommandMenuGroup,
+  CommandMenuItem,
+  CommandMenuSurface,
+} from "./command-menu.types.js";
+import { commandMenuItemVariants } from "./command-menu.variants.js";
 
-export const ShortcutKeys = ({ shortcut }: { shortcut: string }) => {
-  const parts = shortcut.trim().split(/\s+/);
+const CommandItemVisual = ({
+  item,
+  surface,
+}: {
+  item: CommandMenuItem;
+  surface: CommandMenuSurface;
+}) => {
+  if (!item.icon) return null;
+  if (item.tile) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center border border-solid border-border/75 bg-card shadow-2xs dark:border-white/10 dark:bg-muted/80",
+          surface === "classic" ? "size-6.5 rounded-[7px]" : "size-5 rounded-[5px]",
+        )}
+      >
+        {item.icon}
+      </span>
+    );
+  }
   return (
-    <span className="inline-flex shrink-0 items-center gap-1">
-      {parts.map((part, idx) => (
-        <kbd key={`${part}-${idx}`} className={commandMenuKbdVariants()}>
-          {part}
-        </kbd>
-      ))}
+    <span
+      aria-hidden="true"
+      className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground transition-colors group-data-[highlighted]/cmd:text-foreground"
+    >
+      {item.icon}
     </span>
   );
 };
 
+const CommandRowTrailing = ({
+  item,
+  shortcut,
+  surface,
+}: {
+  item: CommandMenuItem;
+  shortcut?: string;
+  surface: CommandMenuSurface;
+}) => (
+  <span className="flex shrink-0 items-center gap-2">
+    {item.badge ? (
+      <span className="rounded-full bg-secondary/85 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:bg-white/8">
+        {item.badge}
+      </span>
+    ) : null}
+    {item.subPage ? (
+      <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+    ) : shortcut ? (
+      <ShortcutKeys shortcut={shortcut} surface={surface} />
+    ) : null}
+  </span>
+);
+
 const CommandRow = ({
   item,
+  shortcutOverride,
+  surface,
   onRun,
 }: {
   item: CommandMenuItem;
+  shortcutOverride?: string;
+  surface: CommandMenuSurface;
   onRun: (item: CommandMenuItem) => void;
 }) => (
   <CommandItem
     value={item.id}
     label={item.label}
-    keywords={item.keywords}
+    keywords={item.hint ? [...(item.keywords ?? []), item.hint] : item.keywords}
     disabled={item.disabled}
     onSelect={() => onRun(item)}
-    className={commandMenuItemVariants()}
+    className={commandMenuItemVariants({ surface })}
   >
     <span className="flex min-w-0 items-center gap-2.5">
-      {item.icon && (
-        <span
-          aria-hidden="true"
-          className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground transition-colors group-data-[highlighted]/cmd:text-foreground"
-        >
-          {item.icon}
-        </span>
-      )}
+      <CommandItemVisual item={item} surface={surface} />
       <span className="flex min-w-0 flex-col">
-        <CommandItemText className="truncate font-medium" />
-        {item.description && (
+        <span className="flex min-w-0 items-baseline gap-2">
+          <CommandItemText className="truncate font-medium" />
+          {item.hint ? (
+            <span className="hidden truncate text-xs text-muted-foreground @min-[26rem]/cm:inline">
+              {item.hint}
+            </span>
+          ) : null}
+        </span>
+        {item.description ? (
           <span className="truncate text-xs text-muted-foreground">{item.description}</span>
-        )}
+        ) : null}
       </span>
     </span>
-    <span className="flex shrink-0 items-center gap-2">
-      {item.badge && (
-        <span className="rounded-full bg-secondary/85 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground dark:bg-white/8">
-          {item.badge}
-        </span>
-      )}
-      {item.subPage ? (
-        <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-      ) : item.shortcut ? (
-        <ShortcutKeys shortcut={item.shortcut} />
-      ) : null}
-    </span>
+    <CommandRowTrailing
+      item={item}
+      shortcut={item.shortcut ?? shortcutOverride}
+      surface={surface}
+    />
   </CommandItem>
 );
 
-export const CommandPagesView = ({
-  groups,
-  onRun,
+const AssistantFallbackGroup = ({
+  query,
+  config,
+  surface,
+  onRunFallback,
 }: {
-  groups: CommandMenuGroup[];
-  onRun: (item: CommandMenuItem) => void;
+  query: string;
+  config: CommandMenuAssistantFallback;
+  surface: CommandMenuSurface;
+  onRunFallback: (id: string, query: string, label: string) => void;
 }) => {
-  const subPages = groups.flatMap((group) =>
-    group.items
-      .filter((item) => item.subPage)
-      .map((item) => ({ id: item.id, page: item.subPage! })),
+  const trimmed = query.trim();
+  if (!trimmed) return null;
+  const id = config.id ?? "ask";
+  const label = config.label ? config.label(trimmed) : `询问助手关于 “${trimmed}”`;
+  const item: CommandMenuItem = {
+    id,
+    label,
+    tile: true,
+    icon: config.icon ?? <Sparkles className="size-3 text-signal" />,
+  };
+  return (
+    <CommandGroup className="mb-1.5">
+      <CommandGroupLabel className="sr-only">{config.heading ?? "智能助手"}</CommandGroupLabel>
+      <CommandRow item={item} onRun={() => onRunFallback(id, trimmed, label)} surface={surface} />
+    </CommandGroup>
   );
+};
 
+const GROUP_LABEL_CLS: Record<CommandMenuSurface, string> = {
+  clean:
+    "px-2 pt-2 pb-1 text-[10px] font-medium tracking-wider uppercase text-muted-foreground first:pt-1",
+  classic: "px-2.5 pt-2 pb-1 text-xs font-medium text-muted-foreground first:pt-1",
+  default: "px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground",
+};
+
+interface CommandPagesViewProps {
+  groups: CommandMenuGroup[];
+  query: string;
+  surface: CommandMenuSurface;
+  assistantFallback?: CommandMenuAssistantFallback | null;
+  onRun: (item: CommandMenuItem) => void;
+  onRunFallback: (id: string, query: string, label: string) => void;
+}
+
+export const CommandPagesView = (p: CommandPagesViewProps) => {
+  const labelCls = GROUP_LABEL_CLS[p.surface];
+  const subPages = p.groups.flatMap((g) =>
+    g.items.filter((i) => i.subPage).map((i) => ({ id: i.id, page: i.subPage! })),
+  );
   return (
     <>
       <CommandPage>
-        {groups.map((group) => (
-          <CommandGroup key={group.heading} className="mb-1.5 last:mb-0">
-            <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground">
-              {group.heading}
-            </CommandGroupLabel>
-            {group.items.map((item) => (
-              <CommandRow key={item.id} item={item} onRun={onRun} />
+        {p.assistantFallback ? (
+          <AssistantFallbackGroup
+            config={p.assistantFallback}
+            onRunFallback={p.onRunFallback}
+            query={p.query}
+            surface={p.surface}
+          />
+        ) : null}
+        {p.groups.map((group) => (
+          <CommandGroup key={group.id ?? group.heading} className="mb-1.5 last:mb-0">
+            <CommandGroupLabel className={labelCls}>{group.heading}</CommandGroupLabel>
+            {group.items.map((item, idx) => (
+              <CommandRow
+                item={item}
+                key={item.id}
+                onRun={p.onRun}
+                shortcutOverride={group.quickShortcuts && idx < 5 ? `⌘ ${idx + 1}` : undefined}
+                surface={p.surface}
+              />
             ))}
           </CommandGroup>
         ))}
@@ -104,11 +197,9 @@ export const CommandPagesView = ({
       {subPages.map(({ id, page }) => (
         <CommandPage key={id} value={id}>
           <CommandGroup>
-            <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground">
-              {page.heading}
-            </CommandGroupLabel>
+            <CommandGroupLabel className={labelCls}>{page.heading}</CommandGroupLabel>
             {page.items.map((child) => (
-              <CommandRow key={child.id} item={child} onRun={onRun} />
+              <CommandRow item={child} key={child.id} onRun={p.onRun} surface={p.surface} />
             ))}
           </CommandGroup>
         </CommandPage>
@@ -116,61 +207,3 @@ export const CommandPagesView = ({
     </>
   );
 };
-
-export const CommandSearchBar = ({
-  hasBack,
-  title,
-  placeholder,
-  onBack,
-}: {
-  hasBack: boolean;
-  title: string;
-  placeholder: string;
-  onBack: () => void;
-}) => (
-  <div className="flex items-center gap-2.5 border-b border-solid border-border/75 px-3.5 py-3 dark:border-white/8">
-    {hasBack ? (
-      <button
-        type="button"
-        aria-label="返回上一级"
-        onClick={onBack}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-solid border-border/80 bg-secondary/80 text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-white/8"
-      >
-        <ArrowLeft aria-hidden="true" className="size-3.5" />
-      </button>
-    ) : (
-      <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-    )}
-    <CommandInput
-      aria-label={title}
-      placeholder={placeholder}
-      className="h-6 min-w-0 flex-1 border-0 bg-transparent font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground"
-    />
-    <kbd className={commandMenuKbdVariants()}>ESC</kbd>
-  </div>
-);
-
-export const CommandFooterBar = ({ hasBack }: { hasBack: boolean }) => (
-  <div className="flex items-center justify-between gap-3 border-t border-solid border-border/75 bg-secondary/35 px-3.5 py-2 text-[11px] text-muted-foreground dark:border-white/8 dark:bg-white/[0.03]">
-    <div className="flex items-center gap-3">
-      <span className="inline-flex items-center gap-1.5">
-        <kbd className={commandMenuKbdVariants()}>↑↓</kbd>
-        <span>选择</span>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <kbd className={commandMenuKbdVariants()}>↵</kbd>
-        <span>执行</span>
-      </span>
-      {hasBack && (
-        <span className="inline-flex items-center gap-1.5">
-          <kbd className={commandMenuKbdVariants()}>⌫</kbd>
-          <span>返回</span>
-        </span>
-      )}
-    </div>
-    <span className="inline-flex items-center gap-1.5">
-      <kbd className={commandMenuKbdVariants()}>ESC</kbd>
-      <span>关闭</span>
-    </span>
-  </div>
-);

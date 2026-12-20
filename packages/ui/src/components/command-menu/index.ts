@@ -1,10 +1,12 @@
 export { CommandMenu } from "./command-menu.js";
 export type {
+  CommandMenuAssistantFallback,
   CommandMenuGroup,
   CommandMenuItem,
   CommandMenuProps,
   CommandMenuSize,
   CommandMenuSubPage,
+  CommandMenuSurface,
 } from "./command-menu.types.js";
 export {
   commandMenuDialogVariants,

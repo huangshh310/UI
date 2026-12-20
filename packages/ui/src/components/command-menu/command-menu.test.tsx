@@ -74,4 +74,40 @@ describe("CommandMenu", () => {
     await user.click(screen.getByRole("option", { name: /深色模式/, hidden: true }));
     expect(onSelect).toHaveBeenCalledWith("theme-dark");
   });
+
+  it("支持 inline 内嵌模式、assistantFallback 兜底搜索与底部执行反馈", async () => {
+    const user = userEvent.setup();
+    const calls: [string, string | undefined][] = [];
+
+    render(
+      <CommandMenu
+        assistantFallback
+        groups={[
+          {
+            id: "suggestions",
+            heading: "推荐操作",
+            quickShortcuts: true,
+            items: [
+              { id: "mail", label: "撰写邮件", hint: "收件箱" },
+              { id: "task", label: "创建任务", hint: "看板" },
+            ],
+          },
+        ]}
+        inline
+        onSelect={(id, query) => calls.push([id, query])}
+        surface="clean"
+        title="快捷命令"
+      />,
+    );
+
+    const input = screen.getByRole("combobox", { name: "快捷命令" });
+    await user.click(screen.getByRole("option", { name: /撰写邮件/ }));
+    expect(calls[0]).toEqual(["mail", undefined]);
+    expect(screen.getAllByText("撰写邮件")).toHaveLength(2);
+
+    await user.type(input, "zzzzzz");
+    const askOpt = await screen.findByRole("option", { name: /询问助手关于 “zzzzzz”/ });
+    await user.click(askOpt);
+    expect(calls[1]).toEqual(["ask", "zzzzzz"]);
+  });
 });
