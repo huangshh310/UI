@@ -295,3 +295,4 @@ export * from "./components/writing-assistant/index.js";
 export * from "./components/billing-schedule/index.js";
 export * from "./components/breakdown-chart/index.js";
 export * from "./components/schedule-calendar/index.js";
+export * from "./components/compact-breakdown/index.js";

@@ -1,7 +1,10 @@
 /**
  * Menu 的文档数据：示例清单、API 表格、可访问性说明。
  */
+import MenuAccountHeaderDemo from "@/demos/menu/account-header";
 import MenuBasicDemo from "@/demos/menu/basic";
+import MenuRunsClassicDemo from "@/demos/menu/runs-classic";
+import MenuRunsCleanDemo from "@/demos/menu/runs-clean";
 import MenuSettingsDemo from "@/demos/menu/settings";
 import type { ComponentDoc } from "./registry.types";
 
@@ -9,7 +12,7 @@ export const MENU_DOC: ComponentDoc = {
   slug: "menu",
   name: "Menu",
   description:
-    "由按钮触发的动作菜单，支持子菜单、复选/单选、分组、行首图标、快捷键提示与键盘漫游。",
+    "由按钮触发的动作与下拉菜单，支持 Clean / Classic 双表面、标题与自定义头部、富内容双行项、子菜单、复选/单选与快捷键提示。",
   category: "navigation",
   registryName: "menu",
   dependencies: [
@@ -24,6 +27,7 @@ export const MENU_DOC: ComponentDoc = {
 export function Demo() {
   return (
     <Menu
+      surface="clean"
       triggerLabel="文件操作"
       items={[
         { id: "save", label: "保存", shortcut: "⌘S" },
@@ -43,6 +47,32 @@ export function Demo() {
       Demo: MenuBasicDemo,
     },
     {
+      slug: "runs-clean",
+      name: "Clean · 运行记录下拉菜单与级联子菜单",
+      description:
+        'surface="clean" 风格：顶部排序单选菜单与行内 ⋯ 操作菜单，包含右对齐对勾、keepOpen 通知开关、移动到子菜单与危险操作红底高亮。',
+      file: "menu/runs-clean.tsx",
+      Demo: MenuRunsCleanDemo,
+      directory: false,
+    },
+    {
+      slug: "runs-classic",
+      name: "Classic · 高层次双阴影与宽行高下拉菜单",
+      description:
+        'surface="classic" 风格：14px 圆角、双层阴影与 34px 舒适行高，适配后台管理与密集列表操作。',
+      file: "menu/runs-classic.tsx",
+      Demo: MenuRunsClassicDemo,
+      directory: false,
+    },
+    {
+      slug: "account-header",
+      name: "自定义头部与双行富内容菜单",
+      description: "使用 header 展示账号概览，条目携带 description 副文案与主题单选子菜单。",
+      file: "menu/account-header.tsx",
+      Demo: MenuAccountHeaderDemo,
+      directory: false,
+    },
+    {
       slug: "settings",
       name: "设置型菜单",
       description: "受控复选开关、radio-group 主题单选、行首图标与导出子菜单。",
@@ -59,22 +89,34 @@ export function Demo() {
       description: "菜单项树：动作、checkbox、radio-group、group、separator、submenu",
     },
     {
+      name: "surface",
+      type: '"default" | "clean" | "classic"',
+      defaultValue: '"default"',
+      description: "视觉表面；clean 与 classic 将复选/单选对勾置于右侧以保留行首图标",
+    },
+    {
+      name: "title / header / empty",
+      type: "ReactNode / ReactNode / ReactNode",
+      defaultValue: "—",
+      description: "菜单顶部标题、自定义头部插槽与空列表占位内容",
+    },
+    {
       name: "type",
       type: '"action" | "checkbox" | "separator" | "group" | "radio-group" | "submenu"',
       defaultValue: '"action"',
       description: "项类型判别字段；携带 children 的项自动渲染为子菜单",
     },
     {
-      name: "checked / defaultChecked / onCheckedChange",
-      type: "boolean / boolean / (checked) => void",
+      name: "description / icon / shortcut / destructive / disabled",
+      type: "ReactNode / ReactNode / string / boolean / boolean",
       defaultValue: "—",
-      description: "checkbox 项的受控或非受控勾选状态（非受控状态跨开关保持）",
+      description: "双行副文案、行首图标槽、快捷键提示、危险红态与禁用态",
     },
     {
-      name: "value / defaultValue / onValueChange",
-      type: "string / string / (value) => void",
-      defaultValue: "—",
-      description: "radio-group 节点的组级单选值",
+      name: "keepOpen / closeOnClick",
+      type: "boolean / boolean",
+      defaultValue: "checkbox 默认保持展开 / radio 默认 false",
+      description: "控制复选项、动作项与单选组点击后是否关闭菜单",
     },
     {
       name: "open / defaultOpen / onOpenChange",
@@ -83,16 +125,10 @@ export function Demo() {
       description: "菜单开合的受控或非受控状态",
     },
     {
-      name: "side / align",
-      type: '"top" | "right" | "bottom" | "left" / "start" | "center" | "end"',
-      defaultValue: '"bottom" / "start"',
-      description: "弹层相对触发器的方位与对齐",
-    },
-    {
-      name: "icon / shortcut / destructive / disabled",
-      type: "ReactNode / string / boolean / boolean",
-      defaultValue: "—",
-      description: "行首 16px 图标槽、纯展示快捷键提示、破坏性与禁用态",
+      name: "side / align / sideOffset / alignOffset",
+      type: '"top" | "right" | "bottom" | "left" / "start" | "center" | "end" / number / number',
+      defaultValue: '"bottom" / "start" / 6 / 0',
+      description: "弹层相对触发器的方位、对齐与像素偏移",
     },
   ],
   accessibility: [

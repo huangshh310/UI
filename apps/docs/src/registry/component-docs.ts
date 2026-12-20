@@ -19,6 +19,7 @@ import { BILLING_SCHEDULE_DOC } from "./billing-schedule.doc";
 import { BILLING_USAGE_BLOCK_DOC } from "./billing-usage-block.doc";
 import { BOOK_CALL_BUTTON_DOC } from "./book-call-button.doc";
 import { BREAKDOWN_CHART_DOC } from "./breakdown-chart.doc";
+import { COMPACT_BREAKDOWN_DOC } from "./compact-breakdown.doc";
 import { BREADCRUMB_DOC } from "./breadcrumb.doc";
 import { BUBBLE_DOC } from "./bubble.doc";
 import { BUTTON_DOC } from "./button.doc";
@@ -229,6 +230,7 @@ export const COMPONENTS: ComponentDoc[] = [
   SCHEDULE_CALENDAR_DOC,
   GANTT_CHART_DOC,
   BREAKDOWN_CHART_DOC,
+  COMPACT_BREAKDOWN_DOC,
   KANBAN_DOC,
   MARKER_DOC,
   ATTACHMENT_DOC,

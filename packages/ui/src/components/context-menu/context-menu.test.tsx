@@ -43,4 +43,105 @@ describe("ContextMenu", () => {
     await user.click(gridItem);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
+
+  it("支持按右键命中目标动态生成菜单项与标题", async () => {
+    const user = userEvent.setup();
+    const actions: string[] = [];
+
+    render(
+      <ContextMenu
+        surface="clean"
+        title={(target) => (target?.closest("[data-file]") ? "文件操作" : "空间操作")}
+        items={(target) => {
+          const row = target?.closest<HTMLElement>("[data-file]");
+          if (row) {
+            return [
+              {
+                id: "open",
+                label: `打开 ${row.dataset.file}`,
+                onSelect: () => actions.push(`open:${row.dataset.file}`),
+              },
+            ];
+          }
+          return [
+            {
+              id: "new",
+              label: "新建文件",
+              onSelect: () => actions.push("new"),
+            },
+          ];
+        }}
+      >
+        <div>
+          <div data-file="export.ts">export.ts</div>
+          <div data-testid="blank-space">空白区域</div>
+        </div>
+      </ContextMenu>,
+    );
+
+    fireEvent.contextMenu(screen.getByText("export.ts"));
+    const popup = await screen.findByRole("menu");
+    expect(popup.getAttribute("data-surface")).toBe("clean");
+    expect(screen.getByText("文件操作")).toBeTruthy();
+    await user.click(screen.getByRole("menuitem", { name: "打开 export.ts" }));
+    expect(actions).toEqual(["open:export.ts"]);
+
+    fireEvent.contextMenu(screen.getByTestId("blank-space"));
+    expect(await screen.findByText("空间操作")).toBeTruthy();
+    await user.click(screen.getByRole("menuitem", { name: "新建文件" }));
+    expect(actions).toEqual(["open:export.ts", "new"]);
+  });
+
+  it("支持子菜单、复选与单选组节点", async () => {
+    const user = userEvent.setup();
+    const changes: string[] = [];
+
+    render(
+      <ContextMenu
+        surface="classic"
+        items={[
+          {
+            id: "move",
+            label: "移动到",
+            children: [
+              {
+                type: "radio-group",
+                id: "folder",
+                defaultValue: "agents",
+                closeOnClick: true,
+                onValueChange: (val) => changes.push(`folder:${val}`),
+                items: [
+                  { id: "evals", label: "评测集", radioValue: "evals" },
+                  { id: "agents", label: "智能体", radioValue: "agents" },
+                ],
+              },
+            ],
+          },
+          {
+            type: "checkbox",
+            id: "pin",
+            label: "置顶显示",
+            defaultChecked: false,
+            keepOpen: true,
+            onCheckedChange: (checked) => changes.push(`pin:${String(checked)}`),
+          },
+        ]}
+      >
+        <div>文件列表</div>
+      </ContextMenu>,
+    );
+
+    fireEvent.contextMenu(screen.getByText("文件列表"));
+    const popup = await screen.findByRole("menu");
+    expect(popup.getAttribute("data-surface")).toBe("classic");
+
+    const pin = screen.getByRole("menuitemcheckbox", { name: "置顶显示" });
+    await user.click(pin);
+    expect(changes).toEqual(["pin:true"]);
+
+    await user.hover(screen.getByRole("menuitem", { name: /移动到/ }));
+    const evals = await screen.findByRole("menuitemradio", { name: "评测集" }, { timeout: 2000 });
+    fireEvent.click(evals);
+    expect(changes).toEqual(["pin:true", "folder:evals"]);
+  });
 });

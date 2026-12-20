@@ -245,4 +245,82 @@ describe("Menu", () => {
     await user.click(screen.getByRole("menuitem", { name: "运行" }));
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
+
+  it("支持 clean 与 classic 双表面、顶部标题、自定义 header、富文本描述与空态", async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu
+        triggerLabel="账号"
+        surface="clean"
+        title="工作区"
+        header={<div>lin@matt.dev</div>}
+        items={[
+          {
+            id: "profile",
+            label: "个人资料",
+            description: "头像、显示名称与语言设置",
+            shortcut: "⌘,",
+          },
+        ]}
+      />,
+    );
+
+    const popup = await openMenu(user, "账号");
+    expect(popup.getAttribute("data-surface")).toBe("clean");
+    expect(within(popup).getByText("lin@matt.dev")).toBeTruthy();
+    expect(within(popup).getByText("工作区")).toBeTruthy();
+    expect(within(popup).getByText("头像、显示名称与语言设置")).toBeTruthy();
+
+    await user.keyboard("{Escape}");
+
+    render(<Menu triggerLabel="空菜单" surface="classic" empty="暂无可执行操作" items={[]} />);
+    const emptyPopup = await openMenu(user, "空菜单");
+    expect(emptyPopup.getAttribute("data-surface")).toBe("classic");
+    expect(within(emptyPopup).getByText("暂无可执行操作")).toBeTruthy();
+  });
+
+  it("支持 keepOpen 复选开关与 closeOnClick 单选组", async () => {
+    const user = userEvent.setup();
+    const events: string[] = [];
+    render(
+      <Menu
+        triggerLabel="排序与通知"
+        surface="clean"
+        items={[
+          {
+            type: "checkbox",
+            id: "notify",
+            label: "完成后通知",
+            defaultChecked: false,
+            keepOpen: true,
+            onCheckedChange: (checked) => events.push(`notify:${String(checked)}`),
+          },
+          {
+            type: "radio-group",
+            id: "sort",
+            defaultValue: "newest",
+            closeOnClick: true,
+            onValueChange: (val) => events.push(`sort:${val}`),
+            items: [
+              { id: "newest", label: "最新优先", radioValue: "newest" },
+              { id: "name", label: "按名称", radioValue: "name" },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    await openMenu(user, "排序与通知");
+    const checkbox = screen.getByRole("menuitemcheckbox", { name: "完成后通知" });
+    await user.click(checkbox);
+    expect(events).toEqual(["notify:true"]);
+    expect(screen.getByRole("menu")).toBeTruthy();
+
+    const byName = screen.getByRole("menuitemradio", { name: "按名称" });
+    await user.click(byName);
+    expect(events).toEqual(["notify:true", "sort:name"]);
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+  });
 });

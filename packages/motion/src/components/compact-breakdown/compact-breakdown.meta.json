@@ -1,0 +1,6 @@
+{
+  "name": "compact-breakdown",
+  "title": "Compact Breakdown",
+  "description": "紧凑构成拆解卡片，支持多周期切换、大数字平滑滚动、保序伸缩堆叠条、按值降序排名滑移列表、双向悬停/焦点联动及 Clean / Classic 双表面样式。",
+  "category": "charts"
+}

@@ -4,9 +4,13 @@ import type { ReactElement, ReactNode } from "react";
 /** 菜单树允许的最大子菜单嵌套深度：两层（超出降级为普通项并在开发环境告警） */
 export const MENU_MAX_DEPTH = 2;
 
+export type MenuSurface = "default" | "clean" | "classic";
+
 export interface MenuItemBase {
   id: string;
   label: ReactNode;
+  /** 可选副文案，提供后自动切换为双行富内容菜单项 */
+  description?: ReactNode;
   /** 行首 16px 图标槽内的自定义图标 */
   icon?: ReactNode;
   /** 右端快捷键提示，纯展示 */
@@ -19,6 +23,8 @@ export interface MenuItemBase {
 export interface MenuActionItem extends MenuItemBase {
   type?: "action";
   onSelect?: () => void;
+  /** 选中后保持菜单展开 */
+  keepOpen?: boolean;
   /** 结构判别：携带 children 即渲染为子菜单 */
   children?: MenuItemNode[];
 }
@@ -29,6 +35,8 @@ export interface MenuCheckboxItem extends MenuItemBase {
   checked?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
+  /** 默认 true（保持展开），设为 false 时切换后关闭菜单 */
+  keepOpen?: boolean;
 }
 
 /** 单选组中的选项，radioValue 为选中时写入组值的值 */
@@ -45,6 +53,8 @@ export interface MenuRadioGroupItem {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** 默认 false（与 Base UI 一致），设为 true 时选择后关闭菜单 */
+  closeOnClick?: boolean;
   items: MenuRadioItem[];
 }
 
@@ -53,7 +63,9 @@ export interface MenuGroupItem {
   type: "group";
   id: string;
   label?: ReactNode;
-  items: (MenuActionItem | MenuCheckboxItem | MenuSeparatorItem)[];
+  items: (
+    MenuActionItem | MenuCheckboxItem | MenuRadioGroupItem | MenuSeparatorItem | MenuSubmenuItem
+  )[];
 }
 
 export interface MenuSeparatorItem {
@@ -79,11 +91,21 @@ export interface MenuProps {
   trigger?: ReactElement;
   triggerLabel?: ReactNode;
   items: MenuItemNode[];
+  /** 视觉表面：default 保持原有默认样式，clean 为轻量化紧凑风格，classic 为高层次双阴影风格 */
+  surface?: MenuSurface;
+  /** 菜单顶部标题栏文案 */
+  title?: ReactNode;
+  /** 菜单顶部自定义头部区域（如账号概览） */
+  header?: ReactNode;
+  /** 菜单项为空时的占位内容 */
+  empty?: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
+  sideOffset?: number;
+  alignOffset?: number;
   disabled?: boolean;
   className?: string;
 }
