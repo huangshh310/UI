@@ -2,7 +2,16 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Check, Hand, Pause, Play, SlidersHorizontal } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Gauge,
+  Hand,
+  MessageSquare,
+  Pause,
+  Play,
+  SlidersHorizontal,
+} from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, useEffect, useId, useState } from "react";
 
@@ -10,18 +19,18 @@ export function voiceSessionVariants({
   surface = "clean",
 }: { surface?: VoiceSessionSurface } = {}) {
   return cn(
-    "relative flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+    "relative flex w-full flex-col overflow-hidden text-card-foreground",
     surface === "classic"
-      ? "rounded-[18px] bg-card/95 shadow-[var(--ui-shadow-md)] ring-1 ring-border/80"
-      : "shadow-[var(--ui-shadow-sm)]",
+      ? "rounded-[20px] bg-muted/55 p-1.5 pt-0 ring-1 ring-border/80"
+      : "rounded-2xl border border-border/80 bg-card shadow-[var(--ui-shadow-sm)]",
   );
 }
 
 const STATUS_TONE_CLASSES: Record<VoiceSessionStatus | "paused", string> = {
   connecting: "bg-muted text-muted-foreground",
   listening: "bg-trail/12 text-trail-strong",
-  thinking: "bg-warning/15 text-warning",
-  speaking: "bg-success/15 text-success",
+  thinking: "bg-trail/12 text-trail-strong",
+  speaking: "bg-success/12 text-success",
   ended: "bg-muted text-muted-foreground",
   paused: "bg-muted text-muted-foreground",
 };
@@ -30,15 +39,15 @@ export function voiceStatusBadgeVariants({
   tone = "listening",
 }: { tone?: VoiceSessionStatus | "paused" } = {}) {
   return cn(
-    "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
+    "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium tabular-nums",
     STATUS_TONE_CLASSES[tone],
   );
 }
 
 export function voiceBudgetBadgeVariants({ over = false }: { over?: boolean } = {}) {
   return cn(
-    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
-    over ? "bg-destructive/12 text-destructive" : "bg-success/12 text-success",
+    "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium tabular-nums",
+    over ? "bg-destructive/12 text-destructive" : "bg-muted text-muted-foreground",
   );
 }
 export type VoiceSessionSurface = "clean" | "classic";
@@ -116,12 +125,22 @@ const LATENCY_META: readonly Omit<LatencySegmentItem, "ms">[] = [
   {
     key: "endpoint",
     label: "端点检测",
-    barClass: "bg-muted-foreground/65",
-    dotClass: "bg-muted-foreground/75",
+    barClass: "bg-muted-foreground/50",
+    dotClass: "bg-muted-foreground/65",
   },
-  { key: "transcribe", label: "语音转写", barClass: "bg-trail", dotClass: "bg-trail-strong" },
-  { key: "model", label: "模型推理", barClass: "bg-commit-release", dotClass: "bg-commit-release" },
-  { key: "voice", label: "语音合成", barClass: "bg-success", dotClass: "bg-success" },
+  {
+    key: "transcribe",
+    label: "语音转写",
+    barClass: "bg-context-file",
+    dotClass: "bg-context-file",
+  },
+  { key: "model", label: "模型推理", barClass: "bg-trail", dotClass: "bg-trail-strong" },
+  {
+    key: "voice",
+    label: "语音合成",
+    barClass: "bg-commit-release",
+    dotClass: "bg-commit-release",
+  },
   { key: "network", label: "网络传输", barClass: "bg-warning", dotClass: "bg-warning" },
 ];
 
@@ -144,42 +163,45 @@ function computeMedianMs(turns: readonly VoiceTurn[]): number | null {
   return vals.length % 2 === 1 ? vals[mid]! : Math.round((vals[mid - 1]! + vals[mid]!) / 2);
 }
 
-function WaveformBars({
-  levels,
+function WaveformLane({
+  label,
+  values,
+  barClass,
+  marker,
   paused,
   reducedMotion,
 }: {
-  levels: readonly VoiceLevelSample[];
+  label: string;
+  values: readonly number[];
+  barClass: string;
+  marker: React.ReactNode;
   paused: boolean;
   reducedMotion: boolean;
 }) {
-  const transition = reducedMotion ? { duration: 0 } : { duration: 0.2 };
+  const transition = reducedMotion ? { duration: 0 } : { duration: 0.16 };
   return (
-    <div
-      aria-hidden="true"
-      className="flex h-12 items-center justify-between gap-1 overflow-hidden px-1"
-    >
-      {levels.map((sample, index) => {
-        const personH = Math.max(3, Math.round(Math.min(1, Math.max(0, sample.person)) * 18));
-        const agentH = Math.max(3, Math.round(Math.min(1, Math.max(0, sample.agent)) * 18));
-        return (
-          <div
-            className="flex h-full flex-1 flex-col items-center justify-center gap-0.5"
-            key={index}
-          >
+    <div className="flex items-center gap-3">
+      <span className="flex w-16 shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        {marker}
+        <span className="truncate">{label}</span>
+      </span>
+      <div aria-hidden="true" className="relative flex h-6 min-w-0 flex-1 items-center gap-[2px]">
+        <span className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dotted border-border" />
+        {values.map((val, idx) => {
+          const clamped = Math.min(1, Math.max(0, val));
+          const active = clamped > 0.08;
+          const h = active ? Math.max(4, Math.round(clamped * 20)) : 2;
+          const finalH = paused ? Math.max(2, Math.round(h * 0.4)) : h;
+          return (
             <motion.span
-              animate={{ height: paused ? Math.max(3, Math.round(personH * 0.45)) : personH }}
-              className="w-full max-w-1.5 rounded-full bg-muted-foreground/55"
+              animate={{ height: finalH, opacity: active ? 0.92 : 0.25 }}
+              className={cn("relative z-[1] w-[2px] flex-1 rounded-full", barClass)}
+              key={idx}
               transition={transition}
             />
-            <motion.span
-              animate={{ height: paused ? Math.max(3, Math.round(agentH * 0.45)) : agentH }}
-              className="w-full max-w-1.5 rounded-full bg-trail-strong"
-              transition={transition}
-            />
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -188,34 +210,46 @@ function VoiceWaveformTrack(props: {
   levels: readonly VoiceLevelSample[];
   personName: string;
   agentName: string;
+  agentMarker: React.ReactNode;
   responseMs?: number;
   overBudget: boolean;
   reducedMotion: boolean;
   paused: boolean;
 }) {
+  const personVals = props.levels.map((s) => s.person);
+  const agentVals = props.levels.map((s) => s.agent);
+  const personDot = (
+    <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-foreground/75" />
+  );
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/25 px-3 py-2.5">
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2 rounded-full bg-muted-foreground/65" />
-            <span>{props.personName}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-2 rounded-full bg-trail-strong" />
-            <span>{props.agentName}</span>
-          </span>
-        </div>
-        {typeof props.responseMs === "number" ? (
-          <span className={voiceBudgetBadgeVariants({ over: props.overBudget })}>
-            响应停顿 {props.responseMs} ms
-          </span>
-        ) : null}
-      </div>
-      <WaveformBars
-        levels={props.levels}
+    <div className="flex flex-col gap-1 py-1">
+      <WaveformLane
+        barClass="bg-foreground/70"
+        label={props.personName}
+        marker={personDot}
         paused={props.paused}
         reducedMotion={props.reducedMotion}
+        values={personVals}
+      />
+      {typeof props.responseMs === "number" ? (
+        <div className="flex justify-end pr-1">
+          <span
+            className={cn(
+              "text-[11px] font-semibold tabular-nums",
+              props.overBudget ? "text-destructive" : "text-trail-strong",
+            )}
+          >
+            {props.responseMs} ms
+          </span>
+        </div>
+      ) : null}
+      <WaveformLane
+        barClass="bg-trail-strong"
+        label={props.agentName}
+        marker={props.agentMarker}
+        paused={props.paused}
+        reducedMotion={props.reducedMotion}
+        values={agentVals}
       />
     </div>
   );
@@ -231,14 +265,14 @@ function LatencyLegend({
   onSelectKey: (key: keyof VoiceLatencyBreakdown | null) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] tabular-nums sm:grid-cols-3">
       {segments.map((seg) => {
         const active = selectedKey === seg.key;
         return (
           <button
             aria-pressed={active}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "flex cursor-pointer items-center justify-between gap-1.5 rounded px-1 py-0.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
               active
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -247,12 +281,59 @@ function LatencyLegend({
             onClick={() => onSelectKey(active ? null : seg.key)}
             type="button"
           >
-            <span aria-hidden="true" className={cn("size-2 rounded-full", seg.dotClass)} />
-            <span>{seg.label}</span>
-            <span className="text-foreground">{seg.ms} ms</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn("size-2 rounded-full", seg.dotClass)} />
+              <span>{seg.label}</span>
+            </span>
+            <span className="font-medium text-foreground">{seg.ms} ms</span>
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function LatencyMeterBar({
+  segments,
+  scaleMax,
+  budgetLeftPct,
+  selectedKey,
+  onSelectKey,
+}: {
+  segments: readonly LatencySegmentItem[];
+  scaleMax: number;
+  budgetLeftPct: number;
+  selectedKey: keyof VoiceLatencyBreakdown | null;
+  onSelectKey: (key: keyof VoiceLatencyBreakdown | null) => void;
+}) {
+  return (
+    <div className="relative flex h-1.5 w-full items-center rounded-full bg-muted/80">
+      <div className="flex h-full w-full items-center gap-[2px] overflow-hidden rounded-full">
+        {segments.map((seg) => {
+          const pct = Math.max(2, (seg.ms / scaleMax) * 100);
+          const active = selectedKey === null || selectedKey === seg.key;
+          return (
+            <button
+              aria-label={`${seg.label} ${seg.ms} ms`}
+              aria-pressed={selectedKey === seg.key}
+              className={cn(
+                "h-full cursor-pointer rounded-full transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+                seg.barClass,
+                active ? "opacity-100" : "opacity-30",
+              )}
+              key={seg.key}
+              onClick={() => onSelectKey(selectedKey === seg.key ? null : seg.key)}
+              style={{ width: `${pct}%` }}
+              type="button"
+            />
+          );
+        })}
+      </div>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-1 h-3.5 border-l-2 border-foreground/45"
+        style={{ left: `${budgetLeftPct}%` }}
+      />
     </div>
   );
 }
@@ -272,35 +353,26 @@ function VoiceLatencyPanel({
 }) {
   const diff = totalMs - budgetMs;
   const over = diff > 0;
+  const scaleMax = Math.max(totalMs, budgetMs, 1) * 1.12;
+  const budgetLeftPct = Math.min(96, Math.max(8, (budgetMs / scaleMax) * 100));
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-medium tabular-nums text-foreground">{totalMs} ms 端到端</span>
+    <div className="flex flex-col gap-2.5 border-t border-border/60 pt-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-sm font-semibold tracking-tight tabular-nums text-foreground">
+          {totalMs} ms 端到端
+        </span>
         <span className={voiceBudgetBadgeVariants({ over })}>
           {over ? `超出预算 ${diff} ms` : `低于预算 ${Math.abs(diff)} ms`}
         </span>
       </div>
-      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
-        {segments.map((seg) => {
-          const pct = totalMs > 0 ? Math.max(4, (seg.ms / totalMs) * 100) : 0;
-          const active = selectedKey === null || selectedKey === seg.key;
-          return (
-            <button
-              aria-label={`${seg.label} ${seg.ms} ms`}
-              aria-pressed={selectedKey === seg.key}
-              className={cn(
-                "h-full cursor-pointer transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-                seg.barClass,
-                active ? "opacity-100" : "opacity-35",
-              )}
-              key={seg.key}
-              onClick={() => onSelectKey(selectedKey === seg.key ? null : seg.key)}
-              style={{ width: `${pct}%` }}
-              type="button"
-            />
-          );
-        })}
-      </div>
+      <LatencyMeterBar
+        budgetLeftPct={budgetLeftPct}
+        onSelectKey={onSelectKey}
+        scaleMax={scaleMax}
+        segments={segments}
+        selectedKey={selectedKey}
+      />
       <LatencyLegend onSelectKey={onSelectKey} segments={segments} selectedKey={selectedKey} />
     </div>
   );
@@ -313,13 +385,16 @@ const STATUS_LABELS: Record<VoiceSessionStatus, string> = {
   ended: "已结束",
 };
 
-function AgentPixelGlyph({ color }: { color?: string }) {
+function AgentPixelGlyph({ color, compact = false }: { color?: string; compact?: boolean }) {
   const fill = color ?? "var(--ui-trail-strong)";
-  const opacities = [0.45, 1, 0.45, 1, 0.35, 1, 0.45, 1, 0.45];
+  const opacities = [0.4, 1, 0.4, 1, 0.35, 1, 0.4, 1, 0.4];
   return (
     <span
       aria-hidden="true"
-      className="inline-grid size-7 shrink-0 grid-cols-3 gap-0.5 rounded-md border border-border bg-muted/40 p-1.5"
+      className={cn(
+        "inline-grid shrink-0 grid-cols-3 gap-[1.5px]",
+        compact ? "size-3" : "size-3.5",
+      )}
     >
       {opacities.map((opacity, idx) => (
         <span className="rounded-[1px]" key={idx} style={{ backgroundColor: fill, opacity }} />
@@ -340,7 +415,7 @@ function VoiceSettingsPopover({
   return (
     <dialog
       aria-label="语音会话设置"
-      className="inset-auto end-0 start-auto top-9 z-20 m-0 w-56 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-[var(--ui-shadow-md)]"
+      className="inset-auto end-0 start-auto top-8 z-20 m-0 w-56 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-[var(--ui-shadow-md)]"
       id={id}
       open
     >
@@ -398,7 +473,7 @@ function SettingsTrigger({
         aria-controls={settingsId}
         aria-expanded={settingsOpen}
         aria-label="语音会话设置"
-        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         onClick={onToggle}
         type="button"
       >
@@ -430,26 +505,19 @@ function VoiceSessionHeader(props: VoiceHeaderProps) {
   const badgeTone = props.paused ? "paused" : props.status;
   const badgeText = props.paused ? "已暂停" : STATUS_LABELS[props.status];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <AgentPixelGlyph color={props.agentColor} />
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-foreground">
+    <div className="flex flex-col gap-2.5 px-4 pt-3.5 pb-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <AgentPixelGlyph color={props.agentColor} />
+          <span className="truncate text-sm font-semibold text-foreground">
             {props.title ?? props.agentName}
-          </div>
+          </span>
           {props.subtitle ? (
-            <div className="truncate text-xs text-muted-foreground">{props.subtitle}</div>
+            <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+              {props.subtitle}
+            </span>
           ) : null}
         </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="rounded-md bg-muted/60 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-          第 {Math.max(1, props.turnCount)} 轮
-        </span>
-        <output className={voiceStatusBadgeVariants({ tone: badgeTone })}>
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-          <span>{badgeText}</span>
-        </output>
         {props.settings && props.settings.length > 0 ? (
           <SettingsTrigger
             onClose={props.onCloseSettings}
@@ -460,6 +528,47 @@ function VoiceSessionHeader(props: VoiceHeaderProps) {
           />
         ) : null}
       </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold tabular-nums text-foreground">
+          第 {Math.max(1, props.turnCount)} 轮
+        </span>
+        <output className={voiceStatusBadgeVariants({ tone: badgeTone })}>
+          <span>{badgeText}</span>
+        </output>
+      </div>
+    </div>
+  );
+}
+
+function FooterMetrics({
+  durationLabel,
+  turnCount,
+  p50Ms,
+}: {
+  durationLabel?: string;
+  turnCount: number;
+  p50Ms: number | null;
+}) {
+  const pillCls =
+    "inline-flex items-center gap-1 rounded-md bg-muted/65 px-2 py-1 text-[11px] font-medium tabular-nums text-muted-foreground";
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {durationLabel ? (
+        <span className={pillCls}>
+          <Clock aria-hidden="true" className="size-3" />
+          <span>{durationLabel}</span>
+        </span>
+      ) : null}
+      <span className={pillCls}>
+        <MessageSquare aria-hidden="true" className="size-3" />
+        <span>{turnCount} 轮对话</span>
+      </span>
+      {p50Ms !== null ? (
+        <span className={pillCls}>
+          <Gauge aria-hidden="true" className="size-3" />
+          <span>P50 {p50Ms} ms</span>
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -481,32 +590,31 @@ function VoiceSessionFooter({
   onTogglePause: () => void;
   onBargeIn?: () => void;
 }) {
-  const btnCls =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-4 py-2.5 text-xs">
-      <div className="flex flex-wrap items-center gap-3 tabular-nums text-muted-foreground">
-        {durationLabel ? <span>{durationLabel}</span> : null}
-        <span>{turnCount} 轮对话</span>
-        {p50Ms !== null ? <span>P50 {p50Ms} ms</span> : null}
-      </div>
-      <div className="flex items-center gap-2">
-        <button aria-pressed={paused} className={btnCls} onClick={onTogglePause} type="button">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5 text-xs">
+      <FooterMetrics durationLabel={durationLabel} p50Ms={p50Ms} turnCount={turnCount} />
+      <div className="flex items-center gap-1.5">
+        <button
+          aria-pressed={paused}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          onClick={onTogglePause}
+          type="button"
+        >
           {paused ? (
-            <Play aria-hidden="true" className="size-3.5" />
+            <Play aria-hidden="true" className="size-3" />
           ) : (
-            <Pause aria-hidden="true" className="size-3.5" />
+            <Pause aria-hidden="true" className="size-3" />
           )}
           <span>{paused ? "继续" : "暂停"}</span>
         </button>
         {onBargeIn ? (
           <button
-            className={cn(btnCls, "disabled:cursor-not-allowed disabled:opacity-45")}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1 text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45"
             disabled={!canBargeIn}
             onClick={onBargeIn}
             type="button"
           >
-            <Hand aria-hidden="true" className="size-3.5" />
+            <Hand aria-hidden="true" className="size-3" />
             <span>插话</span>
           </button>
         ) : null}
@@ -514,46 +622,37 @@ function VoiceSessionFooter({
     </div>
   );
 }
-const DEFAULT_LEVELS: readonly VoiceLevelSample[] = [
-  { person: 0.25, agent: 0.1 },
-  { person: 0.52, agent: 0.12 },
-  { person: 0.78, agent: 0.15 },
-  { person: 0.64, agent: 0.1 },
-  { person: 0.35, agent: 0.12 },
-  { person: 0.16, agent: 0.14 },
-  { person: 0.1, agent: 0.22 },
-  { person: 0.1, agent: 0.48 },
-  { person: 0.12, agent: 0.82 },
-  { person: 0.1, agent: 0.94 },
-  { person: 0.14, agent: 0.72 },
-  { person: 0.1, agent: 0.56 },
-  { person: 0.1, agent: 0.42 },
-  { person: 0.12, agent: 0.24 },
-];
+const DEFAULT_LEVELS: readonly VoiceLevelSample[] = Array.from({ length: 42 }, (_, idx) => {
+  const personActive = idx >= 22 && idx <= 38;
+  const agentActive = idx >= 3 && idx <= 20;
+  return {
+    person: personActive ? 0.22 + ((idx * 19) % 72) / 100 : 0.04,
+    agent: agentActive ? 0.25 + ((idx * 23) % 70) / 100 : 0.04,
+  };
+});
 
 function TranscriptList({
   turns,
   personName,
   agentName,
+  agentColor,
 }: {
   turns: readonly VoiceTurn[];
   personName: string;
   agentName: string;
+  agentColor?: string;
 }) {
   return (
-    <ul aria-label="语音字幕记录" className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
+    <ul aria-label="语音字幕记录" className="m-0 flex list-none flex-col gap-2 p-0 text-xs">
       {turns.slice(-3).map((turn) => (
-        <li
-          className="flex items-start gap-2 rounded-md border border-border/60 bg-background/70 px-2.5 py-1.5"
-          key={turn.id}
-        >
-          <span
-            className={cn(
-              "mt-0.5 shrink-0 font-medium",
-              turn.speaker === "agent" ? "text-trail-strong" : "text-muted-foreground",
+        <li className="flex items-start gap-3 leading-relaxed" key={turn.id}>
+          <span className="mt-0.5 flex w-16 shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            {turn.speaker === "agent" ? (
+              <AgentPixelGlyph color={agentColor} compact />
+            ) : (
+              <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-foreground/75" />
             )}
-          >
-            {turn.speaker === "agent" ? agentName : personName}
+            <span className="truncate">{turn.speaker === "agent" ? agentName : personName}</span>
           </span>
           <span className="min-w-0 flex-1 text-foreground">{turn.text}</span>
           {turn.interrupted ? (
@@ -633,11 +732,17 @@ function VoiceBody({
   const { segments, totalMs } = resolveLatestLatency(props.turns);
   const showTranscript = (props.showTranscript ?? true) && props.turns.length > 0;
   return (
-    <div className="flex flex-col gap-3 px-4 py-3">
+    <div className="flex flex-col gap-3 px-4 py-2.5">
       {showTranscript ? (
-        <TranscriptList agentName={props.agent.name} personName={personName} turns={props.turns} />
+        <TranscriptList
+          agentColor={props.agent.color}
+          agentName={props.agent.name}
+          personName={personName}
+          turns={props.turns}
+        />
       ) : null}
       <VoiceWaveformTrack
+        agentMarker={<AgentPixelGlyph color={props.agent.color} compact />}
         agentName={props.agent.name}
         levels={props.levels ?? DEFAULT_LEVELS}
         overBudget={totalMs > budgetMs}
@@ -680,20 +785,20 @@ function useVoiceSessionState(props: VoiceSessionProps) {
   };
 }
 
-export function VoiceSession(props: VoiceSessionProps) {
-  const reducedMotion = Boolean(useReducedMotion());
-  const settingsId = useId();
-  const state = useVoiceSessionState(props);
-  const surface = props.surface ?? "clean";
+function VoiceSessionInner({
+  props,
+  state,
+  settingsId,
+  reducedMotion,
+}: {
+  props: VoiceSessionProps;
+  state: ReturnType<typeof useVoiceSessionState>;
+  settingsId: string;
+  reducedMotion: boolean;
+}) {
   const canBargeIn = !state.paused && (props.status === "speaking" || props.status === "thinking");
-
   return (
-    <div
-      {...stripVoiceProps(props)}
-      className={cn(voiceSessionVariants({ surface }), props.className)}
-      data-slot="voice-session"
-      data-surface={surface}
-    >
+    <>
       <VoiceSessionHeader
         agentColor={props.agent.color}
         agentName={props.agent.name}
@@ -724,6 +829,38 @@ export function VoiceSession(props: VoiceSessionProps) {
         paused={state.paused}
         turnCount={props.turns.length}
       />
+    </>
+  );
+}
+
+export function VoiceSession(props: VoiceSessionProps) {
+  const reducedMotion = Boolean(useReducedMotion());
+  const settingsId = useId();
+  const state = useVoiceSessionState(props);
+  const surface = props.surface ?? "clean";
+  const inner = (
+    <VoiceSessionInner
+      props={props}
+      reducedMotion={reducedMotion}
+      settingsId={settingsId}
+      state={state}
+    />
+  );
+
+  return (
+    <div
+      {...stripVoiceProps(props)}
+      className={cn(voiceSessionVariants({ surface }), props.className)}
+      data-slot="voice-session"
+      data-surface={surface}
+    >
+      {surface === "classic" ? (
+        <div className="mt-1.5 flex flex-col overflow-hidden rounded-[14px] bg-card ring-1 ring-border/75">
+          {inner}
+        </div>
+      ) : (
+        inner
+      )}
     </div>
   );
 }

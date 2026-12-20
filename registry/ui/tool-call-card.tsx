@@ -88,7 +88,7 @@ function StatusIndicator(props: {
   const { status, durationText, surface } = props;
   if (status === "running") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 text-trail-strong tabular-nums">
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-trail-strong tabular-nums">
         <Loader2 size={13} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
         <span>{durationText || "运行中"}</span>
       </span>
@@ -118,6 +118,34 @@ function StatusIndicator(props: {
   );
 }
 
+function renderJsonLine(line: string, index: number) {
+  const kv = /^(\s*)("[^"]+")(:\s*)(.*)$/.exec(line);
+  if (!kv) {
+    return (
+      <span className="block text-muted-foreground" key={index}>
+        {line}
+      </span>
+    );
+  }
+  const [, indent, key, colon, rawVal] = kv;
+  const val = rawVal ?? "";
+  const isStr = val.startsWith('"');
+  const isNumOrBool = /^(?:-?\d|true|false|null)/.test(val);
+  const valClass = isStr
+    ? "text-trail-strong"
+    : isNumOrBool
+      ? "text-warning"
+      : "text-muted-foreground";
+  return (
+    <span className="block" key={index}>
+      <span>{indent}</span>
+      <span className="text-card-foreground">{key}</span>
+      <span className="text-muted-foreground">{colon}</span>
+      <span className={valClass}>{val}</span>
+    </span>
+  );
+}
+
 function PayloadHeader({
   label,
   classic,
@@ -143,7 +171,7 @@ function PayloadHeader({
         type="button"
         aria-label={copied ? "已复制" : `复制 ${label}`}
         onClick={onCopy}
-        className="m-0 inline-flex h-5 w-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-2xs transition-colors hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         {copied ? <Check size={11} className="text-trail-strong" /> : <Copy size={11} />}
       </button>
@@ -160,7 +188,8 @@ function PayloadSection(props: {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const text = serializePayload(props.payload);
-  const isLong = text.split("\n").length > 8 || text.length > 360;
+  const lines = text.split("\n");
+  const isLong = lines.length > 8 || text.length > 360;
   const handleCopy = () => {
     void navigator.clipboard?.writeText(text);
     setCopied(true);
@@ -168,7 +197,7 @@ function PayloadSection(props: {
   };
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <PayloadHeader
         classic={props.classic}
         copied={copied}
@@ -180,7 +209,10 @@ function PayloadSection(props: {
           style={!expanded && isLong ? { maxHeight: props.maxCodeHeight } : undefined}
           className={tccCodeBox}
         >
-          {text}
+          <span className="sr-only select-none">{text}</span>
+          <code aria-hidden="true" className="block">
+            {lines.map(renderJsonLine)}
+          </code>
         </pre>
         {isLong && (
           <button
@@ -266,7 +298,7 @@ function CardBodyPanel({
 }) {
   const maxH = raw.maxCodeHeight ?? 220;
   return (
-    <div id={bodyId} className="flex flex-col gap-2.5 border-t border-border/70 px-3 py-3">
+    <div id={bodyId} className="flex flex-col gap-3 border-t border-border/65 px-3 py-3">
       {raw.status === "error" && raw.error && (
         <ErrorBanner error={raw.error} onRetry={raw.onRetry} />
       )}
@@ -388,22 +420,25 @@ function summarizeGroupChildren(children: ToolCallGroupProps["children"]) {
   let running = 0;
   let failed = 0;
   let totalMs = 0;
+  const icons: ReactNode[] = [];
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return;
     const p = (child as ReactElement<Partial<ToolCallCardProps>>).props;
     if (!p.status) return;
     count += 1;
+    if (icons.length < 3) icons.push(p.icon ?? <Wrench size={11} />);
     if (p.status === "running") running += 1;
     if (p.status === "error") failed += 1;
     if (typeof p.duration === "number") totalMs += p.duration;
   });
-  return { count, running, failed, totalMs };
+  return { count, running, failed, totalMs, icons };
 }
 
 function resolveGroupMeta(raw: ToolCallGroupProps) {
   const stats = summarizeGroupChildren(raw.children);
   return {
     failed: stats.failed,
+    icons: stats.icons,
     durationText: formatDurationMs(raw.duration ?? (stats.totalMs > 0 ? stats.totalMs : undefined)),
     titleText:
       stats.running > 0
@@ -426,6 +461,22 @@ function stripGroupProps(raw: ToolCallGroupProps) {
     ...rest
   } = raw;
   return rest;
+}
+
+function StackedToolIcons({ icons }: { icons: readonly ReactNode[] }) {
+  if (icons.length === 0) return null;
+  return (
+    <span aria-hidden="true" className="flex items-center -space-x-1.5">
+      {icons.map((icon, idx) => (
+        <span
+          className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-card text-muted-foreground ring-1 ring-border shadow-2xs"
+          key={idx}
+        >
+          {icon}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export function ToolCallGroup(raw: ToolCallGroupProps) {
@@ -454,6 +505,7 @@ export function ToolCallGroup(raw: ToolCallGroupProps) {
         onClick={toggle}
         className={tccGroupBtn}
       >
+        <StackedToolIcons icons={meta.icons} />
         <span className="font-medium text-card-foreground">{meta.titleText}</span>
         {meta.failed > 0 && (
           <span className="font-medium text-destructive">· {meta.failed} 失败</span>

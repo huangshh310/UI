@@ -1,7 +1,7 @@
 "use client";
 
 import { ThinkingLoader } from "@matt-ui/motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const PHASES = [
   "正在拆解查询意图…",
@@ -11,18 +11,38 @@ const PHASES = [
 ] as const;
 
 export function ThinkingLoaderBasic() {
+  const [phaseIdx, setPhaseIdx] = useState(0);
   const [done, setDone] = useState(false);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setPhaseIdx((prev) => {
+        if (prev >= PHASES.length) {
+          setDone(false);
+          return 0;
+        }
+        const next = prev + 1;
+        if (next === PHASES.length) setDone(true);
+        return next;
+      });
+    }, 1700);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
-    <div className="mx-auto flex w-full max-w-[30rem] flex-col items-center gap-3">
-      <ThinkingLoader done={done} interval={1600} loop phases={PHASES} variant="pill" />
-      <button
-        className="cursor-pointer rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-muted/60"
-        onClick={() => setDone((prev) => !prev)}
-        type="button"
-      >
-        {done ? "重新进入思考状态" : "切换为已完成"}
-      </button>
+    <div className="mx-auto flex w-full max-w-[26rem] flex-col gap-3">
+      <div className="self-end rounded-2xl rounded-br-md bg-muted/85 px-3.5 py-2 text-xs leading-5 text-foreground">
+        对比 10 人销售团队的 CRM 方案，并检查当前开放商机。
+      </div>
+      <div className="flex items-center">
+        <ThinkingLoader
+          done={done}
+          doneLabel="已思考 6 秒"
+          phase={Math.min(phaseIdx, PHASES.length - 1)}
+          phases={PHASES}
+          variant="pill"
+        />
+      </div>
     </div>
   );
 }

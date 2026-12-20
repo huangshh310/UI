@@ -1,7 +1,18 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { X } from "lucide-react";
+import {
+  Bot,
+  Brain,
+  CheckCircle2,
+  FileText,
+  RefreshCw,
+  Settings2,
+  User,
+  Wrench,
+  X,
+  XCircle,
+} from "lucide-react";
 import { useId } from "react";
 import { formatFlowCost, formatFlowTokens, type NodeSummary } from "./token-flow.model.js";
 import type { TokenFlowUnit, TokenLink } from "./token-flow.types.js";
@@ -50,6 +61,105 @@ export function UnitToggle({
   );
 }
 
+function ModelFamilyIcon({ label }: { label: string }) {
+  const key = label.toLowerCase();
+  if (key.includes("claude") || key.includes("sonnet") || key.includes("opus")) {
+    return (
+      <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+          <line
+            key={deg}
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="1.7"
+            transform={`rotate(${deg} 8 8)`}
+            x1="8"
+            x2="8"
+            y1="2.2"
+            y2="5.4"
+          />
+        ))}
+      </svg>
+    );
+  }
+  if (key.includes("gemini") || key.includes("flash")) {
+    return (
+      <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
+        <path d="M8 1.5L9.9 6.1L14.5 8L9.9 9.9L8 14.5L6.1 9.9L1.5 8L6.1 6.1Z" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg aria-hidden="true" className="size-3.5" viewBox="0 0 16 16">
+      <polygon
+        fill="none"
+        points="8,2 13.2,5 13.2,11 8,14 2.8,11 2.8,5"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+      <circle cx="8" cy="8" fill="currentColor" r="2" />
+    </svg>
+  );
+}
+
+function resolveFlowIcon(node: NodeSummary) {
+  if (node.tone === "delivered") return <CheckCircle2 size={13} />;
+  if (node.tone === "retried") return <RefreshCw size={13} />;
+  if (node.tone === "wasted") return <XCircle size={13} />;
+  if (node.kind === "system") return <Settings2 size={13} />;
+  if (node.kind === "user") return <User size={13} />;
+  if (node.kind === "tool") return <Wrench size={13} />;
+  if (node.kind === "file") return <FileText size={13} />;
+  if (node.kind === "memory") return <Brain size={13} />;
+  if (node.kind === "agent") return <Bot size={13} />;
+  return <ModelFamilyIcon label={node.label} />;
+}
+
+function FlowNodeGlyph({ node }: { node: NodeSummary }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        color: node.color,
+        backgroundColor: `color-mix(in oklab, ${node.color} 11%, var(--ui-card))`,
+      }}
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg ring-1 ring-border/75"
+    >
+      {resolveFlowIcon(node)}
+    </span>
+  );
+}
+
+function NodeShareMeter({ node }: { node: NodeSummary }) {
+  return (
+    <span className="mt-1 flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className="flex h-1 flex-1 gap-0.5 overflow-hidden rounded-full bg-muted"
+      >
+        {node.slices ? (
+          node.slices.map((s, idx) => (
+            <span
+              key={idx}
+              style={{ width: `${s.pct}%`, backgroundColor: s.color }}
+              className="block h-full rounded-full"
+            />
+          ))
+        ) : (
+          <span
+            style={{ width: `${Math.max(5, node.share)}%`, backgroundColor: node.color }}
+            className="block h-full rounded-full"
+          />
+        )}
+      </span>
+      <span className="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">
+        {node.price !== undefined ? `$${(node.price / 1000).toFixed(4)}/1K` : `${node.share}%`}
+      </span>
+    </span>
+  );
+}
+
 export function FlowNodeCard(props: {
   node: NodeSummary;
   unit: TokenFlowUnit;
@@ -65,32 +175,27 @@ export function FlowNodeCard(props: {
   return (
     <button
       type="button"
+      data-tf-node={node.id}
       aria-pressed={selected}
       onClick={onSelect}
       style={classicAccent ? { borderLeft: `3px solid ${node.color}` } : undefined}
-      className={cn(tflNodeCard, selected && "ring-2 ring-trail-strong", dimmed && "opacity-35")}
+      className={cn(
+        tflNodeCard,
+        "relative z-[1]",
+        selected && "ring-2 ring-trail-strong",
+        dimmed && "opacity-35",
+      )}
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate font-semibold text-card-foreground">{node.label}</span>
-        <span className="shrink-0 text-[10.5px] text-muted-foreground tabular-nums">
-          {node.share}%
+      <span className="flex items-center gap-2">
+        <FlowNodeGlyph node={node} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-semibold text-card-foreground">{node.label}</span>
+          <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+            {primary} · {secondary}
+          </span>
         </span>
       </span>
-      <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground tabular-nums">
-        <span>
-          {primary} · {secondary}
-        </span>
-        {node.price !== undefined && <span>${(node.price / 1000).toFixed(4)}/1K</span>}
-      </span>
-      <span
-        aria-hidden="true"
-        className="mt-0.5 block h-1 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <span
-          style={{ width: `${Math.max(4, node.share)}%`, backgroundColor: node.color }}
-          className="block h-full rounded-full"
-        />
-      </span>
+      <NodeShareMeter node={node} />
     </button>
   );
 }

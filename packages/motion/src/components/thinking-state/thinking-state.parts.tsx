@@ -96,6 +96,31 @@ function StepSources({ step }: { step: ThinkingStep }) {
   );
 }
 
+function StepAxisDot({
+  active,
+  hasNext,
+  reduced,
+}: {
+  active: boolean;
+  hasNext: boolean;
+  reduced: boolean;
+}) {
+  return (
+    <div aria-hidden="true" className="relative flex w-4 shrink-0 flex-col items-center pt-1.5">
+      {active ? (
+        <motion.span
+          animate={reduced ? undefined : { scale: [0.92, 1.15, 0.92], opacity: [0.75, 1, 0.75] }}
+          transition={reduced ? { duration: 0 } : { duration: 1.3, repeat: Infinity }}
+          className="z-[1] h-2 w-2 rounded-[2px] bg-trail-strong ring-4 ring-trail/20"
+        />
+      ) : (
+        <span className="z-[1] h-1.5 w-1.5 rounded-full bg-muted-foreground/45" />
+      )}
+      {hasNext && <span className="mt-1.5 w-px flex-1 bg-border/80" />}
+    </div>
+  );
+}
+
 export function TimelineStepRow(props: {
   step: ThinkingStep;
   active: boolean;
@@ -108,25 +133,30 @@ export function TimelineStepRow(props: {
       initial={reduced ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reduced ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
-      className="relative flex gap-2.5 pb-3 last:pb-0"
+      className="relative flex gap-2.5 pb-3.5 last:pb-0"
     >
-      <div aria-hidden="true" className="relative flex w-4 shrink-0 flex-col items-center pt-1.5">
-        <span
-          className={cn(
-            "z-[1] h-2 w-2 rounded-full transition-colors",
-            active ? "bg-trail-strong ring-4 ring-trail-strong/20" : "bg-muted-foreground/45",
-          )}
-        />
-        {hasNext && <span className="mt-1 w-px flex-1 bg-border" />}
-      </div>
+      <StepAxisDot active={active} hasNext={hasNext} reduced={reduced} />
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "m-0 text-[13px] leading-5",
+            "relative m-0 inline-block overflow-hidden text-[13px] leading-5",
             active ? "font-medium text-card-foreground" : "text-muted-foreground",
           )}
         >
           {step.label}
+          {active && !reduced ? (
+            <motion.span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 w-12"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, color-mix(in oklab, var(--ui-card) 72%, transparent), transparent)",
+              }}
+              initial={{ left: "-30%" }}
+              animate={{ left: "115%" }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
+            />
+          ) : null}
         </p>
         <StepSources step={step} />
       </div>

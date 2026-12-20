@@ -39,6 +39,11 @@ export function formatFlowCost(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
+export interface OutcomeSlice {
+  color: string;
+  pct: number;
+}
+
 export interface NodeSummary {
   id: string;
   label: string;
@@ -46,16 +51,18 @@ export interface NodeSummary {
   cost: number;
   share: number;
   color: string;
+  kind?: string;
+  tone?: string;
   price?: number;
+  slices?: OutcomeSlice[];
 }
 
 function addAmount(map: Map<string, number>, key: string, delta: number) {
   map.set(key, (map.get(key) ?? 0) + delta);
 }
 
-export function aggregateFlowData(
+function tallyLinkAmounts(
   sources: readonly TokenSource[],
-  models: readonly TokenModel[],
   outcomes: readonly TokenOutcome[],
   links: readonly TokenLink[],
 ) {
@@ -76,34 +83,66 @@ export function aggregateFlowData(
       addAmount(costMap, link.to, cost);
     }
   }
+  return { outIds, tokMap, costMap };
+}
 
+function buildModelSlices(
+  modelId: string,
+  links: readonly TokenLink[],
+  outIds: Set<string>,
+  outcomeColorMap: Map<string, string>,
+): OutcomeSlice[] | undefined {
+  const outgoing = links.filter((l) => l.from === modelId && outIds.has(l.to));
+  if (outgoing.length === 0) return undefined;
+  const outSum = Math.max(
+    1,
+    outgoing.reduce((sum, l) => sum + l.tokens, 0),
+  );
+  return outgoing.map((l) => ({
+    color: outcomeColorMap.get(l.to) ?? "var(--ui-kept)",
+    pct: Math.max(4, Math.round((l.tokens / outSum) * 100)),
+  }));
+}
+
+export function aggregateFlowData(
+  sources: readonly TokenSource[],
+  models: readonly TokenModel[],
+  outcomes: readonly TokenOutcome[],
+  links: readonly TokenLink[],
+) {
+  const { outIds, tokMap, costMap } = tallyLinkAmounts(sources, outcomes, links);
   const totalTokens = Math.max(
     1,
     sources.reduce((sum, s) => sum + (tokMap.get(s.id) ?? 0), 0),
   );
   const totalCost = sources.reduce((sum, s) => sum + (costMap.get(s.id) ?? 0), 0);
-  const mapNode = (id: string, label: string, color: string, price?: number): NodeSummary => {
-    const tokens = tokMap.get(id) ?? 0;
-    const cost = costMap.get(id) ?? 0;
-    return {
-      id,
-      label,
-      tokens,
-      cost,
-      share: Math.round((tokens / totalTokens) * 100),
-      color,
-      price,
-    };
-  };
+  const outcomeColorMap = new Map(outcomes.map((o) => [o.id, outcomeColor(o)]));
+  const toNode = (
+    id: string,
+    label: string,
+    color: string,
+    extra?: Partial<Pick<NodeSummary, "kind" | "tone" | "price" | "slices">>,
+  ): NodeSummary => ({
+    id,
+    label,
+    tokens: tokMap.get(id) ?? 0,
+    cost: costMap.get(id) ?? 0,
+    share: Math.round(((tokMap.get(id) ?? 0) / totalTokens) * 100),
+    color,
+    ...extra,
+  });
 
   return {
     totalTokens,
     totalCost,
-    sourceNodes: sources.map((s) => mapNode(s.id, s.label, sourceColor(s))),
+    sourceNodes: sources.map((s) => toNode(s.id, s.label, sourceColor(s), { kind: s.kind })),
     modelNodes: models.map((m) =>
-      mapNode(m.id, m.label, m.color ?? "var(--ui-trail-strong)", m.price),
+      toNode(m.id, m.label, m.color ?? "var(--ui-trail-strong)", {
+        price: m.price,
+        slices: buildModelSlices(m.id, links, outIds, outcomeColorMap),
+      }),
     ),
-    outcomeNodes: outcomes.map((o) => mapNode(o.id, o.label, outcomeColor(o))),
+    outcomeNodes: outcomes.map((o) => toNode(o.id, o.label, outcomeColor(o), { tone: o.tone })),
   };
 }
 

@@ -38,14 +38,11 @@ const STEPS: readonly ThinkingStep[] = [
 
 export function ThinkingStateBasic() {
   return (
-    <div className="mx-auto w-full max-w-[36rem]">
-      <ThinkingState
-        collapseOnDone={false}
-        doneLabel="推理完成"
-        loop={false}
-        stepMs={900}
-        steps={STEPS}
-      />
+    <div className="mx-auto flex w-full max-w-[30rem] flex-col gap-3">
+      <div className="self-end rounded-2xl rounded-br-md bg-muted/85 px-3.5 py-2 text-xs leading-5 text-foreground">
+        核查多活架构下最近一次网关延迟抖动的根因与修复建议。
+      </div>
+      <ThinkingState collapseOnDone={false} doneLabel="推理完成" loop stepMs={1200} steps={STEPS} />
     </div>
   );
 }

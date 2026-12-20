@@ -9,7 +9,7 @@ import {
   VoiceLatencyPanel,
   VoiceWaveformTrack,
 } from "./voice-session.latency.js";
-import { VoiceSessionFooter, VoiceSessionHeader } from "./voice-session.parts.js";
+import { AgentPixelGlyph, VoiceSessionFooter, VoiceSessionHeader } from "./voice-session.parts.js";
 import type {
   VoiceLatencyBreakdown,
   VoiceLevelSample,
@@ -18,46 +18,37 @@ import type {
 } from "./voice-session.types.js";
 import { voiceSessionVariants } from "./voice-session.variants.js";
 
-const DEFAULT_LEVELS: readonly VoiceLevelSample[] = [
-  { person: 0.25, agent: 0.1 },
-  { person: 0.52, agent: 0.12 },
-  { person: 0.78, agent: 0.15 },
-  { person: 0.64, agent: 0.1 },
-  { person: 0.35, agent: 0.12 },
-  { person: 0.16, agent: 0.14 },
-  { person: 0.1, agent: 0.22 },
-  { person: 0.1, agent: 0.48 },
-  { person: 0.12, agent: 0.82 },
-  { person: 0.1, agent: 0.94 },
-  { person: 0.14, agent: 0.72 },
-  { person: 0.1, agent: 0.56 },
-  { person: 0.1, agent: 0.42 },
-  { person: 0.12, agent: 0.24 },
-];
+const DEFAULT_LEVELS: readonly VoiceLevelSample[] = Array.from({ length: 42 }, (_, idx) => {
+  const personActive = idx >= 22 && idx <= 38;
+  const agentActive = idx >= 3 && idx <= 20;
+  return {
+    person: personActive ? 0.22 + ((idx * 19) % 72) / 100 : 0.04,
+    agent: agentActive ? 0.25 + ((idx * 23) % 70) / 100 : 0.04,
+  };
+});
 
 function TranscriptList({
   turns,
   personName,
   agentName,
+  agentColor,
 }: {
   turns: readonly VoiceTurn[];
   personName: string;
   agentName: string;
+  agentColor?: string;
 }) {
   return (
-    <ul aria-label="语音字幕记录" className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
+    <ul aria-label="语音字幕记录" className="m-0 flex list-none flex-col gap-2 p-0 text-xs">
       {turns.slice(-3).map((turn) => (
-        <li
-          className="flex items-start gap-2 rounded-md border border-border/60 bg-background/70 px-2.5 py-1.5"
-          key={turn.id}
-        >
-          <span
-            className={cn(
-              "mt-0.5 shrink-0 font-medium",
-              turn.speaker === "agent" ? "text-trail-strong" : "text-muted-foreground",
+        <li className="flex items-start gap-3 leading-relaxed" key={turn.id}>
+          <span className="mt-0.5 flex w-16 shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            {turn.speaker === "agent" ? (
+              <AgentPixelGlyph color={agentColor} compact />
+            ) : (
+              <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-foreground/75" />
             )}
-          >
-            {turn.speaker === "agent" ? agentName : personName}
+            <span className="truncate">{turn.speaker === "agent" ? agentName : personName}</span>
           </span>
           <span className="min-w-0 flex-1 text-foreground">{turn.text}</span>
           {turn.interrupted ? (
@@ -137,11 +128,17 @@ function VoiceBody({
   const { segments, totalMs } = resolveLatestLatency(props.turns);
   const showTranscript = (props.showTranscript ?? true) && props.turns.length > 0;
   return (
-    <div className="flex flex-col gap-3 px-4 py-3">
+    <div className="flex flex-col gap-3 px-4 py-2.5">
       {showTranscript ? (
-        <TranscriptList agentName={props.agent.name} personName={personName} turns={props.turns} />
+        <TranscriptList
+          agentColor={props.agent.color}
+          agentName={props.agent.name}
+          personName={personName}
+          turns={props.turns}
+        />
       ) : null}
       <VoiceWaveformTrack
+        agentMarker={<AgentPixelGlyph color={props.agent.color} compact />}
         agentName={props.agent.name}
         levels={props.levels ?? DEFAULT_LEVELS}
         overBudget={totalMs > budgetMs}
@@ -184,20 +181,20 @@ function useVoiceSessionState(props: VoiceSessionProps) {
   };
 }
 
-export function VoiceSession(props: VoiceSessionProps) {
-  const reducedMotion = Boolean(useReducedMotion());
-  const settingsId = useId();
-  const state = useVoiceSessionState(props);
-  const surface = props.surface ?? "clean";
+function VoiceSessionInner({
+  props,
+  state,
+  settingsId,
+  reducedMotion,
+}: {
+  props: VoiceSessionProps;
+  state: ReturnType<typeof useVoiceSessionState>;
+  settingsId: string;
+  reducedMotion: boolean;
+}) {
   const canBargeIn = !state.paused && (props.status === "speaking" || props.status === "thinking");
-
   return (
-    <div
-      {...stripVoiceProps(props)}
-      className={cn(voiceSessionVariants({ surface }), props.className)}
-      data-slot="voice-session"
-      data-surface={surface}
-    >
+    <>
       <VoiceSessionHeader
         agentColor={props.agent.color}
         agentName={props.agent.name}
@@ -228,6 +225,38 @@ export function VoiceSession(props: VoiceSessionProps) {
         paused={state.paused}
         turnCount={props.turns.length}
       />
+    </>
+  );
+}
+
+export function VoiceSession(props: VoiceSessionProps) {
+  const reducedMotion = Boolean(useReducedMotion());
+  const settingsId = useId();
+  const state = useVoiceSessionState(props);
+  const surface = props.surface ?? "clean";
+  const inner = (
+    <VoiceSessionInner
+      props={props}
+      reducedMotion={reducedMotion}
+      settingsId={settingsId}
+      state={state}
+    />
+  );
+
+  return (
+    <div
+      {...stripVoiceProps(props)}
+      className={cn(voiceSessionVariants({ surface }), props.className)}
+      data-slot="voice-session"
+      data-surface={surface}
+    >
+      {surface === "classic" ? (
+        <div className="mt-1.5 flex flex-col overflow-hidden rounded-[14px] bg-card ring-1 ring-border/75">
+          {inner}
+        </div>
+      ) : (
+        inner
+      )}
     </div>
   );
 }

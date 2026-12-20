@@ -1,25 +1,33 @@
 "use client";
 
 import { RunWindow } from "@matt-ui/motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const RANGE = [540, 1020] as const;
-const NOW = 780;
+const RANGE = [540, 960] as const;
 
 export function RunWindowBasic() {
   const [span, setSpan] = useState<[number, number]>([630, 840]);
+  const [now, setNow] = useState(720);
   const [opened, setOpened] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      setNow((prev) => (prev >= 835 ? 645 : prev + 2));
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-[31.25rem] flex-col gap-2">
       <RunWindow
-        title="备份窗口"
+        title="数据同步窗口"
         label="增量快照同步"
-        agent={{ id: "scheduler", name: "调度代理" }}
+        agent={{ id: "sync", name: "调度代理" }}
         range={RANGE}
         start={span[0]}
         end={span[1]}
-        now={NOW}
+        now={now}
         step={15}
         actionLabel="查看"
         onChange={(nextStart: number, nextEnd: number) => setSpan([nextStart, nextEnd])}

@@ -3,12 +3,8 @@
 import { cn } from "@matt-ui/utils";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { FlowDetailPanel, NodeDetailPanel } from "./threat-model.detail.js";
-import {
-  BoundaryBox,
-  computeCanvasSize,
-  FlowEdgeLayer,
-  ThreatNodeCard,
-} from "./threat-model.graph.js";
+import { FlowEdgeLayer } from "./threat-model.edges.js";
+import { BoundaryBox, computeCanvasSize, ThreatNodeCard } from "./threat-model.graph.js";
 import type { ThreatFlow, ThreatModelProps, ThreatNode } from "./threat-model.types.js";
 import { tmCanvasWrap, tmRoot } from "./threat-model.variants.js";
 

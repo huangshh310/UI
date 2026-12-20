@@ -114,14 +114,20 @@ function TimelineHeaderTicks({
   return (
     <div
       aria-hidden="true"
-      className="relative mb-2 grid grid-cols-4 border-b border-border/70 pb-2 text-[11px] font-medium text-muted-foreground tabular-nums"
+      className="relative mb-3 grid grid-cols-4 border-b border-border/60 pb-2 text-[11px] font-medium text-muted-foreground tabular-nums"
     >
       {ticks.map((t) => (
-        <span key={t.ts}>{t.label}</span>
+        <div key={t.ts} className="flex flex-col gap-0.5">
+          <span className="font-semibold text-card-foreground">{t.label}</span>
+          <span className="flex items-center justify-between pr-6 text-[10px] text-muted-foreground">
+            <span>00:00</span>
+            <span>12:00</span>
+          </span>
+        </div>
       ))}
       <span
         style={{ left: `${nowPct}%` }}
-        className="absolute -bottom-2.5 -translate-x-1/2 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold text-background"
+        className="absolute -bottom-2.5 z-[3] -translate-x-1/2 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold text-background shadow-2xs"
       >
         {formatClock(now)}
       </span>
@@ -140,10 +146,15 @@ function TimelineTracks({ runs, from, to, now, selectedId, onSelect }: TimelineT
       <div className="relative min-w-[36rem] pt-1">
         <TimelineHeaderTicks from={from} now={now} nowPct={nowPct} to={to} />
         <div className="relative">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="border-l border-dashed border-border/55 first:border-l-0" />
+            ))}
+          </div>
           <span
             aria-hidden="true"
             style={{ left: `${nowPct}%` }}
-            className="pointer-events-none absolute inset-y-0 z-[1] w-px bg-context-file/65"
+            className="pointer-events-none absolute inset-y-0 z-[1] w-[1.5px] bg-context-file/70"
           />
           {runs.map((run) => (
             <RunTrackRow

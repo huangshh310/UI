@@ -4,34 +4,53 @@ import { TokenBudget, type BudgetModel, type BudgetRun } from "@matt-ui/motion";
 import { useState } from "react";
 
 const MODELS: readonly BudgetModel[] = [
-  { id: "sonnet", name: "Sonnet 4.5" },
-  { id: "haiku", name: "Haiku 4.5" },
-  { id: "opus", name: "Opus 4.1" },
+  { id: "opus", name: "Opus 5.5" },
+  { id: "gpt", name: "GPT-5" },
+  { id: "gemini", name: "Gemini Pro" },
+  { id: "haiku", name: "Haiku 5.5" },
 ];
 
 const RUNS: readonly BudgetRun[] = [
-  { id: "r1", tokens: 42_000, model: "sonnet", label: "#101 需求拆解" },
-  { id: "r2", tokens: 28_500, model: "haiku", label: "#102 单元测试" },
-  { id: "r3", tokens: 64_200, model: "sonnet", label: "#103 架构评审" },
-  { id: "r4", tokens: 96_800, model: "opus", label: "#104 全仓重构" },
-  { id: "r5", tokens: 51_000, model: "sonnet", label: "#105 接口迁移" },
-  { id: "r6", tokens: 84_500, model: "opus", label: "#106 故障根因" },
-  { id: "r7", tokens: 31_200, model: "haiku", label: "#107 文档同步" },
-  { id: "r8", tokens: 58_400, model: "sonnet", label: "#108 变更核验" },
+  { id: "r01", tokens: 162_000, model: "gpt" },
+  { id: "r02", tokens: 94_000, model: "haiku" },
+  { id: "r03", tokens: 122_000, model: "haiku" },
+  { id: "r04", tokens: 185_000, model: "opus" },
+  { id: "r05", tokens: 148_000, model: "opus" },
+  { id: "r06", tokens: 88_000, model: "haiku" },
+  { id: "r07", tokens: 132_000, model: "haiku" },
+  { id: "r08", tokens: 210_000, model: "opus" },
+  { id: "r09", tokens: 224_000, model: "opus" },
+  { id: "r10", tokens: 308_000, model: "opus", label: "全仓深度研报" },
+  { id: "r11", tokens: 174_000, model: "gpt" },
+  { id: "r12", tokens: 196_000, model: "opus" },
+  { id: "r13", tokens: 142_000, model: "haiku" },
+  { id: "r14", tokens: 176_000, model: "gpt" },
+  { id: "r15", tokens: 164_000, model: "gpt" },
+  { id: "r16", tokens: 152_000, model: "gpt" },
+  { id: "r17", tokens: 215_000, model: "opus" },
+  { id: "r18", tokens: 184_000, model: "opus" },
+  { id: "r19", tokens: 158_000, model: "opus" },
+  { id: "r20", tokens: 140_000, model: "haiku" },
+  { id: "r21", tokens: 220_000, model: "opus" },
+  { id: "r22", tokens: 168_000, model: "opus" },
+  { id: "r23", tokens: 218_000, model: "opus" },
+  { id: "r24", tokens: 162_000, model: "gpt" },
+  { id: "r25", tokens: 146_000, model: "gpt" },
+  { id: "r26", tokens: 188_000, model: "gpt" },
 ];
 
 export function TokenBudgetBasic() {
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto flex w-full max-w-[38rem] flex-col gap-2">
+    <div className="mx-auto flex w-full max-w-[31.25rem] flex-col gap-2">
       <TokenBudget
-        actionLabel="调整阈值"
-        limit={75_000}
+        actionLabel="查看"
+        limit={250_000}
         models={MODELS}
-        onAction={() => setNotice("已打开单次运行 Token 预算策略面板")}
+        onAction={() => setNotice("已打开研究代理单次运行 Token 预算策略")}
         runs={RUNS}
-        title="单次运行 Token 预算"
+        title="研究代理 Token 预算"
       />
       {notice ? (
         <p className="m-0 rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground ring-1 ring-border">

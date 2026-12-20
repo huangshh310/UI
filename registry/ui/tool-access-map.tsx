@@ -2,18 +2,43 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Bot, Play, Wrench } from "lucide-react";
-import { type ComponentProps, useId, useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  Bell,
+  Cloud,
+  CreditCard,
+  Database,
+  FileText,
+  GitBranch,
+  Globe,
+  Layers,
+  MessageSquare,
+  Play,
+  ShieldAlert,
+  Terminal,
+  Users,
+  Wrench,
+} from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const tamRoot = "group/tam @container/tam w-full font-sans text-card-foreground";
 
 export const tamFrame = [
-  "rounded-2xl bg-card p-4 ring-1 ring-border shadow-xs",
-  "group-data-[surface=classic]/tam:rounded-[18px] group-data-[surface=classic]/tam:bg-muted/80 group-data-[surface=classic]/tam:p-2",
+  "p-1",
+  "group-data-[surface=classic]/tam:rounded-[18px] group-data-[surface=classic]/tam:bg-muted/80 group-data-[surface=classic]/tam:p-2 group-data-[surface=classic]/tam:ring-1 group-data-[surface=classic]/tam:ring-border",
 ].join(" ");
 
 export const tamToolBtn = [
-  "m-0 flex w-full flex-col gap-0.5 rounded-xl border-0 bg-card px-3 py-2 text-start font-sans text-xs ring-1 ring-border shadow-2xs transition-[opacity,box-shadow]",
+  "relative z-[1] m-0 flex w-full flex-col gap-0.5 rounded-xl border-0 bg-card px-3 py-2 text-start font-sans text-xs ring-1 ring-border/85 shadow-2xs transition-[opacity,box-shadow]",
   "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
 ].join(" ");
 export type ToolAccessMapSurface = "clean" | "classic";
@@ -268,6 +293,137 @@ function ToolCallsDrawer(props: ToolCallsDrawerProps) {
     </div>
   );
 }
+interface HubEdge {
+  id: string;
+  d: string;
+  allowed: boolean;
+  active: boolean;
+  cx: number;
+  cy: number;
+}
+
+function roundedElbowPath(x0: number, y0: number, x1: number, y1: number): string {
+  const mx = (x0 + x1) / 2;
+  const dy = y1 - y0;
+  if (Math.abs(dy) < 2) return `M ${x0} ${y0} L ${x1} ${y1}`;
+  const r = Math.min(10, Math.abs(dy) / 2, Math.abs(x1 - x0) / 4);
+  const sy = dy > 0 ? 1 : -1;
+  const sx = x1 > x0 ? 1 : -1;
+  return [
+    `M ${x0} ${y0}`,
+    `L ${mx - sx * r} ${y0}`,
+    `Q ${mx} ${y0} ${mx} ${y0 + sy * r}`,
+    `L ${mx} ${y1 - sy * r}`,
+    `Q ${mx} ${y1} ${mx + sx * r} ${y1}`,
+    `L ${x1} ${y1}`,
+  ].join(" ");
+}
+
+function measureHubEdges(el: HTMLDivElement, allowedIds: Set<string>) {
+  const root = el.getBoundingClientRect();
+  const centerEl = el.querySelector<HTMLElement>("[data-tam-center]");
+  if (!centerEl) return { width: root.width, height: root.height, edges: [] as HubEdge[] };
+  const cr = centerEl.getBoundingClientRect();
+  const cLeft = cr.left - root.left;
+  const cRight = cr.right - root.left;
+  const cMidY = cr.top + cr.height / 2 - root.top;
+  const edges: HubEdge[] = [];
+  el.querySelectorAll<HTMLElement>("[data-tam-tool]").forEach((node) => {
+    const id = node.dataset.tamTool;
+    if (!id) return;
+    const nr = node.getBoundingClientRect();
+    const isLeft = nr.right <= cr.left + 8;
+    const x0 = isLeft ? nr.right - root.left : nr.left - root.left;
+    const y0 = nr.top + nr.height / 2 - root.top;
+    const x1 = isLeft ? cLeft : cRight;
+    edges.push({
+      id,
+      d: roundedElbowPath(x0, y0, x1, cMidY),
+      allowed: allowedIds.has(id),
+      active: node.dataset.tamCalled === "true",
+      cx: x1,
+      cy: cMidY,
+    });
+  });
+  return { width: root.width, height: root.height, edges };
+}
+
+function useMeasuredHubEdges(gridRef: RefObject<HTMLDivElement | null>, allowedIds: Set<string>) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [edges, setEdges] = useState<HubEdge[]>([]);
+
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const update = () => {
+      const res = measureHubEdges(el, allowedIds);
+      setSize({ width: res.width, height: res.height });
+      setEdges(res.edges);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [gridRef, allowedIds]);
+
+  const joints = Array.from(
+    new Map(
+      edges.map((e) => [`${Math.round(e.cx)}-${Math.round(e.cy)}`, { cx: e.cx, cy: e.cy }]),
+    ).values(),
+  );
+  return { size, edges, joints };
+}
+
+function HubConnectorLines({
+  gridRef,
+  agentId,
+  allowedIds,
+  reduced,
+}: {
+  gridRef: RefObject<HTMLDivElement | null>;
+  agentId: string;
+  allowedIds: Set<string>;
+  reduced: boolean;
+}) {
+  const { size, edges, joints } = useMeasuredHubEdges(gridRef, allowedIds);
+  if (size.width < 10 || size.height < 10) return null;
+
+  return (
+    <svg
+      aria-hidden="true"
+      width={size.width}
+      height={size.height}
+      className="pointer-events-none absolute inset-0 hidden @min-[36rem]/tam:block"
+    >
+      {edges.map((edge, idx) => (
+        <motion.path
+          key={`${agentId}-${edge.id}`}
+          d={edge.d}
+          fill="none"
+          stroke={edge.allowed ? "var(--ui-trail)" : "var(--ui-border)"}
+          strokeWidth={edge.allowed ? 1.5 : 1.15}
+          strokeDasharray={edge.allowed ? undefined : "3 3"}
+          opacity={edge.allowed ? (edge.active ? 0.9 : 0.65) : 0.7}
+          initial={reduced ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={reduced ? { duration: 0 } : { duration: 0.35, delay: idx * 0.03 }}
+        />
+      ))}
+      {joints.map((pt, i) => (
+        <circle
+          key={i}
+          cx={pt.cx}
+          cy={pt.cy}
+          r={3.5}
+          fill="var(--ui-card)"
+          stroke="var(--ui-trail)"
+          strokeWidth={1.5}
+        />
+      ))}
+    </svg>
+  );
+}
 const STATUS_META: Record<MapAgent["status"], { label: string; tone: string }> = {
   queued: { label: "排队中", tone: "bg-card text-muted-foreground ring-1 ring-border" },
   running: { label: "运行中", tone: "bg-card text-trail-strong ring-1 ring-trail-strong/40" },
@@ -275,6 +431,48 @@ const STATUS_META: Record<MapAgent["status"], { label: string; tone: string }> =
   done: { label: "已完成", tone: "bg-card text-success ring-1 ring-success/45" },
   failed: { label: "失败", tone: "bg-card text-destructive ring-1 ring-destructive/45" },
 };
+
+function AgentPixelGlyph({ active = true }: { active?: boolean }) {
+  const opacities = [0.35, 1, 0.35, 1, 0.25, 1, 0.35, 1, 0.35];
+  return (
+    <span aria-hidden="true" className="inline-grid size-3 shrink-0 grid-cols-3 gap-[1px]">
+      {opacities.map((opacity, idx) => (
+        <span
+          className={cn("rounded-[0.5px]", active ? "bg-trail-strong" : "bg-muted-foreground")}
+          key={idx}
+          style={{ opacity }}
+        />
+      ))}
+    </span>
+  );
+}
+
+const TOOL_GLYPH_RULES: readonly { tokens: readonly string[]; Icon: typeof Wrench }[] = [
+  { tokens: ["git"], Icon: GitBranch },
+  { tokens: ["term", "shell", "bash", "cli"], Icon: Terminal },
+  { tokens: ["stripe", "pay", "bill"], Icon: CreditCard },
+  { tokens: ["web", "search", "browser"], Icon: Globe },
+  { tokens: ["crm", "customer", "user"], Icon: Users },
+  { tokens: ["slack", "chat", "msg"], Icon: MessageSquare },
+  { tokens: ["linear", "issue", "jira"], Icon: Layers },
+  { tokens: ["sql", "postgres", "db", "database"], Icon: Database },
+  { tokens: ["pager", "alert"], Icon: Bell },
+  { tokens: ["notion", "doc"], Icon: FileText },
+  { tokens: ["sentry", "sec"], Icon: ShieldAlert },
+  { tokens: ["aws", "cloud", "deploy"], Icon: Cloud },
+];
+
+function ToolBrandGlyph({ tool, allowed }: { tool: AccessTool; allowed: boolean }) {
+  const key = `${tool.id} ${tool.name}`.toLowerCase();
+  const matched = TOOL_GLYPH_RULES.find((r) => r.tokens.some((t) => key.includes(t)));
+  const Icon = matched?.Icon ?? Wrench;
+  return (
+    <Icon
+      aria-hidden="true"
+      className={cn("size-3.5 shrink-0", allowed ? "text-trail-strong" : "text-muted-foreground")}
+    />
+  );
+}
 
 function AgentTabs(props: {
   agents: readonly MapAgent[];
@@ -305,7 +503,7 @@ function AgentTabs(props: {
               onChange={() => props.onChange(a.id)}
               className="absolute inset-0 m-0 cursor-pointer opacity-0"
             />
-            <Bot size={12} aria-hidden="true" />
+            <AgentPixelGlyph active={active} />
             <span>{a.name}</span>
           </label>
         );
@@ -331,6 +529,8 @@ function ToolNodeButton(props: { tool: AccessTool; access?: AgentToolAccess; onO
   return (
     <button
       type="button"
+      data-tam-tool={tool.id}
+      data-tam-called={calls.length > 0 ? "true" : "false"}
       disabled={!allowed}
       onClick={onOpen}
       className={cn(
@@ -342,11 +542,7 @@ function ToolNodeButton(props: { tool: AccessTool; access?: AgentToolAccess; onO
     >
       <span className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 font-semibold text-card-foreground">
-          <Wrench
-            size={12}
-            aria-hidden="true"
-            className={cn(allowed ? "text-trail-strong" : "text-muted-foreground")}
-          />
+          <ToolBrandGlyph allowed={allowed} tool={tool} />
           <span className="truncate">{tool.name}</span>
         </span>
         {calls.length > 0 && (
@@ -367,19 +563,58 @@ function ToolNodeButton(props: { tool: AccessTool; access?: AgentToolAccess; onO
   );
 }
 
+function RunningSpinner() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="10"
+      height="10"
+      viewBox="0 0 12 12"
+      className="animate-spin motion-reduce:animate-none"
+    >
+      <circle
+        cx="6"
+        cy="6"
+        r="4.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        opacity="0.25"
+      />
+      <path
+        d="M6 1.5A4.5 4.5 0 0 1 10.5 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function CenterAgentCard({ agent }: { agent: MapAgent }) {
   const meta = STATUS_META[agent.status];
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-card p-3.5 ring-1 ring-trail-strong/35 shadow-sm">
+    <div
+      data-tam-center="true"
+      className="relative z-[2] flex flex-col gap-2 rounded-2xl bg-card p-3.5 ring-1 ring-border shadow-sm"
+    >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="m-0 truncate text-sm font-semibold text-card-foreground">{agent.name}</p>
-          {agent.model && <p className="m-0 text-[11px] text-muted-foreground">{agent.model}</p>}
+        <div className="flex min-w-0 items-center gap-2">
+          <AgentPixelGlyph active />
+          <div className="min-w-0">
+            <p className="m-0 truncate text-sm font-semibold text-card-foreground">{agent.name}</p>
+            {agent.model && <p className="m-0 text-[11px] text-muted-foreground">{agent.model}</p>}
+          </div>
         </div>
         <span
-          className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium", meta.tone)}
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium",
+            meta.tone,
+          )}
         >
-          {meta.label}
+          {agent.status === "running" && <RunningSpinner />}
+          <span>{meta.label}</span>
         </span>
       </div>
       {agent.task && <p className="m-0 text-xs leading-5 text-muted-foreground">{agent.task}</p>}
@@ -408,11 +643,23 @@ function AccessMapGrid(props: {
   accessMap: Map<string, ToolAccessMapProps["agents"][number]["tools"][number]>;
   onOpenTool: (id: string) => void;
 }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const reduced = Boolean(useReducedMotion());
   const half = Math.ceil(props.tools.length / 2);
   const left = props.tools.slice(0, half);
   const right = props.tools.slice(half);
+  const allowedIds = useMemo(() => new Set(props.accessMap.keys()), [props.accessMap]);
   return (
-    <div className="grid grid-cols-1 gap-3 @min-[36rem]/tam:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] @min-[36rem]/tam:items-center">
+    <div
+      ref={gridRef}
+      className="relative grid grid-cols-1 gap-3 @min-[36rem]/tam:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] @min-[36rem]/tam:items-center @min-[36rem]/tam:gap-10"
+    >
+      <HubConnectorLines
+        agentId={props.agent.id}
+        allowedIds={allowedIds}
+        gridRef={gridRef}
+        reduced={reduced}
+      />
       <div className="flex flex-col gap-2">
         {left.map((tool) => (
           <ToolNodeButton

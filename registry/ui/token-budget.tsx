@@ -3,32 +3,30 @@
 
 import { cn } from "@/lib/utils";
 import { ArrowRight, Coins } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 
-export const tbRoot = "group/tb @container/tb w-full font-sans text-card-foreground";
+export const tbRoot =
+  "group/tb @container/tb mx-auto w-full max-w-[31.25rem] font-sans text-card-foreground";
 
 export const tbFrame = [
-  "overflow-hidden rounded-2xl bg-card ring-1 ring-border shadow-xs",
-  "group-data-[surface=classic]/tb:rounded-[18px] group-data-[surface=classic]/tb:bg-muted/75 group-data-[surface=classic]/tb:p-1.5",
+  "overflow-hidden rounded-[20px] bg-muted/55 p-1.5 pt-0 ring-1 ring-border/75 shadow-[var(--ui-shadow-sm)]",
+  "group-data-[surface=classic]/tb:bg-muted group-data-[surface=classic]/tb:shadow-[var(--ui-shadow-md)] dark:bg-card/85",
 ].join(" ");
 
-export const tbHeader = [
-  "flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3",
-  "group-data-[surface=classic]/tb:border-b-0 group-data-[surface=classic]/tb:px-2.5 group-data-[surface=classic]/tb:pt-1.5 group-data-[surface=classic]/tb:pb-2.5",
-].join(" ");
+export const tbHeader = ["flex items-center justify-between gap-3 px-2.5 py-2.5"].join(" ");
 
 export const tbBody = [
-  "flex flex-col gap-3 px-4 py-3.5",
-  "group-data-[surface=classic]/tb:rounded-xl group-data-[surface=classic]/tb:bg-card group-data-[surface=classic]/tb:ring-1 group-data-[surface=classic]/tb:ring-border/80",
+  "flex flex-col gap-3 rounded-[14px] bg-card px-4 py-3.5 shadow-2xs ring-1 ring-border/75 dark:bg-card/95",
 ].join(" ");
 
 export const tbIconBadge = [
-  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-kept/15 text-success",
+  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-card text-success ring-1 ring-border/80 shadow-2xs",
 ].join(" ");
 
 export const tbActionBtn = [
-  "m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 py-1",
-  "text-xs font-medium text-card-foreground ring-1 ring-border shadow-2xs transition-colors hover:bg-muted",
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5",
+  "text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors hover:bg-muted",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/tb:rounded-full",
 ].join(" ");
@@ -117,40 +115,58 @@ interface BarColumnProps {
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
-function BarColumn(p: BarColumnProps) {
+function computeBarMetrics(p: BarColumnProps) {
   const safe = Math.max(0, p.run.tokens);
   const over = safe > p.limit;
   const basePct = Math.min(p.limitPct, (Math.min(safe, p.limit) / p.maxScale) * 100);
   const overPct = over ? Math.min(100 - p.limitPct, ((safe - p.limit) / p.maxScale) * 100) : 0;
-  const opacity = p.dimmed ? 0.28 : p.idx === 0 && p.totalRuns > 10 ? 0.5 : 1;
+  const edgeFade = p.totalRuns > 12 && p.idx < 3 ? 0.35 + p.idx * 0.2 : 1;
+  const opacity = p.dimmed ? 0.24 : edgeFade;
   const name = p.run.label ?? `运行 #${p.idx + 1}`;
   const aria = `${name}，${p.modelLabel}，${p.format(safe)}${over ? "，超出预算上限" : ""}`;
+  return { over, basePct, overPct, opacity, aria };
+}
+
+function BarColumn(p: BarColumnProps & { reduced: boolean }) {
+  const m = computeBarMetrics(p);
+  const delay = p.idx * 0.015;
+  const trans = p.reduced ? { duration: 0 } : { duration: 0.28, delay };
 
   return (
     <button
       type="button"
       data-tb-bar={p.idx}
       tabIndex={p.focusable ? 0 : -1}
-      aria-label={aria}
+      aria-label={m.aria}
       aria-pressed={p.selected}
       onClick={p.onToggle}
       onKeyDown={p.onKeyDown}
-      style={{ opacity }}
-      className="m-0 relative flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col justify-end border-0 bg-transparent p-0 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      style={{ opacity: m.opacity }}
+      className="m-0 relative flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end border-0 bg-transparent p-0 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
-      {over && (
-        <span
+      {m.over && (
+        <motion.span
           aria-hidden="true"
-          style={{ height: `${Math.max(4, overPct)}%` }}
-          className="mb-[2px] w-full rounded-t-[3px] bg-commit-release"
+          initial={p.reduced ? false : { scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={trans}
+          style={{ height: `${Math.max(7, m.overPct)}%`, transformOrigin: "bottom" }}
+          className="mb-[2px] w-full max-w-[6px] rounded-t-full rounded-b-[1px] bg-commit-release"
         />
       )}
-      <span
+      <motion.span
         aria-hidden="true"
-        style={{ height: `${Math.max(4, basePct)}%`, backgroundColor: p.color }}
+        initial={p.reduced ? false : { scaleY: 0 }}
+        animate={{ scaleY: 1 }}
+        transition={trans}
+        style={{
+          height: `${Math.max(5, m.basePct)}%`,
+          backgroundColor: p.color,
+          transformOrigin: "bottom",
+        }}
         className={cn(
-          "w-full transition-[height] duration-200 motion-reduce:transition-none",
-          over ? "rounded-b-[2px]" : "rounded-t-[3px] rounded-b-[2px]",
+          "w-full max-w-[6px] transition-[height] duration-200 motion-reduce:transition-none",
+          m.over ? "rounded-b-full" : "rounded-full",
         )}
       />
     </button>
@@ -190,46 +206,48 @@ function handleBarNav(
 
 function BudgetBars(props: BudgetBarsProps) {
   const { runs, limit, maxScale, colorMap, modelNames, selectedIdx, onSelect, format } = props;
-  const limitPct = Math.min(92, (limit / maxScale) * 100);
+  const reduced = Boolean(useReducedMotion());
+  const limitPct = Math.min(88, (limit / maxScale) * 100);
   const focusIdx = selectedIdx ?? Math.max(0, runs.length - 1);
 
   return (
-    <div className="relative flex h-[7.25rem] items-end gap-2 pt-2">
+    <div className="relative flex h-[4.5rem] items-end gap-2 pt-1">
       <div
         aria-hidden="true"
-        className="flex h-full w-9 shrink-0 flex-col justify-between text-[11px] tabular-nums"
+        className="flex h-full w-8 shrink-0 flex-col justify-between text-[10.5px] tabular-nums"
       >
         <span
-          style={{ transform: `translateY(${Math.max(0, 100 - limitPct) * 0.45}px)` }}
+          style={{ transform: `translateY(${Math.max(0, 100 - limitPct) * 0.35}px)` }}
           className="font-medium text-commit-release"
         >
           {format(limit)}
         </span>
         <span className="text-muted-foreground">0</span>
       </div>
-      <div className="relative flex h-full min-w-0 flex-1 items-end gap-[4px]">
+      <div className="relative flex h-full min-w-0 flex-1 items-end gap-[3px]">
         <span
           aria-hidden="true"
           style={{ bottom: `${limitPct}%` }}
-          className="pointer-events-none absolute inset-x-0 z-[1] h-px bg-commit-release/55"
+          className="pointer-events-none absolute inset-x-0 z-[1] h-px bg-commit-release/50"
         />
         {runs.map((run, idx) => (
           <BarColumn
             key={run.id}
-            run={run}
-            idx={idx}
-            totalRuns={runs.length}
-            limit={limit}
-            limitPct={limitPct}
-            maxScale={maxScale}
             color={(run.model && colorMap.get(run.model)) ?? "var(--ui-muted-foreground)"}
-            modelLabel={(run.model && modelNames.get(run.model)) ?? "未知模型"}
-            selected={selectedIdx === idx}
             dimmed={selectedIdx !== null && selectedIdx !== idx}
             focusable={idx === focusIdx}
             format={format}
-            onToggle={() => onSelect(selectedIdx === idx ? null : idx)}
+            idx={idx}
+            limit={limit}
+            limitPct={limitPct}
+            maxScale={maxScale}
+            modelLabel={(run.model && modelNames.get(run.model)) ?? "未知模型"}
             onKeyDown={(e) => handleBarNav(e, idx, runs.length, onSelect)}
+            onToggle={() => onSelect(selectedIdx === idx ? null : idx)}
+            reduced={reduced}
+            run={run}
+            selected={selectedIdx === idx}
+            totalRuns={runs.length}
           />
         ))}
       </div>

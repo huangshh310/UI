@@ -227,10 +227,12 @@ export function ActivityStatsCol(props: {
   pickedText: string | null;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-muted/70 px-2 py-0.5 text-[10.5px] font-medium ring-1 ring-border">
+    <div className="flex flex-col gap-1 @min-[26rem]/ta:border-r @min-[26rem]/ta:border-border/60 @min-[26rem]/ta:pr-3">
+      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-card px-2 py-0.5 text-[10.5px] font-medium shadow-2xs ring-1 ring-border/80">
         <span className="text-muted-foreground">今日</span>
-        <span className="text-commit-release tabular-nums">{formatCount(props.today)}</span>
+        <span className="font-semibold text-commit-release tabular-nums">
+          {formatCount(props.today)}
+        </span>
       </span>
       <p className="m-0 mt-1 text-xl leading-6 font-semibold tracking-tight text-card-foreground tabular-nums">
         {formatCount(props.total)}

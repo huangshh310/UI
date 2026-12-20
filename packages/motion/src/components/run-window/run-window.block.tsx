@@ -159,7 +159,7 @@ function BlockOverlays({
         <span
           aria-hidden="true"
           style={{ width: `${100 - elapsedPct}%` }}
-          className="pointer-events-none absolute inset-y-0 right-0 bg-white/22"
+          className="pointer-events-none absolute inset-y-0 right-0 bg-card/55"
         />
       )}
       {!reduced && (
@@ -194,9 +194,11 @@ export function WindowBlock(props: WindowBlockProps) {
       <div
         aria-hidden="true"
         style={{
-          backgroundImage: "linear-gradient(90deg, var(--ui-context-user), var(--ui-conflict))",
+          backgroundImage:
+            "linear-gradient(90deg, var(--ui-commit-release), var(--ui-destructive))",
+          boxShadow: "0 4px 12px -2px color-mix(in oklab, var(--ui-destructive) 32%, transparent)",
         }}
-        className="pointer-events-none absolute inset-0 z-[1] overflow-hidden rounded-[9px] shadow-xs"
+        className="pointer-events-none absolute inset-0 z-[1] overflow-hidden rounded-[9px]"
       >
         <BlockOverlays phase={phase} elapsedPct={elapsedPct} reduced={reduced} />
       </div>

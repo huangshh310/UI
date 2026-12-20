@@ -29,7 +29,7 @@ export function StatusIndicator(props: {
   const { status, durationText, surface } = props;
   if (status === "running") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 text-trail-strong tabular-nums">
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-trail-strong tabular-nums">
         <Loader2 size={13} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
         <span>{durationText || "运行中"}</span>
       </span>
@@ -59,6 +59,34 @@ export function StatusIndicator(props: {
   );
 }
 
+function renderJsonLine(line: string, index: number) {
+  const kv = /^(\s*)("[^"]+")(:\s*)(.*)$/.exec(line);
+  if (!kv) {
+    return (
+      <span className="block text-muted-foreground" key={index}>
+        {line}
+      </span>
+    );
+  }
+  const [, indent, key, colon, rawVal] = kv;
+  const val = rawVal ?? "";
+  const isStr = val.startsWith('"');
+  const isNumOrBool = /^(?:-?\d|true|false|null)/.test(val);
+  const valClass = isStr
+    ? "text-trail-strong"
+    : isNumOrBool
+      ? "text-warning"
+      : "text-muted-foreground";
+  return (
+    <span className="block" key={index}>
+      <span>{indent}</span>
+      <span className="text-card-foreground">{key}</span>
+      <span className="text-muted-foreground">{colon}</span>
+      <span className={valClass}>{val}</span>
+    </span>
+  );
+}
+
 function PayloadHeader({
   label,
   classic,
@@ -84,7 +112,7 @@ function PayloadHeader({
         type="button"
         aria-label={copied ? "已复制" : `复制 ${label}`}
         onClick={onCopy}
-        className="m-0 inline-flex h-5 w-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-2xs transition-colors hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         {copied ? <Check size={11} className="text-trail-strong" /> : <Copy size={11} />}
       </button>
@@ -101,7 +129,8 @@ export function PayloadSection(props: {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const text = serializePayload(props.payload);
-  const isLong = text.split("\n").length > 8 || text.length > 360;
+  const lines = text.split("\n");
+  const isLong = lines.length > 8 || text.length > 360;
   const handleCopy = () => {
     void navigator.clipboard?.writeText(text);
     setCopied(true);
@@ -109,7 +138,7 @@ export function PayloadSection(props: {
   };
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <PayloadHeader
         classic={props.classic}
         copied={copied}
@@ -121,7 +150,10 @@ export function PayloadSection(props: {
           style={!expanded && isLong ? { maxHeight: props.maxCodeHeight } : undefined}
           className={tccCodeBox}
         >
-          {text}
+          <span className="sr-only select-none">{text}</span>
+          <code aria-hidden="true" className="block">
+            {lines.map(renderJsonLine)}
+          </code>
         </pre>
         {isLong && (
           <button

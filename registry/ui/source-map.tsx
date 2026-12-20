@@ -3,12 +3,13 @@
 
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, FileText, Pause, Play } from "lucide-react";
-import { type ComponentProps, useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { type ComponentProps, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
 export const smRoot = "group/sm @container/sm w-full font-sans text-card-foreground";
 
 export const smGrid = [
-  "grid grid-cols-1 gap-4 @min-[42rem]/sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[42rem]/sm:items-start",
+  "relative grid grid-cols-1 gap-4 @min-[42rem]/sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] @min-[42rem]/sm:items-start @min-[42rem]/sm:gap-12",
 ].join(" ");
 
 export const smCard = [
@@ -170,6 +171,7 @@ function HighlightedPaper(props: {
           return (
             <button
               key={`${seg.fieldId}-${i}`}
+              data-sm-quote={seg.fieldId}
               type="button"
               onClick={() => props.onFocusField(seg.fieldId!)}
               className={cn(
@@ -219,6 +221,161 @@ function FieldOriginPill({ field, inInput }: { field: SourceField; inInput: bool
     </span>
   );
 }
+const WIRE_COLORS = [
+  "var(--ui-trail)",
+  "var(--ui-context-file)",
+  "var(--ui-context-tool)",
+  "var(--ui-conflict)",
+  "var(--ui-commit-release)",
+  "var(--ui-kept)",
+] as const;
+
+interface WireGeom {
+  id: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  d: string;
+  color: string;
+}
+
+function measureSourceWires(el: HTMLDivElement, toneMap: Map<string, number>) {
+  const root = el.getBoundingClientRect();
+  const leftCard = el.querySelector<HTMLElement>("[data-sm-input]");
+  const rightCard = el.querySelector<HTMLElement>("[data-sm-output]");
+  if (!leftCard || !rightCard)
+    return { width: root.width, height: root.height, wires: [] as WireGeom[] };
+  const lr = leftCard.getBoundingClientRect();
+  const rr = rightCard.getBoundingClientRect();
+  const x0 = lr.right - root.left;
+  const x1 = rr.left - root.left;
+  if (x1 - x0 < 12) return { width: root.width, height: root.height, wires: [] as WireGeom[] };
+  const wires: WireGeom[] = [];
+  toneMap.forEach((toneIdx, fieldId) => {
+    const quoteEl = leftCard.querySelector<HTMLElement>(`[data-sm-quote="${fieldId}"]`);
+    const rowEl = rightCard.querySelector<HTMLElement>(`[data-sm-field="${fieldId}"]`);
+    if (!quoteEl || !rowEl) return;
+    const qr = quoteEl.getBoundingClientRect();
+    const fr = rowEl.getBoundingClientRect();
+    const y0 = Math.max(lr.top + 52, Math.min(lr.bottom - 14, qr.top + qr.height / 2)) - root.top;
+    const y1 = fr.top + fr.height / 2 - root.top;
+    const mx = (x0 + x1) / 2;
+    wires.push({
+      id: fieldId,
+      x0,
+      y0,
+      x1,
+      y1,
+      d: `M ${x0} ${y0} C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`,
+      color: WIRE_COLORS[toneIdx % WIRE_COLORS.length] ?? "var(--ui-trail)",
+    });
+  });
+  return { width: root.width, height: root.height, wires };
+}
+
+function useMeasuredWires(gridRef: RefObject<HTMLDivElement | null>, toneMap: Map<string, number>) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [wires, setWires] = useState<WireGeom[]>([]);
+
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const update = () => {
+      const res = measureSourceWires(el, toneMap);
+      setSize({ width: res.width, height: res.height });
+      setWires(res.wires);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [gridRef, toneMap]);
+
+  return { size, wires };
+}
+
+function SourceWireItem({
+  w,
+  index,
+  isActive,
+  dimmed,
+  reduced,
+}: {
+  w: WireGeom;
+  index: number;
+  isActive: boolean;
+  dimmed: boolean;
+  reduced: boolean;
+}) {
+  return (
+    <g opacity={dimmed ? 0.16 : isActive ? 1 : 0.72}>
+      <motion.path
+        d={w.d}
+        fill="none"
+        stroke={w.color}
+        strokeWidth={isActive ? 2 : 1.35}
+        initial={reduced ? false : { pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.42, delay: index * 0.06 }}
+      />
+      <circle
+        cx={w.x0}
+        cy={w.y0}
+        r={3.25}
+        fill="var(--ui-card)"
+        stroke={w.color}
+        strokeWidth={1.5}
+      />
+      <circle
+        cx={w.x1}
+        cy={w.y1}
+        r={3.25}
+        fill="var(--ui-card)"
+        stroke={w.color}
+        strokeWidth={1.5}
+      />
+    </g>
+  );
+}
+
+function SourceMapWires({
+  gridRef,
+  docId,
+  toneMap,
+  activeFieldId,
+  reduced,
+}: {
+  gridRef: RefObject<HTMLDivElement | null>;
+  docId: string;
+  toneMap: Map<string, number>;
+  activeFieldId: string | null;
+  reduced: boolean;
+}) {
+  const { size, wires } = useMeasuredWires(gridRef, toneMap);
+  if (size.width < 10 || wires.length === 0) return null;
+
+  return (
+    <svg
+      aria-hidden="true"
+      width={size.width}
+      height={size.height}
+      className="pointer-events-none absolute inset-0 z-[2] hidden @min-[42rem]/sm:block"
+    >
+      {wires.map((w, i) => (
+        <SourceWireItem
+          dimmed={activeFieldId !== null && activeFieldId !== w.id}
+          index={i}
+          isActive={activeFieldId === w.id}
+          key={`${docId}-${w.id}`}
+          reduced={reduced}
+          w={w}
+        />
+      ))}
+    </svg>
+  );
+}
 interface FieldItemRowProps {
   field: SourceField;
   toneIdx?: number;
@@ -248,6 +405,7 @@ function FieldItemRow({ field, toneIdx, active, dimmed, onActivate, onHover }: F
   return (
     <button
       type="button"
+      data-sm-field={field.id}
       aria-pressed={active}
       onClick={onActivate}
       onMouseEnter={() => onHover(true)}
@@ -322,7 +480,7 @@ function DocPager({
 
 function InputDocCard(props: InputDocCardProps) {
   return (
-    <div className={smCard}>
+    <div data-sm-input="true" className={smCard}>
       <div className={smCardHead}>
         <div className="flex min-w-0 items-center gap-2">
           <span
@@ -376,7 +534,7 @@ function OutputFieldsCard(props: {
   onActivate: (field: SourceField) => void;
 }) {
   return (
-    <div className={smCard}>
+    <div data-sm-output="true" className={smCard}>
       <div className={smCardHead}>
         <div className="min-w-0">
           <p className="m-0 truncate text-xs font-semibold text-card-foreground">
@@ -458,6 +616,8 @@ function useSourceMapState(raw: SourceMapProps) {
 
 export function SourceMap(raw: SourceMapProps) {
   const s = useSourceMapState(raw);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const reduced = Boolean(useReducedMotion());
   if (!s.doc) return null;
   const currentDoc = s.doc;
 
@@ -468,7 +628,14 @@ export function SourceMap(raw: SourceMapProps) {
       data-surface={raw.surface ?? "clean"}
       className={cn(smRoot, raw.className)}
     >
-      <div className={smGrid}>
+      <div ref={gridRef} className={smGrid}>
+        <SourceMapWires
+          activeFieldId={s.activeFieldId}
+          docId={currentDoc.id}
+          gridRef={gridRef}
+          reduced={reduced}
+          toneMap={s.toneMap}
+        />
         <InputDocCard
           activeFieldId={s.activeFieldId}
           doc={currentDoc}

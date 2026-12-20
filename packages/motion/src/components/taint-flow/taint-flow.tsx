@@ -2,12 +2,8 @@
 
 import { cn } from "@matt-ui/utils";
 import { useMemo, useState } from "react";
-import {
-  analyzeTaintFlow,
-  MessageStepRow,
-  ParticipantHeaderRow,
-  StepDetailCard,
-} from "./taint-flow.parts.js";
+import { StepDetailCard } from "./taint-flow.detail.js";
+import { analyzeTaintFlow, MessageStepRow, ParticipantHeaderRow } from "./taint-flow.parts.js";
 import type { TaintFlowProps } from "./taint-flow.types.js";
 import { tfRoot, tfWrap } from "./taint-flow.variants.js";
 
@@ -38,16 +34,27 @@ function LifelinesBackdrop(props: {
       className="pointer-events-none absolute inset-0 grid gap-2"
     >
       <span />
-      {props.participants.map((actor) => (
-        <div key={actor.id} className="flex justify-center">
-          <span
-            className={cn(
-              "h-full w-px border-l border-dashed",
-              props.taintedActors.has(actor.id) ? "border-destructive/55" : "border-border",
-            )}
-          />
-        </div>
-      ))}
+      {props.participants.map((actor) => {
+        const tainted = props.taintedActors.has(actor.id);
+        return (
+          <div key={actor.id} className="relative flex justify-center">
+            <span
+              className={cn(
+                "h-full w-px border-l border-dashed",
+                tainted ? "border-destructive/55" : "border-border",
+              )}
+            />
+            <span
+              className={cn(
+                "absolute top-3 bottom-3 w-1.5 rounded-full",
+                tainted
+                  ? "bg-destructive/18 ring-1 ring-destructive/40"
+                  : "bg-muted/85 ring-1 ring-border/70",
+              )}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }

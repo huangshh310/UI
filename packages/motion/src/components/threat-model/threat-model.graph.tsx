@@ -1,16 +1,16 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { AlertTriangle, Bot, Cloud, Database, Lock, User } from "lucide-react";
-import type { ThreatBoundary, ThreatFlow, ThreatNode } from "./threat-model.types.js";
+import { AlertTriangle, Bot, Cloud, Database, User } from "lucide-react";
+import type { ThreatBoundary, ThreatNode } from "./threat-model.types.js";
 import { tmBoundary, tmNodeBtn } from "./threat-model.variants.js";
 
 export const NODE_W = 160;
-export const NODE_H = 88;
-const COL_GAP = 64;
-const ROW_GAP = 42;
+export const NODE_H = 84;
+const COL_GAP = 72;
+const ROW_GAP = 32;
 const PAD_X = 20;
-const PAD_Y = 44;
+const PAD_Y = 42;
 
 export interface Point {
   x: number;
@@ -136,7 +136,7 @@ export function ThreatNodeCard(props: ThreatNodeCardProps) {
         active && !selected && "ring-2 ring-trail-strong/55",
       )}
     >
-      <span className="flex w-full items-center gap-2">
+      <span className="flex w-full items-center gap-2 border-b border-border/60 pb-2">
         <span
           aria-hidden="true"
           className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-muted text-card-foreground"
@@ -162,123 +162,5 @@ export function ThreatNodeCard(props: ThreatNodeCardProps) {
         flowCount={flowCount}
       />
     </button>
-  );
-}
-
-function flowEndpoints(from: ThreatNode, to: ThreatNode): { start: Point; end: Point; mid: Point } {
-  const a = nodeOrigin(from);
-  const b = nodeOrigin(to);
-  if (Math.abs(from.col - to.col) < 0.05) {
-    const down = to.row >= from.row;
-    const start = { x: a.x + NODE_W / 2, y: down ? a.y + NODE_H : a.y };
-    const end = { x: b.x + NODE_W / 2, y: down ? b.y : b.y + NODE_H };
-    return { start, end, mid: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 } };
-  }
-  const right = to.col >= from.col;
-  const start = { x: right ? a.x + NODE_W : a.x, y: a.y + NODE_H / 2 };
-  const end = { x: right ? b.x : b.x + NODE_W, y: b.y + NODE_H / 2 };
-  return { start, end, mid: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 } };
-}
-
-function FlowBadgeButton(props: {
-  flow: ThreatFlow;
-  fromName: string;
-  toName: string;
-  mid: Point;
-  riskLevel: "high" | "medium" | null;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const { flow, fromName, toName, mid, riskLevel, selected, onSelect } = props;
-  const riskText = riskLevel ? `，${riskLevel === "high" ? "高风险" : "中风险"}` : "";
-  const tone =
-    riskLevel === "high"
-      ? "bg-card text-destructive ring-1 ring-destructive/45"
-      : riskLevel === "medium"
-        ? "bg-card text-warning ring-1 ring-warning/45"
-        : "bg-card text-muted-foreground ring-1 ring-border";
-
-  return (
-    <button
-      type="button"
-      title={`${fromName} → ${toName}：${flow.label}`}
-      aria-label={`${fromName} 到 ${toName}，${flow.label}${riskText}`}
-      aria-pressed={selected}
-      onClick={onSelect}
-      style={{ left: mid.x - 12, top: mid.y - 12 }}
-      className={cn(
-        "m-0 absolute z-[3] inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 p-0 shadow-xs transition-transform hover:scale-105",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        tone,
-        selected && "ring-2 ring-trail-strong",
-      )}
-    >
-      {riskLevel ? <AlertTriangle size={12} /> : <Lock size={11} />}
-    </button>
-  );
-}
-
-function resolveEdgeStroke(riskLevel: "high" | "medium" | null, active: boolean): string {
-  if (riskLevel === "high") return "var(--ui-destructive)";
-  if (riskLevel === "medium") return "var(--ui-warning)";
-  return active ? "var(--ui-trail-strong)" : "var(--ui-border)";
-}
-
-interface FlowEdgeLayerProps {
-  flows: readonly ThreatFlow[];
-  nodeMap: Map<string, ThreatNode>;
-  resolvedIds: Set<string>;
-  activeFlowId: string | null;
-  selectedFlowId: string | null;
-  canvas: { width: number; height: number };
-  onSelectFlow: (id: string) => void;
-}
-
-export function FlowEdgeLayer(props: FlowEdgeLayerProps) {
-  const { flows, nodeMap, resolvedIds, activeFlowId, selectedFlowId, canvas, onSelectFlow } = props;
-  const items = flows
-    .map((flow) => {
-      const from = nodeMap.get(flow.from);
-      const to = nodeMap.get(flow.to);
-      if (!from || !to) return null;
-      const riskLevel = flow.risk && !resolvedIds.has(flow.id) ? flow.risk.level : null;
-      return { flow, from, to, geo: flowEndpoints(from, to), riskLevel };
-    })
-    .filter((v): v is NonNullable<typeof v> => v !== null);
-
-  return (
-    <>
-      <svg
-        aria-hidden="true"
-        width={canvas.width}
-        height={canvas.height}
-        className="pointer-events-none absolute inset-0"
-      >
-        {items.map(({ flow, geo, riskLevel }) => {
-          const isActive = activeFlowId === flow.id || selectedFlowId === flow.id;
-          const stroke = resolveEdgeStroke(riskLevel, isActive);
-          const d = `M ${geo.start.x} ${geo.start.y} C ${geo.mid.x} ${geo.start.y}, ${geo.mid.x} ${geo.end.y}, ${geo.end.x} ${geo.end.y}`;
-          return (
-            <g key={flow.id}>
-              <path d={d} fill="none" stroke={stroke} strokeWidth={isActive ? 2 : 1.35} />
-              <circle cx={geo.start.x} cy={geo.start.y} r="3" fill={stroke} />
-              <circle cx={geo.end.x} cy={geo.end.y} r="3" fill={stroke} />
-            </g>
-          );
-        })}
-      </svg>
-      {items.map(({ flow, from, to, geo, riskLevel }) => (
-        <FlowBadgeButton
-          key={flow.id}
-          flow={flow}
-          fromName={from.name}
-          toName={to.name}
-          mid={geo.mid}
-          riskLevel={riskLevel}
-          selected={selectedFlowId === flow.id}
-          onSelect={() => onSelectFlow(flow.id)}
-        />
-      ))}
-    </>
   );
 }

@@ -163,9 +163,25 @@ function AnimatedPhaseText({
           animate={{ y: 0, opacity: 1 }}
           exit={reduced ? undefined : { y: -8, opacity: 0 }}
           transition={reduced ? { duration: 0 } : { duration: 0.24, ease: "easeOut" }}
-          className={cn("truncate", done ? "text-card-foreground" : "text-muted-foreground")}
+          className={cn(
+            "relative truncate",
+            done ? "text-card-foreground" : "text-muted-foreground",
+          )}
         >
           {label}
+          {!done && !reduced ? (
+            <motion.span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 w-10"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, color-mix(in oklab, var(--ui-card) 75%, transparent), transparent)",
+              }}
+              initial={{ left: "-35%" }}
+              animate={{ left: "115%" }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
+            />
+          ) : null}
         </motion.span>
       </AnimatePresence>
     </span>

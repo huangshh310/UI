@@ -1,4 +1,13 @@
-import { Check, Hand, Pause, Play, SlidersHorizontal } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Gauge,
+  Hand,
+  MessageSquare,
+  Pause,
+  Play,
+  SlidersHorizontal,
+} from "lucide-react";
 import { cn } from "@matt-ui/utils";
 import type { VoiceSessionStatus, VoiceSettingsSection } from "./voice-session.types.js";
 import { voiceStatusBadgeVariants } from "./voice-session.variants.js";
@@ -11,13 +20,16 @@ export const STATUS_LABELS: Record<VoiceSessionStatus, string> = {
   ended: "已结束",
 };
 
-export function AgentPixelGlyph({ color }: { color?: string }) {
+export function AgentPixelGlyph({ color, compact = false }: { color?: string; compact?: boolean }) {
   const fill = color ?? "var(--ui-trail-strong)";
-  const opacities = [0.45, 1, 0.45, 1, 0.35, 1, 0.45, 1, 0.45];
+  const opacities = [0.4, 1, 0.4, 1, 0.35, 1, 0.4, 1, 0.4];
   return (
     <span
       aria-hidden="true"
-      className="inline-grid size-7 shrink-0 grid-cols-3 gap-0.5 rounded-md border border-border bg-muted/40 p-1.5"
+      className={cn(
+        "inline-grid shrink-0 grid-cols-3 gap-[1.5px]",
+        compact ? "size-3" : "size-3.5",
+      )}
     >
       {opacities.map((opacity, idx) => (
         <span className="rounded-[1px]" key={idx} style={{ backgroundColor: fill, opacity }} />
@@ -38,7 +50,7 @@ function VoiceSettingsPopover({
   return (
     <dialog
       aria-label="语音会话设置"
-      className="inset-auto end-0 start-auto top-9 z-20 m-0 w-56 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-[var(--ui-shadow-md)]"
+      className="inset-auto end-0 start-auto top-8 z-20 m-0 w-56 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-[var(--ui-shadow-md)]"
       id={id}
       open
     >
@@ -96,7 +108,7 @@ function SettingsTrigger({
         aria-controls={settingsId}
         aria-expanded={settingsOpen}
         aria-label="语音会话设置"
-        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         onClick={onToggle}
         type="button"
       >
@@ -128,26 +140,19 @@ export function VoiceSessionHeader(props: VoiceHeaderProps) {
   const badgeTone = props.paused ? "paused" : props.status;
   const badgeText = props.paused ? "已暂停" : STATUS_LABELS[props.status];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <AgentPixelGlyph color={props.agentColor} />
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-foreground">
+    <div className="flex flex-col gap-2.5 px-4 pt-3.5 pb-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <AgentPixelGlyph color={props.agentColor} />
+          <span className="truncate text-sm font-semibold text-foreground">
             {props.title ?? props.agentName}
-          </div>
+          </span>
           {props.subtitle ? (
-            <div className="truncate text-xs text-muted-foreground">{props.subtitle}</div>
+            <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+              {props.subtitle}
+            </span>
           ) : null}
         </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="rounded-md bg-muted/60 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-          第 {Math.max(1, props.turnCount)} 轮
-        </span>
-        <output className={voiceStatusBadgeVariants({ tone: badgeTone })}>
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-          <span>{badgeText}</span>
-        </output>
         {props.settings && props.settings.length > 0 ? (
           <SettingsTrigger
             onClose={props.onCloseSettings}
@@ -158,6 +163,47 @@ export function VoiceSessionHeader(props: VoiceHeaderProps) {
           />
         ) : null}
       </div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold tabular-nums text-foreground">
+          第 {Math.max(1, props.turnCount)} 轮
+        </span>
+        <output className={voiceStatusBadgeVariants({ tone: badgeTone })}>
+          <span>{badgeText}</span>
+        </output>
+      </div>
+    </div>
+  );
+}
+
+function FooterMetrics({
+  durationLabel,
+  turnCount,
+  p50Ms,
+}: {
+  durationLabel?: string;
+  turnCount: number;
+  p50Ms: number | null;
+}) {
+  const pillCls =
+    "inline-flex items-center gap-1 rounded-md bg-muted/65 px-2 py-1 text-[11px] font-medium tabular-nums text-muted-foreground";
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {durationLabel ? (
+        <span className={pillCls}>
+          <Clock aria-hidden="true" className="size-3" />
+          <span>{durationLabel}</span>
+        </span>
+      ) : null}
+      <span className={pillCls}>
+        <MessageSquare aria-hidden="true" className="size-3" />
+        <span>{turnCount} 轮对话</span>
+      </span>
+      {p50Ms !== null ? (
+        <span className={pillCls}>
+          <Gauge aria-hidden="true" className="size-3" />
+          <span>P50 {p50Ms} ms</span>
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -179,32 +225,31 @@ export function VoiceSessionFooter({
   onTogglePause: () => void;
   onBargeIn?: () => void;
 }) {
-  const btnCls =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-4 py-2.5 text-xs">
-      <div className="flex flex-wrap items-center gap-3 tabular-nums text-muted-foreground">
-        {durationLabel ? <span>{durationLabel}</span> : null}
-        <span>{turnCount} 轮对话</span>
-        {p50Ms !== null ? <span>P50 {p50Ms} ms</span> : null}
-      </div>
-      <div className="flex items-center gap-2">
-        <button aria-pressed={paused} className={btnCls} onClick={onTogglePause} type="button">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5 text-xs">
+      <FooterMetrics durationLabel={durationLabel} p50Ms={p50Ms} turnCount={turnCount} />
+      <div className="flex items-center gap-1.5">
+        <button
+          aria-pressed={paused}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          onClick={onTogglePause}
+          type="button"
+        >
           {paused ? (
-            <Play aria-hidden="true" className="size-3.5" />
+            <Play aria-hidden="true" className="size-3" />
           ) : (
-            <Pause aria-hidden="true" className="size-3.5" />
+            <Pause aria-hidden="true" className="size-3" />
           )}
           <span>{paused ? "继续" : "暂停"}</span>
         </button>
         {onBargeIn ? (
           <button
-            className={cn(btnCls, "disabled:cursor-not-allowed disabled:opacity-45")}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1 text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45"
             disabled={!canBargeIn}
             onClick={onBargeIn}
             type="button"
           >
-            <Hand aria-hidden="true" className="size-3.5" />
+            <Hand aria-hidden="true" className="size-3" />
             <span>插话</span>
           </button>
         ) : null}

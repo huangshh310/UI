@@ -109,7 +109,10 @@ function StateHeaderButton(props: {
         <Chevron
           size={13}
           aria-hidden="true"
-          className="shrink-0 text-muted-foreground opacity-65 transition-opacity group-hover/ts:opacity-100"
+          className={cn(
+            "shrink-0 text-muted-foreground transition-opacity",
+            collapsed ? "opacity-80" : "opacity-0 group-hover/ts:opacity-80",
+          )}
         />
       )}
     </button>

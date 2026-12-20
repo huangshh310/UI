@@ -1,19 +1,26 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
+import { motion, useReducedMotion } from "motion/react";
+import { useId } from "react";
 import type { ReviewRound } from "./self-review-loop.types.js";
 
 function toRad(deg: number): number {
   return ((deg - 90) * Math.PI) / 180;
 }
 
+function pointOnCircle(cx: number, cy: number, r: number, deg: number) {
+  return {
+    x: cx + r * Math.cos(toRad(deg)),
+    y: cy + r * Math.sin(toRad(deg)),
+  };
+}
+
 function arcPath(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
-  const x1 = cx + r * Math.cos(toRad(startDeg));
-  const y1 = cy + r * Math.sin(toRad(startDeg));
-  const x2 = cx + r * Math.cos(toRad(endDeg));
-  const y2 = cy + r * Math.sin(toRad(endDeg));
+  const p1 = pointOnCircle(cx, cy, r, startDeg);
+  const p2 = pointOnCircle(cx, cy, r, endDeg);
   const large = endDeg - startDeg > 180 ? 1 : 0;
-  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
 }
 
 interface SpiralRingProps {
@@ -22,38 +29,101 @@ interface SpiralRingProps {
   writerColor: string;
   criticColor: string;
   isFinalPass: boolean;
+  isActive: boolean;
+  reduced: boolean;
+  gradId: string;
 }
 
-function SpiralRing({ r, round, writerColor, criticColor, isFinalPass }: SpiralRingProps) {
-  const phase = round?.phase ?? "done";
-  const showCritic = Boolean(round && phase !== "writing");
+function ArcSegment({
+  path,
+  stroke,
+  dot,
+  isActive,
+  showSpark,
+}: {
+  path: string;
+  stroke: string;
+  dot: { x: number; y: number };
+  isActive: boolean;
+  showSpark: boolean;
+}) {
+  return (
+    <>
+      <path
+        d={path}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        opacity={isActive ? 1 : 0.78}
+      />
+      <circle cx={dot.x} cy={dot.y} r="2.2" fill={stroke} />
+      {showSpark && (
+        <motion.path
+          d={path}
+          fill="none"
+          stroke="white"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeDasharray="18 280"
+          initial={{ strokeDashoffset: 298 }}
+          animate={{ strokeDashoffset: 0 }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
+        />
+      )}
+    </>
+  );
+}
+
+function resolveRingTone(p: SpiralRingProps) {
+  const phase = p.round?.phase ?? "done";
+  const animated = p.isActive && !p.reduced;
+  return {
+    hasRound: Boolean(p.round),
+    showCritic: Boolean(p.round && phase !== "writing"),
+    wStroke: p.isFinalPass ? "var(--ui-kept)" : p.writerColor,
+    cStroke: p.isFinalPass ? "var(--ui-kept)" : p.criticColor,
+    wSpark: animated && phase === "writing",
+    cSpark: animated && phase === "reviewing",
+  };
+}
+
+function SpiralRing(p: SpiralRingProps) {
+  const t = resolveRingTone(p);
   return (
     <g>
       <circle
-        cx="88"
-        cy="88"
-        r={r}
+        cx="96"
+        cy="96"
+        r={p.r + 5.5}
+        fill={`url(#${p.gradId})`}
+        opacity={t.hasRound ? 0.85 : 0.4}
+      />
+      <circle
+        cx="96"
+        cy="96"
+        r={p.r}
         fill="none"
         stroke="var(--ui-border)"
         strokeWidth="1"
         opacity="0.55"
       />
-      {round && (
-        <path
-          d={arcPath(88, 88, r, 0, 178)}
-          fill="none"
-          stroke={isFinalPass ? "var(--ui-kept)" : writerColor}
-          strokeWidth="2.1"
-          strokeLinecap="round"
+      {t.hasRound && (
+        <ArcSegment
+          dot={pointOnCircle(96, 96, p.r, 0)}
+          isActive={p.isActive}
+          path={arcPath(96, 96, p.r, 4, 176)}
+          showSpark={t.wSpark}
+          stroke={t.wStroke}
         />
       )}
-      {showCritic && (
-        <path
-          d={arcPath(88, 88, r, 182, 354)}
-          fill="none"
-          stroke={isFinalPass ? "var(--ui-kept)" : criticColor}
-          strokeWidth="2.1"
-          strokeLinecap="round"
+      {t.showCritic && (
+        <ArcSegment
+          dot={pointOnCircle(96, 96, p.r, 180)}
+          isActive={p.isActive}
+          path={arcPath(96, 96, p.r, 184, 356)}
+          showSpark={t.cSpark}
+          stroke={t.cStroke}
         />
       )}
     </g>
@@ -70,41 +140,88 @@ interface SpiralMeterProps {
   passed: boolean;
 }
 
+function CenterScoreBadge({
+  latestScore,
+  passed,
+  threshold,
+}: {
+  latestScore: number | null;
+  passed: boolean;
+  threshold: number;
+}) {
+  return (
+    <div
+      className={cn(
+        "absolute flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full shadow-xs ring-1",
+        passed ? "bg-card text-success ring-kept/45" : "bg-card text-card-foreground ring-border",
+      )}
+    >
+      <span className="text-xl leading-5 font-semibold tracking-tight tabular-nums">
+        {latestScore ?? "—"}
+      </span>
+      <span className="mt-0.5 text-[10px] leading-3 text-muted-foreground">
+        {passed ? "已通过" : `阈值 ${threshold}`}
+      </span>
+    </div>
+  );
+}
+
+function SpiralDiscDefs({ gradId }: { gradId: string }) {
+  return (
+    <defs>
+      <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stopColor="var(--ui-card)" stopOpacity="0.95" />
+        <stop offset="100%" stopColor="var(--ui-muted)" stopOpacity="0.7" />
+      </linearGradient>
+    </defs>
+  );
+}
+
 export function SpiralMeter(props: SpiralMeterProps) {
-  const slots = Math.max(1, Math.min(12, props.maxRounds));
-  const stepR = 38 / Math.max(slots, 3);
+  const reduced = Boolean(useReducedMotion());
+  const gradId = `${useId().replaceAll(":", "")}-disc`;
+  const slots = Math.max(1, Math.min(8, props.maxRounds));
+  const stepR = 40 / Math.max(slots, 3);
+  const lastIdx = props.rounds.length - 1;
+  const lastR = 84 - Math.max(0, lastIdx) * stepR;
+
   return (
     <div
       aria-hidden="true"
-      className="relative flex h-[176px] w-[176px] shrink-0 items-center justify-center"
+      className="relative flex h-[192px] w-[192px] shrink-0 items-center justify-center"
     >
-      <svg width="176" height="176" viewBox="0 0 176 176" className="overflow-visible">
+      <svg width="192" height="192" viewBox="0 0 192 192" className="overflow-visible">
+        <SpiralDiscDefs gradId={gradId} />
         {Array.from({ length: slots }, (_, idx) => (
           <SpiralRing
             key={idx}
-            r={78 - idx * stepR}
+            criticColor={props.criticColor}
+            gradId={gradId}
+            isActive={idx === lastIdx}
+            isFinalPass={props.passed && idx === lastIdx}
+            r={84 - idx * stepR}
+            reduced={reduced}
             round={props.rounds[idx]}
             writerColor={props.writerColor}
-            criticColor={props.criticColor}
-            isFinalPass={props.passed && idx === props.rounds.length - 1}
           />
         ))}
-      </svg>
-      <div
-        className={cn(
-          "absolute flex h-[64px] w-[64px] flex-col items-center justify-center rounded-full ring-1",
-          props.passed
-            ? "bg-kept/15 text-success ring-kept/35"
-            : "bg-muted/60 text-card-foreground ring-border",
+        {props.passed && lastIdx >= 0 && (
+          <line
+            x1="96"
+            y1={96 - lastR}
+            x2="96"
+            y2="62"
+            stroke="var(--ui-kept)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
         )}
-      >
-        <span className="text-lg leading-5 font-semibold tabular-nums">
-          {props.latestScore ?? "—"}
-        </span>
-        <span className="text-[10px] leading-3.5 text-muted-foreground">
-          {props.passed ? "已通过" : `阈值 ${props.threshold}`}
-        </span>
-      </div>
+      </svg>
+      <CenterScoreBadge
+        latestScore={props.latestScore}
+        passed={props.passed}
+        threshold={props.threshold}
+      />
     </div>
   );
 }

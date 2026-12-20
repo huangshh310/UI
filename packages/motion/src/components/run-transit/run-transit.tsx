@@ -1,9 +1,10 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { ArrowRight, Route } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSyncExternalStore } from "react";
+import { RouteDualDotIcon, TransitProgressBar } from "./run-transit.parts.js";
 import type { RunTransitEndpoint, RunTransitProps, RunTransitStatus } from "./run-transit.types.js";
 import {
   rtActionBtn,
@@ -13,7 +14,6 @@ import {
   rtPanel,
   rtPill,
   rtRoot,
-  rtTrack,
 } from "./run-transit.variants.js";
 
 function subscribeMotion(listener: () => void) {
@@ -45,56 +45,6 @@ function formatDurationMs(ms?: number) {
   const secs = totalSec % 60;
   if (hours > 0) return `${hours}H ${String(mins).padStart(2, "0")}M`;
   return `${mins}M ${String(secs).padStart(2, "0")}S`;
-}
-
-function markSeed(id: string) {
-  let seed = 0;
-  for (let i = 0; i < id.length; i++) seed = Math.imul(31, seed) + id.charCodeAt(i);
-  return seed;
-}
-
-function TransitPixelMark({
-  agentId,
-  busy,
-  reduced,
-}: {
-  agentId: string;
-  busy: boolean;
-  reduced: boolean;
-}) {
-  const seed = markSeed(agentId);
-  const animate = busy && !reduced;
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-white/20 text-white"
-    >
-      <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor">
-        {Array.from({ length: 9 }, (_, i) => {
-          if (((seed >>> i) & 1) === 0 && i !== 4) return null;
-          const r = Math.floor(i / 3);
-          const c = i % 3;
-          return (
-            <motion.rect
-              key={i}
-              x={c * 4.5}
-              y={r * 4.5}
-              width="3"
-              height="3"
-              rx="0.6"
-              initial={false}
-              animate={animate ? { opacity: [0.4, 1, 0.4] } : { opacity: 1 }}
-              transition={
-                animate
-                  ? { duration: 0.96, repeat: Infinity, delay: (r + c) * 0.12 }
-                  : { duration: 0.15 }
-              }
-            />
-          );
-        })}
-      </svg>
-    </span>
-  );
 }
 
 function EndpointColumn({
@@ -177,55 +127,6 @@ function RoutePill({
   );
 }
 
-function ProgressBar({
-  pct,
-  status,
-  agentId,
-  ariaLabel,
-  reduced,
-}: {
-  pct: number;
-  status: RunTransitStatus;
-  agentId: string;
-  ariaLabel: string;
-  reduced: boolean;
-}) {
-  const fillBg =
-    status === "failed"
-      ? "linear-gradient(90deg, var(--ui-context-user), var(--ui-destructive))"
-      : "linear-gradient(90deg, var(--ui-context-tool), var(--ui-trail) 55%, var(--ui-context-file))";
-  return (
-    <div className={rtTrack}>
-      <progress
-        value={pct}
-        max={100}
-        aria-valuenow={pct}
-        aria-label={ariaLabel}
-        className="sr-only"
-      />
-      <div
-        aria-hidden="true"
-        style={{
-          width: `max(24px, ${pct}%)`,
-          backgroundImage: fillBg,
-        }}
-        className="relative flex h-full items-center justify-end overflow-hidden rounded-full pe-1 transition-[width] duration-200 ease-out motion-reduce:transition-none"
-      >
-        {status === "running" && !reduced && (
-          <motion.span
-            aria-hidden="true"
-            initial={{ x: "-100%" }}
-            animate={{ x: "200%" }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-          />
-        )}
-        <TransitPixelMark agentId={agentId} busy={status === "running"} reduced={reduced} />
-      </div>
-    </div>
-  );
-}
-
 function progressAriaLabel(raw: RunTransitProps, status: RunTransitStatus, pct: number) {
   const route = `${raw.agent.name}：${raw.from.code} 至 ${raw.to.code}`;
   if (status === "done") return `${route}，已完成，耗时 ${formatDurationMs(raw.took)}`;
@@ -271,7 +172,7 @@ export function RunTransit(raw: RunTransitProps) {
         <div className={rtHeader}>
           <div className="flex min-w-0 items-center gap-2.5">
             <span aria-hidden="true" className={rtIconBadge}>
-              {raw.icon ?? <Route size={13} />}
+              {raw.icon ?? <RouteDualDotIcon />}
             </span>
             <span className="truncate text-[0.875rem] leading-5 font-semibold text-card-foreground">
               {raw.title ?? "迁移任务"}
@@ -290,7 +191,7 @@ export function RunTransit(raw: RunTransitProps) {
             <RoutePill status={status} eta={raw.eta} took={raw.took} reduced={reduced} />
             <EndpointColumn endpoint={raw.to} align="end" />
           </div>
-          <ProgressBar
+          <TransitProgressBar
             pct={pct}
             status={status}
             agentId={raw.agent.id}

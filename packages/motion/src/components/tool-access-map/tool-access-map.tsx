@@ -1,8 +1,10 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { useMemo, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import { useMemo, useRef, useState } from "react";
 import { ToolCallsDrawer } from "./tool-access-map.drawer.js";
+import { HubConnectorLines } from "./tool-access-map.lines.js";
 import { AgentTabs, CenterAgentCard, ToolNodeButton } from "./tool-access-map.parts.js";
 import type { MapAgent, ToolAccessMapProps } from "./tool-access-map.types.js";
 import { tamFrame, tamRoot } from "./tool-access-map.variants.js";
@@ -29,11 +31,23 @@ function AccessMapGrid(props: {
   accessMap: Map<string, ToolAccessMapProps["agents"][number]["tools"][number]>;
   onOpenTool: (id: string) => void;
 }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const reduced = Boolean(useReducedMotion());
   const half = Math.ceil(props.tools.length / 2);
   const left = props.tools.slice(0, half);
   const right = props.tools.slice(half);
+  const allowedIds = useMemo(() => new Set(props.accessMap.keys()), [props.accessMap]);
   return (
-    <div className="grid grid-cols-1 gap-3 @min-[36rem]/tam:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] @min-[36rem]/tam:items-center">
+    <div
+      ref={gridRef}
+      className="relative grid grid-cols-1 gap-3 @min-[36rem]/tam:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] @min-[36rem]/tam:items-center @min-[36rem]/tam:gap-10"
+    >
+      <HubConnectorLines
+        agentId={props.agent.id}
+        allowedIds={allowedIds}
+        gridRef={gridRef}
+        reduced={reduced}
+      />
       <div className="flex flex-col gap-2">
         {left.map((tool) => (
           <ToolNodeButton

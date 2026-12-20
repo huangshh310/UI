@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { useMemo, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import { useMemo, useRef, useState } from "react";
 import {
   aggregateFlowData,
   formatDeltaBadge,
@@ -10,6 +11,7 @@ import {
   type NodeSummary,
 } from "./token-flow.model.js";
 import { FlowNodeCard, FlowNodeDetail, UnitToggle } from "./token-flow.parts.js";
+import { SankeyRibbonLayer } from "./token-flow.svg.js";
 import type { TokenFlowProps, TokenFlowUnit } from "./token-flow.types.js";
 import { tflRoot } from "./token-flow.variants.js";
 
@@ -117,53 +119,54 @@ function collectConnected(
   return set;
 }
 
-function FlowColumnsGrid({
-  data,
-  unit,
-  classic,
-  selectedId,
-  connectedIds,
-  onToggle,
-}: {
+interface FlowColumnsGridProps {
   data: ReturnType<typeof aggregateFlowData>;
+  links: TokenFlowProps["links"];
+  colorMap: Map<string, string>;
   unit: TokenFlowUnit;
   classic: boolean;
   selectedId: string | null;
   connectedIds: Set<string>;
+  streaming: boolean;
+  reduced: boolean;
   onToggle: (id: string) => void;
-}) {
+}
+
+function FlowColumnsGrid(p: FlowColumnsGridProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const cols = [
+    { heading: "来源", nodes: p.data.sourceNodes, classicAccent: p.classic },
+    { heading: "模型", nodes: p.data.modelNodes, classicAccent: false },
+    { heading: "结果", nodes: p.data.outcomeNodes, classicAccent: p.classic },
+  ] as const;
+
   return (
-    <div className="mt-3 grid grid-cols-1 gap-3 @min-[38rem]/tfl:grid-cols-3 @min-[38rem]/tfl:items-center">
-      <FlowColumn
-        classicAccent={classic}
-        connectedIds={connectedIds}
-        heading="来源"
-        nodes={data.sourceNodes}
-        onToggle={onToggle}
-        selectedId={selectedId}
-        showHeading={classic}
-        unit={unit}
+    <div
+      ref={gridRef}
+      className="relative mt-3 grid grid-cols-1 gap-3 @min-[38rem]/tfl:grid-cols-3 @min-[38rem]/tfl:items-center @min-[38rem]/tfl:gap-12"
+    >
+      <SankeyRibbonLayer
+        colorMap={p.colorMap}
+        containerRef={gridRef}
+        links={p.links}
+        reduced={p.reduced}
+        selectedId={p.selectedId}
+        streaming={p.streaming}
+        unit={p.unit}
       />
-      <FlowColumn
-        classicAccent={false}
-        connectedIds={connectedIds}
-        heading="模型"
-        nodes={data.modelNodes}
-        onToggle={onToggle}
-        selectedId={selectedId}
-        showHeading={classic}
-        unit={unit}
-      />
-      <FlowColumn
-        classicAccent={classic}
-        connectedIds={connectedIds}
-        heading="结果"
-        nodes={data.outcomeNodes}
-        onToggle={onToggle}
-        selectedId={selectedId}
-        showHeading={classic}
-        unit={unit}
-      />
+      {cols.map((col) => (
+        <FlowColumn
+          classicAccent={col.classicAccent}
+          connectedIds={p.connectedIds}
+          heading={col.heading}
+          key={col.heading}
+          nodes={col.nodes}
+          onToggle={p.onToggle}
+          selectedId={p.selectedId}
+          showHeading={p.classic}
+          unit={p.unit}
+        />
+      ))}
     </div>
   );
 }
@@ -178,15 +181,17 @@ function useTokenFlowModel(raw: TokenFlowProps, selectedId: string | null) {
     [data],
   );
   const nameMap = useMemo(() => new Map(allNodes.map((n) => [n.id, n.label])), [allNodes]);
+  const colorMap = useMemo(() => new Map(allNodes.map((n) => [n.id, n.color])), [allNodes]);
   const connectedIds = useMemo(
     () => collectConnected(selectedId, raw.links),
     [selectedId, raw.links],
   );
   const selectedNode = allNodes.find((n) => n.id === selectedId) ?? null;
-  return { data, nameMap, connectedIds, selectedNode };
+  return { data, nameMap, colorMap, connectedIds, selectedNode };
 }
 
 export function TokenFlow(raw: TokenFlowProps) {
+  const reduced = Boolean(useReducedMotion());
   const [internalUnit, setInternalUnit] = useState<TokenFlowUnit>(raw.defaultUnit ?? "tokens");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const unit = raw.unit ?? internalUnit;
@@ -215,10 +220,14 @@ export function TokenFlow(raw: TokenFlowProps) {
       />
       <FlowColumnsGrid
         classic={classic}
+        colorMap={m.colorMap}
         connectedIds={m.connectedIds}
         data={m.data}
+        links={raw.links}
         onToggle={(id) => setSelectedId((cur) => (cur === id ? null : id))}
+        reduced={reduced}
         selectedId={selectedId}
+        streaming={Boolean(raw.streaming)}
         unit={unit}
       />
       {m.selectedNode && (

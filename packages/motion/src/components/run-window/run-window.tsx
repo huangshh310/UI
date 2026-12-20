@@ -38,6 +38,18 @@ function useReducedMotionPref() {
   return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
 }
 
+function ActiveWindowTick({ leftPct, label }: { leftPct: number; label: string }) {
+  return (
+    <span
+      style={{ left: `${leftPct}%` }}
+      className="absolute flex -translate-x-1/2 flex-col items-center gap-0.5 font-semibold text-card-foreground"
+    >
+      <span>{label}</span>
+      <span className="h-1.5 w-px bg-foreground/60" />
+    </span>
+  );
+}
+
 function RulerLabels({
   range,
   start,
@@ -53,34 +65,28 @@ function RulerLabels({
 }) {
   const merged = endPct - startPct < 18;
   return (
-    <div aria-hidden="true" className="relative h-5 text-[11px] leading-4 tabular-nums">
+    <div aria-hidden="true" className="relative h-6 text-[11px] leading-4 tabular-nums">
       {startPct >= 14 && (
-        <span className="absolute left-0 text-muted-foreground">{formatMinutes(range[0])}</span>
+        <span className="absolute left-0 flex flex-col items-start gap-0.5 text-muted-foreground">
+          <span>{formatMinutes(range[0])}</span>
+          <span className="ml-0.5 h-1.5 w-px bg-border" />
+        </span>
       )}
       {endPct <= 86 && (
-        <span className="absolute right-0 text-muted-foreground">{formatMinutes(range[1])}</span>
+        <span className="absolute right-0 flex flex-col items-end gap-0.5 text-muted-foreground">
+          <span>{formatMinutes(range[1])}</span>
+          <span className="mr-0.5 h-1.5 w-px bg-border" />
+        </span>
       )}
       {merged ? (
-        <span
-          style={{ left: `${Math.min(84, Math.max(16, (startPct + endPct) / 2))}%` }}
-          className="absolute -translate-x-1/2 font-medium text-card-foreground"
-        >
-          {formatMinutes(start)}–{formatMinutes(end)}
-        </span>
+        <ActiveWindowTick
+          label={`${formatMinutes(start)}–${formatMinutes(end)}`}
+          leftPct={Math.min(84, Math.max(16, (startPct + endPct) / 2))}
+        />
       ) : (
         <>
-          <span
-            style={{ left: `${Math.max(5, startPct)}%` }}
-            className="absolute -translate-x-1/2 font-medium text-card-foreground"
-          >
-            {formatMinutes(start)}
-          </span>
-          <span
-            style={{ left: `${Math.min(95, endPct)}%` }}
-            className="absolute -translate-x-1/2 font-medium text-card-foreground"
-          >
-            {formatMinutes(end)}
-          </span>
+          <ActiveWindowTick label={formatMinutes(start)} leftPct={Math.max(5, startPct)} />
+          <ActiveWindowTick label={formatMinutes(end)} leftPct={Math.min(95, endPct)} />
         </>
       )}
     </div>

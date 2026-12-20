@@ -1,7 +1,7 @@
 export const smRoot = "group/sm @container/sm w-full font-sans text-card-foreground";
 
 export const smGrid = [
-  "grid grid-cols-1 gap-4 @min-[42rem]/sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @min-[42rem]/sm:items-start",
+  "relative grid grid-cols-1 gap-4 @min-[42rem]/sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] @min-[42rem]/sm:items-start @min-[42rem]/sm:gap-12",
 ].join(" ");
 
 export const smCard = [

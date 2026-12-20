@@ -9,69 +9,123 @@ import {
 import { useState } from "react";
 
 const TOOLS: readonly AccessTool[] = [
-  { id: "search", name: "search_docs", description: "检索内部知识库与接口文档" },
-  { id: "sql", name: "query_readonly", description: "只读查询分析数据库" },
-  { id: "pr", name: "open_pr", description: "创建代码修复拉取请求" },
-  { id: "deploy", name: "trigger_deploy", description: "触发灰度环境发布流水线" },
+  { id: "github", name: "GitHub", description: "仓库提交与 PR 审查" },
+  { id: "terminal", name: "Terminal", description: "受控沙箱构建与测试命令" },
+  { id: "stripe", name: "Stripe", description: "账单与支付接口查询" },
+  { id: "db", name: "Database", description: "只读分析数据库检索" },
+  { id: "search", name: "Web Search", description: "外部文档与公告检索" },
+  { id: "notion", name: "Notion", description: "团队知识库与设计文档" },
+  { id: "slack", name: "Slack", description: "频道告警与值守通知" },
+  { id: "crm", name: "CRM", description: "企业客户记录同步" },
 ];
 
 const AGENTS: readonly MapAgent[] = [
   {
-    id: "research",
-    name: "研究代理",
+    id: "coder",
+    name: "编码代理",
     model: "Sonnet 4.5",
     status: "running",
-    task: "定位支付延迟抖动原因",
+    task: "重构计费页并串联结账回调校验",
+    tools: [
+      {
+        id: "github",
+        calls: [
+          {
+            id: "g1",
+            status: "done",
+            input: { repo: "billing-web", pr: 418 },
+            output: { files: 6 },
+            at: "10:12",
+            durationMs: 520,
+          },
+        ],
+      },
+      {
+        id: "terminal",
+        calls: [
+          {
+            id: "t1",
+            status: "failed",
+            input: { cmd: "pnpm test:checkout" },
+            error: "签名密钥环境变量缺失",
+            at: "10:13",
+            durationMs: 890,
+          },
+        ],
+      },
+      {
+        id: "stripe",
+        calls: [
+          {
+            id: "s1",
+            status: "done",
+            input: { api: "checkout.sessions.list" },
+            output: { count: 12 },
+            at: "10:14",
+            durationMs: 730,
+          },
+        ],
+      },
+      {
+        id: "db",
+        calls: [
+          {
+            id: "d1",
+            status: "done",
+            input: { sql: "SELECT status FROM invoices LIMIT 5" },
+            output: { rows: 5 },
+            at: "10:15",
+            durationMs: 280,
+          },
+        ],
+      },
+      { id: "search" },
+    ],
+  },
+  {
+    id: "research",
+    name: "研究代理",
+    model: "Opus 4.1",
+    status: "done",
+    task: "汇总近 30 天支付异常工单根因",
     tools: [
       {
         id: "search",
         calls: [
           {
-            id: "c1",
+            id: "r1",
             status: "done",
-            input: { query: "支付连接池超时" },
-            output: { hits: 6 },
-            at: "10:12:04",
-            durationMs: 320,
+            input: { q: "webhook retry" },
+            output: { hits: 9 },
+            durationMs: 410,
           },
         ],
       },
       {
-        id: "sql",
+        id: "notion",
         calls: [
           {
-            id: "c2",
+            id: "r2",
             status: "done",
-            input: { sql: "SELECT p99 FROM latency_5m" },
-            output: { p99: "842ms" },
-            at: "10:12:09",
-            durationMs: 610,
+            input: { page: "incident-log" },
+            output: { sections: 4 },
+            durationMs: 360,
           },
         ],
       },
-    ],
-  },
-  {
-    id: "fixer",
-    name: "修复代理",
-    model: "Opus 4.1",
-    status: "waiting",
-    task: "生成连接池参数调整 PR",
-    tools: [
-      { id: "search" },
       {
-        id: "pr",
+        id: "slack",
         calls: [
           {
-            id: "c3",
-            status: "failed",
-            input: { branch: "fix/pool-size" },
-            error: "分支受保护，需要人工确认",
-            at: "10:14:21",
-            durationMs: 490,
+            id: "r3",
+            status: "done",
+            input: { channel: "#payments" },
+            output: { messages: 24 },
+            durationMs: 290,
           },
         ],
       },
+      { id: "db" },
     ],
   },
 ];
@@ -80,13 +134,13 @@ export function ToolAccessMapBasic() {
   const [replayNote, setReplayNote] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto flex w-full max-w-[44rem] flex-col gap-2">
+    <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-2">
       <ToolAccessMap
         agents={AGENTS}
         onReplay={(call: AccessToolCall, _input: string, tool: AccessTool, agent: MapAgent) =>
           setReplayNote(`已触发重放：${agent.name} -> ${tool.name}（调用 ${call.id}）`)
         }
-        title="多智能体工具授权与调用映射"
+        title="多智能体工具授权地图"
         tools={TOOLS}
       />
       {replayNote ? (

@@ -154,8 +154,8 @@ function SessionCell(p: SessionCellProps) {
   return (
     <div
       className={cn(
-        "relative flex min-h-[6.25rem] flex-col justify-between gap-1.5 rounded-xl bg-muted/45 p-1.5 ring-1 ring-border/70",
-        p.past && "opacity-55",
+        "relative flex min-h-[6.25rem] flex-col justify-between gap-1.5 rounded-xl p-1.5 ring-1",
+        p.past ? "bg-muted/25 ring-border/45" : "bg-muted/45 ring-border/70",
       )}
     >
       {p.isNow && (

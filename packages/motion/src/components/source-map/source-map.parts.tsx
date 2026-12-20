@@ -80,6 +80,7 @@ export function HighlightedPaper(props: {
           return (
             <button
               key={`${seg.fieldId}-${i}`}
+              data-sm-quote={seg.fieldId}
               type="button"
               onClick={() => props.onFocusField(seg.fieldId!)}
               className={cn(

@@ -10,7 +10,7 @@ export const TOKEN_FLOW_DOC: ComponentDoc = {
   createdAt: "2026-12-20",
   dependencies: ["lucide-react", "motion", "clsx", "tailwind-merge"],
   description:
-    "三列上下文流向分布卡片视图，将上下文来源、路由模型与最终交付/重试/浪费产出串联起来，支持点击节点联动高亮上下游路径并在 Token 数量与费用口径之间即时切换。",
+    "三列桑基流向图，以渐变贝塞尔彩带与流光动效串联上下文来源、路由模型与交付/重试/浪费结果，支持点击节点联动高亮上下游并在 Token 数量与费用口径之间即时切换。",
   usage: `import { TokenFlow } from "@/components/ui/token-flow";
 
 export function Demo() {
@@ -29,7 +29,7 @@ export function Demo() {
   specimens: [
     {
       slug: "basic",
-      name: "Clean · 来源 → 模型 → 产出流向卡片",
+      name: "Clean · 来源 → 模型 → 产出桑基流向图",
       description: "展示实时流向、上期对比增幅与节点联动高亮，支持在 Tokens 与费用视图之间切换。",
       file: "token-flow/basic.tsx",
       Demo: TokenFlowBasic,

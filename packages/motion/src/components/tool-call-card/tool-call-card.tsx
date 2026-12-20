@@ -2,7 +2,15 @@
 
 import { cn } from "@matt-ui/utils";
 import { ChevronDown, Wrench } from "lucide-react";
-import { Children, isValidElement, type ReactElement, useEffect, useId, useState } from "react";
+import {
+  Children,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import {
   ErrorBanner,
   formatDurationMs,
@@ -62,7 +70,7 @@ function CardBodyPanel({
 }) {
   const maxH = raw.maxCodeHeight ?? 220;
   return (
-    <div id={bodyId} className="flex flex-col gap-2.5 border-t border-border/70 px-3 py-3">
+    <div id={bodyId} className="flex flex-col gap-3 border-t border-border/65 px-3 py-3">
       {raw.status === "error" && raw.error && (
         <ErrorBanner error={raw.error} onRetry={raw.onRetry} />
       )}
@@ -184,22 +192,25 @@ function summarizeGroupChildren(children: ToolCallGroupProps["children"]) {
   let running = 0;
   let failed = 0;
   let totalMs = 0;
+  const icons: ReactNode[] = [];
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return;
     const p = (child as ReactElement<Partial<ToolCallCardProps>>).props;
     if (!p.status) return;
     count += 1;
+    if (icons.length < 3) icons.push(p.icon ?? <Wrench size={11} />);
     if (p.status === "running") running += 1;
     if (p.status === "error") failed += 1;
     if (typeof p.duration === "number") totalMs += p.duration;
   });
-  return { count, running, failed, totalMs };
+  return { count, running, failed, totalMs, icons };
 }
 
 function resolveGroupMeta(raw: ToolCallGroupProps) {
   const stats = summarizeGroupChildren(raw.children);
   return {
     failed: stats.failed,
+    icons: stats.icons,
     durationText: formatDurationMs(raw.duration ?? (stats.totalMs > 0 ? stats.totalMs : undefined)),
     titleText:
       stats.running > 0
@@ -222,6 +233,22 @@ function stripGroupProps(raw: ToolCallGroupProps) {
     ...rest
   } = raw;
   return rest;
+}
+
+function StackedToolIcons({ icons }: { icons: readonly ReactNode[] }) {
+  if (icons.length === 0) return null;
+  return (
+    <span aria-hidden="true" className="flex items-center -space-x-1.5">
+      {icons.map((icon, idx) => (
+        <span
+          className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-card text-muted-foreground ring-1 ring-border shadow-2xs"
+          key={idx}
+        >
+          {icon}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export function ToolCallGroup(raw: ToolCallGroupProps) {
@@ -250,6 +277,7 @@ export function ToolCallGroup(raw: ToolCallGroupProps) {
         onClick={toggle}
         className={tccGroupBtn}
       >
+        <StackedToolIcons icons={meta.icons} />
         <span className="font-medium text-card-foreground">{meta.titleText}</span>
         {meta.failed > 0 && (
           <span className="font-medium text-destructive">· {meta.failed} 失败</span>

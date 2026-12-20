@@ -2,7 +2,8 @@
 
 import { cn } from "@matt-ui/utils";
 import { ChevronLeft, ChevronRight, FileText, Pause, Play } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FieldOriginPill, HighlightedPaper, mapFieldToneIndices } from "./source-map.parts.js";
 import type { SourceDoc, SourceField, SourceMapProps } from "./source-map.types.js";
 import {
@@ -13,6 +14,7 @@ import {
   smInnerBox,
   smRoot,
 } from "./source-map.variants.js";
+import { SourceMapWires } from "./source-map.wires.js";
 
 interface FieldItemRowProps {
   field: SourceField;
@@ -43,6 +45,7 @@ function FieldItemRow({ field, toneIdx, active, dimmed, onActivate, onHover }: F
   return (
     <button
       type="button"
+      data-sm-field={field.id}
       aria-pressed={active}
       onClick={onActivate}
       onMouseEnter={() => onHover(true)}
@@ -117,7 +120,7 @@ function DocPager({
 
 function InputDocCard(props: InputDocCardProps) {
   return (
-    <div className={smCard}>
+    <div data-sm-input="true" className={smCard}>
       <div className={smCardHead}>
         <div className="flex min-w-0 items-center gap-2">
           <span
@@ -171,7 +174,7 @@ function OutputFieldsCard(props: {
   onActivate: (field: SourceField) => void;
 }) {
   return (
-    <div className={smCard}>
+    <div data-sm-output="true" className={smCard}>
       <div className={smCardHead}>
         <div className="min-w-0">
           <p className="m-0 truncate text-xs font-semibold text-card-foreground">
@@ -253,6 +256,8 @@ function useSourceMapState(raw: SourceMapProps) {
 
 export function SourceMap(raw: SourceMapProps) {
   const s = useSourceMapState(raw);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const reduced = Boolean(useReducedMotion());
   if (!s.doc) return null;
   const currentDoc = s.doc;
 
@@ -263,7 +268,14 @@ export function SourceMap(raw: SourceMapProps) {
       data-surface={raw.surface ?? "clean"}
       className={cn(smRoot, raw.className)}
     >
-      <div className={smGrid}>
+      <div ref={gridRef} className={smGrid}>
+        <SourceMapWires
+          activeFieldId={s.activeFieldId}
+          docId={currentDoc.id}
+          gridRef={gridRef}
+          reduced={reduced}
+          toneMap={s.toneMap}
+        />
         <InputDocCard
           activeFieldId={s.activeFieldId}
           doc={currentDoc}

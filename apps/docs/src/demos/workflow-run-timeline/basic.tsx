@@ -1,7 +1,7 @@
 "use client";
 
 import { WorkflowRunTimeline, type WorkflowRun } from "@matt-ui/motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const DAY = 86_400_000;
 const BASE = Date.UTC(2026, 11, 16, 0, 0, 0);
@@ -100,15 +100,23 @@ const RUNS: readonly WorkflowRun[] = [
 
 export function WorkflowRunTimelineBasic() {
   const [shiftDays, setShiftDays] = useState(0);
+  const [nowOffset, setNowOffset] = useState(2.25);
   const [activeId, setActiveId] = useState<string | null>(null);
   const from = BASE + shiftDays * DAY;
   const to = from + DAY * 4;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowOffset((prev) => (prev >= 2.55 ? 2.05 : +(prev + 0.04).toFixed(2)));
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-[44rem] flex-col gap-2">
       <WorkflowRunTimeline
         from={from}
-        now={BASE + DAY * 2.25}
+        now={BASE + DAY * nowOffset}
         onOpen={(id: string) => setActiveId(id)}
         onShift={(dir: -1 | 1) => setShiftDays((d) => d + dir)}
         runs={RUNS}

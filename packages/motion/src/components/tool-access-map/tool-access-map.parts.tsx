@@ -1,7 +1,21 @@
 "use client";
 
 import { cn } from "@matt-ui/utils";
-import { Bot, Wrench } from "lucide-react";
+import {
+  Bell,
+  Cloud,
+  CreditCard,
+  Database,
+  FileText,
+  GitBranch,
+  Globe,
+  Layers,
+  MessageSquare,
+  ShieldAlert,
+  Terminal,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { useId } from "react";
 import type {
   AccessTool,
@@ -18,6 +32,48 @@ const STATUS_META: Record<MapAgent["status"], { label: string; tone: string }> =
   done: { label: "已完成", tone: "bg-card text-success ring-1 ring-success/45" },
   failed: { label: "失败", tone: "bg-card text-destructive ring-1 ring-destructive/45" },
 };
+
+function AgentPixelGlyph({ active = true }: { active?: boolean }) {
+  const opacities = [0.35, 1, 0.35, 1, 0.25, 1, 0.35, 1, 0.35];
+  return (
+    <span aria-hidden="true" className="inline-grid size-3 shrink-0 grid-cols-3 gap-[1px]">
+      {opacities.map((opacity, idx) => (
+        <span
+          className={cn("rounded-[0.5px]", active ? "bg-trail-strong" : "bg-muted-foreground")}
+          key={idx}
+          style={{ opacity }}
+        />
+      ))}
+    </span>
+  );
+}
+
+const TOOL_GLYPH_RULES: readonly { tokens: readonly string[]; Icon: typeof Wrench }[] = [
+  { tokens: ["git"], Icon: GitBranch },
+  { tokens: ["term", "shell", "bash", "cli"], Icon: Terminal },
+  { tokens: ["stripe", "pay", "bill"], Icon: CreditCard },
+  { tokens: ["web", "search", "browser"], Icon: Globe },
+  { tokens: ["crm", "customer", "user"], Icon: Users },
+  { tokens: ["slack", "chat", "msg"], Icon: MessageSquare },
+  { tokens: ["linear", "issue", "jira"], Icon: Layers },
+  { tokens: ["sql", "postgres", "db", "database"], Icon: Database },
+  { tokens: ["pager", "alert"], Icon: Bell },
+  { tokens: ["notion", "doc"], Icon: FileText },
+  { tokens: ["sentry", "sec"], Icon: ShieldAlert },
+  { tokens: ["aws", "cloud", "deploy"], Icon: Cloud },
+];
+
+function ToolBrandGlyph({ tool, allowed }: { tool: AccessTool; allowed: boolean }) {
+  const key = `${tool.id} ${tool.name}`.toLowerCase();
+  const matched = TOOL_GLYPH_RULES.find((r) => r.tokens.some((t) => key.includes(t)));
+  const Icon = matched?.Icon ?? Wrench;
+  return (
+    <Icon
+      aria-hidden="true"
+      className={cn("size-3.5 shrink-0", allowed ? "text-trail-strong" : "text-muted-foreground")}
+    />
+  );
+}
 
 export function AgentTabs(props: {
   agents: readonly MapAgent[];
@@ -48,7 +104,7 @@ export function AgentTabs(props: {
               onChange={() => props.onChange(a.id)}
               className="absolute inset-0 m-0 cursor-pointer opacity-0"
             />
-            <Bot size={12} aria-hidden="true" />
+            <AgentPixelGlyph active={active} />
             <span>{a.name}</span>
           </label>
         );
@@ -78,6 +134,8 @@ export function ToolNodeButton(props: {
   return (
     <button
       type="button"
+      data-tam-tool={tool.id}
+      data-tam-called={calls.length > 0 ? "true" : "false"}
       disabled={!allowed}
       onClick={onOpen}
       className={cn(
@@ -89,11 +147,7 @@ export function ToolNodeButton(props: {
     >
       <span className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 font-semibold text-card-foreground">
-          <Wrench
-            size={12}
-            aria-hidden="true"
-            className={cn(allowed ? "text-trail-strong" : "text-muted-foreground")}
-          />
+          <ToolBrandGlyph allowed={allowed} tool={tool} />
           <span className="truncate">{tool.name}</span>
         </span>
         {calls.length > 0 && (
@@ -114,19 +168,58 @@ export function ToolNodeButton(props: {
   );
 }
 
+function RunningSpinner() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="10"
+      height="10"
+      viewBox="0 0 12 12"
+      className="animate-spin motion-reduce:animate-none"
+    >
+      <circle
+        cx="6"
+        cy="6"
+        r="4.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        opacity="0.25"
+      />
+      <path
+        d="M6 1.5A4.5 4.5 0 0 1 10.5 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function CenterAgentCard({ agent }: { agent: MapAgent }) {
   const meta = STATUS_META[agent.status];
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-card p-3.5 ring-1 ring-trail-strong/35 shadow-sm">
+    <div
+      data-tam-center="true"
+      className="relative z-[2] flex flex-col gap-2 rounded-2xl bg-card p-3.5 ring-1 ring-border shadow-sm"
+    >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="m-0 truncate text-sm font-semibold text-card-foreground">{agent.name}</p>
-          {agent.model && <p className="m-0 text-[11px] text-muted-foreground">{agent.model}</p>}
+        <div className="flex min-w-0 items-center gap-2">
+          <AgentPixelGlyph active />
+          <div className="min-w-0">
+            <p className="m-0 truncate text-sm font-semibold text-card-foreground">{agent.name}</p>
+            {agent.model && <p className="m-0 text-[11px] text-muted-foreground">{agent.model}</p>}
+          </div>
         </div>
         <span
-          className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium", meta.tone)}
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium",
+            meta.tone,
+          )}
         >
-          {meta.label}
+          {agent.status === "running" && <RunningSpinner />}
+          <span>{meta.label}</span>
         </span>
       </div>
       {agent.task && <p className="m-0 text-xs leading-5 text-muted-foreground">{agent.task}</p>}

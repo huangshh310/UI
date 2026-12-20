@@ -17,19 +17,19 @@ export const rwRoot =
   "@container/rw group/rw mx-auto box-border w-full max-w-[31.25rem] min-w-0 font-sans text-xs leading-4 text-card-foreground tabular-nums [&_*]:box-border";
 
 export const rwFrame =
-  "flex flex-col overflow-hidden rounded-2xl bg-card shadow-xs ring-1 ring-border group-data-[surface=classic]/rw:rounded-[20px] group-data-[surface=classic]/rw:bg-muted group-data-[surface=classic]/rw:p-1.5 group-data-[surface=classic]/rw:pt-0 dark:group-data-[surface=classic]/rw:bg-card/85";
+  "flex flex-col overflow-hidden rounded-[20px] bg-muted/55 p-1.5 pt-0 shadow-[var(--ui-shadow-sm)] ring-1 ring-border/75 group-data-[surface=classic]/rw:bg-muted group-data-[surface=classic]/rw:shadow-[var(--ui-shadow-md)] dark:bg-card/85";
 
 export const rwHeader =
-  "flex min-h-12 items-center justify-between gap-2.5 border-0 border-b border-solid border-border bg-muted/40 px-4 py-2.5 group-data-[surface=classic]/rw:border-0 group-data-[surface=classic]/rw:bg-transparent group-data-[surface=classic]/rw:px-2.5 group-data-[surface=classic]/rw:py-2 dark:bg-background/35 dark:group-data-[surface=classic]/rw:bg-transparent";
+  "flex min-h-12 items-center justify-between gap-2.5 px-3 py-2.5 group-data-[surface=classic]/rw:px-2.5 group-data-[surface=classic]/rw:py-2";
 
 export const rwBody =
-  "flex flex-col gap-3 px-4 pt-3.5 pb-3.5 @min-[24rem]/rw:px-5 group-data-[surface=classic]/rw:rounded-[14px] group-data-[surface=classic]/rw:bg-card group-data-[surface=classic]/rw:shadow-2xs group-data-[surface=classic]/rw:ring-1 group-data-[surface=classic]/rw:ring-border dark:group-data-[surface=classic]/rw:bg-muted/75";
+  "flex flex-col gap-3 rounded-[14px] bg-card px-5 pt-4 pb-4 shadow-2xs ring-1 ring-border/75 dark:bg-card/95";
 
 export const rwIconBadge =
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-card text-destructive ring-1 ring-border shadow-2xs group-data-[surface=classic]/rw:rounded-lg";
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-card text-destructive ring-1 ring-border/80 shadow-2xs";
 
 export const rwActionBtn =
-  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rw:rounded-full group-data-[surface=classic]/rw:shadow-2xs motion-reduce:transition-none";
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rw:rounded-full motion-reduce:transition-none";
 export type RunWindowSurface = "clean" | "classic";
 
 export interface RunWindowAgent {
@@ -201,7 +201,7 @@ function BlockOverlays({
         <span
           aria-hidden="true"
           style={{ width: `${100 - elapsedPct}%` }}
-          className="pointer-events-none absolute inset-y-0 right-0 bg-white/22"
+          className="pointer-events-none absolute inset-y-0 right-0 bg-card/55"
         />
       )}
       {!reduced && (
@@ -236,9 +236,11 @@ function WindowBlock(props: WindowBlockProps) {
       <div
         aria-hidden="true"
         style={{
-          backgroundImage: "linear-gradient(90deg, var(--ui-context-user), var(--ui-conflict))",
+          backgroundImage:
+            "linear-gradient(90deg, var(--ui-commit-release), var(--ui-destructive))",
+          boxShadow: "0 4px 12px -2px color-mix(in oklab, var(--ui-destructive) 32%, transparent)",
         }}
-        className="pointer-events-none absolute inset-0 z-[1] overflow-hidden rounded-[9px] shadow-xs"
+        className="pointer-events-none absolute inset-0 z-[1] overflow-hidden rounded-[9px]"
       >
         <BlockOverlays phase={phase} elapsedPct={elapsedPct} reduced={reduced} />
       </div>
@@ -350,6 +352,18 @@ function useReducedMotionPref() {
   return useSyncExternalStore(subscribeMotion, getMotionSnapshot, () => false);
 }
 
+function ActiveWindowTick({ leftPct, label }: { leftPct: number; label: string }) {
+  return (
+    <span
+      style={{ left: `${leftPct}%` }}
+      className="absolute flex -translate-x-1/2 flex-col items-center gap-0.5 font-semibold text-card-foreground"
+    >
+      <span>{label}</span>
+      <span className="h-1.5 w-px bg-foreground/60" />
+    </span>
+  );
+}
+
 function RulerLabels({
   range,
   start,
@@ -365,34 +379,28 @@ function RulerLabels({
 }) {
   const merged = endPct - startPct < 18;
   return (
-    <div aria-hidden="true" className="relative h-5 text-[11px] leading-4 tabular-nums">
+    <div aria-hidden="true" className="relative h-6 text-[11px] leading-4 tabular-nums">
       {startPct >= 14 && (
-        <span className="absolute left-0 text-muted-foreground">{formatMinutes(range[0])}</span>
+        <span className="absolute left-0 flex flex-col items-start gap-0.5 text-muted-foreground">
+          <span>{formatMinutes(range[0])}</span>
+          <span className="ml-0.5 h-1.5 w-px bg-border" />
+        </span>
       )}
       {endPct <= 86 && (
-        <span className="absolute right-0 text-muted-foreground">{formatMinutes(range[1])}</span>
+        <span className="absolute right-0 flex flex-col items-end gap-0.5 text-muted-foreground">
+          <span>{formatMinutes(range[1])}</span>
+          <span className="mr-0.5 h-1.5 w-px bg-border" />
+        </span>
       )}
       {merged ? (
-        <span
-          style={{ left: `${Math.min(84, Math.max(16, (startPct + endPct) / 2))}%` }}
-          className="absolute -translate-x-1/2 font-medium text-card-foreground"
-        >
-          {formatMinutes(start)}–{formatMinutes(end)}
-        </span>
+        <ActiveWindowTick
+          label={`${formatMinutes(start)}–${formatMinutes(end)}`}
+          leftPct={Math.min(84, Math.max(16, (startPct + endPct) / 2))}
+        />
       ) : (
         <>
-          <span
-            style={{ left: `${Math.max(5, startPct)}%` }}
-            className="absolute -translate-x-1/2 font-medium text-card-foreground"
-          >
-            {formatMinutes(start)}
-          </span>
-          <span
-            style={{ left: `${Math.min(95, endPct)}%` }}
-            className="absolute -translate-x-1/2 font-medium text-card-foreground"
-          >
-            {formatMinutes(end)}
-          </span>
+          <ActiveWindowTick label={formatMinutes(start)} leftPct={Math.max(5, startPct)} />
+          <ActiveWindowTick label={formatMinutes(end)} leftPct={Math.min(95, endPct)} />
         </>
       )}
     </div>

@@ -68019,7 +68019,7 @@
       "title": "Run Transit",
       "description": "以航线迁移卡片呈现 AI Agent 的单任务迁移进度、起止端点、预计剩余/耗时胶囊与像素标识进度条。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -71478,7 +71478,7 @@
       "title": "Self-Review Loop",
       "description": "展示 Writer 与 Critic 代理多轮起草和评分迭代的同心螺旋闭环卡片，实时呈现轮次评语、分值增益与阈值通过状态。",
       "categories": ["ai"],
-      "dependencies": [],
+      "dependencies": ["motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -75542,7 +75542,7 @@
       "title": "Source Map",
       "description": "展示结构化提取字段与原始文档引用片段的溯源映射视图，按色配对原文高亮、外部查询来源与缺失字段标注。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -83889,7 +83889,7 @@
       "title": "Threat Model",
       "description": "面向 AI Agent 的信任边界数据流图，展示节点间数据类别、加密状态、未脱敏个人数据风险告警与一键标记修复。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -85678,7 +85678,7 @@
       "title": "Token Budget",
       "description": "Agent 单次运行 Token 消耗与预算上限对比柱状图卡片，按模型着色并高亮粉红超限段，支持键盘漫游与详情提示。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0"],
+      "dependencies": ["motion@14.14.0", "lucide-react@1.73.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -85797,7 +85797,7 @@
       "title": "Token Flow",
       "description": "三列卡片式桑基流向图，可视化来源（Sources）经模型（Models）流向结果（Outcomes）的 Token 与费用分布及重试浪费。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -86039,7 +86039,7 @@
       "title": "Tool Access Map",
       "description": "以中心 Agent 与左右工具权限卡片展示各代理的可访问工具边界、最近调用耗时，并支持下钻查看调用输入输出与改参重放。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -86634,7 +86634,7 @@
       "title": "Tool Calls Network",
       "description": "面向 LLM 与工具调用的网络瀑布流检查器，支持类型与错误筛选、排序、时间轴概览以及请求/响应/耗时/重试详情面板。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
@@ -92953,7 +92953,7 @@
       "title": "Writing Assistant",
       "description": "带柔和渐变光晕、快捷建议芯片、流式回复与语音听写动效的嵌入式 AI 写作助手卡片。",
       "categories": ["ai"],
-      "dependencies": ["lucide-react@1.73.0"],
+      "dependencies": ["lucide-react@1.73.0", "motion@14.14.0"],
       "registryDependencies": ["utils"],
       "files": [
         {
