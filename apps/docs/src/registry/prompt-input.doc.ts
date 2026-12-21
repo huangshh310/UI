@@ -38,6 +38,14 @@ export function ChatComposer({ onSend }: { onSend: (text: string) => void }) {
       file: "prompt-input/basic.tsx",
     },
     {
+      slug: "prompt-tray",
+      name: "PromptTray · 顶部附件托盘、模式菜单与深度思考状态",
+      description:
+        "同心圆角托盘在写作区上方收纳文件/图像/语音/折叠粘贴胶囊；+ 菜单集成搜索、工作模式、联网搜索与深度思考开关；支持语音备忘录制、分组模型选择器与仅在深度思考下显示耗时的思考状态行。",
+      file: "prompt-input/prompt-tray.tsx",
+      directory: false,
+    },
+    {
       slug: "variants",
       name: "视觉变体、顶部建议条与错误态",
       description:
@@ -256,10 +264,29 @@ export function ChatComposer({ onSend }: { onSend: (text: string) => void }) {
       defaultValue: "—",
       description: "点击快捷提示词时触发。",
     },
+    {
+      name: "modes / files",
+      type: "readonly PromptTrayMode[] / PromptTrayFile[]",
+      defaultValue: "[]",
+      description: "PromptTray `+` 菜单工作模式与顶部托盘附件胶囊列表（file/image/voice/paste）。",
+    },
+    {
+      name: "web / think / busy / voice / limit",
+      type: "boolean / number",
+      defaultValue: "false / true",
+      description: "PromptTray 联网搜索、深度思考（含计时）、生成中停止、语音录制与字数上限控制。",
+    },
+    {
+      name: "onSend / handleRef",
+      type: "(msg: PromptTrayMessage) => void / Ref<PromptTrayHandle>",
+      defaultValue: "—",
+      description: "PromptTray 提交载荷回调与命令式句柄（type/attach/mode/send/stop/focus）。",
+    },
   ],
   accessibility: [
     "Enter 提交严格检测 nativeEvent.isComposing，中文/日文输入法选词回车绝不误发。",
     "所有图标按钮（添加附件、移除附件、发送、停止）均具备可覆盖的 aria-label；模型胶囊使用 aria-pressed 声明当前选中项。",
+    "PromptTray 附件胶囊支持左右方向键切换、Backspace/Delete 删除、Esc 返回输入框；+ 菜单开关使用 role=switch，模型下拉使用 role=menu / role=menuitemradio，思考状态以 output 播报。",
     '支持 disabled、readOnly、required 与 error（role="alert" + aria-invalid + aria-describedby），聚焦采用统一单层清晰焦点环。',
   ],
 };
