@@ -4,7 +4,7 @@ export const AI_DIFF_REVIEW_DOC: ComponentDoc = {
   slug: "ai-diff-review",
   name: "AI Diff Review",
   description:
-    "AI 代码与配置变更行级审阅卡片。差异数据由使用者提供并可经 adapter 从自有补丁接口转换，支持曜石暗色 / 自适应主题、受控行级勾选、加载 / 空 / 错误状态与显式应用 / 放弃回调。",
+    "AI 代码与配置变更审阅组件集合：包含行级勾选审阅（AiDiffReview）与 Hunk 级流式双视图审阅（HunkDiffReview），支持 Unified / Split 视图切换、词法级行内差异高亮、22 格增删比例条、逐块接受/拒绝/撤销与 J/K/A/R/U/S 键盘驱动。",
   category: "ai",
   registryName: "ai-diff-review",
   createdAt: "2026-11-22",
@@ -54,6 +54,29 @@ export function PatchReview({ patch, isLoading, error, refetch, applied, applyPa
       name: "曜石暗色差异舞台与行级采纳",
       description: '使用 theme="obsidian" 在曜石暗色代码视口中审阅增删行，支持逐行勾选与应用回调。',
       file: "ai-diff-review/basic.tsx",
+    },
+    {
+      slug: "hunk-review",
+      name: "Hunk 级流式双视图审阅（Unified / Split）",
+      description:
+        "基于 HunkDiffReview：展示文件图标、22 格增删比例条、词法级行内差异高亮、逐块接受 / 拒绝 / 撤销、批量裁决、J/K/A/R/U/S 快捷键与流式写入重播。",
+      file: "ai-diff-review/hunk-review.tsx",
+      directory: false,
+    },
+    {
+      slug: "hunk-streaming",
+      name: "Hunk 审阅 · 智能体流式写入中（shown）",
+      description:
+        "通过 shown 控制已流式写入的行数，写作中的变更块展示加载状态，底栏批量操作在写入完成前保持禁用且容器高度稳定不跳动。",
+      file: "ai-diff-review/hunk-streaming.tsx",
+      directory: false,
+    },
+    {
+      slug: "hunk-compact",
+      name: "Hunk 审阅 · 单块变更与默认分栏视图",
+      description: '通过 defaultView="split" 与较矮 bodyHeight 呈现精简的单变更块左右对照审阅。',
+      file: "ai-diff-review/hunk-compact.tsx",
+      directory: false,
     },
     {
       slug: "states",
@@ -212,6 +235,61 @@ export function PatchReview({ patch, isLoading, error, refetch, applied, applyPa
       type: "() => void",
       defaultValue: "—",
       description: "提供时错误态渲染重试按钮。",
+    },
+    {
+      name: "shown",
+      type: "number",
+      defaultValue: "全部行",
+      description: "HunkDiffReview 跨所有变更块已流式写入的总行数；小于总行数时进入写入中状态。",
+    },
+    {
+      name: "bodyHeight",
+      type: "number",
+      defaultValue: "440",
+      description: "HunkDiffReview 中部滚动代码区的固定高度（像素），保持外框稳定不跳动。",
+    },
+    {
+      name: "view",
+      type: '"unified" | "split"',
+      defaultValue: "—",
+      description: "HunkDiffReview 受控差异视图模式（容器宽 >= 560px 时展示分栏）。",
+    },
+    {
+      name: "defaultView",
+      type: '"unified" | "split"',
+      defaultValue: '"unified"',
+      description: "HunkDiffReview 非受控初始差异视图模式。",
+    },
+    {
+      name: "verdicts",
+      type: "Record<string, HunkDiffVerdict>",
+      defaultValue: "—",
+      description: "HunkDiffReview 受控各变更块裁决映射（pending / accepted / rejected）。",
+    },
+    {
+      name: "handleRef",
+      type: "Ref<HunkDiffHandle>",
+      defaultValue: "—",
+      description:
+        "HunkDiffReview 命令式审阅句柄（next / prev / accept / reject / undo / toggleView / apply）。",
+    },
+    {
+      name: "onViewChange",
+      type: '(view: "unified" | "split") => void',
+      defaultValue: "—",
+      description: "HunkDiffReview 切换单栏或分栏视图时触发。",
+    },
+    {
+      name: "onVerdictsChange",
+      type: "(verdicts: Record<string, HunkDiffVerdict>) => void",
+      defaultValue: "—",
+      description: "HunkDiffReview 变更块裁决状态变化时触发。",
+    },
+    {
+      name: "onOpenFile",
+      type: "(file: string) => void",
+      defaultValue: "—",
+      description: "HunkDiffReview 已应用态点击打开文件按钮时触发；未提供时不渲染该按钮。",
     },
   ],
   accessibility: [

@@ -18,8 +18,28 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
-import { Check, FileDiff, RotateCcw, X } from "lucide-react";
-import { type ComponentProps, type ReactNode, useId, useMemo, useState } from "react";
+import {
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  CornerDownLeft,
+  FileDiff,
+  Loader2,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const diffReviewShellVariants = cva(
   "w-full overflow-hidden rounded-[22px] border border-solid",
@@ -532,6 +552,1374 @@ const DiffViewport = ({
     </div>
   </div>
 );
+function CodeTokens({ spans, kind }: { spans: CodeSpan[]; kind: HunkDiffLineKind }) {
+  const highlightClass =
+    kind === "add"
+      ? "rounded-[3px] bg-success/22 px-0.5 text-foreground"
+      : kind === "del"
+        ? "rounded-[3px] bg-destructive/22 px-0.5 text-foreground"
+        : "";
+
+  return (
+    <>
+      {spans.map((span, idx) => {
+        const toneClass =
+          span.tone === "keyword"
+            ? "font-semibold text-foreground"
+            : span.tone === "punct"
+              ? "text-muted-foreground"
+              : "text-foreground";
+        return (
+          <span key={idx} className={span.changed ? highlightClass : toneClass}>
+            {span.text}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function rowToneClasses(kind: HunkDiffLineKind): { row: string; bar: string; sign: string } {
+  if (kind === "add") {
+    return {
+      row: "bg-success/[0.08] dark:bg-success/[0.12]",
+      bar: "bg-success",
+      sign: "text-success",
+    };
+  }
+  if (kind === "del") {
+    return {
+      row: "bg-destructive/[0.08] dark:bg-destructive/[0.12]",
+      bar: "bg-destructive",
+      sign: "text-destructive",
+    };
+  }
+  return { row: "", bar: "bg-transparent", sign: "text-transparent" };
+}
+
+function DiffCodeLine({ row, side }: { row: NumberedRow | null; side?: "left" | "right" }) {
+  if (!row) {
+    return <div aria-hidden="true" className="min-h-[22px] bg-muted/45 dark:bg-white/[0.03]" />;
+  }
+  const tone = rowToneClasses(row.kind);
+  const lineNo =
+    side === "left" ? row.oldNo : side === "right" ? row.newNo : (row.newNo ?? row.oldNo);
+  const sign = row.kind === "add" ? "+" : row.kind === "del" ? "−" : " ";
+
+  return (
+    <div
+      className={`relative flex min-h-[22px] items-stretch font-mono text-[12px] leading-[22px] ${tone.row}`}
+    >
+      <span aria-hidden="true" className={`w-[2px] shrink-0 ${tone.bar}`} />
+      <span className="w-9 shrink-0 pr-2 text-right text-[11px] text-muted-foreground select-none">
+        {lineNo ?? ""}
+      </span>
+      <span aria-hidden="true" className={`w-4 shrink-0 text-center select-none ${tone.sign}`}>
+        {sign}
+      </span>
+      <code className="min-w-0 flex-1 pr-3 whitespace-pre">
+        <CodeTokens spans={row.spans} kind={row.kind} />
+      </code>
+    </div>
+  );
+}
+
+interface HunkActionsProps {
+  item: ComputedHunk;
+  focused: boolean;
+  applied: boolean;
+  labels: HunkDiffLabels;
+  onAccept: () => void;
+  onReject: () => void;
+  onUndo: () => void;
+}
+
+function HunkActions(p: HunkActionsProps) {
+  const { item, focused, applied, labels, onAccept, onReject, onUndo } = p;
+  if (item.writing) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        <span>{labels.writing}</span>
+      </span>
+    );
+  }
+  if (item.verdict !== "pending") {
+    const isAccepted = item.verdict === "accepted";
+    return (
+      <div className="flex items-center gap-1.5">
+        {!applied && (
+          <button type="button" onClick={onUndo} className={hdHunkGhostBtn}>
+            {labels.undo}
+          </button>
+        )}
+        <span className={isAccepted ? hdBadgeAccepted : hdBadgeRejected}>
+          {isAccepted ? labels.accepted : labels.rejected}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={onReject} className={hdHunkGhostBtn}>
+        <X className="size-3" aria-hidden="true" />
+        <span>{labels.reject}</span>
+        <kbd className={hdKbd}>R</kbd>
+      </button>
+      <button
+        type="button"
+        data-primary={focused || undefined}
+        onClick={onAccept}
+        className={hdHunkAcceptBtn}
+      >
+        <Check className="size-3" aria-hidden="true" />
+        <span>{labels.accept}</span>
+        <kbd className={hdKbd}>A</kbd>
+      </button>
+    </div>
+  );
+}
+
+function HunkCodeViewport({ item, view }: { item: ComputedHunk; view: HunkDiffView }) {
+  return (
+    <>
+      {view === "split" && (
+        <div className="hidden @min-[35rem]/hdiff:grid grid-cols-2 divide-x divide-border/70 dark:divide-white/8">
+          <div className="min-w-0 overflow-hidden">
+            {item.splitRows.map((pair) => (
+              <DiffCodeLine key={`${pair.key}-l`} row={pair.left} side="left" />
+            ))}
+          </div>
+          <div className="min-w-0 overflow-hidden">
+            {item.splitRows.map((pair) => (
+              <DiffCodeLine key={`${pair.key}-r`} row={pair.right} side="right" />
+            ))}
+          </div>
+        </div>
+      )}
+      <div
+        className={
+          view === "split" ? "overflow-x-auto @min-[35rem]/hdiff:hidden" : "overflow-x-auto"
+        }
+      >
+        <div className="w-max min-w-full">
+          {item.unifiedRows.map((row) => (
+            <DiffCodeLine key={row.key} row={row} />
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+interface HunkDiffCardProps extends HunkActionsProps {
+  view: HunkDiffView;
+  onFocus: () => void;
+}
+
+/** 单个变更块卡片：支持 Unified 单栏与 Split 左右分栏对照 */
+function HunkDiffCard(props: HunkDiffCardProps) {
+  const { item, view, focused, labels, onFocus } = props;
+  if (!item.visible) return null;
+
+  return (
+    <div
+      data-slot="hunk-diff-card"
+      data-hunk-id={item.hunk.id}
+      data-verdict={item.verdict}
+      data-focused={focused || undefined}
+      className={hdHunkCard}
+    >
+      <div className={hdHunkHeader}>
+        <button
+          type="button"
+          onClick={onFocus}
+          className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="truncate font-mono text-[12px] font-medium text-foreground">
+            <span className="mr-1 italic text-muted-foreground" aria-hidden="true">
+              ƒ
+            </span>
+            {item.hunk.scope}
+          </span>
+          <span className="hidden @min-[32rem]/hdiff:inline shrink-0 font-mono text-[11px] text-muted-foreground">
+            {labels.linesRange(item.rangeStart, item.rangeEnd)}
+          </span>
+        </button>
+        <HunkActions {...props} />
+      </div>
+      <HunkCodeViewport item={item} view={view} />
+    </div>
+  );
+}
+function ProgressPills({
+  model,
+  focusedIndex,
+}: {
+  model: ComputedDiffModel;
+  focusedIndex: number;
+}) {
+  return (
+    <div aria-hidden="true" className="hidden @min-[26rem]/hdiff:flex items-center gap-1">
+      {model.hunks.map((item, idx) => {
+        const isFocused = idx === focusedIndex && !model.streaming;
+        const tone = !item.visible
+          ? "bg-muted-foreground/20"
+          : item.verdict === "accepted"
+            ? "bg-success"
+            : item.verdict === "rejected"
+              ? "bg-destructive"
+              : isFocused
+                ? "bg-trail"
+                : "bg-muted-foreground/45";
+        return (
+          <span key={item.hunk.id} className={`h-1 w-3.5 rounded-full transition-colors ${tone}`} />
+        );
+      })}
+    </div>
+  );
+}
+
+function FooterStatusText({
+  model,
+  applied,
+  labels,
+}: {
+  model: ComputedDiffModel;
+  applied: boolean;
+  labels: HunkDiffLabels;
+}) {
+  if (model.streaming) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        <span>{labels.writingChanges}</span>
+      </span>
+    );
+  }
+  if (applied) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
+        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>{labels.appliedTo(model.fileName)}</span>
+      </span>
+    );
+  }
+  if (model.pendingCount > 0) {
+    return (
+      <span className="text-xs text-muted-foreground">
+        {labels.leftToReview(model.pendingCount, model.hunks.length)}
+      </span>
+    );
+  }
+  return (
+    <span className="text-xs text-muted-foreground">
+      {labels.verdictsSummary(model.acceptedCount, model.rejectedCount)}
+    </span>
+  );
+}
+
+interface FooterActionProps {
+  model: ComputedDiffModel;
+  applied: boolean;
+  hasOnApply: boolean;
+  hasOnOpenFile: boolean;
+  labels: HunkDiffLabels;
+  onRejectAll: () => void;
+  onAcceptAll: () => void;
+  onApply: () => void;
+  onOpenFile: () => void;
+}
+
+function FooterActionGroup(p: FooterActionProps) {
+  if (p.applied) {
+    if (!p.hasOnOpenFile) return null;
+    return (
+      <button type="button" onClick={p.onOpenFile} className={hdFooterPrimaryBtn}>
+        <span>{p.labels.openFile(p.model.fileName)}</span>
+        <ArrowUpRight className="size-3.5" aria-hidden="true" />
+      </button>
+    );
+  }
+  if (p.model.pendingCount === 0 && !p.model.streaming) {
+    if (!p.hasOnApply) return null;
+    const text =
+      p.model.acceptedCount > 0
+        ? p.labels.applyChanges(p.model.acceptedCount)
+        : p.labels.discardAll;
+    return (
+      <button type="button" onClick={p.onApply} className={hdFooterPrimaryBtn}>
+        <span>{text}</span>
+        <CornerDownLeft className="size-3" aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        disabled={p.model.streaming}
+        onClick={p.onRejectAll}
+        className={hdFooterGhostBtn}
+      >
+        {p.labels.rejectAll}
+      </button>
+      <button
+        type="button"
+        disabled={p.model.streaming}
+        onClick={p.onAcceptAll}
+        className={hdFooterPrimaryBtn}
+      >
+        {p.labels.acceptAll}
+      </button>
+    </div>
+  );
+}
+
+/** 底部审阅进度药丸与动态操作栏 */
+function HunkDiffFooter({
+  model,
+  focusedIndex,
+  applied,
+  hasOnApply,
+  hasOnOpenFile,
+  labels,
+  onRejectAll,
+  onAcceptAll,
+  onApply,
+  onOpenFile,
+}: {
+  model: ComputedDiffModel;
+  focusedIndex: number;
+  applied: boolean;
+  hasOnApply: boolean;
+  hasOnOpenFile: boolean;
+  labels: HunkDiffLabels;
+  onRejectAll: () => void;
+  onAcceptAll: () => void;
+  onApply: () => void;
+  onOpenFile: () => void;
+}) {
+  return (
+    <footer data-slot="hunk-diff-footer" className={hdFooter}>
+      <div className="flex min-w-0 items-center gap-3">
+        <ProgressPills model={model} focusedIndex={focusedIndex} />
+        <FooterStatusText model={model} applied={applied} labels={labels} />
+      </div>
+      <FooterActionGroup
+        model={model}
+        applied={applied}
+        hasOnApply={hasOnApply}
+        hasOnOpenFile={hasOnOpenFile}
+        labels={labels}
+        onRejectAll={onRejectAll}
+        onAcceptAll={onAcceptAll}
+        onApply={onApply}
+        onOpenFile={onOpenFile}
+      />
+    </footer>
+  );
+}
+const EXT_COLOR: Record<string, string> = {
+  TS: "var(--ui-trail-strong)",
+  TSX: "var(--ui-trail-strong)",
+  JS: "var(--ui-warning)",
+  JSX: "var(--ui-warning)",
+  PY: "var(--ui-success)",
+  JSON: "var(--ui-info)",
+  CSS: "var(--ui-info)",
+  MD: "var(--ui-muted-foreground)",
+};
+
+function FileGlyph({ ext }: { ext: string }) {
+  const color = Object.hasOwn(EXT_COLOR, ext) ? EXT_COLOR[ext]! : "var(--ui-muted-foreground)";
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-flex h-8 w-7 shrink-0 flex-col justify-end overflow-hidden rounded-[6px] border border-border bg-card pb-1 shadow-2xs dark:border-white/12"
+    >
+      <span
+        className="absolute top-0 right-0 size-2 border-b border-l border-border/80 bg-muted/80 dark:border-white/12"
+        style={{ borderBottomLeftRadius: 2 }}
+      />
+      <span
+        className="mx-0.5 truncate text-center font-mono text-[7.5px] font-bold leading-none"
+        style={{ color }}
+      >
+        {ext.slice(0, 3)}
+      </span>
+    </span>
+  );
+}
+
+function ChangeTicksBar({ greenTicks, redTicks }: { greenTicks: number; redTicks: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="hidden items-center gap-[2px] @min-[28rem]/hdiff:inline-flex"
+    >
+      {Array.from({ length: TICK_COUNT }, (_, idx) => {
+        const tone =
+          idx < greenTicks
+            ? "bg-success"
+            : idx < greenTicks + redTicks
+              ? "bg-destructive"
+              : "bg-foreground/15 dark:bg-white/15";
+        return <span key={idx} className={`h-2.5 w-[2px] rounded-full ${tone}`} />;
+      })}
+    </span>
+  );
+}
+
+function ViewModeTabs({
+  view,
+  labels,
+  onViewChange,
+}: {
+  view: HunkDiffView;
+  labels: HunkDiffLabels;
+  onViewChange: (next: HunkDiffView) => void;
+}) {
+  return (
+    <div role="tablist" aria-label={labels.viewSwitcher} className={hdViewGroup}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === "unified"}
+        onClick={() => onViewChange("unified")}
+        className={hdViewBtn}
+      >
+        {labels.unified}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === "split"}
+        onClick={() => onViewChange("split")}
+        className={hdViewBtn}
+      >
+        {labels.split}
+      </button>
+    </div>
+  );
+}
+
+/** 顶部文件头：文件图标、标题、路径、动态增删计数、22 格比例条与 Unified/Split 切换 */
+function HunkDiffHeader({
+  title,
+  model,
+  view,
+  labels,
+  onViewChange,
+}: {
+  title: string;
+  model: ComputedDiffModel;
+  view: HunkDiffView;
+  labels: HunkDiffLabels;
+  onViewChange: (next: HunkDiffView) => void;
+}) {
+  return (
+    <header className={hdHeader}>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <FileGlyph ext={model.fileExt} />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[13.5px] font-semibold tracking-[-0.01em] text-foreground">
+            {title}
+          </h3>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11.5px]">
+            <span className="truncate">
+              {model.dirPath && <span className="text-muted-foreground">{model.dirPath}</span>}
+              <span className="text-foreground">{model.fileName}</span>
+            </span>
+            <span className="text-success">+{model.totalAdds}</span>
+            <span className="text-destructive">−{model.totalDels}</span>
+            <ChangeTicksBar greenTicks={model.greenTicks} redTicks={model.redTicks} />
+          </div>
+        </div>
+      </div>
+      <ViewModeTabs view={view} labels={labels} onViewChange={onViewChange} />
+    </header>
+  );
+}
+function useHunkDiffState(data: HunkDiffData | undefined, props: HunkDiffReviewBaseProps) {
+  const [innerView, setInnerView] = useState<HunkDiffView>(props.defaultView ?? "unified");
+  const [innerVerdicts, setInnerVerdicts] = useState<Record<string, HunkDiffVerdict>>(
+    () => props.defaultVerdicts ?? {},
+  );
+  const [innerApplied, setInnerApplied] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState(0);
+
+  const view = props.view ?? innerView;
+  const verdicts = props.verdicts ?? innerVerdicts;
+  const applied = props.applied ?? innerApplied;
+
+  const setView = useCallback(
+    (next: HunkDiffView) => {
+      if (props.view === undefined) setInnerView(next);
+      props.onViewChange?.(next);
+    },
+    [props],
+  );
+
+  const updateVerdicts = useCallback(
+    (next: Record<string, HunkDiffVerdict>) => {
+      if (props.verdicts === undefined) setInnerVerdicts(next);
+      props.onVerdictsChange?.(next);
+    },
+    [props],
+  );
+
+  const hunks = data?.hunks ?? [];
+  return {
+    view,
+    setView,
+    verdicts,
+    updateVerdicts,
+    applied,
+    setInnerApplied,
+    focusedIndex: Math.min(focusedIndex, Math.max(0, hunks.length - 1)),
+    setFocusedIndex,
+  };
+}
+
+type HunkDiffState = ReturnType<typeof useHunkDiffState>;
+
+function collectFinalVerdicts(
+  hunks: readonly { id: string }[],
+  verdicts: Record<string, HunkDiffVerdict>,
+): Record<string, HunkDiffVerdict> | null {
+  const result: Record<string, HunkDiffVerdict> = {};
+  for (const h of hunks) {
+    const v = verdicts[h.id] ?? "pending";
+    if (v === "pending") return null;
+    result[h.id] = v;
+  }
+  return result;
+}
+
+function fillPendingVerdicts(
+  hunks: readonly { id: string }[],
+  verdicts: Record<string, HunkDiffVerdict>,
+  verdict: "accepted" | "rejected",
+): Record<string, HunkDiffVerdict> {
+  const next = { ...verdicts };
+  for (const h of hunks) {
+    if ((next[h.id] ?? "pending") === "pending") next[h.id] = verdict;
+  }
+  return next;
+}
+
+function useHunkDiffActions(
+  data: HunkDiffData | undefined,
+  props: HunkDiffReviewBaseProps,
+  state: HunkDiffState,
+  streaming: boolean,
+) {
+  const hunks = useMemo(() => data?.hunks ?? [], [data]);
+  const locked = state.applied || streaming;
+
+  const setSingleVerdict = useCallback(
+    (id: string, nextVerdict: HunkDiffVerdict) => {
+      if (locked) return;
+      const next = { ...state.verdicts, [id]: nextVerdict };
+      state.updateVerdicts(next);
+      if (nextVerdict === "pending") return;
+      const nextPending = hunks.findIndex((h) => (next[h.id] ?? "pending") === "pending");
+      if (nextPending >= 0) state.setFocusedIndex(nextPending);
+    },
+    [locked, state, hunks],
+  );
+
+  const setPendingAll = useCallback(
+    (verdict: "accepted" | "rejected") => {
+      if (!locked) state.updateVerdicts(fillPendingVerdicts(hunks, state.verdicts, verdict));
+    },
+    [locked, state, hunks],
+  );
+
+  const applyAll = useCallback(() => {
+    if (locked || hunks.length === 0) return;
+    const finalVerdicts = collectFinalVerdicts(hunks, state.verdicts);
+    if (!finalVerdicts) return;
+    if (props.applied === undefined) state.setInnerApplied(true);
+    props.onApply?.(finalVerdicts);
+  }, [locked, hunks, state, props]);
+
+  const moveFocus = useCallback(
+    (delta: number) =>
+      hunks.length > 0 &&
+      state.setFocusedIndex((idx) => Math.max(0, Math.min(hunks.length - 1, idx + delta))),
+    [hunks.length, state],
+  );
+
+  return {
+    setSingleVerdict,
+    setPendingAll,
+    applyAll,
+    moveFocus,
+    focusedId: hunks[state.focusedIndex]?.id,
+  };
+}
+
+type HunkDiffActions = ReturnType<typeof useHunkDiffActions>;
+
+function useDiffHandle(
+  handleRef: HunkDiffReviewBaseProps["handleRef"],
+  state: HunkDiffState,
+  actions: HunkDiffActions,
+) {
+  const toggleView = useCallback(
+    () => state.setView(state.view === "unified" ? "split" : "unified"),
+    [state],
+  );
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      next: () => actions.moveFocus(1),
+      prev: () => actions.moveFocus(-1),
+      accept: () => actions.focusedId && actions.setSingleVerdict(actions.focusedId, "accepted"),
+      reject: () => actions.focusedId && actions.setSingleVerdict(actions.focusedId, "rejected"),
+      undo: () => actions.focusedId && actions.setSingleVerdict(actions.focusedId, "pending"),
+      toggleView,
+      apply: actions.applyAll,
+    }),
+    [actions, toggleView],
+  );
+  return toggleView;
+}
+
+function useDiffKeyboard(
+  rootRef: React.RefObject<HTMLElement | null>,
+  actions: HunkDiffActions,
+  toggleView: () => void,
+) {
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const keyMap: Record<string, () => void> = {
+      j: () => actions.moveFocus(1),
+      k: () => actions.moveFocus(-1),
+      a: () => actions.focusedId && actions.setSingleVerdict(actions.focusedId, "accepted"),
+      r: () => actions.focusedId && actions.setSingleVerdict(actions.focusedId, "rejected"),
+      u: () => actions.focusedId && actions.setSingleVerdict(actions.focusedId, "pending"),
+      s: toggleView,
+    };
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isField = Boolean(target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (isField || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Enter" && target?.tagName !== "BUTTON") actions.applyAll();
+      else keyMap[e.key.toLowerCase()]?.();
+    };
+    el.addEventListener("keydown", onKeyDown);
+    return () => el.removeEventListener("keydown", onKeyDown);
+  }, [rootRef, actions, toggleView]);
+}
+interface CodeSpan {
+  text: string;
+  changed: boolean;
+  tone: "keyword" | "literal" | "punct" | "plain";
+}
+
+const KEYWORDS = new Set([
+  "export",
+  "import",
+  "from",
+  "const",
+  "let",
+  "var",
+  "function",
+  "return",
+  "if",
+  "else",
+  "for",
+  "while",
+  "async",
+  "await",
+  "new",
+  "try",
+  "catch",
+  "throw",
+  "type",
+  "interface",
+  "def",
+  "class",
+  "true",
+  "false",
+  "null",
+  "undefined",
+]);
+
+/** 按词法单元切分代码行（空白、标识符、数字、字符串、标点） */
+function tokenizeLine(text: string): string[] {
+  const matches = text.match(
+    /\s+|'[^']*'|"[^"]*"|`[^`]*`|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*|[^\s\w]+/g,
+  );
+  return matches ?? (text ? [text] : []);
+}
+
+function classifyToken(token: string): CodeSpan["tone"] {
+  if (KEYWORDS.has(token)) return "keyword";
+  if (/^(?:'|"|`|\d)/.test(token)) return "literal";
+  if (/^[{}()[\],.;:]+$/.test(token)) return "punct";
+  return "plain";
+}
+
+/** 计算单行删/增配对中真正发生变更的词法范围（公共前后缀剥离） */
+function diffLineTokens(
+  oldText: string,
+  newText: string,
+): { delSpans: CodeSpan[]; addSpans: CodeSpan[] } {
+  const a = tokenizeLine(oldText);
+  const b = tokenizeLine(newText);
+
+  let prefix = 0;
+  while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) {
+    prefix += 1;
+  }
+
+  let suffix = 0;
+  while (
+    suffix < a.length - prefix &&
+    suffix < b.length - prefix &&
+    a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+
+  const delSpans = a.map((text, idx) => ({
+    text,
+    changed: idx >= prefix && idx < a.length - suffix && text.trim().length > 0,
+    tone: classifyToken(text),
+  }));
+  const addSpans = b.map((text, idx) => ({
+    text,
+    changed: idx >= prefix && idx < b.length - suffix && text.trim().length > 0,
+    tone: classifyToken(text),
+  }));
+  return { delSpans, addSpans };
+}
+
+function highlightPlainLine(text: string): CodeSpan[] {
+  return tokenizeLine(text).map((token) => ({
+    text: token,
+    changed: false,
+    tone: classifyToken(token),
+  }));
+}
+const TICK_COUNT = 22;
+
+export const DEFAULT_HUNK_DIFF_LABELS: HunkDiffLabels = {
+  region: "变更块审阅",
+  loading: "正在加载代码差异",
+  empty: "当前文件没有可审阅的变更",
+  error: "代码差异加载失败",
+  retry: "重试",
+  viewSwitcher: "切换差异视图",
+  unified: "单栏",
+  split: "分栏",
+  linesRange: (start, end) => `第 ${start}–${end} 行`,
+  writing: "写入中",
+  writingChanges: "正在写入变更...",
+  accept: "接受",
+  reject: "拒绝",
+  undo: "撤销",
+  accepted: "已接受",
+  rejected: "已拒绝",
+  leftToReview: (remaining, total) => `剩余 ${remaining} / ${total} 项待审`,
+  verdictsSummary: (accepted, rejected) => `${accepted} 项已接受 · ${rejected} 项已拒绝`,
+  rejectAll: "全部拒绝",
+  acceptAll: "全部接受",
+  applyChanges: (count) => `应用 ${count} 处变更`,
+  discardAll: "放弃全部变更",
+  appliedTo: (fileName) => `已应用到 ${fileName}`,
+  openFile: (fileName) => `打开 ${fileName}`,
+  noOtherChanges: (fileName) => `${fileName} 无其他变更`,
+  scrollRegion: "代码差异审阅区",
+};
+
+interface NumberedRow {
+  key: string;
+  kind: HunkDiffLineKind;
+  oldNo: number | null;
+  newNo: number | null;
+  spans: CodeSpan[];
+  settled: boolean;
+}
+
+interface SplitRowPair {
+  key: string;
+  left: NumberedRow | null;
+  right: NumberedRow | null;
+}
+
+interface ComputedHunk {
+  hunk: HunkDiffItem;
+  verdict: HunkDiffVerdict;
+  writing: boolean;
+  visible: boolean;
+  rangeStart: number;
+  rangeEnd: number;
+  unifiedRows: NumberedRow[];
+  splitRows: SplitRowPair[];
+  adds: number;
+  dels: number;
+}
+
+interface ComputedDiffModel {
+  dirPath: string;
+  fileName: string;
+  fileExt: string;
+  hunks: ComputedHunk[];
+  totalAdds: number;
+  totalDels: number;
+  greenTicks: number;
+  redTicks: number;
+  streaming: boolean;
+  pendingCount: number;
+  acceptedCount: number;
+  rejectedCount: number;
+}
+
+function splitFilePath(file: string): {
+  dirPath: string;
+  fileName: string;
+  fileExt: string;
+} {
+  const slash = file.lastIndexOf("/");
+  const dirPath = slash >= 0 ? file.slice(0, slash + 1) : "";
+  const fileName = slash >= 0 ? file.slice(slash + 1) : file;
+  const dot = fileName.lastIndexOf(".");
+  const fileExt = dot > 0 ? fileName.slice(dot + 1, dot + 5).toUpperCase() : "TXT";
+  return { dirPath, fileName, fileExt };
+}
+
+function pairAdjacentDiffSpans(lines: readonly HunkDiffLine[]): CodeSpan[][] {
+  const result: CodeSpan[][] = lines.map(([, text]) => highlightPlainLine(text));
+  let i = 0;
+  while (i < lines.length) {
+    if (lines[i]![0] !== "del") {
+      i += 1;
+      continue;
+    }
+    const delStart = i;
+    while (i < lines.length && lines[i]![0] === "del") i += 1;
+    const addStart = i;
+    while (i < lines.length && lines[i]![0] === "add") i += 1;
+    const pairs = Math.min(addStart - delStart, i - addStart);
+    for (let k = 0; k < pairs; k += 1) {
+      const { delSpans, addSpans } = diffLineTokens(
+        lines[delStart + k]![1],
+        lines[addStart + k]![1],
+      );
+      result[delStart + k] = delSpans;
+      result[addStart + k] = addSpans;
+    }
+  }
+  return result;
+}
+
+function isSkippedByVerdict(verdict: HunkDiffVerdict, kind: HunkDiffLineKind): boolean {
+  return (verdict === "accepted" && kind === "del") || (verdict === "rejected" && kind === "add");
+}
+
+function buildNumberedRows(
+  hunk: HunkDiffItem,
+  lines: readonly HunkDiffLine[],
+  verdict: HunkDiffVerdict,
+): NumberedRow[] {
+  const spansList = verdict === "pending" ? pairAdjacentDiffSpans(lines) : null;
+  let oldNo = hunk.oldStart;
+  let newNo = hunk.newStart;
+  const rows: NumberedRow[] = [];
+
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const [kind, text] = lines[idx]!;
+    const o = kind === "add" ? null : oldNo++;
+    const n = kind === "del" ? null : newNo++;
+    if (isSkippedByVerdict(verdict, kind)) continue;
+    const settled = verdict !== "pending";
+    rows.push({
+      key: `${hunk.id}-${idx}`,
+      kind: settled ? "ctx" : kind,
+      oldNo: o,
+      newNo: n,
+      spans: settled ? highlightPlainLine(text) : spansList![idx]!,
+      settled,
+    });
+  }
+  return rows;
+}
+
+function buildSplitPairs(rows: NumberedRow[], hunkId: string): SplitRowPair[] {
+  const pairs: SplitRowPair[] = [];
+  let i = 0;
+  while (i < rows.length) {
+    const row = rows[i]!;
+    if (row.kind === "ctx") {
+      pairs.push({ key: `${hunkId}-s-${i}`, left: row, right: row });
+      i += 1;
+      continue;
+    }
+    const dels: NumberedRow[] = [];
+    const adds: NumberedRow[] = [];
+    while (i < rows.length && rows[i]!.kind !== "ctx") {
+      if (rows[i]!.kind === "del") dels.push(rows[i]!);
+      else adds.push(rows[i]!);
+      i += 1;
+    }
+    const count = Math.max(dels.length, adds.length);
+    for (let k = 0; k < count; k += 1) {
+      pairs.push({
+        key: `${hunkId}-s-${i}-${k}`,
+        left: dels[k] ?? null,
+        right: adds[k] ?? null,
+      });
+    }
+  }
+  return pairs;
+}
+
+function computeHunkEntry(
+  hunk: HunkDiffItem,
+  verdict: HunkDiffVerdict,
+  visibleCount: number,
+): ComputedHunk {
+  const slice = hunk.lines.slice(0, visibleCount);
+  const writing = visibleCount > 0 && visibleCount < hunk.lines.length;
+  const unifiedRows = buildNumberedRows(hunk, slice, verdict);
+  const splitRows = buildSplitPairs(unifiedRows, hunk.id);
+  const adds = slice.filter(([k]) => k === "add").length;
+  const dels = slice.filter(([k]) => k === "del").length;
+  const rangeEnd = hunk.newStart + Math.max(0, slice.filter(([k]) => k !== "del").length - 1);
+
+  return {
+    hunk,
+    verdict,
+    writing,
+    visible: visibleCount > 0,
+    rangeStart: hunk.newStart,
+    rangeEnd: Math.max(hunk.newStart, rangeEnd),
+    unifiedRows,
+    splitRows,
+    adds,
+    dels,
+  };
+}
+
+function computeTickCounts(adds: number, dels: number): { greenTicks: number; redTicks: number } {
+  const total = adds + dels;
+  if (total === 0) return { greenTicks: 0, redTicks: 0 };
+  const occupied = Math.min(TICK_COUNT, Math.max(2, Math.round(total * 1.1)));
+  const greenTicks = adds > 0 ? Math.max(1, Math.round((adds / total) * occupied)) : 0;
+  const redTicks =
+    dels > 0 ? Math.max(1, Math.min(TICK_COUNT - greenTicks, occupied - greenTicks)) : 0;
+  return { greenTicks, redTicks };
+}
+
+function buildHunkDiffModel(
+  data: HunkDiffData,
+  verdicts: Record<string, HunkDiffVerdict>,
+  shown?: number,
+): ComputedDiffModel {
+  const totalLines = data.hunks.reduce((acc, h) => acc + h.lines.length, 0);
+  const remainingBudget = typeof shown === "number" ? Math.max(0, Math.floor(shown)) : totalLines;
+  let budget = remainingBudget;
+
+  const hunks = data.hunks.map((hunk) => {
+    const take = Math.min(hunk.lines.length, budget);
+    budget = Math.max(0, budget - take);
+    return computeHunkEntry(hunk, verdicts[hunk.id] ?? "pending", take);
+  });
+
+  let totalAdds = 0;
+  let totalDels = 0;
+  let pendingCount = 0;
+  let acceptedCount = 0;
+  let rejectedCount = 0;
+
+  for (const item of hunks) {
+    if (item.verdict !== "rejected") {
+      totalAdds += item.adds;
+      totalDels += item.dels;
+    }
+    if (item.verdict === "accepted") acceptedCount += 1;
+    else if (item.verdict === "rejected") rejectedCount += 1;
+    else pendingCount += 1;
+  }
+
+  const { greenTicks, redTicks } = computeTickCounts(totalAdds, totalDels);
+  return {
+    ...splitFilePath(data.file),
+    hunks,
+    totalAdds,
+    totalDels,
+    greenTicks,
+    redTicks,
+    streaming: remainingBudget < totalLines,
+    pendingCount,
+    acceptedCount,
+    rejectedCount,
+  };
+}
+function nativeArticleProps<TSource>(props: HunkDiffReviewProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    handleRef: _handleRef,
+    shown: _shown,
+    bodyHeight: _bodyHeight,
+    view: _view,
+    defaultView: _defaultView,
+    onViewChange: _onViewChange,
+    verdicts: _verdicts,
+    defaultVerdicts: _defaultVerdicts,
+    onVerdictsChange: _onVerdictsChange,
+    applied: _applied,
+    onApply: _onApply,
+    onOpenFile: _onOpenFile,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+interface ScrollBodyProps {
+  model: ComputedDiffModel;
+  state: HunkDiffState;
+  actions: HunkDiffActions;
+  bodyHeight: number;
+  labels: HunkDiffLabels;
+}
+
+function HunkDiffScrollArea({ model, state, actions, bodyHeight, labels }: ScrollBodyProps) {
+  return (
+    <div
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动差异区域需要键盘聚焦
+      tabIndex={0}
+      aria-label={labels.scrollRegion}
+      className={hdBodyScroll}
+      style={{ height: bodyHeight }}
+    >
+      {model.hunks.map((item, idx) => (
+        <HunkDiffCard
+          key={item.hunk.id}
+          item={item}
+          view={state.view}
+          focused={idx === state.focusedIndex && !model.streaming}
+          applied={state.applied}
+          labels={labels}
+          onFocus={() => state.setFocusedIndex(idx)}
+          onAccept={() => actions.setSingleVerdict(item.hunk.id, "accepted")}
+          onReject={() => actions.setSingleVerdict(item.hunk.id, "rejected")}
+          onUndo={() => actions.setSingleVerdict(item.hunk.id, "pending")}
+        />
+      ))}
+      {!model.streaming && (
+        <div className="flex items-center gap-3 py-1 text-[11.5px] text-muted-foreground">
+          <span className="h-px flex-1 bg-border/80 dark:bg-white/10" aria-hidden="true" />
+          <span>{labels.noOtherChanges(model.fileName)}</span>
+          <span className="h-px flex-1 bg-border/80 dark:bg-white/10" aria-hidden="true" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HunkDiffBody({
+  data,
+  model,
+  state,
+  actions,
+  props,
+  labels,
+}: {
+  data: HunkDiffData;
+  model: ComputedDiffModel;
+  state: HunkDiffState;
+  actions: HunkDiffActions;
+  props: HunkDiffReviewBaseProps;
+  labels: HunkDiffLabels;
+}) {
+  return (
+    <>
+      <HunkDiffHeader
+        title={data.title}
+        model={model}
+        view={state.view}
+        labels={labels}
+        onViewChange={state.setView}
+      />
+      <HunkDiffScrollArea
+        model={model}
+        state={state}
+        actions={actions}
+        bodyHeight={props.bodyHeight ?? 440}
+        labels={labels}
+      />
+      <HunkDiffFooter
+        model={model}
+        focusedIndex={state.focusedIndex}
+        applied={state.applied}
+        hasOnApply={Boolean(props.onApply)}
+        hasOnOpenFile={Boolean(props.onOpenFile)}
+        labels={labels}
+        onRejectAll={() => actions.setPendingAll("rejected")}
+        onAcceptAll={() => actions.setPendingAll("accepted")}
+        onApply={actions.applyAll}
+        onOpenFile={() => props.onOpenFile?.(data.file)}
+      />
+    </>
+  );
+}
+
+export function HunkDiffReview<TSource = HunkDiffData>(props: HunkDiffReviewProps<TSource>) {
+  const rootRef = useRef<HTMLElement>(null);
+  const data = useAdaptedData(props);
+  const status = resolveDataStatus(props.status, !data || data.hunks.length === 0);
+  const labels = useMemo(() => ({ ...DEFAULT_HUNK_DIFF_LABELS, ...props.labels }), [props.labels]);
+  const state = useHunkDiffState(data, props);
+  const model = useMemo(
+    () => (data ? buildHunkDiffModel(data, state.verdicts, props.shown) : null),
+    [data, state.verdicts, props.shown],
+  );
+  const actions = useHunkDiffActions(data, props, state, Boolean(model?.streaming));
+  const toggleView = useDiffHandle(props.handleRef, state, actions);
+  useDiffKeyboard(rootRef, actions, toggleView);
+
+  return (
+    <article
+      ref={rootRef}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 支持容器级键盘审阅快捷键
+      tabIndex={0}
+      aria-label={labels.region}
+      aria-busy={status === "loading" || undefined}
+      data-slot="hunk-diff-review"
+      data-status={status}
+      data-view={state.view}
+      data-applied={state.applied || undefined}
+      className={cn(hdRoot, props.className)}
+      {...nativeArticleProps(props)}
+    >
+      <DataState
+        status={status}
+        error={props.error}
+        onRetry={props.onRetry}
+        loadingState={props.loadingState}
+        emptyState={props.emptyState}
+        errorState={props.errorState}
+        labels={labels}
+        skeletonRows={6}
+      >
+        {status === "success" && data && model && (
+          <HunkDiffBody
+            data={data}
+            model={model}
+            state={state}
+            actions={actions}
+            props={props}
+            labels={labels}
+          />
+        )}
+      </DataState>
+    </article>
+  );
+}
+type HunkDiffLineKind = "ctx" | "add" | "del";
+
+/** 单行差异元组：[行类别, 源码文本] */
+type HunkDiffLine = readonly [HunkDiffLineKind, string];
+
+interface HunkDiffItem {
+  /** 变更块唯一标识 */
+  id: string;
+  /** 所属符号作用域（如 LIMITS、refund(order)） */
+  scope: string;
+  /** 原文件起始行号 */
+  oldStart: number;
+  /** 新文件起始行号 */
+  newStart: number;
+  /** 变更块内的行列表 */
+  lines: readonly HunkDiffLine[];
+}
+
+type HunkDiffVerdict = "pending" | "accepted" | "rejected";
+
+type HunkDiffView = "unified" | "split";
+
+/** HunkDiffReview 数据模型：由使用者提供，或经 adapter 从自有补丁接口转换 */
+interface HunkDiffData {
+  /** 变更标题 */
+  title: string;
+  /** 目标文件路径（含目录时自动拆分为目录 + 高亮文件名并匹配图标） */
+  file: string;
+  /** 按变更块组织的差异列表 */
+  hunks: readonly HunkDiffItem[];
+}
+
+/** 经 handleRef 暴露的命令式审阅句柄 */
+interface HunkDiffHandle {
+  next: () => void;
+  prev: () => void;
+  accept: () => void;
+  reject: () => void;
+  undo: () => void;
+  toggleView: () => void;
+  apply: () => void;
+}
+
+/** HunkDiffReview 内部生成的全部用户可见文案 */
+interface HunkDiffLabels extends DataStateLabels {
+  /** 根容器无障碍名称 */
+  region: string;
+  /** 视图切换器无障碍名称 */
+  viewSwitcher: string;
+  /** 单栏视图标签 */
+  unified: string;
+  /** 分栏视图标签 */
+  split: string;
+  /** 行号范围格式 */
+  linesRange: (start: number, end: number) => string;
+  /** 单 hunk 正在流式写入 */
+  writing: string;
+  /** 底栏流式写入状态 */
+  writingChanges: string;
+  /** 接受按钮 */
+  accept: string;
+  /** 拒绝按钮 */
+  reject: string;
+  /** 撤销按钮 */
+  undo: string;
+  /** 已接受徽章 */
+  accepted: string;
+  /** 已拒绝徽章 */
+  rejected: string;
+  /** 底栏剩余待审统计 */
+  leftToReview: (remaining: number, total: number) => string;
+  /** 底栏全部决断统计 */
+  verdictsSummary: (accepted: number, rejected: number) => string;
+  /** 全部拒绝按钮 */
+  rejectAll: string;
+  /** 全部接受按钮 */
+  acceptAll: string;
+  /** 应用变更按钮 */
+  applyChanges: (count: number) => string;
+  /** 全拒时的放弃按钮 */
+  discardAll: string;
+  /** 已应用状态提示 */
+  appliedTo: (fileName: string) => string;
+  /** 打开文件按钮 */
+  openFile: (fileName: string) => string;
+  /** 末尾无其他变更提示 */
+  noOtherChanges: (fileName: string) => string;
+  /** 滚动差异区域无障碍名称 */
+  scrollRegion: string;
+}
+
+interface HunkDiffReviewBaseProps
+  extends Omit<ComponentProps<"article">, "children" | "title">, DataStatusProps {
+  /** 命令式审阅句柄，支持外部驱动切换焦点、裁决、切换视图与应用 */
+  handleRef?: Ref<HunkDiffHandle>;
+  /** 跨所有变更块已流式写入的总行数；省略时默认完整展示 */
+  shown?: number;
+  /** 中部滚动代码区的固定高度（像素），流式写入与审阅期间外框不跳动，默认 440 */
+  bodyHeight?: number;
+  /** 受控视图模式（unified / split） */
+  view?: HunkDiffView;
+  /** 非受控初始视图模式，默认 "unified" */
+  defaultView?: HunkDiffView;
+  /** 视图切换回调 */
+  onViewChange?: (view: HunkDiffView) => void;
+  /** 受控各 hunk 裁决映射 */
+  verdicts?: Record<string, HunkDiffVerdict>;
+  /** 非受控初始裁决映射 */
+  defaultVerdicts?: Record<string, HunkDiffVerdict>;
+  /** 裁决状态变化回调 */
+  onVerdictsChange?: (verdicts: Record<string, HunkDiffVerdict>) => void;
+  /** 受控已应用态；省略时点击 Apply 后内部切换为已应用态 */
+  applied?: boolean;
+  /** 点击应用变更（或全部决断后按 Enter）时触发；未提供时不渲染应用按钮 */
+  onApply?: (verdicts: Record<string, HunkDiffVerdict>) => void;
+  /** 已应用态下点击「打开文件」按钮时触发；未提供时不渲染该按钮 */
+  onOpenFile?: (file: string) => void;
+  /** 覆盖组件内部文案 */
+  labels?: Partial<HunkDiffLabels>;
+}
+
+type HunkDiffReviewProps<TSource = HunkDiffData> = HunkDiffReviewBaseProps &
+  DataSourceProps<HunkDiffData, TSource>;
+const hdRoot = [
+  "group/hdiff @container/hdiff box-border flex w-full min-w-0 max-w-[45rem] flex-col overflow-hidden rounded-[14px] bg-card font-sans text-[13px] text-card-foreground antialiased tabular-nums",
+  "shadow-[0_0_0_1px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_4px_16px_rgba(0,0,0,0.45)]",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+].join(" ");
+
+const hdHeader =
+  "flex min-h-[56px] flex-wrap items-center justify-between gap-2.5 border-b border-border px-3.5 py-2.5 dark:border-white/10";
+
+const hdViewGroup =
+  "hidden @min-[35rem]/hdiff:inline-flex shrink-0 items-center rounded-lg border border-border bg-muted/65 p-0.5 dark:border-white/10";
+
+const hdViewBtn = [
+  "cursor-pointer rounded-[6px] px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
+  "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-2xs",
+].join(" ");
+
+const hdBodyScroll = [
+  "flex flex-col gap-3 overflow-y-auto px-3.5 py-3 [scrollbar-width:thin]",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+].join(" ");
+
+const hdHunkCard = [
+  "overflow-hidden rounded-[12px] border border-border bg-card transition-colors duration-(--ui-duration-fast) dark:border-white/10",
+  "data-[focused=true]:border-trail data-[focused=true]:ring-1 data-[focused=true]:ring-trail/45",
+].join(" ");
+
+const hdHunkHeader =
+  "flex min-h-[34px] flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-muted/35 px-3 py-1.5 dark:border-white/8 dark:bg-white/[0.025]";
+
+const hdHunkGhostBtn = [
+  "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+].join(" ");
+
+const hdHunkAcceptBtn = [
+  "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast)",
+  "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/14",
+  "data-[primary=true]:border-transparent data-[primary=true]:bg-foreground data-[primary=true]:text-background data-[primary=true]:hover:opacity-90",
+].join(" ");
+
+const hdKbd =
+  "hidden @min-[28rem]/hdiff:inline-flex h-4 min-w-4 items-center justify-center rounded-[3px] border border-current/20 px-1 font-mono text-[10px] leading-none opacity-75";
+
+const hdBadgeAccepted =
+  "inline-flex h-5 items-center rounded-full border border-success/30 bg-success/12 px-2 text-[11px] font-medium text-success";
+
+const hdBadgeRejected =
+  "inline-flex h-5 items-center rounded-full border border-destructive/30 bg-destructive/12 px-2 text-[11px] font-medium text-destructive";
+
+const hdFooter =
+  "flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-3.5 py-2.5 dark:border-white/10";
+
+const hdFooterGhostBtn = [
+  "inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "disabled:cursor-not-allowed disabled:opacity-45",
+].join(" ");
+
+const hdFooterPrimaryBtn = [
+  "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity duration-(--ui-duration-fast)",
+  "hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+  "disabled:cursor-not-allowed disabled:opacity-45",
+].join(" ");
 const defaultFormatNumber = (value: number): string =>
   new Intl.NumberFormat(undefined).format(value);
 
