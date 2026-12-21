@@ -32,6 +32,14 @@ export function Demo() {
       file: "voice-recorder/basic.tsx",
     },
     {
+      slug: "voice-note",
+      name: "VoiceNote · 语音笔记播放器与逐词同步逐字稿",
+      description:
+        "38×7 点阵波形随播放进度逐列着墨并支持拖拽与 ±2s 键盘跳转，倍速按钮在 1× / 1.5× / 2× 间滚动切换，逐字稿逐词同步亮起且支持平滑折叠。",
+      file: "voice-recorder/voice-note.tsx",
+      directory: false,
+    },
+    {
       slug: "interactive",
       name: "完整录音流程：取消、确认与错误注入",
       description:
@@ -157,11 +165,26 @@ export function Demo() {
       defaultValue: "—",
       description: "确认按钮回调；未提供时不渲染确认按钮。",
     },
+    {
+      name: "words / duration / src / peaks",
+      type: "VoiceNoteWord[] / number / string / number[]",
+      defaultValue: "—",
+      description:
+        "VoiceNote 逐词时间戳、总时长（秒）、可选音频地址（省略时使用内置时钟播放）及可选波形幅度数组。",
+    },
+    {
+      name: "rates / defaultTranscript / handleRef",
+      type: "number[] / boolean / Ref<VoiceNoteHandle>",
+      defaultValue: "[1, 1.5, 2] / true",
+      description:
+        "VoiceNote 倍速循环档位、初始逐字稿展开态与命令式句柄（play / pause / seek / speed / transcript）。",
+    },
   ],
   accessibility: [
     "录音状态由 role=status 文本播报（「正在录音 0:12」），波形装饰性 aria-hidden，不产生重复播报；错误文案以 role=alert 播报并附带 aria-invalid。",
     "支持 disabled、required、readOnly 表单状态语义，未提供回调的操作按钮不渲染。",
-    "prefers-reduced-motion 下滚动波形降级为静态电平柱：全体竖条等高齐刷跟随当前电平，不再呈现滚动的时间感，过渡动画同步取消。",
+    "VoiceNote 波形进度条采用原生 range 滑块提供完整键盘（←/→ ±2s、Home/End）与 aria-valuetext 播报，逐字稿按钮声明 aria-expanded / aria-controls。",
+    "prefers-reduced-motion 下滚动波形降级为静态电平柱，VoiceNote 滚动数字与折叠动画自动取消过渡。",
     "实时电平在 rAF 循环里直写 DOM style，完全绕过 React state——60fps 可视化不付出每帧重渲染的成本。",
     "安全红线：组件从不调用 getUserMedia，麦克风权限请求与音轨释放始终是使用方的事；内部分析图不接入扬声器，纯旁听不回放。",
   ],
