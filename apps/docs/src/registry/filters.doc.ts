@@ -36,6 +36,14 @@ export function Demo() {
       file: "filters/basic.tsx",
     },
     {
+      slug: "ask-filter",
+      name: "AskFilter · 自然语言筛选、连线胶囊与歧义消解",
+      description:
+        "输入自然语言问句后自动为识别短语添加虚线下划线并通过 SVG 曲线连线挂接筛选胶囊；遇到歧义词时弹出带实时计数的消解栏（支持数字键 1–9 快速确认），多义项胶囊可点击在浮层切换释义。",
+      file: "filters/ask-filter.tsx",
+      directory: false,
+    },
+    {
       slug: "presets",
       name: "快捷视图预设联动",
       description: "通过受控 rules 一键载入「全部视图」「在展青釉」「典藏级」等常用筛选组合。",
@@ -106,9 +114,30 @@ export function Demo() {
       defaultValue: "导出辅助函数",
       description: "零依赖 AND 组合过滤函数，直接对接前端列表或表格数据。",
     },
+    {
+      name: "AskFilter · read / count / total",
+      type: "(text, signal) => Promise<AskFilterClause[]> | AskFilterClause[] / (filters) => number / number",
+      defaultValue: "—",
+      description:
+        "AskFilter 自然语言解析器（支持 AbortSignal 中断）、结果计数函数与总记录数；也可通过聚合 data 对象注入。",
+    },
+    {
+      name: "AskFilter · suggestions / readback / handleRef",
+      type: "string[] / (filters) => string / Ref<AskFilterHandle>",
+      defaultValue: "[] / 默认拼接",
+      description:
+        "AskFilter 空白态推荐问句、自然语言回读生成器以及命令式句柄（type / submit / answer / open / choose / clear）。",
+    },
+    {
+      name: "AskFilter · onFilters / disabled / readOnly / error",
+      type: "(filters: AskFilterItem[]) => void / boolean / boolean / ReactNode",
+      defaultValue: "— / false / false",
+      description: "AskFilter 已生效条件回调、禁用态、只读态与错误提示。",
+    },
   ],
   accessibility: [
-    "所有弹层基于 Base UI Popover，支持 Escape 关闭、焦点恢复与键盘导航。",
-    "每条筛选胶囊的运算符切换钮、值编辑钮与移除钮均具备清晰可访问名称，模板可经 labels 本地化；disabled 时全部操作钮原生禁用。",
+    "Filters 所有弹层基于 Base UI Popover，支持 Escape 关闭、焦点恢复与键盘导航；每条胶囊的运算符切换钮、值编辑钮与移除钮均具备可访问名称。",
+    "AskFilter 计数区声明 aria-live=polite，SVG 连线与滚动数字轨道标记 aria-hidden；歧义消解栏使用语义化 fieldset/legend 并支持数字键 1–9 快速选择；多义项切换弹层通过 Portal 挂载并声明 role=menu 与 role=menuitemradio，支持 Escape 关闭与清空。",
+    "prefers-reduced-motion 下 AskFilter 自动禁用滚动数字过渡与解析中脉冲动画。",
   ],
 };

@@ -36453,8 +36453,8 @@
       "categories": ["forms"],
       "dependencies": [
         "class-variance-authority@0.7.1",
-        "@base-ui/react@1.9.0",
-        "lucide-react@1.73.0"
+        "lucide-react@1.73.0",
+        "@base-ui/react@1.9.0"
       ],
       "registryDependencies": ["utils"],
       "files": [
