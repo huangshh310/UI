@@ -19,12 +19,15 @@ import { cn } from "@/lib/utils";
 import { ArrowRight, Check, Code2, FileText, Flag } from "lucide-react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import {
+  type CSSProperties,
   type ComponentProps,
   type ReactNode,
+  type Ref,
   type RefObject,
   useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -274,6 +277,1415 @@ export interface ExtractionReviewBaseProps
 
 export type ExtractionReviewProps<TSource = ExtractionReviewData> = ExtractionReviewBaseProps &
   DataSourceProps<ExtractionReviewData, TSource>;
+interface DocumentCanvasProps {
+  page: DocumentExtractPage;
+  fields: readonly DocumentExtractField[];
+  boxStates: Readonly<Record<string, DeBoxVisualState>>;
+  pointedId: string | null;
+  trayRef: RefObject<HTMLDivElement | null>;
+  onRegisterBox: (fieldId: string, el: HTMLElement | null) => void;
+  ariaLabel: string;
+}
+
+function usePaperScale(paperRef: RefObject<HTMLDivElement | null>, pageWidth: number): number {
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = paperRef.current;
+    if (!el || pageWidth <= 0) return;
+
+    const update = () => {
+      const width = el.clientWidth;
+      if (width > 0) {
+        const next = width / pageWidth;
+        setScale((prev) => (Math.abs(prev - next) < 0.002 ? prev : next));
+      }
+    };
+
+    const raf = requestAnimationFrame(update);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    observer?.observe(el);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+    };
+  }, [paperRef, pageWidth]);
+
+  return scale;
+}
+
+interface DocumentBoxesLayerProps {
+  fields: readonly DocumentExtractField[];
+  boxStates: Readonly<Record<string, DeBoxVisualState>>;
+  pointedId: string | null;
+  onRegisterBox: (fieldId: string, el: HTMLElement | null) => void;
+}
+
+function DocumentBoxesLayer({
+  fields,
+  boxStates,
+  pointedId,
+  onRegisterBox,
+}: DocumentBoxesLayerProps) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {fields.map((field) => {
+        if (!field.rect) return null;
+        const state = boxStates[field.id] ?? "idle";
+        return (
+          <div
+            key={field.id}
+            ref={(el) => onRegisterBox(field.id, el)}
+            data-extract-box={field.id}
+            data-box-state={state}
+            data-pointed={pointedId === field.id ? "true" : undefined}
+            className={cn(
+              "absolute rounded-[3px] transition-colors duration-150",
+              deBoxClass(state),
+            )}
+            style={{
+              left: `${field.rect.x}%`,
+              top: `${field.rect.y}%`,
+              width: `${field.rect.width}%`,
+              height: `${field.rect.height}%`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function DocumentCanvas({
+  page,
+  fields,
+  boxStates,
+  pointedId,
+  trayRef,
+  onRegisterBox,
+  ariaLabel,
+}: DocumentCanvasProps) {
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const scale = usePaperScale(paperRef, page.width);
+  const aspectStyle: CSSProperties = {
+    aspectRatio: `${page.width} / ${page.height}`,
+    maxWidth: page.width,
+  };
+  const innerStyle: CSSProperties = {
+    width: page.width,
+    height: page.height,
+    transform: `scale(${scale})`,
+    transformOrigin: "0 0",
+  };
+
+  return (
+    <div
+      ref={trayRef}
+      data-slot="document-extract-canvas"
+      aria-label={ariaLabel}
+      className={deTray}
+    >
+      <div ref={paperRef} className={dePaper} style={aspectStyle}>
+        <div className="pointer-events-none absolute top-0 left-0 select-none" style={innerStyle}>
+          {page.node}
+        </div>
+        <DocumentBoxesLayer
+          fields={fields}
+          boxStates={boxStates}
+          pointedId={pointedId}
+          onRegisterBox={onRegisterBox}
+        />
+      </div>
+      {page.caption && <p className={dePaperCaption}>{page.caption}</p>}
+    </div>
+  );
+}
+
+function wireStrokeColor(tone: DeWireTone): string {
+  if (tone === "risk") return "var(--ui-destructive)";
+  if (tone === "warn") return "var(--ui-warning)";
+  return "var(--ui-trail)";
+}
+
+function DocumentWireOverlay({ wire }: { wire: DeWireGeometry | null }) {
+  if (!wire) return null;
+  const stroke = wireStrokeColor(wire.tone);
+
+  return (
+    <svg
+      aria-hidden="true"
+      data-slot="document-extract-wire"
+      data-wire-tone={wire.tone}
+      width={wire.width}
+      height={wire.height}
+      viewBox={`0 0 ${wire.width} ${wire.height}`}
+      className="pointer-events-none absolute inset-0 z-10 overflow-visible"
+    >
+      <path
+        d={wire.d}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={1.35}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={wire.x1} cy={wire.y1} r={2.5} fill={stroke} />
+      <circle cx={wire.x2} cy={wire.y2} r={2} fill={stroke} />
+    </svg>
+  );
+}
+const EMPTY_CHOICES: DocumentExtractChoicesMap = {};
+
+interface DeWireGeometry {
+  width: number;
+  height: number;
+  d: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  tone: DeWireTone;
+}
+
+interface DocumentExtractController {
+  choices: DocumentExtractChoicesMap;
+  pointedId: string | null;
+  decision: DocumentExtractDecision;
+  choose: (fieldId: string, choiceId: string) => void;
+  point: (fieldId: string | null) => void;
+  approve: (canApprove: boolean) => boolean;
+  reject: () => void;
+  reset: () => void;
+}
+
+interface RawDeState<TSource> {
+  props: DocumentExtractionReviewProps<TSource>;
+  data: DocumentExtractData | undefined;
+  decision: DocumentExtractDecision;
+  choicesRef: RefObject<DocumentExtractChoicesMap>;
+  setInnerChoices: (value: DocumentExtractChoicesMap) => void;
+  setInnerPointed: (value: string | null) => void;
+  setInnerDecision: (value: DocumentExtractDecision) => void;
+}
+
+function useDocumentExtractActions<TSource>(state: RawDeState<TSource>) {
+  const { props, data, decision, choicesRef, setInnerChoices, setInnerPointed, setInnerDecision } =
+    state;
+
+  const choose = useCallback(
+    (fieldId: string, choiceId: string) => {
+      const field = data?.fields.find((item) => item.id === fieldId);
+      const choice = field ? findDeChoice(field, choiceId) : undefined;
+      if (!choice) return;
+      const next: DocumentExtractChoicesMap = { ...choicesRef.current, [fieldId]: choiceId };
+      choicesRef.current = next;
+      if (props.choices === undefined) setInnerChoices(next);
+      props.onChoose?.(fieldId, choice, next);
+    },
+    [choicesRef, data, props, setInnerChoices],
+  );
+
+  const point = useCallback(
+    (fieldId: string | null) => {
+      if (props.pointedId === undefined) setInnerPointed(fieldId);
+      props.onPointChange?.(fieldId);
+    },
+    [props, setInnerPointed],
+  );
+
+  const approve = useCallback(
+    (canApprove: boolean) => {
+      if (!canApprove) return false;
+      if (props.decision === undefined) setInnerDecision("approved");
+      props.onApprove?.(choicesRef.current);
+      return true;
+    },
+    [choicesRef, props, setInnerDecision],
+  );
+
+  const reject = useCallback(() => {
+    if (decision !== "pending") return;
+    if (props.decision === undefined) setInnerDecision("rejected");
+    props.onReject?.(choicesRef.current);
+  }, [choicesRef, decision, props, setInnerDecision]);
+
+  const reset = useCallback(() => {
+    const initial = props.defaultChoices ?? EMPTY_CHOICES;
+    choicesRef.current = initial;
+    if (props.choices === undefined) setInnerChoices(initial);
+    if (props.pointedId === undefined) setInnerPointed(props.defaultPointedId ?? null);
+    if (props.decision === undefined) setInnerDecision(props.defaultDecision ?? "pending");
+  }, [choicesRef, props, setInnerChoices, setInnerDecision, setInnerPointed]);
+
+  return { choose, point, approve, reject, reset };
+}
+
+function useDocumentExtractState<TSource>(
+  props: DocumentExtractionReviewProps<TSource>,
+  data: DocumentExtractData | undefined,
+): DocumentExtractController {
+  const [innerChoices, setInnerChoices] = useState<DocumentExtractChoicesMap>(
+    props.defaultChoices ?? EMPTY_CHOICES,
+  );
+  const [innerPointed, setInnerPointed] = useState<string | null>(props.defaultPointedId ?? null);
+  const [innerDecision, setInnerDecision] = useState<DocumentExtractDecision>(
+    props.defaultDecision ?? "pending",
+  );
+
+  const choices = props.choices ?? innerChoices;
+  const pointedId = props.pointedId !== undefined ? props.pointedId : innerPointed;
+  const decision = props.decision ?? innerDecision;
+  const choicesRef = useRef<DocumentExtractChoicesMap>(choices);
+
+  useEffect(() => {
+    choicesRef.current = choices;
+  }, [choices]);
+
+  const actions = useDocumentExtractActions({
+    props,
+    data,
+    decision,
+    choicesRef,
+    setInnerChoices,
+    setInnerPointed,
+    setInnerDecision,
+  });
+
+  return { choices, pointedId, decision, ...actions };
+}
+
+function useDocumentExtractHandle(
+  handleRef: Ref<DocumentExtractHandle | null> | undefined,
+  controller: DocumentExtractController,
+  model: ComputedDocumentExtractModel | null,
+) {
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      point: (fieldId) => controller.point(fieldId),
+      choose: (fieldId, choiceId) => controller.choose(fieldId, choiceId),
+      approve: () => controller.approve(model?.canApprove ?? false),
+      reset: () => controller.reset(),
+    }),
+    [controller, model],
+  );
+}
+
+interface WireMeasureRefs {
+  rootRef: RefObject<HTMLElement | null>;
+  trayRef: RefObject<HTMLDivElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  boxRefs: RefObject<Map<string, HTMLElement>>;
+  rowRefs: RefObject<Map<string, HTMLElement>>;
+  checkCardRef: RefObject<HTMLDivElement | null>;
+}
+
+function resolveTargetElements(refs: WireMeasureRefs, target: DeWireTarget) {
+  const boxEl = refs.boxRefs.current.get(target.fieldId) ?? null;
+  const targetEl =
+    target.targetKind === "row"
+      ? (refs.rowRefs.current.get(target.fieldId) ?? null)
+      : refs.checkCardRef.current;
+  return { boxEl, targetEl };
+}
+
+function resolveGutterMidX(
+  refs: WireMeasureRefs,
+  rootLeft: number,
+  x1: number,
+  x2: number,
+): number {
+  const trayEl = refs.trayRef.current;
+  const panelEl = refs.panelRef.current;
+  const trayRight = trayEl ? trayEl.getBoundingClientRect().right - rootLeft : x1 + 16;
+  const panelLeft = panelEl ? panelEl.getBoundingClientRect().left - rootLeft : x2 - 12;
+  return Math.max(x1 + 10, Math.min(x2 - 10, (trayRight + panelLeft) / 2));
+}
+
+function measureDeWire(refs: WireMeasureRefs, target: DeWireTarget | null): DeWireGeometry | null {
+  const root = refs.rootRef.current;
+  if (!root || !target) return null;
+  const { boxEl, targetEl } = resolveTargetElements(refs, target);
+  if (!boxEl || !targetEl) return null;
+
+  const rootRect = root.getBoundingClientRect();
+  const boxRect = boxEl.getBoundingClientRect();
+  const targetRect = targetEl.getBoundingClientRect();
+  if (rootRect.width === 0 || targetRect.left - boxRect.right < 16) return null;
+
+  const x1 = boxRect.right - rootRect.left;
+  const y1 = boxRect.top + boxRect.height / 2 - rootRect.top;
+  const x2 = targetRect.left - rootRect.left - 3;
+  const y2 =
+    target.targetKind === "check"
+      ? targetRect.top - rootRect.top + Math.min(24, targetRect.height / 2)
+      : targetRect.top + targetRect.height / 2 - rootRect.top;
+  const midX = resolveGutterMidX(refs, rootRect.left, x1, x2);
+
+  return {
+    width: rootRect.width,
+    height: rootRect.height,
+    d: buildDeElbowPath(x1, y1, x2, y2, midX),
+    x1,
+    y1,
+    x2,
+    y2,
+    tone: target.tone,
+  };
+}
+
+function sameWireGeometry(a: DeWireGeometry | null, b: DeWireGeometry | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.width === b.width && a.height === b.height && a.d === b.d && a.tone === b.tone;
+}
+
+function useDeElbowWire(refs: WireMeasureRefs, target: DeWireTarget | null): DeWireGeometry | null {
+  const [wire, setWire] = useState<DeWireGeometry | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const update = () => {
+      if (!alive) return;
+      const next = measureDeWire(refs, target);
+      setWire((prev) => (sameWireGeometry(prev, next) ? prev : next));
+    };
+
+    const raf = requestAnimationFrame(update);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (refs.rootRef.current) observer?.observe(refs.rootRef.current);
+    if (refs.trayRef.current) observer?.observe(refs.trayRef.current);
+    if (refs.panelRef.current) observer?.observe(refs.panelRef.current);
+    void document.fonts?.ready.then(update);
+
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+    };
+  }, [refs, target]);
+
+  return wire;
+}
+export const DEFAULT_DOCUMENT_EXTRACT_LABELS: DocumentExtractLabels = {
+  ...DEFAULT_DATA_STATE_LABELS,
+  loading: "正在加载文档核对数据",
+  empty: "暂无待核对文档",
+  error: "文档核对数据加载失败",
+  retry: "重试",
+  canvasAriaLabel: "源文档审阅画布",
+  toCheckHeading: "待核对",
+  queueProgress: (current, total) => `${current} / ${total}`,
+  nextBadge: "下一项",
+  allChecked: (count) => `已全部核对，人工确认 ${count} 项。`,
+  onHold: (items) => `已挂起：${items.join("、")}。`,
+  confidentHeading: "高置信度提取",
+  fieldsHeading: "全部字段",
+  checkedByYou: "人工已核对",
+  pendingBeforePost: (remaining) => `还需核对 ${remaining} 项才可入账。`,
+  onHoldFooter: "存在挂起项，解除后才可入账。",
+  readyToPost: "核对完成，可批准入账。",
+  approvedFooter: "已批准并入账。",
+  rejectedFooter: "已驳回该单据。",
+  rejectAction: "驳回",
+  approveAction: "批准并入账",
+  postedAction: "已入账",
+};
+
+interface DeDisplayField {
+  field: DocumentExtractField;
+  displayValue: string;
+  checkedByYou: boolean;
+}
+
+type DeWireTone = "trail" | "risk" | "warn" | "info";
+
+interface DeWireTarget {
+  fieldId: string;
+  tone: DeWireTone;
+  targetKind: "row" | "check";
+}
+
+interface ComputedDocumentExtractModel {
+  checkFields: readonly DocumentExtractField[];
+  pendingChecks: readonly DocumentExtractField[];
+  activeCheck: DocumentExtractField | null;
+  queuedChecks: readonly DocumentExtractField[];
+  activeStepNumber: number;
+  heldNames: readonly string[];
+  confirmedCount: number;
+  displayFields: readonly DeDisplayField[];
+  canApprove: boolean;
+  wireTarget: DeWireTarget | null;
+  boxStates: Readonly<Record<string, DeBoxVisualState>>;
+}
+
+function isDeCheckField(field: DocumentExtractField): boolean {
+  return field.needsCheck === true || (field.choices !== undefined && field.choices.length > 0);
+}
+
+function findDeChoice(
+  field: DocumentExtractField,
+  choiceId: string | undefined,
+): DocumentExtractChoice | undefined {
+  if (!choiceId || !field.choices) return undefined;
+  return field.choices.find((choice) => choice.id === choiceId);
+}
+
+function resolveDisplayValue(field: DocumentExtractField, choice: DocumentExtractChoice) {
+  if (choice.resolvedValue === null) return null;
+  if (choice.resolvedValue !== undefined) return choice.resolvedValue;
+  return choice.outcome === "confirm" ? field.value : null;
+}
+
+function resolveWireTarget(
+  fields: readonly DocumentExtractField[],
+  displayFields: readonly DeDisplayField[],
+  activeCheck: DocumentExtractField | null,
+  pointedId: string | null,
+): DeWireTarget | null {
+  if (pointedId) {
+    const pointedField = fields.find((f) => f.id === pointedId);
+    if (pointedField?.rect) {
+      const inRows = displayFields.some((entry) => entry.field.id === pointedId);
+      return {
+        fieldId: pointedId,
+        tone: "trail",
+        targetKind: inRows ? "row" : "check",
+      };
+    }
+  }
+  if (activeCheck?.rect) {
+    const severity: DocumentExtractSeverity = activeCheck.severity ?? "warn";
+    return {
+      fieldId: activeCheck.id,
+      tone: severity,
+      targetKind: "check",
+    };
+  }
+  return null;
+}
+
+function resolveBoxState(
+  field: DocumentExtractField,
+  choice: DocumentExtractChoice | undefined,
+  isPointed: boolean,
+  activeCheckId: string | null,
+): DeBoxVisualState {
+  if (isPointed) return "pointed";
+  if (!isDeCheckField(field)) return "idle";
+  if (!choice) {
+    return field.id === activeCheckId ? (field.severity ?? "warn") : "idle";
+  }
+  if (choice.outcome === "hold") return "held";
+  if (choice.outcome === "confirm") return "confirmed";
+  return "idle";
+}
+
+interface PartitionedFields {
+  checkFields: DocumentExtractField[];
+  confidentEntries: DeDisplayField[];
+  confirmedEntries: DeDisplayField[];
+  pendingChecks: DocumentExtractField[];
+  heldNames: string[];
+  confirmedCount: number;
+}
+
+function partitionFields(
+  fields: readonly DocumentExtractField[],
+  choices: DocumentExtractChoicesMap,
+): PartitionedFields {
+  const result: PartitionedFields = {
+    checkFields: [],
+    confidentEntries: [],
+    confirmedEntries: [],
+    pendingChecks: [],
+    heldNames: [],
+    confirmedCount: 0,
+  };
+
+  for (const field of fields) {
+    if (!isDeCheckField(field)) {
+      result.confidentEntries.push({ field, displayValue: field.value, checkedByYou: false });
+      continue;
+    }
+    result.checkFields.push(field);
+    const chosen = findDeChoice(field, choices[field.id]);
+    if (!chosen) {
+      result.pendingChecks.push(field);
+      continue;
+    }
+    if (chosen.outcome === "hold") {
+      result.heldNames.push(chosen.holdLabel ?? field.shortName ?? field.label);
+      continue;
+    }
+    if (chosen.outcome === "confirm") result.confirmedCount += 1;
+    const nextValue = resolveDisplayValue(field, chosen);
+    if (nextValue) {
+      result.confirmedEntries.push({ field, displayValue: nextValue, checkedByYou: true });
+    }
+  }
+  return result;
+}
+
+function computeBoxStates(
+  fields: readonly DocumentExtractField[],
+  choices: DocumentExtractChoicesMap,
+  pointedId: string | null,
+  activeCheckId: string | null,
+): Readonly<Record<string, DeBoxVisualState>> {
+  const boxStates: Record<string, DeBoxVisualState> = Object.create(null);
+  for (const field of fields) {
+    if (!field.rect) continue;
+    const chosen = findDeChoice(field, choices[field.id]);
+    boxStates[field.id] = resolveBoxState(field, chosen, pointedId === field.id, activeCheckId);
+  }
+  return boxStates;
+}
+
+function buildDocumentExtractModel(
+  data: DocumentExtractData,
+  choices: DocumentExtractChoicesMap,
+  pointedId: string | null,
+  decision: DocumentExtractDecision,
+): ComputedDocumentExtractModel {
+  const parts = partitionFields(data.fields, choices);
+  const activeCheck = parts.pendingChecks[0] ?? null;
+  const displayFields = [...parts.confidentEntries, ...parts.confirmedEntries];
+  const totalChecks = parts.checkFields.length;
+  const pendingCount = parts.pendingChecks.length;
+
+  return {
+    checkFields: parts.checkFields,
+    pendingChecks: parts.pendingChecks,
+    activeCheck,
+    queuedChecks: parts.pendingChecks.slice(1),
+    activeStepNumber: Math.min(totalChecks, totalChecks - pendingCount + 1),
+    heldNames: parts.heldNames,
+    confirmedCount: parts.confirmedCount,
+    displayFields,
+    canApprove: pendingCount === 0 && parts.heldNames.length === 0 && decision === "pending",
+    wireTarget: resolveWireTarget(data.fields, displayFields, activeCheck, pointedId),
+    boxStates: computeBoxStates(data.fields, choices, pointedId, activeCheck?.id ?? null),
+  };
+}
+
+/** 生成直角圆角折线 SVG 路径（从标注框右侧连向右侧列表项或核对卡片） */
+function buildDeElbowPath(x1: number, y1: number, x2: number, y2: number, midX: number): string {
+  const dy = y2 - y1;
+  if (Math.abs(dy) < 2) {
+    return `M ${x1} ${y1} L ${x2} ${y2}`;
+  }
+  const dir = dy > 0 ? 1 : -1;
+  const r = Math.max(0, Math.min(8, Math.abs(dy) / 2, Math.abs(midX - x1), Math.abs(x2 - midX)));
+  return [
+    `M ${x1} ${y1}`,
+    `H ${midX - r}`,
+    `Q ${midX} ${y1} ${midX} ${y1 + dir * r}`,
+    `V ${y2 - dir * r}`,
+    `Q ${midX} ${y2} ${midX + r} ${y2}`,
+    `H ${x2}`,
+  ].join(" ");
+}
+function DocumentHeader({ label, title }: { label?: string; title: DocumentExtractData["title"] }) {
+  return (
+    <header data-slot="document-extract-header" className="flex flex-col gap-1">
+      {label && <p className={cn("m-0", deMetaLabel)}>{label}</p>}
+      <h3 className={deTitle}>
+        {Array.isArray(title) ? (
+          <>
+            <span>{title[0]}</span> <span className={deTitleSecondary}>{title[1]}</span>
+          </>
+        ) : (
+          title
+        )}
+      </h3>
+    </header>
+  );
+}
+
+interface DocumentFieldsListProps {
+  model: ComputedDocumentExtractModel;
+  pointedId: string | null;
+  labels: DocumentExtractLabels;
+  onPoint: (fieldId: string | null) => void;
+  onRegisterRow: (fieldId: string, el: HTMLElement | null) => void;
+}
+
+interface DocumentFieldRowProps {
+  entry: ComputedDocumentExtractModel["displayFields"][number];
+  isPointed: boolean;
+  checkedByYouLabel: string;
+  onPoint: (fieldId: string | null) => void;
+  onRegisterRow: (fieldId: string, el: HTMLElement | null) => void;
+}
+
+function DocumentFieldRow({
+  entry,
+  isPointed,
+  checkedByYouLabel,
+  onPoint,
+  onRegisterRow,
+}: DocumentFieldRowProps) {
+  const { field, displayValue, checkedByYou } = entry;
+  return (
+    <li className="m-0 p-0">
+      <button
+        ref={(el) => onRegisterRow(field.id, el)}
+        type="button"
+        data-extract-row={field.id}
+        data-pointed={isPointed ? "true" : undefined}
+        className={isPointed ? deFieldRowPointed : deFieldRow}
+        onMouseEnter={() => onPoint(field.id)}
+        onMouseLeave={() => onPoint(null)}
+        onFocus={() => onPoint(field.id)}
+        onBlur={() => onPoint(null)}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <Check
+            aria-hidden="true"
+            className={cn("h-3.5 w-3.5 shrink-0", isPointed ? "text-trail-strong" : "text-success")}
+          />
+          <span
+            className={cn(
+              "truncate",
+              isPointed ? "font-medium text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {field.label}
+          </span>
+          {checkedByYou && <span className={deCheckedBadge}>{checkedByYouLabel}</span>}
+        </span>
+        <span
+          className={cn(
+            "shrink-0 font-mono text-[12.5px] tabular-nums",
+            isPointed ? "font-medium text-trail-strong" : "text-foreground",
+          )}
+        >
+          {displayValue}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function DocumentFieldsList({
+  model,
+  pointedId,
+  labels,
+  onPoint,
+  onRegisterRow,
+}: DocumentFieldsListProps) {
+  if (model.displayFields.length === 0) return null;
+  const heading = model.pendingChecks.length > 0 ? labels.confidentHeading : labels.fieldsHeading;
+
+  return (
+    <div data-slot="document-extract-fields" className="flex flex-col gap-1.5">
+      <div className={deSectionBar}>
+        <span>{heading}</span>
+      </div>
+      <ul className="m-0 list-none divide-y divide-border/60 p-0">
+        {model.displayFields.map((entry) => (
+          <DocumentFieldRow
+            key={entry.field.id}
+            entry={entry}
+            isPointed={pointedId === entry.field.id}
+            checkedByYouLabel={labels.checkedByYou}
+            onPoint={onPoint}
+            onRegisterRow={onRegisterRow}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function resolveFooterStatus(
+  model: ComputedDocumentExtractModel,
+  decision: DocumentExtractDecision,
+  labels: DocumentExtractLabels,
+): string {
+  if (decision === "approved") return labels.approvedFooter;
+  if (decision === "rejected") return labels.rejectedFooter;
+  if (model.pendingChecks.length > 0) return labels.pendingBeforePost(model.pendingChecks.length);
+  if (model.heldNames.length > 0) return labels.onHoldFooter;
+  return labels.readyToPost;
+}
+
+interface DocumentFooterProps {
+  model: ComputedDocumentExtractModel;
+  decision: DocumentExtractDecision;
+  labels: DocumentExtractLabels;
+  hasApprove: boolean;
+  hasReject: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+}
+
+function DocumentFooter({
+  model,
+  decision,
+  labels,
+  hasApprove,
+  hasReject,
+  onApprove,
+  onReject,
+}: DocumentFooterProps) {
+  const statusText = resolveFooterStatus(model, decision, labels);
+
+  return (
+    <footer data-slot="document-extract-footer" className={deFooter}>
+      <p aria-live="polite" className="m-0 text-xs text-muted-foreground">
+        {statusText}
+      </p>
+      {(hasReject || hasApprove) && (
+        <div className="flex items-center gap-2">
+          {hasReject && (
+            <button
+              type="button"
+              disabled={decision !== "pending"}
+              className={deRejectBtn}
+              onClick={onReject}
+            >
+              {labels.rejectAction}
+            </button>
+          )}
+          {hasApprove &&
+            (decision === "approved" ? (
+              <button type="button" disabled className={dePostedBtn}>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{labels.postedAction}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!model.canApprove}
+                className={deApproveBtn}
+                onClick={onApprove}
+              >
+                {labels.approveAction}
+              </button>
+            ))}
+        </div>
+      )}
+    </footer>
+  );
+}
+interface DocumentCropPreviewProps {
+  page: DocumentExtractPage;
+  rect: DocumentExtractRect;
+  severity: DocumentExtractSeverity;
+}
+
+function DocumentCropPreview({ page, rect, severity }: DocumentCropPreviewProps) {
+  const zoom = 1.25;
+  const centerX = ((rect.x + rect.width / 2) / 100) * page.width;
+  const centerY = ((rect.y + rect.height / 2) / 100) * page.height;
+  const pageStyle: CSSProperties = {
+    width: page.width,
+    height: page.height,
+    transform: `translate(${-centerX * zoom}px, ${-centerY * zoom}px) scale(${zoom})`,
+    transformOrigin: "0 0",
+  };
+
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="document-extract-crop"
+      className="relative h-16 w-full overflow-hidden rounded-lg border border-border/80 bg-white text-slate-900 select-none"
+    >
+      <div className="pointer-events-none absolute top-1/2 left-1/2">
+        <div className="relative" style={pageStyle}>
+          {page.node}
+          <div
+            className={cn("absolute rounded-[3px]", deBoxClass(severity))}
+            style={{
+              left: `${rect.x}%`,
+              top: `${rect.y}%`,
+              width: `${rect.width}%`,
+              height: `${rect.height}%`,
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DocumentQuoteSnippet({ quote }: { quote: DocumentExtractQuote }) {
+  const highlight = quote.highlight;
+  const idx = highlight ? quote.text.indexOf(highlight) : -1;
+
+  return (
+    <div
+      data-slot="document-extract-quote"
+      className="rounded-lg border border-border/80 bg-muted/50 px-3 py-2 text-xs leading-relaxed text-foreground"
+    >
+      {quote.source && (
+        <p className="mb-1 font-mono text-[10.5px] text-muted-foreground">{quote.source}</p>
+      )}
+      <p className="m-0">
+        {idx >= 0 && highlight ? (
+          <>
+            {quote.text.slice(0, idx)}
+            <mark className="rounded bg-warning-soft px-1 py-0.5 font-mono text-warning">
+              {highlight}
+            </mark>
+            {quote.text.slice(idx + highlight.length)}
+          </>
+        ) : (
+          quote.text
+        )}
+      </p>
+    </div>
+  );
+}
+
+interface ActiveCheckCardProps {
+  field: DocumentExtractField;
+  page: DocumentExtractPage;
+  cardRef: RefObject<HTMLDivElement | null>;
+  onChoose: (fieldId: string, choiceId: string) => void;
+}
+
+function resolveCropRect(field: DocumentExtractField): DocumentExtractRect | null {
+  if (field.crop === false) return null;
+  if (typeof field.crop === "object") return field.crop;
+  return field.rect ?? null;
+}
+
+function ChoiceButtons({
+  fieldId,
+  choices,
+  onChoose,
+}: {
+  fieldId: string;
+  choices: NonNullable<DocumentExtractField["choices"]>;
+  onChoose: (fieldId: string, choiceId: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+      {choices.map((choice, index) => {
+        const isPrimary = choice.emphasis ? choice.emphasis === "primary" : index === 0;
+        return (
+          <button
+            key={choice.id}
+            type="button"
+            className={isPrimary ? deChoicePrimary : deChoiceSecondary}
+            onClick={() => onChoose(fieldId, choice.id)}
+          >
+            {choice.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ActiveCheckCard({ field, page, cardRef, onChoose }: ActiveCheckCardProps) {
+  const severity: DocumentExtractSeverity = field.severity ?? "warn";
+  const cropRect = resolveCropRect(field);
+  const toneClass = deSeverityTextClass(severity);
+
+  return (
+    <div ref={cardRef} data-slot="document-extract-active-check" className={deCheckCard}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.05em]">
+        <span className={cn("font-semibold", toneClass)}>{field.alertTitle ?? field.label}</span>
+        <span className={cn("tabular-nums", toneClass)}>{field.alertValue ?? field.value}</span>
+      </div>
+      {cropRect && <DocumentCropPreview page={page} rect={cropRect} severity={severity} />}
+      {field.quote && <DocumentQuoteSnippet quote={field.quote} />}
+      {field.reason && (
+        <p className="m-0 text-[13px] leading-relaxed text-muted-foreground">{field.reason}</p>
+      )}
+      {field.choices && field.choices.length > 0 && (
+        <ChoiceButtons fieldId={field.id} choices={field.choices} onChoose={onChoose} />
+      )}
+    </div>
+  );
+}
+
+function ResolvedBanner({
+  model,
+  labels,
+}: {
+  model: ComputedDocumentExtractModel;
+  labels: DocumentExtractLabels;
+}) {
+  if (model.heldNames.length > 0) {
+    return (
+      <output data-slot="document-extract-banner" className={deBannerHold}>
+        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
+        <span>{labels.onHold(model.heldNames)}</span>
+      </output>
+    );
+  }
+  return (
+    <output data-slot="document-extract-banner" className={deBannerOk}>
+      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{labels.allChecked(model.confirmedCount)}</span>
+    </output>
+  );
+}
+
+function QueuedCheckRow({ field, nextBadge }: { field: DocumentExtractField; nextBadge: string }) {
+  const severity: DocumentExtractSeverity = field.severity ?? "warn";
+  return (
+    <div data-slot="document-extract-queued" className={deQueuedRow}>
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden="true"
+          className={cn("h-1.5 w-1.5 shrink-0 rounded-full", deSeverityDotClass(severity))}
+        />
+        <span className="truncate font-medium text-foreground">{field.label}</span>
+        <span className={cn("truncate font-mono text-xs", deSeverityTextClass(severity))}>
+          {field.value}
+        </span>
+      </div>
+      <span className="shrink-0 text-xs text-muted-foreground">{nextBadge}</span>
+    </div>
+  );
+}
+
+interface DocumentCheckQueueProps {
+  model: ComputedDocumentExtractModel;
+  page: DocumentExtractPage;
+  labels: DocumentExtractLabels;
+  checkCardRef: RefObject<HTMLDivElement | null>;
+  onChoose: (fieldId: string, choiceId: string) => void;
+}
+
+function DocumentCheckQueue({
+  model,
+  page,
+  labels,
+  checkCardRef,
+  onChoose,
+}: DocumentCheckQueueProps) {
+  if (model.checkFields.length === 0) return null;
+  if (!model.activeCheck) return <ResolvedBanner model={model} labels={labels} />;
+
+  return (
+    <div data-slot="document-extract-queue" className="flex flex-col gap-2.5">
+      <div className={deSectionBar}>
+        <span>{labels.toCheckHeading}</span>
+        <span className="tabular-nums">
+          {labels.queueProgress(model.activeStepNumber, model.checkFields.length)}
+        </span>
+      </div>
+      <ActiveCheckCard
+        field={model.activeCheck}
+        page={page}
+        cardRef={checkCardRef}
+        onChoose={onChoose}
+      />
+      {model.queuedChecks.map((queued) => (
+        <QueuedCheckRow key={queued.id} field={queued} nextBadge={labels.nextBadge} />
+      ))}
+    </div>
+  );
+}
+function nativeDeArticleProps<TSource>(props: DocumentExtractionReviewProps<TSource>) {
+  const {
+    data: _data,
+    adapter: _adapter,
+    status: _status,
+    error: _error,
+    onRetry: _onRetry,
+    loadingState: _loadingState,
+    emptyState: _emptyState,
+    errorState: _errorState,
+    handleRef: _handleRef,
+    choices: _choices,
+    defaultChoices: _defaultChoices,
+    onChoose: _onChoose,
+    pointedId: _pointedId,
+    defaultPointedId: _defaultPointedId,
+    onPointChange: _onPointChange,
+    decision: _decision,
+    defaultDecision: _defaultDecision,
+    onApprove: _onApprove,
+    onReject: _onReject,
+    labels: _labels,
+    className: _className,
+    ...rest
+  } = props;
+  return rest;
+}
+
+interface ReviewContentProps {
+  data: DocumentExtractData;
+  model: ComputedDocumentExtractModel;
+  ctrl: DocumentExtractController;
+  labels: DocumentExtractLabels;
+  hasApprove: boolean;
+  hasReject: boolean;
+}
+
+function useDeElementRegistry() {
+  const mapRef = useRef<Map<string, HTMLElement>>(new Map());
+  const register = useCallback((fieldId: string, el: HTMLElement | null) => {
+    if (el) mapRef.current.set(fieldId, el);
+    else mapRef.current.delete(fieldId);
+  }, []);
+  return { mapRef, register };
+}
+
+function DocumentPanelColumn({
+  props,
+  panelRef,
+  checkCardRef,
+  onRegisterRow,
+}: {
+  props: ReviewContentProps;
+  panelRef: RefObject<HTMLDivElement | null>;
+  checkCardRef: RefObject<HTMLDivElement | null>;
+  onRegisterRow: (fieldId: string, el: HTMLElement | null) => void;
+}) {
+  const { data, model, ctrl, labels, hasApprove, hasReject } = props;
+  return (
+    <div ref={panelRef} data-slot="document-extract-panel" className={dePanel}>
+      <DocumentHeader label={data.label} title={data.title} />
+      <DocumentCheckQueue
+        model={model}
+        page={data.page}
+        labels={labels}
+        checkCardRef={checkCardRef}
+        onChoose={ctrl.choose}
+      />
+      <DocumentFieldsList
+        model={model}
+        pointedId={ctrl.pointedId}
+        labels={labels}
+        onPoint={ctrl.point}
+        onRegisterRow={onRegisterRow}
+      />
+      <DocumentFooter
+        model={model}
+        decision={ctrl.decision}
+        labels={labels}
+        hasApprove={hasApprove}
+        hasReject={hasReject}
+        onApprove={() => ctrl.approve(model.canApprove)}
+        onReject={ctrl.reject}
+      />
+    </div>
+  );
+}
+
+function DocumentExtractBody(props: ReviewContentProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const trayRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const checkCardRef = useRef<HTMLDivElement | null>(null);
+  const boxes = useDeElementRegistry();
+  const rows = useDeElementRegistry();
+  const wireRefs = useMemo(
+    () => ({
+      rootRef: stageRef,
+      trayRef,
+      panelRef,
+      boxRefs: boxes.mapRef,
+      rowRefs: rows.mapRef,
+      checkCardRef,
+    }),
+    [boxes.mapRef, rows.mapRef],
+  );
+  const wire = useDeElbowWire(wireRefs, props.model.wireTarget);
+
+  return (
+    <div ref={stageRef} className={cn("relative", deGrid)}>
+      <DocumentCanvas
+        page={props.data.page}
+        fields={props.data.fields}
+        boxStates={props.model.boxStates}
+        pointedId={props.ctrl.pointedId}
+        trayRef={trayRef}
+        onRegisterBox={boxes.register}
+        ariaLabel={props.labels.canvasAriaLabel}
+      />
+      <DocumentPanelColumn
+        props={props}
+        panelRef={panelRef}
+        checkCardRef={checkCardRef}
+        onRegisterRow={rows.register}
+      />
+      <DocumentWireOverlay wire={wire} />
+    </div>
+  );
+}
+
+export function DocumentExtractionReview<TSource = DocumentExtractData>(
+  props: DocumentExtractionReviewProps<TSource>,
+) {
+  const data = useAdaptedData(props);
+  const dataStatus = resolveDataStatus(props.status, !data || data.fields.length === 0);
+  const labels = useMemo(
+    () => ({ ...DEFAULT_DOCUMENT_EXTRACT_LABELS, ...props.labels }),
+    [props.labels],
+  );
+  const ctrl = useDocumentExtractState(props, data);
+  const model = useMemo(
+    () =>
+      data ? buildDocumentExtractModel(data, ctrl.choices, ctrl.pointedId, ctrl.decision) : null,
+    [data, ctrl.choices, ctrl.pointedId, ctrl.decision],
+  );
+  useDocumentExtractHandle(props.handleRef, ctrl, model);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <article
+        data-slot="document-extraction-review"
+        className={cn(deRoot, props.className)}
+        {...nativeDeArticleProps(props)}
+      >
+        <DataState
+          status={dataStatus}
+          error={props.error}
+          onRetry={props.onRetry}
+          loadingState={props.loadingState}
+          emptyState={props.emptyState}
+          errorState={props.errorState}
+          labels={labels}
+        >
+          {data && model && (
+            <DocumentExtractBody
+              data={data}
+              model={model}
+              ctrl={ctrl}
+              labels={labels}
+              hasApprove={Boolean(props.onApprove)}
+              hasReject={Boolean(props.onReject)}
+            />
+          )}
+        </DataState>
+      </article>
+    </MotionConfig>
+  );
+}
+/** 文档画布内的百分比标注区域（0-100） */
+interface DocumentExtractRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** 左侧源文档画布描述 */
+interface DocumentExtractPage {
+  node: ReactNode;
+  width: number;
+  height: number;
+  caption?: string;
+}
+
+/** 待核对项的告警级别 */
+type DocumentExtractSeverity = "risk" | "warn" | "info";
+
+/** 待核对项决策选项的语义结果 */
+type DocumentExtractChoiceOutcome = "confirm" | "hold" | "clear";
+
+/** 待核对项的单个决策选项 */
+interface DocumentExtractChoice {
+  id: string;
+  label: string;
+  outcome: DocumentExtractChoiceOutcome;
+  /** 确认后在字段列表中展示的值；未传时沿用字段 value，传 null 表示留空不入列 */
+  resolvedValue?: string | null;
+  /** outcome 为 hold 时展示在挂起横幅中的简短字段名 */
+  holdLabel?: string;
+  emphasis?: "primary" | "secondary";
+}
+
+/** 待核对项的上下文引用（例如来源邮件片段） */
+interface DocumentExtractQuote {
+  source?: string;
+  text: string;
+  highlight?: string;
+}
+
+/** 文档提取字段（高置信度字段与待核对项统一建模） */
+interface DocumentExtractField {
+  id: string;
+  label: string;
+  value: string;
+  rect?: DocumentExtractRect;
+  needsCheck?: boolean;
+  alertTitle?: string;
+  alertValue?: string;
+  reason?: string;
+  severity?: DocumentExtractSeverity;
+  /** 当字段具备 rect 时默认渲染局部放大裁剪；传 false 关闭，或传入自定义裁剪框 */
+  crop?: boolean | DocumentExtractRect;
+  quote?: DocumentExtractQuote;
+  shortName?: string;
+  choices?: readonly DocumentExtractChoice[];
+}
+
+/** DocumentExtractionReview 数据模型 */
+interface DocumentExtractData {
+  label?: string;
+  title: string | readonly [string, string];
+  page: DocumentExtractPage;
+  fields: readonly DocumentExtractField[];
+}
+
+/** 待核对项的选择结果映射（fieldId -> choiceId） */
+type DocumentExtractChoicesMap = Readonly<Record<string, string>>;
+
+/** 单据最终审批决策状态 */
+type DocumentExtractDecision = "pending" | "approved" | "rejected";
+
+/** 命令式控制句柄 */
+interface DocumentExtractHandle {
+  point: (fieldId: string | null) => void;
+  choose: (fieldId: string, choiceId: string) => void;
+  approve: () => boolean;
+  reset: () => void;
+}
+
+/** 组件内部全部可见文案（支持完整覆盖与国际化） */
+interface DocumentExtractLabels extends DataStateLabels {
+  canvasAriaLabel: string;
+  toCheckHeading: string;
+  queueProgress: (current: number, total: number) => string;
+  nextBadge: string;
+  allChecked: (confirmedCount: number) => string;
+  onHold: (heldNames: readonly string[]) => string;
+  confidentHeading: string;
+  fieldsHeading: string;
+  checkedByYou: string;
+  pendingBeforePost: (remaining: number) => string;
+  onHoldFooter: string;
+  readyToPost: string;
+  approvedFooter: string;
+  rejectedFooter: string;
+  rejectAction: string;
+  approveAction: string;
+  postedAction: string;
+}
+
+/** 业务回调、受控属性与外观配置 */
+interface DocumentExtractionReviewBaseProps
+  extends DataStatusProps, Omit<ComponentProps<"article">, "title" | "onError"> {
+  handleRef?: Ref<DocumentExtractHandle | null>;
+  choices?: DocumentExtractChoicesMap;
+  defaultChoices?: DocumentExtractChoicesMap;
+  onChoose?: (
+    fieldId: string,
+    choice: DocumentExtractChoice,
+    nextChoices: DocumentExtractChoicesMap,
+  ) => void;
+  pointedId?: string | null;
+  defaultPointedId?: string | null;
+  onPointChange?: (fieldId: string | null) => void;
+  decision?: DocumentExtractDecision;
+  defaultDecision?: DocumentExtractDecision;
+  onApprove?: (choices: DocumentExtractChoicesMap) => void;
+  onReject?: (choices: DocumentExtractChoicesMap) => void;
+  labels?: Partial<DocumentExtractLabels>;
+}
+
+/** 联合 DataSourceProps，支持直接传入标准数据或经 adapter 适配任意业务结构 */
+type DocumentExtractionReviewProps<TSource = DocumentExtractData> =
+  DocumentExtractionReviewBaseProps & DataSourceProps<DocumentExtractData, TSource>;
+const deRoot =
+  "relative w-full overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-sm";
+
+const deGrid =
+  "grid grid-cols-1 gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,46%)_minmax(0,54%)] md:gap-6";
+
+const deTray =
+  "relative flex flex-col items-center justify-center rounded-xl border border-border/60 bg-muted/60 p-4 sm:p-5";
+
+const dePaper =
+  "relative w-full overflow-hidden rounded-[2px] border border-border/70 bg-white text-slate-900 shadow-sm";
+
+const dePaperCaption =
+  "mt-3 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground tabular-nums";
+
+const dePanel = "relative flex min-w-0 flex-col gap-4";
+
+const deMetaLabel = "font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground";
+
+const deTitle = "m-0 text-lg font-semibold tracking-tight text-foreground sm:text-[19px]";
+
+const deTitleSecondary = "font-normal text-muted-foreground";
+
+const deSectionBar =
+  "flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground";
+
+const deCheckCard = "flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 shadow-sm";
+
+const deChoicePrimary =
+  "inline-flex items-center justify-center rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-colors hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const deChoiceSecondary =
+  "inline-flex items-center justify-center rounded-lg border border-border bg-muted/70 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const deQueuedRow =
+  "flex items-center justify-between gap-2 rounded-xl border border-warning/25 bg-warning-soft/50 px-3.5 py-2.5 text-[13px]";
+
+const deBannerOk =
+  "flex items-center gap-2 rounded-xl border border-success/25 bg-success-soft/60 px-3.5 py-2.5 text-[13px] font-medium text-success";
+
+const deBannerHold =
+  "flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive-soft/60 px-3.5 py-2.5 text-[13px] font-medium text-destructive";
+
+const deFieldRow =
+  "group flex w-full items-center justify-between gap-3 rounded-md px-1.5 py-2 text-left text-[13px] transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+
+const deFieldRowPointed =
+  "group flex w-full items-center justify-between gap-3 rounded-md bg-trail-soft/60 px-1.5 py-2 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+
+const deCheckedBadge =
+  "inline-flex shrink-0 items-center rounded-md border border-border/70 bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground";
+
+const deFooter =
+  "mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3.5";
+
+const deRejectBtn =
+  "inline-flex items-center justify-center rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const deApproveBtn =
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const dePostedBtn =
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-3.5 py-1.5 text-xs font-medium text-success";
+
+type DeBoxVisualState = "idle" | "risk" | "warn" | "info" | "pointed" | "held" | "confirmed";
+
+function deBoxClass(state: DeBoxVisualState): string {
+  switch (state) {
+    case "pointed":
+      return "border-[1.5px] border-trail bg-trail/[0.14] ring-1 ring-trail/30";
+    case "risk":
+      return "border-[1.5px] border-destructive bg-destructive/[0.1]";
+    case "warn":
+      return "border-[1.5px] border-warning bg-warning/[0.12]";
+    case "info":
+      return "border-[1.5px] border-trail bg-trail/[0.1]";
+    case "held":
+      return "border border-destructive/45 bg-destructive/[0.06]";
+    case "confirmed":
+      return "border border-success/55 bg-success/[0.08]";
+    default:
+      return "border border-trail/35 bg-trail/[0.04]";
+  }
+}
+
+function deSeverityTextClass(severity: "risk" | "warn" | "info"): string {
+  if (severity === "risk") return "text-destructive";
+  if (severity === "warn") return "text-warning";
+  return "text-trail-strong";
+}
+
+function deSeverityDotClass(severity: "risk" | "warn" | "info"): string {
+  if (severity === "risk") return "bg-destructive";
+  if (severity === "warn") return "bg-warning";
+  return "bg-trail";
+}
 interface ExrSavePayload {
   right?: string;
   reason: string;
