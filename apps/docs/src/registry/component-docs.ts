@@ -45,6 +45,7 @@ import { DRAWER_DOC } from "./drawer.doc";
 import { DIRECTIONAL_TOOLTIP_DOC } from "./directional-tooltip.doc";
 import { DRAG_TO_CONFIRM_DOC } from "./drag-to-confirm.doc";
 import { DRAW_CHECKBOX_DOC } from "./draw-checkbox.doc";
+import { DROPZONE_DOC } from "./dropzone.doc";
 import { EMPTY_STATE_DOC } from "./empty-state.doc";
 import { EVENT_CALENDAR_DOC } from "./event-calendar.doc";
 import { SCHEDULE_CALENDAR_DOC } from "./schedule-calendar.doc";
@@ -163,6 +164,7 @@ export const COMPONENTS: ComponentDoc[] = [
   LIVE_CLOCK_DOC,
   LOCK_INPUT_DOC,
   DRAW_CHECKBOX_DOC,
+  DROPZONE_DOC,
   STRETCH_SWITCH_DOC,
   SPRING_SELECT_DOC,
   SELECT_DOC,

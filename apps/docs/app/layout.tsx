@@ -5,6 +5,7 @@
  * 它会改写 <html> 的 data-theme，所以这里需要 suppressHydrationWarning。
  */
 import type { Metadata } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import { BackToTop } from "@/site/back-to-top";
 import { SITE_NAME, THEME_INIT_SCRIPT } from "@/site/constants";
@@ -42,7 +43,9 @@ export const metadata: Metadata = {
 const RootLayout = ({ children }: { children: ReactNode }) => (
   <html lang="zh-CN" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
     <head>
-      <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      <Script id="matt-ui-theme-init" strategy="beforeInteractive">
+        {THEME_INIT_SCRIPT}
+      </Script>
     </head>
     <body className="flex min-h-dvh flex-col bg-(--site-canvas) font-sans text-foreground antialiased">
       <a

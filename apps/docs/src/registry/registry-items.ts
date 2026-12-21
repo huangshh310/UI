@@ -1,8 +1,8 @@
 /**
  * 读取仓库根目录生成的 registry.json：安装依赖与组件间依赖以 Registry 产物为唯一事实源，
- * 展示站不再手工维护依赖清单。只在服务端（构建时）运行。
+ * 展示站不再手工维护依赖清单。只在服务端运行，并按文件 mtime 自动刷新缓存以支持开发态热更新。
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 interface RegistryJsonItem {
@@ -18,19 +18,27 @@ export interface RegistryItemDeps {
   components: string[];
 }
 
-const REGISTRY_JSON = join(process.cwd(), "../../registry.json");
+const REGISTRY_JSON = join(/* turbopackIgnore: true */ process.cwd(), "../../registry.json");
 
-// registry.json 由 pnpm registry:generate 生成，结构经 pnpm registry:validate 校验
-const registryJson: { items: RegistryJsonItem[] } = JSON.parse(readFileSync(REGISTRY_JSON, "utf8"));
+let cachedMtimeMs = -1;
+let cachedItems: ReadonlyMap<string, RegistryJsonItem> = new Map();
 
-const ITEMS: ReadonlyMap<string, RegistryJsonItem> = new Map(
-  registryJson.items.map((item) => [item.name, item]),
-);
+function loadRegistryItems(): ReadonlyMap<string, RegistryJsonItem> {
+  const { mtimeMs } = statSync(/* turbopackIgnore: true */ REGISTRY_JSON);
+  if (mtimeMs === cachedMtimeMs) return cachedItems;
+  const parsed: { items: RegistryJsonItem[] } = JSON.parse(
+    readFileSync(/* turbopackIgnore: true */ REGISTRY_JSON, "utf8"),
+  );
+  cachedItems = new Map(parsed.items.map((item) => [item.name, item]));
+  cachedMtimeMs = mtimeMs;
+  return cachedItems;
+}
 
 export const registryItemDeps = (registryName: string): RegistryItemDeps => {
-  const item = ITEMS.get(registryName);
-  if (!item)
+  const item = loadRegistryItems().get(registryName);
+  if (!item) {
     throw new Error(`registry.json 中没有条目 ${registryName}，请先运行 pnpm registry:generate`);
+  }
   return {
     dependencies: item.dependencies ?? [],
     components: (item.registryDependencies ?? [])
