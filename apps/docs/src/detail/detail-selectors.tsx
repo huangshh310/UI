@@ -19,14 +19,23 @@ import {
 const missingUsage = (component: ComponentDoc, framework: FrameworkId): string =>
   `// ${component.name} 的 ${framework} 用法尚未登记。\n// 这里不会回退展示 canonical React 示例。`;
 
+const USAGE_FILE_NAME: Record<FrameworkId, string> = {
+  react: "usage.tsx",
+  web: "usage.html",
+  vue: "usage.vue",
+  svelte: "usage.svelte",
+  solid: "usage.tsx",
+  angular: "usage.ts",
+};
+
 export const detailUsage = async (
   component: ComponentDoc,
   framework: FrameworkId,
   kernel?: FrameworkDoc,
-): Promise<{ code: string; html: string }> => {
+): Promise<{ fileName: string; code: string; html: string }> => {
   const code =
     framework === "react" ? component.usage : (kernel?.usage ?? missingUsage(component, framework));
-  return { code, html: await highlightCode(code) };
+  return { fileName: USAGE_FILE_NAME[framework], code, html: await highlightCode(code) };
 };
 
 /** 「源码」页签的内容：体积占详情页负载的大头，经 /code/<slug>/<framework> 静态 JSON 按需下载 */

@@ -118,13 +118,38 @@ export interface SpecimenFile {
 const LOCAL_IMPORT = /from\s+"\.\/([^"]+)"/g;
 
 const readDemoFile = async (dir: string, name: string, registryName: string) => {
-  const raw = await readFile(join(DEMOS_DIR, dir, name), "utf8");
+  const filePath = join(/* turbopackIgnore: true */ DEMOS_DIR, dir, name);
+  const raw = await readFile(/* turbopackIgnore: true */ filePath, "utf8");
   const code = rewriteDemoImports(raw.replace(HEADER_COMMENT, ""), registryName).trim();
   return { name, code, html: await highlightCode(code) };
 };
 
+const resolveLocalDemoNames = (dir: string, code: string): string[] =>
+  [...new Set([...code.matchAll(LOCAL_IMPORT)].map((match) => match[1]))]
+    .map((name) =>
+      [`${name}.tsx`, `${name}.ts`].find((candidate) => {
+        const filePath = join(/* turbopackIgnore: true */ DEMOS_DIR, dir, candidate);
+        return existsSync(/* turbopackIgnore: true */ filePath);
+      }),
+    )
+    .filter((name): name is string => name !== undefined);
+
+const collectUnvisitedDeps = (
+  dir: string,
+  batch: readonly SpecimenFile[],
+  visited: Set<string>,
+): string[] => {
+  const next: string[] = [];
+  for (const dep of batch.flatMap((item) => resolveLocalDemoNames(dir, item.code))) {
+    if (visited.has(dep)) continue;
+    visited.add(dep);
+    next.push(dep);
+  }
+  return next;
+};
+
 /**
- * 某个示例的完整代码：示例主文件 + 它导入的同目录文件（Demo 数据、辅助部件），
+ * 某个示例的完整代码：示例主文件 + 它递归导入的同目录文件（Demo 数据、辅助部件），
  * 导入语句按真实 Registry 组件名拆分，复制后即可在使用者项目中编译。
  */
 export const readSpecimenFiles = async (
@@ -132,45 +157,51 @@ export const readSpecimenFiles = async (
   registryName: string,
 ): Promise<SpecimenFile[]> => {
   const [dir = "", main = file] = file.split("/");
-  const entry = await readDemoFile(dir, main, registryName);
-  const localNames = [...new Set([...entry.code.matchAll(LOCAL_IMPORT)].map((match) => match[1]))]
-    .map((name) =>
-      [`${name}.tsx`, `${name}.ts`].find((candidate) =>
-        existsSync(join(DEMOS_DIR, dir, candidate)),
-      ),
-    )
-    .filter((name): name is string => name !== undefined);
-  const locals = await Promise.all(localNames.map((name) => readDemoFile(dir, name, registryName)));
-  return [entry, ...locals];
+  const visited = new Set<string>([main]);
+  const result: SpecimenFile[] = [];
+  let queue: string[] = [main];
+
+  while (queue.length > 0) {
+    const batch = await Promise.all(queue.map((name) => readDemoFile(dir, name, registryName)));
+    result.push(...batch);
+    queue = collectUnvisitedDeps(dir, batch, visited);
+  }
+
+  return result;
 };
 
-/** 「源码」页签的一份源码：安装后的位置、原文（供复制）与高亮 HTML */
+/** 「源码」页签的一份源码：安装后的位置、原文（供复制）、高亮 HTML 与可选多文件列表 */
 export interface SourceDocument {
   path: string;
   code: string;
   html: string;
+  files?: SpecimenFile[];
 }
 
 /** 组件本身的完整源码，即使用者通过 CLI 安装到的那个文件 */
 export const readComponentSource = async (registryName: string): Promise<SourceDocument> => {
   const raw = await readFile(join(REGISTRY_UI_DIR, `${registryName}.tsx`), "utf8");
   const code = raw.replace(GENERATED_BANNER, "").trim();
-  return { path: `components/ui/${registryName}.tsx`, code, html: await highlightCode(code) };
+  const path = `components/ui/${registryName}.tsx`;
+  const html = await highlightCode(code);
+  return { path, code, html, files: [{ name: path, code, html }] };
 };
 
 /** 共享 Web Components 内核的一个或多个真实源码文件 */
 export const readWebComponentSource = async (files: string[]): Promise<SourceDocument> => {
-  const sections = await Promise.all(
+  const items = await Promise.all(
     files.map(async (file) => {
       const raw = await readFile(join(WEB_COMPONENTS_DIR, file), "utf8");
-      return `// ${file}\n${raw.trim()}`;
+      const code = raw.trim();
+      return { name: file, code, html: await highlightCode(code) };
     }),
   );
-  const code = sections.join("\n\n");
+  const code = items.map((item) => `// ${item.name}\n${item.code}`).join("\n\n");
   return {
     path: files.map((file) => `@matt-ui/web-components/src/components/${file}`).join("、"),
     code,
     html: await highlightCode(code),
+    files: items,
   };
 };
 

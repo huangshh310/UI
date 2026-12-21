@@ -55,7 +55,13 @@ export const DetailApi = ({ component, framework, kernel }: DetailBranchProps) =
 export const DetailTypes = async ({ component, framework }: DetailBranchProps) => {
   if (framework !== "react") return null;
   const types = await readComponentTypes(component.registryName);
-  return types ? <TypesBlock code={types.code} html={types.html} /> : null;
+  return types ? (
+    <TypesBlock
+      fileName={`${component.registryName}.types.ts`}
+      code={types.code}
+      html={types.html}
+    />
+  ) : null;
 };
 
 export const DetailExamples = ({

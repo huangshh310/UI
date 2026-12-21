@@ -7,8 +7,9 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { useEffect, useState, type ReactNode } from "react";
 import { SpecimenStage } from "@/gallery/specimen-stage";
+import { CodeTabs, type CodeTabFile } from "./code-tabs";
 import { CopyButton } from "./copy-button";
-import { CODE_PANEL_CLASSES, TAB_CLASSES, TAB_LIST_CLASSES } from "./panel-tabs";
+import { TAB_CLASSES, TAB_LIST_CLASSES } from "./panel-tabs";
 import { useLazySource, type LazySource, type LazySourceStatus } from "./use-lazy-source";
 import { type PreviewViewport, ViewportFrame, ViewportSwitcher } from "./viewport-preview";
 
@@ -16,26 +17,29 @@ type MainTab = "preview" | "usage" | "source";
 
 interface ComponentMainProps {
   preview: ReactNode;
-  usage: { code: string; html: string };
+  usage: { fileName: string; code: string; html: string };
   sourceUrl: string;
   prompt: string;
   responsive?: boolean;
 }
 
-const CodeToolbar = ({
-  caption,
-  text,
-  label,
-}: {
-  caption: string;
-  text: string;
-  label: string;
-}) => (
-  <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-1">
-    <span className="truncate font-mono text-[11px] text-muted-foreground">{caption}</span>
-    <CopyButton text={text} label={label} />
-  </div>
-);
+const toSourceFiles = (source: LazySource): CodeTabFile[] => {
+  if (source.files && source.files.length > 0) {
+    return source.files.map((file) => ({
+      ...file,
+      copyLabel: source.files!.length === 1 ? "复制源码" : `复制 ${file.name}`,
+    }));
+  }
+  return [
+    {
+      name: source.path || "source.tsx",
+      label: source.path || "源码",
+      code: source.code,
+      html: source.html,
+      copyLabel: "复制源码",
+    },
+  ];
+};
 
 const SourceBody = ({
   source,
@@ -47,20 +51,14 @@ const SourceBody = ({
   onRetry: () => void;
 }) => {
   if (source) {
-    return (
-      <>
-        <CodeToolbar
-          caption={source.path ? `安装后位于 ${source.path}，可直接修改` : "源码"}
-          text={source.code}
-          label="复制源码"
-        />
-        <div dangerouslySetInnerHTML={{ __html: source.html }} />
-      </>
-    );
+    return <CodeTabs files={toSourceFiles(source)} maxHeightClass="max-h-[600px]" />;
   }
   if (status === "error") {
     return (
-      <div role="alert" className="flex flex-col items-center gap-3 py-16 text-sm">
+      <div
+        role="alert"
+        className="flex flex-col items-center gap-3 rounded-2xl bg-(--site-stage) py-16 text-sm"
+      >
         <p className="m-0 text-muted-foreground">源码加载失败</p>
         <button
           type="button"
@@ -73,7 +71,9 @@ const SourceBody = ({
     );
   }
   return (
-    <output className="block py-16 text-center text-sm text-muted-foreground">正在加载源码…</output>
+    <output className="block rounded-2xl bg-(--site-stage) py-16 text-center text-sm text-muted-foreground">
+      正在加载源码…
+    </output>
   );
 };
 
@@ -116,6 +116,21 @@ const MainToolbar = ({
   </div>
 );
 
+const UsageBody = ({ usage }: { usage: ComponentMainProps["usage"] }) => (
+  <CodeTabs
+    files={[
+      {
+        name: usage.fileName,
+        code: usage.code,
+        html: usage.html,
+        copyLabel: "复制用法",
+      },
+    ]}
+    maxHeightClass="max-h-[540px]"
+    minHeightClass="min-h-[340px]"
+  />
+);
+
 export const ComponentMain = ({
   preview,
   usage,
@@ -152,15 +167,10 @@ export const ComponentMain = ({
             {responsive ? <ViewportFrame viewport={viewport}>{preview}</ViewportFrame> : preview}
           </SpecimenStage>
         </Tabs.Panel>
-        <Tabs.Panel value="usage" tabIndex={0} className={`min-h-[400px] ${CODE_PANEL_CLASSES}`}>
-          <CodeToolbar caption="用法" text={usage.code} label="复制用法" />
-          <div dangerouslySetInnerHTML={{ __html: usage.html }} />
+        <Tabs.Panel value="usage" className="outline-none">
+          <UsageBody usage={usage} />
         </Tabs.Panel>
-        <Tabs.Panel
-          value="source"
-          tabIndex={0}
-          className={`max-h-[640px] overflow-y-auto ${CODE_PANEL_CLASSES}`}
-        >
+        <Tabs.Panel value="source" className="outline-none">
           <SourceBody source={source} status={status} onRetry={load} />
         </Tabs.Panel>
       </div>

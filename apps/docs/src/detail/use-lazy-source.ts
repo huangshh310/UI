@@ -4,10 +4,17 @@
  */
 import { useCallback, useRef, useState } from "react";
 
+export interface LazySourceFile {
+  name: string;
+  code: string;
+  html: string;
+}
+
 export interface LazySource {
   path: string;
   code: string;
   html: string;
+  files?: LazySourceFile[];
 }
 
 export type LazySourceStatus = "idle" | "loading" | "ready" | "error";
