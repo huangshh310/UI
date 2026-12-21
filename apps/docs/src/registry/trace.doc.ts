@@ -4,7 +4,7 @@ export const TRACE_DOC: ComponentDoc = {
   slug: "trace",
   name: "Trace",
   description:
-    "可展开的步骤轨迹：数据由使用者提供并可经 adapter 从自有接口转换，呈现智能体推理、工具调用或 CI 流水线各阶段的状态、详情与嵌套子步骤；支持受控展开、加载 / 空 / 错误状态与可覆盖的状态文案。",
+    "可展开的步骤轨迹（Trace）与智能体运行瀑布图（RunTrace）：数据由使用者提供并可经 adapter 转换，支持树形步骤展开、Story / Steps 双视角切换、纹理聚合耗时分布条、重试分段与子代理括号轨道、Token 与费用汇总以及悬浮人工审批卡片。",
   category: "ai",
   registryName: "trace",
   usage: `import { Trace, type TraceNode } from "@/components/ui/trace";
@@ -54,6 +54,30 @@ export function PipelineTrace({ jobs, isLoading, error, refetch }: {
       name: "智能体运行轨迹",
       description: "一次完整的修复流程：搜索、读取、测试失败默认展开 diff 与日志、修复步骤运行中。",
       file: "trace/agent-run.tsx",
+    },
+    {
+      slug: "run-waterfall",
+      name: "运行瀑布图 · 人工审批与 Story / Steps 双视角",
+      description:
+        "基于 RunTrace：顶部纹理分布条呈现等待审批、模型思考、工具调用与重试耗时构成；支持在自然语言 Story 与技术 Steps 视角间切换，暂停节点上浮为带批准 / 拒绝按钮的审批卡片。",
+      file: "trace/run-waterfall.tsx",
+      directory: false,
+    },
+    {
+      slug: "run-failed",
+      name: "运行瀑布图 · 多段失败重试",
+      description:
+        'status="failed" 的已结束运行：同一轨道上并排绘制多段红色重试块，顶部主标题自动点名停在哪个失败步骤。',
+      file: "trace/run-failed.tsx",
+      directory: false,
+    },
+    {
+      slug: "run-tokens",
+      name: "运行瀑布图 · Token 与多币种费用嵌套",
+      description:
+        '默认打开 Steps 技术视角与欧元币种（currency="EUR"），按 depth 缩进展示子代理内部检索与重排步骤的单步 Token 与费用。',
+      file: "trace/run-tokens.tsx",
+      directory: false,
     },
     {
       slug: "ci-pipeline",
@@ -161,6 +185,60 @@ export function PipelineTrace({ jobs, isLoading, error, refetch }: {
       type: "() => void",
       defaultValue: "—",
       description: "提供时错误态渲染重试按钮。",
+    },
+    {
+      name: "view",
+      type: '"story" | "steps"',
+      defaultValue: "—",
+      description: "RunTrace 受控视角模式：story 为自然语言叙事，steps 为技术步骤与 Token 成本。",
+    },
+    {
+      name: "defaultView",
+      type: '"story" | "steps"',
+      defaultValue: '"story"',
+      description: "RunTrace 非受控初始视角模式。",
+    },
+    {
+      name: "rows",
+      type: "number",
+      defaultValue: "10",
+      description: "RunTrace 列表发生内部滚动前最多展示的行数。",
+    },
+    {
+      name: "flush",
+      type: "boolean",
+      defaultValue: "false",
+      description: "RunTrace 是否无外框平铺填充父容器。",
+    },
+    {
+      name: "currency",
+      type: "string",
+      defaultValue: '"USD"',
+      description: "RunTrace 费用币种代码（如 USD、EUR、CNY）。",
+    },
+    {
+      name: "waitingLabel",
+      type: "string",
+      defaultValue: "labels.waiting",
+      description: "RunTrace 人工等待耗时在标题与图例中的展示文案。",
+    },
+    {
+      name: "onViewChange",
+      type: '(view: "story" | "steps") => void',
+      defaultValue: "—",
+      description: "RunTrace 切换 Story / Steps 视角时触发。",
+    },
+    {
+      name: "onApprove",
+      type: "(spanId: string) => void",
+      defaultValue: "—",
+      description: "RunTrace 点击审批卡片「批准」按钮时触发；未提供时不渲染该按钮。",
+    },
+    {
+      name: "onDeny",
+      type: "(spanId: string) => void",
+      defaultValue: "—",
+      description: "RunTrace 点击审批卡片「拒绝」按钮时触发；未提供时不渲染该按钮。",
     },
   ],
   accessibility: [

@@ -37,7 +37,7 @@ export default function TraceStatesDemo() {
       </div>
       <div className="rounded-2xl border border-solid border-border/80 bg-card p-2">
         <Trace
-          aria-label="智能体运行轨迹"
+          aria-label="数据状态轨迹示例"
           status={status}
           data={status === "success" ? AGENT_RUN_NODES : undefined}
           error="轨迹服务暂时不可用，请稍后重试。"
