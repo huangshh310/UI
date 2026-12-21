@@ -1,3 +1,4 @@
+import { MCP_INSTALL_DOC } from "./mcp-install.doc";
 import { ROOT_CAUSE_TREE_DOC } from "./root-cause-tree.doc";
 import { RUN_CONTROLS_DOC } from "./run-controls.doc";
 import { RUN_TRANSIT_DOC } from "./run-transit.doc";
@@ -22,6 +23,7 @@ import { WRITING_ASSISTANT_DOC } from "./writing-assistant.doc";
 import type { ComponentDoc } from "./registry.types";
 
 export const AGENTS_TAIL_DOCS: ComponentDoc[] = [
+  MCP_INSTALL_DOC,
   ROOT_CAUSE_TREE_DOC,
   RUN_CONTROLS_DOC,
   RUN_TRANSIT_DOC,

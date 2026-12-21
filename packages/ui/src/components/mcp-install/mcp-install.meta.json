@@ -1,0 +1,7 @@
+{
+  "name": "mcp-install",
+  "title": "MCP Install",
+  "description": "面向 MCP 服务的多编辑器安装引导卡片：支持 Cursor、Claude Code、Claude、Windsurf、Zed 配置与命令实时生成，远程/本地传输与项目/全局作用域切换、API Key 现场生成及等待/已连接状态回执。",
+  "categories": ["ai"],
+  "kind": "control"
+}

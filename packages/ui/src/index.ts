@@ -218,6 +218,7 @@ export * from "./components/ai-loading-state/index.js";
 export * from "./components/ai-stack-trace/index.js";
 export * from "./components/ai-subagents/index.js";
 export * from "./components/ai-test-results/index.js";
+export * from "./components/mcp-install/index.js";
 export * from "./components/reasoning-effort/index.js";
 export * from "./components/reasoning-summary/index.js";
 export * from "./components/repo-map/index.js";
