@@ -1,0 +1,7 @@
+{
+  "name": "agent-circuit",
+  "title": "Agent Circuit",
+  "description": "以工程电路原理图呈现 AI 智能体的工具调用全链路：左侧芯片实时展示模型与思考状态，正交走线传导调用信号，右侧工具卡片按真实耗时比例绘制读写与失败块及尺寸标注线，支持断点续跑与结果检查。",
+  "categories": ["ai", "charts"],
+  "kind": "data"
+}
