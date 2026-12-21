@@ -49,6 +49,7 @@ export * from "./components/folder-tab-card/index.js";
 export * from "./components/hold-to-confirm/index.js";
 export * from "./components/intro-loader/index.js";
 export * from "./components/liquid-toggle/index.js";
+export * from "./components/live-list/index.js";
 export * from "./components/magnetic-button/index.js";
 export * from "./components/morphing-button/index.js";
 export * from "./components/morphing-dialog/index.js";

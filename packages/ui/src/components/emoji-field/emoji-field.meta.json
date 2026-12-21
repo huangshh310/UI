@@ -1,0 +1,7 @@
+{
+  "name": "emoji-field",
+  "title": "Emoji Field",
+  "description": "圆形可拖拽惯性球面表情与符号选择器：无固定网格，六边形蜂窝排布与径向鱼眼放大，居中吸附高亮，点击后表情沿弧线飞入底部消息输入框。",
+  "categories": ["forms"],
+  "kind": "control"
+}

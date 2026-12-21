@@ -46,6 +46,7 @@ import { DIRECTIONAL_TOOLTIP_DOC } from "./directional-tooltip.doc";
 import { DRAG_TO_CONFIRM_DOC } from "./drag-to-confirm.doc";
 import { DRAW_CHECKBOX_DOC } from "./draw-checkbox.doc";
 import { DROPZONE_DOC } from "./dropzone.doc";
+import { EMOJI_FIELD_DOC } from "./emoji-field.doc";
 import { EMPTY_STATE_DOC } from "./empty-state.doc";
 import { EVENT_CALENDAR_DOC } from "./event-calendar.doc";
 import { SCHEDULE_CALENDAR_DOC } from "./schedule-calendar.doc";
@@ -74,6 +75,7 @@ import { INTRO_LOADER_DOC } from "./intro-loader.doc";
 import { LIQUID_RIPPLE_BUTTON_DOC } from "./liquid-ripple-button.doc";
 import { LIQUID_TOGGLE_DOC } from "./liquid-toggle.doc";
 import { LIVE_CLOCK_DOC } from "./live-clock.doc";
+import { LIVE_LIST_DOC } from "./live-list.doc";
 import { LOCK_INPUT_DOC } from "./lock-input.doc";
 import { MAGNETIC_BUTTON_DOC } from "./magnetic-button.doc";
 import { MARKER_DOC } from "./marker.doc";
@@ -195,6 +197,8 @@ export const COMPONENTS: ComponentDoc[] = [
   CALENDAR_DOC,
   DATE_PICKER_DOC,
   COLOR_PICKER_DOC,
+  EMOJI_FIELD_DOC,
+  LIVE_LIST_DOC,
   FILTERS_DOC,
   ANIMATED_FILE_UPLOAD_DOC,
   PROMPT_INPUT_DOC,

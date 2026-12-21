@@ -1,0 +1,7 @@
+{
+  "name": "live-list",
+  "title": "Live List",
+  "description": "多人实时协作分组清单：支持勾选沉降归档、阅读防抖与「N 条新动态」浮标、滚动数字计数以及 #分组 快捷补全录入。",
+  "categories": ["forms", "motion"],
+  "kind": "form"
+}

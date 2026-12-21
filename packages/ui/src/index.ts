@@ -95,6 +95,7 @@ export * from "./components/draw-checkbox/index.js";
 export * from "./components/drawer/index.js";
 export * from "./components/effort-glyph/index.js";
 export * from "./components/email-draft/index.js";
+export * from "./components/emoji-field/index.js";
 export * from "./components/empty-state/index.js";
 export * from "./components/event-calendar/index.js";
 export * from "./components/fan-out-grid/index.js";
