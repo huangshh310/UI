@@ -1,0 +1,8 @@
+{
+  "name": "agents-roadmap-screen",
+  "type": "registry:block",
+  "title": "Agents Roadmap Screen",
+  "description": "多智能体未来数周逐日路线图工作台：顶部提供推进状态筛选与智能体筛选器，主体按日排列甘特轨道呈现任务落地时间、逾期告警与依赖阻塞，点击任务条展开详情摘要并支持解除阻塞或审批放行。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

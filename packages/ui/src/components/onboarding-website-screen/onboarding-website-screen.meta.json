@@ -1,0 +1,8 @@
+{
+  "name": "onboarding-website-screen",
+  "type": "registry:block",
+  "title": "Onboarding Website Screen",
+  "description": "AI 助手配置第 1 步（知识来源域名）：左右分栏布局，左侧录入官网、技术文档与帮助中心网址并执行 http/https 协议白名单校验，右侧实时同步知识库表格的分类、抓取状态与页面数。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

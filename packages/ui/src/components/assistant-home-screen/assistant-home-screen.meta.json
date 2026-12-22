@@ -1,0 +1,8 @@
+{
+  "name": "assistant-home-screen",
+  "type": "registry:block",
+  "title": "Assistant Home Screen",
+  "description": "AI 对话起始页模板：包含居中欢迎区、带工具开关与模型选择的多功能提示词输入盒、已连接应用开关条与推荐提示词卡片网格。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

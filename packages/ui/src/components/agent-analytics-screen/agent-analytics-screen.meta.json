@@ -1,0 +1,8 @@
+{
+  "name": "agent-analytics-screen",
+  "type": "registry:block",
+  "title": "Agent Analytics Screen",
+  "description": "项目智能体模型用量分析页：顶部汇总总运行次数、成功率、Token 总消耗与估算成本并支持周期切换，中部提供支持图例高亮与筛选的多模型 Token 趋势 SVG 多折线图，下方展示支持排序与行选中的模型调用占比与费用明细表。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

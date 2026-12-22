@@ -1,0 +1,8 @@
+{
+  "name": "app-shell-floating",
+  "type": "registry:block",
+  "title": "App Shell Floating",
+  "description": "灰色页面基底配左右浮动圆角白卡的三栏应用外壳，折叠后窄轨保持卡片浮层形态。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "agent-tasks-screen",
+  "type": "registry:block",
+  "title": "Agent Tasks Screen",
+  "description": "以任务为中心的沉静任务清单页：按项目分组呈现任务列表，每行展示简洁 SVG 环形进度与自然语言状态描述，支持搜索与按状态筛选，点击展开右侧过程抽屉查看步骤记录与已生成产物。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

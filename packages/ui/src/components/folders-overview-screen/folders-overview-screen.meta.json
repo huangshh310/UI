@@ -1,0 +1,8 @@
+{
+  "name": "folders-overview-screen",
+  "type": "registry:block",
+  "title": "Folders Overview Screen",
+  "description": "文件夹总览工作台：包含顶部新建入口、分类视图页签、搜索与排序控件、网格与列表视图切换、带色标与协作者的文件夹条目以及下方文件模板区。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

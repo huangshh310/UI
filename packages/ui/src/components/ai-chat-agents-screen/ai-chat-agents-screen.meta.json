@@ -1,0 +1,8 @@
+{
+  "name": "ai-chat-agents-screen",
+  "type": "registry:block",
+  "title": "AI Chat Agents Screen",
+  "description": "窄对话栏配多智能体点阵进度看板：左侧承接协调器对话与智能体阻塞提问并支持回复解锁，右侧以四态点阵实时呈现多智能体并行任务进度与联动定位。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

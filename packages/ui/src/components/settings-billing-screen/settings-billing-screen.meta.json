@@ -1,0 +1,8 @@
+{
+  "name": "settings-billing-screen",
+  "type": "registry:block",
+  "title": "Settings Billing Screen",
+  "description": "账单与订阅设置页：包含左侧设置分组导航栏、当前套餐与配额进度概览、支持月付/年付切换的套餐与附加包开关、账单地址与默认支付方式摘要、历史发票下载表以及取消订阅确认流程。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

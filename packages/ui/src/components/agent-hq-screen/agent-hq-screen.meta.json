@@ -1,0 +1,8 @@
+{
+  "name": "agent-hq-screen",
+  "type": "registry:block",
+  "title": "Agent HQ Screen",
+  "description": "全局智能体指挥中心实时看板：三栏联动矩阵视图（运行中智能体卡片、关联项目、近期产出与待签批交付），支持悬停与聚焦跨列路径高亮、点击查看右侧日志抽屉及直接签批待确认交付。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

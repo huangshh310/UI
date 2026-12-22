@@ -47,11 +47,15 @@ test.describe("区块与页面模板", () => {
     await expect(cards).toHaveCount(47);
   });
 
-  test("页面模板目录展示 6 套整页模板并支持视口与源码切换", async ({ page }) => {
+  test("页面模板目录展示 72 套整页模板并支持领域筛选、视口与源码切换", async ({ page }) => {
     await page.goto("/templates");
     await expect(page.getByRole("heading", { level: 1, name: "页面模板" })).toBeVisible();
     const cards = page.getByTestId("workbench-card");
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(72);
+
+    // 领域筛选：应用外壳（4 套）
+    await page.getByRole("button", { name: /应用外壳/ }).click();
+    await expect(cards).toHaveCount(4);
 
     const firstCard = cards.first();
     await firstCard.getByRole("button", { name: "移动 390px" }).click();

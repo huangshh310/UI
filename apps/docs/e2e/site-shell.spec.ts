@@ -137,7 +137,15 @@ test.describe("返回顶部", () => {
 });
 
 test.describe("可访问性", () => {
-  for (const path of ["/", "/components", "/blocks", "/templates", "/components/button", "/docs"]) {
+  for (const path of [
+    "/",
+    "/components",
+    "/blocks",
+    "/templates",
+    "/design-system",
+    "/components/button",
+    "/docs",
+  ]) {
     for (const theme of ["dark", "light"] as const) {
       test(`${path} 在${theme === "dark" ? "深色" : "浅色"}主题下没有 axe 违规`, async ({
         page,

@@ -1,0 +1,8 @@
+{
+  "name": "agent-thread-screen",
+  "type": "registry:block",
+  "title": "Agent Thread Screen",
+  "description": "单线程编排对话页：顶部连接状态条支持断线重连态与后台持续运行提示，主体对话流穿插紧凑任务进度卡、待确认决策卡及可展开并行工具调用摘要条，底部持续提供追问输入框。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

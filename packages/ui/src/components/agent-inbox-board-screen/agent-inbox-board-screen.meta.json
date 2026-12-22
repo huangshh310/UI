@@ -1,0 +1,8 @@
+{
+  "name": "agent-inbox-board-screen",
+  "type": "registry:block",
+  "title": "Agent Inbox Board Screen",
+  "description": "后台智能体任务三列看板页：固定三列「需要你处理」「运行中」「已完成」，支持搜索与智能体筛选，点击任意任务卡片在右侧展开详情审阅面板并执行批准、重试与打开产物操作。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

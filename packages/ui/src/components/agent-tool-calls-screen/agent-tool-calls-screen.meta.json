@@ -1,0 +1,8 @@
+{
+  "name": "agent-tool-calls-screen",
+  "type": "registry:block",
+  "title": "Agent Tool Calls Screen",
+  "description": "单智能体工具调用组织图工作台：上方以组织架构树展示中心智能体及挂接工具节点（高亮调用中、故障一键修复、暂停/连接切换），下方展示按时间排序的工具调用日志表与结构化入参出参详情。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

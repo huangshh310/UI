@@ -9,55 +9,55 @@ const UX_TOKENS_CSS = `
 [data-theme="light"] [data-ux-id],
 [data-ux-id][data-theme="light"] {
   color-scheme: light;
-  --ux-page: var(--ui-background, var(--background, #f2f3f7));
+  --ux-page: var(--ui-background, var(--background, #f8f8f8));
   --ux-surface: var(--ui-card, var(--card, #ffffff));
-  --ux-surface-2: var(--ui-secondary, var(--secondary, #eeeff4));
-  --ux-surface-3: var(--ui-accent, var(--accent, #e6e8f0));
-  --ux-ink: var(--ui-foreground, var(--foreground, #131418));
-  --ux-ink-2: var(--ui-muted-foreground, var(--muted-foreground, #525560));
-  --ux-ink-3: #525560;
-  --ux-line: var(--ui-border, var(--border, rgba(19, 20, 24, 0.09)));
-  --ux-line-2: var(--ui-input, var(--input, rgba(19, 20, 24, 0.22)));
-  --ux-accent: var(--ui-signal, var(--signal, var(--primary, #6547d4)));
-  --ux-accent-2: #1d6ec2;
+  --ux-surface-2: var(--ui-secondary, var(--secondary, #f2f2f3));
+  --ux-surface-3: var(--ui-accent, var(--accent, #eaeaea));
+  --ux-ink: var(--ui-foreground, var(--foreground, #171717));
+  --ux-ink-2: var(--ui-muted-foreground, var(--muted-foreground, #5c5c60));
+  --ux-ink-3: #5c5c60;
+  --ux-line: var(--ui-border, var(--border, rgba(0, 0, 0, 0.08)));
+  --ux-line-2: var(--ui-input, var(--input, rgba(0, 0, 0, 0.2)));
+  --ux-accent: var(--ui-signal, var(--signal, var(--primary, #0070d6)));
+  --ux-accent-2: #0060e2;
   --ux-accent-soft: color-mix(in srgb, var(--ux-accent) 12%, transparent);
   --ux-accent-ink: var(--ui-signal-foreground, var(--signal-foreground, #ffffff));
-  --ux-mint: #0d7a58;
-  --ux-warn: #b45309;
-  --ux-danger: var(--ui-destructive, var(--destructive, #b91c1c));
-  --ux-glass: rgba(255, 255, 255, 0.62);
+  --ux-mint: #126d3b;
+  --ux-warn: #8f4a00;
+  --ux-danger: var(--ui-destructive, var(--destructive, #b32605));
+  --ux-glass: rgba(255, 255, 255, 0.72);
   --ux-glass-line: rgba(255, 255, 255, 0.85);
-  --ux-shadow: rgba(40, 30, 80, 0.14);
-  --ux-shadow-strong: rgba(40, 30, 80, 0.3);
-  --ux-grad: linear-gradient(120deg, #7b61ff, #3d8bff 55%, #1fb89a);
-  --ux-ease: var(--ui-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+  --ux-shadow: rgba(0, 0, 0, 0.08);
+  --ux-shadow-strong: rgba(0, 0, 0, 0.16);
+  --ux-grad: linear-gradient(120deg, #1c1c1e, #0070d6 60%, #13b3a0);
+  --ux-ease: var(--ui-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 .dark [data-ux-id],
 [data-theme="dark"] [data-ux-id],
 [data-ux-id][data-theme="dark"] {
   color-scheme: dark;
-  --ux-page: var(--ui-background, var(--background, #111216));
-  --ux-surface: var(--ui-card, var(--card, #191a20));
-  --ux-surface-2: var(--ui-secondary, var(--secondary, #1e1f26));
-  --ux-surface-3: var(--ui-accent, var(--accent, #262831));
-  --ux-ink: var(--ui-foreground, var(--foreground, #f4f4f7));
-  --ux-ink-2: var(--ui-muted-foreground, var(--muted-foreground, rgba(244, 244, 247, 0.8)));
-  --ux-ink-3: #a6aab8;
-  --ux-line: var(--ui-border, var(--border, rgba(255, 255, 255, 0.09)));
+  --ux-page: var(--ui-background, var(--background, #0e0e10));
+  --ux-surface: var(--ui-card, var(--card, #171719));
+  --ux-surface-2: var(--ui-secondary, var(--secondary, #1f1f22));
+  --ux-surface-3: var(--ui-accent, var(--accent, #28282c));
+  --ux-ink: var(--ui-foreground, var(--foreground, #ededed));
+  --ux-ink-2: var(--ui-muted-foreground, var(--muted-foreground, #9b9ba1));
+  --ux-ink-3: #9b9ba1;
+  --ux-line: var(--ui-border, var(--border, rgba(255, 255, 255, 0.1)));
   --ux-line-2: var(--ui-input, var(--input, rgba(255, 255, 255, 0.24)));
-  --ux-accent: var(--ui-info, var(--info, #b7a4ff));
-  --ux-accent-2: #7db4ff;
+  --ux-accent: var(--ui-info, var(--info, #4fb0fe));
+  --ux-accent-2: #7cc4ff;
   --ux-accent-soft: color-mix(in srgb, var(--ux-accent) 16%, transparent);
-  --ux-accent-ink: #0b0c12;
-  --ux-mint: var(--ui-success, var(--success, #7ee8c0));
-  --ux-warn: var(--ui-warning, var(--warning, #ffb26b));
-  --ux-danger: var(--ui-destructive, var(--destructive, #ff7d8c));
-  --ux-glass: rgba(255, 255, 255, 0.07);
-  --ux-glass-line: rgba(255, 255, 255, 0.18);
+  --ux-accent-ink: #121213;
+  --ux-mint: var(--ui-success, var(--success, #7dcf9f));
+  --ux-warn: var(--ui-warning, var(--warning, #ffb35c));
+  --ux-danger: var(--ui-destructive, var(--destructive, #ff8a7a));
+  --ux-glass: rgba(255, 255, 255, 0.06);
+  --ux-glass-line: rgba(255, 255, 255, 0.14);
   --ux-shadow: rgba(0, 0, 0, 0.45);
   --ux-shadow-strong: rgba(0, 0, 0, 0.72);
-  --ux-grad: linear-gradient(120deg, #b7a4ff, #7db4ff 55%, #a5f2d3);
+  --ux-grad: linear-gradient(120deg, #ededed, #4fb0fe 60%, #4fc3b4);
 }
 [data-ux-stage] {
   --h: initial;

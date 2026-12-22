@@ -1,0 +1,8 @@
+{
+  "name": "evals-screen",
+  "type": "registry:block",
+  "title": "Evals Screen",
+  "description": "提示词评测工作台：顶部提供版本选择与重跑全部用例入口，展示各版本通过率对比趋势柱状图、可采纳/回退的行级提示词变更差异视图（Prompt Diff）以及支持按状态筛选和单条重跑的测试用例列表。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

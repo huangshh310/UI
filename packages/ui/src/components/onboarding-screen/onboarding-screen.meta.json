@@ -1,0 +1,8 @@
+{
+  "name": "onboarding-screen",
+  "type": "registry:block",
+  "title": "Onboarding Screen",
+  "description": "AI 工作区首次启动全流程引导页：包含步骤导航与持续可见的新手引导检查清单进度条，主体支持工作区配置、工具连接开关、成员邮箱邀请与首位智能体创建四阶段步进操作。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

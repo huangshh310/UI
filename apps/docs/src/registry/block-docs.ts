@@ -1,0 +1,33 @@
+/**
+ * 核心组合区块与基础页面骨架文档聚合清单。
+ */
+import { ACTIVITY_FEED_BLOCK_DOC } from "./activity-feed-block.doc";
+import { AI_AGENT_COCKPIT_BLOCK_DOC } from "./ai-agent-cockpit-block.doc";
+import { AI_WORKSPACE_BLOCK_DOC } from "./ai-workspace-block.doc";
+import { AUTH_BLOCK_DOC } from "./auth-block.doc";
+import { BILLING_USAGE_BLOCK_DOC } from "./billing-usage-block.doc";
+import { DASHBOARD_SHELL_BLOCK_DOC } from "./dashboard-shell-block.doc";
+import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
+import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
+import { ONBOARDING_WIZARD_BLOCK_DOC } from "./onboarding-wizard-block.doc";
+import { PRICING_BLOCK_DOC } from "./pricing-block.doc";
+import type { ComponentDoc } from "./registry.types";
+import { SETTINGS_BLOCK_DOC } from "./settings-block.doc";
+import { STATS_OVERVIEW_BLOCK_DOC } from "./stats-overview-block.doc";
+import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
+
+export const CORE_BLOCK_DOCS: ComponentDoc[] = [
+  AUTH_BLOCK_DOC,
+  PRICING_BLOCK_DOC,
+  DASHBOARD_SHELL_BLOCK_DOC,
+  SETTINGS_BLOCK_DOC,
+  FILE_MANAGER_BLOCK_DOC,
+  HERO_BENTO_BLOCK_DOC,
+  STATS_OVERVIEW_BLOCK_DOC,
+  TEAM_MEMBERS_BLOCK_DOC,
+  BILLING_USAGE_BLOCK_DOC,
+  ACTIVITY_FEED_BLOCK_DOC,
+  AI_WORKSPACE_BLOCK_DOC,
+  AI_AGENT_COCKPIT_BLOCK_DOC,
+  ONBOARDING_WIZARD_BLOCK_DOC,
+];

@@ -1,0 +1,8 @@
+{
+  "name": "settings-general-screen",
+  "type": "registry:block",
+  "title": "Settings General Screen",
+  "description": "工作区通用设置页：包含左侧设置分组导航栏、按行排布的工作区图标字标/名称/Slug 表单、面向 AI 助手的企业背景上下文多行编辑器，以及要求输入完整工作区名称校验后才可激活的删除工作区危险区域。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

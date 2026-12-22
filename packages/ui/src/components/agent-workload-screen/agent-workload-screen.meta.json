@@ -1,0 +1,8 @@
+{
+  "name": "agent-workload-screen",
+  "type": "registry:block",
+  "title": "Agent Workload Screen",
+  "description": "多智能体逐小时负载热力监测页：顶部展示最繁忙时段、最长等待时长与实时总负载率，中部呈现带当前填充小时高亮与点击明细的逐小时配额占用热力矩阵，右侧提供各智能体实时并发负载与配额上限调节控制。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

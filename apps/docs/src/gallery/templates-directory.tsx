@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * 页面模板目录主体：整页级应用骨架与工作台模板，采用全宽沉浸工作台卡片，
- * 支持桌面/平板/移动视口切换、预览/代码切换与 CLI 一键安装。
+ * 页面模板目录主体：整页级应用骨架与屏幕模板，采用全宽沉浸工作台卡片，
+ * 支持按业务领域筛选、关键词搜索、桌面/平板/移动视口切换、预览/代码切换与 CLI 一键安装。
  */
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
+import { useMemo, useState } from "react";
 import type { WorkbenchEntry } from "@/registry/registry.types";
+import { TEMPLATE_GROUPS, templateGroupOf, type TemplateGroupId } from "@/registry/screen-groups";
 import { useDirectoryFilter } from "./use-directory-filter";
 import { WorkbenchCard } from "./workbench-card";
 
@@ -20,7 +22,7 @@ const TemplateSearchBar = ({
   query: string;
   onQueryChange: (value: string) => void;
 }) => (
-  <div className="flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between">
+  <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
     <p className="m-0 font-mono text-[11px] font-medium text-muted-foreground">
       {shownCount} / {total} 套页面模板
     </p>
@@ -38,39 +40,78 @@ const TemplateSearchBar = ({
   </div>
 );
 
-const TemplateJumpNav = ({ entries }: { entries: WorkbenchEntry[] }) => (
-  <nav aria-label="模板快速跳转" className="mb-7 flex flex-wrap items-center gap-1.5">
-    {entries.map(({ slug, name }) => (
-      <a
-        key={slug}
-        href={`#${slug}`}
-        className="rounded-full bg-(--site-surface) px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-2xs transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        {name}
-      </a>
-    ))}
-  </nav>
+const TemplateGroupTabs = ({
+  active,
+  counts,
+  onChange,
+}: {
+  active: TemplateGroupId;
+  counts: ReadonlyMap<TemplateGroupId, number>;
+  onChange: (group: TemplateGroupId) => void;
+}) => (
+  <fieldset
+    aria-label="模板领域筛选"
+    className="m-0 mb-6 flex flex-wrap items-center gap-1.5 border-0 p-0"
+  >
+    {TEMPLATE_GROUPS.map(({ id, label }) => {
+      const count = counts.get(id) ?? 0;
+      if (id !== "all" && count === 0) return null;
+      const selected = active === id;
+      return (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={selected}
+          onClick={() => onChange(id)}
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            selected
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-(--site-surface) text-muted-foreground shadow-xs hover:bg-accent hover:text-foreground"
+          }`}
+        >
+          <span>{label}</span>
+          <span className="font-mono text-[10px]">{count}</span>
+        </button>
+      );
+    })}
+  </fieldset>
 );
 
 export const TemplatesDirectory = ({ entries }: { entries: WorkbenchEntry[] }) => {
-  const { query, setQuery, searching, matches } = useDirectoryFilter(entries);
+  const [group, setGroup] = useState<TemplateGroupId>("all");
+  const { query, setQuery, matches } = useDirectoryFilter(entries);
+
+  const counts = useMemo(() => {
+    const map = new Map<TemplateGroupId, number>([["all", entries.length]]);
+    for (const entry of entries) {
+      const g = templateGroupOf(entry.slug);
+      map.set(g, (map.get(g) ?? 0) + 1);
+    }
+    return map;
+  }, [entries]);
+
+  const visible = useMemo(
+    () =>
+      group === "all" ? matches : matches.filter((item) => templateGroupOf(item.slug) === group),
+    [group, matches],
+  );
 
   return (
     <div>
       <TemplateSearchBar
-        shownCount={matches.length}
+        shownCount={visible.length}
         total={entries.length}
         query={query}
         onQueryChange={setQuery}
       />
-      {!searching && <TemplateJumpNav entries={entries} />}
-      {matches.length === 0 ? (
+      <TemplateGroupTabs active={group} counts={counts} onChange={setGroup} />
+      {visible.length === 0 ? (
         <div className="rounded-3xl bg-(--site-surface) py-20 text-center shadow-xs">
           <p className="text-sm text-muted-foreground">没有匹配的模板</p>
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          {matches.map((item, index) => (
+          {visible.map((item, index) => (
             <WorkbenchCard
               key={item.slug}
               entry={item}

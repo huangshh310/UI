@@ -1,0 +1,8 @@
+{
+  "name": "agent-schedules-screen",
+  "type": "registry:block",
+  "title": "Agent Schedules Screen",
+  "description": "定时周期智能体调度台：顶部呈现围绕当前时刻展开的一体化小时时间轴与正在执行中的实时填充进度胶囊，下方展示周期调度任务列表，含频率节奏、下次执行倒计时、状态、启停开关、手动立即触发与新建定时任务弹窗。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

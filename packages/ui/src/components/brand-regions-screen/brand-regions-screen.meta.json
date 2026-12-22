@@ -1,0 +1,8 @@
+{
+  "name": "brand-regions-screen",
+  "type": "registry:block",
+  "title": "Brand Regions Screen",
+  "description": "品牌在 AI 回答中的全球地域表现页：顶部支持可见度、声量份额与情感倾向视角切换及时间范围选择，主体左栏提供按当前指标分级着色的 SVG 区域世界地图，右栏为双向联动排序的国家与地区排行榜。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

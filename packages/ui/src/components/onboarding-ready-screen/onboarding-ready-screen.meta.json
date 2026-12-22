@@ -1,0 +1,8 @@
+{
+  "name": "onboarding-ready-screen",
+  "type": "registry:block",
+  "title": "Onboarding Ready Screen",
+  "description": "AI 助手引导配置最终步：分组摘要呈现知识来源清单、品牌名称与简称、语气与回复长度及人工接管规则，每组附带独立编辑入口，底部提供上线前自检状态条与激活助手进入控制台操作。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

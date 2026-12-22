@@ -1,0 +1,8 @@
+{
+  "name": "agent-permissions-screen",
+  "type": "registry:block",
+  "title": "Agent Permissions Screen",
+  "description": "智能体自主权限配置页：顶部提供谨慎确认、均衡托管与高度自主三档自然语言单选卡，中部呈现已授权接入应用卡片与始终强制询问的安全红线开关，下方展开各应用的细粒度动作权限矩阵。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

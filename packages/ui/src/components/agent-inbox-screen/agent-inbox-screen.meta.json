@@ -1,0 +1,8 @@
+{
+  "name": "agent-inbox-screen",
+  "type": "registry:block",
+  "title": "Agent Inbox Screen",
+  "description": "单题逐项智能体决策收件箱：编排器一次呈现一道待拍板问题（选项单选、方案变体对比选择、动作批准/拒绝），提供队列进度与上下题切换、数字键 1-4 与 Enter 快捷键流转、备注输入以及全部答完后的清零完成态。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

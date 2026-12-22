@@ -1,0 +1,8 @@
+{
+  "name": "mail-inbox-screen",
+  "type": "registry:block",
+  "title": "Mail Inbox Screen",
+  "description": "邮件智能体自动分拣收件箱：按需要你处理、已起草回复、仅知会更新三个可折叠分组归类，支持搜索与未读筛选，右侧阅读面板可查看原文、编辑智能体回复草稿并执行发送、已读与归档。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

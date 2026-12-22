@@ -1,0 +1,8 @@
+{
+  "name": "agent-run-detail-screen",
+  "type": "registry:block",
+  "title": "Agent Run Detail Screen",
+  "description": "单次智能体运行步进时间轴详情页：顶部指标汇总带（总耗时、费用、Token 总数、运行状态），共享时间刻度轴 Span Waterfall 区分推理思考、工具调用、子智能体与失败异常，支持类型筛选、载荷检查与单步重试。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

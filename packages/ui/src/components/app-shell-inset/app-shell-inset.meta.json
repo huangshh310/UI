@@ -1,0 +1,8 @@
+{
+  "name": "app-shell-inset",
+  "type": "registry:block",
+  "title": "App Shell Inset",
+  "description": "灰底内嵌白卡三栏应用外壳：支持可折叠可调宽侧边栏、工作区与账户菜单、命令面板、多标签右侧工作区及响应式抽屉。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "ai-chat-connection-screen",
+  "type": "registry:block",
+  "title": "AI Chat Connection Screen",
+  "description": "对话式连接故障诊断与修复页：左侧呈现诊断对话与自动修复项，右侧提供逐步诊断检查清单与单步重测，底部保存按钮受全部检查通过门禁严格约束。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

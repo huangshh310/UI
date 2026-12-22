@@ -14,6 +14,7 @@ import type { WorkbenchEntry } from "@/registry/registry.types";
 import { IntentLink } from "@/site/intent-link";
 import { DemoRenderer } from "./demo-renderer";
 import { NewBadge } from "./new-badge";
+import { ScaledScreenFrame } from "./scaled-screen-frame";
 import { ViewportDemo } from "./viewport-demo";
 
 const COPY_FEEDBACK_MS = 1600;
@@ -223,26 +224,44 @@ const WorkbenchPreview = ({
   viewport,
   spacious,
   eager,
+  variant,
 }: {
   entry: WorkbenchEntry;
   viewport: PreviewViewport;
   spacious: boolean;
   eager: boolean;
+  variant: "block" | "template";
 }) => (
   <div
-    className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-(--site-stage) ${
-      spacious ? "min-h-88 p-4 sm:p-8" : "min-h-64 p-4 sm:p-7"
+    className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-[9px] bg-(--site-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] ${
+      variant === "template"
+        ? "p-2 sm:p-3"
+        : spacious
+          ? "min-h-88 p-4 sm:p-8"
+          : "min-h-64 p-4 sm:p-7"
     }`}
   >
-    <ViewportFrame viewport={viewport}>
-      <div className="flex w-full max-w-full min-w-0 justify-center">
+    {variant === "template" ? (
+      <div className="w-full min-w-0">
         {entry.hero ? (
           <ViewportDemo eager={eager}>
-            <DemoRenderer file={entry.hero.file} />
+            <ScaledScreenFrame viewport={viewport}>
+              <DemoRenderer file={entry.hero.file} />
+            </ScaledScreenFrame>
           </ViewportDemo>
         ) : null}
       </div>
-    </ViewportFrame>
+    ) : (
+      <ViewportFrame viewport={viewport}>
+        <div className="flex w-full max-w-full min-w-0 justify-center">
+          {entry.hero ? (
+            <ViewportDemo eager={eager}>
+              <DemoRenderer file={entry.hero.file} />
+            </ViewportDemo>
+          ) : null}
+        </div>
+      </ViewportFrame>
+    )}
   </div>
 );
 
@@ -262,7 +281,7 @@ export const WorkbenchCard = ({
       id={variant === "template" ? entry.slug : undefined}
       data-testid="workbench-card"
       style={{ "--i": Math.min(index, 5) } as CSSProperties}
-      className="rise flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-3xl bg-(--site-surface) p-2.5 shadow-xs sm:p-3"
+      className="rise flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-[15px] bg-(--site-surface) p-1.5 shadow-xs sm:p-2"
     >
       <WorkbenchHeader
         entry={entry}
@@ -275,7 +294,13 @@ export const WorkbenchCard = ({
       />
 
       {mode === "preview" ? (
-        <WorkbenchPreview entry={entry} viewport={viewport} spacious={spacious} eager={eager} />
+        <WorkbenchPreview
+          entry={entry}
+          viewport={viewport}
+          spacious={spacious}
+          eager={eager}
+          variant={variant}
+        />
       ) : (
         <WorkbenchCode entry={entry} />
       )}

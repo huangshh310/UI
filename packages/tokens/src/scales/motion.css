@@ -11,9 +11,9 @@
   --ui-duration-normal: 220ms;
   --ui-duration-slow: 360ms;
 
-  /* 缓动：out 用于进入，in 用于退出，in-out 用于位置移动 */
-  --ui-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ui-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* 缓动：out 用于进入与面板展开，in 用于退出，in-out 用于位置移动 */
+  --ui-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ui-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }

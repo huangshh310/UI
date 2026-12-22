@@ -1,0 +1,8 @@
+{
+  "name": "agent-guardrails-screen",
+  "type": "registry:block",
+  "title": "Agent Guardrails Screen",
+  "description": "智能体安全护栏与实时拦截台：上方展示规则策略清单及启用开关，中部提供按时间与严重度分布的 1 分钟实时拦截泳道，右侧详情面板支持查看上下文并执行放行批准或确认拦截。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

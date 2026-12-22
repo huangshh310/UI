@@ -1,0 +1,8 @@
+{
+  "name": "settings-teams-screen",
+  "type": "registry:block",
+  "title": "Settings Teams Screen",
+  "description": "成员与团队设置页：包含左侧设置分组导航栏、席位使用一览进度条、成员搜索与角色筛选、导出与邀请入口、支持多选批量改角色/移出和单行改角色的成员明细表以及团队分组管理卡片。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

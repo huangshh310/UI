@@ -1,0 +1,8 @@
+{
+  "name": "ai-chat-spend-screen",
+  "type": "registry:block",
+  "title": "AI Chat Spend Screen",
+  "description": "AI 成本分析与预算沙盘对话台：展示按供应商与模型的开销占比、周度消耗与优化预测曲线，以及可交互三杠杆优化沙盘与方案应用回调。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

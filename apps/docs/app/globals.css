@@ -14,18 +14,18 @@
 @source "../../../packages/motion/dist";
 
 :root {
-  /* 画布与卡片利用冷灰/纯白明度自然分层，去线留白 */
-  --site-canvas: var(--ui-background);
-  --site-surface: var(--ui-card);
-  --site-stage: var(--ui-background);
-  --site-tile: #e8eaf1;
+  /* 纯净中性灰白表面阶梯：画布 #f5f5f5 → 面板 #ffffff → 舞台 #fafafa，去蓝紫偏色 */
+  --site-canvas: #f5f5f5;
+  --site-surface: #ffffff;
+  --site-stage: #fafafa;
+  --site-tile: #efefef;
 }
 
 [data-theme="dark"] {
-  --site-canvas: var(--ui-background);
-  --site-surface: var(--ui-card);
-  --site-stage: var(--ui-background);
-  --site-tile: #161820;
+  --site-canvas: #0c0c0d;
+  --site-surface: #171719;
+  --site-stage: #121214;
+  --site-tile: #222225;
 }
 
 html {

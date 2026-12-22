@@ -1,0 +1,8 @@
+{
+  "name": "onboarding-brand-screen",
+  "type": "registry:block",
+  "title": "Onboarding Brand Screen",
+  "description": "AI 助手配置第 2 步（品牌名称与简称）：左右分栏布局，左侧填写企业全称、自定义简称芯片与网站推荐简称快捷采纳，右侧实时同步渲染助手身份预览卡片。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

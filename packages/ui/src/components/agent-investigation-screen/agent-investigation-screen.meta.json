@@ -1,0 +1,8 @@
+{
+  "name": "agent-investigation-screen",
+  "type": "registry:block",
+  "title": "Agent Investigation Screen",
+  "description": "多智能体故障排查与根因分析页：上方展示事件等级、影响范围与排查状态，主体通过分叉汇合 SVG 分支图呈现多路假设并行排查与根因收敛并支持点击展开证据，右侧呈现最终发现结论与待批准修复方案审批卡片。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

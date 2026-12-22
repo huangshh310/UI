@@ -1,0 +1,8 @@
+{
+  "name": "kanban-board-screen",
+  "type": "registry:block",
+  "title": "Kanban Board Screen",
+  "description": "按优先级与状态组织的任务看板与列表双视图页：支持看板/列表双视图切换、搜索、优先级筛选、排序、新建任务及拖拽与无障碍跨列移动。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

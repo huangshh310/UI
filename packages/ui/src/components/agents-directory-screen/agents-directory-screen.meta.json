@@ -1,0 +1,8 @@
+{
+  "name": "agents-directory-screen",
+  "type": "registry:block",
+  "title": "Agents Directory Screen",
+  "description": "智能体团队目录与新建工作台：主区以沉静留白卡片网格呈现全部团队智能体及基于名称确定性生成的 SVG 像素徽标，右侧详情抽屉查看近期运行记录与配置，新建面板实时绘制对应像素徽标。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

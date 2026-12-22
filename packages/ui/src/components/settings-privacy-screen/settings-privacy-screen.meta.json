@@ -1,0 +1,8 @@
+{
+  "name": "settings-privacy-screen",
+  "type": "registry:block",
+  "title": "Settings Privacy Screen",
+  "description": "隐私与数据控制页：包含左侧设置分组导航栏、使用统计与对话训练授权开关、活跃登录会话注销列表、带安全外链校验的已公开分享对话清单，以及导出与二次确认删除全部对话的危险操作区。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

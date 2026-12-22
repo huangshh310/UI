@@ -1,0 +1,8 @@
+{
+  "name": "agent-chat-rail-screen",
+  "type": "registry:block",
+  "title": "Agent Chat Rail Screen",
+  "description": "双侧边栏 AI 助手工作台：紧凑图标导轨、项目切换与可检索会话列表、带联网引用徽章的对话流及右侧检索发现与来源摘录面板。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

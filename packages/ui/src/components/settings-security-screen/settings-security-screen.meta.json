@@ -1,0 +1,8 @@
+{
+  "name": "settings-security-screen",
+  "type": "registry:block",
+  "title": "Settings Security Screen",
+  "description": "安全与访问控制设置页：包含左侧设置分组导航栏、企业邮箱域名添加/验证/移除、SSO 与强制 2FA 登录策略开关、CIDR IP 访问白名单以及带二次确认的强制全员退出登录危险操作区。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "agent-memory-screen",
+  "type": "registry:block",
+  "title": "Agent Memory Screen",
+  "description": "智能体记忆管理工作台：上方呈现待用户确认的新记忆审阅区并支持一键确认保留或丢弃，主体按工作区规范、个人风格、项目上下文与领域知识分组展示已生效记忆及来源与最近使用记录，支持搜索、新增与删除。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

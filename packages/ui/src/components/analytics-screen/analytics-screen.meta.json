@@ -1,0 +1,8 @@
+{
+  "name": "analytics-screen",
+  "type": "registry:block",
+  "title": "Analytics Screen",
+  "description": "营收与增长分析仪表盘：顶部支持周期选择与报表导出，展示总营收、活跃客户、转化率与客单价 KPI 条，中段提供按渠道拆分的营收占比图（支持筛选）与结构占比拆解条，下方包含可排序可选中的热销产品排行榜表及周度营收趋势 SVG 折线图。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

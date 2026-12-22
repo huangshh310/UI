@@ -1,37 +1,46 @@
 /*
- * 阴影刻度（轻盈漫射微影体系）。
+ * 阴影刻度（0.5px 细环 + 轻盈漫射微影体系）。
  *
- * 摒弃厚重浑浊的多层深影与硬唇边，采用柔和的接地漫射微影与细腻顶边高光配合，
- * 让桌面与 Web 控件在冷灰画布上通透悬浮而不显厚重。
+ * 卡片与浮层以极细 0.5px 边框环搭配克制接地微影建立立体层次，替代厚重边框线与浑浊深影。
  */
 :root,
 .light,
-.dark,
-[data-theme] {
-  /* 极微接地微影：用于轻量卡片、按钮与标签 */
-  --ui-shadow-xs: 0 1px 2px 0 color-mix(in srgb, var(--ui-shadow-color) 4.5%, transparent);
+[data-theme="light"] {
+  /* 卡片与胶囊细环微影：0.5px 极细外环 + 柔和接地微影 */
+  --ui-shadow-xs:
+    0 0 0 0.5px rgba(0, 0, 0, 0.07), 0 1px 1px -1px rgba(0, 0, 0, 0.1),
+    0 1px 2px 0 rgba(0, 0, 0, 0.05);
 
-  /* 控件轻触感微影：用于描边按钮、输入框与激活分段滑块 */
+  /* 悬停态与轻触感抬升微影 */
   --ui-shadow-sm:
-    inset 0 1px 0 0 var(--ui-specular, transparent),
-    0 1px 2px 0 color-mix(in srgb, var(--ui-shadow-color) 5%, transparent),
-    0 2px 6px -2px color-mix(in srgb, var(--ui-shadow-color) 4%, transparent);
+    0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08),
+    0 1px 2px 0 rgba(0, 0, 0, 0.05);
 
-  /* 柔和抬升阴影：用于主卡片与器物面板 */
+  /* 面板与主内容浮层 */
   --ui-shadow-md:
-    inset 0 1px 0 0 var(--ui-specular, transparent),
-    0 1px 2px 0 color-mix(in srgb, var(--ui-shadow-color) 4%, transparent),
-    0 8px 24px -8px color-mix(in srgb, var(--ui-shadow-color) 8%, transparent);
+    0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 12px -4px rgba(0, 0, 0, 0.08),
+    0 1px 3px 0 rgba(0, 0, 0, 0.05);
 
-  /* 明显抬升：用于下拉菜单、气泡卡片与聚焦弹层 */
+  /* 下拉菜单、气泡与弹出层 */
   --ui-shadow-lg:
-    inset 0 1px 0 0 var(--ui-specular, transparent),
-    0 4px 12px -2px color-mix(in srgb, var(--ui-shadow-color) 6%, transparent),
-    0 18px 38px -10px color-mix(in srgb, var(--ui-shadow-color) 13%, transparent);
+    0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 24px -6px rgba(0, 0, 0, 0.14),
+    0 2px 6px -2px rgba(0, 0, 0, 0.06);
 
-  /* 高阶悬浮：用于悬浮抽屉、模态框与命令面板 */
+  /* 命令面板、抽屉与模态框 */
   --ui-shadow-xl:
-    inset 0 1px 0 0 var(--ui-specular, transparent),
-    0 8px 20px -4px color-mix(in srgb, var(--ui-shadow-color) 8%, transparent),
-    0 28px 56px -14px color-mix(in srgb, var(--ui-shadow-color) 18%, transparent);
+    0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 16px 40px -8px rgba(0, 0, 0, 0.16),
+    0 4px 12px -4px rgba(0, 0, 0, 0.08);
+}
+
+.dark,
+[data-theme="dark"] {
+  --ui-shadow-xs: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+
+  --ui-shadow-sm: 0 0 0 0.5px rgba(255, 255, 255, 0.13), 0 2px 6px -1px rgba(0, 0, 0, 0.45);
+
+  --ui-shadow-md: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 6px 18px -6px rgba(0, 0, 0, 0.5);
+
+  --ui-shadow-lg: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+
+  --ui-shadow-xl: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 20px 48px -12px rgba(0, 0, 0, 0.68);
 }

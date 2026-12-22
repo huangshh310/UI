@@ -1,0 +1,8 @@
+{
+  "name": "agent-chat-screen",
+  "type": "registry:block",
+  "title": "Agent Chat Screen",
+  "description": "多智能体协作分栏工作台：左侧提供编排智能体对话流与消息发送器，右侧上方展示协同子智能体运行卡片，下方嵌入可编辑的结构化任务简报表单。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

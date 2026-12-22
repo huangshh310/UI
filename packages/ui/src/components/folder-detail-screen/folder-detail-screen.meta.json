@@ -1,0 +1,8 @@
+{
+  "name": "folder-detail-screen",
+  "type": "registry:block",
+  "title": "Folder Detail Screen",
+  "description": "单个文件夹详情页：包含可点击面包屑导航、上传与新建入口、文件搜索与类型筛选排序条、带文件类型预览缩略区的文件卡片网格、单文件动作菜单以及专用空文件夹引导状态。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

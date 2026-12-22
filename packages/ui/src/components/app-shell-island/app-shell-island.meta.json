@@ -1,0 +1,8 @@
+{
+  "name": "app-shell-island",
+  "type": "registry:block",
+  "title": "App Shell Island",
+  "description": "纯白平铺主画布配双侧圆角灰底岛式侧栏的三栏应用外壳，内部工具与推荐卡片采用白底反差。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

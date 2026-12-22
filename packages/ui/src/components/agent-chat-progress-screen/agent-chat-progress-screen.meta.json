@@ -1,0 +1,8 @@
+{
+  "name": "agent-chat-progress-screen",
+  "type": "registry:block",
+  "title": "Agent Chat Progress Screen",
+  "description": "对话与内嵌进度面板并排工作台：左侧对话流与发送器，右侧同一页面展示分步执行清单、产物输出列表及分类上下文来源芯片。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

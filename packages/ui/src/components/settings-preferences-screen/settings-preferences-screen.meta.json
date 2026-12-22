@@ -1,0 +1,8 @@
+{
+  "name": "settings-preferences-screen",
+  "type": "registry:block",
+  "title": "Settings Preferences Screen",
+  "description": "个人偏好设置页：包含左侧设置分组导航栏、含 Auto 自动路由的默认模型选择器、界面语言与外观主题切换、对话工具开关瓷砖网格、自定义系统指令编辑器与助手个人记忆管理列表。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

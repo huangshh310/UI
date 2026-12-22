@@ -23,14 +23,14 @@ export const NavLinks = () => {
   return (
     <nav
       aria-label="主导航"
-      className="pointer-events-auto flex h-11 items-center gap-0.5 rounded-full bg-(--site-surface)/90 p-1 shadow-[0_2px_12px_rgba(19,20,24,0.05)] backdrop-blur-xl dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+      className="pointer-events-auto flex h-10 items-center gap-0.5 rounded-full bg-(--site-surface)/92 p-1 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_2px_10px_rgba(0,0,0,0.05)] backdrop-blur-xl sm:h-11 dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.12),0_4px_16px_rgba(0,0,0,0.4)]"
     >
       {NAV_LINKS.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={isActive(pathname, href) ? "page" : undefined}
-          className="rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4 sm:text-sm aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
+          className="rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3.5 sm:py-1.5 sm:text-sm aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
         >
           {label}
         </Link>

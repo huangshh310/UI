@@ -1,0 +1,8 @@
+{
+  "name": "schedule-screen",
+  "type": "registry:block",
+  "title": "Schedule Screen",
+  "description": "会议日程工作台：上方提供即将开始会议卡片条（含一键入会安全链接、倒计时与参会人），下方支持日、周、月、年四种日程视图切换与翻页，点击会议可在右侧详情侧栏查看参会成员与议程。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

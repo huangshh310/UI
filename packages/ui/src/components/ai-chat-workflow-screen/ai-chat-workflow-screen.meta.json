@@ -1,0 +1,8 @@
+{
+  "name": "ai-chat-workflow-screen",
+  "type": "registry:block",
+  "title": "AI Chat Workflow Screen",
+  "description": "对话驱动的自动化工作流画布构建台：支持左侧对话流与建议修复、右侧分步画布与样例数据行测试，以及全通过后解锁的生产数据确认门禁。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

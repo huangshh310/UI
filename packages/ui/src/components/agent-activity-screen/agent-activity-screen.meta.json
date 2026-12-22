@@ -1,0 +1,8 @@
+{
+  "name": "agent-activity-screen",
+  "type": "registry:block",
+  "title": "Agent Activity Screen",
+  "description": "智能体行为审计时间流页：按日期分组呈现自然语言描述的每步执行记录，附带应用徽标字标、授权批准人标识与执行时间，支持按应用、授权方式与关键词筛选，并对可回滚窗口内的条目提供撤销操作与已撤销态。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

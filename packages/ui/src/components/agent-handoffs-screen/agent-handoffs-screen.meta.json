@@ -1,0 +1,8 @@
+{
+  "name": "agent-handoffs-screen",
+  "type": "registry:block",
+  "title": "Agent Handoffs Screen",
+  "description": "单次运行泳道交接视图页：按人工成员、智能体与外部工具划分水平泳道，展示带方向指示连线的控制权交接节点与上下文载荷详情，并内嵌待人工拍板的批准继续与退回修改操作条。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

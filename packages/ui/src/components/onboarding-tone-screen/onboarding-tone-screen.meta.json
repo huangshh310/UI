@@ -1,0 +1,8 @@
+{
+  "name": "onboarding-tone-screen",
+  "type": "registry:block",
+  "title": "Onboarding Tone Screen",
+  "description": "AI 助手引导配置第 3 步：左侧配置助手名称、语气风格、回复长度挡位与人工转接对象，右侧内置实时联动语气与详略程度的试聊测试对话盒。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

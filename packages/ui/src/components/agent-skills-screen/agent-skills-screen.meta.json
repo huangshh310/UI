@@ -1,0 +1,8 @@
+{
+  "name": "agent-skills-screen",
+  "type": "registry:block",
+  "title": "Agent Skills Screen",
+  "description": "智能体技能库与发现页：顶部提供已安装技能与发现与安装页签切换及搜索，已安装页以卡片呈现名称、简介与启用开关，发现页支持一键安装，点击任意技能卡片在右侧抽屉查看最近运行记录、自动触发条件与权限依赖清单。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

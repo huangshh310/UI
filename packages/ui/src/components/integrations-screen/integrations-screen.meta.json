@@ -1,0 +1,8 @@
+{
+  "name": "integrations-screen",
+  "type": "registry:block",
+  "title": "Integrations Screen",
+  "description": "应用集成目录页：包含吸顶顶部工具栏与实时已连接计数、分类筛选胶囊、集成应用卡片网格、连接/配置/断开一键状态切换以及外部文档链接协议白名单校验。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "settings-notifications-screen",
+  "type": "registry:block",
+  "title": "Settings Notifications Screen",
+  "description": "通知设置页：包含左侧设置分组导航栏、每日摘要开关与发送时间配置、支持四选一渠道的通知类型矩阵表，以及夜间免打扰静默时段与起止时间设置。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

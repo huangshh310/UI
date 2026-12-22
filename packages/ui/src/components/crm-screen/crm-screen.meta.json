@@ -1,0 +1,8 @@
+{
+  "name": "crm-screen",
+  "type": "registry:block",
+  "title": "CRM Screen",
+  "description": "客户与商机管理工作台：包含顶部销售管道阶段汇总条、可多开与关闭的视图页签条、搜索与筛选工具栏、支持行内单元格编辑与排序的数据表格以及新建客户入口。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

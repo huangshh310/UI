@@ -41,12 +41,12 @@ interface CardFooterProps {
 }
 
 const CardFooter = ({ href, title, isNew }: CardFooterProps) => (
-  <footer className="flex items-center justify-between gap-3 px-4 pt-0 pb-3.5 opacity-0 transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+  <footer className="flex items-center justify-between gap-2.5 px-2.5 pt-2.5 pb-2">
     <div className="flex min-w-0 items-center gap-2">
-      <h3 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+      <h3 className="m-0 truncate text-[13px] font-medium tracking-tight text-foreground">
         <IntentLink
           href={href}
-          className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-ring"
+          className="outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
           {title}
         </IntentLink>
@@ -56,7 +56,7 @@ const CardFooter = ({ href, title, isNew }: CardFooterProps) => (
     <ArrowUpRightIcon
       weight="bold"
       aria-hidden="true"
-      className="size-4 shrink-0 text-foreground/75 transition-transform duration-(--ui-duration-fast) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+      className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
     />
   </footer>
 );
@@ -71,19 +71,19 @@ export const SpecimenCard = ({
   <article
     data-testid="specimen-card"
     style={{ "--i": Math.min(index, 5) } as CSSProperties}
-    className={`rise group relative flex min-w-0 flex-col rounded-3xl bg-(--site-tile) p-2.5 transition-colors duration-(--ui-duration-normal) ${
+    className={`rise group relative flex min-w-0 flex-col rounded-[14px] bg-(--site-surface) p-1.5 shadow-xs transition-shadow duration-(--ui-duration-fast) hover:shadow-sm ${
       wide ? "md:col-span-2 xl:col-span-3" : ""
     }`}
   >
     {/* 右上角快捷复制安装命令：静息隐藏，悬停/聚焦/触摸设备可见 */}
-    <div className="absolute top-3.5 right-3.5 z-20 rounded-xl bg-(--site-surface)/92 opacity-0 shadow-sm backdrop-blur-md transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+    <div className="absolute top-3 right-3 z-20 rounded-lg bg-(--site-surface)/92 opacity-0 shadow-xs backdrop-blur-md transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
       <CopyButton text={cliCommand(entry)} label={`复制 ${entry.name} 的安装命令`} />
     </div>
 
-    {/* 无边框纯透明画布：让真实组件在柔灰一体背景中自然居中漂浮 */}
+    {/* 6px 同心内嵌舞台：纯浅灰底布配合极细内环，清晰衬托组件 */}
     <div
-      className={`flex flex-1 min-w-0 items-center justify-center ${
-        wide ? "min-h-[380px] p-5 sm:p-9" : "min-h-[312px] px-5 pt-7 pb-3"
+      className={`flex flex-1 min-w-0 items-center justify-center rounded-[8px] bg-(--site-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] ${
+        wide ? "min-h-[380px] p-5 sm:p-9" : "min-h-[264px] px-5 py-6"
       }`}
     >
       <div className="relative z-10 flex w-full max-w-full min-w-0 justify-center">

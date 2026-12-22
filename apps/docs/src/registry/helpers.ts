@@ -3,6 +3,7 @@
  */
 import { REGISTRY_ADDRESS } from "@/site/constants";
 import type { BlockCategoryId, Category, ComponentDoc, EntryKind } from "./registry.types";
+import { ALL_SCREEN_TEMPLATE_SLUGS } from "./screen-groups";
 import { UX_WEB_COMPONENT_SLUGS } from "./ux-kernel-slugs";
 
 const UX_SLUG_SET: ReadonlySet<string> = new Set(UX_WEB_COMPONENT_SLUGS);
@@ -15,6 +16,7 @@ export const TEMPLATE_SLUGS: ReadonlySet<string> = new Set([
   "file-manager-block",
   "onboarding-wizard-block",
   "auth-block",
+  ...ALL_SCREEN_TEMPLATE_SLUGS,
 ]);
 
 /** 核心组合业务区块（置顶展示于 /blocks 的「核心组合」分组） */

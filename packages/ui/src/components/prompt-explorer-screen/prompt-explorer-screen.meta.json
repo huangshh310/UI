@@ -1,0 +1,8 @@
+{
+  "name": "prompt-explorer-screen",
+  "type": "registry:block",
+  "title": "Prompt Explorer Screen",
+  "description": "AI 搜索提示词洞察页：柔和语义渐变英雄输入区支持地区与模型筛选及分析提交，下方展示相关用户提问的月度搜索量趋势条与深度分析入口，并提供热门提示词与飙升趋势词双栏/页签浏览、一键回填搜索与收藏。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

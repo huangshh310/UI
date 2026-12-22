@@ -1,0 +1,8 @@
+{
+  "name": "accounts-database-screen",
+  "type": "registry:block",
+  "title": "Accounts Database Screen",
+  "description": "研究型智能体追踪的企业账户数据库：提供搜索、行业与匹配度筛选、多维度排序、通透疏朗的企业数据表（含最新业务信号、团队规模增速与客户匹配度评分条）及右侧企业档案详情与收藏跟进。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

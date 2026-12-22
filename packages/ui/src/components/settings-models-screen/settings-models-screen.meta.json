@@ -1,0 +1,8 @@
+{
+  "name": "settings-models-screen",
+  "type": "registry:block",
+  "title": "Settings Models Screen",
+  "description": "模型配置设置页：包含左侧设置分组导航栏、默认对话与图像模型选择器、按托管地区分组的供应商模型开关清单、自定义推理端点配置列表以及脱敏展示的自有 API Key 管理列表。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

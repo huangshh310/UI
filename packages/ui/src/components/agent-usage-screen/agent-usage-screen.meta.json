@@ -1,0 +1,8 @@
+{
+  "name": "agent-usage-screen",
+  "type": "registry:block",
+  "title": "Agent Usage Screen",
+  "description": "智能体费用与预算监测页：顶部展示自然语言月度费用落点预测与预算余量/超支预警摘要条，中部呈现按日累计消费对比月度预算基准线的 SVG 面积折线图，下方支持按项目或模型切换分摊明细表并调整月度预算上限。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

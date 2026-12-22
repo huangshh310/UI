@@ -1,0 +1,8 @@
+{
+  "name": "agent-releases-screen",
+  "type": "registry:block",
+  "title": "Agent Releases Screen",
+  "description": "智能体灰度发布与版本对比工作台：顶部展示灰度阶段进度与推进/回滚操作，中部并排对比新旧版本核心运行指标与质量发布门禁检查卡，底部提供行级 Prompt Diff 差异对照与历史版本切换。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

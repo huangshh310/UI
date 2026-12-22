@@ -1,0 +1,8 @@
+{
+  "name": "ai-chat-revenue-screen",
+  "type": "registry:block",
+  "title": "AI Chat Revenue Screen",
+  "description": "以图表作答的营收分析对话台：内嵌 KPI 指标卡与可切换分析视图（周度同比双折线图、按大区拆分横向占比条、营收预测趋势与置信区间带），支持时间范围筛选与继续追问。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

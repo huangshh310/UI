@@ -1,0 +1,8 @@
+{
+  "name": "assistant-overview-screen",
+  "type": "registry:block",
+  "title": "Assistant Overview Screen",
+  "description": "AI 对话总览工作台：包含顶部紧凑提示词输入器、按日活跃柱状热力条、额度与 Token 使用率进度卡、最近对话列表、已生成文件列表及月度指标对比条。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

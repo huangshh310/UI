@@ -1,0 +1,8 @@
+{
+  "name": "agent-executions-screen",
+  "type": "registry:block",
+  "title": "Agent Executions Screen",
+  "description": "多智能体共享时间轴瀑布流运行台：在同一共享时间轴上以瀑布流横条呈现全部智能体运行记录、子阶段区间、耗时与待审批标记，支持状态筛选与搜索，点击运行条在右侧详情抽屉查看执行上下文并执行批准、重试与追踪关注。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

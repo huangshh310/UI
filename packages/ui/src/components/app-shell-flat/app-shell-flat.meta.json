@@ -1,0 +1,8 @@
+{
+  "name": "app-shell-flat",
+  "type": "registry:block",
+  "title": "App Shell Flat",
+  "description": "单像素细线分隔的全铺三栏应用外壳：灰色侧边栏、无外边距主滚动区与右侧多标签工作区。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

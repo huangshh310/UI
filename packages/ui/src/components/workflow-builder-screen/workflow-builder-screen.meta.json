@@ -1,0 +1,8 @@
+{
+  "name": "workflow-builder-screen",
+  "type": "registry:block",
+  "title": "Workflow Builder Screen",
+  "description": "可视化节点曲线画布构建器：包含左侧可点击/拖拽添加的节点面板、中央 SVG 贝塞尔曲线连接节点画布、右侧节点配置检查器与顶部按步骤点亮的试运行控制条。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

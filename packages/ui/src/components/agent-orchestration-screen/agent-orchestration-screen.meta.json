@@ -1,0 +1,8 @@
+{
+  "name": "agent-orchestration-screen",
+  "type": "registry:block",
+  "title": "Agent Orchestration Screen",
+  "description": "多智能体树状编排画布与追踪工作台：包含顶部运行摘要与暂停/恢复控制、中央交互式树状画布与 SVG 任务流动连线、底部调用轨迹清单以及右侧智能体子任务、上下文占用与成本检查器。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

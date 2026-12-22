@@ -66,7 +66,7 @@ export const SpecimenBlock = ({
   return (
     <section id={id} data-testid="specimen-block" aria-labelledby={`${id}-title`}>
       <Tabs.Root defaultValue="preview">
-        <div className="overflow-hidden rounded-3xl bg-(--site-surface) p-3 shadow-xs">
+        <div className="overflow-hidden rounded-[18px] bg-(--site-surface) p-2.5 shadow-xs">
           <SpecimenHeader
             id={id}
             name={name}
@@ -76,7 +76,7 @@ export const SpecimenBlock = ({
           />
           <Tabs.Panel value="preview" className="outline-none">
             <SpecimenStage
-              className={`${responsive ? "min-h-72 p-4 sm:p-7" : compact ? "min-h-36" : "min-h-52 py-6"} rounded-2xl`}
+              className={`${responsive ? "min-h-72 p-4 sm:p-7" : compact ? "min-h-36" : "min-h-52 py-6"} rounded-[12px] shadow-[inset_0_0_0_1px_var(--ui-border)]`}
             >
               {responsive ? <ViewportFrame viewport={viewport}>{preview}</ViewportFrame> : preview}
             </SpecimenStage>

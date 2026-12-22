@@ -1,103 +1,103 @@
 /*
- * 浅色主题的语义色（默认主题）。视觉方向：清透冷调岩板灰阶 + 鸢尾紫品牌主色。
+ * 浅色主题的语义色（默认主题）。视觉方向：纯净中性灰白表面阶梯 + 墨黑主按钮 + 系统蔚蓝信号焦点色。
  *
- * 采用微冷明净的表面阶梯（#f2f3f7 画布 / #f5f6fa 侧栏 / #ffffff 卡片 / #eeeff4 次级面 / 6.5% 极细描边），
- * 搭配鸢尾紫主色（#7a5ee4）与深邃紫信号色（#6547d4），兼顾现代桌面与 Web 应用的层次感。
+ * 采用极克制的中性表面层级（#f8f8f8 画布 / #f5f5f5 侧栏 / #ffffff 卡片 / #f2f2f3 次级托盘 / 8% 极细发丝描边），
+ * 主按钮采用深墨色（#1c1c1e），信号与焦点统一采用系统蔚蓝（#0070d6 / #0060e2），状态色仅用于低饱和语义徽章与关键指示。
  *
- * 可访问性：所有 前景/表面 配对的对比度均不低于 4.5:1。
+ * 可访问性：全部前景/表面与 12% 柔和徽章底色配对对比度均不低于 4.5:1，input 与 ring 对画布/卡片不低于 3:1。
  */
 :root,
 .light,
 [data-theme="light"] {
   color-scheme: light;
 
-  /* 页面底色与正文：冷调微灰画布配深墨正文（对比度 16.60:1） */
-  --ui-background: #f2f3f7;
-  --ui-foreground: #131418;
+  /* 页面底色与正文：纯净中性浅灰画布配深墨正文（对比度 16.88:1） */
+  --ui-background: #f8f8f8;
+  --ui-foreground: #171717;
 
-  /* 抬升的表面：纯白卡片与浮层，从冷灰画布中清晰浮出（对比度 18.41:1） */
+  /* 抬升的表面：纯白卡片与浮层（对比度 17.93:1） */
   --ui-card: #ffffff;
-  --ui-card-foreground: #131418;
+  --ui-card-foreground: #171717;
   --ui-popover: #ffffff;
-  --ui-popover-foreground: #131418;
+  --ui-popover-foreground: #171717;
 
-  /* 主要操作：鸢尾紫实底配纯白前景（对比度 4.62:1） */
-  --ui-primary: #7a5ee4;
+  /* 主要操作：深墨实底配纯白前景（对比度 17.01:1） */
+  --ui-primary: #1c1c1e;
   --ui-primary-foreground: #ffffff;
 
-  /* 次要操作与柔和次级表面 */
-  --ui-secondary: #eeeff4;
-  --ui-secondary-foreground: #131418;
+  /* 次要操作与柔和次级托盘表面 */
+  --ui-secondary: #f2f2f3;
+  --ui-secondary-foreground: #171717;
 
-  /* 弱化的表面与辅助文字（相对 muted 6.47:1，相对 accent 6.07:1） */
-  --ui-muted: #eeeff4;
-  --ui-muted-foreground: #525560;
+  /* 弱化的表面与中性辅助文字（对画布 6.27:1、对 card 6.66:1、对 secondary 5.95:1、对 accent 5.53:1） */
+  --ui-muted: #f2f2f3;
+  --ui-muted-foreground: #5c5c60;
 
-  /* 交互反馈表面：悬停、选中项的弱表面 */
-  --ui-accent: #e6e8f0;
-  --ui-accent-foreground: #131418;
+  /* 交互反馈表面：悬停与选中态的克制中性微灰 */
+  --ui-accent: #eaeaea;
+  --ui-accent-foreground: #171717;
 
-  /* 信号色：深邃鸢尾紫，浅深主题一致，对纯白文字对比度 6.17:1 */
-  --ui-signal: #6547d4;
+  /* 信号色：全系统统一蔚蓝，浅深主题保持一致，对纯白前景对比度 4.90:1 */
+  --ui-signal: #0070d6;
   --ui-signal-foreground: #ffffff;
 
-  /* 边线与焦点环：input 对画布 3.04:1、对 card 3.13:1，焦点环对画布 4.16:1（满足 >= 3:1） */
-  --ui-border: rgba(19, 20, 24, 0.065);
-  --ui-input: rgba(19, 20, 24, 0.46);
-  --ui-ring: #7a5ee4;
+  /* 边线与焦点环：border 为 8% 极细发丝线；input 对画布 3.21:1、对 card 3.23:1；ring 对画布 5.24:1 */
+  --ui-border: rgba(0, 0, 0, 0.08);
+  --ui-input: rgba(0, 0, 0, 0.44);
+  --ui-ring: #0060e2;
 
-  /* 状态色（前景与表面、浅色徽章/提示浮层柔和底色对比度均不低于 4.5:1） */
-  --ui-destructive: #b91c1c;
+  /* 状态色（前景/表面与 12% 柔和徽章底色配对均不低于 4.5:1） */
+  --ui-destructive: #b32605;
   --ui-destructive-foreground: #ffffff;
-  --ui-success: #166534;
+  --ui-success: #126d3b;
   --ui-success-foreground: #ffffff;
-  --ui-warning: #92400e;
+  --ui-warning: #8f4a00;
   --ui-warning-foreground: #ffffff;
-  --ui-info: #6547d4;
+  --ui-info: #005db5;
+  --ui-info-foreground: #ffffff;
   --ui-trail: #0190fe;
   --ui-trail-foreground: #ffffff;
   /* 提交轨迹的类型标签与进行中状态：12% 底色上文字保持 4.5:1 对比 */
   --ui-commit-feature: #0f7a44;
   --ui-commit-fix: #a34a00;
-  --ui-commit-refactor: #4a45c6;
-  --ui-commit-docs: #525560;
+  --ui-commit-refactor: #0068c9;
+  --ui-commit-docs: #5c5c60;
   --ui-commit-release: #b5266f;
   --ui-trail-strong: #0069c2;
   --ui-conflict: #f28a2e;
   --ui-kept: #1f9d5b;
   /* 上下文窗口的分类色，用于用量条与图标 */
-  --ui-context-user: #eb368a;
-  --ui-context-tools: #d49200;
-  --ui-context-tool: #009a89;
-  --ui-context-file: #a451ec;
-  --ui-context-summary: #32a968;
+  --ui-context-user: #ee3e9e;
+  --ui-context-tools: #e8b000;
+  --ui-context-tool: #13b3a0;
+  --ui-context-file: #a651f0;
+  --ui-context-summary: #1e8a4f;
   /* 上下文格阵的分类标记，与列表中的数字配合使用 */
-  --ui-window-system: #3c85ff;
-  --ui-window-tools: #7bacff;
-  --ui-window-files: #b6d4ff;
-  --ui-window-chat: #b973f4;
-  --ui-window-memory: #82d8a5;
-  --ui-info-foreground: #ffffff;
+  --ui-window-system: #0190fe;
+  --ui-window-tools: #14b3f0;
+  --ui-window-files: #5fc88a;
+  --ui-window-chat: #a651f0;
+  --ui-window-memory: #f28a2e;
 
-  /* 图表序列色 */
-  --ui-chart-1: #7a5ee4;
-  --ui-chart-2: #6547d4;
-  --ui-chart-3: #166534;
-  --ui-chart-4: #92400e;
-  --ui-chart-5: #b91c1c;
+  /* 图表序列色（克制多色区分阶） */
+  --ui-chart-1: #0070d6;
+  --ui-chart-2: #167943;
+  --ui-chart-3: #e8b000;
+  --ui-chart-4: #f28a2e;
+  --ui-chart-5: #c4320a;
 
   /* 侧栏语义色 */
-  --ui-sidebar: #f5f6fa;
-  --ui-sidebar-foreground: #131418;
-  --ui-sidebar-primary: #7a5ee4;
+  --ui-sidebar: #f5f5f5;
+  --ui-sidebar-foreground: #171717;
+  --ui-sidebar-primary: #1c1c1e;
   --ui-sidebar-primary-foreground: #ffffff;
-  --ui-sidebar-accent: #e6e8f0;
-  --ui-sidebar-accent-foreground: #131418;
-  --ui-sidebar-border: rgba(19, 20, 24, 0.065);
-  --ui-sidebar-ring: #7a5ee4;
+  --ui-sidebar-accent: #eaeaea;
+  --ui-sidebar-accent-foreground: #171717;
+  --ui-sidebar-border: rgba(0, 0, 0, 0.08);
+  --ui-sidebar-ring: #0060e2;
 
   /* 阴影基色与极克制的边缘微光 */
-  --ui-shadow-color: #131418;
+  --ui-shadow-color: #000000;
   --ui-specular: rgba(255, 255, 255, 0.85);
-  --ui-bevel: rgba(19, 20, 24, 0.04);
+  --ui-bevel: rgba(0, 0, 0, 0.05);
 }

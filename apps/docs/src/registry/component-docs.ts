@@ -1,24 +1,20 @@
 /** 展示站全部组件文档数据的聚合清单。 */
 import { ACCORDION_DOC } from "./accordion.doc";
-import { ACTIVITY_FEED_BLOCK_DOC } from "./activity-feed-block.doc";
 import { ADVANCED_DATA_TABLE_DOC } from "./advanced-data-table.doc";
 import { AFFECT_BATCH_DOCS } from "./affect-batch-docs";
 import { AGENT_CIRCUIT_DOC } from "./agent-circuit.doc";
-import { AI_AGENT_COCKPIT_BLOCK_DOC } from "./ai-agent-cockpit-block.doc";
 import { AI_COMPONENT_DOCS } from "./ai-docs";
-import { AI_WORKSPACE_BLOCK_DOC } from "./ai-workspace-block.doc";
 import { ALERT_DOC } from "./alert.doc";
 import { ALERT_DIALOG_DOC } from "./alert-dialog.doc";
 import { ATTACHMENT_DOC } from "./attachment.doc";
 import { ANIMATED_FILE_UPLOAD_DOC } from "./animated-file-upload.doc";
 import { ANIMATED_TEXT_DOC } from "./animated-text.doc";
 import { AUTOCOMPLETE_DOC } from "./autocomplete.doc";
-import { AUTH_BLOCK_DOC } from "./auth-block.doc";
 import { AVATAR_DOC } from "./avatar.doc";
 import { AVATAR_STACK_DOC } from "./avatar-stack.doc";
 import { BADGE_DOC } from "./badge.doc";
 import { BILLING_SCHEDULE_DOC } from "./billing-schedule.doc";
-import { BILLING_USAGE_BLOCK_DOC } from "./billing-usage-block.doc";
+import { CORE_BLOCK_DOCS } from "./block-docs";
 import { BOOK_CALL_BUTTON_DOC } from "./book-call-button.doc";
 import { BREAKDOWN_CHART_DOC } from "./breakdown-chart.doc";
 import { COMPACT_BREAKDOWN_DOC } from "./compact-breakdown.doc";
@@ -37,7 +33,6 @@ import { COLLAPSIBLE_DOC } from "./collapsible.doc";
 import { COMBOBOX_DOC } from "./combobox.doc";
 import { CASCADER_DOC } from "./cascader.doc";
 import { COMMAND_MENU_DOC } from "./command-menu.doc";
-import { DASHBOARD_SHELL_BLOCK_DOC } from "./dashboard-shell-block.doc";
 import { DATA_TABLE_DOC } from "./data-table.doc";
 import { DATE_PICKER_DOC } from "./date-picker.doc";
 import { DIALOG_DOC } from "./dialog.doc";
@@ -50,7 +45,6 @@ import { EMOJI_FIELD_DOC } from "./emoji-field.doc";
 import { EMPTY_STATE_DOC } from "./empty-state.doc";
 import { EVENT_CALENDAR_DOC } from "./event-calendar.doc";
 import { SCHEDULE_CALENDAR_DOC } from "./schedule-calendar.doc";
-import { FILE_MANAGER_BLOCK_DOC } from "./file-manager-block.doc";
 import { FOLDER_TAB_CARD_DOC } from "./folder-tab-card.doc";
 import { FIELD_DOC } from "./field.doc";
 import { FIELDSET_DOC } from "./fieldset.doc";
@@ -58,7 +52,6 @@ import { FILE_TYPE_DOC } from "./file-type.doc";
 import { FILTERS_DOC } from "./filters.doc";
 import { FORM_DOC } from "./form.doc";
 import { GANTT_CHART_DOC } from "./gantt-chart.doc";
-import { HERO_BENTO_BLOCK_DOC } from "./hero-bento-block.doc";
 import { HOLD_TO_CONFIRM_DOC } from "./hold-to-confirm.doc";
 import { INPUT_DOC } from "./input.doc";
 import { ICON_STACK_DOC } from "./icon-stack.doc";
@@ -89,7 +82,6 @@ import { MORPHING_DIALOG_DOC } from "./morphing-dialog.doc";
 import { NEON_EDGE_BUTTON_DOC } from "./neon-edge-button.doc";
 import { NUMBER_FLOW_DOC } from "./number-flow.doc";
 import { NUMBER_INPUT_DOC } from "./number-input.doc";
-import { ONBOARDING_WIZARD_BLOCK_DOC } from "./onboarding-wizard-block.doc";
 import { ORIGIN_DROPDOWN_DOC } from "./origin-dropdown.doc";
 import { OTP_INPUT_DOC } from "./otp-input.doc";
 import { PAGINATION_DOC } from "./pagination.doc";
@@ -97,7 +89,6 @@ import { PEEK_CARD_DOC } from "./peek-card.doc";
 import { POPOVER_DOC } from "./popover.doc";
 import { PRESS_BUTTON_DOC } from "./press-button.doc";
 import { PREVIEW_CARD_DOC } from "./preview-card.doc";
-import { PRICING_BLOCK_DOC } from "./pricing-block.doc";
 import { PROGRESS_DOC } from "./progress.doc";
 import { PROMPT_INPUT_DOC } from "./prompt-input.doc";
 import { QUESTIONNAIRE_DOC } from "./questionnaire.doc";
@@ -109,7 +100,6 @@ import { ROLLING_NUMBER_DOC } from "./rolling-number.doc";
 import { SEGMENTED_CONTROL_DOC } from "./segmented-control.doc";
 import { SELECTION_BASKET_DOC } from "./selection-basket.doc";
 import { SEPARATOR_DOC } from "./separator.doc";
-import { SETTINGS_BLOCK_DOC } from "./settings-block.doc";
 import { SETTLE_MODAL_DOC } from "./settle-modal.doc";
 import { SHEET_DOC } from "./sheet.doc";
 import { SIGNATURE_PAD_DOC } from "./signature-pad.doc";
@@ -122,7 +112,6 @@ import { SPOTLIGHT_SEARCH_DOC } from "./spotlight-search.doc";
 import { SELECT_DOC } from "./select.doc";
 import { SPRING_SELECT_DOC } from "./spring-select.doc";
 import { STAGGERED_LIST_DOC } from "./staggered-list.doc";
-import { STATS_OVERVIEW_BLOCK_DOC } from "./stats-overview-block.doc";
 import { STRETCH_SWITCH_DOC } from "./stretch-switch.doc";
 import { SWITCH_DOC } from "./switch.doc";
 import { TAGS_INPUT_DOC } from "./tags-input.doc";
@@ -136,7 +125,6 @@ import { STEPPER_DOC } from "./stepper.doc";
 import { TIME_PICKER_DOC } from "./time-picker.doc";
 import { TEXTAREA_DOC } from "./textarea.doc";
 import { TEXTAREA_AUTOSIZE_DOC } from "./textarea-autosize.doc";
-import { TEAM_MEMBERS_BLOCK_DOC } from "./team-members-block.doc";
 import { TOAST_DOC } from "./toast.doc";
 import { INFERENCE_TRACE_DOC } from "./inference-trace.doc";
 import { TRACE_DOC } from "./trace.doc";
@@ -146,6 +134,7 @@ import { TOGGLE_GROUP_DOC } from "./toggle-group.doc";
 import { TOOLTIP_DOC } from "./tooltip.doc";
 import { TREE_DOC } from "./tree.doc";
 import { TYPEWRITER_BUTTON_DOC } from "./typewriter-button.doc";
+import { SCREEN_TEMPLATE_DOCS } from "./screens-docs";
 import { UX_COMPONENT_DOCS } from "./ux-docs";
 import type { ComponentDoc } from "./registry.types";
 
@@ -284,18 +273,7 @@ export const COMPONENTS: ComponentDoc[] = [
   FOLDER_TAB_CARD_DOC,
   STAGGERED_LIST_DOC,
   ...AI_COMPONENT_DOCS,
-  AUTH_BLOCK_DOC,
-  PRICING_BLOCK_DOC,
-  DASHBOARD_SHELL_BLOCK_DOC,
-  SETTINGS_BLOCK_DOC,
-  FILE_MANAGER_BLOCK_DOC,
-  HERO_BENTO_BLOCK_DOC,
-  STATS_OVERVIEW_BLOCK_DOC,
-  TEAM_MEMBERS_BLOCK_DOC,
-  BILLING_USAGE_BLOCK_DOC,
-  ACTIVITY_FEED_BLOCK_DOC,
-  AI_WORKSPACE_BLOCK_DOC,
-  AI_AGENT_COCKPIT_BLOCK_DOC,
-  ONBOARDING_WIZARD_BLOCK_DOC,
+  ...CORE_BLOCK_DOCS,
+  ...SCREEN_TEMPLATE_DOCS,
   ...UX_COMPONENT_DOCS,
 ];

@@ -1,0 +1,8 @@
+{
+  "name": "settings-profile-screen",
+  "type": "registry:block",
+  "title": "Settings Profile Screen",
+  "description": "个人资料设置页：包含左侧设置分组导航栏、头像/姓名/角色头衔/邮箱信息行表单、时区与 24h/12h 及周起始日偏好设置、面向助手的个人背景上下文说明，以及带密码一致性校验的登录密码更新区域。",
+  "categories": ["blocks"],
+  "kind": "data"
+}

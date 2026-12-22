@@ -21,6 +21,7 @@ import {
 } from "@/detail/detail-selectors";
 import { frameworkDoc } from "@/registry/framework-docs";
 import type { FrameworkId } from "@/registry/framework-support";
+import { entryKind } from "@/registry/helpers";
 import type { ComponentDoc } from "@/registry/registry.types";
 
 export const FrameworkArticle = async ({
@@ -47,6 +48,7 @@ export const FrameworkArticle = async ({
         sourceUrl={`/code/${component.slug}/${framework}`}
         prompt={detailPrompt(component, framework, kernel)}
         responsive={responsive}
+        isTemplate={entryKind(component) === "template"}
       />
       <DetailInstall component={component} framework={framework} kernel={kernel} />
       <DetailApi component={component} framework={framework} kernel={kernel} />
