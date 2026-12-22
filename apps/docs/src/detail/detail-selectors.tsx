@@ -1,8 +1,4 @@
 /** 详情页内容选择器：按 framework 从 canonical React 或共享内核事实源选择预览、源码与提示词。 */
-import type { ReactNode } from "react";
-import { KernelPreview } from "@/detail/kernel-preview";
-import { MissingFrameworkCard } from "@/detail/missing-framework-card";
-import { DemoRenderer } from "@/gallery/demo-renderer";
 import { KERNEL_PACKAGE } from "@/registry/framework-docs";
 import type { FrameworkDoc } from "@/registry/framework-docs/types";
 import type { FrameworkId } from "@/registry/framework-support";
@@ -47,18 +43,10 @@ export const detailSource = async (
   if (framework === "react") return readComponentSource(component.registryName);
   if (kernel) return readWebComponentSource(kernel.sourceFiles);
   const code = "// 共享内核文档尚未登记，暂不展示可能误导的源码。";
-  return { path: "", code, html: await highlightCode(code) };
-};
-
-export const detailPreview = (
-  component: ComponentDoc,
-  framework: FrameworkId,
-  kernel?: FrameworkDoc,
-): ReactNode => {
-  const hero = component.specimens[0];
-  if (framework === "react") return hero ? <DemoRenderer file={hero.file} /> : null;
-  if (!kernel) return <MissingFrameworkCard title="预览" />;
-  return <KernelPreview markup={kernel.markup} />;
+  return {
+    path: "source.ts",
+    files: [{ name: "source.ts", code, html: await highlightCode(code) }],
+  };
 };
 
 export const detailDescription = (

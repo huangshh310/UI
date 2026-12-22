@@ -8,6 +8,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
 import { CATEGORIES } from "@/registry/helpers";
 import type { EntrySummary } from "@/registry/registry.types";
 import { CategoryJumpNav } from "./category-jump-nav";
+import { ComponentsHeroDemoRenderer } from "./components-demo-renderer";
 import { SpecimenCard } from "./specimen-card";
 import { useDirectoryFilter } from "./use-directory-filter";
 
@@ -76,6 +77,7 @@ const ComponentGrid = ({
         <SpecimenCard
           key={entry.slug}
           entry={{ ...entry, hero: entry.hero }}
+          demo={<ComponentsHeroDemoRenderer file={entry.hero.file} />}
           index={index}
           href={`/components/${entry.slug}`}
           wide={entry.slug.endsWith("-block") || WIDE_SLUGS.has(entry.slug)}

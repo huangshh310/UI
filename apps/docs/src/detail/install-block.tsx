@@ -5,8 +5,8 @@
  * 依赖清单常驻展示，数据来自 registry.json（精确版本与组件间依赖）。
  */
 import { Tabs } from "@base-ui/react/tabs";
-import Link from "next/link";
 import type { RegistryItemDeps } from "@/registry/registry-items";
+import { IntentLink } from "@/site/intent-link";
 import { CopyButton } from "./copy-button";
 import { TAB_CLASSES, TAB_LIST_CLASSES } from "./panel-tabs";
 
@@ -84,9 +84,13 @@ const DependencyList = ({ deps }: { deps: RegistryItemDeps }) => (
     <dd className="m-0 flex flex-wrap gap-1.5">
       {deps.components.length > 0 ? (
         deps.components.map((name) => (
-          <Link key={name} href={`/components/${name}`} className={`${CODE_BADGE} hover:underline`}>
+          <IntentLink
+            key={name}
+            href={`/components/${name}`}
+            className={`${CODE_BADGE} hover:underline`}
+          >
             {name}
-          </Link>
+          </IntentLink>
         ))
       ) : (
         <span className="text-xs text-muted-foreground">无</span>

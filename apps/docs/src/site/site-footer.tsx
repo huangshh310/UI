@@ -1,9 +1,9 @@
 /**
  * 站点页脚：去分隔线留白收尾，左侧为品牌标识与许可信息，右侧为导航链接。
  */
-import Link from "next/link";
 import { BrandLogo } from "./brand-logo";
 import { REPOSITORY_URL, SITE_NAME } from "./constants";
+import { IntentLink } from "./intent-link";
 
 const LINKS = [
   { href: "/components", label: "组件" },
@@ -26,13 +26,13 @@ export const SiteFooter = () => (
       </div>
       <nav aria-label="页脚导航" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {LINKS.map(({ href, label }) => (
-          <Link
+          <IntentLink
             key={href}
             href={href}
             className="text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:text-foreground"
           >
             {label}
-          </Link>
+          </IntentLink>
         ))}
       </nav>
     </div>

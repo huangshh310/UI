@@ -5,7 +5,7 @@
  * 支持按分类筛选、关键字实时检索、视口切换与预览/代码一键切换。
  */
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { BLOCK_CATEGORIES, blockCategoryId } from "@/registry/helpers";
 import type { BlockCategoryId, WorkbenchEntry } from "@/registry/registry.types";
 import {
@@ -13,6 +13,7 @@ import {
   BlockCategoryStrip,
   type BlockFilter,
 } from "./block-category-strip";
+import { BlocksHeroDemoRenderer } from "./blocks-demo-renderer";
 import { useDirectoryFilter } from "./use-directory-filter";
 import { WorkbenchCard } from "./workbench-card";
 
@@ -92,6 +93,7 @@ const BlockSection = ({
           <WorkbenchCard
             key={item.slug}
             entry={item}
+            demo={item.hero ? <BlocksHeroDemoRenderer file={item.hero.file} /> : null}
             categoryLabel={categoryLabel(id)}
             index={index}
             eager={eagerFirst && index < 3}
@@ -108,6 +110,7 @@ const BlockSearchResults = ({ items }: { items: WorkbenchEntry[] }) => (
       <WorkbenchCard
         key={item.slug}
         entry={item}
+        demo={item.hero ? <BlocksHeroDemoRenderer file={item.hero.file} /> : null}
         categoryLabel={categoryLabel(blockCategoryId(item))}
         index={index}
         eager={index < 3}
@@ -131,7 +134,13 @@ const scrollBehavior = (): ScrollBehavior =>
 /** 关键字与分类两级筛选：输入关键字时忽略分类，返回分类计数、筛选结果与分组 */
 const useBlockFilter = (entries: WorkbenchEntry[]) => {
   const { query, setQuery, searching, matches } = useDirectoryFilter(entries);
-  const [activeCategory, setActiveCategory] = useState<BlockFilter>("all");
+  const [activeTab, setActiveTab] = useState<BlockFilter>("all");
+  const [activeCategory, setRenderedCategory] = useState<BlockFilter>("all");
+  const [, startTransition] = useTransition();
+  const setActiveCategory = (next: BlockFilter) => {
+    setActiveTab(next);
+    startTransition(() => setRenderedCategory(next));
+  };
   const counts = useMemo<BlockCategoryCount[]>(
     () =>
       BLOCK_CATEGORIES.map((category) => ({
@@ -153,6 +162,7 @@ const useBlockFilter = (entries: WorkbenchEntry[]) => {
     query,
     setQuery,
     searching,
+    activeTab,
     activeCategory,
     setActiveCategory,
     counts,
@@ -182,7 +192,7 @@ export const BlocksDirectory = ({ entries }: { entries: WorkbenchEntry[] }) => {
         <BlockCategoryStrip
           total={entries.length}
           counts={filter.counts}
-          active={filter.activeCategory}
+          active={filter.activeTab}
           onSelect={filter.setActiveCategory}
         />
       )}

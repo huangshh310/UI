@@ -4,8 +4,8 @@
  * Button 渲染的是 <button>，语义上不适合做页面跳转；
  * 组件库目前还没有提供「以链接形式渲染」的能力，所以站点先自己实现。
  */
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { IntentLink } from "./intent-link";
 
 interface LinkButtonProps {
   href: string;
@@ -20,10 +20,10 @@ const TONE_CLASSES: Record<LinkButtonProps["tone"], string> = {
 };
 
 export const LinkButton = ({ href, tone, children }: LinkButtonProps) => (
-  <Link
+  <IntentLink
     href={href}
     className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-medium whitespace-nowrap outline-none transition-all duration-(--ui-duration-fast) ease-(--ui-ease-out) active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-3.5 ${TONE_CLASSES[tone]}`}
   >
     {children}
-  </Link>
+  </IntentLink>
 );

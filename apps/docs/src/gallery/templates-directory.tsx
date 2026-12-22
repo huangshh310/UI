@@ -5,9 +5,10 @@
  * 支持按业务领域筛选、关键词搜索、桌面/平板/移动视口切换、预览/代码切换与 CLI 一键安装。
  */
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import type { WorkbenchEntry } from "@/registry/registry.types";
 import { TEMPLATE_GROUPS, templateGroupOf, type TemplateGroupId } from "@/registry/screen-groups";
+import { TemplatesHeroDemoRenderer } from "./templates-demo-renderer";
 import { useDirectoryFilter } from "./use-directory-filter";
 import { WorkbenchCard } from "./workbench-card";
 
@@ -77,9 +78,16 @@ const TemplateGroupTabs = ({
   </fieldset>
 );
 
-export const TemplatesDirectory = ({ entries }: { entries: WorkbenchEntry[] }) => {
-  const [group, setGroup] = useState<TemplateGroupId>("all");
+const useTemplateFilter = (entries: WorkbenchEntry[]) => {
+  const [activeTab, setActiveTab] = useState<TemplateGroupId>("all");
+  const [renderedGroup, setRenderedGroup] = useState<TemplateGroupId>("all");
+  const [, startTransition] = useTransition();
   const { query, setQuery, matches } = useDirectoryFilter(entries);
+
+  const selectGroup = (next: TemplateGroupId) => {
+    setActiveTab(next);
+    startTransition(() => setRenderedGroup(next));
+  };
 
   const counts = useMemo(() => {
     const map = new Map<TemplateGroupId, number>([["all", entries.length]]);
@@ -92,9 +100,17 @@ export const TemplatesDirectory = ({ entries }: { entries: WorkbenchEntry[] }) =
 
   const visible = useMemo(
     () =>
-      group === "all" ? matches : matches.filter((item) => templateGroupOf(item.slug) === group),
-    [group, matches],
+      renderedGroup === "all"
+        ? matches
+        : matches.filter((item) => templateGroupOf(item.slug) === renderedGroup),
+    [renderedGroup, matches],
   );
+
+  return { activeTab, selectGroup, query, setQuery, counts, visible };
+};
+
+export const TemplatesDirectory = ({ entries }: { entries: WorkbenchEntry[] }) => {
+  const { activeTab, selectGroup, query, setQuery, counts, visible } = useTemplateFilter(entries);
 
   return (
     <div>
@@ -104,7 +120,7 @@ export const TemplatesDirectory = ({ entries }: { entries: WorkbenchEntry[] }) =
         query={query}
         onQueryChange={setQuery}
       />
-      <TemplateGroupTabs active={group} counts={counts} onChange={setGroup} />
+      <TemplateGroupTabs active={activeTab} counts={counts} onChange={selectGroup} />
       {visible.length === 0 ? (
         <div className="rounded-3xl bg-(--site-surface) py-20 text-center shadow-xs">
           <p className="text-sm text-muted-foreground">没有匹配的模板</p>
@@ -115,6 +131,7 @@ export const TemplatesDirectory = ({ entries }: { entries: WorkbenchEntry[] }) =
             <WorkbenchCard
               key={item.slug}
               entry={item}
+              demo={item.hero ? <TemplatesHeroDemoRenderer file={item.hero.file} /> : null}
               categoryLabel="整页模板"
               index={index}
               eager={index < 2}

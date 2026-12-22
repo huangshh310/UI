@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * 共享 Web Components 内核的真实实时预览。
- * markup 来自本站受控的 registry 数据；核心元素与扩展画廊元素按需分流注册，避免首屏加载全量 480 个规格。
+ * 共享 Web Components 内核的真实实时预览（仅在非 React 框架详情路由挂载）。
+ * 核心元素同步注册以确保首帧即升级，扩展画廊元素按标签名精确分片按需加载。
  */
+import { registerMattElements } from "@matt-ui/web-components";
+import { registerMattUxTags } from "@matt-ui/web-components/ux-lazy";
 import { useEffect } from "react";
 
 const CORE_TAGS = new Set([
@@ -11,6 +13,9 @@ const CORE_TAGS = new Set([
   "matt-accordion-item",
   "matt-avatar",
   "matt-button",
+  "matt-button-group",
+  "matt-cascader",
+  "matt-cascader-option",
   "matt-checkbox",
   "matt-collapsible",
   "matt-combobox",
@@ -19,7 +24,15 @@ const CORE_TAGS = new Set([
   "matt-data-row",
   "matt-data-cell",
   "matt-dialog",
+  "matt-file-type",
+  "matt-frame",
+  "matt-icon-tile",
   "matt-input",
+  "matt-input-group",
+  "matt-item",
+  "matt-item-group",
+  "matt-kbd",
+  "matt-kbd-group",
   "matt-menu",
   "matt-menu-item",
   "matt-meter",
@@ -28,6 +41,7 @@ const CORE_TAGS = new Set([
   "matt-popover",
   "matt-radio",
   "matt-radio-group",
+  "matt-rating",
   "matt-reasoning-effort",
   "matt-select",
   "matt-slider",
@@ -40,19 +54,21 @@ const CORE_TAGS = new Set([
   "matt-toggle",
 ]);
 
-const needsUxKernel = (markup: string): boolean => {
+const extractUxTags = (markup: string): string[] => {
+  const found = new Set<string>();
   for (const match of markup.matchAll(/<(matt-[a-z0-9-]+)/g)) {
     const tag = match[1];
-    if (tag && !CORE_TAGS.has(tag)) return true;
+    if (tag && !CORE_TAGS.has(tag)) found.add(tag);
   }
-  return false;
+  return [...found];
 };
 
 const ensureWebComponents = (markup: string) => {
   if (typeof window === "undefined") return;
-  void import("@matt-ui/web-components");
-  if (needsUxKernel(markup)) {
-    void import("@matt-ui/web-components/ux").then((mod) => mod.registerMattUxElements());
+  registerMattElements();
+  const uxTags = extractUxTags(markup);
+  if (uxTags.length > 0) {
+    void registerMattUxTags(uxTags);
   }
 };
 

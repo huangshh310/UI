@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", "storybook-static/**", ".next/**", "!.next/cache/**"]
+      "outputs": ["dist/**", "storybook-static/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]

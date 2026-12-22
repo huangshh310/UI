@@ -4,15 +4,14 @@
  * 工作台式预览卡片：面向区块与整页模板，提供顶栏面包屑、
  * 桌面/平板/移动视口切换、预览/代码切换、CLI 安装胶囊与详情入口。
  */
-import { ScrollArea } from "@matt-ui/ui";
+import { ScrollArea } from "@matt-ui/ui/scroll-area";
 import { ArrowUpRightIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react/dist/ssr";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { type PreviewViewport, ViewportFrame, ViewportSwitcher } from "@/detail/viewport-preview";
 import { frameworkSupportLabel } from "@/registry/framework-support";
 import { cliCommand, SECTION_BLOCK_SLUGS } from "@/registry/helpers";
 import type { WorkbenchEntry } from "@/registry/registry.types";
 import { IntentLink } from "@/site/intent-link";
-import { DemoRenderer } from "./demo-renderer";
 import { NewBadge } from "./new-badge";
 import { ScaledScreenFrame } from "./scaled-screen-frame";
 import { ViewportDemo } from "./viewport-demo";
@@ -21,6 +20,7 @@ const COPY_FEEDBACK_MS = 1600;
 
 interface WorkbenchCardProps {
   entry: WorkbenchEntry;
+  demo?: ReactNode;
   categoryLabel: string;
   index: number;
   eager?: boolean;
@@ -220,13 +220,13 @@ const WorkbenchFooter = ({ entry }: { entry: WorkbenchEntry }) => (
 
 /** 预览画布：视口框架内惰性挂载代表示例，模板与区块宽卡放大留白 */
 const WorkbenchPreview = ({
-  entry,
+  demo,
   viewport,
   spacious,
   eager,
   variant,
 }: {
-  entry: WorkbenchEntry;
+  demo?: ReactNode;
   viewport: PreviewViewport;
   spacious: boolean;
   eager: boolean;
@@ -243,22 +243,16 @@ const WorkbenchPreview = ({
   >
     {variant === "template" ? (
       <div className="w-full min-w-0">
-        {entry.hero ? (
+        {demo ? (
           <ViewportDemo eager={eager}>
-            <ScaledScreenFrame viewport={viewport}>
-              <DemoRenderer file={entry.hero.file} />
-            </ScaledScreenFrame>
+            <ScaledScreenFrame viewport={viewport}>{demo}</ScaledScreenFrame>
           </ViewportDemo>
         ) : null}
       </div>
     ) : (
       <ViewportFrame viewport={viewport}>
         <div className="flex w-full max-w-full min-w-0 justify-center">
-          {entry.hero ? (
-            <ViewportDemo eager={eager}>
-              <DemoRenderer file={entry.hero.file} />
-            </ViewportDemo>
-          ) : null}
+          {demo ? <ViewportDemo eager={eager}>{demo}</ViewportDemo> : null}
         </div>
       </ViewportFrame>
     )}
@@ -267,6 +261,7 @@ const WorkbenchPreview = ({
 
 export const WorkbenchCard = ({
   entry,
+  demo,
   categoryLabel,
   index,
   eager = false,
@@ -281,7 +276,9 @@ export const WorkbenchCard = ({
       id={variant === "template" ? entry.slug : undefined}
       data-testid="workbench-card"
       style={{ "--i": Math.min(index, 5) } as CSSProperties}
-      className="rise flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-[15px] bg-(--site-surface) p-1.5 shadow-xs sm:p-2"
+      className={`rise flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-[15px] bg-(--site-surface) p-1.5 shadow-xs sm:p-2${
+        eager ? "" : " [content-visibility:auto] [contain-intrinsic-size:auto_520px]"
+      }`}
     >
       <WorkbenchHeader
         entry={entry}
@@ -295,7 +292,7 @@ export const WorkbenchCard = ({
 
       {mode === "preview" ? (
         <WorkbenchPreview
-          entry={entry}
+          demo={demo}
           viewport={viewport}
           spacious={spacious}
           eager={eager}

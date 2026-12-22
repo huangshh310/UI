@@ -1,17 +1,20 @@
+"use client";
+
 /**
- * 组件详情页框架选择器：只启用真实支持的框架，并区分支持成熟度。
- * React-only 组件不展示误导性的禁用框架列；过渡内核则明确说明尚未达到完整 parity。
+ * 组件详情页框架选择器：悬停预取目标框架页并在点击时即时乐观高亮，消除框架页签切换等待感。
  */
 import Link from "next/link";
+import { useState } from "react";
 import {
   FRAMEWORKS,
   kernelSupportLevel,
   supportedFrameworks,
   type FrameworkId,
 } from "@/registry/framework-support";
+import { IntentLink } from "@/site/intent-link";
 
 const itemClass =
-  "inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium transition-colors";
+  "inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const activeClass = "bg-primary text-primary-foreground shadow-xs";
 const inactiveClass = "text-muted-foreground hover:bg-(--site-surface) hover:text-foreground";
@@ -33,6 +36,7 @@ const ReactOnlySelector = ({ slug }: { slug: string }) => (
     <nav aria-label="框架选择" className="flex items-center gap-1">
       <Link
         href={`/components/${slug}`}
+        prefetch={false}
         aria-current="page"
         className={`${itemClass} ${activeClass}`}
       >
@@ -51,28 +55,42 @@ const FrameworkLink = ({
   id,
   label,
   active,
+  onSelect,
 }: {
   slug: string;
   id: FrameworkId;
   label: string;
   active: boolean;
+  onSelect: (id: FrameworkId) => void;
 }) => (
-  <Link
+  <IntentLink
     href={id === "react" ? `/components/${slug}` : `/components/${slug}/${id}`}
+    onClick={() => onSelect(id)}
     aria-current={active ? "page" : undefined}
     className={`${itemClass} ${active ? activeClass : inactiveClass}`}
   >
     {label}
-  </Link>
+  </IntentLink>
 );
 
 const FrameworkNav = ({ slug, current }: { slug: string; current: FrameworkId }) => {
+  const routeKey = `${slug}:${current}`;
+  const [pending, setPending] = useState<{ fromKey: string; id: FrameworkId } | null>(null);
   const supported = supportedFrameworks(slug);
+  const activeId = pending && pending.fromKey === routeKey ? pending.id : current;
+
   return (
     <nav aria-label="框架选择" className="flex flex-wrap items-center gap-1">
       {FRAMEWORKS.map(({ id, label }) =>
         supported.includes(id) ? (
-          <FrameworkLink key={id} slug={slug} id={id} label={label} active={current === id} />
+          <FrameworkLink
+            key={id}
+            slug={slug}
+            id={id}
+            label={label}
+            active={activeId === id}
+            onSelect={(next) => setPending({ fromKey: routeKey, id: next })}
+          />
         ) : null,
       )}
     </nav>

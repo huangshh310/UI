@@ -3,9 +3,8 @@
 /**
  * 详情页的侧边导航：独立滚动容器，挂在持久布局中，切换组件时保留滚动位置。
  */
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SECTION_META } from "@/registry/helpers";
 import type { EntryKind } from "@/registry/registry.types";
 import { IntentLink } from "@/site/intent-link";
@@ -68,7 +67,15 @@ const useSidebarScroll = (activeSlug: string, activeKind: EntryKind) => {
   return navRef;
 };
 
-const CategoryGroup = ({ group, activeSlug }: { group: SidebarGroup; activeSlug: string }) => (
+const CategoryGroup = ({
+  group,
+  activeSlug,
+  onSelectSlug,
+}: {
+  group: SidebarGroup;
+  activeSlug: string;
+  onSelectSlug: (slug: string) => void;
+}) => (
   <div>
     <p className={GROUP_TITLE_CLASSES}>{group.label}</p>
     <ul className="flex flex-col gap-0.5">
@@ -78,6 +85,7 @@ const CategoryGroup = ({ group, activeSlug }: { group: SidebarGroup; activeSlug:
           <li key={slug}>
             <IntentLink
               href={`/components/${slug}`}
+              onClick={() => onSelectSlug(slug)}
               aria-current={current ? "page" : undefined}
               className={LINK_CLASSES}
             >
@@ -105,18 +113,43 @@ const resolveKind = (
   return "component";
 };
 
+const SectionSwitcher = ({ activeKind }: { activeKind: EntryKind }) => (
+  <div className="grid grid-cols-3 gap-1 rounded-2xl bg-(--site-tile) p-1">
+    {SECTION_ORDER.map((kind) => {
+      const meta = SECTION_META[kind];
+      const active = kind === activeKind;
+      return (
+        <IntentLink
+          key={kind}
+          href={meta.href}
+          className={`rounded-xl px-2 py-1.5 text-center text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-ring ${
+            active
+              ? "bg-(--site-surface) text-foreground shadow-2xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {meta.label}
+        </IntentLink>
+      );
+    })}
+  </div>
+);
+
 export const ComponentSidebar = ({
   groupsByKind,
 }: {
   groupsByKind: Record<EntryKind, SidebarGroup[]>;
 }) => {
-  const activeSlug = activeSlugFromPathname(usePathname());
+  const pathname = usePathname();
+  const routeSlug = activeSlugFromPathname(pathname);
+  const [pending, setPending] = useState<{ fromPath: string; slug: string } | null>(null);
+  const activeSlug = pending && pending.fromPath === pathname ? pending.slug : routeSlug;
   const activeKind = useMemo(
     () => resolveKind(groupsByKind, activeSlug),
     [groupsByKind, activeSlug],
   );
   const groups = groupsByKind[activeKind];
-  const navRef = useSidebarScroll(activeSlug, activeKind);
+  const navRef = useSidebarScroll(routeSlug, activeKind);
 
   return (
     <nav
@@ -124,27 +157,14 @@ export const ComponentSidebar = ({
       aria-label="组件导航"
       className="sticky top-20 flex max-h-[calc(100dvh-5.5rem)] flex-col gap-6 overflow-y-auto overscroll-contain pr-1 pb-10 [scrollbar-width:thin]"
     >
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-(--site-tile) p-1">
-        {SECTION_ORDER.map((kind) => {
-          const meta = SECTION_META[kind];
-          const active = kind === activeKind;
-          return (
-            <Link
-              key={kind}
-              href={meta.href}
-              className={`rounded-xl px-2 py-1.5 text-center text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                active
-                  ? "bg-(--site-surface) text-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {meta.label}
-            </Link>
-          );
-        })}
-      </div>
+      <SectionSwitcher activeKind={activeKind} />
       {groups.map((group) => (
-        <CategoryGroup key={group.id} group={group} activeSlug={activeSlug} />
+        <CategoryGroup
+          key={group.id}
+          group={group}
+          activeSlug={activeSlug}
+          onSelectSlug={(slug) => setPending({ fromPath: pathname, slug })}
+        />
       ))}
     </nav>
   );

@@ -13,7 +13,7 @@ import {
   Settings,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
+import { IntentLink } from "@/site/intent-link";
 import { PRIMITIVE_LINKS } from "./spec-data";
 
 const SAMPLE_ICONS = [
@@ -154,7 +154,7 @@ export const PrimitivesGrid = () => (
     </div>
     <div className="grid gap-1.5 rounded-xl bg-(--site-surface) p-1.5 shadow-xs sm:grid-cols-2">
       {PRIMITIVE_LINKS.map((item) => (
-        <Link
+        <IntentLink
           key={item.href}
           href={item.href}
           className="group flex items-center justify-between gap-3 rounded-[9px] px-3 py-2.5 no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-(--site-stage) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
@@ -167,7 +167,7 @@ export const PrimitivesGrid = () => (
             className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) group-hover:text-foreground"
             aria-hidden="true"
           />
-        </Link>
+        </IntentLink>
       ))}
     </div>
   </section>

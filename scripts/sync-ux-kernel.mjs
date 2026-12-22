@@ -66,11 +66,28 @@ const formatPart = (partNumber, specs) => {
 const syncUxSpecs = () => {
   const specs = collectSpecs();
   const perPart = Math.ceil(specs.length / PARTS_COUNT);
+  const shardEntries = [];
   for (let i = 0; i < PARTS_COUNT; i += 1) {
     const slice = specs.slice(i * perPart, (i + 1) * perPart);
     const label = String(i + 1).padStart(2, "0");
     writeFileSync(join(WC_UX_DIR, `part-${label}.ts`), formatPart(i + 1, slice));
+    for (const spec of slice) {
+      shardEntries.push(`  ${JSON.stringify(spec.slug)}: ${i + 1},`);
+    }
   }
+  const mid = Math.ceil(shardEntries.length / 2);
+  writeFileSync(
+    join(WC_UX_DIR, "shard-map-a.ts"),
+    `/** 跨框架交互元素分片映射前半部（自动生成，请勿手工修改）。 */\nexport const UX_SLUG_SHARD_A: Readonly<Record<string, number>> = {\n${shardEntries.slice(0, mid).join("\n")}\n};\n`,
+  );
+  writeFileSync(
+    join(WC_UX_DIR, "shard-map-b.ts"),
+    `/** 跨框架交互元素分片映射后半部（自动生成，请勿手工修改）。 */\nexport const UX_SLUG_SHARD_B: Readonly<Record<string, number>> = {\n${shardEntries.slice(mid).join("\n")}\n};\n`,
+  );
+  writeFileSync(
+    join(WC_UX_DIR, "shard-map.ts"),
+    `/** 跨框架交互元素 slug 到分片编号映射（自动生成，请勿手工修改）。 */\nimport { UX_SLUG_SHARD_A } from "./shard-map-a.js";\nimport { UX_SLUG_SHARD_B } from "./shard-map-b.js";\n\nexport const UX_SLUG_SHARD: Readonly<Record<string, number>> = {\n  ...UX_SLUG_SHARD_A,\n  ...UX_SLUG_SHARD_B,\n};\n`,
+  );
   console.log(`已同步 ${specs.length} 个 UX 规格至 packages/web-components/src/ux/part-01..20.ts`);
 };
 

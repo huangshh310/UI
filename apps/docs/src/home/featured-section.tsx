@@ -3,7 +3,7 @@
  * 左侧呈现目录分类入口，右侧呈现跨框架内核快捷入口，底部引导浏览全量组件。
  */
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
+import { FeaturedDemoRenderer } from "@/gallery/featured-demo-renderer";
 import { SpecimenCard } from "@/gallery/specimen-card";
 import { FRAMEWORKS, hasFullParityKernel } from "@/registry/framework-support";
 import {
@@ -13,6 +13,7 @@ import {
   FEATURED_ENTRIES,
   TEMPLATE_ITEMS,
 } from "@/registry/registry";
+import { IntentLink } from "@/site/intent-link";
 
 const QUICK_CATEGORIES = [
   { href: "/components#ai", label: "AI 与智能体" },
@@ -44,13 +45,13 @@ const FeaturedToolbar = ({ featuredCount }: { featuredCount: number }) => (
 
       <nav aria-label="快捷分类" className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
         {QUICK_CATEGORIES.map(({ href, label }) => (
-          <Link
+          <IntentLink
             key={href}
             href={href}
             className="text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {label}
-          </Link>
+          </IntentLink>
         ))}
       </nav>
     </div>
@@ -58,13 +59,13 @@ const FeaturedToolbar = ({ featuredCount }: { featuredCount: number }) => (
     <nav aria-label="支持框架" className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="font-mono text-[11px] text-muted-foreground">框架</span>
       {FRAMEWORKS.map(({ id, label }) => (
-        <Link
+        <IntentLink
           key={id}
           href={frameworkHref(id)}
           className="font-mono text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {label}
-        </Link>
+        </IntentLink>
       ))}
     </nav>
   </div>
@@ -81,13 +82,13 @@ const CatalogFooter = ({ featuredCount }: { featuredCount: number }) => (
     </p>
 
     <div className="flex flex-wrap items-center gap-2">
-      <Link
+      <IntentLink
         href="/blocks"
         className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-(--site-surface) px-3.5 text-xs font-medium text-muted-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>浏览 {BLOCK_ITEMS.length} 个区块</span>
-      </Link>
-      <Link
+      </IntentLink>
+      <IntentLink
         href="/components"
         className="group inline-flex h-8 items-center gap-1.5 rounded-lg bg-(--site-surface) px-3.5 text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
@@ -97,7 +98,7 @@ const CatalogFooter = ({ featuredCount }: { featuredCount: number }) => (
           aria-hidden="true"
           className="size-3.5 transition-transform duration-(--ui-duration-fast) group-hover:translate-x-0.5"
         />
-      </Link>
+      </IntentLink>
     </div>
   </div>
 );
@@ -111,7 +112,13 @@ export const FeaturedSection = () => (
 
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {FEATURED_ENTRIES.map((entry, index) => (
-        <SpecimenCard key={entry.slug} entry={entry} index={index} eager />
+        <SpecimenCard
+          key={entry.slug}
+          entry={entry}
+          demo={<FeaturedDemoRenderer file={entry.hero.file} />}
+          index={index}
+          eager
+        />
       ))}
     </div>
 

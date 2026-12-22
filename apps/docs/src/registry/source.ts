@@ -1,14 +1,13 @@
 /**
- * 读取并高亮要展示的源码。只在服务端（构建时）运行。
+ * 读取并高亮要展示的源码。只在服务端运行。
  *
- * 示例的源码直接读自正在运行的示例文件，组件的源码读自生成的 Registry 文件，
- * 保证「看到的代码」与「实际安装到的代码」是同一份。
- * 内置 Shiki 高亮缓存与多符号跨组件导入拆分改写，大幅加速 SSG 并保证复制即编译通过。
+ * 使用 globalThis 持久化单例 Shiki 高亮器、高亮结果缓存与公开符号映射表，
+ * 避免 next dev 热更新或多路由请求反复扫描 869 个组件目录与重新初始化 WASM 语法树。
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { codeToHtml } from "shiki";
+import { createHighlighter, type Highlighter } from "shiki";
 
 const DEMOS_DIR = join(process.cwd(), "src/demos");
 const REGISTRY_UI_DIR = join(process.cwd(), "../../registry/ui");
@@ -23,8 +22,26 @@ const GENERATED_BANNER = /^\/\/ 本文件由[^\n]*\n/;
 const WORKSPACE_IMPORT =
   /import\s*\{([\s\S]*?)\}\s*from\s*"@matt-ui\/(?:ui\/catalog|ui|motion)";?/g;
 
-const highlightCache = new Map<string, Promise<string>>();
-let symbolMapCache: Map<string, string> | null = null;
+interface GlobalSourceCaches {
+  highlighterPromise?: Promise<Highlighter>;
+  highlightCache?: Map<string, Promise<string>>;
+  symbolMapCache?: Map<string, string>;
+}
+
+const globalCaches = globalThis as unknown as GlobalSourceCaches;
+
+const getHighlightCache = (): Map<string, Promise<string>> => {
+  globalCaches.highlightCache ??= new Map<string, Promise<string>>();
+  return globalCaches.highlightCache;
+};
+
+const getHighlighter = (): Promise<Highlighter> => {
+  globalCaches.highlighterPromise ??= createHighlighter({
+    themes: ["min-light", "min-dark"],
+    langs: ["tsx"],
+  });
+  return globalCaches.highlighterPromise;
+};
 
 const registerExportsFromFile = (indexFile: string, slug: string, map: Map<string, string>) => {
   if (!existsSync(indexFile)) return;
@@ -42,9 +59,8 @@ const registerExportsFromFile = (indexFile: string, slug: string, map: Map<strin
   }
 };
 
-/** 惰性建立“公开导出符号 -> Registry slug”映射表，供多组件示例精确拆分导入路径 */
 const getSymbolToSlug = (): Map<string, string> => {
-  if (symbolMapCache) return symbolMapCache;
+  if (globalCaches.symbolMapCache) return globalCaches.symbolMapCache;
   const map = new Map<string, string>();
   for (const base of COMPONENT_ROOTS) {
     if (!existsSync(/* turbopackIgnore: true */ base)) continue;
@@ -52,11 +68,10 @@ const getSymbolToSlug = (): Map<string, string> => {
       registerExportsFromFile(join(base, slug, "index.ts"), slug, map);
     }
   }
-  symbolMapCache = map;
+  globalCaches.symbolMapCache = map;
   return map;
 };
 
-/** 将 @matt-ui/ui、@matt-ui/ui/catalog 与 @matt-ui/motion 导入按符号拆分为消费方 @/components/ui/<slug> */
 export const rewriteDemoImports = (code: string, fallbackSlug: string): string => {
   const symbolMap = getSymbolToSlug();
   return code.replace(WORKSPACE_IMPORT, (_stmt, rawSpecifiers: string) => {
@@ -79,10 +94,6 @@ export const rewriteDemoImports = (code: string, fallbackSlug: string): string =
   });
 };
 
-/**
- * min-light / min-dark 中对比度不足 4.5:1 的词法颜色（关键字、字符串、标签、注释）
- * 按原色相加深或提亮，保证代码面板在 --site-stage 浅色 #f2f3f7 与深色 #111216 底色上满足 WCAG AA。
- */
 const CONTRAST_SAFE_COLORS = {
   "min-light": {
     "#d32f2f": "#c62828",
@@ -93,22 +104,23 @@ const CONTRAST_SAFE_COLORS = {
   "min-dark": { "#6b737c": "#8b949e" },
 };
 
-/** 把一段 TSX 源码高亮为 HTML，带浅色与深色两套配色变量与构建期去重缓存 */
 export const highlightCode = (code: string): Promise<string> => {
   const normalized = code.trim();
-  const cached = highlightCache.get(normalized);
+  const cache = getHighlightCache();
+  const cached = cache.get(normalized);
   if (cached) return cached;
-  const pending = codeToHtml(normalized, {
-    lang: "tsx",
-    themes: { light: "min-light", dark: "min-dark" },
-    defaultColor: false,
-    colorReplacements: CONTRAST_SAFE_COLORS,
-  });
-  highlightCache.set(normalized, pending);
+  const pending = getHighlighter().then((highlighter) =>
+    highlighter.codeToHtml(normalized, {
+      lang: "tsx",
+      themes: { light: "min-light", dark: "min-dark" },
+      defaultColor: false,
+      colorReplacements: CONTRAST_SAFE_COLORS,
+    }),
+  );
+  cache.set(normalized, pending);
   return pending;
 };
 
-/** 示例代码中的一个文件：示例主文件，或它引用的同目录 Demo 数据/辅助文件 */
 export interface SpecimenFile {
   name: string;
   code: string;
@@ -148,10 +160,6 @@ const collectUnvisitedDeps = (
   return next;
 };
 
-/**
- * 某个示例的完整代码：示例主文件 + 它递归导入的同目录文件（Demo 数据、辅助部件），
- * 导入语句按真实 Registry 组件名拆分，复制后即可在使用者项目中编译。
- */
 export const readSpecimenFiles = async (
   file: string,
   registryName: string,
@@ -170,24 +178,24 @@ export const readSpecimenFiles = async (
   return result;
 };
 
-/** 「源码」页签的一份源码：安装后的位置、原文（供复制）、高亮 HTML 与可选多文件列表 */
+/**
+ * 「源码」页签的响应负载：files 承载全部文件代码与高亮 HTML，避免顶层重复序列化双份百万字节字符串。
+ */
 export interface SourceDocument {
   path: string;
-  code: string;
-  html: string;
-  files?: SpecimenFile[];
+  code?: string;
+  html?: string;
+  files: SpecimenFile[];
 }
 
-/** 组件本身的完整源码，即使用者通过 CLI 安装到的那个文件 */
 export const readComponentSource = async (registryName: string): Promise<SourceDocument> => {
   const raw = await readFile(join(REGISTRY_UI_DIR, `${registryName}.tsx`), "utf8");
   const code = raw.replace(GENERATED_BANNER, "").trim();
   const path = `components/ui/${registryName}.tsx`;
   const html = await highlightCode(code);
-  return { path, code, html, files: [{ name: path, code, html }] };
+  return { path, files: [{ name: path, code, html }] };
 };
 
-/** 共享 Web Components 内核的一个或多个真实源码文件 */
 export const readWebComponentSource = async (files: string[]): Promise<SourceDocument> => {
   const items = await Promise.all(
     files.map(async (file) => {
@@ -196,19 +204,14 @@ export const readWebComponentSource = async (files: string[]): Promise<SourceDoc
       return { name: file, code, html: await highlightCode(code) };
     }),
   );
-  const code = items.map((item) => `// ${item.name}\n${item.code}`).join("\n\n");
   return {
     path: files.map((file) => `@matt-ui/web-components/src/components/${file}`).join("、"),
-    code,
-    html: await highlightCode(code),
     files: items,
   };
 };
 
-/** 组件目录内的相对导入在安装后的单文件中已合并，类型展示时去掉，只保留第三方与 react 导入 */
 const RELATIVE_IMPORT = /^import\s[\s\S]*?\sfrom\s+"\.{1,2}\/[^"]*";\n/gm;
 
-/** 组件公开类型（<name>.types.ts），安装后位于同一个组件文件内 */
 export const readComponentTypes = async (
   registryName: string,
 ): Promise<{ code: string; html: string } | null> => {

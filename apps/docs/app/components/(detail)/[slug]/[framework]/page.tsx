@@ -4,7 +4,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FrameworkArticle } from "@/detail/framework-article";
+import { KernelFrameworkArticle } from "@/detail/kernel-framework-article";
 import { FRAMEWORKS, supportedFrameworks, type FrameworkId } from "@/registry/framework-support";
 import { COMPONENTS, findComponent } from "@/registry/registry";
 
@@ -43,7 +43,7 @@ export const generateMetadata = async ({ params }: PageProps): Promise<Metadata>
 const FrameworkPage = async ({ params }: PageProps) => {
   const resolved = await resolve(params);
   if (!resolved) notFound();
-  return <FrameworkArticle component={resolved.component} framework={resolved.framework} />;
+  return <KernelFrameworkArticle component={resolved.component} framework={resolved.framework} />;
 };
 
 export default FrameworkPage;

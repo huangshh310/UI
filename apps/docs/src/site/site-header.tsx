@@ -3,10 +3,10 @@
  * 靠表面明度与轻柔漫射微影同冷灰画布自然分离，无框线干扰。
  */
 import { GithubLogoIcon } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
 import { CommandPalette } from "@/command/command-palette";
 import { BrandLogo } from "./brand-logo";
 import { REPOSITORY_URL, SITE_NAME } from "./constants";
+import { IntentLink } from "./intent-link";
 import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -16,7 +16,7 @@ const PILL_SURFACE =
 export const SiteHeader = () => (
   <header className="pointer-events-none sticky top-0 z-(--ui-z-sticky) pt-4 pb-1">
     <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-1.5 px-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-2 sm:px-4 md:px-9">
-      <Link
+      <IntentLink
         href="/"
         className={`group inline-flex h-10 items-center gap-2 justify-self-start rounded-full px-1.5 outline-none transition-colors duration-(--ui-duration-fast) hover:bg-(--site-surface) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-11 sm:px-2.5 sm:pr-4 ${PILL_SURFACE}`}
       >
@@ -24,7 +24,7 @@ export const SiteHeader = () => (
         <span className="font-mono text-[13px] font-semibold tracking-tight max-sm:sr-only">
           {SITE_NAME}
         </span>
-      </Link>
+      </IntentLink>
       <NavLinks />
       <div
         className={`flex h-10 items-center gap-0.5 justify-self-end rounded-full px-1 sm:h-11 sm:px-1.5 ${PILL_SURFACE}`}

@@ -6,7 +6,7 @@
  * 当前主题记录在 <html data-theme> 上，按钮本身不保存状态；
  * 图标由 CSS 的 dark: 变体决定显示哪一个，因此服务端与客户端渲染结果一致。
  */
-import { Button } from "@matt-ui/ui";
+import { Button } from "@matt-ui/ui/button";
 import { MoonIcon, SunIcon } from "@phosphor-icons/react/dist/ssr";
 import { THEME_STORAGE_KEY } from "./constants";
 

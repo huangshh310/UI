@@ -1,9 +1,9 @@
 /** 组件详情页头部：层级面包屑、标题、当前事实描述与框架选择器。 */
-import Link from "next/link";
 import { FrameworkSelector } from "@/detail/framework-selector";
 import type { FrameworkId } from "@/registry/framework-support";
 import { entryCategoryLabel, entryKind, SECTION_META } from "@/registry/helpers";
 import type { ComponentDoc } from "@/registry/registry.types";
+import { IntentLink } from "@/site/intent-link";
 
 export const ComponentHeader = ({
   component,
@@ -20,12 +20,12 @@ export const ComponentHeader = ({
   return (
     <header>
       <div className="mb-2.5 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <Link
+        <IntentLink
           href={section.href}
           className="rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           {section.label}
-        </Link>
+        </IntentLink>
         <span aria-hidden="true">/</span>
         <span>{categoryLabel}</span>
       </div>

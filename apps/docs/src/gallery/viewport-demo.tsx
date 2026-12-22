@@ -1,12 +1,9 @@
 "use client";
 
 /**
- * 画廊卡片视口懒挂载容器：仅在卡片进入视口附近时挂载实时交互演示，
- * 离开视口较远时自动卸载，保证数百个组件同页浏览仍保持流畅帧率。
- *
- * 通过 children 接收已创建的示例元素而非组件类型：
- * 服务端元素可以合法地穿过客户端组件边界序列化，
- * 而「组件函数」不能作为 prop 跨边界传递。
+ * 画廊卡片视口懒挂载容器：
+ * - eager 卡片（含筛选后晋升至首屏的卡片）在当前渲染帧直接挂载；
+ * - 屏外卡片使用 240px 预挂载边距与 1400px 驻留迟滞窗口，兼顾首屏并发控制与滚动稳定性。
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -17,28 +14,30 @@ interface ViewportDemoProps {
 
 export const ViewportDemo = ({ children, eager = false }: ViewportDemoProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(eager);
+  const [inView, setInView] = useState(false);
+  const visible = eager || inView;
 
   useEffect(() => {
     if (eager) return;
     const node = containerRef.current;
     if (!node) return;
     if (typeof IntersectionObserver === "undefined") {
-      const rafId = window.requestAnimationFrame(() => setVisible(true));
+      const rafId = window.requestAnimationFrame(() => setInView(true));
       return () => window.cancelAnimationFrame(rafId);
     }
 
+    const margin = inView ? "1400px 0px" : "240px 0px";
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) setVisible(entry.isIntersecting);
+        if (entry) setInView(entry.isIntersecting);
       },
-      { rootMargin: "600px 0px" },
+      { rootMargin: margin },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [eager]);
+  }, [eager, inView]);
 
   return (
     <div ref={containerRef} className="flex w-full max-w-full min-w-0 justify-center">

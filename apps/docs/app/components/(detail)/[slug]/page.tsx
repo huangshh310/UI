@@ -24,7 +24,7 @@ export const generateMetadata = async ({ params }: PageProps): Promise<Metadata>
 const ComponentPage = async ({ params }: PageProps) => {
   const component = findComponent((await params).slug);
   if (!component) notFound();
-  return <FrameworkArticle component={component} framework="react" />;
+  return <FrameworkArticle component={component} />;
 };
 
 export default ComponentPage;

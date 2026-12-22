@@ -3,7 +3,7 @@
 /**
  * 复制按钮：把一段文本写入剪贴板，并短暂显示「已复制」的反馈。
  */
-import { Button } from "@matt-ui/ui";
+import { Button } from "@matt-ui/ui/button";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react/dist/ssr";
 import { useState } from "react";
 

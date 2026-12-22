@@ -1,6 +1,5 @@
 /**
- * 组件详情页正文：React canonical 页与各框架内核页共用。
- * 每个框架是独立的静态路由，页面负载只包含当前框架的预览、源码与 API。
+ * 组件详情页正文（canonical React）：仅在 /components/[slug] 路由挂载。
  */
 import { ComponentFooterNav } from "@/detail/component-footer-nav";
 import { ComponentHeader } from "@/detail/component-header";
@@ -8,58 +7,47 @@ import { ComponentMain } from "@/detail/component-main";
 import {
   DetailAccessibility,
   DetailApi,
-  DetailExamples,
   DetailInstall,
   DetailTypes,
 } from "@/detail/detail-sections";
 import {
   detailDescription,
-  detailPreview,
   detailPrompt,
   detailUsage,
   isResponsiveDetail,
 } from "@/detail/detail-selectors";
-import { frameworkDoc } from "@/registry/framework-docs";
-import type { FrameworkId } from "@/registry/framework-support";
+import { ReactSpecimens } from "@/detail/react-specimens";
+import { DemoRenderer } from "@/gallery/demo-renderer";
 import { entryKind } from "@/registry/helpers";
 import type { ComponentDoc } from "@/registry/registry.types";
 
-export const FrameworkArticle = async ({
-  component,
-  framework,
-}: {
-  component: ComponentDoc;
-  framework: FrameworkId;
-}) => {
-  const kernel = frameworkDoc(component.slug, framework);
-  const usage = await detailUsage(component, framework, kernel);
+export const FrameworkArticle = async ({ component }: { component: ComponentDoc }) => {
+  const usage = await detailUsage(component, "react");
   const responsive = isResponsiveDetail(component);
+  const hero = component.specimens[0];
+  const preview = hero ? <DemoRenderer file={hero.file} /> : null;
 
   return (
     <article className="flex min-w-0 flex-col gap-8">
       <ComponentHeader
         component={component}
-        framework={framework}
-        description={detailDescription(component, framework, kernel)}
+        framework="react"
+        description={detailDescription(component, "react")}
       />
       <ComponentMain
-        preview={detailPreview(component, framework, kernel)}
+        key={`${component.slug}:react`}
+        preview={preview}
         usage={usage}
-        sourceUrl={`/code/${component.slug}/${framework}`}
-        prompt={detailPrompt(component, framework, kernel)}
+        sourceUrl={`/code/${component.slug}/react`}
+        prompt={detailPrompt(component, "react")}
         responsive={responsive}
         isTemplate={entryKind(component) === "template"}
       />
-      <DetailInstall component={component} framework={framework} kernel={kernel} />
-      <DetailApi component={component} framework={framework} kernel={kernel} />
-      <DetailTypes component={component} framework={framework} kernel={kernel} />
-      <DetailExamples
-        component={component}
-        framework={framework}
-        kernel={kernel}
-        responsive={responsive}
-      />
-      <DetailAccessibility component={component} framework={framework} kernel={kernel} />
+      <DetailInstall component={component} framework="react" />
+      <DetailApi component={component} framework="react" />
+      <DetailTypes component={component} framework="react" />
+      <ReactSpecimens component={component} responsive={responsive} />
+      <DetailAccessibility component={component} framework="react" />
       <ComponentFooterNav component={component} />
     </article>
   );

@@ -2,9 +2,7 @@
 import { AccessibilityNotes } from "@/detail/accessibility-notes";
 import { ApiTable } from "@/detail/api-table";
 import { InstallBlock, PackageInstallBlock } from "@/detail/install-block";
-import { KernelExamples } from "@/detail/kernel-examples";
 import { MissingFrameworkCard } from "@/detail/missing-framework-card";
-import { ReactSpecimens } from "@/detail/react-specimens";
 import { TypesBlock } from "@/detail/types-block";
 import { KERNEL_PACKAGE } from "@/registry/framework-docs";
 import type { FrameworkDoc } from "@/registry/framework-docs/types";
@@ -62,17 +60,6 @@ export const DetailTypes = async ({ component, framework }: DetailBranchProps) =
       html={types.html}
     />
   ) : null;
-};
-
-export const DetailExamples = ({
-  component,
-  framework,
-  kernel,
-  responsive,
-}: DetailBranchProps & { responsive: boolean }) => {
-  if (framework === "react")
-    return <ReactSpecimens component={component} responsive={responsive} />;
-  return kernel ? <KernelExamples examples={kernel.examples} /> : null;
 };
 
 export const DetailAccessibility = ({ component, framework, kernel }: DetailBranchProps) => (

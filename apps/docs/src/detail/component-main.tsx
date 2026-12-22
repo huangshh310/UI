@@ -2,7 +2,7 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import { Maximize2, Moon, Sun } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ScaledScreenFrame } from "@/gallery/scaled-screen-frame";
 import { SpecimenStage } from "@/gallery/specimen-stage";
 import { CodeTabs, type CodeTabFile } from "./code-tabs";
@@ -34,8 +34,8 @@ const toSourceFiles = (source: LazySource): CodeTabFile[] => {
     {
       name: source.path || "source.tsx",
       label: source.path || "源码",
-      code: source.code,
-      html: source.html,
+      code: source.code ?? "",
+      html: source.html ?? "",
       copyLabel: "复制源码",
     },
   ];
@@ -210,7 +210,7 @@ const MainPanels = (p: {
   onRetry: () => void;
 }) => (
   <>
-    <Tabs.Panel value="preview" className="outline-none">
+    <Tabs.Panel value="preview" keepMounted className="outline-none">
       <PreviewStageBody
         preview={p.props.preview}
         isTemplate={Boolean(p.props.isTemplate)}
@@ -235,16 +235,13 @@ export const ComponentMain = (props: ComponentMainProps) => {
   const [tab, setTab] = useState<MainTab>("preview");
   const { source, status, load } = useLazySource(props.sourceUrl);
 
-  useEffect(() => {
-    if (tab === "source") load();
-  }, [tab, load]);
+  const onTabChange = (next: MainTab) => {
+    setTab(next);
+    if (next === "source") load();
+  };
 
   return (
-    <Tabs.Root
-      value={tab}
-      onValueChange={(next: MainTab) => setTab(next)}
-      data-testid="component-main"
-    >
+    <Tabs.Root value={tab} onValueChange={onTabChange} data-testid="component-main">
       <div className="overflow-hidden rounded-[16px] bg-(--site-surface) p-2 shadow-xs">
         <MainToolbar
           prompt={props.prompt}

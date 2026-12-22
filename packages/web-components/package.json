@@ -67,6 +67,10 @@
       "types": "./dist/ux/register.d.ts",
       "default": "./dist/ux/register.js"
     },
+    "./ux-lazy": {
+      "types": "./dist/ux/lazy.d.ts",
+      "default": "./dist/ux/lazy.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "files": [

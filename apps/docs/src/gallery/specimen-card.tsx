@@ -10,17 +10,17 @@
  * 由调用方通过 href / eager 两个参数控制。
  */
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { CopyButton } from "@/detail/copy-button";
 import { cliCommand } from "@/registry/helpers";
 import type { HeroEntry } from "@/registry/registry.types";
 import { IntentLink } from "@/site/intent-link";
-import { DemoRenderer } from "./demo-renderer";
 import { NewBadge } from "./new-badge";
 import { ViewportDemo } from "./viewport-demo";
 
 interface SpecimenCardProps {
   entry: HeroEntry;
+  demo: ReactNode;
   /** 在网格中的序号，决定入场动效的先后 */
   index: number;
   /**
@@ -63,6 +63,7 @@ const CardFooter = ({ href, title, isNew }: CardFooterProps) => (
 
 export const SpecimenCard = ({
   entry,
+  demo,
   index,
   href,
   eager = false,
@@ -72,8 +73,8 @@ export const SpecimenCard = ({
     data-testid="specimen-card"
     style={{ "--i": Math.min(index, 5) } as CSSProperties}
     className={`rise group relative flex min-w-0 flex-col rounded-[14px] bg-(--site-surface) p-1.5 shadow-xs transition-shadow duration-(--ui-duration-fast) hover:shadow-sm ${
-      wide ? "md:col-span-2 xl:col-span-3" : ""
-    }`}
+      eager ? "" : "[content-visibility:auto] [contain-intrinsic-size:auto_320px] "
+    }${wide ? "md:col-span-2 xl:col-span-3" : ""}`}
   >
     {/* 右上角快捷复制安装命令：静息隐藏，悬停/聚焦/触摸设备可见 */}
     <div className="absolute top-3 right-3 z-20 rounded-lg bg-(--site-surface)/92 opacity-0 shadow-xs backdrop-blur-md transition-opacity duration-(--ui-duration-fast) group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
@@ -87,9 +88,7 @@ export const SpecimenCard = ({
       }`}
     >
       <div className="relative z-10 flex w-full max-w-full min-w-0 justify-center">
-        <ViewportDemo eager={eager}>
-          <DemoRenderer file={entry.hero.file} />
-        </ViewportDemo>
+        <ViewportDemo eager={eager}>{demo}</ViewportDemo>
       </div>
     </div>
 
