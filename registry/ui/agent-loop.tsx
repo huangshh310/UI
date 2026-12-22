@@ -38,7 +38,7 @@ export const loopStates = {
     "ml-auto flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground @max-[560px]:ml-0 @max-[560px]:w-full @max-[560px]:justify-start",
   badge:
     "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
-  card: "group/step relative m-0 flex h-[92px] min-w-0 flex-1 cursor-pointer appearance-none flex-col justify-between overflow-hidden rounded-[10px] border-0 px-3 pt-2.5 pb-2 text-left font-sans outline-none transition-[box-shadow,background-color,transform] duration-(--ui-duration-normal) focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+  card: "group/step relative m-0 flex h-[92px] min-w-0 flex-1 cursor-pointer appearance-none flex-col justify-between overflow-hidden rounded-[10px] border-0 px-3 pt-2.5 pb-2 text-left font-sans outline-none transition-[box-shadow,background-color,transform] duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   cardQueued:
     "bg-muted/55 text-muted-foreground ring-1 ring-border/70 hover:bg-muted/80 dark:bg-muted/40",
   cardDone:
@@ -50,15 +50,16 @@ export const loopStates = {
   summary: "truncate text-xs leading-4 text-muted-foreground",
   meta: "flex min-w-0 items-center justify-between gap-1.5 text-[11px] leading-4 tabular-nums text-muted-foreground",
   progress: "h-[3px] w-full overflow-hidden rounded-full bg-(--loop-blue)/15",
-  progressBar: "block h-full rounded-full bg-(--loop-blue) transition-[width] duration-300",
+  progressBar:
+    "block h-full rounded-full bg-(--loop-blue) transition-[width] duration-(--ui-duration-slow)",
   modelTile:
     "inline-flex size-4 shrink-0 items-center justify-center rounded bg-card/90 text-foreground shadow-2xs ring-1 ring-border/50 [&_svg]:size-3",
   toolTile:
     "inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-card text-foreground shadow-2xs ring-1 ring-border/60 [&_svg]:size-2.5",
   loopButton:
-    "absolute z-1 m-0 inline-flex h-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-card px-2 font-sans text-[11px] leading-none whitespace-nowrap shadow-xs ring-1 ring-border/80 outline-none transition-[box-shadow,color] hover:ring-border focus-visible:ring-2 focus-visible:ring-ring",
+    "absolute z-1 m-0 inline-flex h-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-card px-2 font-sans text-[11px] leading-none whitespace-nowrap shadow-xs ring-1 ring-border/80 outline-none transition-[box-shadow,color] hover:ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   artifact:
-    "group/artifact m-0 flex min-w-0 cursor-pointer appearance-none flex-col gap-2 rounded-[10px] border-0 bg-transparent p-1 pb-2 text-left font-sans outline-none transition-colors hover:bg-muted/45 focus-visible:ring-2 focus-visible:ring-ring",
+    "group/artifact m-0 flex min-w-0 cursor-pointer appearance-none flex-col gap-2 rounded-[10px] border-0 bg-transparent p-1 pb-2 text-left font-sans outline-none transition-colors hover:bg-muted/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   thumb:
     "relative flex aspect-[16/11] w-full items-center justify-center overflow-hidden rounded-lg bg-muted/50 ring-1 ring-border/60",
   panel:
@@ -734,7 +735,7 @@ function LoopDetail(props: DetailProps) {
       <button
         type="button"
         aria-label={props.labels.detailClose}
-        className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         onClick={props.onClose}
       >
         <X aria-hidden="true" className="size-3.5" />

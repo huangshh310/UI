@@ -57,18 +57,18 @@ export interface AgentInboxStatusMeta {
 
 export const AGENT_INBOX_STATUS_META: Record<AgentInboxStatus, AgentInboxStatusMeta> = {
   "needs-you": {
-    dot: "bg-violet-500",
-    chip: "bg-violet-500/12 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
-    sparkle: "text-violet-500",
+    dot: "bg-palette-purple",
+    chip: "bg-palette-purple/12 text-violet-800 dark:bg-palette-purple/15 dark:text-violet-200",
+    sparkle: "text-palette-purple",
   },
   running: {
-    dot: "bg-sky-500",
-    chip: "bg-sky-500/12 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
+    dot: "bg-palette-blue",
+    chip: "bg-info-soft text-info",
     sparkle: "text-sky-500",
   },
   done: {
-    dot: "bg-emerald-500",
-    chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
+    dot: "bg-palette-green",
+    chip: "bg-success-soft text-success",
     sparkle: "text-emerald-500",
   },
 };
@@ -99,7 +99,7 @@ export const AGENT_INBOX_CSS = `
 `;
 
 export const AGENT_INBOX_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 任务所处阶段 */
 export type AgentInboxStatus = "needs-you" | "running" | "done";
 
@@ -328,7 +328,7 @@ const ConfirmOverlay = ({ kind }: { kind: "approve" | "reject" }) => (
     <span
       className={cn(
         "agent-inbox-confirm inline-flex size-9 items-center justify-center rounded-full text-white",
-        kind === "approve" ? "bg-emerald-500" : "bg-muted-foreground/80",
+        kind === "approve" ? "bg-palette-green" : "bg-muted-foreground/80",
       )}
     >
       {kind === "approve" ? (
@@ -398,7 +398,7 @@ const TaskMeta = ({ task, failedLabel }: { task: AgentInboxTask; failedLabel: st
     ) : task.elapsed ? (
       <span className="inline-flex items-center gap-1 tabular-nums">
         {task.status === "done" ? (
-          <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />
+          <span aria-hidden="true" className="size-2 rounded-full bg-palette-green" />
         ) : (
           <RotateCw
             aria-hidden="true"
@@ -452,7 +452,7 @@ interface AgentInboxCardProps extends AgentInboxCardActions {
 }
 
 const CARD_CLASS =
-  "relative flex w-full flex-col rounded-xl border border-solid border-border/80 bg-card p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-sm dark:border-white/10 dark:shadow-none dark:hover:shadow-sm";
+  "relative flex w-full flex-col rounded-xl border border-solid border-border/80 bg-card p-3.5 shadow-xs transition-shadow hover:shadow-sm dark:border-white/10 dark:shadow-none dark:hover:shadow-sm";
 
 /** 展开/收起 chevron：卡片区按钮内的视觉提示，读屏由宿主按钮的 aria-expanded 表达 */
 const ExpandButton = ({ expanded }: { expanded: boolean }) => (

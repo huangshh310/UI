@@ -1395,7 +1395,7 @@ function TaskBlock(props: {
         width: `max(12px, calc(${widthPct}% - ${padLeft + 2}px))`,
       }}
       className={cn(
-        "m-0 absolute top-[26px] flex h-[24px] cursor-pointer appearance-none items-center overflow-hidden rounded-[6px] border-0 px-2 text-start font-sans text-[11px] leading-4 font-medium whitespace-nowrap ring-1 transition-colors duration-150 focus-visible:z-[5] focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-[7px] motion-reduce:transition-none",
+        "m-0 absolute top-[26px] flex h-[24px] cursor-pointer appearance-none items-center overflow-hidden rounded-[6px] border-0 px-2 text-start font-sans text-[11px] leading-4 font-medium whitespace-nowrap ring-1 transition-colors duration-(--ui-duration-fast) focus-visible:z-[5] focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-[7px] motion-reduce:transition-none",
         dimmedText ? "bg-muted/65 text-muted-foreground ring-border" : TONE_TASK[lane.tone],
         (st.live || props.selected) && "ring-2 ring-ring",
       )}
@@ -1456,7 +1456,7 @@ function CheckpointNode(props: {
             backgroundColor: vis.used ? vis.color : "var(--ui-card)",
           }}
           className={cn(
-            "block size-[8px] rounded-[2px] border-[1.5px] border-solid transition-transform duration-150",
+            "block size-[8px] rounded-[2px] border-[1.5px] border-solid transition-transform duration-(--ui-duration-fast)",
             (isTarget || selected) && "scale-125",
           )}
         />

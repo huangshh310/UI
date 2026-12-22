@@ -41,7 +41,7 @@ import { type ComponentProps, type FormEvent, useEffect, useMemo, useRef, useSta
 export const chatThreadVariants = cva("relative flex w-full flex-col text-card-foreground", {
   variants: {
     variant: {
-      card: "gap-6 rounded-[24px] border border-solid border-border/85 bg-card p-6 shadow-[0_10px_34px_-18px_rgba(15,23,42,0.12)] dark:border-white/10 dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.72)]",
+      card: "gap-6 rounded-[24px] border border-solid border-border/85 bg-card p-6 shadow-md dark:border-white/10",
       seamless: "gap-6 bg-transparent p-0",
       compact:
         "gap-4 rounded-2xl border border-solid border-border/85 bg-card p-4 shadow-xs dark:border-white/10",
@@ -53,7 +53,7 @@ export const chatThreadVariants = cva("relative flex w-full flex-col text-card-f
 });
 
 export const CHAT_ACTION_BTN =
-  "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const DEFAULT_AI_CHAT_THREAD_LABELS: AiChatThreadLabels = {
   ...DEFAULT_DATA_STATE_LABELS,
@@ -229,7 +229,7 @@ export interface AiChatThreadBaseProps
 export type AiChatThreadProps<TSource = AiChatThreadData> = AiChatThreadBaseProps &
   DataSourceProps<AiChatThreadData, TSource>;
 const COMPOSER_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const ComposerActionBtn = ({
   streaming,
@@ -525,7 +525,7 @@ const FollowUpBar = ({ items, onPick }: { items: string[]; onPick: (p: string) =
           key={item}
           type="button"
           onClick={() => onPick(item)}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/80 bg-background/70 px-3.5 font-sans text-xs text-foreground/80 transition-colors hover:border-foreground/25 hover:bg-secondary/65 hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/80 bg-background/70 px-3.5 font-sans text-xs text-foreground/80 transition-colors hover:border-foreground/25 hover:bg-secondary/65 hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]"
         >
           <span>{item}</span>
           <ArrowUpRight aria-hidden="true" className="size-3 text-muted-foreground" />
@@ -555,7 +555,7 @@ const UserBubble = ({
   </div>
 );
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const ChatDivider = ({ label }: { label: string }) => (
   <div className="my-1 flex items-center gap-3 text-[11px] text-muted-foreground">

@@ -4,7 +4,7 @@
 
 export const dzRoot = [
   "group/dz @container/dz box-border w-full min-w-0 max-w-[32.5rem] font-sans text-[13px] text-card-foreground antialiased tabular-nums",
-  "rounded-[14px] bg-card shadow-[0_0_0_1px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_2px_8px_rgba(0,0,0,0.45)]",
+  "rounded-[14px] bg-card shadow-xs dark:shadow-sm",
   "data-[surface=classic]:rounded-[18px] data-[surface=classic]:bg-muted/75 data-[surface=classic]:p-1.5",
   "data-[surface=classic]:shadow-[0_0_0_1px_var(--ui-border),0_2px_6px_rgba(0,0,0,0.05)] dark:data-[surface=classic]:bg-muted/35 dark:data-[surface=classic]:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_4px_14px_rgba(0,0,0,0.45)]",
 ].join(" ");
@@ -19,7 +19,7 @@ export const dzDropPadding = "p-2.5";
 export const dzDropArea = [
   "group/zone relative flex min-h-[136px] w-full cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-border bg-transparent px-4 py-5 text-center transition-colors duration-(--ui-duration-fast)",
   "hover:border-foreground/25 hover:bg-muted/25",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
   "data-[dragging=true]:border-trail data-[dragging=true]:bg-trail/[0.06]",
   "group-data-[surface=classic]/dz:data-[dragging=true]:border-solid group-data-[surface=classic]/dz:data-[dragging=true]:border-trail group-data-[surface=classic]/dz:data-[dragging=true]:bg-transparent",
   "disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border disabled:hover:bg-transparent",
@@ -36,7 +36,7 @@ export const dzRow = [
 
 export const dzActionBtn = [
   "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 export const dzProgressTrack =
@@ -55,7 +55,7 @@ export const dzFooter = [
 
 export const dzClearBtn = [
   "inline-flex h-7 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/dz:h-6 group-data-[surface=classic]/dz:border-transparent group-data-[surface=classic]/dz:bg-transparent group-data-[surface=classic]/dz:px-1.5 group-data-[surface=classic]/dz:shadow-none group-data-[surface=classic]/dz:text-muted-foreground group-data-[surface=classic]/dz:hover:bg-transparent group-data-[surface=classic]/dz:hover:text-foreground",
   "dark:border-white/12",
 ].join(" ");

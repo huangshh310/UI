@@ -42,7 +42,7 @@ export const tokenShellVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-input/90 bg-card shadow-sm",
+        default: "border-border/90 bg-card shadow-sm",
         subtle: "border-border/75 bg-muted/35",
       },
       invalid: {

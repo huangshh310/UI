@@ -29,7 +29,7 @@ export interface RingPalette {
 }
 
 export const ORB_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 四种状态的默认无障碍名称与胶囊文案，可经 labels 覆盖 */
 export const DEFAULT_AI_ORB_LABELS: AiOrbLabels = {
@@ -65,18 +65,18 @@ export const ORB_LATTICE_PADDING: Record<AiOrbSize, string> = {
 
 /** 信号光学球：优先跟随当前主题的 --ui-signal 变量 */
 const AURORA_SIGNAL: AuroraPalette = {
-  base: "radial-gradient(circle at 34% 26%, #ffffff 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 18%, white) 24%, color-mix(in oklab, var(--ui-signal, #6547d4) 68%, white) 56%, var(--ui-signal, #6547d4) 82%, color-mix(in oklab, var(--ui-signal, #6547d4) 52%, black) 100%)",
+  base: "radial-gradient(circle at 34% 26%, #ffffff 0%, color-mix(in oklab, var(--ui-signal, #0070d6) 18%, white) 24%, color-mix(in oklab, var(--ui-signal, #0070d6) 68%, white) 56%, var(--ui-signal, #0070d6) 82%, color-mix(in oklab, var(--ui-signal, #0070d6) 52%, black) 100%)",
   cloudA:
-    "radial-gradient(circle at 44% 52%, color-mix(in oklab, var(--ui-signal, #6547d4) 82%, transparent) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 45%, black) 54%, transparent 74%)",
+    "radial-gradient(circle at 44% 52%, color-mix(in oklab, var(--ui-signal, #0070d6) 82%, transparent) 0%, color-mix(in oklab, var(--ui-signal, #0070d6) 45%, black) 54%, transparent 74%)",
   cloudB:
-    "radial-gradient(circle at 58% 36%, color-mix(in oklab, var(--ui-signal, #6547d4) 32%, white) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 22%, transparent) 48%, transparent 72%)",
+    "radial-gradient(circle at 58% 36%, color-mix(in oklab, var(--ui-signal, #0070d6) 32%, white) 0%, color-mix(in oklab, var(--ui-signal, #0070d6) 22%, transparent) 48%, transparent 72%)",
   cloudC:
-    "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.96) 0%, color-mix(in oklab, var(--ui-signal, #6547d4) 16%, white) 44%, transparent 68%)",
+    "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.96) 0%, color-mix(in oklab, var(--ui-signal, #0070d6) 16%, white) 44%, transparent 68%)",
   bounce:
-    "radial-gradient(ellipse 74% 38% at 54% 92%, color-mix(in oklab, var(--ui-signal, #6547d4) 46%, white) 0%, transparent 70%)",
+    "radial-gradient(ellipse 74% 38% at 54% 92%, color-mix(in oklab, var(--ui-signal, #0070d6) 46%, white) 0%, transparent 70%)",
   shadow:
-    "0 14px 32px -10px color-mix(in oklab, var(--ui-signal, #6547d4) 42%, transparent), 0 4px 12px -4px color-mix(in oklab, var(--ui-signal, #6547d4) 24%, transparent)",
-  shadowSm: "0 3px 9px -2px color-mix(in oklab, var(--ui-signal, #6547d4) 34%, transparent)",
+    "0 14px 32px -10px color-mix(in oklab, var(--ui-signal, #0070d6) 42%, transparent), 0 4px 12px -4px color-mix(in oklab, var(--ui-signal, #0070d6) 24%, transparent)",
+  shadowSm: "0 3px 9px -2px color-mix(in oklab, var(--ui-signal, #0070d6) 34%, transparent)",
 };
 
 const AURORA_LISTENING: AuroraPalette = {

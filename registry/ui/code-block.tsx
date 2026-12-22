@@ -103,7 +103,7 @@ const CopyCodeButton = ({
     data-slot="code-block-copy"
     aria-label={copied ? labels.copiedCode : labels.copyCode}
     onClick={onCopy}
-    className="box-border inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border/80 bg-card px-2 font-sans text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+    className="box-border inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-solid border-border/80 bg-card px-2 font-sans text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     {copied ? (
       <>
@@ -135,7 +135,7 @@ const CodeCollapseBar = ({
     data-slot="code-block-toggle"
     aria-expanded={expanded}
     onClick={onToggle}
-    className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-solid border-border/80 bg-muted/35 py-2 font-sans text-xs font-medium text-info transition-colors hover:bg-accent outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+    className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-solid border-border/80 bg-muted/35 py-2 font-sans text-xs font-medium text-info transition-colors hover:bg-accent outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <span>{expanded ? labels.collapse : labels.expand(totalLines)}</span>
     <ChevronDown
@@ -378,7 +378,7 @@ const CodeViewport = ({
     tabIndex={0}
     aria-label={label}
     data-slot="code-block-viewport"
-    className="w-full overflow-x-auto py-3 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+    className="w-full overflow-x-auto py-3 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <code className="block min-w-full">
       {visibleLines.map((line, idx) => (

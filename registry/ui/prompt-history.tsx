@@ -989,7 +989,7 @@ function FigmaMiniGlyph() {
 }
 
 function renderBuiltInFileIcon(name: string): ReactNode {
-  if (name.endsWith("/")) return <Folder className="size-3.5 text-amber-500" />;
+  if (name.endsWith("/")) return <Folder className="size-3.5 text-palette-amber" />;
   const ext = splitFileName(name).ext.toLowerCase();
   if (DOC_EXTS.has(ext)) return <FileText className="size-3.5 text-blue-500" />;
   if (SHEET_EXTS.has(ext)) return <FileSpreadsheet className="size-3.5 text-emerald-500" />;

@@ -11,10 +11,10 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    border: 1px solid var(--ui-input);
+    border: 1px solid transparent;
     border-radius: var(--ui-radius-lg);
     background-color: var(--ui-card);
-    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+    box-shadow: var(--ui-shadow-xs);
     transition:
       border-color var(--ui-duration-fast) ease,
       box-shadow var(--ui-duration-fast) ease;
@@ -92,8 +92,8 @@
   }
 
   matt-input-group input {
-    height: 2.375rem;
-    padding-inline: 0.875rem;
+    height: 2rem;
+    padding-inline: 0.75rem;
     font-size: 0.875rem;
   }
 

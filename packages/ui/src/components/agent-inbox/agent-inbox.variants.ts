@@ -20,18 +20,18 @@ export interface AgentInboxStatusMeta {
 
 export const AGENT_INBOX_STATUS_META: Record<AgentInboxStatus, AgentInboxStatusMeta> = {
   "needs-you": {
-    dot: "bg-violet-500",
-    chip: "bg-violet-500/12 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
-    sparkle: "text-violet-500",
+    dot: "bg-palette-purple",
+    chip: "bg-palette-purple/12 text-violet-800 dark:bg-palette-purple/15 dark:text-violet-200",
+    sparkle: "text-palette-purple",
   },
   running: {
-    dot: "bg-sky-500",
-    chip: "bg-sky-500/12 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
+    dot: "bg-palette-blue",
+    chip: "bg-info-soft text-info",
     sparkle: "text-sky-500",
   },
   done: {
-    dot: "bg-emerald-500",
-    chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
+    dot: "bg-palette-green",
+    chip: "bg-success-soft text-success",
     sparkle: "text-emerald-500",
   },
 };
@@ -62,4 +62,4 @@ export const AGENT_INBOX_CSS = `
 `;
 
 export const AGENT_INBOX_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";

@@ -128,7 +128,7 @@ export const TimeColumn = ({ kind, items, selected, ariaLabel, onSelect }: TimeC
 };
 
 const FOOTER_BTN_CLASSES =
-  "h-7 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-2 font-sans text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+  "h-7 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-2 font-sans text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const TimePickerFooter = ({
   showNow,
@@ -195,7 +195,7 @@ export const ClearButton = ({ label, onClear }: { label: string; onClear: () => 
       event.stopPropagation();
       onClear();
     }}
-    className="absolute top-1/2 right-7 inline-flex size-5.5 -translate-y-1/2 cursor-pointer appearance-none items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+    className="absolute top-1/2 right-7 inline-flex size-5.5 -translate-y-1/2 cursor-pointer appearance-none items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <X aria-hidden="true" className="size-3.5" />
   </button>

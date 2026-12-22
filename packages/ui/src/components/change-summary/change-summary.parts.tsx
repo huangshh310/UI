@@ -148,7 +148,7 @@ const MetricDelta = ({ trend, baselineText }: { trend: TrendInfo; baselineText?:
     </span>
     {baselineText && (
       <span
-        className="text-[10px] leading-none text-muted-foreground tabular-nums opacity-0 transition-opacity duration-200 group-hover/metric:opacity-100 group-focus-visible/metric:opacity-100 motion-reduce:transition-none"
+        className="text-[10px] leading-none text-muted-foreground tabular-nums opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover/metric:opacity-100 group-focus-visible/metric:opacity-100 motion-reduce:transition-none"
         data-slot="change-summary-baseline"
       >
         {baselineText}

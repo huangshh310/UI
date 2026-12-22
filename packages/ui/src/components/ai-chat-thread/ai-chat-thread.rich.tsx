@@ -18,7 +18,7 @@ import type {
 } from "./ai-chat-thread.types.js";
 
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const ChatDivider = ({ label }: { label: string }) => (
   <div className="my-1 flex items-center gap-3 text-[11px] text-muted-foreground">

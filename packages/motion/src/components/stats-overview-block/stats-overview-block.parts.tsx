@@ -77,7 +77,7 @@ export const PeriodSwitcher = ({
           aria-pressed={period === id}
           onClick={() => onSelect(id)}
           className={cn(
-            "inline-flex h-full cursor-pointer items-center justify-center rounded-md border-0 px-2.5 font-sans text-xs font-medium whitespace-nowrap transition-[color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "inline-flex h-full cursor-pointer items-center justify-center rounded-md border-0 px-2.5 font-sans text-xs font-medium whitespace-nowrap transition-[color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             period === id
               ? "bg-card text-foreground shadow-xs"
               : "bg-transparent text-muted-foreground hover:text-foreground",

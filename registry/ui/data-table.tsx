@@ -63,7 +63,7 @@ export const dataTableShellVariants = cva("w-full overflow-hidden font-sans text
   variants: {
     variant: {
       default:
-        "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10 dark:shadow-[0_12px_30px_-10px_rgba(0,0,0,0.45)]",
+        "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10",
       minimal:
         "rounded-xl border border-solid border-border/80 bg-background shadow-none dark:border-white/10 dark:bg-card/60",
       ghost: "border-0 bg-transparent shadow-none",
@@ -395,7 +395,7 @@ const DataTableBody = <TData extends object>(props: DataTableBodyProps<TData>) =
   );
 };
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const PAGE_BTN_CLASSES = cn(
   "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-border bg-card text-muted-foreground shadow-xs dark:border-white/12",
@@ -701,7 +701,7 @@ const ExpandToggleCell = ({
       aria-expanded={expanded}
       aria-label={expanded ? labels.collapseRow(rowNumber) : labels.expandRow(rowNumber)}
       onClick={onToggle}
-      className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+      className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <ChevronRight
         aria-hidden="true"
@@ -755,7 +755,7 @@ const buildRowClassName = (striped: boolean, clickable: boolean) =>
     "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
     striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
     clickable &&
-      "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+      "cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
   );
 
 const DataTableRow = <TData extends object>(props: DataTableRowProps<TData>) => {
@@ -1001,7 +1001,7 @@ const ScrollableTable = <TData extends object>({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       aria-label={ariaLabel}
-      className="w-full overflow-x-auto outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+      className="w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <table className="w-full border-collapse">
         <DataTableHead

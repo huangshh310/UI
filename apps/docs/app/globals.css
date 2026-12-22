@@ -17,14 +17,14 @@
   /* 纯净中性灰白表面阶梯：画布 #f5f5f5 → 面板 #ffffff → 舞台 #fafafa，去蓝紫偏色 */
   --site-canvas: #f5f5f5;
   --site-surface: #ffffff;
-  --site-stage: #fafafa;
-  --site-tile: #efefef;
+  --site-stage: #f5f5f6;
+  --site-tile: #ebebed;
 }
 
 [data-theme="dark"] {
   --site-canvas: #0c0c0d;
   --site-surface: #171719;
-  --site-stage: #121214;
+  --site-stage: #111113;
   --site-tile: #222225;
 }
 

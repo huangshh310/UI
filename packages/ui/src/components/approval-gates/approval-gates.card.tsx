@@ -132,7 +132,7 @@ function Editor({
         value={draft}
         onChange={(event) => onDraft(event.target.value)}
         rows={5}
-        className="w-full resize-y rounded-lg border border-solid border-input bg-card px-3 py-2 font-sans text-[13px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full resize-y rounded-lg border border-solid border-transparent bg-card shadow-xs px-3 py-2 font-sans text-[13px] leading-5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
       <div className="mt-2 flex justify-end gap-1">
         <button type="button" onClick={onCancel} className={gateGhost}>

@@ -1,7 +1,7 @@
 import type { AiCockpitMode, AiCockpitVariant } from "./ai-agent-cockpit-block.types.js";
 
 export const COCKPIT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const COCKPIT_SURFACE_CLASS: Record<AiCockpitVariant, string> = {
   default: "border-border bg-card shadow-xs",

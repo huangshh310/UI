@@ -45,17 +45,17 @@ export const queueStyles = {
   header: "flex flex-wrap items-center justify-between gap-2.5",
   controls: "flex items-center gap-2 @max-[440px]:w-full @max-[440px]:justify-between",
   controlBtn:
-    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border/80 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
+    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border/80 transition-colors outline-none hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40",
   stepper: "inline-flex h-8 items-center rounded-lg bg-card shadow-2xs ring-1 ring-border/80",
   stepBtn:
-    "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35",
+    "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35",
   metrics: "mt-4 grid grid-cols-4 gap-3 border-b border-border/60 pb-4 @max-[560px]:grid-cols-2",
   metricLabel: "text-[10.5px] font-medium tracking-wider uppercase text-muted-foreground",
   metricValue: "mt-1 text-lg leading-none font-semibold tabular-nums text-foreground",
   sectionTitle:
     "flex items-center gap-1.5 text-[11px] font-medium tracking-wider uppercase text-muted-foreground",
   jobPill:
-    "relative flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border-0 bg-card px-2.5 text-left text-xs shadow-2xs ring-1 ring-border/75 transition-[box-shadow,background-color] outline-none hover:ring-border focus-visible:ring-2 focus-visible:ring-ring",
+    "relative flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border-0 bg-card px-2.5 text-left text-xs shadow-2xs ring-1 ring-border/75 transition-[box-shadow,background-color] outline-none hover:ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   workerRail:
     "grid grid-cols-[118px_minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-muted/45 p-1.5 pl-2.5 ring-1 ring-border/55 @max-[600px]:grid-cols-[28px_minmax(0,1fr)] @max-[600px]:pl-1.5",
   statCard: "flex flex-col justify-between rounded-xl bg-muted/45 p-3 ring-1 ring-border/55",
@@ -590,7 +590,7 @@ function DialogHeader({
         type="button"
         aria-label={labels.detailClose}
         onClick={onClose}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>
@@ -618,7 +618,7 @@ function DialogActions({
         <button
           type="button"
           onClick={() => onPromote?.(job)}
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-muted px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-muted px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <ArrowUpToLine className="size-3" aria-hidden="true" />
           <span>{labels.actionPromote}</span>
@@ -628,7 +628,7 @@ function DialogActions({
         <button
           type="button"
           onClick={() => onCancel?.(job)}
-          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border-0 bg-destructive/12 px-2.5 text-xs font-medium text-destructive transition-colors outline-none hover:bg-destructive/20 focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border-0 bg-destructive/12 px-2.5 text-xs font-medium text-destructive transition-colors outline-none hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X className="size-3" aria-hidden="true" />
           <span>{labels.actionCancel}</span>
@@ -762,7 +762,7 @@ function RunningJobPill({ job, cb }: { job: QueueJob; cb: FlowCallbacks }) {
         aria-hidden="true"
         style={{ width: `${pct}%` }}
         className={cn(
-          "pointer-events-none absolute inset-y-0 left-0 transition-[width] duration-300",
+          "pointer-events-none absolute inset-y-0 left-0 transition-[width] duration-(--ui-duration-slow)",
           fillClass,
         )}
       />
@@ -848,7 +848,7 @@ function BacklogGrid(p: {
           onClick={(e) => cb.onSelect(job, e.currentTarget)}
           onKeyDown={(e) => cb.onJobKeyDown(e, job.id)}
           className={cn(
-            "size-3.5 cursor-pointer rounded-[3px] border-0 p-0 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "size-3.5 cursor-pointer rounded-[3px] border-0 p-0 transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             KIND_BLOCK[job.kind],
           )}
         />

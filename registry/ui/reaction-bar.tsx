@@ -21,20 +21,20 @@ export const reactionBarVariants = cva(
 /** 激活后图标与数字的着色；ghost 按钮本体仍保持灰底 hover */
 export const REACTION_ICON_ACTIVE_CLASS: Record<ReactionBarKind, string> = {
   like: "text-rose-500 fill-rose-500 dark:text-rose-400 dark:fill-rose-400",
-  comment: "text-sky-600 dark:text-sky-400",
-  repost: "text-emerald-600 dark:text-emerald-400",
+  comment: "text-info",
+  repost: "text-success",
   share: "text-violet-600 dark:text-violet-400",
 };
 
 export const REACTION_COUNT_ACTIVE_CLASS: Record<ReactionBarKind, string> = {
   like: "text-rose-600 dark:text-rose-400",
-  comment: "text-sky-600 dark:text-sky-400",
-  repost: "text-emerald-600 dark:text-emerald-400",
+  comment: "text-info",
+  repost: "text-success",
   share: "text-violet-600 dark:text-violet-400",
 };
 
 export const REACTION_BAR_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /**
  * 心形/转发激活时的弹簧感弹跳：scale 1 → 1.3 → 0.92 → 1。

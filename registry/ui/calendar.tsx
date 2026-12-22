@@ -36,7 +36,7 @@ export const calendarRootVariants = cva("w-fit font-sans text-card-foreground se
       default:
         "rounded-2xl border border-solid border-border/85 bg-card shadow-[0_2px_10px_-3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/10 dark:shadow-[0_12px_30px_-10px_rgba(0,0,0,0.5)]",
       elevated:
-        "rounded-2xl border border-solid border-border/80 bg-card shadow-[0_10px_30px_-8px_rgba(0,0,0,0.1),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:border-white/12 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]",
+        "rounded-2xl border border-solid border-border/80 bg-card shadow-[0_10px_30px_-8px_rgba(0,0,0,0.1),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:border-white/12",
       ghost: "border-0 bg-transparent shadow-none",
     },
     size: {
@@ -94,7 +94,7 @@ export const calendarWeekdayVariants = cva(
 );
 
 export const calendarDayVariants = cva(
-  "relative m-0 box-border inline-flex cursor-pointer appearance-none items-center justify-center border border-solid border-transparent bg-transparent font-sans font-normal text-foreground tabular-nums select-none transition-colors duration-(--ui-duration-instant) hover:bg-accent outline-none focus-visible:z-10 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-35",
+  "relative m-0 box-border inline-flex cursor-pointer appearance-none items-center justify-center border border-solid border-transparent bg-transparent font-sans font-normal text-foreground tabular-nums select-none transition-colors duration-(--ui-duration-instant) hover:bg-accent outline-none focus-visible:z-10 focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-35",
   {
     variants: {
       size: {
@@ -116,7 +116,7 @@ export const calendarDayVariants = cva(
 );
 
 export const calendarNavButtonVariants = cva(
-  "inline-flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-[background-color,color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/75 hover:bg-accent/70 hover:text-foreground active:scale-95 outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:hover:border-white/12",
+  "inline-flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-[background-color,color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/75 hover:bg-accent/70 hover:text-foreground active:scale-95 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:hover:border-white/12",
 );
 /** 日期区间值 */
 export interface DateRange {
@@ -1039,7 +1039,7 @@ const CalendarFooter = ({
           type="button"
           disabled={disabled}
           onClick={onJumpToday}
-          className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-2 py-1 font-sans text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
+          className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-2 py-1 font-sans text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
         >
           {label}
         </button>

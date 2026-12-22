@@ -12,7 +12,7 @@ export const ANIMATED_TEXT_TONE_CLASSES: Record<AnimatedTextTone, string> = {
   default: "text-foreground",
   muted: "text-muted-foreground",
   signal: "text-info",
-  emerald: "text-emerald-700 dark:text-emerald-400",
+  emerald: "text-success",
 };
 
 export const ANIMATED_TEXT_SIZE_CLASSES: Record<AnimatedTextSize, string> = {

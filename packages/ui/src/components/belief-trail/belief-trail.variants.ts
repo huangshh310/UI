@@ -8,7 +8,7 @@ export const trailTones = {
 export const trailInk =
   "color-mix(in oklch,currentColor 72%,var(--ui-card-foreground,var(--foreground)))";
 export const trailChip =
-  "inline-flex h-[22px] min-w-0 items-center gap-1.5 rounded-md bg-foreground/[.05] px-1.5 text-[12.5px] leading-5 text-card-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-foreground/[.065]";
+  "inline-flex h-[22px] min-w-0 items-center gap-1.5 rounded-md bg-foreground/[.05] px-1.5 text-[12.5px] leading-5 text-card-foreground no-underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground/[.065]";
 export const trailMotion = `@media (prefers-reduced-motion: no-preference){
  @keyframes matt-belief-draw{from{stroke-dashoffset:1}}
  @keyframes matt-belief-flow{from{stroke-dashoffset:.19}to{stroke-dashoffset:-1;opacity:0}}

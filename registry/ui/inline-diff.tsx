@@ -38,7 +38,7 @@ export const inlineDiffVariants = {
   toolbar:
     "flex min-h-[50px] flex-wrap items-center justify-between gap-2 px-2.5 py-2 text-sm leading-5 @min-[360px]:pl-[18px]",
   button:
-    "m-0 inline-flex min-h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 px-2 py-1 font-sans text-sm leading-5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast) pointer-coarse:min-h-11 @min-[360px]:px-3",
+    "m-0 inline-flex min-h-8 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 px-2 py-1 font-sans text-sm leading-5 font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast) pointer-coarse:min-h-11 @min-[360px]:px-3",
   primary: "bg-card-foreground text-card hover:bg-card-foreground/85",
   secondary: "bg-card text-card-foreground shadow-xs ring-1 ring-border hover:bg-muted",
   arrow:

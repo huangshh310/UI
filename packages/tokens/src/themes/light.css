@@ -41,20 +41,36 @@
   --ui-signal: #0070d6;
   --ui-signal-foreground: #ffffff;
 
-  /* 边线与焦点环：border 为 8% 极细发丝线；input 对画布 3.21:1、对 card 3.23:1；ring 对画布 5.24:1 */
+  /* 边线与焦点环：border 为 8% 极细发丝线，border-strong 为 13% 聚焦强化边线；input 对画布 3.21:1；ring 对画布 5.24:1 */
   --ui-border: rgba(0, 0, 0, 0.08);
+  --ui-border-strong: rgba(0, 0, 0, 0.13);
   --ui-input: rgba(0, 0, 0, 0.44);
   --ui-ring: #0060e2;
 
-  /* 状态色（前景/表面与 12% 柔和徽章底色配对均不低于 4.5:1） */
-  --ui-destructive: #b32605;
+  /* 语义状态（前景文字与对应 *-soft 柔和底色在纯白/展台/次级表面均严格 >= 4.5:1） */
+  --ui-destructive: #bf2f08;
   --ui-destructive-foreground: #ffffff;
-  --ui-success: #126d3b;
+  --ui-destructive-soft: rgba(240, 68, 56, 0.1);
+  --ui-success: #147942;
   --ui-success-foreground: #ffffff;
-  --ui-warning: #8f4a00;
+  --ui-success-soft: rgba(95, 200, 138, 0.12);
+  --ui-warning: #a35300;
   --ui-warning-foreground: #ffffff;
-  --ui-info: #005db5;
+  --ui-warning-soft: rgba(242, 138, 46, 0.1);
+  --ui-info: #0065c7;
   --ui-info-foreground: #ffffff;
+  --ui-info-soft: rgba(1, 144, 254, 0.1);
+
+  /* 明亮调色板（9 色原色，用于状态点、图表序列、分类标签与图形） */
+  --ui-palette-blue: #0190fe;
+  --ui-palette-green: #5fc88a;
+  --ui-palette-amber: #e8b000;
+  --ui-palette-orange: #f28a2e;
+  --ui-palette-red: #f04438;
+  --ui-palette-pink: #ee3e9e;
+  --ui-palette-purple: #a651f0;
+  --ui-palette-teal: #13b3a0;
+  --ui-palette-cyan: #14b3f0;
   --ui-trail: #0190fe;
   --ui-trail-foreground: #ffffff;
   /* 提交轨迹的类型标签与进行中状态：12% 底色上文字保持 4.5:1 对比 */

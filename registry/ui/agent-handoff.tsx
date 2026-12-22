@@ -46,34 +46,34 @@ export const AGENT_HANDOFF_STATUS_META: Record<AgentHandoffStatus, { chip: strin
       dot: "bg-muted-foreground",
     },
     working: {
-      chip: "bg-sky-500/12 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
-      dot: "bg-sky-500 animate-pulse motion-reduce:animate-none",
+      chip: "bg-info-soft text-info",
+      dot: "bg-palette-blue animate-pulse motion-reduce:animate-none",
     },
     done: {
-      chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
-      dot: "bg-emerald-500",
+      chip: "bg-success-soft text-success",
+      dot: "bg-palette-green",
     },
   };
 
 /** 代理图标底色的语义映射（tailwind 50/100 pastel 系） */
 export const AGENT_HANDOFF_TONE_META: Record<AgentHandoffTone, string> = {
-  amber: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200",
-  sky: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200",
-  violet: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200",
-  emerald: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200",
-  rose: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200",
+  amber: "bg-warning-soft text-warning",
+  sky: "bg-info-soft text-info",
+  violet: "bg-violet-100 text-violet-800 dark:bg-palette-purple/15 dark:text-violet-200",
+  emerald: "bg-success-soft text-success",
+  rose: "bg-destructive-soft text-destructive",
 };
 
 export const AGENT_HANDOFF_KIND_META: Record<AgentHandoffItemKind, { chip: string }> = {
-  file: { chip: "bg-sky-500/10 text-sky-800 dark:bg-sky-500/14 dark:text-sky-200" },
+  file: { chip: "bg-info-soft text-info" },
   source: {
-    chip: "bg-violet-500/10 text-violet-800 dark:bg-violet-500/14 dark:text-violet-200",
+    chip: "bg-palette-purple/10 text-violet-800 dark:bg-palette-purple/14 dark:text-violet-200",
   },
   fact: {
-    chip: "bg-emerald-500/10 text-emerald-800 dark:bg-emerald-500/14 dark:text-emerald-200",
+    chip: "bg-success-soft text-success",
   },
   decision: {
-    chip: "bg-amber-500/12 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200",
+    chip: "bg-warning-soft text-warning",
   },
   note: { chip: "bg-muted text-muted-foreground" },
 };
@@ -126,7 +126,7 @@ export const handoffStyle = (columns: number) => `
 `;
 
 export const AGENT_HANDOFF_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 代理状态 */
 export type AgentHandoffStatus = "idle" | "working" | "done";
 
@@ -575,7 +575,7 @@ const CarriedBlock = ({ items, label }: { items: AgentHandoffItem[]; label: stri
   return (
     <div
       data-slot="agent-handoff-carried"
-      className="rounded-lg border border-solid border-emerald-500/15 bg-emerald-500/[0.05] px-2 py-1.5 dark:border-emerald-400/15 dark:bg-emerald-500/[0.07]"
+      className="rounded-lg border border-solid border-emerald-500/15 bg-palette-green/[0.05] px-2 py-1.5 dark:border-emerald-400/15 dark:bg-palette-green/[0.07]"
     >
       <p className="m-0 mb-1 flex items-center gap-1 text-[10px] font-medium text-emerald-800 dark:text-emerald-200">
         <PackageOpen aria-hidden="true" className="size-3" />
@@ -604,7 +604,7 @@ const LostBlock = ({
   return (
     <div
       data-slot="agent-handoff-lost"
-      className="rounded-lg border border-solid border-rose-500/15 bg-rose-500/[0.05] px-2 py-1.5 dark:border-rose-400/15 dark:bg-rose-500/[0.07]"
+      className="rounded-lg border border-solid border-rose-500/15 bg-palette-red/[0.05] px-2 py-1.5 dark:border-rose-400/15 dark:bg-palette-red/[0.07]"
     >
       <p className="m-0 mb-1 flex items-center gap-1 text-[10px] font-medium text-rose-800 dark:text-rose-200">
         <PackageMinus aria-hidden="true" className="size-3" />
@@ -728,7 +728,7 @@ const LegHeaderButton = ({
     <ChevronDown
       aria-hidden="true"
       className={cn(
-        "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+        "size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-normal) motion-reduce:transition-none",
         !open && "-rotate-90",
       )}
     />

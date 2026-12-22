@@ -7,10 +7,10 @@ export const overlapStyles = {
   count:
     "inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-muted px-1.5 text-[11px] font-medium tabular-nums text-muted-foreground",
   legend: "flex flex-wrap items-center gap-3 text-xs text-muted-foreground",
-  chip: "relative z-10 flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl border-0 bg-card px-3 text-left shadow-xs ring-1 ring-border/75 transition-[opacity,box-shadow,background-color] duration-200 outline-none hover:ring-border focus-visible:ring-2 focus-visible:ring-ring",
+  chip: "relative z-10 flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl border-0 bg-card px-3 text-left shadow-xs ring-1 ring-border/75 transition-[opacity,box-shadow,background-color] duration-(--ui-duration-normal) outline-none hover:ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   chipActive: "bg-muted/45 shadow-sm ring-foreground/25",
   badge:
-    "relative z-10 inline-flex h-7 max-w-[152px] cursor-pointer items-center justify-center rounded-lg border-0 px-2.5 text-xs font-medium transition-[opacity,box-shadow,transform] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "relative z-10 inline-flex h-7 max-w-[152px] cursor-pointer items-center justify-center rounded-lg border-0 px-2.5 text-xs font-medium transition-[opacity,box-shadow,transform] duration-(--ui-duration-normal) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   footer:
     "mt-4 flex flex-wrap items-center gap-2 border-t border-border/65 pt-3 text-xs text-muted-foreground",
   dialog:

@@ -28,7 +28,7 @@ export const lockInputShellVariants = cva(SHELL_BASE, {
   variants: {
     variant: {
       default:
-        "border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-foreground/22 group-focus-within/lock:shadow-none data-locked:border-border/80 data-locked:bg-muted/75 data-locked:shadow-none",
+        "border-border bg-card shadow-xs hover:border-foreground/22 group-focus-within/lock:shadow-none data-locked:border-border/80 data-locked:bg-muted/75 data-locked:shadow-none",
       filled:
         "border-transparent bg-secondary hover:bg-accent/75 group-focus-within/lock:bg-card data-locked:border-border/60 data-locked:bg-muted",
       ghost:

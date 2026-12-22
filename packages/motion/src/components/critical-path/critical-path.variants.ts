@@ -2,7 +2,7 @@ export const rowHeight = 36;
 export const criticalPathVariants =
   "@container/path relative isolate mx-auto box-border w-full min-w-0 max-w-[756px] rounded-xl bg-card font-sans text-xs leading-4 text-card-foreground shadow-sm ring-1 ring-border select-none [&_*]:box-border";
 export const resetClass =
-  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-card px-2 py-0 font-[inherit] font-medium text-inherit shadow-sm ring-1 ring-border outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:text-muted-foreground disabled:shadow-none disabled:ring-0";
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-card px-2 py-0 font-[inherit] font-medium text-inherit shadow-sm ring-1 ring-border outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:text-muted-foreground disabled:shadow-none disabled:ring-0";
 export const spanClass =
   "@container/bar group/bar absolute m-0 flex h-[22px] min-w-px touch-pan-y appearance-none items-center justify-center rounded-sm border-0 p-0 text-left font-[inherit] whitespace-nowrap outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const pathStyles = `

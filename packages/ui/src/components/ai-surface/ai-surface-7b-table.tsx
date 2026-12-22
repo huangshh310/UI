@@ -60,7 +60,7 @@ const SurfaceTableRow = ({
     className={cn(
       "transition-colors",
       onActivate &&
-        "cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     )}
   >
     {columns.map((col) => (

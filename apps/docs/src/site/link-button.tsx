@@ -15,14 +15,14 @@ interface LinkButtonProps {
 }
 
 const TONE_CLASSES: Record<LinkButtonProps["tone"], string> = {
-  solid: "bg-foreground text-background shadow-xs hover:bg-foreground/90",
-  outline: "bg-(--site-surface) text-foreground ring-1 ring-border shadow-2xs hover:bg-accent",
+  solid: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
+  outline: "bg-(--site-surface) text-foreground shadow-xs hover:bg-accent/60 hover:shadow-sm",
 };
 
 export const LinkButton = ({ href, tone, children }: LinkButtonProps) => (
   <Link
     href={href}
-    className={`inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium whitespace-nowrap outline-none transition-all duration-(--ui-duration-fast) ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-4 ${TONE_CLASSES[tone]}`}
+    className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-medium whitespace-nowrap outline-none transition-all duration-(--ui-duration-fast) ease-(--ui-ease-out) active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-3.5 ${TONE_CLASSES[tone]}`}
   >
     {children}
   </Link>

@@ -32,25 +32,25 @@ export const alertVariants = cva(
         appearance: ["soft", "banner"],
         variant: "info",
         class:
-          "border-transparent bg-signal/8 text-foreground [&_[data-slot=alert-icon]]:text-info dark:bg-signal/16",
+          "border-transparent bg-info-soft text-foreground [&_[data-slot=alert-icon]]:text-info",
       },
       {
         appearance: ["soft", "banner"],
         variant: "success",
         class:
-          "border-transparent bg-success/10 text-foreground [&_[data-slot=alert-icon]]:text-success dark:bg-success/14",
+          "border-transparent bg-success-soft text-foreground [&_[data-slot=alert-icon]]:text-success",
       },
       {
         appearance: ["soft", "banner"],
         variant: "warning",
         class:
-          "border-transparent bg-warning/12 text-foreground [&_[data-slot=alert-icon]]:text-warning dark:bg-warning/15",
+          "border-transparent bg-warning-soft text-foreground [&_[data-slot=alert-icon]]:text-warning",
       },
       {
         appearance: ["soft", "banner"],
         variant: "destructive",
         class:
-          "border-transparent bg-destructive/8 text-foreground [&_[data-slot=alert-icon]]:text-destructive dark:bg-destructive/14",
+          "border-transparent bg-destructive-soft text-foreground [&_[data-slot=alert-icon]]:text-destructive",
       },
       // accent：干净卡片底配小型语义图标底衬
       {
@@ -62,26 +62,23 @@ export const alertVariants = cva(
       {
         appearance: "accent",
         variant: "info",
-        class:
-          "[&_[data-slot=alert-icon]]:bg-signal/10 dark:[&_[data-slot=alert-icon]]:bg-signal/18 [&_[data-slot=alert-icon]]:text-info",
+        class: "[&_[data-slot=alert-icon]]:bg-info-soft [&_[data-slot=alert-icon]]:text-info",
       },
       {
         appearance: "accent",
         variant: "success",
-        class:
-          "[&_[data-slot=alert-icon]]:bg-success/10 dark:[&_[data-slot=alert-icon]]:bg-success/16 [&_[data-slot=alert-icon]]:text-success",
+        class: "[&_[data-slot=alert-icon]]:bg-success-soft [&_[data-slot=alert-icon]]:text-success",
       },
       {
         appearance: "accent",
         variant: "warning",
-        class:
-          "[&_[data-slot=alert-icon]]:bg-warning/12 dark:[&_[data-slot=alert-icon]]:bg-warning/16 [&_[data-slot=alert-icon]]:text-warning",
+        class: "[&_[data-slot=alert-icon]]:bg-warning-soft [&_[data-slot=alert-icon]]:text-warning",
       },
       {
         appearance: "accent",
         variant: "destructive",
         class:
-          "[&_[data-slot=alert-icon]]:bg-destructive/10 dark:[&_[data-slot=alert-icon]]:bg-destructive/16 [&_[data-slot=alert-icon]]:text-destructive",
+          "[&_[data-slot=alert-icon]]:bg-destructive-soft [&_[data-slot=alert-icon]]:text-destructive",
       },
       // solid：实色高强调，双主题满足 WCAG AA 对比度
       {

@@ -5,23 +5,22 @@ export const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground shadow-xs",
+        default: "border-transparent bg-primary text-primary-foreground",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
-        soft: "border-transparent bg-signal/12 text-info dark:bg-signal/22",
-        outline: "border-input bg-card text-foreground",
-        signal:
-          "border-transparent bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]",
-        success: "border-transparent bg-success/12 text-success dark:bg-success/18",
-        warning: "border-transparent bg-warning/14 text-warning dark:bg-warning/18",
-        destructive: "border-transparent bg-destructive/12 text-destructive dark:bg-destructive/18",
+        soft: "border-transparent bg-info-soft text-info",
+        outline: "border-transparent bg-card text-foreground shadow-xs",
+        signal: "border-transparent bg-signal text-signal-foreground",
+        success: "border-transparent bg-success-soft text-success",
+        warning: "border-transparent bg-warning-soft text-warning",
+        destructive: "border-transparent bg-destructive-soft text-destructive",
       },
       shape: {
         pill: "rounded-full",
         tag: "rounded-md",
       },
       size: {
-        sm: "h-5 px-2 text-[10px]",
-        md: "h-6 px-2.5 text-[11px]",
+        sm: "h-5 px-2 text-[11px]",
+        md: "h-[22px] px-2.5 text-xs",
       },
     },
     defaultVariants: {

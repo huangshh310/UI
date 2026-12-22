@@ -57,7 +57,7 @@ function EventPillButton({
       onClick={() => onSelect(event)}
       aria-pressed={selected}
       className={cn(
-        "group relative flex w-full overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group relative flex w-full overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         stacked ? "flex-col gap-0.5 px-2 py-1.5" : "items-center gap-1.5 px-1.5",
         !stacked && (compact ? "py-0.5 text-[11px]" : "py-1 text-xs"),
         eventPillToneMap[tone],

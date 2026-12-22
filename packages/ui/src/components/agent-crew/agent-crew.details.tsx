@@ -192,7 +192,7 @@ const CrewMessageForm = ({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         className={cn(
-          "box-border h-7 min-w-0 flex-1 rounded-md border border-solid border-input bg-background px-2 py-0 font-sans text-xs text-foreground placeholder:text-muted-foreground",
+          "box-border h-7 min-w-0 flex-1 rounded-md border border-solid border-border bg-background px-2 py-0 font-sans text-xs text-foreground placeholder:text-muted-foreground",
           crewDetailFocus,
         )}
       />

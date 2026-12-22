@@ -25,7 +25,7 @@ export const SEGMENTED_THUMB_VARIANTS: Record<SegmentedControlVariant, string> =
 };
 
 export const SEGMENTED_BUTTON_BASE =
-  "relative inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-transparent font-sans font-medium whitespace-nowrap transition-colors duration-(--ui-duration-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45";
+  "relative inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-transparent font-sans font-medium whitespace-nowrap transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45";
 
 export const SEGMENTED_BUTTON_SIZES: Record<SegmentedControlSize, string> = {
   sm: "h-7 px-2.5 text-xs",

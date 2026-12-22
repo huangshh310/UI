@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * 设计规范交互式明细区块：采用 12px 外壳 + 3px 内距 + 9px 同心交替行，
- * 左侧实时呈现色彩/圆角/阴影/间距预览，点击行尾按钮可一键复制 CSS 变量名。
+ * 设计规范交互式明细区块：12px 外壳 + 3px 内距 + 9px 同心交替行，
+ * 按文字、表面、描边、状态文字/柔和底色与调色板分层呈现，点击行尾可复制变量名。
  */
 import { Check, Copy } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
   COLOR_GROUPS,
+  CONTROL_HEIGHT_ROWS,
+  ICON_SIZE_ROWS,
   LAYER_ROWS,
   MOTION_ROWS,
   RADIUS_ROWS,
@@ -15,6 +17,7 @@ import {
   SPACING_ROWS,
   type TokenRowSpec,
 } from "./spec-data";
+import { FocusPreview, IconographyPreview, PrimitivesGrid, TypographyPreview } from "./spec-extras";
 
 const SWATCH_RENDERERS: Readonly<Record<TokenRowSpec["kind"], (cssVar: string) => ReactNode>> = {
   text: (cssVar) => (
@@ -25,6 +28,31 @@ const SWATCH_RENDERERS: Readonly<Record<TokenRowSpec["kind"], (cssVar: string) =
     >
       Aa
     </span>
+  ),
+  "on-primary": (cssVar) => (
+    <span
+      aria-hidden="true"
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold shadow-xs"
+      style={{ color: `var(${cssVar})` }}
+    >
+      Aa
+    </span>
+  ),
+  "status-text": (cssVar) => (
+    <span
+      aria-hidden="true"
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-xs font-semibold shadow-xs"
+      style={{ color: `var(${cssVar})` }}
+    >
+      Aa
+    </span>
+  ),
+  "status-soft": (cssVar) => (
+    <span
+      aria-hidden="true"
+      className="inline-block size-8 shrink-0 rounded-lg border border-border"
+      style={{ backgroundColor: `var(${cssVar})` }}
+    />
   ),
   surface: (cssVar) => (
     <span
@@ -40,7 +68,7 @@ const SWATCH_RENDERERS: Readonly<Record<TokenRowSpec["kind"], (cssVar: string) =
       style={{ backgroundColor: `var(${cssVar})` }}
     />
   ),
-  status: (cssVar) => (
+  palette: (cssVar) => (
     <span
       aria-hidden="true"
       className="inline-block size-8 shrink-0 rounded-lg shadow-xs"
@@ -51,7 +79,7 @@ const SWATCH_RENDERERS: Readonly<Record<TokenRowSpec["kind"], (cssVar: string) =
     <span
       aria-hidden="true"
       className="inline-block size-8 shrink-0 rounded-lg bg-card"
-      style={{ boxShadow: `inset 0 0 0 2px var(${cssVar})` }}
+      style={{ boxShadow: `inset 0 0 0 1.5px var(${cssVar})` }}
     />
   ),
   radius: (cssVar) => (
@@ -69,8 +97,18 @@ const SWATCH_RENDERERS: Readonly<Record<TokenRowSpec["kind"], (cssVar: string) =
     />
   ),
   space: (cssVar) => (
-    <span className="inline-flex h-8 w-10 shrink-0 items-center" aria-hidden="true">
+    <span className="inline-flex h-8 w-8 shrink-0 items-center" aria-hidden="true">
       <span className="h-3 rounded-[3px] bg-foreground/25" style={{ width: cssVar }} />
+    </span>
+  ),
+  height: (cssVar) => (
+    <span className="inline-flex w-10 shrink-0 items-center justify-center" aria-hidden="true">
+      <span
+        className="inline-flex w-10 items-center justify-center rounded-lg bg-card font-mono text-[10px] text-muted-foreground shadow-xs"
+        style={{ height: cssVar }}
+      >
+        {cssVar}
+      </span>
     </span>
   ),
   motion: () => (
@@ -90,10 +128,6 @@ const SWATCH_RENDERERS: Readonly<Record<TokenRowSpec["kind"], (cssVar: string) =
     </span>
   ),
 };
-
-const TokenSwatch = ({ row }: { row: TokenRowSpec }) => (
-  <>{SWATCH_RENDERERS[row.kind](row.cssVar)}</>
-);
 
 const CopyVarButton = ({ value }: { value: string }) => {
   const [copied, setCopied] = useState(false);
@@ -133,7 +167,7 @@ const SpecTable = ({ rows }: { rows: readonly TokenRowSpec[] }) => (
         }`}
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <TokenSwatch row={row} />
+          {SWATCH_RENDERERS[row.kind](row.cssVar)}
           <div className="min-w-0">
             <p className="m-0 text-[13px] font-medium text-foreground">{row.name}</p>
             <p className="m-0 mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
@@ -142,7 +176,7 @@ const SpecTable = ({ rows }: { rows: readonly TokenRowSpec[] }) => (
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          <span className="max-w-[320px] truncate font-mono text-xs text-muted-foreground tabular-nums">
             {row.darkValue ? `${row.lightValue} / ${row.darkValue}` : row.lightValue}
           </span>
           <CopyVarButton value={row.cssVar} />
@@ -152,105 +186,64 @@ const SpecTable = ({ rows }: { rows: readonly TokenRowSpec[] }) => (
   </div>
 );
 
-const TypographyPreview = () => (
-  <div className="grid gap-3 sm:grid-cols-2">
-    <div className="rounded-xl bg-(--site-surface) p-5 shadow-xs">
-      <p className="m-0 text-xs font-medium text-muted-foreground">
-        无衬线正文字体 · --ui-font-sans
-      </p>
-      <p className="m-0 mt-3 text-2xl font-semibold tracking-tight text-foreground">
-        清晰克制的桌面与 Web 排印
-      </p>
-      <p className="m-0 mt-1.5 text-sm leading-relaxed text-muted-foreground">
-        常规 13–14px 桌面密度、标题适度收紧字距，正文与辅助信息保持高对比易读。
+const ColorSpecSection = () => (
+  <section id="colors" className="scroll-mt-24 flex flex-col gap-5">
+    <div>
+      <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">色彩</h2>
+      <p className="m-0 mt-1 text-sm text-muted-foreground">
+        三层色彩体系：中性灰白表面建立层次，语义文字与柔和浅底分离保障通透与 WCAG AA，9
+        色调色板专用于状态点与图表。
       </p>
     </div>
-    <div className="rounded-xl bg-(--site-surface) p-5 shadow-xs">
-      <p className="m-0 text-xs font-medium text-muted-foreground">等宽数值字体 · --ui-font-mono</p>
-      <p className="m-0 mt-3 font-mono text-2xl font-medium text-foreground tabular-nums">
-        ¥1,220,480 · 99.4%
-      </p>
-      <p className="m-0 mt-1.5 font-mono text-xs leading-relaxed text-muted-foreground">
-        0123456789 · tabular-nums · 快捷键、金额、代码与时间轴对齐
-      </p>
-    </div>
-  </div>
-);
-
-const FocusPreview = () => (
-  <div className="flex flex-wrap items-center gap-4 rounded-xl bg-(--site-surface) p-5 shadow-xs">
-    <button
-      type="button"
-      className="h-8 cursor-pointer rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground outline-2 outline-offset-2 outline-ring"
-    >
-      主按钮焦点态
-    </button>
-    <button
-      type="button"
-      className="h-8 cursor-pointer rounded-lg border-0 bg-card px-3.5 text-xs font-medium text-foreground shadow-xs outline-2 outline-offset-2 outline-ring"
-    >
-      次按钮焦点态
-    </button>
-    <p className="m-0 text-xs text-muted-foreground">
-      默认采用 2px solid var(--ui-ring) 与 2px 外偏移；滚动容器内部采用 -2px 内偏移避免裁切。
-    </p>
-  </div>
+    {COLOR_GROUPS.map((group) => (
+      <div key={group.id} className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="m-0 text-[13px] font-semibold text-foreground">{group.title}</h3>
+          <span className="text-xs text-muted-foreground">{group.description}</span>
+        </div>
+        <SpecTable rows={group.rows} />
+      </div>
+    ))}
+  </section>
 );
 
 export const DesignSystemSections = () => (
   <div className="flex flex-col gap-12">
-    <section id="colors" className="scroll-mt-24 flex flex-col gap-5">
-      <div>
-        <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">色彩</h2>
-        <p className="m-0 mt-1 text-sm text-muted-foreground">
-          纯净中性灰白表面搭配深墨主操作与系统蔚蓝信号色，浅色与深色所有前景/表面对比度均通过 WCAG
-          AA。
-        </p>
-      </div>
-      {COLOR_GROUPS.map((group) => (
-        <div key={group.id} className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="m-0 text-[13px] font-semibold text-foreground">{group.title}</h3>
-            <span className="text-xs text-muted-foreground">{group.description}</span>
-          </div>
-          <SpecTable rows={group.rows} />
-        </div>
-      ))}
-    </section>
-
+    <ColorSpecSection />
     <section id="typography" className="scroll-mt-24 flex flex-col gap-3">
       <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">排印</h2>
       <TypographyPreview />
     </section>
-
     <section id="radius" className="scroll-mt-24 flex flex-col gap-3">
       <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">圆角</h2>
       <SpecTable rows={RADIUS_ROWS} />
     </section>
-
     <section id="shadows" className="scroll-mt-24 flex flex-col gap-3">
       <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">阴影</h2>
       <SpecTable rows={SHADOW_ROWS} />
     </section>
-
-    <section id="spacing" className="scroll-mt-24 flex flex-col gap-3">
-      <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">间距</h2>
+    <section id="spacing" className="scroll-mt-24 flex flex-col gap-4">
+      <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">间距与控件高度</h2>
       <SpecTable rows={SPACING_ROWS} />
+      <SpecTable rows={CONTROL_HEIGHT_ROWS} />
     </section>
-
     <section id="motion" className="scroll-mt-24 flex flex-col gap-3">
       <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">动效</h2>
       <SpecTable rows={MOTION_ROWS} />
     </section>
-
+    <section id="iconography" className="scroll-mt-24 flex flex-col gap-3">
+      <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">图标</h2>
+      <IconographyPreview />
+      <SpecTable rows={ICON_SIZE_ROWS} />
+    </section>
     <section id="focus" className="scroll-mt-24 flex flex-col gap-3">
       <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">焦点</h2>
       <FocusPreview />
     </section>
-
     <section id="layers" className="scroll-mt-24 flex flex-col gap-3">
       <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">层级</h2>
       <SpecTable rows={LAYER_ROWS} />
     </section>
+    <PrimitivesGrid />
   </div>
 );

@@ -73,7 +73,7 @@ export function CaseDocuments({ view, width }: { view: CaseView; width: number }
                 title={item.label}
                 className={cn(
                   "flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-xs",
-                  present ? caseTray : "border border-dashed border-input text-muted-foreground",
+                  present ? caseTray : "border border-dashed border-border text-muted-foreground",
                 )}
               >
                 <Icon

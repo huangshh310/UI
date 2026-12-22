@@ -1,7 +1,7 @@
 import type { AiAgentPlanVariant, AiPlanStepStatus } from "./ai-agent-plan.types.js";
 
 export const PLAN_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const PLAN_SHELL_CLASS: Record<AiAgentPlanVariant, string> = {
   card: "rounded-2xl border border-solid border-border/85 bg-card shadow-sm",

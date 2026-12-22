@@ -62,7 +62,7 @@ test("SSR item 注册前具备行布局与分区契约，注册后镜像 data-*"
 
     await expect(row).toHaveAttribute("data-variant", "outline");
     await expect(row).toHaveAttribute("data-size", "default");
-    await expect(page.locator("#group")).toHaveAttribute("role", "list");
+    expect(await page.locator("#group").getAttribute("role")).toBeNull();
     // 布局不变
     const rowBox = await row.boundingBox();
     expect(rowBox?.height).toBeGreaterThan(32);

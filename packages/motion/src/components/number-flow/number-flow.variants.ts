@@ -22,7 +22,7 @@ export const NUMBER_FLOW_SIZE_CLASSES: Record<NumberFlowSize, string> = {
 
 export const NUMBER_FLOW_TREND_CLASSES: Record<NumberFlowTrend, string> = {
   neutral: "text-foreground",
-  up: "text-emerald-700 dark:text-emerald-400",
+  up: "text-success",
   down: "text-destructive",
 };
 

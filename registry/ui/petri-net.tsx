@@ -318,7 +318,7 @@ function PetriBoard(props: PetriBoardProps) {
       tabIndex={0}
       aria-label={labels.boardAria}
       className={cn(
-        "m-0 min-w-0 overflow-x-auto overscroll-x-contain border-0 p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "m-0 min-w-0 overflow-x-auto overscroll-x-contain border-0 p-0 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         petriSurfaces[surface].board,
       )}
     >
@@ -446,7 +446,7 @@ function PetriControls(props: PetriControlsProps) {
   const PlayIcon = paused ? Play : Pause;
   const playable = state.queue.length > 0 || state.active.size > 0 || loop;
   const control = cn(
-    "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/10 pointer-coarse:size-11",
+    "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-foreground/10 pointer-coarse:size-11",
     petriSurfaces[surface].control,
   );
   return (
@@ -1015,7 +1015,7 @@ function PetriDetails(props: PetriStepProps & { status: PetriStatus; actor: stri
             <BasePopover.Close
               onClick={onStart}
               className={cn(
-                "m-0 inline-flex min-h-8 cursor-pointer appearance-none items-center justify-center border-0 bg-foreground px-3 py-1.5 font-sans text-[12px] font-medium text-background outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/80 pointer-coarse:min-h-11",
+                "m-0 inline-flex min-h-8 cursor-pointer appearance-none items-center justify-center border-0 bg-foreground px-3 py-1.5 font-sans text-[12px] font-medium text-background outline-none hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-foreground/80 pointer-coarse:min-h-11",
                 petriSurfaces[surface].action,
               )}
             >
@@ -1087,7 +1087,7 @@ function PetriStep(props: PetriStepProps) {
         data-status={status}
         style={{ left: x, top: y, width: petriCardWidth, height: petriCardHeight }}
         className={cn(
-          "absolute m-0 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none flex-col justify-between overflow-hidden border-0 px-3 py-3 text-left font-sans font-normal text-card-foreground outline-none hover:ring-input focus-visible:ring-2 focus-visible:ring-ring active:shadow-none data-popup-open:ring-input",
+          "absolute m-0 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none flex-col justify-between overflow-hidden border-0 px-3 py-3 text-left font-sans font-normal text-card-foreground outline-none hover:ring-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:shadow-none data-popup-open:ring-input",
           petriSurfaces[surface].step,
           status === "approval" && "bg-context-tools/10 ring-context-tools/50",
           status === "starting" && "bg-linear-to-r from-trail/10 to-transparent",

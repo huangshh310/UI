@@ -2,7 +2,7 @@ export const agentActivityLogVariants =
   "@container relative box-border w-full min-w-0 overflow-hidden rounded-2xl border border-solid border-border bg-card font-sans text-card-foreground shadow-sm";
 
 export const ACTIVITY_FOCUS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card";
 
 export const ANSWER_BUTTON =
   "inline-flex h-7 cursor-pointer items-center rounded-lg border border-solid border-transparent px-2.5 text-xs font-medium motion-safe:transition-colors";

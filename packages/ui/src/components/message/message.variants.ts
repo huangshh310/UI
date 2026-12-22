@@ -5,7 +5,7 @@ import type { MessageLabels } from "./message.types.js";
 import { cva } from "class-variance-authority";
 
 export const MESSAGE_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const MESSAGE_PAGER_BTN = `inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 ${MESSAGE_FOCUS_RING}`;
 

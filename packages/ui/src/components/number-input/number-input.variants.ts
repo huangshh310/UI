@@ -4,24 +4,21 @@
 import { cva } from "class-variance-authority";
 
 export const numberGroupVariants = cva(
-  "inline-flex w-full items-center overflow-hidden rounded-xl border border-solid transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) focus-within:border-ring focus-within:ring-1 focus-within:ring-ring focus-within:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50",
+  "inline-flex w-full items-center overflow-hidden rounded-lg border border-solid transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) focus-within:border-border-strong focus-within:shadow-sm data-disabled:pointer-events-none data-disabled:opacity-50",
   {
     variants: {
       variant: {
-        default:
-          "border-input bg-card shadow-2xs hover:border-foreground/22 dark:hover:border-white/22",
-        filled:
-          "border-transparent bg-secondary/75 hover:bg-secondary focus-within:bg-background dark:bg-white/[0.07] dark:hover:bg-white/[0.11] dark:focus-within:bg-card",
-        stepper:
-          "border-input bg-card shadow-2xs hover:border-foreground/22 dark:hover:border-white/22",
+        default: "border-transparent bg-card shadow-xs hover:shadow-sm",
+        filled: "border-transparent bg-secondary/75 hover:bg-secondary focus-within:bg-card",
+        stepper: "border-transparent bg-card shadow-xs hover:shadow-sm",
       },
       size: {
-        sm: "h-8 rounded-lg",
-        md: "h-9.5 rounded-xl",
-        lg: "h-11 rounded-xl",
+        sm: "h-7 rounded-lg",
+        md: "h-8 rounded-lg",
+        lg: "h-9 rounded-lg",
       },
       invalid: {
-        true: "border-destructive hover:border-destructive focus-within:border-destructive focus-within:ring-destructive dark:border-destructive dark:hover:border-destructive",
+        true: "border-destructive hover:border-destructive focus-within:border-destructive",
         false: "",
       },
     },
@@ -38,9 +35,9 @@ export const numberStepButtonVariants = cva(
   {
     variants: {
       size: {
-        sm: "w-7.5",
-        md: "w-9",
-        lg: "w-10",
+        sm: "w-7",
+        md: "w-8",
+        lg: "w-9",
       },
     },
     defaultVariants: {

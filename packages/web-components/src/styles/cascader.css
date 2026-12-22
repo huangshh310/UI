@@ -8,7 +8,8 @@
   matt-cascader > [data-trigger] {
     align-items: center;
     background: var(--ui-background, #fff);
-    border: 1px solid var(--ui-input, #d4d4d8);
+    border: 1px solid transparent;
+    box-shadow: var(--ui-shadow-xs);
     border-radius: var(--ui-radius, 0.375rem);
     box-sizing: border-box;
     color: var(--ui-foreground, #18181b);

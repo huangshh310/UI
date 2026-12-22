@@ -19,11 +19,11 @@ export const diffTimelineVariants = cva(
 
 /** 图表区域的键盘焦点环，偏移色与卡片背景一致 */
 export const DIFF_TIMELINE_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card";
 
 /** 列表滚动区焦点环 */
 export const DIFF_TIMELINE_SCROLL_FOCUS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 轻量统计徽标：新增 / 删除各用语义色 */
 export const DIFF_TIMELINE_BADGE =

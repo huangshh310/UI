@@ -155,7 +155,7 @@ export const AiApprovalCard = (props: AiApprovalCardProps) => {
       aria-busy={cfg.loading || undefined}
       className={cn(
         approvalCardVariants({ variant: cfg.variant }),
-        "relative transition-[height] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "relative transition-[height] duration-(--ui-duration-slow) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         expired && "opacity-75 saturate-50",
         props.className,
       )}

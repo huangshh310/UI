@@ -34,7 +34,7 @@ export const attachmentRootVariants = cva(
         xs: "gap-2 rounded-full py-1 pr-2 pl-1.5",
       },
       state: {
-        idle: "border-dashed border-input/75 bg-card/60 shadow-none hover:border-signal/65 hover:bg-signal/[0.04]",
+        idle: "border-dashed border-border/75 bg-card/60 shadow-none hover:border-signal/65 hover:bg-signal/[0.04]",
         uploading: "border-signal/35",
         processing: "border-signal/45 bg-signal/[0.04] dark:bg-signal/[0.09]",
         error: "border-destructive/50 bg-destructive/[0.05] dark:bg-destructive/[0.11]",
@@ -107,7 +107,7 @@ export const attachmentMediaVariants = cva(
 );
 
 export const attachmentRemoveVariants = cva(
-  "box-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground transition-[color,background-color,transform] duration-(--ui-duration-fast) outline-none hover:rotate-90 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:hover:rotate-0",
+  "box-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground transition-[color,background-color,transform] duration-(--ui-duration-fast) outline-none hover:rotate-90 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:hover:rotate-0",
   {
     variants: {
       size: {
@@ -367,7 +367,7 @@ export const AttachmentTrigger = ({
     type={type}
     data-slot="attachment-trigger"
     className={cn(
-      "absolute inset-0 z-10 m-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none",
+      "absolute inset-0 z-10 m-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none",
       className,
     )}
     {...props}
@@ -394,7 +394,7 @@ export const AttachmentTray = ({
       >
         <ScrollArea
           orientation="horizontal"
-          viewportClassName="py-1 focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
+          viewportClassName="py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-2xl"
         >
           <div className="flex w-max flex-nowrap items-center gap-2">{children}</div>
         </ScrollArea>

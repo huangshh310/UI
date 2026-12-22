@@ -9,7 +9,7 @@ import { type FormEvent, useState } from "react";
 import type { AiChatThreadLabels } from "./ai-chat-thread.types.js";
 
 const COMPOSER_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const ComposerActionBtn = ({
   streaming,

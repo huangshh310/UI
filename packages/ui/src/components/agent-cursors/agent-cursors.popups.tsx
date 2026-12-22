@@ -155,7 +155,7 @@ function ReplyField({
           event.preventDefault();
           send();
         }}
-        className="m-0 box-border h-8 min-w-0 flex-1 appearance-none rounded-lg border border-solid border-input bg-background px-2.5 py-0 font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
+        className="m-0 box-border h-8 min-w-0 flex-1 appearance-none rounded-lg border border-solid border-border bg-background px-2.5 py-0 font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
       />
       <button
         type="button"

@@ -15,7 +15,7 @@ import { Fragment, type CSSProperties, type ReactNode, useMemo } from "react";
 export const resizableRootVariants = cva("flex h-56 w-full overflow-hidden", {
   variants: {
     variant: {
-      card: "rounded-2xl border border-solid border-border/80 bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-white/12",
+      card: "rounded-2xl border border-solid border-border/80 bg-card shadow-xs dark:border-white/12",
       flush: "rounded-none border-0 bg-transparent",
     },
     orientation: {
@@ -45,7 +45,7 @@ export const resizableHandleVariants = cva(
 );
 
 export const resizablePillGripVariants = cva(
-  "inline-flex items-center justify-center rounded-full border border-solid border-border/80 bg-card text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-[transform,background-color,border-color,color] duration-(--ui-duration-fast) group-hover:scale-110 group-hover:border-signal/60 group-hover:bg-signal group-hover:text-signal-foreground group-focus-visible:border-signal group-focus-visible:bg-signal group-focus-visible:text-signal-foreground group-data-[dragging]:scale-110 group-data-[dragging]:border-signal group-data-[dragging]:bg-signal group-data-[dragging]:text-signal-foreground dark:border-white/15",
+  "inline-flex items-center justify-center rounded-full border border-solid border-border/80 bg-card text-muted-foreground shadow-xs transition-[transform,background-color,border-color,color] duration-(--ui-duration-fast) group-hover:scale-110 group-hover:border-signal/60 group-hover:bg-signal group-hover:text-signal-foreground group-focus-visible:border-signal group-focus-visible:bg-signal group-focus-visible:text-signal-foreground group-data-[dragging]:scale-110 group-data-[dragging]:border-signal group-data-[dragging]:bg-signal group-data-[dragging]:text-signal-foreground dark:border-white/15",
   {
     variants: {
       orientation: {

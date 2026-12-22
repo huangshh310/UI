@@ -133,7 +133,7 @@ export const SlashMenu = ({
   <ul
     data-slot="prompt-input-slash-menu"
     aria-label={menuLabel}
-    className="m-0 mb-1 flex list-none flex-col gap-0.5 rounded-2xl border border-solid border-border/80 bg-popover/96 p-1.5 text-popover-foreground backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]"
+    className="m-0 mb-1 flex list-none flex-col gap-0.5 rounded-2xl border border-solid border-border/80 bg-popover/96 p-1.5 text-popover-foreground backdrop-blur-xl shadow-lg dark:border-white/10 dark:bg-popover/95"
   >
     {commands.map((cmd, idx) => {
       const active = idx === activeIdx;
@@ -180,7 +180,7 @@ export const SuggestionChips = ({
         disabled={disabled}
         onClick={() => onPick(text)}
         className={cn(
-          "cursor-pointer rounded-full border border-solid border-border/80 bg-background px-3 py-1 font-sans text-xs font-medium text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,color,background-color,transform] duration-(--ui-duration-fast) hover:-translate-y-0.5 hover:border-foreground/22 hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-45 dark:border-white/12 dark:bg-card/75 dark:hover:border-white/22",
+          "cursor-pointer rounded-full border border-solid border-border/80 bg-background px-3 py-1 font-sans text-xs font-medium text-muted-foreground shadow-xs transition-[border-color,color,background-color,transform] duration-(--ui-duration-fast) hover:-translate-y-0.5 hover:border-foreground/22 hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-45 dark:border-white/12 dark:bg-card/75 dark:hover:border-white/22",
           PROMPT_FOCUS_RING,
         )}
       >

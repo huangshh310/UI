@@ -36,7 +36,7 @@ export const CategoryBar = ({ categories, active, allLabel, onSelect }: Category
             aria-pressed={selected}
             onClick={() => onSelect(opt.value)}
             className={cn(
-              "h-6.5 cursor-pointer rounded-full border border-solid px-2.5 font-sans text-xs font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+              "h-6.5 cursor-pointer rounded-full border border-solid px-2.5 font-sans text-xs font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               selected
                 ? "border-primary bg-primary text-primary-foreground shadow-xs"
                 : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/80 hover:text-foreground dark:hover:bg-white/10",
@@ -68,7 +68,7 @@ export const RecentRow = ({ recentQueries, prefixLabel, onPick }: RecentRowProps
         key={term}
         type="button"
         onClick={() => onPick(term)}
-        className="cursor-pointer rounded-lg border border-solid border-border/80 bg-background px-2 py-0.5 text-xs font-medium text-foreground outline-none transition-colors hover:border-foreground/22 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10 dark:bg-card"
+        className="cursor-pointer rounded-lg border border-solid border-border/80 bg-background px-2 py-0.5 text-xs font-medium text-foreground outline-none transition-colors hover:border-foreground/22 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/10 dark:bg-card"
       >
         {term}
       </button>
@@ -116,7 +116,7 @@ export const SpotlightInputBar = ({
         type="button"
         aria-label={labels.clearSearch}
         onClick={() => onChange("")}
-        className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X aria-hidden="true" className="size-3.5" />
       </button>
@@ -190,7 +190,7 @@ const ResultItemRow = ({ id, item, selected, onHover, onChoose }: ResultItemRowP
       onMouseEnter={onHover}
       onClick={onChoose}
       className={cn(
-        "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-solid px-2.5 py-2 text-left outline-none transition-colors duration-(--ui-duration-instant) focus-visible:ring-2 focus-visible:ring-ring",
+        "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-solid px-2.5 py-2 text-left outline-none transition-colors duration-(--ui-duration-instant) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         selected
           ? "border-border/85 bg-accent/85 text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-white/10"
           : "border-transparent bg-transparent text-foreground hover:bg-accent/55 dark:hover:bg-white/6",

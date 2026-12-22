@@ -103,7 +103,7 @@ export const bubbleContentVariants = cva(
 );
 
 export const bubbleReactionVariants = cva(
-  "box-border inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border-0 px-2 font-sans text-xs font-medium shadow-xs ring-1 transition-[transform,background-color,color,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none hover:-translate-y-0.5 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+  "box-border inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border-0 px-2 font-sans text-xs font-medium shadow-xs ring-1 transition-[transform,background-color,color,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none hover:-translate-y-0.5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
   {
     variants: {
       active: {
@@ -118,7 +118,7 @@ export const bubbleReactionVariants = cva(
 );
 
 export const bubbleChoiceVariants = cva(
-  "box-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid border-signal/30 bg-signal/[0.08] px-3.5 py-2 font-sans text-sm font-medium text-foreground shadow-2xs transition-[transform,background-color,border-color,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none hover:-translate-y-0.5 hover:border-signal/55 hover:bg-signal/[0.14] hover:shadow-xs active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-signal/40 dark:bg-signal/[0.16] dark:hover:bg-signal/[0.24]",
+  "box-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid border-signal/30 bg-signal/[0.08] px-3.5 py-2 font-sans text-sm font-medium text-foreground shadow-2xs transition-[transform,background-color,border-color,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none hover:-translate-y-0.5 hover:border-signal/55 hover:bg-signal/[0.14] hover:shadow-xs active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-signal/40 dark:bg-signal/[0.16] dark:hover:bg-signal/[0.24]",
 );
 export type BubbleAlign = "start" | "end";
 

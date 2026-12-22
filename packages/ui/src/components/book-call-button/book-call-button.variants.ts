@@ -38,7 +38,7 @@ export const bookCallCapsuleVariants = cva(
     variants: {
       tone: {
         signal: "bg-signal",
-        emerald: "bg-emerald-700 dark:bg-emerald-500",
+        emerald: "bg-emerald-700 dark:bg-palette-green",
         primary: "bg-primary",
       },
       size: {

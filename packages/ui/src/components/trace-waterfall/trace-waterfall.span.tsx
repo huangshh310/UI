@@ -79,7 +79,7 @@ export const SpanDetails = ({
     <div className="overflow-hidden" inert={!open}>
       <div className="mb-1 ml-6 flex flex-col gap-1.5 rounded-lg border border-solid border-border/60 bg-secondary/30 p-2.5 dark:border-white/8 dark:bg-white/[0.025]">
         {span.error && (
-          <p className="m-0 rounded-md bg-rose-500/10 px-2 py-1.5 text-[10px] leading-relaxed text-rose-800 dark:bg-rose-500/14 dark:text-rose-200">
+          <p className="m-0 rounded-md bg-palette-red/10 px-2 py-1.5 text-[10px] leading-relaxed text-rose-800 dark:bg-palette-red/14 dark:text-rose-200">
             {span.error}
           </p>
         )}

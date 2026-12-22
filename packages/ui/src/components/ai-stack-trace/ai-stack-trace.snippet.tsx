@@ -44,12 +44,12 @@ function SnippetCodeLine({
       className={cn(
         "relative flex items-start px-3 py-0.5",
         line.highlight
-          ? "bg-rose-500/12 text-foreground dark:bg-rose-500/16"
+          ? "bg-palette-red/12 text-foreground dark:bg-palette-red/16"
           : "text-foreground/88",
       )}
     >
       {line.highlight ? (
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-rose-500" />
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-palette-red" />
       ) : null}
       <span
         className={cn(
@@ -85,11 +85,7 @@ function SnippetCopyButton({
         STACK_FOCUS_RING,
       )}
     >
-      {copied ? (
-        <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-      ) : (
-        <Copy className="size-3.5" />
-      )}
+      {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
     </button>
   );
 }
@@ -208,7 +204,7 @@ export function StackCauseFooter({
   return (
     <div
       data-slot="ai-stack-trace-cause"
-      className="border-t border-solid border-border/75 bg-amber-500/[0.04] px-4 py-3 font-mono text-xs dark:border-white/10 dark:bg-amber-500/[0.06]"
+      className="border-t border-solid border-border/75 bg-palette-amber/[0.04] px-4 py-3 font-mono text-xs dark:border-white/10 dark:bg-palette-amber/[0.06]"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
@@ -216,7 +212,7 @@ export function StackCauseFooter({
         </span>
         <span className="font-semibold text-foreground">{cause.name}</span>
         {cause.code ? (
-          <span className="rounded-md border border-solid border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-rose-700 dark:text-rose-300">
+          <span className="rounded-md border border-solid border-rose-500/30 bg-palette-red/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-rose-700 dark:text-rose-300">
             {cause.code}
           </span>
         ) : null}

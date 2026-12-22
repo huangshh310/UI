@@ -25,8 +25,7 @@ export const artifactShellVariants = cva(
   {
     variants: {
       obsidian: {
-        false:
-          "border-border/85 bg-card text-card-foreground shadow-[0_16px_42px_-20px_rgba(15,23,42,0.18),0_1px_3px_rgba(15,23,42,0.05)] dark:border-white/10",
+        false: "border-border/85 bg-card text-card-foreground shadow-md dark:border-white/10",
         true: "[color-scheme:dark] border-white/12 bg-zinc-950 text-zinc-100 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]",
       },
     },
@@ -188,7 +187,7 @@ const highlightCodeLine = (line: string, obsidian: boolean): ReactNode => {
   return nodes;
 };
 const ARTIFACT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const segmentTrackClass = (obsidian: boolean) =>
   cn(

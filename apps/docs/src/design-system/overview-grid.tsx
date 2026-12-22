@@ -1,3 +1,4 @@
+import { Check, Copy, Search, Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import { DESIGN_MODULES, type DesignModuleCard } from "./spec-data";
 
@@ -5,16 +6,16 @@ const MODULE_VISUALS: Readonly<Record<string, () => ReactNode>> = {
   colors: () => (
     <div className="flex items-center gap-1.5" aria-hidden="true">
       <span className="size-4 rounded-full bg-foreground" />
-      <span className="size-4 rounded-full bg-signal" />
-      <span className="size-4 rounded-full bg-success" />
-      <span className="size-4 rounded-full bg-warning" />
-      <span className="size-4 rounded-full bg-destructive" />
+      <span className="size-4 rounded-full bg-palette-blue" />
+      <span className="size-4 rounded-full bg-palette-green" />
+      <span className="size-4 rounded-full bg-palette-amber" />
+      <span className="size-4 rounded-full bg-palette-red" />
     </div>
   ),
   typography: () => (
     <div className="flex items-baseline gap-1.5" aria-hidden="true">
-      <span className="text-2xl font-semibold tracking-tight text-foreground">Aa</span>
-      <span className="font-mono text-sm text-muted-foreground">01</span>
+      <span className="text-2xl font-semibold tracking-tight text-foreground">Ag</span>
+      <span className="font-mono text-sm text-muted-foreground">0x</span>
     </div>
   ),
   radius: () => (
@@ -27,7 +28,7 @@ const MODULE_VISUALS: Readonly<Record<string, () => ReactNode>> = {
   shadows: () => (
     <div className="flex items-center gap-3" aria-hidden="true">
       <span className="h-7 w-9 rounded-lg bg-card shadow-xs" />
-      <span className="h-7 w-9 rounded-lg bg-card shadow-md" />
+      <span className="h-7 w-9 rounded-lg bg-card shadow-lg" />
     </div>
   ),
   spacing: () => (
@@ -49,6 +50,14 @@ const MODULE_VISUALS: Readonly<Record<string, () => ReactNode>> = {
       />
       <line x1="4" y1="28" x2="36" y2="28" stroke="currentColor" strokeOpacity="0.18" />
     </svg>
+  ),
+  iconography: () => (
+    <div className="grid grid-cols-2 gap-1.5 text-muted-foreground" aria-hidden="true">
+      <Search className="size-3.5" strokeWidth={1.6} />
+      <Copy className="size-3.5" strokeWidth={1.6} />
+      <Settings className="size-3.5" strokeWidth={1.6} />
+      <Check className="size-3.5 text-foreground" strokeWidth={1.8} />
+    </div>
   ),
   focus: () => (
     <span
@@ -87,7 +96,7 @@ const OverviewCard = ({ item }: { item: DesignModuleCard }) => {
 };
 
 export const DesignSystemOverviewGrid = () => (
-  <section aria-label="设计规范总览" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <section aria-label="设计规范总览" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
     {DESIGN_MODULES.map((item) => (
       <OverviewCard key={item.id} item={item} />
     ))}

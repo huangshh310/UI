@@ -253,7 +253,7 @@ function DayEventCard({
       onClick={() => onSelect(ev)}
       aria-pressed={selected}
       className={cn(
-        "relative flex flex-col gap-1 overflow-hidden rounded-xl border px-3.5 py-2.5 pl-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative flex flex-col gap-1 overflow-hidden rounded-xl border px-3.5 py-2.5 pl-4 text-left transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         eventPillToneMap[ev.tone ?? "signal"],
         selected && "ring-1 ring-ring shadow-xs",
       )}
@@ -417,14 +417,14 @@ function EventCalendarNavPills({
         type="button"
         aria-label={text.labels.previous}
         onClick={() => onSetDate(ecShiftDate(activeDate, activeView, -1))}
-        className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <ChevronLeft className="size-3.5" aria-hidden="true" />
       </button>
       <button
         type="button"
         onClick={() => onSetDate(todayDate)}
-        className="rounded-full px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="rounded-full px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {text.labels.today}
       </button>
@@ -432,7 +432,7 @@ function EventCalendarNavPills({
         type="button"
         aria-label={text.labels.next}
         onClick={() => onSetDate(ecShiftDate(activeDate, activeView, 1))}
-        className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <ChevronRight className="size-3.5" aria-hidden="true" />
       </button>
@@ -464,7 +464,7 @@ function EventCalendarViewSwitch({
             aria-pressed={option.id === activeView}
             onClick={() => onSetView(option.id)}
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               option.id === activeView
                 ? "bg-foreground text-background shadow-2xs"
                 : "text-muted-foreground hover:text-foreground",
@@ -478,7 +478,7 @@ function EventCalendarViewSwitch({
         <button
           type="button"
           onClick={() => onCreateEvent(activeDate)}
-          className="inline-flex items-center gap-1 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-signal-foreground shadow-2xs transition-colors hover:bg-signal/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1 rounded-full bg-signal px-3 py-1.5 text-xs font-medium text-signal-foreground shadow-2xs transition-colors hover:bg-signal/90 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Plus className="size-3.5" aria-hidden="true" />
           {text.labels.createEvent}
@@ -589,7 +589,7 @@ function EventCalendarDetailStrip({
         type="button"
         onClick={onClose}
         aria-label={text.labels.closeDetail}
-        className="inline-flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>
@@ -639,7 +639,7 @@ function EventPillButton({
       onClick={() => onSelect(event)}
       aria-pressed={selected}
       className={cn(
-        "group relative flex w-full overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group relative flex w-full overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         stacked ? "flex-col gap-0.5 px-2 py-1.5" : "items-center gap-1.5 px-1.5",
         !stacked && (compact ? "py-0.5 text-[11px]" : "py-1 text-xs"),
         eventPillToneMap[tone],

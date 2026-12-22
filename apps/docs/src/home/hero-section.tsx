@@ -33,12 +33,7 @@ const HeroStats = () => (
 
 export const HeroSection = () => (
   <section className="relative overflow-x-clip">
-    <div
-      aria-hidden="true"
-      className="hero-drafting-grid pointer-events-none absolute inset-x-0 top-0 h-full opacity-75 dark:opacity-55"
-    />
-
-    <div className="relative mx-auto flex max-w-[1400px] flex-col items-center px-5 pt-10 pb-9 text-center md:px-9 md:pt-12 md:pb-10">
+    <div className="relative mx-auto flex max-w-[1400px] flex-col items-center px-5 pt-10 pb-8 text-center md:px-9 md:pt-12 md:pb-9">
       <HeroStats />
 
       <h1
@@ -69,7 +64,7 @@ export const HeroSection = () => (
           <span>探索区块</span>
         </LinkButton>
 
-        <div className="flex h-11 max-w-full min-w-0 items-center gap-2 rounded-full bg-(--site-surface) py-1 pr-1.5 pl-4 shadow-2xs ring-1 ring-border">
+        <div className="flex h-9 max-w-full min-w-0 items-center gap-2 rounded-lg bg-(--site-surface) py-1 pr-1 pl-3 shadow-xs">
           <span aria-hidden="true" className="font-mono text-xs text-muted-foreground select-none">
             $
           </span>

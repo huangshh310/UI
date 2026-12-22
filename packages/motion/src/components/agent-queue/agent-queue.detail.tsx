@@ -129,7 +129,7 @@ function DialogHeader({
         type="button"
         aria-label={labels.detailClose}
         onClick={onClose}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>
@@ -157,7 +157,7 @@ function DialogActions({
         <button
           type="button"
           onClick={() => onPromote?.(job)}
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-muted px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-muted px-2.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <ArrowUpToLine className="size-3" aria-hidden="true" />
           <span>{labels.actionPromote}</span>
@@ -167,7 +167,7 @@ function DialogActions({
         <button
           type="button"
           onClick={() => onCancel?.(job)}
-          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border-0 bg-destructive/12 px-2.5 text-xs font-medium text-destructive transition-colors outline-none hover:bg-destructive/20 focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border-0 bg-destructive/12 px-2.5 text-xs font-medium text-destructive transition-colors outline-none hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X className="size-3" aria-hidden="true" />
           <span>{labels.actionCancel}</span>

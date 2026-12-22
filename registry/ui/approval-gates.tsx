@@ -39,11 +39,11 @@ export const gatePill =
 export const gateBadge =
   "inline-flex h-[21px] shrink-0 items-center gap-1 rounded-[5px] px-1.5 text-[11.5px] leading-4 font-medium";
 export const gateGhost =
-  "m-0 inline-flex h-[29px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 font-sans text-[13px] leading-5 font-medium text-card-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
+  "m-0 inline-flex h-[29px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 font-sans text-[13px] leading-5 font-medium text-card-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 export const gateSolid =
-  "m-0 inline-flex h-[29px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-card-foreground px-3 font-sans text-[13px] leading-5 font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:ring-2 focus-visible:ring-ring active:scale-[.98] motion-reduce:transition-none dark:bg-foreground dark:text-background";
+  "m-0 inline-flex h-[29px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-card-foreground px-3 font-sans text-[13px] leading-5 font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[.98] motion-reduce:transition-none dark:bg-foreground dark:text-background";
 export const gateOutline =
-  "m-0 inline-flex h-[29px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-card px-2.5 font-sans text-[13px] leading-5 font-medium text-card-foreground shadow-xs ring-1 ring-border outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
+  "m-0 inline-flex h-[29px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-card px-2.5 font-sans text-[13px] leading-5 font-medium text-card-foreground shadow-xs ring-1 ring-border outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const gateMotion = `@media (prefers-reduced-motion:no-preference){
  @keyframes matt-gate-rise{from{opacity:0;translate:0 8px;scale:.99}}
@@ -291,7 +291,7 @@ function Editor({
         value={draft}
         onChange={(event) => onDraft(event.target.value)}
         rows={5}
-        className="w-full resize-y rounded-lg border border-solid border-input bg-card px-3 py-2 font-sans text-[13px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full resize-y rounded-lg border border-solid border-transparent bg-card shadow-xs px-3 py-2 font-sans text-[13px] leading-5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
       <div className="mt-2 flex justify-end gap-1">
         <button type="button" onClick={onCancel} className={gateGhost}>
@@ -488,7 +488,7 @@ function DecidedRow({
         type="button"
         aria-expanded={expanded}
         onClick={onToggle}
-        className="flex w-full cursor-pointer items-center gap-2 rounded-[9px] border-0 bg-transparent px-2 py-1.5 text-left font-sans text-[13px] outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full cursor-pointer items-center gap-2 rounded-[9px] border-0 bg-transparent px-2 py-1.5 text-left font-sans text-[13px] outline-none hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <DecidedIcon rejected={gate.status === "rejected"} />
         <span className="min-w-0 flex-1 truncate font-medium">{gate.action}</span>
@@ -1002,7 +1002,7 @@ function GatePager({
 }) {
   if (count < 2) return null;
   const button =
-    "grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-40";
+    "grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-40";
   return (
     <div
       data-slot="gate-pager"

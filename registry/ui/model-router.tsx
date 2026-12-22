@@ -465,7 +465,7 @@ function StrategyRadioGroup(props: {
             onClick={() => onChange(strategy.id)}
             onKeyDown={(event) => stepStrategyFocus(event, index, strategies, onChange, btnRefs)}
             className={cn(
-              "inline-flex cursor-pointer items-center truncate border-0 font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex cursor-pointer items-center truncate border-0 font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               checked ? styles.tabActive : styles.tabIdle,
             )}
           >
@@ -617,7 +617,7 @@ function FooterActions(props: {
           data-slot="model-router-revert"
           onClick={controller.revert}
           className={cn(
-            "inline-flex cursor-pointer items-center border-0 bg-transparent font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+            "inline-flex cursor-pointer items-center border-0 bg-transparent font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             styles.revertBtn,
           )}
         >
@@ -632,7 +632,7 @@ function FooterActions(props: {
           data-slot="model-router-deploy"
           onClick={() => void controller.deploy()}
           className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring",
+            "inline-flex cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             styles.deployBtn,
           )}
         >
@@ -874,7 +874,7 @@ function FallbackTriggerButton(props: FallbackTriggerProps) {
         }
       }}
       className={cn(
-        "inline-flex max-w-full cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex max-w-full cursor-pointer items-center gap-1.5 border-0 font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         styles.selectBtn,
       )}
     >
@@ -1009,7 +1009,7 @@ function FallbackSwitch({
         aria-label={switchLabel}
         data-slot="model-router-switch"
         onClick={onToggle}
-        className="relative inline-flex shrink-0 cursor-pointer items-center border-0 bg-muted-foreground/30 p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative inline-flex shrink-0 cursor-pointer items-center border-0 bg-muted-foreground/30 p-0.5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span
           aria-hidden="true"
@@ -1041,7 +1041,7 @@ function RouterFallbackBar(props: RouterFallbackBarProps) {
       <div
         data-slot="model-router-fallback-rules"
         data-off={fallback.enabled ? undefined : "true"}
-        className="flex min-w-0 items-center gap-1.5 transition-opacity duration-200"
+        className="flex min-w-0 items-center gap-1.5 transition-opacity duration-(--ui-duration-normal)"
       >
         <FallbackModelSelect
           label={view.labels.fallbackFromLabel}
@@ -1206,7 +1206,7 @@ function FlowModelLabels(props: {
               transform: "translateY(-50%)",
             }}
             title={model.provider ? `${model.name} · ${model.provider}` : model.name}
-            className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-foreground transition-opacity duration-200"
+            className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-foreground transition-opacity duration-(--ui-duration-normal)"
           >
             <RouterModelLogo model={model} color={color} />
             <span className="truncate">{model.name}</span>
@@ -1330,7 +1330,7 @@ const DEFAULT_ROUTE_COLORS: readonly string[] = [
   "#e8b000",
   "#5fc88a",
   "#0190fe",
-  "#8b5cf6",
+  "#a651f0",
   "#ec4899",
 ];
 

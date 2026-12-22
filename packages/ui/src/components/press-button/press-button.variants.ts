@@ -11,7 +11,7 @@ export const pressButtonVariants = cva(
       elevation: {
         flat: "",
         raised:
-          "shadow-[0_2px_6px_-1px_rgba(0,0,0,0.12),inset_0_-1.5px_0_rgba(0,0,0,0.14)] hover:shadow-[0_4px_10px_-2px_rgba(0,0,0,0.16),inset_0_-1.5px_0_rgba(0,0,0,0.14)] active:shadow-[0_1px_2px_rgba(0,0,0,0.08)] dark:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.5),inset_0_-1.5px_0_rgba(0,0,0,0.26)]",
+          "shadow-[0_2px_6px_-1px_rgba(0,0,0,0.12),inset_0_-1.5px_0_rgba(0,0,0,0.14)] hover:shadow-[0_4px_10px_-2px_rgba(0,0,0,0.16),inset_0_-1.5px_0_rgba(0,0,0,0.14)] active:shadow-xs dark:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.5),inset_0_-1.5px_0_rgba(0,0,0,0.26)]",
       },
       fullWidth: {
         true: "w-full",

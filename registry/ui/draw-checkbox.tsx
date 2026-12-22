@@ -45,7 +45,7 @@ export const drawCheckboxItemVariants = cva(ITEM_BASE, {
       default: "inline-flex gap-3",
       card: [
         "flex w-full gap-3.5 rounded-2xl border border-solid border-border bg-card p-4",
-        "shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,background-color,box-shadow,transform] duration-(--ui-duration-fast)",
+        "shadow-xs transition-[border-color,background-color,box-shadow,transform] duration-(--ui-duration-fast)",
         "hover:border-foreground/22 hover:shadow-xs active:scale-[0.99] motion-reduce:active:scale-100",
         "data-invalid:border-destructive",
       ].join(" "),

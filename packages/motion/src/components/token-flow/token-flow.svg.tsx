@@ -214,7 +214,7 @@ export function SankeyRibbonLayer({
             d={r.d}
             fill={`url(#${uid}-g-${i})`}
             opacity={selectedId === null ? 0.3 : hit ? 0.65 : 0.08}
-            className="transition-opacity duration-200"
+            className="transition-opacity duration-(--ui-duration-normal)"
           />
         );
       })}

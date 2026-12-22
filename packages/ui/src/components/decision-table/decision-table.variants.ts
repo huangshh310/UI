@@ -37,7 +37,7 @@ export const dmnValue =
 export const dmnValueLabel = "shrink-0";
 export const dmnValueText = "truncate font-medium text-card-foreground";
 export const dmnFrame =
-  "mx-3.5 mt-2.5 overflow-x-auto rounded-lg bg-card ring-1 ring-border/40 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+  "mx-3.5 mt-2.5 overflow-x-auto rounded-lg bg-card ring-1 ring-border/40 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export const dmnTable = "grid w-full";
 export const dmnHeadRow =
   "sticky top-0 z-(--ui-z-sticky) grid min-h-[46px] items-stretch border-b border-border bg-card";
@@ -47,7 +47,7 @@ export const dmnTh =
 export const dmnThLabel = "truncate text-[12.5px] font-medium text-card-foreground";
 export const dmnThType = "truncate text-[11px] text-muted-foreground";
 export const dmnRow =
-  "group/row relative grid min-h-[40px] cursor-pointer items-stretch overflow-hidden border-t border-border/45 text-muted-foreground outline-none transition-[background-color] duration-(--ui-duration-fast) hover:bg-foreground/[.03] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=now]:bg-(--dt-blue)/8 data-[state=hit]:bg-success/10 data-[state=skip]:bg-foreground/[.015]";
+  "group/row relative grid min-h-[40px] cursor-pointer items-stretch overflow-hidden border-t border-border/45 text-muted-foreground outline-none transition-[background-color] duration-(--ui-duration-fast) hover:bg-foreground/[.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=now]:bg-(--dt-blue)/8 data-[state=hit]:bg-success/10 data-[state=skip]:bg-foreground/[.015]";
 export const dmnNum = "grid place-items-center text-xs font-semibold tabular-nums";
 export const dmnNumActive = "text-(--dt-blue)";
 export const dmnNumHit = "text-(--dt-ok)";
@@ -85,7 +85,7 @@ export const dmnArrow = "text-muted-foreground";
 export const dmnDivider = "h-3 w-px shrink-0 bg-border";
 export const dmnHistory = "flex shrink-0 items-center gap-1.5";
 export const dmnFaceButton =
-  "grid size-7 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-transparent p-0 font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card";
+  "grid size-7 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-transparent p-0 font-sans outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card";
 export const dmnFaceCurrent = "ring-2 ring-(--dt-blue) ring-offset-1 ring-offset-card";
 export const dmnFaceStatic = "grid size-7 place-items-center";
 export const dmnPopover =

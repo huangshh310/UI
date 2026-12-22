@@ -119,7 +119,7 @@ describe("ScrollSpring 容器", () => {
     );
     const viewport = viewportOf();
     expect(viewport.getAttribute("tabindex")).toBe("0");
-    expect(viewport.className).toContain("focus-visible:ring-1");
+    expect(viewport.className).toContain("focus-visible:outline-ring");
     expect(viewport.className).toContain("overflow-y-auto");
   });
 

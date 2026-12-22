@@ -4,7 +4,7 @@
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr";
 
 export const AccessibilityNotes = ({ notes }: { notes: string[] }) => (
-  <section aria-labelledby="a11y-title" className="rounded-3xl bg-(--site-surface) p-6 shadow-xs">
+  <section aria-labelledby="a11y-title" className="rounded-2xl bg-(--site-surface) p-5 shadow-xs">
     <h2 id="a11y-title" className="mb-4 text-lg font-semibold tracking-tight">
       可访问性
     </h2>

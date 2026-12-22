@@ -63,4 +63,4 @@ export const mailInboxPrimaryButtonClass =
   "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
 
 export const mailInboxDraftBoxClass =
-  "box-border w-full min-h-28 resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/25";
+  "box-border w-full min-h-28 resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";

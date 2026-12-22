@@ -17,7 +17,7 @@ import {
 const CLOSE_BUTTON_CLASS = cn(
   "inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none",
   "transition-[background-color,color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/60 hover:bg-accent/80 hover:text-foreground active:scale-95",
-  "focus-visible:ring-2 focus-visible:ring-ring dark:hover:border-white/10 dark:hover:bg-white/10",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:hover:border-white/10 dark:hover:bg-white/10",
 );
 
 const SheetBadge = ({ children }: { children: string }) => (

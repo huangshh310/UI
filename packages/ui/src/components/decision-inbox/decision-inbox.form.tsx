@@ -36,7 +36,7 @@ const FormInput = ({
     placeholder={labels.customPlaceholder}
     aria-label={labels.customInput}
     className={cn(
-      "h-8 w-44 rounded-lg border border-solid border-input bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground/70 dark:border-white/12 dark:bg-white/[0.03]",
+      "h-8 w-44 rounded-lg border border-solid border-transparent bg-card shadow-xs px-2.5 text-xs text-foreground placeholder:text-muted-foreground/70 dark:border-white/12 dark:bg-white/[0.03]",
       DECISION_INBOX_FOCUS_RING,
     )}
   />

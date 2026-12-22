@@ -6,7 +6,7 @@ import { Check, CircleAlert } from "lucide-react";
 import { type ComponentProps, type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 
 export const QUESTIONNAIRE_ROOT_CLASS =
-  "flex w-full flex-col gap-4 rounded-2xl border border-solid border-border/80 bg-card p-5 font-sans text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-white/12";
+  "flex w-full flex-col gap-4 rounded-2xl border border-solid border-border/80 bg-card p-5 font-sans text-foreground shadow-xs dark:border-white/12";
 
 export const QUESTIONNAIRE_PROGRESS_CLASS = "flex items-center gap-3";
 
@@ -37,7 +37,7 @@ export const QUESTIONNAIRE_OPTION_CLASS =
 export const QUESTIONNAIRE_NATIVE_INPUT_CLASS = "peer sr-only";
 
 export const QUESTIONNAIRE_INDICATOR_BASE_CLASS =
-  "mt-0.5 flex size-4 shrink-0 items-center justify-center border border-solid border-input bg-background transition-colors duration-(--ui-duration-fast) peer-checked:border-signal peer-checked:bg-signal motion-reduce:transition-none";
+  "mt-0.5 flex size-4 shrink-0 items-center justify-center border border-solid border-border bg-background transition-colors duration-(--ui-duration-fast) peer-checked:border-signal peer-checked:bg-signal motion-reduce:transition-none";
 
 export const QUESTIONNAIRE_INDICATOR_RADIO_CLASS = "rounded-full";
 
@@ -50,7 +50,7 @@ export const QUESTIONNAIRE_KEY_HINT_CLASS =
   "mt-px flex size-5 shrink-0 items-center justify-center rounded-md border border-solid border-border/80 font-mono text-[10px] leading-none text-muted-foreground group-has-checked:border-signal/50 group-has-checked:text-signal";
 
 export const QUESTIONNAIRE_WRITE_IN_CLASS =
-  "h-9 w-full appearance-none rounded-xl border border-solid border-input bg-background px-3 font-sans text-[13px] text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground/70 focus-visible:border-signal/60 focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:transition-none";
+  "h-9 w-full appearance-none rounded-xl border border-solid border-border bg-background px-3 font-sans text-[13px] text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground/70 focus-visible:border-signal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const QUESTIONNAIRE_TEXT_INPUT_CLASS = QUESTIONNAIRE_WRITE_IN_CLASS;
 
@@ -60,10 +60,10 @@ export const QUESTIONNAIRE_ERROR_CLASS =
 export const QUESTIONNAIRE_NAV_CLASS = "grid grid-cols-3 items-center gap-2 pt-1";
 
 export const QUESTIONNAIRE_BUTTON_BASE_CLASS =
-  "h-8 appearance-none rounded-lg px-3 font-sans text-[13px] font-medium outline-none transition-all duration-(--ui-duration-fast) not-disabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
+  "h-8 appearance-none rounded-lg px-3 font-sans text-[13px] font-medium outline-none transition-all duration-(--ui-duration-fast) not-disabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
 
 export const QUESTIONNAIRE_PREV_BUTTON_CLASS =
-  "justify-self-start border border-solid border-input bg-card text-foreground not-disabled:hover:bg-accent";
+  "justify-self-start border border-solid border-transparent bg-card shadow-xs text-foreground not-disabled:hover:bg-accent";
 
 export const QUESTIONNAIRE_NEXT_BUTTON_CLASS =
   "justify-self-end border-0 bg-primary text-primary-foreground not-disabled:hover:opacity-90";

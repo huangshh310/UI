@@ -80,9 +80,9 @@ export const SpecimenCard = ({
       <CopyButton text={cliCommand(entry)} label={`复制 ${entry.name} 的安装命令`} />
     </div>
 
-    {/* 6px 同心内嵌舞台：纯浅灰底布配合极细内环，清晰衬托组件 */}
+    {/* 6px 同心内嵌舞台：纯浅灰底布与白框自然分层，消除多余套框线 */}
     <div
-      className={`flex flex-1 min-w-0 items-center justify-center rounded-[8px] bg-(--site-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] ${
+      className={`flex flex-1 min-w-0 items-center justify-center rounded-[8px] bg-(--site-stage) ${
         wide ? "min-h-[380px] p-5 sm:p-9" : "min-h-[264px] px-5 py-6"
       }`}
     >

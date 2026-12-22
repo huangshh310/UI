@@ -31,7 +31,7 @@ const RingProgress = ({ ratio }: { ratio: number }) => (
     strokeLinecap="round"
     strokeDasharray={CIRCUMFERENCE}
     strokeDashoffset={CIRCUMFERENCE * (1 - ratio)}
-    className="stroke-warning transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none"
+    className="stroke-warning transition-[stroke-dashoffset] duration-(--ui-duration-slow) ease-linear motion-reduce:transition-none"
   />
 );
 
@@ -45,7 +45,7 @@ const PauseMark = ({ paused }: { paused: boolean }) => (
   <Pause
     aria-hidden="true"
     className={cn(
-      "size-3 transition-opacity duration-150 motion-reduce:transition-none",
+      "size-3 transition-opacity duration-(--ui-duration-fast) motion-reduce:transition-none",
       paused ? "opacity-100" : "opacity-0",
     )}
   />

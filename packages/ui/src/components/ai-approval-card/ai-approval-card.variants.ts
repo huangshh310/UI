@@ -5,7 +5,7 @@ import { cva } from "class-variance-authority";
 import type { AiApprovalCardLabels, AiApprovalRisk } from "./ai-approval-card.types.js";
 
 export const approvalCardVariants = cva(
-  "flex w-full flex-col overflow-hidden rounded-[22px] border border-solid border-border/85 bg-card text-card-foreground shadow-[0_14px_38px_-18px_rgba(15,23,42,0.18),0_1px_3px_rgba(15,23,42,0.05)] dark:border-white/12 dark:shadow-[0_20px_48px_-20px_rgba(0,0,0,0.72)]",
+  "flex w-full flex-col overflow-hidden rounded-[22px] border border-solid border-border/85 bg-card text-card-foreground shadow-md dark:border-white/12 dark:shadow-md",
   {
     variants: {
       variant: {

@@ -26,7 +26,7 @@ export const CascaderCheckbox = ({ indeterminate }: { indeterminate: boolean }) 
   <span
     data-slot="cascader-item-checkbox"
     aria-hidden="true"
-    className="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-solid border-input bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/row:border-signal group-data-selected/row:bg-signal group-data-selected/row:text-signal-foreground group-data-indeterminate/row:border-signal group-data-indeterminate/row:bg-signal group-data-indeterminate/row:text-signal-foreground"
+    className="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-solid border-border bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/row:border-signal group-data-selected/row:bg-signal group-data-selected/row:text-signal-foreground group-data-indeterminate/row:border-signal group-data-indeterminate/row:bg-signal group-data-indeterminate/row:text-signal-foreground"
   >
     {indeterminate ? (
       <Minus aria-hidden="true" className="size-3 stroke-[2.75]" />

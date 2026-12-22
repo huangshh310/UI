@@ -71,7 +71,7 @@ function FeedbackNote({ item, row, labels }: NoteProps) {
           "-right-[3px]",
           row?.tone,
           learning && "text-trail",
-          forgotten && "border border-solid border-input bg-card",
+          forgotten && "border border-solid border-transparent bg-card shadow-xs",
         )}
       >
         {learning && (

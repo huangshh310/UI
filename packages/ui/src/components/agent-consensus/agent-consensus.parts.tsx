@@ -160,7 +160,7 @@ export const AnswerCard = (props: AnswerCardProps) => {
         aria-hidden="true"
         className={cn(
           "absolute top-1/2 -left-1 hidden size-1.5 -translate-y-1/2 rounded-full border border-solid ring-2 ring-card @min-[540px]:block",
-          won ? "border-success bg-success" : "border-input bg-card",
+          won ? "border-success bg-success" : "border-transparent bg-card shadow-xs",
         )}
       />
       {onOptionSelect ? (

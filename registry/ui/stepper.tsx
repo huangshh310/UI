@@ -40,7 +40,7 @@ export const stepperItemVariants = cva("flex font-sans", {
 });
 
 export const STEPPER_TRIGGER_CLASS =
-  "group flex appearance-none items-start gap-2.5 rounded-lg border-0 bg-transparent p-1 text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) not-disabled:cursor-pointer not-disabled:hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
+  "group flex appearance-none items-start gap-2.5 rounded-lg border-0 bg-transparent p-1 text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) not-disabled:cursor-pointer not-disabled:hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const stepperIndicatorVariants = cva(
   "flex size-6 shrink-0 items-center justify-center rounded-full border border-solid font-sans text-xs leading-none font-medium transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",

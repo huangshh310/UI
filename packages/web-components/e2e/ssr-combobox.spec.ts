@@ -29,7 +29,7 @@ test("SSR combobox 注册前结构整洁，注册后 adopt 并接管过滤/键�
   try {
     await page.goto(fixture.url);
     const input = page.locator("[data-input]");
-    await expect(input).toHaveCSS("min-height", "38px");
+    await expect(input).toHaveCSS("min-height", "32px");
     await expect(input).toHaveCSS("border-top-left-radius", "8px");
     await expect(page.locator("[data-popup]")).toBeHidden();
 

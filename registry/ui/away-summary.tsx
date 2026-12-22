@@ -37,7 +37,7 @@ export const awayActionButtonClass = (kind: AwayItemKind, working: boolean) =>
   cn(
     "relative inline-grid h-[26px] min-w-[60px] max-w-[max(68px,42cqi)] shrink-0 cursor-pointer place-items-center rounded-md px-2.5 text-xs font-medium leading-4 whitespace-nowrap",
     "transition-[color,background-color,box-shadow,transform] duration-(--ui-duration-fast) [@media(hover:none)]:h-9",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
+    "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
     kind === "needs-you"
       ? "bg-card text-foreground shadow-xs ring-1 ring-border hover:bg-muted/45"
       : "bg-transparent text-muted-foreground hover:bg-muted/75 hover:text-foreground",
@@ -51,7 +51,7 @@ export const awayDotClass = (kind: AwayItemKind) => {
 };
 
 export const awayFocusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card";
+  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card";
 
 export const awayMotion = `@media (prefers-reduced-motion: no-preference) {
   @keyframes matt-away-breathe {

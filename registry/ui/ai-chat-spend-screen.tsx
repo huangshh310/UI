@@ -93,7 +93,7 @@ export const spendChipButtonClass =
   "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const spendInputClass =
-  "box-border h-9 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring";
+  "box-border h-9 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 开销占比聚合维度 */
 export type SpendBreakdownDimension = "provider" | "model";
 

@@ -84,7 +84,7 @@ const ExpandToggleCell = ({
       aria-expanded={expanded}
       aria-label={expanded ? labels.collapseRow(rowNumber) : labels.expandRow(rowNumber)}
       onClick={onToggle}
-      className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+      className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <ChevronRight
         aria-hidden="true"
@@ -138,7 +138,7 @@ const buildRowClassName = (striped: boolean, clickable: boolean) =>
     "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
     striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
     clickable &&
-      "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+      "cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
   );
 
 export const DataTableRow = <TData extends object>(props: DataTableRowProps<TData>) => {

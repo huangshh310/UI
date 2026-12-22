@@ -4,7 +4,7 @@
 import { cva } from "class-variance-authority";
 
 export const PROMPT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const promptShellVariants = cva(
   "flex flex-col border border-solid text-card-foreground transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) focus-within:border-foreground/30 focus-within:ring-1 focus-within:ring-foreground/15 focus-within:ring-inset",
@@ -12,10 +12,10 @@ export const promptShellVariants = cva(
     variants: {
       variant: {
         default:
-          "border-input bg-card shadow-xs hover:border-foreground/20 dark:hover:border-white/20",
+          "border-transparent bg-card shadow-xs shadow-xs hover:border-foreground/20 dark:hover:border-white/20",
         filled:
           "border-transparent bg-secondary/80 hover:bg-secondary focus-within:bg-card dark:bg-secondary dark:hover:bg-accent",
-        elevated: "border-border bg-card shadow-md hover:border-input",
+        elevated: "border-border bg-card shadow-md hover:shadow-sm",
       },
       size: {
         sm: "p-2",

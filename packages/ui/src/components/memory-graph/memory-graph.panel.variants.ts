@@ -26,7 +26,7 @@ export const graphPanelStyle = {
   ),
   drop: cn(
     panelButton,
-    "min-h-9 w-full flex-wrap gap-1 border border-dashed border-input px-2.5 py-2 hover:border-trail data-[dragging=true]:border-trail data-[dragging=true]:bg-trail/10 [&>*]:pointer-events-none",
+    "min-h-9 w-full flex-wrap gap-1 border border-dashed border-border px-2.5 py-2 hover:border-trail data-[dragging=true]:border-trail data-[dragging=true]:bg-trail/10 [&>*]:pointer-events-none",
   ),
   connect: cn(panelButton, "min-h-11 w-full gap-2 px-1.5 py-1.5"),
 };

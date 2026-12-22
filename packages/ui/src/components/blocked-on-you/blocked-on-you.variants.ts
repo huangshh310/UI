@@ -11,7 +11,7 @@ export const blockedWork =
 export const blockedPanel =
   "box-border max-h-(--available-height) max-w-(--available-width) overflow-auto rounded-xl bg-popover p-3 font-sans text-[13px] leading-5 text-popover-foreground tabular-nums shadow-md ring-1 ring-border outline-none [&_*]:box-border";
 export const blockedAction =
-  "h-8 cursor-pointer appearance-none rounded-lg border-0 px-3 font-sans text-[13px] font-medium shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-8 cursor-pointer appearance-none rounded-lg border-0 px-3 font-sans text-[13px] font-medium shadow-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const blockedHues = [255, 302, 181, 60, 250, 145];
 export function blockedColor(index: number) {
   const n = index % blockedHues.length;

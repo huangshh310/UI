@@ -26,7 +26,7 @@ const TemplateSearchBar = ({
     <p className="m-0 font-mono text-[11px] font-medium text-muted-foreground">
       {shownCount} / {total} 套页面模板
     </p>
-    <label className="flex h-10 w-full items-center gap-2.5 rounded-full bg-(--site-surface) px-4 text-sm shadow-2xs transition-shadow focus-within:ring-2 focus-within:ring-ring sm:w-80">
+    <label className="flex h-9 w-full items-center gap-2 rounded-[10px] bg-(--site-surface) px-3 text-[13px] shadow-xs transition-shadow focus-within:ring-2 focus-within:ring-ring sm:w-72">
       <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <input
         type="search"
@@ -63,7 +63,7 @@ const TemplateGroupTabs = ({
           type="button"
           aria-pressed={selected}
           onClick={() => onChange(id)}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             selected
               ? "bg-primary text-primary-foreground shadow-xs"
               : "bg-(--site-surface) text-muted-foreground shadow-xs hover:bg-accent hover:text-foreground"

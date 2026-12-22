@@ -7,7 +7,7 @@ export const dataTableShellVariants = cva("w-full overflow-hidden font-sans text
   variants: {
     variant: {
       default:
-        "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10 dark:shadow-[0_12px_30px_-10px_rgba(0,0,0,0.45)]",
+        "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10",
       minimal:
         "rounded-xl border border-solid border-border/80 bg-background shadow-none dark:border-white/10 dark:bg-card/60",
       ghost: "border-0 bg-transparent shadow-none",

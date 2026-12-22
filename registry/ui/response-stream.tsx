@@ -72,7 +72,7 @@ export const streamCodePre =
 export const streamDividerLine = "h-px min-w-0 flex-1 bg-border";
 
 export const streamDashedLine =
-  "h-0 min-w-0 flex-1 border-0 border-t border-dashed border-input/40";
+  "h-0 min-w-0 flex-1 border-0 border-t border-dashed border-border/40";
 export type ResponseStreamStatus = "streaming" | "stopped" | "failed" | "done";
 
 export type ResponseStreamSurface = "clean" | "classic";

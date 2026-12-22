@@ -212,7 +212,7 @@ export const AttachmentTrigger = ({
     type={type}
     data-slot="attachment-trigger"
     className={cn(
-      "absolute inset-0 z-10 m-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none",
+      "absolute inset-0 z-10 m-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none",
       className,
     )}
     {...props}
@@ -239,7 +239,7 @@ export const AttachmentTray = ({
       >
         <ScrollArea
           orientation="horizontal"
-          viewportClassName="py-1 focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
+          viewportClassName="py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-2xl"
         >
           <div className="flex w-max flex-nowrap items-center gap-2">{children}</div>
         </ScrollArea>

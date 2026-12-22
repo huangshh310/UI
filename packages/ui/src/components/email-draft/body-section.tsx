@@ -51,7 +51,7 @@ const BodyEditor = ({
         onBlur={onBlur}
         rows={Math.min(10, Math.max(4, body.split("\n").length + 1))}
         className={cn(
-          "w-full resize-y rounded-xl border border-solid border-input bg-card px-3 py-2 text-[13px] leading-relaxed text-foreground dark:border-white/12 dark:bg-white/[0.03]",
+          "w-full resize-y rounded-xl border border-solid border-transparent bg-card shadow-xs px-3 py-2 text-[13px] leading-relaxed text-foreground dark:border-white/12 dark:bg-white/[0.03]",
           EMAIL_DRAFT_FOCUS_RING,
         )}
       />
@@ -74,7 +74,7 @@ const BodyPreview = ({
       onClick={onStartEditing}
       className={cn(
         "block w-full cursor-text rounded-lg border-0 bg-transparent px-1 py-0.5 text-left transition-colors hover:bg-accent/50",
-        "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       <span key={`${toneId ?? ""}:${body.length}`} className="ed-fade-in block">

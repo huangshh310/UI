@@ -24,7 +24,7 @@ import {
 
 export const agentBoardVariants = "@container relative w-full min-w-0 font-sans text-foreground";
 export const BOARD_CARD =
-  "box-border flex min-w-0 rounded-xl border border-solid border-border bg-card text-card-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "box-border flex min-w-0 rounded-xl border border-solid border-border bg-card text-card-foreground shadow-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const BOARD_ROW = "m-0 grid min-w-0 list-none gap-2 p-0";
 export const BOARD_META = "m-0 truncate text-[11px] leading-4 text-muted-foreground tabular-nums";
 export const BOARD_NAME =
@@ -308,7 +308,7 @@ const Review = ({
       <button
         type="button"
         aria-label={labels.reviewAction(item.name)}
-        className="inline-flex h-6 cursor-pointer items-center rounded-lg border-0 bg-foreground px-2.5 font-medium text-background outline-none hover:bg-foreground/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        className="inline-flex h-6 cursor-pointer items-center rounded-lg border-0 bg-foreground px-2.5 font-medium text-background outline-none hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
         onClick={(event) => {
           event.currentTarget
             .closest<HTMLElement>('[tabindex="0"]')

@@ -23,7 +23,7 @@ export const traceRowVariants = cva(
 );
 
 export const traceToggleVariants = cva(
-  "flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 appearance-none rounded-lg border-0 bg-transparent px-2 py-1.5 text-left font-sans text-[13px] text-foreground outline-none select-none hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-ring",
+  "flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 appearance-none rounded-lg border-0 bg-transparent px-2 py-1.5 text-left font-sans text-[13px] text-foreground outline-none select-none hover:bg-accent/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 );
 
 export const traceBadgeVariants = cva(

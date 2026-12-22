@@ -86,11 +86,10 @@
   matt-tabs:not([variant]) matt-tab-list,
   matt-tabs[variant="pill"] matt-tab-list {
     gap: 0.125rem;
-    border: 1px solid color-mix(in oklab, var(--ui-border) 75%, transparent);
+    border: 0;
     border-radius: var(--ui-radius-full);
-    background-color: color-mix(in oklab, var(--ui-secondary) 80%, transparent);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.04);
-    padding: 0.25rem;
+    background-color: var(--ui-secondary);
+    padding: 3px;
   }
 
   matt-tabs:not([variant]) matt-tab > button[role="tab"],
@@ -102,10 +101,7 @@
   matt-tabs[variant="pill"] matt-tab > button[role="tab"][aria-selected="true"] {
     background-color: var(--ui-card);
     color: var(--ui-foreground);
-    box-shadow:
-      0 1px 3px rgb(0 0 0 / 0.08),
-      0 0.5px 1px rgb(0 0 0 / 0.04),
-      inset 0 0 0 1px color-mix(in oklab, var(--ui-border) 75%, transparent);
+    box-shadow: var(--ui-shadow-xs);
   }
 
   matt-tabs[variant="line"] matt-tab-list,

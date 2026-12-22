@@ -150,7 +150,7 @@ function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState
     <div
       data-search=""
       data-open={open || undefined}
-      className="flex h-7 w-[200px] min-w-0 items-center gap-1.5 rounded-md border border-solid border-transparent bg-foreground/5 px-2 text-muted-foreground focus-within:border-input"
+      className="flex h-7 w-[200px] min-w-0 items-center gap-1.5 rounded-md border border-solid border-transparent bg-foreground/5 px-2 text-muted-foreground focus-within:border-border"
     >
       <Search size={14} className="shrink-0" aria-hidden="true" />
       <input

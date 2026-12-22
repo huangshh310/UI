@@ -17,66 +17,43 @@ import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { type ComponentProps, type MouseEvent } from "react";
 
-/** 所有变体共用的基础样式 */
 const BASE_CLASSES = [
-  // 布局与盒模型
-  "m-0 box-border inline-flex shrink-0 items-center justify-center gap-2",
+  "m-0 box-border inline-flex shrink-0 items-center justify-center gap-1.5",
   "appearance-none rounded-lg border border-solid border-transparent",
-  // 文字
   "font-sans font-medium tracking-[-0.01em] whitespace-nowrap no-underline select-none",
-  // 交互：C 端丝滑微缩放按压触感
-  "cursor-pointer transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-fast) ease-out active:scale-[0.98] motion-reduce:active:scale-100",
-  // 焦点环只在键盘聚焦时出现
+  "cursor-pointer transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) active:scale-[0.98] motion-reduce:active:scale-100",
   "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   "focus-visible:outline-solid",
-  // 禁用
   "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45",
-  // 加载中：不响应指针，悬停与按下的视觉反馈也随之消失
   "data-loading:pointer-events-none",
-  // 内部图标的统一尺寸
   "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
 ].join(" ");
 
 export const buttonVariants = cva(BASE_CLASSES, {
   variants: {
     variant: {
-      // 主要操作：鸢尾紫品牌实底配纯白前景，带细腻顶边高光与轻盈微影
-      primary:
-        "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(19,20,24,0.1)] hover:bg-primary/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.3)]",
-      // 次要操作：柔和次级表面，无冗余硬描边
+      primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
       secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
-      // 描边：卡片实底配细腻半透明描边
       outline:
-        "border-input bg-card text-foreground shadow-xs hover:bg-accent/70 dark:bg-card/90 dark:hover:bg-accent",
-      // 幽灵：静置态无底色，悬停切入柔和反馈面
-      ghost: "bg-transparent text-foreground hover:bg-accent",
-      // 破坏性操作：浅深主题均保证高对比前景
+        "border-transparent bg-card text-foreground shadow-xs hover:bg-accent/60 hover:shadow-sm",
+      ghost: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
       destructive:
-        "bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,0,0,0.08)] hover:bg-destructive/90",
-      // 链接外观：下划线在悬停时清晰显现
-      link: "bg-transparent text-foreground underline decoration-input decoration-1 underline-offset-4 hover:decoration-foreground",
-      // 信号：全系统统一的深邃紫信号色，带微光顶边与轻盈投影
-      signal:
-        "bg-signal text-signal-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_2px_color-mix(in_oklab,var(--color-signal)_30%,transparent)] hover:bg-signal/92",
+        "bg-destructive-soft text-destructive hover:bg-destructive/18 dark:hover:bg-destructive/25",
+      link: "bg-transparent text-foreground underline decoration-border decoration-1 underline-offset-4 hover:decoration-foreground",
+      signal: "bg-signal text-signal-foreground shadow-xs hover:bg-signal/92",
     },
     size: {
-      sm: "h-8 px-3 text-xs",
-      md: "h-9.5 px-4 text-sm",
-      lg: "h-11 px-6 text-[15px]",
-      // 只含图标的方形按钮
-      icon: "size-9.5 p-0",
+      sm: "h-7 px-2.5 text-xs",
+      md: "h-8 px-3 text-[13px] leading-5",
+      lg: "h-9 px-4 text-sm",
+      icon: "size-8 p-0",
     },
     radius: {
       default: "rounded-lg",
       pill: "rounded-full",
     },
   },
-  compoundVariants: [
-    // 默认大号按钮配更舒展的 12px 圆角
-    { size: "lg", radius: "default", class: "rounded-xl" },
-    // 链接外观不占据按钮的高度与内边距，随文字流排布
-    { variant: "link", class: "h-auto rounded-none px-0 active:scale-100" },
-  ],
+  compoundVariants: [{ variant: "link", class: "h-auto rounded-none px-0 active:scale-100" }],
   defaultVariants: {
     variant: "primary",
     size: "md",

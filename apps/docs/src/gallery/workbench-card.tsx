@@ -233,7 +233,7 @@ const WorkbenchPreview = ({
   variant: "block" | "template";
 }) => (
   <div
-    className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-[9px] bg-(--site-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] ${
+    className={`flex w-full min-w-0 items-center justify-center overflow-hidden rounded-[9px] bg-(--site-stage) ${
       variant === "template"
         ? "p-2 sm:p-3"
         : spacious

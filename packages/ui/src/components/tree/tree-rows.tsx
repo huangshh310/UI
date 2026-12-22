@@ -78,7 +78,7 @@ function TreeRowContent({
 }) {
   const iconClass =
     surface === "default"
-      ? "inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-signal"
+      ? "inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-info"
       : "inline-flex shrink-0 items-center text-muted-foreground group-data-[selected]:text-foreground";
   const closedIcon =
     node.icon ?? (isBranch ? <Folder className="size-3.5" /> : <FileText className="size-3.5" />);
@@ -105,7 +105,7 @@ function TreeRowContent({
           </span>
         )}
         {!node.meta && node.badge && (
-          <span className="shrink-0 rounded-md bg-secondary/85 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground dark:bg-white/[0.08]">
+          <span className="shrink-0 rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground group-data-[selected]:bg-card group-data-[selected]:text-foreground">
             {node.badge}
           </span>
         )}

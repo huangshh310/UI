@@ -95,7 +95,7 @@ function FeedbackCustomInput({
       }}
       aria-label={labels.customReason}
       placeholder={labels.customReasonPlaceholder}
-      className="h-8.5 w-full rounded-lg border border-solid border-border bg-background px-2.5 font-sans text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+      className="h-8.5 w-full rounded-lg border border-solid border-border bg-background px-2.5 font-sans text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     />
   );
 }
@@ -123,7 +123,7 @@ function FeedbackDrawerInner({
           type="button"
           aria-label={labels.closeFeedback}
           onClick={onCloseAndReturnFocus}
-          className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>

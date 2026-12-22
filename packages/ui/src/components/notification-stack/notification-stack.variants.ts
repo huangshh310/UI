@@ -6,9 +6,9 @@ import type { NotificationStackTone } from "./notification-stack.types.js";
 /** 徽章小胶囊按色调着色 */
 export const NOTIFICATION_TONE_BADGE_CLASS: Record<NotificationStackTone, string> = {
   default: "bg-muted text-muted-foreground",
-  success: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/16 dark:text-emerald-300",
-  warning: "bg-amber-100 text-amber-800 dark:bg-amber-500/18 dark:text-amber-300",
-  danger: "bg-rose-100 text-rose-700 dark:bg-rose-500/16 dark:text-rose-300",
+  success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-warning",
+  danger: "bg-destructive-soft text-destructive",
 };
 
 /** 叠放深度对应的下移与缩放；第一张保持原样，后排以底部为轴心露出上下边缘 */
@@ -26,4 +26,4 @@ export const NOTIFICATION_EXIT_STYLE = {
 } as const;
 
 export const NOTIFICATION_STACK_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";

@@ -119,7 +119,7 @@ interface RoleFilterRailProps {
 }
 
 const FILTER_BUTTON_CLASS =
-  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 font-sans text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 font-sans text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const FILTER_ACTIVE_CLASS =
   "bg-card text-foreground shadow-xs ring-1 ring-border/70 dark:ring-white/12";
 const FILTER_IDLE_CLASS = "bg-transparent text-muted-foreground hover:text-foreground";

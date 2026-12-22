@@ -29,7 +29,7 @@ export function PetriControls(props: PetriControlsProps) {
   const PlayIcon = paused ? Play : Pause;
   const playable = state.queue.length > 0 || state.active.size > 0 || loop;
   const control = cn(
-    "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/10 pointer-coarse:size-11",
+    "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-foreground/10 pointer-coarse:size-11",
     petriSurfaces[surface].control,
   );
   return (

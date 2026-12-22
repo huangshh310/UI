@@ -97,7 +97,7 @@ function SwimLaneButton({
         data-slot="swim-lane-trigger"
         style={{ height: laneHeight }}
         className={cn(
-          "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 border-b border-border/75 bg-transparent text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-muted/45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 border-b border-border/75 bg-transparent text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-muted/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           compact ? "justify-center px-1.5" : "px-3",
         )}
       >
@@ -245,7 +245,7 @@ export function SwimlanesBoard(p: SwimlanesBoardProps) {
       data-compact={compact ? "true" : undefined}
       style={fitHeight ? { maxHeight: fitHeight } : { minHeight: scaledHeight }}
       className={cn(
-        "relative flex min-w-0 border-t border-border/80 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "relative flex min-w-0 border-t border-border/80 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         allowScroll ? "overflow-auto" : "overflow-hidden",
       )}
     >

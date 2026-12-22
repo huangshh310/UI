@@ -35,7 +35,7 @@ export const ACTIVITY_CATEGORY_TONE: Record<
   },
   security: {
     variant: "warning",
-    nodeTone: "border-amber-600/30 bg-amber-500/12 text-amber-900 dark:text-amber-200",
+    nodeTone: "border-transparent bg-warning-soft text-warning",
   },
   team: {
     variant: "outline",

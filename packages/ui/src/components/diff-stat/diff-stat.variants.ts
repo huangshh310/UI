@@ -35,8 +35,8 @@ export const diffStatVariants = cva(
   },
 );
 
-export const DIFF_STAT_ADDED_CLASS = "text-emerald-700 dark:text-emerald-400";
-export const DIFF_STAT_REMOVED_CLASS = "text-rose-700 dark:text-rose-400";
+export const DIFF_STAT_ADDED_CLASS = "text-success";
+export const DIFF_STAT_REMOVED_CLASS = "text-destructive";
 
 /** 预览卡外壳：固定紧凑宽度，内容高度自适应但不超过视口友好区间 */
 export const DIFF_PREVIEW_CARD_CLASS =
@@ -48,21 +48,21 @@ export const DIFF_PREVIEW_HEADER_CLASS =
 
 /** 预览卡正文滚动区：超高时可滚动，可键盘聚焦 */
 export const DIFF_PREVIEW_SCROLL_CLASS =
-  "max-h-[232px] overflow-auto overscroll-contain outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "max-h-[232px] overflow-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** diff 行基础排版：行号 + 标记 + 代码，整行等宽字体 */
 export const DIFF_PREVIEW_ROW_BASE_CLASS = "flex items-stretch font-mono text-[11px] leading-5";
 
 /** 行底色与左侧色条，按行类型着色（与 AiDiffReview 的 adaptive 主题同源） */
 export const DIFF_PREVIEW_ROW_STYLE: Record<DiffLineType, string> = {
-  add: "border-l-2 border-l-emerald-500/75 bg-emerald-500/[0.08] text-foreground dark:bg-emerald-500/12",
-  remove: "border-l-2 border-l-rose-500/75 bg-rose-500/[0.08] text-foreground dark:bg-rose-500/12",
+  add: "border-l-2 border-l-palette-green/75 bg-success-soft text-foreground",
+  remove: "border-l-2 border-l-palette-red/75 bg-destructive-soft text-foreground",
   context: "border-l-2 border-l-transparent bg-transparent text-muted-foreground",
 };
 
 /** 类型标记（+/-/空格）的前景色 */
 export const DIFF_PREVIEW_MARKER_STYLE: Record<DiffLineType, string> = {
-  add: "text-emerald-700 dark:text-emerald-400",
+  add: "text-success",
   remove: "text-rose-700 dark:text-rose-400",
   context: "text-muted-foreground/60",
 };

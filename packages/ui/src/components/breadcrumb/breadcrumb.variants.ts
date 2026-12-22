@@ -8,7 +8,7 @@ export const breadcrumbNavVariants = cva("font-sans", {
     variant: {
       chevron: "",
       slash: "",
-      pill: "inline-flex max-w-full rounded-full border border-solid border-border/80 bg-card px-3 py-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/12",
+      pill: "inline-flex max-w-full rounded-full border border-solid border-border/80 bg-card px-3 py-1.5 shadow-xs dark:border-white/12",
     },
     size: {
       sm: "text-xs",
@@ -22,7 +22,7 @@ export const breadcrumbNavVariants = cva("font-sans", {
 });
 
 export const breadcrumbLinkVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-md text-muted-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+  "inline-flex items-center gap-1.5 rounded-md text-muted-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       variant: {

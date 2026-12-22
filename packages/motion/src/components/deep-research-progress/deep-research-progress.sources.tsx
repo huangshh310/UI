@@ -196,7 +196,7 @@ function SourceViewport({ props, sel, id, optionEvents }: ViewportProps) {
           if (!e.currentTarget.querySelector(":focus-visible[aria-describedby]"))
             highlight(sel.pin);
         }}
-        className="absolute inset-0 overflow-y-auto rounded-lg outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute inset-0 overflow-y-auto rounded-lg outline-none [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <SourceOptions
           {...props}
@@ -265,7 +265,7 @@ function SourceOptions({
           tabIndex={i === Math.min(cursor, Math.max(0, sources.length - 1)) ? 0 : -1}
           {...optionEvents(s, i)}
           className={cn(
-            "m-0 flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-transparent py-0 pr-2 pl-1.5 text-left font-sans text-inherit outline-none transition-colors duration-(--ui-duration-fast) hover:bg-foreground/[0.035] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            "m-0 flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-transparent py-0 pr-2 pl-1.5 text-left font-sans text-inherit outline-none transition-colors duration-(--ui-duration-fast) hover:bg-foreground/[0.035] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
             s.id === active && "bg-foreground/[0.035]",
             s.status === "reading" && running && "bg-trail/5",
             (s.status === "queued" || s.status === "skipped") && "text-muted-foreground",

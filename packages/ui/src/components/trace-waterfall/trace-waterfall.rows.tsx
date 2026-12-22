@@ -80,7 +80,7 @@ const RowBadges = ({
       </span>
     )}
     {slowest && (
-      <span className="shrink-0 rounded-full bg-amber-500/14 px-1 py-0.5 text-[8px] font-medium text-amber-800 dark:bg-amber-500/18 dark:text-amber-200">
+      <span className="shrink-0 rounded-full bg-palette-amber/14 px-1 py-0.5 text-[8px] font-medium text-amber-800 dark:bg-palette-amber/18 dark:text-amber-200">
         {label}
       </span>
     )}

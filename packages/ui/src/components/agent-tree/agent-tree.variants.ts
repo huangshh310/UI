@@ -12,16 +12,16 @@ export interface AgentTreeStatusStyle {
 
 export const AGENT_TREE_STATUS_STYLE: Record<AgentTreeStatus, AgentTreeStatusStyle> = {
   running: {
-    chip: "bg-sky-500/12 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-    dot: "bg-sky-500 animate-pulse motion-reduce:animate-none",
+    chip: "bg-info-soft text-info",
+    dot: "bg-palette-blue animate-pulse motion-reduce:animate-none",
   },
   done: {
-    chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-    dot: "bg-emerald-500",
+    chip: "bg-success-soft text-success",
+    dot: "bg-palette-green",
   },
   failed: {
-    chip: "bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300",
-    dot: "bg-red-500",
+    chip: "bg-destructive-soft text-destructive",
+    dot: "bg-palette-red",
   },
   queued: {
     chip: "bg-muted text-muted-foreground",
@@ -33,4 +33,4 @@ export const AGENT_TREE_STATUS_STYLE: Record<AgentTreeStatus, AgentTreeStatusSty
 export const AGENT_TREE_CONNECTOR_STROKE = "stroke-sky-300 dark:stroke-sky-500/60";
 
 export const AGENT_TREE_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";

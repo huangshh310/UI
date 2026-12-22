@@ -8,7 +8,7 @@ export const accordionRootVariants = cva("flex w-full flex-col", {
     variant: {
       default:
         "divide-y divide-border/80 border-y border-solid border-border/80 dark:divide-white/10 dark:border-white/12",
-      card: "divide-y divide-border/80 overflow-hidden rounded-2xl border border-solid border-border/80 bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:divide-white/10 dark:border-white/12",
+      card: "divide-y divide-border/80 overflow-hidden rounded-2xl border border-solid border-border/80 bg-card shadow-xs dark:divide-white/10 dark:border-white/12",
       separated: "gap-2.5",
     },
   },
@@ -23,7 +23,7 @@ export const accordionItemVariants = cva("transition-colors duration-(--ui-durat
       default: "",
       card: "data-open:bg-secondary/25 dark:data-open:bg-white/[0.02]",
       separated:
-        "overflow-hidden rounded-xl border border-solid border-border/80 bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-foreground/20 data-open:border-foreground/25 dark:border-white/12 dark:hover:border-white/20 dark:data-open:border-white/25",
+        "overflow-hidden rounded-xl border border-solid border-border/80 bg-card shadow-xs hover:border-foreground/20 data-open:border-foreground/25 dark:border-white/12 dark:hover:border-white/20 dark:data-open:border-white/25",
     },
   },
   defaultVariants: {
@@ -32,7 +32,7 @@ export const accordionItemVariants = cva("transition-colors duration-(--ui-durat
 });
 
 export const accordionTriggerVariants = cva(
-  "group flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent text-left font-sans text-sm font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-45",
+  "group flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent text-left font-sans text-sm font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground/85 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {

@@ -25,7 +25,7 @@ import {
 
 /** 纯滚动容器的焦点环：与 MessageScroller 同款 inset ring */
 export const SCROLL_SPRING_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /**
  * 滚动容器：纵向滚动、链条裁断在自身、高度由父级约束。

@@ -29,7 +29,8 @@
   matt-data-table > [data-toolbar] > [data-search] {
     width: min(15rem, 100%);
     min-height: 2.125rem;
-    border: 1px solid var(--ui-input);
+    border: 1px solid transparent;
+    box-shadow: var(--ui-shadow-xs);
     border-radius: var(--ui-radius-lg);
     background-color: var(--ui-background);
     color: var(--ui-foreground);
@@ -199,7 +200,8 @@
 
   matt-data-table > [data-pagination] > button {
     min-height: 1.875rem;
-    border: 1px solid var(--ui-input);
+    border: 1px solid transparent;
+    box-shadow: var(--ui-shadow-xs);
     border-radius: 0.4375rem;
     background-color: var(--ui-card);
     color: var(--ui-foreground);

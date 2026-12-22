@@ -35,7 +35,7 @@ import {
 export const agentFlameGraphVariants =
   "relative isolate box-border w-full min-w-0 rounded-2xl bg-card font-sans text-xs leading-4 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border";
 export const flameButton =
-  "m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
+  "m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const flameStyles = `
 [data-slot="agent-flame-graph"] {
  container:flame / inline-size;
@@ -657,7 +657,7 @@ function GraphSearch({ props, state }: { props: ToolbarProps; state: SearchState
     <div
       data-search=""
       data-open={open || undefined}
-      className="flex h-7 w-[200px] min-w-0 items-center gap-1.5 rounded-md border border-solid border-transparent bg-foreground/5 px-2 text-muted-foreground focus-within:border-input"
+      className="flex h-7 w-[200px] min-w-0 items-center gap-1.5 rounded-md border border-solid border-transparent bg-foreground/5 px-2 text-muted-foreground focus-within:border-border"
     >
       <Search size={14} className="shrink-0" aria-hidden="true" />
       <input

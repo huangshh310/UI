@@ -36,12 +36,12 @@ export const metroStates = {
     "@container [--metro-blue:oklch(from_var(--ui-info,var(--primary))_l_c_248)] relative box-border flex w-full min-w-0 flex-col gap-4 rounded-2xl bg-card p-4 font-sans text-xs leading-4 text-card-foreground shadow-sm ring-1 ring-border/75 sm:p-5 [&_*]:box-border",
   title: "m-0 text-sm font-semibold tracking-[-0.01em] text-foreground",
   legend: "flex flex-wrap items-center gap-2",
-  chip: "m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-2xs ring-1 ring-border/80 outline-none transition-[opacity,box-shadow] hover:ring-border focus-visible:ring-2 focus-visible:ring-ring",
+  chip: "m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-foreground shadow-2xs ring-1 ring-border/80 outline-none transition-[opacity,box-shadow] hover:ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   panel:
     "absolute z-20 m-0 flex w-[min(276px,calc(100%-16px))] flex-col gap-2.5 rounded-xl border-0 bg-popover p-3.5 text-xs leading-4 text-popover-foreground shadow-xl ring-1 ring-border outline-none",
   badge: "inline-flex h-5 items-center rounded-md px-1.5 text-[11px] font-medium",
   action:
-    "m-0 inline-flex h-7 flex-1 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 px-3 font-sans text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "m-0 inline-flex h-7 flex-1 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 px-3 font-sans text-xs font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 };
 export type MetroLabelSide = "below" | "above" | "left" | "right";
 export type MetroStationStatus = "waiting" | "failed";
@@ -255,7 +255,7 @@ function MetroTracks(props: {
           <g
             key={line.id}
             style={{ opacity: dimmed ? 0.16 : 1 }}
-            className="transition-opacity duration-200"
+            className="transition-opacity duration-(--ui-duration-normal)"
           >
             {paths.upcoming.map((d, i) => (
               <path
@@ -286,13 +286,15 @@ function MetroTracks(props: {
   );
 }
 
-function StationGlyph(props: {
+interface StationGlyphProps {
   station: MetroStation;
   point: Point;
   metro: NormalizedMetro;
   points: Map<string, Point>;
   focusLines: Set<string> | null;
-}) {
+}
+
+function StationGlyph(props: StationGlyphProps) {
   const { station, point: p, metro } = props;
   const passing = metro.stationLines.get(station.id) ?? [];
   const state = stationState(station, passing);
@@ -305,7 +307,10 @@ function StationGlyph(props: {
   const pos = labelCoords(p, pickLabelSide(station, neighborsOf(station, passing, props.points)));
   const reached = state !== "upcoming";
   return (
-    <g style={{ opacity: dimmed ? 0.2 : 1 }} className="transition-opacity duration-200">
+    <g
+      style={{ opacity: dimmed ? 0.2 : 1 }}
+      className="transition-opacity duration-(--ui-duration-normal)"
+    >
       {style.halo ? (
         <circle cx={p.x} cy={p.y} r={9.5} fill={style.halo} fillOpacity={0.18} />
       ) : null}
@@ -388,7 +393,7 @@ function MetroHitButtons(props: {
               top: (p.y / props.layout.height) * 100 + "%",
             }}
             className={cn(
-              "absolute z-1 m-0 size-7 -translate-1/2 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "absolute z-1 m-0 size-7 -translate-1/2 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               selected && "ring-2 ring-ring",
             )}
             onClick={() => props.onSelectStation(station)}
@@ -580,7 +585,7 @@ const CloseButton = ({ label, onClose }: { label: string; onClose: () => void })
   <button
     type="button"
     aria-label={label}
-    className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+    className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     onClick={onClose}
   >
     <X aria-hidden="true" size={14} />

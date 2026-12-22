@@ -12,7 +12,7 @@ export const DEFAULT_ROUTE_COLORS: readonly string[] = [
   "#e8b000",
   "#5fc88a",
   "#0190fe",
-  "#8b5cf6",
+  "#a651f0",
   "#ec4899",
 ];
 

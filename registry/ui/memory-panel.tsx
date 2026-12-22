@@ -85,7 +85,7 @@ export const memoryPanelStyles = {
   actions:
     "flex shrink-0 items-center justify-end gap-0.5 motion-safe:transition-opacity motion-safe:duration-(--ui-duration-fast) pointer-fine:opacity-0 pointer-fine:group-focus-within/entry:opacity-100 pointer-fine:group-hover/entry:opacity-100",
   row: "group/entry mx-1.5 rounded-lg px-2.5 py-1.5 hover:bg-foreground/[.035] focus-within:bg-foreground/[.035] data-[editing=true]:bg-foreground/[.035] motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast)",
-  list: "min-w-0 overflow-y-auto overscroll-contain py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [scrollbar-width:thin]",
+  list: "min-w-0 overflow-y-auto overscroll-contain py-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [scrollbar-width:thin]",
   meta: "flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-4 text-muted-foreground [overflow-wrap:anywhere]",
   divider: "border-0 border-t border-solid border-border",
 };
@@ -407,7 +407,7 @@ function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
         rows={1}
         className={cn(
           memoryPanelStyles.input,
-          "max-h-40 resize-none rounded-sm focus-visible:ring-1 focus-visible:ring-ring",
+          "max-h-40 resize-none rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
         aria-label={initial === undefined ? labels.newMemory : labels.editMemory}
         placeholder={labels.draftPlaceholder}

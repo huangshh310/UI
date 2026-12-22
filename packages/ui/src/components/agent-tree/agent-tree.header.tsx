@@ -30,12 +30,10 @@ const StatusCountChip = ({
 }) => (
   <>
     {counts.running > 0 && (
-      <span
-        className={`${CHIP_CLASS} bg-sky-500/12 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300`}
-      >
+      <span className={`${CHIP_CLASS} bg-info-soft text-info`}>
         <span
           aria-hidden="true"
-          className="size-1.5 rounded-full bg-sky-500 motion-safe:animate-pulse motion-reduce:animate-none"
+          className="size-1.5 rounded-full bg-palette-blue motion-safe:animate-pulse motion-reduce:animate-none"
         />
         {counts.running} {labels.statusRunning}
       </span>
@@ -46,16 +44,12 @@ const StatusCountChip = ({
       </span>
     )}
     {counts.failed > 0 && (
-      <span
-        className={`${CHIP_CLASS} bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300`}
-      >
+      <span className={`${CHIP_CLASS} bg-destructive-soft text-destructive`}>
         {counts.failed} {labels.statusFailed}
       </span>
     )}
     {counts.done > 0 && (
-      <span
-        className={`${CHIP_CLASS} bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300`}
-      >
+      <span className={`${CHIP_CLASS} bg-success-soft text-success`}>
         {counts.done} {labels.statusDone}
       </span>
     )}

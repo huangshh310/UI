@@ -5,7 +5,7 @@ export const orgStates = {
   root: "relative @container flex w-full flex-col gap-4 rounded-2xl border border-border/80 bg-card p-4 sm:p-5 text-card-foreground shadow-sm",
   header: "flex flex-wrap items-center justify-between gap-2",
   cardShell:
-    "group relative flex w-full flex-col rounded-[14px] p-[2px] text-left outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+    "group relative flex w-full flex-col rounded-[14px] p-[2px] text-left outline-none transition-opacity duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
   cardNormal: "bg-muted/55 ring-1 ring-border/75 hover:ring-border",
   cardEscalated: "bg-warning/15 ring-1 ring-warning/40 hover:ring-warning/65",
   cardBody:
@@ -18,7 +18,7 @@ export const orgStates = {
   dialog:
     "m-0 w-[280px] max-w-full rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl outline-none",
   iconBtn:
-    "inline-flex size-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+    "inline-flex size-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
 } as const;
 
 export const DEFAULT_AGENT_ORG_CHART_LABELS: AgentOrgChartLabels = {

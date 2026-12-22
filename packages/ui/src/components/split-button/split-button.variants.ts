@@ -73,7 +73,7 @@ export const splitGroupVariants = cva("inline-flex items-stretch", {
         "shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_3px_color-mix(in_oklab,var(--color-signal)_28%,transparent)]",
       secondary: "shadow-xs",
       outline: "shadow-xs",
-      destructive: "shadow-[0_1px_2px_rgba(0,0,0,0.08)]",
+      destructive: "shadow-xs",
     },
     radius: {
       pill: "rounded-full",

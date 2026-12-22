@@ -165,7 +165,7 @@ const NotificationCard = ({
       inert={front ? undefined : true}
       style={style}
       className={cn(
-        "relative col-start-1 row-start-1 flex w-full origin-bottom flex-col gap-2 overflow-hidden rounded-2xl border border-solid border-border bg-card p-4 shadow-sm transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:border-white/10",
+        "relative col-start-1 row-start-1 flex w-full origin-bottom flex-col gap-2 overflow-hidden rounded-2xl border border-solid border-border bg-card p-4 shadow-sm transition-[transform,opacity] duration-(--ui-duration-slow) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:border-white/10",
         !front && "pointer-events-none",
       )}
     >

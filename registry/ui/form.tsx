@@ -79,9 +79,9 @@ export const formRadioItemVariants = cva(
   {
     variants: {
       variant: {
-        card: "rounded-xl border-input bg-card p-3.5 shadow-2xs hover:border-foreground/22 hover:bg-accent/35 has-data-checked:border-signal/60 has-data-checked:bg-signal/8 has-data-checked:shadow-none dark:hover:border-white/22 dark:has-data-checked:border-signal/65",
+        card: "rounded-xl border-transparent bg-card shadow-xs p-3.5 shadow-2xs hover:border-foreground/22 hover:bg-accent/35 has-data-checked:border-signal/60 has-data-checked:bg-signal/8 has-data-checked:shadow-none dark:hover:border-white/22 dark:has-data-checked:border-signal/65",
         compact:
-          "rounded-lg border-input bg-card px-3 py-2.5 shadow-2xs hover:border-foreground/22 hover:bg-accent/35 has-data-checked:border-signal/60 has-data-checked:bg-signal/8 has-data-checked:shadow-none dark:hover:border-white/22 dark:has-data-checked:border-signal/65",
+          "rounded-lg border-transparent bg-card shadow-xs px-3 py-2.5 shadow-2xs hover:border-foreground/22 hover:bg-accent/35 has-data-checked:border-signal/60 has-data-checked:bg-signal/8 has-data-checked:shadow-none dark:hover:border-white/22 dark:has-data-checked:border-signal/65",
         minimal:
           "rounded-lg border-transparent bg-transparent px-2 py-1.5 shadow-none hover:bg-accent/45 has-data-checked:bg-accent/55",
       },

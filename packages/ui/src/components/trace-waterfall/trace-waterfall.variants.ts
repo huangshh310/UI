@@ -16,7 +16,7 @@ export const TRACE_WATERFALL_KIND_META: Record<
   llm: {
     bar: "bg-gradient-to-r from-violet-500/85 to-indigo-500/80 dark:from-violet-400/80 dark:to-indigo-400/75",
     icon: "text-violet-600 dark:text-violet-300",
-    dot: "bg-violet-500 dark:bg-violet-400",
+    dot: "bg-palette-purple dark:bg-violet-400",
   },
   tool: {
     bar: "bg-teal-500/85 dark:bg-teal-400/75",
@@ -25,7 +25,7 @@ export const TRACE_WATERFALL_KIND_META: Record<
   },
 };
 
-export const TRACE_WATERFALL_FAILED_BAR = "bg-rose-500/85 dark:bg-rose-400/80";
+export const TRACE_WATERFALL_FAILED_BAR = "bg-palette-red/85 dark:bg-rose-400/80";
 
 export const TRACE_WATERFALL_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";

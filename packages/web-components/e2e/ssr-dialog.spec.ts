@@ -37,7 +37,7 @@ test("SSR dialog 注册前结构整洁，注册后 adopt 并使用原生 showMod
   try {
     await page.goto(fixture.url);
     const trigger = page.locator("[data-trigger]");
-    await expect(trigger).toHaveCSS("height", "38px");
+    await expect(trigger).toHaveCSS("height", "32px");
     await expect(page.locator("[data-dialog]")).toBeHidden();
 
     await page.evaluate(() => {

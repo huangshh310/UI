@@ -17,9 +17,9 @@ import {
 
 const listClass = "m-0 flex list-none items-center gap-1 p-0";
 const panelClass =
-  "w-80 rounded-xl border border-solid border-border/80 bg-popover p-3 text-popover-foreground shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18)] outline-none backdrop-blur-xl dark:border-white/10 dark:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.72)]";
+  "w-80 rounded-xl border border-solid border-border/80 bg-popover p-3 text-popover-foreground shadow-lg outline-none backdrop-blur-xl dark:border-white/10";
 const panelLinkClass =
-  "block rounded-lg p-2 no-underline outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "block rounded-lg p-2 no-underline outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const SAFE_PROTOCOLS = new Set(["http:", "https:"]);
 

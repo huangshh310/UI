@@ -334,7 +334,7 @@ const LimitProgressBar = ({ ratio, barColor }: { ratio: number | null; barColor:
     <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
       <span
         style={{ width: `${Math.min(100, ratio * 100)}%`, backgroundColor: barColor }}
-        className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
+        className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-(--ui-duration-slow)"
       />
     </div>
   );

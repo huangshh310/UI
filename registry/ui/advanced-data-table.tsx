@@ -75,11 +75,11 @@ export const advancedTableShellVariants = cva(
     variants: {
       variant: {
         default:
-          "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10 dark:shadow-[0_12px_30px_-10px_rgba(0,0,0,0.45)]",
+          "rounded-xl border border-solid border-border bg-card shadow-xs dark:border-white/10",
         minimal:
           "rounded-xl border border-solid border-border/80 bg-background shadow-none dark:border-white/10 dark:bg-card/60",
         elevated:
-          "rounded-xl border border-solid border-border bg-card shadow-[0_12px_32px_-12px_rgba(0,0,0,0.08),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:border-white/12 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]",
+          "rounded-xl border border-solid border-border bg-card shadow-md dark:border-white/12",
       },
     },
     defaultVariants: {
@@ -89,18 +89,18 @@ export const advancedTableShellVariants = cva(
 );
 
 export const ADV_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 工具栏统一 32px（h-8）发丝描边按钮，与 Button outline 保持一致 */
 export const ADV_CTRL_BTN =
-  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/60 outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-accent";
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/60 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-accent";
 
 /** 分面筛选虚线触发按钮样式 */
 export const ADV_FACET_BTN =
-  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/25 hover:bg-accent/55 outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/15 dark:bg-card/75 dark:hover:border-white/25 dark:hover:bg-accent";
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/25 hover:bg-accent/55 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/15 dark:bg-card/75 dark:hover:border-white/25 dark:hover:bg-accent";
 
 export const ADV_POPOVER_CLASSES =
-  "min-w-48 origin-(--transform-origin) rounded-xl border border-solid border-border bg-popover/98 p-1.5 text-popover-foreground backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 dark:border-white/10 dark:bg-popover/96 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]";
+  "min-w-48 origin-(--transform-origin) rounded-xl border border-solid border-border bg-popover/98 p-1.5 text-popover-foreground backdrop-blur-xl shadow-lg outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 dark:border-white/10 dark:bg-popover/96";
 
 export const DENSITY_CELL_PADDING: Record<AdvancedDataTableDensity, string> = {
   compact: "py-2 text-xs",
@@ -487,7 +487,7 @@ const AdvRow = <TData extends object>({
         "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
         striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
         onRowClick &&
-          "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+          "cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       {selectable && (
@@ -801,7 +801,9 @@ const FacetOptionRow = ({
         aria-hidden="true"
         className={cn(
           "inline-flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border border-solid transition-colors duration-(--ui-duration-instant)",
-          checked ? "border-signal bg-signal text-signal-foreground" : "border-input bg-card",
+          checked
+            ? "border-signal bg-signal text-signal-foreground"
+            : "border-transparent bg-card shadow-xs",
         )}
       >
         {checked && <Check className="size-2.5 stroke-[2.75]" />}
@@ -1513,7 +1515,7 @@ const AdvTableGrid = <TData extends object>({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       data-slot="advanced-table-scroll"
-      className="w-full overflow-x-auto outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+      className="w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <table
         aria-labelledby={props.title ? titleId : undefined}

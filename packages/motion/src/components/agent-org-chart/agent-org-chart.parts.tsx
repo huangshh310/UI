@@ -33,7 +33,7 @@ export function EscalationBox({
             <button
               type="button"
               onClick={() => onReply(item.escalation)}
-              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {labels.reply}
             </button>
@@ -43,7 +43,7 @@ export function EscalationBox({
               type="button"
               data-org-approve=""
               onClick={() => onApprove(item.escalation)}
-              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {labels.approve}
             </button>

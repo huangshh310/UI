@@ -30,16 +30,16 @@ export const miClientTile =
   "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-xs";
 
 export const miConnectorIdle =
-  "h-[1.5px] w-7 rounded-full bg-border transition-colors duration-300";
+  "h-[1.5px] w-7 rounded-full bg-border transition-colors duration-(--ui-duration-slow)";
 
 export const miConnectorConnected =
-  "h-[1.5px] w-7 rounded-full bg-success transition-colors duration-300";
+  "h-[1.5px] w-7 rounded-full bg-success transition-colors duration-(--ui-duration-slow)";
 
 export const miTabList =
   "flex items-center gap-1 rounded-xl border border-border/70 bg-muted/65 p-1";
 
 export const miTabActive =
-  "inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "inline-flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-all duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const miTabIdle =
   "inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
@@ -54,7 +54,7 @@ export const miSegIdle =
   "inline-flex h-6 items-center rounded-md px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const miCodeShell =
-  "overflow-hidden rounded-xl border border-border/80 bg-muted/45 transition-[border-color,box-shadow] duration-200";
+  "overflow-hidden rounded-xl border border-border/80 bg-muted/45 transition-[border-color,box-shadow] duration-(--ui-duration-normal)";
 
 export const miCodeHeader =
   "border-b border-border/70 bg-muted/55 px-3.5 py-2 font-mono text-[11.5px] text-muted-foreground";

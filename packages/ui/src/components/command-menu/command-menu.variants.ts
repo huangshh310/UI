@@ -5,9 +5,9 @@ import { cva } from "class-variance-authority";
 
 export const commandMenuTriggerVariants = cva([
   "inline-flex h-9 w-full max-w-xs cursor-pointer items-center justify-between gap-3 rounded-xl border border-solid border-border/85 bg-background px-3 font-sans text-sm text-muted-foreground outline-none",
-  "shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,background-color,color,box-shadow] duration-(--ui-duration-fast)",
+  "shadow-xs transition-[border-color,background-color,color,box-shadow] duration-(--ui-duration-fast)",
   "hover:border-foreground/22 hover:bg-card hover:text-foreground",
-  "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+  "focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
   "dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-card",
 ]);
 

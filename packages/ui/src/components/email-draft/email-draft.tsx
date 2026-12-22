@@ -41,7 +41,7 @@ const DraftCard = ({ draft, state, props, labels }: CardProps) => (
   <div
     data-slot="email-draft-card"
     className={cn(
-      "overflow-hidden rounded-2xl border border-solid border-border/75 bg-card shadow-sm transition-opacity duration-300 motion-reduce:transition-none dark:border-white/10",
+      "overflow-hidden rounded-2xl border border-solid border-border/75 bg-card shadow-sm transition-opacity duration-(--ui-duration-slow) motion-reduce:transition-none dark:border-white/10",
       state.phase === "discarded" && "opacity-40",
     )}
   >
@@ -87,7 +87,7 @@ const DraftCard = ({ draft, state, props, labels }: CardProps) => (
 
 const CollapseWrap = ({ collapsed, children }: { collapsed: boolean; children: ReactNode }) => (
   <div
-    className="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none"
+    className="grid transition-[grid-template-rows,opacity] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none"
     style={{ gridTemplateRows: collapsed ? "0fr" : "1fr" }}
   >
     <div className="min-h-0 overflow-hidden" inert={collapsed} aria-hidden={collapsed}>

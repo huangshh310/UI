@@ -38,7 +38,7 @@ export const timelineMinimapRailVariants = cva(
  * 3px 的条已经接近正文笔画，2px 才能退到「参考线」的视觉层级。
  */
 export const timelineMinimapBarVariants = cva(
-  "relative flex h-0.5 w-full cursor-pointer items-center justify-end border-0 bg-transparent p-0 outline-none before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] focus-visible:ring-2 focus-visible:ring-ring",
+  "relative flex h-0.5 w-full cursor-pointer items-center justify-end border-0 bg-transparent p-0 outline-none before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 );
 
 /**

@@ -28,7 +28,7 @@ const SearchBox = ({
   query: string;
   onQueryChange: (value: string) => void;
 }) => (
-  <label className="flex h-10 w-full items-center gap-2.5 rounded-full bg-(--site-surface) px-4 text-sm shadow-2xs transition-shadow focus-within:ring-2 focus-within:ring-ring sm:w-80">
+  <label className="flex h-9 w-full items-center gap-2 rounded-[10px] bg-(--site-surface) px-3 text-[13px] shadow-xs transition-shadow focus-within:ring-2 focus-within:ring-ring sm:w-72">
     <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     <input
       type="search"

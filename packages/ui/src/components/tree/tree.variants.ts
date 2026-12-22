@@ -13,7 +13,7 @@ export const DEFAULT_TREE_LABELS: TreeLabels = {
 export const treeRootVariants = cva("flex w-full flex-col gap-0.5 outline-none", {
   variants: {
     variant: {
-      card: "rounded-2xl border border-solid border-border/80 bg-card p-2 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-white/12",
+      card: "rounded-2xl border border-solid border-border/80 bg-card p-2 shadow-xs dark:border-white/12",
       ghost: "rounded-xl bg-transparent p-1",
     },
     surface: {
@@ -30,7 +30,7 @@ export const treeRootVariants = cva("flex w-full flex-col gap-0.5 outline-none",
 });
 
 export const treeRowVariants = cva(
-  "group flex cursor-pointer items-center gap-1.5 rounded-lg px-2 font-sans text-foreground transition-colors duration-(--ui-duration-fast) outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-45 focus-visible:ring-2 focus-visible:ring-ring",
+  "group flex cursor-pointer items-center gap-1.5 rounded-lg px-2 font-sans text-foreground transition-colors duration-(--ui-duration-fast) outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       density: {
@@ -39,7 +39,7 @@ export const treeRowVariants = cva(
       },
       surface: {
         default:
-          "hover:bg-accent/70 data-[selected]:bg-signal/10 data-[selected]:font-medium data-[selected]:text-foreground data-[selected]:ring-1 data-[selected]:ring-signal/25 dark:data-[selected]:bg-signal/18 dark:data-[selected]:ring-signal/35",
+          "hover:bg-accent/70 data-[selected]:bg-secondary data-[selected]:font-medium data-[selected]:text-foreground",
         clean:
           "h-7 rounded-md hover:bg-muted/60 data-[selected]:bg-muted data-[selected]:font-medium data-[selected]:text-foreground",
         classic:
@@ -54,7 +54,7 @@ export const treeRowVariants = cva(
 );
 
 export const treeGroupVariants = cva(
-  "ml-3.5 overflow-hidden pl-2 transition-[height,border-color] duration-200 ease-[cubic-bezier(0.25,0.9,0.3,1)] motion-reduce:transition-none",
+  "ml-3.5 overflow-hidden pl-2 transition-[height,border-color] duration-(--ui-duration-normal) ease-[cubic-bezier(0.25,0.9,0.3,1)] motion-reduce:transition-none",
   {
     variants: {
       showGuides: {
@@ -76,7 +76,7 @@ export const treeGroupVariants = cva(
 
 /** 复选框容器：默认发丝边框，选中/半选时切换为信号色填充 */
 export const treeCheckboxClass =
-  "group/box inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-solid border-input bg-background text-transparent transition-colors duration-(--ui-duration-fast) data-[checked]:border-signal data-[checked]:bg-signal data-[checked]:text-signal-foreground data-[indeterminate]:border-signal data-[indeterminate]:bg-signal data-[indeterminate]:text-signal-foreground data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 motion-reduce:transition-none dark:border-white/25 dark:bg-white/[0.04]";
+  "group/box inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-solid border-border bg-background text-transparent transition-colors duration-(--ui-duration-fast) data-[checked]:border-signal data-[checked]:bg-signal data-[checked]:text-signal-foreground data-[indeterminate]:border-signal data-[indeterminate]:bg-signal data-[indeterminate]:text-signal-foreground data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 motion-reduce:transition-none dark:border-white/25 dark:bg-white/[0.04]";
 
 /** 加载失败时的行内重试提示（点击整行或在行上按展开键重试） */
 export const treeRetryHintClass =

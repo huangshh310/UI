@@ -15,7 +15,8 @@
     margin: 0;
     padding: 0.5rem 0.875rem;
     appearance: none;
-    border: 1px solid var(--ui-input);
+    border: 1px solid transparent;
+    box-shadow: var(--ui-shadow-xs);
     border-radius: var(--ui-radius-lg);
     background-color: var(--ui-card);
     color: var(--ui-foreground);

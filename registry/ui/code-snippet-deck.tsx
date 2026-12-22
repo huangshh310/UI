@@ -130,18 +130,18 @@ export const deckParamPanelVariants = cva("border-t border-solid px-4 py-3.5", {
 });
 
 export const deckInputVariants = cva(
-  "h-9 w-full min-w-0 rounded-xl border border-solid px-3 font-mono text-xs transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+  "h-9 w-full min-w-0 rounded-xl border border-solid px-3 font-mono text-xs transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       variant: {
         default:
-          "border-input bg-secondary/50 text-foreground shadow-xs hover:border-foreground/22 focus-visible:bg-card",
+          "border-border bg-secondary/50 text-foreground shadow-xs hover:border-foreground/22 focus-visible:bg-card",
         terminal:
           "border-white/12 bg-[#1f1f26] text-[#fafafa] placeholder:text-[#71717a] hover:border-white/25",
         elevated:
-          "border-input bg-secondary/50 text-foreground shadow-xs hover:border-foreground/22 focus-visible:bg-card",
+          "border-border bg-secondary/50 text-foreground shadow-xs hover:border-foreground/22 focus-visible:bg-card",
         minimal:
-          "border-input bg-secondary/60 text-foreground hover:border-foreground/22 focus-visible:bg-card",
+          "border-border bg-secondary/60 text-foreground hover:border-foreground/22 focus-visible:bg-card",
       },
     },
     defaultVariants: {
@@ -302,7 +302,7 @@ const copyButtonClass = (isTerminal: boolean, copied: boolean) =>
     isTerminal
       ? "bg-white/8 text-[#d4d4d8] hover:bg-white/14 hover:text-[#fafafa]"
       : "bg-card text-muted-foreground shadow-2xs hover:bg-accent hover:text-foreground",
-    copied && (isTerminal ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400"),
+    copied && (isTerminal ? "text-emerald-400" : "text-success"),
   );
 
 const useCopyStatus = (text: string, onCopied?: () => void) => {

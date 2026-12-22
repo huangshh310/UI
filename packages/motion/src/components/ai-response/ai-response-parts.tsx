@@ -61,7 +61,7 @@ const ToolStatusGlyph = ({ status }: { status: AiResponseTool["status"] }) => {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/18 dark:text-emerald-400"
+      className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"
     >
       <Check className="size-2.5 stroke-[2.5]" />
     </span>

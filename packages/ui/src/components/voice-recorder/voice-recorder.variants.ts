@@ -56,7 +56,7 @@ export const voiceRecorderWaveformVariants = cva(
 
 /** 单根竖条：变换原点居中，scaleY 由 rAF 直写；reduced-motion 下取消过渡 */
 export const voiceRecorderBarVariants = cva(
-  "h-full w-0.5 shrink-0 origin-center rounded-full transition-[transform,opacity] duration-100 ease-out motion-reduce:transition-none",
+  "h-full w-0.5 shrink-0 origin-center rounded-full transition-[transform,opacity] duration-(--ui-duration-instant) ease-out motion-reduce:transition-none",
   {
     variants: {
       state: {
@@ -86,7 +86,7 @@ export const voiceRecorderErrorVariants = cva(
 
 /** 圆形操作按钮：取消为次级，确认为主色 */
 export const voiceRecorderButtonVariants = cva(
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1",
   {
     variants: {
       tone: {

@@ -81,7 +81,7 @@ const OptionLeading = ({
       {multiple && surface === "default" ? (
         <span
           aria-hidden="true"
-          className="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid border-input bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/item:border-signal group-data-selected/item:bg-signal group-data-selected/item:text-signal-foreground"
+          className="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid border-border bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/item:border-signal group-data-selected/item:bg-signal group-data-selected/item:text-signal-foreground"
         >
           <BaseCombobox.ItemIndicator className="inline-flex items-center justify-center">
             <Check aria-hidden="true" className="size-2.5 stroke-[2.75]" />

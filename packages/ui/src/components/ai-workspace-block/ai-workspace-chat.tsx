@@ -107,7 +107,7 @@ const MessageList = ({ thread, showTimestamps, labels }: ChatPaneProps) => (
       tabIndex={0}
       role="log"
       aria-label={thread.title}
-      className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+      className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {thread.messages.length === 0 ? (
         <p className="m-0 text-[13px] text-muted-foreground">{labels.emptyThread}</p>

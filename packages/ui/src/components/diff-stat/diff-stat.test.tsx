@@ -68,8 +68,8 @@ describe("DiffStat", () => {
     const added = document.querySelector('[data-slot="diff-stat-added"]');
     const removed = document.querySelector('[data-slot="diff-stat-removed"]');
     expect(added?.className).not.toBe(removed?.className);
-    expect(added?.className).toMatch(/emerald/);
-    expect(removed?.className).toMatch(/rose/);
+    expect(added?.className).toContain("text-success");
+    expect(removed?.className).toContain("text-destructive");
   });
 
   it("透传 className 与原生 span 属性", () => {

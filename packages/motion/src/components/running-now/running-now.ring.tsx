@@ -47,7 +47,7 @@ export function TaskProgressRing({ task }: { task: RunningTask }) {
           strokeWidth={radius * 2}
           strokeDasharray={`${dash} ${circumference}`}
           transform="rotate(-90 8 8)"
-          className="transition-[stroke-dasharray,stroke] duration-200 motion-reduce:transition-none"
+          className="transition-[stroke-dasharray,stroke] duration-(--ui-duration-normal) motion-reduce:transition-none"
         />
       )}
     </svg>

@@ -9,7 +9,7 @@ export const tagsInputShellVariants = cva(
     variants: {
       variant: {
         default:
-          "border-input bg-card shadow-2xs hover:border-foreground/22 dark:hover:border-white/22",
+          "border-transparent bg-card shadow-xs hover:border-foreground/22 dark:hover:border-white/22",
         filled:
           "border-transparent bg-secondary/75 hover:bg-secondary focus-within:bg-card dark:bg-white/7 dark:hover:bg-white/11",
         ghost:

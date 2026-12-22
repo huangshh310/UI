@@ -5,8 +5,8 @@ export const benchCard =
 export const benchInset =
   "rounded-lg bg-foreground/[.035] shadow-[inset_0_0_0_1px_var(--ui-border,var(--border))] dark:bg-foreground/5";
 export const benchTrigger =
-  "absolute inset-0 m-0 cursor-pointer appearance-none rounded-[inherit] border-0 bg-transparent p-0 outline-none hover:ring-1 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-popup-open:ring-1 data-popup-open:ring-foreground/20";
-export const benchPanel = `box-border max-h-(--available-height) w-[max(228px,var(--anchor-width))] max-w-[calc(100vw-16px)] overflow-auto rounded-xl bg-popover p-3 font-sans text-xs leading-4 text-popover-foreground shadow-lg ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring ${benchAccent} [&_*]:box-border`;
+  "absolute inset-0 m-0 cursor-pointer appearance-none rounded-[inherit] border-0 bg-transparent p-0 outline-none hover:ring-1 hover:ring-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-popup-open:ring-1 data-popup-open:ring-foreground/20";
+export const benchPanel = `box-border max-h-(--available-height) w-[max(228px,var(--anchor-width))] max-w-[calc(100vw-16px)] overflow-auto rounded-xl bg-popover p-3 font-sans text-xs leading-4 text-popover-foreground shadow-lg ring-1 ring-border outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${benchAccent} [&_*]:box-border`;
 export const benchMotion = `@media (prefers-reduced-motion:no-preference){
  @keyframes matt-bench-flow{from{stroke-dashoffset:.28}to{stroke-dashoffset:-1}}
  @keyframes matt-bench-twinkle{50%{opacity:.25}}

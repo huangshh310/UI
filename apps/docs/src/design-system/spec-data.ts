@@ -1,4 +1,18 @@
-export { LAYER_ROWS, MOTION_ROWS, RADIUS_ROWS, SHADOW_ROWS, SPACING_ROWS } from "./spec-scales";
+import {
+  ICON_SIZE_ROWS,
+  PRIMITIVE_LINKS,
+  STATUS_AND_PALETTE_GROUPS,
+  type PrimitiveLinkSpec,
+} from "./spec-colors-extra";
+export { ICON_SIZE_ROWS, PRIMITIVE_LINKS, type PrimitiveLinkSpec };
+export {
+  CONTROL_HEIGHT_ROWS,
+  LAYER_ROWS,
+  MOTION_ROWS,
+  RADIUS_ROWS,
+  SHADOW_ROWS,
+  SPACING_ROWS,
+} from "./spec-scales";
 
 export interface TokenRowSpec {
   id: string;
@@ -9,13 +23,17 @@ export interface TokenRowSpec {
   note: string;
   kind:
     | "text"
+    | "on-primary"
     | "surface"
     | "border"
     | "action"
-    | "status"
+    | "status-text"
+    | "status-soft"
+    | "palette"
     | "radius"
     | "shadow"
     | "space"
+    | "height"
     | "motion"
     | "z";
 }
@@ -38,32 +56,22 @@ export const DESIGN_MODULES: readonly DesignModuleCard[] = [
   {
     id: "colors",
     title: "色彩",
-    count: 18,
-    summary: "纯净中性灰白阶梯、深墨主按钮与系统蔚蓝焦点信号",
+    count: 32,
+    summary: "三层色彩：中性表面、状态文字/柔和底色与 9 色调色板",
   },
   {
     id: "typography",
     title: "排印",
-    count: 6,
+    count: 2,
     summary: "无衬线与等宽双栈、tabular-nums 与紧凑标题字距",
   },
-  {
-    id: "radius",
-    title: "圆角",
-    count: 6,
-    summary: "从 4.8px 到全胶囊的同心嵌套圆角规则（内圆角 = 外圆角 - 内边距）",
-  },
-  {
-    id: "shadows",
-    title: "阴影",
-    count: 5,
-    summary: "0.5px 极细外环搭配克制漫射微影，替代厚重边框",
-  },
+  { id: "radius", title: "圆角", count: 6, summary: "从 4.8px 到全胶囊的同心嵌套圆角规则" },
+  { id: "shadows", title: "阴影", count: 5, summary: "0.5px 极细外环搭配轻盈漫射微影" },
   {
     id: "spacing",
     title: "间距",
-    count: 6,
-    summary: "4px 基础网格与紧凑桌面控件高度（24 / 28 / 32px）",
+    count: 7,
+    summary: "2px/4px 步进网格与三档对齐控件高度（28 / 32 / 36px）",
   },
   {
     id: "motion",
@@ -71,40 +79,56 @@ export const DESIGN_MODULES: readonly DesignModuleCard[] = [
     count: 5,
     summary: "统一 ease-out 缓动曲线与 prefers-reduced-motion 降级",
   },
-  { id: "focus", title: "焦点", count: 2, summary: "仅在 :focus-visible 出现的 2px 蔚蓝焦点环" },
-  { id: "layers", title: "层级", count: 5, summary: "从页面基座到提示浮层的严格 z-index 刻度" },
+  {
+    id: "iconography",
+    title: "图标",
+    count: 4,
+    summary: "12 / 14 / 16 / 20px 刻度与静默单色克制原则",
+  },
+  {
+    id: "focus",
+    title: "焦点",
+    count: 3,
+    summary: "仅在 :focus-visible 出现的 2px 蔚蓝焦点环与输入框边线强化",
+  },
+  {
+    id: "layers",
+    title: "层级",
+    count: 5,
+    summary: "从页面基座到浮层与 Top Layer 的严格 z-index 刻度",
+  },
 ];
 
 export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
   {
     id: "color-text",
-    title: "文字与墨色",
+    title: "文字与墨色（Text）",
     description: "浅色与深色下全部正文与辅助文字对比度均不低于 5.3:1。",
     rows: [
       {
         id: "fg",
-        name: "主正文（Foreground）",
+        name: "主正文（Ink / Foreground）",
         cssVar: "--ui-foreground",
         lightValue: "#171717",
         darkValue: "#ededed",
-        note: "标题、正文与高权重图标",
+        note: "标题、正文与激活态图标",
         kind: "text",
       },
       {
         id: "muted-fg",
-        name: "辅助文字（Muted Foreground）",
+        name: "辅助文字（Muted）",
         cssVar: "--ui-muted-foreground",
         lightValue: "#5c5c60",
         darkValue: "#9b9ba1",
-        note: "说明文案、时间与次级标签",
+        note: "说明文案、时间戳与静默图标",
         kind: "text",
       },
     ],
   },
   {
     id: "color-surfaces",
-    title: "表面阶梯",
-    description: "通过极克制的灰白明度差建立层级，优先留白与表面阶梯而非堆叠边框。",
+    title: "表面阶梯（Surfaces）",
+    description: "以克制的灰白明度差建立层级，优先留白与表面阶梯。",
     rows: [
       {
         id: "bg",
@@ -126,7 +150,7 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
       },
       {
         id: "card",
-        name: "抬升卡片（Card）",
+        name: "抬升卡片（Card / Surface）",
         cssVar: "--ui-card",
         lightValue: "#ffffff",
         darkValue: "#171719",
@@ -135,7 +159,7 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
       },
       {
         id: "popover",
-        name: "弹出浮层（Popover）",
+        name: "弹出浮层（Overlay / Popover）",
         cssVar: "--ui-popover",
         lightValue: "#ffffff",
         darkValue: "#1c1c1f",
@@ -144,11 +168,11 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
       },
       {
         id: "secondary",
-        name: "次级托盘（Secondary / Muted）",
+        name: "次级托盘（Subtle / Secondary）",
         cssVar: "--ui-secondary",
         lightValue: "#f2f2f3",
         darkValue: "#1f1f22",
-        note: "分段滑轨、输入框外托盘与芯片底色",
+        note: "分段滑轨、表格斑马行与芯片底色",
         kind: "surface",
       },
       {
@@ -164,42 +188,42 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
   },
   {
     id: "color-borders",
-    title: "描边与焦点",
-    description: "常规容器使用 8%/10% 极细发丝线；表单显式轮廓与焦点环满足 >= 3:1 非文本对比度。",
+    title: "描边与边线（Borders）",
+    description: "常规容器使用 8%/10% 极细发丝线；聚焦或强调控件切换为 13%/20% 强化边线。",
     rows: [
       {
         id: "border",
-        name: "发丝分割线（Border）",
+        name: "发丝边线（Border）",
         cssVar: "--ui-border",
         lightValue: "rgba(0, 0, 0, 0.08)",
         darkValue: "rgba(255, 255, 255, 0.10)",
-        note: "面板分割线与卡片 0.5px 外环",
+        note: "面板分割线与静默边框",
+        kind: "border",
+      },
+      {
+        id: "border-strong",
+        name: "强化边线（Border Strong）",
+        cssVar: "--ui-border-strong",
+        lightValue: "rgba(0, 0, 0, 0.13)",
+        darkValue: "rgba(255, 255, 255, 0.20)",
+        note: "输入框聚焦与控件悬停强化边线",
         kind: "border",
       },
       {
         id: "input",
-        name: "控件描边（Input）",
+        name: "高对比控件描边（Input）",
         cssVar: "--ui-input",
         lightValue: "rgba(0, 0, 0, 0.44)",
         darkValue: "rgba(255, 255, 255, 0.36)",
-        note: "需显式高对比描边的独立表单控件",
-        kind: "border",
-      },
-      {
-        id: "ring",
-        name: "键盘焦点环（Ring）",
-        cssVar: "--ui-ring",
-        lightValue: "#0060e2",
-        darkValue: "#4d8dff",
-        note: "仅在 :focus-visible 出现的 2px 蔚蓝外环",
+        note: "复选框、单选框、开关等独立选框（>= 3:1）",
         kind: "border",
       },
     ],
   },
   {
     id: "color-actions",
-    title: "主操作与语义状态",
-    description: "主操作按钮保持中性深墨/柔白，语义色克制用于状态胶囊、进度指示与关键告警。",
+    title: "主操作与焦点（Actions）",
+    description: "主操作保持中性墨黑/柔白，蔚蓝仅用于焦点环与显式信号强调。",
     rows: [
       {
         id: "primary",
@@ -211,50 +235,33 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
         kind: "action",
       },
       {
+        id: "on-primary",
+        name: "主操作前景（On Primary）",
+        cssVar: "--ui-primary-foreground",
+        lightValue: "#ffffff",
+        darkValue: "#121213",
+        note: "主操作按钮与强选中态上的文字和图标",
+        kind: "on-primary",
+      },
+      {
         id: "signal",
         name: "信号色（Signal）",
         cssVar: "--ui-signal",
         lightValue: "#0070d6",
         darkValue: "#0070d6",
-        note: "浅深一致的全系统信号色（4.90:1）",
+        note: "浅深一致的全系统信号强调色（4.90:1）",
         kind: "action",
       },
       {
-        id: "info",
-        name: "信息色（Info）",
-        cssVar: "--ui-info",
-        lightValue: "#005db5",
-        darkValue: "#4fb0fe",
-        note: "链接、未读点与进行中语义徽章",
-        kind: "status",
-      },
-      {
-        id: "success",
-        name: "成功色（Success）",
-        cssVar: "--ui-success",
-        lightValue: "#126d3b",
-        darkValue: "#7dcf9f",
-        note: "完成、在线与正向趋势指标",
-        kind: "status",
-      },
-      {
-        id: "warning",
-        name: "警示色（Warning）",
-        cssVar: "--ui-warning",
-        lightValue: "#8f4a00",
-        darkValue: "#ffb35c",
-        note: "待签批、注意与阈值预警",
-        kind: "status",
-      },
-      {
-        id: "destructive",
-        name: "危险色（Destructive）",
-        cssVar: "--ui-destructive",
-        lightValue: "#b32605",
-        darkValue: "#ff8a7a",
-        note: "删除、阻断与错误状态",
-        kind: "status",
+        id: "ring",
+        name: "焦点环（Focus Ring）",
+        cssVar: "--ui-ring",
+        lightValue: "#0060e2",
+        darkValue: "#4d8dff",
+        note: "仅在 :focus-visible 出现的 2px 蔚蓝外环",
+        kind: "action",
       },
     ],
   },
+  ...STATUS_AND_PALETTE_GROUPS,
 ];

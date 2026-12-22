@@ -133,7 +133,7 @@ function FleetNode(props: FleetNodeProps) {
         role="treeitem"
         tabIndex={-1}
         aria-level={level}
-        className="absolute rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         style={{
           top: row * rowHeight,
           left,

@@ -77,7 +77,7 @@ test("SSR button 在注册前已有语义与视觉，注册后 adopt 同一节�
     await expect(button).toBeVisible();
     await expect(button).toHaveCSS("background-color", "rgb(122, 94, 228)");
     await expect(button).toHaveCSS("color", "rgb(255, 255, 255)");
-    await expect(button).toHaveCSS("height", "38px");
+    await expect(button).toHaveCSS("height", "32px");
     await expect(button).toHaveCSS("border-top-left-radius", "8px");
 
     const loadingIndicator = await page.locator("#loading > button").evaluate((element) => {

@@ -69,7 +69,7 @@ const TaskMeta = ({ task, failedLabel }: { task: AgentInboxTask; failedLabel: st
     ) : task.elapsed ? (
       <span className="inline-flex items-center gap-1 tabular-nums">
         {task.status === "done" ? (
-          <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />
+          <span aria-hidden="true" className="size-2 rounded-full bg-palette-green" />
         ) : (
           <RotateCw
             aria-hidden="true"
@@ -123,7 +123,7 @@ interface AgentInboxCardProps extends AgentInboxCardActions {
 }
 
 const CARD_CLASS =
-  "relative flex w-full flex-col rounded-xl border border-solid border-border/80 bg-card p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-sm dark:border-white/10 dark:shadow-none dark:hover:shadow-sm";
+  "relative flex w-full flex-col rounded-xl border border-solid border-border/80 bg-card p-3.5 shadow-xs transition-shadow hover:shadow-sm dark:border-white/10 dark:shadow-none dark:hover:shadow-sm";
 
 /** 展开/收起 chevron：卡片区按钮内的视觉提示，读屏由宿主按钮的 aria-expanded 表达 */
 const ExpandButton = ({ expanded }: { expanded: boolean }) => (

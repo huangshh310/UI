@@ -26,7 +26,7 @@ const resolveAriaLabel = (fallback: string, label?: string, ariaLabel?: string) 
 
 const resolveDefaultValue = (value?: string, defaultValue?: string) => {
   if (value !== undefined) return undefined;
-  return defaultValue ?? "#7a5ee4";
+  return defaultValue ?? "#0070d6";
 };
 
 const ColorPickerContent = ({

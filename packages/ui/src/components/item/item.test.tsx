@@ -57,7 +57,7 @@ describe("Item", () => {
     const link = container.querySelector('[data-slot="item"]');
     expect(link?.tagName).toBe("A");
     expect(link?.getAttribute("href")).toBe("/files/1");
-    expect(link?.className).toContain("focus-visible:ring-ring");
+    expect(link?.className).toContain("focus-visible:outline-ring");
   });
 
   it("render 组合时行内容合并进自定义元素内", () => {

@@ -100,7 +100,7 @@ const NodeFoldRow = ({
       aria-expanded={!collapsed}
       onClick={onToggle}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-sky-700 transition-colors hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200",
+        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-sky-700 transition-colors hover:text-info dark:hover:text-sky-200",
         AGENT_TREE_FOCUS_RING,
       )}
     >
@@ -120,7 +120,7 @@ const NodeFoldRow = ({
 );
 
 const CARD_CLASS =
-  "min-w-0 rounded-xl border border-solid border-border/80 bg-card p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[box-shadow,transform] duration-(--ui-duration-fast) hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-white/10 dark:shadow-none";
+  "min-w-0 rounded-xl border border-solid border-border/80 bg-card p-3 shadow-xs transition-[box-shadow,transform] duration-(--ui-duration-fast) hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-white/10 dark:shadow-none";
 
 interface NodeHeaderProps {
   node: AgentTreeNode;

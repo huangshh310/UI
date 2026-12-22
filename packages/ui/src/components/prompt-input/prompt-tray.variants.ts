@@ -5,7 +5,7 @@
 export const ptRoot = "relative w-full text-[13px] leading-[1.45] text-foreground";
 
 export const ptTrayBase =
-  "relative border border-border/80 bg-muted/65 p-1 transition-[border-radius] duration-200 motion-reduce:transition-none";
+  "relative border border-border/80 bg-muted/65 p-1 transition-[border-radius] duration-(--ui-duration-normal) motion-reduce:transition-none";
 
 export const ptTrayEmpty = "rounded-[20px]";
 
@@ -14,7 +14,7 @@ export const ptTrayWithFiles = "rounded-t-[14px] rounded-b-[20px]";
 export const ptTrayDragActive = "border-trail bg-trail-soft/45";
 
 export const ptShelfOuter =
-  "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none";
+  "grid transition-[grid-template-rows,opacity] duration-(--ui-duration-normal) ease-out motion-reduce:transition-none";
 
 export const ptShelfOpen = "grid-rows-[1fr] opacity-100";
 

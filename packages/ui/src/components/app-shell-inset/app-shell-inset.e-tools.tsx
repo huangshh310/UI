@@ -63,7 +63,7 @@ export const ActiveToolView = ({
       value={note}
       onChange={(event) => onNoteChange(event.target.value)}
       placeholder="在此记录命令输出、临时笔记或引用链接…"
-      className="box-border w-full resize-none rounded-lg border-0 bg-secondary/60 p-2.5 font-mono text-xs leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="box-border w-full resize-none rounded-lg border-0 bg-secondary/60 p-2.5 font-mono text-xs leading-relaxed text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     />
   </div>
 );

@@ -49,7 +49,7 @@ export const screenStatusLabel = (status: AgentScreenStatus, labels: AgentScreen
   })[status];
 
 export const AGENT_SCREEN_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentScreenShellVariants = cva(
   "flex w-full flex-col overflow-hidden rounded-2xl border border-solid bg-card shadow-md transition-colors duration-(--ui-duration-fast)",

@@ -11,7 +11,7 @@ export const DEFAULT_TRIGGER_MENU_LABELS: TriggerMenuLabels = {
 };
 
 export const triggerFieldVariants = cva(
-  "w-full rounded-2xl border border-solid border-input/90 bg-card px-4 py-3 font-sans text-sm text-foreground shadow-[0_8px_24px_-16px_rgba(15,23,42,0.14)] transition-[border-color,box-shadow] duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive dark:border-white/12",
+  "w-full rounded-2xl border border-solid border-border/90 bg-card px-4 py-3 font-sans text-sm text-foreground shadow-[0_8px_24px_-16px_rgba(15,23,42,0.14)] transition-[border-color,box-shadow] duration-(--ui-duration-fast) outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive dark:border-white/12",
   {
     variants: {
       multiline: {

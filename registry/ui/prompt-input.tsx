@@ -51,7 +51,7 @@ import {
 import { createPortal } from "react-dom";
 
 export const PROMPT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const promptShellVariants = cva(
   "flex flex-col border border-solid text-card-foreground transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) focus-within:border-foreground/30 focus-within:ring-1 focus-within:ring-foreground/15 focus-within:ring-inset",
@@ -59,10 +59,10 @@ export const promptShellVariants = cva(
     variants: {
       variant: {
         default:
-          "border-input bg-card shadow-xs hover:border-foreground/20 dark:hover:border-white/20",
+          "border-transparent bg-card shadow-xs shadow-xs hover:border-foreground/20 dark:hover:border-white/20",
         filled:
           "border-transparent bg-secondary/80 hover:bg-secondary focus-within:bg-card dark:bg-secondary dark:hover:bg-accent",
-        elevated: "border-border bg-card shadow-md hover:border-input",
+        elevated: "border-border bg-card shadow-md hover:shadow-sm",
       },
       size: {
         sm: "p-2",
@@ -364,7 +364,7 @@ const SlashMenu = ({
   <ul
     data-slot="prompt-input-slash-menu"
     aria-label={menuLabel}
-    className="m-0 mb-1 flex list-none flex-col gap-0.5 rounded-2xl border border-solid border-border/80 bg-popover/96 p-1.5 text-popover-foreground backdrop-blur-xl shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]"
+    className="m-0 mb-1 flex list-none flex-col gap-0.5 rounded-2xl border border-solid border-border/80 bg-popover/96 p-1.5 text-popover-foreground backdrop-blur-xl shadow-lg dark:border-white/10 dark:bg-popover/95"
   >
     {commands.map((cmd, idx) => {
       const active = idx === activeIdx;
@@ -411,7 +411,7 @@ const SuggestionChips = ({
         disabled={disabled}
         onClick={() => onPick(text)}
         className={cn(
-          "cursor-pointer rounded-full border border-solid border-border/80 bg-background px-3 py-1 font-sans text-xs font-medium text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,color,background-color,transform] duration-(--ui-duration-fast) hover:-translate-y-0.5 hover:border-foreground/22 hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-45 dark:border-white/12 dark:bg-card/75 dark:hover:border-white/22",
+          "cursor-pointer rounded-full border border-solid border-border/80 bg-background px-3 py-1 font-sans text-xs font-medium text-muted-foreground shadow-xs transition-[border-color,color,background-color,transform] duration-(--ui-duration-fast) hover:-translate-y-0.5 hover:border-foreground/22 hover:bg-card hover:text-foreground disabled:pointer-events-none disabled:opacity-45 dark:border-white/12 dark:bg-card/75 dark:hover:border-white/22",
           PROMPT_FOCUS_RING,
         )}
       >
@@ -618,7 +618,7 @@ export const PromptInputSubmit = ({ className, onClick, ...props }: PromptInputS
 
 const counterToneClass = (length: number, maxLength: number) => {
   if (length >= maxLength) return "text-destructive";
-  if (length >= maxLength * 0.9) return "text-amber-500";
+  if (length >= maxLength * 0.9) return "text-palette-amber";
   return "text-muted-foreground";
 };
 
@@ -919,7 +919,7 @@ function ModelTriggerButton({ modelBtnRef, ...props }: PromptTrayToolbarProps) {
       <span>{props.activeModel.short ?? props.activeModel.name}</span>
       <ChevronDown
         className={cn(
-          "h-3.5 w-3.5 text-muted-foreground transition-transform duration-150",
+          "h-3.5 w-3.5 text-muted-foreground transition-transform duration-(--ui-duration-fast)",
           props.modelOpen && "rotate-180",
         )}
         aria-hidden="true"
@@ -2686,7 +2686,7 @@ interface PromptTrayProps extends Omit<ComponentProps<"div">, "onSubmit"> {
 const ptRoot = "relative w-full text-[13px] leading-[1.45] text-foreground";
 
 const ptTrayBase =
-  "relative border border-border/80 bg-muted/65 p-1 transition-[border-radius] duration-200 motion-reduce:transition-none";
+  "relative border border-border/80 bg-muted/65 p-1 transition-[border-radius] duration-(--ui-duration-normal) motion-reduce:transition-none";
 
 const ptTrayEmpty = "rounded-[20px]";
 
@@ -2695,7 +2695,7 @@ const ptTrayWithFiles = "rounded-t-[14px] rounded-b-[20px]";
 const ptTrayDragActive = "border-trail bg-trail-soft/45";
 
 const ptShelfOuter =
-  "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none";
+  "grid transition-[grid-template-rows,opacity] duration-(--ui-duration-normal) ease-out motion-reduce:transition-none";
 
 const ptShelfOpen = "grid-rows-[1fr] opacity-100";
 

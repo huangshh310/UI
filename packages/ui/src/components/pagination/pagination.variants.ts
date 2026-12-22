@@ -4,13 +4,13 @@
 import { cva } from "class-variance-authority";
 
 export const paginationNavButtonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 border border-solid font-sans font-medium whitespace-nowrap text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 border border-solid font-sans font-medium whitespace-nowrap text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
       variant: {
         default: "rounded-lg border-transparent bg-transparent",
         minimal:
-          "rounded-lg border-border/80 bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-foreground/20 dark:border-white/12 dark:bg-card",
+          "rounded-lg border-border/80 bg-background text-foreground shadow-xs hover:border-foreground/20 dark:border-white/12 dark:bg-card",
         pills: "rounded-full border-transparent bg-transparent",
       },
       size: {
@@ -27,7 +27,7 @@ export const paginationNavButtonVariants = cva(
 );
 
 export const paginationPageButtonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center border border-solid font-mono tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center border border-solid font-mono tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       variant: {

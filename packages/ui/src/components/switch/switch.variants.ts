@@ -4,7 +4,7 @@
 import { cva } from "class-variance-authority";
 
 export const switchRootVariants = cva(
-  "group/switch peer relative inline-flex shrink-0 cursor-pointer items-center rounded-full border border-transparent shadow-xs transition-[background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-checked:bg-signal data-unchecked:bg-input data-disabled:pointer-events-none data-disabled:opacity-50 dark:data-unchecked:bg-white/16",
+  "group/switch peer relative inline-flex shrink-0 cursor-pointer items-center rounded-full border border-transparent shadow-xs transition-[background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-checked:bg-signal data-unchecked:bg-input data-disabled:pointer-events-none data-disabled:opacity-50 dark:data-unchecked:bg-white/16",
   {
     variants: {
       size: {

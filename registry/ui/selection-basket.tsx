@@ -44,7 +44,7 @@ export const BASKET_INVERTED_ACTION_TONE: Record<ActionTone, string> = {
     "border-transparent bg-white/12 text-background hover:bg-white/20 dark:bg-black/8 dark:text-background dark:hover:bg-black/14",
   signal: "border-transparent bg-signal text-signal-foreground hover:bg-signal/92",
   destructive:
-    "border-transparent bg-red-500/22 text-red-200 hover:bg-red-500/32 dark:bg-red-600/14 dark:text-red-900 dark:hover:bg-red-600/20",
+    "border-transparent bg-palette-red/22 text-red-200 hover:bg-palette-red/32 dark:bg-red-600/14 dark:text-red-900 dark:hover:bg-red-600/20",
 };
 export type SelectionBasketVariant = "default" | "inverted" | "glass";
 export type SelectionBasketSize = "sm" | "md";
@@ -132,7 +132,7 @@ const BasketActionRow = ({
           disabled={action.disabled}
           onClick={action.onClick}
           className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-solid font-sans font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[background-color,border-color,opacity,transform] duration-(--ui-duration-fast) active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45",
+            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-solid font-sans font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[background-color,border-color,opacity,transform] duration-(--ui-duration-fast) active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
             btnHeight,
             toneMap[action.tone ?? "default"],
           )}
@@ -165,7 +165,7 @@ const ClearButton = ({
     data-slot="selection-basket-clear"
     onClick={onClear}
     className={cn(
-      "inline-flex cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+      "inline-flex cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       size === "sm" ? "size-7" : "size-8",
       variant === "inverted"
         ? "text-background/75 hover:bg-white/12 hover:text-background dark:text-background/70 dark:hover:bg-black/10 dark:hover:text-background"
@@ -212,7 +212,7 @@ const BasketCounter = ({
         type="button"
         data-slot="selection-basket-select-all"
         onClick={onSelectAll}
-        className="cursor-pointer rounded border-0 bg-transparent text-xs font-medium text-current underline decoration-current/40 underline-offset-3 outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring"
+        className="cursor-pointer rounded border-0 bg-transparent text-xs font-medium text-current underline decoration-current/40 underline-offset-3 outline-none transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {labels.selectAll(totalCount)}
       </button>

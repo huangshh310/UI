@@ -266,7 +266,7 @@ export function ToolCallGroup(props: ToolCallGroupProps) {
           size={13}
           aria-hidden="true"
           className={cn(
-            "transition-transform duration-150 motion-reduce:transition-none",
+            "transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
             isOpen && "rotate-180",
           )}
         />
@@ -656,7 +656,7 @@ function CardHeaderButton(props: CardHeaderButtonProps) {
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
+            "text-muted-foreground transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
             props.isOpen && "rotate-180",
           )}
           size={13}

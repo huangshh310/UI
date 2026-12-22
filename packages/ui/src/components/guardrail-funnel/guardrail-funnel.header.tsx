@@ -72,7 +72,7 @@ function GuardrailRangeSwitch({
             aria-checked={checked}
             onClick={() => onSelectRange(item.id)}
             className={cn(
-              "m-0 inline-flex h-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 px-2 font-sans text-[12px] leading-4 outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+              "m-0 inline-flex h-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 px-2 font-sans text-[12px] leading-4 outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
               checked ? surfaceStyle.rangeActive : surfaceStyle.rangeIdle,
             )}
           >

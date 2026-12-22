@@ -73,7 +73,7 @@ function MetroTracks(props: {
           <g
             key={line.id}
             style={{ opacity: dimmed ? 0.16 : 1 }}
-            className="transition-opacity duration-200"
+            className="transition-opacity duration-(--ui-duration-normal)"
           >
             {paths.upcoming.map((d, i) => (
               <path
@@ -104,13 +104,15 @@ function MetroTracks(props: {
   );
 }
 
-function StationGlyph(props: {
+interface StationGlyphProps {
   station: MetroStation;
   point: Point;
   metro: NormalizedMetro;
   points: Map<string, Point>;
   focusLines: Set<string> | null;
-}) {
+}
+
+function StationGlyph(props: StationGlyphProps) {
   const { station, point: p, metro } = props;
   const passing = metro.stationLines.get(station.id) ?? [];
   const state = stationState(station, passing);
@@ -123,7 +125,10 @@ function StationGlyph(props: {
   const pos = labelCoords(p, pickLabelSide(station, neighborsOf(station, passing, props.points)));
   const reached = state !== "upcoming";
   return (
-    <g style={{ opacity: dimmed ? 0.2 : 1 }} className="transition-opacity duration-200">
+    <g
+      style={{ opacity: dimmed ? 0.2 : 1 }}
+      className="transition-opacity duration-(--ui-duration-normal)"
+    >
       {style.halo ? (
         <circle cx={p.x} cy={p.y} r={9.5} fill={style.halo} fillOpacity={0.18} />
       ) : null}
@@ -206,7 +211,7 @@ function MetroHitButtons(props: {
               top: (p.y / props.layout.height) * 100 + "%",
             }}
             className={cn(
-              "absolute z-1 m-0 size-7 -translate-1/2 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "absolute z-1 m-0 size-7 -translate-1/2 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               selected && "ring-2 ring-ring",
             )}
             onClick={() => props.onSelectStation(station)}

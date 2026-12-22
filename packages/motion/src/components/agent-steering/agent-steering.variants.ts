@@ -1,7 +1,7 @@
 export const agentSteeringVariants =
   "@container relative box-border w-full max-w-[460px] rounded-xl bg-card font-sans text-[13px] leading-5 text-card-foreground shadow-sm ring-1 ring-border [--steer-blue:oklch(from_var(--ui-info,var(--primary))_l_c_248)] [--steer-pad:14px] [&_*]:box-border";
 export const steerButton =
-  "inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-transparent p-0 font-sans text-xs text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:cursor-default disabled:opacity-35 motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast) pointer-coarse:min-h-9 pointer-coarse:min-w-9";
+  "inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-transparent p-0 font-sans text-xs text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 disabled:cursor-default disabled:opacity-35 motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast) pointer-coarse:min-h-9 pointer-coarse:min-w-9";
 export const steerKey =
   "inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-card px-0.5 font-sans text-[10px] leading-4 text-muted-foreground shadow-2xs ring-1 ring-border";
 export const steerSpring = { type: "spring", stiffness: 360, damping: 32, mass: 1 } as const;

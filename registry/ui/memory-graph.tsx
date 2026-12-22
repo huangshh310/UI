@@ -52,7 +52,7 @@ export const graphStyle = {
     "order-first m-0 flex h-[100px] w-full max-w-[264px] min-w-0 cursor-pointer appearance-none flex-col justify-center gap-3 rounded-lg border-0 bg-card px-3.5 text-left font-sans text-[13px] leading-[18px] font-normal text-card-foreground shadow-sm ring-1 ring-border outline-none hover:shadow-md hover:ring-trail/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-popup-open:ring-trail @min-[640px]/mg:absolute @min-[640px]/mg:top-[246px] @min-[640px]/mg:left-[35.263158%] @min-[640px]/mg:w-[29.473684%]",
   hint: "block min-w-0 truncate text-xs leading-4 text-muted-foreground",
   panel:
-    "box-border max-h-(--available-height) w-[280px] max-w-[calc(100vw-24px)] overflow-auto rounded-xl bg-popover p-3 font-sans text-xs leading-4 text-popover-foreground shadow-lg ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring [&_*]:box-border",
+    "box-border max-h-(--available-height) w-[280px] max-w-[calc(100vw-24px)] overflow-auto rounded-xl bg-popover p-3 font-sans text-xs leading-4 text-popover-foreground shadow-lg ring-1 ring-border outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_*]:box-border",
 };
 
 export const graphCss = `
@@ -1291,7 +1291,7 @@ const graphPanelStyle = {
   ),
   drop: cn(
     panelButton,
-    "min-h-9 w-full flex-wrap gap-1 border border-dashed border-input px-2.5 py-2 hover:border-trail data-[dragging=true]:border-trail data-[dragging=true]:bg-trail/10 [&>*]:pointer-events-none",
+    "min-h-9 w-full flex-wrap gap-1 border border-dashed border-border px-2.5 py-2 hover:border-trail data-[dragging=true]:border-trail data-[dragging=true]:bg-trail/10 [&>*]:pointer-events-none",
   ),
   connect: cn(panelButton, "min-h-11 w-full gap-2 px-1.5 py-1.5"),
 };

@@ -77,7 +77,7 @@ const SidebarNavItemButton = ({
     aria-current={active ? "page" : undefined}
     onClick={() => onSelectNav(item.id)}
     className={cn(
-      "flex h-8.5 cursor-pointer items-center gap-2 rounded-xl border border-solid px-2.5 font-sans text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      "flex h-8.5 cursor-pointer items-center gap-2 rounded-xl border border-solid px-2.5 font-sans text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       active
         ? "border-border/80 bg-card text-foreground shadow-xs dark:border-white/10 dark:bg-white/[0.07]"
         : "border-transparent bg-transparent text-muted-foreground hover:bg-accent/70 hover:text-foreground",
@@ -218,7 +218,7 @@ export const StatusFilterBar = (props: StatusFilterBarProps) => (
             aria-pressed={props.statusFilter === status}
             onClick={() => props.onFilterChange(status)}
             className={cn(
-              "cursor-pointer rounded-full border-0 px-2.5 py-1 font-sans text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "cursor-pointer rounded-full border-0 px-2.5 py-1 font-sans text-[11px] font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               props.statusFilter === status
                 ? "bg-card text-foreground shadow-xs dark:bg-white/12"
                 : "bg-transparent text-muted-foreground hover:text-foreground",

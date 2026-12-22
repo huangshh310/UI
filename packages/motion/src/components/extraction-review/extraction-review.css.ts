@@ -97,7 +97,7 @@ export const exrCss = `
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-foreground, #131418) 30%, transparent);
 }
 [data-slot="extraction-review"] .exr-reason:has(input:focus-visible) {
-  outline: 2px solid var(--ui-ring, #7a5ee4);
+  outline: 2px solid var(--ui-ring, #0060e2);
   outline-offset: 1px;
 }
 [data-slot="extraction-review"] .exr-skel {

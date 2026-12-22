@@ -30,7 +30,7 @@ test("SSR select 注册前结构整洁，注册后 adopt 并接管选择行为",
   try {
     await page.goto(fixture.url);
     const trigger = page.locator("[data-trigger]");
-    await expect(trigger).toHaveCSS("min-height", "38px");
+    await expect(trigger).toHaveCSS("min-height", "32px");
     await expect(trigger).toHaveCSS("border-top-left-radius", "8px");
     await expect(page.locator("[data-popup]")).toBeHidden();
 

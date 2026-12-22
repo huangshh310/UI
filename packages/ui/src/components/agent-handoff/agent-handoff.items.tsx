@@ -90,7 +90,7 @@ export const CarriedBlock = ({ items, label }: { items: AgentHandoffItem[]; labe
   return (
     <div
       data-slot="agent-handoff-carried"
-      className="rounded-lg border border-solid border-emerald-500/15 bg-emerald-500/[0.05] px-2 py-1.5 dark:border-emerald-400/15 dark:bg-emerald-500/[0.07]"
+      className="rounded-lg border border-solid border-emerald-500/15 bg-palette-green/[0.05] px-2 py-1.5 dark:border-emerald-400/15 dark:bg-palette-green/[0.07]"
     >
       <p className="m-0 mb-1 flex items-center gap-1 text-[10px] font-medium text-emerald-800 dark:text-emerald-200">
         <PackageOpen aria-hidden="true" className="size-3" />
@@ -119,7 +119,7 @@ export const LostBlock = ({
   return (
     <div
       data-slot="agent-handoff-lost"
-      className="rounded-lg border border-solid border-rose-500/15 bg-rose-500/[0.05] px-2 py-1.5 dark:border-rose-400/15 dark:bg-rose-500/[0.07]"
+      className="rounded-lg border border-solid border-rose-500/15 bg-palette-red/[0.05] px-2 py-1.5 dark:border-rose-400/15 dark:bg-palette-red/[0.07]"
     >
       <p className="m-0 mb-1 flex items-center gap-1 text-[10px] font-medium text-rose-800 dark:text-rose-200">
         <PackageMinus aria-hidden="true" className="size-3" />

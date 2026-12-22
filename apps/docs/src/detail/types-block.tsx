@@ -15,7 +15,7 @@ export const TypesBlock = ({
   <section
     data-testid="types-block"
     aria-labelledby="types-title"
-    className="rounded-3xl bg-(--site-surface) p-6 shadow-xs"
+    className="rounded-2xl bg-(--site-surface) p-5 shadow-xs"
   >
     <h2 id="types-title" className="mb-4 text-lg font-semibold tracking-tight">
       类型

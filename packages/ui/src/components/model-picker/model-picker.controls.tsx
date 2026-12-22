@@ -106,7 +106,7 @@ function EffortOptionButton(props: EffortOptionButtonProps) {
       onClick={onSelect}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative z-10 m-0 inline-flex cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent px-2 font-sans font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
+        "relative z-10 m-0 inline-flex cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent px-2 font-sans font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55",
         checked ? styles.effortOptionActive : styles.effortOptionIdle,
         checked && !hasIndicator && "bg-muted ring-1 ring-border",
       )}

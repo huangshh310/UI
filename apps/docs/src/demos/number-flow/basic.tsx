@@ -19,7 +19,7 @@ export default function NumberFlowBasicDemo() {
   };
 
   return (
-    <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-[22px] border border-solid border-border/90 bg-card p-6 shadow-xs">
+    <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl bg-card p-6 shadow-xs">
       <div className="flex flex-col items-center gap-1">
         <span className="text-xs font-medium text-muted-foreground">月度经常性订阅（MRR）</span>
         <NumberFlow
@@ -40,7 +40,7 @@ export default function NumberFlowBasicDemo() {
           <ArrowDownRight aria-hidden="true" className="size-3.5" />
           <span>上一档</span>
         </Button>
-        <Button size="sm" variant="signal" onClick={() => stepTo((idx + 1) % SAMPLES.length)}>
+        <Button size="sm" variant="primary" onClick={() => stepTo((idx + 1) % SAMPLES.length)}>
           <ArrowUpRight aria-hidden="true" className="size-3.5" />
           <span>切换数值</span>
         </Button>

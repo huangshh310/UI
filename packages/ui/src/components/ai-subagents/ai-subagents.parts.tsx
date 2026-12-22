@@ -15,8 +15,8 @@ function StatusOrb({ status }: { status: AiSubagentStatus }) {
         aria-hidden="true"
         className="relative mt-1 inline-flex size-4 shrink-0 items-center justify-center"
       >
-        <span className="absolute size-3 animate-ping rounded-full bg-emerald-500/25 motion-reduce:hidden" />
-        <span className="relative size-2 rounded-full bg-emerald-500" />
+        <span className="absolute size-3 animate-ping rounded-full bg-palette-green/25 motion-reduce:hidden" />
+        <span className="relative size-2 rounded-full bg-palette-green" />
       </span>
     );
   }
@@ -33,7 +33,7 @@ function StatusOrb({ status }: { status: AiSubagentStatus }) {
   const badge =
     status === "completed"
       ? {
-          cls: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/18 dark:text-emerald-400",
+          cls: "bg-success-soft text-success",
           icon: <Check className="size-2.5 stroke-[2.5]" />,
         }
       : status === "failed"
@@ -71,7 +71,7 @@ function SubagentDetails({ agent, labels }: { agent: AiSubagentItem; labels: AiS
                 className={cn(
                   "inline-flex size-1.5 shrink-0 rounded-full",
                   step.status === "done"
-                    ? "bg-emerald-500/80"
+                    ? "bg-palette-green/80"
                     : "animate-pulse bg-foreground/60 motion-reduce:animate-none",
                 )}
               />

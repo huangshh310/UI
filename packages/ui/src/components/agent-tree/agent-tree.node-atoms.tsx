@@ -157,9 +157,7 @@ export const NodeTitleRow = ({
       {node.task}
     </p>
     {node.error && (
-      <p className="m-0 mt-1 text-[11px] leading-relaxed text-red-700 dark:text-red-300">
-        {node.error}
-      </p>
+      <p className="m-0 mt-1 text-[11px] leading-relaxed text-destructive">{node.error}</p>
     )}
   </>
 );

@@ -110,7 +110,7 @@ export const CommentThreadDetails = ({
           >
             <span
               aria-hidden="true"
-              className="absolute -top-0.5 -left-[15px] h-3 w-2.5 rounded-bl-md border-b border-l border-solid border-input/25"
+              className="absolute -top-0.5 -left-[15px] h-3 w-2.5 rounded-bl-md border-b border-l border-solid border-border/25"
             />
             {typeof detail === "string" ? (
               detail

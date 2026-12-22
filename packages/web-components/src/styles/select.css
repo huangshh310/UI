@@ -14,9 +14,10 @@
     gap: 0.75rem;
     box-sizing: border-box;
     width: 100%;
-    min-height: 2.375rem;
+    min-height: 2rem;
     margin: 0;
-    border: 1px solid var(--ui-input);
+    border: 1px solid transparent;
+    box-shadow: var(--ui-shadow-xs);
     border-radius: var(--ui-radius-lg);
     background-color: var(--ui-card);
     color: var(--ui-foreground);
@@ -34,7 +35,7 @@
   }
 
   matt-select > [data-trigger]:hover:not(:disabled) {
-    border-color: color-mix(in oklab, var(--ui-foreground) 18%, var(--ui-input));
+    box-shadow: var(--ui-shadow-sm);
   }
 
   matt-select > [data-trigger]:focus-visible {
@@ -71,10 +72,10 @@
     min-width: 11.25rem;
     max-height: 15rem;
     overflow: auto;
-    border: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+    border: 0;
     border-radius: var(--ui-radius-xl);
     background-color: var(--ui-popover, var(--ui-card));
-    box-shadow: 0 14px 40px rgb(0 0 0 / 0.16);
+    box-shadow: var(--ui-shadow-lg);
     color: var(--ui-popover-foreground, var(--ui-foreground));
     font-family: var(--ui-font-sans);
     outline: none;
@@ -126,8 +127,7 @@
   }
 
   :where(.dark, [data-theme="dark"]) matt-select > [data-popup] {
-    border-color: rgb(255 255 255 / 0.1);
-    box-shadow: 0 18px 42px -12px rgb(0 0 0 / 0.7);
+    box-shadow: var(--ui-shadow-lg);
   }
 
   @media (prefers-reduced-motion: reduce) {

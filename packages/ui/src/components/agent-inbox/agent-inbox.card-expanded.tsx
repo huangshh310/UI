@@ -144,7 +144,7 @@ export const ConfirmOverlay = ({ kind }: { kind: "approve" | "reject" }) => (
     <span
       className={cn(
         "agent-inbox-confirm inline-flex size-9 items-center justify-center rounded-full text-white",
-        kind === "approve" ? "bg-emerald-500" : "bg-muted-foreground/80",
+        kind === "approve" ? "bg-palette-green" : "bg-muted-foreground/80",
       )}
     >
       {kind === "approve" ? (

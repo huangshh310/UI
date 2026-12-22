@@ -77,13 +77,13 @@ export const AF_INPUT_TEXT_CLASS =
   "w-full min-w-0 border-0 bg-transparent font-sans text-[15px] leading-normal tracking-[-0.01em] outline-none sm:text-base placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60";
 
 export const AF_SUBMIT_BTN_CLASS =
-  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-foreground text-background transition-[opacity,transform] duration-(--ui-duration-fast) hover:opacity-90 active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-25";
+  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-foreground text-background transition-[opacity,transform] duration-(--ui-duration-fast) hover:opacity-90 active:scale-95 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-25";
 
 export const AF_SUGGESTION_BTN_CLASS =
-  "inline-flex min-h-7 cursor-pointer items-center rounded-lg border border-solid border-transparent bg-muted px-2.5 py-1 text-left font-sans text-[13px] text-foreground transition-[opacity,background-color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/80 hover:bg-accent active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-7 cursor-pointer items-center rounded-lg border border-solid border-transparent bg-muted px-2.5 py-1 text-left font-sans text-[13px] text-foreground transition-[opacity,background-color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/80 hover:bg-accent active:scale-[0.98] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60";
 
 export const AF_CHIP_BASE_CLASS =
-  "matt-af-chip inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-solid px-2 py-1 font-sans text-[13px] leading-tight transition-[background-color,border-color,color,box-shadow,transform] duration-(--ui-duration-fast) active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "matt-af-chip inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-solid px-2 py-1 font-sans text-[13px] leading-tight transition-[background-color,border-color,color,box-shadow,transform] duration-(--ui-duration-fast) active:scale-[0.97] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const AF_CHIP_UNSURE_CLASS =
   "cursor-pointer border-dashed border-warning bg-warning/10 text-warning hover:bg-warning/15";
@@ -100,13 +100,13 @@ export const AF_DISAMBIGUATION_BAR_CLASS =
   "matt-af-bar flex flex-wrap items-center gap-2 rounded-[13px] border border-solid border-border/85 bg-card px-3 py-1.5 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.18)] dark:border-white/15";
 
 export const AF_DISAMBIGUATION_OPTION_CLASS =
-  "matt-af-chip inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-solid border-border/70 bg-muted/75 pr-3 pl-1.5 font-sans text-[13px] text-foreground transition-[background-color,border-color,transform] duration-(--ui-duration-instant) hover:border-ring/60 hover:bg-accent active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+  "matt-af-chip inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-solid border-border/70 bg-muted/75 pr-3 pl-1.5 font-sans text-[13px] text-foreground transition-[background-color,border-color,transform] duration-(--ui-duration-instant) hover:border-ring/60 hover:bg-accent active:scale-[0.97] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60";
 
 export const AF_POPOVER_SHELL_CLASS =
   "matt-af-popover fixed z-[var(--ui-z-popover)] min-w-[236px] max-w-[calc(100vw-24px)] rounded-[13px] border border-solid border-border/85 bg-popover p-1.5 text-popover-foreground shadow-[0_24px_50px_-16px_rgba(0,0,0,0.32)] backdrop-blur-xl dark:border-white/15 dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.82)]";
 
 export const AF_POPOVER_OPTION_CLASS =
-  "flex h-8 w-full cursor-pointer items-center justify-between gap-4 rounded-lg border-0 bg-transparent px-2.5 text-left font-sans text-[13px] text-popover-foreground transition-colors duration-(--ui-duration-instant) hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-8 w-full cursor-pointer items-center justify-between gap-4 rounded-lg border-0 bg-transparent px-2.5 text-left font-sans text-[13px] text-popover-foreground transition-colors duration-(--ui-duration-instant) hover:bg-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const AF_CLEAR_BTN_CLASS =
-  "shrink-0 cursor-pointer rounded-md border-0 bg-transparent px-2 py-1 font-sans text-[13px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-instant) hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "shrink-0 cursor-pointer rounded-md border-0 bg-transparent px-2 py-1 font-sans text-[13px] font-medium text-muted-foreground transition-colors duration-(--ui-duration-instant) hover:bg-accent hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";

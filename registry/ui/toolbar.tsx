@@ -22,7 +22,7 @@ export const toolbarVariants = cva(
 );
 
 export const toolbarButtonVariants = cva(
-  "inline-flex h-8 min-w-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-2 font-sans text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex h-8 min-w-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-2 font-sans text-sm font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
 );
 /** 工具条中的一个命令按钮 */
 export interface ToolbarButtonItem {

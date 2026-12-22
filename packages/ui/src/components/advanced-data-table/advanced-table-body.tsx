@@ -236,7 +236,7 @@ const AdvRow = <TData extends object>({
         "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
         striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
         onRowClick &&
-          "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+          "cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       {selectable && (

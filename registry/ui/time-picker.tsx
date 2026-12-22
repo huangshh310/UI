@@ -16,16 +16,16 @@ import { Clock, X } from "lucide-react";
 import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 
 export const timePickerTriggerVariants = cva(
-  "group inline-flex w-full cursor-text items-center justify-between gap-2.5 border border-solid font-sans text-foreground transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 data-popup-open:border-ring",
+  "group inline-flex w-full cursor-text items-center justify-between gap-2.5 border border-solid font-sans text-foreground transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-popup-open:border-ring",
   {
     variants: {
       variant: {
         default:
-          "border-input bg-card shadow-2xs hover:border-foreground/22 dark:hover:border-white/22",
+          "border-transparent bg-card shadow-xs hover:border-foreground/22 dark:hover:border-white/22",
         filled:
           "border-transparent bg-secondary/75 hover:bg-secondary data-popup-open:bg-card dark:bg-white/7 dark:hover:bg-white/11",
         elevated:
-          "border-border/85 bg-card shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] hover:border-foreground/20 dark:border-white/12 dark:shadow-[0_4px_16px_-4px_rgba(0,0,0,0.5)]",
+          "border-border/85 bg-card shadow-sm hover:border-foreground/20 dark:border-white/12",
       },
       size: {
         sm: "h-8.5 px-2.5 text-xs",
@@ -52,7 +52,7 @@ export const timePickerTriggerVariants = cva(
 );
 
 export const timePickerPopupVariants = cva(
-  "origin-(--transform-origin) overflow-hidden border border-solid border-border/80 bg-popover/96 text-popover-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.04)] outline-none backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:bg-popover/95 dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)]",
+  "origin-(--transform-origin) overflow-hidden border border-solid border-border/80 bg-popover/96 text-popover-foreground shadow-lg outline-none backdrop-blur-xl transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:bg-popover/95",
   {
     variants: {
       radius: {
@@ -69,7 +69,7 @@ export const timePickerPopupVariants = cva(
 
 /** 滚动列：scroll-snap 吸附，隐藏滚动条 */
 export const timePickerColumnVariants = cva(
-  "flex h-40 w-14 flex-col gap-0.5 overflow-y-auto overscroll-contain scroll-smooth py-16 [scrollbar-width:none] snap-y snap-proximity motion-reduce:scroll-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-scrollbar]:hidden",
+  "flex h-40 w-14 flex-col gap-0.5 overflow-y-auto overscroll-contain scroll-smooth py-16 [scrollbar-width:none] snap-y snap-proximity motion-reduce:scroll-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-none [&::-webkit-scrollbar]:hidden",
 );
 
 export const timePickerOptionVariants = cva(
@@ -485,7 +485,7 @@ const TimeColumn = ({ kind, items, selected, ariaLabel, onSelect }: TimeColumnPr
 };
 
 const FOOTER_BTN_CLASSES =
-  "h-7 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-2 font-sans text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+  "h-7 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-2 font-sans text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const TimePickerFooter = ({
   showNow,
@@ -544,7 +544,7 @@ const ClearButton = ({ label, onClear }: { label: string; onClear: () => void })
       event.stopPropagation();
       onClear();
     }}
-    className="absolute top-1/2 right-7 inline-flex size-5.5 -translate-y-1/2 cursor-pointer appearance-none items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+    className="absolute top-1/2 right-7 inline-flex size-5.5 -translate-y-1/2 cursor-pointer appearance-none items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <X aria-hidden="true" className="size-3.5" />
   </button>

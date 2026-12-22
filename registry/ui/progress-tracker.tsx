@@ -36,7 +36,7 @@ export const progressTrackerVariants = cva(
 );
 
 export const PROGRESS_TRACKER_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const progressTrackerBarVariants = cva(
   "h-full rounded-full transition-[width,background-color] duration-(--ui-duration-slow) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
@@ -125,7 +125,7 @@ const StepCheck = ({ done, complete }: { done: boolean; complete: boolean }) => 
       "inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-solid transition-colors duration-(--ui-duration-normal) motion-reduce:transition-none",
       done
         ? cn("text-white", complete ? "border-success bg-success" : "border-info bg-info")
-        : "border-input bg-card text-transparent dark:border-white/20",
+        : "border-transparent bg-card shadow-xs text-transparent dark:border-white/20",
     )}
   >
     <svg viewBox="0 0 24 24" fill="none" className="size-3">
@@ -138,7 +138,7 @@ const StepCheck = ({ done, complete }: { done: boolean; complete: boolean }) => 
         pathLength={1}
         strokeDasharray={1}
         strokeDashoffset={done ? 0 : 1}
-        className="transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none"
+        className="transition-[stroke-dashoffset] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none"
       />
     </svg>
   </span>

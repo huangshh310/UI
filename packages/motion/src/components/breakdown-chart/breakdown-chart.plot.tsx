@@ -166,7 +166,7 @@ interface BarColumnProps {
 }
 
 const BAR_BTN_BASE =
-  "m-0 relative flex h-[11.5rem] w-full cursor-pointer appearance-none items-end justify-center border-0 bg-transparent p-0 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "m-0 relative flex h-[11.5rem] w-full cursor-pointer appearance-none items-end justify-center border-0 bg-transparent p-0 transition-opacity duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 function BarColumnButton(p: BarColumnProps) {
   const ariaLabel = p.view.labels.barAria(

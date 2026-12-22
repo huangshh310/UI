@@ -34,7 +34,7 @@ export const TRACE_WATERFALL_KIND_META: Record<
   llm: {
     bar: "bg-gradient-to-r from-violet-500/85 to-indigo-500/80 dark:from-violet-400/80 dark:to-indigo-400/75",
     icon: "text-violet-600 dark:text-violet-300",
-    dot: "bg-violet-500 dark:bg-violet-400",
+    dot: "bg-palette-purple dark:bg-violet-400",
   },
   tool: {
     bar: "bg-teal-500/85 dark:bg-teal-400/75",
@@ -43,10 +43,10 @@ export const TRACE_WATERFALL_KIND_META: Record<
   },
 };
 
-export const TRACE_WATERFALL_FAILED_BAR = "bg-rose-500/85 dark:bg-rose-400/80";
+export const TRACE_WATERFALL_FAILED_BAR = "bg-palette-red/85 dark:bg-rose-400/80";
 
 export const TRACE_WATERFALL_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 条带类型，决定颜色与行内图标 */
 export type TraceWaterfallKind = "agent" | "llm" | "tool";
 
@@ -503,7 +503,7 @@ const RowBadges = ({
       </span>
     )}
     {slowest && (
-      <span className="shrink-0 rounded-full bg-amber-500/14 px-1 py-0.5 text-[8px] font-medium text-amber-800 dark:bg-amber-500/18 dark:text-amber-200">
+      <span className="shrink-0 rounded-full bg-palette-amber/14 px-1 py-0.5 text-[8px] font-medium text-amber-800 dark:bg-palette-amber/18 dark:text-amber-200">
         {label}
       </span>
     )}
@@ -796,7 +796,7 @@ const SpanDetails = ({
     <div className="overflow-hidden" inert={!open}>
       <div className="mb-1 ml-6 flex flex-col gap-1.5 rounded-lg border border-solid border-border/60 bg-secondary/30 p-2.5 dark:border-white/8 dark:bg-white/[0.025]">
         {span.error && (
-          <p className="m-0 rounded-md bg-rose-500/10 px-2 py-1.5 text-[10px] leading-relaxed text-rose-800 dark:bg-rose-500/14 dark:text-rose-200">
+          <p className="m-0 rounded-md bg-palette-red/10 px-2 py-1.5 text-[10px] leading-relaxed text-rose-800 dark:bg-palette-red/14 dark:text-rose-200">
             {span.error}
           </p>
         )}

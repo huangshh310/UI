@@ -37,16 +37,16 @@ export interface AgentTreeStatusStyle {
 
 export const AGENT_TREE_STATUS_STYLE: Record<AgentTreeStatus, AgentTreeStatusStyle> = {
   running: {
-    chip: "bg-sky-500/12 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-    dot: "bg-sky-500 animate-pulse motion-reduce:animate-none",
+    chip: "bg-info-soft text-info",
+    dot: "bg-palette-blue animate-pulse motion-reduce:animate-none",
   },
   done: {
-    chip: "bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-    dot: "bg-emerald-500",
+    chip: "bg-success-soft text-success",
+    dot: "bg-palette-green",
   },
   failed: {
-    chip: "bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300",
-    dot: "bg-red-500",
+    chip: "bg-destructive-soft text-destructive",
+    dot: "bg-palette-red",
   },
   queued: {
     chip: "bg-muted text-muted-foreground",
@@ -58,7 +58,7 @@ export const AGENT_TREE_STATUS_STYLE: Record<AgentTreeStatus, AgentTreeStatusSty
 export const AGENT_TREE_CONNECTOR_STROKE = "stroke-sky-300 dark:stroke-sky-500/60";
 
 export const AGENT_TREE_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 节点状态 */
 export type AgentTreeStatus = "running" | "done" | "failed" | "queued";
 
@@ -308,12 +308,10 @@ const StatusCountChip = ({
 }) => (
   <>
     {counts.running > 0 && (
-      <span
-        className={`${CHIP_CLASS} bg-sky-500/12 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300`}
-      >
+      <span className={`${CHIP_CLASS} bg-info-soft text-info`}>
         <span
           aria-hidden="true"
-          className="size-1.5 rounded-full bg-sky-500 motion-safe:animate-pulse motion-reduce:animate-none"
+          className="size-1.5 rounded-full bg-palette-blue motion-safe:animate-pulse motion-reduce:animate-none"
         />
         {counts.running} {labels.statusRunning}
       </span>
@@ -324,16 +322,12 @@ const StatusCountChip = ({
       </span>
     )}
     {counts.failed > 0 && (
-      <span
-        className={`${CHIP_CLASS} bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300`}
-      >
+      <span className={`${CHIP_CLASS} bg-destructive-soft text-destructive`}>
         {counts.failed} {labels.statusFailed}
       </span>
     )}
     {counts.done > 0 && (
-      <span
-        className={`${CHIP_CLASS} bg-emerald-500/12 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300`}
-      >
+      <span className={`${CHIP_CLASS} bg-success-soft text-success`}>
         {counts.done} {labels.statusDone}
       </span>
     )}
@@ -543,9 +537,7 @@ const NodeTitleRow = ({
       {node.task}
     </p>
     {node.error && (
-      <p className="m-0 mt-1 text-[11px] leading-relaxed text-red-700 dark:text-red-300">
-        {node.error}
-      </p>
+      <p className="m-0 mt-1 text-[11px] leading-relaxed text-destructive">{node.error}</p>
     )}
   </>
 );
@@ -638,7 +630,7 @@ const NodeFoldRow = ({
       aria-expanded={!collapsed}
       onClick={onToggle}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-sky-700 transition-colors hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200",
+        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-sky-700 transition-colors hover:text-info dark:hover:text-sky-200",
         AGENT_TREE_FOCUS_RING,
       )}
     >
@@ -658,7 +650,7 @@ const NodeFoldRow = ({
 );
 
 const CARD_CLASS =
-  "min-w-0 rounded-xl border border-solid border-border/80 bg-card p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[box-shadow,transform] duration-(--ui-duration-fast) hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-white/10 dark:shadow-none";
+  "min-w-0 rounded-xl border border-solid border-border/80 bg-card p-3 shadow-xs transition-[box-shadow,transform] duration-(--ui-duration-fast) hover:-translate-y-px hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-white/10 dark:shadow-none";
 
 interface NodeHeaderProps {
   node: AgentTreeNode;

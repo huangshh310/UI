@@ -95,7 +95,7 @@ const CheckboxRow = ({
           "inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid transition-colors duration-(--ui-duration-instant)",
           item.checked
             ? "border-signal bg-signal text-signal-foreground"
-            : "border-input bg-card text-transparent",
+            : "border-transparent bg-card shadow-xs text-transparent",
         )}
       >
         <Menu.CheckboxItemIndicator className="inline-flex items-center justify-center">

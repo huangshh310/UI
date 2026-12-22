@@ -48,7 +48,7 @@ export const DECISION_OPTION_TONE_CLASS: Record<DecisionInboxOptionTone, string>
 };
 
 export const DECISION_INBOX_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 选项的强调级别 */
 export type DecisionInboxOptionTone = "primary" | "neutral" | "destructive";
 
@@ -174,7 +174,7 @@ const FormInput = ({
     placeholder={labels.customPlaceholder}
     aria-label={labels.customInput}
     className={cn(
-      "h-8 w-44 rounded-lg border border-solid border-input bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground/70 dark:border-white/12 dark:bg-white/[0.03]",
+      "h-8 w-44 rounded-lg border border-solid border-transparent bg-card shadow-xs px-2.5 text-xs text-foreground placeholder:text-muted-foreground/70 dark:border-white/12 dark:bg-white/[0.03]",
       DECISION_INBOX_FOCUS_RING,
     )}
   />

@@ -177,11 +177,7 @@ const PreviewStageBody = ({
 }) => (
   <div
     data-theme={stageTheme === "inherit" ? undefined : stageTheme}
-    className={
-      isTemplate
-        ? "overflow-hidden rounded-[12px] shadow-[inset_0_0_0_1px_var(--ui-border)]"
-        : undefined
-    }
+    className={isTemplate ? "overflow-hidden rounded-[12px]" : undefined}
   >
     {isTemplate ? (
       <div className="bg-(--site-stage) p-2 sm:p-3">
@@ -189,7 +185,7 @@ const PreviewStageBody = ({
       </div>
     ) : (
       <SpecimenStage
-        className={`${responsive ? "min-h-[380px] p-4 sm:p-7" : "min-h-[280px] py-8"} rounded-[12px] shadow-[inset_0_0_0_1px_var(--ui-border)]`}
+        className={`${responsive ? "min-h-[380px] p-4 sm:p-7" : "min-h-[280px] py-8"} rounded-[12px]`}
       >
         {responsive ? <ViewportFrame viewport={viewport}>{preview}</ViewportFrame> : preview}
       </SpecimenStage>
@@ -249,7 +245,7 @@ export const ComponentMain = (props: ComponentMainProps) => {
       onValueChange={(next: MainTab) => setTab(next)}
       data-testid="component-main"
     >
-      <div className="overflow-hidden rounded-[18px] bg-(--site-surface) p-2.5 shadow-xs">
+      <div className="overflow-hidden rounded-[16px] bg-(--site-surface) p-2 shadow-xs">
         <MainToolbar
           prompt={props.prompt}
           responsive={Boolean(props.responsive)}

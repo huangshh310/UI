@@ -188,7 +188,7 @@ function SteerMarker({ status, running }: { status: SteerStep["status"]; running
         className="size-[13px] rounded-full border-[1.5px] border-solid border-border border-t-(--steer-blue) border-r-(--steer-blue)"
       />
     );
-  return <span aria-hidden className="size-3 rounded-full border border-dashed border-input" />;
+  return <span aria-hidden className="size-3 rounded-full border border-dashed border-border" />;
 }
 
 function SteerPicked({ note, labels }: { note: SteerNote; labels: AgentSteeringLabels }) {

@@ -90,9 +90,9 @@ test("第一批控制件在注册前已有 SSR 视觉，注册后 adopt 同一�
       "background-color",
       "rgb(23, 23, 23)",
     );
-    await expect(page.locator("#toggle > button")).toHaveCSS("height", "36px");
-    await expect(page.locator("#input > input")).toHaveCSS("height", "38px");
-    await expect(page.locator("#number-input")).toHaveCSS("height", "38px");
+    await expect(page.locator("#toggle > button")).toHaveCSS("height", "32px");
+    await expect(page.locator("#input > input")).toHaveCSS("height", "32px");
+    await expect(page.locator("#number-input")).toHaveCSS("height", "32px");
     await expect(page.locator("#textarea > textarea")).toHaveCSS("min-height", "72px");
     await expect(page.locator("#meter [data-fill]")).toHaveCSS(
       "background-color",

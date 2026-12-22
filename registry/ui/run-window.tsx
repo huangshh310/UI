@@ -283,7 +283,7 @@ function WindowBlock(props: WindowBlockProps) {
       data-slot="run-window-block"
       style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
       className={cn(
-        "absolute top-1 flex h-[34px] items-center rounded-[9px] transition-[left,width] duration-150 motion-reduce:transition-none",
+        "absolute top-1 flex h-[34px] items-center rounded-[9px] transition-[left,width] duration-(--ui-duration-fast) motion-reduce:transition-none",
         phase === "done" && "opacity-75",
       )}
     >

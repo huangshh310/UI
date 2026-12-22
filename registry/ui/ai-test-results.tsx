@@ -24,7 +24,7 @@ import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react
 export const aiTestResultsContainerVariants = cva("w-full text-foreground", {
   variants: {
     variant: {
-      card: "overflow-hidden rounded-2xl border border-solid border-border/85 bg-card shadow-[0_10px_34px_-18px_rgba(15,23,42,0.12)] dark:border-white/10 dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.72)]",
+      card: "overflow-hidden rounded-2xl border border-solid border-border/85 bg-card shadow-md dark:border-white/10",
       seamless: "bg-transparent p-0",
     },
   },
@@ -34,7 +34,7 @@ export const aiTestResultsContainerVariants = cva("w-full text-foreground", {
 });
 
 export const TEST_RESULTS_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export type AiTestStatus = "passed" | "failed" | "skipped";
 
 export type AiTestFilter = "all" | "failed" | "skipped" | "slow";

@@ -83,7 +83,7 @@ export const splitGroupVariants = cva("inline-flex items-stretch", {
         "shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_3px_color-mix(in_oklab,var(--color-signal)_28%,transparent)]",
       secondary: "shadow-xs",
       outline: "shadow-xs",
-      destructive: "shadow-[0_1px_2px_rgba(0,0,0,0.08)]",
+      destructive: "shadow-xs",
     },
     radius: {
       pill: "rounded-full",
@@ -187,7 +187,7 @@ const SplitMenuItem = ({ action }: { action: SplitButtonAction }) => (
     className={cn(
       "flex cursor-default items-start gap-2.5 rounded-lg px-2.5 py-2 font-sans text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-45",
       action.destructive
-        ? "text-red-700 data-highlighted:bg-red-500/10 data-highlighted:text-red-800 dark:text-red-400 dark:data-highlighted:text-red-300"
+        ? "text-red-700 data-highlighted:bg-palette-red/10 data-highlighted:text-red-800 dark:text-red-400 dark:data-highlighted:text-red-300"
         : "text-popover-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground",
     )}
   >

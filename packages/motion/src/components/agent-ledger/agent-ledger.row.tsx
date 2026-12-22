@@ -80,7 +80,7 @@ function UndoButton(props: {
       type="button"
       aria-label={props.ariaLabel}
       className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:w-7 max-sm:justify-center max-sm:px-0",
+        "inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:w-7 max-sm:justify-center max-sm:px-0",
         props.className,
       )}
       onClick={props.onClick}

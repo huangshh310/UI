@@ -150,7 +150,7 @@ function FlowModelLabels(props: {
               transform: "translateY(-50%)",
             }}
             title={model.provider ? `${model.name} · ${model.provider}` : model.name}
-            className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-foreground transition-opacity duration-200"
+            className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-foreground transition-opacity duration-(--ui-duration-normal)"
           >
             <RouterModelLogo model={model} color={color} />
             <span className="truncate">{model.name}</span>

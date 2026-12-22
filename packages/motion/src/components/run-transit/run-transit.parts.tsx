@@ -126,7 +126,7 @@ export function TransitProgressBar({
       <div
         aria-hidden="true"
         style={{ width: `max(20px, ${pct}%)`, backgroundImage: fillBg }}
-        className="relative flex h-full items-center justify-end overflow-visible rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none"
+        className="relative flex h-full items-center justify-end overflow-visible rounded-full transition-[width] duration-(--ui-duration-normal) ease-out motion-reduce:transition-none"
       >
         {status === "running" && !reduced && <TransitSheen />}
         <TransitPixelMark

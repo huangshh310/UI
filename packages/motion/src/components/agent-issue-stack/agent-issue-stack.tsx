@@ -283,7 +283,7 @@ export function AgentIssueStack<TSource = AgentIssueStackData>(
       aria-roledescription={state.labels.carouselRoleDescription}
       className={cn(
         issueContainer,
-        "rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         props.className,
       )}
     >

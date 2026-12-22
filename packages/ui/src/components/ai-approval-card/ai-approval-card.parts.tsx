@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AiApprovalCardLabels, AiApprovalOption } from "./ai-approval-card.types.js";
 
 const APPROVAL_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const CMD_OPERATORS = new Set(["&&", "||", "|", ";", ">", ">>"]);
 
@@ -113,7 +113,7 @@ export const ApprovalCommandTerminal = ({
         <div
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
-          className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+          className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <div className="flex min-w-max items-center gap-2 font-mono text-xs leading-relaxed">
             <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">
@@ -127,6 +127,50 @@ export const ApprovalCommandTerminal = ({
   );
 };
 
+const ApprovalOptionRow = ({
+  opt,
+  active,
+  disabled,
+  onSelect,
+}: {
+  opt: AiApprovalOption;
+  active: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+}) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    disabled={disabled}
+    onClick={onSelect}
+    className={cn(
+      "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border-0 px-3.5 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+      APPROVAL_FOCUS_RING,
+      active ? "bg-accent text-foreground" : "bg-muted/45 text-foreground hover:bg-muted/80",
+    )}
+  >
+    <span
+      aria-hidden="true"
+      className={cn(
+        "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-solid transition-colors",
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "border-transparent bg-card shadow-xs",
+      )}
+    >
+      {active && <span className="size-1.5 rounded-full bg-current" />}
+    </span>
+    <div className="min-w-0 flex-1">
+      <p className="m-0 text-xs font-medium leading-snug text-foreground">{opt.label}</p>
+      {opt.description && (
+        <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+          {opt.description}
+        </p>
+      )}
+    </div>
+  </button>
+);
+
 export const ApprovalOptionList = ({
   options,
   selectedId,
@@ -139,41 +183,15 @@ export const ApprovalOptionList = ({
   onSelect: (id: string) => void;
 }) => (
   <div className="flex flex-col gap-2">
-    {options.map((opt) => {
-      const active = opt.id === selectedId;
-      return (
-        <button
-          key={opt.id}
-          type="button"
-          aria-pressed={active}
-          disabled={disabled}
-          onClick={() => onSelect(opt.id)}
-          className={cn(
-            "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border-0 px-3.5 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-            APPROVAL_FOCUS_RING,
-            active ? "bg-accent text-foreground" : "bg-muted/45 text-foreground hover:bg-muted/80",
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-solid transition-colors",
-              active ? "border-foreground bg-foreground text-background" : "border-input bg-card",
-            )}
-          >
-            {active && <span className="size-1.5 rounded-full bg-current" />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-xs font-medium leading-snug text-foreground">{opt.label}</p>
-            {opt.description && (
-              <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                {opt.description}
-              </p>
-            )}
-          </div>
-        </button>
-      );
-    })}
+    {options.map((opt) => (
+      <ApprovalOptionRow
+        key={opt.id}
+        opt={opt}
+        active={opt.id === selectedId}
+        disabled={disabled}
+        onSelect={() => onSelect(opt.id)}
+      />
+    ))}
   </div>
 );
 

@@ -108,7 +108,7 @@ export interface AiCitationBaseProps
 export type AiCitationProps<TSource = AiCitationData> = AiCitationBaseProps &
   DataSourceProps<AiCitationData, TSource>;
 const CITATION_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const defaultFormatScore = (score: number): string => {
   const clamped = Math.max(0, Math.min(100, score));

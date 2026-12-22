@@ -1,6 +1,6 @@
 export const tlRoot = [
   "group/tl inline-flex max-w-full items-center overflow-hidden font-sans select-none",
-  "transition-[width,background-color,box-shadow] duration-300 motion-reduce:transition-none",
+  "transition-[width,background-color,box-shadow] duration-(--ui-duration-slow) motion-reduce:transition-none",
 ].join(" ");
 
 export const tlSurfaceMap = {

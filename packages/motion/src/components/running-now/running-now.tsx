@@ -180,7 +180,7 @@ function RunningNowTrigger({
         size={12}
         aria-hidden="true"
         className={cn(
-          "shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
+          "shrink-0 text-muted-foreground transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
       />

@@ -61,7 +61,7 @@ describe("ReactionBar", () => {
 
     await user.click(screen.getByRole("button", { name: "转发，9" }));
     const repostButton = screen.getByRole("button", { name: "转发，10" });
-    expect(repostButton.querySelector("span")?.className).toContain("text-emerald-600");
+    expect(repostButton.querySelector("span")?.className).toContain("text-success");
 
     await user.click(screen.getByRole("button", { name: "评论，24" }));
     expect(screen.getByRole("button", { name: "评论，25" })).toBeTruthy();

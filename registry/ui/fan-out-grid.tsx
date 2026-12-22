@@ -92,7 +92,7 @@ export const fanoutGridSumStrong = "font-semibold text-foreground";
 export const fanoutGridPanel =
   "relative grid gap-4 rounded-xl border border-solid border-border/40 bg-card p-4 pt-4 pb-3.5 text-card-foreground shadow-sm @max-[520px]:gap-3 @max-[520px]:p-3";
 export const fanoutGridGrid =
-  "grid grid-cols-[repeat(auto-fill,minmax(13.5px,1fr))] gap-[3px] rounded-lg p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card @max-[520px]:grid-cols-[repeat(auto-fill,minmax(10px,1fr))] @max-[520px]:gap-[3px]";
+  "grid grid-cols-[repeat(auto-fill,minmax(13.5px,1fr))] gap-[3px] rounded-lg p-0.5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card @max-[520px]:grid-cols-[repeat(auto-fill,minmax(10px,1fr))] @max-[520px]:gap-[3px]";
 export const fanoutGridCell =
   "relative aspect-square min-w-0 overflow-hidden rounded-[3px] ring-1 ring-inset transition-[background-color,box-shadow,opacity,transform] duration-(--ui-duration-normal) ease-(--ui-ease-out) data-[on=true]:scale-[1.3] data-[dim=true]:opacity-20 motion-reduce:transition-none";
 export const fanoutGridShine =
@@ -100,11 +100,11 @@ export const fanoutGridShine =
 export const fanoutGridFoot = "flex flex-wrap items-center gap-x-3 gap-y-2";
 export const fanoutGridLegend = "flex flex-wrap items-center gap-x-0.5 gap-y-1 -ml-1.5";
 export const fanoutGridKey =
-  "flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:text-foreground motion-reduce:transition-none";
+  "flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-accent aria-pressed:text-foreground motion-reduce:transition-none";
 export const fanoutGridKeyCount = "font-medium text-foreground";
 export const fanoutGridSwatch = "inline-block size-2.5 shrink-0 rounded-[3px] ring-1 ring-inset";
 export const fanoutGridRetry =
-  "ml-auto flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs leading-4 font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-3.5";
+  "ml-auto flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs leading-4 font-medium text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [&_svg]:size-3.5";
 export const fanoutGridTip =
   "absolute z-(--ui-z-tooltip) grid min-w-[168px] max-w-[min(300px,calc(100%_-_16px))] gap-0.5 rounded-xl border border-solid border-border bg-popover p-2.5 text-left text-popover-foreground shadow-md";
 export const fanoutGridTipHead = "flex items-start gap-2";

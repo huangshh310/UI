@@ -323,7 +323,7 @@ function RoundRow(props: RoundRowProps) {
         className={cn(
           srlRow,
           tone,
-          "w-full cursor-pointer border-0 font-sans outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+          "w-full cursor-pointer border-0 font-sans outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <RoundRowContent {...props} passed={passed} />

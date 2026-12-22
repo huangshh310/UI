@@ -112,7 +112,7 @@ function FlowEdgeSvgItem({
         stroke={stroke}
         strokeWidth={isActive ? 2 : 1.25}
         opacity={isActive ? 0.95 : 0.42}
-        className="transition-[stroke-width,opacity] duration-200"
+        className="transition-[stroke-width,opacity] duration-(--ui-duration-normal)"
       />
       {isActive && !reduced && (
         <motion.path

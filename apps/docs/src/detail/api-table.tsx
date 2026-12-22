@@ -83,7 +83,7 @@ export const ApiTable = ({
     <section
       data-testid="api-table"
       aria-labelledby="api-title"
-      className="flex flex-col gap-6 rounded-3xl bg-(--site-surface) p-6 shadow-xs"
+      className="flex flex-col gap-5 rounded-2xl bg-(--site-surface) p-5 shadow-xs"
     >
       <div>
         <h2 id="api-title" className="text-lg font-semibold tracking-tight">

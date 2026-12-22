@@ -5,14 +5,14 @@ import { cva } from "class-variance-authority";
 import type { ContextSegmentTone } from "./context.types.js";
 
 export const CONTEXT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 克制的中性灰阶分段色谱（高占用由环形与状态文本渐进提示） */
 export const CONTEXT_TONE_BAR: Record<ContextSegmentTone, string> = {
   primary: "bg-foreground",
-  signal: "bg-sky-500 dark:bg-sky-400",
-  success: "bg-emerald-500 dark:bg-emerald-400",
-  warning: "bg-amber-500 dark:bg-amber-400",
+  signal: "bg-palette-blue dark:bg-sky-400",
+  success: "bg-palette-green dark:bg-emerald-400",
+  warning: "bg-palette-amber dark:bg-amber-400",
 };
 
 export const CONTEXT_POPOVER_SURFACE =

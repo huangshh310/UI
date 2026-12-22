@@ -28,10 +28,9 @@ import { ArrowUpRight, CreditCard } from "lucide-react";
 import { type ComponentProps, useMemo } from "react";
 
 export const BILLING_QUOTA_PILL_CLASS = {
-  warning:
-    "border-amber-600/25 bg-amber-500/14 text-amber-900 dark:border-amber-400/25 dark:bg-amber-500/16 dark:text-amber-200",
+  warning: "border-transparent bg-warning-soft text-warning",
   healthy:
-    "border-emerald-600/20 bg-emerald-500/12 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-500/16 dark:text-emerald-300",
+    "border-emerald-600/20 bg-palette-green/12 text-emerald-800 dark:border-emerald-400/25 dark:bg-palette-green/16 dark:text-emerald-300",
 } as const;
 
 export const BILLING_PRICE_CLASS =

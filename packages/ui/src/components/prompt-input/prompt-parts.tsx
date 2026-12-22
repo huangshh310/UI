@@ -217,7 +217,7 @@ export const PromptInputSubmit = ({ className, onClick, ...props }: PromptInputS
 
 const counterToneClass = (length: number, maxLength: number) => {
   if (length >= maxLength) return "text-destructive";
-  if (length >= maxLength * 0.9) return "text-amber-500";
+  if (length >= maxLength * 0.9) return "text-palette-amber";
   return "text-muted-foreground";
 };
 

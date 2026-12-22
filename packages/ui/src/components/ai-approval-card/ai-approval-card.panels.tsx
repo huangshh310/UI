@@ -105,7 +105,7 @@ const PendingPanel = ({
     ref={pendingRef}
     aria-hidden={!pending || undefined}
     className={cn(
-      "w-full transition-opacity duration-300 motion-reduce:transition-none",
+      "w-full transition-opacity duration-(--ui-duration-slow) motion-reduce:transition-none",
       pending ? "opacity-100" : "pointer-events-none invisible absolute inset-x-0 top-0 opacity-0",
     )}
   >

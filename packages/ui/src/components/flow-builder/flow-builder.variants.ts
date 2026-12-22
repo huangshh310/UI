@@ -76,7 +76,7 @@ export const flowBuilderCount = "shrink-0 text-xs leading-4 text-muted-foregroun
 export const flowBuilderStop =
   "bg-foreground/[.06] text-foreground shadow-xs hover:bg-foreground/10 active:bg-foreground/15 [&_svg]:size-3 [&_svg]:fill-current";
 export const flowBuilderRun =
-  "relative ms-auto flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-foreground/95 ps-2 pe-2.5 font-sans text-[12.5px] leading-5 font-medium text-card transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground active:bg-foreground/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none [&_svg]:size-3.5 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0";
+  "relative ms-auto flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-foreground/95 ps-2 pe-2.5 font-sans text-[12.5px] leading-5 font-medium text-card transition-colors duration-(--ui-duration-fast) outline-none hover:bg-foreground active:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none [&_svg]:size-3.5 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0";
 export const flowBuilderFrame =
   "my-1 rounded-md has-[>[data-slot=flow-builder-canvas]:focus-visible]:ring-2 has-[>[data-slot=flow-builder-canvas]:focus-visible]:ring-ring";
 export const flowBuilderCanvas =
@@ -87,9 +87,9 @@ export const flowBuilderEmpty = "pt-10";
 
 export const flowBuilderStep = "relative w-64 @max-[480px]:w-52";
 export const flowBuilderCard =
-  "block w-full cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-start font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "block w-full cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-start font-sans outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const flowBuilderDelete =
-  "absolute end-1.5 top-1.5 grid size-7 cursor-pointer appearance-none place-items-center rounded-md border-0 bg-transparent p-0 text-destructive outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring active:bg-destructive/15 [&_svg]:size-3.5 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2";
+  "absolute end-1.5 top-1.5 grid size-7 cursor-pointer appearance-none place-items-center rounded-md border-0 bg-transparent p-0 text-destructive outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-destructive/15 [&_svg]:size-3.5 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2";
 export const flowBuilderFace =
   "relative grid grid-cols-[minmax(0,1fr)] grid-rows-[30px_16px_15px] gap-1.5 overflow-hidden rounded-lg bg-card p-2.5 pb-[9px] text-card-foreground shadow-xs ring-[.5px] ring-foreground/[.06] transition-[box-shadow,background-color] duration-(--ui-duration-normal) ease-(--ui-ease-out) group-hover:shadow-sm group-aria-pressed:shadow-md group-aria-pressed:ring-1 group-aria-pressed:ring-foreground/20 motion-reduce:transition-none";
 export const flowBuilderFaceSkipped = "bg-transparent shadow-none ring-0 text-muted-foreground";
@@ -133,7 +133,7 @@ export const flowBuilderDotLit = "ring-trail";
 export const flowBuilderPulse =
   "pointer-events-none absolute left-1/2 top-0 size-[5px] -translate-x-1/2 rounded-full bg-trail";
 export const flowBuilderPlus =
-  "absolute left-1/2 top-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-card p-0 text-muted-foreground shadow-xs ring-[.5px] ring-foreground/[.06] transition-[color,box-shadow,opacity] duration-(--ui-duration-fast) outline-none group-data-[position=tail]/link:top-[30px] group-data-[position=empty]/link:top-[30px] hover:text-foreground hover:shadow-sm active:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none [&_svg]:size-3 [@media(pointer:coarse)]:size-7 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2";
+  "absolute left-1/2 top-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none place-items-center rounded-full border-0 bg-card p-0 text-muted-foreground shadow-xs ring-[.5px] ring-foreground/[.06] transition-[color,box-shadow,opacity] duration-(--ui-duration-fast) outline-none group-data-[position=tail]/link:top-[30px] group-data-[position=empty]/link:top-[30px] hover:text-foreground hover:shadow-sm active:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none [&_svg]:size-3 [@media(pointer:coarse)]:size-7 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2";
 
 export const flowBuilderFork = "relative flex flex-col items-center";
 export const flowBuilderStem = "relative h-[18px] w-[1.5px]";
@@ -156,7 +156,7 @@ export const flowBuilderLaneDim =
   "[&_[data-slot=flow-builder-link]]:opacity-50 [&_[data-slot=flow-builder-link]:focus-within]:opacity-100";
 
 export const flowBuilderStart =
-  "flex w-64 cursor-pointer appearance-none items-center gap-2 rounded-lg border border-dashed border-input bg-transparent p-2.5 text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none @max-[480px]:w-52";
+  "flex w-64 cursor-pointer appearance-none items-center gap-2 rounded-lg border border-dashed border-border bg-transparent p-2.5 text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none @max-[480px]:w-52";
 export const flowBuilderStartTile =
   "grid size-6 shrink-0 place-items-center rounded-[7px] text-muted-foreground [&_svg]:size-3.5";
 
@@ -165,7 +165,7 @@ export const flowBuilderFoot =
 export const flowBuilderPill = "rounded px-1.5 text-[11px] leading-[18px] font-medium";
 export const flowBuilderFootText = "min-w-0 truncate";
 export const flowBuilderUndo =
-  "ml-auto flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs leading-4 font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-3.5";
+  "ml-auto flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs leading-4 font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [&_svg]:size-3.5";
 
 export const flowBuilderMenuPopup =
   "grid max-h-(--available-height) w-[248px] max-w-(--available-width) gap-px overflow-y-auto rounded-xl bg-popover p-1 font-sans text-popover-foreground shadow-md ring-[.5px] ring-foreground/[.08] outline-none";

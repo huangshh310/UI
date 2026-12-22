@@ -40,20 +40,36 @@
   --ui-signal: #0070d6;
   --ui-signal-foreground: #ffffff;
 
-  /* 边线与焦点环：border 为 10% 发丝亮边；input 对画布 3.31:1、对 card 3.36:1；ring 对画布 6.03:1 */
+  /* 边线与焦点环：border 为 10% 发丝亮边，border-strong 为 20% 聚焦强化边线；input 对画布 3.31:1；ring 对画布 6.03:1 */
   --ui-border: rgba(255, 255, 255, 0.1);
+  --ui-border-strong: rgba(255, 255, 255, 0.2);
   --ui-input: rgba(255, 255, 255, 0.36);
   --ui-ring: #4d8dff;
 
-  /* 状态色（前景/表面与 12% 柔和徽章底色配对均不低于 6.2:1） */
+  /* 语义状态（前景文字与对应 *-soft 柔和底色均严格 >= 6.0:1） */
   --ui-destructive: #ff8a7a;
   --ui-destructive-foreground: #121213;
+  --ui-destructive-soft: rgba(255, 107, 95, 0.14);
   --ui-success: #7dcf9f;
   --ui-success-foreground: #121213;
+  --ui-success-soft: rgba(125, 207, 159, 0.14);
   --ui-warning: #ffb35c;
   --ui-warning-foreground: #121213;
+  --ui-warning-soft: rgba(242, 161, 92, 0.14);
   --ui-info: #4fb0fe;
   --ui-info-foreground: #121213;
+  --ui-info-soft: rgba(79, 176, 254, 0.14);
+
+  /* 明亮调色板（深色高亮版 9 色原色） */
+  --ui-palette-blue: #4fb0fe;
+  --ui-palette-green: #7dcf9f;
+  --ui-palette-amber: #e6c24d;
+  --ui-palette-orange: #f2a15c;
+  --ui-palette-red: #ff6b5f;
+  --ui-palette-pink: #f06db5;
+  --ui-palette-purple: #b98af0;
+  --ui-palette-teal: #4fc3b4;
+  --ui-palette-cyan: #5cc6ee;
   --ui-trail: #4fb0fe;
   --ui-trail-foreground: #121213;
   /* 提交轨迹的类型标签与进行中状态：12% 底色上文字保持 4.5:1 对比 */

@@ -89,7 +89,7 @@ export const guardrailSurfaceClasses: Record<
     rangeIdle: "bg-transparent text-muted-foreground hover:text-foreground",
     detailCard: "rounded-xl bg-card ring-1 ring-border shadow-2xs",
     actionBtn:
-      "m-0 inline-flex h-7 max-w-[40%] shrink-0 cursor-pointer appearance-none items-center justify-center truncate rounded-lg border-0 bg-card px-2.5 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+      "m-0 inline-flex h-7 max-w-[40%] shrink-0 cursor-pointer appearance-none items-center justify-center truncate rounded-lg border-0 bg-card px-2.5 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   },
   classic: {
     rangeTrack: "inline-flex items-center gap-0.5 rounded-lg bg-muted p-0.5 ring-1 ring-border/70",
@@ -97,7 +97,7 @@ export const guardrailSurfaceClasses: Record<
     rangeIdle: "bg-transparent text-muted-foreground hover:text-foreground",
     detailCard: "rounded-xl bg-muted/75 ring-1 ring-border/70",
     actionBtn:
-      "m-0 inline-flex h-7 max-w-[40%] shrink-0 cursor-pointer appearance-none items-center justify-center truncate rounded-full border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/88 focus-visible:ring-2 focus-visible:ring-ring active:scale-[.98] motion-reduce:transition-none dark:bg-foreground dark:text-background dark:hover:bg-foreground/90",
+      "m-0 inline-flex h-7 max-w-[40%] shrink-0 cursor-pointer appearance-none items-center justify-center truncate rounded-full border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[.98] motion-reduce:transition-none dark:bg-foreground dark:text-background dark:hover:bg-foreground/90",
   },
 };
 

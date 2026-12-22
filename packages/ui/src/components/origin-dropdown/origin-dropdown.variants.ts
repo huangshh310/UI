@@ -7,13 +7,13 @@ export const originDropdownTriggerVariants = cva(
   [
     "group inline-flex cursor-pointer items-center gap-2 rounded-xl border border-solid font-sans font-medium outline-none",
     "transition-[background-color,border-color,color,box-shadow] duration-(--ui-duration-fast)",
-    "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+    "focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
   ],
   {
     variants: {
       variant: {
         default:
-          "border-border/85 bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-foreground/22 hover:bg-card dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-card",
+          "border-border/85 bg-background text-foreground shadow-xs hover:border-foreground/22 hover:bg-card dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-card",
         subtle:
           "border-transparent bg-secondary/75 text-foreground hover:bg-secondary dark:bg-white/8 dark:hover:bg-white/12",
         ghost:

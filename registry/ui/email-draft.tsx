@@ -32,7 +32,7 @@ import {
 export const emailDraftVariants = cva("w-full font-sans text-foreground");
 
 export const EMAIL_DRAFT_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const EMAIL_TONE_ACTIVE_CLASS = "border-transparent bg-foreground text-background shadow-sm";
 export const EMAIL_TONE_IDLE_CLASS =
@@ -237,7 +237,7 @@ const BodyEditor = ({
         onBlur={onBlur}
         rows={Math.min(10, Math.max(4, body.split("\n").length + 1))}
         className={cn(
-          "w-full resize-y rounded-xl border border-solid border-input bg-card px-3 py-2 text-[13px] leading-relaxed text-foreground dark:border-white/12 dark:bg-white/[0.03]",
+          "w-full resize-y rounded-xl border border-solid border-transparent bg-card shadow-xs px-3 py-2 text-[13px] leading-relaxed text-foreground dark:border-white/12 dark:bg-white/[0.03]",
           EMAIL_DRAFT_FOCUS_RING,
         )}
       />
@@ -260,7 +260,7 @@ const BodyPreview = ({
       onClick={onStartEditing}
       className={cn(
         "block w-full cursor-text rounded-lg border-0 bg-transparent px-1 py-0.5 text-left transition-colors hover:bg-accent/50",
-        "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       <span key={`${toneId ?? ""}:${body.length}`} className="ed-fade-in block">
@@ -485,7 +485,7 @@ const ToneEditButton = ({ editing, onToggle }: { editing: boolean; onToggle: () 
     onClick={onToggle}
     className={cn(
       "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-      "outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     )}
   >
     {editing ? (
@@ -587,7 +587,7 @@ const UndoButton = ({
     onClick={onUndo}
     className={cn(
       "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] font-medium transition-colors",
-      "outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       className,
     )}
   >
@@ -670,7 +670,7 @@ const AttachmentChip = ({
         onClick={() => onRemove(file.id)}
         className={cn(
           "inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100",
-          "outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <X aria-hidden="true" className="size-2.5" />
@@ -728,7 +728,7 @@ const RemovedLine = ({
         onClick={onUndo}
         className={cn(
           "inline-flex h-5 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-          "outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <RotateCcw aria-hidden="true" className="size-2.5" />
@@ -977,7 +977,7 @@ const DraftCard = ({ draft, state, props, labels }: CardProps) => (
   <div
     data-slot="email-draft-card"
     className={cn(
-      "overflow-hidden rounded-2xl border border-solid border-border/75 bg-card shadow-sm transition-opacity duration-300 motion-reduce:transition-none dark:border-white/10",
+      "overflow-hidden rounded-2xl border border-solid border-border/75 bg-card shadow-sm transition-opacity duration-(--ui-duration-slow) motion-reduce:transition-none dark:border-white/10",
       state.phase === "discarded" && "opacity-40",
     )}
   >
@@ -1023,7 +1023,7 @@ const DraftCard = ({ draft, state, props, labels }: CardProps) => (
 
 const CollapseWrap = ({ collapsed, children }: { collapsed: boolean; children: ReactNode }) => (
   <div
-    className="grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none"
+    className="grid transition-[grid-template-rows,opacity] duration-(--ui-duration-slow) ease-out motion-reduce:transition-none"
     style={{ gridTemplateRows: collapsed ? "0fr" : "1fr" }}
   >
     <div className="min-h-0 overflow-hidden" inert={collapsed} aria-hidden={collapsed}>

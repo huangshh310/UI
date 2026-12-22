@@ -226,7 +226,7 @@ function ModelTriggerButton({ modelBtnRef, ...props }: PromptTrayToolbarProps) {
       <span>{props.activeModel.short ?? props.activeModel.name}</span>
       <ChevronDown
         className={cn(
-          "h-3.5 w-3.5 text-muted-foreground transition-transform duration-150",
+          "h-3.5 w-3.5 text-muted-foreground transition-transform duration-(--ui-duration-fast)",
           props.modelOpen && "rotate-180",
         )}
         aria-hidden="true"

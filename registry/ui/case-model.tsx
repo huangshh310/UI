@@ -584,7 +584,7 @@ function CaseDocuments({ view, width }: { view: CaseView; width: number }) {
                 title={item.label}
                 className={cn(
                   "flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-xs",
-                  present ? caseTray : "border border-dashed border-input text-muted-foreground",
+                  present ? caseTray : "border border-dashed border-border text-muted-foreground",
                 )}
               >
                 <Icon
@@ -1009,7 +1009,7 @@ function CaseViewport({
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏下需允许键盘横向滚动
         tabIndex={scrollable ? 0 : undefined}
         className={cn(
-          "box-border overflow-x-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring [scrollbar-width:none]",
+          "box-border overflow-x-auto rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [scrollbar-width:none]",
           scrollable && "overscroll-x-contain",
         )}
         onScroll={(e) => {

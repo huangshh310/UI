@@ -11,13 +11,13 @@ import {
 } from "@/registry/framework-support";
 
 const itemClass =
-  "inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors";
+  "inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium transition-colors";
 
-const activeClass = "bg-foreground text-background shadow-xs";
+const activeClass = "bg-primary text-primary-foreground shadow-xs";
 const inactiveClass = "text-muted-foreground hover:bg-(--site-surface) hover:text-foreground";
 
 const StatusBadge = ({ children }: { children: string }) => (
-  <span className="inline-flex items-center rounded-full bg-(--site-surface) px-2.5 py-1 font-mono text-[10px] font-medium text-muted-foreground shadow-2xs">
+  <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
     {children}
   </span>
 );

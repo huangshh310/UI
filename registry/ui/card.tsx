@@ -8,15 +8,12 @@ export const cardVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "border-border bg-card shadow-[inset_0_1px_0_var(--ui-specular),0_1px_2px_color-mix(in_oklab,var(--ui-shadow-color)_5%,transparent)]",
-        elevated:
-          "border-border bg-card shadow-[inset_0_1px_0_var(--ui-specular),0_10px_28px_-10px_color-mix(in_oklab,var(--ui-shadow-color)_14%,transparent)]",
+        default: "border-transparent bg-card shadow-xs",
+        elevated: "border-transparent bg-card shadow-md",
         interactive:
-          "border-border bg-card shadow-[inset_0_1px_0_var(--ui-specular),0_2px_8px_-2px_color-mix(in_oklab,var(--ui-shadow-color)_7%,transparent)] transition-[border-color,box-shadow,transform] duration-(--ui-duration-fast) ease-out hover:-translate-y-0.5 hover:border-input hover:shadow-md active:translate-y-0 motion-reduce:transform-none",
-        glass:
-          "border-border/80 bg-card/74 shadow-[inset_0_1px_0_var(--ui-specular),0_4px_18px_-4px_color-mix(in_oklab,var(--ui-shadow-color)_8%,transparent)] backdrop-blur-xl backdrop-saturate-150",
-        subtle: "border-transparent bg-muted/65 shadow-none",
+          "border-transparent bg-card shadow-xs transition-[box-shadow,transform] duration-(--ui-duration-fast) ease-(--ui-ease-out) hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0 motion-reduce:transform-none",
+        glass: "border-transparent bg-card/85 shadow-sm backdrop-blur-xl",
+        subtle: "border-transparent bg-secondary/75 shadow-none",
       },
     },
     defaultVariants: {

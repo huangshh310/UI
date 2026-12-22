@@ -9,7 +9,7 @@
 import { cva } from "class-variance-authority";
 
 export const inputGroupVariants = cva([
-  "group/input-group relative flex min-w-0 items-center rounded-lg border border-input bg-card shadow-2xs",
+  "group/input-group relative flex min-w-0 items-center rounded-lg border border-transparent bg-card shadow-xs",
   "transition-[border-color,box-shadow] duration-(--ui-duration-fast) outline-none dark:bg-input/30",
   // 单行输入跟随控件高度；textarea 出现时放开高度约束
   "has-[>textarea]:h-auto",

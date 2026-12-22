@@ -10,7 +10,7 @@ export const autonomyCardClass = () =>
 export const autonomyLevelButtonClass = (active: boolean) =>
   cn(
     "relative min-w-0 flex-1 cursor-pointer rounded-md border px-1.5 py-[3px] text-center text-xs font-medium leading-[18px] whitespace-nowrap",
-    "transition-[color,background-color,box-shadow,border-color] duration-150 @min-[340px]:px-2",
+    "transition-[color,background-color,box-shadow,border-color] duration-(--ui-duration-fast) @min-[340px]:px-2",
     "has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-card",
     active
       ? "border-border bg-card text-foreground shadow-xs"
@@ -31,8 +31,8 @@ export const autonomyRiskStyles = {
 export const autonomyPinClass = (pinned: boolean) =>
   cn(
     "grid size-7 shrink-0 cursor-pointer place-items-center rounded-md",
-    "transition-[opacity,color,background-color] duration-150",
-    "focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "transition-[opacity,color,background-color] duration-(--ui-duration-fast)",
+    "focus-visible:opacity-100 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     pinned
       ? "opacity-100 text-muted-foreground hover:bg-accent/70 hover:text-foreground"
       : "opacity-0 text-muted-foreground/75 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-accent/70 hover:text-foreground",

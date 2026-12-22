@@ -42,5 +42,5 @@ export const BASKET_INVERTED_ACTION_TONE: Record<ActionTone, string> = {
     "border-transparent bg-white/12 text-background hover:bg-white/20 dark:bg-black/8 dark:text-background dark:hover:bg-black/14",
   signal: "border-transparent bg-signal text-signal-foreground hover:bg-signal/92",
   destructive:
-    "border-transparent bg-red-500/22 text-red-200 hover:bg-red-500/32 dark:bg-red-600/14 dark:text-red-900 dark:hover:bg-red-600/20",
+    "border-transparent bg-palette-red/22 text-red-200 hover:bg-palette-red/32 dark:bg-red-600/14 dark:text-red-900 dark:hover:bg-red-600/20",
 };

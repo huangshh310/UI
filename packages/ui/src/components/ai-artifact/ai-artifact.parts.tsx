@@ -8,7 +8,7 @@ import { Check, Code2, Copy, Download, Eye, FileCode2 } from "lucide-react";
 import type { AiArtifactLabels, AiArtifactTab, AiArtifactVariant } from "./ai-artifact.types.js";
 
 const ARTIFACT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const segmentTrackClass = (obsidian: boolean) =>
   cn(

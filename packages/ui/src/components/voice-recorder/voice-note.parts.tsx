@@ -20,7 +20,7 @@ function DigitReel({ digit }: { digit: number }) {
   return (
     <span className="relative inline-block h-[1.2em] w-[0.62em] overflow-hidden leading-[1.2em]">
       <span
-        className="flex flex-col transition-transform duration-200 ease-out motion-reduce:transition-none"
+        className="flex flex-col transition-transform duration-(--ui-duration-normal) ease-out motion-reduce:transition-none"
         style={{ transform: `translateY(${-digit * 1.2}em)` }}
       >
         {DIGITS.map((d) => (
@@ -101,7 +101,7 @@ function WaveformDotGrid({ peaks, progress }: { peaks: readonly number[]; progre
             <span
               key={`${col}-${row}`}
               aria-hidden="true"
-              className="h-[3px] w-[3px] rounded-full bg-foreground transition-opacity duration-150 motion-reduce:transition-none"
+              className="h-[3px] w-[3px] rounded-full bg-foreground transition-opacity duration-(--ui-duration-fast) motion-reduce:transition-none"
               style={{ opacity }}
             />
           );
@@ -191,7 +191,7 @@ export function VoiceNoteTranscript({
                 key={`${index}-${item.at}`}
                 data-spoken={spoken ? "true" : undefined}
                 className={cn(
-                  "transition-colors duration-200 motion-reduce:transition-none",
+                  "transition-colors duration-(--ui-duration-normal) motion-reduce:transition-none",
                   spoken ? "text-foreground" : "text-muted-foreground",
                 )}
               >

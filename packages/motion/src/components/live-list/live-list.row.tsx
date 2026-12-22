@@ -145,10 +145,10 @@ const LiveCheckbox = ({
     />
     <span
       className={cn(
-        "inline-flex size-[17px] items-center justify-center rounded-[5px] transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-60",
+        "inline-flex size-[17px] items-center justify-center rounded-[5px] transition-colors duration-(--ui-duration-fast) peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-60",
         checked
           ? "bg-foreground text-card"
-          : "border-[1.5px] border-solid border-input bg-card hover:border-foreground/55",
+          : "border-[1.5px] border-solid border-border bg-card hover:border-foreground/55",
       )}
     >
       <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
@@ -226,7 +226,7 @@ const LiveRowTitle = ({
   <span className="relative z-[1] min-w-0 flex-1 overflow-hidden">
     <span
       className={cn(
-        "relative inline-block max-w-full truncate align-middle text-[13px] leading-snug transition-colors duration-200",
+        "relative inline-block max-w-full truncate align-middle text-[13px] leading-snug transition-colors duration-(--ui-duration-normal)",
         checked ? "text-muted-foreground" : "text-foreground",
       )}
     >

@@ -367,7 +367,7 @@ const FileRowItem = ({
       aria-label={view.labels.selectFile(file.name)}
       checked={checked}
       onChange={() => onToggle(file.id)}
-      className="size-4 cursor-pointer accent-signal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="size-4 cursor-pointer accent-signal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     />
     <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-solid border-border/80 bg-secondary/50 dark:border-white/10 dark:bg-white/[0.04]">
       {renderFileIcon(file.name)}
@@ -400,7 +400,7 @@ const FileRowsEmpty = ({
       <button
         type="button"
         onClick={onClearFolder}
-        className="cursor-pointer rounded-full border border-solid border-border/80 bg-secondary/70 px-3 py-1 font-sans text-xs font-medium text-foreground transition-colors hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/10"
+        className="cursor-pointer rounded-full border border-solid border-border/80 bg-secondary/70 px-3 py-1 font-sans text-xs font-medium text-foreground transition-colors hover:bg-accent outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/10"
       >
         {labels.showAll}
       </button>

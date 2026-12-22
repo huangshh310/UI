@@ -46,8 +46,7 @@ export const diffReviewShellVariants = cva(
   {
     variants: {
       theme: {
-        adaptive:
-          "border-border/85 bg-card text-card-foreground shadow-[0_14px_36px_-18px_rgba(15,23,42,0.16),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10",
+        adaptive: "border-border/85 bg-card text-card-foreground shadow-lg dark:border-white/10",
         obsidian:
           "[color-scheme:dark] border-white/12 bg-zinc-950 text-zinc-100 shadow-[0_22px_54px_-22px_rgba(0,0,0,0.85)]",
       },
@@ -74,14 +73,14 @@ export const DEFAULT_AI_DIFF_REVIEW_LABELS: AiDiffReviewLabels = {
 
 export const DIFF_ROW_STYLE: Record<AiDiffReviewTheme, Record<AiDiffLineType, string>> = {
   obsidian: {
-    add: "border-l-2 border-l-emerald-500/80 bg-emerald-500/12 text-emerald-100",
-    remove: "border-l-2 border-l-rose-500/80 bg-rose-500/12 text-rose-100",
+    add: "border-l-2 border-l-emerald-500/80 bg-palette-green/12 text-emerald-100",
+    remove: "border-l-2 border-l-rose-500/80 bg-palette-red/12 text-rose-100",
     context: "border-l-2 border-l-transparent bg-transparent text-zinc-300",
   },
   adaptive: {
-    add: "border-l-2 border-l-emerald-500/75 bg-emerald-500/[0.08] text-foreground dark:bg-emerald-500/12",
+    add: "border-l-2 border-l-emerald-500/75 bg-palette-green/[0.08] text-foreground dark:bg-palette-green/12",
     remove:
-      "border-l-2 border-l-rose-500/75 bg-rose-500/[0.08] text-foreground dark:bg-rose-500/12",
+      "border-l-2 border-l-rose-500/75 bg-palette-red/[0.08] text-foreground dark:bg-palette-red/12",
     context: "border-l-2 border-l-transparent bg-transparent text-muted-foreground",
   },
 };
@@ -93,7 +92,7 @@ export const DIFF_MARKER_STYLE: Record<AiDiffReviewTheme, Record<AiDiffLineType,
     context: "text-zinc-400",
   },
   adaptive: {
-    add: "text-emerald-700 dark:text-emerald-400",
+    add: "text-success",
     remove: "text-rose-700 dark:text-rose-400",
     context: "text-muted-foreground",
   },
@@ -176,7 +175,7 @@ export interface AiDiffReviewBaseProps
 export type AiDiffReviewProps<TSource = AiDiffReviewData> = AiDiffReviewBaseProps &
   DataSourceProps<AiDiffReviewData, TSource>;
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 interface DiffHeaderStats {
   adds: number;
@@ -212,7 +211,7 @@ const DiffStats = ({
     <span
       className={cn(
         "font-mono text-[11px] font-medium tabular-nums",
-        obsidian ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400",
+        obsidian ? "text-emerald-400" : "text-success",
       )}
     >
       +{formatValue(stats.adds)}
@@ -734,7 +733,7 @@ function HunkDiffCard(props: HunkDiffCardProps) {
         <button
           type="button"
           onClick={onFocus}
-          className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="truncate font-mono text-[12px] font-medium text-foreground">
             <span className="mr-1 italic text-muted-foreground" aria-hidden="true">
@@ -1858,7 +1857,7 @@ type HunkDiffReviewProps<TSource = HunkDiffData> = HunkDiffReviewBaseProps &
 const hdRoot = [
   "group/hdiff @container/hdiff box-border flex w-full min-w-0 max-w-[45rem] flex-col overflow-hidden rounded-[14px] bg-card font-sans text-[13px] text-card-foreground antialiased tabular-nums",
   "shadow-[0_0_0_1px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_4px_16px_rgba(0,0,0,0.45)]",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 const hdHeader =
@@ -1869,7 +1868,7 @@ const hdViewGroup =
 
 const hdViewBtn = [
   "cursor-pointer rounded-[6px] px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   "aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-2xs",
 ].join(" ");
 
@@ -1888,12 +1887,12 @@ const hdHunkHeader =
 
 const hdHunkGhostBtn = [
   "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 const hdHunkAcceptBtn = [
   "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/14",
+  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/14",
   "data-[primary=true]:border-transparent data-[primary=true]:bg-foreground data-[primary=true]:text-background data-[primary=true]:hover:opacity-90",
 ].join(" ");
 
@@ -1911,13 +1910,13 @@ const hdFooter =
 
 const hdFooterGhostBtn = [
   "inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   "disabled:cursor-not-allowed disabled:opacity-45",
 ].join(" ");
 
 const hdFooterPrimaryBtn = [
   "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity duration-(--ui-duration-fast)",
-  "hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+  "hover:opacity-90 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
   "disabled:cursor-not-allowed disabled:opacity-45",
 ].join(" ");
 const defaultFormatNumber = (value: number): string =>

@@ -429,7 +429,7 @@ function MachineApproval({
   if (!onApprove && !onReject) return null;
   const { state } = node;
   const action =
-    "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 px-2 py-1.5 font-sans text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+    "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 px-2 py-1.5 font-sans text-xs font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <div className="mt-3 flex gap-2">
       {onApprove && (
@@ -482,7 +482,7 @@ function MachineDetailBody({ item, control }: { item: MachineItem; control: Mach
       )}
       <Popover.Close
         aria-label={labels.closeDetail}
-        className="absolute top-2 right-2 grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute top-2 right-2 grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X size={13} />
       </Popover.Close>

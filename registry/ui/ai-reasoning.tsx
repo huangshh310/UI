@@ -22,7 +22,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type CSSProperties, type ReactNode, useId, useMemo, useState } from "react";
 
 export const REASONING_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const REASONING_COLLAPSE_TRANSITION = {
   duration: 0.18,
@@ -38,7 +38,7 @@ export const DEFAULT_AI_REASONING_LABELS: AiReasoningLabels = {
 };
 
 export const REASONING_SHELL_CLASS: Record<AiReasoningVariant, string> = {
-  card: "rounded-2xl border border-solid border-border/85 bg-card text-card-foreground shadow-[0_10px_28px_-16px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10 dark:shadow-[0_14px_34px_-16px_rgba(0,0,0,0.62)]",
+  card: "rounded-2xl border border-solid border-border/85 bg-card text-card-foreground shadow-sm dark:border-white/10 dark:shadow-md",
   ghost:
     "rounded-2xl border border-solid border-border/70 bg-muted/35 text-card-foreground dark:border-white/10 dark:bg-white/[0.03]",
   inline: "rounded-xl border-0 bg-transparent text-foreground",

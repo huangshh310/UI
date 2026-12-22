@@ -24,7 +24,7 @@ export const toolCallShellVariants = cva(
   {
     variants: {
       variant: {
-        card: "border-border/85 bg-card text-card-foreground shadow-[0_10px_28px_-16px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] dark:border-white/10",
+        card: "border-border/85 bg-card text-card-foreground shadow-sm dark:border-white/10",
         compact: "border-border/80 bg-card/95 text-card-foreground dark:border-white/10",
         obsidian:
           "[color-scheme:dark] border-white/12 bg-zinc-950 text-zinc-100 shadow-[0_18px_42px_-20px_rgba(0,0,0,0.8)]",
@@ -104,7 +104,7 @@ export interface AiToolCallProps extends Omit<ComponentProps<"div">, "children">
   labels?: Partial<AiToolCallLabels>;
 }
 const DRAWER_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const useCopyText = (text: string) => {
   const [copied, setCopied] = useState(false);
@@ -261,7 +261,7 @@ const PayloadDrawer = ({
   );
 };
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const StatusIcon = ({ status, obsidian }: { status: AiToolCallStatus; obsidian: boolean }) => {
   if (status === "running") {

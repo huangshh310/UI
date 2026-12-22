@@ -50,7 +50,7 @@ export const traceRowVariants = cva(
 );
 
 export const traceToggleVariants = cva(
-  "flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 appearance-none rounded-lg border-0 bg-transparent px-2 py-1.5 text-left font-sans text-[13px] text-foreground outline-none select-none hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-ring",
+  "flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 appearance-none rounded-lg border-0 bg-transparent px-2 py-1.5 text-left font-sans text-[13px] text-foreground outline-none select-none hover:bg-accent/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 );
 
 export const traceBadgeVariants = cva(
@@ -1129,12 +1129,12 @@ const rtrViewTabs =
 
 const rtrViewTab = [
   "cursor-pointer rounded-[6px] px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   "aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-2xs",
 ].join(" ");
 
 const rtrScrollRegion = [
-  "overflow-y-auto pr-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+  "overflow-y-auto pr-0.5 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
 ].join(" ");
 
 const rtrTrackRow = [
@@ -1149,12 +1149,12 @@ const rtrApprovalCard = [
 
 const rtrDenyBtn = [
   "inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 const rtrApproveBtn = [
   "inline-flex h-8 cursor-pointer items-center justify-center rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity duration-(--ui-duration-fast)",
-  "hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+  "hover:opacity-90 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
 ].join(" ");
 export const DEFAULT_TRACE_LABELS: TraceLabels = {
   ...DEFAULT_DATA_STATE_LABELS,

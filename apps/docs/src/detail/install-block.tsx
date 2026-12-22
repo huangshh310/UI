@@ -20,7 +20,7 @@ const CODE_BADGE =
   "mx-1 rounded-md bg-(--site-stage) px-1.5 py-0.5 font-mono text-xs text-foreground";
 
 const CommandLine = ({ command, label }: { command: string; label: string }) => (
-  <div className="flex items-center justify-between gap-4 rounded-2xl bg-(--site-stage) py-1.5 pr-1.5 pl-4">
+  <div className="flex items-center justify-between gap-4 rounded-[10px] bg-(--site-stage) py-1.5 pr-1.5 pl-3.5">
     <code className="overflow-x-auto font-mono text-[13px] whitespace-nowrap text-foreground">
       <span aria-hidden="true" className="mr-2.5 text-muted-foreground select-none">
         $
@@ -99,7 +99,7 @@ export const InstallBlock = ({ command, deps, targetPath }: InstallBlockProps) =
   <section
     data-testid="install-block"
     aria-labelledby="install-title"
-    className="rounded-3xl bg-(--site-surface) p-6 shadow-xs"
+    className="rounded-2xl bg-(--site-surface) p-5 shadow-xs"
   >
     <Tabs.Root defaultValue="cli">
       <div className="mb-4 flex items-center justify-between gap-4">
@@ -141,7 +141,7 @@ export const PackageInstallBlock = ({
   <section
     data-testid="install-block"
     aria-labelledby="install-title"
-    className="rounded-3xl bg-(--site-surface) p-6 shadow-xs"
+    className="rounded-2xl bg-(--site-surface) p-5 shadow-xs"
   >
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -154,7 +154,7 @@ export const PackageInstallBlock = ({
       </div>
     </div>
     <CommandLine command={`pnpm add ${packageName}`} label="复制内核安装命令" />
-    <div className="mt-4 rounded-2xl bg-(--site-stage) px-4 py-3">
+    <div className="mt-4 rounded-[10px] bg-(--site-stage) px-3.5 py-2.5">
       <div className="font-mono text-[13px] text-foreground">import "{importPath}";</div>
       <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
         {notes.map((note) => (

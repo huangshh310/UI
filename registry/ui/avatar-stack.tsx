@@ -50,7 +50,7 @@ export const avatarStackGroupVariants = cva("inline-flex items-center", {
 });
 
 export const avatarStackItemVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-0 p-0 shadow-[0_1px_3px_rgba(0,0,0,0.08)] outline-none transition-[transform,box-shadow] duration-(--ui-duration-fast) ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-0 p-0 shadow-[0_1px_3px_rgba(0,0,0,0.08)] outline-none transition-[transform,box-shadow] duration-(--ui-duration-fast) ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       size: {
@@ -160,9 +160,9 @@ export const DEFAULT_AVATAR_STACK_LABELS: AvatarStackLabels = {
 const AVATAR_TONES = [
   "bg-zinc-900/10 text-zinc-900 dark:bg-zinc-100/15 dark:text-zinc-100",
   "bg-signal/14 text-info dark:bg-signal/22",
-  "bg-emerald-500/14 text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-100",
-  "bg-amber-500/15 text-amber-900 dark:bg-amber-400/20 dark:text-amber-100",
-  "bg-violet-500/14 text-violet-900 dark:bg-violet-400/20 dark:text-violet-100",
+  "bg-palette-green/14 text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-100",
+  "bg-palette-amber/15 text-amber-900 dark:bg-amber-400/20 dark:text-amber-100",
+  "bg-palette-purple/14 text-violet-900 dark:bg-violet-400/20 dark:text-violet-100",
 ];
 
 interface CellShared {

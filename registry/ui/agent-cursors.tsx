@@ -26,7 +26,7 @@ import {
 export const agentCursorsVariants =
   "@container box-border w-full min-w-0 font-sans text-[13px] text-foreground [&_*]:box-border";
 export const cursorControl =
-  "cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:cursor-default";
+  "cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:cursor-default";
 export const cursorSurface =
   "isolate overflow-hidden rounded-xl bg-card text-card-foreground shadow-sm ring-1 ring-border";
 export const cursorBody =
@@ -1258,7 +1258,7 @@ function ReplyField({
           event.preventDefault();
           send();
         }}
-        className="m-0 box-border h-8 min-w-0 flex-1 appearance-none rounded-lg border border-solid border-input bg-background px-2.5 py-0 font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
+        className="m-0 box-border h-8 min-w-0 flex-1 appearance-none rounded-lg border border-solid border-border bg-background px-2.5 py-0 font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
       />
       <button
         type="button"

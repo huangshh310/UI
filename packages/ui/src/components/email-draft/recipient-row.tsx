@@ -35,7 +35,7 @@ const AttachmentChip = ({
         onClick={() => onRemove(file.id)}
         className={cn(
           "inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100",
-          "outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <X aria-hidden="true" className="size-2.5" />
@@ -93,7 +93,7 @@ const RemovedLine = ({
         onClick={onUndo}
         className={cn(
           "inline-flex h-5 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-          "outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <RotateCcw aria-hidden="true" className="size-2.5" />

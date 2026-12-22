@@ -82,7 +82,7 @@ function RunningJobPill({ job, cb }: { job: QueueJob; cb: FlowCallbacks }) {
         aria-hidden="true"
         style={{ width: `${pct}%` }}
         className={cn(
-          "pointer-events-none absolute inset-y-0 left-0 transition-[width] duration-300",
+          "pointer-events-none absolute inset-y-0 left-0 transition-[width] duration-(--ui-duration-slow)",
           fillClass,
         )}
       />
@@ -168,7 +168,7 @@ function BacklogGrid(p: {
           onClick={(e) => cb.onSelect(job, e.currentTarget)}
           onKeyDown={(e) => cb.onJobKeyDown(e, job.id)}
           className={cn(
-            "size-3.5 cursor-pointer rounded-[3px] border-0 p-0 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "size-3.5 cursor-pointer rounded-[3px] border-0 p-0 transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             KIND_BLOCK[job.kind],
           )}
         />

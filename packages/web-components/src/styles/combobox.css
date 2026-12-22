@@ -10,8 +10,9 @@
   matt-combobox > [data-input] {
     box-sizing: border-box;
     width: 100%;
-    min-height: 2.375rem;
-    border: 1px solid var(--ui-input);
+    min-height: 2rem;
+    border: 1px solid transparent;
+    box-shadow: var(--ui-shadow-xs);
     border-radius: var(--ui-radius-lg);
     background-color: var(--ui-card);
     color: var(--ui-foreground);
@@ -48,10 +49,10 @@
     min-width: 13.75rem;
     max-height: 15rem;
     overflow: auto;
-    border: 1px solid color-mix(in oklab, var(--ui-border) 80%, transparent);
+    border: 0;
     border-radius: var(--ui-radius-xl);
     background-color: var(--ui-popover, var(--ui-card));
-    box-shadow: 0 14px 40px rgb(0 0 0 / 0.16);
+    box-shadow: var(--ui-shadow-lg);
     color: var(--ui-popover-foreground, var(--ui-foreground));
     font-family: var(--ui-font-sans);
     outline: none;
@@ -114,8 +115,7 @@
   }
 
   :where(.dark, [data-theme="dark"]) matt-combobox > [data-popup] {
-    border-color: rgb(255 255 255 / 0.1);
-    box-shadow: 0 18px 42px -12px rgb(0 0 0 / 0.7);
+    box-shadow: var(--ui-shadow-lg);
   }
 
   @media (prefers-reduced-motion: reduce) {

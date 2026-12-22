@@ -144,7 +144,7 @@ export function ToolCallGroup(props: ToolCallGroupProps) {
           size={13}
           aria-hidden="true"
           className={cn(
-            "transition-transform duration-150 motion-reduce:transition-none",
+            "transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
             isOpen && "rotate-180",
           )}
         />

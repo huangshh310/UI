@@ -143,7 +143,7 @@ function VoiceNoteSubRow({
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "h-3 w-3 transition-transform duration-150 motion-reduce:transition-none",
+              "h-3 w-3 transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
               ctrl.transcriptOpen && "rotate-180",
             )}
           />

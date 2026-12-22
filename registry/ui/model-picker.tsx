@@ -70,7 +70,7 @@ export const modelPickerSurfaceStyles: Record<
 > = {
   clean: {
     trigger:
-      "m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45",
+      "m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 font-sans text-xs font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
     triggerOpen: "bg-muted",
     triggerIcon:
       "inline-flex shrink-0 items-center justify-center bg-card font-sans text-[10px] font-semibold text-foreground",
@@ -80,9 +80,9 @@ export const modelPickerSurfaceStyles: Record<
     tabsBar: "border-b border-border px-2 py-1.5",
     tabsTrack: "flex items-center gap-1 overflow-x-auto",
     tabActive:
-      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-muted px-2 font-sans text-xs font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-muted px-2 font-sans text-xs font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     tabIdle:
-      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 font-sans text-xs font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 font-sans text-xs font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     sectionHeader:
       "flex items-center justify-between gap-2 px-2 pt-2 pb-1 text-[11px] font-medium text-muted-foreground",
     header: "flex items-center justify-between px-3 pt-2.5 pb-1",
@@ -101,14 +101,14 @@ export const modelPickerSurfaceStyles: Record<
     barEmpty: "bg-muted-foreground/15",
     divider: "h-px bg-border",
     switchTrackBase:
-      "relative inline-flex shrink-0 cursor-pointer items-center border-0 p-0.5 outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+      "relative inline-flex shrink-0 cursor-pointer items-center border-0 p-0.5 outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     switchTrackOn: "bg-trail",
     switchTrackOff: "bg-muted-foreground/25",
     switchThumb:
       "pointer-events-none block bg-white shadow-2xs transition-transform duration-(--ui-duration-fast)",
     effortGroup: "relative inline-flex items-center gap-1 rounded-md p-0.5",
     effortIndicator:
-      "pointer-events-none absolute top-0.5 bottom-0.5 rounded-sm bg-muted ring-1 ring-border transition-[left,width] duration-200",
+      "pointer-events-none absolute top-0.5 bottom-0.5 rounded-sm bg-muted ring-1 ring-border transition-[left,width] duration-(--ui-duration-normal)",
     effortOptionActive: "text-foreground",
     effortOptionIdle: "text-muted-foreground hover:text-foreground",
     footer:
@@ -116,7 +116,7 @@ export const modelPickerSurfaceStyles: Record<
   },
   classic: {
     trigger:
-      "m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-muted px-2.5 font-sans text-xs font-medium text-foreground ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45",
+      "m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-muted px-2.5 font-sans text-xs font-medium text-foreground ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
     triggerOpen: "bg-accent",
     triggerIcon:
       "inline-flex shrink-0 items-center justify-center bg-card font-sans text-[10px] font-semibold text-foreground ring-1 ring-border",
@@ -126,9 +126,9 @@ export const modelPickerSurfaceStyles: Record<
     tabsBar: "px-2 pt-2 pb-1",
     tabsTrack: "flex items-center gap-1 overflow-x-auto rounded-full bg-muted p-0.5",
     tabActive:
-      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-card px-2.5 font-sans text-xs font-medium text-foreground ring-1 ring-border shadow-2xs outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-card px-2.5 font-sans text-xs font-medium text-foreground ring-1 ring-border shadow-2xs outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     tabIdle:
-      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-2.5 font-sans text-xs font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-2.5 font-sans text-xs font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     sectionHeader:
       "flex items-center justify-between gap-2 px-2 pt-2 pb-1 text-[11px] font-medium text-muted-foreground",
     header: "flex items-center justify-between px-3 pt-2.5 pb-1",
@@ -147,14 +147,14 @@ export const modelPickerSurfaceStyles: Record<
     barEmpty: "bg-muted-foreground/15",
     divider: "mx-2 h-px bg-border",
     switchTrackBase:
-      "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring",
+      "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     switchTrackOn: "bg-foreground",
     switchTrackOff: "bg-muted-foreground/25",
     switchThumb:
       "pointer-events-none block rounded-full bg-background shadow-2xs transition-transform duration-(--ui-duration-fast)",
     effortGroup: "relative inline-flex items-center gap-1 rounded-full bg-muted p-0.5",
     effortIndicator:
-      "pointer-events-none absolute top-0.5 bottom-0.5 rounded-full bg-card ring-1 ring-border shadow-2xs transition-[left,width] duration-200",
+      "pointer-events-none absolute top-0.5 bottom-0.5 rounded-full bg-card ring-1 ring-border shadow-2xs transition-[left,width] duration-(--ui-duration-normal)",
     effortOptionActive: "text-foreground",
     effortOptionIdle: "text-muted-foreground hover:text-foreground",
     footer: "flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 text-xs",
@@ -490,7 +490,7 @@ function EffortOptionButton(props: EffortOptionButtonProps) {
       onClick={onSelect}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative z-10 m-0 inline-flex cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent px-2 font-sans font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
+        "relative z-10 m-0 inline-flex cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent px-2 font-sans font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55",
         checked ? styles.effortOptionActive : styles.effortOptionIdle,
         checked && !hasIndicator && "bg-muted ring-1 ring-border",
       )}
@@ -1063,7 +1063,7 @@ function PickerListSection(props: PickerListSectionProps) {
         onBlur={() => controller.setListFocused(false)}
         onPointerLeave={() => controller.setHoveredIndex(null)}
         onKeyDown={controller.onListKeyDown}
-        className="flex flex-col gap-0.5 p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="flex flex-col gap-0.5 p-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {controller.visibleModels.length === 0 ? (
           <div

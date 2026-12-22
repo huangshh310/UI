@@ -7,7 +7,7 @@ export const exrTabBar = "overflow-x-auto [scrollbar-width:none] [&::-webkit-scr
 export const exrTabList =
   "mx-auto flex w-max min-w-full list-none items-center justify-center gap-1.5 p-0.5";
 export const exrTab =
-  "grid h-8 max-w-60 shrink-0 cursor-pointer grid-cols-[24px_minmax(0,1fr)] items-center gap-2 rounded-lg border-0 px-2 pl-2 text-left font-sans text-xs leading-5 whitespace-nowrap outline-none transition-colors duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring";
+  "grid h-8 max-w-60 shrink-0 cursor-pointer grid-cols-[24px_minmax(0,1fr)] items-center gap-2 rounded-lg border-0 px-2 pl-2 text-left font-sans text-xs leading-5 whitespace-nowrap outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const exrTabActive = "bg-card text-foreground shadow-sm ring-1 ring-border/50";
 export const exrTabIdle = "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground";
 export const exrLogo =
@@ -25,7 +25,7 @@ export const exrDocHead = "flex min-w-0 items-start gap-2.5 px-1.5 pt-1.5 pb-0.5
 export const exrPaper =
   "mt-2 overflow-hidden rounded-lg bg-muted/50 shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--ui-foreground)_8%,transparent)]";
 export const exrPaperScroll =
-  "max-h-[206px] overflow-auto p-3 pb-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
+  "max-h-[206px] overflow-auto p-3 pb-3.5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export const exrPaperText =
   "m-0 mt-2.5 text-xs leading-[1.55] break-words whitespace-pre-wrap text-muted-foreground";
 export const exrOutCard =
@@ -37,7 +37,7 @@ export const exrWhoSub = "truncate text-[11px] leading-4 text-muted-foreground";
 export const exrFields =
   "m-0 grid list-none gap-0.5 rounded-lg bg-muted/50 p-0.5 shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--ui-foreground)_8%,transparent)]";
 export const exrField =
-  "group/field relative m-0 flex h-8 w-full min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-2.5 text-left font-sans text-xs leading-4 text-foreground outline-none transition-[background-color,box-shadow] duration-(--ui-duration-fast) focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-card aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-border disabled:cursor-default";
+  "group/field relative m-0 flex h-8 w-full min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-2.5 text-left font-sans text-xs leading-4 text-foreground outline-none transition-[background-color,box-shadow] duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-border disabled:cursor-default";
 export const exrKey =
   "inline-block min-w-0 max-w-[46%] shrink truncate rounded-[5px] bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-[13px] text-muted-foreground";
 export const exrType = "shrink-0 font-mono text-[10.5px] leading-[13px] text-muted-foreground";
@@ -63,9 +63,9 @@ export const exrCall = "min-w-0 truncate font-mono text-[11px] leading-4 text-fo
 export const exrActions =
   "mt-3 grid grid-cols-2 items-center gap-1.5 border-0 border-t border-solid border-border pt-2.5";
 export const exrBtn =
-  "inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-[7px] border-0 bg-card px-1 font-sans text-[11px] leading-4 font-medium whitespace-nowrap text-foreground shadow-sm ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-[7px] border-0 bg-card px-1 font-sans text-[11px] leading-4 font-medium whitespace-nowrap text-foreground shadow-sm ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const exrSaveBtn =
-  "inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-[7px] border-0 bg-primary px-2.5 font-sans text-xs leading-4 font-medium text-primary-foreground outline-none transition-opacity duration-(--ui-duration-fast) hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+  "inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-[7px] border-0 bg-primary px-2.5 font-sans text-xs leading-4 font-medium text-primary-foreground outline-none transition-opacity duration-(--ui-duration-fast) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card";
 export const exrForm = "mt-3 grid min-w-0 gap-1.5";
 export const exrInput =
   "exr-input h-8 w-full min-w-0 rounded-[7px] border-0 bg-card px-2.5 font-sans text-[13px] leading-5 text-foreground";
@@ -87,7 +87,7 @@ export const exrCasesSub = "mt-0.5 block text-[11px] leading-4 text-muted-foregr
 export const exrCasesCount =
   "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[5px] bg-muted px-1.5 text-[11px] leading-4 font-medium text-muted-foreground tabular-nums";
 export const exrCasesList =
-  "m-0 grid max-h-[176px] list-none gap-0 overflow-y-auto rounded-lg bg-muted/50 p-0.5 shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--ui-foreground)_8%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "m-0 grid max-h-[176px] list-none gap-0 overflow-y-auto rounded-lg bg-muted/50 p-0.5 shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,var(--ui-foreground)_8%,transparent)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const exrCaseRow =
   "grid min-h-9 min-w-0 grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 text-xs leading-4 text-muted-foreground";
 export const exrCaseMain = "flex min-w-0 items-center gap-1.5 overflow-hidden";

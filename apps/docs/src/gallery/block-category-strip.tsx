@@ -92,7 +92,7 @@ const CategoryPill = ({
     type="button"
     aria-pressed={pressed}
     onClick={onClick}
-    className={`inline-flex shrink-0 cursor-pointer items-center rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+    className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
       pressed
         ? "bg-(--site-surface) text-foreground shadow-xs"
         : "text-muted-foreground hover:bg-(--site-surface)/70 hover:text-foreground"
@@ -124,7 +124,7 @@ export const BlockCategoryStrip = ({
       <div
         ref={listRef}
         onScroll={sync}
-        className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-full bg-(--site-tile) p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-(--site-tile) p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <CategoryPill
           label="全部"

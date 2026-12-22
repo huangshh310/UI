@@ -184,9 +184,9 @@ export const swimSurfaceStyles: Record<
     badgeRadius: "rounded-md",
     nodeRadius: "rounded-lg",
     approveBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:ring-2 focus-visible:ring-ring dark:bg-foreground dark:text-background",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground dark:text-background",
     rejectBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   },
   classic: {
     shell:
@@ -194,9 +194,9 @@ export const swimSurfaceStyles: Record<
     badgeRadius: "rounded-full",
     nodeRadius: "rounded-xl",
     approveBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-card-foreground px-3.5 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:ring-2 focus-visible:ring-ring dark:bg-foreground dark:text-background",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-card-foreground px-3.5 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground dark:text-background",
     rejectBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-muted px-3.5 font-sans text-[12px] font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-muted px-3.5 font-sans text-[12px] font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   },
 };
 
@@ -407,7 +407,7 @@ function SwimLaneButton({
         data-slot="swim-lane-trigger"
         style={{ height: laneHeight }}
         className={cn(
-          "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 border-b border-border/75 bg-transparent text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-muted/45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 border-b border-border/75 bg-transparent text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) last:border-b-0 hover:bg-muted/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           compact ? "justify-center px-1.5" : "px-3",
         )}
       >
@@ -555,7 +555,7 @@ function SwimlanesBoard(p: SwimlanesBoardProps) {
       data-compact={compact ? "true" : undefined}
       style={fitHeight ? { maxHeight: fitHeight } : { minHeight: scaledHeight }}
       className={cn(
-        "relative flex min-w-0 border-t border-border/80 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "relative flex min-w-0 border-t border-border/80 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         allowScroll ? "overflow-auto" : "overflow-hidden",
       )}
     >
@@ -666,7 +666,7 @@ function SwimTaskCardHeader({
       </div>
       <BasePopover.Close
         aria-label={view.labels.closeTaskCard}
-        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X aria-hidden="true" className="size-3.5" />
       </BasePopover.Close>
@@ -858,7 +858,7 @@ function SwimLanePopoverCard({ laneInfo, surface, view }: SwimLanePopoverCardPro
             </div>
             <BasePopover.Close
               aria-label={view.labels.closeLaneCard}
-              className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <X aria-hidden="true" className="size-3.5" />
             </BasePopover.Close>
@@ -1566,7 +1566,7 @@ function SwimNodeButton(p: SwimNodeButtonProps) {
         data-kind={node.kind}
         data-status={node.status}
         style={{ left: center.x, top: center.y }}
-        className="m-0 absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        className="m-0 absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 font-sans outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
       >
         <SwimNodeFace
           node={node}

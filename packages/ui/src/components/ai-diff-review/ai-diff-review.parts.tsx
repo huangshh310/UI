@@ -10,7 +10,7 @@ import { Button } from "../button/index.js";
 import type { AiDiffReviewLabels } from "./ai-diff-review.types.js";
 
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export interface DiffHeaderStats {
   adds: number;
@@ -46,7 +46,7 @@ const DiffStats = ({
     <span
       className={cn(
         "font-mono text-[11px] font-medium tabular-nums",
-        obsidian ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400",
+        obsidian ? "text-emerald-400" : "text-success",
       )}
     >
       +{formatValue(stats.adds)}

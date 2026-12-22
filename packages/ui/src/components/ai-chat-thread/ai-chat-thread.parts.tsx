@@ -234,7 +234,7 @@ export const FollowUpBar = ({ items, onPick }: { items: string[]; onPick: (p: st
           key={item}
           type="button"
           onClick={() => onPick(item)}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/80 bg-background/70 px-3.5 font-sans text-xs text-foreground/80 transition-colors hover:border-foreground/25 hover:bg-secondary/65 hover:text-foreground outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-solid border-border/80 bg-background/70 px-3.5 font-sans text-xs text-foreground/80 transition-colors hover:border-foreground/25 hover:bg-secondary/65 hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]"
         >
           <span>{item}</span>
           <ArrowUpRight aria-hidden="true" className="size-3 text-muted-foreground" />

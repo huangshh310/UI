@@ -17,7 +17,7 @@ const copyButtonClass = (isTerminal: boolean, copied: boolean) =>
     isTerminal
       ? "bg-white/8 text-[#d4d4d8] hover:bg-white/14 hover:text-[#fafafa]"
       : "bg-card text-muted-foreground shadow-2xs hover:bg-accent hover:text-foreground",
-    copied && (isTerminal ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400"),
+    copied && (isTerminal ? "text-emerald-400" : "text-success"),
   );
 
 const useCopyStatus = (text: string, onCopied?: () => void) => {

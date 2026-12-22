@@ -108,7 +108,7 @@ export function RelayLogList({
       tabIndex={0}
       aria-label={view.labels.logLabel}
       data-slot="relay-log"
-      className="h-[176px] overflow-y-auto border-t border-border/80 px-4 py-2 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="h-[176px] overflow-y-auto border-t border-border/80 px-4 py-2 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <ol className="m-0 flex list-none flex-col gap-1 p-0">
         {events.map((ev, idx) => (

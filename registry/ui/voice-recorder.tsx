@@ -82,7 +82,7 @@ export const voiceRecorderWaveformVariants = cva(
 
 /** 单根竖条：变换原点居中，scaleY 由 rAF 直写；reduced-motion 下取消过渡 */
 export const voiceRecorderBarVariants = cva(
-  "h-full w-0.5 shrink-0 origin-center rounded-full transition-[transform,opacity] duration-100 ease-out motion-reduce:transition-none",
+  "h-full w-0.5 shrink-0 origin-center rounded-full transition-[transform,opacity] duration-(--ui-duration-instant) ease-out motion-reduce:transition-none",
   {
     variants: {
       state: {
@@ -112,7 +112,7 @@ export const voiceRecorderErrorVariants = cva(
 
 /** 圆形操作按钮：取消为次级，确认为主色 */
 export const voiceRecorderButtonVariants = cva(
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1",
   {
     variants: {
       tone: {
@@ -548,7 +548,7 @@ function DigitReel({ digit }: { digit: number }) {
   return (
     <span className="relative inline-block h-[1.2em] w-[0.62em] overflow-hidden leading-[1.2em]">
       <span
-        className="flex flex-col transition-transform duration-200 ease-out motion-reduce:transition-none"
+        className="flex flex-col transition-transform duration-(--ui-duration-normal) ease-out motion-reduce:transition-none"
         style={{ transform: `translateY(${-digit * 1.2}em)` }}
       >
         {DIGITS.map((d) => (
@@ -629,7 +629,7 @@ function WaveformDotGrid({ peaks, progress }: { peaks: readonly number[]; progre
             <span
               key={`${col}-${row}`}
               aria-hidden="true"
-              className="h-[3px] w-[3px] rounded-full bg-foreground transition-opacity duration-150 motion-reduce:transition-none"
+              className="h-[3px] w-[3px] rounded-full bg-foreground transition-opacity duration-(--ui-duration-fast) motion-reduce:transition-none"
               style={{ opacity }}
             />
           );
@@ -719,7 +719,7 @@ function VoiceNoteTranscript({
                 key={`${index}-${item.at}`}
                 data-spoken={spoken ? "true" : undefined}
                 className={cn(
-                  "transition-colors duration-200 motion-reduce:transition-none",
+                  "transition-colors duration-(--ui-duration-normal) motion-reduce:transition-none",
                   spoken ? "text-foreground" : "text-muted-foreground",
                 )}
               >
@@ -847,7 +847,7 @@ function VoiceNoteSubRow({
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "h-3 w-3 transition-transform duration-150 motion-reduce:transition-none",
+              "h-3 w-3 transition-transform duration-(--ui-duration-fast) motion-reduce:transition-none",
               ctrl.transcriptOpen && "rotate-180",
             )}
           />
@@ -1025,7 +1025,7 @@ const vnCard =
 const vnTopRow = "flex items-center gap-3";
 
 const vnPlayBtn =
-  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform duration-150 hover:bg-foreground/90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform duration-(--ui-duration-fast) hover:bg-foreground/90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 const vnSlider =
   "relative grid h-9 min-w-0 flex-1 cursor-pointer touch-pan-y content-center justify-between rounded-[6px] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -1042,7 +1042,7 @@ const vnTranscriptBtn =
   "inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const vnTranscriptWrap =
-  "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none";
+  "grid transition-[grid-template-rows,opacity] duration-(--ui-duration-normal) ease-out motion-reduce:transition-none";
 
 const vnTranscriptBody =
   "pt-2.5 pr-3 pb-1.5 pl-[52px] text-[14px] leading-[22px] tracking-[-0.005em]";

@@ -112,11 +112,11 @@ export const DRAG_TONE_CONFIG: Record<DragToConfirmTone, DragToneTokens> = {
     confirmedBorder: "border-destructive/50",
   },
   emerald: {
-    fill: "bg-emerald-600/16 dark:bg-emerald-500/22",
+    fill: "bg-emerald-600/16 dark:bg-palette-green/22",
     handleIdle:
       "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
     handleConfirmed:
-      "bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(4,120,87,0.34)] dark:bg-emerald-500 dark:text-neutral-950",
+      "bg-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_10px_rgba(4,120,87,0.34)] dark:bg-palette-green dark:text-neutral-950",
     confirmedBorder: "border-emerald-600/45 dark:border-emerald-500/50",
   },
 };

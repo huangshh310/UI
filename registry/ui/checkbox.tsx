@@ -13,7 +13,7 @@ import { Check, Minus } from "lucide-react";
 import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
 
 export const checkboxControlVariants = cva(
-  "group/cb relative inline-flex shrink-0 cursor-pointer items-center justify-center border border-solid border-foreground/22 bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[transform,background-color,border-color,box-shadow] duration-(--ui-duration-fast) ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:border-foreground/38 active:scale-[0.88] motion-reduce:active:scale-100 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid data-invalid:border-destructive data-disabled:pointer-events-none data-disabled:opacity-50 dark:bg-card",
+  "group/cb relative inline-flex shrink-0 cursor-pointer items-center justify-center border border-solid border-foreground/22 bg-background shadow-xs transition-[transform,background-color,border-color,box-shadow] duration-(--ui-duration-fast) ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:border-foreground/38 active:scale-[0.88] motion-reduce:active:scale-100 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid data-invalid:border-destructive data-disabled:pointer-events-none data-disabled:opacity-50 dark:bg-card",
   {
     variants: {
       size: {

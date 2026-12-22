@@ -25,7 +25,7 @@ export default function CardBasicDemo() {
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
           <CardTitle>青釉器物 · 秋季驻留展</CardTitle>
-          <Badge variant="signal" dot>
+          <Badge variant="soft" dot>
             展期中
           </Badge>
         </div>

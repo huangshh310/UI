@@ -43,7 +43,7 @@ export const CHANGE_SUMMARY_SPARK_CLASS =
   "bg-foreground/18 group-hover/metric:bg-foreground/28 dark:bg-foreground/22 dark:group-hover/metric:bg-foreground/32";
 
 export const CHANGE_SUMMARY_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 指标相对上一周期的方向 */
 export type ChangeSummaryDirection = "up" | "down" | "flat";
 
@@ -320,7 +320,7 @@ const MetricDelta = ({ trend, baselineText }: { trend: TrendInfo; baselineText?:
     </span>
     {baselineText && (
       <span
-        className="text-[10px] leading-none text-muted-foreground tabular-nums opacity-0 transition-opacity duration-200 group-hover/metric:opacity-100 group-focus-visible/metric:opacity-100 motion-reduce:transition-none"
+        className="text-[10px] leading-none text-muted-foreground tabular-nums opacity-0 transition-opacity duration-(--ui-duration-normal) group-hover/metric:opacity-100 group-focus-visible/metric:opacity-100 motion-reduce:transition-none"
         data-slot="change-summary-baseline"
       >
         {baselineText}

@@ -26,7 +26,7 @@ import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 export const aiSubagentsContainerVariants = cva("w-full text-foreground", {
   variants: {
     variant: {
-      card: "overflow-hidden rounded-2xl border border-solid border-border/85 bg-card shadow-[0_10px_34px_-18px_rgba(15,23,42,0.12)] dark:border-white/10 dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.72)]",
+      card: "overflow-hidden rounded-2xl border border-solid border-border/85 bg-card shadow-md dark:border-white/10",
       seamless: "bg-transparent p-0",
     },
   },
@@ -36,7 +36,7 @@ export const aiSubagentsContainerVariants = cva("w-full text-foreground", {
 });
 
 export const SUBAGENT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export type AiSubagentStatus = "running" | "queued" | "completed" | "stopped" | "failed";
 
 export type AiSubagentsVariant = "card" | "seamless";
@@ -353,8 +353,8 @@ function StatusOrb({ status }: { status: AiSubagentStatus }) {
         aria-hidden="true"
         className="relative mt-1 inline-flex size-4 shrink-0 items-center justify-center"
       >
-        <span className="absolute size-3 animate-ping rounded-full bg-emerald-500/25 motion-reduce:hidden" />
-        <span className="relative size-2 rounded-full bg-emerald-500" />
+        <span className="absolute size-3 animate-ping rounded-full bg-palette-green/25 motion-reduce:hidden" />
+        <span className="relative size-2 rounded-full bg-palette-green" />
       </span>
     );
   }
@@ -371,7 +371,7 @@ function StatusOrb({ status }: { status: AiSubagentStatus }) {
   const badge =
     status === "completed"
       ? {
-          cls: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/18 dark:text-emerald-400",
+          cls: "bg-success-soft text-success",
           icon: <Check className="size-2.5 stroke-[2.5]" />,
         }
       : status === "failed"
@@ -409,7 +409,7 @@ function SubagentDetails({ agent, labels }: { agent: AiSubagentItem; labels: AiS
                 className={cn(
                   "inline-flex size-1.5 shrink-0 rounded-full",
                   step.status === "done"
-                    ? "bg-emerald-500/80"
+                    ? "bg-palette-green/80"
                     : "animate-pulse bg-foreground/60 motion-reduce:animate-none",
                 )}
               />

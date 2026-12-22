@@ -78,7 +78,7 @@ function DocumentBoxesLayer({
             data-box-state={state}
             data-pointed={pointedId === field.id ? "true" : undefined}
             className={cn(
-              "absolute rounded-[3px] transition-colors duration-150",
+              "absolute rounded-[3px] transition-colors duration-(--ui-duration-fast)",
               deBoxClass(state),
             )}
             style={{

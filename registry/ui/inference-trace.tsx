@@ -33,9 +33,9 @@ import { type CSSProperties, type ComponentProps, type ReactNode, useMemo } from
 
 export const itrcRoot = [
   "group/itrc @container/itrc box-border grid grid-cols-1 min-w-0 w-full max-w-[36.25rem] gap-4 overflow-hidden rounded-[14px] bg-card p-4 font-sans text-[13px] text-card-foreground antialiased tabular-nums",
-  "shadow-[0_0_0_1px_var(--ui-border),0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_2px_8px_rgba(0,0,0,0.45)]",
+  "shadow-xs dark:shadow-sm",
   "data-[surface=classic]:gap-[18px] data-[surface=classic]:rounded-2xl data-[surface=classic]:p-[18px] data-[surface=classic]:text-sm",
-  "data-[surface=classic]:shadow-[0_0_0_1px_var(--ui-border),0_2px_6px_rgba(0,0,0,0.06)] dark:data-[surface=classic]:shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_4px_12px_rgba(0,0,0,0.5)]",
+  "data-[surface=classic]:shadow-sm dark:data-[surface=classic]:shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_4px_12px_rgba(0,0,0,0.5)]",
 ].join(" ");
 
 export const itrcHeader = "flex flex-wrap items-center justify-between gap-3";

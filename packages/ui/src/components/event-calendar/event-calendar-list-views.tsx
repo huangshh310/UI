@@ -25,7 +25,7 @@ function DayEventCard({
       onClick={() => onSelect(ev)}
       aria-pressed={selected}
       className={cn(
-        "relative flex flex-col gap-1 overflow-hidden rounded-xl border px-3.5 py-2.5 pl-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative flex flex-col gap-1 overflow-hidden rounded-xl border px-3.5 py-2.5 pl-4 text-left transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         eventPillToneMap[ev.tone ?? "signal"],
         selected && "ring-1 ring-ring shadow-xs",
       )}

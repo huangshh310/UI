@@ -25,7 +25,7 @@ import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useSta
 export const aiStackTraceContainerVariants = cva("w-full text-foreground", {
   variants: {
     variant: {
-      card: "rounded-2xl border border-solid border-border/85 bg-card p-4 shadow-[0_10px_34px_-18px_rgba(15,23,42,0.12)] sm:p-5 dark:border-white/10 dark:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.72)]",
+      card: "rounded-2xl border border-solid border-border/85 bg-card p-4 shadow-md sm:p-5 dark:border-white/10",
       seamless: "bg-transparent p-0",
     },
   },
@@ -35,7 +35,7 @@ export const aiStackTraceContainerVariants = cva("w-full text-foreground", {
 });
 
 export const STACK_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export type AiStackTraceVariant = "card" | "seamless";
 
 export interface AiStackCommand {
@@ -216,8 +216,8 @@ function CommandExitBadge({
       className={cn(
         "rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-medium",
         exitCode === 0
-          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
-          : "bg-rose-500/12 text-rose-700 dark:text-rose-300",
+          ? "bg-palette-green/12 text-success"
+          : "bg-palette-red/12 text-rose-700 dark:text-rose-300",
       )}
     >
       {labels.exitCode(formatValue(exitCode))}
@@ -312,7 +312,7 @@ function FrameRow({
           aria-hidden="true"
           className={cn(
             "inline-block size-1.5 shrink-0 -translate-y-0.5 rounded-full",
-            frame.snippet ? "bg-rose-500" : "bg-muted-foreground/45",
+            frame.snippet ? "bg-palette-red" : "bg-muted-foreground/45",
           )}
         />
         {frame.fn ? <span className="font-semibold text-foreground">{frame.fn}</span> : null}
@@ -365,11 +365,7 @@ function TraceCardActions({
           STACK_FOCUS_RING,
         )}
       >
-        {copied ? (
-          <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-        ) : (
-          <Copy className="size-3.5" />
-        )}
+        {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       </button>
     </div>
   );
@@ -386,12 +382,12 @@ function TraceCardHeader(p: {
   return (
     <div
       data-slot="ai-stack-trace-card-header"
-      className="flex flex-wrap items-start justify-between gap-3 border-b border-solid border-border/75 bg-rose-500/[0.04] px-4 py-3 dark:border-white/10 dark:bg-rose-500/[0.07]"
+      className="flex flex-wrap items-start justify-between gap-3 border-b border-solid border-border/75 bg-palette-red/[0.04] px-4 py-3 dark:border-white/10 dark:bg-palette-red/[0.07]"
     >
       <div className="min-w-0 space-y-1">
         <div className="flex items-center gap-2 text-xs">
           <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-          <span className="rounded bg-rose-500/12 px-1.5 py-0.5 text-[10.5px] font-medium text-rose-700 dark:text-rose-300">
+          <span className="rounded bg-palette-red/12 px-1.5 py-0.5 text-[10.5px] font-medium text-rose-700 dark:text-rose-300">
             {p.labels.failedBadge}
           </span>
           <span className="font-mono font-semibold text-foreground">{p.errorName}</span>
@@ -439,12 +435,12 @@ function SnippetCodeLine({
       className={cn(
         "relative flex items-start px-3 py-0.5",
         line.highlight
-          ? "bg-rose-500/12 text-foreground dark:bg-rose-500/16"
+          ? "bg-palette-red/12 text-foreground dark:bg-palette-red/16"
           : "text-foreground/88",
       )}
     >
       {line.highlight ? (
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-rose-500" />
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-palette-red" />
       ) : null}
       <span
         className={cn(
@@ -480,11 +476,7 @@ function SnippetCopyButton({
         STACK_FOCUS_RING,
       )}
     >
-      {copied ? (
-        <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-      ) : (
-        <Copy className="size-3.5" />
-      )}
+      {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
     </button>
   );
 }
@@ -597,7 +589,7 @@ function StackCauseFooter({ cause, labels }: { cause: AiStackCause; labels: AiSt
   return (
     <div
       data-slot="ai-stack-trace-cause"
-      className="border-t border-solid border-border/75 bg-amber-500/[0.04] px-4 py-3 font-mono text-xs dark:border-white/10 dark:bg-amber-500/[0.06]"
+      className="border-t border-solid border-border/75 bg-palette-amber/[0.04] px-4 py-3 font-mono text-xs dark:border-white/10 dark:bg-palette-amber/[0.06]"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
@@ -605,7 +597,7 @@ function StackCauseFooter({ cause, labels }: { cause: AiStackCause; labels: AiSt
         </span>
         <span className="font-semibold text-foreground">{cause.name}</span>
         {cause.code ? (
-          <span className="rounded-md border border-solid border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-rose-700 dark:text-rose-300">
+          <span className="rounded-md border border-solid border-rose-500/30 bg-palette-red/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-rose-700 dark:text-rose-300">
             {cause.code}
           </span>
         ) : null}

@@ -11,9 +11,8 @@ interface SpecimenStageProps {
 
 export const SpecimenStage = ({ children, className = "min-h-64" }: SpecimenStageProps) => (
   <div
-    className={`stage-grid flex min-w-0 items-center justify-center bg-(--site-stage) p-6 sm:p-8 ${className}`}
+    className={`flex min-w-0 items-center justify-center bg-(--site-stage) p-6 sm:p-8 ${className}`}
   >
-    {/* 示例自身浮在整卡链接之上，保持可交互；宽度不超过舞台，内容过宽时由示例自己滚动 */}
     <div className="relative z-10 flex w-full max-w-full min-w-0 justify-center">{children}</div>
   </div>
 );

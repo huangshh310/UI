@@ -98,7 +98,7 @@ function CurvePath({
       strokeDasharray={seg.severity === "low" ? "4 3" : undefined}
       strokeLinecap="round"
       opacity={opacity}
-      className="transition-[opacity,stroke-width] duration-200"
+      className="transition-[opacity,stroke-width] duration-(--ui-duration-normal)"
     />
   );
 }

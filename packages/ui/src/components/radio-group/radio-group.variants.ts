@@ -28,5 +28,5 @@ export const radioItemVariants = cva(
 );
 
 export const radioControlVariants = cva(
-  "mt-0.5 inline-flex size-[17px] shrink-0 items-center justify-center rounded-full border border-solid border-input bg-card transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-checked:border-signal data-checked:bg-signal data-disabled:pointer-events-none data-disabled:opacity-50",
+  "mt-0.5 inline-flex size-[17px] shrink-0 items-center justify-center rounded-full border border-solid border-input bg-card transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-checked:border-signal data-checked:bg-signal data-disabled:pointer-events-none data-disabled:opacity-50",
 );

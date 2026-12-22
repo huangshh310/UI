@@ -35,7 +35,7 @@ export const DEFAULT_SELECTION_ACTIONS_LABELS: SelectionActionsLabels = {
 export const SELECTION_ACTIONS_DEFAULT_PLACEHOLDER = "描述修改意图…";
 
 export const SELECTION_ACTIONS_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const selectionActionsBarVariants = cva(
   "inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl border border-solid p-1 text-xs backdrop-blur-xl transition-[border-color,box-shadow] duration-(--ui-duration-fast) sm:flex-nowrap sm:rounded-full sm:py-1 sm:pr-1.5 sm:pl-2.5",
