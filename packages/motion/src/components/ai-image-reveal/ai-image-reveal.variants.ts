@@ -1,7 +1,7 @@
 import type { AiImageRevealRadius, AiImageRevealVariant } from "./ai-image-reveal.types.js";
 
 export const REVEAL_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const REVEAL_EASE_OUT = [0.22, 1, 0.36, 1] as const;
 

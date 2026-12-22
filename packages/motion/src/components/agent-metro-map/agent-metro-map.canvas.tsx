@@ -211,7 +211,7 @@ function MetroHitButtons(props: {
               top: (p.y / props.layout.height) * 100 + "%",
             }}
             className={cn(
-              "absolute z-1 m-0 size-7 -translate-1/2 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "absolute z-1 m-0 size-7 -translate-1/2 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
               selected && "ring-2 ring-ring",
             )}
             onClick={() => props.onSelectStation(station)}

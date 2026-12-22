@@ -13,13 +13,13 @@ import {
 } from "@/components/ui/data-state";
 import { cn } from "@/lib/utils";
 import { Sparkles, X } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, type ReactNode, useEffect, useMemo, useState } from "react";
 
 export const agentFindingsVariants =
   "@container/findings relative isolate box-border w-full min-w-0 overflow-hidden rounded-xl bg-card font-sans text-xs leading-4 text-card-foreground tabular-nums shadow-sm ring-1 ring-border [&_*]:box-border";
 export const findingButton =
-  "m-0 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-left font-[inherit] text-inherit outline-none hover:bg-foreground/[0.035] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast)";
+  "m-0 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-left font-[inherit] text-inherit outline-none hover:bg-foreground/[0.035] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast)";
 export const findingColors = {
   critical: "text-destructive",
   warning: "text-warning",
@@ -27,14 +27,14 @@ export const findingColors = {
 };
 export const findingStyles = `
 [data-slot="agent-findings"] {
-  --finding-blue:oklch(from var(--ui-primary,var(--primary)) l c 255);
+  --finding-blue:var(--ui-info);
 }
 [data-finding-progress="running"] {
   background:linear-gradient(90deg,color-mix(in srgb,var(--finding-blue) 14%,transparent) 80%,color-mix(in srgb,var(--finding-blue) 36%,transparent));
 }
 @keyframes ui-findings-shine {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes ui-findings-glow {50%{opacity:.45}}
-@keyframes ui-findings-step {from{transform:translateY(3px);opacity:0}}
+@keyframes ui-findings-step {from{transform:translateY(3px)}}
 @media (prefers-reduced-motion:no-preference) {
   [data-finding-progress] {transition:width calc(2 * var(--ui-duration-slow)) var(--ui-ease-standard)}
   [data-finding-progress="running"]::before {
@@ -208,23 +208,25 @@ function FindingFeed({ findings, agents, now, onOpen, labels }: FeedProps) {
       {findings.length === 0 && (
         <li className="flex h-10 items-center px-4 text-muted-foreground">{labels.noFindings}</li>
       )}
-      {findings.map((finding) => (
-        <motion.li
-          key={finding.id}
-          layout={reduced ? false : "position"}
-          initial={reduced ? false : { y: -18, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 240, damping: 30 }}
-        >
-          <FindingEntry
-            finding={finding}
-            name={agents.find((agent) => agent.id === finding.agentId)?.name ?? finding.agentId}
-            now={clock}
-            onOpen={onOpen}
-            labels={labels}
-          />
-        </motion.li>
-      ))}
+      <AnimatePresence initial={false}>
+        {findings.map((finding) => (
+          <motion.li
+            key={finding.id}
+            layout={reduced ? false : "position"}
+            initial={reduced ? false : { y: -18, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 240, damping: 30 }}
+          >
+            <FindingEntry
+              finding={finding}
+              name={agents.find((agent) => agent.id === finding.agentId)?.name ?? finding.agentId}
+              now={clock}
+              onOpen={onOpen}
+              labels={labels}
+            />
+          </motion.li>
+        ))}
+      </AnimatePresence>
     </ol>
   );
 }

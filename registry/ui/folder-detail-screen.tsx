@@ -50,16 +50,16 @@ export const folderDetailRootVariants = cva(
 );
 
 export const folderDetailScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
 
 export const folderDetailPrimaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const folderDetailSecondaryBtnClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const folderDetailFilterPillVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
@@ -429,7 +429,7 @@ const FolderDetailBreadcrumbs = ({
                 <button
                   type="button"
                   onClick={() => onNavigate?.(crumb, index)}
-                  className="box-border cursor-pointer appearance-none rounded border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className="box-border cursor-pointer appearance-none rounded border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                 >
                   {crumb.label}
                 </button>
@@ -525,7 +525,7 @@ const FolderDetailSearchInput = ({
         type="button"
         aria-label={labels.clearSearchLabel}
         onClick={() => onChange("")}
-        className="box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <X className="size-3" aria-hidden="true" />
       </button>
@@ -732,7 +732,7 @@ const FileCardActionMenu = ({
       aria-expanded={open}
       data-slot="folder-detail-file-more"
       onClick={onToggle}
-      className="box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <MoreHorizontal className="size-4" aria-hidden="true" />
     </button>
@@ -744,7 +744,7 @@ const FileCardActionMenu = ({
             type="button"
             onClick={() => onTrigger(action.id)}
             className={cn(
-              "box-border flex w-full cursor-pointer appearance-none items-center rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+              "box-border flex w-full cursor-pointer appearance-none items-center rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
               action.danger ? "text-destructive" : "text-foreground",
             )}
           >
@@ -776,7 +776,7 @@ const FolderDetailFileCard = (p: FolderDetailFileCardProps) => (
       type="button"
       aria-label={p.labels.openFileAriaLabel(p.file.name)}
       onClick={() => p.onOpenFile?.(p.file)}
-      className="box-border flex w-full flex-1 cursor-pointer appearance-none flex-col border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full flex-1 cursor-pointer appearance-none flex-col border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <FolderDetailFilePreview file={p.file} labels={p.labels} />
       <div className="flex w-full flex-1 flex-col gap-1.5 p-3.5 pb-2">

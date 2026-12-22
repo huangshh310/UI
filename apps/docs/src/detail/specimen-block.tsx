@@ -86,7 +86,7 @@ const SpecimenCodeBody = ({
         <button
           type="button"
           onClick={onRetry}
-          className="cursor-pointer rounded-full bg-(--site-surface) px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          className="cursor-pointer rounded-full bg-(--site-surface) px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           重试
         </button>

@@ -92,7 +92,7 @@ const AgentSkillCardSummaryButton = ({
       aria-pressed={selected}
       aria-label={labels.selectSkillAriaLabel(skill.name)}
       onClick={() => onSelectSkill(skill)}
-      className="flex min-w-0 flex-1 cursor-pointer appearance-none flex-col gap-2 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex min-w-0 flex-1 cursor-pointer appearance-none flex-col gap-2 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex items-center gap-2.5">
         <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary font-mono text-xs font-semibold text-info">

@@ -150,7 +150,7 @@ export function RunTrackRow(props: {
           style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
           className={cn(
             "m-0 absolute inset-y-0 flex cursor-pointer appearance-none items-center overflow-hidden rounded-full border-0 bg-card/95 px-2 ring-1 ring-border/85 shadow-2xs",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
             run.upcoming && "border border-dashed border-border bg-muted/25 ring-0 shadow-none",
             selected && "ring-2 ring-trail-strong",
           )}

@@ -42,7 +42,7 @@ export const AI_WORKSPACE_SHELL_CLASS: Record<AiWorkspaceVariant, string> = {
 };
 
 export const AI_WORKSPACE_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export type AiWorkspaceVariant = "split" | "compact";
 
 export interface AiMessage {
@@ -235,7 +235,7 @@ const MessageList = ({ thread, showTimestamps, labels }: ChatPaneProps) => (
       tabIndex={0}
       role="log"
       aria-label={thread.title}
-      className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {thread.messages.length === 0 ? (
         <p className="m-0 text-[13px] text-muted-foreground">{labels.emptyThread}</p>

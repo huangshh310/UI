@@ -45,7 +45,7 @@ export const plFooter = [
 
 export const plUseBtn = [
   "inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "group-data-[surface=classic]/pl:rounded-full",
 ].join(" ");
 export type PromptLibrarySurface = "clean" | "classic";
@@ -352,7 +352,7 @@ const SidebarTemplateRow = ({
       aria-pressed={active}
       onClick={() => onSelect(tpl.id)}
       className={cn(
-        "relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+        "relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         active
           ? "font-medium text-foreground"
           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

@@ -239,7 +239,7 @@ export function WeekTimeGrid(p: WeekTimeGridProps) {
       data-slot="schedule-calendar-week"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 周时间轴允许键盘滚动浏览完整时段
       tabIndex={0}
-      className="max-h-[32rem] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="max-h-[32rem] overflow-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className={p.days === 5 ? "min-w-[38rem]" : "min-w-[46rem]"}>
         <WeekHeaderRow
@@ -273,7 +273,7 @@ export function DayTimeGrid(p: DayTimeGridProps) {
       data-slot="schedule-calendar-day"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 日时间轴允许键盘滚动浏览完整时段
       tabIndex={0}
-      className="max-h-[32rem] min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="max-h-[32rem] min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex">
         <TimeAxisGutter

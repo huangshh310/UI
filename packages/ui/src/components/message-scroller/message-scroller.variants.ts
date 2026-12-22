@@ -3,7 +3,7 @@
  */
 
 export const MESSAGE_SCROLLER_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 根容器：撑满父级（需父容器约束高度），隐藏溢出由视口承担 */
 export const MESSAGE_SCROLLER_ROOT_CLASS =

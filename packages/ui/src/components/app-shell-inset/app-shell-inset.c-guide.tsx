@@ -30,14 +30,14 @@ const GuideStepList = ({
           type="button"
           aria-pressed={done}
           onClick={() => onToggle(step.id)}
-          className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors outline-none hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring"
+          className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors outline-none hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <span
             aria-hidden="true"
             className={cn(
               "inline-flex size-3.5 shrink-0 items-center justify-center rounded-full",
               done
-                ? "bg-signal text-signal-foreground"
+                ? "bg-primary text-primary-foreground"
                 : "border border-muted-foreground/50 bg-transparent",
             )}
           >
@@ -71,7 +71,7 @@ const GettingStartedTrigger = ({
     type="button"
     aria-expanded={expanded}
     onClick={onToggle}
-    className="box-border block w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="box-border block w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     <span className="flex items-center justify-between gap-2">
       <span className="truncate text-[13px] font-medium text-foreground">{card.title}</span>
@@ -89,7 +89,7 @@ const GettingStartedTrigger = ({
     </span>
     <span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-secondary">
       <span
-        className="block h-full rounded-full bg-signal transition-[width] duration-(--ui-duration-normal)"
+        className="block h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal)"
         style={{ width: `${computedPercent}%` }}
       />
     </span>

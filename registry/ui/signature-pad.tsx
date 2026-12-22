@@ -41,7 +41,7 @@ export const signaturePadCanvasVariants = cva(
   {
     variants: {
       interactive: {
-        true: "cursor-crosshair focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        true: "cursor-crosshair focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         false: "cursor-default",
       },
     },
@@ -284,7 +284,7 @@ const SignatureCanvas = ({
       aria-describedby={descriptionId}
       tabIndex={interactive ? 0 : -1}
       data-interactive={interactive || undefined}
-      className="absolute inset-0 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="absolute inset-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       onKeyDown={onKeyDown}
     >
       <canvas

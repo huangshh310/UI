@@ -63,7 +63,7 @@ export function AgentNoteCard({
           type="button"
           aria-label={labels.closeNote}
           onClick={onClose}
-          className="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-background/80 hover:text-background focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-background/80 hover:text-background focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <X size={12} aria-hidden="true" />
         </button>

@@ -12,7 +12,6 @@ export default function CheckboxValidationDemo() {
   return (
     <div className="flex w-full max-w-sm flex-col gap-3.5">
       <Checkbox
-        tone="signal"
         checked={agreed}
         onCheckedChange={(next) => {
           setAgreed(next);
@@ -24,7 +23,7 @@ export default function CheckboxValidationDemo() {
       />
       <Checkbox disabled defaultChecked label="自动同步每日作品备份（团队默认开启）" />
       <div className="flex items-center gap-2 pt-1">
-        <Button size="sm" variant="signal" onClick={() => setSubmitted(true)}>
+        <Button size="sm" onClick={() => setSubmitted(true)}>
           提交申请
         </Button>
         {submitted && agreed && (

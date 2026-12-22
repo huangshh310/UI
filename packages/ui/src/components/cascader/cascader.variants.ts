@@ -70,7 +70,7 @@ export const cascaderTrailRowVariants = cva(
 
 /** 面包屑分段按钮 */
 export const cascaderCrumbVariants = cva(
-  "inline-flex max-w-32 cursor-pointer items-center rounded border-0 bg-transparent p-0 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-instant) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+  "inline-flex max-w-32 cursor-pointer items-center rounded border-0 bg-transparent p-0 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-instant) hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
 );
 
 /** 页脚命令行 */
@@ -101,4 +101,4 @@ export const CASCADER_LIST_HEIGHT_CLASS = "max-h-[min(100vh,var(--cascader-max-h
 
 /** 触发器内的操作小按钮（清除、展开） */
 export const CASCADER_ACTION_BTN_CLASS =
-  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";

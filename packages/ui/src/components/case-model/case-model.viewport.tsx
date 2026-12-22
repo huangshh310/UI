@@ -39,7 +39,7 @@ export function CaseViewport({
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏下需允许键盘横向滚动
         tabIndex={scrollable ? 0 : undefined}
         className={cn(
-          "box-border overflow-x-auto rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [scrollbar-width:none]",
+          "box-border overflow-x-auto rounded-md outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [scrollbar-width:none]",
           scrollable && "overscroll-x-contain",
         )}
         onScroll={(e) => {

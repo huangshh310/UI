@@ -55,10 +55,10 @@ export const rwbBody =
   "relative px-3.5 pt-9 pb-3 @min-[35rem]/rewind:px-5 group-data-[surface=classic]/rewind:overflow-hidden group-data-[surface=classic]/rewind:rounded-xl group-data-[surface=classic]/rewind:bg-card group-data-[surface=classic]/rewind:shadow-xs group-data-[surface=classic]/rewind:ring-1 group-data-[surface=classic]/rewind:ring-border dark:group-data-[surface=classic]/rewind:bg-muted/75";
 
 export const rwbIconBtn =
-  "m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-muted/65 p-0 text-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring active:bg-accent disabled:cursor-not-allowed disabled:opacity-45 group-data-[surface=classic]/rewind:rounded-lg group-data-[surface=classic]/rewind:bg-card group-data-[surface=classic]/rewind:shadow-2xs group-data-[surface=classic]/rewind:ring-1 group-data-[surface=classic]/rewind:ring-border group-data-[surface=classic]/rewind:hover:bg-accent motion-reduce:transition-none";
+  "m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-muted/65 p-0 text-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring active:bg-accent disabled:cursor-not-allowed disabled:opacity-45 group-data-[surface=classic]/rewind:rounded-lg group-data-[surface=classic]/rewind:bg-card group-data-[surface=classic]/rewind:shadow-2xs group-data-[surface=classic]/rewind:ring-1 group-data-[surface=classic]/rewind:ring-border group-data-[surface=classic]/rewind:hover:bg-accent motion-reduce:transition-none";
 
 export const rwbChipBtn =
-  "m-0 inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-muted/70 px-2 font-sans text-[11px] leading-4 font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full group-data-[surface=classic]/rewind:bg-card group-data-[surface=classic]/rewind:ring-1 group-data-[surface=classic]/rewind:ring-border motion-reduce:transition-none";
+  "m-0 inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-muted/70 px-2 font-sans text-[11px] leading-4 font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full group-data-[surface=classic]/rewind:bg-card group-data-[surface=classic]/rewind:ring-1 group-data-[surface=classic]/rewind:ring-border motion-reduce:transition-none";
 
 export const rwbClock =
   "inline-flex shrink-0 items-center rounded-md bg-muted/70 px-2 py-1 text-xs leading-4 font-medium text-muted-foreground tabular-nums group-data-[surface=classic]/rewind:rounded-full group-data-[surface=classic]/rewind:bg-card group-data-[surface=classic]/rewind:px-2.5 group-data-[surface=classic]/rewind:ring-1 group-data-[surface=classic]/rewind:ring-border";
@@ -268,7 +268,7 @@ function ScrubTrack({
         aria-label={labels.scrubAriaLabel}
         aria-valuetext={formatValue(displayTime, "seconds")}
         onChange={(e) => onScrub(Number(e.currentTarget.value))}
-        className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
+        className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       />
     </div>
   );
@@ -716,7 +716,7 @@ function CheckpointActions({
         <button
           type="button"
           onClick={() => onRewind(branchId, cpId)}
-          className="m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-warning/14 px-2 font-sans text-[11px] leading-4 font-medium text-warning ring-1 ring-warning/35 transition-colors hover:bg-warning/20 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full"
+          className="m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-warning/14 px-2 font-sans text-[11px] leading-4 font-medium text-warning ring-1 ring-warning/35 transition-colors hover:bg-warning/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full"
         >
           <RotateCcw size={11} aria-hidden="true" />
           {labels.rerunFromCheckpoint}
@@ -932,7 +932,7 @@ function AttemptButton(props: {
       onKeyDown={(e) => props.onKeyNav(e, lane.branch.id)}
       style={{ left: props.leftExpr }}
       className={cn(
-        "m-0 absolute top-[4px] inline-flex h-[18px] cursor-pointer appearance-none items-center gap-1.5 rounded-sm border-0 bg-transparent px-1 font-sans text-xs leading-4 font-medium text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:font-semibold",
+        "m-0 absolute top-[4px] inline-flex h-[18px] cursor-pointer appearance-none items-center gap-1.5 rounded-sm border-0 bg-transparent px-1 font-sans text-xs leading-4 font-medium text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rewind:font-semibold",
         props.locked && "bg-muted ring-1 ring-ring/50",
       )}
     >
@@ -1395,7 +1395,7 @@ function TaskBlock(props: {
         width: `max(12px, calc(${widthPct}% - ${padLeft + 2}px))`,
       }}
       className={cn(
-        "m-0 absolute top-[26px] flex h-[24px] cursor-pointer appearance-none items-center overflow-hidden rounded-[6px] border-0 px-2 text-start font-sans text-[11px] leading-4 font-medium whitespace-nowrap ring-1 transition-colors duration-(--ui-duration-fast) focus-visible:z-[5] focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-[7px] motion-reduce:transition-none",
+        "m-0 absolute top-[26px] flex h-[24px] cursor-pointer appearance-none items-center overflow-hidden rounded-[6px] border-0 px-2 text-start font-sans text-[11px] leading-4 font-medium whitespace-nowrap ring-1 transition-colors duration-(--ui-duration-fast) focus-visible:z-[5] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-[7px] motion-reduce:transition-none",
         dimmedText ? "bg-muted/65 text-muted-foreground ring-border" : TONE_TASK[lane.tone],
         (st.live || props.selected) && "ring-2 ring-ring",
       )}
@@ -1448,7 +1448,7 @@ function CheckpointNode(props: {
         aria-expanded={selected}
         title={`${labels.checkpointPrefix(cp.label)} · ${clockText}`}
         onClick={props.onSelect}
-        className="m-0 inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-ring"
+        className="m-0 inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span
           style={{
@@ -2023,7 +2023,7 @@ function ContextRow(props: ContextRowProps) {
         onMouseLeave={() => props.onInspectRow(null)}
         onFocus={() => props.onInspectRow(detail)}
         onBlur={() => props.onInspectRow(null)}
-        className="m-0 flex h-[22px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-sm border-0 bg-transparent px-0.5 text-start font-sans focus-visible:outline-2 focus-visible:outline-ring"
+        className="m-0 flex h-[22px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-sm border-0 bg-transparent px-0.5 text-start font-sans focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <PixelMark
           seedId={`${props.agentId}-${lane.branch.id}`}

@@ -115,7 +115,7 @@ const WebsiteSourceChips = ({
               type="button"
               aria-label={labels.removeSourceLabel(item.url)}
               onClick={() => onRemove(item)}
-              className="box-border inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="box-border inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
               <X className="size-3" aria-hidden="true" />
             </button>

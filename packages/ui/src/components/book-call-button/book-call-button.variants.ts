@@ -36,7 +36,13 @@ export const bookCallCapsuleVariants = cva(
   "absolute rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[width] duration-(--ui-duration-slow) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
   {
     variants: {
+      variant: {
+        primary: "",
+        outline: "",
+        surface: "",
+      },
       tone: {
+        contrast: "",
         signal: "bg-signal",
         emerald: "bg-emerald-700 dark:bg-palette-green",
         primary: "bg-primary",
@@ -47,19 +53,38 @@ export const bookCallCapsuleVariants = cva(
         lg: "inset-y-1.5 left-1.5 w-10 group-hover:w-[calc(100%-0.75rem)] group-focus-visible:w-[calc(100%-0.75rem)]",
       },
     },
+    compoundVariants: [
+      {
+        variant: "primary",
+        tone: "contrast",
+        class: "bg-primary-foreground shadow-[0_1px_2px_rgba(0,0,0,0.14)]",
+      },
+      {
+        variant: ["outline", "surface"],
+        tone: "contrast",
+        class: "bg-primary",
+      },
+    ],
     defaultVariants: {
-      tone: "signal",
+      variant: "primary",
+      tone: "contrast",
       size: "md",
     },
   },
 );
 
 /** 胶囊内部前景色，确保浅深主题均满足高对比度 */
-export const CAPSULE_FOREGROUND_CLASSES = {
-  signal: "text-signal-foreground",
-  emerald: "text-white dark:text-neutral-950",
-  primary: "text-primary-foreground",
-} as const;
+export const resolveCapsuleForegroundClass = (
+  variant: "primary" | "outline" | "surface",
+  tone: "contrast" | "signal" | "emerald" | "primary",
+) => {
+  if (tone === "contrast") {
+    return variant === "primary" ? "text-primary" : "text-primary-foreground";
+  }
+  if (tone === "signal") return "text-signal-foreground";
+  if (tone === "emerald") return "text-white dark:text-neutral-950";
+  return "text-primary-foreground";
+};
 
 /** 静置图标占位宽度，与胶囊初始宽度严格对齐 */
 export const LEADING_SLOT_CLASSES = {

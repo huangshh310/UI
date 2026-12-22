@@ -200,7 +200,7 @@ export const BranchGraph = ({ run, time, playing, ...selection }: GraphProps) =>
         <Cycle run={run} time={time} playing={playing} {...selection} old />
         <Cycle run={run} time={time} playing={playing} {...selection} old={false} />
         <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-linear-to-r from-card" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-primary/50" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-palette-blue/55" />
       </div>
     </div>
   );

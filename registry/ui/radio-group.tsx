@@ -28,7 +28,7 @@ export const radioItemVariants = cva(
     variants: {
       variant: {
         default: "px-1 py-0.5",
-        card: "border border-solid border-input bg-card p-3.5 shadow-2xs hover:border-foreground/22 hover:bg-accent/35 has-data-checked:border-signal/60 has-data-checked:bg-signal/8 dark:hover:border-white/22",
+        card: "border border-solid border-input bg-card p-3.5 shadow-2xs hover:border-foreground/22 hover:bg-accent/35 has-data-checked:border-foreground/30 has-data-checked:bg-secondary/55 dark:hover:border-white/22 dark:has-data-checked:border-white/28 dark:has-data-checked:bg-white/[0.05]",
         minimal: "px-2 py-1.5 hover:bg-accent/45 has-data-checked:bg-accent/55",
       },
     },
@@ -37,7 +37,7 @@ export const radioItemVariants = cva(
 );
 
 export const radioControlVariants = cva(
-  "mt-0.5 inline-flex size-[17px] shrink-0 items-center justify-center rounded-full border border-solid border-input bg-card transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-checked:border-signal data-checked:bg-signal data-disabled:pointer-events-none data-disabled:opacity-50",
+  "mt-0.5 inline-flex size-[17px] shrink-0 items-center justify-center rounded-full border border-solid border-input bg-card transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring data-checked:border-primary data-checked:bg-primary data-disabled:pointer-events-none data-disabled:opacity-50",
 );
 export type RadioGroupOrientation = "vertical" | "horizontal";
 export type RadioGroupVariant = "default" | "card" | "minimal";
@@ -89,7 +89,7 @@ export const RadioItemControl = ({ className, ...props }: RadioItemControlProps)
     data-slot="radio-item-control"
     className={cn(radioControlVariants(), className)}
   >
-    <Radio.Indicator className="size-1.5 rounded-full bg-signal-foreground transition-transform duration-(--ui-duration-fast) data-starting-style:scale-0" />
+    <Radio.Indicator className="size-1.5 rounded-full bg-primary-foreground transition-transform duration-(--ui-duration-fast) data-starting-style:scale-0" />
   </Radio.Root>
 );
 

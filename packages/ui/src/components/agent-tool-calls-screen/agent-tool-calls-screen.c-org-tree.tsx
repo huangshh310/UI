@@ -142,7 +142,7 @@ const ToolNodeHeader = ({
       aria-pressed={filtered}
       aria-label={labels.filterByToolLabel(tool.name)}
       onClick={() => onToggleFilterTool(tool.id)}
-      className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <Wrench className="size-3.5 shrink-0 text-info" aria-hidden="true" />
       <span className="truncate text-xs font-semibold text-foreground">{tool.name}</span>

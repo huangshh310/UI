@@ -8,7 +8,7 @@ import type { WritingAssistantLabels, WritingAssistantMessage } from "./writing-
 import { waChip } from "./writing-assistant.variants.js";
 
 const ICON_BTN_CLS =
-  "m-0 inline-flex h-7 w-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 group-data-[surface=classic]/wa:rounded-full";
+  "m-0 inline-flex h-7 w-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 group-data-[surface=classic]/wa:rounded-full";
 
 export function ChatTimeline({
   messages,
@@ -26,7 +26,7 @@ export function ChatTimeline({
       aria-live="polite"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 对话记录区支持键盘滚动浏览长回复
       tabIndex={0}
-      className="relative z-[1] flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3 text-xs leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="relative z-[1] flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3 text-xs leading-5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {messages.map((msg) => (
         <motion.div

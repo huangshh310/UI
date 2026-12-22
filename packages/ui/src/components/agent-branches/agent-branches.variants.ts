@@ -8,12 +8,12 @@ export const agentBranchesVariants =
 export const branchFocus =
   "cursor-pointer border-0 p-0 font-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 export const branchTones: Record<BranchTone, string> = {
-  blue: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_242)]",
-  violet: "text-primary",
-  teal: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_180)]",
-  orange: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_61)]",
-  pink: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_357)]",
-  green: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_150)]",
+  blue: "text-palette-blue",
+  violet: "text-palette-purple",
+  teal: "text-palette-teal",
+  orange: "text-palette-orange",
+  pink: "text-palette-pink",
+  green: "text-palette-green",
 };
 export const branchPalette = Object.keys(branchTones) as BranchTone[];
 export const laneHeight = 52;

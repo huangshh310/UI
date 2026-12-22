@@ -183,7 +183,7 @@ export function SwimNodeButton(p: SwimNodeButtonProps) {
         data-kind={node.kind}
         data-status={node.status}
         style={{ left: center.x, top: center.y }}
-        className="m-0 absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 font-sans outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
+        className="m-0 absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 font-sans outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
       >
         <SwimNodeFace
           node={node}

@@ -42,7 +42,6 @@ const DrawCheckboxPills = () => {
             variant="pill"
             shape="circle"
             size="sm"
-            tone="signal"
             label={topic.label}
             icon={topic.icon}
             checked={selected.includes(topic.id)}

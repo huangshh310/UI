@@ -4,11 +4,11 @@
 import type { AnimatedFileUploadVariant } from "./animated-file-upload.types.js";
 
 export const DROPZONE_BASE =
-  "group relative flex w-full cursor-pointer border font-sans transition-[border-color,background-color,box-shadow,transform] duration-(--ui-duration-fast) outline-none active:scale-[0.995] focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-dragging:border-signal data-dragging:bg-signal/6 disabled:pointer-events-none disabled:opacity-50";
+  "group relative flex w-full cursor-pointer border font-sans transition-[border-color,background-color,box-shadow,transform] duration-(--ui-duration-fast) outline-none active:scale-[0.995] focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring data-dragging:border-signal data-dragging:bg-signal/6 disabled:pointer-events-none disabled:opacity-50";
 
 export const DROPZONE_VARIANT_CLASSES: Record<AnimatedFileUploadVariant, string> = {
   default:
-    "border-dashed border-border bg-card/85 hover:border-foreground/25 hover:bg-card dark:hover:border-white/25",
+    "border-dashed border-input/75 bg-card/85 hover:border-foreground/25 hover:bg-card dark:hover:border-white/25",
   filled:
     "border-solid border-transparent bg-secondary/70 hover:bg-secondary dark:bg-white/7 dark:hover:bg-white/11",
   minimal:

@@ -45,7 +45,7 @@ const ApiRows = ({ caption, rows }: { caption: string; rows: ApiProp[] }) => (
     <ScrollArea.Viewport
       tabIndex={0}
       aria-label={caption}
-      className="overflow-x-auto rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-ring"
+      className="overflow-x-auto rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">
         <caption className="mb-2 px-1 text-left text-sm font-semibold text-foreground">

@@ -8,7 +8,7 @@ export const tipsPanelVariants = cva(
 );
 
 export const tipsPanelActionVariants = cva(
-  "mt-auto inline-flex h-8 cursor-pointer items-center gap-1.5 self-start rounded-lg px-3 text-xs font-medium transition-all duration-(--ui-duration-normal) motion-reduce:transition-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "mt-auto inline-flex h-8 cursor-pointer items-center gap-1.5 self-start rounded-lg px-3 text-xs font-medium transition-all duration-(--ui-duration-normal) motion-reduce:transition-none outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       tone: {
@@ -27,4 +27,4 @@ export const tipsPanelActionVariants = cva(
 );
 
 export const TIPS_PANEL_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";

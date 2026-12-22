@@ -87,7 +87,7 @@ const AuthorLine = ({
         <span className="text-foreground/80">{commit.author.coauthor}</span>
       </>
     )}
-    <span aria-hidden="true" className="text-muted-foreground/40">
+    <span aria-hidden="true" className="text-muted-foreground">
       ·
     </span>
     <span>{commit.date}</span>
@@ -108,11 +108,11 @@ const MetaLine = ({
       {commit.hash.slice(0, 7)}
     </code>
     <CopyHash hash={commit.hash} labels={labels} onCopy={onCopyHash} />
-    <span aria-hidden="true" className="text-muted-foreground/40">
+    <span aria-hidden="true" className="text-muted-foreground">
       ·
     </span>
     <span>{labels.files(commit.files)}</span>
-    <span aria-hidden="true" className="text-muted-foreground/40">
+    <span aria-hidden="true" className="text-muted-foreground">
       ·
     </span>
     <span className="inline-flex items-center gap-1 tabular-nums">
@@ -149,7 +149,7 @@ export const CommitTrailInfo = ({
     <div className="overflow-hidden">
       <div
         className={cn(
-          "grid gap-0.5 px-2.5 pt-0.5 pb-2.5 text-[12px] leading-4 text-muted-foreground/85",
+          "grid gap-0.5 px-2.5 pt-0.5 pb-2.5 text-[12px] leading-4 text-muted-foreground",
           nested ? "pl-[46px]" : "pl-10",
         )}
       >

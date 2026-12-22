@@ -182,7 +182,7 @@ export const AppShellAnnouncements = ({
             type="button"
             aria-label={labels.dismissAnnouncement}
             onClick={() => onDismiss(active.id)}
-            className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>
@@ -191,7 +191,7 @@ export const AppShellAnnouncements = ({
           <button
             type="button"
             onClick={() => onAction(active.id)}
-            className="box-border flex w-full cursor-pointer appearance-none items-center justify-between border-0 border-t border-border bg-transparent px-3 py-2 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/55 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            className="box-border flex w-full cursor-pointer appearance-none items-center justify-between border-0 border-t border-border bg-transparent px-3 py-2 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/55 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
             <span>{active.actionLabel}</span>
             <ChevronRight className="size-3.5" aria-hidden="true" />

@@ -53,7 +53,7 @@ const PrivacyPreferenceMeta = ({
           href={safeHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex items-center gap-1 text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span>{policyLinkLabel}</span>
           <ExternalLink className="size-3" aria-hidden="true" />

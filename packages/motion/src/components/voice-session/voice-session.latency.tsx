@@ -161,7 +161,7 @@ function LatencyLegend({
           <button
             aria-pressed={active}
             className={cn(
-              "flex cursor-pointer items-center justify-between gap-1.5 rounded border-0 bg-transparent px-1 py-0.5 text-left font-sans transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "flex cursor-pointer items-center justify-between gap-1.5 rounded border-0 bg-transparent px-1 py-0.5 text-left font-sans transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
               active
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -208,7 +208,7 @@ function LatencyMeterBar({
               aria-label={`${seg.label} ${view.formatLatency(seg.ms)}`}
               aria-pressed={selectedKey === seg.key}
               className={cn(
-                "h-full cursor-pointer rounded-full border-0 p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+                "h-full cursor-pointer rounded-full border-0 p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
                 seg.barClass,
                 active ? "opacity-100" : "opacity-30",
               )}

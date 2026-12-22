@@ -33,7 +33,7 @@ function ProductRepeatCell({
       <button
         aria-expanded={open}
         aria-label={view.labels.repeatButtonAria(line.name, label)}
-        className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+        className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
         disabled={view.disabled || view.readOnly}
         onClick={() => setOpen((v) => !v)}
         type="button"
@@ -70,7 +70,7 @@ function ProductTimingMenu({
       <button
         aria-expanded={open}
         aria-label={view.labels.timingButtonAria(line.name, tLabel)}
-        className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+        className="m-0 inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
         disabled={view.disabled || view.readOnly}
         onClick={() => setOpen((v) => !v)}
         type="button"

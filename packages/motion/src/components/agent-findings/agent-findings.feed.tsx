@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@matt-ui/utils";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, useEffect } from "react";
 import type {
   AgentFindingsBaseProps,
@@ -101,23 +101,25 @@ export function FindingFeed({ findings, agents, now, onOpen, labels }: FeedProps
       {findings.length === 0 && (
         <li className="flex h-10 items-center px-4 text-muted-foreground">{labels.noFindings}</li>
       )}
-      {findings.map((finding) => (
-        <motion.li
-          key={finding.id}
-          layout={reduced ? false : "position"}
-          initial={reduced ? false : { y: -18, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 240, damping: 30 }}
-        >
-          <FindingEntry
-            finding={finding}
-            name={agents.find((agent) => agent.id === finding.agentId)?.name ?? finding.agentId}
-            now={clock}
-            onOpen={onOpen}
-            labels={labels}
-          />
-        </motion.li>
-      ))}
+      <AnimatePresence initial={false}>
+        {findings.map((finding) => (
+          <motion.li
+            key={finding.id}
+            layout={reduced ? false : "position"}
+            initial={reduced ? false : { y: -18, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 240, damping: 30 }}
+          >
+            <FindingEntry
+              finding={finding}
+              name={agents.find((agent) => agent.id === finding.agentId)?.name ?? finding.agentId}
+              now={clock}
+              onOpen={onOpen}
+              labels={labels}
+            />
+          </motion.li>
+        ))}
+      </AnimatePresence>
     </ol>
   );
 }

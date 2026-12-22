@@ -23,7 +23,7 @@ function StepTitle({
       type="button"
       onClick={() => onSelectFlag({ text: step.title, note: step.note! })}
       aria-pressed={activeFlag?.text === step.title}
-      className="cursor-pointer rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-1 py-0 text-start font-sans text-xs leading-5 font-medium text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="cursor-pointer rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-1 py-0 text-start font-sans text-xs leading-5 font-medium text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       {step.title}
     </button>

@@ -34,7 +34,7 @@ export const aiTestResultsContainerVariants = cva("w-full text-foreground", {
 });
 
 export const TEST_RESULTS_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export type AiTestStatus = "passed" | "failed" | "skipped";
 
 export type AiTestFilter = "all" | "failed" | "skipped" | "slow";

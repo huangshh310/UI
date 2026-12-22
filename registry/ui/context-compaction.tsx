@@ -39,7 +39,7 @@ export const entryColors = {
 } satisfies Record<ContextEntryKind, string>;
 
 export const compactionFocus =
-  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const compactionMotion = `
 @keyframes matt-compact-sweep {from{transform:translateX(-100%)}to{transform:translateX(300%)}}

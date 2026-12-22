@@ -80,9 +80,9 @@ const OptionIndicator = ({ kind, checked }: { kind: "radio" | "checkbox"; checke
   >
     {checked &&
       (kind === "radio" ? (
-        <span className="size-1.5 rounded-full bg-signal-foreground" />
+        <span className="size-1.5 rounded-full bg-primary-foreground" />
       ) : (
-        <Check className="size-3 text-signal-foreground" strokeWidth={3} />
+        <Check className="size-3 text-primary-foreground" strokeWidth={3} />
       ))}
   </span>
 );

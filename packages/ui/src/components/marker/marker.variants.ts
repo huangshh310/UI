@@ -6,7 +6,7 @@ import { cva } from "class-variance-authority";
 export const markerVariants = cva(
   [
     "flex w-full items-center gap-2 rounded-sm text-sm leading-5 text-muted-foreground",
-    "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
     "[&:is(a,button)]:cursor-pointer [&:is(a,button)]:transition-colors [&:is(a,button)]:hover:text-foreground",
     "[&:is(a)]:underline [&:is(a)]:decoration-muted-foreground/45 [&:is(a)]:underline-offset-4 [&:is(a)]:hover:decoration-foreground",
     "[&:is(button)]:border-0 [&:is(button)]:bg-transparent [&:is(button)]:p-0 [&:is(button)]:text-left",

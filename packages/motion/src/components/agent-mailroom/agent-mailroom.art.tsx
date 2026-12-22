@@ -2,12 +2,17 @@ import { Mail } from "lucide-react";
 import { cn } from "@matt-ui/utils";
 import type { MailroomSource, MailroomTeam } from "./agent-mailroom.types.js";
 
-const teamHues = [352, 240, 165, 58, 288];
+const teamPalette = [
+  "var(--ui-palette-pink)",
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-teal)",
+  "var(--ui-palette-amber)",
+  "var(--ui-palette-purple)",
+];
 
 export function teamColor(team: MailroomTeam | undefined, index: number): string {
   if (team?.color) return team.color;
-  const hue = teamHues[index % teamHues.length]!;
-  return `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
+  return teamPalette[index % teamPalette.length]!;
 }
 
 function hash(id: string): number {

@@ -51,7 +51,6 @@ const DrawCheckboxCards = () => {
           variant="card"
           shape="circle"
           size="lg"
-          tone="signal"
           controlPosition="right"
           label={addon.label}
           description={addon.description}

@@ -68,7 +68,7 @@ const HeaderTitle = ({
   <h2 id={titleId} className="m-0 flex min-w-0 items-center gap-1.5 text-sm tracking-tight">
     <TreePixelSparkle className="text-sky-500" />
     <span className="shrink-0 font-normal text-muted-foreground">{crumb}</span>
-    <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground/70">
+    <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground">
       /
     </span>
     <span className="truncate font-medium text-foreground">{title}</span>

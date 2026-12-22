@@ -180,7 +180,7 @@ export function MachineLines({
       <circle
         ref={dot}
         data-slot="machine-light"
-        className="fill-[oklch(from_var(--ui-info,var(--info))_l_c_250)] drop-shadow-sm"
+        className="fill-palette-blue drop-shadow-sm"
         opacity="0"
         r="3"
       />

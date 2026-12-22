@@ -14,4 +14,4 @@ export const rwIconBadge =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-card text-destructive ring-1 ring-border/80 shadow-2xs";
 
 export const rwActionBtn =
-  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rw:rounded-full motion-reduce:transition-none";
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rw:rounded-full motion-reduce:transition-none";

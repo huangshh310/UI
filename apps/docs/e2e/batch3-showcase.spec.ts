@@ -31,9 +31,9 @@ test("CodeBlock：4 组示例、一键复制与长代码折叠展开交互正常
   await expect(collapsible.getByRole("button", { name: "收起代码" })).toBeVisible();
 });
 
-test("Filters：4 组示例、动态添加筛选、切换值与实时数据过滤正常", async ({ page }) => {
+test("Filters：5 组示例、动态添加筛选、切换值与实时数据过滤正常", async ({ page }) => {
   await page.goto("/components/filters");
-  await expect(page.getByTestId("specimen-block")).toHaveCount(4);
+  await expect(page.getByTestId("specimen-block")).toHaveCount(5);
 
   const basic = page.locator("#basic");
   await expect(basic.getByText("青灰茶则")).toBeVisible();

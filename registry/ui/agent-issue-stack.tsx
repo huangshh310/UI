@@ -41,7 +41,7 @@ export const issueSurface =
   "absolute overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-border";
 
 export const issueArrow =
-  "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card p-0 text-card-foreground shadow-xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-accent motion-reduce:transition-none";
+  "m-0 inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card p-0 text-card-foreground shadow-xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-accent motion-reduce:transition-none";
 
 export const issueLevelBars = {
   urgent: 3,
@@ -138,7 +138,7 @@ function IssueTile({ issue }: { issue: AgentIssue }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-primary [&_svg]:size-3.5"
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-palette-blue [&_svg]:size-3.5"
       style={{
         color: issue.color,
         backgroundColor: "color-mix(in srgb,currentColor 12%,transparent)",
@@ -238,7 +238,7 @@ function IssueOwner({
         width="14"
         height="14"
         viewBox="0 0 15 15"
-        className="shrink-0 fill-current text-primary"
+        className="shrink-0 fill-current text-palette-blue"
         style={{ color: owner.color }}
       >
         {Array.from({ length: 9 }, (_, i) => (
@@ -729,7 +729,7 @@ export function AgentIssueStack<TSource = AgentIssueStackData>(
       aria-roledescription={state.labels.carouselRoleDescription}
       className={cn(
         issueContainer,
-        "rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         props.className,
       )}
     >

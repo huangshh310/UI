@@ -35,12 +35,19 @@ export interface OrgModel {
   treeMinWidth: number;
 }
 
-const HUES = [242, 286, 168, 344, 152, 54, 212] as const;
+const ORG_PALETTE = [
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-teal)",
+  "var(--ui-palette-pink)",
+  "var(--ui-palette-green)",
+  "var(--ui-palette-amber)",
+  "var(--ui-palette-cyan)",
+] as const;
 
 export function orgAgentColor(node: OrgNode, index: number): string {
   if (node.color) return node.color;
-  const hue = HUES[index % HUES.length] ?? 242;
-  return `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
+  return ORG_PALETTE[index % ORG_PALETTE.length] ?? "var(--ui-palette-blue)";
 }
 
 function nearestPerson(id: string | undefined, map: Map<string, OrgNode>): OrgNode | undefined {

@@ -5,7 +5,7 @@ import type { AiOrbState } from "../ai-orb/index.js";
 import type { AiVoiceStageLabels, AiVoiceStageVariant } from "./ai-voice-stage.types.js";
 
 export const VOICE_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const DEFAULT_AI_VOICE_STAGE_LABELS: AiVoiceStageLabels = {
   assistant: "实时语音助手",
@@ -67,4 +67,4 @@ export const VOICE_LIVE_DOT: Record<AiOrbState, string> = {
 };
 
 export const VOICE_DOCK_BTN =
-  "inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-solid transition-all active:scale-95 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-solid transition-all active:scale-95 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";

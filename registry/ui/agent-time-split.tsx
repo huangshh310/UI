@@ -33,10 +33,10 @@ export const splitTile =
 export const splitDim =
   "transition-opacity duration-(--ui-duration-fast) motion-reduce:transition-none";
 const splitColors = [
-  "oklch(from var(--ui-info,var(--primary)) max(l,0.65) 0.19 250)",
-  "oklch(from var(--ui-info,var(--primary)) max(l,0.61) 0.22 303)",
-  "oklch(from var(--ui-info,var(--primary)) max(l,0.66) 0.22 352)",
-  "oklch(from var(--ui-warning,var(--primary)) max(l,0.78) 0.16 87)",
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-pink)",
+  "var(--ui-palette-amber)",
 ];
 export const splitColor = (index: number) =>
   splitColors[index] ?? "var(--ui-muted-foreground,var(--muted-foreground))";
@@ -178,7 +178,10 @@ function SplitHeader({
   return (
     <div data-slot="time-split-header" className="flex min-h-12 items-center gap-2.5 px-3 py-2.5">
       {icon != null && (
-        <span aria-hidden className={cn(splitTile, "w-7 rounded-lg text-primary [&_svg]:size-4")}>
+        <span
+          aria-hidden
+          className={cn(splitTile, "w-7 rounded-lg text-palette-blue [&_svg]:size-4")}
+        >
           {icon}
         </span>
       )}
@@ -192,7 +195,7 @@ function SplitHeader({
           onClick={onAction}
           className={cn(
             splitTile,
-            "cursor-pointer appearance-none gap-1.5 rounded-md border-0 px-2.5 py-0 font-sans text-[13px] leading-5 font-medium outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[.98]",
+            "cursor-pointer appearance-none gap-1.5 rounded-md border-0 px-2.5 py-0 font-sans text-[13px] leading-5 font-medium outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[.98]",
           )}
         >
           {actionLabel}
@@ -297,7 +300,7 @@ function SplitDetailItem({
         onBlur={() => onFocus()}
         onMouseEnter={() => onHover(part.id)}
         onMouseLeave={() => onHover()}
-        className="relative m-0 block w-full cursor-pointer appearance-none rounded-sm border-0 bg-transparent p-0 pl-2.5 text-left font-sans text-[13px] leading-5 wrap-anywhere text-card-foreground tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="relative m-0 block w-full cursor-pointer appearance-none rounded-sm border-0 bg-transparent p-0 pl-2.5 text-left font-sans text-[13px] leading-5 wrap-anywhere text-card-foreground tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span
           aria-hidden

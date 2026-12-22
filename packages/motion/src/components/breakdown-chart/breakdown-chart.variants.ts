@@ -13,7 +13,7 @@ export const bcInner = [
 
 export const bcPickerBtn = [
   "m-0 flex h-8 w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border border-border/85 bg-card px-2.5 text-xs font-medium text-card-foreground shadow-2xs",
-  "transition-colors hover:bg-muted/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "transition-colors hover:bg-muted/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/bc:rounded-full group-data-[surface=classic]/bc:px-3",
 ].join(" ");
 

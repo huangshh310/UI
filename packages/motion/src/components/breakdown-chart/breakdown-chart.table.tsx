@@ -115,7 +115,7 @@ export function BreakdownLinkedTable(p: BreakdownLinkedTableProps) {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏下支持键盘横向滚动浏览完整明细列
       tabIndex={0}
       data-slot="breakdown-table"
-      className="overflow-x-auto border-t border-border/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto border-t border-border/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <table
         aria-label={p.view.labels.tableAria(p.sliceLabel)}
@@ -158,7 +158,7 @@ function LegendChipButton({
     <button
       aria-pressed={visible}
       className={cn(
-        "m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-1.5 py-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "m-0 inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 px-1.5 py-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         visible
           ? "bg-transparent font-medium text-card-foreground hover:bg-muted/60"
           : "bg-muted/60 text-muted-foreground line-through hover:bg-muted",
@@ -215,7 +215,7 @@ export function BreakdownLegendFooter(p: LegendFooterProps) {
       </div>
       {p.hiddenSegments.size > 0 ? (
         <button
-          className="m-0 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1.5 py-0.5 text-xs font-medium text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="m-0 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1.5 py-0.5 text-xs font-medium text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
           onClick={p.onShowAll}
           type="button"
         >

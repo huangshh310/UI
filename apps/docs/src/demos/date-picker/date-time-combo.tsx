@@ -17,13 +17,7 @@ export default function DatePickerDateTimeComboDemo() {
   return (
     <div className="flex w-full max-w-md flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px]">
-        <DatePicker
-          label="导览日期"
-          accent="signal"
-          value={date}
-          onValueChange={setDate}
-          className="max-w-none"
-        />
+        <DatePicker label="导览日期" value={date} onValueChange={setDate} className="max-w-none" />
         <Select label="预约时段" options={TIME_OPTIONS} value={time} onValueChange={setTime} />
       </div>
       <p className="m-0 font-mono text-xs text-muted-foreground tabular-nums">

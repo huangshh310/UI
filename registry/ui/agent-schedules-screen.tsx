@@ -50,7 +50,7 @@ export const agentSchedulesStatusBadgeVariants = cva(
 );
 
 export const agentSchedulesTimelineDotVariants = cva(
-  "box-border flex cursor-pointer appearance-none items-center justify-center rounded-full border-2 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex cursor-pointer appearance-none items-center justify-center rounded-full border-2 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       status: {
@@ -68,7 +68,7 @@ export const agentSchedulesTimelineDotVariants = cva(
 );
 
 export const agentSchedulesTimelinePillVariants = cva(
-  "relative box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
@@ -82,7 +82,7 @@ export const agentSchedulesTimelinePillVariants = cva(
 );
 
 export const agentSchedulesFilterChipVariants = cva(
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
@@ -108,7 +108,7 @@ export const agentSchedulesRowVariants = cva(
 );
 
 export const agentSchedulesSwitchTrackVariants = cva(
-  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative box-border inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full border p-0.5 transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       checked: {
@@ -137,19 +137,19 @@ export const agentSchedulesHeaderClass =
   "box-border flex flex-col gap-3.5 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
 
 export const agentSchedulesScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
 
 export const agentSchedulesCardClass =
   "box-border flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
 
 export const agentSchedulesPrimaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentSchedulesSecondaryBtnClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground motion-reduce:transition-none";
 
 export const agentSchedulesInputClass =
-  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const agentSchedulesDialogBackdropClass =
   "absolute inset-0 z-(--ui-z-modal) flex items-center justify-center bg-foreground/30 p-4";
@@ -724,7 +724,7 @@ const AgentScheduleTimelineTrack = (props: AgentScheduleTimelineTrackProps) => {
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto pb-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto pb-1 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative min-w-[640px] rounded-xl border border-border bg-background px-4 pt-9 pb-4">
         <AgentScheduleNowMarker
@@ -938,7 +938,7 @@ const AgentScheduleRowTitleLine = ({
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold text-foreground outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-left text-sm font-semibold text-foreground outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {item.name}
     </button>
@@ -1167,7 +1167,7 @@ const AgentScheduleFormFields = (props: AgentScheduleFormFieldsProps) => {
           value={props.description}
           onChange={(event) => props.onDescriptionChange(event.target.value)}
           placeholder={props.labels.dialogDescriptionPlaceholder}
-          className="box-border w-full resize-y rounded-lg border border-border shadow-xs bg-background p-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border w-full resize-y rounded-lg border border-border shadow-xs bg-background p-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         />
       </div>
     </>

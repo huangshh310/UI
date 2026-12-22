@@ -27,7 +27,7 @@ export interface BookCallButtonProps extends Omit<ComponentProps<"button">, "chi
   hoverLabel?: string;
   /** 按钮底面变体，默认 primary */
   variant?: BookCallButtonVariant;
-  /** 展开胶囊的色调，默认 signal */
+  /** 展开胶囊的色调，默认 contrast（随按钮底面反差切换纯白/深墨） */
   tone?: BookCallButtonTone;
   /** 按钮尺寸，默认 md */
   size?: BookCallButtonSize;

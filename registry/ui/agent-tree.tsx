@@ -58,7 +58,7 @@ export const AGENT_TREE_STATUS_STYLE: Record<AgentTreeStatus, AgentTreeStatusSty
 export const AGENT_TREE_CONNECTOR_STROKE = "stroke-sky-300 dark:stroke-sky-500/60";
 
 export const AGENT_TREE_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 节点状态 */
 export type AgentTreeStatus = "running" | "done" | "failed" | "queued";
 
@@ -346,7 +346,7 @@ const HeaderTitle = ({
   <h2 id={titleId} className="m-0 flex min-w-0 items-center gap-1.5 text-sm tracking-tight">
     <TreePixelSparkle className="text-sky-500" />
     <span className="shrink-0 font-normal text-muted-foreground">{crumb}</span>
-    <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground/70">
+    <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground">
       /
     </span>
     <span className="truncate font-medium text-foreground">{title}</span>
@@ -630,7 +630,7 @@ const NodeFoldRow = ({
       aria-expanded={!collapsed}
       onClick={onToggle}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-sky-700 transition-colors hover:text-info dark:hover:text-sky-200",
+        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-info transition-colors hover:underline",
         AGENT_TREE_FOCUS_RING,
       )}
     >

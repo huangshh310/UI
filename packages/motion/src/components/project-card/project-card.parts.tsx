@@ -92,7 +92,7 @@ export const MemberAvatarGroup = ({
             backgroundColor: `color-mix(in srgb, ${tone} 20%, var(--ui-card))`,
           }}
           className={cn(
-            "relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-foreground transition-transform hover:z-10 hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring",
+            "relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-foreground transition-transform hover:z-10 hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
             active && "z-10 ring-2 ring-ring",
           )}
         >
@@ -171,7 +171,7 @@ const SubtaskRow = ({
       onMouseLeave={() => onHoverTask(null)}
       onFocus={() => onHoverTask(task.id)}
       onBlur={() => onHoverTask(null)}
-      className="group/row flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+      className="group/row flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <span className="flex min-w-0 items-center gap-2">
         <AnimatedTaskCheck

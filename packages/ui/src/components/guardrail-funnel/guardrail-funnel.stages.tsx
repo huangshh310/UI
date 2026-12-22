@@ -248,7 +248,7 @@ export function GuardrailStageList(props: GuardrailStageListProps) {
       }
       onBlur={props.onResetPreview}
       data-slot="guardrail-stages"
-      className="flex flex-col gap-0.5 rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
+      className="flex flex-col gap-0.5 rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
     >
       {geometry.map((item, index) => (
         <GuardrailStageRow

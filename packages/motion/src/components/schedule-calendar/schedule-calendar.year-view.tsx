@@ -29,7 +29,7 @@ function YearDayButton({ iso, year, month, today, count, labels, onOpenDay }: Ye
       aria-current={isToday ? "date" : undefined}
       aria-label={labels.dayAriaLabel(year, month, cell.d, count > 0 ? count : undefined)}
       className={cn(
-        "m-0 relative mx-auto inline-flex size-6 cursor-pointer appearance-none flex-col items-center justify-center rounded-md border-0 bg-transparent text-[11px] tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+        "m-0 relative mx-auto inline-flex size-6 cursor-pointer appearance-none flex-col items-center justify-center rounded-md border-0 bg-transparent text-[11px] tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         isToday ? "font-semibold text-commit-release" : "text-card-foreground",
       )}
       onClick={() => onOpenDay(iso)}
@@ -67,7 +67,7 @@ function YearMiniMonth(p: YearMiniMonthProps) {
     <div>
       <button
         className={cn(
-          "m-0 mb-2 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+          "m-0 mb-2 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
           isCur ? "text-commit-release" : "text-card-foreground",
         )}
         onClick={() => p.onOpenMonth(formatIsoDate(p.year, p.month, 1))}

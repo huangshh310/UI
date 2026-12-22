@@ -196,7 +196,7 @@ export function HunkDiffCard(props: HunkDiffCardProps) {
         <button
           type="button"
           onClick={onFocus}
-          className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="truncate font-mono text-[12px] font-medium text-foreground">
             <span className="mr-1 italic text-muted-foreground" aria-hidden="true">

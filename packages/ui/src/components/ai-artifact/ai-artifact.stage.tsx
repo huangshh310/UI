@@ -69,7 +69,7 @@ const CodePane = ({
       <pre
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求横向滚动代码区支持键盘聚焦
         tabIndex={0}
-        className="m-0 flex-1 overflow-x-auto py-3.5 font-mono text-xs leading-6 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="m-0 flex-1 overflow-x-auto py-3.5 font-mono text-xs leading-6 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <code className="flex min-w-max flex-col">
           {highlighted.map((tokens, idx) => (

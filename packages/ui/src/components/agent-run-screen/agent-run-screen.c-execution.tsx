@@ -67,7 +67,7 @@ const RunPlanStepRow = ({
       aria-pressed={active}
       onClick={() => onSelect(step.id)}
       className={cn(
-        "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         active
           ? "border-border bg-secondary/75 ring-1 ring-ring/45"
           : "border-border bg-card hover:bg-accent/50",
@@ -170,7 +170,7 @@ const RunToolCallItem = ({
       aria-expanded={expanded}
       aria-label={`${call.name} ${expanded ? labels.collapseToolLabel : labels.expandToolLabel}`}
       onClick={() => onToggle(call.id, !expanded)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 bg-transparent px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 bg-transparent px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <span className="flex min-w-0 items-center gap-2">
         {expanded ? (

@@ -94,7 +94,7 @@ const TeamsMemberRow = ({
         checked={checked}
         aria-label={labels.selectMemberLabel(member.name)}
         onChange={onToggleSelect}
-        className="size-4 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="size-4 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
     </td>
     <TeamsMemberIdentityCell member={member} labels={labels} />
@@ -103,7 +103,7 @@ const TeamsMemberRow = ({
         aria-label={labels.memberRoleSelectLabel(member.name)}
         value={member.role}
         onChange={(event) => onChangeRole(event.target.value)}
-        className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-card px-2 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-card px-2 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {roles.map((role) => (
           <option key={role.id} value={role.id}>
@@ -134,7 +134,7 @@ const TeamsMembersTable = (props: TeamsMembersTableProps) => (
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     <table className="w-full border-collapse text-left">
       <thead>
@@ -145,7 +145,7 @@ const TeamsMembersTable = (props: TeamsMembersTableProps) => (
               checked={props.allSelected}
               aria-label={props.labels.selectAllMembersLabel}
               onChange={props.onToggleSelectAll}
-              className="size-4 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="size-4 cursor-pointer accent-primary outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
           </th>
           <th className="px-3 py-2 font-medium">{props.labels.memberColumnLabel}</th>

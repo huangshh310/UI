@@ -32,7 +32,7 @@ export function OverlapPixelMark({
   const color =
     muted || hue === undefined
       ? "var(--ui-muted-foreground)"
-      : `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
+      : `oklch(from var(--ui-palette-blue, var(--ui-info)) l c ${hue})`;
   return (
     <svg viewBox="0 0 14 14" className="size-3.5 shrink-0" aria-hidden="true" focusable="false">
       {PIXEL_CELLS.map(([x, y], index) => {

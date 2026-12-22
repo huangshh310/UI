@@ -4,7 +4,7 @@ export const rnTrigger = [
   "m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0",
   "bg-card px-2.5 text-xs leading-none text-card-foreground ring-1 ring-border shadow-xs",
   "transition-colors hover:bg-muted/60",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/rn:h-[30px] group-data-[surface=classic]/rn:bg-muted/85 group-data-[surface=classic]/rn:px-3 group-data-[surface=classic]/rn:hover:bg-muted",
 ].join(" ");
 
@@ -26,7 +26,7 @@ export const rnHeading = [
 
 export const rnListFrame = [
   "m-0 list-none p-1 max-h-[19rem] overflow-y-auto flex flex-col gap-0.5",
-  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/rn:rounded-xl group-data-[surface=classic]/rn:bg-card group-data-[surface=classic]/rn:ring-1 group-data-[surface=classic]/rn:ring-border/80",
 ].join(" ");
 
@@ -36,19 +36,19 @@ export const rnRow = [
 
 export const rnRowMain = [
   "m-0 flex min-w-0 flex-1 cursor-pointer appearance-none items-center gap-2.5 rounded-md border-0 bg-transparent p-0 text-start font-sans",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 export const rnIconAction = [
   "m-0 inline-flex h-6 w-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground",
   "transition-colors hover:bg-muted hover:text-card-foreground",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
 ].join(" ");
 
 export const rnOpenBtn = [
   "m-0 inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-muted/65 px-2",
   "text-[11.5px] font-medium text-card-foreground ring-1 ring-border/70 transition-colors hover:bg-muted",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
 ].join(" ");
 
 export const rnNeedsBadge = [
@@ -58,6 +58,6 @@ export const rnNeedsBadge = [
 export const rnFooterBtn = [
   "m-0 flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 border-t border-border/70 bg-transparent px-3.5 py-2.5",
   "text-xs font-medium text-card-foreground transition-colors hover:bg-muted/50",
-  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/rn:mt-1 group-data-[surface=classic]/rn:rounded-lg group-data-[surface=classic]/rn:border-t-0 group-data-[surface=classic]/rn:px-2.5 group-data-[surface=classic]/rn:py-2",
 ].join(" ");

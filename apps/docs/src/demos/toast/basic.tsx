@@ -11,7 +11,6 @@ const ToastTriggers = () => {
     <div className="flex flex-wrap items-center gap-2">
       <Button
         size="sm"
-        variant="signal"
         onClick={() =>
           toast({
             title: "已同步最新 Registry",

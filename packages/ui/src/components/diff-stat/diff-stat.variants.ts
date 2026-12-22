@@ -48,7 +48,7 @@ export const DIFF_PREVIEW_HEADER_CLASS =
 
 /** 预览卡正文滚动区：超高时可滚动，可键盘聚焦 */
 export const DIFF_PREVIEW_SCROLL_CLASS =
-  "max-h-[232px] overflow-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "max-h-[232px] overflow-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** diff 行基础排版：行号 + 标记 + 代码，整行等宽字体 */
 export const DIFF_PREVIEW_ROW_BASE_CLASS = "flex items-stretch font-mono text-[11px] leading-5";

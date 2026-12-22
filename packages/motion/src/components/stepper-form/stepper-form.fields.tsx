@@ -211,7 +211,7 @@ const StepperChoiceCard = ({ opt, active, layoutId, reducedMotion, onSelect }: C
     type="button"
     aria-pressed={active}
     onClick={onSelect}
-    className="relative grid cursor-pointer content-start gap-1.5 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+    className="relative grid cursor-pointer content-start gap-1.5 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
   >
     {active && (
       <motion.span

@@ -29,7 +29,7 @@ interface CodeTabsProps {
 }
 
 const FILE_TAB_CLASSES =
-  "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2.5 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-selected:font-medium aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-1.5 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-foreground";
+  "relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-2.5 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring aria-selected:font-medium aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-1.5 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:rounded-full aria-selected:after:bg-foreground";
 
 const CodeViewport = ({
   file,

@@ -61,7 +61,7 @@ export const adventDoor = [
   "shadow-[inset_0_0_0_2px_color-mix(in_srgb,var(--ui-card)_25%,transparent)]",
   "transition-transform duration-(--ui-duration-slow) ease-(--ui-ease-out)",
   "data-[state=open]:[transform:rotateY(-112deg)] data-[state=locked]:cursor-not-allowed",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[size=sm]/advent:text-base group-data-[size=lg]/advent:text-2xl",
 ].join(" ");
 

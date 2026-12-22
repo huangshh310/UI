@@ -223,7 +223,7 @@ export const ConversationViewport = ({
       tabIndex={0}
       data-slot="conversation-viewport"
       onScroll={onScroll}
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div ref={contentRef} className="flex min-h-full flex-col">
         {children}

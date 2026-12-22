@@ -6,7 +6,6 @@ export default function BookCallButtonCustomDemo() {
     <div className="flex flex-wrap items-center justify-center gap-4">
       <BookCallButton
         variant="outline"
-        tone="signal"
         label="预约设计评审"
         hoverLabel="选择时段"
         icon={<Calendar />}

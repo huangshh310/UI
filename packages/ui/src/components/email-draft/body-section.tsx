@@ -74,7 +74,7 @@ const BodyPreview = ({
       onClick={onStartEditing}
       className={cn(
         "block w-full cursor-text rounded-lg border-0 bg-transparent px-1 py-0.5 text-left transition-colors hover:bg-accent/50",
-        "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       <span key={`${toneId ?? ""}:${body.length}`} className="ed-fade-in block">

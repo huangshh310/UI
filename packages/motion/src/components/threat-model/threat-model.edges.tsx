@@ -52,7 +52,7 @@ function FlowBadgeButton(props: {
       style={{ left: mid.x - 12, top: mid.y - 12 }}
       className={cn(
         "m-0 absolute z-[3] inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 p-0 shadow-xs transition-transform hover:scale-105",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         tone,
         selected && "ring-2 ring-trail-strong",
       )}

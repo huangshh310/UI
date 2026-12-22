@@ -105,7 +105,7 @@ export function NetworkToolbar({
         />
         <input
           aria-label={labels.searchLabel}
-          className="h-7 w-full rounded-lg border border-transparent bg-muted/55 pr-2.5 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-border focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="h-7 w-full rounded-lg border border-transparent bg-muted/55 pr-2.5 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-border focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={labels.searchPlaceholder}
           type="search"
@@ -141,7 +141,7 @@ function SortColButton({
   return (
     <button
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         alignRight && "justify-end",
       )}
@@ -284,7 +284,7 @@ export function NetworkCallRow(props: NetworkCallRowProps) {
       <button
         aria-expanded={props.selected}
         className={cn(
-          "grid w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+          "grid w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
           props.compact
             ? "grid-cols-[minmax(0,1fr)_56px]"
             : "grid-cols-[minmax(0,1.6fr)_62px_62px_minmax(96px,1.2fr)]",

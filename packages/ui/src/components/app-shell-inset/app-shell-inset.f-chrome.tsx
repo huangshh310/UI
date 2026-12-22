@@ -82,7 +82,7 @@ export const AppShellResizeHandle = ({
       onKeyDown={handleKeyDown}
       className="group relative z-(--ui-z-sticky) hidden w-0 shrink-0 cursor-col-resize appearance-none border-0 bg-transparent p-0 select-none outline-none @[780px]:block"
     >
-      <span className="absolute inset-y-2 -left-1.5 w-3 transition-colors group-hover:bg-signal/15 group-focus-visible:bg-signal/25" />
+      <span className="absolute inset-y-2 -left-1.5 w-3 transition-colors group-hover:bg-foreground/15 group-focus-visible:bg-ring/30" />
     </button>
   );
 };
@@ -209,7 +209,7 @@ const HeaderTitleSlot = ({
       <button
         type="button"
         onClick={onHeaderTitleClick}
-        className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[13px] font-semibold text-foreground outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[13px] font-semibold text-foreground outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="truncate">{title}</span>
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -36,7 +36,7 @@ export const taBody = [
 export const taActionBtn = [
   "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5",
   "text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors hover:bg-muted",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/ta:rounded-full",
 ].join(" ");
 export type ToolActivitySurface = "clean" | "classic";
@@ -219,7 +219,7 @@ function DotCellButton(props: DotCellButtonProps) {
       aria-pressed={props.selected}
       onClick={props.onToggle}
       onKeyDown={props.onKeyDown}
-      className="m-0 flex h-3.5 w-full cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="m-0 flex h-3.5 w-full cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <span
         aria-hidden="true"

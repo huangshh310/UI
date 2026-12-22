@@ -168,7 +168,7 @@ function PickerListSection(props: PickerListSectionProps) {
         onBlur={() => controller.setListFocused(false)}
         onPointerLeave={() => controller.setHoveredIndex(null)}
         onKeyDown={controller.onListKeyDown}
-        className="flex flex-col gap-0.5 p-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="flex flex-col gap-0.5 p-1 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {controller.visibleModels.length === 0 ? (
           <div

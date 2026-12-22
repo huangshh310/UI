@@ -14,7 +14,6 @@ export default function CalendarDropdownWeekDemo() {
         toYear={2030}
         showWeekNumbers
         weekStartsOn={1}
-        accent="signal"
         variant="elevated"
         defaultMonth={new Date(2026, 10, 1)}
         value={date}

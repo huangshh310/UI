@@ -150,7 +150,7 @@ const AgentRowHeader = ({
         <button
           type="button"
           onClick={() => onSelectNode(agent, blockedNode)}
-          className="box-border cursor-pointer appearance-none rounded-md border border-warning bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border cursor-pointer appearance-none rounded-md border border-warning bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           {labels.locateBlockerAction}
         </button>
@@ -250,7 +250,7 @@ const AgentSelectedDetailBar = ({ selectedInfo, labels, onFocusBlocker }: Detail
           <button
             type="button"
             onClick={() => onFocusBlocker(selectedInfo.node.blockerId!)}
-            className="box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {labels.locateBlockerAction}
           </button>

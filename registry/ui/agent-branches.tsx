@@ -28,12 +28,12 @@ export const agentBranchesVariants =
 export const branchFocus =
   "cursor-pointer border-0 p-0 font-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 export const branchTones: Record<BranchTone, string> = {
-  blue: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_242)]",
-  violet: "text-primary",
-  teal: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_180)]",
-  orange: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_61)]",
-  pink: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_357)]",
-  green: "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_150)]",
+  blue: "text-palette-blue",
+  violet: "text-palette-purple",
+  teal: "text-palette-teal",
+  orange: "text-palette-orange",
+  pink: "text-palette-pink",
+  green: "text-palette-green",
 };
 export const branchPalette = Object.keys(branchTones) as BranchTone[];
 export const laneHeight = 52;
@@ -397,7 +397,7 @@ const BranchGraph = ({ run, time, playing, ...selection }: GraphProps) => {
         <Cycle run={run} time={time} playing={playing} {...selection} old />
         <Cycle run={run} time={time} playing={playing} {...selection} old={false} />
         <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-linear-to-r from-card" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-primary/50" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-palette-blue/55" />
       </div>
     </div>
   );
@@ -439,7 +439,7 @@ const HeaderPlaybackControls = ({
         <span
           aria-hidden="true"
           className={cn(
-            "size-2 rounded-full border border-solid border-primary/30 border-t-primary",
+            "size-2 rounded-full border border-solid border-palette-blue/30 border-t-palette-blue",
             playing && "motion-safe:animate-spin",
           )}
           style={{ animationDuration: "calc(3 * var(--ui-duration-slow))" }}

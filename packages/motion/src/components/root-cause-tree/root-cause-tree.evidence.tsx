@@ -93,7 +93,7 @@ function EvidenceBlock({
         <button
           type="button"
           onClick={handleCopy}
-          className="m-0 inline-flex h-5 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-transparent px-1.5 font-sans text-[11px] whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="m-0 inline-flex h-5 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-transparent px-1.5 font-sans text-[11px] whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <span className="sr-only">{copied ? labels.copiedEvidence : labels.copyEvidence}</span>
           {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
@@ -122,14 +122,14 @@ function EvidenceActions({
       <button
         type="button"
         onClick={() => onAction(cause, "retry")}
-        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
+        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
       >
         {labels.retryAction}
       </button>
       <button
         type="button"
         onClick={() => onAction(cause, "fix")}
-        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-foreground px-3 font-sans text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
+        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-foreground px-3 font-sans text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
       >
         {labels.fixAction}
       </button>

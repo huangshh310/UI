@@ -51,7 +51,7 @@ export const ActiveToolView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-secondary px-2 text-[11px] font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-secondary px-2 text-[11px] font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <ArrowLeft className="size-3" aria-hidden="true" />
         <span>返回</span>
@@ -63,7 +63,7 @@ export const ActiveToolView = ({
       value={note}
       onChange={(event) => onNoteChange(event.target.value)}
       placeholder="在此记录命令输出、临时笔记或引用链接…"
-      className="box-border w-full resize-none rounded-lg border-0 bg-secondary/60 p-2.5 font-mono text-xs leading-relaxed text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border w-full resize-none rounded-lg border-0 bg-secondary/60 p-2.5 font-mono text-xs leading-relaxed text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     />
   </div>
 );

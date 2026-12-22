@@ -11,7 +11,7 @@ export const roadStates = {
 export const agentRoadmapVariants =
   "box-border w-full min-w-0 rounded-2xl bg-muted px-4 font-sans text-xs leading-4 text-foreground [&_*]:box-border";
 export const roadSurface =
-  "relative isolate min-w-0 overflow-hidden rounded-2xl bg-card text-card-foreground shadow-sm ring-1 ring-border/50 [--road-ink:oklch(from_var(--ui-info,var(--info))_l_calc(c*0.45)_h)] [--road-late:oklch(from_var(--ui-destructive,var(--destructive))_l_c_355)]";
+  "relative isolate min-w-0 overflow-hidden rounded-2xl bg-card text-card-foreground shadow-sm ring-1 ring-border/65 [--road-ink:oklch(from_var(--ui-palette-blue,var(--ui-info))_0.55_0.13_h)] dark:[--road-ink:oklch(from_var(--ui-palette-blue,var(--ui-info))_0.74_0.12_h)] [--road-late:var(--ui-palette-pink)]";
 export const roadButton =
   "group absolute m-0 h-[54px] cursor-pointer appearance-none rounded-sm border-0 bg-transparent p-0 text-start font-sans text-xs leading-4 text-card-foreground transition-opacity duration-(--ui-duration-normal) outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none";
 export const roadPanel =

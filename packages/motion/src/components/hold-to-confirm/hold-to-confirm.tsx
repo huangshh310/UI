@@ -29,7 +29,7 @@ import type {
 
 const DEFAULTS = {
   holdDurationMs: 900,
-  tone: "signal",
+  tone: "primary",
   variant: "surface",
   size: "md",
   radius: "pill",

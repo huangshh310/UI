@@ -72,25 +72,25 @@ export const WATERFALL_SHELL_CLASS =
 export const WATERFALL_TOOLBAR_CLASS = "flex items-center justify-between gap-2 px-2.5 pt-1 pb-2.5";
 
 export const WATERFALL_CONTROL_BTN_CLASS =
-  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-solid border-border/80 bg-background px-3 font-sans text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/12";
+  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-solid border-border/80 bg-background px-3 font-sans text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-secondary/75 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/12";
 
 export const WATERFALL_HEADER_ROW_CLASS =
   "mb-1 rounded-xl bg-muted/55 text-[11px] font-medium text-muted-foreground dark:bg-white/[0.04]";
 
 export const WATERFALL_ROW_CLASS =
-  "group rounded-lg text-xs transition-colors duration-(--ui-duration-instant) outline-none hover:bg-muted/50 focus-visible:bg-accent/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[selected]:bg-secondary";
+  "group rounded-lg text-xs transition-colors duration-(--ui-duration-instant) outline-none hover:bg-muted/50 focus-visible:bg-accent/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring data-[selected]:bg-secondary";
 
 export const WATERFALL_ROW_HEADER_CLASS =
-  "flex min-w-0 items-center gap-1.5 py-2 pr-2.5 pl-[calc((var(--waterfall-level,1)-1)*14px+10px)] font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex min-w-0 items-center gap-1.5 py-2 pr-2.5 pl-[calc((var(--waterfall-level,1)-1)*14px+10px)] font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const WATERFALL_INDICATOR_CLASS =
   "inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-transform duration-(--ui-duration-fast) hover:text-foreground data-[expanded]:rotate-90";
 
 export const WATERFALL_META_CELL_CLASS =
-  "truncate px-2.5 py-2 text-right font-mono text-[11px] text-muted-foreground outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "truncate px-2.5 py-2 text-right font-mono text-[11px] text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const WATERFALL_BAR_CELL_CLASS =
-  "relative flex h-9 items-center px-3 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "relative flex h-9 items-center px-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const WATERFALL_TICK_CLASS =
   "pointer-events-none absolute bottom-1 left-(--waterfall-tick) -translate-x-1/2 font-mono text-[10px] leading-none text-muted-foreground whitespace-nowrap";

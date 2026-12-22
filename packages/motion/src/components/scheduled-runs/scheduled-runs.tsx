@@ -29,7 +29,7 @@ import { srFrame, srInner, srRoot } from "./scheduled-runs.variants.js";
 const NO_TASKS: readonly ScheduledTask[] = [];
 
 const barBtn =
-  "m-0 cursor-pointer appearance-none rounded-md border-0 bg-card px-2 py-1 text-[11px] font-medium text-card-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "m-0 cursor-pointer appearance-none rounded-md border-0 bg-card px-2 py-1 text-[11px] font-medium text-card-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 function stripScheduledProps<TSource>(raw: ScheduledRunsProps<TSource>) {
   const {

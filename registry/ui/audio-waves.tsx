@@ -20,7 +20,7 @@ export const DEFAULT_AUDIO_WAVES_LABELS: AudioWavesLabels = {
 };
 
 export const WAVE_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 自然语音包络曲线（用于纯 scaleY GPU 合成动画） */
 export const WAVE_BAR_ENVELOPE = [

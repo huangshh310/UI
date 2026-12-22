@@ -123,7 +123,7 @@ const RoadmapAgentSelect = ({
         id={selectId}
         value={agentFilter}
         onChange={(event) => onAgentFilterChange(event.target.value)}
-        className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         <option value="all">{labels.allAgentsOption}</option>
         {agents.map((agent) => (

@@ -156,7 +156,7 @@ const TeamsBulkRoleControls = ({
       aria-label={labels.bulkRoleLabel}
       value={bulkRole}
       onChange={(event) => onBulkRoleSelectChange(event.target.value)}
-      className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-card px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border h-8 cursor-pointer rounded-lg border border-border shadow-xs bg-card px-2.5 text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {roles.map((role) => (
         <option key={role.id} value={role.id}>
@@ -168,7 +168,7 @@ const TeamsBulkRoleControls = ({
       type="button"
       data-slot="settings-teams-bulk-role-apply"
       onClick={onApplyBulkRole}
-      className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {labels.bulkApplyRoleAction}
     </button>
@@ -220,7 +220,7 @@ export const TeamsBulkActionBar = (props: TeamsBulkActionBarProps) => {
         <button
           type="button"
           onClick={props.onClearSelection}
-          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-2 text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent px-2 text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {props.labels.bulkClearSelectionAction}
         </button>

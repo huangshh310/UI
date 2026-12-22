@@ -25,7 +25,6 @@ export default function CheckboxIndeterminateDemo() {
     <Card className="w-full max-w-sm">
       <CardContent className="flex flex-col gap-3 py-4">
         <Checkbox
-          tone="signal"
           checked={allChecked}
           indeterminate={indeterminate}
           onCheckedChange={toggleAll}
@@ -36,7 +35,6 @@ export default function CheckboxIndeterminateDemo() {
           {CHECKLIST.map((item) => (
             <Checkbox
               key={item.id}
-              tone="signal"
               checked={checkedIds.includes(item.id)}
               onCheckedChange={(checked) => toggleOne(item.id, checked)}
               label={item.label}

@@ -84,7 +84,7 @@ function DismissedNotice({ onRestart }: { onRestart: () => void }) {
       <button
         type="button"
         onClick={onRestart}
-        className="cursor-pointer rounded-md border-0 bg-muted px-2.5 py-1 font-sans text-xs font-medium text-card-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className="cursor-pointer rounded-md border-0 bg-muted px-2.5 py-1 font-sans text-xs font-medium text-card-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         重新播放
       </button>

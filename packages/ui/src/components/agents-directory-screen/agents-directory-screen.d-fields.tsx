@@ -151,7 +151,7 @@ export const CreateIdentityFields = ({
         onChange={(ev) => patch({ description: ev.target.value })}
         aria-label={labels.createDescriptionLabel}
         placeholder={labels.createDescriptionPlaceholder}
-        className="box-border w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border w-full rounded-lg border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       />
     </label>
   </>

@@ -304,7 +304,7 @@ export function ConversationStage(props: StageProps) {
         ref={scrollRef}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 固定高度对话滚动区需支持键盘聚焦滚动
         tabIndex={0}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pe-1 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pe-1 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <ConversationTurn {...props} />
       </div>

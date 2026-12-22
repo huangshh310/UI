@@ -43,7 +43,7 @@ export const tbIconBadge = [
 export const tbActionBtn = [
   "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5",
   "text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors hover:bg-muted",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/tb:rounded-full",
 ].join(" ");
 export type TokenBudgetSurface = "clean" | "classic";
@@ -164,7 +164,7 @@ function BarColumn(p: BarColumnProps & { reduced: boolean }) {
       onClick={p.onToggle}
       onKeyDown={p.onKeyDown}
       style={{ opacity: m.opacity }}
-      className="m-0 relative flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end border-0 bg-transparent p-0 transition-opacity duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="m-0 relative flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end border-0 bg-transparent p-0 transition-opacity duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       {m.over && (
         <motion.span

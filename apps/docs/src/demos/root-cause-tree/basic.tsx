@@ -38,7 +38,7 @@ export default function RootCauseTreeBasic() {
             setDetail("4 / 12");
             setStepIdx(0);
           }}
-          className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-muted/70 px-2.5 font-sans text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-muted/70 px-2.5 font-sans text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <RotateCcw size={12} aria-hidden="true" />
           重放排查过程

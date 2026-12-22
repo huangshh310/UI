@@ -1,7 +1,7 @@
 export const agentFindingsVariants =
   "@container/findings relative isolate box-border w-full min-w-0 overflow-hidden rounded-xl bg-card font-sans text-xs leading-4 text-card-foreground tabular-nums shadow-sm ring-1 ring-border [&_*]:box-border";
 export const findingButton =
-  "m-0 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-left font-[inherit] text-inherit outline-none hover:bg-foreground/[0.035] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast)";
+  "m-0 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-left font-[inherit] text-inherit outline-none hover:bg-foreground/[0.035] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-safe:transition-colors motion-safe:duration-(--ui-duration-fast)";
 export const findingColors = {
   critical: "text-destructive",
   warning: "text-warning",
@@ -9,14 +9,14 @@ export const findingColors = {
 };
 export const findingStyles = `
 [data-slot="agent-findings"] {
-  --finding-blue:oklch(from var(--ui-primary,var(--primary)) l c 255);
+  --finding-blue:var(--ui-info);
 }
 [data-finding-progress="running"] {
   background:linear-gradient(90deg,color-mix(in srgb,var(--finding-blue) 14%,transparent) 80%,color-mix(in srgb,var(--finding-blue) 36%,transparent));
 }
 @keyframes ui-findings-shine {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes ui-findings-glow {50%{opacity:.45}}
-@keyframes ui-findings-step {from{transform:translateY(3px);opacity:0}}
+@keyframes ui-findings-step {from{transform:translateY(3px)}}
 @media (prefers-reduced-motion:no-preference) {
   [data-finding-progress] {transition:width calc(2 * var(--ui-duration-slow)) var(--ui-ease-standard)}
   [data-finding-progress="running"]::before {

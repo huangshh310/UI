@@ -21,7 +21,7 @@ import type {
 } from "./schedule-calendar.types.js";
 
 const MINI_NAV_BTN =
-  "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 
 interface MiniMonthHeaderProps {
   year: number;
@@ -79,7 +79,7 @@ function MiniMonthDayBtn({ iso, currentMonth, date, today, labels, onPick }: Min
       aria-label={labels.dayAriaLabel(cell.y, cell.m, cell.d)}
       aria-pressed={isSelected}
       className={cn(
-        "m-0 mx-auto inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+        "m-0 mx-auto inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         isToday
           ? "bg-context-user/15 font-semibold text-commit-release"
           : isSelected
@@ -198,7 +198,7 @@ function DetailJoinLink(p: {
   return (
     <a
       className={cn(
-        "mt-3 inline-flex w-full items-center justify-center gap-1.5 border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-card-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "mt-3 inline-flex w-full items-center justify-center gap-1.5 border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-card-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         p.surface === "classic" ? "rounded-full shadow-2xs" : "rounded-lg",
       )}
       href={safeHref}

@@ -20,7 +20,7 @@ export const menuPopupVariants = cva(
 );
 
 export const menuTriggerVariants = cva(
-  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card px-3 text-[13px] font-medium text-foreground shadow-xs outline-none transition-all duration-(--ui-duration-fast) hover:bg-accent/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+  "box-border inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card px-3 text-[13px] font-medium text-foreground shadow-xs outline-none transition-all duration-(--ui-duration-fast) hover:bg-accent/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
 );
 
 export const menuItemVariants = cva(

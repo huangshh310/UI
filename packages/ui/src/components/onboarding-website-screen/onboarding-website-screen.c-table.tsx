@@ -41,7 +41,7 @@ const WebsiteSourceUrlCell = ({
       href={safe.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex max-w-full items-center gap-1 rounded text-xs font-medium text-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:text-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex max-w-full items-center gap-1 rounded text-xs font-medium text-foreground no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:text-info hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className="truncate">{getWebsiteDisplayLabel(item)}</span>
       <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -86,7 +86,7 @@ const WebsiteTableRow = ({
         type="button"
         aria-label={labels.removeSourceLabel(item.url)}
         onClick={() => onRemove(item)}
-        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
       </button>

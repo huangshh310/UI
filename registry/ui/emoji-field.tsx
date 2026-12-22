@@ -80,14 +80,14 @@ export const EF_TAB_LIST_CLASS =
   "relative mx-4 mt-3 flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 export const EF_TAB_BASE_CLASS =
-  "relative z-10 inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-3 font-sans text-[14px] transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "relative z-10 inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-3 font-sans text-[14px] transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export const EF_TAB_ACTIVE_CLASS = "font-medium text-foreground";
 
 export const EF_TAB_IDLE_CLASS = "text-muted-foreground hover:text-foreground";
 
 export const EF_CANVAS_STAGE_CLASS =
-  "relative mx-2 mt-1 overflow-hidden rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "relative mx-2 mt-1 overflow-hidden rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const EF_COMPOSER_SHELL_CLASS =
   "flex h-12 items-center gap-2 rounded-full border border-solid border-border/85 bg-card pr-1.5 pl-5 shadow-xs transition-colors duration-(--ui-duration-fast) focus-within:border-ring/70 dark:border-white/12";
@@ -96,7 +96,7 @@ export const EF_COMPOSER_INPUT_CLASS =
   "min-w-0 flex-1 border-0 bg-transparent font-sans text-[15px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60";
 
 export const EF_SEND_BTN_CLASS =
-  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-foreground px-4 font-sans text-[14px] font-medium text-background transition-[opacity,transform] duration-(--ui-duration-instant) hover:opacity-90 active:scale-[0.97] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30";
+  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-foreground px-4 font-sans text-[14px] font-medium text-background transition-[opacity,transform] duration-(--ui-duration-instant) hover:opacity-90 active:scale-[0.97] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30";
 export interface EmojiFieldGlyph {
   /** 唯一标识 */
   id: string;

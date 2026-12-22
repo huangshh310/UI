@@ -35,7 +35,7 @@ export const srInner = [
 export const srTaskCard = [
   "m-0 flex w-full cursor-pointer appearance-none flex-col gap-1 rounded-lg border-0 bg-card p-2 text-start font-sans text-xs",
   "ring-1 ring-border shadow-2xs transition-[opacity,box-shadow] hover:ring-ring/60",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
 ].join(" ");
 export type ScheduledRunsSurface = "clean" | "classic";
 export type ScheduledRunsMode = "auto" | "manual";
@@ -364,7 +364,7 @@ function AgentFilterGroup(props: {
             onClick={() => props.onToggle(name)}
             className={cn(
               "m-0 inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border-0 px-2 py-0.5 text-[11px] font-medium transition-colors",
-              "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
               active
                 ? "bg-trail-strong/15 text-trail-strong ring-1 ring-trail-strong/40"
                 : "bg-muted text-muted-foreground hover:text-card-foreground",
@@ -452,7 +452,7 @@ function SessionPartButton({
 }
 
 const slotActionCls =
-  "m-0 cursor-pointer appearance-none rounded-md border border-dashed border-trail-strong/50 bg-trail-strong/10 px-2 py-1 text-[11px] font-medium text-trail-strong hover:bg-trail-strong/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "m-0 cursor-pointer appearance-none rounded-md border border-dashed border-trail-strong/50 bg-trail-strong/10 px-2 py-1 text-[11px] font-medium text-trail-strong hover:bg-trail-strong/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 /** 时段内的放置 / 移动入口 */
 function SlotActions(p: SessionCellProps) {
@@ -545,7 +545,7 @@ function SessionCalendarGrid(props: SessionGridProps) {
       data-slot="scheduled-runs-grid"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏支持键盘横向滚动浏览多日排期网格
       tabIndex={0}
-      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="min-w-[28rem]">
         <CalendarDayHeader cols={cols} days={days} />
@@ -832,7 +832,7 @@ type ScheduleController = ReturnType<typeof useScheduleController>;
 const NO_TASKS: readonly ScheduledTask[] = [];
 
 const barBtn =
-  "m-0 cursor-pointer appearance-none rounded-md border-0 bg-card px-2 py-1 text-[11px] font-medium text-card-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "m-0 cursor-pointer appearance-none rounded-md border-0 bg-card px-2 py-1 text-[11px] font-medium text-card-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 function stripScheduledProps<TSource>(raw: ScheduledRunsProps<TSource>) {
   const {

@@ -115,19 +115,19 @@ export const appShellWorkspaceVariants = cva(
 );
 
 export const appShellIconButtonClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const appShellFloatingTriggerClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-card p-0 text-muted-foreground shadow-xs transition-all duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-card p-0 text-muted-foreground shadow-xs transition-all duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const appShellNavItemClass =
-  "box-border flex h-[30px] w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-[13px] font-normal text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground";
+  "box-border flex h-[30px] w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-[13px] font-normal text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground";
 
 export const appShellRailItemClass =
-  "box-border inline-flex size-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
+  "box-border inline-flex size-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
 
 export const appShellSearchTriggerClass =
-  "box-border flex h-[30px] w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-card pr-1.5 pl-2 text-left text-[13px] text-muted-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border flex h-[30px] w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-card pr-1.5 pl-2 text-left text-[13px] text-muted-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const appShellSectionCardClass = "box-border overflow-hidden rounded-xl bg-card shadow-xs";
 
@@ -135,13 +135,13 @@ export const appShellMenuSurfaceClass =
   "box-border z-(--ui-z-dropdown) min-w-56 overflow-hidden rounded-xl bg-popover p-1 text-popover-foreground shadow-lg";
 
 export const appShellMenuItemClass =
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-[7px] border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-[7px] border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const appShellDangerMenuItemClass =
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-[7px] border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-[7px] border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-destructive transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const appShellScrollAreaClass =
-  "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 四种应用外壳布局变体：内嵌白卡、平铺细线、浮动卡片、岛式嵌板 */
 export type AppShellFrameVariant = "inset" | "flat" | "floating" | "island";
 
@@ -584,7 +584,7 @@ const CommandRow = ({
   <button
     type="button"
     onClick={() => onPick(item.id)}
-    className="box-border flex h-9 w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 bg-transparent px-2.5 text-left text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+    className="box-border flex h-9 w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 bg-transparent px-2.5 text-left text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
   >
     <span className="flex min-w-0 items-center gap-2.5">
       {item.icon && (
@@ -624,7 +624,7 @@ const CommandGroupList = ({
         <button
           type="button"
           onClick={() => onPick("__ask__", trimmed)}
-          className="box-border flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-secondary px-2.5 text-left text-[13px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-secondary px-2.5 text-left text-[13px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <Sparkles className="size-3.5 shrink-0 text-info" aria-hidden="true" />
           <span className="truncate">{labels.commandAskQuery(trimmed)}</span>
@@ -713,7 +713,7 @@ const CommandDialogBody = ({
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <CommandGroupList groups={groups} query={query} labels={labels} onPick={handlePick} />
       </div>
@@ -776,14 +776,14 @@ const GuideStepList = ({
           type="button"
           aria-pressed={done}
           onClick={() => onToggle(step.id)}
-          className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors outline-none hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring"
+          className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-md border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors outline-none hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <span
             aria-hidden="true"
             className={cn(
               "inline-flex size-3.5 shrink-0 items-center justify-center rounded-full",
               done
-                ? "bg-signal text-signal-foreground"
+                ? "bg-primary text-primary-foreground"
                 : "border border-muted-foreground/50 bg-transparent",
             )}
           >
@@ -817,7 +817,7 @@ const GettingStartedTrigger = ({
     type="button"
     aria-expanded={expanded}
     onClick={onToggle}
-    className="box-border block w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="box-border block w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     <span className="flex items-center justify-between gap-2">
       <span className="truncate text-[13px] font-medium text-foreground">{card.title}</span>
@@ -835,7 +835,7 @@ const GettingStartedTrigger = ({
     </span>
     <span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-secondary">
       <span
-        className="block h-full rounded-full bg-signal transition-[width] duration-(--ui-duration-normal)"
+        className="block h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal)"
         style={{ width: `${computedPercent}%` }}
       />
     </span>
@@ -1050,7 +1050,7 @@ const AppShellAnnouncements = ({
             type="button"
             aria-label={labels.dismissAnnouncement}
             onClick={() => onDismiss(active.id)}
-            className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>
@@ -1059,7 +1059,7 @@ const AppShellAnnouncements = ({
           <button
             type="button"
             onClick={() => onAction(active.id)}
-            className="box-border flex w-full cursor-pointer appearance-none items-center justify-between border-0 border-t border-border bg-transparent px-3 py-2 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/55 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            className="box-border flex w-full cursor-pointer appearance-none items-center justify-between border-0 border-t border-border bg-transparent px-3 py-2 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/55 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
             <span>{active.actionLabel}</span>
             <ChevronRight className="size-3.5" aria-hidden="true" />
@@ -1084,7 +1084,7 @@ const ChatBranchRow = ({
     <button
       type="button"
       onClick={() => onSelectChat?.(chat.id)}
-      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[12.5px] text-muted-foreground outline-none group-hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[12.5px] text-muted-foreground outline-none group-hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <span className="truncate">{chat.title}</span>
       {chat.pinned && (
@@ -1097,7 +1097,7 @@ const ChatBranchRow = ({
         aria-label={chat.pinned ? labels.unpinChat : labels.pinChat}
         onClick={() => onPinChat(chat.id, !chat.pinned)}
         className={cn(
-          "box-border mr-0.5 inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-opacity duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+          "box-border mr-0.5 inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-opacity duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
           chat.pinned
             ? "text-info opacity-100"
             : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
@@ -1247,7 +1247,7 @@ const RailBrandTrigger = ({
     aria-label={label}
     title={label}
     onClick={onToggle}
-    className="group relative box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-foreground text-[11px] font-semibold text-background transition-colors duration-(--ui-duration-fast) outline-none group-hover/rail:bg-accent group-hover/rail:text-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="group relative box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-foreground text-[11px] font-semibold text-background transition-colors duration-(--ui-duration-fast) outline-none group-hover/rail:bg-accent group-hover/rail:text-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     {frame === "flat" ? (
       <span aria-hidden="true">{badge}</span>
@@ -1329,7 +1329,7 @@ const RailUserAvatar = ({
         aria-label={labels.userMenuTrigger}
         title={data.user.name}
         onClick={() => setOpen((prev) => !prev)}
-        className="box-border inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-info/14 text-[10px] font-semibold text-info outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-info/14 text-[10px] font-semibold text-info outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span aria-hidden="true">{initials}</span>
       </button>
@@ -1377,7 +1377,7 @@ const AppShellCollapsedRail = ({
           aria-label={labels.searchPlaceholder}
           title={labels.searchPlaceholder}
           onClick={onOpenCommand}
-          className="box-border inline-flex size-[30px] cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card p-0 text-muted-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="box-border inline-flex size-[30px] cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card p-0 text-muted-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Search className="size-3.5" aria-hidden="true" />
         </button>
@@ -1433,7 +1433,7 @@ const WorkspaceSwitcherButton = ({
     aria-expanded={open}
     title={triggerLabel}
     onClick={onToggle}
-    className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+    className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
   >
     <span className="sr-only">{triggerLabel}</span>
     <span
@@ -1507,7 +1507,7 @@ const SidebarUserFooter = ({
         aria-expanded={open}
         title={labels.userMenuTrigger}
         onClick={() => setOpen((prev) => !prev)}
-        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1.5 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1.5 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="sr-only">{labels.userMenuTrigger}</span>
         <span className="flex min-w-0 items-center gap-2">
@@ -1683,7 +1683,7 @@ const WorkspaceTabButton = ({
     aria-selected={selected}
     onClick={onSelect}
     className={cn(
-      "box-border inline-flex h-7 max-w-36 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-[12.5px] transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-ring",
+      "box-border inline-flex h-7 max-w-36 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-[12.5px] transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
       selected
         ? "bg-card font-medium text-foreground shadow-xs"
         : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -1834,7 +1834,7 @@ const ActiveToolView = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-secondary px-2 text-[11px] font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-secondary px-2 text-[11px] font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <ArrowLeft className="size-3" aria-hidden="true" />
         <span>返回</span>
@@ -1846,7 +1846,7 @@ const ActiveToolView = ({
       value={note}
       onChange={(event) => onNoteChange(event.target.value)}
       placeholder="在此记录命令输出、临时笔记或引用链接…"
-      className="box-border w-full resize-none rounded-lg border-0 bg-secondary/60 p-2.5 font-mono text-xs leading-relaxed text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border w-full resize-none rounded-lg border-0 bg-secondary/60 p-2.5 font-mono text-xs leading-relaxed text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     />
   </div>
 );
@@ -1892,7 +1892,7 @@ const ToolRowTrailing = ({
         type="button"
         aria-label={moreLabel}
         onClick={() => onMore(tool.id)}
-        className="box-border hidden size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none group-focus-within:inline-flex group-hover:inline-flex hover:bg-accent hover:text-foreground focus-visible:inline-flex focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border hidden size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none group-focus-within:inline-flex group-hover:inline-flex hover:bg-accent hover:text-foreground focus-visible:inline-flex focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <MoreHorizontal className="size-3.5" aria-hidden="true" />
       </button>
@@ -1919,7 +1919,7 @@ const ToolRow = ({
       <button
         type="button"
         onClick={() => onSelect?.(tool)}
-        className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center gap-2.5 border-0 bg-transparent p-0 text-left text-[13px] font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center gap-2.5 border-0 bg-transparent p-0 text-left text-[13px] font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="inline-flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-secondary text-muted-foreground">
           {tool.icon ?? <Terminal className="size-3.5" aria-hidden="true" />}
@@ -1965,7 +1965,7 @@ const ToolListCard = ({
 };
 
 const SUGGESTED_ROW_CLS =
-  "flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/65 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/65 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const SuggestedRowInner = ({ source }: { source: AppShellSuggestedSource }) => {
   const monogram = source.monogram ?? getMonogram(source.title).slice(0, 1);
@@ -2181,7 +2181,7 @@ const AppShellResizeHandle = ({
       onKeyDown={handleKeyDown}
       className="group relative z-(--ui-z-sticky) hidden w-0 shrink-0 cursor-col-resize appearance-none border-0 bg-transparent p-0 select-none outline-none @[780px]:block"
     >
-      <span className="absolute inset-y-2 -left-1.5 w-3 transition-colors group-hover:bg-signal/15 group-focus-visible:bg-signal/25" />
+      <span className="absolute inset-y-2 -left-1.5 w-3 transition-colors group-hover:bg-foreground/15 group-focus-visible:bg-ring/30" />
     </button>
   );
 };
@@ -2308,7 +2308,7 @@ const HeaderTitleSlot = ({
       <button
         type="button"
         onClick={onHeaderTitleClick}
-        className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[13px] font-semibold text-foreground outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[13px] font-semibold text-foreground outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="truncate">{title}</span>
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

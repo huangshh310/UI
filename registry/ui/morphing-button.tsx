@@ -33,6 +33,7 @@ const IDLE_VARIANT_CLASSES: Record<MorphingButtonVariant, string> = {
 };
 
 const SUCCESS_TONE_CLASSES: Record<MorphingButtonSuccessTone, string> = {
+  primary: "border-transparent bg-primary text-primary-foreground shadow-xs",
   signal: "border-transparent bg-signal text-signal-foreground shadow-xs",
   emerald: "border-transparent bg-success text-success-foreground shadow-xs",
 };
@@ -67,7 +68,7 @@ export type MorphingButtonStatus = "idle" | "loading" | "success" | "error";
 export type MorphingButtonVariant = "primary" | "signal" | "outline";
 
 /** 成功阶段的语义色调 */
-export type MorphingButtonSuccessTone = "signal" | "emerald";
+export type MorphingButtonSuccessTone = "primary" | "signal" | "emerald";
 
 /** 按钮尺寸 */
 export type MorphingButtonSize = "sm" | "md" | "lg";
@@ -88,7 +89,7 @@ export interface MorphingButtonProps extends Omit<ComponentProps<"button">, Moti
   labels?: Partial<MorphingButtonLabels>;
   /** 待操作与处理中阶段的视觉变体，默认 primary */
   variant?: MorphingButtonVariant;
-  /** 成功阶段色调，默认 signal */
+  /** 成功阶段色调，默认 primary */
   successTone?: MorphingButtonSuccessTone;
   /** 按钮尺寸，默认 md */
   size?: MorphingButtonSize;
@@ -105,7 +106,7 @@ const ICONS: Partial<Record<MorphingButtonStatus, typeof Check>> = {
 
 const DEFAULTS = {
   variant: "primary",
-  successTone: "signal",
+  successTone: "primary",
   size: "md",
   radius: "pill",
   type: "button",

@@ -29,7 +29,7 @@ const AdvFooterSummary = ({
   <div className="flex items-center gap-2 tabular-nums">
     <span>{totalCount > 0 ? labels.range(start, end, totalCount) : labels.noMatches}</span>
     {selectedCount > 0 && (
-      <span className="rounded bg-signal/12 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+      <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground dark:bg-accent">
         {labels.selectedCount(selectedCount)}
       </span>
     )}

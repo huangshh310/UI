@@ -241,7 +241,7 @@ export function OrgDetail(props: OrgDetailProps) {
   const reduced = useReducedMotion();
   useOrgDetailPosition(wrapperRef, props);
   useOrgDialogFocus(panelRef, props.host, onClose);
-  const color = colors.get(meta.node.id) ?? "var(--ui-primary)";
+  const color = colors.get(meta.node.id) ?? "var(--ui-palette-blue)";
 
   return (
     <div ref={wrapperRef} data-slot="agent-org-chart-detail" className="absolute z-30">

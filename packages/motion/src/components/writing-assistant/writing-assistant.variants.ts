@@ -13,6 +13,6 @@ export const waInner = [
 export const waChip = [
   "m-0 cursor-pointer appearance-none rounded-lg border-0 bg-card/95 px-2.5 py-1.5 font-sans text-xs font-medium text-card-foreground",
   "ring-1 ring-border/75 shadow-2xs transition-colors hover:bg-muted/80",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "group-data-[surface=classic]/wa:rounded-full",
 ].join(" ");

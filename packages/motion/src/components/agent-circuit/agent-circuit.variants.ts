@@ -28,7 +28,7 @@ export const acircChip = [
 
 export const acircRetryButton = [
   "mt-2.5 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 self-start rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/acirc:rounded-full group-data-[surface=classic]/acirc:px-3",
   "dark:border-white/12",
 ].join(" ");
@@ -49,14 +49,14 @@ export const acircToolAvatar =
 
 export const acircCallHitButton = [
   "absolute top-0 h-[15px] cursor-pointer rounded-[2px] border-0 bg-transparent p-0 transition-opacity",
-  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
+  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
 ].join(" ");
 
 /** 工具缺省强调色板，全部来自仓库语义 Token */
 export const DEFAULT_TOOL_COLORS: readonly string[] = [
   "var(--ui-trail)",
-  "var(--ui-primary)",
-  "var(--ui-muted-foreground)",
-  "var(--ui-warning)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-teal)",
+  "var(--ui-palette-orange)",
   "var(--ui-signal)",
 ];

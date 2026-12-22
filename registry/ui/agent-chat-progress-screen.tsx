@@ -95,7 +95,7 @@ export const agentChatProgressRunBadgeVariants = cva(
 );
 
 export const agentChatProgressContextChipVariants = cva(
-  "box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "box-border inline-flex max-w-full cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   {
     variants: {
       selected: {
@@ -108,19 +108,19 @@ export const agentChatProgressContextChipVariants = cva(
 );
 
 export const progressScrollAreaClass =
-  "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const progressIconButtonClass =
-  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const progressTextareaClass =
   "box-border max-h-28 min-h-[44px] w-full resize-none border-0 bg-transparent px-1 py-1 text-[13px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground";
 
 export const progressPrimaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export const progressSecondaryButtonClass =
-  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 整体任务执行状态 */
 export type AgentChatProgressRunStatus = "idle" | "running" | "paused" | "completed" | "failed";
 
@@ -529,7 +529,7 @@ const ProgressStepRefChip = ({
     aria-pressed={active}
     onClick={() => onSelect(stepId)}
     className={cn(
-      "mt-2 box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+      "mt-2 box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
       active
         ? "border-info/30 bg-info/12 text-info"
         : "border-border bg-card text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -652,7 +652,7 @@ const ProgressSuggestedPrompts = ({
           key={prompt}
           type="button"
           onClick={() => onPick(prompt)}
-          className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           {prompt}
         </button>
@@ -801,7 +801,7 @@ const ProgressStepItem = (p: ProgressStepItemProps) => {
         aria-pressed={p.selected}
         onClick={() => p.onSelect(p.step.id)}
         className={cn(
-          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
           p.selected
             ? "border-border bg-secondary/75 ring-1 ring-ring/45"
             : "border-border bg-card hover:bg-accent/50",
@@ -910,7 +910,7 @@ const ProgressArtifactPreview = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => onOpenLink?.(artifact.id, safeHref)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>{labels.openArtifactLink}</span>
             <ExternalLink className="size-3" aria-hidden="true" />
@@ -948,7 +948,7 @@ const ProgressArtifactRow = (p: {
         aria-pressed={p.selected}
         onClick={() => p.onSelect(p.artifact.id)}
         className={cn(
-          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
           p.selected
             ? "border-border bg-secondary/75 ring-1 ring-ring/45"
             : "border-border bg-card hover:bg-accent/50",

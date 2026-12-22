@@ -59,7 +59,7 @@ export const commentThreadCardVariants = cva(
 
 /** 组件内所有可交互元素共用的一层焦点环，随环形卡片的底色偏移 */
 export const COMMENT_THREAD_FOCUS =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 评论作者 */
 export interface CommentThreadAuthor {
   /** 显示名称 */
@@ -910,7 +910,7 @@ const CommentThreadMessageList = ({ listRef, ...props }: MessageListProps) => (
     aria-label={props.view.labels.log}
     aria-live="polite"
     data-slot="comment-thread-list"
-    className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-3 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-3 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     {props.status === "success" ? (
       <MessageRows listRef={listRef} {...props} />

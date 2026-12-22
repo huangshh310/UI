@@ -5,7 +5,7 @@ import type {
 } from "./ai-agent-activity.types.js";
 
 export const ACTIVITY_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const ACTIVITY_COLLAPSE_TRANSITION = {
   duration: 0.2,

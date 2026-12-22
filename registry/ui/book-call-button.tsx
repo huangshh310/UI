@@ -47,7 +47,13 @@ export const bookCallCapsuleVariants = cva(
   "absolute rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[width] duration-(--ui-duration-slow) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
   {
     variants: {
+      variant: {
+        primary: "",
+        outline: "",
+        surface: "",
+      },
       tone: {
+        contrast: "",
         signal: "bg-signal",
         emerald: "bg-emerald-700 dark:bg-palette-green",
         primary: "bg-primary",
@@ -58,19 +64,38 @@ export const bookCallCapsuleVariants = cva(
         lg: "inset-y-1.5 left-1.5 w-10 group-hover:w-[calc(100%-0.75rem)] group-focus-visible:w-[calc(100%-0.75rem)]",
       },
     },
+    compoundVariants: [
+      {
+        variant: "primary",
+        tone: "contrast",
+        class: "bg-primary-foreground shadow-[0_1px_2px_rgba(0,0,0,0.14)]",
+      },
+      {
+        variant: ["outline", "surface"],
+        tone: "contrast",
+        class: "bg-primary",
+      },
+    ],
     defaultVariants: {
-      tone: "signal",
+      variant: "primary",
+      tone: "contrast",
       size: "md",
     },
   },
 );
 
 /** 胶囊内部前景色，确保浅深主题均满足高对比度 */
-export const CAPSULE_FOREGROUND_CLASSES = {
-  signal: "text-signal-foreground",
-  emerald: "text-white dark:text-neutral-950",
-  primary: "text-primary-foreground",
-} as const;
+export const resolveCapsuleForegroundClass = (
+  variant: "primary" | "outline" | "surface",
+  tone: "contrast" | "signal" | "emerald" | "primary",
+) => {
+  if (tone === "contrast") {
+    return variant === "primary" ? "text-primary" : "text-primary-foreground";
+  }
+  if (tone === "signal") return "text-signal-foreground";
+  if (tone === "emerald") return "text-white dark:text-neutral-950";
+  return "text-primary-foreground";
+};
 
 /** 静置图标占位宽度，与胶囊初始宽度严格对齐 */
 export const LEADING_SLOT_CLASSES = {
@@ -97,7 +122,7 @@ export interface BookCallButtonProps extends Omit<ComponentProps<"button">, "chi
   hoverLabel?: string;
   /** 按钮底面变体，默认 primary */
   variant?: BookCallButtonVariant;
-  /** 展开胶囊的色调，默认 signal */
+  /** 展开胶囊的色调，默认 contrast（随按钮底面反差切换纯白/深墨） */
   tone?: BookCallButtonTone;
   /** 按钮尺寸，默认 md */
   size?: BookCallButtonSize;
@@ -128,7 +153,7 @@ export const BookCallButton = ({
   label = "Book a call",
   hoverLabel,
   variant = "primary",
-  tone = "signal",
+  tone = "contrast",
   size = "md",
   leadingIcon,
   icon,
@@ -136,7 +161,7 @@ export const BookCallButton = ({
   type = "button",
   ...props
 }: BookCallButtonProps) => {
-  const capsuleFg = CAPSULE_FOREGROUND_CLASSES[tone];
+  const capsuleFg = resolveCapsuleForegroundClass(variant, tone);
 
   return (
     <button
@@ -153,7 +178,7 @@ export const BookCallButton = ({
       <span
         aria-hidden="true"
         data-slot="book-call-capsule"
-        className={bookCallCapsuleVariants({ tone, size })}
+        className={bookCallCapsuleVariants({ variant, tone, size })}
       />
       <span
         aria-hidden="true"

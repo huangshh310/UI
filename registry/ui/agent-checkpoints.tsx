@@ -24,7 +24,7 @@ import {
 } from "react";
 
 export const rowHeight = 30;
-export const pathColor = "text-[color:oklch(from_var(--ui-primary,var(--primary))_l_c_242)]";
+export const pathColor = "text-palette-blue";
 export const agentCheckpointsVariants =
   "@container box-border w-full min-w-0 overflow-hidden rounded-2xl border border-solid border-border bg-card pb-2.5 font-sans text-[13px] leading-5 text-card-foreground shadow-sm [&_*]:box-border";
 export const checkpointButton =
@@ -352,7 +352,7 @@ const PointTitle = ({ node, labels }: { node: CheckpointNode; labels: AgentCheck
         <span
           className={cn(
             "shrink-0 rounded-md px-1.5 text-[10px] font-medium leading-4",
-            failed ? "bg-destructive/5 text-destructive" : "bg-muted text-muted-foreground",
+            failed ? "bg-destructive-soft text-destructive" : "bg-muted text-muted-foreground",
           )}
         >
           {failed ? labels.statuses.failed : labels.statuses.stopped}

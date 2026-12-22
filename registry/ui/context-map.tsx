@@ -42,7 +42,7 @@ export const CONTEXT_MAP_KIND_META: Record<ContextMapKind, { label: string; tile
 export const contextMapFree =
   "border-dashed border-foreground/15 bg-[repeating-linear-gradient(135deg,transparent_0_6px,color-mix(in_srgb,var(--color-foreground)_5%,transparent)_6px_7px)] text-muted-foreground";
 export const CONTEXT_MAP_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2";
 export const contextMapTile =
   "absolute m-0 box-border flex min-h-0 min-w-0 cursor-pointer appearance-none items-start overflow-hidden rounded-md border border-solid p-0 text-left font-sans [container-type:size] transition-[left,top,width,height,box-shadow] duration-(--ui-duration-slow) ease-out hover:ring-1 hover:ring-current/40 aria-pressed:ring-1 aria-pressed:ring-current motion-reduce:transition-none";
 export const contextMapLabel =

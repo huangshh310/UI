@@ -121,7 +121,7 @@ const OnboardingChecklistRow = ({
       data-checklist-step={item.stepId}
       data-completed={done ? "true" : "false"}
       onClick={() => onSelectStep(item.stepId)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       {done ? (
         <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-success/12 text-success">

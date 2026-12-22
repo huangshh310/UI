@@ -51,16 +51,16 @@ export const rvcQueuePane =
   "flex min-h-0 flex-col border-0 border-b border-solid border-border bg-card group-data-[surface=classic]/review:bg-muted/50 @min-[40rem]/review:border-e @min-[40rem]/review:border-b-0 dark:group-data-[surface=classic]/review:bg-card/60";
 
 export const rvcFilterBtn =
-  "m-0 inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "m-0 inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none";
 
 export const rvcFilterActive =
   "bg-muted font-medium text-card-foreground group-data-[surface=classic]/review:bg-card group-data-[surface=classic]/review:shadow-xs group-data-[surface=classic]/review:ring-1 group-data-[surface=classic]/review:ring-border";
 
 export const rvcQueueList =
-  "m-0 flex max-h-[12.25rem] list-none flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain p-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring @min-[40rem]/review:max-h-none @min-[40rem]/review:flex-1 [scrollbar-width:thin]";
+  "m-0 flex max-h-[12.25rem] list-none flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain p-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring @min-[40rem]/review:max-h-none @min-[40rem]/review:flex-1 [scrollbar-width:thin]";
 
 export const rvcQueueRow =
-  "m-0 flex h-14 w-full min-w-0 cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-start font-sans text-xs leading-4 text-inherit transition-colors duration-(--ui-duration-fast) hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring motion-reduce:transition-none";
+  "m-0 flex h-14 w-full min-w-0 cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-start font-sans text-xs leading-4 text-inherit transition-colors duration-(--ui-duration-fast) hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring motion-reduce:transition-none";
 
 export const rvcQueueRowActive =
   "bg-muted/90 ring-1 ring-border/80 hover:bg-muted/90 group-data-[surface=classic]/review:bg-card group-data-[surface=classic]/review:shadow-xs group-data-[surface=classic]/review:ring-1 group-data-[surface=classic]/review:ring-border";
@@ -72,13 +72,13 @@ export const rvcDetailPane =
   "flex min-h-0 flex-1 flex-col bg-card dark:group-data-[surface=classic]/review:bg-card";
 
 export const rvcDetailScroll =
-  "flex min-h-0 flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto overscroll-contain p-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring [scrollbar-width:thin]";
+  "flex min-h-0 flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto overscroll-contain p-4 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring [scrollbar-width:thin]";
 
 export const rvcFooter =
   "flex flex-wrap items-center gap-1.5 border-0 border-t border-solid border-border bg-card px-4 py-2.5 group-data-[surface=classic]/review:bg-muted/50 dark:group-data-[surface=classic]/review:bg-background/40";
 
 export const rvcBtn =
-  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 font-sans text-xs leading-4 font-medium text-card-foreground shadow-xs ring-1 ring-border transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring active:bg-accent disabled:cursor-default disabled:opacity-45 group-data-[surface=classic]/review:rounded-lg motion-reduce:transition-none";
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-card px-2.5 font-sans text-xs leading-4 font-medium text-card-foreground shadow-xs ring-1 ring-border transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring active:bg-accent disabled:cursor-default disabled:opacity-45 group-data-[surface=classic]/review:rounded-lg motion-reduce:transition-none";
 
 export const rvcBtnPrimary =
   "bg-foreground text-background ring-0 hover:bg-foreground/90 active:bg-foreground/85";
@@ -90,7 +90,7 @@ export const rvcKeycapPrimary =
   "hidden items-center rounded-sm bg-background/20 px-1 py-px font-mono text-xs leading-4 text-background @min-[40rem]/review:inline-flex";
 
 export const rvcFlag =
-  "m-0 inline cursor-pointer appearance-none rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-0.5 py-0 text-start font-inherit text-inherit focus-visible:outline-2 focus-visible:outline-ring dark:bg-warning/20";
+  "m-0 inline cursor-pointer appearance-none rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-0.5 py-0 text-start font-inherit text-inherit focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-warning/20";
 
 export const rvcFlagActive = "ring-1 ring-warning";
 
@@ -475,7 +475,7 @@ function DiffLines({
       <pre
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 代码差异区需支持键盘横向滚动
         tabIndex={0}
-        className="m-0 overflow-x-auto py-1 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring [scrollbar-width:thin]"
+        className="m-0 overflow-x-auto py-1 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring [scrollbar-width:thin]"
       >
         {lines.map((line, idx) => {
           const hit = (file.notes ?? []).find((note) => line.content.includes(note.text));
@@ -492,7 +492,7 @@ function DiffLines({
                   type="button"
                   onClick={() => onSelectFlag(hit)}
                   aria-pressed={activeFlag?.text === hit.text && activeFlag?.note === hit.note}
-                  className="cursor-pointer border-0 border-b border-dashed border-warning bg-warning/15 p-0 text-start font-mono text-xs leading-5 text-inherit focus-visible:outline-2 focus-visible:outline-ring"
+                  className="cursor-pointer border-0 border-b border-dashed border-warning bg-warning/15 p-0 text-start font-mono text-xs leading-5 text-inherit focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                 >
                   {line.content}
                 </button>
@@ -530,7 +530,7 @@ function FilesView({
               type="button"
               aria-expanded={open}
               onClick={() => setOpenIndex(open ? -1 : index)}
-              className="m-0 flex h-8 w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-muted/60 px-2.5 text-start font-mono text-xs leading-4 text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring dark:bg-card/60"
+              className="m-0 flex h-8 w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-muted/60 px-2.5 text-start font-mono text-xs leading-4 text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring dark:bg-card/60"
             >
               {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
               <FileCode2 size={12} aria-hidden="true" className="shrink-0 text-muted-foreground" />
@@ -610,7 +610,7 @@ function AgentNoteCard({
           type="button"
           aria-label={labels.closeNote}
           onClick={onClose}
-          className="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-background/80 hover:text-background focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-background/80 hover:text-background focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <X size={12} aria-hidden="true" />
         </button>
@@ -755,7 +755,7 @@ function CustomReasonForm({
         onChange={(event) => setCustom(event.target.value)}
         placeholder={labels.customReasonPlaceholder}
         aria-label={labels.customReasonAriaLabel}
-        className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+        className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-muted/60"
       />
       <button type="submit" disabled={!custom.trim()} className={rvcBtn}>
         {labels.confirmReject}
@@ -785,7 +785,7 @@ function RejectPicker({ reasons, labels, onReject, onCancel }: RejectPickerProps
         <button
           type="button"
           onClick={onCancel}
-          className="ms-auto cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="ms-auto cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           Esc
         </button>
@@ -1015,7 +1015,7 @@ function FieldsView(p: FieldsViewProps) {
                   aria-label={field.label}
                   value={p.draft.fields?.[key] ?? flattenReviewText(field.value)}
                   onChange={(event) => p.onFieldChange(key, event.target.value)}
-                  className="h-8 w-full rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+                  className="h-8 w-full rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-muted/60"
                 />
               ) : (
                 <FlaggedText
@@ -1063,7 +1063,7 @@ function BodyView({
           aria-label={item.bodyLabel ?? labels.editBodyAriaLabel}
           value={draft.text ?? flattenReviewText(item.body)}
           onChange={(event) => onTextChange(event.target.value)}
-          className="w-full resize-y rounded-lg border-0 bg-card p-2.5 font-sans text-xs leading-5 text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+          className="w-full resize-y rounded-lg border-0 bg-card p-2.5 font-sans text-xs leading-5 text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-muted/60"
         />
       </label>
     );
@@ -1159,7 +1159,7 @@ function FlagCountHint({
     <button
       type="button"
       onClick={onCycle}
-      className="ms-auto inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-warning/15 px-1.5 py-0.5 font-sans text-xs leading-4 font-medium text-warning hover:bg-warning/25 focus-visible:outline-2 focus-visible:outline-ring"
+      className="ms-auto inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-warning/15 px-1.5 py-0.5 font-sans text-xs leading-4 font-medium text-warning hover:bg-warning/25 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <AlertTriangle size={11} aria-hidden="true" />
       <span>{labels.flagCount(count)}</span>
@@ -1208,7 +1208,7 @@ function LastResultBadge({
         <button
           type="button"
           onClick={onUndo}
-          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-card px-2 font-sans text-xs font-medium text-card-foreground shadow-xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-card px-2 font-sans text-xs font-medium text-card-foreground shadow-xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <Undo2 size={11} aria-hidden="true" />
           <span>{labels.undo}</span>
@@ -1777,7 +1777,7 @@ function StepTitle({
       type="button"
       onClick={() => onSelectFlag({ text: step.title, note: step.note! })}
       aria-pressed={activeFlag?.text === step.title}
-      className="cursor-pointer rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-1 py-0 text-start font-sans text-xs leading-5 font-medium text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="cursor-pointer rounded-sm border-0 border-b border-dashed border-warning bg-warning/15 px-1 py-0 text-start font-sans text-xs leading-5 font-medium text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       {step.title}
     </button>

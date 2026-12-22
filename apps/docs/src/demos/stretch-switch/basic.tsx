@@ -20,10 +20,9 @@ const StretchSwitchBasic = () => {
       />
       <StretchSwitch
         variant="card"
-        tone="signal"
-        label="信号色焦点模式"
-        description="适合页面中需要唯一品牌强调的主开关。"
-        badge="Signal"
+        label="增量静态资源预热"
+        description="默认采用深墨/柔白主色调，与表单控件保持一致。"
+        badge="Primary"
         defaultChecked
       />
       <StretchSwitch

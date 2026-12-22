@@ -17,7 +17,7 @@ function MachinePixels({ seed, working }: { seed: string; working: boolean }) {
       data-slot={working ? "machine-working" : "machine-mark"}
       viewBox="0 0 12 12"
       fill="currentColor"
-      className={cn("size-3 shrink-0", machineTone("normal"))}
+      className="size-3 shrink-0 text-palette-blue"
     >
       {Array.from({ length: 9 }, (_, n) =>
         pattern & (1 << n) ? (
@@ -52,7 +52,10 @@ function MachineIcon({ state, now }: { state: MachineState; now: boolean }) {
     <Icon
       size={kind === "normal" ? 8 : 11}
       strokeWidth={kind === "normal" ? 3 : 2}
-      className={cn("justify-self-center", machineTone(kind))}
+      className={cn(
+        "justify-self-center",
+        kind === "normal" ? "text-palette-blue" : machineTone(kind),
+      )}
       style={{ color: kind === "normal" ? state.color : undefined }}
     />
   );

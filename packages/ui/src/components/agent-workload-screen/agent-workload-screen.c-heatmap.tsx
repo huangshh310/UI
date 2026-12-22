@@ -271,7 +271,7 @@ export const AgentWorkloadHeatmap = (props: AgentWorkloadHeatmapProps) => (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <table className="w-full min-w-[620px] border-collapse">
         <AgentWorkloadMatrixHead

@@ -20,7 +20,6 @@ export default function DatePickerQuarterPresetsDemo() {
     <div className="flex w-full max-w-sm flex-col gap-2">
       <DatePicker
         mode="range"
-        accent="signal"
         calendarRadius="full"
         label="周期统计区间"
         presets={QUARTER_PRESETS}

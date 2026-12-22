@@ -43,7 +43,7 @@ export default function CommentsPanelBasicDemo() {
         <button
           type="button"
           onClick={() => setClosed(false)}
-          className="cursor-pointer rounded-md bg-card px-4 py-3 text-sm text-foreground shadow-sm ring-1 ring-border hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+          className="cursor-pointer rounded-md bg-card px-4 py-3 text-sm text-foreground shadow-sm ring-1 ring-border hover:bg-secondary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           重新打开评论
         </button>

@@ -43,7 +43,7 @@ function ScrubTrack({
         aria-label={labels.scrubAriaLabel}
         aria-valuetext={formatValue(displayTime, "seconds")}
         onChange={(e) => onScrub(Number(e.currentTarget.value))}
-        className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
+        className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       />
     </div>
   );

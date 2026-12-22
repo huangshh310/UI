@@ -20,7 +20,7 @@ export default function SettleModalFormDemo() {
       onOpenChange={setOpen}
       size="md"
       icon={<Globe className="size-4" />}
-      trigger={<Button variant="signal">新建边缘项目</Button>}
+      trigger={<Button>新建边缘项目</Button>}
       title="创建边缘站点"
       description="配置项目名称与默认分发节点，创建后即可关联 Git 仓库。"
       footer={
@@ -28,7 +28,7 @@ export default function SettleModalFormDemo() {
           <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
             取消
           </Button>
-          <Button variant="signal" size="sm" onClick={() => setOpen(false)}>
+          <Button size="sm" onClick={() => setOpen(false)}>
             立即创建
           </Button>
         </>

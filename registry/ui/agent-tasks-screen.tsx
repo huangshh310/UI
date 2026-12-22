@@ -48,7 +48,7 @@ export const agentTasksRootVariants = cva(
 );
 
 export const agentTasksFilterPillVariants = cva(
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       active: {
@@ -76,7 +76,7 @@ export const agentTasksStatusBadgeVariants = cva(
 );
 
 export const agentTasksRowVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       selected: {
@@ -101,13 +101,13 @@ export const agentTasksStepDotVariants = cva("mt-1 size-2 shrink-0 rounded-full"
 });
 
 export const tasksSecondaryButtonClass =
-  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const tasksArtifactRowClass =
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const tasksScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 任务生命周期状态 */
 export type AgentTaskStatus = "in_progress" | "waiting_review" | "completed" | "blocked";
 
@@ -486,7 +486,7 @@ const TasksSearchField = ({
         value={searchQuery}
         placeholder={labels.searchPlaceholder}
         onChange={(event) => onSearchChange(event.target.value)}
-        className="box-border h-8 w-full rounded-lg border border-border shadow-xs bg-background py-1 pr-3 pl-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border h-8 w-full rounded-lg border border-border shadow-xs bg-background py-1 pr-3 pl-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
     </div>
   );

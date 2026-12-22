@@ -22,7 +22,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 export const PROMPT_QUEUE_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const PROMPT_QUEUE_COLLAPSE_TRANSITION = {
   duration: 0.18,
@@ -335,7 +335,7 @@ const QueueRow = (p: QueueRowProps) => {
         )}
         <span className="truncate font-sans text-xs text-foreground">{p.item.content}</span>
         {p.item.meta && (
-          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/[0.07]">
+          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-background/70">
             {p.item.meta}
           </span>
         )}

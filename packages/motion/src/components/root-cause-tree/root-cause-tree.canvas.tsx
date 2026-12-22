@@ -142,7 +142,7 @@ function NarrowConnector({
         lit
           ? "border-solid border-trail"
           : ruledOut
-            ? "border-dashed border-border/70"
+            ? "border-dashed border-input/70"
             : "border-solid border-border",
       )}
     />

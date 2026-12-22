@@ -102,13 +102,13 @@ export const agentToolCallStatusBadgeVariants = cva(
 );
 
 export const toolResolveButtonClass =
-  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-destructive px-2 text-[11px] font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-destructive px-2 text-[11px] font-medium text-destructive-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const toolToggleButtonClass =
-  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
+  "box-border inline-flex h-6 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const toolCallsScrollAreaClass =
-  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** 挂接工具节点的当前运行状态 */
 export type AgentToolNodeStatus = "connected" | "calling" | "paused" | "failed";
 
@@ -565,7 +565,7 @@ const ToolNodeHeader = ({
       aria-pressed={filtered}
       aria-label={labels.filterByToolLabel(tool.name)}
       onClick={() => onToggleFilterTool(tool.id)}
-      className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <Wrench className="size-3.5 shrink-0 text-info" aria-hidden="true" />
       <span className="truncate text-xs font-semibold text-foreground">{tool.name}</span>
@@ -787,7 +787,7 @@ const ToolCallLogRow = ({
       data-call-id={call.id}
       data-status={call.status}
       onClick={() => onSelectCall(call)}
-      className="box-border grid w-full cursor-pointer appearance-none grid-cols-[20px_76px_minmax(120px,1fr)_minmax(140px,1.4fr)_84px_76px] items-center gap-2 border-0 bg-card px-4 py-2.5 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+      className="box-border grid w-full cursor-pointer appearance-none grid-cols-[20px_76px_minmax(120px,1fr)_minmax(140px,1.4fr)_84px_76px] items-center gap-2 border-0 bg-card px-4 py-2.5 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
     >
       <span className="inline-flex items-center text-muted-foreground">
         {expanded ? (

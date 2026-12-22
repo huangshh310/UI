@@ -13,7 +13,7 @@ export const bsInner = [
 
 export const bsFieldBtn = [
   "m-0 flex h-9 w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border border-border/85 bg-card px-3 text-xs font-medium text-card-foreground shadow-2xs",
-  "transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 export const bsMenuPanel = [
@@ -22,6 +22,6 @@ export const bsMenuPanel = [
 
 export const bsActionBtn = [
   "m-0 inline-flex h-8 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border border-border/85 bg-card px-2.5 text-xs font-medium text-card-foreground shadow-2xs",
-  "transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-card",
 ].join(" ");

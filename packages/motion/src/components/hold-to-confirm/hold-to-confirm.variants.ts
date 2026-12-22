@@ -39,6 +39,12 @@ export interface HoldToneTokens {
 }
 
 export const HOLD_TONE_CONFIG: Record<HoldToConfirmTone, HoldToneTokens> = {
+  primary: {
+    fill: "bg-foreground/12 dark:bg-foreground/16",
+    activeBorder: "border-foreground/35 dark:border-white/32",
+    confirmed:
+      "border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.1)]",
+  },
   signal: {
     fill: "bg-signal/22 dark:bg-signal/28",
     activeBorder: "border-signal/60",

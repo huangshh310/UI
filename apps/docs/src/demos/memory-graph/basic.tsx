@@ -14,7 +14,7 @@ import {
 } from "./data";
 
 const action =
-  "inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 hover:bg-accent hover:text-foreground active:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11";
+  "inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 hover:bg-accent hover:text-foreground active:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11";
 
 function useResources() {
   const [memories, setMemories] = useState(BASIC_MEMORIES);

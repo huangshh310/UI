@@ -14,8 +14,8 @@ import type { BookCallButtonProps } from "./book-call-button.types.js";
 import {
   bookCallButtonVariants,
   bookCallCapsuleVariants,
-  CAPSULE_FOREGROUND_CLASSES,
   LEADING_SLOT_CLASSES,
+  resolveCapsuleForegroundClass,
 } from "./book-call-button.variants.js";
 
 const REVEAL_CLASSES =
@@ -40,7 +40,7 @@ export const BookCallButton = ({
   label = "Book a call",
   hoverLabel,
   variant = "primary",
-  tone = "signal",
+  tone = "contrast",
   size = "md",
   leadingIcon,
   icon,
@@ -48,7 +48,7 @@ export const BookCallButton = ({
   type = "button",
   ...props
 }: BookCallButtonProps) => {
-  const capsuleFg = CAPSULE_FOREGROUND_CLASSES[tone];
+  const capsuleFg = resolveCapsuleForegroundClass(variant, tone);
 
   return (
     <button
@@ -65,7 +65,7 @@ export const BookCallButton = ({
       <span
         aria-hidden="true"
         data-slot="book-call-capsule"
-        className={bookCallCapsuleVariants({ tone, size })}
+        className={bookCallCapsuleVariants({ variant, tone, size })}
       />
       <span
         aria-hidden="true"

@@ -49,6 +49,12 @@ export interface HoldToneTokens {
 }
 
 export const HOLD_TONE_CONFIG: Record<HoldToConfirmTone, HoldToneTokens> = {
+  primary: {
+    fill: "bg-foreground/12 dark:bg-foreground/16",
+    activeBorder: "border-foreground/35 dark:border-white/32",
+    confirmed:
+      "border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.1)]",
+  },
   signal: {
     fill: "bg-signal/22 dark:bg-signal/28",
     activeBorder: "border-signal/60",
@@ -81,7 +87,7 @@ export const DEFAULT_HOLD_TO_CONFIRM_LABELS: HoldToConfirmLabels = {
   reset: "重置确认状态",
 };
 /** 蓄力进度与确认后的语义色调 */
-export type HoldToConfirmTone = "signal" | "destructive" | "emerald";
+export type HoldToConfirmTone = "primary" | "signal" | "destructive" | "emerald";
 
 /** 按钮底面视觉变体 */
 export type HoldToConfirmVariant = "surface" | "solid" | "outline";
@@ -107,7 +113,7 @@ export interface HoldToConfirmProps extends Omit<ComponentProps<"div">, "childre
   labels?: Partial<HoldToConfirmLabels>;
   /** 需要持续按住的毫秒数（默认 900ms） */
   holdDurationMs?: number;
-  /** 语义色调，默认 signal */
+  /** 语义色调，默认 primary */
   tone?: HoldToConfirmTone;
   /** 底面视觉变体，默认 surface */
   variant?: HoldToConfirmVariant;
@@ -134,7 +140,7 @@ export interface HoldToConfirmProps extends Omit<ComponentProps<"div">, "childre
 }
 const DEFAULTS = {
   holdDurationMs: 900,
-  tone: "signal",
+  tone: "primary",
   variant: "surface",
   size: "md",
   radius: "pill",

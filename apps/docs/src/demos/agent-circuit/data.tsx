@@ -223,7 +223,7 @@ export const toAgentCircuit = (raw: RawOrchestratorRun): AgentCircuitData => ({
   task: raw.goal,
   model: {
     name: raw.engine,
-    color: "var(--ui-primary)",
+    color: "var(--ui-palette-blue)",
     icon: <OpenAiIcon className="size-3.5" />,
   },
   startedAt: raw.startedSec,

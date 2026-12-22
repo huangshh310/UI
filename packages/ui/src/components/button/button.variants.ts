@@ -8,7 +8,7 @@ const BASE_CLASSES = [
   "appearance-none rounded-lg border border-solid border-transparent",
   "font-sans font-medium tracking-[-0.01em] whitespace-nowrap no-underline select-none",
   "cursor-pointer transition-[background-color,border-color,color,transform,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) active:scale-[0.98] motion-reduce:active:scale-100",
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "focus-visible:outline-solid",
   "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45",
   "data-loading:pointer-events-none",

@@ -24,15 +24,15 @@ export const advancedTableShellVariants = cva(
 );
 
 export const ADV_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 工具栏统一 32px（h-8）发丝描边按钮，与 Button outline 保持一致 */
 export const ADV_CTRL_BTN =
-  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/60 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-accent";
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/60 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-accent";
 
 /** 分面筛选虚线触发按钮样式 */
 export const ADV_FACET_BTN =
-  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/25 hover:bg-accent/55 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/15 dark:bg-card/75 dark:hover:border-white/25 dark:hover:bg-accent";
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/25 hover:bg-accent/55 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/15 dark:bg-card/75 dark:hover:border-white/25 dark:hover:bg-accent";
 
 export const ADV_POPOVER_CLASSES =
   "min-w-48 origin-(--transform-origin) rounded-xl border border-solid border-border bg-popover/98 p-1.5 text-popover-foreground backdrop-blur-xl shadow-lg outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 dark:border-white/10 dark:bg-popover/96";

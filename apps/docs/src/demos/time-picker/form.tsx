@@ -48,7 +48,7 @@ export default function TimePickerFormDemo() {
       <div className="flex items-center gap-2 px-1">
         <button
           type="submit"
-          className="h-8 cursor-pointer appearance-none rounded-lg border-0 bg-signal px-3.5 text-xs font-medium text-signal-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-8 cursor-pointer appearance-none rounded-lg border-0 bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
         >
           提交预约
         </button>

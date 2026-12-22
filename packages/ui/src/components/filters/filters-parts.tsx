@@ -27,17 +27,14 @@ export interface FilterPartView {
   disabled: boolean;
 }
 
-const OperatorPicker = ({
-  field,
-  operator,
-  onSelect,
-  view,
-}: {
+interface OperatorPickerProps {
   field: FilterFieldConfig;
   operator: FilterOperator;
   onSelect: (op: FilterOperator) => void;
   view: FilterPartView;
-}) => {
+}
+
+const OperatorPicker = ({ field, operator, onSelect, view }: OperatorPickerProps) => {
   const [open, setOpen] = useState(false);
   const current = operatorLabel(operator, view.labels);
   return (
@@ -45,7 +42,7 @@ const OperatorPicker = ({
       <Popover.Trigger
         aria-label={view.labels.operatorTrigger(field.label, current)}
         disabled={view.disabled}
-        className="inline-flex cursor-pointer items-center border-0 border-r border-solid border-border/75 bg-muted/35 px-2 font-sans text-inherit text-foreground/80 transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex cursor-pointer items-center border-0 border-r border-solid border-border/75 bg-muted/35 px-2 font-sans text-inherit text-foreground/80 transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
       >
         {current}
       </Popover.Trigger>
@@ -60,14 +57,13 @@ const OperatorPicker = ({
               <button
                 key={op}
                 type="button"
-                onClick={() => {
-                  onSelect(op);
-                  setOpen(false);
-                }}
+                onClick={() => (onSelect(op), setOpen(false))}
                 className={FILTER_OPTION_BTN_CLASS}
               >
                 <span>{operatorLabel(op, view.labels)}</span>
-                {op === operator && <Check aria-hidden="true" className="size-3.5 text-info" />}
+                {op === operator && (
+                  <Check aria-hidden="true" className="size-3.5 text-foreground" />
+                )}
               </button>
             ))}
           </Popover.Popup>
@@ -103,7 +99,7 @@ const ValuePopupBody = ({
           className={FILTER_OPTION_BTN_CLASS}
         >
           <span>{opt.label}</span>
-          {opt.value === value && <Check aria-hidden="true" className="size-3.5 text-info" />}
+          {opt.value === value && <Check aria-hidden="true" className="size-3.5 text-foreground" />}
         </button>
       ))}
     </div>
@@ -118,7 +114,7 @@ const ValuePopupBody = ({
         onKeyDown={(event) => {
           if (event.key === "Enter") onClose();
         }}
-        className="box-border h-8 w-44 rounded-lg border border-solid border-border bg-background px-2.5 font-sans text-xs text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="box-border h-8 w-44 rounded-lg border border-solid border-border bg-background px-2.5 font-sans text-xs text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       />
     </div>
   );
@@ -146,7 +142,7 @@ const ValueEditor = ({
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         disabled={view.disabled}
-        className="inline-flex max-w-40 cursor-pointer items-center gap-1 border-0 border-r border-solid border-border/75 bg-transparent px-2.5 font-sans text-inherit font-medium text-foreground transition-colors hover:bg-accent outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex max-w-40 cursor-pointer items-center gap-1 border-0 border-r border-solid border-border/75 bg-transparent px-2.5 font-sans text-inherit font-medium text-foreground transition-colors hover:bg-accent outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className={cn("truncate", !value && "font-normal text-muted-foreground")}>
           {formatRuleValue(field, value, view.labels)}
@@ -218,7 +214,7 @@ export const FilterPill = ({
       aria-label={view.labels.remove(field.label)}
       disabled={view.disabled}
       onClick={onRemove}
-      className="inline-flex cursor-pointer items-center justify-center border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex cursor-pointer items-center justify-center border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
     >
       <X aria-hidden="true" className="size-3.5" />
     </button>
@@ -258,11 +254,11 @@ export const AddFilterMenu = ({
       <Popover.Trigger
         disabled={view.disabled}
         className={cn(
-          "box-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-card font-sans font-medium text-foreground transition-colors duration-(--ui-duration-fast) hover:border-signal/55 hover:bg-signal/[0.06] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
+          "box-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-card font-sans font-medium text-foreground transition-colors duration-(--ui-duration-fast) hover:border-foreground/30 hover:bg-secondary/55 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60",
           size === "sm" ? "h-7 px-2.5 text-[11px]" : "h-8 px-3 text-xs",
         )}
       >
-        <Plus aria-hidden="true" className="size-3.5 text-info" />
+        <Plus aria-hidden="true" className="size-3.5 text-muted-foreground" />
         <span>{view.labels.add}</span>
       </Popover.Trigger>
       <Popover.Portal>

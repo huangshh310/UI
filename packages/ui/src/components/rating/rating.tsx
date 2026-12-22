@@ -129,7 +129,7 @@ const RatingTrack = ({
   const trackClass = cn(
     "inline-flex items-center gap-0.5 rounded-sm outline-none",
     view.interactive &&
-      "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+      "cursor-pointer focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
     view.disabled && "cursor-not-allowed opacity-50",
   );
   return (

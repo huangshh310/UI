@@ -213,7 +213,7 @@ const AlertDismissButton = ({
     aria-label={label}
     onClick={onClick}
     className={cn(
-      "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
       isSolid
         ? "text-current opacity-85 hover:bg-current/15 hover:opacity-100"
         : "text-muted-foreground hover:bg-accent hover:text-foreground",

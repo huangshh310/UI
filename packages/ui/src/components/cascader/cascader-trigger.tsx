@@ -80,7 +80,7 @@ const ValueChip = <T,>({
         event.preventDefault();
         event.stopPropagation();
       }}
-      className="inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <X aria-hidden="true" className="size-2.5 stroke-[2.5]" />
     </button>

@@ -101,7 +101,7 @@ const IconLabel = ({ entry, selected }: { entry: FinderEntry; selected: boolean 
         data-finder-highlight={selected || undefined}
         className={cn(
           "mt-1 inline-flex max-w-full items-center justify-center gap-1 rounded-sm px-1 py-px",
-          selected && "text-primary-foreground",
+          selected && "text-white",
         )}
       >
         <Dot entry={entry} />
@@ -186,7 +186,7 @@ const renderEntry = ({
           finderColumns,
           finderFocus,
           "h-6 cursor-default gap-1 rounded-md pr-2 pl-1 select-none [@media(pointer:coarse)]:h-10",
-          selected ? "text-primary-foreground" : "odd:bg-muted/50",
+          selected ? "text-white" : "odd:bg-muted/50",
         )}
       >
         <RowCells entry={entry} ctx={ctx} />

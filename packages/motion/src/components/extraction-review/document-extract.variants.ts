@@ -33,10 +33,10 @@ export const deCheckCard =
   "flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 shadow-sm";
 
 export const deChoicePrimary =
-  "inline-flex items-center justify-center rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-colors hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex items-center justify-center rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-colors hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const deChoiceSecondary =
-  "inline-flex items-center justify-center rounded-lg border border-border bg-muted/70 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex items-center justify-center rounded-lg border border-border bg-muted/70 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const deQueuedRow =
   "flex items-center justify-between gap-2 rounded-xl border border-warning/25 bg-warning-soft/50 px-3.5 py-2.5 text-[13px]";
@@ -48,10 +48,10 @@ export const deBannerHold =
   "flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive-soft/60 px-3.5 py-2.5 text-[13px] font-medium text-destructive";
 
 export const deFieldRow =
-  "group flex w-full items-center justify-between gap-3 rounded-md px-1.5 py-2 text-left text-[13px] transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "group flex w-full items-center justify-between gap-3 rounded-md px-1.5 py-2 text-left text-[13px] transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const deFieldRowPointed =
-  "group flex w-full items-center justify-between gap-3 rounded-md bg-trail-soft/60 px-1.5 py-2 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "group flex w-full items-center justify-between gap-3 rounded-md bg-trail-soft/60 px-1.5 py-2 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 export const deCheckedBadge =
   "inline-flex shrink-0 items-center rounded-md border border-border/70 bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground";
@@ -60,10 +60,10 @@ export const deFooter =
   "mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3.5";
 
 export const deRejectBtn =
-  "inline-flex items-center justify-center rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex items-center justify-center rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const deApproveBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const dePostedBtn =
   "inline-flex items-center justify-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-3.5 py-1.5 text-xs font-medium text-success";

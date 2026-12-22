@@ -80,7 +80,7 @@ const OverviewCard = ({ item }: { item: DesignModuleCard }) => {
   return (
     <a
       href={`#${item.id}`}
-      className="group flex flex-col rounded-xl bg-(--site-surface) p-0.5 no-underline shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group flex flex-col rounded-xl bg-(--site-surface) p-0.5 no-underline shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex h-24 items-center justify-center rounded-[10px] bg-(--site-stage)">
         {renderVisual()}

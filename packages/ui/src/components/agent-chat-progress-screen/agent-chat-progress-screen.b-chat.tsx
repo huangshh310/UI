@@ -80,7 +80,7 @@ const ProgressStepRefChip = ({
     aria-pressed={active}
     onClick={() => onSelect(stepId)}
     className={cn(
-      "mt-2 box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+      "mt-2 box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
       active
         ? "border-info/30 bg-info/12 text-info"
         : "border-border bg-card text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -203,7 +203,7 @@ const ProgressSuggestedPrompts = ({
           key={prompt}
           type="button"
           onClick={() => onPick(prompt)}
-          className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           {prompt}
         </button>

@@ -73,7 +73,7 @@ export const InboxDecisionFooter = (props: InboxDecisionFooterProps) => {
               props.onSubmit();
             }
           }}
-          className="box-border h-9 w-full rounded-lg border border-border shadow-xs bg-card px-3 text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border h-9 w-full rounded-lg border border-border shadow-xs bg-card px-3 text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         />
       </div>
       <InboxFooterActions

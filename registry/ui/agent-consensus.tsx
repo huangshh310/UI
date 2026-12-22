@@ -24,9 +24,13 @@ import {
 
 export const agentConsensusVariants =
   "@container box-border w-full min-w-0 rounded-2xl bg-card font-sans text-[13px] leading-5 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border";
-export const consensusColors = [255, 294, 359, 55, 178].map(
-  (hue) => `oklch(from var(--ui-primary,var(--primary)) calc(l + 0.07) c ${hue})`,
-);
+export const consensusColors = [
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-pink)",
+  "var(--ui-palette-amber)",
+  "var(--ui-palette-teal)",
+];
 export const consensusBadge =
   "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-success/10 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-success";
 export const consensusMotion = `
@@ -411,7 +415,7 @@ const AnswerCard = (props: AnswerCardProps) => {
         aria-hidden="true"
         className={cn(
           "absolute top-1/2 -left-1 hidden size-1.5 -translate-y-1/2 rounded-full border border-solid ring-2 ring-card @min-[540px]:block",
-          won ? "border-success bg-success" : "border-transparent bg-card shadow-xs",
+          won ? "border-success bg-success" : "border-input bg-card",
         )}
       />
       {onOptionSelect ? (

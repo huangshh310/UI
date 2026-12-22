@@ -38,7 +38,7 @@ function FieldsView(p: FieldsViewProps) {
                   aria-label={field.label}
                   value={p.draft.fields?.[key] ?? flattenReviewText(field.value)}
                   onChange={(event) => p.onFieldChange(key, event.target.value)}
-                  className="h-8 w-full rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+                  className="h-8 w-full rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-muted/60"
                 />
               ) : (
                 <FlaggedText
@@ -86,7 +86,7 @@ function BodyView({
           aria-label={item.bodyLabel ?? labels.editBodyAriaLabel}
           value={draft.text ?? flattenReviewText(item.body)}
           onChange={(event) => onTextChange(event.target.value)}
-          className="w-full resize-y rounded-lg border-0 bg-card p-2.5 font-sans text-xs leading-5 text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+          className="w-full resize-y rounded-lg border-0 bg-card p-2.5 font-sans text-xs leading-5 text-card-foreground shadow-xs ring-1 ring-border focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-muted/60"
         />
       </label>
     );
@@ -182,7 +182,7 @@ export function FlagCountHint({
     <button
       type="button"
       onClick={onCycle}
-      className="ms-auto inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-warning/15 px-1.5 py-0.5 font-sans text-xs leading-4 font-medium text-warning hover:bg-warning/25 focus-visible:outline-2 focus-visible:outline-ring"
+      className="ms-auto inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-warning/15 px-1.5 py-0.5 font-sans text-xs leading-4 font-medium text-warning hover:bg-warning/25 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <AlertTriangle size={11} aria-hidden="true" />
       <span>{labels.flagCount(count)}</span>

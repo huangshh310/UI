@@ -4,7 +4,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 /** 语义色调 */
-export type DragToConfirmTone = "signal" | "destructive" | "emerald";
+export type DragToConfirmTone = "primary" | "signal" | "destructive" | "emerald";
 
 /** 滑轨材质变体 */
 export type DragToConfirmVariant = "subtle" | "glass";
@@ -37,7 +37,7 @@ export interface DragToConfirmProps extends Omit<ComponentProps<"div">, "childre
   defaultConfirmed?: boolean;
   /** 确认状态变化时调用（确认后为 true，复位后为 false） */
   onConfirmedChange?: (confirmed: boolean) => void;
-  /** 语义色调，默认 signal */
+  /** 语义色调，默认 primary */
   tone?: DragToConfirmTone;
   /** 滑轨材质变体，默认 subtle */
   variant?: DragToConfirmVariant;

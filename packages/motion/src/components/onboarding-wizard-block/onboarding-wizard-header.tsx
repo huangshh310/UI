@@ -52,7 +52,7 @@ const StepBadgeItem = ({
     data-slot="onboarding-wizard-step"
     onClick={onSelect}
     className={cn(
-      "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default",
+      "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default",
       canJump && "cursor-pointer hover:bg-accent",
       badgeTone(done, active),
     )}

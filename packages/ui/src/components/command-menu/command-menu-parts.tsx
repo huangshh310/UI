@@ -140,7 +140,7 @@ const AssistantFallbackGroup = ({
     id,
     label,
     tile: true,
-    icon: config.icon ?? <Sparkles className="size-3 text-signal" />,
+    icon: config.icon ?? <Sparkles className="size-3 text-foreground" />,
   };
   return (
     <CommandGroup className="mb-1.5">

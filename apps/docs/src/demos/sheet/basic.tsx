@@ -23,7 +23,7 @@ export default function SheetBasicDemo() {
           <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
             关闭
           </Button>
-          <Button variant="signal" size="sm" onClick={() => setOpen(false)}>
+          <Button size="sm" onClick={() => setOpen(false)}>
             保存更改
           </Button>
         </>

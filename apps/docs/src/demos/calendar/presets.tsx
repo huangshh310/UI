@@ -42,7 +42,7 @@ const PresetRail = ({
         onClick={() => onPick(preset)}
         className={`cursor-pointer rounded-lg border-0 px-2.5 py-1.5 text-left text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           activePreset === preset.id
-            ? "bg-signal text-signal-foreground shadow-2xs"
+            ? "bg-primary text-primary-foreground shadow-2xs"
             : "bg-transparent text-foreground hover:bg-accent"
         }`}
       >
@@ -73,7 +73,6 @@ export default function CalendarPresetsDemo() {
           <Calendar
             mode="range"
             variant="ghost"
-            accent="signal"
             radius="full"
             month={month}
             onMonthChange={setMonth}

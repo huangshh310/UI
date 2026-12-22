@@ -1,7 +1,7 @@
 export const agentTimingVariants =
   "@container relative isolate box-border min-w-0 w-full rounded-2xl bg-card px-4 pt-3.5 pb-2.5 font-sans text-[13px] leading-5 text-card-foreground tabular-nums shadow-sm ring-1 ring-border [--timing-l:.59] dark:[--timing-l:.76] [&_*]:box-border";
 export const timingStepButton =
-  "absolute m-0 cursor-pointer appearance-none overflow-hidden rounded-sm border-0 bg-transparent p-0 text-left font-sans text-[11px] leading-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "absolute m-0 cursor-pointer appearance-none overflow-hidden rounded-sm border-0 bg-transparent p-0 text-left font-sans text-[11px] leading-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 export const timingTipClass =
   "pointer-events-none absolute z-(--ui-z-popover) box-border grid w-[170px] max-w-full gap-0.5 rounded-xl bg-popover/95 px-3 py-2 text-xs leading-4 wrap-anywhere text-popover-foreground shadow-md ring-1 ring-border backdrop-blur-sm";
 export const timingInk =

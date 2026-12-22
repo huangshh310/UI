@@ -216,7 +216,7 @@ export const QueueRow = (p: QueueRowProps) => {
         )}
         <span className="truncate font-sans text-xs text-foreground">{p.item.content}</span>
         {p.item.meta && (
-          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-white/[0.07]">
+          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:bg-background/70">
             {p.item.meta}
           </span>
         )}

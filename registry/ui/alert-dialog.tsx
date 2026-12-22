@@ -27,7 +27,7 @@ export const alertDialogPopupVariants = cva(
 );
 
 export const alertDialogActionVariants = cva(
-  "inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border-0 px-3 text-[13px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border-0 px-3 text-[13px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       tone: {

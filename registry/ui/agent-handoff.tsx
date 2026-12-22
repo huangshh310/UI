@@ -126,7 +126,7 @@ export const handoffStyle = (columns: number) => `
 `;
 
 export const AGENT_HANDOFF_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 代理状态 */
 export type AgentHandoffStatus = "idle" | "working" | "done";
 

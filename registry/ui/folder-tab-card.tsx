@@ -57,7 +57,7 @@ export const FOLDER_BADGE_ACTIVE: Record<FolderTabCardVariant, string> = {
 export const FOLDER_BADGE_INACTIVE = "text-muted-foreground";
 
 export const FOLDER_TAB_BUTTON_BASE =
-  "relative inline-flex cursor-pointer items-center gap-1.5 rounded-t-[14px] border-0 bg-transparent px-3.5 py-2 font-sans text-xs font-medium tracking-[-0.01em] whitespace-nowrap transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
+  "relative inline-flex cursor-pointer items-center gap-1.5 rounded-t-[14px] border-0 bg-transparent px-3.5 py-2 font-sans text-xs font-medium tracking-[-0.01em] whitespace-nowrap transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-3.5 [&_svg]:shrink-0";
 
 /** 组件内部生成的默认文案 */
 export const DEFAULT_FOLDER_TAB_CARD_LABELS: FolderTabCardLabels = {

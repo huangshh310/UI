@@ -38,7 +38,7 @@ const TrailList = ({
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动容器需要键盘聚焦
     tabIndex={0}
     aria-label={context.labels.log}
-    className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     {commits.map((commit, index) => (
       <CommitTrailRow key={commit.hash} commit={commit} isFirst={index === 0} context={context} />

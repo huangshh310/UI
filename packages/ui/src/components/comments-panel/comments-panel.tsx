@@ -116,7 +116,7 @@ const CommentsPanelList = ({ props, status, state, view, listRef, panelId }: Lis
     aria-labelledby={`${panelId}-tab-${state.filter}`}
     tabIndex={0}
     data-slot="comments-panel-list"
-    className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <DataState
       status={status}

@@ -10,7 +10,7 @@ export const progressTrackerVariants = cva(
 );
 
 export const PROGRESS_TRACKER_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const progressTrackerBarVariants = cva(
   "h-full rounded-full transition-[width,background-color] duration-(--ui-duration-slow) ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",

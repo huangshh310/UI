@@ -15,7 +15,7 @@ export const QUESTIONNAIRE_SEGMENTS_CLASS = "flex flex-1 gap-1";
 export const QUESTIONNAIRE_SEGMENT_BASE_CLASS =
   "h-1 flex-1 rounded-full transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none";
 
-export const QUESTIONNAIRE_SEGMENT_FILLED_CLASS = "bg-signal";
+export const QUESTIONNAIRE_SEGMENT_FILLED_CLASS = "bg-primary";
 
 export const QUESTIONNAIRE_SEGMENT_EMPTY_CLASS = "bg-foreground/10 dark:bg-foreground/15";
 
@@ -32,25 +32,25 @@ export const QUESTIONNAIRE_OPTIONS_CLASS = "flex flex-col gap-1.5";
 
 /** 选项行：行级点击，字母键位徽标在输入指示器之后 */
 export const QUESTIONNAIRE_OPTION_CLASS =
-  "group flex cursor-pointer items-start gap-2.5 rounded-xl border border-solid border-border/80 px-3 py-2.5 transition-colors duration-(--ui-duration-fast) hover:border-border hover:bg-accent/50 has-checked:border-signal/60 has-checked:bg-signal/8 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-reduce:transition-none dark:border-white/12 dark:has-checked:bg-signal/14";
+  "group flex cursor-pointer items-start gap-2.5 rounded-xl border border-solid border-border/80 px-3 py-2.5 transition-colors duration-(--ui-duration-fast) hover:border-border hover:bg-accent/50 has-checked:border-foreground/30 has-checked:bg-secondary/55 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-reduce:transition-none dark:border-white/12 dark:has-checked:border-white/28 dark:has-checked:bg-white/[0.06]";
 
 export const QUESTIONNAIRE_NATIVE_INPUT_CLASS = "peer sr-only";
 
 export const QUESTIONNAIRE_INDICATOR_BASE_CLASS =
-  "mt-0.5 flex size-4 shrink-0 items-center justify-center border border-solid border-border bg-background transition-colors duration-(--ui-duration-fast) peer-checked:border-signal peer-checked:bg-signal motion-reduce:transition-none";
+  "mt-0.5 flex size-4 shrink-0 items-center justify-center border border-solid border-input bg-background transition-colors duration-(--ui-duration-fast) peer-checked:border-primary peer-checked:bg-primary motion-reduce:transition-none";
 
 export const QUESTIONNAIRE_INDICATOR_RADIO_CLASS = "rounded-full";
 
 export const QUESTIONNAIRE_INDICATOR_CHECKBOX_CLASS = "rounded-[5px]";
 
 export const QUESTIONNAIRE_INDICATOR_DOT_CLASS =
-  "size-1.5 rounded-full bg-signal-foreground opacity-0 transition-opacity duration-(--ui-duration-fast) peer-checked:opacity-100 motion-reduce:transition-none";
+  "size-1.5 rounded-full bg-primary-foreground opacity-0 transition-opacity duration-(--ui-duration-fast) peer-checked:opacity-100 motion-reduce:transition-none";
 
 export const QUESTIONNAIRE_KEY_HINT_CLASS =
-  "mt-px flex size-5 shrink-0 items-center justify-center rounded-md border border-solid border-border/80 font-mono text-[10px] leading-none text-muted-foreground group-has-checked:border-signal/50 group-has-checked:text-signal";
+  "mt-px flex size-5 shrink-0 items-center justify-center rounded-md border border-solid border-border/80 font-mono text-[10px] leading-none text-muted-foreground group-has-checked:border-foreground/35 group-has-checked:text-foreground";
 
 export const QUESTIONNAIRE_WRITE_IN_CLASS =
-  "h-9 w-full appearance-none rounded-xl border border-solid border-border bg-background px-3 font-sans text-[13px] text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground/70 focus-visible:border-signal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
+  "h-9 w-full appearance-none rounded-xl border border-solid border-border bg-background px-3 font-sans text-[13px] text-foreground outline-none transition-colors duration-(--ui-duration-fast) placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none";
 
 export const QUESTIONNAIRE_TEXT_INPUT_CLASS = QUESTIONNAIRE_WRITE_IN_CLASS;
 
@@ -60,7 +60,7 @@ export const QUESTIONNAIRE_ERROR_CLASS =
 export const QUESTIONNAIRE_NAV_CLASS = "grid grid-cols-3 items-center gap-2 pt-1";
 
 export const QUESTIONNAIRE_BUTTON_BASE_CLASS =
-  "h-8 appearance-none rounded-lg px-3 font-sans text-[13px] font-medium outline-none transition-all duration-(--ui-duration-fast) not-disabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
+  "h-8 appearance-none rounded-lg px-3 font-sans text-[13px] font-medium outline-none transition-all duration-(--ui-duration-fast) not-disabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
 
 export const QUESTIONNAIRE_PREV_BUTTON_CLASS =
   "justify-self-start border border-solid border-transparent bg-card shadow-xs text-foreground not-disabled:hover:bg-accent";
@@ -492,9 +492,9 @@ const OptionIndicator = ({ kind, checked }: { kind: "radio" | "checkbox"; checke
   >
     {checked &&
       (kind === "radio" ? (
-        <span className="size-1.5 rounded-full bg-signal-foreground" />
+        <span className="size-1.5 rounded-full bg-primary-foreground" />
       ) : (
-        <Check className="size-3 text-signal-foreground" strokeWidth={3} />
+        <Check className="size-3 text-primary-foreground" strokeWidth={3} />
       ))}
   </span>
 );

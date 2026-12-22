@@ -32,7 +32,7 @@ export const autonomyPinClass = (pinned: boolean) =>
   cn(
     "grid size-7 shrink-0 cursor-pointer place-items-center rounded-md",
     "transition-[opacity,color,background-color] duration-(--ui-duration-fast)",
-    "focus-visible:opacity-100 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "focus-visible:opacity-100 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
     pinned
       ? "opacity-100 text-muted-foreground hover:bg-accent/70 hover:text-foreground"
       : "opacity-0 text-muted-foreground/75 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-accent/70 hover:text-foreground",

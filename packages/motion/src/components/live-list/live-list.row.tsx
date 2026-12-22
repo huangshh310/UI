@@ -148,7 +148,7 @@ const LiveCheckbox = ({
         "inline-flex size-[17px] items-center justify-center rounded-[5px] transition-colors duration-(--ui-duration-fast) peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-60",
         checked
           ? "bg-foreground text-card"
-          : "border-[1.5px] border-solid border-border bg-card hover:border-foreground/55",
+          : "border-[1.5px] border-solid border-input bg-card hover:border-foreground/55",
       )}
     >
       <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">

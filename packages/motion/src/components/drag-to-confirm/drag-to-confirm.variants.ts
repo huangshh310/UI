@@ -71,6 +71,14 @@ export interface DragToneTokens {
 }
 
 export const DRAG_TONE_CONFIG: Record<DragToConfirmTone, DragToneTokens> = {
+  primary: {
+    fill: "bg-foreground/10 dark:bg-foreground/14",
+    handleIdle:
+      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
+    handleConfirmed:
+      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_8px_rgba(0,0,0,0.18)]",
+    confirmedBorder: "border-foreground/30 dark:border-white/28",
+  },
   signal: {
     fill: "bg-signal/16 dark:bg-signal/22",
     handleIdle:

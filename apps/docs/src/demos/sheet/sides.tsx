@@ -28,7 +28,7 @@ export default function SheetSidesDemo() {
         title={`从 ${active ?? "right"} 方向滑入`}
         description="默认启用四周圆角与视口留白间距，与背景形成轻盈悬浮层次。"
         footer={
-          <Button size="sm" variant="signal" onClick={() => setActive(null)}>
+          <Button size="sm" onClick={() => setActive(null)}>
             知道了
           </Button>
         }

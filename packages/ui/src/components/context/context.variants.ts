@@ -5,7 +5,7 @@ import { cva } from "class-variance-authority";
 import type { ContextSegmentTone } from "./context.types.js";
 
 export const CONTEXT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 克制的中性灰阶分段色谱（高占用由环形与状态文本渐进提示） */
 export const CONTEXT_TONE_BAR: Record<ContextSegmentTone, string> = {

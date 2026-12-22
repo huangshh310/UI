@@ -33,7 +33,7 @@ const PrivacySharedChatMeta = ({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={labels.openShareLinkLabel(item.title)}
-        className="inline-flex max-w-full items-center gap-1 truncate font-mono text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex max-w-full items-center gap-1 truncate font-mono text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span className="truncate">{safeHref}</span>
         <ExternalLink className="size-3 shrink-0" aria-hidden="true" />

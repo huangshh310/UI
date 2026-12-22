@@ -158,7 +158,7 @@ const PrefLanguageSelectField = ({
         id={selectId}
         value={selectedLanguageId}
         onChange={(event) => onSelectLanguage(event.target.value)}
-        className="box-border h-9 w-full cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border h-9 w-full cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {languages.map((lang) => (
           <option key={lang.id} value={lang.id}>

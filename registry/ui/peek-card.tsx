@@ -121,7 +121,7 @@ export interface PeekCardProps {
 const TRIGGER_LINK_CLASS = cn(
   "inline-flex items-center gap-1 rounded-md font-medium text-foreground underline decoration-foreground/25 decoration-1 underline-offset-4 outline-none",
   "transition-colors duration-(--ui-duration-fast) hover:text-info hover:decoration-info",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 );
 
 const PeekIdentityCard = ({ identity }: { identity: NonNullable<PeekCardProps["identity"]> }) => (

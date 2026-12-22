@@ -387,7 +387,7 @@ function DrawerStatusActions({
       </span>
       <button
         aria-label={labels.closeDetail}
-        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         onClick={onClose}
         type="button"
       >
@@ -457,7 +457,7 @@ function DrawerTabs({
           <button
             aria-pressed={tab === item.key}
             className={cn(
-              "cursor-pointer rounded-md px-2 py-1 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "cursor-pointer rounded-md px-2 py-1 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
               tab === item.key
                 ? "bg-card font-medium text-foreground shadow-[var(--ui-shadow-xs)]"
                 : "text-muted-foreground hover:text-foreground",
@@ -477,7 +477,7 @@ function DrawerTabs({
 function RetryCallButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
-      className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-md bg-card px-2 py-1 text-[11px] font-medium text-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-md bg-card px-2 py-1 text-[11px] font-medium text-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       onClick={onClick}
       type="button"
     >
@@ -868,7 +868,7 @@ function NetworkToolbar({
         />
         <input
           aria-label={labels.searchLabel}
-          className="h-7 w-full rounded-lg border border-transparent bg-muted/55 pr-2.5 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-border focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="h-7 w-full rounded-lg border border-transparent bg-muted/55 pr-2.5 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-border focus-visible:bg-card focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={labels.searchPlaceholder}
           type="search"
@@ -902,7 +902,7 @@ function SortColButton({
   return (
     <button
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         alignRight && "justify-end",
       )}
@@ -1045,7 +1045,7 @@ function NetworkCallRow(props: NetworkCallRowProps) {
       <button
         aria-expanded={props.selected}
         className={cn(
-          "grid w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+          "grid w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
           props.compact
             ? "grid-cols-[minmax(0,1fr)_56px]"
             : "grid-cols-[minmax(0,1.6fr)_62px_62px_minmax(96px,1.2fr)]",
@@ -1116,7 +1116,7 @@ function DrawerPayloadView({
     <div className="relative min-w-0">
       <button
         aria-label={copyLabel}
-        className="absolute top-2 right-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-[var(--ui-shadow-xs)] transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="absolute top-2 right-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-[var(--ui-shadow-xs)] transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         onClick={onCopy}
         type="button"
       >
@@ -1127,7 +1127,7 @@ function DrawerPayloadView({
         )}
       </button>
       <pre
-        className="m-0 max-h-52 max-w-full overflow-auto rounded-lg border border-border/70 bg-muted/35 p-2.5 pr-9 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="m-0 max-h-52 max-w-full overflow-auto rounded-lg border border-border/70 bg-muted/35 p-2.5 pr-9 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 滚动代码容器需要键盘可聚焦
         tabIndex={0}
       >
@@ -1311,7 +1311,7 @@ function NetworkScrollTable({
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏支持键盘横向滚动浏览瀑布流列
       tabIndex={0}
-      className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className={compact ? "min-w-[14rem]" : "min-w-[23rem]"}>
         <NetworkColumnHeader

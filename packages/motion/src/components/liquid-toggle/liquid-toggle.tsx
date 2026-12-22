@@ -30,7 +30,7 @@ const animateSquash = (element: HTMLSpanElement | null, reduceMotion: boolean | 
 const DEFAULTS = {
   defaultChecked: false,
   size: "md",
-  tone: "signal",
+  tone: "primary",
   variant: "filled",
 } as const;
 

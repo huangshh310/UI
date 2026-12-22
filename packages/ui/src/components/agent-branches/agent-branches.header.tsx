@@ -45,7 +45,7 @@ const HeaderPlaybackControls = ({
         <span
           aria-hidden="true"
           className={cn(
-            "size-2 rounded-full border border-solid border-primary/30 border-t-primary",
+            "size-2 rounded-full border border-solid border-palette-blue/30 border-t-palette-blue",
             playing && "motion-safe:animate-spin",
           )}
           style={{ animationDuration: "calc(3 * var(--ui-duration-slow))" }}

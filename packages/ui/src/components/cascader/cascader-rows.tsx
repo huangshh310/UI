@@ -26,7 +26,7 @@ export const CascaderCheckbox = ({ indeterminate }: { indeterminate: boolean }) 
   <span
     data-slot="cascader-item-checkbox"
     aria-hidden="true"
-    className="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-solid border-border bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/row:border-signal group-data-selected/row:bg-signal group-data-selected/row:text-signal-foreground group-data-indeterminate/row:border-signal group-data-indeterminate/row:bg-signal group-data-indeterminate/row:text-signal-foreground"
+    className="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-solid border-input bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/row:border-primary group-data-selected/row:bg-primary group-data-selected/row:text-primary-foreground group-data-indeterminate/row:border-primary group-data-indeterminate/row:bg-primary group-data-indeterminate/row:text-primary-foreground"
   >
     {indeterminate ? (
       <Minus aria-hidden="true" className="size-3 stroke-[2.75]" />
@@ -75,11 +75,14 @@ const LeafIndicator = <T,>({
   if (runtime.multiple) return null;
   if (replaySelected != null) {
     return replaySelected ? (
-      <Check aria-hidden="true" className="inline-flex size-3.5 shrink-0 stroke-[2.25] text-info" />
+      <Check
+        aria-hidden="true"
+        className="inline-flex size-3.5 shrink-0 stroke-[2.25] text-foreground"
+      />
     ) : null;
   }
   return (
-    <BaseCombobox.ItemIndicator className="inline-flex shrink-0 text-info">
+    <BaseCombobox.ItemIndicator className="inline-flex shrink-0 text-foreground">
       <Check aria-hidden="true" className="size-3.5 stroke-[2.25]" />
     </BaseCombobox.ItemIndicator>
   );

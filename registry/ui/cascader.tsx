@@ -102,7 +102,7 @@ export const cascaderTrailRowVariants = cva(
 
 /** 面包屑分段按钮 */
 export const cascaderCrumbVariants = cva(
-  "inline-flex max-w-32 cursor-pointer items-center rounded border-0 bg-transparent p-0 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-instant) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+  "inline-flex max-w-32 cursor-pointer items-center rounded border-0 bg-transparent p-0 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-instant) hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
 );
 
 /** 页脚命令行 */
@@ -133,7 +133,7 @@ export const CASCADER_LIST_HEIGHT_CLASS = "max-h-[min(100vh,var(--cascader-max-h
 
 /** 触发器内的操作小按钮（清除、展开） */
 export const CASCADER_ACTION_BTN_CLASS =
-  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 /** 树中的一个节点。嵌套（children）与扁平邻接（getParent）两种输入形状共用。 */
 export interface CascaderNode<T = unknown> {
   /** 全树唯一的稳定 id，也是提交后的选中值；重复 value 会静默丢弃后出现的行 */
@@ -1846,7 +1846,7 @@ const BackButton = <T,>({ runtime }: { runtime: CascaderRuntime<T> }) => {
       type="button"
       aria-label={runtime.labels.back}
       onClick={() => runtime.popLevel()}
-      className="inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring rtl:-scale-x-100"
+      className="inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring rtl:-scale-x-100"
     >
       <ChevronLeft aria-hidden="true" className="size-3.5" />
     </button>
@@ -1981,7 +1981,7 @@ const CascaderEmptyState = <T,>({ runtime }: { runtime: CascaderRuntime<T> }) =>
         <button
           type="button"
           onClick={() => runtime.loader.retry(runtime.asyncKey)}
-          className="inline-flex cursor-pointer items-center gap-1 rounded border-0 bg-transparent p-0 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex cursor-pointer items-center gap-1 rounded border-0 bg-transparent p-0 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <RotateCw aria-hidden="true" className="size-3" />
           {runtime.labels.retry}
@@ -2065,7 +2065,7 @@ const CascaderHighlight = ({ text, query }: { text: string; query: string }) => 
   return (
     <>
       {text.slice(0, index)}
-      <mark className="rounded bg-signal/15 px-0.5 font-medium text-foreground dark:bg-signal/25 dark:text-info">
+      <mark className="rounded bg-secondary px-0.5 font-semibold text-foreground dark:bg-accent">
         {text.slice(index, index + needle.length)}
       </mark>
       {text.slice(index + needle.length)}
@@ -2115,7 +2115,7 @@ const CascaderCheckbox = ({ indeterminate }: { indeterminate: boolean }) => (
   <span
     data-slot="cascader-item-checkbox"
     aria-hidden="true"
-    className="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-solid border-border bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/row:border-signal group-data-selected/row:bg-signal group-data-selected/row:text-signal-foreground group-data-indeterminate/row:border-signal group-data-indeterminate/row:bg-signal group-data-indeterminate/row:text-signal-foreground"
+    className="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-solid border-input bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/row:border-primary group-data-selected/row:bg-primary group-data-selected/row:text-primary-foreground group-data-indeterminate/row:border-primary group-data-indeterminate/row:bg-primary group-data-indeterminate/row:text-primary-foreground"
   >
     {indeterminate ? (
       <Minus aria-hidden="true" className="size-3 stroke-[2.75]" />
@@ -2164,11 +2164,14 @@ const LeafIndicator = <T,>({
   if (runtime.multiple) return null;
   if (replaySelected != null) {
     return replaySelected ? (
-      <Check aria-hidden="true" className="inline-flex size-3.5 shrink-0 stroke-[2.25] text-info" />
+      <Check
+        aria-hidden="true"
+        className="inline-flex size-3.5 shrink-0 stroke-[2.25] text-foreground"
+      />
     ) : null;
   }
   return (
-    <BaseCombobox.ItemIndicator className="inline-flex shrink-0 text-info">
+    <BaseCombobox.ItemIndicator className="inline-flex shrink-0 text-foreground">
       <Check aria-hidden="true" className="size-3.5 stroke-[2.25]" />
     </BaseCombobox.ItemIndicator>
   );
@@ -2921,7 +2924,7 @@ const ValueChip = <T,>({
         event.preventDefault();
         event.stopPropagation();
       }}
-      className="inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <X aria-hidden="true" className="size-2.5 stroke-[2.5]" />
     </button>

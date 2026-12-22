@@ -43,7 +43,7 @@ export const brandRegionsRootVariants = cva(
 );
 
 export const brandRegionsMetricTabVariants = cva(
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
@@ -71,7 +71,7 @@ export const brandRegionsDeltaBadgeVariants = cva(
 );
 
 export const brandRegionsRowVariants = cva(
-  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       selected: {
@@ -84,7 +84,7 @@ export const brandRegionsRowVariants = cva(
 );
 
 export const brandRegionsPinVariants = cva(
-  "box-border inline-flex -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border inline-flex -translate-x-1/2 -translate-y-1/2 cursor-pointer appearance-none items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       selected: {
@@ -115,13 +115,13 @@ export const brandRegionsHeaderClass =
   "box-border flex flex-col gap-4 border-b border-border bg-card px-4 py-4 @[640px]:px-6 @[640px]:py-5";
 
 export const brandRegionsScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
 
 export const brandRegionsCardClass =
   "box-border flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 @[640px]:p-5";
 
 export const brandRegionsSelectClass =
-  "box-border h-9 min-w-[132px] cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-9 min-w-[132px] cursor-pointer rounded-lg border border-border shadow-xs bg-background px-2.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 export type BrandRegionMetric = "visibility" | "shareOfVoice" | "sentiment";
 
 export interface BrandRegionRangeOption {

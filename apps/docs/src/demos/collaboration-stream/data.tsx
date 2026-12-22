@@ -15,7 +15,7 @@ export const DEMO_AGENTS: StreamAgent[] = [
 
 export const DEMO_LOGOS = {
   Notion: <FileText />,
-  Figma: <Blocks className="text-primary" />,
+  Figma: <Blocks className="text-palette-purple" />,
   Stripe: <PanelsTopLeft className="text-info" />,
 };
 

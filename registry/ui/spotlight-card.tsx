@@ -58,28 +58,28 @@ export const SPOTLIGHT_SURFACE_COLORS: Record<SpotlightTone, string> = {
   neutral: "color-mix(in srgb, var(--ui-foreground, var(--foreground)) 7%, transparent)",
   signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 13%, transparent)",
   emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 14%, transparent)",
-  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 14%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-palette-purple, var(--ui-primary)) 14%, transparent)",
 };
 
 export const SPOTLIGHT_DARK_SURFACE_COLORS: Record<SpotlightTone, string> = {
   neutral: "rgba(255, 255, 255, 0.11)",
   signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 22%, transparent)",
   emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 20%, transparent)",
-  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 22%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-palette-purple, var(--ui-primary)) 22%, transparent)",
 };
 
 export const SPOTLIGHT_BORDER_COLORS: Record<SpotlightTone, string> = {
   neutral: "color-mix(in srgb, var(--ui-foreground, var(--foreground)) 32%, transparent)",
   signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 55%, transparent)",
   emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 52%, transparent)",
-  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 55%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-palette-purple, var(--ui-primary)) 55%, transparent)",
 };
 
 export const SPOTLIGHT_DARK_BORDER_COLORS: Record<SpotlightTone, string> = {
   neutral: "rgba(255, 255, 255, 0.36)",
   signal: "color-mix(in srgb, var(--ui-signal, var(--signal)) 62%, transparent)",
   emerald: "color-mix(in srgb, var(--ui-success, var(--success)) 58%, transparent)",
-  violet: "color-mix(in srgb, var(--ui-primary, var(--primary)) 60%, transparent)",
+  violet: "color-mix(in srgb, var(--ui-palette-purple, var(--ui-primary)) 60%, transparent)",
 };
 
 export const resolveSpotlightColors = (tone: SpotlightTone, variant: SpotlightCardVariant) => ({

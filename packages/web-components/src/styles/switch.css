@@ -62,12 +62,12 @@
 
   matt-switch[checked] > button,
   matt-switch > button[aria-checked="true"] {
-    background-color: var(--ui-signal);
+    background-color: var(--ui-primary);
   }
 
   matt-switch[checked] > button::before,
   matt-switch > button[aria-checked="true"]::before {
-    background-color: var(--ui-signal-foreground);
+    background-color: var(--ui-primary-foreground);
     transform: translateX(21px);
   }
 

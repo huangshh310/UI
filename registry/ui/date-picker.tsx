@@ -27,7 +27,7 @@ export const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
 };
 
 export const datePickerTriggerVariants = cva(
-  "group inline-flex w-full cursor-pointer items-center justify-between gap-2.5 border border-solid font-sans text-foreground select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) data-popup-open:border-ring outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+  "group inline-flex w-full cursor-pointer items-center justify-between gap-2.5 border border-solid font-sans text-foreground select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) data-popup-open:border-ring outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -236,9 +236,9 @@ const PresetRail = ({
           type="button"
           onClick={() => onPick(preset)}
           className={cn(
-            "h-8 cursor-pointer rounded-lg border border-solid border-transparent px-2.5 text-left font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            "h-8 cursor-pointer rounded-lg border border-solid border-transparent px-2.5 text-left font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
             active
-              ? "bg-signal/12 text-foreground dark:bg-signal/20"
+              ? "bg-secondary text-foreground dark:bg-accent"
               : "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
           )}
         >
@@ -276,7 +276,7 @@ const serializeHiddenValue = (mode: "single" | "range", value: Date | null, rang
       : ""
     : formatHiddenDate(value);
 const CLEAR_BTN_CLASSES =
-  "absolute top-1/2 right-8 inline-flex size-5.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "absolute top-1/2 right-8 inline-flex size-5.5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 interface TriggerFieldProps {
   triggerId: string;

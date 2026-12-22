@@ -81,7 +81,6 @@ const ColumnToggleList = <TData extends object>({
         return (
           <DrawCheckbox
             key={col.id}
-            tone="signal"
             label={col.header}
             checked={isVisible}
             disabled={isVisible && visibleTotal <= 1}
@@ -148,10 +147,10 @@ export const BatchActionBar = <TData extends object>(p: {
   return (
     <div
       data-slot="advanced-table-batch-bar"
-      className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-signal/20 bg-signal/[0.06] px-5 py-2.5 dark:border-signal/30 dark:bg-signal/12"
+      className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-border/80 bg-secondary/65 px-5 py-2.5 dark:border-white/10 dark:bg-white/[0.04]"
     >
       <div className="flex items-center gap-2 text-xs text-foreground">
-        <span className="inline-flex size-5 items-center justify-center rounded-full bg-signal font-mono text-[11px] font-semibold text-signal-foreground tabular-nums">
+        <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary font-mono text-[11px] font-semibold text-primary-foreground tabular-nums">
           {p.selectedRows.length}
         </span>
         <span className="font-medium">{p.labels.selectedCount(p.selectedRows.length)}</span>

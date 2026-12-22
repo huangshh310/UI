@@ -163,7 +163,7 @@ const AgentScheduleTimelineTrack = (props: AgentScheduleTimelineTrackProps) => {
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto pb-1 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto pb-1 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative min-w-[640px] rounded-xl border border-border bg-background px-4 pt-9 pb-4">
         <AgentScheduleNowMarker

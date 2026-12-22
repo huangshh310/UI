@@ -91,7 +91,7 @@ function DrawerStatusActions({
       </span>
       <button
         aria-label={labels.closeDetail}
-        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         onClick={onClose}
         type="button"
       >
@@ -161,7 +161,7 @@ function DrawerTabs({
           <button
             aria-pressed={tab === item.key}
             className={cn(
-              "cursor-pointer rounded-md px-2 py-1 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "cursor-pointer rounded-md px-2 py-1 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
               tab === item.key
                 ? "bg-card font-medium text-foreground shadow-[var(--ui-shadow-xs)]"
                 : "text-muted-foreground hover:text-foreground",
@@ -181,7 +181,7 @@ function DrawerTabs({
 function RetryCallButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
-      className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-md bg-card px-2 py-1 text-[11px] font-medium text-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-md bg-card px-2 py-1 text-[11px] font-medium text-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       onClick={onClick}
       type="button"
     >

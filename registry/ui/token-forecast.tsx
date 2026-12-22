@@ -1022,7 +1022,7 @@ const ForecastEventPins = ({
           onFocus={() => onHover(ev)}
           onClick={() => onSelect?.(ev)}
           style={{ left: `${(c.x / CHART_W) * 100}%` }}
-          className="absolute top-0 z-10 inline-flex size-6 -translate-x-1/2 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-xs transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring group-data-[surface=classic]/tkf:rounded-full"
+          className="absolute top-0 z-10 inline-flex size-6 -translate-x-1/2 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-foreground shadow-xs transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring group-data-[surface=classic]/tkf:rounded-full"
         >
           {ev.logo ?? <Sparkles className="size-3.5 text-(--ui-context-user)" aria-hidden="true" />}
         </button>

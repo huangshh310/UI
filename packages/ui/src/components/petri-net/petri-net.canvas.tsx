@@ -144,7 +144,7 @@ export function PetriBoard(props: PetriBoardProps) {
       tabIndex={0}
       aria-label={labels.boardAria}
       className={cn(
-        "m-0 min-w-0 overflow-x-auto overscroll-x-contain border-0 p-0 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "m-0 min-w-0 overflow-x-auto overscroll-x-contain border-0 p-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         petriSurfaces[surface].board,
       )}
     >

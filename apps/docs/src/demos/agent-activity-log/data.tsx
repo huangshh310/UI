@@ -7,9 +7,9 @@ import type {
 import { CodeXml, FileText, GitMerge, Package } from "lucide-react";
 
 export const ACTIVITY_AGENTS: AgentActivityAgent[] = [
-  { id: "lead", name: "主代理" },
-  { id: "ui", name: "前端代理", color: "var(--ui-chart-3)" },
-  { id: "docs", name: "文档代理", color: "var(--ui-chart-4)" },
+  { id: "lead", name: "主代理", color: "var(--ui-palette-blue)" },
+  { id: "ui", name: "前端代理", color: "var(--ui-palette-teal)" },
+  { id: "docs", name: "文档代理", color: "var(--ui-palette-purple)" },
   { id: "me", name: "我", person: true },
 ];
 

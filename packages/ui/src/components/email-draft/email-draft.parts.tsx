@@ -151,7 +151,7 @@ const ToneEditButton = ({ editing, onToggle }: { editing: boolean; onToggle: () 
     onClick={onToggle}
     className={cn(
       "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-      "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
     )}
   >
     {editing ? (

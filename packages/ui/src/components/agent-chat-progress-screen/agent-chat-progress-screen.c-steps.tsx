@@ -97,7 +97,7 @@ const ProgressStepItem = (p: ProgressStepItemProps) => {
         aria-pressed={p.selected}
         onClick={() => p.onSelect(p.step.id)}
         className={cn(
-          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
           p.selected
             ? "border-border bg-secondary/75 ring-1 ring-ring/45"
             : "border-border bg-card hover:bg-accent/50",

@@ -21,7 +21,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 export const SUGGESTION_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const SUGGESTIONS_GRID_COLUMNS: Record<SuggestionsColumns, string> = {
   1: "grid-cols-1",

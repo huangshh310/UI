@@ -13,7 +13,7 @@ export const CascaderHighlight = ({ text, query }: { text: string; query: string
   return (
     <>
       {text.slice(0, index)}
-      <mark className="rounded bg-signal/15 px-0.5 font-medium text-foreground dark:bg-signal/25 dark:text-info">
+      <mark className="rounded bg-secondary px-0.5 font-semibold text-foreground dark:bg-accent">
         {text.slice(index, index + needle.length)}
       </mark>
       {text.slice(index + needle.length)}

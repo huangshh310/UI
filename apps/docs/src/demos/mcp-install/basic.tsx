@@ -49,7 +49,7 @@ export default function McpInstallBasicDemo() {
         <span>点击复制或添加按钮模拟客户端握手，本地模式可现场生成密钥。</span>
         <button
           type="button"
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           onClick={reset}
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

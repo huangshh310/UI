@@ -19,7 +19,7 @@ export const itemVariants = cva(
   [
     "group/item flex flex-wrap items-center rounded-md border border-transparent",
     "text-sm outline-none transition-colors duration-(--ui-duration-fast)",
-    "focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    "focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
     "[&_a]:transition-colors",
   ],
   {

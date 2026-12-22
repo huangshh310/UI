@@ -170,7 +170,7 @@ const PrivacyDeleteDialogHeader = ({
       type="button"
       aria-label={labels.cancelAction}
       onClick={onClose}
-      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <X className="size-4" aria-hidden="true" />
     </button>
@@ -250,7 +250,7 @@ export const SettingsPrivacyDeleteDialog = ({
             value={confirmInput}
             placeholder={labels.deleteConfirmPlaceholder(confirmPhrase)}
             onChange={(event) => onChangeInput(event.target.value)}
-            className="box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="box-border h-9 w-full rounded-lg border border-border shadow-xs bg-background px-3 font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
         </div>
         <PrivacyDeleteDialogFooter

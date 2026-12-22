@@ -116,7 +116,6 @@ export const DataTableHead = <TData extends object>({
           className={cn("w-11 pr-2 pl-5 text-left", dataTableHeadCellVariants({ density }))}
         >
           <DrawCheckbox
-            tone="signal"
             aria-label={labels.selectAllRows}
             checked={allSelected}
             indeterminate={someSelected}

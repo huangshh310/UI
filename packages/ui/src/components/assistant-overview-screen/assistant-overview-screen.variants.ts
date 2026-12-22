@@ -14,7 +14,7 @@ export const assistantOverviewRootVariants = cva(
 );
 
 export const assistantOverviewScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
 
 export const assistantOverviewCardClass =
   "box-border flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4";
@@ -23,7 +23,7 @@ export const assistantOverviewQuickBarClass =
   "box-border flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 transition-colors duration-(--ui-duration-fast) focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20";
 
 export const assistantOverviewModeButtonVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-lg border px-2 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border cursor-pointer appearance-none rounded-lg border px-2 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
@@ -98,4 +98,4 @@ export const assistantOverviewDeltaBadgeVariants = cva(
 );
 
 export const assistantOverviewRowButtonClass =
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-transparent bg-transparent px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-transparent bg-transparent px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";

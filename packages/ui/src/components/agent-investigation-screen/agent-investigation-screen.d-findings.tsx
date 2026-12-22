@@ -60,7 +60,7 @@ const InvestigationFindingItem = ({
         <button
           type="button"
           onClick={() => onLocateStep(finding.relatedStepId!)}
-          className="box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] font-medium text-info outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] font-medium text-info outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <LocateFixed className="size-3" aria-hidden="true" />
           <span>{labels.locateStepAction}</span>
@@ -130,7 +130,7 @@ const InvestigationFixDecisionBar = ({
         onChange={(event) => onNoteChange(event.target.value)}
         placeholder={labels.fixNotePlaceholder}
         aria-label={labels.fixNoteLabel}
-        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <button type="button" onClick={onReject} className={agentInvestigationDangerBtnClass}>

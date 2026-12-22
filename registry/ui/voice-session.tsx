@@ -345,7 +345,7 @@ function LatencyLegend({
           <button
             aria-pressed={active}
             className={cn(
-              "flex cursor-pointer items-center justify-between gap-1.5 rounded border-0 bg-transparent px-1 py-0.5 text-left font-sans transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "flex cursor-pointer items-center justify-between gap-1.5 rounded border-0 bg-transparent px-1 py-0.5 text-left font-sans transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
               active
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -392,7 +392,7 @@ function LatencyMeterBar({
               aria-label={`${seg.label} ${view.formatLatency(seg.ms)}`}
               aria-pressed={selectedKey === seg.key}
               className={cn(
-                "h-full cursor-pointer rounded-full border-0 p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+                "h-full cursor-pointer rounded-full border-0 p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
                 seg.barClass,
                 active ? "opacity-100" : "opacity-30",
               )}
@@ -609,7 +609,7 @@ function SettingsSectionGroup({
           <button
             aria-pressed={active}
             className={cn(
-              "flex w-full cursor-pointer items-center justify-between rounded-md border-0 bg-transparent px-2 py-1.5 text-left font-sans text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "flex w-full cursor-pointer items-center justify-between rounded-md border-0 bg-transparent px-2 py-1.5 text-left font-sans text-xs transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
               active
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -648,7 +648,7 @@ function SettingsTrigger(props: SettingsTriggerProps) {
         aria-controls={settingsId}
         aria-expanded={settingsOpen}
         aria-label={label}
-        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         onClick={onToggle}
         type="button"
       >
@@ -809,7 +809,7 @@ function FooterActions({
       {onTogglePause ? (
         <button
           aria-pressed={paused}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 font-sans text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 font-sans text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           onClick={onTogglePause}
           type="button"
         >
@@ -823,7 +823,7 @@ function FooterActions({
       ) : null}
       {onBargeIn ? (
         <button
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-foreground px-2.5 py-1 font-sans text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-foreground px-2.5 py-1 font-sans text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45"
           disabled={!canBargeIn}
           onClick={onBargeIn}
           type="button"

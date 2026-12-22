@@ -99,7 +99,7 @@ export function SteerStrip({
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="m-0 inline-flex cursor-pointer appearance-none items-center rounded-sm border-0 bg-transparent px-1 py-0.5 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
+            className="m-0 inline-flex cursor-pointer appearance-none items-center rounded-sm border-0 bg-transparent px-1 py-0.5 font-sans text-xs leading-4 text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none"
           >
             {expanded ? labels.collapseSteers : labels.moreSteers(overflow)}
           </button>
@@ -139,7 +139,7 @@ export function QuickSteerBar({ labels, onSubmit, onClose }: QuickSteerBarProps)
         onChange={(event) => setDraft(event.target.value)}
         placeholder={labels.steerInputPlaceholder}
         aria-label={labels.steerInputAriaLabel}
-        className="h-7 min-w-40 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs leading-4 text-card-foreground shadow-xs ring-1 ring-border outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/stream:rounded-full dark:bg-muted/60"
+        className="h-7 min-w-40 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs leading-4 text-card-foreground shadow-xs ring-1 ring-border outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/stream:rounded-full dark:bg-muted/60"
       />
       <button type="submit" disabled={disabled} className={streamActionBtn}>
         {labels.sendSteer}

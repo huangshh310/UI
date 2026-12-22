@@ -45,7 +45,7 @@ export const muSwitchWrap = [
 
 export const muSwitchBtn = [
   "relative inline-flex h-6 cursor-pointer items-center justify-center rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors",
-  "hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "data-[active=true]:text-foreground",
   "group-data-[surface=classic]/mu:rounded-full",
 ].join(" ");
@@ -443,7 +443,7 @@ const UsageCompanyColumn = (p: UsageColumnProps) => {
       onClick={p.onSelect ? () => p.onSelect?.(p.bar.company) : undefined}
       onKeyDown={p.onKeyDown}
       className={cn(
-        "group relative flex h-full cursor-pointer flex-col items-center justify-end gap-1 border-0 bg-transparent p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "group relative flex h-full cursor-pointer flex-col items-center justify-end gap-1 border-0 bg-transparent p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         p.isDimmed && "opacity-35",
       )}
     >

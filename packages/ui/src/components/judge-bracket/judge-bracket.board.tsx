@@ -101,7 +101,7 @@ function Seat({ match, side, board }: SeatProps) {
   const entry = match.pair[side];
   if (!entry)
     return (
-      <span className="h-[40px] w-full min-w-0 rounded-xl border border-dashed border-border/45 bg-muted/30">
+      <span className="h-[40px] w-full min-w-0 rounded-xl border border-dashed border-input/45 bg-muted/30">
         <span className="sr-only">{board.labels.pending}</span>
       </span>
     );

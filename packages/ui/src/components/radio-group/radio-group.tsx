@@ -22,7 +22,7 @@ export const RadioItemControl = ({ className, ...props }: RadioItemControlProps)
     data-slot="radio-item-control"
     className={cn(radioControlVariants(), className)}
   >
-    <Radio.Indicator className="size-1.5 rounded-full bg-signal-foreground transition-transform duration-(--ui-duration-fast) data-starting-style:scale-0" />
+    <Radio.Indicator className="size-1.5 rounded-full bg-primary-foreground transition-transform duration-(--ui-duration-fast) data-starting-style:scale-0" />
   </Radio.Root>
 );
 

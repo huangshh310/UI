@@ -56,7 +56,7 @@ const ToolRowTrailing = ({
         type="button"
         aria-label={moreLabel}
         onClick={() => onMore(tool.id)}
-        className="box-border hidden size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none group-focus-within:inline-flex group-hover:inline-flex hover:bg-accent hover:text-foreground focus-visible:inline-flex focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border hidden size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none group-focus-within:inline-flex group-hover:inline-flex hover:bg-accent hover:text-foreground focus-visible:inline-flex focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <MoreHorizontal className="size-3.5" aria-hidden="true" />
       </button>
@@ -83,7 +83,7 @@ const ToolRow = ({
       <button
         type="button"
         onClick={() => onSelect?.(tool)}
-        className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center gap-2.5 border-0 bg-transparent p-0 text-left text-[13px] font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center gap-2.5 border-0 bg-transparent p-0 text-left text-[13px] font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="inline-flex size-[26px] shrink-0 items-center justify-center rounded-[7px] bg-secondary text-muted-foreground">
           {tool.icon ?? <Terminal className="size-3.5" aria-hidden="true" />}
@@ -129,7 +129,7 @@ const ToolListCard = ({
 };
 
 const SUGGESTED_ROW_CLS =
-  "flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/65 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex h-12 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/65 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const SuggestedRowInner = ({ source }: { source: AppShellSuggestedSource }) => {
   const monogram = source.monogram ?? getMonogram(source.title).slice(0, 1);

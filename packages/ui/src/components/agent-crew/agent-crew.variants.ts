@@ -6,19 +6,24 @@ import type { CrewAgentStatus } from "./agent-crew.types.js";
 export const agentCrewVariants =
   "@container box-border flex w-full min-w-0 flex-col gap-4 font-sans text-[13px] leading-4 text-foreground [&_*]:box-border";
 export const crewFocus =
-  "cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const crewCardClass =
   "absolute flex flex-col justify-between gap-1 overflow-hidden rounded-lg border border-solid border-border bg-card p-[9px] text-left font-sans text-[13px] leading-4 text-card-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) hover:shadow-sm data-popup-open:ring-1 data-popup-open:ring-input";
-export const crewPalette = [255, 295, 225, 160, 40, 345].map(
-  (hue) => `oklch(from var(--ui-primary,var(--primary)) calc(l + 0.07) c ${hue})`,
-);
+export const crewPalette = [
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-cyan)",
+  "var(--ui-palette-green)",
+  "var(--ui-palette-orange)",
+  "var(--ui-palette-pink)",
+];
 export const crewStatusStyle: Record<CrewAgentStatus, string> = {
-  active: "bg-primary/10 text-info",
+  active: "bg-info-soft text-info",
   idle: "bg-muted text-muted-foreground",
   paused: "bg-muted text-muted-foreground",
-  waiting: "bg-warning/10 text-warning",
-  done: "bg-success/10 text-success",
-  failed: "bg-destructive/10 text-destructive",
+  waiting: "bg-warning-soft text-warning",
+  done: "bg-success-soft text-success",
+  failed: "bg-destructive-soft text-destructive",
 };
 
 export const crewMotion = `

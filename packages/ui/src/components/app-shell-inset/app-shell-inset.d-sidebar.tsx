@@ -69,7 +69,7 @@ const WorkspaceSwitcherButton = ({
     aria-expanded={open}
     title={triggerLabel}
     onClick={onToggle}
-    className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+    className="box-border flex min-w-0 cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
   >
     <span className="sr-only">{triggerLabel}</span>
     <span
@@ -143,7 +143,7 @@ const SidebarUserFooter = ({
         aria-expanded={open}
         title={labels.userMenuTrigger}
         onClick={() => setOpen((prev) => !prev)}
-        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1.5 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-1.5 py-1.5 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="sr-only">{labels.userMenuTrigger}</span>
         <span className="flex min-w-0 items-center gap-2">

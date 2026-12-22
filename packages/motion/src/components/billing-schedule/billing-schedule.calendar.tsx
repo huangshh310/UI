@@ -47,7 +47,7 @@ function CalendarHeader({
   onNext: () => void;
 }) {
   const navBtn =
-    "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+    "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
   return (
     <div className="mb-2 flex items-center justify-between px-1">
       <span className="text-xs font-semibold tabular-nums text-foreground">
@@ -95,7 +95,7 @@ function CalendarDaysGrid({
             onKeyDown={(e) => onCellKeyDown(e, cell.iso)}
             onClick={() => onPick(cell.iso)}
             className={cn(
-              "m-0 mx-auto inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 text-xs tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+              "m-0 mx-auto inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 text-xs tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
               selected
                 ? "bg-foreground font-semibold text-background"
                 : cell.inMonth

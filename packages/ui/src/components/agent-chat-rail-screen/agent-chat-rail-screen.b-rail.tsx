@@ -84,7 +84,7 @@ const RailProjectDropdown = ({
         key={project.id}
         type="button"
         onClick={() => onPick(project.id)}
-        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         <span className="flex min-w-0 items-center gap-2">
           <FolderKanban className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -125,7 +125,7 @@ export const RailProjectSwitcher = (p: RailProjectSwitcherProps) => {
         aria-label={p.labels.projectSwitcherLabel}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((prev) => !prev)}
-        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:shadow-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:shadow-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         <span className="flex min-w-0 items-center gap-2">
           <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-info/12 text-[11px] font-semibold text-info">

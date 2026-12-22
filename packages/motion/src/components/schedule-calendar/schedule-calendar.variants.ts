@@ -23,7 +23,7 @@ export const scSegGroup = [
 
 export const scSegBtn = [
   "m-0 cursor-pointer appearance-none rounded-[6px] border border-transparent bg-transparent px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors",
-  "hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "data-[active=true]:border-border/60 data-[active=true]:bg-card data-[active=true]:text-card-foreground data-[active=true]:shadow-2xs",
   "group-data-[surface=classic]/sc:rounded-full group-data-[surface=classic]/sc:data-[active=true]:shadow-xs",
 ].join(" ");
@@ -36,6 +36,6 @@ export const scNavGroup = [
 export const scNavBtn = [
   "m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent px-2 text-xs font-medium text-card-foreground transition-colors",
   "hover:bg-muted/70 disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent",
-  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/sc:rounded-full group-data-[surface=classic]/sc:border group-data-[surface=classic]/sc:border-border/75 group-data-[surface=classic]/sc:bg-card group-data-[surface=classic]/sc:shadow-2xs group-data-[surface=classic]/sc:hover:bg-muted/40",
 ].join(" ");

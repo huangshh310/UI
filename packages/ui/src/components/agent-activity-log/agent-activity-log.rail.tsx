@@ -97,7 +97,7 @@ export const ActivityRail = ({
     <svg
       aria-hidden="true"
       data-slot="activity-rail"
-      className="pointer-events-none absolute inset-0 size-full overflow-visible text-primary/55"
+      className="pointer-events-none absolute inset-0 size-full overflow-visible text-palette-blue/50"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.4"

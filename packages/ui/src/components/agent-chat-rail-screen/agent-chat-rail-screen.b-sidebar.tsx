@@ -133,7 +133,7 @@ const RailSessionSearchToolbar = ({
       aria-label={labels.newSessionAction}
       title={labels.newSessionAction}
       onClick={onNewSession}
-      className="box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-card p-0 text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-border bg-card p-0 text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <Plus className="size-4" aria-hidden="true" />
     </button>

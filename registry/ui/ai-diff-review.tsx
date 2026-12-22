@@ -175,7 +175,7 @@ export interface AiDiffReviewBaseProps
 export type AiDiffReviewProps<TSource = AiDiffReviewData> = AiDiffReviewBaseProps &
   DataSourceProps<AiDiffReviewData, TSource>;
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 interface DiffHeaderStats {
   adds: number;
@@ -530,7 +530,7 @@ const DiffViewport = ({
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG scrollable-region-focusable 要求横向滚动代码区支持键盘聚焦
     tabIndex={0}
     className={cn(
-      "overflow-x-auto py-1.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+      "overflow-x-auto py-1.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
       theme === "obsidian" ? "bg-zinc-950" : "bg-muted/50 text-foreground dark:bg-white/[0.04]",
     )}
   >
@@ -733,7 +733,7 @@ function HunkDiffCard(props: HunkDiffCardProps) {
         <button
           type="button"
           onClick={onFocus}
-          className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="truncate font-mono text-[12px] font-medium text-foreground">
             <span className="mr-1 italic text-muted-foreground" aria-hidden="true">
@@ -1857,7 +1857,7 @@ type HunkDiffReviewProps<TSource = HunkDiffData> = HunkDiffReviewBaseProps &
 const hdRoot = [
   "group/hdiff @container/hdiff box-border flex w-full min-w-0 max-w-[45rem] flex-col overflow-hidden rounded-[14px] bg-card font-sans text-[13px] text-card-foreground antialiased tabular-nums",
   "shadow-[0_0_0_1px_var(--ui-border),0_2px_8px_rgba(0,0,0,0.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_4px_16px_rgba(0,0,0,0.45)]",
-  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 const hdHeader =
@@ -1868,7 +1868,7 @@ const hdViewGroup =
 
 const hdViewBtn = [
   "cursor-pointer rounded-[6px] px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-2xs",
 ].join(" ");
 
@@ -1887,12 +1887,12 @@ const hdHunkHeader =
 
 const hdHunkGhostBtn = [
   "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 const hdHunkAcceptBtn = [
   "inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/14",
+  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/14",
   "data-[primary=true]:border-transparent data-[primary=true]:bg-foreground data-[primary=true]:text-background data-[primary=true]:hover:opacity-90",
 ].join(" ");
 
@@ -1910,13 +1910,13 @@ const hdFooter =
 
 const hdFooterGhostBtn = [
   "inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-transparent px-3 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "disabled:cursor-not-allowed disabled:opacity-45",
 ].join(" ");
 
 const hdFooterPrimaryBtn = [
   "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity duration-(--ui-duration-fast)",
-  "hover:opacity-90 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
+  "hover:opacity-90 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
   "disabled:cursor-not-allowed disabled:opacity-45",
 ].join(" ");
 const defaultFormatNumber = (value: number): string =>

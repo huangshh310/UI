@@ -149,7 +149,7 @@ export const InviteDialog = (props: InviteDialogProps) => {
           <Button type="button" variant="outline" size="sm" onClick={() => f.resetAndClose(false)}>
             {labels.inviteCancel}
           </Button>
-          <Button type="submit" variant="signal" size="sm">
+          <Button type="submit" variant="primary" size="sm">
             {labels.inviteSubmit}
           </Button>
         </div>

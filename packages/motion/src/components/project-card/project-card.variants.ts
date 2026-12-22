@@ -16,6 +16,6 @@ export const pcFooter = [
 
 export const pcActionBtn = [
   "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "group-data-[surface=classic]/pc:rounded-full group-data-[surface=classic]/pc:border-transparent group-data-[surface=classic]/pc:bg-foreground group-data-[surface=classic]/pc:px-3 group-data-[surface=classic]/pc:text-background group-data-[surface=classic]/pc:hover:opacity-90",
 ].join(" ");

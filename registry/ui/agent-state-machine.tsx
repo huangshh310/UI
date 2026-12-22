@@ -28,7 +28,7 @@ import {
 export const agentStateMachineVariants =
   "relative isolate box-border w-full min-w-0 rounded-2xl bg-card font-sans text-[13px] leading-4 text-card-foreground shadow-sm ring-1 ring-border/65 [&_*]:box-border dark:bg-muted/45";
 export const machineTrigger =
-  "absolute m-0 cursor-pointer appearance-none border-0 p-0 font-sans tabular-nums shadow-xs ring-1 ring-foreground/5 outline-none transition-[opacity,box-shadow,background-color] duration-(--ui-duration-fast) hover:ring-foreground/25 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:ring-foreground/25 motion-reduce:transition-none";
+  "absolute m-0 cursor-pointer appearance-none border-0 p-0 font-sans tabular-nums shadow-xs ring-1 ring-border outline-none transition-[opacity,box-shadow,background-color] duration-(--ui-duration-fast) hover:ring-foreground/25 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring aria-expanded:ring-foreground/25 motion-reduce:transition-none";
 export const machinePanel =
   "box-border w-[256px] max-w-[calc(100vw-16px)] overflow-auto rounded-xl border border-solid border-border bg-popover/95 p-3 font-sans text-xs leading-4 wrap-anywhere text-popover-foreground shadow-lg outline-none backdrop-blur-sm [max-height:var(--available-height)] [&_*]:box-border";
 export const machineMotion = `@media (prefers-reduced-motion:no-preference){
@@ -48,19 +48,19 @@ export function machineTone(kind: MachineState["kind"]) {
     case "final":
       return "text-success";
     default:
-      return "text-[oklch(from_var(--ui-info,var(--info))_l_c_250)]";
+      return "text-info";
   }
 }
 export function machineSurface(kind: MachineState["kind"]) {
   switch (kind) {
     case "waiting":
-      return "bg-warning/10 ring-warning/45 shadow-warning/20";
+      return "bg-[color-mix(in_oklab,var(--ui-warning)_8%,var(--ui-card))] ring-warning/50 dark:bg-[color-mix(in_oklab,var(--ui-warning)_14%,var(--ui-muted))]";
     case "error":
-      return "bg-destructive/10 ring-destructive/45 shadow-destructive/20";
+      return "bg-[color-mix(in_oklab,var(--ui-destructive)_8%,var(--ui-card))] ring-destructive/50 dark:bg-[color-mix(in_oklab,var(--ui-destructive)_14%,var(--ui-muted))]";
     case "final":
-      return "bg-success/10 ring-success/45 shadow-success/20";
+      return "bg-[color-mix(in_oklab,var(--ui-success)_8%,var(--ui-card))] ring-success/50 dark:bg-[color-mix(in_oklab,var(--ui-success)_14%,var(--ui-muted))]";
     default:
-      return "bg-[oklch(from_var(--ui-info,var(--info))_l_c_250/0.04)] ring-[oklch(from_var(--ui-info,var(--info))_l_c_250/0.42)] shadow-[color:oklch(from_var(--ui-info,var(--info))_l_c_250/0.18)]";
+      return "bg-[color-mix(in_oklab,var(--ui-palette-blue)_7%,var(--ui-card))] ring-palette-blue/50 dark:bg-[color-mix(in_oklab,var(--ui-palette-blue)_14%,var(--ui-muted))]";
   }
 }
 export type MachineStateKind = "normal" | "waiting" | "error" | "final";
@@ -169,7 +169,7 @@ function MachinePixels({ seed, working }: { seed: string; working: boolean }) {
       data-slot={working ? "machine-working" : "machine-mark"}
       viewBox="0 0 12 12"
       fill="currentColor"
-      className={cn("size-3 shrink-0", machineTone("normal"))}
+      className="size-3 shrink-0 text-palette-blue"
     >
       {Array.from({ length: 9 }, (_, n) =>
         pattern & (1 << n) ? (
@@ -204,7 +204,10 @@ function MachineIcon({ state, now }: { state: MachineState; now: boolean }) {
     <Icon
       size={kind === "normal" ? 8 : 11}
       strokeWidth={kind === "normal" ? 3 : 2}
-      className={cn("justify-self-center", machineTone(kind))}
+      className={cn(
+        "justify-self-center",
+        kind === "normal" ? "text-palette-blue" : machineTone(kind),
+      )}
       style={{ color: kind === "normal" ? state.color : undefined }}
     />
   );
@@ -429,7 +432,7 @@ function MachineApproval({
   if (!onApprove && !onReject) return null;
   const { state } = node;
   const action =
-    "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 px-2 py-1.5 font-sans text-xs font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+    "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 px-2 py-1.5 font-sans text-xs font-medium outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <div className="mt-3 flex gap-2">
       {onApprove && (
@@ -482,7 +485,7 @@ function MachineDetailBody({ item, control }: { item: MachineItem; control: Mach
       )}
       <Popover.Close
         aria-label={labels.closeDetail}
-        className="absolute top-2 right-2 grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="absolute top-2 right-2 grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X size={13} />
       </Popover.Close>
@@ -865,7 +868,7 @@ function MachineLines({
       <circle
         ref={dot}
         data-slot="machine-light"
-        className="fill-[oklch(from_var(--ui-info,var(--info))_l_c_250)] drop-shadow-sm"
+        className="fill-palette-blue drop-shadow-sm"
         opacity="0"
         r="3"
       />

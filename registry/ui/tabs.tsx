@@ -30,7 +30,7 @@ export const tabsListVariants = cva("relative items-center select-none", {
 });
 
 export const tabsTriggerVariants = cva(
-  "group relative z-10 inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 border-0 bg-transparent p-0 font-sans font-medium whitespace-nowrap text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
+  "group relative z-10 inline-flex cursor-pointer appearance-none items-center justify-center gap-1.5 border-0 bg-transparent p-0 font-sans font-medium whitespace-nowrap text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {
@@ -173,7 +173,7 @@ const TabPanels = ({ items, panelClassName }: { items: TabsItem[]; panelClassNam
         value={item.value}
         data-slot="tabs-panel"
         className={cn(
-          "text-sm leading-relaxed text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "text-sm leading-relaxed text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
           panelClassName,
         )}
       >

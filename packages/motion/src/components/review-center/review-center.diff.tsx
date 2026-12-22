@@ -33,7 +33,7 @@ export function DiffLines({
       <pre
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 代码差异区需支持键盘横向滚动
         tabIndex={0}
-        className="m-0 overflow-x-auto py-1 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring [scrollbar-width:thin]"
+        className="m-0 overflow-x-auto py-1 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring [scrollbar-width:thin]"
       >
         {lines.map((line, idx) => {
           const hit = (file.notes ?? []).find((note) => line.content.includes(note.text));
@@ -50,7 +50,7 @@ export function DiffLines({
                   type="button"
                   onClick={() => onSelectFlag(hit)}
                   aria-pressed={activeFlag?.text === hit.text && activeFlag?.note === hit.note}
-                  className="cursor-pointer border-0 border-b border-dashed border-warning bg-warning/15 p-0 text-start font-mono text-xs leading-5 text-inherit focus-visible:outline-2 focus-visible:outline-ring"
+                  className="cursor-pointer border-0 border-b border-dashed border-warning bg-warning/15 p-0 text-start font-mono text-xs leading-5 text-inherit focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                 >
                   {line.content}
                 </button>
@@ -88,7 +88,7 @@ export function FilesView({
               type="button"
               aria-expanded={open}
               onClick={() => setOpenIndex(open ? -1 : index)}
-              className="m-0 flex h-8 w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-muted/60 px-2.5 text-start font-mono text-xs leading-4 text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring dark:bg-card/60"
+              className="m-0 flex h-8 w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-muted/60 px-2.5 text-start font-mono text-xs leading-4 text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring dark:bg-card/60"
             >
               {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
               <FileCode2 size={12} aria-hidden="true" className="shrink-0 text-muted-foreground" />

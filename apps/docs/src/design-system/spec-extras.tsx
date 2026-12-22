@@ -157,7 +157,7 @@ export const PrimitivesGrid = () => (
         <IntentLink
           key={item.href}
           href={item.href}
-          className="group flex items-center justify-between gap-3 rounded-[9px] px-3 py-2.5 no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-(--site-stage) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="group flex items-center justify-between gap-3 rounded-[9px] px-3 py-2.5 no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:bg-(--site-stage) focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <div className="min-w-0">
             <p className="m-0 text-[13px] font-medium text-foreground">{item.name}</p>

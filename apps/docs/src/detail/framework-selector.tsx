@@ -14,7 +14,7 @@ import {
 import { IntentLink } from "@/site/intent-link";
 
 const itemClass =
-  "inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const activeClass = "bg-primary text-primary-foreground shadow-xs";
 const inactiveClass = "text-muted-foreground hover:bg-(--site-surface) hover:text-foreground";

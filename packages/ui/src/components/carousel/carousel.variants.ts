@@ -12,7 +12,7 @@ export const DEFAULT_CAROUSEL_LABELS: CarouselLabels = {
 };
 
 export const carouselTrackVariants = cva(
-  "flex scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "flex scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       orientation: {
@@ -27,11 +27,11 @@ export const carouselTrackVariants = cva(
 );
 
 export const carouselNavButtonVariants = cva(
-  "box-border inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-solid border-border/85 bg-card/88 text-foreground shadow-[inset_0_1px_0_var(--ui-specular),0_4px_14px_-4px_color-mix(in_oklab,var(--ui-shadow-color)_16%,transparent)] backdrop-blur-md transition-[background-color,border-color,transform,opacity] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none hover:bg-card hover:border-foreground/25 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none",
+  "box-border inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-solid border-border/85 bg-card/88 text-foreground shadow-[inset_0_1px_0_var(--ui-specular),0_4px_14px_-4px_color-mix(in_oklab,var(--ui-shadow-color)_16%,transparent)] backdrop-blur-md transition-[background-color,border-color,transform,opacity] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none hover:bg-card hover:border-foreground/25 active:scale-95 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none",
 );
 
 export const carouselDotVariants = cva(
-  "box-border h-2 cursor-pointer rounded-full border-0 p-0 transition-[width,background-color] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 motion-reduce:transition-none",
+  "box-border h-2 cursor-pointer rounded-full border-0 p-0 transition-[width,background-color] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 motion-reduce:transition-none",
   {
     variants: {
       active: {

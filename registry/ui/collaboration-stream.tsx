@@ -41,7 +41,7 @@ import {
 export const collaborationStreamVariants =
   "@container relative isolate box-border w-full min-w-0 font-sans text-[13px] leading-5 font-normal text-foreground antialiased [&_*]:box-border [&_button]:touch-manipulation";
 export const streamButton =
-  "inline-flex cursor-pointer appearance-none items-center border-0 bg-transparent p-0 font-sans text-inherit outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-default";
+  "inline-flex cursor-pointer appearance-none items-center border-0 bg-transparent p-0 font-sans text-inherit outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-default";
 export const streamBubble =
   "relative flex w-fit min-w-0 max-w-[min(100%,560px)] flex-col gap-[7px] rounded-xl px-3 pt-[10px] pb-[11px] motion-safe:transition-shadow motion-safe:duration-(--ui-duration-fast) group-hover:shadow-sm";
 export const streamTray =
@@ -768,12 +768,12 @@ function StreamLog(props: LogProps) {
 }
 const patterns = ["111010101", "111000111", "000111111", "101101010", "110011110", "101010101"];
 const ink = [
-  "text-primary",
-  "text-[oklch(from_var(--ui-info,var(--primary))_0.74_0.138_225)]",
-  "text-[oklch(from_var(--ui-info,var(--primary))_0.62_0.18_255)]",
-  "text-[oklch(from_var(--ui-warning,var(--primary))_0.75_0.16_60)]",
-  "text-success",
-  "text-destructive",
+  "text-palette-purple",
+  "text-palette-cyan",
+  "text-palette-blue",
+  "text-palette-orange",
+  "text-palette-green",
+  "text-palette-pink",
 ];
 function streamAgentName(
   agents: readonly StreamAgent[],
@@ -1278,7 +1278,7 @@ function FileContents({
   return (
     <div
       {...{ tabIndex: 0 }}
-      className="min-h-0 overflow-auto overscroll-contain p-3.5 pt-2 text-[13px] leading-5 [overflow-wrap:anywhere] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="min-h-0 overflow-auto overscroll-contain p-3.5 pt-2 text-[13px] leading-5 [overflow-wrap:anywhere] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {typeof attachment?.preview === "string" ? (
         <div className="whitespace-pre-wrap">{attachment.preview}</div>

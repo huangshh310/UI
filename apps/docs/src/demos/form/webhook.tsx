@@ -26,7 +26,7 @@ export default function FormWebhookDemo() {
           <FormDescription>组件库新版本发布后将向该地址推送签名事件。</FormDescription>
           <FormError />
         </FormField>
-        <Button type="submit" variant="signal" size="sm">
+        <Button type="submit" size="sm">
           保存 Webhook
         </Button>
         {saved && <p className="m-0 font-mono text-xs text-muted-foreground">{saved}</p>}

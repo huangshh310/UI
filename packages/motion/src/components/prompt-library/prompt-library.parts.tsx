@@ -61,7 +61,7 @@ const SidebarTemplateRow = ({
       aria-pressed={active}
       onClick={() => onSelect(tpl.id)}
       className={cn(
-        "relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+        "relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         active
           ? "font-medium text-foreground"
           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

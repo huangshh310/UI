@@ -373,7 +373,7 @@ function KanbanCardView(p: KanbanCardViewProps) {
         onDragOver={(ev) => p.onDragOverCard(p.card.columnId, p.card.id, ev)}
         onDrop={(ev) => p.onDropCard(p.card.columnId, p.card.id, ev)}
         className={cn(
-          "cursor-grab rounded-xl border bg-card text-card-foreground transition-colors active:cursor-grabbing focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "cursor-grab rounded-xl border bg-card text-card-foreground transition-colors active:cursor-grabbing focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
           p.compact ? "p-2.5" : "p-3",
           dragClass,
         )}
@@ -489,7 +489,7 @@ function QuickAddTrigger({
       type="button"
       aria-label={labels.addCardIn(title)}
       onClick={onOpen}
-      className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <Plus className="size-3.5" aria-hidden="true" />
       <span>{labels.addCard}</span>
@@ -617,7 +617,7 @@ function KanbanColumnHeader(p: LaneHeaderProps) {
               aria-label={p.reorderLabel}
               onDragStart={(ev) => p.onDragStartCol(p.column.id, ev)}
               onDragEnd={p.onDragEnd}
-              className="inline-flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-hover/col:opacity-100 active:cursor-grabbing"
+              className="inline-flex size-6 cursor-grab items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring group-hover/col:opacity-100 active:cursor-grabbing"
             >
               <GripVertical className="size-3.5" aria-hidden="true" />
             </button>

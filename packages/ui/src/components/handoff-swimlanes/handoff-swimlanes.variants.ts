@@ -167,9 +167,9 @@ export const swimSurfaceStyles: Record<
     badgeRadius: "rounded-md",
     nodeRadius: "rounded-lg",
     approveBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground dark:text-background",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground dark:text-background",
     rejectBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   },
   classic: {
     shell:
@@ -177,9 +177,9 @@ export const swimSurfaceStyles: Record<
     badgeRadius: "rounded-full",
     nodeRadius: "rounded-xl",
     approveBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-card-foreground px-3.5 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground dark:text-background",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-card-foreground px-3.5 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-foreground dark:text-background",
     rejectBtn:
-      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-muted px-3.5 font-sans text-[12px] font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "m-0 inline-flex h-8 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-muted px-3.5 font-sans text-[12px] font-medium text-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   },
 };
 

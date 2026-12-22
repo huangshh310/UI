@@ -4,7 +4,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 /** 蓄力进度与确认后的语义色调 */
-export type HoldToConfirmTone = "signal" | "destructive" | "emerald";
+export type HoldToConfirmTone = "primary" | "signal" | "destructive" | "emerald";
 
 /** 按钮底面视觉变体 */
 export type HoldToConfirmVariant = "surface" | "solid" | "outline";
@@ -30,7 +30,7 @@ export interface HoldToConfirmProps extends Omit<ComponentProps<"div">, "childre
   labels?: Partial<HoldToConfirmLabels>;
   /** 需要持续按住的毫秒数（默认 900ms） */
   holdDurationMs?: number;
-  /** 语义色调，默认 signal */
+  /** 语义色调，默认 primary */
   tone?: HoldToConfirmTone;
   /** 底面视觉变体，默认 surface */
   variant?: HoldToConfirmVariant;

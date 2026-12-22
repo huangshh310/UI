@@ -43,7 +43,7 @@ export const waterfallShell =
 export const waterfallGrid =
   "grid grid-cols-[minmax(0,1fr)_42px_42px] items-center gap-x-1.5 px-3 @min-[520px]:gap-x-3 @min-[520px]:px-4 @min-[520px]:grid-cols-[188px_minmax(0,1fr)_52px_50px] @min-[720px]:grid-cols-[222px_minmax(0,1fr)_44px_44px_52px_50px]";
 export const waterfallFocus =
-  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export const waterfallButton =
   "m-0 cursor-pointer rounded-md border-0 bg-transparent p-0 font-sans text-inherit leading-5 transition-colors duration-(--ui-duration-fast) hover:bg-foreground/5 pointer-coarse:min-h-11";
 export const waterfallRule = "border-0 border-b border-solid border-border";

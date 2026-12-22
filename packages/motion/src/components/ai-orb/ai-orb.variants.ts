@@ -29,7 +29,7 @@ export interface RingPalette {
 }
 
 export const ORB_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 四种状态的默认无障碍名称与胶囊文案，可经 labels 覆盖 */
 export const DEFAULT_AI_ORB_LABELS: AiOrbLabels = {

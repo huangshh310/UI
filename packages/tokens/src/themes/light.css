@@ -47,17 +47,17 @@
   --ui-input: rgba(0, 0, 0, 0.44);
   --ui-ring: #0060e2;
 
-  /* 语义状态（前景文字与对应 *-soft 柔和底色在纯白/展台/次级表面均严格 >= 4.5:1） */
-  --ui-destructive: #bf2f08;
+  /* 语义状态（前景文字与对应 *-soft 及 14% 柔和底色在纯白/展台/次级/悬停表面均严格 >= 4.5:1） */
+  --ui-destructive: #aa2405;
   --ui-destructive-foreground: #ffffff;
   --ui-destructive-soft: rgba(240, 68, 56, 0.1);
-  --ui-success: #147942;
+  --ui-success: #106837;
   --ui-success-foreground: #ffffff;
   --ui-success-soft: rgba(95, 200, 138, 0.12);
-  --ui-warning: #a35300;
+  --ui-warning: #8f4a00;
   --ui-warning-foreground: #ffffff;
   --ui-warning-soft: rgba(242, 138, 46, 0.1);
-  --ui-info: #0065c7;
+  --ui-info: #0059ad;
   --ui-info-foreground: #ffffff;
   --ui-info-soft: rgba(1, 144, 254, 0.1);
 
@@ -74,12 +74,12 @@
   --ui-trail: #0190fe;
   --ui-trail-foreground: #ffffff;
   /* 提交轨迹的类型标签与进行中状态：12% 底色上文字保持 4.5:1 对比 */
-  --ui-commit-feature: #0f7a44;
-  --ui-commit-fix: #a34a00;
-  --ui-commit-refactor: #0068c9;
+  --ui-commit-feature: #0c6a3a;
+  --ui-commit-fix: #944300;
+  --ui-commit-refactor: #005bb5;
   --ui-commit-docs: #5c5c60;
-  --ui-commit-release: #b5266f;
-  --ui-trail-strong: #0069c2;
+  --ui-commit-release: #a82266;
+  --ui-trail-strong: #005bb5;
   --ui-conflict: #f28a2e;
   --ui-kept: #1f9d5b;
   /* 上下文窗口的分类色，用于用量条与图标 */

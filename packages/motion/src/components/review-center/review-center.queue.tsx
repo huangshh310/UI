@@ -58,7 +58,7 @@ function LastResultBadge({
         <button
           type="button"
           onClick={onUndo}
-          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-card px-2 font-sans text-xs font-medium text-card-foreground shadow-xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border-0 bg-card px-2 font-sans text-xs font-medium text-card-foreground shadow-xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <Undo2 size={11} aria-hidden="true" />
           <span>{labels.undo}</span>

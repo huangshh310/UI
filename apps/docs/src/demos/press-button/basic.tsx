@@ -9,7 +9,7 @@ const PressButtonBasic = () => (
     <PressButton variant="outline" pressStrength={0.06}>
       更强的按压
     </PressButton>
-    <PressButton variant="signal" radius="pill" pressStrength={0.05}>
+    <PressButton variant="secondary" radius="pill" pressStrength={0.05}>
       胶囊触感
     </PressButton>
   </div>

@@ -30,12 +30,18 @@ export const DEFAULT_AGENT_METRO_MAP_LABELS: AgentMetroMapLabels = {
   lineDetail: (name) => `${name} 线路详情`,
 };
 
-const lineHues = [248, 292, 165, 55, 350, 270];
+const linePalette = [
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-teal)",
+  "var(--ui-palette-amber)",
+  "var(--ui-palette-pink)",
+  "var(--ui-palette-cyan)",
+];
 
 export function metroLineColor(line: MetroLine, index: number): string {
   if (line.color) return line.color;
-  const hue = lineHues[index % lineHues.length]!;
-  return `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
+  return linePalette[index % linePalette.length]!;
 }
 
 export interface NormalizedMetro {

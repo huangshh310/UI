@@ -168,7 +168,7 @@ function BacklogGrid(p: {
           onClick={(e) => cb.onSelect(job, e.currentTarget)}
           onKeyDown={(e) => cb.onJobKeyDown(e, job.id)}
           className={cn(
-            "size-3.5 cursor-pointer rounded-[3px] border-0 p-0 transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "size-3.5 cursor-pointer rounded-[3px] border-0 p-0 transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
             KIND_BLOCK[job.kind],
           )}
         />

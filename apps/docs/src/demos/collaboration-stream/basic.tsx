@@ -94,7 +94,7 @@ export default function CollaborationStreamBasic() {
         <div className="mt-2 text-right">
           <button
             type="button"
-            className="cursor-pointer rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="cursor-pointer rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
             onClick={run.finish}
           >
             查看完整对话

@@ -15,7 +15,7 @@ function IssueTile({ issue }: { issue: AgentIssue }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-primary [&_svg]:size-3.5"
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-palette-blue [&_svg]:size-3.5"
       style={{
         color: issue.color,
         backgroundColor: "color-mix(in srgb,currentColor 12%,transparent)",
@@ -115,7 +115,7 @@ function IssueOwner({
         width="14"
         height="14"
         viewBox="0 0 15 15"
-        className="shrink-0 fill-current text-primary"
+        className="shrink-0 fill-current text-palette-blue"
         style={{ color: owner.color }}
       >
         {Array.from({ length: 9 }, (_, i) => (

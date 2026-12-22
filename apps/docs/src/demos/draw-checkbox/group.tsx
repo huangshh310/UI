@@ -22,7 +22,6 @@ export default function DrawCheckboxGroupDemo() {
       <DrawCheckbox
         variant="tile"
         label="全选工作区发包目标"
-        tone="signal"
         trailing={`${selected.length}/${ITEMS.length}`}
         checked={allChecked}
         indeterminate={indeterminate}

@@ -104,7 +104,7 @@ export interface AiToolCallProps extends Omit<ComponentProps<"div">, "children">
   labels?: Partial<AiToolCallLabels>;
 }
 const DRAWER_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const useCopyText = (text: string) => {
   const [copied, setCopied] = useState(false);
@@ -261,7 +261,7 @@ const PayloadDrawer = ({
   );
 };
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const StatusIcon = ({ status, obsidian }: { status: AiToolCallStatus; obsidian: boolean }) => {
   if (status === "running") {

@@ -50,7 +50,7 @@ export const commentsPanelVariants = cva(
 );
 
 export const COMMENTS_PANEL_FOCUS =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const COMMENTS_PANEL_ICON_BUTTON =
   "grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-secondary hover:text-foreground";
@@ -1051,7 +1051,7 @@ const CommentsPanelList = ({ props, status, state, view, listRef, panelId }: Lis
     aria-labelledby={`${panelId}-tab-${state.filter}`}
     tabIndex={0}
     data-slot="comments-panel-list"
-    className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <DataState
       status={status}

@@ -43,7 +43,7 @@ export const graphStates = {
 };
 
 export const graphButton =
-  "m-0 inline-flex cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "m-0 inline-flex cursor-pointer appearance-none items-center justify-center gap-1 rounded-md border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const graphTile =
   "flex shrink-0 items-center justify-center rounded-lg bg-card text-card-foreground shadow-sm ring-1 ring-border";
@@ -56,7 +56,7 @@ export const graphLegendTones = [
 ] as const;
 
 export const graphRoot =
-  "mx-auto w-full min-w-0 max-w-[756px] font-sans text-xs leading-4 text-foreground [--graph-blue:oklch(from_var(--ui-info,var(--primary))_l_c_250)] [&_*]:box-border";
+  "mx-auto w-full min-w-0 max-w-[756px] font-sans text-xs leading-4 text-foreground [--graph-blue:var(--ui-palette-blue)] [&_*]:box-border";
 export type GraphStatus = "idle" | "working" | "waiting" | "error" | "done";
 
 export type GraphNodeKind = "agent" | "tool" | "user";

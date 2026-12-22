@@ -39,7 +39,7 @@ export const pcFooter = [
 
 export const pcActionBtn = [
   "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "group-data-[surface=classic]/pc:rounded-full group-data-[surface=classic]/pc:border-transparent group-data-[surface=classic]/pc:bg-foreground group-data-[surface=classic]/pc:px-3 group-data-[surface=classic]/pc:text-background group-data-[surface=classic]/pc:hover:opacity-90",
 ].join(" ");
 export type ProjectCardSurface = "clean" | "classic";
@@ -255,7 +255,7 @@ const ProjectCardHead = (p: CardHeadProps) => (
           type="button"
           aria-expanded={p.isOpen}
           onClick={p.onToggleOpen}
-          className="block max-w-full cursor-pointer truncate border-0 bg-transparent p-0 text-left font-semibold text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="block max-w-full cursor-pointer truncate border-0 bg-transparent p-0 text-left font-semibold text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           {p.title}
         </button>
@@ -494,7 +494,7 @@ const MemberAvatarGroup = ({
             backgroundColor: `color-mix(in srgb, ${tone} 20%, var(--ui-card))`,
           }}
           className={cn(
-            "relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-foreground transition-transform hover:z-10 hover:scale-105 focus-visible:outline-2 focus-visible:outline-ring",
+            "relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-foreground transition-transform hover:z-10 hover:scale-105 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
             active && "z-10 ring-2 ring-ring",
           )}
         >
@@ -573,7 +573,7 @@ const SubtaskRow = ({
       onMouseLeave={() => onHoverTask(null)}
       onFocus={() => onHoverTask(task.id)}
       onBlur={() => onHoverTask(null)}
-      className="group/row flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+      className="group/row flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <span className="flex min-w-0 items-center gap-2">
         <AnimatedTaskCheck

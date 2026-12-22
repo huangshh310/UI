@@ -432,7 +432,7 @@ function RunTrackRow(props: {
           style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
           className={cn(
             "m-0 absolute inset-y-0 flex cursor-pointer appearance-none items-center overflow-hidden rounded-full border-0 bg-card/95 px-2 ring-1 ring-border/85 shadow-2xs",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
             run.upcoming && "border border-dashed border-border bg-muted/25 ring-0 shadow-none",
             selected && "ring-2 ring-trail-strong",
           )}
@@ -488,7 +488,7 @@ function TimelineTracks(p: TimelineTracksProps) {
       data-slot="workflow-run-timeline-tracks"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏下支持键盘横向滚动浏览完整多日时间轴
       tabIndex={0}
-      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative min-w-[36rem] pt-1">
         <TimelineHeaderTicks

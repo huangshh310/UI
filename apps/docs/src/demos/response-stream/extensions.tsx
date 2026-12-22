@@ -36,8 +36,8 @@ export default function ResponseStreamExtensions() {
             onClick={() => setStreamStatus(item)}
             className={
               streamStatus === item
-                ? "cursor-pointer rounded-md border-0 bg-foreground px-2.5 py-1 font-sans text-xs font-medium text-background focus-visible:outline-2 focus-visible:outline-ring"
-                : "cursor-pointer rounded-md border-0 bg-card px-2.5 py-1 font-sans text-xs font-medium text-muted-foreground shadow-xs ring-1 ring-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                ? "cursor-pointer rounded-md border-0 bg-foreground px-2.5 py-1 font-sans text-xs font-medium text-background focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+                : "cursor-pointer rounded-md border-0 bg-card px-2.5 py-1 font-sans text-xs font-medium text-muted-foreground shadow-xs ring-1 ring-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
             }
           >
             {stateLabels[item]}

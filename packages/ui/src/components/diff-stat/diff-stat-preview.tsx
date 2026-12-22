@@ -26,7 +26,7 @@ const renderDiffStatTrigger = ({
   <span
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 触发器必须可聚焦：键盘聚焦是浮层打开的无障碍硬性通道
     tabIndex={0}
-    className="inline-flex cursor-default rounded-sm outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    className="inline-flex cursor-default rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     <DiffStat
       added={added}

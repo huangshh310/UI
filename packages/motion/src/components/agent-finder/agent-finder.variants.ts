@@ -6,13 +6,12 @@ export const finderButton =
   "inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 font-sans text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-default disabled:opacity-40 [&_svg]:size-4";
 export const finderColumns =
   "grid grid-cols-[minmax(0,1fr)_64px] items-center @min-[340px]/files:grid-cols-[minmax(0,1fr)_72px_72px] @min-[496px]/files:grid-cols-[minmax(0,1fr)_80px_124px_72px]";
-export const finderSelection =
-  "[--finder-blue:oklch(from_var(--ui-primary,var(--primary))_l_c_252)]";
+export const finderSelection = "[--finder-blue:var(--ui-palette-blue)]";
 export const finderDot = {
   running: "bg-(--finder-blue)",
-  waiting: "bg-warning",
-  done: "bg-success",
-  failed: "bg-destructive",
+  waiting: "bg-palette-amber",
+  done: "bg-palette-green",
+  failed: "bg-palette-red",
   idle: "",
 };
 export const finderMotion = `[data-slot="agent-finder"] [data-finder-highlight]{background-color:oklch(from var(--finder-blue) min(l,0.51) c h)}

@@ -51,7 +51,7 @@ import {
 import { createPortal } from "react-dom";
 
 export const PROMPT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const promptShellVariants = cva(
   "flex flex-col border border-solid text-card-foreground transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) focus-within:border-foreground/30 focus-within:ring-1 focus-within:ring-foreground/15 focus-within:ring-inset",
@@ -2702,10 +2702,10 @@ const ptShelfOpen = "grid-rows-[1fr] opacity-100";
 const ptShelfClosed = "grid-rows-[0fr] opacity-0";
 
 const ptPill =
-  "group relative flex h-8 max-w-[224px] shrink-0 items-center gap-1.5 overflow-hidden rounded-[10px] border border-border/80 bg-card pr-1 pl-2 text-left shadow-2xs transition-colors hover:border-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "group relative flex h-8 max-w-[224px] shrink-0 items-center gap-1.5 overflow-hidden rounded-[10px] border border-border/80 bg-card pr-1 pl-2 text-left shadow-2xs transition-colors hover:border-border focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 const ptPillRemove =
-  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 const ptSheet =
   "relative flex flex-col rounded-[16px] border border-border/80 bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors focus-within:border-border";
@@ -2716,19 +2716,19 @@ const ptTextarea =
 const ptToolbar = "flex flex-wrap items-center justify-between gap-2 px-2.5 pt-1.5 pb-2";
 
 const ptIconBtn =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 const ptIconBtnActive =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg bg-trail-soft/70 text-trail-strong transition-colors hover:bg-trail-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg bg-trail-soft/70 text-trail-strong transition-colors hover:bg-trail-soft focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 const ptModePill =
-  "inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/70 bg-muted/60 px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/70 bg-muted/60 px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 const ptModelBtn =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 
 const ptSendBtn =
-  "inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const ptPopover =
   "fixed z-[var(--ui-z-popover)] w-[272px] max-w-[calc(100vw-1rem)] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg";

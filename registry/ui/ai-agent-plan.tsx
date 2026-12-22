@@ -16,7 +16,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, type ReactNode, useMemo, useState } from "react";
 
 export const PLAN_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const PLAN_SHELL_CLASS: Record<AiAgentPlanVariant, string> = {
   card: "rounded-2xl border border-solid border-border/85 bg-card shadow-sm",

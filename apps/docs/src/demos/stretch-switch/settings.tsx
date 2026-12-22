@@ -16,7 +16,6 @@ export default function StretchSwitchSettingsDemo() {
       <div className="py-1.5">
         <StretchSwitch
           variant="row"
-          tone="signal"
           icon={<Sparkles className="size-4" />}
           label="AI 智能补全建议"
           description="输入代码或文档时实时预测下一句内容"

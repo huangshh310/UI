@@ -36,7 +36,7 @@ const CrmCompanyNameCell = ({
       type="button"
       aria-pressed={selected}
       onClick={() => onSelect(company.id)}
-      className="box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-0.5 rounded-md border-0 bg-transparent p-0.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none flex-col items-start gap-0.5 rounded-md border-0 bg-transparent p-0.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <span className="text-xs font-semibold text-foreground">{company.name}</span>
       {company.industry && (

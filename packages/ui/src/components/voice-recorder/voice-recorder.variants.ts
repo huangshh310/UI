@@ -86,7 +86,7 @@ export const voiceRecorderErrorVariants = cva(
 
 /** 圆形操作按钮：取消为次级，确认为主色 */
 export const voiceRecorderButtonVariants = cva(
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1",
+  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1",
   {
     variants: {
       tone: {

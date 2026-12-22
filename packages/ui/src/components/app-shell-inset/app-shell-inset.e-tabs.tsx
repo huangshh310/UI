@@ -23,7 +23,7 @@ const WorkspaceTabButton = ({
     aria-selected={selected}
     onClick={onSelect}
     className={cn(
-      "box-border inline-flex h-7 max-w-36 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-[12.5px] transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-ring",
+      "box-border inline-flex h-7 max-w-36 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2.5 text-left text-[12.5px] transition-all duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
       selected
         ? "bg-card font-medium text-foreground shadow-xs"
         : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",

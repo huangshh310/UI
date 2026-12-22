@@ -49,7 +49,7 @@ export const assistantOverviewRootVariants = cva(
 );
 
 export const assistantOverviewScrollClass =
-  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
+  "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring @[640px]:p-6";
 
 export const assistantOverviewCardClass =
   "box-border flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4";
@@ -58,7 +58,7 @@ export const assistantOverviewQuickBarClass =
   "box-border flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 transition-colors duration-(--ui-duration-fast) focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20";
 
 export const assistantOverviewModeButtonVariants = cva(
-  "box-border cursor-pointer appearance-none rounded-lg border px-2 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border cursor-pointer appearance-none rounded-lg border px-2 py-1 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {
@@ -133,7 +133,7 @@ export const assistantOverviewDeltaBadgeVariants = cva(
 );
 
 export const assistantOverviewRowButtonClass =
-  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-transparent bg-transparent px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+  "box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-xl border border-transparent bg-transparent px-2.5 py-2 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring";
 export type AssistantOverviewFileKind = "doc" | "code" | "sheet" | "slide" | "data";
 
 export interface AssistantOverviewQuickMode {
@@ -502,7 +502,7 @@ const AssistantOverviewHeader = (p: AssistantOverviewHeaderProps) => {
           type="submit"
           disabled={!canSend}
           data-slot="assistant-overview-quick-send"
-          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
         >
           <span>{p.labels.quickSendAction}</span>
           <ArrowUp className="size-3.5" aria-hidden="true" />
@@ -537,7 +537,7 @@ const OverviewDayBarButton = ({
       aria-label={labels.activityDayDetail(day.label, countText)}
       data-slot="assistant-overview-day-bar"
       onClick={onSelect}
-      className="group box-border flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group box-border flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className="flex w-full flex-1 items-end">
         <span
@@ -677,7 +677,7 @@ const OverviewQuotaFooter = ({
       <button
         type="button"
         onClick={onManageQuota}
-        className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {manageLabel}
       </button>

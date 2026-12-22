@@ -62,4 +62,4 @@ export const AGENT_INBOX_CSS = `
 `;
 
 export const AGENT_INBOX_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";

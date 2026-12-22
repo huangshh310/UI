@@ -152,7 +152,7 @@ const PromptExplorerRelatedRow = (props: PromptExplorerRelatedRowProps) => {
           aria-label={labels.inspectPromptAriaLabel(item.prompt)}
           data-slot="prompt-explorer-inspect-btn"
           onClick={() => props.onInspect(item)}
-          className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none flex-col items-start gap-1 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none flex-col items-start gap-1 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="text-xs font-semibold text-foreground">{item.prompt}</span>
           <span className="flex flex-wrap items-center gap-1.5">

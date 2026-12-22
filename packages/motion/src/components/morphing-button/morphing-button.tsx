@@ -28,7 +28,7 @@ const ICONS: Partial<Record<MorphingButtonStatus, typeof Check>> = {
 
 const DEFAULTS = {
   variant: "primary",
-  successTone: "signal",
+  successTone: "primary",
   size: "md",
   radius: "pill",
   type: "button",

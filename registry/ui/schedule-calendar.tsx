@@ -46,7 +46,7 @@ export const scSegGroup = [
 
 export const scSegBtn = [
   "m-0 cursor-pointer appearance-none rounded-[6px] border border-transparent bg-transparent px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors",
-  "hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "data-[active=true]:border-border/60 data-[active=true]:bg-card data-[active=true]:text-card-foreground data-[active=true]:shadow-2xs",
   "group-data-[surface=classic]/sc:rounded-full group-data-[surface=classic]/sc:data-[active=true]:shadow-xs",
 ].join(" ");
@@ -59,7 +59,7 @@ export const scNavGroup = [
 export const scNavBtn = [
   "m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center border-0 bg-transparent px-2 text-xs font-medium text-card-foreground transition-colors",
   "hover:bg-muted/70 disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent",
-  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/sc:rounded-full group-data-[surface=classic]/sc:border group-data-[surface=classic]/sc:border-border/75 group-data-[surface=classic]/sc:bg-card group-data-[surface=classic]/sc:shadow-2xs group-data-[surface=classic]/sc:hover:bg-muted/40",
 ].join(" ");
 export type ScheduleCalendarView = "day" | "week" | "month" | "year";
@@ -276,7 +276,7 @@ function MonthDayCell(p: MonthDayCellProps) {
       aria-current={isToday ? "date" : undefined}
       aria-label={p.labels.dayAriaLabel(cell.y, cell.m, cell.d, p.events.length)}
       className={cn(
-        "m-0 flex min-h-[6.5rem] w-full cursor-pointer appearance-none flex-col items-stretch border-r border-b border-border/60 bg-card p-1.5 text-left transition-colors last:border-r-0 hover:bg-muted/35 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "m-0 flex min-h-[6.5rem] w-full cursor-pointer appearance-none flex-col items-stretch border-r border-b border-border/60 bg-card p-1.5 text-left transition-colors last:border-r-0 hover:bg-muted/35 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         outside && "bg-muted/20",
       )}
       onClick={() => p.onOpenDay(p.iso)}
@@ -429,7 +429,7 @@ function EventTitleControl({
     <button
       aria-pressed={selected}
       className={cn(
-        "m-0 block max-w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-semibold focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "m-0 block max-w-full cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-semibold focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         className,
       )}
       onClick={onSelect}
@@ -457,7 +457,7 @@ function EventJoinLink({
 
   return (
     <a
-      className="mt-auto inline-flex items-center gap-1 pt-1 text-[11px] font-medium no-underline hover:underline focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="mt-auto inline-flex items-center gap-1 pt-1 text-[11px] font-medium no-underline hover:underline focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       href={safeHref}
       rel="noopener noreferrer"
       style={{ color: `color-mix(in oklab, ${toneColor} 58%, var(--ui-card-foreground))` }}
@@ -876,7 +876,7 @@ function resolveToneColors(
   return palette ? { ...TONE_VARS, ...palette } : TONE_VARS;
 }
 const MINI_NAV_BTN =
-  "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 
 interface MiniMonthHeaderProps {
   year: number;
@@ -934,7 +934,7 @@ function MiniMonthDayBtn({ iso, currentMonth, date, today, labels, onPick }: Min
       aria-label={labels.dayAriaLabel(cell.y, cell.m, cell.d)}
       aria-pressed={isSelected}
       className={cn(
-        "m-0 mx-auto inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+        "m-0 mx-auto inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         isToday
           ? "bg-context-user/15 font-semibold text-commit-release"
           : isSelected
@@ -1053,7 +1053,7 @@ function DetailJoinLink(p: {
   return (
     <a
       className={cn(
-        "mt-3 inline-flex w-full items-center justify-center gap-1.5 border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-card-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "mt-3 inline-flex w-full items-center justify-center gap-1.5 border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-card-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         p.surface === "classic" ? "rounded-full shadow-2xs" : "rounded-lg",
       )}
       href={safeHref}
@@ -1516,7 +1516,7 @@ function WeekTimeGrid(p: WeekTimeGridProps) {
       data-slot="schedule-calendar-week"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 周时间轴允许键盘滚动浏览完整时段
       tabIndex={0}
-      className="max-h-[32rem] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="max-h-[32rem] overflow-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className={p.days === 5 ? "min-w-[38rem]" : "min-w-[46rem]"}>
         <WeekHeaderRow
@@ -1550,7 +1550,7 @@ function DayTimeGrid(p: DayTimeGridProps) {
       data-slot="schedule-calendar-day"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 日时间轴允许键盘滚动浏览完整时段
       tabIndex={0}
-      className="max-h-[32rem] min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="max-h-[32rem] min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex">
         <TimeAxisGutter
@@ -1705,7 +1705,7 @@ function CornerStepControls({
     <div className="flex items-center justify-center gap-0.5 px-1">
       <button
         aria-label={labels.prevStep[view]}
-        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         onClick={onPrev}
         type="button"
       >
@@ -1713,7 +1713,7 @@ function CornerStepControls({
       </button>
       <button
         aria-label={labels.nextStep[view]}
-        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         onClick={onNext}
         type="button"
       >
@@ -1742,7 +1742,7 @@ function YearDayButton({ iso, year, month, today, count, labels, onOpenDay }: Ye
       aria-current={isToday ? "date" : undefined}
       aria-label={labels.dayAriaLabel(year, month, cell.d, count > 0 ? count : undefined)}
       className={cn(
-        "m-0 relative mx-auto inline-flex size-6 cursor-pointer appearance-none flex-col items-center justify-center rounded-md border-0 bg-transparent text-[11px] tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+        "m-0 relative mx-auto inline-flex size-6 cursor-pointer appearance-none flex-col items-center justify-center rounded-md border-0 bg-transparent text-[11px] tabular-nums transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         isToday ? "font-semibold text-commit-release" : "text-card-foreground",
       )}
       onClick={() => onOpenDay(iso)}
@@ -1780,7 +1780,7 @@ function YearMiniMonth(p: YearMiniMonthProps) {
     <div>
       <button
         className={cn(
-          "m-0 mb-2 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+          "m-0 mb-2 cursor-pointer appearance-none rounded-md border-0 bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
           isCur ? "text-commit-release" : "text-card-foreground",
         )}
         onClick={() => p.onOpenMonth(formatIsoDate(p.year, p.month, 1))}

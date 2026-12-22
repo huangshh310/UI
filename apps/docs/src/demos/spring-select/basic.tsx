@@ -22,7 +22,6 @@ const SpringSelectBasic = () => {
       <SpringSelect
         label="部署区域"
         placeholder="选择一个节点"
-        tone="signal"
         prefix={<Globe className="size-3.5" />}
         options={REGIONS}
         value={region}

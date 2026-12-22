@@ -51,7 +51,7 @@ export function GanttToolbar(props: GanttToolbarProps) {
             aria-pressed={opt.id === props.activeScale}
             onClick={() => props.onScaleSelect(opt.id)}
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
               opt.id === props.activeScale
                 ? "bg-foreground text-background shadow-2xs"
                 : "text-muted-foreground hover:text-foreground",
@@ -129,7 +129,7 @@ export function GanttInspectorStrip(p: GanttInspectorStripProps) {
         type="button"
         onClick={onClose}
         aria-label={labels.closeInspector}
-        className="inline-flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex size-7 items-center justify-center rounded-full border border-border/70 bg-background text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>

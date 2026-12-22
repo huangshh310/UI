@@ -183,7 +183,7 @@ export const RailMessageList = ({
               key={prompt}
               type="button"
               onClick={() => onPickPrompt(prompt)}
-              className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+              className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-card px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
               {prompt}
             </button>
@@ -220,7 +220,7 @@ const RailComposerFooter = ({
       aria-pressed={webSearch}
       onClick={onToggleWebSearch}
       className={cn(
-        "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "box-border inline-flex h-7 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         webSearch
           ? "border-info/30 bg-info/12 text-info"
           : "border-border bg-card text-muted-foreground hover:text-foreground",

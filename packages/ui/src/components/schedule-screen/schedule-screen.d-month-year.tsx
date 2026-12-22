@@ -163,7 +163,7 @@ const ScheduleYearMonthCard = ({
       <button
         type="button"
         onClick={() => onJumpToMonth?.(monthIso)}
-        className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-sm font-semibold text-foreground outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-sm font-semibold text-foreground outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {monthLabel}
       </button>

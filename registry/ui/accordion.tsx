@@ -40,7 +40,7 @@ export const accordionItemVariants = cva("transition-colors duration-(--ui-durat
 });
 
 export const accordionTriggerVariants = cva(
-  "group flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent text-left font-sans text-sm font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground/85 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
+  "group flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent text-left font-sans text-sm font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground/85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45",
   {
     variants: {
       variant: {

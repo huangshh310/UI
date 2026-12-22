@@ -43,7 +43,7 @@ const CommandRow = ({
   <button
     type="button"
     onClick={() => onPick(item.id)}
-    className="box-border flex h-9 w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 bg-transparent px-2.5 text-left text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+    className="box-border flex h-9 w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 bg-transparent px-2.5 text-left text-[13px] text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
   >
     <span className="flex min-w-0 items-center gap-2.5">
       {item.icon && (
@@ -83,7 +83,7 @@ const CommandGroupList = ({
         <button
           type="button"
           onClick={() => onPick("__ask__", trimmed)}
-          className="box-border flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-secondary px-2.5 text-left text-[13px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border flex h-9 w-full cursor-pointer appearance-none items-center gap-2.5 rounded-lg border-0 bg-secondary px-2.5 text-left text-[13px] font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <Sparkles className="size-3.5 shrink-0 text-info" aria-hidden="true" />
           <span className="truncate">{labels.commandAskQuery(trimmed)}</span>
@@ -172,7 +172,7 @@ const CommandDialogBody = ({
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <CommandGroupList groups={groups} query={query} labels={labels} onPick={handlePick} />
       </div>

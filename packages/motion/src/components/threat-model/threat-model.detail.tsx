@@ -69,7 +69,7 @@ function RiskCallout(props: {
         <button
           type="button"
           onClick={() => onResolve(flow.id, flow)}
-          className="m-0 shrink-0 cursor-pointer appearance-none rounded-lg border-0 bg-card px-2.5 py-1 text-xs font-medium text-card-foreground ring-1 ring-border shadow-2xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="m-0 shrink-0 cursor-pointer appearance-none rounded-lg border-0 bg-card px-2.5 py-1 text-xs font-medium text-card-foreground ring-1 ring-border shadow-2xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {labels.resolveAction}
         </button>
@@ -105,7 +105,7 @@ export function NodeDetailPanel(props: {
           type="button"
           aria-label={labels.closeDetail}
           onClick={onClose}
-          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X size={13} />
         </button>
@@ -116,7 +116,7 @@ export function NodeDetailPanel(props: {
             key={f.id}
             type="button"
             onClick={() => onOpenFlow(f.id)}
-            className="m-0 flex cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-muted/50 px-2.5 py-1.5 text-start text-xs text-card-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="m-0 flex cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-muted/50 px-2.5 py-1.5 text-start text-xs text-card-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="truncate font-medium">
               {nodeMap.get(f.from)?.name ?? f.from} → {nodeMap.get(f.to)?.name ?? f.to}
@@ -161,7 +161,7 @@ export function FlowDetailPanel(props: {
           type="button"
           aria-label={labels.closeDetail}
           onClick={onClose}
-          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X size={13} />
         </button>

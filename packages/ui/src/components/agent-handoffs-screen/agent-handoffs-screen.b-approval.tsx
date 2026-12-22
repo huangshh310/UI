@@ -120,7 +120,7 @@ const PendingApprovalSummary = ({
       <button
         type="button"
         onClick={() => onSelectHandoff(pendingHandoff.id)}
-        className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-foreground underline decoration-border underline-offset-2 outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-foreground underline decoration-border underline-offset-2 outline-none hover:text-info focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         #{formatHandoffNumber(pendingHandoff.sequence, formatValue)} {pendingHandoff.title}
       </button>
@@ -168,7 +168,7 @@ const HandoffsPendingBarForm = (props: HandoffsPendingBarFormProps) => {
           onChange={(ev) => setNote(ev.target.value)}
           aria-label={props.labels.approvalNoteLabel}
           placeholder={props.labels.approvalNotePlaceholder}
-          className="box-border h-8 w-full min-w-[180px] rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring @[900px]:w-[220px]"
+          className="box-border h-8 w-full min-w-[180px] rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring @[900px]:w-[220px]"
         />
         <button
           type="button"

@@ -30,7 +30,7 @@ const SlotButton = ({
     onClick={onPick}
     className={`cursor-pointer rounded-lg border border-solid px-2.5 py-1.5 font-mono text-xs tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${
       active
-        ? "border-signal bg-signal text-signal-foreground"
+        ? "border-primary bg-primary text-primary-foreground"
         : "border-border bg-card text-foreground hover:bg-accent"
     }`}
   >
@@ -72,7 +72,7 @@ const SlotPickerRail = ({ dateText, slot, booked, onPickSlot, onConfirm }: SlotP
     </div>
     <Button
       size="sm"
-      variant={booked ? "outline" : "signal"}
+      variant={booked ? "outline" : "primary"}
       onClick={onConfirm}
       className="w-full"
     >
@@ -101,7 +101,6 @@ export default function CalendarTimeSlotsDemo() {
         <div className="p-1">
           <Calendar
             variant="ghost"
-            accent="signal"
             size="sm"
             radius="lg"
             defaultMonth={new Date(2026, 10, 1)}

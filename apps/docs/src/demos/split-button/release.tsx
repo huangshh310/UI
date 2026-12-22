@@ -10,7 +10,6 @@ export default function SplitButtonReleaseDemo() {
   return (
     <div className="flex flex-col items-center gap-2.5">
       <SplitButton
-        variant="signal"
         labels={{ menu: "更多发布方式" }}
         onClick={() => setTarget("立即发布至 Production")}
         actions={[

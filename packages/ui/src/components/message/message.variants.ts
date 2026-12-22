@@ -5,7 +5,7 @@ import type { MessageLabels } from "./message.types.js";
 import { cva } from "class-variance-authority";
 
 export const MESSAGE_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const MESSAGE_PAGER_BTN = `inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 ${MESSAGE_FOCUS_RING}`;
 
@@ -73,7 +73,7 @@ export const messageActionVariants = cva(
 export const MESSAGE_STREAMING_TEXT_CLASS = "whitespace-pre-wrap";
 
 export const MESSAGE_RECEIPT_CLASS =
-  "flex items-center gap-1 font-sans text-[11px] leading-4 text-muted-foreground/85 tabular-nums";
+  "flex items-center gap-1 font-sans text-[11px] leading-4 text-muted-foreground tabular-nums";
 
 export const MESSAGE_RECEIPT_ICON_CLASS = "size-3 shrink-0";
 

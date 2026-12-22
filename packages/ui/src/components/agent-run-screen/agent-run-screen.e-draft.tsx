@@ -29,7 +29,7 @@ const DraftModeToggle = ({
       aria-pressed={mode === "review"}
       onClick={() => onChange("review")}
       className={cn(
-        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         mode === "review"
           ? "bg-card text-foreground shadow-2xs"
           : "bg-transparent text-muted-foreground hover:text-foreground",
@@ -43,7 +43,7 @@ const DraftModeToggle = ({
       aria-pressed={mode === "edit"}
       onClick={() => onChange("edit")}
       className={cn(
-        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "box-border inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 px-2 text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         mode === "edit"
           ? "bg-card text-foreground shadow-2xs"
           : "bg-transparent text-muted-foreground hover:text-foreground",
@@ -198,7 +198,7 @@ export const RunDraftPane = (p: RunDraftPaneProps) => (
           value={p.content}
           onChange={(event) => p.onContentChange(event.target.value)}
           aria-label={p.labels.draftEditorAriaLabel}
-          className="box-border min-h-[360px] w-full resize-y rounded-xl border border-border bg-card p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border min-h-[360px] w-full resize-y rounded-xl border border-border bg-card p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         />
       )}
     </div>

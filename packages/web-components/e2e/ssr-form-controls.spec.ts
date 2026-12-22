@@ -81,10 +81,7 @@ test("第一批控制件在注册前已有 SSR 视觉，注册后 adopt 同一�
 
     await expect(page.locator("#switch > button")).toHaveCSS("width", "40px");
     await expect(page.locator("#switch > button")).toHaveCSS("height", "22px");
-    await expect(page.locator("#switch > button")).toHaveCSS(
-      "background-color",
-      "rgb(101, 71, 212)",
-    );
+    await expect(page.locator("#switch > button")).toHaveCSS("background-color", "rgb(23, 23, 23)");
     await expect(page.locator("#checkbox > input")).toHaveCSS("width", "18px");
     await expect(page.locator("#checkbox > input")).toHaveCSS(
       "background-color",

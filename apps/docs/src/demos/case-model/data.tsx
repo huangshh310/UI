@@ -24,7 +24,7 @@ const policy: CaseTask = {
   label: "核对承保范围",
   by: "保单助手",
   kind: "agent",
-  color: "var(--ui-primary)",
+  color: "var(--ui-palette-purple)",
   entry: ["read", "policy"],
 };
 const covered = { id: "covered", stage: "intake", label: "确认承保", entry: ["check"] };
@@ -75,7 +75,7 @@ const pay: CaseTask = {
   label: "赔付 ¥2,480",
   kind: "tool",
   by: "支付服务",
-  logo: <Wallet size={20} className="text-primary" />,
+  logo: <Wallet size={20} className="text-palette-purple" />,
   entry: ["approve"],
 };
 const settled = { id: "settled", stage: "settle", label: "理赔结案", entry: ["pay"] };

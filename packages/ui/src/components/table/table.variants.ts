@@ -5,7 +5,7 @@ import { cva } from "class-variance-authority";
 import type { TableDensity } from "./table.types.js";
 
 export const tableScrollAreaVariants = cva(
-  "relative w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "relative w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       variant: {

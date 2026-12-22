@@ -131,7 +131,7 @@ export const SettingsPreferencesInstructionsSection = ({
         aria-label={labels.instructionsAriaLabel}
         placeholder={labels.instructionsPlaceholder}
         onChange={(event) => onChange(event.target.value)}
-        className="box-border min-h-24 w-full resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border min-h-24 w-full resize-y rounded-xl border border-border shadow-xs bg-background p-3 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
       <PrefInstructionsFooter
         dirty={dirty}
@@ -177,7 +177,7 @@ const SettingsPreferencesMemoryRow = ({
               href={safeHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex items-center gap-1 text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span>{item.source ?? labels.memorySourceLinkLabel}</span>
               <ExternalLink className="size-3" aria-hidden="true" />
@@ -189,7 +189,7 @@ const SettingsPreferencesMemoryRow = ({
         type="button"
         aria-label={labels.deleteMemoryLabel(item.content)}
         onClick={onDelete}
-        className="box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-8 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
       </button>

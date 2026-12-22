@@ -99,7 +99,7 @@ const KanbanIssueCardBody = ({
     aria-pressed={selected}
     onClick={onSelect}
     onKeyDown={onKeyDown}
-    className="box-border flex w-full cursor-pointer appearance-none flex-col gap-1.5 rounded-md border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="box-border flex w-full cursor-pointer appearance-none flex-col gap-1.5 rounded-md border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     <div className="flex w-full items-center justify-between gap-2">
       <span className="font-mono text-[11px] text-muted-foreground">{issue.key}</span>

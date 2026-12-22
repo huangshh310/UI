@@ -46,7 +46,7 @@ const IntegrationDocsLink = ({
       rel="noopener noreferrer"
       data-slot="integrations-docs-link"
       onClick={() => onOpenDocs?.(item, safeUrl)}
-      className="inline-flex items-center gap-1 rounded text-xs font-medium text-info no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex items-center gap-1 rounded text-xs font-medium text-info no-underline transition-colors duration-(--ui-duration-fast) outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span>{item.docsLabel ?? labels.docsLinkLabel}</span>
       <ExternalLink className="size-3" aria-hidden="true" />

@@ -32,7 +32,7 @@ import {
 export const emailDraftVariants = cva("w-full font-sans text-foreground");
 
 export const EMAIL_DRAFT_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const EMAIL_TONE_ACTIVE_CLASS = "border-transparent bg-foreground text-background shadow-sm";
 export const EMAIL_TONE_IDLE_CLASS =
@@ -260,7 +260,7 @@ const BodyPreview = ({
       onClick={onStartEditing}
       className={cn(
         "block w-full cursor-text rounded-lg border-0 bg-transparent px-1 py-0.5 text-left transition-colors hover:bg-accent/50",
-        "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       <span key={`${toneId ?? ""}:${body.length}`} className="ed-fade-in block">
@@ -485,7 +485,7 @@ const ToneEditButton = ({ editing, onToggle }: { editing: boolean; onToggle: () 
     onClick={onToggle}
     className={cn(
       "inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-      "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
     )}
   >
     {editing ? (
@@ -587,7 +587,7 @@ const UndoButton = ({
     onClick={onUndo}
     className={cn(
       "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-[11px] font-medium transition-colors",
-      "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
       className,
     )}
   >
@@ -670,7 +670,7 @@ const AttachmentChip = ({
         onClick={() => onRemove(file.id)}
         className={cn(
           "inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100",
-          "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <X aria-hidden="true" className="size-2.5" />
@@ -728,7 +728,7 @@ const RemovedLine = ({
         onClick={onUndo}
         className={cn(
           "inline-flex h-5 cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-          "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
       >
         <RotateCcw aria-hidden="true" className="size-2.5" />

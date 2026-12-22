@@ -81,7 +81,7 @@ function ChipFooter({
   view: CircuitViewContext;
 }) {
   const status = resolveChipStatus(data, state, view.labels);
-  const modelColor = data.model.color ?? "var(--ui-primary)";
+  const modelColor = data.model.color ?? "var(--ui-palette-blue)";
   const timingParts = [view.formatDuration(state.elapsedLatency)];
   if (typeof data.startedAt === "number") {
     timingParts.push(view.labels.startedFrom(view.formatStartTime(data.startedAt)));

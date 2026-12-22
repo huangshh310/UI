@@ -42,7 +42,7 @@ const RegionCard = ({
     data-slot="onboarding-wizard-region"
     onClick={onSelect}
     className={cn(
-      "flex cursor-pointer flex-col gap-1.5 rounded-xl border border-solid px-3.5 py-2.5 text-left text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
+      "flex cursor-pointer flex-col gap-1.5 rounded-xl border border-solid px-3.5 py-2.5 text-left text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
       selected
         ? "border-primary bg-primary/8 text-foreground"
         : "border-transparent bg-secondary/75 text-muted-foreground hover:bg-accent hover:text-foreground",

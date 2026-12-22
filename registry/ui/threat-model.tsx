@@ -19,7 +19,7 @@ export const tmRoot = "group/tm w-full font-sans text-card-foreground";
 
 export const tmCanvasWrap = [
   "overflow-x-auto rounded-2xl bg-card/40 p-3 ring-1 ring-border/70",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 export const tmBoundary = [
@@ -30,7 +30,7 @@ export const tmBoundary = [
 export const tmNodeBtn = [
   "m-0 absolute flex flex-col gap-2 rounded-xl border-0 bg-card p-2.5 text-start font-sans text-card-foreground",
   "ring-1 ring-border shadow-xs transition-[box-shadow,background-color] cursor-pointer appearance-none hover:ring-ring/60",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/tm:rounded-2xl group-data-[surface=classic]/tm:bg-muted/80 group-data-[surface=classic]/tm:p-1.5",
 ].join(" ");
 
@@ -207,7 +207,7 @@ function RiskCallout(props: {
         <button
           type="button"
           onClick={() => onResolve(flow.id, flow)}
-          className="m-0 shrink-0 cursor-pointer appearance-none rounded-lg border-0 bg-card px-2.5 py-1 text-xs font-medium text-card-foreground ring-1 ring-border shadow-2xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="m-0 shrink-0 cursor-pointer appearance-none rounded-lg border-0 bg-card px-2.5 py-1 text-xs font-medium text-card-foreground ring-1 ring-border shadow-2xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {labels.resolveAction}
         </button>
@@ -243,7 +243,7 @@ function NodeDetailPanel(props: {
           type="button"
           aria-label={labels.closeDetail}
           onClick={onClose}
-          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X size={13} />
         </button>
@@ -254,7 +254,7 @@ function NodeDetailPanel(props: {
             key={f.id}
             type="button"
             onClick={() => onOpenFlow(f.id)}
-            className="m-0 flex cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-muted/50 px-2.5 py-1.5 text-start text-xs text-card-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="m-0 flex cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-muted/50 px-2.5 py-1.5 text-start text-xs text-card-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="truncate font-medium">
               {nodeMap.get(f.from)?.name ?? f.from} → {nodeMap.get(f.to)?.name ?? f.to}
@@ -299,7 +299,7 @@ function FlowDetailPanel(props: {
           type="button"
           aria-label={labels.closeDetail}
           onClick={onClose}
-          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <X size={13} />
         </button>
@@ -362,7 +362,7 @@ function FlowBadgeButton(props: {
       style={{ left: mid.x - 12, top: mid.y - 12 }}
       className={cn(
         "m-0 absolute z-[3] inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 p-0 shadow-xs transition-transform hover:scale-105",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         tone,
         selected && "ring-2 ring-trail-strong",
       )}

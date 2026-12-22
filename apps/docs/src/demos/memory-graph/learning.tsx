@@ -27,7 +27,7 @@ export default function MemoryGraphLearning() {
       <div className="mt-2 flex justify-end">
         <button
           type="button"
-          className="min-h-8 cursor-pointer rounded-lg bg-foreground px-3 text-xs text-card hover:bg-foreground/90 active:bg-foreground/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11"
+          className="min-h-8 cursor-pointer rounded-lg bg-foreground px-3 text-xs text-card hover:bg-foreground/90 active:bg-foreground/80 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11"
           onClick={() => setIndex((current) => (current + 1) % LEARNING_STEPS.length)}
         >
           {label}

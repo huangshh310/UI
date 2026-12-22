@@ -1,7 +1,7 @@
 export const agentCursorsVariants =
   "@container box-border w-full min-w-0 font-sans text-[13px] text-foreground [&_*]:box-border";
 export const cursorControl =
-  "cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:cursor-default";
+  "cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:cursor-default";
 export const cursorSurface =
   "isolate overflow-hidden rounded-xl bg-card text-card-foreground shadow-sm ring-1 ring-border";
 export const cursorBody =

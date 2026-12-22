@@ -50,7 +50,7 @@ export const avatarStackGroupVariants = cva("inline-flex items-center", {
 });
 
 export const avatarStackItemVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-0 p-0 shadow-[0_1px_3px_rgba(0,0,0,0.08)] outline-none transition-[transform,box-shadow] duration-(--ui-duration-fast) ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-0 p-0 shadow-[0_1px_3px_rgba(0,0,0,0.08)] outline-none transition-[transform,box-shadow] duration-(--ui-duration-fast) ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   {
     variants: {
       size: {

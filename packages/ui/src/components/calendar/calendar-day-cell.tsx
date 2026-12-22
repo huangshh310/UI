@@ -134,7 +134,9 @@ const DayIndicatorDot = ({
       ? "bg-signal-foreground"
       : "bg-primary-foreground"
     : isToday
-      ? "bg-signal"
+      ? accent === "signal"
+        ? "bg-signal"
+        : "bg-primary"
       : "bg-foreground/45";
   return <span aria-hidden="true" className={cn("absolute bottom-1 size-1 rounded-full", color)} />;
 };

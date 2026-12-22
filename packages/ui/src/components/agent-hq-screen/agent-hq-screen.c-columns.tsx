@@ -176,7 +176,7 @@ const HqProjectProgressBar = ({ progressPercent }: { progressPercent?: number })
             key={step}
             className={
               clamped >= step - 5
-                ? "h-1.5 flex-1 rounded-full bg-signal"
+                ? "h-1.5 flex-1 rounded-full bg-primary"
                 : "h-1.5 flex-1 rounded-full bg-secondary"
             }
           />
@@ -237,7 +237,7 @@ const HqProjectCard = ({
         <h3 className="m-0 truncate text-xs font-semibold text-foreground">{project.name}</h3>
       </div>
       {linkState === "linked" ? (
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[10px] font-medium text-signal-foreground">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
           <Link2 className="size-2.5" aria-hidden="true" />
           {labels.linkedPathBadge}
         </span>

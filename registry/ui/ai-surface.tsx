@@ -138,7 +138,7 @@ export const GRID_COLS_CLASS = {
 } as const;
 
 export const CONTROL_INPUT_CLASS =
-  "box-border w-full rounded-xl border border-solid border-transparent bg-card shadow-xs px-3.5 py-2.5 font-sans text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive";
+  "box-border w-full rounded-xl border border-solid border-transparent bg-card shadow-xs px-3.5 py-2.5 font-sans text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive";
 export type SurfaceTone = "neutral" | "signal" | "success" | "warning" | "danger" | "info";
 export type SurfaceStatus = "idle" | "pending" | "running" | "done" | "error" | "cancelled";
 export type SurfaceRuleEffect = "SHOW" | "HIDE" | "ENABLE" | "DISABLE";
@@ -1797,7 +1797,7 @@ const SurfaceTableRow = ({
     className={cn(
       "transition-colors",
       onActivate &&
-        "cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "cursor-pointer hover:bg-accent/60 focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
     )}
   >
     {columns.map((col) => (

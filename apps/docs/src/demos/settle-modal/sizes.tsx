@@ -30,7 +30,7 @@ export default function SettleModalSizesDemo() {
         title={`宽度规格：${active?.label ?? ""}`}
         description={active?.desc}
         footer={
-          <Button size="sm" variant="signal" onClick={() => setActive(null)}>
+          <Button size="sm" onClick={() => setActive(null)}>
             关闭预览
           </Button>
         }

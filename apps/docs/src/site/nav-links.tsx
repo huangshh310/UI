@@ -35,7 +35,7 @@ export const NavLinks = () => {
             if (!isActive(pathname, href)) setPending({ fromPath: pathname, href });
           }}
           aria-current={isActive(effectivePath, href) ? "page" : undefined}
-          className="rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3.5 sm:py-1.5 sm:text-sm aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
+          className="rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3.5 sm:py-1.5 sm:text-sm aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
         >
           {label}
         </IntentLink>

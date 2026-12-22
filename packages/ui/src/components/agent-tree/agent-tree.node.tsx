@@ -100,7 +100,7 @@ const NodeFoldRow = ({
       aria-expanded={!collapsed}
       onClick={onToggle}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-sky-700 transition-colors hover:text-info dark:hover:text-sky-200",
+        "inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-0 py-0 text-[11px] font-medium text-info transition-colors hover:underline",
         AGENT_TREE_FOCUS_RING,
       )}
     >

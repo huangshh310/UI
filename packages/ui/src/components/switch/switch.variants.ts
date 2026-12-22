@@ -4,7 +4,7 @@
 import { cva } from "class-variance-authority";
 
 export const switchRootVariants = cva(
-  "group/switch peer relative inline-flex shrink-0 cursor-pointer items-center rounded-full border border-transparent shadow-xs transition-[background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-checked:bg-signal data-unchecked:bg-input data-disabled:pointer-events-none data-disabled:opacity-50 dark:data-unchecked:bg-white/16",
+  "group/switch peer relative inline-flex shrink-0 cursor-pointer items-center rounded-full border border-transparent shadow-xs transition-[background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring data-checked:bg-primary data-unchecked:bg-input data-disabled:pointer-events-none data-disabled:opacity-50 dark:data-unchecked:bg-white/16",
   {
     variants: {
       size: {
@@ -17,7 +17,7 @@ export const switchRootVariants = cva(
 );
 
 export const switchThumbVariants = cva(
-  "pointer-events-none block rounded-full bg-background shadow-sm ring-0 transition-transform duration-(--ui-duration-fast) data-checked:bg-signal-foreground dark:data-unchecked:bg-foreground",
+  "pointer-events-none block rounded-full bg-background shadow-sm ring-0 transition-transform duration-(--ui-duration-fast) data-checked:bg-primary-foreground dark:data-unchecked:bg-foreground",
   {
     variants: {
       size: {

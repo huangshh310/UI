@@ -146,7 +146,7 @@ const CopyVarButton = ({ value }: { value: string }) => {
       onClick={handleCopy}
       aria-label={`复制 ${value}`}
       title={`复制 ${value}`}
-      className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       {copied ? (
         <Check className="size-3.5 text-success" aria-hidden="true" />

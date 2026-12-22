@@ -24,7 +24,7 @@ function RelayCardTopBar({ snap, view }: { snap: RelayAgentSnapshot; view: Relay
       </div>
       <BasePopover.Close
         aria-label={view.labels.closeCard}
-        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X aria-hidden="true" className="size-3.5" />
       </BasePopover.Close>
@@ -144,7 +144,7 @@ export function RelayAgentCardPopup({
           {!controlled && (
             <BasePopover.Close
               onClick={() => onJump(snap.jumpToMs)}
-              className="m-0 inline-flex h-8 w-full cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+              className="m-0 inline-flex h-8 w-full cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
             >
               <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
               <span>{view.labels.jumpTo(view.formatDuration(snap.jumpToMs))}</span>

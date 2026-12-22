@@ -119,7 +119,7 @@ export function AgentFleet<TSource = AgentFleetData>(props: AgentFleetProps<TSou
       data-slot="agent-fleet"
       data-status={status}
       className={cn(
-        "[--fleet-blue:oklch(from_var(--ui-info,var(--primary))_l_c_248)] mx-auto box-border w-full min-w-0 font-sans text-xs leading-4 text-foreground [&_*]:box-border",
+        "[--fleet-blue:var(--ui-info)] mx-auto box-border w-full min-w-0 font-sans text-xs leading-4 text-foreground [&_*]:box-border",
         props.className,
       )}
     >

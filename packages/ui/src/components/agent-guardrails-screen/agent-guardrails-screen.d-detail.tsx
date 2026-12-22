@@ -139,7 +139,7 @@ const GuardrailDecisionFooter = (props: GuardrailDecisionFooterProps) => {
         onChange={(ev) => setNote(ev.target.value)}
         aria-label={props.labels.decisionNoteLabel}
         placeholder={props.labels.decisionNotePlaceholder}
-        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       />
       <div className="flex items-center justify-end gap-2">
         <button

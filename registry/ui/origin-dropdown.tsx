@@ -15,7 +15,7 @@ export const originDropdownTriggerVariants = cva(
   [
     "group inline-flex cursor-pointer items-center gap-2 rounded-xl border border-solid font-sans font-medium outline-none",
     "transition-[background-color,border-color,color,box-shadow] duration-(--ui-duration-fast)",
-    "focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    "focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   ],
   {
     variants: {

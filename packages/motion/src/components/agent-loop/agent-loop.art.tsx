@@ -4,7 +4,13 @@ import { DEFAULT_AGENT_LOOP_LABELS, loopStatusText } from "./agent-loop.model.js
 import { loopStates } from "./agent-loop.variants.js";
 import type { AgentLoopLabels, LoopStatus, LoopTool } from "./agent-loop.types.js";
 
-const agentHues = [285, 168, 62, 236, 348];
+const agentPalette = [
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-teal)",
+  "var(--ui-palette-amber)",
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-pink)",
+];
 
 function hash(id: string): number {
   let seed = 5381;
@@ -19,8 +25,7 @@ export function PixelMark(props: {
   working?: boolean;
 }) {
   const seed = hash(props.id);
-  const hue = agentHues[(props.index ?? 0) % agentHues.length]!;
-  const color = props.color ?? `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
+  const color = props.color ?? agentPalette[(props.index ?? 0) % agentPalette.length]!;
   return (
     <svg
       aria-hidden="true"
@@ -123,9 +128,9 @@ export function ToolTiles({ tools }: { tools?: LoopTool[] }) {
 
 export function statusBadge(status: LoopStatus): string {
   const tones: Record<LoopStatus, string> = {
-    running: "bg-(--loop-blue)/10 text-(--loop-blue)",
-    done: "bg-success/10 text-success",
-    failed: "bg-destructive/10 text-destructive",
+    running: "bg-info-soft text-info",
+    done: "bg-success-soft text-success",
+    failed: "bg-destructive-soft text-destructive",
     queued: "bg-muted text-muted-foreground",
   };
   return cn(loopStates.badge, tones[status]);

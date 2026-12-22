@@ -6,7 +6,7 @@ import { cva } from "class-variance-authority";
 export const emailDraftVariants = cva("w-full font-sans text-foreground");
 
 export const EMAIL_DRAFT_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const EMAIL_TONE_ACTIVE_CLASS = "border-transparent bg-foreground text-background shadow-sm";
 export const EMAIL_TONE_IDLE_CLASS =

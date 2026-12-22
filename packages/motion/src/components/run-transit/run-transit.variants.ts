@@ -14,7 +14,7 @@ export const rtIconBadge =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-card text-trail-strong ring-1 ring-border/80 shadow-2xs";
 
 export const rtActionBtn =
-  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rt:rounded-full motion-reduce:transition-none";
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rt:rounded-full motion-reduce:transition-none";
 
 export const rtPill =
   "relative z-[1] inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[10.5px] leading-none font-semibold tracking-wide uppercase shadow-2xs ring-1 ring-border/80";

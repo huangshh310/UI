@@ -189,7 +189,7 @@ function RankedListRow(props: RankedListRowProps) {
     >
       <button
         className={cn(
-          "m-0 -mx-2 flex h-8 w-[calc(100%+1rem)] cursor-pointer appearance-none items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left font-sans text-[13px] transition-opacity duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+          "m-0 -mx-2 flex h-8 w-[calc(100%+1rem)] cursor-pointer appearance-none items-center gap-2.5 rounded-md border-0 bg-transparent px-2 text-left font-sans text-[13px] transition-opacity duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
           isActive && "bg-muted/65",
           isDimmed && "opacity-45",
         )}

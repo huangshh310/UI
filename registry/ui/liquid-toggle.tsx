@@ -75,7 +75,7 @@ export interface LiquidToggleProps extends Omit<ComponentProps<"button">, "child
   onCheckedChange?: (checked: boolean) => void;
   /** 开关尺寸，默认 md */
   size?: LiquidToggleSize;
-  /** 开启状态的语义色调，默认 signal */
+  /** 开启状态的语义色调，默认 primary */
   tone?: LiquidToggleTone;
   /** 轨道外观变体，默认 filled */
   variant?: LiquidToggleVariant;
@@ -98,7 +98,7 @@ const animateSquash = (element: HTMLSpanElement | null, reduceMotion: boolean | 
 const DEFAULTS = {
   defaultChecked: false,
   size: "md",
-  tone: "signal",
+  tone: "primary",
   variant: "filled",
 } as const;
 

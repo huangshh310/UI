@@ -29,18 +29,17 @@ export default function CheckboxCardOptionsDemo() {
             key={item.id}
             className={`rounded-xl border border-solid p-3.5 transition-colors duration-(--ui-duration-fast) ${
               active
-                ? "border-signal/50 bg-signal/[0.06] dark:bg-signal/[0.14]"
+                ? "border-foreground/30 bg-secondary/55 dark:border-white/28 dark:bg-white/[0.05]"
                 : "border-border bg-card hover:border-foreground/20"
             }`}
           >
             <Checkbox
-              tone="signal"
               checked={active}
               onCheckedChange={(checked) => toggle(item.id, checked)}
               label={
                 <span className="inline-flex items-center gap-2">
                   <span>{item.title}</span>
-                  <Badge variant={active ? "signal" : "outline"} size="sm">
+                  <Badge variant={active ? "default" : "outline"} size="sm">
                     {item.tag}
                   </Badge>
                 </span>

@@ -29,6 +29,7 @@ const IDLE_VARIANT_CLASSES: Record<MorphingButtonVariant, string> = {
 };
 
 const SUCCESS_TONE_CLASSES: Record<MorphingButtonSuccessTone, string> = {
+  primary: "border-transparent bg-primary text-primary-foreground shadow-xs",
   signal: "border-transparent bg-signal text-signal-foreground shadow-xs",
   emerald: "border-transparent bg-success text-success-foreground shadow-xs",
 };

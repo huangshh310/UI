@@ -30,7 +30,7 @@ export function RoadAxis({ calendar, layout, text }: RoadAxisProps) {
       {calendar.months.map(({ day, year, month, days }) => (
         <span
           key={day}
-          className="absolute inset-y-4 bottom-0 border-0 border-l border-dashed border-border/45 pl-1.5 font-medium whitespace-nowrap"
+          className="absolute inset-y-4 bottom-0 border-0 border-l border-dashed border-border pl-1.5 font-medium whitespace-nowrap"
           style={{ left: x(day) }}
         >
           {days * unit >= 32 && text.labels.month(year, month, month === 1)}
@@ -49,7 +49,7 @@ export function RoadAxis({ calendar, layout, text }: RoadAxisProps) {
       {showToday && (
         <>
           <span
-            className="absolute top-[54px] bottom-0 w-px bg-primary/35"
+            className="absolute top-[54px] bottom-0 w-px bg-palette-blue/45"
             style={{ left: todayX }}
           />
           <span
@@ -112,7 +112,7 @@ export function RoadMark({
       aria-hidden
       fill="currentColor"
       data-slot={working ? "road-working" : "road-agent"}
-      className="shrink-0 text-primary"
+      className="shrink-0 text-palette-blue"
       style={{ color: agent.color }}
     >
       {Array.from({ length: 9 }, (_, i) =>
@@ -161,7 +161,7 @@ function RoadProgress({ row }: { row: RoadRow }) {
       className="relative block h-6 w-full rounded-sm text-(--road-ink) group-hover:brightness-95 dark:group-hover:brightness-125"
     >
       <span
-        className="absolute inset-y-0 left-0 rounded-sm border border-solid border-border/35 bg-muted/40"
+        className="absolute inset-y-0 left-0 rounded-sm border border-solid border-border bg-muted/55"
         style={{ width: targetX - left }}
       />
       {late > 0 && (
@@ -172,13 +172,13 @@ function RoadProgress({ row }: { row: RoadRow }) {
       )}
       {progress > 0 && (
         <span
-          className="absolute inset-y-0 left-0 rounded-l-sm border border-solid border-current/25 bg-primary/5 dark:bg-primary/15"
+          className="absolute inset-y-0 left-0 rounded-l-sm border border-solid border-current/30 bg-palette-blue/8 dark:bg-palette-blue/16"
           style={{ width: `${progress * 100}%` }}
         >
           <span className="absolute inset-0 overflow-hidden">
             <span
               className={cn(
-                "absolute inset-0 text-primary opacity-15 dark:opacity-25",
+                "absolute inset-0 text-(--road-ink) opacity-20 dark:opacity-30",
                 roadStripes,
               )}
             />

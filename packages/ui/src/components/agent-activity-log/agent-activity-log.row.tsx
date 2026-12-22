@@ -55,7 +55,7 @@ const AgentMark = ({ agent }: { agent: AgentActivityAgent }) => (
       <svg
         aria-hidden="true"
         viewBox="0 0 14 14"
-        className="size-3.5 shrink-0 fill-current text-info"
+        className="size-3.5 shrink-0 fill-current text-palette-blue"
         style={{ color: agent.color }}
       >
         <path d="M0 0h4v4H0zM10 0h4v4h-4zM5 5h4v4H5zM0 10h4v4H0zM10 10h4v4h-4z" />
@@ -140,7 +140,7 @@ const ActivityBadge = ({
 
 const markerColor = (failed: boolean, active: boolean) => {
   if (failed) return "bg-destructive";
-  return active ? "bg-info ring-4 ring-info/15" : "bg-primary/55";
+  return active ? "bg-palette-blue ring-4 ring-palette-blue/15" : "bg-palette-blue/55";
 };
 
 interface RowProps extends AnswerProps {

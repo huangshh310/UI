@@ -9,7 +9,7 @@ export const DEFAULT_SELECT_LABELS: SelectLabels = {
 };
 
 export const selectTriggerVariants = cva(
-  "group inline-flex w-full cursor-pointer items-center justify-between gap-2 border border-solid font-sans text-foreground select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-disabled:pointer-events-none data-disabled:opacity-50",
+  "group inline-flex w-full cursor-pointer items-center justify-between gap-2 border border-solid font-sans text-foreground select-none transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) ease-(--ui-ease-out) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring data-disabled:pointer-events-none data-disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -98,7 +98,7 @@ export const selectCheckVariants = cva(
 );
 
 export const selectMultiBoxVariants = cva(
-  "inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid border-border bg-transparent transition-colors duration-(--ui-duration-instant)",
+  "inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid border-input bg-transparent transition-colors duration-(--ui-duration-instant)",
   {
     variants: {
       tone: {

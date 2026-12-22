@@ -8,7 +8,7 @@ export const commitTrailVariants = cva(
 );
 
 export const COMMIT_TRAIL_FOCUS =
-  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const commitTrailRowVariants = cva(
   "relative flex h-8 min-w-0 w-full cursor-pointer items-center rounded-md px-2 text-left transition-colors duration-(--ui-duration-fast) hover:bg-secondary/40 aria-expanded:bg-secondary/40",

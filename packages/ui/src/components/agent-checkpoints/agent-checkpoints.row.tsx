@@ -44,7 +44,7 @@ const PointTitle = ({ node, labels }: { node: CheckpointNode; labels: AgentCheck
         <span
           className={cn(
             "shrink-0 rounded-md px-1.5 text-[10px] font-medium leading-4",
-            failed ? "bg-destructive/5 text-destructive" : "bg-muted text-muted-foreground",
+            failed ? "bg-destructive-soft text-destructive" : "bg-muted text-muted-foreground",
           )}
         >
           {failed ? labels.statuses.failed : labels.statuses.stopped}

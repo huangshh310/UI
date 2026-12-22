@@ -3,7 +3,7 @@ export const blockedOnYouVariants =
 export const blockedPink =
   "[--blocked-pink:oklch(from_var(--ui-destructive,var(--destructive))_l_c_355)]";
 export const blockedWait =
-  "absolute top-0 flex h-full min-w-px origin-left cursor-pointer appearance-none items-center justify-center overflow-hidden rounded-md border-0 bg-(--blocked-pink)/5 p-0 font-sans text-xs font-medium text-(--blocked-pink) shadow-xs ring-1 ring-(--blocked-pink)/15 ring-inset outline-none hover:ring-(--blocked-pink)/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-[popup-open]:ring-(--blocked-pink)";
+  "absolute top-0 flex h-full min-w-px origin-left cursor-pointer appearance-none items-center justify-center overflow-hidden rounded-md border-0 bg-(--blocked-pink)/5 p-0 font-sans text-xs font-medium text-(--blocked-pink) shadow-xs ring-1 ring-(--blocked-pink)/15 ring-inset outline-none hover:ring-(--blocked-pink)/60 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring data-[popup-open]:ring-(--blocked-pink)";
 export const blockedHatch =
   "pointer-events-none absolute inset-0 [background-image:repeating-linear-gradient(-45deg,currentColor_0_1.5px,transparent_1.5px_5px)] opacity-[.14]";
 export const blockedWork =
@@ -11,7 +11,7 @@ export const blockedWork =
 export const blockedPanel =
   "box-border max-h-(--available-height) max-w-(--available-width) overflow-auto rounded-xl bg-popover p-3 font-sans text-[13px] leading-5 text-popover-foreground tabular-nums shadow-md ring-1 ring-border outline-none [&_*]:box-border";
 export const blockedAction =
-  "h-8 cursor-pointer appearance-none rounded-lg border-0 px-3 font-sans text-[13px] font-medium shadow-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "h-8 cursor-pointer appearance-none rounded-lg border-0 px-3 font-sans text-[13px] font-medium shadow-xs outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 const blockedHues = [255, 302, 181, 60, 250, 145];
 export function blockedColor(index: number) {
   const n = index % blockedHues.length;

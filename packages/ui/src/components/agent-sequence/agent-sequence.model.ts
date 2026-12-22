@@ -34,9 +34,14 @@ export const DEFAULT_AGENT_SEQUENCE_LABELS: AgentSequenceLabels = {
   durationSeconds: (minutes, seconds) => `${minutes > 0 ? `${minutes} 分 ` : ""}${seconds} 秒`,
 };
 
-const DEFAULT_PALETTE = [258, 306, 211, 158, 36, 350].map(
-  (hue) => `oklch(from var(--ui-primary, var(--primary)) l c ${hue})`,
-);
+const DEFAULT_PALETTE = [
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-cyan)",
+  "var(--ui-palette-green)",
+  "var(--ui-palette-orange)",
+  "var(--ui-palette-pink)",
+];
 
 const part = (value: number) => String(value % 60).padStart(2, "0");
 

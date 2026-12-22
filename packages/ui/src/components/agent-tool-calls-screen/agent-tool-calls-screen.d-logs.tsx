@@ -86,7 +86,7 @@ const ToolCallLogRow = ({
       data-call-id={call.id}
       data-status={call.status}
       onClick={() => onSelectCall(call)}
-      className="box-border grid w-full cursor-pointer appearance-none grid-cols-[20px_76px_minmax(120px,1fr)_minmax(140px,1.4fr)_84px_76px] items-center gap-2 border-0 bg-card px-4 py-2.5 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+      className="box-border grid w-full cursor-pointer appearance-none grid-cols-[20px_76px_minmax(120px,1fr)_minmax(140px,1.4fr)_84px_76px] items-center gap-2 border-0 bg-card px-4 py-2.5 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
     >
       <span className="inline-flex items-center text-muted-foreground">
         {expanded ? (

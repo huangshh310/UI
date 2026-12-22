@@ -72,7 +72,7 @@ function DotCellButton(props: DotCellButtonProps) {
       aria-pressed={props.selected}
       onClick={props.onToggle}
       onKeyDown={props.onKeyDown}
-      className="m-0 flex h-3.5 w-full cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="m-0 flex h-3.5 w-full cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <span
         aria-hidden="true"

@@ -33,7 +33,7 @@ export const CommandPalette = () => {
         aria-label="打开搜索"
         onPointerEnter={load}
         onFocus={load}
-        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <MagnifyingGlassIcon weight="bold" className="size-4 shrink-0" aria-hidden="true" />
       </Dialog.Trigger>

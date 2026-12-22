@@ -25,7 +25,7 @@ const CreateOptionButton = ({
   <div className="border-t border-border/60 p-1">
     <button
       className={cn(
-        "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-transparent text-left font-sans text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-transparent text-left font-sans text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         surface === "classic"
           ? "min-h-9 rounded-[9px] px-2.5 py-1.5"
           : "min-h-8 rounded-md px-2 py-1",

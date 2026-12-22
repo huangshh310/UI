@@ -20,7 +20,7 @@ export const chatThreadVariants = cva("relative flex w-full flex-col text-card-f
 });
 
 export const CHAT_ACTION_BTN =
-  "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const DEFAULT_AI_CHAT_THREAD_LABELS: AiChatThreadLabels = {
   ...DEFAULT_DATA_STATE_LABELS,

@@ -120,7 +120,7 @@ function NetworkScrollTable({
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏支持键盘横向滚动浏览瀑布流列
       tabIndex={0}
-      className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <div className={compact ? "min-w-[14rem]" : "min-w-[23rem]"}>
         <NetworkColumnHeader

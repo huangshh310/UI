@@ -8,7 +8,7 @@ import { ComboboxAvatar, ComboboxDotIndicator } from "./combobox-items.js";
 import type { ComboboxLabels, ComboboxOption, ComboboxSurface } from "./combobox.types.js";
 
 const ACTION_BTN_CLASSES =
-  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 
 export const ComboboxLabel = ({ htmlFor, label }: { htmlFor: string; label?: string }) =>
   label ? (

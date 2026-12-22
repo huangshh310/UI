@@ -49,7 +49,7 @@ export default function FormProfileDemo() {
         {status && (
           <span className="mr-auto font-mono text-xs text-muted-foreground">{status}</span>
         )}
-        <Button type="submit" variant="signal" size="sm">
+        <Button type="submit" size="sm">
           更新资料
         </Button>
       </FormActions>

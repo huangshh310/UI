@@ -60,7 +60,7 @@ export const mplFooter = [
 
 export const mplPrimaryBtn = [
   "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "group-data-[surface=classic]/mpl:rounded-full",
 ].join(" ");
 export type ModelPullSurface = "clean" | "classic";

@@ -188,7 +188,7 @@ const FoldersFilteredEmpty = ({
     <button
       type="button"
       onClick={onReset}
-      className="box-border mt-1 cursor-pointer appearance-none rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border mt-1 cursor-pointer appearance-none rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {labels.resetFiltersAction}
     </button>

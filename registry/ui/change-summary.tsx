@@ -43,7 +43,7 @@ export const CHANGE_SUMMARY_SPARK_CLASS =
   "bg-foreground/18 group-hover/metric:bg-foreground/28 dark:bg-foreground/22 dark:group-hover/metric:bg-foreground/32";
 
 export const CHANGE_SUMMARY_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 指标相对上一周期的方向 */
 export type ChangeSummaryDirection = "up" | "down" | "flat";
 

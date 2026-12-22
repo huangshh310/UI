@@ -26,6 +26,7 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
       default: "rounded-xl",
     },
     tone: {
+      neutral: "",
       signal: "",
       emerald: "",
       amber: "",
@@ -37,6 +38,12 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
     },
   },
   compoundVariants: [
+    {
+      tone: "neutral",
+      glow: true,
+      class:
+        "shadow-[0_4px_14px_-4px_rgba(0,0,0,0.16)] hover:shadow-[0_6px_20px_-4px_rgba(0,0,0,0.22)] dark:shadow-[0_0_20px_-6px_rgba(255,255,255,0.26)]",
+    },
     {
       tone: "signal",
       glow: true,
@@ -64,8 +71,8 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
   ],
   defaultVariants: {
     radius: "pill",
-    tone: "signal",
-    glow: true,
+    tone: "neutral",
+    glow: false,
   },
 });
 
@@ -98,6 +105,7 @@ export const neonEdgeInnerVariants = cva(
 
 /** 边缘旋转光束的色调类名 */
 export const NEON_BEAM_CLASSES = {
+  neutral: "via-muted-foreground/45 to-foreground dark:via-white/40 dark:to-white",
   signal: "to-signal",
   emerald: "to-emerald-500",
   amber: "to-amber-500",
@@ -121,7 +129,7 @@ export type NeonEdgeButtonRadius = NonNullable<ShellProps["radius"]>;
 export interface NeonEdgeButtonProps extends ComponentProps<"button"> {
   /** 内层表面变体，默认 primary */
   variant?: NeonEdgeButtonVariant;
-  /** 边缘光色调，默认 signal */
+  /** 边缘光色调，默认 neutral（中性银白/深墨高光） */
   tone?: NeonEdgeButtonTone;
   /** 按钮尺寸，默认 md */
   size?: NeonEdgeButtonSize;
@@ -129,7 +137,7 @@ export interface NeonEdgeButtonProps extends ComponentProps<"button"> {
   radius?: NeonEdgeButtonRadius;
   /** 边缘光绕行速度的倍数，默认 1（约 3 秒一圈） */
   speed?: number;
-  /** 是否带一圈静态的微光，默认开启 */
+  /** 是否带一圈静态外发光，默认关闭 */
   glow?: boolean;
 }
 /** 速度倍数为 1 时绕行一圈的秒数 */
@@ -137,11 +145,11 @@ const BASE_DURATION_S = 3;
 
 export const NeonEdgeButton = ({
   variant = "primary",
-  tone = "signal",
+  tone = "neutral",
   size = "md",
   radius = "pill",
   speed = 1,
-  glow = true,
+  glow = false,
   className,
   children,
   type = "button",

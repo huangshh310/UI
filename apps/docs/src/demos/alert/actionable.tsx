@@ -18,7 +18,7 @@ export default function AlertActionableDemo() {
         }
         action={
           !upgraded ? (
-            <Button size="sm" variant="signal" onClick={() => setUpgraded(true)}>
+            <Button size="sm" onClick={() => setUpgraded(true)}>
               立即开启
             </Button>
           ) : undefined

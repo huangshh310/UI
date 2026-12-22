@@ -18,6 +18,7 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
       default: "rounded-xl",
     },
     tone: {
+      neutral: "",
       signal: "",
       emerald: "",
       amber: "",
@@ -29,6 +30,12 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
     },
   },
   compoundVariants: [
+    {
+      tone: "neutral",
+      glow: true,
+      class:
+        "shadow-[0_4px_14px_-4px_rgba(0,0,0,0.16)] hover:shadow-[0_6px_20px_-4px_rgba(0,0,0,0.22)] dark:shadow-[0_0_20px_-6px_rgba(255,255,255,0.26)]",
+    },
     {
       tone: "signal",
       glow: true,
@@ -56,8 +63,8 @@ export const neonEdgeShellVariants = cva(SHELL_BASE, {
   ],
   defaultVariants: {
     radius: "pill",
-    tone: "signal",
-    glow: true,
+    tone: "neutral",
+    glow: false,
   },
 });
 
@@ -90,6 +97,7 @@ export const neonEdgeInnerVariants = cva(
 
 /** 边缘旋转光束的色调类名 */
 export const NEON_BEAM_CLASSES = {
+  neutral: "via-muted-foreground/45 to-foreground dark:via-white/40 dark:to-white",
   signal: "to-signal",
   emerald: "to-emerald-500",
   amber: "to-amber-500",

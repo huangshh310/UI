@@ -82,7 +82,7 @@ function MenuOptionRow<T extends string>({
     <button
       aria-pressed={active}
       className={cn(
-        "m-0 flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "m-0 flex w-full cursor-pointer appearance-none items-center justify-between gap-3 rounded-lg border-0 px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         highlighted ? "bg-muted text-foreground" : "bg-transparent text-popover-foreground",
       )}
       onClick={onPick}

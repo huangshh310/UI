@@ -47,7 +47,7 @@ export const rctRoot =
 export const rctHeader = "flex min-h-8 flex-wrap items-center justify-between gap-2 px-0.5";
 
 export const rctCardBase =
-  "m-0 flex w-full min-w-0 cursor-pointer appearance-none flex-col justify-between overflow-hidden rounded-xl border-0 bg-card px-3 py-2.5 text-start font-sans shadow-2xs ring-1 ring-border transition-[opacity,box-shadow,background-color] duration-(--ui-duration-fast) hover:ring-ring/55 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg group-data-[surface=classic]/rct:bg-muted/45 group-data-[surface=classic]/rct:shadow-none dark:group-data-[surface=classic]/rct:bg-card/85 motion-reduce:transition-none";
+  "m-0 flex w-full min-w-0 cursor-pointer appearance-none flex-col justify-between overflow-hidden rounded-xl border-0 bg-card px-3 py-2.5 text-start font-sans shadow-2xs ring-1 ring-border transition-[opacity,box-shadow,background-color] duration-(--ui-duration-fast) hover:ring-ring/55 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg group-data-[surface=classic]/rct:bg-muted/45 group-data-[surface=classic]/rct:shadow-none dark:group-data-[surface=classic]/rct:bg-card/85 motion-reduce:transition-none";
 
 export const rctCardRuledOut =
   "bg-muted/45 text-muted-foreground shadow-none group-data-[surface=classic]/rct:bg-muted/65 dark:bg-muted/35";
@@ -72,10 +72,10 @@ export const rctEvidenceInner =
   "flex min-w-0 flex-col gap-2.5 group-data-[surface=classic]/rct:rounded-xl group-data-[surface=classic]/rct:bg-card group-data-[surface=classic]/rct:p-3.5 group-data-[surface=classic]/rct:ring-1 group-data-[surface=classic]/rct:ring-border dark:group-data-[surface=classic]/rct:bg-muted/75";
 
 export const rctCodeBox =
-  "m-0 max-h-48 w-full max-w-full min-w-0 overflow-auto rounded-lg bg-muted/65 p-3 font-mono text-[11.5px] leading-5 text-card-foreground ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring dark:bg-background/75";
+  "m-0 max-h-48 w-full max-w-full min-w-0 overflow-auto rounded-lg bg-muted/65 p-3 font-mono text-[11.5px] leading-5 text-card-foreground ring-1 ring-border focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-background/75";
 
 export const rctFilterBtn =
-  "m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-muted/70 px-2 font-sans text-[11px] leading-4 font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-full motion-reduce:transition-none";
+  "m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-muted/70 px-2 font-sans text-[11px] leading-4 font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-full motion-reduce:transition-none";
 export type CauseStatus = "open" | "checking" | "ruled-out" | "confirmed";
 export type CauseGate = "or" | "and";
 export type RootCauseSurface = "clean" | "classic";
@@ -322,7 +322,7 @@ function NarrowConnector({
         lit
           ? "border-solid border-trail"
           : ruledOut
-            ? "border-dashed border-border/70"
+            ? "border-dashed border-input/70"
             : "border-solid border-border",
       )}
     />
@@ -473,7 +473,7 @@ function EvidenceBlock({
         <button
           type="button"
           onClick={handleCopy}
-          className="m-0 inline-flex h-5 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-transparent px-1.5 font-sans text-[11px] whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="m-0 inline-flex h-5 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-sm border-0 bg-transparent px-1.5 font-sans text-[11px] whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <span className="sr-only">{copied ? labels.copiedEvidence : labels.copyEvidence}</span>
           {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
@@ -502,14 +502,14 @@ function EvidenceActions({
       <button
         type="button"
         onClick={() => onAction(cause, "retry")}
-        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
+        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
       >
         {labels.retryAction}
       </button>
       <button
         type="button"
         onClick={() => onAction(cause, "fix")}
-        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-foreground px-3 font-sans text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
+        className="m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-foreground px-3 font-sans text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rct:rounded-lg"
       >
         {labels.fixAction}
       </button>

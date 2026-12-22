@@ -38,7 +38,7 @@ function RoadPace({ row, today }: { row: RoadRow; today: number }) {
       aria-hidden
     >
       <defs>
-        <linearGradient id={id} x2="0" y2="1" className="text-primary">
+        <linearGradient id={id} x2="0" y2="1" className="text-palette-blue">
           <stop stopColor="currentColor" stopOpacity="0.48" />
           <stop offset="1" stopColor="currentColor" stopOpacity="0.04" />
         </linearGradient>
@@ -181,7 +181,7 @@ export function RoadDetail({
         <RoadPace row={row} today={today} />
         <RoadDates row={row} text={text} />
         {lane.needs && (
-          <div className="mt-2 flex items-center gap-2 rounded-lg bg-primary/20 p-2">
+          <div className="mt-2 flex items-center gap-2 rounded-lg bg-palette-blue/20 p-2">
             <span className="min-w-0 flex-1 wrap-anywhere">{lane.needs.text}</span>
             {onAction && (
               <button

@@ -34,7 +34,7 @@ function AttemptButton(props: {
       onKeyDown={(e) => props.onKeyNav(e, lane.branch.id)}
       style={{ left: props.leftExpr }}
       className={cn(
-        "m-0 absolute top-[4px] inline-flex h-[18px] cursor-pointer appearance-none items-center gap-1.5 rounded-sm border-0 bg-transparent px-1 font-sans text-xs leading-4 font-medium text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:font-semibold",
+        "m-0 absolute top-[4px] inline-flex h-[18px] cursor-pointer appearance-none items-center gap-1.5 rounded-sm border-0 bg-transparent px-1 font-sans text-xs leading-4 font-medium text-card-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rewind:font-semibold",
         props.locked && "bg-muted ring-1 ring-ring/50",
       )}
     >

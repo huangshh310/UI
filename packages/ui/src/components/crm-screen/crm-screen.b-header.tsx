@@ -79,7 +79,7 @@ const CrmViewTabItem = ({
       type="button"
       aria-current={active ? "page" : undefined}
       onClick={() => onSelect(view.id)}
-      className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs font-medium text-inherit outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border cursor-pointer appearance-none border-0 bg-transparent p-0 text-xs font-medium text-inherit outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {view.label}
     </button>
@@ -136,7 +136,7 @@ export const CrmViewTabsBar = ({
       <button
         type="button"
         onClick={onCreateView}
-        className="box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+        className="box-border inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
       >
         <Plus className="size-3" aria-hidden="true" />
         {labels.newViewAction}

@@ -103,7 +103,7 @@ function RelayAgentTileButton({
         data-slot="relay-agent-node"
         data-status={snap.status}
         className={cn(
-          "group m-0 flex min-w-[72px] shrink-0 cursor-pointer appearance-none flex-col items-center gap-1.5 rounded-xl border-0 bg-transparent px-1.5 py-1 font-sans outline-none transition-opacity duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+          "group m-0 flex min-w-[72px] shrink-0 cursor-pointer appearance-none flex-col items-center gap-1.5 rounded-xl border-0 bg-transparent px-1.5 py-1 font-sans outline-none transition-opacity duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
           snap.status === "waiting" && "opacity-55 hover:opacity-80",
         )}
       >

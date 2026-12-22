@@ -58,7 +58,7 @@ const MatrixCategoryInfoCell = ({
             href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-0.5 inline-flex w-fit items-center gap-1 text-[11px] text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="mt-0.5 inline-flex w-fit items-center gap-1 text-[11px] text-info underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>{labels.learnMoreLabel}</span>
             <ExternalLink className="size-3" aria-hidden="true" />
@@ -146,7 +146,7 @@ export const SettingsNotificationsMatrixCard = ({
       <div
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="w-full overflow-x-auto rounded-xl border border-border bg-background px-3 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="w-full overflow-x-auto rounded-xl border border-border bg-background px-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <table className="w-full min-w-[600px] border-collapse text-left">
           <MatrixTableHeader labels={labels} />

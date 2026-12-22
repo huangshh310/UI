@@ -177,7 +177,7 @@ const YoyPeriodPills = ({
           aria-pressed={active}
           onClick={() => onSelect(point)}
           className={cn(
-            "box-border cursor-pointer appearance-none rounded-md border px-2 py-0.5 text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+            "box-border cursor-pointer appearance-none rounded-md border px-2 py-0.5 text-[11px] font-medium tabular-nums transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
             active
               ? "border-transparent bg-primary text-primary-foreground shadow-xs"
               : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground",

@@ -51,7 +51,7 @@ export const mfitSwitchWrap = [
 
 export const mfitSwitchBtn = [
   "relative inline-flex h-6 cursor-pointer items-center justify-center rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors",
-  "hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "data-[active=true]:text-foreground",
   "group-data-[surface=classic]/mfit:rounded-full group-data-[surface=classic]/mfit:px-2.5",
 ].join(" ");

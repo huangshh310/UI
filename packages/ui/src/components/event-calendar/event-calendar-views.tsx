@@ -57,7 +57,7 @@ function EventPillButton({
       onClick={() => onSelect(event)}
       aria-pressed={selected}
       className={cn(
-        "group relative flex w-full overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "group relative flex w-full overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         stacked ? "flex-col gap-0.5 px-2 py-1.5" : "items-center gap-1.5 px-1.5",
         !stacked && (compact ? "py-0.5 text-[11px]" : "py-1 text-xs"),
         eventPillToneMap[tone],
@@ -66,7 +66,7 @@ function EventPillButton({
     >
       {stacked ? (
         <>
-          <span className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground tabular-nums">
+          <span className="flex items-center gap-1 font-mono text-[10px] text-foreground/80 tabular-nums">
             {dot}
             {timeText}
           </span>
@@ -99,7 +99,7 @@ function MonthDayCell(p: MonthDayCellProps) {
   const visible = p.dayEvents.slice(0, p.compact ? 2 : 3);
   const overflow = p.dayEvents.length - visible.length;
   const badgeTone = p.isToday
-    ? "bg-signal font-semibold text-signal-foreground shadow-xs"
+    ? "bg-primary font-semibold text-primary-foreground shadow-xs"
     : p.inMonth
       ? "font-medium text-foreground"
       : "text-muted-foreground";
@@ -196,14 +196,14 @@ function WeekDayColumn(p: WeekDayColumnProps) {
       <div
         className={cn(
           "flex flex-col items-center gap-0.5 border-b border-border/70 px-2 py-2.5",
-          p.isToday ? "bg-signal/10" : "bg-muted/25",
+          p.isToday ? "bg-secondary/75 dark:bg-white/[0.04]" : "bg-muted/25",
         )}
       >
         <span className="text-[11px] text-muted-foreground">{p.weekdayLabel}</span>
         <span
           className={cn(
             "inline-flex size-7 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums",
-            p.isToday ? "bg-signal text-signal-foreground" : "text-foreground",
+            p.isToday ? "bg-primary text-primary-foreground" : "text-foreground",
           )}
         >
           {p.day.getDate()}

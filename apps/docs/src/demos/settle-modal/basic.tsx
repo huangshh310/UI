@@ -11,7 +11,6 @@ export default function SettleModalBasicDemo() {
     <SettleModal
       open={open}
       onOpenChange={setOpen}
-      tone="signal"
       icon={<Rocket className="size-4" />}
       trigger={<Button variant="outline">打开模态框</Button>}
       title="发布生产版本"
@@ -21,7 +20,7 @@ export default function SettleModalBasicDemo() {
           <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
             取消
           </Button>
-          <Button variant="signal" size="sm" onClick={() => setOpen(false)}>
+          <Button size="sm" onClick={() => setOpen(false)}>
             确认发布
           </Button>
         </>

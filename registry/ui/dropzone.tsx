@@ -40,7 +40,7 @@ export const dzDropPadding = "p-2.5";
 export const dzDropArea = [
   "group/zone relative flex min-h-[136px] w-full cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-border bg-transparent px-4 py-5 text-center transition-colors duration-(--ui-duration-fast)",
   "hover:border-foreground/25 hover:bg-muted/25",
-  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
+  "focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card",
   "data-[dragging=true]:border-trail data-[dragging=true]:bg-trail/[0.06]",
   "group-data-[surface=classic]/dz:data-[dragging=true]:border-solid group-data-[surface=classic]/dz:data-[dragging=true]:border-trail group-data-[surface=classic]/dz:data-[dragging=true]:bg-transparent",
   "disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border disabled:hover:bg-transparent",
@@ -57,7 +57,7 @@ export const dzRow = [
 
 export const dzActionBtn = [
   "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 export const dzProgressTrack =
@@ -76,7 +76,7 @@ export const dzFooter = [
 
 export const dzClearBtn = [
   "inline-flex h-7 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs transition-colors duration-(--ui-duration-fast)",
-  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "hover:bg-accent focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   "group-data-[surface=classic]/dz:h-6 group-data-[surface=classic]/dz:border-transparent group-data-[surface=classic]/dz:bg-transparent group-data-[surface=classic]/dz:px-1.5 group-data-[surface=classic]/dz:shadow-none group-data-[surface=classic]/dz:text-muted-foreground group-data-[surface=classic]/dz:hover:bg-transparent group-data-[surface=classic]/dz:hover:text-foreground",
   "dark:border-white/12",
 ].join(" ");

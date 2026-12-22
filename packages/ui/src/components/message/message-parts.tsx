@@ -319,7 +319,7 @@ export const MessageReceipt = ({
         {labels.receipt[status]}
         {time ? ` ${time}` : ""}
       </span>
-      {edited && <span className="text-muted-foreground/70">· {labels.edited}</span>}
+      {edited && <span className="text-muted-foreground">· {labels.edited}</span>}
     </div>
   );
 };

@@ -35,7 +35,7 @@ import type {
 import { useDragConfirm } from "./use-drag-confirm.js";
 
 const DEFAULTS = {
-  tone: "signal",
+  tone: "primary",
   variant: "subtle",
   size: "md",
   disabled: false,

@@ -48,7 +48,7 @@ export const DECISION_OPTION_TONE_CLASS: Record<DecisionInboxOptionTone, string>
 };
 
 export const DECISION_INBOX_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 选项的强调级别 */
 export type DecisionInboxOptionTone = "primary" | "neutral" | "destructive";
 

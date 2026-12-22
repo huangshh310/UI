@@ -119,7 +119,7 @@ export const deckParamPanelVariants = cva("border-t border-solid px-4 py-3.5", {
 });
 
 export const deckInputVariants = cva(
-  "h-9 w-full min-w-0 rounded-xl border border-solid px-3 font-mono text-xs transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "h-9 w-full min-w-0 rounded-xl border border-solid px-3 font-mono text-xs transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       variant: {

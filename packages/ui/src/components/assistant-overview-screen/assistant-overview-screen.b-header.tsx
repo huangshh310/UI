@@ -115,7 +115,7 @@ export const AssistantOverviewHeader = (p: AssistantOverviewHeaderProps) => {
           type="submit"
           disabled={!canSend}
           data-slot="assistant-overview-quick-send"
-          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+          className="box-border inline-flex h-8 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
         >
           <span>{p.labels.quickSendAction}</span>
           <ArrowUp className="size-3.5" aria-hidden="true" />

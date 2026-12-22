@@ -59,7 +59,7 @@ const RunApprovalReference = ({ href, labels }: { href?: string; labels: AgentRu
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>{labels.openReferenceLink}</span>
         <ExternalLink className="size-3" aria-hidden="true" />
@@ -107,7 +107,7 @@ const RunApprovalFooter = ({
         onChange={(event) => onCommentChange(event.target.value)}
         placeholder={labels.approvalCommentPlaceholder}
         aria-label={labels.approvalCommentLabel}
-        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border h-8 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-ring/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <button type="button" onClick={onReject} className={runDangerButtonClass}>

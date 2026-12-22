@@ -24,7 +24,7 @@ export const REACTION_COUNT_ACTIVE_CLASS: Record<ReactionBarKind, string> = {
 };
 
 export const REACTION_BAR_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /**
  * 心形/转发激活时的弹簧感弹跳：scale 1 → 1.3 → 0.92 → 1。

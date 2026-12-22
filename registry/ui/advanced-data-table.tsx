@@ -89,15 +89,15 @@ export const advancedTableShellVariants = cva(
 );
 
 export const ADV_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 工具栏统一 32px（h-8）发丝描边按钮，与 Button outline 保持一致 */
 export const ADV_CTRL_BTN =
-  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/60 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-accent";
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-solid border-border bg-card px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/20 hover:bg-accent/60 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-accent";
 
 /** 分面筛选虚线触发按钮样式 */
 export const ADV_FACET_BTN =
-  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/25 hover:bg-accent/55 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/15 dark:bg-card/75 dark:hover:border-white/25 dark:hover:bg-accent";
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border bg-background px-2.5 font-sans text-xs font-medium whitespace-nowrap text-foreground shadow-xs transition-[background-color,border-color,color] duration-(--ui-duration-fast) hover:border-foreground/25 hover:bg-accent/55 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring dark:border-white/15 dark:bg-card/75 dark:hover:border-white/25 dark:hover:bg-accent";
 
 export const ADV_POPOVER_CLASSES =
   "min-w-48 origin-(--transform-origin) rounded-xl border border-solid border-border bg-popover/98 p-1.5 text-popover-foreground backdrop-blur-xl shadow-lg outline-none transition-[transform,opacity] duration-(--ui-duration-normal) ease-[cubic-bezier(0.34,1.56,0.64,1)] data-starting-style:-translate-y-1 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:-translate-y-0.5 data-ending-style:scale-[0.98] data-ending-style:opacity-0 dark:border-white/10 dark:bg-popover/96";
@@ -347,9 +347,9 @@ const AdvHeaderCell = <TData extends object>({
         >
           <span>{col.header}</span>
           {sorted === "asc" ? (
-            <ArrowUp aria-hidden="true" className="size-3.5 text-signal" />
+            <ArrowUp aria-hidden="true" className="size-3.5 text-foreground" />
           ) : sorted === "desc" ? (
-            <ArrowDown aria-hidden="true" className="size-3.5 text-signal" />
+            <ArrowDown aria-hidden="true" className="size-3.5 text-foreground" />
           ) : (
             <ChevronsUpDown
               aria-hidden="true"
@@ -386,7 +386,6 @@ const AdvHead = <TData extends object>({
       {selectable && (
         <th scope="col" className="h-10 w-11 pr-2 pl-5 text-left">
           <DrawCheckbox
-            tone="signal"
             aria-label={selectAllLabel}
             checked={allSelected}
             indeterminate={someSelected}
@@ -484,16 +483,15 @@ const AdvRow = <TData extends object>({
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cn(
-        "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
+        "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-secondary/65 dark:hover:bg-white/[0.03] dark:data-selected:bg-white/[0.05]",
         striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
         onRowClick &&
-          "cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       {selectable && (
         <td className={cn("w-11 pr-2 pl-5", padClass)}>
           <DrawCheckbox
-            tone="signal"
             aria-label={selectRowLabel(rowNumber)}
             checked={row.getIsSelected()}
             onCheckedChange={(checked) => row.toggleSelected(checked)}
@@ -802,8 +800,8 @@ const FacetOptionRow = ({
         className={cn(
           "inline-flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border border-solid transition-colors duration-(--ui-duration-instant)",
           checked
-            ? "border-signal bg-signal text-signal-foreground"
-            : "border-transparent bg-card shadow-xs",
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-border bg-card shadow-xs",
         )}
       >
         {checked && <Check className="size-2.5 stroke-[2.75]" />}
@@ -945,7 +943,7 @@ const AdvFooterSummary = ({
   <div className="flex items-center gap-2 tabular-nums">
     <span>{totalCount > 0 ? labels.range(start, end, totalCount) : labels.noMatches}</span>
     {selectedCount > 0 && (
-      <span className="rounded bg-signal/12 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+      <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground dark:bg-accent">
         {labels.selectedCount(selectedCount)}
       </span>
     )}
@@ -1109,7 +1107,6 @@ const ColumnToggleList = <TData extends object>({
         return (
           <DrawCheckbox
             key={col.id}
-            tone="signal"
             label={col.header}
             checked={isVisible}
             disabled={isVisible && visibleTotal <= 1}
@@ -1176,10 +1173,10 @@ const BatchActionBar = <TData extends object>(p: {
   return (
     <div
       data-slot="advanced-table-batch-bar"
-      className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-signal/20 bg-signal/[0.06] px-5 py-2.5 dark:border-signal/30 dark:bg-signal/12"
+      className="flex flex-wrap items-center justify-between gap-2 border-b border-solid border-border/80 bg-secondary/65 px-5 py-2.5 dark:border-white/10 dark:bg-white/[0.04]"
     >
       <div className="flex items-center gap-2 text-xs text-foreground">
-        <span className="inline-flex size-5 items-center justify-center rounded-full bg-signal font-mono text-[11px] font-semibold text-signal-foreground tabular-nums">
+        <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary font-mono text-[11px] font-semibold text-primary-foreground tabular-nums">
           {p.selectedRows.length}
         </span>
         <span className="font-medium">{p.labels.selectedCount(p.selectedRows.length)}</span>
@@ -1515,7 +1512,7 @@ const AdvTableGrid = <TData extends object>({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       data-slot="advanced-table-scroll"
-      className="w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <table
         aria-labelledby={props.title ? titleId : undefined}

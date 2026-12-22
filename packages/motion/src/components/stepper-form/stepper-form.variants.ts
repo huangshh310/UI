@@ -16,7 +16,7 @@ export const sfCardBody = [
 
 export const sfPrimaryBtn = [
   "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45",
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "group-data-[surface=classic]/sf:rounded-full group-data-[surface=classic]/sf:shadow-xs",
 ].join(" ");
 

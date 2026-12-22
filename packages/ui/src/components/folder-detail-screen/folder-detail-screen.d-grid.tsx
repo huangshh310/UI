@@ -39,7 +39,7 @@ const FileCardActionMenu = ({
       aria-expanded={open}
       data-slot="folder-detail-file-more"
       onClick={onToggle}
-      className="box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border border-transparent bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:border-border hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <MoreHorizontal className="size-4" aria-hidden="true" />
     </button>
@@ -51,7 +51,7 @@ const FileCardActionMenu = ({
             type="button"
             onClick={() => onTrigger(action.id)}
             className={cn(
-              "box-border flex w-full cursor-pointer appearance-none items-center rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+              "box-border flex w-full cursor-pointer appearance-none items-center rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
               action.danger ? "text-destructive" : "text-foreground",
             )}
           >
@@ -83,7 +83,7 @@ const FolderDetailFileCard = (p: FolderDetailFileCardProps) => (
       type="button"
       aria-label={p.labels.openFileAriaLabel(p.file.name)}
       onClick={() => p.onOpenFile?.(p.file)}
-      className="box-border flex w-full flex-1 cursor-pointer appearance-none flex-col border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full flex-1 cursor-pointer appearance-none flex-col border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <FolderDetailFilePreview file={p.file} labels={p.labels} />
       <div className="flex w-full flex-1 flex-col gap-1.5 p-3.5 pb-2">

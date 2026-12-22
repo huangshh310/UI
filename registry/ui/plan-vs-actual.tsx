@@ -65,7 +65,7 @@ export const planBarStyle = {
 };
 
 export const planRowStyle =
-  "relative grid h-12 grid-cols-[var(--plan-name)_minmax(0,1fr)] items-center pr-(--plan-edge) outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[active=true]:bg-muted/30 @[24rem]:h-8";
+  "relative grid h-12 grid-cols-[var(--plan-name)_minmax(0,1fr)] items-center pr-(--plan-edge) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring data-[active=true]:bg-muted/30 @[24rem]:h-8";
 /** 单个步骤：计划耗时与实际起止时间，时间均以毫秒计 */
 export interface PlanVsActualItem {
   id: string;

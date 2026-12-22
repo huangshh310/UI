@@ -39,7 +39,6 @@ export default function CalendarStudioRatesDemo() {
     <div className="flex flex-col items-center gap-2.5">
       <Calendar
         mode="range"
-        accent="signal"
         variant="elevated"
         radius="lg"
         defaultMonth={new Date(2026, 10, 1)}
@@ -54,7 +53,7 @@ export default function CalendarStudioRatesDemo() {
               <span className="text-xs font-medium">{day.getDate()}</span>
               <span
                 className={`font-mono text-[10px] tabular-nums ${
-                  state.selected ? "text-signal-foreground" : "text-muted-foreground"
+                  state.selected ? "text-primary-foreground" : "text-muted-foreground"
                 }`}
               >
                 {state.disabled ? "约满" : `¥${price}`}

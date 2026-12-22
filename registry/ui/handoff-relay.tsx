@@ -96,9 +96,9 @@ export const relaySurfaceStyles: Record<
     headerPad: "px-4 pt-3.5 pb-2.5",
     bodyWell: "flex min-w-0 flex-col",
     controlBtn:
-      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-lg border-0 bg-card px-2.5 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
     iconBtn:
-      "m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+      "m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   },
   classic: {
     shell:
@@ -107,9 +107,9 @@ export const relaySurfaceStyles: Record<
     bodyWell:
       "flex min-w-0 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border shadow-2xs",
     controlBtn:
-      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none dark:bg-foreground dark:text-background",
+      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-full border-0 bg-card-foreground px-3 font-sans text-[12px] font-medium text-card outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card-foreground/88 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none dark:bg-foreground dark:text-background",
     iconBtn:
-      "m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-muted text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+      "m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-muted text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
   },
 };
 
@@ -268,7 +268,7 @@ function RelayCardTopBar({ snap, view }: { snap: RelayAgentSnapshot; view: Relay
       </div>
       <BasePopover.Close
         aria-label={view.labels.closeCard}
-        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="m-0 inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <X aria-hidden="true" className="size-3.5" />
       </BasePopover.Close>
@@ -388,7 +388,7 @@ function RelayAgentCardPopup({
           {!controlled && (
             <BasePopover.Close
               onClick={() => onJump(snap.jumpToMs)}
-              className="m-0 inline-flex h-8 w-full cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+              className="m-0 inline-flex h-8 w-full cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-lg border-0 bg-card px-3 font-sans text-[12px] font-medium text-card-foreground shadow-2xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
             >
               <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
               <span>{view.labels.jumpTo(view.formatDuration(snap.jumpToMs))}</span>
@@ -857,7 +857,7 @@ function RelayLogList({
       tabIndex={0}
       aria-label={view.labels.logLabel}
       data-slot="relay-log"
-      className="h-[176px] overflow-y-auto border-t border-border/80 px-4 py-2 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="h-[176px] overflow-y-auto border-t border-border/80 px-4 py-2 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <ol className="m-0 flex list-none flex-col gap-1 p-0">
         {events.map((ev, idx) => (
@@ -1264,7 +1264,7 @@ function RelayAgentTileButton({
         data-slot="relay-agent-node"
         data-status={snap.status}
         className={cn(
-          "group m-0 flex min-w-[72px] shrink-0 cursor-pointer appearance-none flex-col items-center gap-1.5 rounded-xl border-0 bg-transparent px-1.5 py-1 font-sans outline-none transition-opacity duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+          "group m-0 flex min-w-[72px] shrink-0 cursor-pointer appearance-none flex-col items-center gap-1.5 rounded-xl border-0 bg-transparent px-1.5 py-1 font-sans outline-none transition-opacity duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
           snap.status === "waiting" && "opacity-55 hover:opacity-80",
         )}
       >

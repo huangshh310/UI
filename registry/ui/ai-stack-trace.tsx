@@ -35,7 +35,7 @@ export const aiStackTraceContainerVariants = cva("w-full text-foreground", {
 });
 
 export const STACK_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export type AiStackTraceVariant = "card" | "seamless";
 
 export interface AiStackCommand {

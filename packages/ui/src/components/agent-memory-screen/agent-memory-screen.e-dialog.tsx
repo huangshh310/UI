@@ -82,7 +82,7 @@ const AgentMemoryDialogTextFields = ({
           value={content}
           onChange={(event) => onContentChange(event.target.value)}
           placeholder={labels.dialogContentPlaceholder}
-          className="box-border w-full resize-y rounded-lg border border-border shadow-xs bg-background p-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border w-full resize-y rounded-lg border border-border shadow-xs bg-background p-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         />
       </div>
       <div className="flex flex-col gap-1">

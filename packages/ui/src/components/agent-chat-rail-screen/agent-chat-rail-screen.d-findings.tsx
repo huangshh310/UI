@@ -36,7 +36,7 @@ const RailSourceLink = ({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => onOpenLink?.(source.id, safeHref)}
-        className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>{labels.openExternalSource}</span>
         <ExternalLink className="size-3" aria-hidden="true" />
@@ -115,7 +115,7 @@ const RailFindingCard = ({
       <button
         type="button"
         onClick={() => onSelectSource(linkedId)}
-        className="box-border block w-full cursor-pointer appearance-none rounded-xl border border-border bg-card p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="box-border block w-full cursor-pointer appearance-none rounded-xl border border-border bg-card p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         {inner}
       </button>
@@ -138,7 +138,7 @@ const RailSourceButton = ({
     aria-pressed={selected}
     onClick={() => onSelect(source.id)}
     className={cn(
-      "box-border flex w-full cursor-pointer appearance-none flex-col gap-1 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+      "box-border flex w-full cursor-pointer appearance-none flex-col gap-1 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
       selected
         ? "border-border bg-secondary/75 ring-1 ring-ring/45"
         : "border-border bg-card hover:bg-accent/50",

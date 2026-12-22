@@ -78,7 +78,7 @@ export const calendarWeekdayVariants = cva(
 );
 
 export const calendarDayVariants = cva(
-  "relative m-0 box-border inline-flex cursor-pointer appearance-none items-center justify-center border border-solid border-transparent bg-transparent font-sans font-normal text-foreground tabular-nums select-none transition-colors duration-(--ui-duration-instant) hover:bg-accent outline-none focus-visible:z-10 focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-35",
+  "relative m-0 box-border inline-flex cursor-pointer appearance-none items-center justify-center border border-solid border-transparent bg-transparent font-sans font-normal text-foreground tabular-nums select-none transition-colors duration-(--ui-duration-instant) hover:bg-accent outline-none focus-visible:z-10 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-35",
   {
     variants: {
       size: {
@@ -100,5 +100,5 @@ export const calendarDayVariants = cva(
 );
 
 export const calendarNavButtonVariants = cva(
-  "inline-flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-[background-color,color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/75 hover:bg-accent/70 hover:text-foreground active:scale-95 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring dark:hover:border-white/12",
+  "inline-flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground transition-[background-color,color,border-color,transform] duration-(--ui-duration-fast) hover:border-border/75 hover:bg-accent/70 hover:text-foreground active:scale-95 outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring dark:hover:border-white/12",
 );

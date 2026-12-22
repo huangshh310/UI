@@ -30,7 +30,7 @@ const DrawCheckboxChecklist = () => {
       </div>
       <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div
-          className="h-full rounded-full bg-signal transition-[width] duration-(--ui-duration-normal) ease-out"
+          className="h-full rounded-full bg-primary transition-[width] duration-(--ui-duration-normal) ease-out"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -40,7 +40,6 @@ const DrawCheckboxChecklist = () => {
             key={task.id}
             variant="tile"
             shape="circle"
-            tone="signal"
             strikethrough
             label={task.label}
             trailing={task.time}

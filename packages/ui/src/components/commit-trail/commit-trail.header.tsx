@@ -86,7 +86,7 @@ export const CommitTrailHeader = ({
       <span className="pl-1 text-[13px] text-muted-foreground">{labels.noBranch}</span>
     )}
     {count !== null && (
-      <span className="shrink-0 pr-1 text-[12px] text-muted-foreground/85 tabular-nums">
+      <span className="shrink-0 pr-1 text-[12px] text-muted-foreground tabular-nums">
         {labels.commitCount(count)}
       </span>
     )}

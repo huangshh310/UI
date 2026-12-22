@@ -52,7 +52,7 @@ export const NOTIFICATION_EXIT_STYLE = {
 } as const;
 
 export const NOTIFICATION_STACK_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 通知语义色调，决定徽章底色 */
 export type NotificationStackTone = "default" | "success" | "warning" | "danger";
 

@@ -84,7 +84,7 @@ const TimeOrStatus = ({
   ) : (
     <time
       className={cn(
-        "ml-2 shrink-0 text-muted-foreground/85 tabular-nums",
+        "ml-2 shrink-0 text-muted-foreground tabular-nums",
         compact ? "text-[11px]" : "text-xs",
       )}
     >
@@ -124,7 +124,7 @@ const SubRow = ({
           aria-hidden="true"
           className="absolute top-1/2 left-[26.5px] size-[5px] -translate-y-1/2 rounded-full bg-trail"
         />
-        <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground/90">
+        <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground">
           <CommitTrailMessage message={commit.message} branchNames={branchNames} nested />
         </span>
         <TimeOrStatus commit={commit} labels={labels} compact />

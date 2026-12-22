@@ -10,7 +10,7 @@ export type MorphingButtonStatus = "idle" | "loading" | "success" | "error";
 export type MorphingButtonVariant = "primary" | "signal" | "outline";
 
 /** 成功阶段的语义色调 */
-export type MorphingButtonSuccessTone = "signal" | "emerald";
+export type MorphingButtonSuccessTone = "primary" | "signal" | "emerald";
 
 /** 按钮尺寸 */
 export type MorphingButtonSize = "sm" | "md" | "lg";
@@ -31,7 +31,7 @@ export interface MorphingButtonProps extends Omit<ComponentProps<"button">, Moti
   labels?: Partial<MorphingButtonLabels>;
   /** 待操作与处理中阶段的视觉变体，默认 primary */
   variant?: MorphingButtonVariant;
-  /** 成功阶段色调，默认 signal */
+  /** 成功阶段色调，默认 primary */
   successTone?: MorphingButtonSuccessTone;
   /** 按钮尺寸，默认 md */
   size?: MorphingButtonSize;

@@ -139,7 +139,7 @@ function FileContents({
   return (
     <div
       {...{ tabIndex: 0 }}
-      className="min-h-0 overflow-auto overscroll-contain p-3.5 pt-2 text-[13px] leading-5 [overflow-wrap:anywhere] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="min-h-0 overflow-auto overscroll-contain p-3.5 pt-2 text-[13px] leading-5 [overflow-wrap:anywhere] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       {typeof attachment?.preview === "string" ? (
         <div className="whitespace-pre-wrap">{attachment.preview}</div>

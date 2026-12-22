@@ -570,7 +570,7 @@ const StatHitOverlay = ({
       <a
         href={href}
         aria-labelledby={titleId}
-        className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-ring"
+        className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className="sr-only">{label}</span>
       </a>
@@ -582,7 +582,7 @@ const StatHitOverlay = ({
         type="button"
         aria-labelledby={titleId}
         onClick={() => onClick(data)}
-        className="absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-ring"
+        className="absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       />
     );
   }

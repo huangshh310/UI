@@ -63,7 +63,7 @@ const FormBasic = () => {
       </FormField>
 
       <FormActions>
-        <Button type="submit" variant="signal" size="sm">
+        <Button type="submit" size="sm">
           创建项目
         </Button>
         {submitted && (

@@ -145,7 +145,7 @@ export const ProjectCardHead = (p: CardHeadProps) => (
           type="button"
           aria-expanded={p.isOpen}
           onClick={p.onToggleOpen}
-          className="block max-w-full cursor-pointer truncate border-0 bg-transparent p-0 text-left font-semibold text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="block max-w-full cursor-pointer truncate border-0 bg-transparent p-0 text-left font-semibold text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           {p.title}
         </button>

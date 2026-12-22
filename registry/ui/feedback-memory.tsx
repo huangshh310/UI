@@ -24,7 +24,7 @@ export const feedbackMemoryVariants =
 
 export const memoryColors = [
   "text-window-system",
-  "text-primary",
+  "text-palette-purple",
   "text-context-user",
   "text-context-tool",
   "text-conflict",
@@ -39,7 +39,7 @@ export const memoryCard =
 export const memoryPort =
   "absolute top-1/2 hidden size-1.5 -translate-y-1/2 rounded-full bg-current ring-2 ring-card @min-[560px]/memory:block";
 export const memoryButton =
-  "relative m-0 inline-flex h-[22px] shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2 font-sans text-xs leading-[22px] font-medium text-card-foreground shadow-xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) before:absolute before:-inset-y-2.5 before:-inset-x-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-accent";
+  "relative m-0 inline-flex h-[22px] shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-card px-2 font-sans text-xs leading-[22px] font-medium text-card-foreground shadow-xs ring-1 ring-border outline-none transition-colors duration-(--ui-duration-fast) before:absolute before:-inset-y-2.5 before:-inset-x-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-accent";
 export const memoryBadge =
   "inline-block max-w-full truncate rounded-sm px-1.5 text-[11.5px] leading-[18px] font-medium";
 export const memoryMotion = `

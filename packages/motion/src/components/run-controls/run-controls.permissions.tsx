@@ -222,7 +222,7 @@ export function PermissionMenu(props: PermissionMenuProps) {
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
         className={cn(
-          "m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 font-sans text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45",
+          "m-0 inline-flex h-7 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-transparent px-2 font-sans text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45",
           tone,
         )}
       >

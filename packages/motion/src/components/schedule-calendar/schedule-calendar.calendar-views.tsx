@@ -108,7 +108,7 @@ function MonthDayCell(p: MonthDayCellProps) {
       aria-current={isToday ? "date" : undefined}
       aria-label={p.labels.dayAriaLabel(cell.y, cell.m, cell.d, p.events.length)}
       className={cn(
-        "m-0 flex min-h-[6.5rem] w-full cursor-pointer appearance-none flex-col items-stretch border-r border-b border-border/60 bg-card p-1.5 text-left transition-colors last:border-r-0 hover:bg-muted/35 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "m-0 flex min-h-[6.5rem] w-full cursor-pointer appearance-none flex-col items-stretch border-r border-b border-border/60 bg-card p-1.5 text-left transition-colors last:border-r-0 hover:bg-muted/35 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         outside && "bg-muted/20",
       )}
       onClick={() => p.onOpenDay(p.iso)}

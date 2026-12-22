@@ -132,7 +132,7 @@ export function KanbanCardView(p: KanbanCardViewProps) {
         onDragOver={(ev) => p.onDragOverCard(p.card.columnId, p.card.id, ev)}
         onDrop={(ev) => p.onDropCard(p.card.columnId, p.card.id, ev)}
         className={cn(
-          "cursor-grab rounded-xl border bg-card text-card-foreground transition-colors active:cursor-grabbing focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "cursor-grab rounded-xl border bg-card text-card-foreground transition-colors active:cursor-grabbing focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
           p.compact ? "p-2.5" : "p-3",
           dragClass,
         )}

@@ -48,7 +48,7 @@ const FeaturedToolbar = ({ featuredCount }: { featuredCount: number }) => (
           <IntentLink
             key={href}
             href={href}
-            className="text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {label}
           </IntentLink>
@@ -62,7 +62,7 @@ const FeaturedToolbar = ({ featuredCount }: { featuredCount: number }) => (
         <IntentLink
           key={id}
           href={frameworkHref(id)}
-          className="font-mono text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="font-mono text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {label}
         </IntentLink>
@@ -84,13 +84,13 @@ const CatalogFooter = ({ featuredCount }: { featuredCount: number }) => (
     <div className="flex flex-wrap items-center gap-2">
       <IntentLink
         href="/blocks"
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-(--site-surface) px-3.5 text-xs font-medium text-muted-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-(--site-surface) px-3.5 text-xs font-medium text-muted-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>浏览 {BLOCK_ITEMS.length} 个区块</span>
       </IntentLink>
       <IntentLink
         href="/components"
-        className="group inline-flex h-8 items-center gap-1.5 rounded-lg bg-(--site-surface) px-3.5 text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group inline-flex h-8 items-center gap-1.5 rounded-lg bg-(--site-surface) px-3.5 text-xs font-medium text-foreground shadow-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>查看全部 {CORE_COMPONENTS.length} 个核心组件</span>
         <ArrowRightIcon

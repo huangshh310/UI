@@ -19,7 +19,7 @@ export default function MorphingDialogBasicDemo() {
       icon={<Activity className="size-3.5" />}
       meta="18 次增量构建 · 冷启动 42ms"
       footer={
-        <Button size="sm" variant="signal" onClick={() => setOpen(false)}>
+        <Button size="sm" onClick={() => setOpen(false)}>
           知道了
         </Button>
       }

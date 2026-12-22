@@ -43,7 +43,7 @@ const RailBrandTrigger = ({
     aria-label={label}
     title={label}
     onClick={onToggle}
-    className="group relative box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-foreground text-[11px] font-semibold text-background transition-colors duration-(--ui-duration-fast) outline-none group-hover/rail:bg-accent group-hover/rail:text-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="group relative box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-[7px] border-0 bg-foreground text-[11px] font-semibold text-background transition-colors duration-(--ui-duration-fast) outline-none group-hover/rail:bg-accent group-hover/rail:text-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     {frame === "flat" ? (
       <span aria-hidden="true">{badge}</span>
@@ -125,7 +125,7 @@ const RailUserAvatar = ({
         aria-label={labels.userMenuTrigger}
         title={data.user.name}
         onClick={() => setOpen((prev) => !prev)}
-        className="box-border inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-info/14 text-[10px] font-semibold text-info outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-6 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-info/14 text-[10px] font-semibold text-info outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span aria-hidden="true">{initials}</span>
       </button>
@@ -173,7 +173,7 @@ export const AppShellCollapsedRail = ({
           aria-label={labels.searchPlaceholder}
           title={labels.searchPlaceholder}
           onClick={onOpenCommand}
-          className="box-border inline-flex size-[30px] cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card p-0 text-muted-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="box-border inline-flex size-[30px] cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-card p-0 text-muted-foreground shadow-xs transition-shadow duration-(--ui-duration-fast) outline-none hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Search className="size-3.5" aria-hidden="true" />
         </button>

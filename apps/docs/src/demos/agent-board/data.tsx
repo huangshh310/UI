@@ -42,7 +42,7 @@ export const BOARD_PROJECTS: BoardProject[] = [
   {
     id: "guide",
     name: "新手引导",
-    source: { name: "项目管理", logo: <CircleDashed className="text-primary" /> },
+    source: { name: "项目管理", logo: <CircleDashed className="text-palette-purple" /> },
   },
   {
     id: "system",

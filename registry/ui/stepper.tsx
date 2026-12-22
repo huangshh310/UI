@@ -40,15 +40,15 @@ export const stepperItemVariants = cva("flex font-sans", {
 });
 
 export const STEPPER_TRIGGER_CLASS =
-  "group flex appearance-none items-start gap-2.5 rounded-lg border-0 bg-transparent p-1 text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) not-disabled:cursor-pointer not-disabled:hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
+  "group flex appearance-none items-start gap-2.5 rounded-lg border-0 bg-transparent p-1 text-left font-sans outline-none transition-colors duration-(--ui-duration-fast) not-disabled:cursor-pointer not-disabled:hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none";
 
 export const stepperIndicatorVariants = cva(
   "flex size-6 shrink-0 items-center justify-center rounded-full border border-solid font-sans text-xs leading-none font-medium transition-colors duration-(--ui-duration-fast) motion-reduce:transition-none",
   {
     variants: {
       state: {
-        completed: "border-transparent bg-signal text-signal-foreground",
-        active: "border-signal bg-signal/12 text-signal",
+        completed: "border-transparent bg-primary text-primary-foreground",
+        active: "border-primary bg-card text-foreground ring-2 ring-primary/12",
         pending: "border-border bg-card text-muted-foreground",
       },
     },
@@ -72,7 +72,7 @@ export const stepperSeparatorVariants = cva(
         vertical: "ms-4 min-h-6 w-px flex-1",
       },
       completed: {
-        true: "bg-signal/70",
+        true: "bg-primary/80",
         false: "bg-border",
       },
     },

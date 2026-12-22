@@ -74,7 +74,7 @@ function TimelineTracks(p: TimelineTracksProps) {
       data-slot="workflow-run-timeline-tracks"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 窄屏下支持键盘横向滚动浏览完整多日时间轴
       tabIndex={0}
-      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative min-w-[36rem] pt-1">
         <TimelineHeaderTicks

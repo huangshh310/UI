@@ -79,7 +79,7 @@ const GroupMatchOption = ({
     onMouseDown={(event) => event.preventDefault()}
     onClick={() => onPick(group.id)}
     className={cn(
-      "inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2 py-1 font-sans text-[12px] font-medium text-foreground transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] border-0 bg-transparent px-2 py-1 font-sans text-[12px] font-medium text-foreground transition-colors outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
       selected ? "bg-muted" : "hover:bg-muted/60",
     )}
   >

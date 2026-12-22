@@ -245,7 +245,7 @@ export interface ComboboxMultipleProps extends ComboboxBaseProps {
 
 export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
 const ACTION_BTN_CLASSES =
-  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 
 const ComboboxLabel = ({ htmlFor, label }: { htmlFor: string; label?: string }) =>
   label ? (
@@ -521,7 +521,7 @@ const HighlightMatch = ({ text, query }: { text: string; query: string }) => {
   return (
     <>
       {text.slice(0, index)}
-      <mark className="rounded bg-signal/15 px-0.5 font-medium text-foreground dark:bg-signal/25 dark:text-info">
+      <mark className="rounded bg-secondary px-0.5 font-semibold text-foreground dark:bg-accent">
         {text.slice(index, index + needle.length)}
       </mark>
       {text.slice(index + needle.length)}
@@ -544,7 +544,7 @@ const OptionLeading = ({
       {multiple && surface === "default" ? (
         <span
           aria-hidden="true"
-          className="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid border-border bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/item:border-signal group-data-selected/item:bg-signal group-data-selected/item:text-signal-foreground"
+          className="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-solid border-input bg-transparent transition-colors duration-(--ui-duration-instant) group-data-selected/item:border-primary group-data-selected/item:bg-primary group-data-selected/item:text-primary-foreground"
         >
           <BaseCombobox.ItemIndicator className="inline-flex items-center justify-center">
             <Check aria-hidden="true" className="size-2.5 stroke-[2.75]" />
@@ -577,7 +577,7 @@ const OptionTrailing = ({
   surface: ComboboxSurface;
 }) => {
   const showRightCheck = !multiple || surface !== "default";
-  const checkColor = surface === "classic" ? "text-foreground dark:text-info" : "text-info";
+  const checkColor = "text-foreground";
   return (
     <span className="flex shrink-0 items-center gap-2">
       {item.badge ? (
@@ -643,7 +643,7 @@ const CreateOptionButton = ({
   <div className="border-t border-border/60 p-1">
     <button
       className={cn(
-        "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-transparent text-left font-sans text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "m-0 flex w-full cursor-pointer appearance-none items-center gap-2 border-0 bg-transparent text-left font-sans text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         surface === "classic"
           ? "min-h-9 rounded-[9px] px-2.5 py-1.5"
           : "min-h-8 rounded-md px-2 py-1",

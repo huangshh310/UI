@@ -2,7 +2,7 @@ export const bracketShell =
   "@container/judge box-border mx-auto w-full min-w-0 max-w-[680px] font-sans text-[13px] leading-5 text-foreground [overflow-wrap:anywhere] [&_*]:box-border";
 
 export const matchButton =
-  "relative m-0 flex w-full min-w-0 cursor-pointer appearance-none justify-between gap-1 rounded-xl border-0 bg-transparent p-0 text-left font-sans text-[12.5px] leading-5 font-medium text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default";
+  "relative m-0 flex w-full min-w-0 cursor-pointer appearance-none justify-between gap-1 rounded-xl border-0 bg-transparent p-0 text-left font-sans text-[12.5px] leading-5 font-medium text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring disabled:cursor-default";
 
 export const contenderSlot =
   "flex h-[40px] w-full min-w-0 items-center gap-1.5 rounded-xl px-2.5 ring-1 ring-border transition-[color,background-color,box-shadow,opacity] duration-(--ui-duration-normal) motion-reduce:transition-none";
@@ -11,7 +11,7 @@ export const contenderIcon =
   "inline-flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-md bg-card text-card-foreground shadow-xs ring-1 ring-border [&_svg]:size-3.5 [&_img]:size-full";
 
 export const bracketPick =
-  "m-0 inline-flex min-h-7 max-w-full cursor-pointer appearance-none items-center rounded-md border-0 bg-foreground px-2.5 py-1 font-sans text-xs font-medium text-card transition-colors duration-(--ui-duration-fast) hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-foreground/80 pointer-coarse:min-h-11";
+  "m-0 inline-flex min-h-7 max-w-full cursor-pointer appearance-none items-center rounded-md border-0 bg-foreground px-2.5 py-1 font-sans text-xs font-medium text-card transition-colors duration-(--ui-duration-fast) hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-foreground/80 pointer-coarse:min-h-11";
 
 // 保持每一轮的席位中心与上轮的对阵中心对齐。窄屏时改为每场占一行。
 export const bracketStyles = `

@@ -27,7 +27,7 @@ export const commitTrailVariants = cva(
 );
 
 export const COMMIT_TRAIL_FOCUS =
-  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const commitTrailRowVariants = cva(
   "relative flex h-8 min-w-0 w-full cursor-pointer items-center rounded-md px-2 text-left transition-colors duration-(--ui-duration-fast) hover:bg-secondary/40 aria-expanded:bg-secondary/40",
@@ -218,7 +218,7 @@ const CommitTrailHeader = ({
       <span className="pl-1 text-[13px] text-muted-foreground">{labels.noBranch}</span>
     )}
     {count !== null && (
-      <span className="shrink-0 pr-1 text-[12px] text-muted-foreground/85 tabular-nums">
+      <span className="shrink-0 pr-1 text-[12px] text-muted-foreground tabular-nums">
         {labels.commitCount(count)}
       </span>
     )}
@@ -302,7 +302,7 @@ const AuthorLine = ({
         <span className="text-foreground/80">{commit.author.coauthor}</span>
       </>
     )}
-    <span aria-hidden="true" className="text-muted-foreground/40">
+    <span aria-hidden="true" className="text-muted-foreground">
       ·
     </span>
     <span>{commit.date}</span>
@@ -323,11 +323,11 @@ const MetaLine = ({
       {commit.hash.slice(0, 7)}
     </code>
     <CopyHash hash={commit.hash} labels={labels} onCopy={onCopyHash} />
-    <span aria-hidden="true" className="text-muted-foreground/40">
+    <span aria-hidden="true" className="text-muted-foreground">
       ·
     </span>
     <span>{labels.files(commit.files)}</span>
-    <span aria-hidden="true" className="text-muted-foreground/40">
+    <span aria-hidden="true" className="text-muted-foreground">
       ·
     </span>
     <span className="inline-flex items-center gap-1 tabular-nums">
@@ -364,7 +364,7 @@ const CommitTrailInfo = ({
     <div className="overflow-hidden">
       <div
         className={cn(
-          "grid gap-0.5 px-2.5 pt-0.5 pb-2.5 text-[12px] leading-4 text-muted-foreground/85",
+          "grid gap-0.5 px-2.5 pt-0.5 pb-2.5 text-[12px] leading-4 text-muted-foreground",
           nested ? "pl-[46px]" : "pl-10",
         )}
       >
@@ -512,7 +512,7 @@ const TimeOrStatus = ({
   ) : (
     <time
       className={cn(
-        "ml-2 shrink-0 text-muted-foreground/85 tabular-nums",
+        "ml-2 shrink-0 text-muted-foreground tabular-nums",
         compact ? "text-[11px]" : "text-xs",
       )}
     >
@@ -552,7 +552,7 @@ const SubRow = ({
           aria-hidden="true"
           className="absolute top-1/2 left-[26.5px] size-[5px] -translate-y-1/2 rounded-full bg-trail"
         />
-        <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground/90">
+        <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-muted-foreground">
           <CommitTrailMessage message={commit.message} branchNames={branchNames} nested />
         </span>
         <TimeOrStatus commit={commit} labels={labels} compact />
@@ -791,7 +791,7 @@ const TrailList = ({
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 纯滚动容器需要键盘聚焦
     tabIndex={0}
     aria-label={context.labels.log}
-    className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    className="relative m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
   >
     {commits.map((commit, index) => (
       <CommitTrailRow key={commit.hash} commit={commit} isFirst={index === 0} context={context} />

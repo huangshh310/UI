@@ -119,7 +119,7 @@ function AlwaysBox({ view }: { view: ApprovalCardView }) {
         type="checkbox"
         checked={view.always}
         onChange={(e) => view.onAlways(e.target.checked)}
-        className="size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-solid border-transparent bg-card shadow-xs checked:border-card-foreground checked:bg-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-solid border-transparent bg-card shadow-xs checked:border-card-foreground checked:bg-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
       <span className="truncate">{view.text.always}</span>
     </label>

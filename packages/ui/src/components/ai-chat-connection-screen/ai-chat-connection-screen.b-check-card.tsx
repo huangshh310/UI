@@ -97,7 +97,7 @@ const ConnectionCheckHeader = ({
       type="button"
       aria-pressed={selected}
       onClick={() => onSelectCheck(check.id)}
-      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-start gap-2.5 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-start gap-2.5 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className={connectionStepIndexVariants({ tone: check.effectiveStatus })}>
         {formatConnectionNumber(check.stepNumber, formatValue)}

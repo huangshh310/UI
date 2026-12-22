@@ -33,7 +33,7 @@ const RevenueRegionRow = ({
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "box-border flex w-full cursor-pointer appearance-none flex-col gap-2 rounded-xl border p-3 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         selected ? "border-ring/50 bg-secondary" : "border-border bg-background hover:bg-accent",
       )}
     >

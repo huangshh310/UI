@@ -38,7 +38,7 @@ const AgentUsageNameCell = ({
       aria-pressed={selected}
       aria-label={ariaLabel}
       onClick={() => onSelect(item)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2.5 rounded border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center gap-2.5 rounded border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span aria-hidden="true" className={agentUsageToneDotVariants({ tone })} />
       <span className="flex min-w-0 flex-col">
@@ -173,7 +173,7 @@ const AgentUsageBreakdownTable = (props: AgentUsageBreakdownTableProps) => (
   <div
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     tabIndex={0}
-    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    className="overflow-x-auto rounded-xl border border-border bg-background outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
   >
     <table className="w-full min-w-[540px] border-collapse text-left">
       <thead>

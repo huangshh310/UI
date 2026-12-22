@@ -198,7 +198,7 @@ export function MemoryEditor({ initial, cancel, save, children }: EditorProps) {
         rows={1}
         className={cn(
           memoryPanelStyles.input,
-          "max-h-40 resize-none rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "max-h-40 resize-none rounded-sm focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
         aria-label={initial === undefined ? labels.newMemory : labels.editMemory}
         placeholder={labels.draftPlaceholder}

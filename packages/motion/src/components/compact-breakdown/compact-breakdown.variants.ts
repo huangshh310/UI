@@ -23,7 +23,7 @@ export const cbSwitchWrap = [
 
 export const cbSwitchBtn = [
   "relative m-0 inline-flex h-7 cursor-pointer appearance-none items-center justify-center rounded-md border border-border/65 bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors",
-  "hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+  "hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
   "data-[active=true]:border-transparent data-[active=true]:text-card-foreground",
   "group-data-[surface=classic]/cb:h-6 group-data-[surface=classic]/cb:rounded-lg group-data-[surface=classic]/cb:border-0 group-data-[surface=classic]/cb:px-2",
 ].join(" ");

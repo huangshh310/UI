@@ -33,4 +33,4 @@ export const AGENT_TREE_STATUS_STYLE: Record<AgentTreeStatus, AgentTreeStatusSty
 export const AGENT_TREE_CONNECTOR_STROKE = "stroke-sky-300 dark:stroke-sky-500/60";
 
 export const AGENT_TREE_FOCUS_RING =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";

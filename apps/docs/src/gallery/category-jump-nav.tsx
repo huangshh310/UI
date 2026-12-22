@@ -10,7 +10,7 @@ import { CATEGORIES } from "@/registry/helpers";
 import type { EntrySummary } from "@/registry/registry.types";
 
 const LINK_CLASSES =
-  "inline-flex shrink-0 scroll-mx-10 items-center rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-(--site-surface) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "inline-flex shrink-0 scroll-mx-10 items-center rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-(--site-surface) hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";

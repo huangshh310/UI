@@ -96,9 +96,9 @@ const AdvHeaderCell = <TData extends object>({
         >
           <span>{col.header}</span>
           {sorted === "asc" ? (
-            <ArrowUp aria-hidden="true" className="size-3.5 text-signal" />
+            <ArrowUp aria-hidden="true" className="size-3.5 text-foreground" />
           ) : sorted === "desc" ? (
-            <ArrowDown aria-hidden="true" className="size-3.5 text-signal" />
+            <ArrowDown aria-hidden="true" className="size-3.5 text-foreground" />
           ) : (
             <ChevronsUpDown
               aria-hidden="true"
@@ -135,7 +135,6 @@ export const AdvHead = <TData extends object>({
       {selectable && (
         <th scope="col" className="h-10 w-11 pr-2 pl-5 text-left">
           <DrawCheckbox
-            tone="signal"
             aria-label={selectAllLabel}
             checked={allSelected}
             indeterminate={someSelected}
@@ -233,16 +232,15 @@ const AdvRow = <TData extends object>({
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cn(
-        "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
+        "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-secondary/65 dark:hover:bg-white/[0.03] dark:data-selected:bg-white/[0.05]",
         striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
         onRowClick &&
-          "cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
       )}
     >
       {selectable && (
         <td className={cn("w-11 pr-2 pl-5", padClass)}>
           <DrawCheckbox
-            tone="signal"
             aria-label={selectRowLabel(rowNumber)}
             checked={row.getIsSelected()}
             onCheckedChange={(checked) => row.toggleSelected(checked)}

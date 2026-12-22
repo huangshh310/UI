@@ -98,8 +98,8 @@ const FacetOptionRow = ({
         className={cn(
           "inline-flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border border-solid transition-colors duration-(--ui-duration-instant)",
           checked
-            ? "border-signal bg-signal text-signal-foreground"
-            : "border-transparent bg-card shadow-xs",
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-border bg-card shadow-xs",
         )}
       >
         {checked && <Check className="size-2.5 stroke-[2.75]" />}

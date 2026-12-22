@@ -64,23 +64,23 @@ export const messageActionsSurfaceStyles: Record<
     root: "@container flex w-full min-w-0 flex-col font-sans text-[13px] leading-5 text-foreground [&_*]:box-border",
     bar: "flex flex-wrap items-center gap-0.5 py-0.5",
     iconBtn:
-      "group/btn relative m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [@media(pointer:coarse)]:size-9",
+      "group/btn relative m-0 inline-flex size-7 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [@media(pointer:coarse)]:size-9",
     iconBtnActive: "bg-muted text-foreground",
     copiedBadge: "inline-flex size-4.5 items-center justify-center rounded-full bg-kept text-white",
     speakActive: "bg-trail/12 text-trail-strong",
     drawerCard: "mt-2 flex flex-col gap-2.5 border-t border-border/80 pt-2.5",
     chipIdle:
-      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-lg border-0 bg-muted/60 px-2.5 font-sans text-[12px] font-medium text-muted-foreground ring-1 ring-border/75 ring-inset outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
+      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-lg border-0 bg-muted/60 px-2.5 font-sans text-[12px] font-medium text-muted-foreground ring-1 ring-border/75 ring-inset outline-none transition-colors duration-(--ui-duration-fast) hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
     chipSelected:
-      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-lg border-0 bg-accent px-2.5 font-sans text-[12px] font-medium text-foreground ring-1 ring-foreground/25 ring-inset outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
+      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-lg border-0 bg-accent px-2.5 font-sans text-[12px] font-medium text-foreground ring-1 ring-foreground/25 ring-inset outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
     sendBtn:
-      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-foreground px-3 font-sans text-[12px] font-medium text-background outline-none transition-opacity duration-(--ui-duration-fast) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 @max-[320px]:w-full",
+      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-lg border-0 bg-foreground px-3 font-sans text-[12px] font-medium text-background outline-none transition-opacity duration-(--ui-duration-fast) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 @max-[320px]:w-full",
   },
   classic: {
     root: "@container flex w-full min-w-0 flex-col rounded-2xl bg-muted/75 p-1.5 font-sans text-[13px] leading-5 text-foreground ring-1 ring-border/75 [&_*]:box-border",
     bar: "flex min-h-[34px] flex-wrap items-center gap-0.5 px-1",
     iconBtn:
-      "group/btn relative m-0 inline-flex size-7.5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [@media(pointer:coarse)]:size-9.5",
+      "group/btn relative m-0 inline-flex size-7.5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-full border-0 bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [@media(pointer:coarse)]:size-9.5",
     iconBtnActive: "text-foreground",
     copiedBadge:
       "inline-flex size-6 items-center justify-center rounded-full bg-card text-success ring-1 ring-border shadow-2xs",
@@ -88,11 +88,11 @@ export const messageActionsSurfaceStyles: Record<
     drawerCard:
       "mt-1.5 flex flex-col gap-2.5 rounded-xl bg-card p-3 shadow-2xs ring-1 ring-border/80",
     chipIdle:
-      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-full border-0 bg-muted/70 px-2.5 font-sans text-[12px] font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
+      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-full border-0 bg-muted/70 px-2.5 font-sans text-[12px] font-medium text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
     chipSelected:
-      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-full border-0 bg-trail/16 px-2.5 font-sans text-[12px] font-medium text-trail-strong ring-1 ring-trail/30 ring-inset outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
+      "m-0 inline-flex h-7 cursor-pointer appearance-none items-center rounded-full border-0 bg-trail/16 px-2.5 font-sans text-[12px] font-medium text-trail-strong ring-1 ring-trail/30 ring-inset outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [@media(pointer:coarse)]:h-8",
     sendBtn:
-      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-full border-0 bg-foreground px-3.5 font-sans text-[12px] font-medium text-background outline-none transition-opacity duration-(--ui-duration-fast) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 @max-[320px]:w-full",
+      "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-full border-0 bg-foreground px-3.5 font-sans text-[12px] font-medium text-background outline-none transition-opacity duration-(--ui-duration-fast) hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 @max-[320px]:w-full",
   },
 };
 

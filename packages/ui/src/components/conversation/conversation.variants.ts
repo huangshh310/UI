@@ -12,7 +12,7 @@ export const DEFAULT_CONVERSATION_LABELS: ConversationLabels = {
 };
 
 export const CONVERSATION_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const conversationRootVariants = cva(
   "relative flex min-h-0 w-full flex-col overflow-hidden",

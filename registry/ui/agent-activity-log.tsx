@@ -29,7 +29,7 @@ export const agentActivityLogVariants =
   "@container relative box-border w-full min-w-0 overflow-hidden rounded-2xl border border-solid border-border bg-card font-sans text-card-foreground shadow-sm";
 
 export const ACTIVITY_FOCUS =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card";
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card";
 
 export const ANSWER_BUTTON =
   "inline-flex h-7 cursor-pointer items-center rounded-lg border border-solid border-transparent px-2.5 text-xs font-medium motion-safe:transition-colors";
@@ -244,7 +244,7 @@ const ActivityRail = ({
     <svg
       aria-hidden="true"
       data-slot="activity-rail"
-      className="pointer-events-none absolute inset-0 size-full overflow-visible text-primary/55"
+      className="pointer-events-none absolute inset-0 size-full overflow-visible text-palette-blue/50"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.4"
@@ -301,7 +301,7 @@ const AgentMark = ({ agent }: { agent: AgentActivityAgent }) => (
       <svg
         aria-hidden="true"
         viewBox="0 0 14 14"
-        className="size-3.5 shrink-0 fill-current text-info"
+        className="size-3.5 shrink-0 fill-current text-palette-blue"
         style={{ color: agent.color }}
       >
         <path d="M0 0h4v4H0zM10 0h4v4h-4zM5 5h4v4H5zM0 10h4v4H0zM10 10h4v4h-4z" />
@@ -386,7 +386,7 @@ const ActivityBadge = ({
 
 const markerColor = (failed: boolean, active: boolean) => {
   if (failed) return "bg-destructive";
-  return active ? "bg-info ring-4 ring-info/15" : "bg-primary/55";
+  return active ? "bg-palette-blue ring-4 ring-palette-blue/15" : "bg-palette-blue/55";
 };
 
 interface RowProps extends AnswerProps {

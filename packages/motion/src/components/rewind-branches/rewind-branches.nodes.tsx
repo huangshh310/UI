@@ -71,7 +71,7 @@ export function TaskBlock(props: {
         width: `max(12px, calc(${widthPct}% - ${padLeft + 2}px))`,
       }}
       className={cn(
-        "m-0 absolute top-[26px] flex h-[24px] cursor-pointer appearance-none items-center overflow-hidden rounded-[6px] border-0 px-2 text-start font-sans text-[11px] leading-4 font-medium whitespace-nowrap ring-1 transition-colors duration-(--ui-duration-fast) focus-visible:z-[5] focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-[7px] motion-reduce:transition-none",
+        "m-0 absolute top-[26px] flex h-[24px] cursor-pointer appearance-none items-center overflow-hidden rounded-[6px] border-0 px-2 text-start font-sans text-[11px] leading-4 font-medium whitespace-nowrap ring-1 transition-colors duration-(--ui-duration-fast) focus-visible:z-[5] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-[7px] motion-reduce:transition-none",
         dimmedText ? "bg-muted/65 text-muted-foreground ring-border" : TONE_TASK[lane.tone],
         (st.live || props.selected) && "ring-2 ring-ring",
       )}
@@ -124,7 +124,7 @@ export function CheckpointNode(props: {
         aria-expanded={selected}
         title={`${labels.checkpointPrefix(cp.label)} · ${clockText}`}
         onClick={props.onSelect}
-        className="m-0 inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-ring"
+        className="m-0 inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span
           style={{

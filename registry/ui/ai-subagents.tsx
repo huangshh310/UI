@@ -36,7 +36,7 @@ export const aiSubagentsContainerVariants = cva("w-full text-foreground", {
 });
 
 export const SUBAGENT_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 export type AiSubagentStatus = "running" | "queued" | "completed" | "stopped" | "failed";
 
 export type AiSubagentsVariant = "card" | "seamless";

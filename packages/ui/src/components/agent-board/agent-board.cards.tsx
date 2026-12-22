@@ -94,7 +94,7 @@ export const OutputTile = ({
     <>
       <span
         aria-hidden="true"
-        className="inline-flex size-5 shrink-0 items-center justify-center text-primary [&>svg]:size-full"
+        className="inline-flex size-5 shrink-0 items-center justify-center text-palette-blue [&>svg]:size-full"
       >
         {item.icon ?? <Folder className="fill-current" />}
       </span>
@@ -185,7 +185,7 @@ const Review = ({
       <button
         type="button"
         aria-label={labels.reviewAction(item.name)}
-        className="inline-flex h-6 cursor-pointer items-center rounded-lg border-0 bg-foreground px-2.5 font-medium text-background outline-none hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
+        className="inline-flex h-6 cursor-pointer items-center rounded-lg border-0 bg-foreground px-2.5 font-medium text-background outline-none hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card"
         onClick={(event) => {
           event.currentTarget
             .closest<HTMLElement>('[tabindex="0"]')

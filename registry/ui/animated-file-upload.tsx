@@ -30,11 +30,11 @@ import {
 } from "react";
 
 export const DROPZONE_BASE =
-  "group relative flex w-full cursor-pointer border font-sans transition-[border-color,background-color,box-shadow,transform] duration-(--ui-duration-fast) outline-none active:scale-[0.995] focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-dragging:border-signal data-dragging:bg-signal/6 disabled:pointer-events-none disabled:opacity-50";
+  "group relative flex w-full cursor-pointer border font-sans transition-[border-color,background-color,box-shadow,transform] duration-(--ui-duration-fast) outline-none active:scale-[0.995] focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring data-dragging:border-signal data-dragging:bg-signal/6 disabled:pointer-events-none disabled:opacity-50";
 
 export const DROPZONE_VARIANT_CLASSES: Record<AnimatedFileUploadVariant, string> = {
   default:
-    "border-dashed border-border bg-card/85 hover:border-foreground/25 hover:bg-card dark:hover:border-white/25",
+    "border-dashed border-input/75 bg-card/85 hover:border-foreground/25 hover:bg-card dark:hover:border-white/25",
   filled:
     "border-solid border-transparent bg-secondary/70 hover:bg-secondary dark:bg-white/7 dark:hover:bg-white/11",
   minimal:
@@ -368,7 +368,7 @@ const validateFiles = (
   return { accepted, errors };
 };
 const ROW_ACTION_CLASSES =
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-solid border-transparent bg-transparent text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
 const FilePreview = ({ item }: { item: UploadFileItem }) => {
   if (item.previewUrl) {
@@ -789,7 +789,7 @@ const FileListSection = (p: FileListSectionProps) => {
             type="button"
             disabled={p.disabled}
             onClick={p.onClear}
-            className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-1.5 py-0.5 font-sans text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+            className="cursor-pointer rounded-md border border-solid border-transparent bg-transparent px-1.5 py-0.5 font-sans text-xs text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
           >
             {p.labels.clearAll}
           </button>

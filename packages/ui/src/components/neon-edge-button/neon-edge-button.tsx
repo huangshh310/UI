@@ -18,11 +18,11 @@ const BASE_DURATION_S = 3;
 
 export const NeonEdgeButton = ({
   variant = "primary",
-  tone = "signal",
+  tone = "neutral",
   size = "md",
   radius = "pill",
   speed = 1,
-  glow = true,
+  glow = false,
   className,
   children,
   type = "button",

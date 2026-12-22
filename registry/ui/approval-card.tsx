@@ -20,7 +20,7 @@ export const approvalCardVariants =
   "@container relative box-border w-full min-w-0 font-sans text-[13px] leading-5 text-card-foreground [&_*]:box-border";
 export const approvalCardShell = "relative rounded-2xl bg-card shadow-sm ring-1 ring-border";
 export const approvalButton =
-  "m-0 inline-flex h-[34px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[10px] border-0 px-3 font-sans text-[13px] leading-5 font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card motion-reduce:transition-none";
+  "m-0 inline-flex h-[34px] shrink-0 cursor-pointer appearance-none items-center gap-1.5 rounded-[10px] border-0 px-3 font-sans text-[13px] leading-5 font-medium outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-offset-card motion-reduce:transition-none";
 export const approvalGhost = `${approvalButton} bg-transparent text-card-foreground hover:bg-muted active:scale-[.98]`;
 export const approvalSolid = `${approvalButton} bg-card-foreground text-card px-3.5 hover:bg-card-foreground/90 active:scale-[.98] dark:bg-foreground dark:text-background`;
 export const approvalKbd =
@@ -239,7 +239,7 @@ function AlwaysBox({ view }: { view: ApprovalCardView }) {
         type="checkbox"
         checked={view.always}
         onChange={(e) => view.onAlways(e.target.checked)}
-        className="size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-solid border-transparent bg-card shadow-xs checked:border-card-foreground checked:bg-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-solid border-transparent bg-card shadow-xs checked:border-card-foreground checked:bg-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
       <span className="truncate">{view.text.always}</span>
     </label>

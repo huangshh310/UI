@@ -48,7 +48,7 @@ const FolderDetailBreadcrumbs = ({
                 <button
                   type="button"
                   onClick={() => onNavigate?.(crumb, index)}
-                  className="box-border cursor-pointer appearance-none rounded border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className="box-border cursor-pointer appearance-none rounded border-0 bg-transparent px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                 >
                   {crumb.label}
                 </button>
@@ -144,7 +144,7 @@ const FolderDetailSearchInput = ({
         type="button"
         aria-label={labels.clearSearchLabel}
         onClick={() => onChange("")}
-        className="box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-5 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <X className="size-3" aria-hidden="true" />
       </button>

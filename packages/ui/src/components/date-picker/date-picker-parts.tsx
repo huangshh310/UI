@@ -30,9 +30,9 @@ export const PresetRail = ({
           type="button"
           onClick={() => onPick(preset)}
           className={cn(
-            "h-8 cursor-pointer rounded-lg border border-solid border-transparent px-2.5 text-left font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            "h-8 cursor-pointer rounded-lg border border-solid border-transparent px-2.5 text-left font-sans text-xs font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
             active
-              ? "bg-signal/12 text-foreground dark:bg-signal/20"
+              ? "bg-secondary text-foreground dark:bg-accent"
               : "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
           )}
         >

@@ -56,7 +56,7 @@ export const agentStatusBadgeVariants = cva(
 );
 
 export const agentDotNodeVariants = cva(
-  "box-border relative inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[5px] border p-0 transition-transform duration-(--ui-duration-fast) outline-none hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "box-border relative inline-flex size-4 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-[5px] border p-0 transition-transform duration-(--ui-duration-fast) outline-none hover:scale-110 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       status: {
@@ -75,19 +75,19 @@ export const agentDotNodeVariants = cva(
 );
 
 export const agentsScrollAreaClass =
-  "min-h-0 flex-1 overflow-y-auto p-3.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-0 flex-1 overflow-y-auto p-3.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const agentsFilterButtonClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-2xs";
+  "box-border inline-flex cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs font-medium text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-2xs";
 
 export const agentsQuickOptionClass =
-  "box-border inline-flex cursor-pointer appearance-none items-center rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex cursor-pointer appearance-none items-center rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const agentsInputClass =
-  "box-border h-9 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border h-9 min-w-0 flex-1 rounded-xl border border-border shadow-xs bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const agentsPrimaryButtonClass =
-  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-xl border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "box-border inline-flex h-9 shrink-0 cursor-pointer appearance-none items-center justify-center gap-1 rounded-xl border-0 bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** 任务节点与智能体执行状态 */
 export type AgentTaskNodeStatus = "done" | "running" | "blocked" | "pending";
 
@@ -523,7 +523,7 @@ const AgentRowHeader = ({
         <button
           type="button"
           onClick={() => onSelectNode(agent, blockedNode)}
-          className="box-border cursor-pointer appearance-none rounded-md border border-warning bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="box-border cursor-pointer appearance-none rounded-md border border-warning bg-warning/14 px-2 py-0.5 text-[11px] font-medium text-warning transition-colors duration-(--ui-duration-fast) outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           {labels.locateBlockerAction}
         </button>
@@ -623,7 +623,7 @@ const AgentSelectedDetailBar = ({ selectedInfo, labels, onFocusBlocker }: Detail
           <button
             type="button"
             onClick={() => onFocusBlocker(selectedInfo.node.blockerId!)}
-            className="box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="box-border inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground outline-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {labels.locateBlockerAction}
           </button>
@@ -707,7 +707,7 @@ const BlockerCardHeader = ({
     <button
       type="button"
       onClick={onSelect}
-      className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {resolved ? (
         <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0 text-success" />
@@ -858,7 +858,7 @@ const ActiveBlockerBanner = ({
       type="button"
       aria-label={labels.cancelTargetAction}
       onClick={onCancel}
-      className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-warning outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-warning outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <X aria-hidden="true" className="size-3.5" />
     </button>

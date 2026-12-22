@@ -102,7 +102,7 @@ function CheckpointActions({
         <button
           type="button"
           onClick={() => onRewind(branchId, cpId)}
-          className="m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-warning/14 px-2 font-sans text-[11px] leading-4 font-medium text-warning ring-1 ring-warning/35 transition-colors hover:bg-warning/20 focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full"
+          className="m-0 inline-flex h-6 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-warning/14 px-2 font-sans text-[11px] leading-4 font-medium text-warning ring-1 ring-warning/35 transition-colors hover:bg-warning/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rewind:rounded-full"
         >
           <RotateCcw size={11} aria-hidden="true" />
           {labels.rerunFromCheckpoint}

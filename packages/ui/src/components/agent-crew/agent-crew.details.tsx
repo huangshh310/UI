@@ -21,7 +21,7 @@ interface CrewDetailsProps {
 }
 
 const crewDetailFocus =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 const crewDetailButton = cn(
   "box-border inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-md border border-solid border-border bg-card px-1.5 py-0 font-sans text-xs font-medium text-foreground hover:bg-accent [@media(pointer:coarse)]:h-9",
   crewDetailFocus,
@@ -192,7 +192,7 @@ const CrewMessageForm = ({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         className={cn(
-          "box-border h-7 min-w-0 flex-1 rounded-md border border-solid border-border bg-background px-2 py-0 font-sans text-xs text-foreground placeholder:text-muted-foreground",
+          "box-border h-7 min-w-0 flex-1 rounded-md border border-solid border-border-strong bg-background px-2 py-0 font-sans text-xs text-foreground placeholder:text-muted-foreground",
           crewDetailFocus,
         )}
       />

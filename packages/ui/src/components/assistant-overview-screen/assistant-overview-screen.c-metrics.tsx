@@ -47,7 +47,7 @@ const OverviewDayBarButton = ({
       aria-label={labels.activityDayDetail(day.label, countText)}
       data-slot="assistant-overview-day-bar"
       onClick={onSelect}
-      className="group box-border flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group box-border flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end gap-1.5 border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className="flex w-full flex-1 items-end">
         <span
@@ -187,7 +187,7 @@ const OverviewQuotaFooter = ({
       <button
         type="button"
         onClick={onManageQuota}
-        className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border cursor-pointer appearance-none rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {manageLabel}
       </button>

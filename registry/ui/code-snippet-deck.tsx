@@ -130,7 +130,7 @@ export const deckParamPanelVariants = cva("border-t border-solid px-4 py-3.5", {
 });
 
 export const deckInputVariants = cva(
-  "h-9 w-full min-w-0 rounded-xl border border-solid px-3 font-mono text-xs transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "h-9 w-full min-w-0 rounded-xl border border-solid px-3 font-mono text-xs transition-[border-color,box-shadow,background-color] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       variant: {
@@ -392,7 +392,7 @@ const PresetChips = ({
           type="button"
           onClick={() => onSelect(option)}
           className={cn(
-            "cursor-pointer rounded-full border border-solid px-2 py-0.5 font-mono text-[10px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-ring",
+            "cursor-pointer rounded-full border border-solid px-2 py-0.5 font-mono text-[10px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
             chipClass(isTerminal, option === currentValue),
           )}
         >
@@ -482,7 +482,7 @@ const PanelHeader = ({
         aria-label={labels.resetParameters}
         onClick={onReset}
         className={cn(
-          "inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-0.5 font-mono text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-ring",
+          "inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-0.5 font-mono text-[11px] font-medium transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
           isTerminal
             ? "text-[#a1a1aa] hover:bg-white/10 hover:text-[#fafafa]"
             : "text-muted-foreground hover:bg-secondary hover:text-foreground",

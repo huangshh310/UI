@@ -28,7 +28,7 @@ const ChatBranchRow = ({
     <button
       type="button"
       onClick={() => onSelectChat?.(chat.id)}
-      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[12.5px] text-muted-foreground outline-none group-hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border flex min-w-0 flex-1 cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2 py-1 text-left text-[12.5px] text-muted-foreground outline-none group-hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <span className="truncate">{chat.title}</span>
       {chat.pinned && (
@@ -41,7 +41,7 @@ const ChatBranchRow = ({
         aria-label={chat.pinned ? labels.unpinChat : labels.pinChat}
         onClick={() => onPinChat(chat.id, !chat.pinned)}
         className={cn(
-          "box-border mr-0.5 inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-opacity duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+          "box-border mr-0.5 inline-flex size-6 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-opacity duration-(--ui-duration-fast) outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
           chat.pinned
             ? "text-info opacity-100"
             : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",

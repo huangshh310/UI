@@ -5,10 +5,10 @@ export const splitTile =
 export const splitDim =
   "transition-opacity duration-(--ui-duration-fast) motion-reduce:transition-none";
 const splitColors = [
-  "oklch(from var(--ui-info,var(--primary)) max(l,0.65) 0.19 250)",
-  "oklch(from var(--ui-info,var(--primary)) max(l,0.61) 0.22 303)",
-  "oklch(from var(--ui-info,var(--primary)) max(l,0.66) 0.22 352)",
-  "oklch(from var(--ui-warning,var(--primary)) max(l,0.78) 0.16 87)",
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-pink)",
+  "var(--ui-palette-amber)",
 ];
 export const splitColor = (index: number) =>
   splitColors[index] ?? "var(--ui-muted-foreground,var(--muted-foreground))";

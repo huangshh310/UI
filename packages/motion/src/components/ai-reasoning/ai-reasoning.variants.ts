@@ -5,7 +5,7 @@ import { DEFAULT_DATA_STATE_LABELS } from "@matt-ui/ui/data-state";
 import type { AiReasoningLabels, AiReasoningVariant } from "./ai-reasoning.types.js";
 
 export const REASONING_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 export const REASONING_COLLAPSE_TRANSITION = {
   duration: 0.18,

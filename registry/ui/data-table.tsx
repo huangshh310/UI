@@ -305,7 +305,6 @@ const DataTableHead = <TData extends object>({
           className={cn("w-11 pr-2 pl-5 text-left", dataTableHeadCellVariants({ density }))}
         >
           <DrawCheckbox
-            tone="signal"
             aria-label={labels.selectAllRows}
             checked={allSelected}
             indeterminate={someSelected}
@@ -395,7 +394,7 @@ const DataTableBody = <TData extends object>(props: DataTableBodyProps<TData>) =
   );
 };
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const PAGE_BTN_CLASSES = cn(
   "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-border bg-card text-muted-foreground shadow-xs dark:border-white/12",
@@ -561,9 +560,9 @@ const SortHeaderButton = ({
   >
     <span>{label}</span>
     {sorted === "asc" ? (
-      <ArrowUp aria-hidden="true" className="size-3.5 text-signal" />
+      <ArrowUp aria-hidden="true" className="size-3.5 text-foreground" />
     ) : sorted === "desc" ? (
-      <ArrowDown aria-hidden="true" className="size-3.5 text-signal" />
+      <ArrowDown aria-hidden="true" className="size-3.5 text-foreground" />
     ) : (
       <ChevronsUpDown
         aria-hidden="true"
@@ -599,7 +598,7 @@ const TablePagination = (props: TablePaginationProps) => {
       <div className="flex items-center gap-2 tabular-nums">
         <span>{props.labels.range(start, end, props.totalCount)}</span>
         {props.selectedCount > 0 && (
-          <span className="rounded bg-signal/12 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+          <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground dark:bg-accent">
             {props.labels.selectedCount(props.selectedCount)}
           </span>
         )}
@@ -701,7 +700,7 @@ const ExpandToggleCell = ({
       aria-expanded={expanded}
       aria-label={expanded ? labels.collapseRow(rowNumber) : labels.expandRow(rowNumber)}
       onClick={onToggle}
-      className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) hover:bg-accent hover:text-foreground outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <ChevronRight
         aria-hidden="true"
@@ -742,7 +741,6 @@ const SelectRowCell = <TData extends object>({
 }) => (
   <td className={cn("w-11 pr-2 pl-5", dataTableCellVariants({ density }))}>
     <DrawCheckbox
-      tone="signal"
       aria-label={labels.selectRow(rowNumber)}
       checked={row.getIsSelected()}
       onCheckedChange={(checked) => row.toggleSelected(checked)}
@@ -752,10 +750,10 @@ const SelectRowCell = <TData extends object>({
 
 const buildRowClassName = (striped: boolean, clickable: boolean) =>
   cn(
-    "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-signal/[0.06] dark:hover:bg-white/[0.03] dark:data-selected:bg-signal/12",
+    "transition-colors duration-(--ui-duration-instant) hover:bg-muted/50 data-selected:bg-secondary/65 dark:hover:bg-white/[0.03] dark:data-selected:bg-white/[0.05]",
     striped && "even:bg-muted/35 dark:even:bg-white/[0.02]",
     clickable &&
-      "cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+      "cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   );
 
 const DataTableRow = <TData extends object>(props: DataTableRowProps<TData>) => {
@@ -1001,7 +999,7 @@ const ScrollableTable = <TData extends object>({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       aria-label={ariaLabel}
-      className="w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="w-full overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <table className="w-full border-collapse">
         <DataTableHead

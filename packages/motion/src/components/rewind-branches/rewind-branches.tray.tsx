@@ -119,7 +119,7 @@ function ContextRow(props: ContextRowProps) {
         onMouseLeave={() => props.onInspectRow(null)}
         onFocus={() => props.onInspectRow(detail)}
         onBlur={() => props.onInspectRow(null)}
-        className="m-0 flex h-[22px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-sm border-0 bg-transparent px-0.5 text-start font-sans focus-visible:outline-2 focus-visible:outline-ring"
+        className="m-0 flex h-[22px] w-full cursor-pointer appearance-none items-center gap-2.5 rounded-sm border-0 bg-transparent px-0.5 text-start font-sans focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <PixelMark
           seedId={`${props.agentId}-${lane.branch.id}`}

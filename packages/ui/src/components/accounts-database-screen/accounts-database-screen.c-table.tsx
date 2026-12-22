@@ -55,7 +55,7 @@ const AccountCompanyCell = ({
       aria-pressed={selected}
       aria-label={`${account.name} ${account.domain}`}
       onClick={() => onSelectAccount(account)}
-      className="box-border flex w-full cursor-pointer appearance-none items-center gap-3 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center gap-3 border-0 bg-transparent p-0 text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary font-mono text-xs font-semibold text-foreground">
         {resolveAccountMonogram(account)}

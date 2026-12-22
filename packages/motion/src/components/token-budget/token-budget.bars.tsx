@@ -60,7 +60,7 @@ function BarColumn(p: BarColumnProps & { reduced: boolean }) {
       onClick={p.onToggle}
       onKeyDown={p.onKeyDown}
       style={{ opacity: m.opacity }}
-      className="m-0 relative flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end border-0 bg-transparent p-0 transition-opacity duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="m-0 relative flex h-full min-w-0 flex-1 cursor-pointer appearance-none flex-col items-center justify-end border-0 bg-transparent p-0 transition-opacity duration-(--ui-duration-fast) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       {m.over && (
         <motion.span

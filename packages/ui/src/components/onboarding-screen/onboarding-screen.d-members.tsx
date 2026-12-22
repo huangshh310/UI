@@ -56,7 +56,7 @@ const OnboardingMemberItemRow = ({
         type="button"
         aria-label={labels.removeMemberLabel(member.email)}
         onClick={() => onRemoveMember(member.id)}
-        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
+        className="box-border inline-flex size-7 cursor-pointer appearance-none items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-destructive/12 hover:text-destructive focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
       </button>

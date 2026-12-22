@@ -289,7 +289,7 @@ const SetupTaskRow = ({
       aria-pressed={done}
       onClick={onToggle}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+        "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         locked ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-card/80",
       )}
     >
@@ -367,7 +367,7 @@ const SetupGroupAccordion = (p: GroupAccordionProps) => {
         type="button"
         aria-expanded={p.expanded}
         onClick={p.onToggleExpand}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 py-1 text-left font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 py-1 text-left font-medium transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <span className={cn("truncate text-foreground", complete && "line-through")}>
           {p.group.title}

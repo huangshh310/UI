@@ -223,7 +223,8 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
   {
     id: "color-actions",
     title: "主操作与焦点（Actions）",
-    description: "主操作保持中性墨黑/柔白，蔚蓝仅用于焦点环与显式信号强调。",
+    description:
+      "主操作与全部控件选中态统一收敛至中性深墨/柔白，蔚蓝仅保留给键盘焦点环与显式信号变体。",
     rows: [
       {
         id: "primary",
@@ -231,7 +232,7 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
         cssVar: "--ui-primary",
         lightValue: "#1c1c1e",
         darkValue: "#f4f4f5",
-        note: "每屏唯一主 CTA 与强选中态",
+        note: "主 CTA、开关/选框/日历/步进器等全部默认选中态",
         kind: "action",
       },
       {
@@ -240,17 +241,8 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
         cssVar: "--ui-primary-foreground",
         lightValue: "#ffffff",
         darkValue: "#121213",
-        note: "主操作按钮与强选中态上的文字和图标",
+        note: "主操作按钮与选中态上的文字、图标与反差胶囊",
         kind: "on-primary",
-      },
-      {
-        id: "signal",
-        name: "信号色（Signal）",
-        cssVar: "--ui-signal",
-        lightValue: "#0070d6",
-        darkValue: "#0070d6",
-        note: "浅深一致的全系统信号强调色（4.90:1）",
-        kind: "action",
       },
       {
         id: "ring",
@@ -258,7 +250,16 @@ export const COLOR_GROUPS: readonly TokenGroupSpec[] = [
         cssVar: "--ui-ring",
         lightValue: "#0060e2",
         darkValue: "#4d8dff",
-        note: "仅在 :focus-visible 出现的 2px 蔚蓝外环",
+        note: "仅在 :focus-visible 出现的 2px 键盘焦点外环",
+        kind: "action",
+      },
+      {
+        id: "signal",
+        name: "信号色（Signal · 按需显式变体）",
+        cssVar: "--ui-signal",
+        lightValue: "#0070d6",
+        darkValue: "#0070d6",
+        note: '不作为默认主控件底色；仅在显式声明 variant="signal" 时启用（4.90:1）',
         kind: "action",
       },
     ],

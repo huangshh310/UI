@@ -48,7 +48,7 @@ test("MagneticButton 在两个主题下取用各自的 --ui-primary，悬停产�
   await expect(scope.getByTestId("count")).toHaveText("1");
 });
 
-test("MorphingButton 点击后依次进入处理中与成功状态，成功态使用信号色", async ({ page }) => {
+test("MorphingButton 点击后依次进入处理中与成功状态，默认保持主色收敛", async ({ page }) => {
   const scope = panel(page, "light");
   await scope.getByRole("button", { name: "提交" }).click();
 
@@ -56,10 +56,10 @@ test("MorphingButton 点击后依次进入处理中与成功状态，成功态�
   await expect(saved).toBeVisible();
   await expect
     .poll(() => computed(saved, "background-color"))
-    .toBe(await resolveToken(scope, "--ui-signal"));
+    .toBe(await resolveToken(scope, "--ui-primary"));
 });
 
-test("LiquidToggle 切换后轨道变为信号色，键盘聚焦显示焦点环", async ({ page }) => {
+test("LiquidToggle 切换后轨道变为主色，键盘聚焦显示焦点环", async ({ page }) => {
   const scope = panel(page, "light");
   const toggle = scope.getByRole("switch", { name: "notifications" });
   expect(await computed(toggle, "background-color")).toBe(await resolveToken(scope, "--ui-input"));
@@ -68,7 +68,7 @@ test("LiquidToggle 切换后轨道变为信号色，键盘聚焦显示焦点环"
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await expect
     .poll(() => computed(toggle, "background-color"))
-    .toBe(await resolveToken(scope, "--ui-signal"));
+    .toBe(await resolveToken(scope, "--ui-primary"));
 
   // 从前一个可聚焦控件 Tab 到开关，确认 focus-visible 生效
   await scope.getByRole("button", { name: /slide to delete/ }).focus();

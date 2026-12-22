@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AiToolCallLabels, AiToolCallStatus } from "./ai-tool-call.types.js";
 
 const DRAWER_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const useCopyText = (text: string) => {
   const [copied, setCopied] = useState(false);

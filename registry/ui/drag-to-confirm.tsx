@@ -95,6 +95,14 @@ export interface DragToneTokens {
 }
 
 export const DRAG_TONE_CONFIG: Record<DragToConfirmTone, DragToneTokens> = {
+  primary: {
+    fill: "bg-foreground/10 dark:bg-foreground/14",
+    handleIdle:
+      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_rgba(0,0,0,0.16)]",
+    handleConfirmed:
+      "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_8px_rgba(0,0,0,0.18)]",
+    confirmedBorder: "border-foreground/30 dark:border-white/28",
+  },
   signal: {
     fill: "bg-signal/16 dark:bg-signal/22",
     handleIdle:
@@ -121,7 +129,7 @@ export const DRAG_TONE_CONFIG: Record<DragToConfirmTone, DragToneTokens> = {
   },
 };
 /** 语义色调 */
-export type DragToConfirmTone = "signal" | "destructive" | "emerald";
+export type DragToConfirmTone = "primary" | "signal" | "destructive" | "emerald";
 
 /** 滑轨材质变体 */
 export type DragToConfirmVariant = "subtle" | "glass";
@@ -154,7 +162,7 @@ export interface DragToConfirmProps extends Omit<ComponentProps<"div">, "childre
   defaultConfirmed?: boolean;
   /** 确认状态变化时调用（确认后为 true，复位后为 false） */
   onConfirmedChange?: (confirmed: boolean) => void;
-  /** 语义色调，默认 signal */
+  /** 语义色调，默认 primary */
   tone?: DragToConfirmTone;
   /** 滑轨材质变体，默认 subtle */
   variant?: DragToConfirmVariant;
@@ -356,7 +364,7 @@ const useDragConfirm = (options: DragConfirmOptions) => {
   return { x, confirmed, track, handle, confirm, release, maxTravel };
 };
 const DEFAULTS = {
-  tone: "signal",
+  tone: "primary",
   variant: "subtle",
   size: "md",
   disabled: false,

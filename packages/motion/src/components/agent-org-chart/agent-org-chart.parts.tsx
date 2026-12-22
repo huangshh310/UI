@@ -33,7 +33,7 @@ export function EscalationBox({
             <button
               type="button"
               onClick={() => onReply(item.escalation)}
-              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {labels.reply}
             </button>
@@ -43,7 +43,7 @@ export function EscalationBox({
               type="button"
               data-org-approve=""
               onClick={() => onApprove(item.escalation)}
-              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {labels.approve}
             </button>
@@ -54,17 +54,14 @@ export function EscalationBox({
   );
 }
 
-export function AgentSubList({
-  title,
-  ids,
-  model,
-  colors,
-}: {
+interface AgentSubListProps {
   title: string;
   ids: string[];
   model: OrgModel;
   colors: Map<string, string>;
-}) {
+}
+
+export function AgentSubList({ title, ids, model, colors }: AgentSubListProps) {
   const labels = useOrgLabels();
   if (ids.length === 0) return null;
   return (
@@ -74,10 +71,11 @@ export function AgentSubList({
         const sub = model.byId.get(id);
         if (!sub) return null;
         const st = sub.effectiveStatus ?? "working";
+        const tileColor = colors.get(id) ?? "var(--ui-palette-blue)";
         return (
           <div key={id} className="flex items-center justify-between gap-2 text-xs">
             <span className="flex min-w-0 items-center gap-1.5">
-              <OrgAgentTile seed={id} color={colors.get(id) ?? "var(--ui-primary)"} size="xs" />
+              <OrgAgentTile seed={id} color={tileColor} size="xs" />
               <span className="truncate font-medium text-foreground">{sub.node.name}</span>
             </span>
             <span className="flex shrink-0 items-center gap-1.5">

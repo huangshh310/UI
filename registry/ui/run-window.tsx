@@ -37,7 +37,7 @@ export const rwIconBadge =
   "inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-card text-destructive ring-1 ring-border/80 shadow-2xs";
 
 export const rwActionBtn =
-  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring group-data-[surface=classic]/rw:rounded-full motion-reduce:transition-none";
+  "m-0 inline-flex h-7 shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-lg border-0 bg-card px-2.5 font-sans text-xs font-medium text-card-foreground ring-1 ring-border/85 shadow-2xs transition-colors duration-(--ui-duration-fast) hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring group-data-[surface=classic]/rw:rounded-full motion-reduce:transition-none";
 export type RunWindowSurface = "clean" | "classic";
 
 export interface RunWindowAgent {
@@ -231,7 +231,7 @@ function ResizeGrip({
       aria-label={label}
       onPointerDown={(e) => startPointerDrag(e, edge, props)}
       onKeyDown={(e) => handleBlockKey(e, edge, props)}
-      className="m-0 relative z-[4] inline-flex h-full w-3 shrink-0 cursor-ew-resize appearance-none items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-white"
+      className="m-0 relative z-[4] inline-flex h-full w-3 shrink-0 cursor-ew-resize appearance-none items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-white"
     >
       <span aria-hidden="true" className="h-3.5 w-[2px] rounded-full bg-white/80" />
     </button>
@@ -306,7 +306,7 @@ function WindowBlock(props: WindowBlockProps) {
         onPointerDown={(e) => startPointerDrag(e, "move", props)}
         onKeyDown={(e) => handleBlockKey(e, "move", props)}
         className={cn(
-          "m-0 relative z-[4] flex h-full min-w-0 flex-1 appearance-none items-center gap-1.5 border-0 bg-transparent px-2 text-start font-sans text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-white",
+          "m-0 relative z-[4] flex h-full min-w-0 flex-1 appearance-none items-center gap-1.5 border-0 bg-transparent px-2 text-start font-sans text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-white",
           interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default",
         )}
       >

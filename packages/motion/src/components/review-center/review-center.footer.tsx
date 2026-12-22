@@ -141,7 +141,7 @@ function CustomReasonForm({
         onChange={(event) => setCustom(event.target.value)}
         placeholder={labels.customReasonPlaceholder}
         aria-label={labels.customReasonAriaLabel}
-        className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring dark:bg-muted/60"
+        className="h-7 min-w-0 flex-1 rounded-md border-0 bg-card px-2.5 font-sans text-xs text-card-foreground shadow-xs ring-1 ring-border placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring dark:bg-muted/60"
       />
       <button type="submit" disabled={!custom.trim()} className={rvcBtn}>
         {labels.confirmReject}
@@ -171,7 +171,7 @@ function RejectPicker({ reasons, labels, onReject, onCancel }: RejectPickerProps
         <button
           type="button"
           onClick={onCancel}
-          className="ms-auto cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="ms-auto cursor-pointer border-0 bg-transparent p-0 font-sans text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           Esc
         </button>

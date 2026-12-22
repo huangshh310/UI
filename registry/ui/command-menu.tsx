@@ -42,7 +42,7 @@ export const commandMenuTriggerVariants = cva([
   "inline-flex h-9 w-full max-w-xs cursor-pointer items-center justify-between gap-3 rounded-xl border border-solid border-border/85 bg-background px-3 font-sans text-sm text-muted-foreground outline-none",
   "shadow-xs transition-[border-color,background-color,color,box-shadow] duration-(--ui-duration-fast)",
   "hover:border-foreground/22 hover:bg-card hover:text-foreground",
-  "focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
   "dark:border-white/12 dark:bg-card/90 dark:hover:border-white/22 dark:hover:bg-card",
 ]);
 
@@ -109,7 +109,7 @@ export const commandMenuItemVariants = cva(
     "transition-[background-color,color,transform] duration-(--ui-duration-instant) active:scale-[0.99]",
     "data-[highlighted]:bg-accent/90 data-[highlighted]:text-accent-foreground dark:data-[highlighted]:bg-white/10",
     "data-[disabled]:pointer-events-none data-[disabled]:opacity-45",
-    "[&_mark]:rounded [&_mark]:bg-signal/15 [&_mark]:px-0.5 [&_mark]:font-medium [&_mark]:text-foreground [&_mark]:dark:bg-signal/25 [&_mark]:dark:text-info",
+    "[&_mark]:rounded [&_mark]:bg-secondary [&_mark]:px-0.5 [&_mark]:font-semibold [&_mark]:text-foreground [&_mark]:dark:bg-accent",
   ],
   {
     variants: {
@@ -350,7 +350,7 @@ const CommandSearchBar = ({
         type="button"
         aria-label={backLabel}
         onClick={onBack}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-solid border-border/80 bg-secondary/80 text-foreground transition-colors outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/10 dark:bg-white/8"
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-solid border-border/80 bg-secondary/80 text-foreground transition-colors outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring dark:border-white/10 dark:bg-white/8"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />
       </button>
@@ -593,7 +593,7 @@ const AssistantFallbackGroup = ({
     id,
     label,
     tile: true,
-    icon: config.icon ?? <Sparkles className="size-3 text-signal" />,
+    icon: config.icon ?? <Sparkles className="size-3 text-foreground" />,
   };
   return (
     <CommandGroup className="mb-1.5">

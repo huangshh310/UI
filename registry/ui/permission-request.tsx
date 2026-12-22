@@ -373,7 +373,7 @@ function PermissionPreviewSection(props: PermissionPreviewSectionProps) {
         data-slot="permission-request-list"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 展开超长列表变为可滚动容器，需要键盘聚焦以支持滚动
         tabIndex={expanded ? 0 : undefined}
-        className="m-0 grid list-none grid-cols-[minmax(0,1fr)] p-0 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[var(--pr-focus)]"
+        className="m-0 grid list-none grid-cols-[minmax(0,1fr)] p-0 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--pr-focus)]"
       >
         {visible.map((item, idx) => (
           <PreviewRowItem key={item.id} item={item} index={idx} />

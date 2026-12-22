@@ -29,7 +29,7 @@ export const QUOTE_HIGHLIGHT_DIM_NAME = "matt-ui-quote-locate-dim";
 
 /** 焦点环（与仓库其他发丝浮层一致） */
 export const QUOTE_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** 玻璃浮条外壳：fixed 定位由行内 style 提供（划词浮条瞬时生灭，不做进入过渡） */
 export const quoteSelectionBarVariants = cva(

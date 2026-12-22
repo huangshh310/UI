@@ -20,7 +20,7 @@ const BackButton = <T,>({ runtime }: { runtime: CascaderRuntime<T> }) => {
       type="button"
       aria-label={runtime.labels.back}
       onClick={() => runtime.popLevel()}
-      className="inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring rtl:-scale-x-100"
+      className="inline-flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring rtl:-scale-x-100"
     >
       <ChevronLeft aria-hidden="true" className="size-3.5" />
     </button>
@@ -155,7 +155,7 @@ export const CascaderEmptyState = <T,>({ runtime }: { runtime: CascaderRuntime<T
         <button
           type="button"
           onClick={() => runtime.loader.retry(runtime.asyncKey)}
-          className="inline-flex cursor-pointer items-center gap-1 rounded border-0 bg-transparent p-0 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex cursor-pointer items-center gap-1 rounded border-0 bg-transparent p-0 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <RotateCw aria-hidden="true" className="size-3" />
           {runtime.labels.retry}

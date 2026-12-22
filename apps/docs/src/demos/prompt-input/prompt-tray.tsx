@@ -66,7 +66,7 @@ export default function PromptTrayDemo() {
         <span>{summary}</span>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           onClick={() => {
             stop("已恢复初始附件与示例草稿。");
             setResetKey((k) => k + 1);

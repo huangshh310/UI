@@ -492,8 +492,8 @@ const UX_TOKENS_CSS = `
 :where(.ux) svg { display: block; }
 :where(.ux) :is(button, input, textarea, select) { font: inherit; color: inherit; }
 :where(.ux) button { cursor: pointer; }
-:where(.ux :focus-visible:not(input, textarea, select, [contenteditable])) { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
-:where(.ux :is(input[type="checkbox"], input[type="radio"], input[type="range"]):focus-visible) { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+:where(.ux :focus-visible:not(input, textarea, select, [contenteditable])) { outline: 2px solid var(--ui-ring, #0060e2); outline-offset: 2px; }
+:where(.ux :is(input[type="checkbox"], input[type="radio"], input[type="range"]):focus-visible) { outline: 2px solid var(--ui-ring, #0060e2); outline-offset: 2px; }
 :where(.ux :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"]), textarea, select):focus-visible) { outline: none; }
 .ux [hidden] { display: none !important; }
 [data-reduced-motion="true"] .ux,

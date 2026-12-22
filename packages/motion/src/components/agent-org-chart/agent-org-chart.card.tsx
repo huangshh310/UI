@@ -63,7 +63,7 @@ function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, str
             <OrgAgentTile
               key={a.id}
               seed={a.id}
-              color={colors.get(a.id) ?? "var(--ui-primary)"}
+              color={colors.get(a.id) ?? "var(--ui-palette-blue)"}
               size="xs"
             />
           ))}
@@ -172,7 +172,7 @@ export function OrgCard(props: OrgCardProps) {
   const { meta, colors, activeId, selected, dimmed } = props;
   const { node } = meta;
   const labels = useOrgLabels();
-  const color = colors.get(node.id) ?? "var(--ui-primary)";
+  const color = colors.get(node.id) ?? "var(--ui-palette-blue)";
   const extra = cardExtraSr(meta, labels);
 
   return (

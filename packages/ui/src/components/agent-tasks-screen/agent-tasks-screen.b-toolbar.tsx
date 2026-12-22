@@ -51,7 +51,7 @@ const TasksSearchField = ({
         value={searchQuery}
         placeholder={labels.searchPlaceholder}
         onChange={(event) => onSearchChange(event.target.value)}
-        className="box-border h-8 w-full rounded-lg border border-border shadow-xs bg-background py-1 pr-3 pl-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="box-border h-8 w-full rounded-lg border border-border shadow-xs bg-background py-1 pr-3 pl-8 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
     </div>
   );

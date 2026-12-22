@@ -38,7 +38,7 @@ export const orgStates = {
   root: "relative @container flex w-full flex-col gap-4 rounded-2xl border border-border/80 bg-card p-4 sm:p-5 text-card-foreground shadow-sm",
   header: "flex flex-wrap items-center justify-between gap-2",
   cardShell:
-    "group relative flex w-full flex-col rounded-[14px] p-[2px] text-left outline-none transition-opacity duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
+    "group relative flex w-full flex-col rounded-[14px] p-[2px] text-left outline-none transition-opacity duration-(--ui-duration-normal) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
   cardNormal: "bg-muted/55 ring-1 ring-border/75 hover:ring-border",
   cardEscalated: "bg-warning/15 ring-1 ring-warning/40 hover:ring-warning/65",
   cardBody:
@@ -51,7 +51,7 @@ export const orgStates = {
   dialog:
     "m-0 w-[280px] max-w-full rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl outline-none",
   iconBtn:
-    "inline-flex size-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
+    "inline-flex size-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
 } as const;
 
 export const DEFAULT_AGENT_ORG_CHART_LABELS: AgentOrgChartLabels = {
@@ -357,7 +357,7 @@ function PersonFooter({ meta, colors }: { meta: OrgMeta; colors: Map<string, str
             <OrgAgentTile
               key={a.id}
               seed={a.id}
-              color={colors.get(a.id) ?? "var(--ui-primary)"}
+              color={colors.get(a.id) ?? "var(--ui-palette-blue)"}
               size="xs"
             />
           ))}
@@ -466,7 +466,7 @@ function OrgCard(props: OrgCardProps) {
   const { meta, colors, activeId, selected, dimmed } = props;
   const { node } = meta;
   const labels = useOrgLabels();
-  const color = colors.get(node.id) ?? "var(--ui-primary)";
+  const color = colors.get(node.id) ?? "var(--ui-palette-blue)";
   const extra = cardExtraSr(meta, labels);
 
   return (
@@ -742,7 +742,7 @@ function OrgDetail(props: OrgDetailProps) {
   const reduced = useReducedMotion();
   useOrgDetailPosition(wrapperRef, props);
   useOrgDialogFocus(panelRef, props.host, onClose);
-  const color = colors.get(meta.node.id) ?? "var(--ui-primary)";
+  const color = colors.get(meta.node.id) ?? "var(--ui-palette-blue)";
 
   return (
     <div ref={wrapperRef} data-slot="agent-org-chart-detail" className="absolute z-30">
@@ -1030,12 +1030,19 @@ interface OrgModel {
   treeMinWidth: number;
 }
 
-const HUES = [242, 286, 168, 344, 152, 54, 212] as const;
+const ORG_PALETTE = [
+  "var(--ui-palette-blue)",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-teal)",
+  "var(--ui-palette-pink)",
+  "var(--ui-palette-green)",
+  "var(--ui-palette-amber)",
+  "var(--ui-palette-cyan)",
+] as const;
 
 function orgAgentColor(node: OrgNode, index: number): string {
   if (node.color) return node.color;
-  const hue = HUES[index % HUES.length] ?? 242;
-  return `oklch(from var(--ui-info, var(--primary)) l c ${hue})`;
+  return ORG_PALETTE[index % ORG_PALETTE.length] ?? "var(--ui-palette-blue)";
 }
 
 function nearestPerson(id: string | undefined, map: Map<string, OrgNode>): OrgNode | undefined {
@@ -1311,7 +1318,7 @@ function EscalationBox({
             <button
               type="button"
               onClick={() => onReply(item.escalation)}
-              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-card px-2.5 text-xs font-medium text-foreground shadow-2xs ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {labels.reply}
             </button>
@@ -1321,7 +1328,7 @@ function EscalationBox({
               type="button"
               data-org-approve=""
               onClick={() => onApprove(item.escalation)}
-              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex h-7 cursor-pointer items-center rounded-lg bg-foreground px-3 text-xs font-medium text-background hover:opacity-90 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {labels.approve}
             </button>
@@ -1332,17 +1339,14 @@ function EscalationBox({
   );
 }
 
-function AgentSubList({
-  title,
-  ids,
-  model,
-  colors,
-}: {
+interface AgentSubListProps {
   title: string;
   ids: string[];
   model: OrgModel;
   colors: Map<string, string>;
-}) {
+}
+
+function AgentSubList({ title, ids, model, colors }: AgentSubListProps) {
   const labels = useOrgLabels();
   if (ids.length === 0) return null;
   return (
@@ -1352,10 +1356,11 @@ function AgentSubList({
         const sub = model.byId.get(id);
         if (!sub) return null;
         const st = sub.effectiveStatus ?? "working";
+        const tileColor = colors.get(id) ?? "var(--ui-palette-blue)";
         return (
           <div key={id} className="flex items-center justify-between gap-2 text-xs">
             <span className="flex min-w-0 items-center gap-1.5">
-              <OrgAgentTile seed={id} color={colors.get(id) ?? "var(--ui-primary)"} size="xs" />
+              <OrgAgentTile seed={id} color={tileColor} size="xs" />
               <span className="truncate font-medium text-foreground">{sub.node.name}</span>
             </span>
             <span className="flex shrink-0 items-center gap-1.5">

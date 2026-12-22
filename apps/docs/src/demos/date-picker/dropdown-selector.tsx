@@ -15,7 +15,6 @@ export default function DatePickerDropdownSelectorDemo() {
         toYear={2030}
         showWeekNumbers
         weekStartsOn={1}
-        accent="signal"
         variant="elevated"
         radius="lg"
         showTodayButton

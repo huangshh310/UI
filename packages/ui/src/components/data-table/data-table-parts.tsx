@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import type { DataTableLabels } from "./data-table.types.js";
 
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const PAGE_BTN_CLASSES = cn(
   "inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-solid border-border bg-card text-muted-foreground shadow-xs dark:border-white/12",
@@ -183,9 +183,9 @@ export const SortHeaderButton = ({
   >
     <span>{label}</span>
     {sorted === "asc" ? (
-      <ArrowUp aria-hidden="true" className="size-3.5 text-signal" />
+      <ArrowUp aria-hidden="true" className="size-3.5 text-foreground" />
     ) : sorted === "desc" ? (
-      <ArrowDown aria-hidden="true" className="size-3.5 text-signal" />
+      <ArrowDown aria-hidden="true" className="size-3.5 text-foreground" />
     ) : (
       <ChevronsUpDown
         aria-hidden="true"
@@ -221,7 +221,7 @@ export const TablePagination = (props: TablePaginationProps) => {
       <div className="flex items-center gap-2 tabular-nums">
         <span>{props.labels.range(start, end, props.totalCount)}</span>
         {props.selectedCount > 0 && (
-          <span className="rounded bg-signal/12 px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+          <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground dark:bg-accent">
             {props.labels.selectedCount(props.selectedCount)}
           </span>
         )}

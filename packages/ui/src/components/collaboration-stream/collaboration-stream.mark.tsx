@@ -17,12 +17,12 @@ import type {
 
 const patterns = ["111010101", "111000111", "000111111", "101101010", "110011110", "101010101"];
 const ink = [
-  "text-primary",
-  "text-[oklch(from_var(--ui-info,var(--primary))_0.74_0.138_225)]",
-  "text-[oklch(from_var(--ui-info,var(--primary))_0.62_0.18_255)]",
-  "text-[oklch(from_var(--ui-warning,var(--primary))_0.75_0.16_60)]",
-  "text-success",
-  "text-destructive",
+  "text-palette-purple",
+  "text-palette-cyan",
+  "text-palette-blue",
+  "text-palette-orange",
+  "text-palette-green",
+  "text-palette-pink",
 ];
 export function streamAgentName(
   agents: readonly StreamAgent[],

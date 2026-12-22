@@ -71,7 +71,7 @@ const ProgressArtifactPreview = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => onOpenLink?.(artifact.id, safeHref)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-1 text-xs font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>{labels.openArtifactLink}</span>
             <ExternalLink className="size-3" aria-hidden="true" />
@@ -109,7 +109,7 @@ const ProgressArtifactRow = (p: {
         aria-pressed={p.selected}
         onClick={() => p.onSelect(p.artifact.id)}
         className={cn(
-          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+          "box-border flex w-full cursor-pointer appearance-none items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors duration-(--ui-duration-fast) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
           p.selected
             ? "border-border bg-secondary/75 ring-1 ring-ring/45"
             : "border-border bg-card hover:bg-accent/50",

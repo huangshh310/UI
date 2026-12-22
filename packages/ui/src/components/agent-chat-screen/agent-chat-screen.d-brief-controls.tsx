@@ -34,7 +34,7 @@ const AgentBriefTagList = ({
             type="button"
             aria-label={labels.removeTagLabel(tag)}
             onClick={() => onRemove(tag)}
-            className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="box-border inline-flex size-4 cursor-pointer appearance-none items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
             <X className="size-3" aria-hidden="true" />
           </button>

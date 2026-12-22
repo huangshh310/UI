@@ -53,7 +53,7 @@ export default function FieldComposedDemo() {
             <span className="text-xs text-muted-foreground">
               {submitted ?? "提交前自动校验必填项"}
             </span>
-            <Button type="submit" size="sm" variant="signal">
+            <Button type="submit" size="sm">
               提交作品
             </Button>
           </div>

@@ -4,13 +4,13 @@
 import type { AgentRoadmapItem } from "@matt-ui/ui";
 import { ChartColumn, FileText, GitBranch, Globe, Layers, ShieldCheck } from "lucide-react";
 
-const writer = { id: "writer", name: "文档助手", color: "var(--ui-primary)" };
+const writer = { id: "writer", name: "文档助手", color: "var(--ui-palette-purple)" };
 export const ROADMAP_LANES: AgentRoadmapItem[] = [
   {
     id: "node",
     name: "将 1,284 个仓库迁移到 Node 22",
     icon: <GitBranch />,
-    agent: { id: "migrator", name: "迁移助手", color: "oklch(from var(--ui-primary) l c 240)" },
+    agent: { id: "migrator", name: "迁移助手", color: "var(--ui-palette-blue)" },
     start: "2026-03-02",
     target: "2026-05-15",
     projected: "2026-06-26",
@@ -25,7 +25,7 @@ export const ROADMAP_LANES: AgentRoadmapItem[] = [
     id: "embed",
     name: "回填商品嵌入向量",
     icon: <Layers />,
-    agent: { id: "indexer", name: "索引助手", color: "oklch(from var(--ui-primary) l c 178)" },
+    agent: { id: "indexer", name: "索引助手", color: "var(--ui-palette-teal)" },
     start: "2026-06-01",
     target: "2026-07-31",
     projected: "2026-08-07",
@@ -56,7 +56,7 @@ export const ROADMAP_LANES: AgentRoadmapItem[] = [
     id: "review",
     name: "对 340 个合并请求进行安全审查",
     icon: <ShieldCheck />,
-    agent: { id: "reviewer", name: "审查助手", color: "oklch(from var(--ui-primary) l c 355)" },
+    agent: { id: "reviewer", name: "审查助手", color: "var(--ui-palette-pink)" },
     start: "2026-05-04",
     target: "2026-07-03",
     progress: 0.55,
@@ -80,7 +80,7 @@ export const ROADMAP_LANES: AgentRoadmapItem[] = [
     id: "churn",
     name: "第二季度客户流失分析",
     icon: <ChartColumn />,
-    agent: { id: "analyst", name: "分析助手", color: "var(--ui-warning)" },
+    agent: { id: "analyst", name: "分析助手", color: "var(--ui-palette-orange)" },
     start: "2026-03-16",
     target: "2026-06-05",
     projected: "2026-06-03",
@@ -102,7 +102,7 @@ export const RELEASE_LANES: AgentRoadmapItem[] = [
   {
     id: "verify",
     name: "跨浏览器回归测试",
-    agent: { id: "verify", name: "测试助手", color: "var(--ui-success)" },
+    agent: { id: "verify", name: "测试助手", color: "var(--ui-palette-green)" },
     start: "2026-06-08",
     target: "2026-06-16",
     projected: "2026-06-18",

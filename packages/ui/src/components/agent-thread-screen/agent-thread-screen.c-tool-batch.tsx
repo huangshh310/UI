@@ -63,7 +63,7 @@ const ThreadToolCallItem = ({
       data-slot="agent-thread-tool-call"
       data-call-id={call.id}
       onClick={onToggle}
-      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-xs outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-xs outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <span className="flex min-w-0 items-center gap-1.5">
         {expanded ? (
@@ -109,7 +109,7 @@ const ThreadToolBatchToggle = ({
       aria-expanded={expanded}
       data-slot="agent-thread-tool-batch-toggle"
       onClick={onToggle}
-      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
+      className="box-border flex w-full cursor-pointer appearance-none items-center justify-between gap-2 rounded-xl border-0 bg-transparent px-3 py-2 text-left text-xs transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring motion-reduce:transition-none"
     >
       <span className="flex min-w-0 items-center gap-2">
         {expanded ? (

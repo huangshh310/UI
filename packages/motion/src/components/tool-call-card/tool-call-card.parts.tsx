@@ -105,7 +105,7 @@ function PayloadHeader({
         type="button"
         aria-label={copied ? labels.copied : labels.copy(label)}
         onClick={onCopy}
-        className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-2xs transition-colors hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="m-0 inline-flex h-6 w-6 cursor-pointer appearance-none items-center justify-center rounded-md border border-border/80 bg-card text-muted-foreground shadow-2xs transition-colors hover:bg-muted hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         {copied ? <Check size={11} className="text-trail-strong" /> : <Copy size={11} />}
       </button>
@@ -164,7 +164,7 @@ export function PayloadSection(props: PayloadSectionProps) {
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="m-0 mt-1 cursor-pointer appearance-none border-0 bg-transparent p-0 text-[11px] font-medium text-trail-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            className="m-0 mt-1 cursor-pointer appearance-none border-0 bg-transparent p-0 text-[11px] font-medium text-trail-strong hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
           >
             {expanded ? props.labels.collapse : props.labels.expand}
           </button>
@@ -193,7 +193,7 @@ export function ErrorBanner({
         <button
           type="button"
           onClick={onRetry}
-          className="m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-card px-2 py-1 text-xs font-medium text-card-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center gap-1 rounded-md border-0 bg-card px-2 py-1 text-xs font-medium text-card-foreground ring-1 ring-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <RotateCcw size={11} aria-hidden="true" />
           <span>{retryLabel}</span>

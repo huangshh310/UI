@@ -1,14 +1,14 @@
 export const caseModelVariants =
-  "relative isolate box-border w-full min-w-0 font-sans text-[13px] leading-5 text-card-foreground tabular-nums [&_*]:box-border [--case-blue:oklch(from_var(--ui-info,var(--primary))_0.62_0.16_245)] dark:[--case-blue:oklch(from_var(--ui-info,var(--primary))_0.76_0.14_245)]";
+  "relative isolate box-border w-full min-w-0 font-sans text-[13px] leading-5 text-card-foreground tabular-nums [&_*]:box-border [--case-blue:var(--ui-palette-blue)]";
 export const caseButton =
-  "cursor-pointer appearance-none border-0 bg-transparent p-0 font-sans text-inherit outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "cursor-pointer appearance-none border-0 bg-transparent p-0 font-sans text-inherit outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const caseInset = "bg-foreground/[.025] dark:bg-foreground/[.05]";
 export const caseTray = "bg-card shadow-sm ring-1 ring-border";
 export const caseColors = [
   "var(--case-blue)",
-  "var(--ui-primary,var(--primary))",
-  "var(--ui-destructive,var(--destructive))",
-  "var(--ui-success,var(--success))",
+  "var(--ui-palette-purple)",
+  "var(--ui-palette-red)",
+  "var(--ui-palette-green)",
 ];
 export const caseMotion = `@media (prefers-reduced-motion:no-preference){
 @keyframes matt-case-fade{from{opacity:0;transform:translateY(3px)}}

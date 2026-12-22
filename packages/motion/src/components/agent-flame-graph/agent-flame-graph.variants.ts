@@ -1,19 +1,19 @@
 export const agentFlameGraphVariants =
   "relative isolate box-border w-full min-w-0 rounded-2xl bg-card font-sans text-xs leading-4 text-card-foreground shadow-sm ring-1 ring-border [&_*]:box-border";
 export const flameButton =
-  "m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "m-0 inline-flex shrink-0 cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-md border-0 bg-transparent p-0 font-[inherit] text-inherit outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const flameStyles = `
 [data-slot="agent-flame-graph"] {
  container:flame / inline-size;
  --fg-ink:var(--ui-card-foreground,var(--card-foreground));
  --fg-line:var(--ui-border,var(--border));
- --fg-blue:oklch(from var(--ui-info,var(--primary)) l c 255);
+ --fg-blue:var(--ui-info);
  --fg-surface:var(--ui-card,var(--card));
 }
 [data-flame-box] {container:spanblock / inline-size;position:absolute;height:20px;min-width:1px}
 [data-flame-kind=agent] {--fg-tone:var(--fg-ink);--fg-mix:5%}
-[data-flame-kind=llm] {--fg-tone:oklch(from var(--ui-info,var(--primary)) l c 277);--fg-mix:9%}
-[data-flame-kind=tool] {--fg-tone:oklch(from var(--ui-success,var(--primary)) l c 210);--fg-mix:10%}
+[data-flame-kind=llm] {--fg-tone:oklch(from var(--ui-info,var(--info)) l c 282);--fg-mix:10%}
+[data-flame-kind=tool] {--fg-tone:oklch(from var(--ui-success,var(--success)) l c 195);--fg-mix:10%}
 [data-flame-kind=failed] {--fg-tone:var(--ui-destructive,var(--destructive));--fg-mix:10%}
 [data-flame-kind] {
  --fg-color:var(--fg-custom,var(--fg-tone));

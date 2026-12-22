@@ -16,7 +16,7 @@ import type {
 import { DEFAULT_AI_TOOL_CALL_LABELS, toolCallShellVariants } from "./ai-tool-call.variants.js";
 
 const FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const StatusIcon = ({ status, obsidian }: { status: AiToolCallStatus; obsidian: boolean }) => {
   if (status === "running") {

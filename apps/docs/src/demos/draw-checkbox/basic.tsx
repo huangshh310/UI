@@ -18,9 +18,8 @@ const DrawCheckboxBasic = () => {
         onCheckedChange={setAgreed}
       />
       <DrawCheckbox
-        label="同时启用信号色高亮"
-        description="关键确认项使用品牌蓝强化视觉焦点。"
-        tone="signal"
+        label="同步生成跨框架自定义元素类型"
+        description="默认采用单色深墨勾选态，保持表单表面克制统一。"
         defaultChecked
       />
       <DrawCheckbox label="包含部分子模块" indeterminate />

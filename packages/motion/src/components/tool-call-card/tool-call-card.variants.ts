@@ -5,7 +5,7 @@ export const tccRoot = [
 
 export const tccHeaderBtn = [
   "m-0 flex w-full cursor-pointer appearance-none items-center justify-between gap-2.5 border-0 bg-transparent px-3 py-2.5 text-start font-sans text-xs",
-  "transition-colors hover:bg-muted/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "transition-colors hover:bg-muted/45 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 export const tccCodeBox = [
@@ -15,5 +15,5 @@ export const tccCodeBox = [
 
 export const tccGroupBtn = [
   "m-0 inline-flex cursor-pointer appearance-none items-center gap-2 rounded-lg border-0 bg-transparent px-1 py-1 font-sans text-xs text-muted-foreground",
-  "transition-colors hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "transition-colors hover:text-card-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");

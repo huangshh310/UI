@@ -27,7 +27,7 @@ export const pumSwitchBtn = [
 export const pumIconBtn = [
   "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors",
   "hover:bg-muted hover:text-foreground disabled:cursor-default disabled:opacity-60",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 export const pumFooter = [

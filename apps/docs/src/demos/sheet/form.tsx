@@ -39,7 +39,7 @@ export default function SheetFormDemo() {
       size="md"
       icon={<KeyRound className="size-4" />}
       badge="RBAC"
-      trigger={<Button variant="signal">编辑成员凭证</Button>}
+      trigger={<Button>编辑成员凭证</Button>}
       title="成员权限与访问令牌"
       description="修改角色与私有 Registry 访问密钥，保存后立即同步。"
       footer={
@@ -47,7 +47,7 @@ export default function SheetFormDemo() {
           <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
             取消
           </Button>
-          <Button variant="signal" size="sm" onClick={() => setOpen(false)}>
+          <Button size="sm" onClick={() => setOpen(false)}>
             保存配置
           </Button>
         </>

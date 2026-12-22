@@ -5,7 +5,7 @@
 import { cva } from "class-variance-authority";
 
 export const timePickerTriggerVariants = cva(
-  "group inline-flex w-full cursor-text items-center justify-between gap-2.5 border border-solid font-sans text-foreground transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-popup-open:border-ring",
+  "group inline-flex w-full cursor-text items-center justify-between gap-2.5 border border-solid font-sans text-foreground transition-[border-color,background-color,box-shadow] duration-(--ui-duration-fast) outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-popup-open:border-ring",
   {
     variants: {
       variant: {
@@ -58,7 +58,7 @@ export const timePickerPopupVariants = cva(
 
 /** 滚动列：scroll-snap 吸附，隐藏滚动条 */
 export const timePickerColumnVariants = cva(
-  "flex h-40 w-14 flex-col gap-0.5 overflow-y-auto overscroll-contain scroll-smooth py-16 [scrollbar-width:none] snap-y snap-proximity motion-reduce:scroll-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-none [&::-webkit-scrollbar]:hidden",
+  "flex h-40 w-14 flex-col gap-0.5 overflow-y-auto overscroll-contain scroll-smooth py-16 [scrollbar-width:none] snap-y snap-proximity motion-reduce:scroll-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-none [&::-webkit-scrollbar]:hidden",
 );
 
 export const timePickerOptionVariants = cva(
@@ -66,7 +66,7 @@ export const timePickerOptionVariants = cva(
   {
     variants: {
       selected: {
-        true: "bg-signal/12 font-medium text-foreground dark:bg-signal/20",
+        true: "bg-secondary font-medium text-foreground dark:bg-accent",
         false: "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
       },
       disabled: {

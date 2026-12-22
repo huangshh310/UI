@@ -505,7 +505,7 @@ const ApprovalPanels = (panelProps: ApprovalPanelsProps) => (
   </>
 );
 const APPROVAL_FOCUS_RING =
-  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-none focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 const CMD_OPERATORS = new Set(["&&", "||", "|", ";", ">", ">>"]);
 
@@ -609,7 +609,7 @@ const ApprovalCommandTerminal = ({
         <div
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
-          className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="overflow-x-auto px-3.5 py-2.5 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <div className="flex min-w-max items-center gap-2 font-mono text-xs leading-relaxed">
             <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">

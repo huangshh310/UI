@@ -41,7 +41,7 @@ const BlockerCardHeader = ({
     <button
       type="button"
       onClick={onSelect}
-      className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="box-border inline-flex min-w-0 cursor-pointer appearance-none items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs font-semibold text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {resolved ? (
         <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0 text-success" />
@@ -192,7 +192,7 @@ const ActiveBlockerBanner = ({
       type="button"
       aria-label={labels.cancelTargetAction}
       onClick={onCancel}
-      className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-warning outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+      className="box-border inline-flex size-5 shrink-0 cursor-pointer appearance-none items-center justify-center rounded-md border-0 bg-transparent p-0 text-warning outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <X aria-hidden="true" className="size-3.5" />
     </button>

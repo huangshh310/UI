@@ -166,7 +166,7 @@ const AgentAppMatrixCard = (props: AgentAppMatrixCardProps) => (
     <div
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="overflow-x-auto outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <table className="w-full min-w-[540px] border-collapse text-left">
         <AgentAppMatrixHeadRow labels={props.labels} />

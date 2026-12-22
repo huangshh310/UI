@@ -58,7 +58,7 @@ const HomeModelOptionRow = ({
     role="menuitemradio"
     aria-checked={active}
     onClick={onPick}
-    className="box-border flex w-full cursor-pointer appearance-none items-start justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+    className="box-border flex w-full cursor-pointer appearance-none items-start justify-between gap-2 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-xs text-foreground transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
   >
     <span className="min-w-0 flex-1">
       <span className="flex items-center gap-1.5 font-medium">

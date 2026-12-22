@@ -105,7 +105,7 @@ function RecapLane({ kind, board, actions, changed, number, labels }: RecapLaneP
     <div
       data-slot="recap-lane"
       data-kind={kind}
-      className="min-w-0 rounded-2xl bg-muted/65 p-1 text-muted-foreground dark:bg-background/70"
+      className="min-w-0 rounded-2xl bg-muted/80 p-1 text-muted-foreground ring-1 ring-border/60 dark:bg-background/70"
     >
       <h3 className="m-0 flex h-8 items-center gap-2 px-2.5 text-xs font-medium">
         <Icon aria-hidden size={13} />
@@ -160,7 +160,8 @@ function useRecapPeriod<TSource>(props: AgentRecapProps<TSource>, labels: AgentR
   const [opened] = useState(Date.now);
   const start = new Date(props.since).getTime();
   const end = Math.max(start, new Date(props.until ?? opened).getTime());
-  const { locale, formatDate } = props;
+  const locale = props.locale ?? "zh-CN";
+  const { formatDate } = props;
   return useMemo(
     () => recapPeriod(start, end, { locale, formatDate, labels }),
     [start, end, locale, formatDate, labels],

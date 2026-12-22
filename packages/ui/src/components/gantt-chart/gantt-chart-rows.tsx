@@ -97,7 +97,7 @@ function GanttMilestonePin({
       aria-pressed={selected}
       style={{ left: `${leftPercent}%` }}
       className={cn(
-        "absolute top-1/2 z-20 inline-flex -translate-y-1/2 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium text-foreground shadow-2xs transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "absolute top-1/2 z-20 inline-flex -translate-y-1/2 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium text-foreground shadow-2xs transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         anchorAlign,
         ganttBarSurfaceMap[task.tone ?? "signal"],
         selected && "ring-2 ring-ring",
@@ -145,7 +145,7 @@ function GanttTaskBar(props: GanttTaskBarProps) {
       aria-pressed={props.selected}
       style={{ left: `${geo.leftPercent}%`, width: `${geo.widthPercent}%` }}
       className={cn(
-        "group absolute top-1/2 z-20 flex -translate-y-1/2 items-center overflow-hidden rounded-lg border text-left shadow-2xs transition-all hover:shadow-xs focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "group absolute top-1/2 z-20 flex -translate-y-1/2 items-center overflow-hidden rounded-lg border text-left shadow-2xs transition-all hover:shadow-xs focus-visible:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
         props.compact ? "h-6 px-2 text-[11px]" : "h-7 px-2.5 text-xs",
         ganttBarSurfaceMap[tone],
         props.selected && "ring-2 ring-ring",

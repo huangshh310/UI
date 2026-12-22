@@ -31,7 +31,7 @@ export const BackToTop = () => {
       aria-label="返回顶部"
       title="返回顶部"
       onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}
-      className="rise fixed right-5 bottom-6 z-(--ui-z-sticky) inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-(--site-surface)/92 text-foreground shadow-[0_4px_18px_rgba(19,20,24,0.10)] ring-1 ring-border/70 backdrop-blur-xl transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:right-9 md:bottom-8 dark:shadow-[0_6px_22px_rgba(0,0,0,0.45)]"
+      className="rise fixed right-5 bottom-6 z-(--ui-z-sticky) inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-(--site-surface)/92 text-foreground shadow-[0_4px_18px_rgba(19,20,24,0.10)] ring-1 ring-border/70 backdrop-blur-xl transition-colors duration-(--ui-duration-fast) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring md:right-9 md:bottom-8 dark:shadow-[0_6px_22px_rgba(0,0,0,0.45)]"
     >
       <ArrowUpIcon weight="bold" className="size-4" aria-hidden="true" />
     </button>
